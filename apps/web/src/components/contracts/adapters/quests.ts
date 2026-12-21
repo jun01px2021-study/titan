@@ -8,7 +8,7 @@ import { formatCount } from "../contract-math";
 import { type UnifiedContract, unifiedId } from "../unified";
 import { contract } from "./shared";
 
-const QUESTS_HREF = "/contracts?view=pool";
+const QUESTS_HREF = "/contracts/daily?view=pool";
 
 function base(q: QuestSummary) {
 	return {
@@ -16,9 +16,12 @@ function base(q: QuestSummary) {
 		difficulty: q.hard ? ("hard" as const) : null,
 		goal: Math.max(0, q.points),
 		id: unifiedId("quest", q.id),
-		objective: q.description || "Quest",
+		objective: q.description || "Daily contract",
 		source: "quest" as const,
-		title: q.points > 0 ? `${formatCount(q.points)} point quest` : "Quest",
+		title:
+			q.points > 0
+				? `${formatCount(q.points)} point daily contract`
+				: "Daily contract",
 		unit: "points",
 	};
 }

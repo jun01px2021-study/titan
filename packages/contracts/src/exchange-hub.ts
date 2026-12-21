@@ -1,6 +1,7 @@
 // Exchange dashboard extras shared by the API server and the web app: metal
-// orders (refined metal sent by Steam trade, confirmed by staff), the
-// "anyone may send me gifts" setting, and the staff view of promo codes.
+// orders (refined metal sent by Steam trade, confirmed by staff), cancelling
+// a gem withdrawal, the "anyone may send me gifts" setting, and the staff
+// view of promo codes.
 // Money on the wire is an integer in minor units (credits in cents).
 import { z } from "zod";
 
@@ -66,6 +67,25 @@ export interface MetalQueueRow extends MetalOrder {
 		tradeUrl: string;
 	};
 }
+
+/* --------------------------- withdrawal cancel ---------------------------- */
+
+/**
+ * POST /api/commerce/exchange/orders/:id/cancel: the player takes back a gem
+ * withdrawal no staff member or trade bot has started on (#209).
+ */
+export const withdrawalCancelResultSchema = z.object({
+	/** The caller's gems after the refund. */
+	gems: z.number().int(),
+	id: z.string(),
+	/** Gems this call gave back: 0 when the order was already cancelled. */
+	refundedGems: z.number().int(),
+	/** The order was already cancelled (a repeated click or another tab). */
+	replayed: z.boolean(),
+});
+export type WithdrawalCancelResult = z.infer<
+	typeof withdrawalCancelResultSchema
+>;
 
 /* ------------------------------ gift setting ------------------------------ */
 

@@ -16,7 +16,7 @@ import { type PickedReward, RewardItems } from "./reward-items";
 
 import { Field, OPTIONS_KEY, toIso, toRewards } from "./shared";
 
-/** Tick the packs that come before this one. */
+/** Tick the campaigns that come before this one. */
 function RequiredSets({
 	onChange,
 	sets,
@@ -52,7 +52,7 @@ function RequiredSets({
 				))}
 			</div>
 			<p className="text-muted-foreground text-xs">
-				Packs players must complete before this one can be unlocked.
+				Campaigns players must finish before this one unlocks.
 			</p>
 		</fieldset>
 	);
@@ -93,10 +93,10 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 			),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: async ({ set: created }) => {
-			toast.success(`Pack “${created.name}” created`, {
+			toast.success(`Campaign “${created.name}” created`, {
 				description: created.enabled
 					? "It is live now."
-					: "Root packs start disabled — enable it below.",
+					: "Root campaigns start disabled — enable it below.",
 			});
 			setForm((f) => ({ ...f, code: "", description: "", name: "" }));
 			setRewards([]);
@@ -165,9 +165,9 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 					/>
 				</Field>
 				<Field
-					hint="Challenges needed for the set bonus: 0 = all, -1 = no set rewards, N = any N."
+					hint="Contracts needed for the campaign bonus: 0 = all, -1 = no campaign rewards, N = any N."
 					htmlFor="set-req"
-					label="Set reward requirements"
+					label="Campaign reward requirements"
 				>
 					<Input
 						id="set-req"
@@ -178,7 +178,7 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 					/>
 				</Field>
 			</div>
-			<Field htmlFor="set-category" label="Challenge group">
+			<Field htmlFor="set-category" label="Campaign group">
 				<OptionSelect
 					id="set-category"
 					onValueChange={(next) => set("categoryId", next)}
@@ -224,8 +224,8 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 				/>
 			) : null}
 			<Field
-				hint="Awarded when the set reward requirement is fulfilled."
-				label="Set reward items"
+				hint="Awarded when the campaign reward requirement is met."
+				label="Campaign reward items"
 			>
 				<RewardItems
 					maxQuantity={options.limits?.maxRewardQuantity}
@@ -234,7 +234,7 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 				/>
 			</Field>
 			<Button disabled={create.isPending || !form.categoryId} type="submit">
-				Create pack
+				Create campaign
 			</Button>
 		</form>
 	);

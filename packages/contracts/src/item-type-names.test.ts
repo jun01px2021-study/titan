@@ -55,4 +55,15 @@ describe("item type names (#846)", () => {
 		]);
 		expect(itemTypeSearchTexts("Trager")).toEqual(["Trager"]);
 	});
+
+	test("a search with an old name also tries the new name", () => {
+		expect(itemTypeSearchTexts("battle call: trager")).toEqual([
+			"battle call: trager",
+			"Battle Cry: trager",
+		]);
+		expect(itemTypeSearchTexts("Medic Cry")).toEqual([
+			"Medic Cry",
+			"Medic Call",
+		]);
+	});
 });

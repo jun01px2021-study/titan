@@ -1,8 +1,10 @@
 "use client";
 
 // The menu on a right-click on any player (avatar or name): their profile,
-// its link, their inventory, and for guild officers an invite. One menu is
-// mounted for the whole site (in the providers); every `PlayerLink` opens it.
+// its link, their inventory, for guild officers an invite, and Block /
+// Unblock (#216), so the author of a comment or chat line can be blocked
+// where they are. One menu is mounted for the whole site (in the
+// providers); every `PlayerLink` opens it.
 // Shift and right-click keeps the browser's own menu.
 import {
 	DropdownMenu,
@@ -26,6 +28,8 @@ import {
 } from "@/components/social/player-menu-store";
 import { toast } from "@/lib/toast";
 
+import { BlockConfirmDialog, BlockMenuItem } from "./block-menu";
+
 async function copyProfileLink(steamId: string) {
 	try {
 		await navigator.clipboard.writeText(
@@ -47,6 +51,9 @@ export function PlayerMenu() {
 		[target]
 	);
 	const [open, setOpen] = useState(false);
+	/** The player a block is asked for; the dialog outlives the menu. */
+	const [blocking, setBlocking] = useState<string | null>(null);
+	const [confirming, setConfirming] = useState(false);
 	useEffect(
 		() =>
 			onPlayerMenu((next) => {
@@ -61,34 +68,51 @@ export function PlayerMenu() {
 	const { steamId } = target;
 	const profile = `/u/${steamId}` as Route;
 	return (
-		<DropdownMenu onOpenChange={setOpen} open={open}>
-			<DropdownMenuContent
-				align="start"
-				anchor={anchor}
-				aria-label="Player menu"
-				className="w-52"
-				sideOffset={2}
-			>
-				<DropdownMenuItem render={<Link href={profile} prefetch={false} />}>
-					<UserRoundIcon /> Open profile
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					render={<a href={target.href} rel="noopener" target="_blank" />}
+		<>
+			<DropdownMenu onOpenChange={setOpen} open={open}>
+				<DropdownMenuContent
+					align="start"
+					anchor={anchor}
+					aria-label="Player menu"
+					className="w-52"
+					sideOffset={2}
 				>
-					<ExternalLinkIcon /> Open in new tab
-				</DropdownMenuItem>
-				<DropdownMenuItem onClick={() => copyProfileLink(steamId)}>
-					<LinkIcon /> Copy profile link
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					render={
-						<Link href={`/inventory/${steamId}` as Route} prefetch={false} />
-					}
-				>
-					<BackpackIcon /> Inventory
-				</DropdownMenuItem>
-				<InviteMenuItem steamId={steamId} />
-			</DropdownMenuContent>
-		</DropdownMenu>
+					<DropdownMenuItem render={<Link href={profile} prefetch={false} />}>
+						<UserRoundIcon /> Open profile
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						render={<a href={target.href} rel="noopener" target="_blank" />}
+					>
+						<ExternalLinkIcon /> Open in new tab
+					</DropdownMenuItem>
+					<DropdownMenuItem onClick={() => copyProfileLink(steamId)}>
+						<LinkIcon /> Copy profile link
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						render={
+							<Link href={`/inventory/${steamId}` as Route} prefetch={false} />
+						}
+					>
+						<BackpackIcon /> Inventory
+					</DropdownMenuItem>
+					<InviteMenuItem steamId={steamId} />
+					<BlockMenuItem
+						onBlock={() => {
+							setBlocking(steamId);
+							setConfirming(true);
+						}}
+						steamId={steamId}
+					/>
+				</DropdownMenuContent>
+			</DropdownMenu>
+			{blocking ? (
+				<BlockConfirmDialog
+					key={blocking}
+					onOpenChange={setConfirming}
+					open={confirming}
+					steamId={blocking}
+				/>
+			) : null}
+		</>
 	);
 }

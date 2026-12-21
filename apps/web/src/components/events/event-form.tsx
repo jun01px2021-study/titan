@@ -171,8 +171,8 @@ export function EventForm({
 				{staff ? (
 					<FieldBox
 						htmlFor="challenge"
-						label="Challenge"
-						note="If this event is tied to a challenge set, indicate it here."
+						label="Campaign"
+						note="If this event is tied to a campaign, pick it here."
 						wide
 					>
 						<EventChallengeField

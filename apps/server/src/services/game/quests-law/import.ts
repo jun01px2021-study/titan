@@ -84,7 +84,7 @@ async function lawModulesByLegacyId(): Promise<
  * damage, no parameters) was counted by quest id in the 2019 plugin: its rule
  * comes from `legacy-quest-rules.ts` (titantf/titan#776).
  */
-function questLaw(x: Record<string, unknown>, legacyId: number) {
+export function questLaw(x: Record<string, unknown>, legacyId: number) {
 	const own = {
 		gamemode: str(x.quest_module_gamemode),
 		map: str(x.quest_module_map),

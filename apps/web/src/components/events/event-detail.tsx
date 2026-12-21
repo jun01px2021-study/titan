@@ -1,228 +1,229 @@
 "use client";
 
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
-import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	CalendarIcon,
-	EyeIcon,
-	GiftIcon,
-	RepeatIcon,
-	ServerIcon,
-	ShieldAlertIcon,
-	SwordsIcon,
-} from "lucide-react";
+import { EyeIcon, GiftIcon, RepeatIcon, ShieldAlertIcon } from "lucide-react";
 import Link from "next/link";
+import { type ReactNode, useEffect, useState } from "react";
+
 import { BackLink } from "@/components/site/back-link";
 import { Prose } from "@/components/site/prose";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
+import { countLabel } from "@/lib/format";
+
+import type { CalendarEvent } from "./calendar-links";
 import { Comments } from "./comments";
 import { EventBanner, LiveBadge } from "./event-banner";
-import { EventActions, TagList } from "./event-card";
-import { HostAvatar } from "./host-avatar";
+import { TagList } from "./event-card";
+import { EventPack } from "./event-pack";
+import { EventPeople } from "./event-people";
+import { AddToCalendar, ShareEvent } from "./event-share";
+import { WhenRow, WhereRow } from "./event-when-where";
 import { ModerationToolbar } from "./moderation-toolbar";
 import { RsvpButtons } from "./rsvp-buttons";
 import type { EventDetail } from "./types";
-import { countdown, formatDate, formatEventRange } from "./utils";
+import { countdown, dateTile, formatDate, formatEventRange } from "./utils";
 import { ViewTracker } from "./view-tracker";
 
-function Stat({ label, value }: { label: string; value: number }) {
+type Detail = EventDetail["event"];
+
+const CHIP =
+	"inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider";
+
+/** The cover: the host's banner, or the event's own colour with its date. */
+function Cover({ event }: { event: Detail }) {
+	const { day, month } = dateTile(event.startAt);
 	return (
-		<div className="flex flex-col">
-			<span className="font-semibold tabular-nums">{value}</span>
-			<span className="text-muted-foreground text-xs">{label}</span>
-		</div>
+		<EventBanner
+			className="aspect-[16/10] w-full rounded-2xl"
+			event={event}
+			priority
+		>
+			{event.banner ? null : (
+				<div className="absolute inset-x-5 bottom-4 text-white">
+					<p
+						className="font-semibold text-sm text-white/75 uppercase tracking-widest"
+						suppressHydrationWarning
+					>
+						{month}
+					</p>
+					<p
+						className="font-display font-extrabold text-7xl tabular-nums leading-none"
+						suppressHydrationWarning
+					>
+						{day}
+					</p>
+				</div>
+			)}
+			{event.live ? (
+				<LiveBadge className="absolute top-3 left-3 shadow-sm" />
+			) : null}
+		</EventBanner>
 	);
 }
 
-function SideCard({
-	title,
-	icon,
-	children,
-}: {
-	title: string;
-	icon: React.ReactNode;
-	children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="space-y-3 rounded-2xl bg-card p-4">
-			<h2 className={`flex items-center gap-2 ${SIDE_TITLE}`}>
-				{icon}
-				{title}
-			</h2>
-			<div>{children}</div>
+		<section className="space-y-3">
+			<h2 className={SIDE_TITLE}>{title}</h2>
+			{children}
 		</section>
 	);
 }
 
-function ServerStatusLine({
-	server,
-	ip,
+/** The register card: when it starts, the answer buttons, then calendar and share. */
+function RegisterCard({
+	detail,
+	ended,
+	signedIn,
 }: {
-	server: NonNullable<EventDetail["server"]>;
-	ip: string;
+	detail: EventDetail;
+	ended: boolean;
+	signedIn: boolean;
 }) {
-	const players = `${server.players}${server.connecting > 0 ? ` (+${server.connecting})` : ""}/${server.slots} players${server.map ? ` · ${server.map}` : ""}`;
+	const { event, recap } = detail;
+	const open = !(event.pending || event.deleted || ended);
+	const [origin, setOrigin] = useState("https://titan.tf");
+	useEffect(() => setOrigin(window.location.origin), []);
+	const calendar: CalendarEvent = {
+		allDay: event.allDay,
+		description: event.excerpt,
+		endsAt: event.endsAt,
+		id: event.id,
+		location: event.serverIp || event.link,
+		startAt: event.startAt,
+		title: event.title,
+		url: `${origin}/events/${event.id}`,
+	};
+	const went = event.counts.yes;
 	return (
-		<p className="flex items-center gap-2 text-sm">
-			<ServerIcon className="size-4 text-muted-foreground" />
-			<span
+		<div className="space-y-3 rounded-2xl bg-card p-4">
+			<p
 				className={cn(
-					"size-2 rounded-full",
-					server.online ? "bg-green-500" : "bg-muted-foreground"
+					"font-semibold text-sm",
+					event.live
+						? "text-red-600 dark:text-red-400"
+						: "text-muted-foreground"
 				)}
-			/>
-			{server.online ? (
-				<span>{players}</span>
-			) : (
-				<span className="text-muted-foreground">Offline</span>
-			)}
-			<span className="text-muted-foreground text-xs tabular-nums">{ip}</span>
-		</p>
-	);
-}
-
-type EventPack = NonNullable<EventDetail["challenge"]>;
-
-const rewardText = (rewards: EventPack["rewards"]) =>
-	rewards
-		.map((r) => (r.quantity > 1 ? `${r.quantity}x ${r.name}` : r.name))
-		.join(", ");
-
-function ChallengeCard({
-	challenge,
-	linkOn,
-}: {
-	challenge: EventPack;
-	linkOn: boolean;
-}) {
-	const total = challenge.tasks.length;
-	const needed =
-		challenge.required > 0 && challenge.required < total
-			? `any ${challenge.required} of ${total} tasks`
-			: "every task";
-	return (
-		<SideCard icon={<SwordsIcon className="size-4" />} title="Challenges">
-			<div className="space-y-3 text-sm">
-				<div>
-					<p className="font-semibold">{challenge.name}</p>
-					{challenge.description ? (
-						<p className="text-muted-foreground">{challenge.description}</p>
-					) : null}
-				</div>
-				{total > 0 ? (
-					<ul className="space-y-2">
-						{challenge.tasks.map((t) => (
-							<li className="rounded-lg bg-tint px-3 py-2" key={t.id}>
-								<p className="font-medium">{t.name}</p>
-								{t.description ? (
-									<p className="text-muted-foreground text-xs">
-										{t.description}
-									</p>
-								) : null}
-								{t.rewards.length > 0 ? (
-									<p className="mt-1 flex items-center gap-1 text-xs">
-										<GiftIcon className="size-3 shrink-0" />
-										{rewardText(t.rewards)}
-									</p>
-								) : null}
-							</li>
-						))}
-					</ul>
-				) : null}
-				{challenge.rewards.length > 0 ? (
-					<p className="flex items-start gap-1.5">
-						<GiftIcon className="mt-0.5 size-4 shrink-0" />
-						<span>
-							Finish {needed} for {rewardText(challenge.rewards)}.
-						</span>
-					</p>
-				) : null}
-				{linkOn ? (
-					<a
-						className={buttonVariants({ className: "w-full", size: "sm" })}
-						href={
-							challenge.code
-								? `/challenges?code=${encodeURIComponent(challenge.code)}`
-								: "/challenges"
-						}
-					>
-						{challenge.code ? "Redeem event code" : "See challenges"}
-					</a>
-				) : (
-					<p className="text-muted-foreground text-xs">
-						{challenge.code
-							? `Event code: ${challenge.code}`
-							: "Starts on its own when you play on a titan.tf server during the event. Progress counts in game."}
-					</p>
-				)}
-			</div>
-		</SideCard>
-	);
-}
-
-function StatsRow({ event }: { event: EventDetail["event"] }) {
-	return (
-		<div className="flex flex-wrap gap-6 rounded-xl bg-tint px-4 py-3">
-			<div className="flex items-center gap-1.5">
-				<EyeIcon className="size-4 text-muted-foreground" />
-				<Stat label="Views" value={event.views} />
-			</div>
-			{event.canRegister ? (
-				<>
-					<Stat label="Going" value={event.counts.yes} />
-					<Stat label="Interested" value={event.counts.maybe} />
-					<Stat label="Can't go" value={event.counts.no} />
-				</>
+				suppressHydrationWarning
+			>
+				{countdown(event)}
+			</p>
+			{open && event.canRegister ? (
+				<RsvpButtons
+					eventId={event.id}
+					initial={event.myRsvp}
+					signedIn={signedIn}
+				/>
 			) : null}
+			{open && !event.canRegister ? (
+				<p className="text-sm">No sign-up needed. Join when it starts.</p>
+			) : null}
+			{ended ? (
+				<p className="text-sm">
+					{event.canRegister && went > 0
+						? `${countLabel(went, "player")} went`
+						: "This event is over."}
+					{recap
+						? ` ${countLabel(recap.finished, "player")} finished the pack.`
+						: ""}
+				</p>
+			) : null}
+			<div className="flex flex-wrap gap-2">
+				{ended || event.deleted ? null : <AddToCalendar event={calendar} />}
+				<ShareEvent title={event.title} url={calendar.url} />
+			</div>
 		</div>
 	);
 }
 
-function RsvpSection({
-	event,
-	signedIn,
-}: {
-	event: EventDetail["event"];
-	signedIn: boolean;
-}) {
-	if (!event.canRegister || event.pending || event.deleted) {
-		return null;
-	}
-	if (!signedIn) {
-		return (
-			<p className="text-muted-foreground text-sm">
-				Sign in to register for this event.
+/** Tags, bonuses and the other dates of a recurring event. */
+function Extras({ detail }: { detail: EventDetail }) {
+	const { event, boosts, series } = detail;
+	return (
+		<div className="space-y-5">
+			{event.tags.length > 0 ? (
+				<Section title="Tags">
+					<TagList tags={event.tags} />
+				</Section>
+			) : null}
+			{boosts.length > 0 ? (
+				<Section title="Bonuses">
+					<ul className="space-y-2">
+						{boosts.map((b) => (
+							<li className="flex items-center gap-2.5 text-sm" key={b.id}>
+								<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+									<GiftIcon className="size-4" />
+								</span>
+								{b.text}
+							</li>
+						))}
+					</ul>
+				</Section>
+			) : null}
+			{series.length > 0 ? (
+				<Section title="Also on">
+					<ul className="max-h-72 space-y-0.5 overflow-y-auto">
+						{series.map((s) => (
+							<li key={s.id}>
+								<Link
+									className={cn(
+										"flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted",
+										s.id === event.id && "bg-muted font-semibold",
+										s.deleted && "text-muted-foreground line-through"
+									)}
+									href={`/events/${s.id}`}
+								>
+									<RepeatIcon className="size-3.5 shrink-0 text-muted-foreground" />
+									<span suppressHydrationWarning>
+										{s.allDay
+											? formatDate(s.startAt)
+											: formatEventRange({ ...s, allDay: false })}
+									</span>
+								</Link>
+							</li>
+						))}
+					</ul>
+				</Section>
+			) : null}
+			<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+				<EyeIcon className="size-3.5" />
+				{countLabel(event.views, "view")}
 			</p>
-		);
-	}
-	return <RsvpButtons eventId={event.id} initial={event.myRsvp} />;
+		</div>
+	);
 }
 
+/**
+ * One event, laid out like an invite (#1059): the cover and the people on
+ * the left, then the title, when and where, one clear Register button,
+ * the details, the challenge pack and the discussion.
+ */
 export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
-	const { event, boosts, series, server } = detail;
-	// The linked pack always shows; its /challenges link only while that flag is on.
+	// The linked campaign always shows; its Campaign tab link only while that flag is on.
 	const { challenges: challengesOn } = useFlags();
-	const { challenge } = detail;
+	const { event, challenge, recap, server } = detail;
+	const ended = new Date(event.endsAt).getTime() < Date.now();
+	const people = (
+		<EventPeople
+			ended={ended}
+			finished={recap?.finished ?? 0}
+			finishers={recap?.finishers ?? []}
+			going={event.canRegister ? (detail.going ?? []) : null}
+			goingCount={event.counts.yes}
+			host={event.host}
+			interested={event.counts.maybe}
+		/>
+	);
 	return (
 		<div className="space-y-5">
 			<ViewTracker eventId={event.id} />
-			<div>
-				<BackLink className="mb-3" href="/events">
-					Events
-				</BackLink>
-				<div className="flex flex-wrap items-end justify-between gap-3">
-					<div className="flex min-w-0 flex-wrap items-center gap-2">
-						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
-							{event.title}
-						</h1>
-						{event.live ? <LiveBadge /> : null}
-					</div>
-					<ModerationToolbar detail={detail} />
-				</div>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<BackLink href="/events">Events</BackLink>
+				<ModerationToolbar detail={detail} />
 			</div>
 
 			{event.deleted ? (
@@ -245,95 +246,61 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 				</Alert>
 			) : null}
 
-			<div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-				<div className="min-w-0 space-y-5">
-					<article className="overflow-hidden rounded-2xl bg-card">
-						<EventBanner className="h-56" event={event} priority>
-							<div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-							<div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-end justify-between gap-2 text-white">
-								<div className="space-y-0.5">
-									<p className="flex items-center gap-1.5 text-sm">
-										<CalendarIcon className="size-4" />{" "}
-										{formatEventRange(event)}
-									</p>
-									<p className="text-white/80 text-xs" suppressHydrationWarning>
-										{countdown(event)}
-									</p>
-								</div>
-								<EventActions event={event} />
+			<div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
+				<aside className="space-y-6 lg:sticky lg:top-20">
+					<Cover event={event} />
+					<div className="hidden space-y-6 lg:block">
+						{people}
+						<Extras detail={detail} />
+					</div>
+				</aside>
+
+				<div className="min-w-0 space-y-8">
+					<header className="space-y-4">
+						{event.recurring || ended ? (
+							<div className="flex flex-wrap gap-1.5">
+								{ended ? <span className={CHIP}>Ended</span> : null}
+								{event.recurring ? (
+									<span className={CHIP}>
+										<RepeatIcon className="size-3" />
+										Recurring
+									</span>
+								) : null}
 							</div>
-						</EventBanner>
-						<div className="space-y-5 p-4 md:p-5">
-							{server ? (
-								<ServerStatusLine ip={event.serverIp} server={server} />
-							) : null}
-							<StatsRow event={event} />
-							<RsvpSection event={event} signedIn={!!me} />
-							<div>
-								<h2 className={`mb-2 ${SIDE_TITLE}`}>Details</h2>
-								{event.description.trim() ? (
-									<Prose html={event.descriptionHtml} />
-								) : (
-									<p className="text-muted-foreground text-sm">
-										The host has not added details.
-									</p>
-								)}
-							</div>
-							<div className="flex flex-wrap items-center justify-between gap-3">
-								<div className="flex items-center gap-2 text-sm">
-									<span className="text-muted-foreground">Hosted by</span>
-									<HostAvatar profile={event.host} showName />
-								</div>
-								<TagList tags={event.tags} />
-							</div>
+						) : null}
+						<h1 className="text-balance font-display font-extrabold text-[clamp(2rem,8.6vw,3.25rem)] uppercase leading-[0.92]">
+							{event.title}
+						</h1>
+						<div className="space-y-3">
+							<WhenRow event={event} />
+							<WhereRow event={event} server={server} />
 						</div>
-					</article>
+					</header>
+
+					<RegisterCard detail={detail} ended={ended} signedIn={!!me} />
+
+					<div className="lg:hidden">{people}</div>
+
+					<Section title="About">
+						{event.description.trim() ? (
+							<Prose html={event.descriptionHtml} />
+						) : (
+							<p className="text-muted-foreground text-sm">
+								The host has not added details.
+							</p>
+						)}
+					</Section>
+
+					{challenge ? (
+						<EventPack linkOn={!!challengesOn} pack={challenge} />
+					) : null}
+
+					<div className="lg:hidden">
+						<Extras detail={detail} />
+					</div>
+
 					<Comments eventId={event.id} />
 				</div>
-
-				<aside className="space-y-3">
-					{challenge ? (
-						<ChallengeCard challenge={challenge} linkOn={!!challengesOn} />
-					) : null}
-					{boosts.length > 0 ? (
-						<SideCard icon={<GiftIcon className="size-4" />} title="Bonuses">
-							<ul className="space-y-2">
-								{boosts.map((b) => (
-									<li className="flex items-center gap-2 text-sm" key={b.id}>
-										<span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-foreground text-background">
-											<GiftIcon className="size-3.5" />
-										</span>
-										{b.text}
-									</li>
-								))}
-							</ul>
-						</SideCard>
-					) : null}
-					{series.length > 0 ? (
-						<SideCard
-							icon={<RepeatIcon className="size-4" />}
-							title="Recurring on"
-						>
-							<ul className="max-h-80 space-y-1 overflow-y-auto">
-								{series.map((s) => (
-									<li key={s.id}>
-										<Link
-											className={cn(
-												"block rounded-md px-2 py-1 text-sm hover:bg-muted",
-												s.deleted && "text-muted-foreground line-through"
-											)}
-											href={`/events/${s.id}`}
-										>
-											{s.allDay
-												? formatDate(s.startAt)
-												: formatEventRange({ ...s, allDay: false })}
-										</Link>
-									</li>
-								))}
-							</ul>
-						</SideCard>
-					) : null}
-				</aside>
 			</div>
 		</div>
 	);

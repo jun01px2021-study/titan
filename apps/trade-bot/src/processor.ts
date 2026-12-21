@@ -8,7 +8,9 @@
 //     ─► backend claim (persists the offer id before accepting)
 //     ─► accept (never confirmed: a confirmation request is an anomaly → cancel)
 //     ─► wait for Accepted AND the exchange (GetTradeStatus) to be Complete
-//     ─► backend fulfil with the received (new) asset ids (retried with backoff)
+//        (InEscrow: the backend tells the player; failed: released with the state's reason)
+//     ─► the received (new) asset ids are in the bot's backpack (else retry later)
+//     ─► backend fulfil with them and offerState Accepted (retried with backoff)
 //   reconcile(): accepted/held-but-unfulfilled orders are re-checked on startup and periodically.
 //   verifyPayments(): fulfilled trades are re-checked daily for 30 days (Steam rollbacks).
 import type { Logger } from "pino";
@@ -26,11 +28,11 @@ import { type DonationOutcome, Donations } from "./donations";
 import { audit } from "./logger";
 import {
 	FAILED_STATES,
+	failedReasonOf,
 	type SteamPort,
 	stateName,
 	type TradeExchange,
 	type TradeWaitDeps,
-	tradeStatusName,
 	waitForTrade,
 } from "./trade-wait";
 import {
@@ -45,6 +47,7 @@ import {
 	OfferState,
 	precheckOffer,
 } from "./validator";
+import { verifyPayments } from "./verify-payments";
 
 export type { SteamPort, TradeExchange } from "./trade-wait";
 
@@ -578,12 +581,12 @@ export class OfferProcessor {
 		const trade = await waitForTrade(this.tradeWait, offerId, waitMs);
 		if (trade.result === "pending") {
 			if (trade.escrow) {
-				audit(this.log, "offer.in_escrow", { orderId, tradeOfferId: offerId });
+				await this.markEscrow(offerId, orderId);
 			}
 			return "pending"; // reconcile picks it up
 		}
 		if (trade.result === "failed") {
-			return this.release(offerId, orderId, "STEAM_FAILED", trade.why);
+			return this.release(offerId, orderId, trade.reason, trade.why);
 		}
 		return this.fulfil(offerId, orderId, want, trade.exchange);
 	}
@@ -612,12 +615,16 @@ export class OfferProcessor {
 			return "error";
 		}
 		const assetIds = received.map((i) => String(i.assetid));
+		if (!(await this.inBackpack(assetIds, ctx))) {
+			return "pending"; // reconcile looks again
+		}
 		try {
 			const res = await retry(
 				() =>
 					this.backend.fulfil({
 						assetIds,
 						item: want.item,
+						offerState: OfferState.Accepted,
 						orderId,
 						receivedAt: new Date(this.now()).toISOString(),
 						tradeId: exchange.tradeId,
@@ -661,6 +668,38 @@ export class OfferProcessor {
 			});
 			return "error";
 		}
+	}
+
+	/** Steam holds the accepted trade: the backend tells the player, nothing is paid yet. */
+	private async markEscrow(offerId: string, orderId: string): Promise<void> {
+		const ctx = { orderId, tradeOfferId: offerId };
+		audit(this.log, "offer.in_escrow", ctx);
+		await this.backend.markEscrow?.(ctx).catch((error: unknown) => {
+			this.log.warn({ ...ctx, err: error }, "escrow report failed");
+		});
+	}
+
+	/** Credit waits until every received item is in the bot's backpack (#1253). */
+	private async inBackpack(
+		assetIds: string[],
+		ctx: { orderId: string; tradeOfferId: string }
+	): Promise<boolean> {
+		if (!this.steam.hasAssets) {
+			return true;
+		}
+		const found = await this.steam
+			.hasAssets(assetIds)
+			.catch((error: unknown) => {
+				this.log.warn({ ...ctx, err: error }, "backpack read failed");
+				return false;
+			});
+		if (!found) {
+			audit(this.log, "offer.not_in_backpack", {
+				...ctx,
+				reason: "NOT_IN_BACKPACK",
+			});
+		}
+		return found;
 	}
 
 	/** Re-check every accepted/held-but-unfulfilled order (startup + periodic). */
@@ -724,11 +763,12 @@ export class OfferProcessor {
 					await this.handle(offer);
 				} else if (offer.state === OfferState.InEscrow) {
 					this.log.info(ctx, "offer still in escrow");
+					await this.markEscrow(order.tradeOfferId, order.id);
 				} else if (FAILED_STATES.has(offer.state)) {
 					await this.release(
 						order.tradeOfferId,
 						order.id,
-						"STEAM_FAILED",
+						failedReasonOf(offer.state),
 						stateName(offer.state)
 					);
 				}
@@ -738,38 +778,15 @@ export class OfferProcessor {
 		}
 	}
 
-	/**
-	 * Post-fulfil verification: the backend lists fulfilled trades due for a
-	 * re-check; a rollback status (Steam Support, failed commit) makes the
-	 * backend reverse the payment.
-	 */
-	async verifyPayments(): Promise<void> {
-		const due = await this.backend.paymentsToVerify();
-		for (const payment of due) {
-			if (this.isStopped()) {
-				return;
-			}
-			const ctx = {
-				orderId: payment.orderId,
-				tradeOfferId: payment.tradeOfferId,
-			};
-			try {
-				// biome-ignore lint/performance/noAwaitInLoops: one trade at a time (Steam rate limits)
-				const exchange = await this.steam.getExchange(payment.tradeOfferId);
-				const res = await this.backend.verifyPayment({
-					tradeOfferId: payment.tradeOfferId,
-					tradeStatus: exchange.status,
-				});
-				if (res.reversed) {
-					this.alarm("payment.reversed", {
-						...ctx,
-						tradeStatus: tradeStatusName(exchange.status),
-					});
-				}
-			} catch (error) {
-				this.log.warn({ ...ctx, err: error }, "payment verification failed");
-			}
-		}
+	/** Post-fulfil verification (Steam rollbacks and reversed offers): ./verify-payments.ts. */
+	verifyPayments(): Promise<void> {
+		return verifyPayments({
+			alarm: (event, fields) => this.alarm(event, fields),
+			backend: this.backend,
+			isStopped: () => this.stopped,
+			log: this.log,
+			steam: this.steam,
+		});
 	}
 
 	private track(id: string, fn: () => Promise<Outcome>): Promise<Outcome> {

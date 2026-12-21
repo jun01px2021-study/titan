@@ -2,6 +2,7 @@
 // tick and the status line of each, the markers over the objective and the
 // kills that count. The kind list and the setup are in sidequest-kinds.sp.
 // A tick returns 1 (won), -1 (failed, `why` says why) or 0 (still running).
+// The batch 2 kinds (#1180 to #1187) answer from their own files.
 
 /** One tick of the running kind. `status` gets the HUD's second line. */
 int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
@@ -12,6 +13,10 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 	{
 		strcopy(why, whyLen, g_sSqSettledWhy);
 		return g_iSqSettled;
+	}
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_Tick(timeUp, status, maxlen, why, whyLen); // #1274
 	}
 	float at[3];
 	switch (g_iSqKind)
@@ -75,15 +80,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		}
 		case SQ_KIND_CAPTURE:
 		{
-			SideQuestZone_Count(owners, enemies);
-			g_flSqProgress = SideQuest_CaptureStep(g_flSqProgress, owners, enemies, SQ_TICK);
-			SideQuestZone_Ring(owners > 0 && enemies > 0);
-			FormatEx(status, maxlen, "Held %d/%d s%s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal),
-				owners > 0 && enemies > 0 ? ", contested" : "");
-			if (g_flSqProgress >= g_flSqGoal)
-			{
-				return 1;
-			}
+			return SideQuestCapture_Tick(timeUp, status, maxlen, why, whyLen);
 		}
 		case SQ_KIND_DESTROY:
 		{
@@ -217,6 +214,42 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestNoUpgrades_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_DEFUSE:
+		{
+			return SideQuestDefuse_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_TANK:
+		{
+			return SideQuestTank_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_SNIPER:
+		{
+			return SideQuestSniper_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			return SideQuestSupply_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			return SideQuestLastStand_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_MEDIC:
+		{
+			return SideQuestMedic_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_NEST:
+		{
+			return SideQuestNest_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_HOTZONE, SQ_KIND_CRATE, SQ_KIND_GOLDRUSH, SQ_KIND_DUCKS, SQ_KIND_HEIST, SQ_KIND_CART:
+		{
+			return SideQuestRace_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		{
+			return SideQuestKills_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 	}
 	if (timeUp)
 	{
@@ -229,6 +262,11 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 /** Markers, refreshed every 2 s (an annotation fades on its own). */
 void SideQuestKinds_Markers()
 {
+	if (SideQuestDuel_Active())
+	{
+		SideQuestDuel_Markers();
+		return;
+	}
 	char text[48];
 	float none[3];
 	switch (g_iSqKind)
@@ -258,8 +296,7 @@ void SideQuestKinds_Markers()
 		}
 		case SQ_KIND_CAPTURE:
 		{
-			FormatEx(text, sizeof(text), "Capture: %d/%d s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal));
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
+			SideQuestCapture_Markers();
 		}
 		case SQ_KIND_EXTRACT:
 		{
@@ -298,6 +335,22 @@ void SideQuestKinds_Markers()
 		{
 			SideQuestMvM_MarkPacks();
 		}
+		case SQ_KIND_MEDIC:
+		{
+			SideQuestMedic_Markers();
+		}
+		case SQ_KIND_NEST:
+		{
+			SideQuestNest_Markers();
+		}
+		case SQ_KIND_HOTZONE, SQ_KIND_CRATE, SQ_KIND_GOLDRUSH, SQ_KIND_DUCKS, SQ_KIND_HEIST, SQ_KIND_CART:
+		{
+			SideQuestRace_Markers();
+		}
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		{
+			SideQuestKills_Markers();
+		}
 		case SQ_KIND_NOUPGRADES:
 		{
 			// The upgrade stations get a marker, so the team knows where not to buy.
@@ -311,11 +364,31 @@ void SideQuestKinds_Markers()
 				marked++;
 			}
 		}
+		case SQ_KIND_DEFUSE:
+		{
+			SideQuestDefuse_Markers();
+		}
+		case SQ_KIND_TANK:
+		{
+			SideQuestTank_Markers();
+		}
+		case SQ_KIND_SNIPER:
+		{
+			SideQuestSniper_Markers();
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			SideQuestSupply_Markers();
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			SideQuestLastStand_Markers();
+		}
 	}
 }
 
 /** A kill's owner team attacker and assister (humans) become contributors; true when either is one. */
-static bool SideQuestKinds_Credit(int victim, int attacker, int assister)
+bool SideQuestKinds_Credit(int victim, int attacker, int assister)
 {
 	bool counted = false;
 	if (attacker > 0 && attacker <= MaxClients && attacker != victim && IsClientInGame(attacker) && GetClientTeam(attacker) == g_iSqTeam && !g_bSqBot[attacker])
@@ -379,6 +452,26 @@ void SideQuestKinds_OnDeath(int victim, int attacker, int assister, int deathFla
 				}
 				SideQuestKinds_Credit(victim, attacker, assister);
 			}
+		}
+		case SQ_KIND_DEFUSE:
+		{
+			SideQuestDefuse_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_TANK:
+		{
+			SideQuestTank_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_SNIPER:
+		{
+			SideQuestSniper_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			SideQuestSupply_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			SideQuestLastStand_OnDeath(victim, attacker, assister);
 		}
 	}
 }

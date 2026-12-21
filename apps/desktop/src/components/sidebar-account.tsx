@@ -1,3 +1,8 @@
+import {
+	ICON_BOX,
+	RowIcon,
+	rowClass,
+} from "@hype/site/components/site/nav-row";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
 import {
@@ -6,15 +11,22 @@ import {
 	type LucideIcon,
 	SettingsIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { useAccount } from "../lib/queries";
 import { AccountMenu } from "./account-menu";
 import { NotificationsBell } from "./notifications-bell";
 
-/** A footer button: icon and words, or the icon alone in the rail (#736). */
+const OPEN = { "--rail-open": 1 } as CSSProperties;
+const CLOSED = { "--rail-open": 0 } as CSSProperties;
+
+/**
+ * A footer button in the nav list's row box (#1137): 3rem tall, the icon
+ * centred in its 3rem square and the words right after it, so Sign in lines
+ * up with the rows above; the icon alone in the rail (#736).
+ */
 function FooterButton({
-	icon: Icon,
+	icon,
 	label,
 	onClick,
 	rail,
@@ -25,19 +37,24 @@ function FooterButton({
 	rail: boolean;
 }) {
 	return (
-		<Button
+		<button
 			className={cn(
-				"h-12 rounded-full",
-				rail ? "w-12 justify-center px-0" : "w-full justify-start"
+				rowClass("rail"),
+				rail ? "pr-0" : "@max-[14.5rem]:pr-3 @max-[14.5rem]:text-base"
 			)}
 			data-tip-side={rail ? "right" : undefined}
 			onClick={onClick}
+			style={rail ? CLOSED : OPEN}
 			title={rail ? label : undefined}
-			variant="ghost"
+			type="button"
 		>
-			<Icon data-icon={rail ? undefined : "inline-start"} />
-			<span className={rail ? "sr-only" : undefined}>{label}</span>
-		</Button>
+			<span className={ICON_BOX}>
+				<RowIcon active={false} icon={icon} />
+			</span>
+			<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
+				{label}
+			</span>
+		</button>
 	);
 }
 

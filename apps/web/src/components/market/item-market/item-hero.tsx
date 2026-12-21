@@ -18,6 +18,11 @@ import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { DetailHero } from "@/components/site/detail-hero";
 import { formatCredits } from "@/lib/format";
+import {
+	ITEM_DESCRIPTION_CLASS,
+	itemDescriptionClamp,
+	itemDescriptionText,
+} from "@/lib/item-description";
 import { qualityColor } from "@/lib/items";
 
 import { BuyButton } from "./buy-button";
@@ -171,8 +176,10 @@ export function ItemHero({
 			title={<ColouredText text={item.name} />}
 		>
 			{item.description ? (
-				<p className="line-clamp-3 max-w-prose whitespace-pre-line text-muted-foreground text-sm">
-					{item.description.replaceAll("\\n", "\n")}
+				<p
+					className={`${itemDescriptionClamp(item.description, 3)} ${ITEM_DESCRIPTION_CLASS} max-w-prose text-muted-foreground text-sm`}
+				>
+					{itemDescriptionText(item.description)}
 				</p>
 			) : null}
 			<ItemPreview className="mt-3 max-w-md" item={preview.item} />

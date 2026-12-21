@@ -58,8 +58,9 @@ export function StreakTiersDialog({
 				<DialogHeader>
 					<DialogTitle>Streak fire</DialogTitle>
 					<DialogDescription>
-						Play on titan.tf servers on days in a row and the fire behind your
-						avatar changes colour and grows.
+						Each day you play on titan.tf servers adds a day, and the fire
+						behind your avatar changes colour and grows. A missed day takes one
+						day off, not the whole streak.
 					</DialogDescription>
 				</DialogHeader>
 				<div

@@ -30,14 +30,21 @@ test("a site page sits beside the sidebar and closes on leaving", async ({
 	expect(problems).toEqual([]);
 });
 
-test("Servers is titan.tf's Play page, also from an old link (#944)", async ({
+test("Servers beside PLAY is titan.tf's Play page, also from an old link (#944, #1266)", async ({
 	page,
 }) => {
 	const problems = watch(page);
 	await open(page, "settings", ["no-auto-update"]);
+	// Not a row of the list any more: the lightning button beside PLAY.
+	await expect(
+		page
+			.getByRole("navigation", { name: "Pages" })
+			.getByRole("button", { exact: true, name: "Servers" })
+	).toHaveCount(0);
 	const servers = page
-		.getByRole("navigation", { name: "Pages" })
-		.getByRole("button", { name: "Servers" });
+		.locator("#app-sidebar")
+		.getByRole("button", { exact: true, name: "Servers" });
+	await expect(servers).not.toHaveAttribute("aria-current", "page");
 	await servers.click();
 	await expect(title(page)).toHaveText("Play");
 	await expect(view(page)).toHaveText("titan.tf/servers");
@@ -48,6 +55,7 @@ test("Servers is titan.tf's Play page, also from an old link (#944)", async ({
 	await expect(title(page)).toHaveText("Play");
 	await expect(view(page)).toHaveText("titan.tf/servers");
 	await expect(page).toHaveURL(/#site\/servers$/u);
+	await expect(servers).toHaveAttribute("aria-current", "page");
 	expect(problems).toEqual([]);
 });
 

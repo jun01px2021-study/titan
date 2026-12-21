@@ -66,7 +66,7 @@ export interface LiveCommands {
 
 /** The site page each card opens. */
 export const LIVE_PATHS = {
-	goal: "/challenges",
+	goal: "/contracts/campaign",
 	legend: "/return-of-the-legends",
 	raid: "/servers",
 } as const;

@@ -255,7 +255,12 @@ describe("the title on player references", () => {
 			0,
 			TITLE_SLOT_ID
 		);
-		const chip = { color: "E7B53B", id: String(def._id), name: "Admin" };
+		const chip = {
+			color: "E7B53B",
+			id: String(def._id),
+			key: ADMIN.key,
+			name: "Admin",
+		};
 
 		const cards = await loadUserCards([giver.id, runner.id, nobody.id]);
 		expect(cards.get(runner.id)?.title).toEqual(chip);

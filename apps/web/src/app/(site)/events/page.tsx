@@ -1,8 +1,7 @@
 import type { UpdatesFacets, UpdatesPage } from "@hype/contracts/updates";
 import type { Metadata } from "next";
 
-import { EventHistory } from "@/components/events/event-history";
-import { EventsHome } from "@/components/events/events-home";
+import { EventsHome, type EventsView } from "@/components/events/events-home";
 import { EventsNav, NewEventButton } from "@/components/events/events-nav";
 import type { LiveAndSoon } from "@/components/events/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -17,13 +16,27 @@ export const metadata: Metadata = pageMetadata({
 	title: "Events",
 });
 
-export default async function EventsPage() {
+export default async function EventsPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ view?: string | string[] }>;
+}) {
+	const view: EventsView =
+		(await searchParams).view === "past" ? "past" : "upcoming";
+	const past = view === "past";
+	// Each view loads only what it shows: Past the official history, Upcoming the live list.
 	const [initial, history, facets] = await Promise.all([
-		apiGetOrNull<LiveAndSoon>("/api/events").catch(() => null),
-		apiGetPublicOrNull<UpdatesPage>("/api/updates", { type: "event" }).catch(
-			() => null
-		),
-		apiGetPublicOrNull<UpdatesFacets>("/api/updates/facets").catch(() => null),
+		past ? null : apiGetOrNull<LiveAndSoon>("/api/events").catch(() => null),
+		past
+			? apiGetPublicOrNull<UpdatesPage>("/api/updates", {
+					type: "event",
+				}).catch(() => null)
+			: null,
+		past
+			? apiGetPublicOrNull<UpdatesFacets>("/api/updates/facets").catch(
+					() => null
+				)
+			: null,
 	]);
 	const years = (facets?.typeYears ?? [])
 		.filter((t) => t.type === "event")
@@ -34,15 +47,15 @@ export default async function EventsPage() {
 			<EventsNav />
 			<PageHeader
 				actions={<NewEventButton />}
-				description="Live, upcoming and past community events."
+				description="Community events on titan.tf. Register, add them to your calendar and play."
 				title="Events"
 			/>
-			<div className="space-y-10">
-				<EventsHome initial={initial} />
-				{history && history.total > 0 ? (
-					<EventHistory initial={history} years={years} />
-				) : null}
-			</div>
+			<EventsHome
+				history={history}
+				initial={initial}
+				view={view}
+				years={years}
+			/>
 		</PageContainer>
 	);
 }

@@ -1,7 +1,8 @@
 // The family medals' progress (titantf/titan#769): what the medal collection
 // (/inventory/medals) needs to show which contributor, donor, years, Smissmas,
 // Secret Santa, challenge and contract medals a player has, and how far they
-// are from the next. GET /api/medals/progress, the signed-in player's own.
+// are from the next. GET /api/medals/progress, the signed-in player's own;
+// GET /api/medals/players/:steamId, anyone's (playerMedalsSchema).
 import { z } from "zod";
 
 import { CLASS_TIERS } from "./contract-time";
@@ -35,6 +36,42 @@ export const medalProgressSchema = z.object({
 	}),
 });
 export type MedalProgress = z.infer<typeof medalProgressSchema>;
+
+/** The donor medals: the lifetime total (US cents) each one starts at. */
+export const DONOR_MEDAL_CENTS = [
+	500, 2500, 5000, 10_000, 25_000, 50_000,
+] as const;
+
+/**
+ * The start of the donor medal a total reaches (0 below the first): all that
+ * anyone but the player may see of what they gave.
+ */
+export function donorTierCents(cents: number): number {
+	let tier = 0;
+	for (const need of DONOR_MEDAL_CENTS) {
+		if (cents >= need) {
+			tier = need;
+		}
+	}
+	return tier;
+}
+
+/**
+ * GET /api/medals/players/:steamId: anyone's medals, for the Medals card on
+ * every profile. `progress` is the family medals' progress with the donor
+ * total cut to its tier (donorTierCents) and the join date to its day;
+ * `flair` is the legacy medal they hold, as GET /api/flair/mine names it.
+ */
+export const playerMedalsSchema = z.object({
+	flair: z.object({
+		/** The year on a Titan 2 Legacy medal; null for Titan 1 or none. */
+		badgeYear: z.number().int().nullable(),
+		/** The legacy medal's flair id, when they hold one. */
+		owned: z.array(z.string()),
+	}),
+	progress: medalProgressSchema,
+});
+export type PlayerMedals = z.infer<typeof playerMedalsSchema>;
 
 /** Whole years from `since` to `now` (birthday rule, UTC). */
 export function yearsBetween(since: Date, now: Date): number {

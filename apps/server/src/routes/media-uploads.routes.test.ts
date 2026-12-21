@@ -153,7 +153,7 @@ describe("what is refused", () => {
 			"CSRF"
 		);
 		await ban(user);
-		await expectError(await upload(user, png(16, 16)), 403, "FORBIDDEN");
+		await expectError(await upload(user, png(16, 16)), 403, "BANNED");
 		expect(objects.size).toBe(0);
 	});
 

@@ -4,6 +4,8 @@
 // - TitanItems_AnnounceItem: the item-received chat line of the legacy
 //   Item_Create (titan/item/function/item.sp), for plugins that show a grant
 //   the server made (loot, contract rewards, unboxing). It never grants.
+// - TitanItems_OfferChest: the "Open your chest now?" prompt after a chest was
+//   earned (level-up reward, supply chest or drop, #141).
 // - TitanItems_OnItemUse: the inventory's "Use" button for item types owned by
 //   other plugins (consumables, miscellaneous items such as chests and gifts).
 // - TitanItems_RarityColor: legacy GetRarityColor (titan/item/function/rarity.sp).
@@ -30,6 +32,17 @@
  * @param announceAll Everyone (true) or only the receiver.
  */
 native void TitanItems_AnnounceItem(int client, const char[] method, const char[] quality, const char[] name, int quantity = 1, bool announceAll = true);
+
+/**
+ * Ask "Open your <name> now?" (#141). Yes opens the backpack where that chest
+ * is (the chest list, or the search list for a fragment), from which it opens
+ * like any chest in the inventory; No closes. An offer still on screen is not
+ * replaced by the next one, so a run of pickups asks once.
+ *
+ * @param client Receiver (a human).
+ * @param name   Item name as granted, e.g. "Rare Chest", "Supply Chest Fragment".
+ */
+native void TitanItems_OfferChest(int client, const char[] name);
 
 /**
  * The player pressed "Use" on an inventory item that titan-items does not use
@@ -91,5 +104,6 @@ public SharedPlugin __pl_titan_items =
 public void __pl_titan_items_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanItems_AnnounceItem");
+	MarkNativeAsOptional("TitanItems_OfferChest");
 }
 #endif

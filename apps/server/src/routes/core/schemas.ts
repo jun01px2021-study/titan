@@ -20,8 +20,29 @@ export const ageStatusSchema = z.object({
 export const meResponse = z.object({
 	age: ageStatusSchema,
 	balances,
+	ban: z
+		.object({
+			createdAt: z.string(),
+			expiresAt: z.string().nullable().describe("Null while permanent"),
+			id: z.string(),
+			permanent: z.boolean(),
+			reason: z.string(),
+		})
+		.nullable()
+		.describe(
+			"Set while a ban locks the account out (403 BANNED on every other route)"
+		),
 	level: z.number().int(),
 	levelProgress: z.number().describe("0 to 1 inside the level"),
+	playing: z
+		.object({
+			address: z.string(),
+			country: z.string(),
+			server: z.string(),
+		})
+		.nullable()
+		.optional()
+		.describe("The game server the player is on right now; null when none"),
 	plus: z.boolean(),
 	profile: z
 		.object({

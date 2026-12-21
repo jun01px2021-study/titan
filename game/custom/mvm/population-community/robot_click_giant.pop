@@ -101,7 +101,7 @@ population
 			Class Scout
 			Skill Expert
 			Health 1600
-			ClassIcon scout_bonk_stun_giant
+			ClassIcon scout_stun_giant
 			WeaponRestrictions MeleeOnly
 			Item "Bonk! Atomic Punch"
 			Item "Bonk Helm"
@@ -169,7 +169,7 @@ population
 		}
 		T_TFBot_Giant_Scout_Hyper
 		{
-			ClassIcon	scout_fast_giant_hyper
+			ClassIcon	scout_fast
 			Health	1600
 			Name	"Giant Hyper Scout"
 			Class	Scout
@@ -639,7 +639,7 @@ population
 		}
 		T_TFBot_Giant_Scout_Milk_Hyper
 		{
-			ClassIcon	scout_shortstop_hyper_giant
+			ClassIcon	scout_shortstop
 			Health	1600
 			Name	"Giant Special Delivery Scout"
 			Class	Scout
@@ -769,7 +769,7 @@ population
 			Class Scout
 			Name "Giant Pistol Sniping Scout"
 			Item    "Das Metalmeatencasen"
-			ClassIcon scout_accu_giant
+			ClassIcon scout_accu
 			Skill Expert
 			Health 3200
 			WeaponRestrictions	SecondaryOnly
@@ -793,7 +793,7 @@ population
 		{
 			Class Scout
 			Name "Giant Healing Pistol Scout"
-			ClassIcon scout_peppistol_giant
+			ClassIcon scout_peppistol
 			Skill Expert
 			Health 1600
 			WeaponRestrictions	SecondaryOnly
@@ -819,7 +819,7 @@ population
 		{
 			Class Scout
 			Name "Giant Hyper Healing Pistol Scout"
-			ClassIcon scout_peppistol_hyper_giant
+			ClassIcon scout_peppistol
 			Skill Expert
 			Health 1600
 			WeaponRestrictions	SecondaryOnly
@@ -849,7 +849,7 @@ population
 			Item    "Das Metalmeatencasen"
 			Item	"the winger"
 			Item	"the virtual viewfinder"
-			ClassIcon scout_winger_giant
+			ClassIcon scout_winger
 			Skill Expert
 			Health 3200
 			WeaponRestrictions	SecondaryOnly
@@ -1003,7 +1003,7 @@ population
 		}
 		T_TFBot_Giant_Soldier_Scatter_Expert
 		{
-			ClassIcon	soldier_scatter_hyper_giant
+			ClassIcon	soldier_scatter
 			Health	4200
 			Name	"Giant Hyper Scatter Soldier"
 			Class	Soldier
@@ -1097,7 +1097,7 @@ population
 			Class Soldier
 			Skill Expert
 			Health 4000
-			ClassIcon soldier_airstrike_para_giant
+			ClassIcon soldier_airstrike_para
 			AutoJumpMin 12
 			AutoJumpMax 12
 			WeaponRestrictions PrimaryOnly
@@ -1166,7 +1166,7 @@ population
 		{
 			Class Soldier
 			Name "Giant Rapid Fire Soldier"
-			ClassIcon soldier_infinite_buff_giant
+			ClassIcon soldier_infinite_buff
 			Health 3800
 			Skill Expert
 			WeaponRestrictions PrimaryOnly
@@ -1485,7 +1485,7 @@ population
 		}
 		T_TFBot_Giant_Soldier_Stun_Spammer
 		{
-			ClassIcon	soldier_stun_infinite_giant
+			ClassIcon	soldier_stun
 			Health	4000
 			Name	"Giant Rapid Stunner Soldier"
 			Class	Soldier
@@ -1550,7 +1550,7 @@ population
 			Name "Giant Hyper Stunner Soldier"
 			Health 4200
 			WeaponRestrictions PrimaryOnly
-			ClassIcon soldier_stun_infinite_hyper_giant
+			ClassIcon soldier_stun
 			Attributes MiniBoss
 			Attributes HoldFireUntilFullReload
 			Attributes AlwaysCrit			
@@ -1729,7 +1729,7 @@ population
 		{
 			Class Soldier
 			Name "Colonel Direct Hit Barrage"
-			ClassIcon soldier_barrage_directhit
+			ClassIcon soldier_directhit
 			Health 4000
 
 			Skill Expert
@@ -1764,7 +1764,7 @@ population
 		{
 			Class Soldier
 			Name "Colonel Direct Hit Barrage"
-			ClassIcon soldier_barrage_directhit
+			ClassIcon soldier_directhit
 			Health 4000
 
 			Skill Expert
@@ -1793,7 +1793,7 @@ population
 		}
 		T_TFBot_Giant_Soldier_Fastrocket
 		{
-			ClassIcon	soldier_blast_giant
+			ClassIcon	soldier_giant
 			Health	3800
 			Name	"Giant Pusher Soldier"
 			Class	Soldier
@@ -2117,7 +2117,7 @@ population
 		{
 			Class Pyro
 			Name "Giant Long Flame Pyro"
-			ClassIcon pyro_long_giant
+			ClassIcon pyro_giant
 			Skill Expert
 			Health 3200
 			WeaponRestrictions PrimaryOnly
@@ -2200,7 +2200,7 @@ population
 		{
 			Class Pyro
 			Name "Giant Magnetic Flame Pyro"
-			ClassIcon pyro_magnet_giant
+			ClassIcon pyro_giant
 			Skill Expert
 			Health 3200
 			WeaponRestrictions PrimaryOnly
@@ -2814,7 +2814,7 @@ population
 			Class Demoman
 			Skill Expert
 			Name "Giant Infinite Sticky Demo"
-			ClassIcon demo_sticky_burst_infinite
+			ClassIcon demo_sticky_burst
 			Health 3800
 			Attributes MiniBoss
 			Attributes HoldFireUntilFullReload
@@ -2850,7 +2850,7 @@ population
 			Class Demoman
 			Skill Expert
 			Name "Giant Hyper Sticky Bomb Demo"
-			ClassIcon demo_sticky_hyper_giant
+			ClassIcon demo_sticky
 			Health 4200
 			Attributes MiniBoss
 			Attributes HoldFireUntilFullReload
@@ -2888,7 +2888,7 @@ population
 			Class Demoman
 			Skill Expert
 			Name "Giant Nuclear Sticky Demo"
-			ClassIcon demo_sticky_nuke_giant
+			ClassIcon demo_sticky
 			Health 4200
 			Attributes MiniBoss
 			Attributes HoldFireUntilFullReload
@@ -2928,7 +2928,7 @@ population
 			Class Demoman
 			Skill Expert
 			Name "Giant Hyper Sticky Bomb Demo"
-			ClassIcon demo_sticky_burst_hyper_giant
+			ClassIcon demo_sticky_burst
 			Health 4200
 			Attributes MiniBoss
 			Attributes HoldFireUntilFullReload
@@ -2965,7 +2965,7 @@ population
 			Class Demoman
 			Skill Expert
 			Name "Giant Hyper Sticky Bomb Demo"
-			ClassIcon demo_sticky_burst_infinite_hyper
+			ClassIcon demo_sticky_burst
 			Health 4200
 			Attributes MiniBoss
 			Attributes HoldFireUntilFullReload
@@ -3080,7 +3080,7 @@ population
 		}
 		T_TFBot_Giant_Demo_Spammer
 		{
-			ClassIcon	demo_spammer_giant
+			ClassIcon	demo_spammer
 			Health	3800
 			Name	"Giant Rapid Fire Demoman"
 			Class	Demoman
@@ -3268,7 +3268,7 @@ population
 		{
 			Class Demoman
 			Name "Giant Blast Demo"
-			ClassIcon demo_airburst_giant
+			ClassIcon demo_airburst
 			Health 3300
 			Skill Expert
 			WeaponRestrictions PrimaryOnly
@@ -3826,7 +3826,7 @@ population
 		{
 			Class Demoman
 			Name "Giant Samurai Demo"
-			ClassIcon demo_samurai_giant
+			ClassIcon demoknight_samurai
 			Skill Expert
 			Health 4000
 			WeaponRestrictions MeleeOnly
@@ -3902,7 +3902,7 @@ population
 		{
 			Class Heavyweapons
 			Name "Giant Poison Heavy"
-			ClassIcon heavy_toad_poison2_giant
+			ClassIcon heavy_giant
 			Skill Expert
 			Health 5000
 			WeaponRestrictions PrimaryOnly
@@ -4056,7 +4056,7 @@ population
 		}
 		T_TFBot_Giant_Heavy_Brassbeast_Hyper
 		{
-			ClassIcon	heavy_brassbeast_hyper_giant
+			ClassIcon	heavy_brassbeast
 			Health	5000
 			Name	"Giant Hyper Goldgun Heavy"
 			Class	HeavyWeapons
@@ -4500,7 +4500,7 @@ population
 		{
 			Class Heavyweapons
 			Name "Giant Blast Shotgun Heavy"
-			ClassIcon heavy_shotgun_blast_giant
+			ClassIcon heavy_shotgun_giant
 			Skill Expert
 			Health 5000
 			WeaponRestrictions SecondaryOnly
@@ -4528,7 +4528,7 @@ population
 		{
 			Class Heavyweapons
 			Name "Giant Rapid Shotgun Heavy"
-			ClassIcon heavy_shotgun_infinite_giant
+			ClassIcon heavy_shotgun_infinite
 			Skill Expert
 			Health 5000
 			WeaponRestrictions SecondaryOnly
@@ -4554,7 +4554,7 @@ population
 		}
 		T_TFBot_Giant_Heavy_Shotgun_Hunter
 		{
-			ClassIcon	chief_heavy_meat_sgtc_giant
+			ClassIcon	chief_heavy_meat_sgtc
 			Health	5000
 			Name	"Giant Heavy Hunter"
 			Class	HeavyWeapons

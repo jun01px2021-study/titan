@@ -4,7 +4,7 @@
 void SpawnPet(int client)
 {
 	int type = PetType(client);
-	if (type == 0 || g_Pet[type].model[0] == '\0' || !Titan_EntityRoom())
+	if (type == 0 || g_Pet[type].model[0] == '\0' || !PetRoom())
 		return;
 
 	if (g_Happiness[client] == 0)
@@ -18,7 +18,11 @@ void SpawnPet(int client)
 
 	int pet = CreateEntityByName("prop_dynamic_override");
 	if (pet <= MaxClients) // -1 when no edict is free (#909)
+	{
+		NoRoom(FreeEdicts());
 		return;
+	}
+	UsedEdict();
 	PrecacheModel(g_Pet[type].model);
 	SetEntityModel(pet, g_Pet[type].model);
 	DispatchKeyValue(pet, "targetname", "tf2_pet");
@@ -217,11 +221,15 @@ public Action Timer_Mood(Handle timer)
 
 void SetPetParticle(int client, int pet, const char[] effect)
 {
-	if (!g_cvMoodEffects.BoolValue || g_ParticleRef[client] != INVALID_ENT_REFERENCE || !Titan_EntityRoom())
+	if (!g_cvMoodEffects.BoolValue || g_ParticleRef[client] != INVALID_ENT_REFERENCE || !PetRoom())
 		return;
 	int particle = CreateEntityByName("info_particle_system");
 	if (particle <= MaxClients)
+	{
+		NoRoom(FreeEdicts());
 		return;
+	}
+	UsedEdict();
 	float pos[3];
 	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
 	TeleportEntity(particle, pos, NULL_VECTOR, NULL_VECTOR);

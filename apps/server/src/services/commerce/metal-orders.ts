@@ -30,6 +30,7 @@ import {
 } from "./constants";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { type ExchangeOrderLean, orderDate, orderOnce } from "./exchange";
+import { alertExchangeOrder } from "./exchange-alert";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
 import { type CommerceProfile, getProfileByUserId, notify } from "./users";
@@ -168,6 +169,13 @@ export function createMetalOrder(
 					steamId: profile.steamId,
 					type,
 					userId,
+				});
+				// Saved: staff check the Steam trade and confirm it (#186).
+				alertExchangeOrder({
+					amount,
+					id: String(order._id),
+					metalRefined: input.refined,
+					type,
 				});
 				return { order: toMetalOrder(order.toObject()), replayed: false };
 			} catch (error) {

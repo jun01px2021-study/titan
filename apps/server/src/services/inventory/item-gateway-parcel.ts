@@ -10,10 +10,12 @@
 // item level, the shop price paid…), so a copy comes out as it went in.
 import { InventoryItemModel, ITEM_COPY_FIELDS, type mongoose } from "@hype/db";
 
+import { assertNoMedals } from "../medals/locked";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import { type ItemRef, recordItemEvents } from "./item-history";
 import { originOfParcel, type StoredItemOrigin } from "./item-origin";
+import { missingLevels } from "./levels";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -58,6 +60,11 @@ export async function wrapInParcel(
 	if (rows.length !== ids.length) {
 		return null;
 	}
+	// A medal is never given (#769).
+	await assertNoMedals(
+		rows.map((row) => row.itemId),
+		session
+	);
 	const removed = await InventoryItemModel.deleteMany(filter, { session });
 	if (removed.deletedCount !== ids.length) {
 		return null;
@@ -123,9 +130,12 @@ export async function unwrapFromParcel(
 		})),
 		session
 	);
+	// A copy wrapped before item levels gets its one roll here (#851).
+	const levels = await missingLevels(copies, session);
 	await InventoryItemModel.insertMany(
 		copies.map((copy, i) => ({
 			...pickCopyData(copy, ITEM_COPY_FIELDS),
+			...(levels[i] === undefined ? {} : { level: levels[i] }),
 			...(gift ? { origin: gift } : {}),
 			_id: copy.inventoryItemId,
 			favourite: false,

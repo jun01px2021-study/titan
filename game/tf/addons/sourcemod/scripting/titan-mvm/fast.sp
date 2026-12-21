@@ -1,0 +1,323 @@
+// titan-mvm: Fast mode (#1150). Every defender has 30,000 cash at the start of
+// the mission (players who join later are topped up to it too) and the wave
+// readies up on its own a short while after the setup starts (ready.sp). On
+// with titan_mvm_fast, or for the rest of the map by a players' vote (!fastmode).
+// titan-economy pays half the wave and mission XP while it is on.
+//
+// TF2 puts a defender's cash back to the mission's starting cash plus what the
+// team collected minus what they spent whenever it restores a checkpoint (a
+// failed wave, a reconnect), so the bonus each player got is remembered for
+// the mission and added again after every restore.
+
+#define FAST_CASH 30000
+#define FAST_VOTE_TIME 20
+#define FAST_VOTE_SHARE 0.6
+
+ConVar g_cvFast;
+static ConVar g_cvFastVote;
+static bool g_bFastVoted;                    // the vote changed titan_mvm_fast for this map
+static StringMap g_FastBonus;                // account id: cash added this mission
+static bool g_bFastPaid[MAXPLAYERS + 1];     // the bonus is in the player's cash now
+static bool g_bFastVoteOn;                   // the running vote turns Fast mode on
+static bool g_bFastFailed;                   // a wave failed: the next round start restores cash
+static bool g_bFastQuiet;                    // the map ends: no chat line for the reset
+
+void Fast_Init()
+{
+	g_cvFast = CreateConVar("titan_mvm_fast", "0",
+		"MvM Fast mode: 30,000 starting cash and waves ready up on their own", _, true, 0.0, true, 1.0);
+	g_cvFastVote = CreateConVar("titan_mvm_fast_vote", "1",
+		"Players may vote Fast mode on or off for the map (sm_fastmode)", _, true, 0.0, true, 1.0);
+	g_cvFast.AddChangeHook(Fast_OnChanged);
+	g_FastBonus = new StringMap();
+	RegConsoleCmd("sm_fastmode", Command_FastMode, "Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own");
+	HookEvent("player_spawn", Event_FastSpawn);
+	HookEvent("mvm_wave_failed", Event_FastFailed, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_start", Event_FastRestore, EventHookMode_PostNoCopy);
+}
+
+bool Fast_On()
+{
+	return g_cvFast != null && g_cvFast.BoolValue && Mvm_Playing();
+}
+
+void Fast_OnMapEnd()
+{
+	if (g_bFastVoted)
+	{
+		g_bFastVoted = false;
+		g_bFastQuiet = true;
+		g_cvFast.SetBool(false);
+		g_bFastQuiet = false;
+	}
+	g_bFastFailed = false;
+	Fast_Forget();
+}
+
+void Fast_OnDisconnect(int client)
+{
+	g_bFastPaid[client] = false;
+}
+
+/** A new mission (or Fast mode off): nobody has a bonus yet. */
+static void Fast_Forget()
+{
+	g_FastBonus.Clear();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_bFastPaid[client] = false;
+	}
+}
+
+public void Fast_OnChanged(ConVar cv, const char[] oldValue, const char[] newValue)
+{
+	Fast_Forget();
+	if (g_bFastQuiet)
+	{
+		return;
+	}
+	if (!cv.BoolValue)
+	{
+		Titan_PrintToChatAll("Fast mode is off: the next mission starts with its own cash.");
+		return;
+	}
+	Titan_PrintToChatAll("Fast mode is on: 30,000 cash for every defender, waves ready up on their own, half wave XP.");
+	Fast_PayAll();
+}
+
+public void Event_FastSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0 && !g_bFastPaid[client])
+	{
+		// After TF2 set the joiner's cash.
+		CreateTimer(0.5, Timer_FastPay, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+public Action Timer_FastPay(Handle timer, any userid)
+{
+	Fast_Pay(GetClientOfUserId(userid));
+	return Plugin_Stop;
+}
+
+public void Event_FastFailed(Event event, const char[] name, bool dontBroadcast)
+{
+	g_bFastFailed = true;
+}
+
+/**
+ * The round start after a failed wave restores the checkpoint's cash: the
+ * bonus goes in again. Any other one starts a mission (a new map, a mission
+ * switch or restart) at the mission's own cash: everyone is topped up afresh.
+ */
+public void Event_FastRestore(Event event, const char[] name, bool dontBroadcast)
+{
+	if (g_bFastFailed)
+	{
+		g_bFastFailed = false;
+		for (int client = 1; client <= MaxClients; client++)
+		{
+			g_bFastPaid[client] = false;
+		}
+	}
+	else
+	{
+		Fast_Forget();
+	}
+	CreateTimer(1.0, Timer_FastPayAll, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_FastPayAll(Handle timer)
+{
+	Fast_PayAll();
+	return Plugin_Stop;
+}
+
+static void Fast_PayAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Fast_Pay(client);
+	}
+}
+
+/** The player's first time this mission sets their cash to 30,000; later ones add that bonus again. */
+static void Fast_Pay(int client)
+{
+	if (!Fast_On() || !Mvm_IsHuman(client) || g_bFastPaid[client]
+		|| GetClientTeam(client) != view_as<int>(TFTeam_Red))
+	{
+		return;
+	}
+	char key[16];
+	IntToString(GetSteamAccountID(client), key, sizeof(key));
+	int cash = GetEntProp(client, Prop_Send, "m_nCurrency");
+	int bonus;
+	if (!g_FastBonus.GetValue(key, bonus))
+	{
+		bonus = cash < FAST_CASH ? FAST_CASH - cash : 0;
+		g_FastBonus.SetValue(key, bonus);
+	}
+	g_bFastPaid[client] = true;
+	if (bonus > 0)
+	{
+		SetEntProp(client, Prop_Send, "m_nCurrency", cash + bonus);
+	}
+}
+
+public Action Command_FastMode(int client, int args)
+{
+	if (client == 0 || !Mvm_IsHuman(client))
+	{
+		ReplyToCommand(client, "%sFast mode is %s (titan_mvm_fast).", TITAN_CHAT_TAG, g_cvFast.BoolValue ? "on" : "off");
+		return Plugin_Handled;
+	}
+	if (!Mvm_Playing())
+	{
+		Titan_PrintToChat(client, "Fast mode is for MvM maps only.");
+		return Plugin_Handled;
+	}
+	if (!g_cvFastVote.BoolValue)
+	{
+		Titan_PrintToChat(client, "Fast mode votes are off on this server.");
+		return Plugin_Handled;
+	}
+	if (!Mission_BetweenWaves())
+	{
+		Titan_PrintToChat(client, "Fast mode can be voted only between waves.");
+		return Plugin_Handled;
+	}
+	bool nativeVote = LibraryExists(NATIVEVOTES_LIBRARY);
+	if (IsVoteInProgress() || (nativeVote && NativeVotes_IsVoteInProgress()))
+	{
+		Titan_PrintToChat(client, "A vote is already running.");
+		return Plugin_Handled;
+	}
+	int delay = nativeVote ? NativeVotes_CheckVoteDelay() : CheckVoteDelay();
+	if (delay > 0)
+	{
+		Titan_PrintToChat(client, "Wait %d %s before the next vote.", delay, delay == 1 ? "second" : "seconds");
+		return Plugin_Handled;
+	}
+	int voters[MAXPLAYERS + 1];
+	int count;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (Vote_IsVoter(i))
+		{
+			voters[count++] = i;
+		}
+	}
+	g_bFastVoteOn = !g_cvFast.BoolValue;
+	if (!(nativeVote ? Fast_ShowNative(client, voters, count) : Fast_ShowMenu(voters, count)))
+	{
+		Titan_PrintToChat(client, "The vote could not start. Try again in a moment.");
+		return Plugin_Handled;
+	}
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	Titan_PrintToChatAll("%s asks to turn Fast mode %s: vote now.", name, g_bFastVoteOn ? "on" : "off");
+	return Plugin_Handled;
+}
+
+static bool Fast_ShowNative(int client, const int[] voters, int count)
+{
+	Handle vote = NativeVotes_Create(Fast_OnNative, NATIVEVOTES_CUSTOM_YESNO, NATIVEVOTES_ACTIONS);
+	if (vote == null)
+	{
+		return false;
+	}
+	NativeVotes_SetInitiator(vote, client);
+	NativeVotes_SetDetails(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
+	int clients[MAXPLAYERS + 1];
+	for (int i = 0; i < count; i++)
+	{
+		clients[i] = voters[i];
+	}
+	if (!NativeVotes_Display(vote, clients, count, FAST_VOTE_TIME))
+	{
+		delete vote;
+		return false;
+	}
+	return true;
+}
+
+static bool Fast_ShowMenu(const int[] voters, int count)
+{
+	Menu vote = new Menu(Fast_OnMenu, MenuAction_VoteEnd | MenuAction_End);
+	vote.SetTitle(g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
+	vote.AddItem("yes", "Yes");
+	vote.AddItem("no", "No");
+	vote.ExitButton = false;
+	int clients[MAXPLAYERS + 1];
+	for (int i = 0; i < count; i++)
+	{
+		clients[i] = voters[i];
+	}
+	if (!vote.DisplayVote(clients, count, FAST_VOTE_TIME))
+	{
+		delete vote;
+		return false;
+	}
+	return true;
+}
+
+public int Fast_OnNative(Handle vote, MenuAction action, int param1, int param2)
+{
+	if (action == MenuAction_End)
+	{
+		delete vote;
+	}
+	else if (action == MenuAction_VoteCancel)
+	{
+		NativeVotes_DisplayFail(vote, param1 == VoteCancel_NoVotes ? NATIVEVOTES_FAIL_VOTES : NATIVEVOTES_FAIL_GENERIC);
+	}
+	else if (action == MenuAction_VoteEnd)
+	{
+		bool passed = Fast_YesShare(param1, param2) >= FAST_VOTE_SHARE;
+		if (passed)
+		{
+			NativeVotes_DisplayPass(vote, g_bFastVoteOn ? "Fast mode on" : "Fast mode off");
+		}
+		else
+		{
+			NativeVotes_DisplayFail(vote, NATIVEVOTES_FAIL_LOSES);
+		}
+		Fast_Result(passed);
+	}
+	return 0;
+}
+
+public int Fast_OnMenu(Menu menu, MenuAction action, int param1, int param2)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_VoteEnd)
+	{
+		Fast_Result(Fast_YesShare(param1, param2) >= FAST_VOTE_SHARE);
+	}
+	return 0;
+}
+
+static float Fast_YesShare(int winner, int packed)
+{
+	int votes, total;
+	GetMenuVoteInfo(packed, votes, total);
+	float share = total > 0 ? float(votes) / float(total) : 0.0;
+	return winner == 0 ? share : 1.0 - share;
+}
+
+static void Fast_Result(bool passed)
+{
+	LogMessage("The Fast mode %s vote %s.", g_bFastVoteOn ? "on" : "off", passed ? "passed" : "failed");
+	if (!passed)
+	{
+		Titan_PrintToChatAll("The Fast mode vote failed.");
+		return;
+	}
+	g_bFastVoted = true;
+	g_cvFast.SetBool(g_bFastVoteOn);
+}

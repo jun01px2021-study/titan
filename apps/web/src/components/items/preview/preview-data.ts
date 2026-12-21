@@ -9,6 +9,8 @@ import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
 import type { ReactNode } from "react";
 
+import { itemDescriptionText } from "@/lib/item-description";
+
 import { giftLine } from "../gift-line";
 import { itemKindLabel } from "../item-type-info";
 
@@ -90,8 +92,8 @@ const plain = (text: string) => text.toLowerCase().replaceAll(NOT_WORD, "");
  * repeats what the type line above it already says.
  */
 export function previewDescription(item: PreviewItem): string | null {
-	// Some legacy descriptions carry a written backslash-n for a line break.
-	const text = (item.description ?? "").replaceAll("\\n", "\n").trim();
+	// Line breaks kept; a legacy written backslash-n is a break too.
+	const text = itemDescriptionText(item.description);
 	if (EMPTY_DESCRIPTIONS.has(text.toLowerCase())) {
 		return null;
 	}

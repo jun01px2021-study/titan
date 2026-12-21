@@ -48,10 +48,12 @@ export function ItemCounter({
 			className={cn("grid grid-cols-2 gap-2 sm:max-w-md", className)}
 		>
 			<StatTile
+				icon="items"
 				label="Items in existence"
 				value={count ? <Num value={count.total} /> : "..."}
 			/>
 			<StatTile
+				icon="bolt"
 				label="Latest item number"
 				value={count ? `#${show(count.latestId)}` : "..."}
 			/>

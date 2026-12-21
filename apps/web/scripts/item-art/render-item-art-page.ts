@@ -6,6 +6,7 @@
 // made of finished 2D renders and goes through composeItem().
 import { chatMegaphone } from "./chat-megaphone-scene.js";
 import { contractBooster } from "./contract-booster-scene.js";
+import { crumpkinPatch } from "./crumpkin-patch-scene.js";
 import { deflator } from "./deflator-scene.js";
 import { dudNuke } from "./dud-nuke-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
@@ -40,6 +41,7 @@ interface ItemArt {
 const items: Record<string, ItemArt> = {
 	"chat-megaphone": chatMegaphone,
 	"contract-booster": contractBooster,
+	"crumpkin-patch": crumpkinPatch,
 	deflator,
 	"dud-nuke": dudNuke,
 	"golden-key": goldenKey,

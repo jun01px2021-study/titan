@@ -24,6 +24,10 @@ on:
         description: "Optional selectors to click first, in order, split by ;; (one not shown at a size is skipped)"
         required: false
         default: ""
+      sizes:
+        description: "Optional sizes, e.g. 1440x900,820x1180,390x844 (under 600 wide is a phone); empty is 1440 and 390"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -44,6 +48,7 @@ jobs:
           SHOT_OUT: ${{ github.workspace }}/shots
           SHOT_PREFIX: ${{ inputs.prefix }}
           SHOT_SELECTOR: ${{ inputs.selector }}
+          SHOT_SIZES: ${{ inputs.sizes }}
           SHOT_URL: ${{ inputs.url }}
         run: |
           mkdir -p /tmp/shots-run && cd /tmp/shots-run

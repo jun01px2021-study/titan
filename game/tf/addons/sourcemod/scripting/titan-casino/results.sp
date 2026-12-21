@@ -17,6 +17,14 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	{
 		Jackpot_OnDrawResult(status, code, result);
 	}
+	else if (StrEqual(type, TITAN_EV_CASINO_JACKPOT_REFUND))
+	{
+		JackpotRefund_OnResult(status, code, result);
+	}
+	else if (StrEqual(type, TITAN_EV_CASINO_MAP_END))
+	{
+		JackpotRefund_OnMapEndResult(status, result);
+	}
 	else if (StrEqual(type, TITAN_EV_CASINO_DUEL_CREATE))
 	{
 		Duels_OnCreateResult(client, status, code, result);

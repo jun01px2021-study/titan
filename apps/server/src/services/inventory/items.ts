@@ -83,6 +83,15 @@ export async function consume(
 }
 
 /**
+ * The items `pickRandomItem` can draw for `candidates`: items staff retired
+ * (`retiredAt`) never drop. Chest contents (#125) list this same filter.
+ */
+export const dropCandidates = (candidates: Record<string, unknown>) => ({
+	...candidates,
+	retiredAt: null,
+});
+
+/**
  * Uniformly random StoreItem matching `filter` (legacy ORDER BY RAND() LIMIT 1, crypto RNG).
  * Items staff retired (`retiredAt`) never drop: chests, crafted crates, fragments.
  */
@@ -90,7 +99,7 @@ export async function pickRandomItem(
 	candidates: Record<string, unknown>,
 	session?: ClientSession
 ): Promise<StoreItemDoc | null> {
-	const filter = { ...candidates, retiredAt: null };
+	const filter = dropCandidates(candidates);
 	const total = await StoreItemModel.countDocuments(filter, { session });
 	if (total === 0) {
 		return null;

@@ -11,6 +11,10 @@
 // (TitanAPI_OnPlayerUnloading with mapChange) are remembered by IP for a few
 // minutes and skipped when they reconnect on the new map.
 // The legacy Halloween / Christmas joke countries are not ported.
+// The account load status (!account, the failed-load chat line) is in
+// account_load.sp.
+
+#include "account_load.sp"
 
 #define CONNECT_CARRY_SECONDS 300
 #define CONNECT_MESSAGE_DELAY 5.0
@@ -22,6 +26,7 @@ static bool g_bAnnounced[MAXPLAYERS + 1];
 void Connect_Init()
 {
 	g_hCarried = new StringMap();
+	AccountLoad_Init();
 }
 
 /** Remembers a player leaving through a map change (they will reconnect). */
@@ -50,6 +55,7 @@ public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
 {
 	g_bAnnounced[client] = false;
 	g_bTransition[client] = false;
+	AccountLoad_Reset(client);
 	if (IsFakeClient(client))
 	{
 		return true;
@@ -65,6 +71,7 @@ public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
 
 void Connect_OnPlayerLoaded(int client)
 {
+	AccountLoad_OnLiveLoad(client);
 	if (g_bAnnounced[client] || !Players_IsHuman(client))
 	{
 		return;

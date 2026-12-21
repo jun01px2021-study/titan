@@ -5,7 +5,6 @@
 //   POLAR_PRODUCT_GIFTCARD    "giftcard"    one-time; metadata.credits = site credits ($) per unit
 //   POLAR_PRODUCT_EXP_PACK    "exp-pack"    one-time; metadata.itemId = StoreItem id / legacy item_id
 //   POLAR_PRODUCT_EXCHANGE    (optional, pay-what-you-want) TF2 keys / refined orders
-//
 // Every order is fulfilled exactly once: a PaymentOrder keyed by the Polar
 // order id is written in the same transaction as the grant.
 //
@@ -33,7 +32,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logEvent } from "../../lib/request-log";
 import { createCoupon, generateGiftCode } from "./coupons";
 import { CommerceError } from "./errors";
-import { markTf2OrderPaid } from "./exchange-tf2";
+import { alertPaidTf2Order, markTf2OrderPaid } from "./exchange-tf2";
 import { getStoreItem } from "./items";
 import { grantPaid } from "./paid-items";
 import {
@@ -407,9 +406,10 @@ export async function handleOrderPaid(
 			},
 			{ session }
 		);
-		return result.status === "fulfilled";
+		return result.status === "fulfilled" && result.fulfilment;
 	});
 	emailOrderReceipt(order, fulfilled ? userId : null);
+	alertPaidTf2Order(slug === "exchange" && fulfilled);
 }
 
 interface Outcome {

@@ -102,3 +102,35 @@ export function collectorLevel(
 	const p = collectorProgress(kind, sets);
 	return p.points > 0 ? { complete: p.complete, level: p.level } : null;
 }
+
+/**
+ * A collector level with the counts behind it, as the levels read answers it,
+ * so a profile's collector window (#1212) can show the progress to the next
+ * level and rank. Every count here is public wherever the level is.
+ */
+export interface CollectorStanding extends CollectorLevel {
+	points: number;
+	/** Sections (items) or series (cards) there are to finish. */
+	sets: number;
+	setsDone: number;
+	unique: number;
+}
+
+/** collectorLevel with its counts; null when the player owns nothing toward it. */
+export function collectorStanding(
+	kind: CollectorKind,
+	sets: readonly CollectorSet[]
+): CollectorStanding | null {
+	const p = collectorProgress(kind, sets);
+	if (p.points <= 0) {
+		return null;
+	}
+	return {
+		complete: p.complete,
+		level: p.level,
+		points: p.points,
+		sets: sets.filter((s) => s.total > 0).length,
+		setsDone: p.setsDone,
+		unique: p.unique,
+	};
+}

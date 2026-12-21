@@ -1,0 +1,79 @@
+diff --git a/extension/sourcesdk/baseentity.cpp b/extension/sourcesdk/baseentity.cpp
+index 8e538af..f5ab4e5 100644
+--- a/extension/sourcesdk/baseentity.cpp
++++ b/extension/sourcesdk/baseentity.cpp
+@@ -158,7 +158,14 @@ bool CBaseEntity::Init(SourceMod::IGameConfig* config, char* error, size_t maxle
+ 	}
+ 
+ 	uint8_t* addr = nullptr;
+-	if (config->GetMemSig("CBaseEntity::PhysicsMarkEntitiesAsTouching", (void**)&addr) && addr)
++	void* touchTrace = nullptr;
++	// titan (titantf/titan#1289): the 32-bit server_srv.so of TF2 build 11345174 is position-independent, so the
++	// dword inside PhysicsMarkEntitiesAsTouching is GOT-relative. Prefer the symbol (Signature "g_TouchTrace").
++	if (config->GetMemSig("g_TouchTrace", &touchTrace) && touchTrace)
++	{
++		g_pTouchTrace = reinterpret_cast<trace_t*>(touchTrace);
++	}
++	else if (config->GetMemSig("CBaseEntity::PhysicsMarkEntitiesAsTouching", (void**)&addr) && addr)
+ 	{
+ 		int offset;
+ 		if (!config->GetOffset("g_TouchTrace", &offset) || !offset)
+diff --git a/extension/sourcesdk/nav_mesh.cpp b/extension/sourcesdk/nav_mesh.cpp
+index cd297fb..d274b6e 100644
+--- a/extension/sourcesdk/nav_mesh.cpp
++++ b/extension/sourcesdk/nav_mesh.cpp
+@@ -31,23 +31,44 @@ bool CNavMesh::Init(SourceMod::IGameConfig* config, char* error, size_t maxlengt
+ 	uint8_t* addr = nullptr;
+ 	if (config->GetMemSig("CNavMesh::Load", (void**)&addr) && addr)
+ 	{
++		// titan (titantf/titan#1289): the 32-bit server_srv.so of TF2 build 11345174 is position-independent, so
++		// the dwords inside CNavMesh::Load are GOT-relative. Prefer the symbols (gamedata Signatures "TheNavMesh"
++		// and "TheNavAreas", "@TheNavMesh" / "@TheNavAreas" on Linux) and fall back to the old offsets.
+ 		int offset;
+-		if (!config->GetOffset("TheNavMesh", &offset) || !offset)
++		void* sym = nullptr;
++		if (config->GetMemSig("TheNavMesh", &sym) && sym)
+ 		{
+-			snprintf(error, maxlength, "Couldn't find offset for TheNavMesh ptr!");
+-			return false;
++			TheNavMesh = *reinterpret_cast<CNavMesh**>(sym);
++			g_pSM->LogMessage(myself, "TheNavMesh found by symbol at 0x%X", sym);
++		}
++		else
++		{
++			if (!config->GetOffset("TheNavMesh", &offset) || !offset)
++			{
++				snprintf(error, maxlength, "Couldn't find offset for TheNavMesh ptr!");
++				return false;
++			}
++
++			CNavMesh** pTheNavMesh = *reinterpret_cast<CNavMesh***>(addr + offset);
++			TheNavMesh = *pTheNavMesh;
+ 		}
+-		
+-		CNavMesh** pTheNavMesh = *reinterpret_cast<CNavMesh***>(addr + offset);
+-		TheNavMesh = *pTheNavMesh;
+ 
+-		if (!config->GetOffset("TheNavAreas", &offset) || !offset)
++		sym = nullptr;
++		if (config->GetMemSig("TheNavAreas", &sym) && sym)
+ 		{
+-			snprintf(error, maxlength, "Couldn't find offset for TheNavAreas ptr!");
+-			return false;
++			pTheNavAreas = reinterpret_cast<NavAreaVector*>(sym);
++			g_pSM->LogMessage(myself, "TheNavAreas found by symbol at 0x%X", sym);
+ 		}
++		else
++		{
++			if (!config->GetOffset("TheNavAreas", &offset) || !offset)
++			{
++				snprintf(error, maxlength, "Couldn't find offset for TheNavAreas ptr!");
++				return false;
++			}
+ 
+-		pTheNavAreas = *reinterpret_cast<NavAreaVector**>(addr + offset);
++			pTheNavAreas = *reinterpret_cast<NavAreaVector**>(addr + offset);
++		}
+ 	}
+ 	else
+ 	{

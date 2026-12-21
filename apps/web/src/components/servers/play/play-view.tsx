@@ -23,6 +23,12 @@ import { NoServerPanel } from "../lobby/no-server-panel";
 import { StartServerPanel } from "../lobby/play-panel";
 import { useLobbyLook } from "../lobby/use-lobby-look";
 import type { LobbyMe } from "../lobby/you-figure";
+import {
+	PlaylistCard,
+	PlaylistRail,
+	usePlaylistLobby,
+} from "../playlists/playlist-lobby";
+import { playlistKey, playlistName } from "../playlists/playlist-model";
 import { RandomJoin } from "../random-join";
 import { isOnline } from "../server-status";
 import type { BrowserSection, ServerView } from "../types";
@@ -83,6 +89,68 @@ function PlayFooter() {
 	);
 }
 
+type Lobby = ReturnType<typeof usePlaylistLobby>;
+
+/** A server picked in the list stays the target while its playlist is up. */
+function playlistTarget(playlist: Lobby["current"], picked: Row | null) {
+	if (!playlist) {
+		return null;
+	}
+	const kept = picked && playlist.rows.includes(picked) ? picked : null;
+	return kept ?? playlist.best ?? playlist.lead;
+}
+
+/** Only a region page names its place; the main page says nothing. */
+function placeOf(region: string): string | null {
+	if (region === "dev") {
+		return "Game version";
+	}
+	if (region === "") {
+		return null;
+	}
+	return REGIONS.find((r) => r.slug === region)?.name ?? null;
+}
+
+/** The stage when no server can be put on it. */
+function StageFallback({
+	favorites,
+	none,
+	rows,
+	signedIn,
+	statusKnown,
+}: {
+	favorites: ListFavorites;
+	none: ReturnType<typeof noServer>;
+	rows: readonly Row[];
+	signedIn: boolean;
+	statusKnown: boolean;
+}) {
+	if (!statusKnown && rows.length > 0) {
+		return (
+			<NoServerPanel
+				text="Our check of the game servers has stopped, so we cannot tell which are up. You can still try to join one from the list below."
+				title="Status unknown"
+			/>
+		);
+	}
+	if (none.elsewhere > 0) {
+		return (
+			<NoServerPanel
+				link={{ href: "/servers", label: "See every server" }}
+				text={`${none.line}. Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`}
+				title="None up here"
+			/>
+		);
+	}
+	return (
+		<StartServerPanel
+			favorites={favorites.byId}
+			rows={rows}
+			signedIn={signedIn}
+		/>
+	);
+}
+
 export interface PlayViewProps {
 	/** The account's favourites, read once for the page (server-lobby.tsx). */
 	favorites: ListFavorites;
@@ -92,6 +160,11 @@ export interface PlayViewProps {
 	live3d: boolean;
 	/** The signed-in player, null signed out. */
 	me: LobbyMe | null;
+	/**
+	 * The playlist lobby (#994): playlist tiles on the stage and the picked
+	 * playlist's card with PLAY on its best server, in place of one server.
+	 */
+	playlists?: boolean;
 	/** Legacy region page slug ("asia", "dev"), "" for all. */
 	region: string;
 	/** Every server, as rows with your ping (browser-model `toRows`). */
@@ -125,6 +198,7 @@ export function PlayView({
 	me,
 	live,
 	live3d,
+	playlists = false,
 	statusKnown,
 	stockClass,
 	thumbnails,
@@ -135,12 +209,22 @@ export function PlayView({
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const picked = online.find((r) => r.server.serverId === pickedId) ?? null;
 	const quick = bestRow(scoped);
-	const row = picked ?? quick ?? featuredRows(scoped)[0] ?? null;
 	const counts = liveCounts(scoped);
 	const pool = randomPool(scoped);
 	const none = noServer(rows, { region, statusKnown });
-
 	const self = findSelf(servers, me?.steamId);
+
+	const lobby = usePlaylistLobby({
+		enabled: playlists,
+		playingOn: self?.server.serverId ?? null,
+		rows: scoped,
+		seed: live ?? null,
+		thumbnails,
+	});
+	const playlist = lobby.current;
+	const target = playlistTarget(playlist, picked);
+	const row = target ?? picked ?? quick ?? featuredRows(scoped)[0] ?? null;
+
 	const { look, setClass, setTeam } = useLobbyLook({
 		fallback: stockClass,
 		live: livePick(self?.player),
@@ -148,16 +232,13 @@ export function PlayView({
 	});
 	const slots = flankSlots(row?.server ?? null, me?.steamId);
 
-	// Only a region page names its place; the main page says nothing.
-	let place: string | null = null;
-	if (region === "dev") {
-		place = "Game version";
-	} else if (region !== "") {
-		place = REGIONS.find((r) => r.slug === region)?.name ?? null;
-	}
+	const place = placeOf(region);
 
 	const pick = (next: Row) => {
 		setPickedId(next.server.serverId);
+		if (playlists) {
+			lobby.pick(playlistKey(playlistName(next)));
+		}
 		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		heroRef.current?.scrollIntoView({
 			behavior: still ? "auto" : "smooth",
@@ -165,29 +246,15 @@ export function PlayView({
 		});
 	};
 
-	let fallback = (
-		<StartServerPanel
-			favorites={favorites.byId}
+	const fallback = (
+		<StageFallback
+			favorites={favorites}
+			none={none}
 			rows={scoped}
 			signedIn={me !== null}
+			statusKnown={statusKnown}
 		/>
 	);
-	if (!statusKnown && scoped.length > 0) {
-		fallback = (
-			<NoServerPanel
-				text="Our check of the game servers has stopped, so we cannot tell which are up. You can still try to join one from the list below."
-				title="Status unknown"
-			/>
-		);
-	} else if (none.elsewhere > 0) {
-		fallback = (
-			<NoServerPanel
-				link={{ href: "/servers", label: "See every server" }}
-				text={`${none.line}. Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`}
-				title="None up here"
-			/>
-		);
-	}
 
 	return (
 		<div className="space-y-8">
@@ -198,6 +265,11 @@ export function PlayView({
 				thumbnails={thumbnails}
 			/>
 			<PlayHero
+				card={
+					playlist && target ? (
+						<PlaylistCard playlist={playlist} target={target} />
+					) : undefined
+				}
 				fallback={fallback}
 				favorites={favorites}
 				figure={{
@@ -214,6 +286,18 @@ export function PlayView({
 				players={counts.players}
 				pool={pool}
 				quick={quick}
+				rail={
+					lobby.list.length > 0 ? (
+						<PlaylistRail
+							onPick={(key) => {
+								setPickedId(null);
+								lobby.pick(key);
+							}}
+							picked={playlist?.key ?? null}
+							playlists={lobby.list}
+						/>
+					) : undefined
+				}
 				row={row}
 				servers={counts.servers}
 				slots={slots}

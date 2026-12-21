@@ -147,7 +147,7 @@ describe("refused", () => {
 			"CSRF"
 		);
 		await db.UserModel.updateOne({ _id: user.id }, { $set: { banned: true } });
-		await expectError(await submit(user, newShot()), 403, "FORBIDDEN");
+		await expectError(await submit(user, newShot()), 403, "BANNED");
 		expect(pending.size).toBe(0);
 	});
 

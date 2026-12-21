@@ -137,7 +137,7 @@ export const ABILITIES: readonly AbilityGroup[] = [
 			{ admin: true, label: "Post announcements to Discord", moderator: true },
 			{
 				admin: true,
-				label: "Make event code packs in the Challenge Factory",
+				label: "Make event code campaigns in the Campaign Factory",
 				moderator: true,
 				note: "Small packs only",
 			},

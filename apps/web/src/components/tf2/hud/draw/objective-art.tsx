@@ -3,7 +3,7 @@
 // boss bar and the flags. Each draws inside its panel's box.
 
 import type { ArtProps, ArtTable } from "./context";
-import { at, Bar, FACES, FaceWords } from "./kit";
+import { at, FACES, FaceWords } from "./kit";
 import { Picture } from "./pictures";
 
 /** How far a round timer has run: what is left is light, what has gone is dark. */
@@ -103,14 +103,27 @@ function Capture({ ctx }: ArtProps) {
 	);
 }
 
-/** A boss's health over the top of the screen. */
-function BossHealth({ ctx }: ArtProps) {
+/** How much health the sample Halloween boss has left. */
+const BOSS_HEALTH = 0.55;
+
+/**
+ * hudbosshealth.res: the skull bar (168 by 18 at 15, 16) under its dark
+ * surround. The game narrows HealthBarPanel with the boss's health, which
+ * cuts the bar off rather than squeezing it; the stun meter shows only
+ * while Monoculus is stunned.
+ */
+function BossHealth() {
+	const wide = 168 * BOSS_HEALTH;
 	return (
-		<span className="hb-centre hb-fill hb-stack">
-			<FaceWords ctx={ctx} face={FACES.name}>
-				Monoculus
-			</FaceWords>
-			<Bar colour="#8ee07a" fill={0.55} />
+		<span className="hb-fill">
+			<span style={{ ...at(15, 16, wide, 18), overflow: "hidden" }}>
+				<span style={at(0, 0, 168, 18)}>
+					<Picture name="boss-bar" />
+				</span>
+			</span>
+			<span style={at(0, 0, 200, 50)}>
+				<Picture name="boss-bar-surround" />
+			</span>
 		</span>
 	);
 }

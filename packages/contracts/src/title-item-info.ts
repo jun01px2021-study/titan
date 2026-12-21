@@ -1,0 +1,234 @@
+// What a title item says about itself (#1281): its quality and its
+// description (what it is, then how you get it), both read from its title
+// key (./title-keys.ts). The server writes them when it makes a title item
+// (services/titles/grants.ts) and backfills the items made before
+// (services/titles/item-info.ts).
+//
+// Quality, from the one quality list (./items.ts ITEM_QUALITIES):
+//   - titles of the day (one holder a day, moving every day): Mythic;
+//   - staff titles (the Admin and Moderator roles, the admin ranks): Corrupted;
+//   - every other titled key by how hard it is to get (TITLE_KEY_QUALITY);
+//   - titles without a key (a shop or custom title staff made) by how many
+//     players hold one (qualityByHolders).
+//
+// Pure data and functions: web, native and the server import this file.
+import { ADMIN_RANK_NAMES, ADMIN_RANKS, type AdminRank } from "./admin-xp";
+import type { ItemQuality } from "./items";
+import { isPlayerRegion, playerRegionName } from "./player-regions";
+import { type FixedTitleKey, titleKeyFamily } from "./title-keys";
+import { REGION_OWNER_XP_BOOST_PCT, titleDef } from "./titles-catalog";
+
+/** Quality of every title of the day. */
+export const DAILY_TITLE_QUALITY: ItemQuality = "Mythic";
+/** Quality of every staff title. */
+export const STAFF_TITLE_QUALITY: ItemQuality = "Corrupted";
+
+const DAILY_PREFIX = "leaderboard.daily.";
+const REGION_PREFIX = "leaderboard.region.";
+const RANK_PREFIX = "role.rank.";
+
+/** Quality of the fixed keys that are not staff titles: how hard each is to get. */
+const FIXED_QUALITY: Partial<Record<FixedTitleKey, ItemQuality>> = {
+	"card-designer": "Epic",
+	contributor: "Rare",
+	"event.host": "Rare",
+	"event.legend-of-titan": "Legendary",
+	"event.legend-slayer": "Epic",
+	plus: "Uncommon",
+	sponsor: "Epic",
+};
+
+/**
+ * Holders → quality of a title without a key, rarest first: at most 5
+ * holders is Legendary, at most 25 Epic, 100 Rare, 500 Uncommon, then Common.
+ */
+export const TITLE_HOLDER_LADDER: readonly (readonly [number, ItemQuality])[] =
+	[
+		[5, "Legendary"],
+		[25, "Epic"],
+		[100, "Rare"],
+		[500, "Uncommon"],
+	];
+
+/** Quality of a title without a key held by `holders` players (none: Common). */
+export function qualityByHolders(holders: number): ItemQuality {
+	if (!(holders >= 1)) {
+		return "Common";
+	}
+	return TITLE_HOLDER_LADDER.find(([most]) => holders <= most)?.[1] ?? "Common";
+}
+
+const isStaffTitleKey = (key: string): boolean =>
+	titleKeyFamily(key) === "role";
+
+/** Last part of a season key ("season.2026-s1.top1" → "top1"), if a place. */
+const seasonPlace = (key: string): string | null => {
+	const parts = key.split(".");
+	return parts.length > 2 ? (parts.at(-1) ?? null) : null;
+};
+
+/** Quality of a title by its key; a title without one by its `holders`. */
+export function titleItemQuality(
+	key: string | null | undefined,
+	holders = 0
+): ItemQuality {
+	const family = key ? titleKeyFamily(key) : null;
+	if (!(key && family)) {
+		return qualityByHolders(holders);
+	}
+	if (key.startsWith(DAILY_PREFIX)) {
+		return DAILY_TITLE_QUALITY;
+	}
+	if (isStaffTitleKey(key)) {
+		return STAFF_TITLE_QUALITY;
+	}
+	if (key.startsWith(REGION_PREFIX)) {
+		return "Legendary";
+	}
+	if (family === "season") {
+		const place = seasonPlace(key);
+		return place === "top1" || place === "1" ? "Legendary" : "Epic";
+	}
+	if (family === "leaderboard") {
+		return "Epic";
+	}
+	if (family === "donor") {
+		return "Rare";
+	}
+	return FIXED_QUALITY[key as FixedTitleKey] ?? "Common";
+}
+
+const lines = (what: string, how: string): string =>
+	`${what}\nHow to get it: ${how}`;
+
+const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
+	"card-designer": lines(
+		"Title of titan's card designers.",
+		"have a card designer application accepted."
+	),
+	contributor: lines(
+		"Title of the players who helped build titan.",
+		"get a commit into a public titantf repository on GitHub and link your GitHub account."
+	),
+	"event.host": lines(
+		"Title of community event hosts.",
+		"host an event staff approved on one of titan's game servers."
+	),
+	"event.legend-of-titan": lines(
+		"Title of Defeat the 7 Legends.",
+		"help beat all seven legends."
+	),
+	"event.legend-slayer": lines(
+		"Title of Defeat the 7 Legends.",
+		"reach a contributor tier (Bronze or better) on a legend that falls."
+	),
+	plus: lines(
+		"Title of Titan+ members.",
+		"it comes with an active Titan+ subscription and goes when it ends."
+	),
+	"role.admin": lines(
+		"Staff title of titan's admins.",
+		"it comes with the Admin role and goes when the role ends."
+	),
+	"role.mod": lines(
+		"Staff title of titan's moderators.",
+		"it comes with the Moderator role and goes when the role ends."
+	),
+	sponsor: lines(
+		"Title of titan's server sponsors.",
+		"sponsor a game server; it stays while the sponsorship is live."
+	),
+};
+
+function dailyDescription(id: string): string | null {
+	const def = titleDef(id);
+	if (def?.period !== "day") {
+		return null;
+	}
+	return lines(
+		"Title of the day: one player holds it for a UTC day, then it moves to the next winner.",
+		`top the day before. ${def.how} At least ${def.minimumText}.`
+	);
+}
+
+function regionDescription(region: string): string | null {
+	if (!isPlayerRegion(region)) {
+		return null;
+	}
+	const name = playerRegionName(region);
+	return lines(
+		`Region owner title of ${name}: one player holds it for a week and earns ${REGION_OWNER_XP_BOOST_PCT}% more XP in game while holding it.`,
+		`earn the most XP in game in a week among players from ${name}, with at least 5 hours played that week.`
+	);
+}
+
+function rankDescription(rank: string): string | null {
+	if (!(ADMIN_RANKS as readonly string[]).includes(rank)) {
+		return null;
+	}
+	const name = ADMIN_RANK_NAMES[rank as AdminRank];
+	return lines(
+		`Staff title of the admin rank ${name}.`,
+		`staff reach ${name} by earning admin XP; a rank-up swaps it for the next rank's title.`
+	);
+}
+
+function keyedDescription(key: string): string | null {
+	const family = titleKeyFamily(key);
+	if (family === null) {
+		return null;
+	}
+	if (key.startsWith(DAILY_PREFIX)) {
+		return dailyDescription(key.slice(DAILY_PREFIX.length));
+	}
+	if (key.startsWith(REGION_PREFIX)) {
+		return regionDescription(key.slice(REGION_PREFIX.length));
+	}
+	if (key.startsWith(RANK_PREFIX)) {
+		return rankDescription(key.slice(RANK_PREFIX.length));
+	}
+	const fixed = FIXED_DESCRIPTION[key as FixedTitleKey];
+	if (fixed) {
+		return fixed;
+	}
+	const rest = key
+		.slice(family.length + 1)
+		.split(".")
+		.join(" ");
+	if (family === "donor") {
+		return lines(`Donor title of level ${rest}.`, `reach donor level ${rest}.`);
+	}
+	if (family === "season") {
+		return lines(
+			`Season title (${rest}).`,
+			"finish a season with this result."
+		);
+	}
+	if (family === "leaderboard") {
+		return lines(`Leaderboard title (${rest}).`, "top that leaderboard.");
+	}
+	return null;
+}
+
+export interface TitleDescriptionOptions {
+	/** The item is sold in the store (a title without a key). */
+	forSale?: boolean;
+}
+
+/**
+ * The description of a title item: what it is, then a "How to get it:" line
+ * (LF between them, the stored form of ./item-description.ts).
+ */
+export function titleItemDescription(
+	key: string | null | undefined,
+	options: TitleDescriptionOptions = {}
+): string {
+	const keyed = key ? keyedDescription(key) : null;
+	if (keyed) {
+		return keyed;
+	}
+	return lines(
+		"A title to wear next to your name on the site and in game.",
+		options.forSale ? "buy it in the store." : "staff hand it out."
+	);
+}

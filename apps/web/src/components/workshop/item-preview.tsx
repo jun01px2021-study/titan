@@ -2,6 +2,10 @@ import { splitColourCodes } from "@hype/contracts/colour-codes";
 import type { CSSProperties } from "react";
 
 import { Credits } from "@/components/core/num";
+import {
+	ITEM_DESCRIPTION_CLASS,
+	itemDescriptionText,
+} from "@/lib/item-description";
 import { normalizeQuality, qualityColor } from "@/lib/items";
 
 import { stripColorCodes } from "./shared";
@@ -28,6 +32,7 @@ export function ItemPreviewCard({
 	caption?: string;
 }) {
 	const display = stripColorCodes(name).slice(0, 40) || "Unnamed";
+	const shown = itemDescriptionText(description);
 	const quality = normalizeQuality(rarity);
 	return (
 		<div
@@ -58,7 +63,9 @@ export function ItemPreviewCard({
 				/>
 				{[quality, caption].filter(Boolean).join(", ") || "No quality set"}
 			</p>
-			{description ? <p className="text-xs">{description}</p> : null}
+			{shown ? (
+				<p className={`${ITEM_DESCRIPTION_CLASS} text-xs`}>{shown}</p>
+			) : null}
 			{price === undefined ? null : (
 				<div className="rounded-md bg-tint px-2 py-1 text-center text-xs tabular-nums">
 					<Credits cents={price} />

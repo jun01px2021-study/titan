@@ -5,6 +5,7 @@ import {
 	collectorLevelFromPoints,
 	collectorPointsFor,
 	collectorProgress,
+	collectorStanding,
 } from "./collector-levels";
 
 describe("collector levels", () => {
@@ -39,6 +40,24 @@ describe("collector levels", () => {
 		expect(collectorLevel("cards", [{ owned: 9, total: 9 }])).toEqual({
 			complete: true,
 			level: collectorProgress("cards", [{ owned: 9, total: 9 }]).level,
+		});
+	});
+
+	test("collectorStanding: the level with its counts, null with no point", () => {
+		expect(collectorStanding("items", [{ owned: 0, total: 3 }])).toBeNull();
+		const sets = [
+			{ owned: 2, total: 2 },
+			{ owned: 1, total: 4 },
+			{ owned: 0, total: 0 },
+		];
+		// 3 unique, one finished section: 3 + 25 = 28 points, level 3.
+		expect(collectorStanding("items", sets)).toEqual({
+			complete: false,
+			level: 3,
+			points: 28,
+			sets: 2,
+			setsDone: 1,
+			unique: 3,
 		});
 	});
 });

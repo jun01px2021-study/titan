@@ -1,8 +1,9 @@
 // Admin XP backfill sources for website work (#1202, ./backfill.ts): closed
-// tickets and report approvals, gallery decisions, staff removals (and the
-// restores that took them back), hosted events and fixed game server issues.
-// Every step uses the live hook's ledger key (./hooks-site.ts,
-// ./sweep-events.ts, ./sweep-server-issues.ts).
+// tickets and report approvals, gallery decisions, and staff removals (and
+// the restores that took them back). Hosted events, server issues and ban
+// appeals without a case are in ./backfill-work.ts. Every step uses the live
+// hook's ledger key (./hooks-site.ts). Staff are found by user id, else by
+// SteamID (legacy rows were imported before many staff had an account).
 //
 // Tickets keep no closer, so a closed ticket pays the staff member whose
 // reply is its last word (the live "answered" rule), at that reply; a report
@@ -12,7 +13,6 @@
 // staff log (removed, then restored), so they pay and are taken back there.
 import {
 	CommentModel,
-	EventModel,
 	ForumCommentModel,
 	ForumThreadModel,
 	GallerySubmissionModel,
@@ -26,7 +26,6 @@ import {
 } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
-import { ENV } from "../../env.server";
 import { categoryGroup } from "../support/categories";
 import {
 	type BackfillCollector,
@@ -35,6 +34,7 @@ import {
 	grantStep,
 	isStaffId,
 	sinceFilter,
+	staffIdOf,
 	takeBackStep,
 } from "./backfill";
 import {
@@ -43,13 +43,6 @@ import {
 	removalId,
 	ticketHasOutcome,
 } from "./hooks-site";
-import {
-	EVENT_MIN_PLAYERS,
-	eventPlayers,
-	eventWindow,
-	serverByAddress,
-} from "./sweep-events";
-import { issueState, serverIssueCandidates } from "./sweep-server-issues";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -58,7 +51,7 @@ const BATCH = 500;
 const staffOids = (ctx: BackfillCtx) =>
 	[...ctx.staff.keys()].map((id) => new mongoose.Types.ObjectId(id));
 
-interface TicketRow {
+export interface TicketRow {
 	_id: ObjectId;
 	assigneeId?: ObjectId | null;
 	category: string;
@@ -69,7 +62,7 @@ interface TicketRow {
 	userId: ObjectId;
 }
 
-const TICKET_FIELDS = {
+export const TICKET_FIELDS = {
 	assigneeId: 1,
 	category: 1,
 	number: 1,
@@ -89,15 +82,18 @@ const reportGrant = (t: TicketRow, staffId: unknown, at: Date) =>
 		userId: String(staffId),
 	});
 
-interface LastReply {
+export interface LastReply {
 	_id: ObjectId;
 	at: Date;
 	staff: boolean;
+	steamId?: string | null;
 	userId: ObjectId;
 }
 
 /** The last reply of each ticket. */
-async function lastReplies(ids: ObjectId[]): Promise<Map<string, LastReply>> {
+export async function lastReplies(
+	ids: ObjectId[]
+): Promise<Map<string, LastReply>> {
 	const rows = await SupportReplyModel.aggregate<LastReply>([
 		{ $match: { ticketId: { $in: ids } } },
 		{ $sort: { ticketId: 1, createdAt: 1 } },
@@ -106,6 +102,7 @@ async function lastReplies(ids: ObjectId[]): Promise<Map<string, LastReply>> {
 				_id: "$ticketId",
 				at: { $last: "$createdAt" },
 				staff: { $last: "$staff" },
+				steamId: { $last: "$steamId" },
 				userId: { $last: "$userId" },
 			},
 		},
@@ -128,8 +125,12 @@ async function closedTicketSteps(ctx: BackfillCtx): Promise<BackfillStep[]> {
 		const last = await lastReplies(batch.map((t) => t._id));
 		for (const t of batch) {
 			const reply = last.get(String(t._id));
-			if (reply?.staff && isStaffId(ctx, reply.userId)) {
-				steps.push(reportGrant(t, reply.userId, reply.at));
+			// Legacy replies may point at an account made later (or none): the SteamID decides.
+			const by = reply?.staff
+				? staffIdOf(ctx, reply.userId, reply.steamId)
+				: null;
+			if (reply && by) {
+				steps.push(reportGrant(t, by, reply.at));
 			} else if (ticketHasOutcome(t, false) && isStaffId(ctx, t.assigneeId)) {
 				steps.push(reportGrant(t, t.assigneeId, t.updatedAt));
 			}
@@ -142,6 +143,7 @@ interface LogRow {
 	actorId?: ObjectId | null;
 	createdAt: Date;
 	message: string;
+	steamId?: string | null;
 }
 
 const NOUN_KIND = new Map<string, RemovalKind>(
@@ -179,7 +181,7 @@ async function readStaffLogLines(ctx: BackfillCtx): Promise<LogRow[]> {
 			},
 			...sinceFilter(ctx, "createdAt"),
 		},
-		{ actorId: 1, createdAt: 1, message: 1 }
+		{ actorId: 1, createdAt: 1, message: 1, steamId: 1 }
 	)
 		.sort({ createdAt: 1 })
 		.lean<LogRow[]>();
@@ -219,8 +221,9 @@ async function reportLogSteps(
 				}),
 			];
 		}
-		return t && ticketHasOutcome(t, false) && isStaffId(ctx, line.actorId)
-			? [reportGrant(t, line.actorId, line.createdAt)]
+		const by = staffIdOf(ctx, line.actorId, line.steamId);
+		return t && by && ticketHasOutcome(t, false)
+			? [reportGrant(t, by, line.createdAt)]
 			: [];
 	});
 }
@@ -254,7 +257,8 @@ function removalLogSteps(ctx: BackfillCtx, lines: LogRow[]): BackfillStep[] {
 				}),
 			];
 		}
-		return isStaffId(ctx, line.actorId)
+		const by = staffIdOf(ctx, line.actorId, line.steamId);
+		return by
 			? [
 					grantStep({
 						at: line.createdAt,
@@ -397,98 +401,8 @@ export const collectGallery: BackfillCollector = async (ctx) => {
 	);
 };
 
-/** Hosted events that ended and ran with players (source `event`). */
-export const collectEvents: BackfillCollector = async (ctx) => {
-	const events = await EventModel.find(
-		{
-			deleted: false,
-			hostId: { $in: staffOids(ctx) },
-			pending: false,
-			serverIp: { $ne: "" },
-			startAt: ctx.since
-				? { $gte: ctx.since, $lte: ctx.now }
-				: { $lte: ctx.now },
-		},
-		{ endAt: 1, hostId: 1, hostSteamId: 1, serverIp: 1, startAt: 1, title: 1 }
-	).lean<
-		{
-			_id: ObjectId;
-			endAt?: Date | null;
-			hostId: ObjectId;
-			hostSteamId?: string | null;
-			serverIp: string;
-			startAt: Date;
-			title?: string | null;
-		}[]
-	>();
-	const servers = await serverByAddress();
-	const steps: BackfillStep[] = [];
-	for (const event of events) {
-		const server = servers.get(event.serverIp);
-		const window = eventWindow(event);
-		if (!server || window.end > ctx.now) {
-			continue;
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: one presence count at a time keeps the load flat
-		const players = await eventPlayers(server._id, window, event.hostSteamId);
-		if (players >= EVENT_MIN_PLAYERS) {
-			steps.push(
-				grantStep({
-					at: window.end,
-					reason: `hosted event "${event.title || event._id}" (${players} players)`,
-					source: "event",
-					sourceId: String(event._id),
-					userId: event.hostId,
-					where: server.alias || server.address,
-				})
-			);
-		}
-	}
-	return steps;
-};
-
-/** Staff game server issues closed as fixed on GitHub (source `server_issue`). */
-export const collectServerIssues: BackfillCollector = async (ctx) => {
-	if (!(ctx.issues.token ?? ENV.GITHUB_ISSUES_TOKEN)) {
-		ctx.notes.push("server issues skipped: no GITHUB_ISSUES_TOKEN");
-		return [];
-	}
-	const rows = await serverIssueCandidates(ctx.since);
-	const steps: BackfillStep[] = [];
-	let unread = 0;
-	for (const ticket of rows) {
-		if (ctx.issues.signal?.aborted) {
-			break;
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: one GitHub call at a time (rate limits)
-		const state = await issueState(ctx.issues, ticket.github.issue).catch(
-			() => null
-		);
-		if (!state) {
-			unread += 1;
-		} else if (state.fixed) {
-			const sourceId = String(ticket.github.issue);
-			steps.push(
-				grantStep({
-					at: state.closedAt ?? ctx.now,
-					reason: `game server issue #${sourceId} fixed (ticket #${ticket.number})`,
-					source: "server_issue",
-					sourceId,
-					userId: String(ticket.userId),
-				})
-			);
-		}
-	}
-	if (unread > 0) {
-		ctx.notes.push(`${unread} server issues not read from GitHub`);
-	}
-	return steps;
-};
-
 export const SITE_COLLECTORS: readonly BackfillCollector[] = [
 	collectReports,
 	collectGallery,
 	collectRemovals,
-	collectEvents,
-	collectServerIssues,
 ];

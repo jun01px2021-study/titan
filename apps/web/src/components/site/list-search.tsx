@@ -11,7 +11,10 @@ import { useListUrl } from "./list-url";
 /** Wait after the last key before the list reloads. */
 const TYPING_PAUSE_MS = 300;
 
-/** Right end of the box: a spinner while the list reloads, else × to clear. */
+/**
+ * Right end of the box: a spinner while the list reloads, else × to clear.
+ * The spinner is the braille one (#101): it sits in a line of text.
+ */
 function SearchStatus({
 	pending,
 	value,
@@ -22,7 +25,13 @@ function SearchStatus({
 	onClear: () => void;
 }) {
 	if (pending) {
-		return <Spinner aria-label="Searching" className="size-4" />;
+		return (
+			<Spinner
+				aria-label="Searching"
+				className="size-6 text-muted-foreground"
+				variant="braille"
+			/>
+		);
 	}
 	if (!value) {
 		return null;

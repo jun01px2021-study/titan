@@ -171,7 +171,7 @@ export interface ProfileActivity {
 
 /** `GET /api/social/streaks`: the fire behind avatars. */
 export interface PlayStreaks {
-	/** Days played in a row by SteamID64; only 2 days and up, public profiles only. */
+	/** Play streak in days by SteamID64 (a missed day takes one day off); only 2 days and up, public profiles only. */
 	streaks: Record<string, number>;
 }
 

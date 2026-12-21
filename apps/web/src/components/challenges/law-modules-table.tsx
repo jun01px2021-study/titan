@@ -13,6 +13,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import type { Route } from "next";
 
 import { Highlight } from "@/components/site/highlight";
 import { ListSearch } from "@/components/site/list-search";
@@ -20,7 +21,7 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 
 import type { LawModuleRow } from "./types";
 
-const PATH = "/challenges/law-modules";
+const PATH = "/contracts/campaign/law-modules" as Route;
 
 /**
  * LAW module list (legacy DataTable, ordered by code), searchable by code,

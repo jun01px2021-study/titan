@@ -9,6 +9,8 @@ import {
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
 import {
+	ArchiveIcon,
+	ArchiveRestoreIcon,
 	BookmarkIcon,
 	BookmarkXIcon,
 	FolderInputIcon,
@@ -46,7 +48,7 @@ const usePhone = () =>
 		() => false
 	);
 
-type Action = "delete" | "lock" | "move" | "pin";
+type Action = "archive" | "delete" | "lock" | "move" | "pin";
 
 interface Item {
 	action: Action | "edit";
@@ -68,7 +70,14 @@ function itemsOf({ thread, viewer }: ThreadDetail): Item[] {
 		thread.pinned
 			? { action: "pin", icon: <BookmarkXIcon />, label: "Unpin" }
 			: { action: "pin", icon: <BookmarkIcon />, label: "Pin" },
-		{ action: "move", icon: <FolderInputIcon />, label: "Move…" }
+		{ action: "move", icon: <FolderInputIcon />, label: "Move…" },
+		thread.archived
+			? {
+					action: "archive",
+					icon: <ArchiveRestoreIcon />,
+					label: "Unarchive",
+				}
+			: { action: "archive", icon: <ArchiveIcon />, label: "Archive" }
 	);
 	if (viewer.canDelete) {
 		items.push({
@@ -83,7 +92,8 @@ function itemsOf({ thread, viewer }: ThreadDetail): Item[] {
 
 /**
  * A thread's staff actions on the thread page itself (#1172): Edit, Lock or
- * Unlock, Pin or Unpin, Move (its categories) and Delete. A menu on a
+ * Unlock, Pin or Unpin, Move (its categories), Archive or Unarchive (#451)
+ * and Delete. A menu on a
  * computer, a bottom sheet (half the screen at most) on a phone. Lock and pin
  * use the thread's own moderation route, Move the forum manager's category
  * picker and save, Delete the thread's delete: no second set of actions.
@@ -116,6 +126,8 @@ export function StaffThreadMenu({
 			actions.moderate.mutate({ locked: !thread.locked });
 		} else if (action === "pin") {
 			actions.moderate.mutate({ pinned: !thread.pinned });
+		} else if (action === "archive") {
+			staff.setFlag(thread.id, "archived", !thread.archived);
 		} else {
 			setDialog(action);
 		}
@@ -173,7 +185,7 @@ export function StaffThreadMenu({
 											className={
 												item.destructive ? `${ROW} text-destructive` : ROW
 											}
-											disabled={actions.moderate.isPending}
+											disabled={actions.moderate.isPending || staff.busy}
 											onClick={() => run(item.action as Action)}
 											type="button"
 										>
@@ -205,7 +217,7 @@ export function StaffThreadMenu({
 						) : (
 							<FragmentItem
 								destructive={item.destructive}
-								disabled={actions.moderate.isPending}
+								disabled={actions.moderate.isPending || staff.busy}
 								icon={item.icon}
 								key={item.action}
 								label={item.label}

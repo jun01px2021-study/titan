@@ -6,12 +6,20 @@
 //   `sf_finditem` / `sf_escape` is titan-law's own SF2 hook;
 // - Freak Fortress 2: a bot boss is renamed after its boss at round start;
 // - Machine Attacks: the premium upgrades HUD tip at every wave and the crash
-//   warning on episodes 13+.
+//   warning on episodes 13+;
+// - Orange (#344): on an Orange server (server type "Orange") or a cp_orange_
+//   map, capturing every point does not win the round: each round sets the
+//   control point master's and rounds' "restrict team from winning" to Both.
+//   `titan_orange_no_cap_win 0` turns it off on a server (from the next round).
 // The FF2 include does not compile on SourceMod 1.12, so its three natives are
 // declared here (optional, library "freak_fortress_2").
 
 #define SF2_PAGE_MILLI_XP   20000
 #define SF2_ESCAPE_MILLI_XP 50000
+
+#define CAP_WIN_RESTRICT_BOTH 1 // cpm_restrict_team_cap_win / cpr_restrict_team_cap_win: 0 Neither, 1 Both, 2 RED, 3 BLU
+
+ConVar g_cvOrangeNoCapWin;
 
 native bool FF2_IsFF2Enabled();
 native int FF2_GetBossUserId(int boss = 0);
@@ -28,6 +36,53 @@ void Gamemodes_Init()
 {
 	HookEvent("arena_round_start", Event_FF2RoundStart);
 	HookEvent("mvm_begin_wave", Event_MachineAttacksWave);
+	HookEvent("teamplay_round_start", Event_OrangeRoundStart, EventHookMode_PostNoCopy);
+	g_cvOrangeNoCapWin = CreateConVar("titan_orange_no_cap_win", "1",
+		"On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off)", _, true, 0.0, true, 1.0);
+	g_cvOrangeNoCapWin.AddChangeHook(OnOrangeNoCapWinChanged);
+	Gamemodes_OrangeRestrictCapWin(); // late load
+}
+
+bool Seasonal_IsOrange()
+{
+	return Seasonal_ServerTypeContains("Orange") || Seasonal_MapContains("cp_orange_");
+}
+
+/** Orange: no round win by capping (#344). Map entities respawn every round, so this runs at each round start. */
+void Gamemodes_OrangeRestrictCapWin()
+{
+	if (g_cvOrangeNoCapWin == null || !g_cvOrangeNoCapWin.BoolValue || !Seasonal_IsOrange())
+	{
+		return;
+	}
+	Gamemodes_RestrictCapWin("team_control_point_master", "cpm_restrict_team_cap_win");
+	Gamemodes_RestrictCapWin("team_control_point_round", "cpr_restrict_team_cap_win");
+}
+
+void Gamemodes_RestrictCapWin(const char[] classname, const char[] key)
+{
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, classname)) != -1)
+	{
+		if (HasEntProp(entity, Prop_Data, "m_iInvalidCapWinner"))
+		{
+			SetEntProp(entity, Prop_Data, "m_iInvalidCapWinner", CAP_WIN_RESTRICT_BOTH);
+		}
+		else
+		{
+			DispatchKeyValueInt(entity, key, CAP_WIN_RESTRICT_BOTH);
+		}
+	}
+}
+
+public void Event_OrangeRoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	Gamemodes_OrangeRestrictCapWin();
+}
+
+public void OnOrangeNoCapWinChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	Gamemodes_OrangeRestrictCapWin();
 }
 
 void Gamemodes_OnMapStart()

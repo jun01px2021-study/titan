@@ -20,6 +20,7 @@ import {
 import { onSteamSignIn as prepareSteamUser } from "./lib/profile";
 import { ac, roles } from "./lib/roles";
 import { type FirstSignInHook, steamSignInHandler } from "./lib/sign-in";
+import { type EmailLinkOptions, emailLink } from "./plugins/email-link";
 import { launcherWeb } from "./plugins/launcher-web";
 import { nativeRedirectGuard, steam } from "./plugins/steam";
 
@@ -199,10 +200,13 @@ export function createAuth(
 	database: Database,
 	desktopOrigins: readonly string[] = [],
 	{
+		emailLink: emailLinkOptions,
 		logger,
 		onAccountLinked,
 		onFirstSignIn,
 	}: {
+		/** Sign in with a one-time link to the confirmed email (#208). */
+		emailLink?: EmailLinkOptions;
 		logger?: AuthLogger;
 		/**
 		 * Runs after a Discord or GitHub account is linked (the API server's
@@ -338,6 +342,7 @@ export function createAuth(
 			expo(),
 			// The launcher's titan.tf pages, signed in with its session (#1136).
 			launcherWeb(),
+			...(emailLinkOptions ? [emailLink(emailLinkOptions)] : []),
 			// Last: strips any `?cookie=` session hand-off from custom-scheme redirects.
 			nativeRedirectGuard(),
 		],

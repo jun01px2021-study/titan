@@ -163,6 +163,41 @@ export interface CraftReward {
 	slot: number;
 }
 
+/** Most sets one auto craft (`POST /api/inventory/cards/craft-batch`) makes. */
+export const CRAFT_BATCH_MAX = 20;
+
+/** An item and how many of it (cards used or rewards made by an auto craft). */
+export interface CraftBatchItem {
+	item: ItemDef;
+	quantity: number;
+}
+
+/**
+ * `POST /api/inventory/cards/craft-batch` (#1223): as many sets of one series
+ * as the player's cards allow (at most CRAFT_BATCH_MAX), each a normal craft.
+ */
+export interface CraftBatchResult {
+	/** Sets crafted (one supply crate each). */
+	crafted: number;
+	/** The supply crates' rewards, added up by item. */
+	made: CraftBatchItem[];
+	/** One line for the player ("Crafted 3 sets of Series 1: The Nine."). */
+	message: string;
+	/** Sets the player's cards allowed before the batch. */
+	possible: number;
+	/** Sets asked for (CRAFT_BATCH_MAX when the player asked for all). */
+	requested: number;
+	seriesId: number;
+	/**
+	 * `cap`: the cards allow more sets than one batch makes; `null`: every
+	 * set asked for was crafted.
+	 */
+	stop: "cap" | null;
+	title: string;
+	/** Cards used up, one per set crafted of each. */
+	used: CraftBatchItem[];
+}
+
 export interface ChestResult {
 	/** Bonus Chemistry Set that dropped with this chest (rare), if any. */
 	chemistrySet?: ItemDef | null;
@@ -171,6 +206,8 @@ export interface ChestResult {
 	goldenKey?: { other: ItemDef } | null;
 	inventoryId: string;
 	item: ItemDef;
+	/** The level the new copy rolled (null: the item has no level, #852). */
+	level?: number | null;
 	upgraded: boolean;
 }
 

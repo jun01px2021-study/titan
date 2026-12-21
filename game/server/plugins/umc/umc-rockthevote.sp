@@ -620,6 +620,10 @@ AttemptRTV(client)
 		}
 
 		//Display an RTV message to a client for each client on the server.
+		//titan (#1285): the phrase takes the name, in team colour; the line is logged too.
+		decl String:name[UMC_CHAT_NAME];
+		UMC_ChatName(client, name, sizeof(name));
+		LogMessage("%N wants to rock the vote (%d more required)", client, rtv_threshold - size);
 		for (new i = 1; i <= MaxClients; i++)
 		{
 			if (IsClientInGame(i))
@@ -629,11 +633,11 @@ AttemptRTV(client)
 				{
 					//Remember that the client has now seen this message.
 					rtv_message[i] = true;
-					PrintToChat(i, "[UMC] %t %t (%t)", "RTV Entered", client, "RTV Info Msg", "More Required", rtv_threshold - size);
+					PrintToChat(i, "[UMC] %t %t (%t)", "RTV Entered", name, "RTV Info Msg", "More Required", rtv_threshold - size);
 				}
 				else //Otherwise, print the standard message.
 				{
-					PrintToChat(i, "[UMC] %t (%t)", "RTV Entered", client, "More Required", rtv_threshold - size);
+					PrintToChat(i, "[UMC] %t (%t)", "RTV Entered", name, "More Required", rtv_threshold - size);
 				}
 			}
 		}

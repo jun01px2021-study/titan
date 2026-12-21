@@ -39,6 +39,7 @@ export {
 export const titleRefSchema = z.object({
 	color: z.string().optional(),
 	id: z.string(),
+	key: z.string().optional(),
 	name: z.string().optional(),
 	others: z.array(z.string()).optional(),
 });

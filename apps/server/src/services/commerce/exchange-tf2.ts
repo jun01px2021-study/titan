@@ -13,6 +13,7 @@ import {
 	type ExchangeOrderLean,
 	serializeOrder,
 } from "./exchange";
+import { alertExchangeOrder } from "./exchange-alert";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 
@@ -109,6 +110,34 @@ export async function markTf2OrderPaid(
 		{ session }
 	);
 	return { ok: true };
+}
+
+/**
+ * After the payment's transaction committed: a TF2 order that just became
+ * paid ("pending") waits for staff to deliver it, so they get an alert
+ * (#186). `fulfilment` is what ./polar recorded, or false when nothing was
+ * fulfilled. Runs in the background and never throws.
+ */
+export function alertPaidTf2Order(fulfilment: unknown): void {
+	const { exchangeOrderId, ok, reason } = (fulfilment || {}) as {
+		exchangeOrderId?: unknown;
+		ok?: unknown;
+		reason?: unknown;
+	};
+	// A replay ("already processed") was alerted the first time.
+	if (ok !== true || reason || typeof exchangeOrderId !== "string") {
+		return;
+	}
+	ExchangeOrderModel.findOne({ _id: exchangeOrderId, status: "pending" })
+		.select({ amount: 1, type: 1 })
+		.lean<Pick<ExchangeOrderLean, "_id" | "amount" | "type">>()
+		.then((order) => {
+			if (order) {
+				const { amount, type } = order;
+				alertExchangeOrder({ amount, id: String(order._id), type });
+			}
+		})
+		.catch(() => undefined);
 }
 
 /** An unpaid card checkout is dropped after this long. */

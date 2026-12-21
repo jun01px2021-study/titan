@@ -88,6 +88,7 @@ export const SAMPLE_DAILIES: DailiesState = {
 	],
 	weekly: [
 		{
+			claimable: false,
 			claimed: false,
 			hours: 10,
 			items: [
@@ -98,6 +99,7 @@ export const SAMPLE_DAILIES: DailiesState = {
 			reward: "Epic Chest + Supply Drop Fragment",
 		},
 		{
+			claimable: false,
 			claimed: false,
 			hours: 25,
 			items: [
@@ -108,6 +110,7 @@ export const SAMPLE_DAILIES: DailiesState = {
 			reward: "Legendary Chest + 2x Supply Drop Fragments",
 		},
 		{
+			claimable: false,
 			claimed: false,
 			hours: 50,
 			items: [

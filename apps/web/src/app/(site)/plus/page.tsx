@@ -20,14 +20,23 @@ export const metadata: Metadata = pageMetadata({
 	title: "Titan+",
 });
 
-export default async function PlusPageRoute() {
+export default async function PlusPageRoute({
+	searchParams,
+}: {
+	searchParams: Promise<{ tab?: string | string[] }>;
+}) {
+	const { tab } = await searchParams;
 	const initial = await apiGetOrNull<PlusPage>("/api/commerce/plus").catch(
 		() => null
 	);
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Titan+", path: "/plus" }])} />
-			<PlusView initial={initial} />
+			<PlusView
+				initial={initial}
+				// Members: Your perks unless the plan is asked for.
+				initialTab={tab === "plan" ? "plan" : "perks"}
+			/>
 		</>
 	);
 }

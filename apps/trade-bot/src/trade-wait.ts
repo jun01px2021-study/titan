@@ -32,6 +32,11 @@ export interface SteamPort {
 	getExchange: (offerId: string) => Promise<TradeExchange>;
 	/** Fresh state from Steam. */
 	getOffer: (offerId: string) => Promise<OfferSnapshot>;
+	/**
+	 * Whether every asset id is in the bot's TF2 backpack now. Credit waits
+	 * until it is (#1253); a port without it skips the check.
+	 */
+	hasAssets?: (assetIds: string[]) => Promise<boolean>;
 }
 
 /** Offer states in which the items never moved and never will. */
@@ -45,6 +50,22 @@ export const FAILED_STATES = new Set<number>([
 	OfferState.CanceledBySecondFactor,
 ]);
 
+/**
+ * The reason code the backend shows the player when an offer ends in a failed
+ * state (apps/server/src/services/tradebot/trade-states.ts OFFER_STATE_RULES).
+ */
+const FAILED_REASONS: Record<number, string> = {
+	[OfferState.Invalid]: "STEAM_INVALID",
+	[OfferState.Countered]: "STEAM_COUNTERED",
+	[OfferState.Expired]: "STEAM_EXPIRED",
+	[OfferState.Canceled]: "STEAM_CANCELED",
+	[OfferState.Declined]: "STEAM_DECLINED",
+	[OfferState.InvalidItems]: "STEAM_INVALID_ITEMS",
+	[OfferState.CanceledBySecondFactor]: "STEAM_CANCELED_GUARD",
+};
+export const failedReasonOf = (state: number): string =>
+	FAILED_REASONS[state] ?? "STEAM_FAILED";
+
 const nameOf =
 	(table: Record<string, number>) =>
 	(value: number): string =>
@@ -54,8 +75,8 @@ export const tradeStatusName = nameOf(TradeStatus);
 
 export type TradeResult =
 	| { exchange: TradeExchange; result: "complete" }
-	/** The items did not change hands (or Steam took them back). */
-	| { result: "failed"; why: string }
+	/** The items did not change hands (or Steam took them back). `reason`: the player's message code. */
+	| { reason: string; result: "failed"; why: string }
 	/** Not settled yet (trade hold, or Steam is still busy): look again later. */
 	| { escrow: boolean; result: "pending" };
 
@@ -93,7 +114,11 @@ async function exchangeResult(
 		return IN_ESCROW;
 	}
 	return TRADE_ROLLED_BACK.has(exchange.status)
-		? { result: "failed", why: `trade ${tradeStatusName(exchange.status)}` }
+		? {
+				reason: "STEAM_ROLLED_BACK",
+				result: "failed",
+				why: `trade ${tradeStatusName(exchange.status)}`,
+			}
 		: null;
 }
 
@@ -123,7 +148,11 @@ export async function waitForTrade(
 		} else if (state === OfferState.InEscrow) {
 			return IN_ESCROW;
 		} else if (FAILED_STATES.has(state)) {
-			return { result: "failed", why: stateName(state) };
+			return {
+				reason: failedReasonOf(state),
+				result: "failed",
+				why: stateName(state),
+			};
 		}
 		if (deps.now() >= deadline || deps.isStopped()) {
 			log.warn(

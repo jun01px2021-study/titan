@@ -70,7 +70,12 @@ export const COLLECTION_EVENTS: CollectionEventSection[] = [
 	},
 	{
 		key: "cards-4",
-		set: { ranges: [[3881, 3885]] },
+		set: {
+			ranges: [
+				[3881, 3900],
+				[3955, 3963],
+			],
+		},
 		subtitle: "Trading Cards · SFM art by Sarah",
 		title: "Series 4: Titan EX",
 	},

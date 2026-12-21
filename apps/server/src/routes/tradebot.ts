@@ -6,11 +6,12 @@
 //          POST /orders                 { give, amount, want } or { months } + Idempotency-Key header
 //          POST /orders/:id/cancel
 //          GET  /donations              what I gave to the bot
+//          GET  /trade-hold             my Steam trade hold (./tradebot-trades.ts)
 //   bot    (signed, see services/tradebot/auth.ts; 503 while TRADEBOT_ENABLED is off — the kill switch)
 //          GET  /bot/orders/match?partner=&code=
 //          POST /bot/orders/claim       { orderId, tradeOfferId, partner }
 //          POST /bot/orders/release     { orderId, tradeOfferId, reason }
-//          POST /bot/fulfil             { orderId, tradeOfferId, item, assetIds: [new assetId], receivedAt, tradeId, tradeStatus: 3 }
+//          POST /bot/fulfil             { orderId, tradeOfferId, item, assetIds: [new assetId], receivedAt, tradeId, tradeStatus: 3, offerState?: 3 }
 //          POST /bot/declined           { tradeOfferId, partner, reason, code?, orderId?, state? }
 //          GET  /bot/offers/:tradeOfferId
 //          GET  /bot/orders/unfulfilled
@@ -18,7 +19,8 @@
 //          POST /bot/heartbeat/release  { instanceId }
 //          /bot/donations/*, /bot/payouts/*, /admin/payouts/* (./tradebot-donations.ts, ./tradebot-payouts.ts)
 //          GET  /bot/payments/verify    payments and donations due for a trade-status re-check
-//          POST /bot/payments/verify    { tradeOfferId, tradeStatus } (rollback → reversal)
+//          POST /bot/payments/verify    { tradeOfferId, tradeStatus, offerState? } (rollback or reversed offer → reversal)
+//          POST /bot/trades/escrow, GET /admin/trades (./tradebot-trades.ts)
 //   admin  GET  /admin/orders, GET /admin/payments (queries: ./tradebot-admin-queries.ts), GET /admin/donations,
 //          POST /admin/orders/:id/{fulfil,fail}, POST /admin/payments/:id/refund, POST /admin/expire
 import {
@@ -88,6 +90,11 @@ import {
 import { adminOrdersQuery, adminPaymentsQuery } from "./tradebot-admin-queries";
 import { adminDonationRoutes, botDonationRoutes } from "./tradebot-donations";
 import { adminPayoutRoutes, botPayoutRoutes } from "./tradebot-payouts";
+import {
+	adminTradeRoutes,
+	botTradeRoutes,
+	tradeHoldRoutes,
+} from "./tradebot-trades";
 
 const config = tradebotConfigFromEnv(ENV);
 
@@ -177,6 +184,8 @@ tradebotRoutes.get(
 	async (c) => c.json(await listDonations(currentUser(c).id))
 );
 
+tradebotRoutes.route("/trade-hold", tradeHoldRoutes(config));
+
 /* ----------------------------------- bot ---------------------------------- */
 
 const bot = new Hono<AppEnv>();
@@ -249,11 +258,13 @@ bot.post(
 		z.object({
 			assetIds: z.array(assetId).min(1).max(1000),
 			item: z.enum(BOT_ITEMS),
+			// Only an Accepted offer (ETradeOfferState 3) with a Complete
+			// exchange (ETradeStatus 3) pays an order (#1253).
+			offerState: z.literal(3).optional(),
 			orderId: objectId,
 			receivedAt: isoDateTimeSchema,
 			tradeId: z.string().regex(/^\d{1,20}$/, "Invalid trade id"),
 			tradeOfferId,
-			// Only a Complete exchange (ETradeStatus 3) pays an order.
 			tradeStatus: z.literal(3),
 		})
 	),
@@ -263,6 +274,7 @@ bot.post(
 			{
 				assetIds: input.assetIds,
 				item: input.item,
+				offerState: input.offerState,
 				orderId: input.orderId,
 				receivedAt: input.receivedAt,
 				source: "bot",
@@ -361,7 +373,11 @@ bot.post(
 	"/payments/verify",
 	validate(
 		"json",
-		z.object({ tradeOfferId, tradeStatus: z.number().int().min(0).max(64) })
+		z.object({
+			offerState: z.number().int().min(0).max(64).optional(),
+			tradeOfferId,
+			tradeStatus: z.number().int().min(0).max(64),
+		})
 	),
 	async (c) => {
 		const input = c.req.valid("json");
@@ -378,6 +394,7 @@ bot.post(
 
 bot.route("/donations", botDonationRoutes);
 bot.route("/payouts", botPayoutRoutes(config));
+bot.route("/trades", botTradeRoutes);
 tradebotRoutes.route("/bot", bot);
 
 /* ---------------------------------- admin --------------------------------- */
@@ -465,4 +482,5 @@ admin.post("/expire", idempotent(), async (c) =>
 
 admin.route("/donations", adminDonationRoutes);
 admin.route("/payouts", adminPayoutRoutes(config));
+admin.route("/trades", adminTradeRoutes);
 tradebotRoutes.route("/admin", admin);

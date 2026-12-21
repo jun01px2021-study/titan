@@ -34,7 +34,7 @@ export const postInsightsQuerySchema = z.object({
 export type PostInsightsQuery = z.infer<typeof postInsightsQuerySchema>;
 
 /** One number with how it stands against the author's typical post. */
-const insightMetricSchema = z.object({
+export const insightMetricSchema = z.object({
 	/** null: fewer than 3 earlier posts to compare with. */
 	compare: z.enum(["higher", "typical", "lower"]).nullable(),
 	/** Median of the earlier posts at the same age; null as above. */
@@ -42,6 +42,16 @@ const insightMetricSchema = z.object({
 	value: z.number().int(),
 });
 export type InsightMetric = z.infer<typeof insightMetricSchema>;
+
+/** A count so far at the end of each bucket, this item and the typical one. */
+export const insightSeriesSchema = z.array(
+	z.object({
+		hour: z.number().int(),
+		/** null: the post (or thread) isn't that old yet. */
+		post: z.number().int().nullable(),
+		typical: z.number().nullable(),
+	})
+);
 
 /** GET /api/social/posts/:id/insights (the post's author only). */
 export const postInsightsSchema = z.object({
@@ -57,14 +67,7 @@ export const postInsightsSchema = z.object({
 	postedAt: z.string(),
 	range: z.enum(INSIGHT_RANGES),
 	/** Views so far at the end of each bucket, this post and the typical one. */
-	series: z.array(
-		z.object({
-			hour: z.number().int(),
-			/** null: the post isn't that old yet. */
-			post: z.number().int().nullable(),
-			typical: z.number().nullable(),
-		})
-	),
+	series: insightSeriesSchema,
 	/** How many earlier posts "Your typical post" is made of (up to 20). */
 	typicalOf: z.number().int(),
 });

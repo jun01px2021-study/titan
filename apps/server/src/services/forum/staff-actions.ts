@@ -129,7 +129,7 @@ const listNames = (ids: string[], names: Map<string, string>) =>
 	ids.length > 0 ? ids.map((id) => names.get(id) ?? id).join(", ") : "none";
 
 /**
- * `PATCH /api/forum/staff/threads/:id` { pinned?, locked?, tagIds? }: staff
+ * `PATCH /api/forum/staff/threads/:id` { archived?, pinned?, locked?, tagIds? }: staff
  * moderation of a visible thread (a removed one answers 409 THREAD_REMOVED).
  * Only what really changes is written; the staff log gets before and after.
  */
@@ -156,6 +156,21 @@ export async function staffUpdateThread(
 			changes.push(`${key}: ${before} -> ${next}`);
 		}
 	}
+	// Archive (#451): read-only and off the main feeds; false brings it back.
+	const unset: Record<string, 1> = {};
+	if (
+		patch.archived !== undefined &&
+		patch.archived !== Boolean(thread.archivedAt)
+	) {
+		if (patch.archived) {
+			set.archivedAt = new Date();
+			set.archivedById = String(actor.id);
+		} else {
+			unset.archivedAt = 1;
+			unset.archivedById = 1;
+		}
+		changes.push(`archived: ${!patch.archived} -> ${patch.archived}`);
+	}
 	let tagIds: ObjectId[] | null = null;
 	if (patch.tagIds) {
 		const next = await resolveTagIds(patch.tagIds, FORUM_MAX_TAGS);
@@ -180,6 +195,7 @@ export async function staffUpdateThread(
 						moderatedAt: new Date(),
 						moderatedById: String(actor.id),
 					},
+					...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
 				},
 				{ session }
 			);

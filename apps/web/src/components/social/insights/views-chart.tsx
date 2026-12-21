@@ -13,6 +13,28 @@ const PAD = { bottom: 2, left: 2, right: 2, top: 2 };
 
 type Point = PostInsights["series"][number];
 
+/** The words around the lines: a post's by default, a forum thread's (#1213). */
+export interface ChartLabels {
+	/** "post": in "typical post 12". */
+	noun: string;
+	/** The solid line. */
+	self: string;
+	/** The dashed line. */
+	typical: string;
+	/** Instead of the dashed line's legend while there is none. */
+	typicalHint: string;
+	/** What is counted: "views". */
+	unit: string;
+}
+
+export const POST_CHART_LABELS: ChartLabels = {
+	noun: "post",
+	self: "This post",
+	typical: "Your typical post",
+	typicalHint: "Your typical post shows once you have 3 earlier posts.",
+	unit: "views",
+};
+
 /** "3h", "2d 4h": an age on the time axis. */
 export function ageLabel(hours: number): string {
 	if (hours < 24) {
@@ -60,9 +82,11 @@ function pathOf(
 export function ViewsChart({
 	series,
 	className,
+	labels = POST_CHART_LABELS,
 }: {
 	series: PostInsights["series"];
 	className?: string;
+	labels?: ChartLabels;
 }) {
 	const titleId = useId();
 	const last = series.at(-1)?.hour ?? 1;
@@ -77,10 +101,10 @@ export function ViewsChart({
 	const typical = pathOf(series, (p) => p.typical, x, y);
 	const reached = [...series].reverse().find((p) => p.post !== null);
 	const typicalAt = series.find((p) => p.hour === reached?.hour)?.typical;
-	const summary = `${reached?.post ?? 0} views after ${ageLabel(reached?.hour ?? 0)}${
+	const summary = `${reached?.post ?? 0} ${labels.unit} after ${ageLabel(reached?.hour ?? 0)}${
 		typicalAt === null || typicalAt === undefined
 			? ""
-			: `, typical post ${Math.round(typicalAt)}`
+			: `, typical ${labels.noun} ${Math.round(typicalAt)}`
 	}`;
 	return (
 		<figure className={cn("space-y-2", className)}>
@@ -136,7 +160,7 @@ export function ViewsChart({
 			<figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs">
 				<span className="flex items-center gap-1.5">
 					<span aria-hidden className="h-0.5 w-4 rounded-full bg-foreground" />
-					This post
+					{labels.self}
 				</span>
 				{typical ? (
 					<span className="flex items-center gap-1.5">
@@ -144,10 +168,10 @@ export function ViewsChart({
 							aria-hidden
 							className="w-4 border-muted-foreground border-t-[1.5px] border-dashed"
 						/>
-						Your typical post
+						{labels.typical}
 					</span>
 				) : (
-					<span>Your typical post shows once you have 3 earlier posts.</span>
+					<span>{labels.typicalHint}</span>
 				)}
 			</figcaption>
 		</figure>

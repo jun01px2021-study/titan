@@ -10,6 +10,7 @@ import { adminRoutes } from "./admin";
 import { adventRoutes } from "./advent";
 import { birthdayGiftRoutes } from "./birthday-gifts";
 import { casinoRoutes } from "./casino";
+import { lotteryParticipantsRoutes } from "./casino-participants";
 import { challengesRoutes } from "./challenges";
 import { chatRoutes } from "./chat";
 import { chemistryRoutes } from "./chemistry";
@@ -86,6 +87,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/coinflip", coinflipRoutes)
 	.use("/casino/*", arcadeGate)
 	.route("/casino", casinoRoutes)
+	.route("/casino", lotteryParticipantsRoutes)
 	.route("/social", socialRoutes)
 	.route("/forum", forumRoutes)
 	.route("/chat", chatRoutes)

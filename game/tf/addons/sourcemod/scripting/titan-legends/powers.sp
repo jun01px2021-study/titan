@@ -128,6 +128,7 @@ public Action Timer_PowerTick(Handle timer, int userid)
 	Spawn_SizeTick(client);
 	Scale_Tick(client);
 	Neutral_Tick(client);
+	Unstick_Tick(client); // robot servers: off a ledge, out of spawn, never left shielded (#1272)
 	if (g_iBoss[slot] != client || g_hBossTick[slot] != timer)
 	{
 		return Plugin_Stop; // the legend left during its tick

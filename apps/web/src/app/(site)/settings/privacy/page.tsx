@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { PrivacySettings } from "./privacy-settings";
 
 export const metadata: Metadata = {
-	description: "Who can see your profile and send you trades.",
+	description:
+		"Who can see your profile, send you trades, and the players you blocked.",
 	title: "Privacy",
 };
 

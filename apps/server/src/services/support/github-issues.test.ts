@@ -49,32 +49,59 @@ interface Call {
 	url: string;
 }
 
-/** A fake GitHub: records requests, numbers new issues from 100. */
-function fakeGithub(fail = false) {
+/**
+ * A fake GitHub: records posts, numbers new issues from 100. `fail` answers
+ * every request 401; `lose` posts are taken but answered 502 (a lost answer).
+ */
+function fakeGithub(fail = false, lose = 0) {
 	const calls: Call[] = [];
+	const gets: string[] = [];
+	const made: {
+		body: string;
+		html_url: string;
+		number?: number;
+		on: string;
+	}[] = [];
 	let next = 100;
+	let toLose = lose;
 	const answer = (url: string, init: RequestInit): Response => {
-		calls.push({
-			body: JSON.parse(String(init.body)),
-			headers: init.headers as Record<string, string>,
-			url,
-		});
 		if (fail) {
+			calls.push({ body: {}, headers: {}, url });
 			return Response.json({ message: "Bad credentials" }, { status: 401 });
 		}
-		if (url.endsWith("/comments")) {
-			return Response.json({ id: 1 }, { status: 201 });
+		if (init.method === "GET") {
+			gets.push(url);
+			const on = new URL(url).pathname;
+			return Response.json(made.filter((m) => m.on === on));
 		}
-		next += 1;
-		return Response.json(
-			{ html_url: `https://github.com/o/r/issues/${next}`, number: next },
-			{ status: 201 }
-		);
+		const body = JSON.parse(String(init.body));
+		calls.push({ body, headers: init.headers as Record<string, string>, url });
+		const on = new URL(url).pathname;
+		let reply: Record<string, unknown>;
+		if (url.endsWith("/comments")) {
+			reply = { html_url: `${url}#c${calls.length}`, id: calls.length };
+		} else {
+			next += 1;
+			reply = {
+				html_url: `https://github.com/o/r/issues/${next}`,
+				number: next,
+			};
+		}
+		made.push({
+			body: String(body.body),
+			on,
+			...(reply as { html_url: string }),
+		});
+		if (toLose > 0) {
+			toLose -= 1;
+			return Response.json({ message: "Server Error" }, { status: 502 });
+		}
+		return Response.json(reply, { status: 201 });
 	};
 	const doFetch = ((url: string, init: RequestInit) =>
 		Promise.resolve(answer(url, init))) as unknown as typeof fetch;
 	const deps: IssueDeps = { fetch: doFetch, repo: "o/r", token: "gh-test" };
-	return { calls, deps };
+	return { calls, deps, gets };
 }
 
 const gameBug = (actor: Actor, map = "mvm_coaltown", message?: string) =>
@@ -198,6 +225,43 @@ describe("GitHub issues of bug tickets", () => {
 			state: "skipped",
 		});
 		expect(gh.calls).toHaveLength(1);
+	});
+
+	test("a post GitHub took but whose answer was lost is not posted again", async () => {
+		const gh = fakeGithub(false, 1);
+		const t = await gameBug(player());
+		expect(await fileTicketIssue(t.number, gh.deps)).toMatchObject({
+			state: "error",
+		});
+		expect(await fileTicketIssue(t.number, gh.deps)).toMatchObject({
+			issue: 101,
+			state: "filed",
+		});
+		expect(gh.calls).toHaveLength(1);
+		expect(gh.gets[0]).toContain("labels=type%3Abug%2Cneeds-repro");
+		expect(await githubOf(t.number)).toMatchObject({ issue: 101 });
+
+		// The same for the comment on the first ticket's issue.
+		const dupe = fakeGithub(false, 0);
+		const a = await gameBug(player(), "mvm_decoy");
+		await fileTicketIssue(a.number, dupe.deps);
+		const b = await gameBug(player(), "mvm_decoy");
+		const lossy = fakeGithub(false, 1);
+		expect(await fileTicketIssue(b.number, lossy.deps)).toMatchObject({
+			state: "error",
+		});
+		expect(await fileTicketIssue(b.number, lossy.deps)).toMatchObject({
+			issue: 101,
+			state: "duplicate",
+		});
+		expect(lossy.calls).toHaveLength(1);
+	});
+
+	test("a refused post (4xx) leaves nothing to look up", async () => {
+		const gh = fakeGithub(true);
+		const t = await gameBug(player());
+		await fileTicketIssue(t.number, gh.deps);
+		expect((await githubOf(t.number))?.postedAt).toBeUndefined();
 	});
 
 	test("nothing is posted without a token", async () => {

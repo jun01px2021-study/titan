@@ -13,11 +13,13 @@ import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
 
 setupInventoryDatabase();
 
-const GIANT_OLD = "Giant aura.\n \nLasts 10 seconds.";
-const GIANT_NEW = "Giant aura.\n \nLasts 60 seconds.";
-const HEALS_OLD = "Heals.\n \nWears off after 15 seconds.";
-const HEALS_NEW = "Heals.\n \nWears off after 60 seconds.";
-const OTHER = "Something else.\n \nLasts 10 seconds.";
+// In their stored form: the StoreItem setter drops the space of a blank line
+// (one line-break rule, #1257).
+const GIANT_OLD = "Giant aura.\n\nLasts 10 seconds.";
+const GIANT_NEW = "Giant aura.\n\nLasts 60 seconds.";
+const HEALS_OLD = "Heals.\n\nWears off after 15 seconds.";
+const HEALS_NEW = "Heals.\n\nWears off after 60 seconds.";
+const OTHER = "Something else.\n\nLasts 10 seconds.";
 
 const description = async (id: unknown) =>
 	(await StoreItemModel.findById(id, { description: 1 }).lean())?.description;

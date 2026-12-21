@@ -114,6 +114,8 @@ const postSchema = new Schema(
 		message: { default: "", type: String }, // message
 		/** Structured payload for system posts (parsed legacy message or set by the emitting package). */
 		payload: { type: Mixed },
+		/** (new, #789) A quote post: the post shown as a card under its text. */
+		quotedPostId: { ref: "Post", type: ObjectId },
 		/** Referenced document for system posts, e.g. ("BlogPost", id). */
 		refId: { type: String },
 		refType: { type: String },
@@ -126,6 +128,8 @@ const postSchema = new Schema(
 			enum: ["followers", "following", "mentioned"],
 			type: String,
 		},
+		/** (new, #789) A repost: no text of its own, the feeds show this post. */
+		repostOfId: { ref: "Post", type: ObjectId },
 		updatedAt: { default: Date.now, type: Date },
 	},
 	{ collection: "social_posts", versionKey: false }
@@ -160,6 +164,15 @@ postSchema.index(
 postSchema.index(
 	{ homePinnedAt: -1 },
 	{ partialFilterExpression: { homePinnedAt: { $exists: true } } }
+);
+/** A post's reposts and quotes (#789): its counts and the viewer's own repost. */
+postSchema.index(
+	{ repostOfId: 1, authorId: 1 },
+	{ partialFilterExpression: { repostOfId: { $exists: true } } }
+);
+postSchema.index(
+	{ quotedPostId: 1, deleted: 1 },
+	{ partialFilterExpression: { quotedPostId: { $exists: true } } }
 );
 /** A guild page's posts, newest first (posts written on a guild page only). */
 postSchema.index(
@@ -266,6 +279,7 @@ const commentSchema = new Schema(
 		deletedAt: { type: Date },
 		deletedById: { ref: "User", type: ObjectId },
 		deletedReason: { type: String }, // why staff removed it (new)
+		editedAt: { type: Date }, // (new, #908)
 		/** (new) `message` holds clean text, not the raw legacy import (lib/legacy-content). */
 		legacyTextFixedAt: { type: Date },
 		likeCount: { default: 0, min: 0, type: Number }, // COUNT(comment_likes)
@@ -279,6 +293,8 @@ const commentSchema = new Schema(
 commentSchema.plugin(legacyPlugin);
 commentSchema.index({ postId: 1, deleted: 1, createdAt: 1 });
 commentSchema.index({ authorId: 1, deleted: 1 });
+/** A profile's Replies tab (#965): one player's comments, newest first. */
+commentSchema.index({ authorId: 1, deleted: 1, createdAt: -1, _id: -1 });
 // Staff console comment list, across all posts: newest or oldest first per
 // state, most liked, recently removed.
 commentSchema.index({ deleted: 1, createdAt: -1, _id: -1 });

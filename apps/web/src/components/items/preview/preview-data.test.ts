@@ -86,6 +86,15 @@ describe("description", () => {
 		).toBe("Recorded by Trager.");
 	});
 
+	test("a three-line description keeps its lines (#1257)", () => {
+		expect(
+			previewDescription({
+				description: "Line one\r\nLine two\nLine three\n",
+				name: "a",
+			})
+		).toBe("Line one\nLine two\nLine three");
+	});
+
 	test("a written backslash-n becomes a line break", () => {
 		expect(previewDescription({ description: "a\\nb", name: "a" })).toBe(
 			"a\nb"

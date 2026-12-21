@@ -133,7 +133,7 @@ function ItemStats({ stats }: { stats: StaffItemPage["stats"] }) {
 				value={<Num value={stats.retired} />}
 			/>
 			<StatTile
-				hint="Named by a challenge, contract or battle pass"
+				hint="Named by a contract, campaign or battle pass"
 				label="Used as rewards"
 				value={<Num value={stats.rewards} />}
 			/>

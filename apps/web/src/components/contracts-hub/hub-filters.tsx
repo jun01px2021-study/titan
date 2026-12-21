@@ -335,7 +335,13 @@ export function HubFilters({
 				</div>
 			</div>
 
-			<div className="max-md:hidden">
+			{/* One kind only (Daily): no type row to pick from. */}
+			<div
+				className={cn(
+					"max-md:hidden",
+					kinds.length < 2 && view.kind.length === 0 && "hidden"
+				)}
+			>
 				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its chips out as a wrapping row */}
 				<div aria-label="Type" className="flex flex-wrap gap-1.5" role="group">
 					<Chip

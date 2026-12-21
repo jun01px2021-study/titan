@@ -4,8 +4,6 @@ import { UPDATE_TYPE_LABEL } from "@hype/contracts/updates-limits";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
-import Image from "next/image";
-import Link from "next/link";
 
 import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
@@ -27,6 +25,11 @@ import type { WelcomeData, WelcomeTile } from "./welcome-data";
  * now, the latest news and the ways into the site. One screen at the panel's
  * 640:430, no scrolling; in an ordinary browser it is a normal page, and on a
  * phone the two halves stack.
+ *
+ * Light on purpose (#1262): the panel opens a second after a player spawns,
+ * so the root layout serves this route without the site's client providers
+ * or analytics, the links are plain anchors (next/link would prefetch every
+ * one on join) and nothing here animates on a loop.
  */
 
 const FOCUS =
@@ -88,7 +91,7 @@ function Greeting({ data }: { data: WelcomeData }) {
 	return (
 		<section className="@container relative isolate flex min-h-0 flex-col overflow-hidden bg-[var(--tl-titan)] text-[var(--tl-on-titan)]">
 			<div aria-hidden="true" className="tl-stripe h-2 shrink-0" />
-			<TitanMark className="tl-float pointer-events-none absolute top-4 -right-24 -z-10 h-[34rem] text-white/45" />
+			<TitanMark className="pointer-events-none absolute top-4 -right-24 -z-10 h-[34rem] text-white/45" />
 			<div className="px-[6cqw] pt-6">
 				<p
 					className={cn(KICKER, "flex flex-wrap items-center gap-x-3 gap-y-1")}
@@ -121,13 +124,17 @@ function Greeting({ data }: { data: WelcomeData }) {
 				) : null}
 			</div>
 			<figure className="relative mx-[6cqw] mt-6 min-h-48 flex-1">
-				<Image
+				{/* biome-ignore lint/performance/noImgElement: next/image is a client component and images are unoptimized; a 960px copy with the original for 4K panels is enough. */}
+				<img
 					alt="A cinema full of Team Fortress 2 mercenaries in 3D glasses, with popcorn and drinks, watching a film together."
-					className="rounded-t-[26px] object-cover object-top"
-					fill
-					priority
+					className="absolute inset-0 size-full rounded-t-[26px] object-cover object-top"
+					decoding="async"
+					fetchPriority="high"
+					height={540}
 					sizes="(min-width: 768px) 55vw, 100vw"
-					src="/landing/movie-night.webp"
+					src="/landing/movie-night-960.webp"
+					srcSet="/landing/movie-night-960.webp 960w, /landing/movie-night.webp 1800w"
+					width={960}
 				/>
 				<figcaption className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 font-semibold text-white text-xs">
 					Movie night at Titan. Community SFM art.
@@ -151,7 +158,7 @@ function SectionHead({
 			<h2 className="flex items-center gap-2.5 font-display font-extrabold text-xl uppercase leading-none">
 				{children}
 			</h2>
-			<Link
+			<a
 				className={cn(
 					"group inline-flex shrink-0 items-center gap-1 rounded-full font-bold text-sm underline-offset-4 hover:underline",
 					FOCUS
@@ -163,7 +170,7 @@ function SectionHead({
 					aria-hidden="true"
 					className="size-4 transition-transform group-hover:translate-x-0.5"
 				/>
-			</Link>
+			</a>
 		</div>
 	);
 }
@@ -235,12 +242,12 @@ function Latest({ updates }: { updates: WelcomeData["updates"] }) {
 			<ul className="mt-2.5 space-y-1.5">
 				{updates.map((update) => (
 					<li key={update.id}>
-						<Link
+						<a
 							className={cn(
 								"flex items-center gap-3 rounded-xl bg-foreground/[0.06] px-3 py-2 transition-colors hover:bg-foreground/[0.12]",
 								FOCUS
 							)}
-							href={update.href as Route}
+							href={update.href}
 						>
 							<span className="shrink-0 rounded-full bg-[var(--tl-titan)] px-2 py-0.5 font-bold text-[var(--tl-on-titan)] text-xs uppercase tracking-wide">
 								{UPDATE_TYPE_LABEL[update.type]}
@@ -254,7 +261,7 @@ function Latest({ updates }: { updates: WelcomeData["updates"] }) {
 							>
 								{DAY.format(new Date(update.date))}
 							</time>
-						</Link>
+						</a>
 					</li>
 				))}
 			</ul>
@@ -266,7 +273,7 @@ function Tile({ look, tile }: { look: string; tile: WelcomeTile }) {
 	const Icon = tile.icon;
 	return (
 		<li className="@container min-h-0">
-			<Link
+			<a
 				className={cn(
 					"group relative isolate flex h-full flex-col overflow-hidden rounded-[18px] px-3.5 pt-3 pb-3 shadow-[0_14px_28px_-18px_rgb(0_0_0/0.6)] transition-transform hover:-translate-y-0.5",
 					FOCUS,
@@ -297,7 +304,7 @@ function Tile({ look, tile }: { look: string; tile: WelcomeTile }) {
 				<span className="mt-1 block font-medium text-xs leading-snug opacity-90">
 					{tile.line}
 				</span>
-			</Link>
+			</a>
 		</li>
 	);
 }
@@ -326,14 +333,14 @@ export function Welcome({ data }: { data: WelcomeData }) {
 					</ul>
 					<ul className="mt-3.5 flex flex-wrap gap-2">
 						<li>
-							<Link className={CHIP} href="/rules">
+							<a className={CHIP} href="/rules">
 								Rules
-							</Link>
+							</a>
 						</li>
 						<li>
-							<Link className={CHIP} href="/commands">
+							<a className={CHIP} href="/commands">
 								Commands
-							</Link>
+							</a>
 						</li>
 						<li>
 							<a className={CHIP} href={EXTERNAL_LINKS.discord}>

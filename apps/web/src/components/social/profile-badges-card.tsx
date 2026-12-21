@@ -2,13 +2,10 @@
 
 import {
 	Card,
-	CardAction,
 	CardContent,
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import type { Route } from "next";
-import Link from "next/link";
 
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelBadge3D } from "@/components/badges-3d/badge-3d-kinds";
@@ -60,18 +57,17 @@ function BadgeCell({ l }: { l: PlayerLevel }) {
 /**
  * Profile column: the player's badges large and in 3D (#450), the career,
  * season, battle pass and collector ones. Career and season open the badge
- * window (#773) on their family; the owner gets a link to every medal.
+ * window (#773) on their family. Every medal earned is in the Medals card
+ * under it (profile-medals-card.tsx), with the owner's link to all of them.
  * Shares the header chips' read, so it costs no extra request.
  */
 export function ProfileBadgesCard({
 	career,
-	isOwner,
 	name,
 	rebirths,
 	steamId,
 }: {
 	career: number;
-	isOwner: boolean;
 	name: string;
 	rebirths?: number;
 	steamId: string;
@@ -90,16 +86,6 @@ export function ProfileBadgesCard({
 		<Card size="sm">
 			<CardHeader>
 				<CardTitle>Badges</CardTitle>
-				{isOwner ? (
-					<CardAction>
-						<Link
-							className="font-semibold text-brand-text text-xs hover:underline"
-							href={"/inventory/medals" as Route}
-						>
-							All medals
-						</Link>
-					</CardAction>
-				) : null}
 			</CardHeader>
 			<CardContent>
 				<ul aria-label="Badges" className="grid grid-cols-3 gap-x-2 gap-y-3">

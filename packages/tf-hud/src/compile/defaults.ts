@@ -62,11 +62,15 @@ type KeyReader = (key: string) => string | undefined;
  */
 const MATCH = "if_match";
 
-/** A panel's keys: from TF2's file, or the keys the catalogue creates it with. */
+/**
+ * A panel's keys: from TF2's file, or the keys the catalogue creates it with.
+ * The game mode block (`mode`, else if_match) wins over the panel's own keys.
+ */
 function panelKeys(
 	base: BaseView,
 	ref: PanelRef,
-	create: Readonly<Record<string, string>> | undefined
+	create: Readonly<Record<string, string>> | undefined,
+	mode = MATCH
 ): KeyReader | undefined {
 	if (create) {
 		return (key) => create[key];
@@ -75,7 +79,7 @@ function panelKeys(
 	if (!panel) {
 		return;
 	}
-	const match = findBlock(panel, MATCH);
+	const match = findBlock(panel, mode);
 	return (key) => (match && findValue(match, key)) ?? findValue(panel, key);
 }
 
@@ -84,15 +88,15 @@ const LABEL = /label$/i;
 const LABEL_FONT = "Default";
 
 /** A shadow has no shadow of its own. */
-const SHADOW: Pick<PanelDef, "create" | "shadow"> = {};
+const SHADOW: Pick<PanelDef, "create" | "mode" | "shadow"> = {};
 
 function read(
 	base: BaseView,
 	scheme: SchemeLookup,
 	ref: PanelRef,
-	def: Pick<PanelDef, "create" | "shadow">
+	def: Pick<PanelDef, "create" | "mode" | "shadow">
 ): PanelDefaults | undefined {
-	const keys = panelKeys(base, ref, def.create);
+	const keys = panelKeys(base, ref, def.create, def.mode);
 	if (!keys) {
 		return;
 	}
@@ -131,7 +135,7 @@ function settings(
 	for (const setting of def.settings) {
 		const ref = setting.targets?.[0] ?? def;
 		const create = setting.targets ? undefined : def.create;
-		const value = panelKeys(base, ref, create)?.(setting.key);
+		const value = panelKeys(base, ref, create, def.mode)?.(setting.key);
 		if (value === undefined) {
 			continue;
 		}

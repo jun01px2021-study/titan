@@ -10,6 +10,7 @@ import {
 	HouseIcon,
 	ImagesIcon,
 	InfoIcon,
+	LibraryBigIcon,
 	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
@@ -23,7 +24,6 @@ import {
 	ShoppingBagIcon,
 	SmileIcon,
 	StoreIcon,
-	SwordsIcon,
 	TrophyIcon,
 	UsersIcon,
 } from "lucide-react";
@@ -197,19 +197,9 @@ export const navGroups: NavGroup[] = [
 				keywords: ["maps", "submissions"],
 				title: "Workshop",
 			},
-			{
-				children: [{ href: "/challenges/law-modules", title: "Law modules" }],
-				// Hidden while the `challenges` flag is off (/challenges then
-				// redirects to /contracts).
-				flag: "challenges",
-				href: "/challenges",
-				icon: SwordsIcon,
-				title: "Challenges",
-			},
-			// Guilds wait on an API switch: while it is off the row is hidden
-			// (isNavVisible) and /guilds redirects to /leaderboards. Guilds is a rail
-			// section (PRIMARY_NAV_HREFS) while it is on. Factions are guilds
-			// now (/factions redirects here).
+			// Guilds wait on an API switch: off, the row is hidden (isNavVisible)
+			// and /guilds redirects to /leaderboards; on, it is a rail section
+			// (PRIMARY_NAV_HREFS). Factions are guilds now (/factions redirects).
 			{
 				href: "/guilds",
 				icon: CastleIcon,
@@ -240,9 +230,8 @@ export const navGroups: NavGroup[] = [
 				title: "We are Titan",
 			},
 			{
-				// The landing page for signed-in players (titan#452), a row of More
-				// from Titan in the account menu. Signed out, `/` already is the
-				// landing, so the row stays out of their menus and the sitemap.
+				// The landing for signed-in players (titan#452), in More from Titan.
+				// Signed out, `/` is the landing, so the row stays out of the menus.
 				auth: true,
 				href: "/about",
 				icon: InfoIcon,
@@ -332,6 +321,12 @@ export const navGroups: NavGroup[] = [
 				icon: StoreIcon,
 				keywords: ["black market", "mystery boxes"],
 				title: "Market",
+			},
+			{
+				href: "/items",
+				icon: LibraryBigIcon,
+				keywords: ["item catalog", "item database", "all items", "wiki"],
+				title: "Item Catalog",
 			},
 			{
 				href: "/drops",
@@ -435,14 +430,34 @@ export const navGroups: NavGroup[] = [
 			{
 				children: [
 					{
-						href: "/contracts?view=pool",
-						keywords: ["quests", "reported quests"],
-						title: "Drop pool",
+						href: "/contracts/daily",
+						keywords: ["quests", "dailies"],
+						title: "Daily",
+					},
+					{
+						href: "/contracts/campaign",
+						keywords: ["challenges", "campaigns", "community goal"],
+						title: "Campaign",
+					},
+					{
+						href: "/contracts/bounties",
+						keywords: ["jobs", "side contracts", "class contracts", "board"],
+						title: "Bounties",
+					},
+					{
+						href: "/contracts/daily?view=pool",
+						keywords: ["quests", "reported quests", "drop pool"],
+						title: "Daily pool",
+					},
+					{
+						href: "/contracts/campaign/law-modules",
+						keywords: ["law"],
+						title: "LAW modules",
 					},
 				],
 				href: "/contracts",
 				icon: ScrollIcon,
-				keywords: ["quests", "jobs", "side contracts", "campaigns"],
+				keywords: ["quests", "jobs", "challenges", "bounties", "campaigns"],
 				title: "Contracts",
 			},
 			{

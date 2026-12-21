@@ -75,6 +75,7 @@ const STATUS_VARIANT: Record<
 > = {
 	awaiting_payment: "outline",
 	awaiting_trade: "secondary",
+	cancelled: "outline",
 	delivered: "default",
 	failed: "destructive",
 	pending: "secondary",

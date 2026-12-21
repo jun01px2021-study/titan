@@ -239,6 +239,8 @@ export interface Account {
 	level: number;
 	/** 0 to 1 inside the level; null from an older server. */
 	levelProgress?: number | null;
+	/** The game server being played on (#758); null or absent when not in a game. */
+	playing?: { address: string; country: string; server: string } | null;
 	plus: boolean;
 	/** The titan.tf account's zone (#960); null, "" or absent: this computer's. */
 	timezone?: string | null;

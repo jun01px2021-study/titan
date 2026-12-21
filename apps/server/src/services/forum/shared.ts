@@ -154,6 +154,7 @@ export async function toListItems(
 	]);
 	const byId = new Map(categories.map((c) => [String(c._id), c]));
 	return threads.map((t) => ({
+		archived: Boolean(t.archivedAt),
 		author: authorOf(authors, t.authorId),
 		comments: t.commentCount ?? 0,
 		createdAt: new Date(t.createdAt).toISOString(),

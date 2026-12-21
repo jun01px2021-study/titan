@@ -43,7 +43,7 @@ export function take(
 	}
 	const card = hub.contracts.find((c) => c.id === id);
 	if (card?.status !== "offered") {
-		return { error: "This contract is no longer on the board.", hub };
+		return { error: "This contract is no longer on the Contract market.", hub };
 	}
 	const deadline =
 		nowMs +

@@ -53,7 +53,7 @@ const DAILY = [
 	"The Generous",
 	"The Tireless",
 	"The Night Owl",
-	"The Questmaster",
+	"The Contractor",
 	"The Completionist",
 	"The Merchant",
 ];

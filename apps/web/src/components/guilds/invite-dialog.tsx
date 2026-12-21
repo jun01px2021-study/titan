@@ -48,9 +48,24 @@ function CandidateRow({
 	return (
 		<li className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-tint">
 			<PlayerFace className="size-8" player={player} />
-			<span className="flex min-w-0 flex-1 items-center gap-1.5">
-				<span className="truncate font-medium text-sm">{player.name}</span>
-				<PlayerLevel steamId={player.steamId} />
+			<span className="flex min-w-0 flex-1 flex-col">
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="truncate font-medium text-sm">{player.name}</span>
+					<PlayerLevel steamId={player.steamId} />
+					{player.online ? (
+						<span
+							aria-label="Online now"
+							className="size-2 shrink-0 rounded-full bg-emerald-500"
+							role="img"
+							title="Online now"
+						/>
+					) : null}
+				</span>
+				{player.reason ? (
+					<span className="truncate text-muted-foreground text-xs">
+						{player.reason}
+					</span>
+				) : null}
 			</span>
 			{player.status === "free" ? (
 				<Button
@@ -74,7 +89,7 @@ function CandidateRow({
 /** The line shown instead of a list. */
 function emptyText(q: string): string {
 	if (!q) {
-		return "You do not follow anyone yet. Search for a player above.";
+		return "No one to suggest yet. Search for a player above.";
 	}
 	return q.length < MIN_QUERY
 		? `Type at least ${MIN_QUERY} letters.`
@@ -108,9 +123,9 @@ function PlayerSearch({ tag }: { tag: string }) {
 					value={text}
 				/>
 			</Field>
-			{found.data?.source === "following" && items.length > 0 ? (
+			{found.data?.source === "suggested" && items.length > 0 ? (
 				<p className="px-2 font-medium text-muted-foreground text-xs">
-					People you follow
+					Recent and online
 				</p>
 			) : null}
 			{found.isPending ? (

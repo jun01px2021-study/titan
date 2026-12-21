@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerMarks } from "@/components/social/player-marks";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { RoleMark } from "@/components/social/role-mark";
 import type { ForumAuthor, ForumBadge } from "./types";
@@ -66,7 +67,7 @@ export function AuthorChip({
 			<PlayerLevel steamId={author.steamId} />
 		</>
 	);
-	return author.steamId ? (
+	const chip = author.steamId ? (
 		<PlayerLink className={chipClass} steamId={author.steamId}>
 			{face}
 		</PlayerLink>
@@ -74,5 +75,16 @@ export function AuthorChip({
 		<Link className={chipClass} href={profileHref(author)} prefetch={false}>
 			{face}
 		</Link>
+	);
+	if (!(author.contributor || author.guild)) {
+		return chip;
+	}
+	// The Contributor mark and the guild tag (#766) sit after the chip, not in
+	// it: the guild tag is a link of its own.
+	return (
+		<span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+			{chip}
+			<PlayerMarks player={author} />
+		</span>
 	);
 }

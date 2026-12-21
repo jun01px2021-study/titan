@@ -1,9 +1,10 @@
 // titan-seasonal: Rick May soldier statues (legacy titan/misc/soldierstatue.sp,
 // sole owner, and the tribute of titan/event.sp TF2_OnConditionAdded). In the
 // Rick May event (not on dodgeball) up to three statues appear every 5–10 min
-// at remembered player positions (1 / 5 / 10 players), with fireworks and an
-// outline visible when you look at them. Taunting within 10 m of a statue
-// pays tribute (3 s cooldown): a chat line, law `tribute_rick` and base
+// at spots from the shared spot finder (titan/spots, #948) for 1 / 5 / 10
+// players, with fireworks and an outline visible when you look at them.
+// Taunting within 10 m of a statue pays tribute (3 s cooldown): a chat line,
+// law `tribute_rick` and base
 // 0.1 XP (`xp:tribute`, 100 milli-XP) through titan-economy. `sm_spawnstatues`
 // (root) spawns them where you stand.
 
@@ -15,7 +16,7 @@
 #define TRIBUTE_MILLI_XP 100
 
 int g_iStatue[3] = { INVALID_ENT_REFERENCE, ... };
-float g_flStatuePos[3][3];        // remembered player positions
+float g_flStatuePos[3][3];        // spots saved every 30-40 s
 float g_flStatueSpawned[3][3];    // where the statues stand
 float g_flLastTribute[MAXPLAYERS + 1];
 int g_iAimedStatue[MAXPLAYERS + 1];
@@ -61,10 +62,7 @@ public Action Timer_SaveStatuePositions(Handle timer)
 {
 	if (Holiday_Active(Holiday_RickMay))
 	{
-		for (int i = 0; i < 3; i++)
-		{
-			Seasonal_SavePosition(g_flStatuePos[i], false);
-		}
+		Seasonal_SaveSpots(g_flStatuePos, sizeof(g_flStatuePos));
 	}
 	return Plugin_Continue;
 }

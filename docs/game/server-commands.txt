@@ -15,6 +15,7 @@
 !today|!td|Open the today menu|Profile, settings and stats
 !help|!h, !helpmenu|Open the help menu|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
+!account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
 !chatprefix|!prefix|Cycle your chat prefix ("short" toggles short numbers)|Chat
 !hidechat||Hide other players' chat messages|Chat
@@ -149,6 +150,11 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !radiovolume <percent 10-100>|!radiovol|Set the radio volume: <percent 10-100>|Cosmetics
 !mission [popfile]||Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]|Mann vs. Machine
 !missions||Open the mission menu of this MvM map|Mann vs. Machine
+!upgrades||Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)|Mann vs. Machine
+!autoupgrade||Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan|Mann vs. Machine
+!chaos||Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)|Mann vs. Machine
+!fastmode||Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own|Mann vs. Machine
+!mvmc|!machallenges|This map's MvM challenges and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
 !adminmenu||Admin menu|Seasonal events

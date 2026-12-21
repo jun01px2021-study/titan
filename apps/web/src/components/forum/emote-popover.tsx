@@ -1,15 +1,17 @@
 "use client";
 
+import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { cloneElement, useState, useSyncExternalStore } from "react";
 
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
@@ -36,6 +38,20 @@ const SAMPLE_PICKER: EmotePickerData = {
 	mine: sampleEmotes(0, 8, true),
 };
 
+/** Phones: the site's mobile breakpoint, read at once (this mounts on a press). */
+const PHONE = "(max-width: 767px)";
+const onPhoneChange = (notify: () => void) => {
+	const query = window.matchMedia(PHONE);
+	query.addEventListener("change", notify);
+	return () => query.removeEventListener("change", notify);
+};
+const usePhone = () =>
+	useSyncExternalStore(
+		onPhoneChange,
+		() => window.matchMedia(PHONE).matches,
+		() => false
+	);
+
 function useEmotes(enabled = true) {
 	return useQuery({
 		enabled,
@@ -49,10 +65,13 @@ function Section({
 	title,
 	emotes,
 	onPick,
+	roomy,
 }: {
 	title: string;
 	emotes: EmoteLite[];
 	onPick: (emote: EmoteLite) => void;
+	/** Finger-sized (40px) buttons, in the phone's sheet. */
+	roomy?: boolean;
 }) {
 	// The skeleton's buttons are drawn as blocks: no pictures to load.
 	const sample = useIsSample();
@@ -62,10 +81,20 @@ function Section({
 	return (
 		<div className="space-y-1">
 			<p className="font-medium text-muted-foreground text-xs">{title}</p>
-			<div className="grid grid-cols-8 gap-1">
+			<div
+				className={cn(
+					"grid gap-1",
+					roomy
+						? "grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))]"
+						: "grid-cols-8"
+				)}
+			>
 				{emotes.map((e) => (
 					<button
-						className="flex size-8 items-center justify-center rounded-md hover:bg-muted"
+						className={cn(
+							"flex items-center justify-center rounded-md hover:bg-muted",
+							roomy ? "h-10" : "size-8"
+						)}
 						key={e.id}
 						onClick={() => onPick(e)}
 						title={`:${e.name}:`}
@@ -93,7 +122,8 @@ function Section({
 
 /**
  * The emote picker's popover (see emote-picker.tsx): a chunk of its own that
- * mounts open on the trigger's first press.
+ * mounts open on the trigger's first press. On a phone it is a bottom sheet
+ * (half the screen at most, the emotes scroll inside).
  */
 export function EmotePopover({
 	trigger,
@@ -101,6 +131,7 @@ export function EmotePopover({
 	onPick,
 	exclude,
 }: EmotePickerProps) {
+	const phone = usePhone();
 	const [open, setOpen] = useState(true);
 	const { data, error, refetch } = useEmotes(open);
 	const filter = (list: EmoteLite[] = []) =>
@@ -115,58 +146,75 @@ export function EmotePopover({
 			filter(data.favourites).length +
 			filter(data.all).length ===
 			0;
+	const content = (
+		<div className="space-y-3 p-1">
+			{error && !data ? (
+				<QueryError
+					error={error}
+					onRetry={() => refetch()}
+					title="Couldn't load emotes"
+				/>
+			) : (
+				<SkeletonOf data={data} label="Loading emotes" sample={SAMPLE_PICKER}>
+					{(picker) => (
+						<div className="space-y-3">
+							<Section
+								emotes={filter(picker.mine)}
+								onPick={pick}
+								roomy={phone}
+								title="My Emotes"
+							/>
+							<Section
+								emotes={filter(picker.favourites)}
+								onPick={pick}
+								roomy={phone}
+								title="My Favourites"
+							/>
+							<Section
+								emotes={filter(picker.all)}
+								onPick={pick}
+								roomy={phone}
+								title="All Emotes"
+							/>
+						</div>
+					)}
+				</SkeletonOf>
+			)}
+			{empty ? (
+				<p className="py-4 text-center text-muted-foreground text-xs">
+					No emotes available.
+				</p>
+			) : null}
+			<Link
+				className="block text-center text-muted-foreground text-xs underline-offset-2 hover:underline"
+				href={"/emotes" as Route}
+			>
+				Manage emotes
+			</Link>
+		</div>
+	);
+	if (phone) {
+		const opener = {
+			"aria-expanded": open,
+			"aria-haspopup": "dialog" as const,
+			onClick: () => setOpen(true),
+		};
+		return (
+			<>
+				{children === undefined
+					? cloneElement(trigger, opener)
+					: cloneElement(trigger, opener, children)}
+				<BottomSheet onOpenChange={setOpen} open={open} title="Emotes">
+					<SheetBody className="flex-auto px-3 pt-2 pb-4">{content}</SheetBody>
+				</BottomSheet>
+			</>
+		);
+	}
 	return (
 		<Popover onOpenChange={setOpen} open={open}>
 			<PopoverTrigger render={trigger}>{children}</PopoverTrigger>
 			<PopoverContent align="start" className="w-80 p-2">
-				<ScrollArea className="max-h-72">
-					<div className="space-y-3 p-1">
-						{error && !data ? (
-							<QueryError
-								error={error}
-								onRetry={() => refetch()}
-								title="Couldn't load emotes"
-							/>
-						) : (
-							<SkeletonOf
-								data={data}
-								label="Loading emotes"
-								sample={SAMPLE_PICKER}
-							>
-								{(picker) => (
-									<div className="space-y-3">
-										<Section
-											emotes={filter(picker.mine)}
-											onPick={pick}
-											title="My Emotes"
-										/>
-										<Section
-											emotes={filter(picker.favourites)}
-											onPick={pick}
-											title="My Favourites"
-										/>
-										<Section
-											emotes={filter(picker.all)}
-											onPick={pick}
-											title="All Emotes"
-										/>
-									</div>
-								)}
-							</SkeletonOf>
-						)}
-						{empty ? (
-							<p className="py-4 text-center text-muted-foreground text-xs">
-								No emotes available.
-							</p>
-						) : null}
-						<Link
-							className="block text-center text-muted-foreground text-xs underline-offset-2 hover:underline"
-							href={"/emotes" as Route}
-						>
-							Manage emotes
-						</Link>
-					</div>
-				</ScrollArea>
+				<ScrollArea className="max-h-72">{content}</ScrollArea>
 			</PopoverContent>
 		</Popover>
 	);

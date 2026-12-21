@@ -4,7 +4,10 @@
 // value of one kind never passes as the other.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { EMAIL_CATEGORIES, type EmailCategory } from "./types";
+import {
+	type EmailUnsubscribeTarget,
+	isEmailUnsubscribeTarget,
+} from "@hype/contracts/email-prefs";
 
 const UNSUBSCRIBE_LABEL = "titan-email-unsubscribe:v1";
 const CODE_LABEL = "titan-email-code:v1";
@@ -19,11 +22,15 @@ const sameText = (a: string, b: string) => {
 	return left.length === right.length && timingSafeEqual(left, right);
 };
 
-/** `<userId>.<category>.<mac>`: stops `category` mail for that player. */
+/**
+ * `<userId>.<category>.<mac>`: stops `category` mail for that player. The
+ * category is a mail group (recap, digest ...) or a notification category
+ * (trading, market ...).
+ */
 export function unsubscribeToken(
 	secret: string,
 	userId: string,
-	category: EmailCategory
+	category: EmailUnsubscribeTarget
 ): string {
 	return `${userId}.${category}.${mac(secret, UNSUBSCRIBE_LABEL, `${userId}.${category}`)}`;
 }
@@ -31,20 +38,18 @@ export function unsubscribeToken(
 export function readUnsubscribeToken(
 	secret: string,
 	token: string
-): { category: EmailCategory; userId: string } | null {
+): { category: EmailUnsubscribeTarget; userId: string } | null {
 	const [userId, category, signature, ...rest] = token.split(".");
 	if (
 		rest.length > 0 ||
 		!(userId && category && signature) ||
 		!USER_ID.test(userId) ||
-		!(EMAIL_CATEGORIES as readonly string[]).includes(category)
+		!isEmailUnsubscribeTarget(category)
 	) {
 		return null;
 	}
 	const expected = mac(secret, UNSUBSCRIBE_LABEL, `${userId}.${category}`);
-	return sameText(signature, expected)
-		? { category: category as EmailCategory, userId }
-		: null;
+	return sameText(signature, expected) ? { category, userId } : null;
 }
 
 /** Hash of a verification code, bound to the player and the address. */

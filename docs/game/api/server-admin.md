@@ -1273,6 +1273,55 @@ Rev of the download/precache list (`GameContentFile`, legacy `file`); the list i
 }
 ```
 
+### Server section `eventhosts`
+
+Event host role (#836): the hosts of the approved events set on this server (`Event.serverIp` is its `host:port`, or its bare host when no other server has it) that run now or start within 15 minutes, with start and end. `titan-hud` shows "Event host" over a listed host's head only between start and end; nobody owns or wears it as a title.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "hosts": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "endAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4102444800
+          },
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "startAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4102444800
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "endAt",
+          "eventId",
+          "startAt",
+          "steamId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "hosts"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Server section `ipbans`
 
 Active IP bans (`IpBan`, at most 500: staff bans and the longest first, StAC's last) as salted hashes, sent only to servers with the `admin` capability (official). `titan-admin` refuses a joining player whose IP hash is listed, also while the API is down (cached bootstrap).

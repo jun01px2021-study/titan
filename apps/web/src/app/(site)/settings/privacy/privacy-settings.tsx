@@ -34,6 +34,9 @@ import { api } from "@/lib/api-client";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
 import { SETTING_NOTES } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
+import { BadgesCard } from "./badge-settings";
+
+import { BlockedPlayersList } from "./blocked-players";
 
 const TRADE_URL_RE =
 	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
@@ -42,6 +45,21 @@ const PRIVACY_SETTINGS = settingsIn("privacy");
 const PRIVACY_KEYS = PRIVACY_SETTINGS.map(({ key }) => key);
 
 export function PrivacySettings() {
+	return (
+		<>
+			<TradingSettings />
+			<SettingsCard
+				description="They can't follow you, reply to you, mention you or send you gifts or trade offers, and you don't see their posts, comments or chat messages."
+				id="blocked-players"
+				title="Blocked players"
+			>
+				<BlockedPlayersList />
+			</SettingsCard>
+		</>
+	);
+}
+
+function TradingSettings() {
 	const { data, error, isPending, refetch } = useSettings();
 	if (isPending) {
 		return <SettingsSkeleton rows={2} />;
@@ -59,6 +77,7 @@ export function PrivacySettings() {
 		<>
 			<TradingCard data={data} />
 			<WebsiteCard />
+			<BadgesCard steamId={data.identity.steamId} />
 		</>
 	);
 }

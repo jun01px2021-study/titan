@@ -12,6 +12,10 @@
 // - One that changes the rank syncs the staff member's rank title (#945,
 //   ../titles/admin-rank-titles.ts) once it commits; backfill rows leave
 //   that to the 15-minute role title job.
+// - One that changes the level raises the staff member's game `profile` rev
+//   once it commits, so the game servers refetch `profile.adminBadge` and a
+//   connected admin's level follows the board without a reconnect (#1202);
+//   the backfill raises it once per staff member after its run.
 //
 // Hooks call the `…Safely` forms after their own transaction commits: an XP
 // failure is logged and never undoes or blocks the moderation action.
@@ -20,13 +24,16 @@ import {
 	ADMIN_XP_BASE,
 	ADMIN_XP_SAME_TARGET_MS,
 	type AdminXpSource,
+	adminLevelForXp,
 } from "@hype/contracts/admin-xp";
 import { AdminXpEventModel, mongoose, UserModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { isSteamId64 } from "@hype/db/lib/steamid";
+import { ambientSession } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
 import { logStaffAction } from "../admin/logs";
+import { bumpRevs, revFromDate } from "../game/core/revs";
 import { adminRankTitleKeyForXp } from "../titles/admin-rank-titles";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { adminXpPay, cutNote, utcDayStart } from "./rules";
@@ -191,14 +198,55 @@ async function hadSameTarget(
 }
 
 /**
+ * Raise the game `profile` rev of these staff, so the game servers refetch
+ * `profile.adminBadge` (#1202). Never throws: a failure is logged, and the
+ * next connect reads the new level anyway.
+ */
+export async function refreshGameAdminLevels(
+	steamIds: Iterable<string | null | undefined>,
+	now: Date = new Date()
+): Promise<void> {
+	const rev = revFromDate(now);
+	const unique = [...new Set([...steamIds].filter(Boolean))] as string[];
+	await Promise.all(
+		unique.map((steamId) =>
+			bumpRevs(steamId, ["profile"], rev).catch((error: unknown) => {
+				logEvent("warn", { action: "admin_xp.game_rev_bump_failed" }, error);
+			})
+		)
+	);
+}
+
+/** `refreshGameAdminLevels` for one staff member once the write commits. */
+function refreshGameAdminLevelSoon(
+	steamId: string | null | undefined,
+	session?: Session
+): void {
+	if (!steamId) {
+		return;
+	}
+	const run = () => {
+		refreshGameAdminLevels([steamId]).catch(() => undefined);
+	};
+	const tx = session?.inTransaction() ? session : ambientSession();
+	if (tx) {
+		tx.once("ended", run);
+		return;
+	}
+	run();
+}
+
+/**
  * After a write moved `userId`'s XP by `delta`: when that changed their rank
  * title (or brought or ended it), sync their role titles once the write
- * commits. Never throws: the 15-minute job catches up on anything missed.
+ * commits; when it changed their level, tell the game servers. Never throws:
+ * the 15-minute job catches up on titles, the next connect on the level.
  */
 async function syncRankTitleIfMoved(
 	userId: mongoose.Types.ObjectId,
 	delta: number,
-	session?: Session
+	session?: Session,
+	steamId?: string | null
 ): Promise<void> {
 	try {
 		const [row] = await AdminXpEventModel.aggregate<{ xp: number }>([
@@ -208,6 +256,9 @@ async function syncRankTitleIfMoved(
 		const xp = row?.xp ?? 0;
 		if (adminRankTitleKeyForXp(xp) !== adminRankTitleKeyForXp(xp - delta)) {
 			syncRoleTitlesSoon(userId, session);
+		}
+		if (adminLevelForXp(xp) !== adminLevelForXp(xp - delta)) {
+			refreshGameAdminLevelSoon(steamId, session);
 		}
 	} catch (error) {
 		logEvent(
@@ -284,7 +335,7 @@ export async function grantAdminXp(
 			`earned ${pay.xp} admin XP: ${reason}`,
 			{ hostname: where, session }
 		);
-		await syncRankTitleIfMoved(staff._id, pay.xp, session);
+		await syncRankTitleIfMoved(staff._id, pay.xp, session, staff.steamId);
 	}
 	return { status: "granted", xp: pay.xp };
 }
@@ -358,7 +409,12 @@ export async function takeBackAdminXp(
 				{ session }
 			);
 		}
-		await syncRankTitleIfMoved(grant.userId, -grant.xp, session);
+		await syncRankTitleIfMoved(
+			grant.userId,
+			-grant.xp,
+			session,
+			staff?.steamId
+		);
 	}
 	return grant.xp;
 }

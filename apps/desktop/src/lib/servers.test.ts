@@ -8,6 +8,7 @@ import {
 	isFavoriteIn,
 	isListedAddress,
 	isValidHost,
+	playedServer,
 	serverName,
 } from "./servers";
 import type { FavoriteServer, Server } from "./types";
@@ -146,5 +147,19 @@ describe("favourites", () => {
 		expect(serverName(server({ alias: "", state: null }))).toBe(
 			"20.205.106.123:27015"
 		);
+	});
+});
+
+describe("playedServer (#758)", () => {
+	const list = [server({}), server({ address: "1.2.3.4:27015", id: "b" })];
+
+	test("finds the listed server at the address played on", () => {
+		expect(playedServer(list, " 1.2.3.4:27015 ")?.id).toBe("b");
+	});
+
+	test("an unlisted address, no address or no list finds none", () => {
+		expect(playedServer(list, "9.9.9.9:27015")).toBeUndefined();
+		expect(playedServer(list, "")).toBeUndefined();
+		expect(playedServer(undefined, "1.2.3.4:27015")).toBeUndefined();
 	});
 });

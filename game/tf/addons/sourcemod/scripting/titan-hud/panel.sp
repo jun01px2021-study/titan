@@ -137,6 +137,9 @@ void Panel_Draw(int client)
 	{
 		return;
 	}
+	// The client reads %...% in a key hint as a key bind and prints
+	// "< NOT BOUND >" for anything else, so "40%" is spelt out (#1283).
+	ReplaceString(text, sizeof(text), "%", " percent");
 	Panel_Clip(text, PANEL_HINT_LEN);
 	g_bPanelShown[client] = text[0] != '\0';
 	Handle msg = StartMessageOne("KeyHintText", client);

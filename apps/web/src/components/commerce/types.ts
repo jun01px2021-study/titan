@@ -70,8 +70,10 @@ export interface Recipient {
 	avatar: string;
 	id: string;
 	name: string;
-	/** On the site in the last 10 minutes (suggestions only). */
+	/** On the site in the last 10 minutes or in game now (#1056). */
 	online?: boolean;
+	/** Why they are suggested ("Friends", "Traded with you"), or null. */
+	reason?: string | null;
 	steamId: string;
 }
 
@@ -154,7 +156,9 @@ export type OrderStatus =
 	| "pending"
 	| "delivered"
 	| "failed"
-	| "refunded";
+	| "refunded"
+	/** A gem withdrawal the player took back before staff started on it. */
+	| "cancelled";
 
 export type OrderType =
 	| "Buy Gems"
@@ -166,6 +170,8 @@ export type OrderType =
 
 export interface ExchangeOrder {
 	amount: number;
+	/** The player may still cancel it (a gem withdrawal nobody started on). */
+	cancellable?: boolean;
 	date: string;
 	gemsSpent: number;
 	id: string;

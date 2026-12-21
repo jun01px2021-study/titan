@@ -144,7 +144,8 @@ describe("site navigation", () => {
 			.flatMap((group) => group.items)
 			.find((item) => item.href === STUDIO_HREF);
 		expect(studio?.children?.map((c) => [c.title, c.href, c.flag])).toEqual([
-			["HUD builder", "/sfm/hud", "hudBuilder"],
+			["HUD builder", "/studio/hud", "hudBuilder"],
+			["Mission Maker", "/studio/missions", undefined],
 		]);
 		const everywhere = navGroups.flatMap((group) =>
 			group.items.map((item) => item.href as string)

@@ -53,8 +53,14 @@ const gameJackpotRoundSchema = new Schema(
 		/** occurredAt of the newest event of the round (deposit/draw/refund). */
 		lastEventAt: { required: true, type: Date },
 		map: { default: "", type: String },
+		/**
+		 * Refunded entrants not on the server at the refund: their next
+		 * `session.start` gets the `casino.jackpot.refunded` notice and pulls
+		 * them (#1254). Unset when nobody waits.
+		 */
+		noticeSteamIds: { default: undefined, type: [String] },
 		refundedAt: { type: Date },
-		/** Why the round was refunded (mapEnd | expired). */
+		/** Why the round was refunded (timeout | disconnect | map_end | restart | expired; mapEnd before #1254). */
 		refundReason: { type: String },
 		/** Plugin-chosen round key (unique per server). */
 		roundId: { required: true, type: String },
@@ -71,6 +77,7 @@ const gameJackpotRoundSchema = new Schema(
 gameJackpotRoundSchema.index({ serverId: 1, roundId: 1 }, { unique: true });
 gameJackpotRoundSchema.index({ serverId: 1, status: 1, startedAt: 1 });
 gameJackpotRoundSchema.index({ status: 1, lastEventAt: 1 });
+gameJackpotRoundSchema.index({ noticeSteamIds: 1 }, { sparse: true });
 
 export const GameJackpotRoundModel = defineModel(
 	"GameJackpotRound",

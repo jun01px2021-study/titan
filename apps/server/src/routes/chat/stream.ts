@@ -19,6 +19,7 @@ import { z } from "zod";
 import { HttpError } from "../../lib/errors";
 import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { hiddenAuthorsOf } from "../../services/chat/blocked";
 import { ensureChatFeed } from "../../services/chat/live/feed";
 import {
 	type ChatHub,
@@ -241,8 +242,12 @@ export const streamRoutes = new Hono<AppEnv>()
 			const { channel, live } = c.req.valid("query");
 			const actor = actorOf(c);
 			const slot = takeSlot(actor.userId);
+			let hidden: ReadonlySet<string>;
 			try {
-				await ensureChatFeed();
+				[hidden] = await Promise.all([
+					hiddenAuthorsOf(actor),
+					ensureChatFeed(),
+				]);
 			} catch (err) {
 				openStreams().delete(slot);
 				throw err;
@@ -251,7 +256,7 @@ export const streamRoutes = new Hono<AppEnv>()
 				hub: chatHub(),
 				resumeFrom: c.req.header("Last-Event-ID") ?? live,
 				slot,
-				viewer: { channel, steamId: actor.steamId },
+				viewer: { channel, hidden, steamId: actor.steamId },
 			};
 			const response = streamSSE(
 				c,

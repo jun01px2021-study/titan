@@ -120,7 +120,7 @@ export function receipt(
 	}
 	let poolProblem: string | null = null;
 	if (cost.poolCents > L.poolMaxCents) {
-		poolProblem = `Over the ${formatCredits(L.poolMaxCents)} limit per job`;
+		poolProblem = `Over the ${formatCredits(L.poolMaxCents)} limit per contract`;
 	} else if (todayFundedCents + cost.poolCents > L.dailyFundedMaxCents) {
 		poolProblem = `Over your ${formatCredits(L.dailyFundedMaxCents)} a day limit (${formatCredits(Math.max(0, L.dailyFundedMaxCents - todayFundedCents))} left today)`;
 	}

@@ -4,7 +4,8 @@
 // Buff Banner's mini-crits on PvP (titan_sidequests_crits_cond), so everyone
 // sees who has it. Kills of any enemy (robots too) by the team count. Players
 // who respawn inside the window get it again. The boost is taken back at the
-// window's end, on round end and on map change (SideQuestCrits_End).
+// window's end, on round end and on map change (SideQuestCrits_End). In a
+// PvP race (#1274, sidequest-duel.sp) both teams get it and race to the kills.
 
 static TFCond SideQuestCrits_Cond()
 {
@@ -42,8 +43,8 @@ bool SideQuestCrits_Setup(char[] why, int maxlen)
 	return true;
 }
 
-/** The boost for every living player of the team that lacks it, until the window closes. */
-static void SideQuestCrits_Give()
+/** The boost for every living player of the team (both teams in a race) that lacks it, until the window closes. */
+void SideQuestCrits_Give()
 {
 	float left = g_flSqEndsAt - GetGameTime();
 	if (left <= 0.0)
@@ -53,7 +54,12 @@ static void SideQuestCrits_Give()
 	TFCond cond = SideQuestCrits_Cond();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || g_bSqBot[client] || GetClientTeam(client) != g_iSqTeam || !IsPlayerAlive(client))
+		if (!IsClientInGame(client) || g_bSqBot[client] || !IsPlayerAlive(client))
+		{
+			continue;
+		}
+		int team = GetClientTeam(client);
+		if (team != g_iSqTeam && !(g_bSqRace && team == SideQuest_Enemy(g_iSqTeam)))
 		{
 			continue;
 		}

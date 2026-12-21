@@ -61,8 +61,34 @@ export function ItemArt({
 	);
 }
 
-/** One item rising out of the parcel: big, lit in its quality colour, named. */
-export function ItemRise({ item }: { item: SantaParcelItem }) {
+/**
+ * One item rising out of the parcel: big, lit in its quality colour, named.
+ * `artless`: the 3D parcel shows the item itself (#1261), so only its name
+ * and quality, over the room the model rises into.
+ */
+export function ItemRise({
+	item,
+	artless = false,
+}: {
+	item: SantaParcelItem;
+	artless?: boolean;
+}) {
+	if (artless) {
+		return (
+			<div
+				className="sd-rise-item flex w-40 flex-col items-center text-center sm:w-48"
+				style={qualityStyle(item.quality)}
+			>
+				<p className="line-clamp-2 font-bold text-base leading-tight sm:text-lg">
+					<ColouredText text={item.name} />
+				</p>
+				<p className="sd-quality mt-1 font-semibold text-xs uppercase tracking-[0.16em]">
+					{normalizeQuality(item.quality) ?? item.quality}
+				</p>
+				<span aria-hidden="true" className="h-16 sm:h-20" />
+			</div>
+		);
+	}
 	return (
 		<div
 			className="sd-rise-item flex w-40 flex-col items-center text-center sm:w-48"

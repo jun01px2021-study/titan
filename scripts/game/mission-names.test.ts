@@ -27,8 +27,13 @@ const FOLDERS = [
 	"game/custom/mvm/population-community",
 ];
 const POPFILE = /^mvm_.*\.pop$/iu;
+const COMMENT = /\/\/[^\n]*/gu;
+const SPACE = /\s+/gu;
 const read = (path: string) =>
 	readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");
+/** A popfile without comments, spacing or case: two alike here are one mission. */
+const wavesOf = (path: string) =>
+	read(path).replaceAll(COMMENT, "").replaceAll(SPACE, "").toLowerCase();
 
 const maps = readMaps();
 const pulled = readPulled(read(PULLED_PATH));
@@ -61,6 +66,33 @@ describe("popfile names", () => {
 			(name) => !(pulled.has(name.toLowerCase()) || onTemplate(maps, name))
 		);
 		expect(off).toEqual([]);
+	});
+
+	// #1047: a mission saved under two names shows twice in the !missions menu.
+	test("no two popfiles of one map have the same waves", () => {
+		const first = new Map<string, string>();
+		const copies: string[] = [];
+		for (const folder of FOLDERS) {
+			for (const file of readdirSync(join(ROOT, folder))) {
+				const name = file.slice(0, -".pop".length);
+				const map = mapOfPopfile(maps, name);
+				if (
+					!POPFILE.test(file) ||
+					map === null ||
+					pulled.has(name.toLowerCase())
+				) {
+					continue;
+				}
+				const key = `${map.toLowerCase()}\n${wavesOf(`${folder}/${file}`)}`;
+				const kept = first.get(key);
+				if (kept === undefined) {
+					first.set(key, name);
+				} else {
+					copies.push(`${name} is a copy of ${kept}`);
+				}
+			}
+		}
+		expect(copies).toEqual([]);
 	});
 });
 

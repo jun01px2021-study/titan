@@ -29,7 +29,9 @@
 // server is short of edicts (Titan_EntityRoom).
 //
 // Modules (titan-revives/*.sp): gate (where), native (TF2's heal), markers
-// (making, finding, beams), hud (progress line), tick (the revive itself).
+// (making, finding, beams), hud (progress line), tick (the revive itself),
+// api (natives for other plugins, include/titan/revives.inc: the side quest's
+// downed Medic, #1184).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -85,6 +87,7 @@ bool g_bPrompted[MAXPLAYERS + 1];
 #include "titan-revives/markers.sp"
 #include "titan-revives/hud.sp"
 #include "titan-revives/tick.sp"
+#include "titan-revives/api.sp"
 
 public Plugin myinfo =
 {
@@ -94,6 +97,12 @@ public Plugin myinfo =
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	Api_Register();
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {

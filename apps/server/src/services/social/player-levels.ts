@@ -8,7 +8,7 @@
 // author chip shows already. The card collector counts cards in the inventory,
 // so a private inventory hides it from everyone but its owner, like the
 // inventory read (routes/inventory/shared.ts).
-import { collectorLevel } from "@hype/contracts/collector-levels";
+import { collectorStanding } from "@hype/contracts/collector-levels";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import { type mongoose, ProfileModel } from "@hype/db";
 
@@ -68,12 +68,12 @@ async function readLevels(
 	const standing = seasons.current?.standing;
 	return {
 		battlepass: battlepass > 0 ? battlepass : null,
-		cards: collectorLevel(
+		cards: collectorStanding(
 			"cards",
 			cardSeries.map((s) => ({ owned: s.owned, total: s.total }))
 		),
 		...careerOf(profile),
-		items: collectorLevel("items", itemSets),
+		items: collectorStanding("items", itemSets),
 		season: standing?.level ?? null,
 		// The season rank beside the level (#808): only with a place on the board.
 		seasonRank:

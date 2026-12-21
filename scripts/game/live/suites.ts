@@ -338,6 +338,24 @@ export const SUITES: Suite[] = [
 	},
 	{
 		about:
+			"every !skin entry goes on and off a bot of each class at once, without a respawn; a disguised or cloaked spy hides it (#716, #109)",
+		name: "skins",
+		async run(ctx) {
+			await ctx.rcon.exec("tf_bot_kick all");
+			for (const cls of CLASSES) {
+				await ctx.rcon.exec(`tf_bot_add 1 ${cls} red easy noquota`);
+			}
+			const end = Date.now() + 60_000;
+			while ((await botCount(ctx.rcon)) < CLASSES.length && Date.now() < end) {
+				await sleep(1000);
+			}
+			await sleep(8000);
+			await pluginSuite(ctx, "skins", "sm_titantest_skins", 60_000);
+			await ctx.rcon.exec("tf_bot_kick all");
+		},
+	},
+	{
+		about:
 			"titan-admin hides every IP address in staff log lines and ban reasons",
 		name: "ipmask",
 		async run(ctx) {

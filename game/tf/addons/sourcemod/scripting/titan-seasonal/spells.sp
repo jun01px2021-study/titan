@@ -2,8 +2,8 @@
 // Every 20 s in Halloween (MvM, Attack on Teufort, cp_orange, Hightower) each
 // living human's spellbook gets a random spell with 1–5 charges (rare
 // spells 1 in 36). Every 3–5 min, on those maps with ≥ 4 players, rare spell
-// pickups appear at up to three remembered player positions after a short
-// show: only positions saved this map, never two close together (#129);
+// pickups appear at up to three spots from the shared spot finder (#948)
+// after a short show: only spots saved this map, never two close together (#129);
 // `sm_spawnspells` (root) spawns one where you stand.
 
 #define MINPLAYERS_RARESPELL 4
@@ -79,25 +79,10 @@ public Action Timer_HalloweenSpells(Handle timer)
 
 public Action Timer_SaveRareSpellPositions(Handle timer)
 {
-	// One spot per slot, from different players when there are enough of them.
-	int used[3] = { -1, -1, -1 };
-	for (int i = 0; i < 3; i++)
+	// Spots from the shared spot finder (#948), kept apart from each other.
+	int found = Seasonal_SaveSpots(g_flRareSpellPos, sizeof(g_flRareSpellPos));
+	for (int i = 0; i < found; i++)
 	{
-		int client = -1;
-		for (int tries = 0; tries < 4; tries++)
-		{
-			client = Seasonal_RandomAlivePlayer(true);
-			if (client <= 0 || (client != used[0] && client != used[1]))
-			{
-				break;
-			}
-		}
-		if (client <= 0)
-		{
-			continue;
-		}
-		used[i] = client;
-		GetClientAbsOrigin(client, g_flRareSpellPos[i]);
 		g_bRareSpellPosSet[i] = true;
 	}
 	return Plugin_Continue;

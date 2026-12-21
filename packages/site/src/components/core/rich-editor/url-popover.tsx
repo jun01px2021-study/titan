@@ -1,5 +1,6 @@
 "use client";
 
+import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import {
@@ -7,7 +8,15 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
-import { type ReactElement, type ReactNode, useId, useState } from "react";
+import { useIsMobile } from "@hype/ui/hooks/use-mobile";
+import {
+	cloneElement,
+	type HTMLAttributes,
+	type ReactElement,
+	type ReactNode,
+	useId,
+	useState,
+} from "react";
 
 const HAS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/iu;
 const SITE_PATH_RE = /^\//u;
@@ -76,7 +85,7 @@ export function AddressForm({
 
 /**
  * A toolbar button that asks for an address before it acts: the link tool of
- * the composers.
+ * the composers. On a phone it asks in a bottom sheet.
  */
 export function UrlPopover({
 	label,
@@ -100,24 +109,52 @@ export function UrlPopover({
 	onOpenChange?: (open: boolean) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	const phone = useIsMobile();
 	const change = (next: boolean) => {
 		setOpen(next);
 		onOpenChange?.(next);
 	};
+	const form = (
+		<AddressForm
+			action={action}
+			autoFocus
+			label={label}
+			onPick={(url) => {
+				change(false);
+				onPick(url);
+			}}
+			placeholder={placeholder}
+			roomy={phone}
+		/>
+	);
+	if (phone) {
+		return (
+			<>
+				{cloneElement(
+					trigger as ReactElement<HTMLAttributes<HTMLElement>>,
+					{
+						"aria-expanded": open,
+						"aria-haspopup": "dialog",
+						onClick: () => change(true),
+					},
+					children
+				)}
+				<BottomSheet
+					className="max-h-fit"
+					onOpenChange={change}
+					open={open}
+					title={label}
+				>
+					<SheetBody className="flex-auto px-3 pt-2 pb-4">{form}</SheetBody>
+				</BottomSheet>
+			</>
+		);
+	}
 	return (
 		<Popover onOpenChange={change} open={open}>
 			<PopoverTrigger render={trigger}>{children}</PopoverTrigger>
 			<PopoverContent align="start" className="w-72 p-2">
-				<AddressForm
-					action={action}
-					autoFocus
-					label={label}
-					onPick={(url) => {
-						change(false);
-						onPick(url);
-					}}
-					placeholder={placeholder}
-				/>
+				{form}
 			</PopoverContent>
 		</Popover>
 	);

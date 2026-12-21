@@ -1,0 +1,20 @@
+{
+  "pages": [
+    "index",
+    "api",
+    "api-2",
+    "chat",
+    "economy",
+    "effects",
+    "hud",
+    "items",
+    "law",
+    "legends",
+    "modes",
+    "revives",
+    "seasonal",
+    "store",
+    "supply"
+  ],
+  "title": "Plugin natives"
+}

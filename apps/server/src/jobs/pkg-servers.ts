@@ -1,6 +1,7 @@
 // Work package: servers. Extra scheduled jobs owned by this package (append here).
 // (save_server_stat.php is implemented by the stats package: `save-server-stat`.)
 import { ensureMonthRates } from "../services/commerce/raised";
+import { syncServerCommands } from "../services/servers/command-sync";
 import { syncServerCosts } from "../services/servers/cost-sync";
 import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
@@ -99,6 +100,25 @@ const publishedBuildSync = defineJob({
 	timeoutMs: 60_000,
 });
 
+/**
+ * The /commands list follows the plugins: each deploy (API start) and once a
+ * day, the stored commands are matched to the ones docs-gen read from every
+ * RegConsoleCmd and RegAdminCmd (titantf/titan#103). No manual import.
+ */
+const serverCommandSync = defineJob({
+	name: "server-command-sync",
+	async run(ctx) {
+		const result = await syncServerCommands();
+		if (result.added + result.updated + result.removed > 0) {
+			ctx.log("commands list synced from the plugins", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "37 4 * * *",
+	timeoutMs: 60_000,
+});
+
 export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
@@ -106,4 +126,5 @@ export const serversJobs: Job[] = [
 	serverCostSync,
 	fxRates,
 	publishedBuildSync,
+	serverCommandSync,
 ];

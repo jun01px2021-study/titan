@@ -9,6 +9,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
+import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -16,6 +17,10 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
 import { api } from "@/lib/api-client";
 import { ContributorBadge } from "./contributor-badge";
+import {
+	ContributorLevelChip,
+	contributorLevelOf,
+} from "./contributor-level-chip";
 import { FeaturedStatsShort } from "./featured-stats";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
@@ -75,6 +80,7 @@ function Identity({
 					nameColor={user.nameColor}
 					steamId={user.steamId}
 					tags={user.tags}
+					title={user.title}
 				>
 					{user.name}
 				</PlayerName>
@@ -144,6 +150,8 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 		? view.statusText.trim() || plainBio(view.bio.markdown)
 		: "";
 	const presence = view ? presenceText(view.presence) : null;
+	const adminBadge = adminBadgeOf(data);
+	const contributorLevel = contributorLevelOf(view);
 	return (
 		<div className="text-sm">
 			<div className="flex items-start justify-between gap-3">
@@ -169,9 +177,19 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 					This profile is private.
 				</p>
 			)}
+			{/* Admin and contributor levels with their badges (#1240), as on
+			    the profile header. */}
 			<PlayerLevels
 				career={user.level}
 				className="mt-3"
+				extra={
+					adminBadge || contributorLevel ? (
+						<span className="flex max-w-full flex-wrap gap-1.5">
+							<AdminRankBadge badge={adminBadge} variant="level" />
+							<ContributorLevelChip level={contributorLevel} />
+						</span>
+					) : null
+				}
 				name={user.name}
 				rebirths={user.rebirths}
 				steamId={view ? steamId : null}

@@ -51,7 +51,7 @@ export function StreakFire(
  * A flame and the day count in the tier colour (vephius' streak indicator).
  * Opens the tiers. With no streak it is a grey flame, "No streak yet", that
  * opens the same tiers, so the dialog is always one tap away.
- * `long` spells the count out ("12 days in a row") instead of the bare number.
+ * `long` spells the count out ("12-day streak") instead of the bare number.
  */
 export function StreakChip({
 	days,

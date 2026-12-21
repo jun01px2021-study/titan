@@ -113,6 +113,8 @@ pub struct UpdaterSlot {
     ready: Mutex<Option<Ready>>,
     /// A check or download is running.
     busy: AtomicBool,
+    /// Steps already reported in this update attempt (#854).
+    reported: Mutex<Vec<&'static str>>,
 }
 
 impl UpdaterSlot {
@@ -147,6 +149,9 @@ async fn check_and_download<R: Runtime>(app: &AppHandle<R>) -> Phase {
     let slot = app.state::<UpdaterSlot>();
     if let ready @ Phase::Ready { .. } = slot.phase() {
         return ready;
+    }
+    if let Ok(mut reported) = slot.reported.lock() {
+        reported.clear();
     }
     set_phase(app, Phase::Checking);
     let checked = match updater(app) {
@@ -191,7 +196,7 @@ async fn check_and_download<R: Runtime>(app: &AppHandle<R>) -> Phase {
             set_phase(app, phase.clone());
             phase
         }
-        Err(e) => fail(app, "download", e.to_string()),
+        Err(e) => fail(app, download_step(&e), e.to_string()),
     }
 }
 
@@ -199,11 +204,104 @@ fn downloading(version: &str, downloaded: u64, total: Option<u64>) -> Phase {
     Phase::Downloading { version: version.to_owned(), downloaded, total }
 }
 
-fn fail<R: Runtime>(app: &AppHandle<R>, step: &str, message: String) -> Phase {
+fn fail<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: String) -> Phase {
     log::warn!("update {step} failed: {message}");
+    let first = app
+        .state::<UpdaterSlot>()
+        .reported
+        .lock()
+        .map(|mut reported| should_report(&mut reported, step))
+        .unwrap_or(false);
+    if first {
+        report_failure(app, step, &message);
+    }
     let phase = Phase::Error { message };
     set_phase(app, phase.clone());
     phase
+}
+
+/// Steps whose failure is a client error (#854). A failed check is most
+/// often just offline, so it only shows in the app and the log.
+const REPORTED_STEPS: [&str; 3] = ["download", "signature", "install"];
+
+/// True the first time `step` fails in this update attempt (reported steps only).
+fn should_report(reported: &mut Vec<&'static str>, step: &'static str) -> bool {
+    if !REPORTED_STEPS.contains(&step) || reported.contains(&step) {
+        return false;
+    }
+    reported.push(step);
+    true
+}
+
+/// Download errors from a bad or missing minisign signature.
+fn download_step(error: &tauri_plugin_updater::Error) -> &'static str {
+    use tauri_plugin_updater::Error;
+    match error {
+        Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_) => "signature",
+        _ => "download",
+    }
+}
+
+/// The report for a failed step, in the UI crash reporter's shape
+/// (`commands::client_error_body`): no user folder names, no URL queries.
+fn failure_report(step: &str, message: &str) -> crate::commands::ClientErrorReport {
+    crate::commands::ClientErrorReport {
+        message: format!("update {step} failed: {}", scrub(message)),
+        name: Some("UpdateError".into()),
+        request_id: None,
+        route: Some(format!("/updater/{step}")),
+        stack: None,
+    }
+}
+
+/// Sends one client error report in the background. Best effort: it never
+/// blocks or fails the updater, and a failed send is only logged.
+fn report_failure<R: Runtime>(app: &AppHandle<R>, step: &str, message: &str) {
+    let version = app.package_info().version.to_string();
+    let body = crate::commands::client_error_body(&failure_report(step, message), &version);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Some(state) = app.try_state::<AppState>() else {
+            return;
+        };
+        if let Err(e) = crate::api::post_json(&state, "/core/client-errors", &body).await {
+            log::warn!("update failure report failed: {e}");
+        }
+    });
+}
+
+/// Error text that is safe to send: the user folder name in paths becomes
+/// `~`, URL query strings (signed links, tokens) are dropped, and the text
+/// is cut to 300 characters.
+fn scrub(message: &str) -> String {
+    const USER_DIRS: [&str; 3] = ["\\users\\", "/users/", "/home/"];
+    let lower = message.to_ascii_lowercase();
+    let mut out = String::with_capacity(message.len());
+    let mut i = 0;
+    while i < message.len() {
+        let rest = &lower[i..];
+        if let Some(dir) = USER_DIRS.iter().find(|dir| rest.starts_with(**dir)) {
+            let start = i + dir.len();
+            let end = message[start..]
+                .find(['\\', '/', '"', '\'', '\n'])
+                .map_or(message.len(), |n| start + n);
+            out.push_str(&message[i..start]);
+            out.push('~');
+            i = end;
+            continue;
+        }
+        let in_url = message[..i].rsplit(char::is_whitespace).next().is_some_and(|w| w.contains("://"));
+        if rest.starts_with('?') && in_url {
+            i = message[i..]
+                .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')'))
+                .map_or(message.len(), |n| i + n);
+            continue;
+        }
+        let c = message[i..].chars().next().unwrap_or_default();
+        out.push(c);
+        i += c.len_utf8();
+    }
+    out.chars().take(300).collect()
 }
 
 /// Starts a check in the background unless one is running.
@@ -330,6 +428,45 @@ mod tests {
             })
         );
         assert_eq!(json_of(Phase::Error { message: "offline".into() })["message"], "offline");
+    }
+
+    #[test]
+    fn each_reported_step_is_sent_once_per_attempt() {
+        let mut reported = Vec::new();
+        assert!(!should_report(&mut reported, "check"));
+        assert!(should_report(&mut reported, "download"));
+        assert!(!should_report(&mut reported, "download"));
+        assert!(should_report(&mut reported, "signature"));
+        assert!(should_report(&mut reported, "install"));
+        reported.clear();
+        assert!(should_report(&mut reported, "download"));
+    }
+
+    #[test]
+    fn signature_errors_are_their_own_step() {
+        let bad = tauri_plugin_updater::Error::SignatureUtf8("x".into());
+        assert_eq!(download_step(&bad), "signature");
+        let offline = tauri_plugin_updater::Error::Network("timed out".into());
+        assert_eq!(download_step(&offline), "download");
+    }
+
+    #[test]
+    fn failure_report_hides_user_folders_and_url_queries() {
+        let report = failure_report(
+            "install",
+            "failed to run C:\\Users\\Jane Doe\\AppData\\setup.exe from https://cdn.example/a.exe?token=abc (os error 5); /home/jane/x",
+        );
+        let body = crate::commands::client_error_body(&report, "0.2.23");
+        let message = body["message"].as_str().unwrap();
+        assert!(message.starts_with("update install failed: failed to run C:\\Users\\~\\AppData"), "{message}");
+        assert!(!message.to_lowercase().contains("jane"), "{message}");
+        assert!(!message.contains("token"), "{message}");
+        assert!(message.contains("https://cdn.example/a.exe (os error 5); /home/~/x"), "{message}");
+        assert_eq!(body["app"], "desktop");
+        assert_eq!(body["version"], "0.2.23");
+        assert_eq!(body["name"], "UpdateError");
+        assert_eq!(body["route"], "/updater/install");
+        assert_eq!(scrub(&"é".repeat(400)).chars().count(), 300);
     }
 
     #[test]

@@ -77,6 +77,7 @@ export const POLL_DURATION_OPTIONS: { label: string; value: number }[] = [
 ];
 
 export const FEED_LABELS: Record<ThreadFeed | "overview", string> = {
+	archive: "Archive",
 	new: "What's New",
 	overview: "Overview",
 	recent: "Recent Activity",

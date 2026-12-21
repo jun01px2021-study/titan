@@ -18,6 +18,7 @@ import {
 } from "@hype/ui/components/tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TicketIcon, TicketXIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -208,8 +209,8 @@ export function ChallengesHub({
 				</div>
 			</Tabs>
 			<p className="pt-6 text-center text-muted-foreground text-xs">
-				Live sets count on their own while you play. Type{" "}
-				<span className="font-mono">!challenges</span> in-game to see them.
+				Live campaigns count on their own while you play. Type{" "}
+				<span className="font-mono">!campaign</span> in-game to see them.
 			</p>
 
 			<Dialog
@@ -231,7 +232,7 @@ export function ChallengesHub({
 					{open?.bucket === "live" && openSets.length > 0 ? (
 						<p className="text-muted-foreground text-xs">
 							The map, class and mode rules of each step are on{" "}
-							<Link className="underline" href="/contracts?kind=challenge">
+							<Link className="underline" href={"/contracts/campaign" as Route}>
 								Contracts
 							</Link>
 							.

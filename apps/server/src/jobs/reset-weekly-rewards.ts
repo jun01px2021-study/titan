@@ -1,27 +1,23 @@
 // Work package: progression
 // Legacy: reset_weeklyrewards.php (UPDATE user SET weekly_5h/15h/30h = 0)
-// Idempotent: only touches profiles with a non-zero flag; re-running is a no-op.
-import { ProfileModel } from "@hype/db";
+// Idempotent: reopens only tiers granted before this week, so a late or
+// repeated run never pays a tier twice (#1206). Then tells the players whose
+// in-game hours already reach a tier that it is ready to claim on titan.tf
+// (once per player and week).
+import {
+	notifyClaimableTiers,
+	resetWeeklyFlags,
+} from "../services/game/players-chat/weekly-claim";
 
 import { defineJob } from "./types";
 
 export const job = defineJob({
 	name: "reset-weekly-rewards",
 	async run(ctx) {
-		const result = await ProfileModel.updateMany(
-			{
-				$or: [
-					{ "weekly.h5": { $ne: 0 } },
-					{ "weekly.h15": { $ne: 0 } },
-					{ "weekly.h30": { $ne: 0 } },
-				],
-			},
-			{ $set: { "weekly.h5": 0, "weekly.h15": 0, "weekly.h30": 0 } }
-		);
-		ctx.log("weekly playtime rewards reset", {
-			profiles: result.modifiedCount,
-		});
-		return { profiles: result.modifiedCount };
+		const reopened = await resetWeeklyFlags(ctx.startedAt);
+		const notified = await notifyClaimableTiers(ctx.startedAt);
+		ctx.log("weekly playtime rewards reset", { notified, reopened });
+		return { notified, reopened };
 	},
 	schedule: "0 0 * * 1", // weekly, Monday 00:00 UTC
 });

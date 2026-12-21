@@ -1,16 +1,11 @@
-// titan-cosmetics: the skin changer (legacy titan/misc/skin.sp, §16 rows
+// titan-cosmetics: the skin changer menu (legacy titan/misc/skin.sp, §16 rows
 // 3–12). One model per class; free skins for everyone, Titan+ skins and
 // "Random" for Titan+. The choice is saved with `cosmetics.set {kind:"skin",
 // class, value}` (the server rejects unknown classes instead of writing the
-// scout column). The model of the current class is applied on every spawn and
-// resupply (post_inventory_application, once TF2 has set the class): custom
-// model with class animations plus the bonemerged skin wearable. It used to be
-// applied on player_changeclass, which fires before the class changes (it read
-// the old class) and before the respawn that resets the custom model, so a
-// chosen skin never showed.
-
-bool g_bSkinApplied[MAXPLAYERS + 1];
-int g_iSkinWearable[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+// scout column). The menu lists only the skins that fit the current class
+// (Skin_Fits, skin_data.sp): a skin built on another class's skeleton moved
+// wrongly on it (#716). A pick or a clear shows at once, on the current class,
+// without a respawn (skin_apply.sp).
 
 void Skin_Init()
 {
@@ -23,43 +18,110 @@ void Skin_Init()
 
 void Skin_Reset(int client)
 {
-	g_bSkinApplied[client] = false;
-	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
+	SkinApply_Reset(client);
 }
 
 /**
- * The saved skin of the current class when the menu still offers it, else ""
- * (default). A skin taken off the menu (Yeti and Civilian T-pose, #834) is not
- * applied to players who had saved it.
+ * The saved skin of the current class when the menu still offers it on that
+ * class, else "" (default). A skin taken off the menu (Yeti and Civilian
+ * T-pose, #834) or one that does not fit the class (#716) is not applied to
+ * players who had saved it.
  */
 void Skin_Current(int client, char[] model, int size)
 {
-	strcopy(model, size, g_sSkins[client][Skin_ClassIndex(client)]);
+	int cls = Skin_ClassIndex(client);
+	strcopy(model, size, g_sSkins[client][cls]);
 	if (model[0] == '\0' || StrEqual(model, "Random"))
 	{
 		return;
 	}
+	if (!Skin_Fits(model, cls))
+	{
+		model[0] = '\0';
+	}
+}
+
+/** The skeleton class of a listed skin, 0 for its own, -1 when it is not listed. */
+int Skin_NativeClass(const char[] model, bool &plus)
+{
 	for (int i = 0; i < sizeof(g_sSkinFree); i++)
 	{
-		if (StrEqual(model, g_sSkinFree[i]))
+		if (StrEqual(model, g_sSkinFree[i], false))
 		{
-			return;
+			plus = false;
+			return g_iSkinFreeClass[i];
 		}
 	}
 	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
 	{
-		if (StrEqual(model, g_sSkinPlus[i]))
+		if (StrEqual(model, g_sSkinPlus[i], false))
 		{
-			return;
+			plus = true;
+			return g_iSkinPlusClass[i];
 		}
 	}
-	model[0] = '\0';
+	return -1;
 }
 
+/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any. */
+bool Skin_Fits(const char[] model, int cls)
+{
+	bool plus = false;
+	int skeleton = Skin_NativeClass(model, plus);
+	return skeleton != -1 && (plus || skeleton == cls);
+}
+
+/** The skin is built on this class's skeleton, so it can be merged onto the class model's bones. */
+bool Skin_BonesMatch(const char[] model, int cls)
+{
+	bool plus = false;
+	return Skin_NativeClass(model, plus) == cls;
+}
+
+/** The player's class, 1 (Scout) when it has none yet: a player still connecting has no entity to read. */
 int Skin_ClassIndex(int client)
 {
+	if (client < 1 || client > MaxClients || !IsClientInGame(client))
+	{
+		return 1;
+	}
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
 	return (cls >= 1 && cls <= 9) ? cls : 1;
+}
+
+/** "Random": one of the skins that fit the class, free or Titan+. False when none fits. */
+bool Skin_PickRandom(int cls, char[] model, int size)
+{
+	int fits[sizeof(g_sSkinFree) + sizeof(g_sSkinPlus)];
+	int count = 0;
+	for (int i = 0; i < sizeof(g_sSkinFree); i++)
+	{
+		if (Skin_Fits(g_sSkinFree[i], cls))
+		{
+			fits[count++] = i;
+		}
+	}
+	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
+	{
+		if (Skin_Fits(g_sSkinPlus[i], cls))
+		{
+			fits[count++] = sizeof(g_sSkinFree) + i;
+		}
+	}
+	if (count == 0)
+	{
+		return false;
+	}
+	int pick = fits[GetRandomInt(0, count - 1)];
+	if (pick < sizeof(g_sSkinFree))
+	{
+		strcopy(model, size, g_sSkinFree[pick]);
+	}
+	else
+	{
+		strcopy(model, size, g_sSkinPlus[pick - sizeof(g_sSkinFree)]);
+	}
+	return true;
 }
 
 public Action Command_Skins(int client, int args)
@@ -87,16 +149,28 @@ public Action Command_Skins(int client, int args)
 
 void Skin_Menu(int client, int position)
 {
+	int cls = Skin_ClassIndex(client);
 	Menu menu = new Menu(Menu_Skins);
-	menu.SetTitle("Skin Changer\n \n");
+	menu.SetTitle("Skin Changer (%s)\n \n", g_sClassNames[cls]);
 	char current[SKIN_VALUE_MAX];
 	Skin_Current(client, current, sizeof(current));
 	bool none = current[0] == '\0';
 	menu.AddItem(":", none ? "Default ✓\n \nFree Skins" : "Default\n \nFree Skins", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	char label[192], info[192];
-	int last = sizeof(g_sSkinFree) - 1;
+	int last = -1;
 	for (int i = 0; i < sizeof(g_sSkinFree); i++)
 	{
+		if (Skin_Fits(g_sSkinFree[i], cls))
+		{
+			last = i;
+		}
+	}
+	char label[192], info[192];
+	for (int i = 0; i <= last; i++)
+	{
+		if (!Skin_Fits(g_sSkinFree[i], cls))
+		{
+			continue;
+		}
 		bool selected = StrEqual(current, g_sSkinFree[i]);
 		Format(label, sizeof(label), "%s%s%s", g_sSkinFreeNames[i], selected ? " ✓" : "", i == last ? "\n \nTitan Plus Skins" : "");
 		Format(info, sizeof(info), "%s:%s", g_sSkinFree[i], g_sSkinFreeNames[i]);
@@ -107,6 +181,10 @@ void Skin_Menu(int client, int position)
 	menu.AddItem("Random:Random", random ? "Random ✓" : "Random", (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
 	{
+		if (!Skin_Fits(g_sSkinPlus[i], cls))
+		{
+			continue;
+		}
 		bool selected = StrEqual(current, g_sSkinPlus[i]);
 		Format(label, sizeof(label), "%s%s", g_sSkinPlusNames[i], selected ? " ✓" : "");
 		Format(info, sizeof(info), "%s:%s", g_sSkinPlus[i], g_sSkinPlusNames[i]);
@@ -143,6 +221,11 @@ public int Menu_Skins(Menu menu, MenuAction action, int client, int item)
 void Skin_Set(int client, const char[] model, const char[] name)
 {
 	int cls = Skin_ClassIndex(client);
+	if (model[0] != '\0' && !StrEqual(model, "Random") && !Skin_Fits(model, cls))
+	{
+		Cosmetics_Reply(client, "That skin does not fit %s.", g_sClassNames[cls]);
+		return;
+	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("kind", "skin");
 	payload.SetString("class", g_sClassKeys[cls]);
@@ -166,96 +249,43 @@ void Skin_Set(int client, const char[] model, const char[] name)
 	{
 		Cosmetics_Reply(client, "Changed skin to \"%s\" for %s.", name, g_sClassNames[cls]);
 	}
-	Cosmetics_Reply(client, "It shows on %s the next time you spawn or touch a resupply locker.", g_sClassNames[cls]);
+	// On (or off) now, on the current class; a dead, disguised or cloaked player gets it once that ends.
+	SkinApply_Refresh(client, true);
+	if (model[0] == '\0' || SkinApply_Showing(client))
+	{
+		return;
+	}
+	if (!IsPlayerAlive(client))
+	{
+		Cosmetics_Reply(client, "It shows on %s when you spawn.", g_sClassNames[cls]);
+	}
+	else if (SkinApply_SpyHides(client))
+	{
+		Cosmetics_Reply(client, "It shows when your disguise or cloak ends.");
+	}
+	else if (SkinApply_Allowed(client) && SkinApply_ForeignModel(client))
+	{
+		Cosmetics_Reply(client, "It shows on your next spawn: another model is on you right now.");
+	}
+}
+
+/** A pick saved on the website shows at once too, when it changed the skin of the current class. */
+void Skin_OnReload(int client, const char[] before)
+{
+	char after[SKIN_VALUE_MAX];
+	Skin_Current(client, after, sizeof(after));
+	if (!StrEqual(before, after))
+	{
+		SkinApply_Refresh(client, true);
+	}
 }
 
 /** Legacy Skin_PIA + Client_ApplySkin: body colour and the skin of the current class on every spawn and resupply. */
 void Skin_OnInventory(int client)
 {
-	if (Cosmetics_NoSkinMode() || !IsPlayerAlive(client) || GetClientTeam(client) < 2)
-	{
-		return;
-	}
-	if (Cosmetics_BossMode() && GetClientTeam(client) == view_as<int>(TFTeam_Blue))
-	{
-		return;
-	}
-	if (GetEntProp(client, Prop_Send, "m_bInUpgradeZone") == 0)
+	if (SkinApply_Allowed(client) && GetEntProp(client, Prop_Send, "m_bInUpgradeZone") == 0)
 	{
 		Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
 	}
-	char model[SKIN_VALUE_MAX];
-	Skin_Current(client, model, sizeof(model));
-	if (model[0] == '\0')
-	{
-		// Default skin: undo only what this plugin set (other plugins may set a custom model).
-		if (g_bSkinApplied[client])
-		{
-			SetVariantString("");
-			AcceptEntityInput(client, "SetCustomModel");
-			SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 0);
-			SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
-			g_bSkinApplied[client] = false;
-			Skin_RemoveWearable(client);
-		}
-		return;
-	}
-	if (StrEqual(model, "Random"))
-	{
-		int pick = GetRandomInt(0, sizeof(g_sSkinFree) + sizeof(g_sSkinPlus) - 1);
-		if (pick < sizeof(g_sSkinFree))
-		{
-			strcopy(model, sizeof(model), g_sSkinFree[pick]);
-		}
-		else
-		{
-			strcopy(model, sizeof(model), g_sSkinPlus[pick - sizeof(g_sSkinFree)]);
-		}
-	}
-	int index = PrecacheModel(model, true);
-	if (index <= 0)
-	{
-		LogError("Skin model %s could not be precached; %N's body stays visible.", model, client);
-		SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
-		return;
-	}
-	SetVariantString(model);
-	AcceptEntityInput(client, "SetCustomModel");
-	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
-	SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
-	g_bSkinApplied[client] = true;
-	Skin_RemoveWearable(client);
-	if (g_hSDKEquipWearable == null || !Cosmetics_HasTF2Items())
-	{
-		return;
-	}
-	Handle item = TF2Items_CreateItem(OVERRIDE_ALL | FORCE_GENERATION);
-	TF2Items_SetClassname(item, "tf_wearable");
-	TF2Items_SetItemIndex(item, 30601);
-	TF2Items_SetQuality(item, 6);
-	TF2Items_SetLevel(item, 1);
-	int wearable = TF2Items_GiveNamedItem(client, item);
-	delete item;
-	if (wearable <= MaxClients || !IsValidEntity(wearable))
-	{
-		return;
-	}
-	SDKCall(g_hSDKEquipWearable, client, wearable);
-	// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision.
-	SetEntProp(wearable, Prop_Send, "m_nModelIndexOverrides", index, _, 0);
-	SetEntProp(wearable, Prop_Send, "m_bValidatedAttachedEntity", 1);
-	g_iSkinWearable[client] = EntIndexToEntRef(wearable);
-	// The body is hidden only once the wearable draws the skin in its place (#890).
-	SetEntProp(client, Prop_Send, "m_nRenderFX", 6);
-}
-
-/** Takes off the skin wearable this plugin gave on an earlier spawn or resupply. */
-void Skin_RemoveWearable(int client)
-{
-	int wearable = EntRefToEntIndex(g_iSkinWearable[client]);
-	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
-	if (wearable > MaxClients && IsValidEntity(wearable))
-	{
-		TF2_RemoveWearable(client, wearable);
-	}
+	SkinApply_Refresh(client, true);
 }

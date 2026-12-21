@@ -41,6 +41,8 @@ export interface EquippedTitle {
 	inventoryId: string;
 	/** The store item. */
 	itemId: string;
+	/** Registry key of a role or result title ("plus"); absent on other titles. */
+	key?: string;
 	/** The words shown ("Admin", not "Title: Admin"). */
 	name: string;
 }
@@ -50,6 +52,7 @@ interface TitleItem {
 	function?: string | null;
 	name?: string | null;
 	quality?: string | null;
+	titleKey?: string | null;
 }
 
 interface SlotRow {
@@ -86,6 +89,7 @@ export function toEquippedTitle(
 		gameColor: liftForGame(color) ?? color,
 		inventoryId,
 		itemId: String(item._id),
+		...(item.titleKey ? { key: item.titleKey } : {}),
 		name: titleText(cleanItemName(item.name ?? "")),
 	};
 }
@@ -152,7 +156,7 @@ async function resolveWorn(
 	const [items, copies] = await Promise.all([
 		StoreItemModel.find(
 			{ _id: { $in: itemIds }, type: TITLE_ITEM_TYPE },
-			{ function: 1, name: 1, quality: 1 },
+			{ function: 1, name: 1, quality: 1, titleKey: 1 },
 			OUTSIDE_TX
 		).lean<TitleItem[]>(),
 		InventoryItemModel.find(

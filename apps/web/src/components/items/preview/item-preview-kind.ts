@@ -19,14 +19,60 @@ import { isChatItem } from "./chat-preview";
  *   join, join team and leave messages).
  * - `effect`: the other text items in their game spot (HUD Title, Death
  *   Card, Chat Bubble).
+ * - `trail`: a merc running with the Trail item's sprite behind him, as
+ *   titan-effects/trail.sp draws it.
+ * - `emote`: a merc with the Emote's sprite over his head, as
+ *   titan-effects/emote.sp shows it.
  * - `none`: the normal picture only.
  */
-export type ItemPreviewKind = "sound" | "chat" | "effect" | "none";
+export type ItemPreviewKind =
+	| "sound"
+	| "chat"
+	| "effect"
+	| "trail"
+	| "emote"
+	| "none";
 
 export interface PreviewSubject {
 	function?: string | null;
+	/** The item's picture path: a trail's or emote's is its sprite. */
+	image?: string | null;
 	name: string;
 	type?: string | null;
+}
+
+const FILE_NAME = /([^/\\]+?)(?:\.[a-z0-9]+)?$/i;
+
+const fileName = (path: string): string =>
+	(FILE_NAME.exec(path.trim())?.[1] ?? "").toLowerCase();
+
+/** Where the legacy store kept each sprite's base texture as a picture. */
+const SPRITE_PICTURES: Readonly<Record<string, string>> = {
+	Emote: "images/items/emotes/",
+	Trail: "images/items/trails/",
+};
+
+/**
+ * The picture is the sprite the game draws only when it is the sprite's
+ * base texture: in the legacy sprite folder and with the material's name
+ * (Trail: materials/.../trail/icloud.vmt and images/items/trails/icloud.png;
+ * Emote: 1857 and images/items/emotes/1857.png). Any other picture is art,
+ * not the sprite, and gets no preview.
+ */
+export function spritePicture(item: PreviewSubject): boolean {
+	const type = (item.type ?? "").trim();
+	const fn = (item.function ?? "").trim();
+	const image = (item.image ?? "").trim();
+	const folder = Object.hasOwn(SPRITE_PICTURES, type)
+		? SPRITE_PICTURES[type]
+		: undefined;
+	if (!(folder && fn && image.includes(folder))) {
+		return false;
+	}
+	if (type === "Trail" && !fn.toLowerCase().endsWith(".vmt")) {
+		return false;
+	}
+	return fileName(fn) !== "" && fileName(fn) === fileName(image);
 }
 
 /** Kinds that never get a preview, whatever their type says. */
@@ -52,6 +98,9 @@ export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	if (effectItemOf({ fn, type })) {
 		return "effect";
 	}
+	if (spritePicture(item)) {
+		return type === "Trail" ? "trail" : "emote";
+	}
 	return "none";
 }
 
@@ -67,6 +116,8 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		isSoundItemType(t) ||
 		t === "Chat Dye" ||
 		t === "Name Dye" ||
+		t === "Trail" ||
+		t === "Emote" ||
 		t.includes("Name Tag") ||
 		itemEffectOf(t) !== null
 	);

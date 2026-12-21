@@ -1,121 +1,142 @@
 // Who is on a play streak right now: the fire behind avatars across the site.
 //
-// One list for everybody instead of a streak on every player reference: at
-// most the players of the last two days can be on it. A streak is counted as
-// on the profile (the year of play, profile-activity.ts): days in a row with
-// play, UTC, ending today, or yesterday while today is still empty. Private
-// profiles are left out: their play is nobody's business.
+// One list for everybody instead of a streak on every player reference. A
+// streak is counted as on the profile (the year of play, profile-activity.ts)
+// by the rule in @hype/contracts/play-streak (#859): a day with play adds a
+// day, a missed day takes one day off, UTC. Today counts once played.
+// Private profiles are left out: their play is nobody's business.
+//
+// A player who stopped a while ago can still be on a streak, so the whole
+// year is read. Days before today never change, so that read happens once a
+// UTC day (streaksBeforeToday); every 5 minutes only today's play is read.
+import { playStreak } from "@hype/contracts/play-streak";
 import { ACTIVITY_GRAPH_DAYS, type PlayStreaks } from "@hype/contracts/social";
 import { ProfileModel, ServerDisconnectModel } from "@hype/db";
 
-import { cached } from "../stats/cache";
+import { cached, STALE_MS } from "../stats/cache";
 
 const DAY_MS = 86_400_000;
 const CACHE_MS = 5 * 60_000;
-/** Days read at a time, newest first: most streaks end within the first read. */
-const CHUNK_DAYS = 28;
 /** One day of play is no streak yet (no fire at 1 day, streak-tiers.ts). */
 const MIN_DAYS = 2;
 
-const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
+const midnight = (now: Date) =>
+	Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 
-/** The days each player played between two UTC midnights (`to` is exclusive). */
-async function daysPlayed(steamIds: string[], from: number, to: number) {
+/**
+ * Each player's streak at the start of the UTC day `today` (midnight), from
+ * the year of play before it: what today's play builds on. Players at 0 are
+ * left out.
+ */
+export async function streaksBeforeToday(
+	today: number
+): Promise<Map<string, number>> {
+	const oldest = today - (ACTIVITY_GRAPH_DAYS - 1) * DAY_MS;
 	const rows = await ServerDisconnectModel.aggregate<{
-		_id: { day: string; steamId: string };
+		_id: string;
+		days: number[];
 	}>([
 		{
 			$match: {
-				createdAt: { $gte: new Date(from), $lt: new Date(to) },
+				createdAt: { $gte: new Date(oldest), $lt: new Date(today) },
 				sessionTime: { $gt: 0 },
-				steamId: { $in: steamIds },
 			},
 		},
 		{
 			$group: {
 				_id: {
 					day: {
-						$dateToString: {
-							date: "$createdAt",
-							format: "%Y-%m-%d",
-							timezone: "UTC",
-						},
+						$floor: { $divide: [{ $toLong: "$createdAt" }, DAY_MS] },
 					},
 					steamId: "$steamId",
 				},
 			},
 		},
-	]);
-	const days = new Map<string, Set<string>>();
-	for (const { _id } of rows) {
-		const own = days.get(_id.steamId) ?? new Set();
-		own.add(_id.day);
-		days.set(_id.steamId, own);
+		{ $group: { _id: "$_id.steamId", days: { $push: "$_id.day" } } },
+	]).allowDiskUse(true);
+	const day = today / DAY_MS;
+	const streaks = new Map<string, number>();
+	for (const row of rows) {
+		const { current } = playStreak(row.days, day);
+		if (current > 0) {
+			streaks.set(row._id, current);
+		}
 	}
-	return days;
+	return streaks;
 }
 
-/** Players with play today or yesterday whose profile everybody may see. */
-async function candidates(yesterday: number): Promise<string[]> {
-	const played = await ServerDisconnectModel.aggregate<{ _id: string }>([
-		{
-			$match: {
-				createdAt: { $gte: new Date(yesterday) },
-				sessionTime: { $gt: 0 },
-			},
-		},
-		{ $group: { _id: "$steamId" } },
+/** The streaks at `now`, by SteamID64, on top of the streaks before today. */
+export async function countPlayStreaks(
+	now = new Date(),
+	before?: Promise<Map<string, number>>
+): Promise<PlayStreaks> {
+	const today = midnight(now);
+	const [base, playedToday] = await Promise.all([
+		before ?? streaksBeforeToday(today),
+		ServerDisconnectModel.distinct("steamId", {
+			createdAt: { $gte: new Date(today), $lt: new Date(today + DAY_MS) },
+			sessionTime: { $gt: 0 },
+		}),
 	]);
-	const profiles = await ProfileModel.find({
+	const playing = new Set(playedToday.map(String));
+	const lit = new Map<string, number>();
+	for (const [steamId, days] of base) {
+		const streak = days + (playing.has(steamId) ? 1 : 0);
+		if (streak >= MIN_DAYS) {
+			lit.set(steamId, streak);
+		}
+	}
+	const visible = await ProfileModel.find({
 		"settings.privateProfile": { $ne: true },
-		steamId: { $in: played.map((row) => row._id) },
+		steamId: { $in: [...lit.keys()] },
 	})
 		.select("steamId")
 		.lean();
-	return profiles.flatMap((profile) => profile.steamId ?? []);
-}
-
-/** The streaks at `now`, by SteamID64, uncached. */
-export async function countPlayStreaks(now = new Date()): Promise<PlayStreaks> {
-	const today = Date.UTC(
-		now.getUTCFullYear(),
-		now.getUTCMonth(),
-		now.getUTCDate()
-	);
-	const oldest = today - (ACTIVITY_GRAPH_DAYS - 1) * DAY_MS;
-	const runs = new Map<string, number>();
-	let going = await candidates(today - DAY_MS);
-	let to = today + DAY_MS;
-	while (going.length > 0 && to > oldest) {
-		const from = Math.max(oldest, to - CHUNK_DAYS * DAY_MS);
-		// biome-ignore lint/performance/noAwaitInLoops: each read needs the players the last one left
-		const played = await daysPlayed(going, from, to);
-		const next: string[] = [];
-		for (const steamId of going) {
-			const days = played.get(steamId);
-			let time = to - DAY_MS;
-			// Today may still be empty: the streak then ends yesterday.
-			if (time === today && !days?.has(dayOf(today))) {
-				time -= DAY_MS;
-			}
-			while (time >= from && days?.has(dayOf(time))) {
-				runs.set(steamId, (runs.get(steamId) ?? 0) + 1);
-				time -= DAY_MS;
-			}
-			if (time < from) {
-				next.push(steamId);
-			}
+	const streaks: Record<string, number> = {};
+	for (const { steamId } of visible) {
+		const days = steamId ? lit.get(steamId) : undefined;
+		if (steamId && days) {
+			streaks[steamId] = days;
 		}
-		going = next;
-		to = from;
 	}
-	return {
-		streaks: Object.fromEntries(
-			[...runs].filter(([, days]) => days >= MIN_DAYS)
-		),
-	};
+	return { streaks };
 }
 
-/** GET /api/social/streaks: the same list for everybody, at most 5 minutes old. */
+interface Base {
+	today: number;
+	value: Promise<Map<string, number>>;
+}
+
+/** The streaks before today, read once per UTC day (see streaksBeforeToday). */
+let base: Base | null = null;
+
+function baseFor(today: number): Promise<Map<string, number>> {
+	if (base?.today === today) {
+		return base.value;
+	}
+	const entry: Base = { today, value: streaksBeforeToday(today) };
+	base = entry;
+	entry.value.catch(() => {
+		// A failed read is tried again on the next refresh.
+		if (base === entry) {
+			base = null;
+		}
+	});
+	return entry.value;
+}
+
+/**
+ * GET /api/social/streaks: the same list for everybody, at most 5 minutes
+ * old. Just after UTC midnight the last list is still served while the new
+ * day's year of play is read.
+ */
 export const playStreaks = (): Promise<PlayStreaks> =>
-	cached("social:play-streaks", CACHE_MS, () => countPlayStreaks());
+	cached(
+		"social:play-streaks",
+		CACHE_MS,
+		() => {
+			const now = new Date();
+			return countPlayStreaks(now, baseFor(midnight(now)));
+		},
+		STALE_MS
+	);

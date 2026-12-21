@@ -3,6 +3,8 @@
 // Admin: who a finished season paid. One row per top 100 place, with the
 // reward it got, or why it was skipped (banned or deleted account). The
 // payout itself runs in the season-rollover job, once per season and player.
+// While a season runs, the same table is a dry run on the real standings:
+// who would be paid, and what, if it ended now.
 import type { SeasonsResponse } from "@hype/contracts/progression";
 import {
 	placeText,
@@ -30,16 +32,27 @@ import { formatDateTime, formatNumberFull } from "@/lib/format";
 import { Section, SectionEmpty } from "./section";
 
 const SKIP_TEXT: Record<NonNullable<SeasonPayoutRow["skip"]>, string> = {
-	banned: "Skipped: banned",
-	deleted: "Skipped: account gone",
-	excluded: "Skipped: left out of seasons",
+	banned: "banned",
+	deleted: "account gone",
+	excluded: "left out of seasons",
 };
+
+function skipText(row: SeasonPayoutRow, preview: boolean): string {
+	const lead = preview ? "Not paid" : "Skipped";
+	return row.skip ? `${lead}: ${SKIP_TEXT[row.skip]}` : lead;
+}
 
 function totalsText(t: SeasonPayoutsResponse["totals"]): string {
 	return `${formatNumberFull(t.paid)} paid: ${formatNumberFull(t.gems)} gems, $${formatNumberFull(t.creditsCents / 100)}, ${formatNumberFull(t.xp)} XP and ${formatNumberFull(t.chests)} chests`;
 }
 
 function statusText(data: SeasonPayoutsResponse): string {
+	if (data.preview) {
+		const chests = data.preview.chestsReady
+			? ""
+			: " A reward chest is missing from the store, so the payout would stop until it is back.";
+		return `Still running. If it ended now: ${totalsText(data.totals)}.${chests}`;
+	}
 	if (data.season.status === "active") {
 		return "Still running. The top 100 are paid when it ends.";
 	}
@@ -48,15 +61,21 @@ function statusText(data: SeasonPayoutsResponse): string {
 		: "Ended. The payout runs within minutes, in the season-rollover job.";
 }
 
-function PayoutRows({ rows }: { rows: SeasonPayoutRow[] }) {
+function PayoutRows({
+	preview,
+	rows,
+}: {
+	preview: boolean;
+	rows: SeasonPayoutRow[];
+}) {
 	return (
 		<Table>
 			<TableHeader>
 				<TableRow>
 					<TableHead className="w-16">Place</TableHead>
 					<TableHead>Player</TableHead>
-					<TableHead>Reward</TableHead>
-					<TableHead className="w-40">When</TableHead>
+					<TableHead>{preview ? "Reward if it ended now" : "Reward"}</TableHead>
+					{preview ? null : <TableHead className="w-40">When</TableHead>}
 				</TableRow>
 			</TableHeader>
 			<TableBody>
@@ -75,14 +94,14 @@ function PayoutRows({ rows }: { rows: SeasonPayoutRow[] }) {
 							{r.status === "paid" && r.reward ? (
 								seasonRewardText(r.reward)
 							) : (
-								<Badge variant="outline">
-									{r.skip ? SKIP_TEXT[r.skip] : "Skipped"}
-								</Badge>
+								<Badge variant="outline">{skipText(r, preview)}</Badge>
 							)}
 						</TableCell>
-						<TableCell className="text-muted-foreground">
-							{formatDateTime(r.at)}
-						</TableCell>
+						{preview ? null : (
+							<TableCell className="text-muted-foreground">
+								{formatDateTime(r.at)}
+							</TableCell>
+						)}
 					</TableRow>
 				))}
 			</TableBody>
@@ -131,9 +150,15 @@ export function SeasonRewardsAdmin() {
 				<SectionEmpty>Could not load the payouts.</SectionEmpty>
 			) : null}
 			{data && data.items.length === 0 ? (
-				<SectionEmpty>Nobody has been paid for this season.</SectionEmpty>
+				<SectionEmpty>
+					{data.preview
+						? "Nobody has season XP yet."
+						: "Nobody has been paid for this season."}
+				</SectionEmpty>
 			) : null}
-			{data && data.items.length > 0 ? <PayoutRows rows={data.items} /> : null}
+			{data && data.items.length > 0 ? (
+				<PayoutRows preview={data.preview !== null} rows={data.items} />
+			) : null}
 			{data || payouts.isError || seasons.isError ? null : (
 				<SectionEmpty>Loading...</SectionEmpty>
 			)}

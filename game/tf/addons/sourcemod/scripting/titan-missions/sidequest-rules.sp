@@ -1,6 +1,7 @@
 // titan-missions: side quest rules (#865, #670) with no game state, ported
 // from Renown's sidequest_rules.inc (crit window #1089, no upgrades #1090,
-// boss bar #1092). Tested alone by
+// boss bar #1092; the RED and BLU races #941 are in sidequest-rules-race.sp,
+// Revive the Medic #1184, Destroy the nest #1181). Tested alone by
 // tests/test-titan-missions-sidequests.sp. Everything here is `stock`: the
 // plugin and the test each use their own part.
 
@@ -17,17 +18,39 @@
 #define SQ_KIND_GIANT 9      // #1086, MvM only
 #define SQ_KIND_MONEY 10     // #1087, MvM only
 #define SQ_KIND_BUSTER 11    // #1088, MvM only
-#define SQ_KIND_COUNT 12
+#define SQ_KIND_MEDIC 12     // #1184
+#define SQ_KIND_NEST 13      // #1181, MvM only
+#define SQ_KIND_HOTZONE 14   // #941 item 6, RED and BLU race
+#define SQ_KIND_CRATE 15     // #941 item 1, RED and BLU race
+#define SQ_KIND_WANTED 16    // #941 item 2, kill race: hunt the top fragger
+#define SQ_KIND_KING 17      // #941 item 10, kill race: kill the other King first
+#define SQ_KIND_WAGER 18     // #941 item 8, kill race: Merasmus' called kill type
+#define SQ_KIND_PUMPKIN 19   // #941 item 9, kill race: pumpkin bomb kills
+#define SQ_KIND_GOLDRUSH 20  // #941 item 4 and #1186, RED and BLU race
+#define SQ_KIND_DUCKS 21     // #941 item 5, RED and BLU race
+#define SQ_KIND_HEIST 22     // #941 item 7, RED and BLU race
+#define SQ_KIND_CART 23      // #941 item 3, RED and BLU race
+#define SQ_KIND_DEFUSE 24    // #1180
+#define SQ_KIND_TANK 25      // #1182, MvM only
+#define SQ_KIND_SNIPER 26    // #1183, MvM only
+#define SQ_KIND_SUPPLY 27    // #1185, never on CTF maps
+#define SQ_KIND_LASTSTAND 28 // #1187
+// One bit a kind in an int (feasible and allowed masks), so at most 31 kinds.
+#define SQ_KIND_COUNT 29
 
 // The crit window's boost (#1089): TF2's crit canteen glow or the Buff Banner's mini-crits.
 #define SQ_CRITS_FULL 1
 #define SQ_CRITS_MINI 2
 
 stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line", "crits", "noupgrades",
-	"giant", "money", "buster" };
+	"giant", "money", "buster", "medic", "nest", "hotzone", "crate", "wanted", "king", "wager", "pumpkin",
+	"goldrush", "ducks", "heist", "cart", "defuse", "tank", "sniper", "supply", "laststand" };
 stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
 	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND",
-	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER" };
+	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER", "REVIVE THE MEDIC", "DESTROY THE NEST",
+	"HOLD THE HOT ZONE", "CRATE DROP", "WANTED", "KING'S GUARD", "MERASMUS' WAGER", "PUMPKIN HARVEST",
+	"GOLD RUSH", "DUCK HUNT", "INTEL HEIST", "CART RACE",
+	"DEFUSE THE BOMB", "STOP THE ROGUE TANK", "SNIPER NEST", "SUPPLY RUN", "LAST STAND" };
 
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
@@ -37,7 +60,7 @@ stock int SideQuest_KindFromId(const char[] id)
 {
 	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
 	{
-		if (StrEqual(id, g_sSqKindIds[kind], false))
+		if (g_sSqKindIds[kind][0] != '\0' && StrEqual(id, g_sSqKindIds[kind], false))
 		{
 			return kind;
 		}
@@ -307,10 +330,11 @@ stock bool SideQuest_IsPurchase(int creditsBefore, int creditsAfter)
 	return creditsAfter < creditsBefore;
 }
 
-/** Kinds that need MvM's robots and waves (#1086, #1087, #1088, #1090): elsewhere they are not offered. */
+/** Kinds that need MvM's robots and waves (#1086, #1087, #1088, #1090, #1181, #1182, #1183): elsewhere they are not offered. */
 stock bool SideQuest_MvMOnly(int kind)
 {
-	return kind == SQ_KIND_GIANT || kind == SQ_KIND_MONEY || kind == SQ_KIND_BUSTER || kind == SQ_KIND_NOUPGRADES;
+	return kind == SQ_KIND_GIANT || kind == SQ_KIND_MONEY || kind == SQ_KIND_BUSTER || kind == SQ_KIND_NOUPGRADES
+		|| kind == SQ_KIND_NEST || kind == SQ_KIND_TANK || kind == SQ_KIND_SNIPER;
 }
 
 /**
@@ -339,4 +363,103 @@ stock int SideQuest_MoneyResult(int dropped, int lost, int least, bool over)
 		return 0;
 	}
 	return dropped >= least ? 1 : -1;
+}
+
+/**
+ * Revive the Medic (#1184): 1 won, -1 failed, 0 running. Before the revive it
+ * fails when the clock runs out; after it, when the Medic falls again, and it
+ * is won when the hold clock runs out with the Medic standing.
+ */
+stock int SideQuest_MedicResult(bool revived, bool alive, bool timeUp)
+{
+	if (!revived)
+	{
+		return timeUp ? -1 : 0;
+	}
+	if (!alive)
+	{
+		return -1;
+	}
+	return timeUp ? 1 : 0;
+}
+
+/**
+ * Revive the Medic: may the downed Medic come back yet? Only once a teammate
+ * stands on the marker or the marker gained health (it starts at 1), so a
+ * respawn wave does not revive it for nobody.
+ */
+stock bool SideQuest_MedicMayRise(int markerHealth, int helpersNear)
+{
+	return helpersNear > 0 || markerHealth > 1;
+}
+
+/** Destroy the nest (#1181): 1 won (the teleporter is gone), -1 failed (the clock ran out), 0 running. */
+stock int SideQuest_NestResult(bool teleporterStanding, bool timeUp)
+{
+	if (!teleporterStanding)
+	{
+		return 1;
+	}
+	return timeUp ? -1 : 0;
+}
+
+/**
+ * Destroy the nest: the health of TF2's own giant of TFClassType `cls`, 0 for
+ * a class without a stock giant model (the giant that comes out of the nest).
+ */
+stock int SideQuest_NestGiantHealth(int cls)
+{
+	switch (cls)
+	{
+		case 1:
+		{
+			return 1600; // Giant Scout
+		}
+		case 3:
+		{
+			return 3800; // Giant Soldier
+		}
+		case 4:
+		{
+			return 3300; // Giant Demoman
+		}
+		case 6:
+		{
+			return 5000; // Giant Heavy
+		}
+		case 7:
+		{
+			return 3000; // Giant Pyro
+		}
+	}
+	return 0;
+}
+
+/** TF2's own max health of TFClassType `cls` (the base a health bonus adds to), 125 for none. */
+stock int SideQuest_ClassHealth(int cls)
+{
+	int bases[10] = { 125, 125, 125, 200, 175, 150, 300, 175, 125, 125 };
+	return cls >= 0 && cls < 10 ? bases[cls] : 125;
+}
+
+/**
+ * Destroy the nest: the hidden spot of `count` candidates. The first one no
+ * defender can see, else the one farthest from its nearest defender
+ * (`nearest`). -1 without candidates.
+ */
+stock int SideQuest_NestHidden(const bool[] seen, const float[] nearest, int count)
+{
+	int best = -1;
+	for (int i = 0; i < count; i++)
+	{
+		if (!seen[i])
+		{
+			return i;
+		}
+		if (best == -1 || nearest[i] > nearest[best])
+		{
+			best = i;
+		}
+	}
+	return best;
 }

@@ -26,6 +26,13 @@ export function plusText(months: number): string {
 	return `${countLabel(months, "month")} of Titan+`;
 }
 
+/**
+ * A time span for a line of card text: "7 d 15 h", "3 d", with no-break
+ * spaces so a number never parts from its unit when the line wraps.
+ */
+export const spanText = (ms: number): string =>
+	formatSpan(ms).replaceAll(" ", "\u00a0");
+
 /** "$45.00", "1,500 XP", "Rare Key", "2 × Rare Key", "1 year of Titan Plus". */
 export function rewardText(reward: HubReward): string {
 	if (reward.kind === "credits") {
@@ -137,4 +144,4 @@ export function dropWords(
 }
 
 export const questSlots = (used: number, max: number): string =>
-	`${used} of ${countLabel(max, "drop slot")} used`;
+	`${used} of ${countLabel(max, "daily slot")} used`;

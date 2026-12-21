@@ -45,6 +45,11 @@
 #define TITAN_EV_CASINO_JACKPOT_DRAW_CLASS "casino"
 #define TITAN_EV_CASINO_JACKPOT_DRAW_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline | TitanEmit_ServerScoped)
 
+// casino.jackpot.refund [casino] server-scoped, v1
+#define TITAN_EV_CASINO_JACKPOT_REFUND "casino.jackpot.refund"
+#define TITAN_EV_CASINO_JACKPOT_REFUND_CLASS "casino"
+#define TITAN_EV_CASINO_JACKPOT_REFUND_FLAGS (TitanEmit_ServerScoped)
+
 // casino.mapEnd [casino] server-scoped, v1
 #define TITAN_EV_CASINO_MAP_END "casino.mapEnd"
 #define TITAN_EV_CASINO_MAP_END_CLASS "casino"

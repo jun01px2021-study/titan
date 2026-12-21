@@ -33,7 +33,7 @@ describe("taking a contract", () => {
 			timeLimitSeconds: 86_400,
 		};
 		const words = takeWords(job);
-		expect(words.button).toBe("Take job");
+		expect(words.button).toBe("Take bounty");
 		expect(words.title).toBe(`Take ${job.name}?`);
 		expect(words.description).toContain("The time limit of 1 d starts now.");
 		expect(words.description).toContain("late fee of $19.50 credits");

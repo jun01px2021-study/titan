@@ -22,6 +22,7 @@ import {
 } from "../guilds/post-access";
 import { withFolds } from "../support/reported-comments";
 import { announceReply } from "./announce";
+import { assertNotBlocked, blockedIdsOf, notByBlocked } from "./block-checks";
 import {
 	type CommentLean,
 	type FeedComment,
@@ -73,7 +74,8 @@ export const MAX_SUBSCRIBER_FANOUT = 500;
  */
 async function replyRoot(
 	postId: ObjectIdT,
-	replyTo: string
+	replyTo: string,
+	viewerId: string
 ): Promise<ObjectIdT> {
 	const target = validId(replyTo)
 		? await CommentModel.findOne({
@@ -81,18 +83,24 @@ async function replyRoot(
 				deleted: DELETED.visible,
 				postId,
 			})
-				.select("replyToId")
+				.select("authorId replyToId")
 				.lean()
 		: null;
 	if (!target) {
 		throw socialNotFound("The comment you replied to is gone");
+	}
+	if (String(target.authorId) !== viewerId) {
+		await assertNotBlocked(viewerId, target.authorId);
 	}
 	return target.replyToId ?? target._id;
 }
 
 type VisiblePost = Awaited<ReturnType<typeof getVisiblePost>>;
 
-/** Comments the viewer reported come folded (#201). */
+/**
+ * Comments the viewer reported come folded (#201); those by players the
+ * viewer blocked are left out (#216).
+ */
 const visibleComments = async (post: VisiblePost, viewer: Viewer | null) =>
 	withFolds(
 		"comment",
@@ -100,6 +108,7 @@ const visibleComments = async (post: VisiblePost, viewer: Viewer | null) =>
 			await CommentModel.find({
 				deleted: DELETED.visible,
 				postId: post._id,
+				...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
 			})
 				.sort("createdAt _id")
 				.limit(500)
@@ -175,7 +184,9 @@ export async function addComment(
 	const post = await getVisiblePost(postId, viewer, "write");
 	// The post's reply setting (#788): refused, or held for its author.
 	const { awaitsApproval } = await checkReply(post, viewer.id);
-	const replyToId = replyTo ? await replyRoot(post._id, replyTo) : undefined;
+	const replyToId = replyTo
+		? await replyRoot(post._id, replyTo, viewer.id)
+		: undefined;
 	if (awaitsApproval) {
 		return {
 			comment: await holdReply(viewer, post, content, replyToId),

@@ -366,7 +366,24 @@ Payload:
         "noupgrades",
         "giant",
         "money",
-        "buster"
+        "buster",
+        "medic",
+        "nest",
+        "hotzone",
+        "crate",
+        "wanted",
+        "king",
+        "wager",
+        "pumpkin",
+        "goldrush",
+        "ducks",
+        "heist",
+        "cart",
+        "defuse",
+        "tank",
+        "sniper",
+        "supply",
+        "laststand"
       ]
     },
     "outcome": {
@@ -389,7 +406,8 @@ Payload:
       "type": "string",
       "enum": [
         "red",
-        "blue"
+        "blue",
+        "both"
       ]
     },
     "xp": {
@@ -485,7 +503,24 @@ Payload:
         "noupgrades",
         "giant",
         "money",
-        "buster"
+        "buster",
+        "medic",
+        "nest",
+        "hotzone",
+        "crate",
+        "wanted",
+        "king",
+        "wager",
+        "pumpkin",
+        "goldrush",
+        "ducks",
+        "heist",
+        "cart",
+        "defuse",
+        "tank",
+        "sniper",
+        "supply",
+        "laststand"
       ]
     },
     "runKey": {
@@ -501,7 +536,8 @@ Payload:
       "type": "string",
       "enum": [
         "red",
-        "blue"
+        "blue",
+        "both"
       ]
     }
   },
@@ -1330,6 +1366,9 @@ Hot paths: `quests.items.*.progress`
                           "robot",
                           "human"
                         ]
+                      },
+                      "giant": {
+                        "type": "boolean"
                       },
                       "name": {
                         "type": "object",

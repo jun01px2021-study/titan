@@ -3,6 +3,8 @@
 // Featured stats (#963): the numbers a player pins in their profile hero.
 // The hero shows up to six tiles, the profile popover and the launcher's
 // profile the first three. Values are live from the API, never stored.
+
+import type { CollectorKind } from "@hype/contracts/collector-levels";
 import {
 	FEATURED_STATS_SHORT,
 	type FeaturedStatsView,
@@ -16,6 +18,11 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import {
+	COLLECTOR_STAT_KINDS,
+	CollectorOpenButton,
+	useCollectorOpener,
+} from "@/components/badges/collector-window-context";
 import { LevelNum, Num } from "@/components/core/num";
 import { StatGlyph } from "@/components/stats/stat-glyphs";
 import {
@@ -105,10 +112,23 @@ export function FeaturedStatIcon({
 	);
 }
 
-function Tile({ tile }: { tile: FeaturedStatTile }) {
+function Tile({
+	open,
+	tile,
+}: {
+	/** A collector tile on its player's profile opens the collector window (#1212). */
+	open: ((kind: CollectorKind) => void) | null;
+	tile: FeaturedStatTile;
+}) {
+	const collector = open ? COLLECTOR_STAT_KINDS[tile.key] : undefined;
 	return (
 		// Label first for screen readers, value on top on screen.
-		<div className="flex min-w-0 flex-col-reverse rounded-xl bg-muted px-2.5 py-1.5">
+		<div
+			className={cn(
+				"flex min-w-0 flex-col-reverse rounded-xl bg-muted px-2.5 py-1.5",
+				collector && "relative"
+			)}
+		>
 			<dt className="truncate text-[11px] text-muted-foreground">
 				{tile.label}
 			</dt>
@@ -117,6 +137,9 @@ function Tile({ tile }: { tile: FeaturedStatTile }) {
 				<span className="truncate">
 					<FeaturedValue unit={tile.unit} value={tile.value} />
 				</span>
+				{collector && open ? (
+					<CollectorOpenButton kind={collector} open={open} />
+				) : null}
 			</dd>
 		</div>
 	);
@@ -129,19 +152,23 @@ function Tile({ tile }: { tile: FeaturedStatTile }) {
 export function FeaturedStatTiles({
 	className,
 	label = "Featured stats",
+	steamId,
 	tiles,
 }: {
 	className?: string;
 	label?: string;
+	/** Whose tiles: on their profile the collector tiles open the collector window. */
+	steamId?: string | null;
 	tiles: readonly FeaturedStatTile[];
 }) {
+	const open = useCollectorOpener(steamId);
 	if (tiles.length === 0) {
 		return null;
 	}
 	return (
 		<dl aria-label={label} className={cn("grid gap-1.5", className)}>
 			{tiles.map((tile) => (
-				<Tile key={tile.key} tile={tile} />
+				<Tile key={tile.key} open={open} tile={tile} />
 			))}
 		</dl>
 	);

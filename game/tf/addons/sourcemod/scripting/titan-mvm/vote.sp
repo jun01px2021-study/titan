@@ -33,8 +33,11 @@ bool g_bVotePending;        // passed, waits for the running wave
 static Handle g_hVotePending;
 float g_fVoteAllowedAt;     // engine time: no vote before it, after a failed one
 
+static int g_iVoteBy;              // user id of who started the vote, 0 none
+
 static MissionEntry g_Switch;      // the mission being loaded
 static char g_sSwitchBy[TITAN_CHAT_NAME_BYTES];
+static int g_iSwitchFor;           // user id whose menu opens again after the switch, 0 none
 Handle g_hSwitch;
 static float g_fSwitchUntil;       // game time
 
@@ -121,6 +124,7 @@ void Vote_OnMapEnd()
 static void Vote_Forget()
 {
 	g_Vote.name[0] = '\0';
+	g_iVoteBy = 0;
 	g_bVotePending = false;
 	delete g_hVotePending;
 }
@@ -167,7 +171,7 @@ void Vote_Start(int client, MissionEntry entry)
 	}
 	if (delay > 0)
 	{
-		Titan_PrintToChat(client, "Wait %d seconds before the next vote.", delay);
+		Titan_PrintToChat(client, "Wait %d %s before the next vote.", delay, delay == 1 ? "second" : "seconds");
 		return;
 	}
 
@@ -182,6 +186,7 @@ void Vote_Start(int client, MissionEntry entry)
 	}
 	Vote_Forget();
 	g_Vote = entry;
+	g_iVoteBy = GetClientUserId(client);
 	if (!(nativeVote ? Vote_ShowNative(client, voters, count) : Vote_ShowMenu(voters, count)))
 	{
 		Vote_Forget();
@@ -347,13 +352,20 @@ static void Vote_Apply()
 /** Loads a mission now; client 0 for a passed vote. Says so once TF2 runs it. */
 void Vote_Switch(int client, MissionEntry entry)
 {
+	// The admin who switched, or who started the passed vote, gets the menu again (#683).
+	int reopen = client != 0 ? GetClientUserId(client) : g_iVoteBy;
 	Vote_Forget();
 	// An Escort, Raid or Demolition run (run.sp) arms itself; a mission ends any run.
 	if (Run_Switch(client, entry))
 	{
+		if (reopen != 0)
+		{
+			CreateTimer(0.5, Timer_Reopen, reopen, TIMER_FLAG_NO_MAPCHANGE);
+		}
 		return;
 	}
 	delete g_hSwitch;
+	g_iSwitchFor = reopen;
 	g_Switch = entry;
 	g_sSwitchBy[0] = '\0';
 	if (client != 0)
@@ -380,6 +392,7 @@ public Action Timer_SwitchDone(Handle timer)
 		g_hSwitch = null;
 		LogError("titan-mvm: mission '%s' did not load, '%s' still runs", g_Switch.name, running);
 		Titan_PrintToChatAll("%s could not be loaded; the mission stays.", g_Switch.label);
+		Vote_Reopen(g_iSwitchFor);
 		return Plugin_Stop;
 	}
 	g_hSwitch = null;
@@ -392,5 +405,25 @@ public Action Timer_SwitchDone(Handle timer)
 	{
 		Titan_PrintToChatAll("The mission is now %s.", g_Switch.label);
 	}
+	Vote_Reopen(g_iSwitchFor);
 	return Plugin_Stop;
+}
+
+public Action Timer_Reopen(Handle timer, int userid)
+{
+	Vote_Reopen(userid);
+	return Plugin_Stop;
+}
+
+/**
+ * Opens the mission menu again, with the new mission marked as running, so the
+ * next change is one pick away. Not over a menu or vote the player has open.
+ */
+static void Vote_Reopen(int userid)
+{
+	int client = userid != 0 ? GetClientOfUserId(userid) : 0;
+	if (client != 0 && IsClientInGame(client) && GetClientMenu(client) == MenuSource_None)
+	{
+		Menu_ShowTiers(client);
+	}
 }

@@ -5,6 +5,8 @@ import { hasRole, staffRoleQuery } from "@hype/auth";
 import { type AdminBadge, adminBadgeForXp } from "@hype/contracts/admin-xp";
 import { AdminXpEventModel, mongoose, UserModel } from "@hype/db";
 
+import { sourceRows, sourceTotals } from "./summary";
+
 export interface AdminBadgeOptions {
 	/** Staff viewers also see the level number. */
 	viewerIsStaff: boolean;
@@ -53,9 +55,10 @@ export async function adminBadgesFor(
 }
 
 /**
- * The badge on a public profile (#1203): rank, level and XP total, shown to
- * every viewer. Null for players and for staff without XP above 0, so only
- * current staff with an admin XP track get one.
+ * The badge on a public profile (#1203): rank, level, XP total and XP per
+ * source (#1202, same totals as the staff console), shown to every viewer.
+ * Null for players and for staff without XP above 0, so only current staff
+ * with an admin XP track get one.
  */
 export async function profileAdminBadge(
 	userId: string,
@@ -64,10 +67,14 @@ export async function profileAdminBadge(
 	if (!(hasRole(role, "mod") && ObjectId.isValid(userId))) {
 		return null;
 	}
-	const totals = await adminXpTotals([new ObjectId(userId)]);
-	const xp = totals.get(userId) ?? 0;
+	const rows = await sourceRows([new ObjectId(userId)], new Date());
+	const xp = rows.reduce((sum, r) => sum + r.xp, 0);
 	return xp > 0
-		? { ...adminBadgeForXp(xp, { viewerIsStaff: true }), xp }
+		? {
+				...adminBadgeForXp(xp, { viewerIsStaff: true }),
+				bySource: sourceTotals(rows),
+				xp,
+			}
 		: null;
 }
 

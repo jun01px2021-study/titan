@@ -331,7 +331,11 @@ export const MapPoolResponse = z.object({
 				})
 			),
 			id: z.string(),
-			/** Map names in play order, each once (servers before `entries`). */
+			/**
+			 * The map cycle: map names in play order, each once (servers before
+			 * `entries`). A pool with vote groups and also maps without a group
+			 * has only the maps without a group here.
+			 */
 			maps: z.array(MapName),
 			name: z.string(),
 			/** Popfile names (without `.pop`) titan-mvm leaves out of its choice. */

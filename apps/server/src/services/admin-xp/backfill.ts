@@ -18,6 +18,7 @@
 import { staffRoleQuery } from "@hype/auth";
 import { ADMIN_XP_SOURCES, type AdminXpSource } from "@hype/contracts/admin-xp";
 import {
+	AccountModel,
 	AdminXpEventModel,
 	mongoose,
 	ServerLogModel,
@@ -38,6 +39,7 @@ import {
 	type AdminXpTakeBackInput,
 	adminXpKey,
 	grantAdminXp,
+	refreshGameAdminLevels,
 	takeBackAdminXp,
 } from "./ledger";
 import type { ServerIssueDeps } from "./sweep-server-issues";
@@ -64,6 +66,8 @@ export interface BackfillStep {
 }
 
 export interface BackfillCtx {
+	/** Discord REST access for Discord moderation (unset: skipped). */
+	discord: DiscordAuditDeps | null;
 	/** GitHub access for server issues (tests stub it). */
 	issues: ServerIssueDeps;
 	/** What a source could not read, for the summary line. */
@@ -73,8 +77,17 @@ export interface BackfillCtx {
 	since: Date | null;
 	/** Current staff: user id -> SteamID64 (null without one). */
 	staff: Map<string, string | null>;
+	/** Current staff by linked Discord account id -> user id. */
+	staffByDiscordId: Map<string, string>;
 	/** Current staff by SteamID64 -> user id. */
 	staffBySteamId: Map<string, string>;
+}
+
+/** Bot token and community server for reading the Discord audit log. */
+export interface DiscordAuditDeps {
+	fetch?: typeof fetch;
+	guildId: string;
+	token: string;
 }
 
 export type BackfillCollector = (ctx: BackfillCtx) => Promise<BackfillStep[]>;
@@ -123,6 +136,22 @@ export const takeBackStep = (input: BackfillTakeBack): BackfillStep => ({
 export const isStaffId = (ctx: BackfillCtx, id: unknown): boolean =>
 	id !== null && id !== undefined && ctx.staff.has(String(id));
 
+/**
+ * The staff member behind a record: its user id when that is current staff,
+ * else its SteamID64 (legacy rows were imported before many staff had an
+ * account, so their user id is unset or points elsewhere). Null: not staff.
+ */
+export function staffIdOf(
+	ctx: BackfillCtx,
+	userId: unknown,
+	steamId?: string | null
+): string | null {
+	if (isStaffId(ctx, userId)) {
+		return String(userId);
+	}
+	return (steamId && ctx.staffBySteamId.get(steamId)) || null;
+}
+
 /** `{ $gte: since }` on `field`, or nothing without a start. */
 export const sinceFilter = (ctx: BackfillCtx, field: string) =>
 	ctx.since ? { [field]: { $gte: ctx.since } } : {};
@@ -165,6 +194,7 @@ export interface BackfillSummary {
 export interface BackfillOptions {
 	/** The sources to read (default every one). */
 	collectors?: readonly BackfillCollector[];
+	discord?: DiscordAuditDeps | null;
 	issues?: ServerIssueDeps;
 	now?: Date;
 	since?: Date | null;
@@ -188,7 +218,7 @@ function totalsOf(
 }
 
 async function staffMaps(): Promise<
-	Pick<BackfillCtx, "staff" | "staffBySteamId">
+	Pick<BackfillCtx, "staff" | "staffByDiscordId" | "staffBySteamId">
 > {
 	const rows = await UserModel.find(
 		{ role: staffRoleQuery() },
@@ -202,7 +232,14 @@ async function staffMaps(): Promise<
 			staffBySteamId.set(row.steamId, String(row._id));
 		}
 	}
-	return { staff, staffBySteamId };
+	const links = await AccountModel.find(
+		{ providerId: "discord", userId: { $in: rows.map((r) => r._id) } },
+		{ accountId: 1, userId: 1 }
+	).lean<{ accountId: string; userId: ObjectId }[]>();
+	const staffByDiscordId = new Map(
+		links.map((l) => [l.accountId, String(l.userId)])
+	);
+	return { staff, staffByDiscordId, staffBySteamId };
 }
 
 /** Rank titles of the staff who earned, without notifications. */
@@ -243,11 +280,39 @@ export function summaryLine(s: Omit<BackfillSummary, "line">): string {
 }
 
 async function defaultCollectors(): Promise<readonly BackfillCollector[]> {
-	const [moderation, site] = await Promise.all([
+	const [moderation, ingame, site, work, discord] = await Promise.all([
 		import("./backfill-moderation"),
+		import("./backfill-ingame"),
 		import("./backfill-site"),
+		import("./backfill-work"),
+		import("./backfill-discord"),
 	]);
-	return [...moderation.MODERATION_COLLECTORS, ...site.SITE_COLLECTORS];
+	return [
+		...moderation.MODERATION_COLLECTORS,
+		...ingame.INGAME_COLLECTORS,
+		...site.SITE_COLLECTORS,
+		...work.WORK_COLLECTORS,
+		...discord.DISCORD_COLLECTORS,
+	];
+}
+
+/**
+ * A source row without a usable date (old imports, legacy rows) can't be
+ * placed in time for the caps, so it is left out and counted in a note.
+ */
+function dropUndated(read: BackfillStep[], notes: string[]): BackfillStep[] {
+	const undated = new Map<string, number>();
+	const dated = read.filter((step) => {
+		const ok = step.at instanceof Date && !Number.isNaN(step.at.getTime());
+		if (!ok) {
+			undated.set(step.source, (undated.get(step.source) ?? 0) + 1);
+		}
+		return ok;
+	});
+	for (const [source, n] of undated) {
+		notes.push(`${n} ${source} rows without a date skipped`);
+	}
+	return dated;
 }
 
 /**
@@ -259,6 +324,7 @@ export async function runAdminXpBackfill(
 ): Promise<BackfillSummary> {
 	const write = opts.write === true;
 	const ctx: BackfillCtx = {
+		discord: opts.discord ?? null,
 		issues: opts.issues ?? {},
 		notes: [],
 		now: opts.now ?? new Date(),
@@ -272,8 +338,9 @@ export async function runAdminXpBackfill(
 		// biome-ignore lint/performance/noAwaitInLoops: one source at a time keeps the database load flat
 		read.push(...(await collect(ctx)));
 	}
+	const dated = dropUndated(read, notes);
 	const steps = orderSteps(
-		read.filter((step) => !ctx.since || step.at >= ctx.since)
+		dated.filter((step) => !ctx.since || step.at >= ctx.since)
 	);
 	const perSource: BackfillSummary["perSource"] = {};
 	for (const step of steps) {
@@ -330,6 +397,11 @@ export async function runAdminXpBackfill(
 			logEvent("warn", { action: "admin_xp.backfill_titles_failed" }, error);
 			return null;
 		}
+	);
+	// Connected staff refetch their game profile, so the in-game level is the
+	// board's without a reconnect.
+	await refreshGameAdminLevels(
+		[...earners.keys()].map((id) => ctx.staff.get(id))
 	);
 	const line = summaryLine(s);
 	await ServerLogModel.create({

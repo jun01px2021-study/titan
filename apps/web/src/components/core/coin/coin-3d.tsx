@@ -16,6 +16,14 @@ function stillFor(currency: Coin3DCurrency, size: number): string {
 		: `/art/currency/${currency}-96.webp`;
 }
 
+/** The browser's data saver is on (Save-Data): show stills, load no 3D. */
+export function prefersDataSaver(): boolean {
+	const { connection } = navigator as Navigator & {
+		connection?: { saveData?: boolean };
+	};
+	return connection?.saveData === true;
+}
+
 /** A coin may be drawn live: no reduced motion, Quiet look or data saver. */
 export function canTurn(): boolean {
 	if (prefersReducedMotion()) {
@@ -24,10 +32,7 @@ export function canTurn(): boolean {
 	if (document.documentElement.hasAttribute("data-quiet")) {
 		return false;
 	}
-	const { connection } = navigator as Navigator & {
-		connection?: { saveData?: boolean };
-	};
-	return connection?.saveData !== true;
+	return !prefersDataSaver();
 }
 
 /**

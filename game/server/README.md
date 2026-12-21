@@ -56,11 +56,13 @@ Written with defaults on the first run and never overwritten (new keys are appen
 | `TITAN_SM_STOCK` | the `keep` list of `game/vendor/stock-plugins.json` plus `mapchooser nominations rockthevote` | |
 | `TITAN_MAP_CAP_GB` | `15` | most space downloaded maps may take |
 | `TITAN_MIN_FREE_PCT` | `20` | share of the disk that stays free after a download |
+| `TITAN_ROTATION_MIN_FREE_PCT` | `10` | the floor for a map in the rotation or the campaign, once every other downloaded map is gone (titantf/titan#1273) |
+| `TITAN_MAP_KEEP` | `mvm_ma_*` | name patterns (space-separated) of downloaded maps that are never evicted: the Machine Attacks campaign |
 | `TITAN_MAP_MAX_MB` | `600` | biggest single map download (compressed) |
 | `TITAN_MAP_MAX_BSP_MB` | `2048` | biggest single map after decompressing; bigger is refused while decompressing |
 | `TITAN_API_URL` | unset | Game API base URL, used with `secrets/api-token` |
 | `TITAN_LOCK` | `1` | load `titan-lock` (below); `0` only on a production server that wants sprays and map server commands |
-| `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (release build, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
+| `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (built from `plugins/tf2attributes.sp`, upstream with an unload fix, #885; gamedata from the release, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub); `mvm`: the MvM server's map configs and cash regen, see [MvM x1000 server](#mvm-x1000-server) |
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/`, see [Hub plugins](#hub-plugins) |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32). titan-mvm scales the robots to the human defenders on `mvm_` maps: 6 play as designed, fewer take robot health and damage down, more add robot health (`titan_mvm_scale*` convars, docs/game/CONVARS.md) |
@@ -173,8 +175,8 @@ The helper (`mapfetch.py`, listening on 127.0.0.1 only):
   would drop under half the free-space floor, so a small file that expands to many GB cannot fill the disk;
 - keeps downloaded maps (with the navs it downloaded) under `TITAN_MAP_CAP_GB` and the disk at least `TITAN_MIN_FREE_PCT` % free,
   dropping the least recently played downloaded maps first;
-- never deletes stock maps or anything it did not download, nor a map in the rotation, the current
-  map or the next map. When room cannot be made it deletes nothing and refuses.
+- never deletes stock maps or anything it did not download, nor a rotation or campaign map (`TITAN_MAP_KEEP`),
+  the current map or the next map. When room cannot be made it deletes nothing and refuses (`no_space`).
 
 ```bash
 sudo -u tf2 python3 /srv/titan/bin/mapfetch.py status          # cap, use, downloaded maps
@@ -230,11 +232,8 @@ sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt
 sudo /srv/titan/src/game/server/setup.sh --restart
 ```
 
-Only the repo's version of each Machine Attacks episode stays on a server: setup deletes every other
-`mvm_ma_ep*` map, nav, AI graph, download list, popfile, subtitle file and soundscape, also under `tf/custom`
-(titantf/titan#791). Older copies were picked by the map vote, by admins' short names (`sm_map ma_ep3`) and
-by the empty-server change. A new version ships by renaming its popfile in `game/custom/mvm/population`;
-the old version's files go at the next setup.
+Only the repo's version of each Machine Attacks episode stays on a server, and every map of the rotation
+(titantf/titan#791, #1273): [MA-SERVER.md, Episodes on disk](MA-SERVER.md#episodes-on-disk).
 
 Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the
 upgrade stations of episodes 7 and 8 (`scripts/ma_pu`) and two soundscapes next to them; titan-mvm
@@ -305,6 +304,7 @@ there once setup writes them.
   only for an episode in the rotation (the episodes branch, so not only the next one); the last one,
   16b, asks for episode 1. `nextmap` shows the next episode. The winner of a map vote or the map of
   `sm_setnextmap` goes first; the change waits for a vote that runs and for a picked map's download.
+  An episode that is not on disk is downloaded first ([MA-SERVER.md](MA-SERVER.md#episodes-on-disk)).
   A picked name that is not a plain map name (letters, digits, `_`, `-`, `.`) is logged and skipped.
   Of the settings the maps send, the plugin sets only `tf_spells_enabled` and `tf_grapplinghook_enable`
   to 0 or 1 (spells in episode 10b, the grappling hook in episode 13), and the MvM
@@ -346,7 +346,7 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
 - The game modes the #708 map sweep found broken, also replaced on every run with `TITAN_MODE=x1000` and
   `TITAN_GAMEMODES=1` (titantf/titan#593, `setup-addons.sh`, pinned releases, 32-bit, checked against
   `bin/server_srv.so` on 19 Dec 2026): Source Scramble 0.8.2.5 with MannVsMann 1.22.6 (`ctf_`),
-  BotController 0.1.0.29 (`jse_jumpbot`, `jump_`), LoadSoundScript 1.1.0 (`tfgo`, `de_`), `tank.ext` of
+  BotController 0.1.0.29 and `socket.ext` v0.2 if none (`jse_jumpbot`, `jump_`), LoadSoundScript 1.1.0 (`tfgo`, `de_`), `tank.ext` of
   Stop That Tank 1.6.0 (`pl_`, `plr_`; the plugin stays the archive's, `gamedata/tank.txt` is this repo's),
   Randomizer 1.11.3.282 (`koth_`) and tfgungame-redux at commit 5644108 (`gg_` plugin maps, with its
   weapon list `data/gungame-data.txt`). The gamedata of MannVsMann and Randomizer is this repo's, the

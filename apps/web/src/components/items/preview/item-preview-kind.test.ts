@@ -11,6 +11,7 @@ import {
 	itemPreviewKind,
 	SOUND_WHEN,
 	soundWhen,
+	spritePicture,
 	typeMayPreview,
 } from "./item-preview-kind";
 
@@ -38,9 +39,10 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Ubercharge Reaction", "power_up", "Power", "sound"],
 	["REM", "victory", "Victory", "sound"],
 	["Dispenser Theme", "lounge,30", "Lounge", "sound"],
-	// No preview yet: the normal picture.
+	// A trail or emote without its sprite picture: the normal picture.
 	["Trail", "materials/trails/fire.vmt", "Fire Trail", "none"],
 	["Emote", "smile", "Smile", "none"],
+	// No preview yet: the normal picture.
 	["Weapon", "rocket", "Rocket", "none"],
 	["Badge", "", "Badge", "none"],
 	["Player Title", "E7B53B", "Title: Admin", "none"],
@@ -64,6 +66,34 @@ describe("itemPreviewKind", () => {
 		for (const kind of ITEM_KINDS) {
 			expect(kind.types.some((type) => types.has(type))).toBe(true);
 		}
+	});
+
+	test("a trail or emote previews when its picture is its sprite", () => {
+		const trail = {
+			function: "materials/Titan2/Content/Items/trail/icloud.vmt",
+			image: "/assets/images/items/trails/icloud.png",
+			name: "Trail: iCloud",
+			type: "Trail",
+		};
+		const emote = {
+			function: "1857",
+			image: "images/items/emotes/1857.png",
+			name: "FeelsBadMan",
+			type: "Emote",
+		};
+		expect(itemPreviewKind(trail)).toBe("trail");
+		expect(itemPreviewKind(emote)).toBe("emote");
+		expect(
+			spritePicture({ ...emote, image: "images/items/emotes/1864.gif" })
+		).toBe(false);
+		expect(
+			spritePicture({ ...trail, function: "materials/trails/icloud.vtf" })
+		).toBe(false);
+		expect(
+			spritePicture({ ...trail, image: "/art/items/trail-icloud.webp" })
+		).toBe(false);
+		expect(spritePicture({ ...trail, image: null })).toBe(false);
+		expect(spritePicture({ ...emote, type: "Badge" })).toBe(false);
 	});
 
 	test("a chest, gift card or EXP pack function wins over its type", () => {
@@ -103,13 +133,7 @@ describe("typeMayPreview", () => {
 	});
 
 	test("is false for types that never do, and true for an unknown type", () => {
-		for (const type of [
-			"Hat",
-			"Chest",
-			"Consumable",
-			"Miscellaneous",
-			"Trail",
-		]) {
+		for (const type of ["Hat", "Chest", "Consumable", "Miscellaneous"]) {
 			expect(typeMayPreview(type)).toBe(false);
 		}
 		expect(typeMayPreview(null)).toBe(true);

@@ -187,6 +187,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. In game: !bhop.",
 		}),
+		flag("respawnEffectUntilDeath", "Respawn Effect Until Death", false, {
+			description:
+				"Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re.",
+		}),
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),
@@ -386,6 +390,34 @@ export const PLAYER_SETTINGS = [
 		flag("privateProfile", "Private Profile", false),
 		flag("privateInventory", "Private Inventory", false),
 	]),
+	// What other players see of a staff or contributor role (#1242): profiles,
+	// hover cards and names on the site, and the icons before the name in game
+	// chat. The player and staff still see it all; staff tools and moderation
+	// logs read the real role. Applied by the API (services/social/
+	// badge-choices.ts, services/game/core/chat-icons.ts), so no plugin reads them.
+	...rows("badges", SITE, [
+		flag("hideContributorLevel", "Contributor Level", false, {
+			description:
+				"Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level.",
+			inverted: true,
+		}),
+	]),
+	...rows(
+		"badges",
+		SITE,
+		[
+			flag("hideAdminLevel", "Admin Level", false, {
+				description:
+					"Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star.",
+				inverted: true,
+			}),
+			flag("undercover", "Undercover", false, {
+				description:
+					"Play without being recognised: no staff badge on the site, and no staff or contributor icon or admin rank in game. Staff tools still show your role.",
+			}),
+		],
+		"mod"
+	),
 	...rows("launcher", LAUNCHER, [
 		flag("autoUpdateContent", "Auto Update Content", true, {
 			description: "Keep Titan content up to date by itself.",

@@ -40,6 +40,11 @@
 #define TITAN_EV_LEGEND_WAVE_LOST_CLASS "progress"
 #define TITAN_EV_LEGEND_WAVE_LOST_FLAGS (TitanEmit_ServerScoped)
 
+// mvm.challenge.complete [value] server-scoped, v1
+#define TITAN_EV_MVM_CHALLENGE_COMPLETE "mvm.challenge.complete"
+#define TITAN_EV_MVM_CHALLENGE_COMPLETE_CLASS "value"
+#define TITAN_EV_MVM_CHALLENGE_COMPLETE_FLAGS (TitanEmit_ServerScoped)
+
 // mvm.mission.complete [progress] server-scoped, v1
 #define TITAN_EV_MVM_MISSION_COMPLETE "mvm.mission.complete"
 #define TITAN_EV_MVM_MISSION_COMPLETE_CLASS "progress"

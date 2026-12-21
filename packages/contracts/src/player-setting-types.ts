@@ -12,6 +12,7 @@ export type SettingSurface = "game" | "launcher" | "site";
 export type SettingAccess = "admin" | "everyone" | "mod" | "plus" | "root";
 
 export type SettingSectionId =
+	| "badges"
 	| "center"
 	| "chat"
 	| "general"
@@ -102,5 +103,6 @@ export const PLAYER_SETTING_SECTIONS: readonly {
 	{ id: "plus", title: "Titan+" },
 	{ id: "look", title: "Look and Feel" },
 	{ id: "privacy", title: "Privacy" },
+	{ id: "badges", title: "Badges" },
 	{ id: "launcher", title: "Launcher" },
 ];

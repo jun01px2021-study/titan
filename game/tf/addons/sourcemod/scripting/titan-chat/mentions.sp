@@ -11,7 +11,7 @@
  */
 static void Mentions_Names(int client, char names[3][MAX_NAME_LENGTH])
 {
-	GetClientName(client, names[0], sizeof(names[]));
+	Format_CleanName(client, names[0], sizeof(names[]));
 	if (StrContains(names[0], CHAT_AFK_TAG) == 0)
 	{
 		strcopy(names[0], sizeof(names[]), names[0][strlen(CHAT_AFK_TAG)]);
@@ -144,6 +144,22 @@ static int Mentions_CountHolders(const char[] part, int &found)
 	return count;
 }
 
+/**
+ * The mentioned player as the line shows them (#1263, #1259): their name in
+ * its team or dye colour (the "@" goes, as in the legacy chat), colour tags
+ * taken out. No icons, name tags or prefix: those belong to the author's name
+ * at the front, and a whole styled name in the middle of a message made the
+ * line run over and split. Its spaces are no-break spaces, so the line never
+ * splits inside the name.
+ */
+static void Mentions_Name(int target, char[] out, int maxlen)
+{
+	char name[CHAT_MAX_NAME];
+	Format_NameDye(target, name, sizeof(name));
+	ReplaceString(name, sizeof(name), " ", "\xC2\xA0");
+	strcopy(out, maxlen, name);
+}
+
 /** @mentions: the mentioned player's chat name in the line, and "X has mentioned you." for them (legacy CP_OnChatMessage). */
 void Mentions_Apply(int client, char[] message, int maxlen, bool teamOnly)
 {
@@ -168,10 +184,12 @@ void Mentions_Apply(int client, char[] message, int maxlen, bool teamOnly)
 		if (target != client && !told[target] && (!teamOnly || GetClientTeam(target) == GetClientTeam(client)))
 		{
 			told[target] = true;
-			PrintCenterText(target, "%N has mentioned you.", client);
+			char author[MAX_NAME_LENGTH];
+			Format_CleanName(client, author, sizeof(author));
+			PrintCenterText(target, "%s has mentioned you.", author);
 		}
 		char replacement[CHAT_MAX_NAME], rest[CHAT_MAX_FORMATTED];
-		Format_Name(target, replacement, sizeof(replacement));
+		Mentions_Name(target, replacement, sizeof(replacement));
 		if (g_Cache[client].chatDye[0] != '\0')
 		{
 			Format(replacement, sizeof(replacement), "%s\x07%s", replacement, g_Cache[client].chatDye);

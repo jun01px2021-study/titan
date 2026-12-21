@@ -14,6 +14,9 @@ const serversConfigSchema = new Schema(
 		},
 		key: { default: SERVERS_CONFIG_KEY, type: String },
 		mapRequestWebhookUrl: { default: "", select: false, type: String },
+		// The next map rotation update the Maps page counts down to (#427).
+		nextMapUpdateAt: { default: null, type: Date },
+		nextMapUpdateNote: { default: "", maxlength: 140, type: String },
 		// monthlyGoal / monthlyGoalCurrency (the hand-typed S$200 cost goal) were
 		// removed: the goal is the real Azure cost now (titantf/titan#954).
 		patchWebhookUrl: { default: "", select: false, type: String },

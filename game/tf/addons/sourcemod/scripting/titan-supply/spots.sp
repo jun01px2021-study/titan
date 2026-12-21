@@ -5,9 +5,13 @@
 // players, spacing and team fairness. Positions are picked every 30-40 s and
 // used when the event fires; a slot keeps its last point when no spot passes.
 // A supply drop picks a fresh spot when it fires instead, away from the last
-// few drops (#1042). Staff see fresh picks with sm_spots.
+// few drops (#1042). Staff see fresh picks with sm_spots. Loot thrown out of a
+// drop, faucet, chest or player lands on a reachable floor point (#1295).
 
 #define SPOTS_SUPPLY 9 // drop, vault, faucet, 3 chests, 3 item drops
+#define LOOT_LAND_TRIES 4
+#define LOOT_LAND_MIN 32.0
+#define LOOT_LAND_MAX 160.0
 
 static bool s_bSpotsLogged;
 static float s_flDropRecent[SUPPLYDROP_RECENT][3];
@@ -157,6 +161,82 @@ bool Spots_PickDrop(float out[3], bool anyFar)
 		return true;
 	}
 	return false;
+}
+
+/**
+ * Where one piece of thrown loot comes down (#1295): a floor point 32-160
+ * units from `origin` that a player can walk to from it in a straight line
+ * (fences and player clips stop the walk; physics loot used to fly over
+ * them), with walkable ground under it and, on a map with a nav mesh, a nav
+ * area a team can reach. A few random tries, then the floor under `origin`:
+ * the drop's or faucet's own spot.
+ */
+void Spots_LootLanding(const float origin[3], float out[3])
+{
+	static const float mins[3] = { -16.0, -16.0, 0.0 };
+	static const float maxs[3] = { 16.0, 16.0, 48.0 };
+	float base[3], start[3], end[3], ground[3];
+	if (!TitanSpots_Ground(origin, base))
+	{
+		base = origin;
+	}
+	start = base;
+	start[2] += 18.0;
+	char reason[64];
+	for (int i = 0; i < LOOT_LAND_TRIES; i++)
+	{
+		float angle = GetRandomFloat(0.0, 6.283185);
+		float dist = GetRandomFloat(LOOT_LAND_MIN, LOOT_LAND_MAX);
+		end = start;
+		end[0] += Cosine(angle) * dist;
+		end[1] += Sine(angle) * dist;
+		TR_TraceHullFilter(start, end, mins, maxs, MASK_PLAYERSOLID_BRUSHONLY, TitanSpots_TraceWorld);
+		if (TR_StartSolid())
+		{
+			break; // no player fits here, so no walk from here either
+		}
+		float walked = TR_GetFraction() * dist - 16.0;
+		if (walked < LOOT_LAND_MIN)
+		{
+			continue;
+		}
+		end = start;
+		end[0] += Cosine(angle) * walked;
+		end[1] += Sine(angle) * walked;
+		if (TitanSpots_Ground(end, ground) && TitanSpots_NavOk(ground, reason, sizeof(reason)))
+		{
+			out = ground;
+			return;
+		}
+	}
+	out = base;
+}
+
+/**
+ * A throw from `from` that comes down on a Spots_LootLanding point near it
+ * (#1295): a random upward speed as before, and just the sideways speed that
+ * lands on the point under sv_gravity (no more random 300 u/s sideways).
+ */
+void Spots_LootThrow(const float from[3], float vel[3])
+{
+	static ConVar gravity;
+	if (gravity == null)
+	{
+		gravity = FindConVar("sv_gravity");
+	}
+	float land[3];
+	Spots_LootLanding(from, land);
+	float g = gravity != null && gravity.FloatValue > 0.0 ? gravity.FloatValue : 800.0;
+	float rise = land[2] + 8.0 - from[2];
+	float up = GetRandomFloat(300.0, 500.0);
+	if (rise > 0.0 && up < SquareRoot(2.0 * g * rise) + 50.0)
+	{
+		up = SquareRoot(2.0 * g * rise) + 50.0;
+	}
+	float t = (up + SquareRoot(up * up - 2.0 * g * rise)) / g;
+	vel[0] = (land[0] - from[0]) / t;
+	vel[1] = (land[1] - from[1]) / t;
+	vel[2] = up;
 }
 
 static void Spots_Take(const float spots[][3], int found, int &next, float slot[3])

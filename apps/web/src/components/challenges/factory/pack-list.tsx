@@ -25,7 +25,7 @@ export function PackList({ options }: { options: FactoryOptions }) {
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: OPTIONS_KEY }),
 	});
 	if (options.sets.length === 0) {
-		return <p className="text-muted-foreground text-sm">No packs yet.</p>;
+		return <p className="text-muted-foreground text-sm">No campaigns yet.</p>;
 	}
 	return (
 		<ul className="divide-y rounded-lg border">

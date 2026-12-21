@@ -1,37 +1,47 @@
 "use client";
 
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@hype/ui/components/dropdown-menu";
-import type { ReactElement, ReactNode } from "react";
+	type ComponentProps,
+	cloneElement,
+	type ReactElement,
+	type ReactNode,
+} from "react";
+import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 
 /*
  * The forum hotbar's menus. A chunk of its own: markdown-editor.tsx draws
  * stand-in toolbar buttons and mounts each one, open, on its first press
- * (see core/lazy-menu.tsx).
+ * (see core/lazy-menu.tsx). A drop menu on a computer, a bottom sheet (half
+ * the screen at most) on a phone (core/action-menu.tsx).
  */
 
 const HEADER_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 const COLORS = ["red", "green", "orange", "blue", "dark", "light"] as const;
 
-/** A hotbar menu: `trigger` is the toolbar button, `children` its icon. */
+/** A hotbar menu: `trigger` is the toolbar button, `icon` its icon. */
 function ToolMenu({
 	trigger,
 	icon,
-	children,
+	title,
+	actions,
 }: {
 	trigger: ReactElement;
 	icon: ReactNode;
-	children: ReactNode;
+	/** The sheet's heading on phones. */
+	title: string;
+	actions: MenuAction[];
 }) {
 	return (
-		<DropdownMenu defaultOpen>
-			<DropdownMenuTrigger render={trigger}>{icon}</DropdownMenuTrigger>
-			<DropdownMenuContent>{children}</DropdownMenuContent>
-		</DropdownMenu>
+		<ActionMenu
+			actions={actions}
+			className="w-40"
+			title={title}
+			trigger={
+				cloneElement(trigger, {}, icon) as ReactElement<
+					ComponentProps<"button">
+				>
+			}
+		/>
 	);
 }
 
@@ -45,13 +55,17 @@ export function HeadersMenu({
 	onPick: (level: number) => void;
 }) {
 	return (
-		<ToolMenu icon={icon} trigger={trigger}>
-			{HEADER_LEVELS.map((n) => (
-				<DropdownMenuItem key={n} onClick={() => onPick(n)}>
-					Header {n}
-				</DropdownMenuItem>
-			))}
-		</ToolMenu>
+		<ToolMenu
+			actions={HEADER_LEVELS.map((n) => ({
+				icon: null,
+				id: `h${n}`,
+				label: `Header ${n}`,
+				onSelect: () => onPick(n),
+			}))}
+			icon={icon}
+			title="Headers"
+			trigger={trigger}
+		/>
 	);
 }
 
@@ -65,16 +79,16 @@ export function ColorsMenu({
 	onPick: (color: (typeof COLORS)[number]) => void;
 }) {
 	return (
-		<ToolMenu icon={icon} trigger={trigger}>
-			{COLORS.map((c) => (
-				<DropdownMenuItem
-					className="capitalize"
-					key={c}
-					onClick={() => onPick(c)}
-				>
-					{c}
-				</DropdownMenuItem>
-			))}
-		</ToolMenu>
+		<ToolMenu
+			actions={COLORS.map((c) => ({
+				icon: null,
+				id: c,
+				label: <span className="capitalize">{c}</span>,
+				onSelect: () => onPick(c),
+			}))}
+			icon={icon}
+			title="Colors"
+			trigger={trigger}
+		/>
 	);
 }

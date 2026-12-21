@@ -48,6 +48,20 @@ export function isListedAddress(
 	);
 }
 
+/**
+ * The listed server at the address the account is playing on (#758,
+ * `Account.playing`), for its map and site page; undefined when unlisted.
+ */
+export function playedServer(
+	servers: readonly Server[] | undefined,
+	address: string
+): Server | undefined {
+	const asked = address.trim().toLowerCase();
+	return asked
+		? servers?.find((s) => s.address.trim().toLowerCase() === asked)
+		: undefined;
+}
+
 /** Display name: the live hostname, else the alias, else the address. */
 export function serverName(server: Server) {
 	return (

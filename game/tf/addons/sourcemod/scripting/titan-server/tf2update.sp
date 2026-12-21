@@ -174,7 +174,7 @@ static void Tf2Update_Restart(const char[] why)
 
 public Action Timer_Tf2UpdateQuit(Handle timer)
 {
-	// systemd (Restart=always) starts srcds again, and its ExecStartPre runs the update.
-	ServerCommand("quit");
+	// systemd starts srcds again, and its ExecStartPre runs the update (restart.sp, #1287).
+	Restart_Quit("TF2 update");
 	return Plugin_Stop;
 }

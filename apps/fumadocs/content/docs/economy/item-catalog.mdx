@@ -1,0 +1,51 @@
+---
+title: Item catalog
+description: Look up every titan.tf item, owned or not, with how to get it, what it costs and how many copies exist.
+---
+
+The <SiteLink href="/items">Item Catalog</SiteLink> lists every item on titan.tf, whether you
+own it or not. It reads the same item list as the [Shop](/docs/economy/shop), your
+[inventory](/docs/economy/inventory) and the [collection book](/docs/economy/collection),
+so a new item shows up there by itself. You can browse it without an account. It is in
+the site menu under **Economy**, and the collection book and every item's hover card link
+to it.
+
+## Finding an item
+
+The catalog shows **48** items per page. Each card shows the item's picture, name, rarity,
+type and where it comes from.
+
+| Filter | What it keeps |
+| --- | --- |
+| Search | Items whose name, type or rarity contains your text |
+| Type | One item type, such as hats, trails or trading cards |
+| Rarity | One rarity |
+| Source | Items you can get from the Shop, the Gift shop, chests, drops, rewards, crafting, events or titles, or items that are retired |
+| Event | Items from one seasonal chest, such as Halloween 2017 |
+| Trading | Only tradable items, or only items that cannot be traded |
+
+Sort by newest, oldest, name, rarity (highest or lowest first) or price (highest or lowest
+first). Items without a price come last either way. Your filters stay in the page address,
+so you can share a filtered list. On a phone the filters open in a drawer from the bottom.
+
+## An item's page
+
+Each item has its own page at `/items/<number>-<name>`. It shows:
+
+- the large picture, the description, the item's attributes and effects;
+- **How to get it**: the Shop or Gift shop, the challenges, contracts and battle passes
+  that give it, the chests and drops it comes from, and crafting;
+- the **Shop price** and the **lowest price on the [Marketplace](/docs/economy/market)**,
+  with links to buy it in the Shop and to its market listings;
+- **In circulation**: how many copies players hold and how many players own one, and how
+  many were bought from the shop;
+- whether it can be traded, gifted or sold on the market;
+- the other items of its set (a trading card series) and its other rarities.
+
+When you are signed in and own the item, the page says how many copies you have. A
+**retired** item is out of the shop and drops; copies players already own keep working.
+
+The page of one copy, `/item/<serial>`, still shows that copy's owners and history. It links
+to the item's catalog page under **About this item**.
+
+The catalog is refreshed at least once a minute.

@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/site/page-header";
 import { type DocsMenuPage, docsPlace } from "@/lib/docs/menu";
 import { DOCS_ROUTE } from "@/lib/docs/shared";
 import { docsSource } from "@/lib/docs/source";
+import { OG_SIZE } from "@/lib/og/theme";
 import { absoluteUrl, describe, pageMetadata } from "@/lib/seo";
 
 import { DocsToc, DocsTocFold } from "./docs-toc";
@@ -150,8 +151,8 @@ export function DocsArticle({ slug }: { slug?: string[] }) {
 
 /**
  * The search and share metadata of the docs page at `slug` (below /docs):
- * its own description on Google, Open Graph and X, as an article, with the
- * segment's opengraph-image (lib/og/docs-card.tsx) as the only picture.
+ * its own description on Google, Open Graph and X, as an article, with its
+ * own share card (app/docs-card/[...slug]/route.ts) as the only picture.
  */
 export function docsMetadata(slug: string[]): Metadata {
 	const page = docsSource.getPage(slug);
@@ -160,7 +161,12 @@ export function docsMetadata(slug: string[]): Metadata {
 	}
 	return pageMetadata({
 		description: page.data.description ?? describe(page.data.title),
-		image: null,
+		image: {
+			alt: `${page.data.title} · titan.tf docs`,
+			height: OG_SIZE.height,
+			url: `/docs-card/${slug.map(encodeURIComponent).join("/")}`,
+			width: OG_SIZE.width,
+		},
 		path: page.url,
 		title: `${page.data.title} · Docs`,
 		type: "article",

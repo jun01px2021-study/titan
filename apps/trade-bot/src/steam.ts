@@ -17,6 +17,7 @@ import SteamUser from "steam-user";
 import SteamCommunity from "steamcommunity";
 
 import { backoffDelay } from "./backoff";
+import { countKeysIn, holdsAssets, readBackpack } from "./backpack";
 import { type BotConfig, hasPasswordLogin } from "./config";
 import type { HealthStatus } from "./health";
 import { PlayingStatus } from "./playing";
@@ -36,7 +37,7 @@ import {
 } from "./steam-payouts";
 import type { TokenStore } from "./token-store";
 import type { SteamPort, TradeExchange } from "./trade-wait";
-import { KEY_MARKET_HASH_NAME, type OfferSnapshot } from "./validator";
+import type { OfferSnapshot } from "./validator";
 
 export { mapItem, sessionSecrets, snapshotOffer } from "./steam-mapping";
 
@@ -654,18 +655,13 @@ export class SteamBot implements SteamPort {
 	}
 
 	/** Keys currently in the bot's TF2 inventory (inventory watchdog). */
-	countKeys(): Promise<number> {
-		return withTimeout<number>("getInventoryContents", (resolve, reject) =>
-			this.manager.getInventoryContents(440, 2, false, (err, inventory) =>
-				err
-					? reject(err)
-					: resolve(
-							(inventory as unknown as EconItemLike[]).filter(
-								(i) => i.market_hash_name === KEY_MARKET_HASH_NAME
-							).length
-						)
-			)
-		);
+	async countKeys(): Promise<number> {
+		return countKeysIn(await readBackpack(this.manager));
+	}
+
+	/** Whether the received items are in the bot's backpack (credit waits until they are). */
+	async hasAssets(assetIds: string[]): Promise<boolean> {
+		return holdsAssets(await readBackpack(this.manager), assetIds);
 	}
 
 	/** Chat messages from Steam friends (tickets-chat.ts). */

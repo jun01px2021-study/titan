@@ -141,7 +141,8 @@ public void Hook_StatsTakeDamagePost(int victim, int attacker, int inflictor, fl
 	int before = s_iHealthBefore[victim];
 	s_iHealthBefore[victim] = 0;
 	if (!g_bApi || before <= 0 || attacker == victim || attacker < 1 || attacker > MaxClients
-		|| !IsClientInGame(attacker) || g_bInSpawn[victim] || GetClientTeam(attacker) == GetClientTeam(victim))
+		|| !IsClientInGame(attacker) || g_bInSpawn[victim]
+		|| (GetClientTeam(attacker) == GetClientTeam(victim) && !Progression_NeutralFight(victim, attacker)))
 	{
 		return;
 	}

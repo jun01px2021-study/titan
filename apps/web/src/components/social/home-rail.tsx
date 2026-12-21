@@ -11,6 +11,7 @@ import type { HomeResponse } from "@/components/core/types";
 import { WidgetList } from "@/components/home-widgets/widget-list";
 import type { WidgetSeed } from "@/components/home-widgets/widget-seed";
 import { SnowCap } from "@/components/seasonal/snow-cap";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { formatNumberFull } from "@/lib/format";
@@ -43,6 +44,21 @@ export function RailBlock({
 	);
 }
 
+/**
+ * The mini chat's place for signed-out visitors: chat reads need an
+ * account, so a sign-in card instead of an empty or locked chat.
+ */
+export function ChatSignInBlock() {
+	return (
+		<RailBlock title="Chat">
+			<p className="mb-3 text-muted-foreground text-sm">
+				Sign in to read the chat and talk to players on every server.
+			</p>
+			<SteamSignInButton className="w-full rounded-full" size="default" />
+		</RailBlock>
+	);
+}
+
 const FOOTER_LINKS = [
 	{ href: "/terms", title: "Terms" },
 	{ href: "/privacy", title: "Privacy" },
@@ -57,16 +73,20 @@ const FOOTER_LINKS = [
  * data), then the community numbers. All figures come from the API.
  * `announcements` is the page: `/` also shows its own one. Below `xl` the
  * header's Panel button opens the same rail in a drawer (#760), `roomy`
- * there: Customise widgets gets finger-sized controls.
+ * there: Customise widgets gets finger-sized controls. `chat` is the mini
+ * chat (or its sign-in card), right under the announcements; the timeline
+ * passes it to the `xl` column only (not the Panel drawer).
  */
 export function HomeRail({
 	announcements,
+	chat,
 	home,
 	roomy = false,
 	seed,
 	signedIn,
 }: {
 	announcements: "home" | "activity";
+	chat?: ReactNode;
 	home: HomeResponse | null;
 	roomy?: boolean;
 	seed: WidgetSeed;
@@ -77,6 +97,7 @@ export function HomeRail({
 	return (
 		<div className="space-y-4">
 			<SiteAlertRail home={announcements === "home"} />
+			{chat}
 			<WidgetList roomy={roomy} seed={seed} />
 
 			{signedIn ? (

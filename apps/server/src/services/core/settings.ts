@@ -129,6 +129,8 @@ export const gameSettingsSchema = z
 		radioVolume: z.number().int().min(10).max(100).multipleOf(10),
 		reanimators: zeroTo(2),
 		reloadConsumable: z.boolean(),
+		// Respawn effect stays until death instead of 7 seconds (#331)
+		respawnEffectUntilDeath: z.boolean(),
 		roundNotifications: z.boolean(),
 		shortChatPrefix: z.boolean(),
 		snow: z.boolean(),

@@ -1,6 +1,6 @@
 "use client";
 
-// Sort and filters of the Player Jobs board, kept in the URL (the page is a
+// Sort and filters of the Player bounties board, kept in the URL (the page is a
 // server component that reads them back).
 import {
 	PLAYER_CONTRACT_CLASSES,
@@ -184,7 +184,7 @@ export function BoardControls({
 					}
 					onOpenChange={setSheetOpen}
 					open={sheetOpen}
-					showLabel="Show jobs"
+					showLabel="Show contracts"
 				>
 					<div className="space-y-4 pb-2">
 						<FilterSelects go={go} query={query} stack />

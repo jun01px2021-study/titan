@@ -34,6 +34,7 @@ import type { App } from "../../app";
 import { contractOffers } from "../game/challenges-contracts/contract-offers";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createSimServer, type SimServer } from "../game/testing/sim";
+import { boardContracts } from "../progression/hub/hub-runs";
 import { createPlayerContract } from "./create";
 import { takeBlockers } from "./game";
 import { takeFromEscrow } from "./money";
@@ -221,6 +222,32 @@ describe("player contracts in game", () => {
 		expect(bySteam.code).toBe("OWN_CONTRACT");
 		expect(String(authorId)).not.toBe(String(bId));
 		expect(await ContractOfferModel.countDocuments()).toBe(3);
+	});
+
+	test("the hub board locks a job the accept refuses and drops it once it ends", async () => {
+		const { authorId, bId, pc } = await liveJob();
+		const id = String(pc.contractId);
+		const cardOf = async (userId: Id) => {
+			const board = await boardContracts({ level: 5, userId }, new Date());
+			return board.cards.find((c) => c.id === id);
+		};
+		expect(await cardOf(bId)).toMatchObject({
+			lockedReason: null,
+			status: "offered",
+		});
+		expect(await cardOf(authorId)).toMatchObject({
+			lockedReason: "You cannot take your own job.",
+			status: "locked",
+		});
+		expect((await acceptJob(B, pc.contractId)).result?.status).toBe("applied");
+		expect((await cardOf(bId))?.lockedReason).toBe(
+			"You already took this job. Each player gets one run."
+		);
+		await PlayerContractModel.updateOne(
+			{ _id: pc._id },
+			{ $set: { endsAt: new Date(Date.now() - 1000) } }
+		);
+		expect(await cardOf(bId)).toBeUndefined();
 	});
 
 	test("alts under the level or account age are refused", async () => {

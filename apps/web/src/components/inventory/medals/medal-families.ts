@@ -24,7 +24,7 @@ import {
 /*
  * The medal families of titan#769, one section each: contributor and donor
  * levels, years with Titan, the Smissmas advent and Secret Santa medals,
- * challenge sets and contract ranks. Drawn from medal-kit.ts (2D and the 3D
+ * campaigns and contract ranks. Drawn from medal-kit.ts (2D and the 3D
  * models), earned from GET /api/medals/progress.
  */
 
@@ -76,8 +76,12 @@ function contributorGroup(p: MedalProgress | null): MedalGroup {
 	);
 }
 
-function donorGroup(p: MedalProgress | null): MedalGroup {
+function donorGroup(p: MedalProgress | null, tierOnly: boolean): MedalGroup {
 	const cents = p?.donatedCents ?? 0;
+	// Someone else's total is only known to its tier.
+	const given = tierOnly
+		? `${dollars(cents)} or more given`
+		: `${dollars(cents)} given so far`;
 	return group(
 		"donor",
 		"Donor",
@@ -87,7 +91,7 @@ function donorGroup(p: MedalProgress | null): MedalGroup {
 				`donor:${i + 1}`,
 				cents >= need,
 				`Give ${dollars(need)} in total.`,
-				`${dollars(cents)} given so far`
+				given
 			)
 		)
 	);
@@ -166,16 +170,16 @@ function challengesGroup(p: MedalProgress | null): MedalGroup {
 	const sets = p?.challengeSets ?? 0;
 	return group(
 		"challenges",
-		"Challenge sets",
-		"A set counts when every challenge in it is done.",
+		"Campaigns",
+		"A campaign counts when every contract in it is done.",
 		CHALLENGE_SETS.map((need) =>
 			kit(
 				`challenges:${need}`,
 				sets >= need,
 				need === 1
-					? "Finish every challenge in a set."
-					: `Finish every challenge in ${formatNumberFull(need)} sets.`,
-				`${plural(sets, "set", "sets")} finished`
+					? "Finish every contract in a campaign."
+					: `Finish every contract in ${formatNumberFull(need)} campaigns.`,
+				`${plural(sets, "campaign", "campaigns")} finished`
 			)
 		)
 	);
@@ -204,7 +208,7 @@ export function familyGroups(sources: MedalSources): MedalGroup[] {
 	return [
 		yearsGroup(sources.years),
 		contributorGroup(p),
-		donorGroup(p),
+		donorGroup(p, Boolean(sources.tierOnly)),
 		challengesGroup(p),
 		contractsGroup(p),
 		smissmasGroup(p),

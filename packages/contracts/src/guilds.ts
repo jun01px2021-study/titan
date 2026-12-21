@@ -127,6 +127,8 @@ const rankEnum = z.enum(GUILD_RANKS);
 /** The chip shown next to a member's name. */
 export const guildTagRefSchema = z.object({
 	color: z.string(),
+	/** The guild's emblem (GUILD_EMBLEMS), drawn beside the tag (#766). */
+	emblem: z.string().optional(),
 	name: z.string(),
 	tag: z.string(),
 });

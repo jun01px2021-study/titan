@@ -277,7 +277,16 @@ export const CARD_SERIES: CardSeries[] = [
 	{ id: 1, set: { ranges: [[3201, 3209]] }, title: "Series 1: The Nine" },
 	{ id: 2, set: { ranges: [[3801, 3808]] }, title: "Series 2: Titan Maps" },
 	{ id: 3, set: { ranges: [[3821, 3827]] }, title: "Series 3: The Legends" },
-	{ id: 4, set: { ranges: [[3881, 3885]] }, title: "Series 4: Titan EX" },
+	{
+		id: 4,
+		set: {
+			ranges: [
+				[3881, 3900],
+				[3955, 3963],
+			],
+		},
+		title: "Series 4: Titan EX",
+	},
 	{
 		id: 5,
 		set: { ranges: [[3841, 3855]] },
@@ -325,10 +334,18 @@ export const PLUS_GIFT_MS = 2_678_400_000;
 /** ItemImage(): shared with web/native (see @hype/contracts/items). */
 export { itemImageUrl } from "@hype/contracts/items";
 
-/** Description unescape (load_inventory_item.php): '' → ', literal \n → newline, \r dropped. */
+/** A real Windows (`\r\n`) or old Mac (`\r`) line break. */
+const CR_BREAK = /\r\n?/gu;
+
+/**
+ * Description unescape (load_inventory_item.php): '' → ', literal \n →
+ * newline, \r dropped. Decoded once here: every line break leaves as one
+ * real "\n" (JSON sends it as `\n`, the plugins wrap at it; #1257, #1104).
+ */
 export const cleanDescription = (desc: string | null | undefined): string =>
 	cleanItemName(
 		(desc ?? "")
+			.replace(CR_BREAK, "\n")
 			.replaceAll("\\n", "\n")
 			.replaceAll("\\r", "")
 			.replaceAll("\\'", "'")

@@ -391,13 +391,8 @@ const SECTIONS: LegalDocSection[] = [
 						["sidebar_state", "Remembers if the sidebar is open", "7 days"],
 						[
 							"admin_sidebar",
-							"Staff only: remembers if the staff console sidebar is open",
+							"Staff only: remembers if the staff console menu is kept open",
 							"7 days",
-						],
-						[
-							"admin_nav_folded",
-							"Staff only: remembers which staff console menu groups you folded",
-							"1 year",
 						],
 					]}
 				/>

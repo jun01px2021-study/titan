@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { DetailHero } from "@/components/site/detail-hero";
 import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
+import { Comments } from "@/components/social/comments";
 import { LikeButton } from "@/components/social/like-button";
 import type { AuthorSummary } from "@/components/social/types";
 import { kindClass, TypeChip } from "@/components/updates/update-card";
@@ -156,6 +157,10 @@ export function ContentDetail({
 						</Button>
 					) : null}
 				</nav>
+			) : null}
+			{/* The comments of the feed post behind the like button (#250). */}
+			{feedPostId ? (
+				<Comments layout="page" postAuthor={author} postId={feedPostId} />
 			) : null}
 		</article>
 	);

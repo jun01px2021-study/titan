@@ -5,6 +5,7 @@
 import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
 import { FollowModel, mongoose } from "@hype/db";
 import { mentionedUserIds } from "../core/mention-links";
+import { assertNotBlocked, blockedEitherWay } from "./block-checks";
 import { SocialError } from "./errors";
 
 const { ObjectId } = mongoose.Types;
@@ -72,7 +73,7 @@ export async function replyAllowed(
 		viewerId
 	);
 	const me = new ObjectId(viewerId);
-	const [iFollow, followMe, named] = await Promise.all([
+	const [iFollow, followMe, named, blocked] = await Promise.all([
 		followers.length > 0
 			? FollowModel.find(
 					{ followeeId: { $in: followers }, followerId: me },
@@ -93,6 +94,11 @@ export async function replyAllowed(
 					: null;
 			})
 		),
+		// Nobody replies across a block, either way (#216).
+		blockedEitherWay(
+			viewerId,
+			posts.flatMap((post) => (post.authorId ? [post.authorId] : []))
+		),
 	]);
 	const authorsIFollow = new Set(iFollow.map((f) => String(f.followeeId)));
 	const authorsFollowingMe = new Set(followMe.map((f) => String(f.followerId)));
@@ -111,6 +117,11 @@ export async function replyAllowed(
 			allowed.add(id);
 		}
 	}
+	for (const post of posts) {
+		if (post.authorId && blocked.has(String(post.authorId))) {
+			allowed.delete(String(post._id));
+		}
+	}
 	return allowed;
 }
 
@@ -123,6 +134,9 @@ export async function checkReply(
 	post: ReplyScope,
 	viewerId: string
 ): Promise<{ awaitsApproval: boolean }> {
+	if (post.authorId && String(post.authorId) !== viewerId) {
+		await assertNotBlocked(viewerId, post.authorId);
+	}
 	const allowed = await replyAllowed([post], viewerId);
 	if (!allowed.has(String(post._id))) {
 		const audience = replyAudienceOf(post);

@@ -5,7 +5,11 @@ import type { FeatureSwitchKey } from "@hype/contracts/feature-switches";
 import { createMiddleware } from "hono/factory";
 
 import { ENV } from "../env.server";
-import { type AppEnv, HttpError } from "./http";
+import { HttpError } from "./errors";
+// Type only: ./http loads the app (`../services`), and the services that ask
+// featureOn (core/player-marks, under every user card) must not, or a test
+// file with its own database is already connected to the shared one.
+import type { AppEnv } from "./http";
 
 /** The env flags that hold a restored feature off (see apps/server/.env.schema). */
 export type FeatureFlag =

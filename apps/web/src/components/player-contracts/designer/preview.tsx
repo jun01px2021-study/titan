@@ -1,4 +1,4 @@
-// Live preview of a draft: the job card exactly as the board shows it, and
+// Live preview of a draft: the contract card exactly as the board shows it, and
 // under it the Active Contract text as the in-game ConTracker prints it.
 import type { PlayerContractTask } from "@hype/contracts/player-contracts";
 

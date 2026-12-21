@@ -8,6 +8,7 @@ import type { Route } from "next";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { PLAYER_SETTINGS_KEY } from "@/components/core/use-player-settings";
 import { IntentLink } from "@/components/site/intent-link";
+import { TitanMark } from "@/components/site/logo";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -202,7 +203,7 @@ export function CurrencyWallet({
 						)}
 						label="Your wallet: drag a card up or press its name to pull it out"
 						leather={leather}
-						stamp="Titan"
+						stamp={<TitanMark className="h-full" small />}
 					/>
 				)}
 			</QueryView>

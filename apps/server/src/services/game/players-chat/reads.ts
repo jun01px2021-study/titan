@@ -25,10 +25,10 @@ import {
 	playtimeRanking,
 } from "../../stats/playtime-leaderboard";
 import { SITE_URL } from "../../support/constants";
+import { type TimeXpToday, timeXpToday } from "../economy/playtime";
 import { secondsSince, weeklyClaims } from "./playtime";
 import { countryAliases } from "./section";
 import { hoursOf, stripGameMarkup } from "./util";
-import { weeklySeconds } from "./weekly-time";
 
 /* --------------------------------- events --------------------------------- */
 
@@ -114,6 +114,8 @@ export interface TodayFeed {
 		count: number;
 		latest: { at: number; link: string; title: string } | null;
 	};
+	/** Daily cap on base "Time Played" XP and what is left of it today (#199). */
+	timeXp: TimeXpToday;
 	weeklyRewards: { h10: boolean; h25: boolean; h50: boolean };
 	/** The weekly playtime tiers in order: hours, what they pay, claimed this week. */
 	weeklyTiers: { claimed: boolean; hours: number; label: string }[];
@@ -149,16 +151,19 @@ export async function todayFeed(
 	steamId: string,
 	now = new Date()
 ): Promise<TodayFeed> {
-	const [profile, week, month, news, items, events] = await Promise.all([
-		ProfileModel.findOne({ steamId }, { weekly: 1 }).lean<{
-			weekly?: Record<string, unknown>;
-		}>(),
-		weeklySeconds(steamId, now),
-		secondsSince(steamId, now, 30),
-		activeNews(now),
-		newestItems(),
-		upcomingEvents(now),
-	]);
+	const [profile, week, month, news, items, events, timeXp] = await Promise.all(
+		[
+			ProfileModel.findOne({ steamId }, { weekly: 1 }).lean<{
+				weekly?: Record<string, unknown>;
+			}>(),
+			secondsSince(steamId, now, 7),
+			secondsSince(steamId, now, 30),
+			activeNews(now),
+			newestItems(),
+			upcomingEvents(now),
+			timeXpToday(steamId, now),
+		]
+	);
 	const [latest] = news;
 	const claims = weeklyClaims(profile?.weekly);
 	return {
@@ -179,6 +184,7 @@ export async function todayFeed(
 				: null,
 		},
 		newestItems: items,
+		timeXp,
 		weeklyRewards: claims,
 		weeklyTiers: WEEKLY_REWARD_TIERS.map((tier) => ({
 			claimed: claims[tier.key],

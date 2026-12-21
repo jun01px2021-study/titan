@@ -142,16 +142,23 @@ function RecipientRow({
 					<>
 						<span
 							aria-hidden="true"
-							className="size-2 shrink-0 rounded-full bg-sky-500"
-							title="Online on the site"
+							className="size-2 shrink-0 rounded-full bg-emerald-500"
+							title="Online now"
 						/>
-						<span className="sr-only">Online on the site</span>
+						<span className="sr-only">Online now</span>
 					</>
 				) : null}
 			</span>
-			<span className="shrink-0 font-mono text-muted-foreground text-xs">
-				{r.steamId}
-			</span>
+			{/* Why they are suggested ("Traded with you", #1056), else their SteamID. */}
+			{r.reason ? (
+				<span className="max-w-[45%] shrink-0 truncate text-muted-foreground text-xs">
+					{r.reason}
+				</span>
+			) : (
+				<span className="shrink-0 font-mono text-muted-foreground text-xs">
+					{r.steamId}
+				</span>
+			)}
 		</button>
 	);
 }

@@ -8,6 +8,9 @@
 // a player in game (the server copies their stored trails). "Random (once)"
 // in the menu picks one effect now and saves that effect, not "Random".
 //
+// The trails stay until death, team change, disconnect or cloak (back on
+// uncloak); each particle point is one entity, checked against the limit.
+//
 // The particle list (lost_data.sp, generated from the game's item schema by
 // `bun run game:unusuals`) holds every unusual hat and taunt effect, so a
 // particle point first asks for the group, then lists that group.
@@ -115,7 +118,7 @@ public Action Timer_LostTrail(Handle timer, int userid)
 
 void Lost_Spawn(int client)
 {
-	if (!Plus_IsHuman(client) || !IsPlayerAlive(client) || !g_Plus[client].plus || !Titan_CanSpawnEntity())
+	if (!Plus_IsHuman(client) || !IsPlayerAlive(client) || !g_Plus[client].plus)
 	{
 		return;
 	}
@@ -137,6 +140,10 @@ void Lost_Spawn(int client)
 		else
 		{
 			strcopy(particle, sizeof(particle), g_sLost[client][i]);
+		}
+		if (!Titan_CanSpawnEntity())
+		{
+			break;
 		}
 		int entity = CreateEntityByName("info_particle_system");
 		if (entity <= MaxClients || !IsValidEntity(entity))

@@ -16,6 +16,13 @@
 // weapons and the robots do not, so robot and tank health and robot damage get one more factor on
 // top (titan_mvm_scale_x1000_*, set in the MvM map configs). Normal MvM and Machine Attacks keep x1.
 // The pure part (the cut, which robot stays, the alive limit) is in scale-pure.sp.
+//
+// Progress (titantf/titan#139): upgraded defenders outscale the robots, so robot and tank health
+// also grows with the credits the defenders have spent (titan_mvm_scale_progress_step percent per
+// titan_mvm_scale_progress_credits spent, on average per defender now on RED) and optionally per
+// wave, up to titan_mvm_scale_progress_cap. Spend is a drop in a defender's cash (upgrades,
+// canteens, buybacks), sampled each second; a failed wave puts it back to the wave start. On
+// Machine Attacks maps by default (their missions are one long wave, so it grows inside it).
 
 static ConVar g_cvScale;
 static ConVar g_cvScaleHealth;
@@ -34,6 +41,16 @@ static int g_iScaleAliveCap = -1;   // the value set here, -1 none
 static bool g_bScaleSelf;           // tf_mvm_max_invaders is being set here
 static char g_sScalePop[PLATFORM_MAX_PATH];
 static int g_iScalePopLeast;
+static ConVar g_cvScaleProgress;
+static ConVar g_cvScaleProgressStep;
+static ConVar g_cvScaleProgressCredits;
+static ConVar g_cvScaleProgressWave;
+static ConVar g_cvScaleProgressCap;
+static float g_fScaleProgress = 1.0;               // the progress factor set now
+static int g_iScaleSpentUser[MAXPLAYERS + 1];      // userid the spend below belongs to
+static int g_iScaleSpent[MAXPLAYERS + 1];          // credits spent this mission
+static int g_iScaleSpentWave[MAXPLAYERS + 1];      // ... at the wave start
+static int g_iScaleCash[MAXPLAYERS + 1] = { -1, ... };  // cash at the last sample, -1 none
 
 void Scale_Init()
 {
@@ -55,6 +72,19 @@ void Scale_Init()
 	g_cvScaleCount.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleAlive.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleTest.AddChangeHook(Scale_OnCvarChanged);
+	g_cvScaleProgress = CreateConVar("titan_mvm_scale_progress", "1", "Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_), 2 every mvm_ map", _, true, 0.0, true, 2.0);
+	g_cvScaleProgressStep = CreateConVar("titan_mvm_scale_progress_step", "5", "Percent robot and tank health added per titan_mvm_scale_progress_credits spent per defender", _, true, 0.0, true, 50.0);
+	g_cvScaleProgressCredits = CreateConVar("titan_mvm_scale_progress_credits", "1000", "Credits spent per defender (on average) for one titan_mvm_scale_progress_step", _, true, 100.0, true, 100000.0);
+	g_cvScaleProgressWave = CreateConVar("titan_mvm_scale_progress_wave", "0", "Percent robot and tank health added per wave after the first", _, true, 0.0, true, 50.0);
+	g_cvScaleProgressCap = CreateConVar("titan_mvm_scale_progress_cap", "2", "Most the progress factor reaches (2 = double health)", _, true, 1.0, true, 10.0);
+	g_cvScaleProgress.AddChangeHook(Scale_OnCvarChanged);
+	g_cvScaleProgressStep.AddChangeHook(Scale_OnCvarChanged);
+	g_cvScaleProgressCredits.AddChangeHook(Scale_OnCvarChanged);
+	g_cvScaleProgressWave.AddChangeHook(Scale_OnCvarChanged);
+	g_cvScaleProgressCap.AddChangeHook(Scale_OnCvarChanged);
+	CreateTimer(1.0, Timer_ScaleProgress, _, TIMER_REPEAT);
+	HookEvent("mvm_wave_failed", Event_ScaleProgressFailed, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_reset_stats", Event_ScaleProgressReset, EventHookMode_PostNoCopy);
 	g_cvMaxInvaders = FindConVar("tf_mvm_max_invaders");
 	if (g_cvMaxInvaders != null)
 	{
@@ -256,20 +286,22 @@ void Scale_Update()
 	int defenders = Scale_Active() ? Scale_Defenders() : 0;
 	bool x1000 = Scale_X1000();
 	int alive = Scale_AliveFor(defenders);
-	if (defenders == g_iScaleDefenders && x1000 == g_bScaleX1000 && alive == g_iScaleAliveCap)
+	float progress = defenders > 0 ? Scale_ProgressNow() : 1.0;
+	if (defenders == g_iScaleDefenders && x1000 == g_bScaleX1000 && alive == g_iScaleAliveCap && progress == g_fScaleProgress)
 	{
 		return;
 	}
 	g_iScaleDefenders = defenders;
 	g_bScaleX1000 = x1000;
-	health.FloatValue = Scale_Health(defenders);
+	g_fScaleProgress = progress;
+	health.FloatValue = Scale_Health(defenders) * progress;
 	damage.FloatValue = Scale_Damage(defenders);
 	Scale_SetAlive(alive);
 	// The robots per wave follow defenders who join mid-wave too (only up).
 	Scale_WaveDefenders(defenders);
 	if (defenders > 0)
 	{
-		LogMessage("MvM scale: %d defenders, robot health x%.2f, damage x%.2f, %d%% of the plain robots per wave, at most %d alive at once (server %d) (x1000 factor health x%.2f, damage x%.2f)", defenders, health.FloatValue, damage.FloatValue, Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue), Scale_AliveNow(), g_iScaleAliveBase, Scale_X1000Health(), Scale_X1000Damage());
+		LogMessage("MvM scale: %d defenders, robot health x%.2f, damage x%.2f, %d%% of the plain robots per wave, at most %d alive at once (server %d) (x1000 factor health x%.2f, damage x%.2f, progress health x%.2f)", defenders, health.FloatValue, damage.FloatValue, Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue), Scale_AliveNow(), g_iScaleAliveBase, Scale_X1000Health(), Scale_X1000Damage(), progress);
 	}
 }
 
@@ -277,6 +309,8 @@ void Scale_Update()
 void Scale_Reset()
 {
 	g_iScaleDefenders = -1;
+	g_fScaleProgress = 1.0;
+	Scale_ProgressForget();
 	Scale_EndWave();
 	ConVar health = FindConVar("tf_populator_health_multiplier");
 	ConVar damage = FindConVar("tf_populator_damage_multiplier");
@@ -303,6 +337,146 @@ void Scale_Reset()
  */
 void Scale_Announce()
 {
+	Scale_SampleSpend();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_iScaleSpentWave[client] = g_iScaleSpent[client];
+	}
 	Scale_Update();
 	Scale_StartWave(false);
+	Scale_ProgressWave();
+}
+
+/** Progress (#139) is on for this map: titan_mvm_scale_progress 2, or 1 on a Machine Attacks map. */
+static bool Scale_ProgressOn()
+{
+	int mode = g_cvScaleProgress.IntValue;
+	return mode == 2 || (mode == 1 && Mvm_MapContains("mvm_ma_"));
+}
+
+/** 1 + `wavePercent` per wave after the first + `step` percent per whole `credits` spent, at most `cap`. */
+static float Scale_Progress(int wave, int spent, float wavePercent, float step, int credits, float cap)
+{
+	float percent = 0.0;
+	if (wave > 1)
+	{
+		percent += (wave - 1) * wavePercent;
+	}
+	if (spent > 0 && credits > 0)
+	{
+		percent += (spent / credits) * step;
+	}
+	float value = 1.0 + percent / 100.0;
+	return value > cap ? cap : value;
+}
+
+/** The progress health factor now, 1.0 when off for this map. */
+static float Scale_ProgressNow()
+{
+	if (!Scale_ProgressOn())
+	{
+		return 1.0;
+	}
+	return Scale_Progress(Mvm_CurrentWave(), Scale_SpentAverage(), g_cvScaleProgressWave.FloatValue, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, g_cvScaleProgressCap.FloatValue);
+}
+
+/** Credits spent this mission, on average over the human defenders now on RED. */
+static int Scale_SpentAverage()
+{
+	int total = 0;
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Mvm_IsHuman(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+		{
+			count++;
+			if (g_iScaleSpentUser[client] == GetClientUserId(client))
+			{
+				total += g_iScaleSpent[client];
+			}
+		}
+	}
+	return count == 0 ? 0 : total / count;
+}
+
+/** Add each defender's cash drop since the last sample to their spend (a new player starts at 0). */
+static void Scale_SampleSpend()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Mvm_IsHuman(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+		{
+			continue;
+		}
+		int userid = GetClientUserId(client);
+		int cash = GetEntProp(client, Prop_Send, "m_nCurrency");
+		if (g_iScaleSpentUser[client] != userid)
+		{
+			g_iScaleSpentUser[client] = userid;
+			g_iScaleSpent[client] = 0;
+			g_iScaleSpentWave[client] = 0;
+		}
+		else if (g_iScaleCash[client] > cash)
+		{
+			g_iScaleSpent[client] += g_iScaleCash[client] - cash;
+		}
+		g_iScaleCash[client] = cash;
+	}
+}
+
+public Action Timer_ScaleProgress(Handle timer)
+{
+	if (Scale_ProgressOn() && Scale_Active())
+	{
+		Scale_SampleSpend();
+		Scale_Update();
+	}
+	return Plugin_Continue;
+}
+
+/** A failed wave: TF2 puts upgrades and cash back to the wave start, so does the spend. */
+public void Event_ScaleProgressFailed(Event event, const char[] name, bool dontBroadcast)
+{
+	for (int client = 0; client <= MaxClients; client++)
+	{
+		g_iScaleSpent[client] = g_iScaleSpentWave[client];
+		g_iScaleCash[client] = -1;
+	}
+}
+
+/** mvm_reset_stats: the mission restarted or changed. */
+public void Event_ScaleProgressReset(Event event, const char[] name, bool dontBroadcast)
+{
+	Scale_ProgressForget();
+}
+
+static void Scale_ProgressForget()
+{
+	for (int client = 0; client <= MaxClients; client++)
+	{
+		g_iScaleSpentUser[client] = 0;
+		g_iScaleSpent[client] = 0;
+		g_iScaleSpentWave[client] = 0;
+		g_iScaleCash[client] = -1;
+	}
+}
+
+/**
+ * At a wave start: log the progress factor (every scaled wave, also when off for the map) and, when
+ * it adds health, say it: "Robots +15% health as the mission goes on (3000 credits spent per defender)."
+ */
+static void Scale_ProgressWave()
+{
+	if (g_iScaleDefenders <= 0)
+	{
+		return;
+	}
+	int spent = Scale_SpentAverage();
+	ConVar health = FindConVar("tf_populator_health_multiplier");
+	LogMessage("MvM scale progress wave %d: robot health x%.2f from progress (%s; %d credits spent per defender, %.0f%% per %d credits, %.0f%% per wave, cap x%.2f), robot health in all x%.2f", Mvm_CurrentWave(), g_fScaleProgress, Scale_ProgressOn() ? "on" : "off on this map", spent, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, g_cvScaleProgressWave.FloatValue, g_cvScaleProgressCap.FloatValue, health == null ? 0.0 : health.FloatValue);
+	int percent = RoundToNearest((g_fScaleProgress - 1.0) * 100.0);
+	if (percent > 0)
+	{
+		Titan_PrintPlainAll("\x07ADFF2FRobots +%d%% health as the mission goes on (%d credits spent per defender).", percent, spent);
+	}
 }

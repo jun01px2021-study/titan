@@ -20,7 +20,8 @@ export const SETTINGS_SUMMARY =
 export const SETTINGS_TABS: readonly SettingsTab[] = [
 	{ href: "/settings/general", title: "General" },
 	{
-		description: "Who can see your profile and send you trades.",
+		description:
+			"Who can see your profile, send you trades, and the players you blocked.",
 		href: "/settings/privacy",
 		title: "Privacy",
 	},

@@ -41,6 +41,7 @@ import {
 } from "../../game/challenges-contracts/ranks";
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import { guildPicksOf } from "../../guilds/guild-picks";
+import { boardJobLocks } from "../../player-contracts/board";
 import {
 	hubRewardsOf,
 	itemImages,
@@ -103,6 +104,18 @@ function taskOf(t: TaskRow, look: Lookups): HubTask {
 	};
 }
 
+/**
+ * Who a card says it is from. A side contract is a solo, daily-capped extra:
+ * no author or guild line. Its seeded author once stood for the viewer's
+ * guild (#980); any other author is shown as is.
+ */
+function authorOf(info: ContractInfo, look: Lookups): string {
+	if (info.category === "side") {
+		return "";
+	}
+	return info.author === SIDE_CONTRACT_AUTHOR ? look.guildAuthor : info.author;
+}
+
 /** The parts of a card that come from the contract itself. */
 function fromInfo(
 	info: ContractInfo,
@@ -126,8 +139,7 @@ function fromInfo(
 	| "tier"
 > {
 	return {
-		author:
-			info.author === SIDE_CONTRACT_AUTHOR ? look.guildAuthor : info.author,
+		author: authorOf(info, look),
 		description: info.description,
 		hard: false,
 		kind: info.category,
@@ -311,7 +323,28 @@ async function boardRankViewer(viewer: BoardViewer): Promise<RankViewer> {
 	return { clears, level: viewer.level, rules };
 }
 
-/** The board: every live offer, one card per contract. */
+/**
+ * The player jobs of the board by contract id, with the viewer's lock (null:
+ * takeable). The website always takes player jobs (site ctx is official,
+ * #1174), so only the job's own state and the viewer decide.
+ */
+async function playerJobLocks(
+	infos: ReadonlyMap<string, ContractInfo>,
+	viewer: BoardViewer | null,
+	now: Date
+): Promise<Map<string, string | null>> {
+	const ids = [...infos.values()].filter((i) => i.player).map((i) => i.id);
+	if (ids.length === 0) {
+		return new Map();
+	}
+	return await boardJobLocks(ids, viewer?.userId ?? null, now);
+}
+
+/**
+ * The board: every live offer the viewer could take, one card per contract,
+ * locked with the accept's reason when they cannot (yet). A player job no
+ * accept would hold (ended, taken down) is left out (#1270).
+ */
 export async function boardContracts(
 	viewer: BoardViewer | null,
 	now: Date
@@ -344,17 +377,19 @@ export async function boardContracts(
 	const ranked = [...infos.values()].some(
 		(info) => info.category === "class" && info.tier
 	);
-	const [look, rank] = await Promise.all([
+	const [look, rank, jobs] = await Promise.all([
 		lookups(ids, [...templates.values()].flat(), viewer?.userId),
 		viewer && ranked ? boardRankViewer(viewer) : Promise.resolve(null),
+		playerJobLocks(infos, viewer, now),
 	]);
 	const cards = [...groups.values()].flatMap((group): HubContract[] => {
 		const info = infos.get(String(group.contractId));
 		const rows = templates.get(String(group.contractId)) ?? [];
-		if (!info || rows.length === 0) {
+		const jobLock = info?.player ? jobs.get(String(info.id)) : null;
+		if (!info || rows.length === 0 || jobLock === undefined) {
 			return [];
 		}
-		const lockedReason = lockOf(info, viewer, side, rank);
+		const lockedReason = jobLock ?? lockOf(info, viewer, side, rank);
 		return [
 			{
 				...fromInfo(info, rows, look),

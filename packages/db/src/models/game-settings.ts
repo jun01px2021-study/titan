@@ -45,6 +45,7 @@ export const gameSettingsSchema = new Schema(
 		radioVolume: { default: 100, max: 100, min: 10, type: Number }, // (new) `!radio` music volume in percent
 		reanimators: { default: 1, type: Number }, // reanimators
 		reloadConsumable: { default: false, type: Boolean }, // reloadconsumable
+		respawnEffectUntilDeath: { default: false, type: Boolean }, // (new) respawn effect kept until death, not 7 s
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
 		shortChatPrefix: { default: false, type: Boolean }, // shortchatprefix
 		snow: { default: true, type: Boolean }, // snow

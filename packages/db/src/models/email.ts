@@ -4,7 +4,7 @@
 // job claims rows, renders them and hands them to useSend. `email_addresses`
 // is the delivery state of a player's contact email (Profile.contactEmail):
 // whether that exact address is verified, the pending code, and which mail
-// categories the player turned off.
+// the player turned off (or, for the daily digest, on).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -62,7 +62,15 @@ const emailAddressSchema = new Schema(
 		/** HMAC of the pending code, never the code itself. */
 		codeHash: { default: null, select: false, type: String },
 		codeSentAt: { default: null, type: Date },
-		/** Optional categories the player turned off (account, recap, news). */
+		/**
+		 * Mail that starts off and the player turned on (the daily digest,
+		 * `@hype/contracts/email-prefs`).
+		 */
+		optIn: { default: () => [], type: [String] },
+		/**
+		 * Switches the player turned off: mail groups (account, recap, news)
+		 * and notification categories (trading, market ...).
+		 */
 		optOut: { default: () => [], type: [String] },
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 		/** Set when `address` was confirmed with a code; null when unconfirmed. */
@@ -70,6 +78,10 @@ const emailAddressSchema = new Schema(
 	},
 	{ collection: "email_addresses", timestamps: true }
 );
+// Sign in with an emailed link (#208): the account of a confirmed address.
+emailAddressSchema.index({ address: 1 });
+// Daily digest job: players who turned the digest on.
+emailAddressSchema.index({ optIn: 1 });
 
 export const EmailAddressModel = defineModel(
 	"EmailAddress",

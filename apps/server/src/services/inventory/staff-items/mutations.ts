@@ -3,6 +3,7 @@
 // kind, the values are diffed against what is stored, checked by ./rules,
 // saved with `save()` (so the validate hook keeps `searchName` right) and
 // recorded by ./audit, all in one transaction.
+import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 import {
 	diffStaffItem,
@@ -67,6 +68,10 @@ export function splitInput(input: StaffItemSaveInput): SplitInput {
 	}
 	if (input.functionSpec) {
 		values.function = buildFunction(input.functionSpec);
+	}
+	if (typeof values.description === "string") {
+		// One stored form (#1257), so a CRLF copy of the same text is no edit.
+		values.description = normalizeItemDescription(values.description);
 	}
 	return {
 		flags: {

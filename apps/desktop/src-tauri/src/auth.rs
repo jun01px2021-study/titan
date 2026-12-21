@@ -326,6 +326,21 @@ pub struct Account {
     /// time the launcher shows (#960); none when unset or from an older server.
     #[serde(default)]
     pub timezone: Option<String>,
+    /// The game server the player is on right now (#758); none when not in a
+    /// game or from an older server.
+    #[serde(default)]
+    pub playing: Option<AccountPlaying>,
+}
+
+/// `Account.playing`: the server's address, region prefix and name.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountPlaying {
+    #[serde(default)]
+    pub address: String,
+    #[serde(default)]
+    pub country: String,
+    pub server: String,
 }
 
 #[tauri::command]

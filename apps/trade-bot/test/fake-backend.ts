@@ -11,10 +11,23 @@ import type {
 	PaymentToVerify,
 	PendingDonation,
 	UnfulfilledOrder,
+	VerifyPayload,
 } from "../src/backend";
 import { BackendError } from "../src/backend";
-import { type BotItem, TRADE_ROLLED_BACK, TradeStatus } from "../src/validator";
+import {
+	type BotItem,
+	OfferState,
+	TRADE_ROLLED_BACK,
+	TradeStatus,
+} from "../src/validator";
 import { CODE, PARTNER } from "./fixtures";
+
+/** Mirrors the server's trade-states.ts: offer states that reverse a paid trade. */
+const REVERSED_OFFER_STATES = new Set<number>([
+	OfferState.Countered,
+	OfferState.Canceled,
+	OfferState.InvalidItems,
+]);
 
 type FakeStatus =
 	| "pending"
@@ -189,6 +202,14 @@ export class FakeBackend implements Backend {
 				new BackendError(409, "ORDER_NOT_FULFILLABLE", order.status)
 			);
 		}
+		if (
+			input.offerState !== undefined &&
+			input.offerState !== OfferState.Accepted
+		) {
+			return Promise.reject(
+				new BackendError(422, "OFFER_NOT_ACCEPTED", "not accepted")
+			);
+		}
 		if (input.tradeStatus !== TradeStatus.Complete) {
 			return Promise.reject(
 				new BackendError(422, "TRADE_NOT_COMPLETE", "not complete")
@@ -278,10 +299,17 @@ export class FakeBackend implements Backend {
 		);
 	}
 
-	verifyPayment(input: { tradeOfferId: string; tradeStatus: number }) {
+	markEscrow(input: { orderId: string; tradeOfferId: string }) {
+		this.count("markEscrow", input);
+		return Promise.resolve({ marked: true });
+	}
+
+	verifyPayment(input: VerifyPayload) {
 		this.count("verifyPayment", input);
 		const payment = this.payments.get(input.tradeOfferId);
-		const reversed = TRADE_ROLLED_BACK.has(input.tradeStatus);
+		const reversed =
+			TRADE_ROLLED_BACK.has(input.tradeStatus) ||
+			REVERSED_OFFER_STATES.has(input.offerState ?? OfferState.Accepted);
 		if (payment) {
 			payment.tradeStatus = input.tradeStatus;
 			payment.reversed = reversed;

@@ -18,7 +18,7 @@
 // While a legend's healer escort lives (#1002, ./heal-tick.ts), its share of
 // the damage folded hits the escort first; the fold that kills it adds the
 // kill bonus as a pending delta (the read counts it at once, the next fold
-// applies it).
+// applies it) and the heal it stopped to the ledger (./heal-prevented.ts).
 import {
 	deeperLegendPhase,
 	type LegendPhase,
@@ -33,6 +33,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logGameError } from "../game/core/log";
 import { startLegendBadges } from "./badges";
+import { escortPrevented, writeHealPrevented } from "./heal-prevented";
 import {
 	type LegendLedgerDelta,
 	legendRowsApplied,
@@ -167,11 +168,23 @@ async function foldEscortShare(
 		return { damage: left, escortNews: null };
 	}
 	const bonus = Math.round(boss.maxHealth * escort.killBonus);
-	set.escortDeadAt = new Date();
+	const now = new Date();
+	set.escortDeadAt = now;
+	// What it would still have healed (#1002): a healPrevented ledger row.
+	await writeHealPrevented(
+		boss._id,
+		{
+			amount: escortPrevented(boss, now),
+			at: now,
+			code: "escort_kill",
+			key: `${String(boss._id)}:escort:prevented`,
+		},
+		session
+	);
 	await LegendDeltaModel.create(
 		[
 			{
-				at: new Date(),
+				at: now,
 				bossId: boss._id,
 				code: "escort_kill",
 				delta: bonus,

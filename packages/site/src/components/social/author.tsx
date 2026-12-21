@@ -8,6 +8,7 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { PlayerMarks } from "./player-marks";
 import { RoleMark } from "./role-mark";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
 
@@ -46,7 +47,10 @@ export function RoleBadge({ badge }: { badge: BadgeT | null }) {
 	return badge ? <RoleMark kind={roleMarkOf(badge.kind)} /> : null;
 }
 
-/** Name (coloured), role badge and level — the legacy author line. */
+/**
+ * Name (coloured), role badge, Contributor mark and guild tag (#766) and
+ * level — the legacy author line.
+ */
 export function AuthorLine({
 	author,
 	className,
@@ -87,6 +91,7 @@ export function AuthorLine({
 				<span className="truncate font-medium text-sm">{author.name}</span>
 			)}
 			<RoleBadge badge={author.badge} />
+			<PlayerMarks player={author} />
 			{showLevel ? (
 				<CareerLevelChip
 					className={levelClassName}

@@ -11,12 +11,12 @@ import { useEffect } from "react";
 import { Person } from "@/components/admin/kit/person";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { LoadError, RowsSkeleton } from "@/components/admin/people/list-states";
+import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
-
+import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
 import { EventHistory } from "./event-history";
 import { LevelBar } from "./level-bar";
 import { identityOf, useAdminXpDetail, useStaffDirectory } from "./queries";
-import { AdminRankBadge } from "./rank-badge";
 
 /** Who this is, their rank and level, and the three numbers that matter. */
 function SummaryPanels({
@@ -57,13 +57,22 @@ function SummaryPanels({
 				{identity || directory.isPending || directory.isError ? null : (
 					<p className="font-semibold">{who}</p>
 				)}
-				<AdminRankBadge
-					badge={{
-						level: summary.level,
-						rank: summary.rank,
-						rankName: summary.rankName,
-					}}
-				/>
+				{/* The level's own badge (#1240), its number inside. */}
+				<div className="flex items-center gap-3">
+					<StaffLevelBadge
+						kind="admin"
+						level={summary.level}
+						rank={summary.rank}
+						size={56}
+					/>
+					<AdminRankBadge
+						badge={{
+							level: summary.level,
+							rank: summary.rank,
+							rankName: summary.rankName,
+						}}
+					/>
+				</div>
 			</Panel>
 			<Panel className="space-y-2">
 				<div className="text-muted-foreground text-sm">

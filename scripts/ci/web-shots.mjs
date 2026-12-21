@@ -26,10 +26,30 @@ if (!/^https:\/\/([a-z0-9-]+\.)?titan\.tf(\/|$)/.test(url)) {
 }
 mkdirSync(out, { recursive: true });
 
-const SIZES = [
+const DEFAULT_SIZES = [
 	{ height: 900, phone: false, width: 1440 },
 	{ height: 844, phone: true, width: 390 },
 ];
+
+/**
+ * `SHOT_SIZES`, optional: "1440x900,820x1180,390x844". Under 600 wide is a
+ * phone (touch, 2x); a tablet or a launcher window is shot like a desktop.
+ */
+const SIZE_PART = /^\s*(\d{3,4})x(\d{3,4})\s*$/;
+
+function sizesOf(text) {
+	const sizes = [];
+	for (const part of text.split(",")) {
+		const match = SIZE_PART.exec(part);
+		if (match) {
+			const width = Number(match[1]);
+			sizes.push({ height: Number(match[2]), phone: width < 600, width });
+		}
+	}
+	return sizes.length > 0 ? sizes : DEFAULT_SIZES;
+}
+
+const SIZES = sizesOf(process.env.SHOT_SIZES ?? "");
 const SETTLE_MS = 6000;
 
 const browser = await chromium.launch();

@@ -20,6 +20,7 @@ const SAMPLE_STEAM_ID = "76561197960287930";
 
 export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 	{
+		"account-deleted": { deletedAt: "2026-12-25T03:00:00.000Z" },
 		"appeal-result": { ticketNumber: 1042 },
 		"ban-notice": {
 			expiresAt: "2026-12-14T00:00:00.000Z",
@@ -53,6 +54,29 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 					imageUrl: "/assets/images/items/consumables/space_warp.png",
 					name: "Space Warp",
 					quality: "Epic",
+				},
+			],
+		},
+		"daily-digest": {
+			sections: [
+				{
+					category: "trading",
+					count: 2,
+					items: [
+						"Another Player sent you a trade offer",
+						"Your trade with Another Player went through",
+					],
+				},
+				{
+					category: "forum",
+					count: 7,
+					items: [
+						"New reply in Winter update feedback",
+						"Another Player quoted you in Best maps of 2026",
+						"New reply in Looking for a trade partner",
+						"Another Player liked your post",
+						"New reply in Winter update feedback",
+					],
 				},
 			],
 		},
@@ -117,6 +141,10 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 			players: 2380,
 			rank: 87,
 			xp: 24_500,
+		},
+		"sign-in-link": {
+			expiresInMinutes: 15,
+			token: "SampleSignInLinkToken000000000000000000000000000",
 		},
 		"ticket-reply": {
 			closed: false,

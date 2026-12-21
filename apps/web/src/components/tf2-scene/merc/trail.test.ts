@@ -13,13 +13,17 @@ import {
 	alphaAt,
 	createTrailState,
 	hammerToMetres,
+	ITEM_TRAIL,
 	lifeLeft,
+	lookRgb,
+	lookSprite,
 	spriteUrl,
 	stepTrail,
 	TRAIL,
 	trailHex,
 	trailLabel,
 	trailRgb,
+	trailSpec,
 	widthAt,
 } from "./trail";
 
@@ -103,6 +107,39 @@ describe("trail ageing", () => {
 			stepTrail(state, [i, 0, 0], i * 0.001 * TRAIL.lifetime);
 		}
 		expect(state.points.length).toBeLessThanOrEqual(TRAIL.maxPoints);
+	});
+});
+
+describe("item trails (titan-effects/trail.sp)", () => {
+	const look = { color: "ff0000", sprite: "/t.png", type: 0 as const };
+
+	test("draw the item's sprite in white, for 1 second, added on top", () => {
+		expect(lookSprite(look)).toBe("/t.png");
+		expect(lookRgb(look)).toEqual([255, 255, 255]);
+		expect(trailSpec(look)).toBe(ITEM_TRAIL);
+		expect(ITEM_TRAIL).toEqual({
+			additive: true,
+			lifetime: 1,
+			textureRes: 0.05,
+		});
+		expect(lookSprite({ color: "", type: 0 })).toBeNull();
+		expect(lookSprite({ color: "", type: 2 })).toBe(spriteUrl(2));
+	});
+
+	test("repeat the sprite every 20 units along the trail", () => {
+		const state = createTrailState();
+		stepTrail(state, [0, 0, 0], 0, ITEM_TRAIL);
+		stepTrail(state, [hammerToMetres(20), 0, 0], 0.1, ITEM_TRAIL);
+		expect(state.points[0]?.v).toBe(0);
+		expect(state.points[1]?.v).toBeCloseTo(1, 6);
+		expect(state.points[1]?.dieTime).toBeCloseTo(1.1, 6);
+	});
+
+	test("keep v at 0 for the Titan+ trail", () => {
+		const state = createTrailState();
+		stepTrail(state, [0, 0, 0], 0);
+		stepTrail(state, [1, 0, 0], 0.1);
+		expect(state.points.every((point) => point.v === 0)).toBe(true);
 	});
 });
 

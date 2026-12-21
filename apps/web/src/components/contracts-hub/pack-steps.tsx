@@ -65,8 +65,8 @@ function PackRules({ pack, total }: { pack: HubPack; total: number }) {
 		return null;
 	}
 	return (
-		<ul aria-label="Pack rules" className="flex flex-wrap gap-1.5">
-			{pack.event ? <Chip>Event pack</Chip> : null}
+		<ul aria-label="Campaign rules" className="flex flex-wrap gap-1.5">
+			{pack.event ? <Chip>Event campaign</Chip> : null}
 			{pack.after.map((p) => (
 				<Chip key={p.name}>
 					{p.done ? (
@@ -81,8 +81,8 @@ function PackRules({ pack, total }: { pack: HubPack; total: number }) {
 			{bonus ? (
 				<Chip>
 					{bonus.target >= total
-						? `Pack bonus when all ${total} are done`
-						: `Pack bonus at any ${bonus.target} of ${total}`}
+						? `Campaign bonus when all ${total} are done`
+						: `Campaign bonus at any ${bonus.target} of ${total}`}
 				</Chip>
 			) : null}
 		</ul>
@@ -206,7 +206,7 @@ function foldWindow(states: StepState[]): [number, number] {
 }
 
 /**
- * The steps of a challenge pack in order, each with its own progress: done,
+ * The steps of a campaign in order, each with its own progress: done,
  * counting now, or locked (and what opens it). The pack rules sit above them.
  */
 export function PackSteps({

@@ -1,20 +1,41 @@
 // Work package: events — extra scheduled jobs owned by this package (append here).
+import { DAILY_RAID_GAMEMODES } from "@hype/db";
 import { reportStartingSoon, startDailyRaid } from "../services/events/reports";
+import { raidMatches } from "../services/game/economy/boosts";
+import { liveRows } from "../services/servers/live-state/read";
 import { adventJobs } from "./pkg-advent";
 import { secretSantaJobs } from "./secret-santa";
 import { defineJob, type Job } from "./types";
+
+/**
+ * Raid modes a server that is up runs (its hostname names the mode, as the
+ * raid boost matches it), so a mode no server runs is never picked (#1300).
+ * All modes when no server is up, so a poller outage never empties the pool.
+ */
+async function liveRaidPool(now: Date): Promise<readonly string[]> {
+	const hosts = (await liveRows(now)).map((r) => r.hostname);
+	const live = DAILY_RAID_GAMEMODES.filter((g) =>
+		hosts.some((h) => raidMatches(g, h))
+	);
+	return live.length > 0 ? live : DAILY_RAID_GAMEMODES;
+}
 
 /** Legacy dailyraid.php: pick a new 2x gems/XP gamemode every day. */
 const dailyRaid = defineJob({
 	name: "daily-raid",
 	async run(ctx) {
-		// Idempotent: one raid per UTC day (unique DailyRaid.day).
-		const { created, raid } = await startDailyRaid(new Date());
+		// Idempotent: one raid per UTC day (unique DailyRaid.day). Also runs
+		// on start, which catches up a missed day and re-picks a retired mode.
+		const now = new Date();
+		const pool = await liveRaidPool(now);
+		const { created, raid } = await startDailyRaid(now, undefined, pool);
 		ctx.log(created ? "daily raid started" : "daily raid already set", {
 			gamemode: raid?.gamemode,
+			pool,
 		});
 		return { created, gamemode: raid?.gamemode ?? null };
 	},
+	runOnStart: true,
 	schedule: "1 0 * * *", // daily 00:01 UTC
 	timeoutMs: 5 * 60_000,
 });

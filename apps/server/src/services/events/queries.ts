@@ -1,6 +1,7 @@
 // Read side of events: listings (live / starting soon / range / mine /
 // participated / admin review) and DTO serialization.
 
+import type { EventRecap } from "@hype/contracts/events";
 import {
 	EventBoostModel,
 	EventModel,
@@ -22,6 +23,7 @@ import {
 	VISIBLE,
 } from "./access";
 import { integrations, safely } from "./integrations";
+import { goingProfiles, packRecap } from "./recap";
 import { rsvpMap } from "./rsvp";
 import {
 	DAY_MS,
@@ -258,7 +260,9 @@ export async function eventDetail(
 	const rootId = event.parentId ?? event._id;
 	const staff = isStaff(viewer);
 	const [dto] = await toDtos([event], viewer);
-	const [boosts, series, challenge, server] = await Promise.all([
+	const ended = effectiveEnd(event).getTime() < Date.now();
+	const setId = event.challengeSetId;
+	const [boosts, series, challenge, server, going, recap] = await Promise.all([
 		// Children inherit the root's bonuses.
 		EventBoostModel.find({ eventId: { $in: [event._id, rootId] } })
 			.sort({ _id: 1 })
@@ -281,6 +285,11 @@ export async function eventDetail(
 		event.serverIp
 			? safely(() => integrations().serverStatus(event.serverIp), null)
 			: Promise.resolve(null),
+		event.canRegister ? safely(() => goingProfiles(event._id), []) : [],
+		// The recap: who finished the pack, once the event is over.
+		ended && setId
+			? safely<EventRecap | null>(() => packRecap(setId), null)
+			: null,
 	]);
 	const host = isHost(viewer, event);
 	return {
@@ -301,11 +310,13 @@ export async function eventDetail(
 			repeatEnd: event.repeatEnd ? event.repeatEnd.toISOString() : null,
 			rootId: String(rootId),
 		},
+		going,
 		permissions: {
 			canEdit: canEdit(viewer, event),
 			canModerate: staff,
 			isHost: host,
 		},
+		recap: recap && recap.finished > 0 ? recap : null,
 		series: series.map((s) => ({
 			allDay: isAllDay(s),
 			deleted: s.deleted,

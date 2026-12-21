@@ -7,14 +7,15 @@
 // pot; the plugin slides the names to the winner (jackpot_slide.sp), reveals
 // them and resets the round 5 s later. A plugin reload re-adopts the open
 // round from `GET /casino/jackpot/current`. The !jackpot answers: jackpot_command.sp.
+// Refunds of a lone round (timeout, disconnect) and on restart: jackpot_refund.sp.
 
 #define JACKPOT_COUNTDOWN     15
 #define JACKPOT_RESET_SECONDS 5.0
 #define JACKPOT_MAX_DRAW_TRIES 6
 
-static char s_RoundId[48];
+char s_RoundId[48];                     // also read by jackpot_refund.sp (with s_Players, s_Deposits)
 static int s_TotalCents;
-static int s_Players;
+int s_Players;
 static int s_TimeLeft;
 static bool s_Selecting;
 static bool s_HasWinner;
@@ -22,7 +23,7 @@ static int s_WinnerUserId;
 static char s_WinnerName[MAX_NAME_LENGTH];
 static int s_WinnerChanceBp;
 static int s_DrawTries;
-static StringMap s_Deposits;            // steamId64 → cents (entrants of the open round)
+StringMap s_Deposits;                   // steamId64 → cents (entrants of the open round)
 static bool s_PendingDeposit[MAXPLAYERS + 1];
 static float s_DepositAt[MAXPLAYERS + 1];  // GetEngineTime() of the press, for "jackpot api"
 static float s_ResyncAt;                    // GetEngineTime() of the open /current read, for "jackpot bg"
@@ -75,6 +76,7 @@ void Jackpot_Reset(bool announce)
 		s_PendingDeposit[i] = false;
 	}
 	s_hCountdown = null;
+	JackpotRefund_Stop();
 	if (announce)
 	{
 		Casino_ChatAll("Jackpot has reset.");
@@ -206,6 +208,7 @@ void Jackpot_OnDepositResult(int client, TitanEventStatus status, const char[] c
 	{
 		Jackpot_StartCountdown();
 	}
+	JackpotRefund_OnEntrants(s_Players);
 }
 
 static void Jackpot_StartCountdown()
@@ -427,6 +430,11 @@ public void Jackpot_OnCurrent(int httpStatus, JSON body, const char[] error, any
 	JSONObject round = view_as<JSONObject>(root.Get("round"));
 	char roundId[48];
 	round.GetString("roundId", roundId, sizeof(roundId));
+	if (JackpotRefund_IsRefunding(roundId))
+	{
+		delete round;
+		return;
+	}
 	strcopy(s_RoundId, sizeof(s_RoundId), roundId);
 	s_TotalCents = round.GetInt("totalCents");
 	s_Deposits.Clear();
@@ -446,6 +454,7 @@ public void Jackpot_OnCurrent(int httpStatus, JSON body, const char[] error, any
 	{
 		Jackpot_StartCountdown();
 	}
+	JackpotRefund_OnEntrants(s_Players);
 }
 
 #if defined JACKPOT_SLIDE_TEST

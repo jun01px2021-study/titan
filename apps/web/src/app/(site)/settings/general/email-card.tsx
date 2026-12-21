@@ -1,5 +1,13 @@
 "use client";
 
+import {
+	EMAIL_TOPIC_LABELS,
+	EMAIL_TOPICS,
+	type EmailCategory,
+	type EmailStatus,
+	type EmailTopic,
+	type UpdateEmailPrefsRequest,
+} from "@hype/contracts/email-prefs";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -14,21 +22,15 @@ import {
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-type Category = "account" | "recap" | "news";
-
-interface EmailStatus {
-	address: string;
-	categories: Record<Category, boolean>;
-	codePending: boolean;
-	sendingEnabled: boolean;
-	verified: boolean;
-}
-
 /** Under the settings key, so saving the profile (new address) refetches it. */
 const EMAIL_QUERY_KEY = [...SETTINGS_QUERY_KEY, "email"] as const;
 const PATH = "/api/core/settings/email";
 
-const CATEGORIES: { description: string; key: Category; label: string }[] = [
+const CATEGORIES: {
+	description: string;
+	key: EmailCategory;
+	label: string;
+}[] = [
 	{
 		description:
 			"Gifts, trade offers and completed trades, market sales and support replies.",
@@ -44,6 +46,12 @@ const CATEGORIES: { description: string; key: Category; label: string }[] = [
 		description: "Site news and major updates.",
 		key: "news",
 		label: "News",
+	},
+	{
+		description:
+			"One email a day from 08:00 your time with the notifications you have not read, grouped by type.",
+		key: "digest",
+		label: "Daily digest",
 	},
 ];
 
@@ -79,7 +87,7 @@ export function EmailCard() {
 		},
 	});
 	const prefs = useMutation({
-		mutationFn: (body: Partial<Record<Category, boolean>>) =>
+		mutationFn: (body: UpdateEmailPrefsRequest) =>
 			api.patch<EmailStatus>(`${PATH}/categories`, body),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: onSaved,
@@ -173,11 +181,46 @@ export function EmailCard() {
 								aria-label={c.label}
 								checked={data.categories[c.key]}
 								disabled={prefs.isPending}
-								onCheckedChange={(on) => prefs.mutate({ [c.key]: on })}
+								onCheckedChange={(on: boolean) => {
+									const change: Partial<Record<EmailCategory, boolean>> = {
+										[c.key]: on,
+									};
+									prefs.mutate(change);
+								}}
 							/>
 						</SettingRow>
 					))
 				: null}
+			{data.verified ? (
+				<>
+					<div className="space-y-0.5 pt-4">
+						<p className="font-medium text-sm">Email by notification type</p>
+						<p className="text-muted-foreground text-sm">
+							Turn off email for one kind of notification: its instant emails
+							and its part of the daily digest.
+						</p>
+					</div>
+					{EMAIL_TOPICS.map((t) => (
+						<SettingRow
+							description={EMAIL_TOPIC_LABELS[t].description}
+							key={t}
+							label={EMAIL_TOPIC_LABELS[t].label}
+						>
+							<Switch
+								aria-label={`${EMAIL_TOPIC_LABELS[t].label} emails`}
+								checked={data.topics[t]}
+								disabled={prefs.isPending}
+								onCheckedChange={(on: boolean) => {
+									const topics: Partial<Record<EmailTopic, boolean>> = {
+										[t]: on,
+									};
+									prefs.mutate({ topics });
+								}}
+							/>
+						</SettingRow>
+					))}
+				</>
+			) : null}
 		</SettingsCard>
 	);
 }

@@ -168,10 +168,11 @@ const seasonPayoutsSchema = z.object({
 			}),
 			rank: z.number().int(),
 			reward: seasonRewardSchema.nullable(),
-			skip: z.enum(["banned", "deleted"]).nullable(),
+			skip: z.enum(["banned", "deleted", "excluded"]).nullable(),
 			status: z.enum(["paid", "skipped"]),
 		})
 	),
+	preview: z.object({ chestsReady: z.boolean() }).nullable(),
 	season: z.object({
 		name: z.string(),
 		number: z.number().int(),
@@ -195,7 +196,8 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 		"/seasons/:number/rewards",
 		describe({
 			response: seasonPayoutsSchema,
-			summary: "A season's top 100 rewards: paid and skipped places",
+			summary:
+				"A season's top 100 rewards: paid and skipped places (while it runs, what would be paid if it froze now)",
 		}),
 		validate(
 			"param",

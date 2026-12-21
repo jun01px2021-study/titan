@@ -1,7 +1,7 @@
 // Game domain: casino — owned by the casino domain (docs/game/ARCHITECTURE.md §15.2).
 //
 // Registers (called once by ../index.ts, after the foundation):
-// - events `casino.jackpot.deposit|draw`, `casino.duel.create|accept|cancel`,
+// - events `casino.jackpot.deposit|draw|refund`, `casino.duel.create|accept|cancel`,
 //   `casino.towers.start|step|cashout`, `casino.bounty.place|claim`,
 //   `minigames.target.win` and the server-scoped `casino.mapEnd` (all class
 //   casino; official servers only by default);
@@ -10,7 +10,9 @@
 //   ({ adult, enabled }), its rev watch on the 18+ answer and the fan-out
 //   when the `arcade` flag is switched;
 // - a step chained after the foundation's `session.end`: the leaver's tower
-//   stake is refunded and their open duels are cancelled.
+//   stake is refunded and their open duels are cancelled;
+// - a step chained after `session.start`: the `casino.jackpot.refunded`
+//   notices of jackpot refunds the player was away for (#1254).
 // Read endpoints live in routes/game/domains/casino.ts; the crash-fallback job
 // `game-casino-expire` in ./jobs.ts.
 import {
@@ -22,6 +24,7 @@ import {
 	casinoDuelCreate,
 	casinoJackpotDeposit,
 	casinoJackpotDraw,
+	casinoJackpotRefund,
 	casinoMapEnd,
 	casinoTowersCashout,
 	casinoTowersStart,
@@ -33,8 +36,16 @@ import { registerEvent, registerSnapshotSection } from "../core/registry";
 import { registerArcadeGate } from "./arcade";
 import { applyBountyClaim, applyBountyPlace, openBounty } from "./bounty";
 import { applyDuelAccept, applyDuelCancel, applyDuelCreate } from "./duels";
-import { applyJackpotDeposit, applyJackpotDraw } from "./jackpot";
-import { applyMapEnd, chainSessionEndRefunds } from "./lifecycle";
+import {
+	applyJackpotDeposit,
+	applyJackpotDraw,
+	applyJackpotRefund,
+} from "./jackpot";
+import {
+	applyMapEnd,
+	chainSessionEndRefunds,
+	chainSessionStartNotices,
+} from "./lifecycle";
 import { applyTargetWin } from "./target";
 import {
 	applyTowersCashout,
@@ -53,6 +64,7 @@ export function register(): void {
 
 	registerEvent(casinoJackpotDeposit, (ctx, p) => applyJackpotDeposit(ctx, p));
 	registerEvent(casinoJackpotDraw, (ctx, p) => applyJackpotDraw(ctx, p));
+	registerEvent(casinoJackpotRefund, (ctx, p) => applyJackpotRefund(ctx, p));
 	registerEvent(casinoDuelCreate, (ctx, p) => applyDuelCreate(ctx, p));
 	registerEvent(casinoDuelAccept, (ctx, p) => applyDuelAccept(ctx, p));
 	registerEvent(casinoDuelCancel, (ctx, p) => applyDuelCancel(ctx, p));
@@ -65,6 +77,7 @@ export function register(): void {
 	registerEvent(casinoMapEnd, (ctx, p) => applyMapEnd(ctx, p));
 
 	chainSessionEndRefunds();
+	chainSessionStartNotices();
 
 	registerSnapshotSection("bounty", {
 		load: ({ steamId }) => openBounty(steamId),

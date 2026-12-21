@@ -111,6 +111,28 @@ def fetch(m, into):
     return ""
 
 
+GOT_LOCK = threading.Lock()
+
+
+def got(m, into):
+    """fetch() once per machine: a map's missions share one download. Returns "" or why not."""
+    keep = f"{ROOT}/fastdl"
+    with GOT_LOCK:
+        if not os.path.exists(f"{keep}/{m}.bsp") and not os.path.exists(f"{keep}/{m}.why"):
+            os.makedirs(keep, exist_ok=True)
+            why = fetch(m, keep)
+            if why or not os.path.exists(f"{keep}/{m}.bsp"):
+                with open(f"{keep}/{m}.why", "w") as f:
+                    f.write(why)
+        if os.path.exists(f"{keep}/{m}.why"):
+            with open(f"{keep}/{m}.why") as f:
+                return f.read()
+    for ext in ("bsp", "nav"):
+        if os.path.exists(f"{keep}/{m}.{ext}"):
+            shutil.copy(f"{keep}/{m}.{ext}", into)
+    return ""
+
+
 WS_LOCK = threading.Lock()
 
 
@@ -212,8 +234,12 @@ def play(slot, job, attempt):
     d, story = f"{ROOT}/w/{slot}", job["map"].startswith("mvm_ma_")
     speed, stuck = (FAST, STUCK_FAST) if attempt == 1 else (1, STUCK_SLOW)
     shutil.rmtree(d, ignore_errors=True)
-    for x in ("up/tf/addons/sourcemod/plugins", "up/tf/cfg", "up/tf/addons/sourcemod/logs", "up/tf/addons/sourcemod/data/sqlite", "work", "m", "home"):
+    for x in ("up/tf/maps", "up/tf/addons/sourcemod/plugins", "up/tf/cfg", "up/tf/addons/sourcemod/logs", "up/tf/addons/sourcemod/data/sqlite", "work", "m", "home"):
         os.makedirs(f"{d}/{x}")
+    why = got(job["map"], f"{d}/up/tf/maps")  # a rotation map newer than the copied maps comes from FastDL, as on the server
+    if why:
+        shutil.rmtree(d, ignore_errors=True)
+        return dict(job, status="FAIL", why=why, attempt=attempt, map_loads=False, peak_mb=0, minutes=0, errors={}), ""
     plugin = "story-test.smx" if story else "mission-test.smx"
     shutil.copy(f"{ROOT}/plugins/{plugin}", f"{d}/up/tf/addons/sourcemod/plugins/")
     if job.get("talk"):  # #715: the map with its shorter talk timing (titan-matalk and its file)
@@ -223,10 +249,13 @@ def play(slot, job, attempt):
     with open(f"{d}/up/tf/cfg/server.cfg", "w") as f:
         f.write(CFG)
     subprocess.run(["chown", "-R", USER, d], check=True)
+    # story-test.sp plays only when -tmmission is the map's name: since the #1151 renames a story mission is named
+    # mvm_ma_<map>_<difficulty>_default, and the map loads it by itself (titan-mvm)
+    target = job["map"] if story else job["mission"]
     script = (
         f"mount -t overlay overlay -o lowerdir={MAPS}:{BASE},upperdir={d}/up,workdir={d}/work {d}/m && ip link set lo up && cd {d}/m && "
         f"export HOME={d}/home LD_LIBRARY_PATH=.:bin && exec setpriv --reuid={USER} --regid={USER} --init-groups nice -n 5 "
-        f"./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 -tmmission {job['mission']} -tmspeed {speed} -tmstuck {stuck} "
+        f"./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 -tmmission {target} -tmspeed {speed} -tmstuck {stuck} "
         f"+ip 127.0.0.1 +sv_lan 1 +maxplayers 32 +map {job['map']} +servercfgfile server.cfg +mapcyclefile mapcycle.txt")
     log, t0, mem, seen, why = f"{d}/console.log", time.time(), 0, (0, time.time()), ""
     with open(log, "wb") as out:

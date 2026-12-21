@@ -63,8 +63,8 @@ const OWN_PAGES: Record<string, string> = {
 
 /** Pages of the player's own activity, by the start of the reason. */
 const OWN_REASONS: readonly (readonly [string, string])[] = [
-	["game:quests.", "/contracts?view=pool"],
-	["site:quests.", "/contracts?view=pool"],
+	["game:quests.", "/contracts/daily"],
+	["site:quests.", "/contracts/daily"],
 	["game:battlepass.", "/battlepass"],
 	["site:battlepass.", "/battlepass"],
 	["game:contracts.", "/contracts"],

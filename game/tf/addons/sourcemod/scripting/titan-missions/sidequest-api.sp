@@ -1,14 +1,27 @@
 // titan-missions: side quest events (#865). `sidequests.start` lists the
 // running quest on the website contracts page; `sidequests.complete` ends it
 // and, when won, the SERVER pays every contributor (capped and rate-limited
-// there) and sends each one a private `sidequests.rewarded` notice.
+// there) and sends each one a private `sidequests.rewarded` notice. A race
+// (#941) starts as team "both" and ends as the winning team, or "both" when
+// it fails.
 
 bool g_bSqPaying; // the last end sent was a win
+
+/** "red" or "blue", "both" for a race nobody has won and for a co-op boss quest (#1274). */
+static void SideQuestApi_Team(bool won, char[] out, int maxlen)
+{
+	if (g_bSqCoop || (g_bSqRace && !won))
+	{
+		strcopy(out, maxlen, "both");
+		return;
+	}
+	Mission_TeamName(g_iSqTeam, out, maxlen);
+}
 
 void SideQuestApi_Start()
 {
 	char team[8];
-	Mission_TeamName(g_iSqTeam, team, sizeof(team));
+	SideQuestApi_Team(false, team, sizeof(team));
 	JSONObject payload = new JSONObject();
 	payload.SetString("runKey", g_sSqRunKey);
 	payload.SetString("kind", g_sSqKindIds[g_iSqKind]);
@@ -25,7 +38,7 @@ void SideQuestApi_Complete(bool won, const int[] contributors, int count)
 {
 	char team[8];
 	char steamId[24];
-	Mission_TeamName(g_iSqTeam, team, sizeof(team));
+	SideQuestApi_Team(won, team, sizeof(team));
 	JSONObject payload = new JSONObject();
 	JSONArray ids = new JSONArray();
 	for (int i = 0; i < count; i++)
@@ -56,7 +69,7 @@ void SideQuestApi_OnResult(const char[] type, TitanEventStatus status, const cha
 		LogMessage("%s refused: %s", type, code);
 		if (g_bSqPaying && StrEqual(type, TITAN_EV_SIDEQUESTS_COMPLETE))
 		{
-			Titan_PrintPlainAll("Side quest rewards could not be granted this time.");
+			Titan_PrintPlainAll("Team contract rewards could not be granted this time.");
 		}
 	}
 }

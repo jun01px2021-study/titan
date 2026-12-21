@@ -1,0 +1,126 @@
+// The three tabs of the one Contracts page (titantf/titan#62): Daily (the
+// contracts that drop while you play), Campaign (long-running sets, the
+// community goal) and Bounties (the board: board, side and class contracts).
+// Each tab is its own address under /contracts. The hub API answers with every
+// contract at once; a tab shows only its kinds, so its filters, counts and
+// empty states are about that tab alone. The enum values ("quest",
+// "challenge", "job") are the API's and stay as they are.
+import {
+	type HubView,
+	hasViewParams,
+	type QueryInput,
+	viewFromQuery,
+	viewToQuery,
+} from "@hype/contracts/contracts-hub-view";
+
+import type { ContractKind, ContractsHub } from "./types";
+
+export const CONTRACTS_TABS = ["daily", "campaign", "bounties"] as const;
+export type ContractsTab = (typeof CONTRACTS_TABS)[number];
+
+/** Where each tab lives. Bare /contracts opens Daily (or the saved tab). */
+export const TAB_HREF = {
+	bounties: "/contracts/bounties",
+	campaign: "/contracts/campaign",
+	daily: "/contracts/daily",
+} as const satisfies Record<ContractsTab, string>;
+
+/** The daily pool: every daily contract that can drop. */
+export const DAILY_POOL_HREF = "/contracts/daily?view=pool";
+
+export const LAW_MODULES_HREF = "/contracts/campaign/law-modules";
+
+export const TAB_TITLE: Record<ContractsTab, string> = {
+	bounties: "Bounties",
+	campaign: "Campaign",
+	daily: "Daily",
+};
+
+/** The one plain line under the tab bar: what the tab is, for a new player. */
+export const TAB_LINE: Record<ContractsTab, string> = {
+	bounties: "Take a contract from the board, finish it in time, get paid.",
+	campaign: "Long-running sets that count on their own.",
+	daily: "Drops while you play. Finish them for credits and XP.",
+};
+
+/** The contract kinds each tab shows (the API's enum values). */
+export const TAB_KINDS = {
+	bounties: ["job", "side", "class"],
+	campaign: ["challenge"],
+	daily: ["quest"],
+} as const satisfies Record<ContractsTab, readonly ContractKind[]>;
+
+const inTab = (tab: ContractsTab, kind: ContractKind): boolean =>
+	(TAB_KINDS[tab] as readonly ContractKind[]).includes(kind);
+
+/** The tab a filter belongs on: Bounties when it only asks for board kinds. */
+export function tabOfView(view: Pick<HubView, "kind"> | null | undefined) {
+	const kinds = view?.kind ?? [];
+	if (kinds.length > 0 && kinds.every((k) => inTab("bounties", k))) {
+		return "bounties" as const;
+	}
+	if (kinds.length > 0 && kinds.every((k) => inTab("campaign", k))) {
+		return "campaign" as const;
+	}
+	return "daily" as const;
+}
+
+/**
+ * The view as the tab shows it: kinds of other tabs drop out, and every kind
+ * of the tab picked reads as none picked (the shortest URL).
+ */
+export function scopeView(view: HubView, tab: ContractsTab): HubView {
+	const kind = view.kind.filter((k) => inTab(tab, k));
+	return {
+		...view,
+		kind: kind.length === TAB_KINDS[tab].length ? [] : kind,
+	};
+}
+
+/**
+ * The view as it is saved for the player: with the tab's kinds written out,
+ * so a bare /contracts knows which tab to open next time.
+ */
+export function savedView(view: HubView, tab: ContractsTab): HubView {
+	const scoped = scopeView(view, tab);
+	return scoped.kind.length > 0
+		? scoped
+		: { ...scoped, kind: [...TAB_KINDS[tab]] };
+}
+
+/** The tab's page URL for a view; the default view is the bare tab. */
+export function tabViewHref(tab: ContractsTab, view: HubView): string {
+	const qs = viewToQuery(scopeView(view, tab));
+	return qs ? `${TAB_HREF[tab]}?${qs}` : TAB_HREF[tab];
+}
+
+/**
+ * The hub with only the tab's contracts. The API's own filter answer covers
+ * every kind, so it is left out: the page works the view out on the tab's
+ * list (the same shared code the API runs).
+ */
+export function scopeHub(hub: ContractsHub, tab: ContractsTab): ContractsHub {
+	return {
+		...hub,
+		contracts: hub.contracts.filter((c) => inTab(tab, c.kind)),
+		view: undefined,
+	};
+}
+
+/**
+ * Where an old `/contracts?...` link goes when next.config.ts did not send it
+ * on (a mix of kinds, only a sort or a search): the tab of its kinds, with
+ * the filter kept. Null when the link has no filter (the saved tab opens).
+ */
+export function legacyContractsHref(params: QueryInput): string | null {
+	const pool =
+		params instanceof URLSearchParams ? params.get("view") : params.view;
+	if (pool === "pool") {
+		return DAILY_POOL_HREF;
+	}
+	if (!hasViewParams(params)) {
+		return null;
+	}
+	const view = viewFromQuery(params);
+	return tabViewHref(tabOfView(view), view);
+}

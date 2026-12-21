@@ -2,6 +2,8 @@
 // A particle parented to the player for 7 s on spawn (at most once per 10 s,
 // not on idle/sandbox servers). Four free effects; Titan+ effects and
 // "Random" for Titan+. Saved with `cosmetics.set {kind:"respawnEffect"}`.
+// The setting respawnEffectUntilDeath (#331) keeps it on until death: it goes
+// on death, team change, disconnect and cloak, and comes back on uncloak.
 
 int g_iRespawnEffect[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 float g_flRespawnReadyAt[MAXPLAYERS + 1];
@@ -107,12 +109,47 @@ public int Menu_RespawnEffects(Menu menu, MenuAction action, int client, int ite
 	return 0;
 }
 
+/** The player keeps their respawn effect until death (setting, #331). */
+bool Respawn_UntilDeath(int client)
+{
+	int value = 0;
+	return g_bApi && TitanAPI_GetSetting(client, "respawnEffectUntilDeath", value) && value != 0;
+}
+
 void Respawn_OnSpawn(int client)
 {
 	if (GetClientTeam(client) < 2 || Cosmetics_FarmMode())
 	{
 		return;
 	}
+	if (GetGameTime() < g_flRespawnReadyAt[client])
+	{
+		return;
+	}
+	g_flRespawnReadyAt[client] = GetGameTime() + 10.0;
+	Respawn_Create(client, !Respawn_UntilDeath(client));
+}
+
+/** Cloak took the effect away: an until-death effect comes back. */
+void Respawn_OnUncloak(int client)
+{
+	if (GetClientTeam(client) < 2 || Cosmetics_FarmMode() || !Respawn_UntilDeath(client))
+	{
+		return;
+	}
+	if (TF2_IsPlayerInCondition(client, TFCond_Cloaked) || TF2_IsPlayerInCondition(client, TFCond_DeadRingered)
+		|| TF2_IsPlayerInCondition(client, TFCond_Stealthed))
+	{
+		return;
+	}
+	if (EntRefToEntIndex(g_iRespawnEffect[client]) <= MaxClients)
+	{
+		Respawn_Create(client, false);
+	}
+}
+
+static void Respawn_Create(int client, bool timed)
+{
 	char particle[64];
 	if (StrEqual(g_Cos[client].respawn, "Random"))
 	{
@@ -122,11 +159,6 @@ void Respawn_OnSpawn(int client)
 	{
 		strcopy(particle, sizeof(particle), g_Cos[client].respawn);
 	}
-	if (GetGameTime() < g_flRespawnReadyAt[client])
-	{
-		return;
-	}
-	g_flRespawnReadyAt[client] = GetGameTime() + 10.0;
 	Respawn_Remove(client);
 	if (particle[0] == '\0' || !Titan_CanSpawnEntity())
 	{
@@ -151,13 +183,22 @@ void Respawn_OnSpawn(int client)
 	Effects_SetFlags(entity);
 	SDKHook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
 	g_iRespawnEffect[client] = EntIndexToEntRef(entity);
-	CreateTimer(7.0, Timer_RemoveRespawnEffect, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	if (timed)
+	{
+		DataPack pack;
+		CreateDataTimer(7.0, Timer_RemoveRespawnEffect, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(g_iRespawnEffect[client]);
+	}
 }
 
-public Action Timer_RemoveRespawnEffect(Handle timer, int userid)
+/** The 7 s are up: remove that effect, unless the player switched to until death since. */
+public Action Timer_RemoveRespawnEffect(Handle timer, DataPack pack)
 {
-	int client = GetClientOfUserId(userid);
-	if (client > 0)
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int ref = pack.ReadCell();
+	if (client > 0 && g_iRespawnEffect[client] == ref && !Respawn_UntilDeath(client))
 	{
 		Respawn_Remove(client);
 	}

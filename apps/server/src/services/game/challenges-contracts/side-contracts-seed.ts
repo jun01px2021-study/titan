@@ -4,7 +4,9 @@
 // staff left it. A contract whose objective module or reward item is missing
 // from this database is skipped and reported, never half written.
 // `seedSideContractsOnce` (job `seed-side-contracts`) runs it once per
-// database, so side contracts need no manual deploy step.
+// database, so side contracts need no manual deploy step. The arcade side
+// contracts (./arcade-contracts-data.ts, #989) go through it with their own
+// marker (job `seed-arcade-contracts`).
 import {
 	ContractModel,
 	ContractTaskModel,
@@ -39,9 +41,9 @@ export interface SideSeedReport {
 
 const DAY_SECONDS = 86_400;
 
-async function lookups() {
+async function lookups(seeds: readonly SideContractSeed[]) {
 	const codes = [
-		...new Set(SIDE_CONTRACTS.flatMap((c) => c.tasks.map((t) => t.module))),
+		...new Set(seeds.flatMap((c) => c.tasks.map((t) => t.module))),
 	];
 	const [modules, items] = await Promise.all([
 		LawModuleModel.find({ code: { $in: codes } }, { code: 1 }).lean(),
@@ -171,16 +173,21 @@ async function create(seed: SideContractSeed, found: Lookups): Promise<Id> {
 	});
 }
 
-/** Creates every starting side contract that is missing, enabled. */
-export async function seedSideContracts(): Promise<SideSeedReport> {
-	const found = await lookups();
+/**
+ * Creates every starting side contract that is missing, enabled (`seeds`:
+ * the starters, or another list such as the arcade contracts).
+ */
+export async function seedSideContracts(
+	seeds: readonly SideContractSeed[] = SIDE_CONTRACTS
+): Promise<SideSeedReport> {
+	const found = await lookups(seeds);
 	const report: SideSeedReport = {
 		created: [],
 		createdIds: [],
 		existing: [],
 		skipped: [],
 	};
-	for (const seed of SIDE_CONTRACTS) {
+	for (const seed of seeds) {
 		// biome-ignore lint/performance/noAwaitInLoops: 12 contracts, one transaction each, in board order
 		if (await exists(seed)) {
 			report.existing.push(seed.name);
@@ -215,14 +222,17 @@ const markers = () =>
  * that had to skip one leaves no marker and the next run tries again.
  * Null: the marker says it is done.
  */
-export async function seedSideContractsOnce(): Promise<SideSeedReport | null> {
-	if (await markers().findOne({ _id: SIDE_SEED_MIGRATION_ID })) {
+export async function seedSideContractsOnce(
+	seeds: readonly SideContractSeed[] = SIDE_CONTRACTS,
+	migrationId = SIDE_SEED_MIGRATION_ID
+): Promise<SideSeedReport | null> {
+	if (await markers().findOne({ _id: migrationId })) {
 		return null;
 	}
-	const report = await seedSideContracts();
+	const report = await seedSideContracts(seeds);
 	if (report.skipped.length === 0) {
 		await markers().updateOne(
-			{ _id: SIDE_SEED_MIGRATION_ID },
+			{ _id: migrationId },
 			{ $setOnInsert: { at: new Date(), changed: report.created.length } },
 			{ upsert: true }
 		);

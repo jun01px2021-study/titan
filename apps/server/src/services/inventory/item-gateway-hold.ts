@@ -20,6 +20,7 @@ import {
 	mongoose,
 } from "@hype/db";
 
+import { assertNoMedals } from "../medals/locked";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import {
@@ -28,6 +29,7 @@ import {
 	type TrackedRow,
 } from "./item-history";
 import { originOfHold, type StoredItemOrigin } from "./item-origin";
+import { missingLevels } from "./levels";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -120,6 +122,11 @@ export async function holdFromInventory(
 	) {
 		return null;
 	}
+	// A medal is never staked or given away (#769).
+	await assertNoMedals(
+		found.map((row) => row.itemId),
+		session
+	);
 	const byId = new Map(found.map((row) => [String(row._id), row]));
 	const rows = ids.flatMap((id) => {
 		const row = byId.get(String(id));
@@ -347,6 +354,7 @@ async function leaveHold(
 			: []
 	);
 	const givens = rows.map((row) => origin?.(row, now) ?? null);
+	const levels = await missingLevels(rows, session);
 	const docs = rows.map((row, i) => {
 		const sameOwner = !to || String(to.userId) === String(row.userId);
 		const source = row.sourceInventoryItemId;
@@ -363,6 +371,7 @@ async function leaveHold(
 			loadoutSlot: null,
 			...pickCopyData(row, BANK_COPY_FIELDS),
 			...(given ? { origin: given } : {}),
+			...(levels[i] === undefined ? {} : { level: levels[i] }),
 			quantity: 1,
 			serial: serials[i],
 			steamId: (to ? to.steamId : row.steamId) ?? undefined,

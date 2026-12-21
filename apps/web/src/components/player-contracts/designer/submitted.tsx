@@ -21,12 +21,12 @@ export function Submitted({ result }: { result: PlayerContractCreateResult }) {
 					<HourglassIcon className="mx-auto size-8 text-muted-foreground" />
 				)}
 				<h2 className="font-semibold text-lg">
-					{live ? "Your job is live" : "Waiting for review"}
+					{live ? "Your contract is live" : "Waiting for review"}
 				</h2>
 				<p className="text-muted-foreground text-sm">
 					{live
 						? "Players can take it in game from the ConTracker now."
-						: `Staff review new authors' jobs. If nobody reviews it within ${PLAYER_CONTRACT_LIMITS.reviewTimeoutHours} hours you get everything back, the listing fee included.`}
+						: `Staff review new authors' contracts. If nobody reviews it within ${PLAYER_CONTRACT_LIMITS.reviewTimeoutHours} hours you get everything back, the listing fee included.`}
 				</p>
 				<p className="text-muted-foreground text-sm">
 					Your balance is now <Credits cents={result.balanceCents} />.
@@ -38,13 +38,13 @@ export function Submitted({ result }: { result: PlayerContractCreateResult }) {
 					className={buttonVariants()}
 					href={`/workshop/contracts/${result.contract.id}` as Route}
 				>
-					Open the job
+					Open the contract
 				</Link>
 				<Link
 					className={buttonVariants({ variant: "secondary" })}
 					href={"/workshop/contracts/mine" as Route}
 				>
-					My jobs
+					My bounties
 				</Link>
 			</div>
 		</div>

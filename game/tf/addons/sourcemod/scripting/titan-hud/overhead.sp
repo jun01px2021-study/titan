@@ -5,8 +5,9 @@
 // - "TF2 Build" with its outline, size 12, turned to the viewer, 92 units above
 //   the feet and parented to the player; one entity per player with a title;
 // - the title's own colour (its first run), made lighter until it reads on
-//   black at 4.5:1 (Hud_TitleColor), white without one; no team colour, no
-//   rainbow;
+//   black at 4.5:1 (Hud_TitleColor), white without one; no team colour; the
+//   Titan+ title instead shimmers through the Titan+ gradient (#1256, the
+//   shared helper in include/titan/common/shimmer.inc, recoloured each tick);
 // - sent only to players within 2500 units (x1000 maps are wide), to the
 //   wearer only in third person or while taunting (in first person it would
 //   sit in their view), never to a spectator watching through the wearer's
@@ -15,8 +16,10 @@
 //   hides a fight;
 // - removed on death, team change and disconnect, made again on spawn;
 // - each minute one log line per title: who wears it and how many players it
-//   was sent to (proof that titles are drawn, #945).
+//   was sent to (proof that titles are drawn, #945), and its shimmer if any.
 // Off on Slender Fortress, where floating text would give hiding players away.
+// The host of an event running on this server shows "Event host" in the role's
+// blue here instead of their title while it runs (event-host.sp, #836).
 
 #define OVERHEAD_HEIGHT     92.0
 #define OVERHEAD_SIZE       12.0
@@ -26,11 +29,13 @@
 #define OVERHEAD_DIM_ALPHA  170
 #define OVERHEAD_LOG_TICKS  300     // 60 s of OVERHEAD_TICK
 #define OBS_MODE_IN_EYE     4
+#define OVERHEAD_PLUS_TITLE "Titan+"
 
 int g_iOverhead[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
 int g_iOverheadOwner[TITAN_ENTITY_SLOTS];
 int g_iOverheadRgb[MAXPLAYERS + 1][3];
 int g_iOverheadAlpha[MAXPLAYERS + 1];
+int g_iOverheadSent[MAXPLAYERS + 1][3];   // the r, g, b last sent, so a still colour is not resent
 char g_sOverheadText[MAXPLAYERS + 1][64];
 float g_flOverheadDimUntil[MAXPLAYERS + 1];
 bool g_bOverheadShown[MAXPLAYERS + 1];
@@ -92,12 +97,69 @@ void Overhead_LoadColor(int client)
 static bool Overhead_Wanted(int client)
 {
 	return Hud_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= 2
-		&& g_Cache[client].ranks[0] != '\0' && !Hud_IsSF2();
+		&& (g_Cache[client].ranks[0] != '\0' || EventHost_Is(client)) && !Hud_IsSF2();
 }
 
 static int Overhead_Alpha(int client)
 {
 	return GetGameTime() < g_flOverheadDimUntil[client] ? OVERHEAD_DIM_ALPHA : 255;
+}
+
+/** The shimmer of `client`'s title (#1256): the Titan+ gradient on the Titan+ title, else none. */
+static int Overhead_Shimmer(int client)
+{
+	if (EventHost_Is(client))
+	{
+		return TITAN_SHIMMER_NONE;
+	}
+	return StrEqual(g_Cache[client].ranks, OVERHEAD_PLUS_TITLE) ? TITAN_SHIMMER_PLUS : TITAN_SHIMMER_NONE;
+}
+
+/** The text over the head: the Event host role while it runs, else the worn title. */
+static void Overhead_Text(int client, char[] text, int maxlen)
+{
+	if (EventHost_Is(client))
+	{
+		strcopy(text, maxlen, EVENT_HOST_TEXT);
+	}
+	else
+	{
+		strcopy(text, maxlen, g_Cache[client].ranks);
+	}
+}
+
+/** The colour over the head: the role's blue, the shimmer now, or the title's colour, at `alpha`. */
+static void Overhead_Color(int client, int alpha, int color[4])
+{
+	int rgb[3];
+	int shimmer = Overhead_Shimmer(client);
+	if (EventHost_Is(client))
+	{
+		EventHost_Rgb(rgb);
+	}
+	else if (shimmer != TITAN_SHIMMER_NONE)
+	{
+		Titan_ShimmerColor(shimmer, GetGameTime(), rgb);
+	}
+	else
+	{
+		rgb[0] = g_iOverheadRgb[client][0];
+		rgb[1] = g_iOverheadRgb[client][1];
+		rgb[2] = g_iOverheadRgb[client][2];
+	}
+	color[0] = rgb[0];
+	color[1] = rgb[1];
+	color[2] = rgb[2];
+	color[3] = alpha;
+}
+
+/** Remember the colour last sent to `client`'s title. */
+static void Overhead_Sent(int client, const int color[4])
+{
+	g_iOverheadSent[client][0] = color[0];
+	g_iOverheadSent[client][1] = color[1];
+	g_iOverheadSent[client][2] = color[2];
+	g_iOverheadAlpha[client] = color[3];
 }
 
 /**
@@ -113,14 +175,13 @@ void Overhead_Update(int client)
 		return;
 	}
 	int color[4];
-	color[0] = g_iOverheadRgb[client][0];
-	color[1] = g_iOverheadRgb[client][1];
-	color[2] = g_iOverheadRgb[client][2];
-	color[3] = Overhead_Alpha(client);
+	Overhead_Color(client, Overhead_Alpha(client), color);
+	char message[64];
+	Overhead_Text(client, message, sizeof(message));
 	int text = Overhead_Entity(client);
 	if (text <= MaxClients)
 	{
-		text = Titan_CreateWorldText(client, g_Cache[client].ranks, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
+		text = Titan_CreateWorldText(client, message, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
 		if (text <= 0 || !Titan_EntSlot(text))
 		{
 			if (text > 0)
@@ -132,17 +193,17 @@ void Overhead_Update(int client)
 		g_iOverheadOwner[text] = client;
 		SDKHook(text, SDKHook_SetTransmit, Overhead_Transmit);
 		g_iOverhead[client] = EntIndexToEntRef(text);
-		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), g_Cache[client].ranks);
-		g_iOverheadAlpha[client] = color[3];
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), message);
+		Overhead_Sent(client, color);
 		return;
 	}
-	if (!StrEqual(g_sOverheadText[client], g_Cache[client].ranks))
+	if (!StrEqual(g_sOverheadText[client], message))
 	{
-		Titan_SetWorldTextMessage(text, g_Cache[client].ranks);
-		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), g_Cache[client].ranks);
+		Titan_SetWorldTextMessage(text, message);
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), message);
 	}
 	Titan_SetWorldTextColor(text, color);
-	g_iOverheadAlpha[client] = color[3];
+	Overhead_Sent(client, color);
 }
 
 /** Respawn: a fresh entity on the (maybe new) player model, one frame later. */
@@ -190,7 +251,8 @@ void Overhead_OnHurt(Event event)
 /**
  * Every 0.2 s: who may see each title (alive, not cloaked, disguised or
  * invisible; viewers within range and not watching through the wearer's
- * eyes) and the combat dim. The transmit hook only reads these flags.
+ * eyes), the combat dim and the next shimmer colour (#1256). The transmit
+ * hook only reads these flags.
  */
 public Action Timer_Overhead(Handle timer)
 {
@@ -232,16 +294,13 @@ public Action Timer_Overhead(Handle timer)
 				&& GetVectorDistance(origin[owner], origin[v], true) <= range
 				&& !Overhead_InEyes(v, owner);
 		}
-		int alpha = Overhead_Alpha(owner);
-		if (alpha != g_iOverheadAlpha[owner])
+		int color[4];
+		Overhead_Color(owner, Overhead_Alpha(owner), color);
+		if (color[3] != g_iOverheadAlpha[owner] || color[0] != g_iOverheadSent[owner][0]
+			|| color[1] != g_iOverheadSent[owner][1] || color[2] != g_iOverheadSent[owner][2])
 		{
-			int color[4];
-			color[0] = g_iOverheadRgb[owner][0];
-			color[1] = g_iOverheadRgb[owner][1];
-			color[2] = g_iOverheadRgb[owner][2];
-			color[3] = alpha;
 			Titan_SetWorldTextColor(text, color);
-			g_iOverheadAlpha[owner] = alpha;
+			Overhead_Sent(owner, color);
 		}
 	}
 	if (++g_iOverheadLogTick >= OVERHEAD_LOG_TICKS)
@@ -288,8 +347,9 @@ static void Overhead_LogSent()
 				}
 			}
 		}
-		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s",
-			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "");
+		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s%s",
+			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "",
+			Overhead_Shimmer(owner) == TITAN_SHIMMER_PLUS ? ", shimmering in the Titan+ gradient" : "");
 	}
 }
 

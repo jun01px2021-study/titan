@@ -95,6 +95,7 @@ float Neutral_Interval()
 
 void Neutral_OnMapStart()
 {
+	TitanSpots_OnMapStart();
 	for (int i = 0; i < MAX_LEGENDS_ACTIVE; i++)
 	{
 		s_bReqUsed[i] = false;

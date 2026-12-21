@@ -47,7 +47,7 @@ void Calendar_Refresh()
 	}
 }
 
-/** Legacy core.sp cvars: tf_birthday on the birthday month, Halloween potions in Halloween. */
+/** Legacy core.sp cvars: tf_birthday on the birthday month, Halloween potions and skeleton mobs in Halloween. */
 void Calendar_ApplyCvars()
 {
 	ConVar birthday = FindConVar("tf_birthday");
@@ -60,6 +60,7 @@ void Calendar_ApplyCvars()
 	{
 		potions.SetInt(1, true, true);
 	}
+	ZombieMob_Apply(); // stock skeleton mobs (zombiemob.sp, #102)
 }
 
 public Action Command_ForceHoliday(int client, int args)

@@ -177,6 +177,8 @@ const MOMENTS: Readonly<Record<string, Shows>> = {
 	"menu:vr": false,
 	"mvm:boss": false,
 	"mvm:credits": true,
+	// The board shows a wave under way; the ready panel is up between waves.
+	"mvm:ready": false,
 	"mvm:summary": false,
 	// The file hides the class model; the scoreboard shows it in code, outside MvM.
 	"scores:scoreboard.classModel": true,

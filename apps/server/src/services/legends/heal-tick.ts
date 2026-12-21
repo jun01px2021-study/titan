@@ -30,6 +30,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { pendingLegendDeltas } from "./fold";
 import { afterLegendHeals, type HealRow, writeLegendHeal } from "./heal";
+import { counterattackPrevented, writeHealPrevented } from "./heal-prevented";
 import { legendTitle, postLegendNews } from "./news";
 
 type Id = mongoose.Types.ObjectId;
@@ -236,7 +237,21 @@ async function secondWind(
 			{ $set: { secondWindAt: now } },
 			{ session }
 		);
-		if (res.modifiedCount !== 1 || wind.prevented) {
+		if (res.modifiedCount !== 1) {
+			return null;
+		}
+		if (wind.prevented) {
+			// The heal it would have done (#1002): a healPrevented ledger row.
+			await writeHealPrevented(
+				boss._id,
+				{
+					amount: peek.heal,
+					at: now,
+					code: "second_wind",
+					key: `${String(boss._id)}:second_wind:prevented`,
+				},
+				session
+			);
 			return null;
 		}
 		return await writeLegendHeal(
@@ -277,6 +292,8 @@ async function damageBetween(
 			$match: {
 				amount: { $gt: 0 },
 				bossId,
+				// Healing prevented never touched the bar: not damage.
+				kind: { $ne: "healPrevented" },
 				minute: { $gte: from, $lt: to },
 			},
 		},
@@ -315,6 +332,20 @@ async function counterattack(
 			{ session }
 		);
 		if (res.modifiedCount !== 1) {
+			return null;
+		}
+		if (fullDay && heal === 0) {
+			// A busy day held it off (#1002): a healPrevented ledger row.
+			await writeHealPrevented(
+				boss._id,
+				{
+					amount: counterattackPrevented(boss.slot, boss.maxHealth),
+					at: now,
+					code: "counterattack",
+					key: `${String(boss._id)}:counterattack:${day}:prevented`,
+				},
+				session
+			);
 			return null;
 		}
 		return await writeLegendHeal(

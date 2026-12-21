@@ -23,6 +23,7 @@ const TYPE_TEXT: Record<ExchangeOrderType, string> = {
 const STATUS_TEXT: Record<ExchangeOrderStatus, string> = {
 	awaiting_payment: "Awaiting payment",
 	awaiting_trade: "Waiting for staff",
+	cancelled: "Cancelled",
 	delivered: "Delivered",
 	failed: "Failed",
 	pending: "Pending",

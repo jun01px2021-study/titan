@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Metadata, Route } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import {
@@ -21,6 +22,8 @@ import { EntryHero } from "@/components/updates/entry-hero";
 import { kindClass } from "@/components/updates/update-card";
 import { apiGetPublicForPage, apiGetPublicOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
+import { articleNode, htmlText } from "@/lib/seo-schema";
+import { firstText, isoOrUndefined } from "@/lib/seo-schema-content";
 
 interface Props {
 	params: Promise<{ slug: string }>;
@@ -30,6 +33,14 @@ const validSlug = (slug: string) =>
 	slug.length <= UPDATE_SLUG_MAX && UPDATE_SLUG_RE.test(slug);
 
 const entryPath = (slug: string) => `/api/updates/${slug}`;
+
+/** The summary, else the body's text. */
+const descriptionOf = (entry: UpdateEntry) =>
+	firstText(
+		entry.summary,
+		entry.body ? htmlText(entry.body.html) : null,
+		entry.refHtml ? htmlText(entry.refHtml) : null
+	) || `${entry.title}, a titan.tf update.`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params;
@@ -44,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 			modifiedTime: entry.editedAt ?? undefined,
 			publishedTime: entry.date,
 		},
-		description: entry.summary,
+		description: descriptionOf(entry),
 		// opengraph-image.tsx next to this page shares the cover picture.
 		image: null,
 		// Records with a page of their own keep that page as the canonical one.
@@ -74,6 +85,24 @@ export default async function UpdateEntryPage({ params }: Props) {
 	const long = headings.length > 0;
 	return (
 		<PageContainer className={long ? "max-w-5xl" : "max-w-3xl"}>
+			<JsonLd
+				data={[
+					articleNode({
+						author: entry.author ? { name: entry.author } : null,
+						dateModified: isoOrUndefined(entry.editedAt),
+						datePublished: isoOrUndefined(entry.date),
+						description: descriptionOf(entry),
+						headline: entry.title,
+						image: entry.cover?.url ?? null,
+						path: entry.canonicalUrl,
+						type: "NewsArticle",
+					}),
+					breadcrumbList([
+						{ name: "Updates", path: "/updates" },
+						{ name: entry.title, path: entry.canonicalUrl },
+					]),
+				]}
+			/>
 			<article className={cn("space-y-6", kindClass(entry.type))}>
 				<BackLink className="mb-0" href="/updates">
 					Updates

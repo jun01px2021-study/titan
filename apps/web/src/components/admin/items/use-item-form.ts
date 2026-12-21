@@ -23,6 +23,8 @@ import type {
 } from "@hype/contracts/staff-items";
 import { useCallback, useMemo, useState } from "react";
 
+import { editableItemValues } from "./items-format";
+
 export interface ItemFormState {
 	/** The kind picker's choice. */
 	kind: ItemKindId;
@@ -86,8 +88,8 @@ export function useItemForm(
 	meta: StaffItemsMeta | undefined,
 	creating: boolean
 ): ItemForm {
-	const [base, setBase] = useState(initial);
-	const [state, setState] = useState(() => startState(initial));
+	const [base, setBase] = useState(() => editableItemValues(initial));
+	const [state, setState] = useState(() => startState(base));
 
 	const set = useCallback<ItemForm["set"]>(
 		(key, value) =>
@@ -168,7 +170,7 @@ export function useItemForm(
 
 	const reset = useCallback(
 		(values?: StaffItemValues) => {
-			const next = values ?? base;
+			const next = values ? editableItemValues(values) : base;
 			setBase(next);
 			setState(startState(next));
 		},

@@ -19,8 +19,8 @@ export default function Loading() {
 				/>
 				{/* The live item counter's two tiles (item-counter.tsx), without its polling. */}
 				<div className="mb-6 grid grid-cols-2 gap-2 sm:max-w-md">
-					<StatTile label="Items in existence" value="1,234,567" />
-					<StatTile label="Latest item number" value="#1,234,567" />
+					<StatTile icon="items" label="Items in existence" value="1,234,567" />
+					<StatTile icon="bolt" label="Latest item number" value="#1,234,567" />
 				</div>
 				<StatisticsDashboard data={SAMPLE_STATISTICS} />
 			</LoadingPart>

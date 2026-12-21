@@ -67,6 +67,7 @@ public void OnPluginStart()
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
+	HookEvent("player_team", Event_PlayerTeam);
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bChat = LibraryExists("titan-chat");
@@ -219,6 +220,16 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	}
 	Trail_Remove(client);
 	Lost_Remove(client);
+}
+
+/** Lost trails last until death; a team change ends them too (#331). */
+public void Event_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (Plus_IsHuman(client))
+	{
+		Lost_Remove(client);
+	}
 }
 
 /** Cloak / dead ringer / stealth hides the trails (legacy TF2_OnConditionAdded). */

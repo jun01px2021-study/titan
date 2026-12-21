@@ -23,6 +23,10 @@ export const createMockMe = (scenarios: ReadonlySet<string>): Account => ({
 	balances: mockBalances(scenarios),
 	level: 42,
 	levelProgress: 0.64,
+	// `playing` (mock-game.ts): in a game on the first mock server (#758).
+	playing: scenarios.has("playing")
+		? { address: "203.0.113.10:27015", country: "SG", server: "Titan SEA #1" }
+		: null,
 	plus: true,
 	unreadNotifications: 3,
 	user: {

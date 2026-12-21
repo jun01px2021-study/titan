@@ -38,6 +38,8 @@ import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SkeletonOf } from "@/components/site/skullet";
+import { useItemReveal } from "@/components/unbox/item-reveal";
+import { rolledLine } from "@/components/unbox/item-reveal-card";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -66,6 +68,7 @@ export function ItemDialog({
 	const attempts = useAttemptKeys();
 	const invalidate = useInvalidateCommerce();
 	const addToCart = useAddToCart();
+	const itemReveal = useItemReveal();
 	const { data: loaded, isPending } = useQuery({
 		enabled: Boolean(itemId),
 		queryFn: () =>
@@ -90,12 +93,34 @@ export function ItemDialog({
 			toastError(e);
 		},
 		onSuccess: async (res) => {
-			toast.success(
-				`Purchased ${res.items[0]?.quality ?? ""} ${plainText(res.items[0]?.name ?? "item")}`,
-				{
-					description: "It is now in your inventory.",
-				}
-			);
+			const [bought] = res.items;
+			if (loaded && bought && loaded.id === bought.id && !res.recipient) {
+				// The item card turns over and shows the level this copy rolled (#852).
+				const level = bought.level ?? null;
+				const rolled = rolledLine(level, loaded.levelRange);
+				itemReveal.reveal({
+					item: {
+						function: loaded.effect,
+						image: loaded.image,
+						level,
+						levelRange: loaded.levelRange ?? null,
+						name: loaded.name,
+						quality: loaded.quality,
+						type: loaded.type,
+					},
+					line: rolled
+						? `${rolled} It is in your inventory.`
+						: "It is in your inventory.",
+					title: "Bought",
+				});
+			} else {
+				toast.success(
+					`Purchased ${bought?.quality ?? ""} ${plainText(bought?.name ?? "item")}`,
+					{
+						description: "It is now in your inventory.",
+					}
+				);
+			}
 			attempts.done(`buy:${itemId}`);
 			onOpenChange(false);
 			await invalidate();
@@ -105,35 +130,38 @@ export function ItemDialog({
 	const credits = me?.balances.credits ?? 0;
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={Boolean(itemId)}>
-			<DialogContent className="sm:max-w-lg">
-				<SkeletonOf
-					data={isPending ? null : loaded}
-					label="Loading the item"
-					sample={SAMPLE_ITEM_DETAIL}
-				>
-					{(item) => (
-						<ItemBody
-							actions={
-								<ItemActions
-									addPending={addToCart.isPending}
-									affordable={credits >= item.salePrice}
-									buyPending={buy.isPending}
-									item={item}
-									onAdd={() => addToCart.mutate(item.id)}
-									onBuy={() => buy.mutate()}
-									signedIn={Boolean(me)}
-								/>
-							}
-							item={item}
-							// Another rarity starts on its picture again.
-							key={item.id}
-							onSelect={onSelect}
-						/>
-					)}
-				</SkeletonOf>
-			</DialogContent>
-		</Dialog>
+		<>
+			{itemReveal.layer}
+			<Dialog onOpenChange={onOpenChange} open={Boolean(itemId)}>
+				<DialogContent className="sm:max-w-lg">
+					<SkeletonOf
+						data={isPending ? null : loaded}
+						label="Loading the item"
+						sample={SAMPLE_ITEM_DETAIL}
+					>
+						{(item) => (
+							<ItemBody
+								actions={
+									<ItemActions
+										addPending={addToCart.isPending}
+										affordable={credits >= item.salePrice}
+										buyPending={buy.isPending}
+										item={item}
+										onAdd={() => addToCart.mutate(item.id)}
+										onBuy={() => buy.mutate()}
+										signedIn={Boolean(me)}
+									/>
+								}
+								item={item}
+								// Another rarity starts on its picture again.
+								key={item.id}
+								onSelect={onSelect}
+							/>
+						)}
+					</SkeletonOf>
+				</DialogContent>
+			</Dialog>
+		</>
 	);
 }
 

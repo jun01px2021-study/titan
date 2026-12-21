@@ -13,9 +13,9 @@
 // last-write-wins against website edits). Third person and "hide effects"
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, body,
-// respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie, speak_data,
-// speak, radio_data, radio, pyrovision.
+// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply,
+// body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
+// speak_data, speak, radio_data, radio, pyrovision.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -46,6 +46,7 @@
 #include "titan-cosmetics/effects.sp"
 #include "titan-cosmetics/skin_data.sp"
 #include "titan-cosmetics/skin.sp"
+#include "titan-cosmetics/skin_apply.sp"
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
 #include "titan-cosmetics/respawn.sp"
@@ -55,6 +56,7 @@
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-cosmetics/livetest.sp"
+#include "titan-cosmetics/skin_livetest.sp"
 #endif
 #include "titan-cosmetics/pose.sp"
 #include "titan-cosmetics/zombie.sp"
@@ -98,6 +100,7 @@ public void OnPluginStart()
 	Taunt_Init();
 #if defined TITAN_LIVETEST
 	LiveTest_Init();
+	SkinLiveTest_Init();
 #endif
 	Pose_Init();
 	Zombie_Init();
@@ -106,6 +109,7 @@ public void OnPluginStart()
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
+	HookEvent("player_team", Event_PlayerTeam);
 	HookEvent("post_inventory_application", Event_Inventory);
 	HookEvent("player_class", Event_PlayerClass);
 
@@ -174,7 +178,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
 	if (StrEqual(section, "cosmetics") || StrEqual(section, "profile"))
 	{
+		char before[SKIN_VALUE_MAX];
+		Skin_Current(client, before, sizeof(before));
 		Cosmetics_Load(client);
+		Skin_OnReload(client, before);
 	}
 	else if (StrEqual(section, "settings"))
 	{
@@ -226,6 +233,22 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client == 0)
+	{
+		return;
+	}
+	// 32: TF_DEATHFLAG_DEADRINGER, a Dead Ringer's fake death.
+	SkinApply_OnDeath(client, (event.GetInt("death_flags") & 32) != 0);
+	if (Cosmetics_IsHuman(client))
+	{
+		Respawn_Remove(client);
+	}
+}
+
+/** A team change ends the respawn effect too (it may last until death, #331). */
+public void Event_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (Cosmetics_IsHuman(client))
 	{
 		Respawn_Remove(client);
@@ -254,6 +277,8 @@ public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast
 
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
+	// Bots too: the live test drives the skin on bots (skin_livetest.sp).
+	SkinApply_OnCondition(client, condition);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;
@@ -270,8 +295,17 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
-	if (condition == TFCond_Zoomed && Cosmetics_IsHuman(client) && IsPlayerAlive(client))
+	SkinApply_OnCondition(client, condition);
+	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
+	{
+		return;
+	}
+	if (condition == TFCond_Zoomed)
 	{
 		ThirdPerson_OnZoom(client, false);
+	}
+	else if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	{
+		Respawn_OnUncloak(client);
 	}
 }

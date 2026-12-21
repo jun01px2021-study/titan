@@ -23,13 +23,13 @@ import type { Part } from "../history/event-text";
 /** What the player was doing, for rewards (`DropRow.activity`). */
 const REWARD_OF: Record<string, string> = {
 	battlepass: "battle pass reward",
-	challenge: "challenge reward",
-	"community-challenge": "community challenge reward",
+	challenge: "campaign reward",
+	"community-challenge": "community goal reward",
 	contract: "contract reward",
 	game: "reward",
 	"level-up": "level up reward",
 	mission: "mission reward",
-	quest: "quest reward",
+	quest: "daily contract reward",
 	"reward-chest": "reward chest",
 	season: "season reward",
 	"weekly-playtime": "weekly play time reward",

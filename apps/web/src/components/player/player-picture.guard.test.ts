@@ -25,6 +25,7 @@ const LEVEL = /<(?:PlayerLevels?|CareerLevelChip|LevelPill)\b/;
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
+	"apps/web/src/components/admin/search/admin-search-palette.tsx": "staff tool",
 	"apps/web/src/components/admin/shared.tsx": "staff tool",
 	"apps/web/src/components/admin/user-detail.tsx": "staff tool",
 	"apps/web/src/components/coinflip/jackpot-draw.tsx":
@@ -41,6 +42,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/events/event-people.tsx":
+		"the event's Going faces: a stack of faces with no names beside them",
 	"apps/web/src/components/flair/avatar-picker.tsx":
 		"your own picture at three sizes while you pick it, with no name beside it",
 	"apps/web/src/components/flair/avatar-slot.tsx":
@@ -51,8 +54,6 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":
 		"a stack of tiny faces: the level is in each face's title",
-	"packages/site/src/components/core/mention-picker/use-mention-picker.tsx":
-		"a row of the @ picker: face, name and username; the card it opens has the level",
 	"packages/site/src/components/social/author-marks.tsx":
 		"the tiny face on a like: the author's level is in the same post",
 };

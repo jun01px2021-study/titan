@@ -4,56 +4,98 @@
 
 static const char g_sTierColors[][] = { "B0C3D9", "5E98D9", "4B69FF", "8847FF", "D32CE6", "EB4B4B" };
 
-/** Name in its team / name-dye colour (sponsor pink overrides). */
+static bool Format_IsHex(int c)
+{
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+/**
+ * Takes the website's colour tags (`<#rrggbb>`, `<#rrggbbaa>`) out of a name,
+ * the way plainPlayerName does on the site (packages/contracts colour-codes.ts):
+ * the game draws no such tag, so "<#ef8141>Poot Man" reads "Poot Man" (#1263).
+ * Only six or eight hex digits count, so "<3 Medic #1 <#abc>" stays as it is.
+ */
+void Format_StripNameTags(char[] text)
+{
+	int w = 0;
+	int r = 0;
+	while (text[r] != '\0')
+	{
+		if (text[r] == '<' && text[r + 1] == '#')
+		{
+			int digits = 0;
+			while (digits < 8 && Format_IsHex(text[r + 2 + digits]))
+			{
+				digits++;
+			}
+			if ((digits == 6 || digits == 8) && text[r + 2 + digits] == '>')
+			{
+				r += 3 + digits;
+				continue;
+			}
+		}
+		text[w++] = text[r++];
+	}
+	text[w] = '\0';
+}
+
+/** The in-game name without colour tags (Format_StripNameTags); the raw name if nothing else is left. */
+void Format_CleanName(int client, char[] out, int maxlen)
+{
+	GetClientName(client, out, maxlen);
+	char clean[MAX_NAME_LENGTH];
+	strcopy(clean, sizeof(clean), out);
+	Format_StripNameTags(clean);
+	TrimString(clean);
+	if (clean[0] != '\0')
+	{
+		strcopy(out, maxlen, clean);
+	}
+}
+
+/** Name in its team / name-dye colour (sponsor pink overrides), colour tags taken out. */
 void Format_NameDye(int client, char[] out, int maxlen)
 {
 	int team = GetClientTeam(client);
+	char name[MAX_NAME_LENGTH];
+	Format_CleanName(client, name, sizeof(name));
 	if (Cache_IsSponsor(client))
 	{
-		Format(out, maxlen, "%s%N%s", C_SPONSOR, client, C_WHITE);
+		Format(out, maxlen, "%s%s%s", C_SPONSOR, name, C_WHITE);
 		return;
 	}
 	if (g_Cache[client].nameDyeRed[0] != '\0' && (team == 2 || team == 3))
 	{
-		Format(out, maxlen, "\x07%s%N%s", team == 2 ? g_Cache[client].nameDyeRed : g_Cache[client].nameDyeBlu, client, C_WHITE);
+		Format(out, maxlen, "\x07%s%s%s", team == 2 ? g_Cache[client].nameDyeRed : g_Cache[client].nameDyeBlu, name, C_WHITE);
 		return;
 	}
 	if (team == 2)
 	{
-		Format(out, maxlen, "%s%N%s", C_TEAM_RED, client, C_WHITE);
+		Format(out, maxlen, "%s%s%s", C_TEAM_RED, name, C_WHITE);
 	}
 	else if (team == 3)
 	{
-		Format(out, maxlen, "%s%N%s", C_TEAM_BLU, client, C_WHITE);
+		Format(out, maxlen, "%s%s%s", C_TEAM_BLU, name, C_WHITE);
 	}
 	else
 	{
-		Format(out, maxlen, "%s%N%s", C_WHITE, client, C_WHITE);
+		Format(out, maxlen, "%s%s%s", C_WHITE, name, C_WHITE);
 	}
 }
 
-/** Admin-flag symbols and the Titan+ custom title in front of the name. */
+/**
+ * The Titan+ heart (admin flag custom4) and the Titan+ custom title in front
+ * of the name. The staff and contributor icons come from the API
+ * (adminbadge.sp, #1241), no longer from admin flags, so a player's hide
+ * settings (#1242) hold on every server.
+ */
 static void Format_Symbols(int client, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	if (!CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false))
+	if (!CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false)
+		&& CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false))
 	{
-		if (CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false))
-		{
-			StrCat(out, maxlen, "\x07EF4293❤");
-		}
-		if (CheckCommandAccess(client, "custom5_admin", ADMFLAG_CUSTOM5, false))
-		{
-			StrCat(out, maxlen, "\x0770B04A❤");
-		}
-		if (CheckCommandAccess(client, "custom2_admin", ADMFLAG_CUSTOM2, false))
-		{
-			StrCat(out, maxlen, "\x07EB2B2B☆");
-		}
-		if (CheckCommandAccess(client, "custom3_admin", ADMFLAG_CUSTOM3, false))
-		{
-			StrCat(out, maxlen, "\x074169E1☆");
-		}
+		StrCat(out, maxlen, "\x07EF4293❤");
 	}
 	if (g_Cache[client].customTag[0] != '\0')
 	{
@@ -70,28 +112,22 @@ static void Format_Symbols(int client, char[] out, int maxlen)
 }
 
 /**
- * Full display name: symbols, admin rank badge (adminbadge.sp), front name tag, held title, birthday badge, dyed name,
- * back name tag, sponsor star.
- * A player holds at most one title tag (the server sends the highest-priority one). With a birthday too the
- * order is title, birthday, name: the title is the rarer one, the birthday badge stays next to the name.
+ * Full display name: role icons (staff and contributor: adminbadge.sp), symbols, front name tag,
+ * birthday badge, dyed name, back name tag, sponsor star.
+ * No title: the worn title floats over the head (titan-hud), never in chat (#945, #1241).
  */
 void Format_Name(int client, char[] out, int maxlen)
 {
-	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], badge[ADMIN_BADGE_MAX];
+	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], icons[2 * ADMIN_BADGE_MAX];
 	Format_NameDye(client, name, sizeof(name));
 	if (g_Cache[client].birthday)
 	{
 		Format(name, sizeof(name), "%s%s", CHAT_BIRTHDAY_TAG, name);
 	}
-	if (g_Cache[client].titleTag[0] != '\0')
-	{
-		Format(name, sizeof(name), "\x07%s%s %s", g_Cache[client].titleColor[0] != '\0' ? g_Cache[client].titleColor : "FFFFFF",
-			g_Cache[client].titleTag, name);
-	}
 	Format_Symbols(client, symbols, sizeof(symbols));
 	NameTags_Format(client, front, sizeof(front), back, sizeof(back));
-	AdminBadge_Format(client, false, badge, sizeof(badge));
-	Format(out, maxlen, "%s%s%s%s%s", symbols, badge, front, name, back);
+	AdminBadge_Icons(client, icons, sizeof(icons));
+	Format(out, maxlen, "%s%s%s%s%s", icons, symbols, front, name, back);
 	if (Cache_IsSponsor(client))
 	{
 		Format(out, maxlen, "%s★ Sponsor %s", C_SPONSOR, out);
@@ -331,11 +367,41 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 		case 19: Format_Special(g_Cache[client].youtube[0] != '\0', "\x07FF0000YouTuber", "YouTube", out, maxlen);
 		case 20: Format_Special(g_Cache[client].twitch[0] != '\0', "\x079147ffTwitch Streamer", "Twitch", out, maxlen);
 		case 21: Format_Special(Format_PrefixAllowed(client, 21), "\x07EF4293Titan+", "Titan+", out, maxlen);
-		case 22: Format_Special(Format_PrefixAllowed(client, 22), "\x07CF7336Staff", "Staff", out, maxlen);
-		case 23: Format_Special(Format_PrefixAllowed(client, 23), "\x0788dd3bMod", "Mods", out, maxlen);
-		case 24: Format_Special(Format_PrefixAllowed(client, 24), "\x078a45eeAdmin", "Admins", out, maxlen);
-		case 25: Format_Special(Format_PrefixAllowed(client, 25), "\x074bdeffDeveloper", "Developers", out, maxlen);
+		case 22, 23, 24, 25:
+		{
+			if (Format_RoleShownByIcon(client, prefix))
+			{
+				return;
+			}
+			switch (prefix)
+			{
+				case 22: Format_Special(Format_PrefixAllowed(client, 22), "\x07CF7336Staff", "Staff", out, maxlen);
+				case 23: Format_Special(false, "", "Mods", out, maxlen);
+				case 24: Format_Special(false, "", "Admins", out, maxlen);
+				case 25: Format_Special(Format_PrefixAllowed(client, 25), "\x074bdeffDeveloper", "Developers", out, maxlen);
+			}
+		}
 	}
+}
+
+/**
+ * One admin display (#1263): staff show their role by the staff icon before
+ * the name (adminbadge.sp), never by a second "Admin |" or "Mod |" tag as
+ * well. So a role prefix (22 Staff .. 25 Developer) the player holds shows
+ * nothing when they wear the staff icon, and Mod and Admin show nothing at
+ * all for mods and admins: without the icon they are undercover, and the tag
+ * must not give them away. One toggle hides all of it: Undercover (Settings >
+ * Privacy > Badges); Admin Level there hides only the level. Players without
+ * the role keep the fan text ("I ♥ Admins |"); Staff and Developer without a
+ * staff icon keep their tag.
+ */
+static bool Format_RoleShownByIcon(int client, int prefix)
+{
+	if (!Format_PrefixAllowed(client, prefix))
+	{
+		return false;
+	}
+	return g_Cache[client].staffIcon[0] != '\0' || prefix == 23 || prefix == 24;
 }
 
 /** Prefix + name as the chat shows it (dodgeball servers show the skill rating instead). */

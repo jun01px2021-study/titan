@@ -8,6 +8,7 @@ import {
 	type KeyboardEvent,
 	type MouseEvent,
 	type PointerEvent,
+	type ReactNode,
 	useEffect,
 	useId,
 	useLayoutEffect,
@@ -107,10 +108,12 @@ interface Sub {
  */
 export function FlyoutPanel({
 	anchor,
+	aside,
 	depth,
 	focusFirst,
 	head,
 	id,
+	isOpen,
 	items,
 	label,
 	onBack,
@@ -120,11 +123,15 @@ export function FlyoutPanel({
 }: {
 	/** The row (first flyout) or the item it comes out of. */
 	anchor: HTMLElement;
+	/** Shown after an item's title (the staff console's waiting counts). */
+	aside?: (href: string) => ReactNode;
 	depth: number;
 	focusFirst: boolean;
 	/** The section's own page, first and bold (the first flyout only). */
 	head?: { href: Route; title: string };
 	id: string;
+	/** Whether a page is open; the site's own rule (isActivePath) by default. */
+	isOpen?: (href: string) => boolean;
 	items: NavChild[];
 	label: string;
 	onBack: () => void;
@@ -143,7 +150,10 @@ export function FlyoutPanel({
 	/** The last press came from a touch screen or pen (no hover there). */
 	const touch = useRef<boolean>(false);
 	const subId = useId();
-	const trail = openTrail(items, (href) => isActivePath(pathname, href));
+	const trail = openTrail(
+		items,
+		isOpen ?? ((href) => isActivePath(pathname, href))
+	);
 
 	useLayoutEffect(() => {
 		const el = box.current;
@@ -323,6 +333,7 @@ export function FlyoutPanel({
 									onPointerMove={(event) => aim(at, event)}
 								>
 									<span className="min-w-0 flex-1 truncate">{item.title}</span>
+									{aside?.(item.href)}
 									{pages ? (
 										<ChevronRightIcon
 											aria-hidden="true"
@@ -340,9 +351,11 @@ export function FlyoutPanel({
 				? createPortal(
 						<FlyoutPanel
 							anchor={sub.el}
+							aside={aside}
 							depth={depth + 1}
 							focusFirst={sub.focus}
 							id={subId}
+							isOpen={isOpen}
 							items={open.pages ?? []}
 							key={sub.at}
 							label={`${open.title} pages`}

@@ -11,6 +11,12 @@
 // A map vote or sm_setnextmap wins over the episode. titan-mapfetch knows who picked the next map
 // and keeps it in data/titan-map.txt (titantf/titan#714). Until somebody picks one, sm_nextmap is the
 // next episode too, so "nextmap" tells players the right map. Built by setup.sh with TITAN_GAMEMODES=mvm.
+//
+// An episode that is not on disk is not passed over (titantf/titan#1273): it becomes sm_nextmap, which
+// titan-mapfetch takes as a missing next map, downloads from FastDL and holds the map change for. Only
+// when that download fails (TitanMapfetch_OnFetched) does the episode after it come next; the error log
+// gets "Machine Attacks episode ... skipped" and staff in game are told, once an hour per map. Without
+// titan-mapfetch a missing episode is passed over as before.
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
@@ -27,6 +33,9 @@
 #define VARIANT_SIZE 20
 #define VARIANT_TYPE 16
 #define FIELD_STRING 2
+// An ended episode waits this long for a download (titan-mapfetch's helper gives up on one after 600 s).
+#define FETCH_SECONDS 900
+#define STAFF_QUIET 3600
 
 // The spells of episode 10b and the grappling hook of episode 13. unload_gamemodes.cfg turns them
 // off on every map. The other settings the maps send are TF2's own values or cheats.
@@ -38,6 +47,9 @@ int g_iSeconds;           // since the ask, or since the last vote
 Handle g_hChange;
 char g_sUnknown[128];     // the last ask for an episode the rotation does not have (logged once)
 char g_sBadName[256];     // the last picked name that is not a map name (logged once)
+char g_sFetching[MAP_LEN]; // the episode titan-mapfetch downloads for the rotation ("" = none)
+StringMap g_hFailed;      // episodes whose download failed on this map: the rotation passes over them
+StringMap g_hTold;        // map -> when staff were last told its download failed
 
 public Plugin myinfo =
 {
@@ -72,6 +84,8 @@ public void OnPluginStart()
 	g_hAcceptInput.AddParam(HookParamType_CBaseEntity);
 	g_hAcceptInput.AddParam(HookParamType_Object, VARIANT_SIZE, DHookPass_ByVal | DHookPass_ODTOR | DHookPass_OCTOR | DHookPass_OASSIGNOP);
 	g_hAcceptInput.AddParam(HookParamType_Int);
+	g_hFailed = new StringMap();
+	g_hTold = new StringMap();
 
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "point_servercommand")) != -1)
@@ -99,7 +113,7 @@ public Action Timer_NextEpisode(Handle timer)
 	char here[16], map[MAP_LEN];
 	if (OnEpisode(here, sizeof(here)) && !PickedMap(map, sizeof(map)) && RotationMap(here, true, map, sizeof(map)))
 	{
-		SetNextMap(map);
+		NextEpisode(map);
 	}
 	return Plugin_Stop;
 }
@@ -109,6 +123,83 @@ public void OnMapEnd()
 	delete g_hChange;
 	g_sUnknown[0] = '\0';
 	g_sBadName[0] = '\0';
+	g_sFetching[0] = '\0';
+	g_hFailed.Clear(); // the next map tries again: there may be room by then
+}
+
+// map becomes the next map; one that is not on disk is downloaded first by titan-mapfetch.
+void NextEpisode(const char[] map)
+{
+	if (IsMapValid(map))
+	{
+		SetNextMap(map);
+		return;
+	}
+	if (StrEqual(map, g_sFetching, false))
+	{
+		return;
+	}
+	strcopy(g_sFetching, sizeof(g_sFetching), map);
+	LogMessage("episode %s is not on disk: titan-mapfetch downloads it", map);
+	// SourceMod's SetNextMap refuses a map that is not on disk. titan-mapfetch's sm_nextmap hook fetches it,
+	// keeps the old next map meanwhile, makes it the next map once it is there and holds the change for it.
+	FindConVar("sm_nextmap").SetString(map);
+}
+
+// titan-mapfetch: a download ended (see titan-mapfetch.sp). Runs before titan-mapfetch decides the next map.
+public void TitanMapfetch_OnFetched(const char[] maps, bool ok, const char[] reason)
+{
+	if (g_sFetching[0] == '\0' || !StrEqual(maps, g_sFetching, false))
+	{
+		return;
+	}
+	char map[MAP_LEN];
+	strcopy(map, sizeof(map), g_sFetching);
+	g_sFetching[0] = '\0';
+	if (ok)
+	{
+		LogMessage("episode %s is on disk now", map);
+		return;
+	}
+	SkipEpisode(map, reason);
+}
+
+// The download of map failed: the rotation passes over it on this map and goes on to the episode after it.
+void SkipEpisode(const char[] map, const char[] reason)
+{
+	char id[16], next[MAP_LEN];
+	g_hFailed.SetValue(map, true);
+	bool found = EpisodeOf(map, id, sizeof(id)) && RotationMap(id, true, next, sizeof(next));
+	LogError("Machine Attacks episode %s skipped: its download failed (%s). Next episode: %s", map, reason, found ? next : "none");
+	TellStaff(map, reason);
+	if (!found)
+	{
+		return;
+	}
+	if (g_hChange != null)
+	{
+		strcopy(g_sEpisode, sizeof(g_sEpisode), next); // an ended episode waits in Timer_Change
+	}
+	NextEpisode(next);
+}
+
+// Staff in game (whoever may change the map: sm_fetchmap gets it once there is room), at most once an
+// hour per map. The error log line of SkipEpisode is the record.
+void TellStaff(const char[] map, const char[] reason)
+{
+	int now = GetTime(), last;
+	if (g_hTold.GetValue(map, last) && now - last < STAFF_QUIET)
+	{
+		return;
+	}
+	g_hTold.SetValue(map, now);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client) && CheckCommandAccess(client, "sm_fetchmap", ADMFLAG_CHANGEMAP))
+		{
+			PrintToChat(client, "%s(staff) Machine Attacks episode %s was skipped: %s. Free disk space, then sm_fetchmap %s.", TITAN_TAG, map, reason, map);
+		}
+	}
 }
 
 public MRESReturn OnAcceptInput(int entity, DHookReturn hReturn, DHookParam hParams)
@@ -214,7 +305,7 @@ void EpisodeEnded(const char[] ask, const char[] asked, const char[] here)
 		if (!StrEqual(ask, g_sUnknown))
 		{
 			strcopy(g_sUnknown, sizeof(g_sUnknown), ask);
-			LogMessage("the map asks for %s: the rotation has no such episode on disk", ask);
+			LogMessage("the map asks for %s: the rotation has no such episode that can be played", ask);
 		}
 		return;
 	}
@@ -228,11 +319,22 @@ void EpisodeEnded(const char[] ask, const char[] asked, const char[] here)
 	}
 	g_iSeconds = 0;
 	g_hChange = CreateTimer(1.0, Timer_Change, _, TIMER_REPEAT);
+	if (!IsMapValid(g_sEpisode))
+	{
+		NextEpisode(g_sEpisode); // Timer_Change waits for the download
+	}
+}
+
+// A rotation map that can come next: on disk, or titan-mapfetch can download it and its download did
+// not fail on this map.
+bool Playable(const char[] map)
+{
+	return IsMapValid(map) || (FindConVar("titan_mapfetch_port") != null && !g_hFailed.ContainsKey(map));
 }
 
 // The map of an episode in the mapcycle file, or of the one after it (the first one after the last).
 // Not ReadMapList(): it keeps its first look at which maps are on disk for as long as the file stays
-// the same.
+// the same, and it leaves out the maps that are not on disk.
 bool RotationMap(const char[] episode, bool after, char[] map, int maxlen)
 {
 	char path[PLATFORM_MAX_PATH], line[256], id[16];
@@ -253,7 +355,7 @@ bool RotationMap(const char[] episode, bool after, char[] map, int maxlen)
 			continue;
 		}
 		bool same = StrEqual(id, episode);
-		if (IsMapValid(line) && (after ? passed || map[0] == '\0' : same))
+		if (Playable(line) && (after ? passed || map[0] == '\0' : same))
 		{
 			strcopy(map, maxlen, line);
 			if (passed || !after)
@@ -275,7 +377,8 @@ public Action Timer_Change(Handle timer)
 		g_iSeconds = 0; // the vote may pick the map
 		return Plugin_Continue;
 	}
-	bool picked = PickedMap(map, sizeof(map));
+	// The episode's own download shows up as a pick ("set next map") until it ends.
+	bool picked = PickedMap(map, sizeof(map)) && !g_hFailed.ContainsKey(map) && !StrEqual(map, g_sEpisode, false);
 	if (!picked)
 	{
 		strcopy(map, sizeof(map), g_sEpisode);
@@ -284,7 +387,21 @@ public Action Timer_Change(Handle timer)
 	{
 		PrintToChatAll("%sEpisode finished. Next map: %s", TITAN_TAG, map);
 	}
-	// A picked map may still download. When that fails, titan-mapfetch drops the pick.
+	if (!picked && !IsMapValid(map) && g_iSeconds >= FETCH_SECONDS)
+	{
+		g_sFetching[0] = '\0';
+		SkipEpisode(map, "the download did not end in time"); // the next episode, or a new download
+		if (StrEqual(map, g_sEpisode, false))
+		{
+			g_hChange = null;
+			LogMessage("no episode to change to: the game's own map change goes ahead");
+			return Plugin_Stop;
+		}
+		g_iSeconds = CHANGE_SECONDS;
+		return Plugin_Continue;
+	}
+	// A picked map or the episode may still download. When a pick fails, titan-mapfetch drops it; when
+	// the episode fails, SkipEpisode puts the one after it in g_sEpisode.
 	if (g_iSeconds < CHANGE_SECONDS || !IsMapValid(map))
 	{
 		return Plugin_Continue;

@@ -57,6 +57,14 @@ beforeAll(async () => {
 			type: "Hat",
 		},
 		{ name: "Fixture Hat Deluxe", price: 0, quality: "Common", type: "Hat" },
+		{
+			// A legacy row: escaped and Windows line breaks (#1257).
+			description: "Line one\\nLine two\r\nLine three",
+			name: "Fixture Scroll",
+			price: 100,
+			quality: "Common",
+			type: "Miscellaneous",
+		},
 	]);
 	hatId = String(hat?._id);
 	await InventoryItemModel.create([
@@ -275,6 +283,17 @@ describe("GET /item", () => {
 		});
 		const none = await get<ItemLookup>("/item?q=no%20such%20thing");
 		expect(none.body).toEqual({ status: "not_found" });
+	});
+
+	test("a multi-line description arrives with real line breaks (#1257)", async () => {
+		const { body } = await get<ItemLookup>("/item?q=fixture%20scroll");
+		expect(body).toMatchObject({
+			item: {
+				description: "Line one\nLine two\nLine three",
+				name: "Fixture Scroll",
+			},
+			status: "ok",
+		});
 	});
 });
 

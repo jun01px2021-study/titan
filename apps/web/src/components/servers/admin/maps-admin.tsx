@@ -4,7 +4,7 @@ import { hasRole } from "@hype/auth/role-rank";
 import { Button } from "@hype/ui/components/button";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
-import { PlusIcon } from "lucide-react";
+import { CalendarClockIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { api } from "@/lib/api-client";
@@ -13,6 +13,7 @@ import type { MapsResponse } from "../types";
 import { AddMapsDialog, MAPS_KEY } from "./map-dialogs";
 import { MapLibraryView } from "./map-library-view";
 import { MapRequestsView } from "./map-requests-view";
+import { NextUpdateDialog } from "./next-update-dialog";
 
 type MapsTab = "library" | "requests";
 
@@ -40,6 +41,7 @@ export function MapsAdmin({ role }: { role: string }) {
 	const canEdit = hasRole(role, "admin");
 	const [filters, setFilters] = useUrlFilters(DEFAULTS);
 	const [adding, setAdding] = useState(false);
+	const [scheduling, setScheduling] = useState(false);
 	const tab = tabOf(filters.tab);
 	// The public list, which browsers may keep for five minutes: `no-store` so a
 	// map added a second ago is in the grid.
@@ -69,11 +71,19 @@ export function MapsAdmin({ role }: { role: string }) {
 						<TabsTrigger value="library">Map library</TabsTrigger>
 					</TabsList>
 				</Tabs>
-				{tab === "library" && canEdit ? (
-					<Button onClick={() => setAdding(true)}>
-						<PlusIcon data-icon="inline-start" />
-						Add maps
-					</Button>
+				{canEdit ? (
+					<div className="flex flex-wrap gap-2">
+						<Button onClick={() => setScheduling(true)} variant="secondary">
+							<CalendarClockIcon data-icon="inline-start" />
+							Next update
+						</Button>
+						{tab === "library" ? (
+							<Button onClick={() => setAdding(true)}>
+								<PlusIcon data-icon="inline-start" />
+								Add maps
+							</Button>
+						) : null}
+					</div>
 				) : null}
 			</div>
 			{tab === "requests" ? (
@@ -88,7 +98,10 @@ export function MapsAdmin({ role }: { role: string }) {
 				/>
 			)}
 			{canEdit ? (
-				<AddMapsDialog onOpenChange={setAdding} open={adding} />
+				<>
+					<AddMapsDialog onOpenChange={setAdding} open={adding} />
+					<NextUpdateDialog onOpenChange={setScheduling} open={scheduling} />
+				</>
 			) : null}
 		</div>
 	);

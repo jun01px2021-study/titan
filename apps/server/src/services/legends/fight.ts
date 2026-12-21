@@ -50,6 +50,7 @@ import {
 	sabotageAfterOrder,
 	writeLegendHeal,
 } from "./heal";
+import { preventedOrderHeal } from "./heal-prevented";
 import { legendTitle, postLegendNews } from "./news";
 import { legendsNotFound } from "./roster";
 
@@ -244,6 +245,7 @@ async function settleOrder(
 				],
 				{ session }
 			);
+			await preventedOrderHeal(boss, order, now, session);
 		}
 		return true;
 	});

@@ -57,6 +57,7 @@ import { flagsAdminRoutes } from "./admin/flags";
 import { ipBanRoutes } from "./admin/ip-bans";
 import { ledgerAdminRoutes } from "./admin/ledger";
 import { queuesRoutes } from "./admin/queues";
+import { adminSearchRoutes } from "./admin/search";
 import { isRoot } from "./admin/shared";
 import { staffRoutes } from "./admin/staff";
 import { ticketAdminRoutes } from "./admin/tickets";
@@ -98,6 +99,7 @@ export const adminRoutes = new Hono<AppEnv>()
 		}
 	)
 	.route("/", queuesRoutes)
+	.route("/", adminSearchRoutes)
 	.route("/", contentRoutes)
 	.route("/", flagsAdminRoutes)
 	.route("/", eventDatesAdminRoutes)

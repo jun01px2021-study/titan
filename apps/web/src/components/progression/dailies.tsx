@@ -27,6 +27,7 @@ import type {
 	DailyClaimResponse,
 	DailyTask,
 	DailyTaskKey,
+	WeeklyClaimResponse,
 } from "./types";
 import { WeeklyPlaytime } from "./weekly-playtime";
 
@@ -219,6 +220,30 @@ export function Dailies({
 		},
 	});
 
+	const claimWeekly = useMutation({
+		mutationFn: (tier: DailiesState["weekly"][number]["key"]) =>
+			api.post<WeeklyClaimResponse>(
+				`/api/progression/dailies/weekly/${tier}/claim`
+			),
+		onError: (error) => {
+			toast.error(
+				error instanceof ApiError
+					? error.message
+					: "Could not claim the reward. Try again."
+			);
+			queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+		},
+		onSuccess: ({ granted, weekly, weeklyHours }) => {
+			queryClient.setQueryData<DailiesState>(QUERY_KEY, (old) =>
+				old ? { ...old, weekly, weeklyHours } : old
+			);
+			invalidateMe();
+			toast.success("Weekly reward claimed", {
+				description: `${granted.reward} added to your inventory.`,
+			});
+		},
+	});
+
 	const site = data.tasks.filter((t) => t.scope === "site");
 	const forum = data.tasks.filter((t) => t.scope === "forum");
 	const row = (t: DailyTask) => (
@@ -259,7 +284,12 @@ export function Dailies({
 				>
 					<StreakPearls state={data} />
 				</Section>
-				<WeeklyPlaytime tiers={data.weekly} weeklyHours={data.weeklyHours} />
+				<WeeklyPlaytime
+					claiming={claimWeekly.isPending ? claimWeekly.variables : null}
+					onClaim={(tier) => claimWeekly.mutate(tier)}
+					tiers={data.weekly}
+					weeklyHours={data.weeklyHours}
+				/>
 			</div>
 		</div>
 	);

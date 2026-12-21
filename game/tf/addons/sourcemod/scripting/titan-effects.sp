@@ -144,6 +144,7 @@ public void OnMapStart()
 	PrecacheModel(EMOTE_AFK_SPRITE, true);
 	PrecacheSound(SOUND_SPRAY, true);
 	Dispenser_OnMapStart();
+	Voice_OnMapStart();
 }
 
 public void OnEntityDestroyed(int entity)

@@ -46,7 +46,7 @@ function PackList({
 	} else if (packs.length === 0) {
 		body = (
 			<p className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
-				There are no challenge packs yet.
+				There are no campaigns yet.
 			</p>
 		);
 	} else if (found.length === 0) {
@@ -87,7 +87,7 @@ function PackList({
 	return (
 		<div className="space-y-3">
 			<Input
-				aria-label="Find a challenge pack by name, category or code"
+				aria-label="Find a campaign by name, group or code"
 				autoFocus
 				onChange={(e) => setText(e.target.value)}
 				placeholder="Name, category or code"
@@ -100,7 +100,7 @@ function PackList({
 }
 
 /**
- * The challenge pack an event is tied to (staff): a search over every pack,
+ * The campaign an event is tied to (staff): a search over every pack,
  * opening as a dialog on a computer and a bottom sheet on a phone.
  */
 export function EventChallengeField({
@@ -156,10 +156,10 @@ export function EventChallengeField({
 				</Button>
 			) : null}
 			<PickerShell
-				description="Search the challenge packs by name, category or code."
+				description="Search the campaigns by name, group or code."
 				onOpenChange={setOpen}
 				open={open}
-				title="Choose a challenge pack"
+				title="Choose a campaign"
 			>
 				<PackList
 					loading={isPending}

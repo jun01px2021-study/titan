@@ -20,6 +20,11 @@ import { getActiveBan } from "../bans";
 import { notify } from "../notifications";
 import { getBlockers } from "./blockers";
 import { eraseAccount, ownedStepFailed, type Tally } from "./delete";
+import {
+	type NoticeRow,
+	saveNoticeContacts,
+	sendDeletionNotice,
+} from "./notice";
 import { accountPlans, type CollectionPlan } from "./policy";
 
 const DAY_MS = 86_400_000;
@@ -66,7 +71,7 @@ export function keepUntilFrom(now: Date): Date {
 export const accountHash = (userId: string, secret: string) =>
 	createHmac("sha256", secret).update(userId).digest("hex");
 
-interface RequestRow {
+interface RequestRow extends NoticeRow {
 	_id: mongoose.Types.ObjectId;
 	attempts?: number | null;
 	requestedAt: Date;
@@ -272,6 +277,8 @@ export async function runDeletion(
 		return "held";
 	}
 	const userId = row.userId as mongoose.Types.ObjectId;
+	// Before anything is erased: where to tell the player it is done (#205).
+	const contacts = await saveNoticeContacts(row, now);
 	const tally = await eraseAccount(
 		{ steamId, userId },
 		now,
@@ -312,6 +319,8 @@ export async function runDeletion(
 				completedAt,
 				heldReason: null,
 				keepUntil: keepUntilFrom(completedAt),
+				noticeDiscordId: null,
+				noticeEmail: null,
 				status: "done",
 				steamId: null,
 				userId: null,
@@ -325,6 +334,13 @@ export async function runDeletion(
 			{ id: String(row._id) }
 		);
 	}
+	const notice = await sendDeletionNotice(
+		String(row._id),
+		String(userId),
+		contacts,
+		completedAt
+	);
+	ctx.log("account deletion done", { id: String(row._id), notice });
 	return "done";
 }
 

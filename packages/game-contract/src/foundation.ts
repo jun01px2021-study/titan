@@ -67,6 +67,7 @@ export const GAME_SETTINGS_SHAPE = {
 	radioVolume: z.number().int().min(10).max(100),
 	reanimators: small,
 	reloadConsumable: flag,
+	respawnEffectUntilDeath: flag,
 	roundNotifications: flag,
 	shortChatPrefix: flag,
 	snow: flag,
@@ -226,13 +227,22 @@ export const debugCounterPrefix = defineCounterPrefix({
 
 /* -------------------------------- sections --------------------------------- */
 
+const CHAT_ICON_COLOR_RE = /^[0-9A-F]{6}$/;
+
+/** One part of a chat icon: an RRGGBB colour and the glyph drawn in it (★ ☆ ✦ ✧). */
+export const ChatIconPartSchema = z.object({
+	color: z.string().regex(CHAT_ICON_COLOR_RE),
+	glyph: z.string().min(1).max(2),
+});
+
 export const ProfileSectionSchema = z.object({
 	/**
 	 * Admin XP badge (#1164) of a current staff member with admin XP: `rank`
 	 * is the rank key (recruit, warden, sentinel, marshal, overseer, paragon),
 	 * `rankName` its display name and `level` the admin level. Every player
 	 * sees the rank next to the name; only staff viewers are shown the level
-	 * (the plugin decides per viewer). `rank` "" and `level` 0 = no badge.
+	 * (the plugin decides per viewer). `rank` "" and `level` 0 = no badge,
+	 * also when the player hides their admin level or is undercover (#1242).
 	 */
 	adminBadge: z.object({
 		level: z.number().int().min(0),
@@ -241,6 +251,19 @@ export const ProfileSectionSchema = z.object({
 	}),
 	/** True while it is the player's birthday in their own time zone (chat badge). */
 	birthday: z.boolean(),
+	/**
+	 * The role icons before the name in chat (#1241), drawn part by part as
+	 * `\x07<color><glyph>`: `staff` the admin rank's icon of a staff member
+	 * (the level badges of #1240) or the plain staff star, `contributor` the
+	 * contributor level's icon (#676) of a player whose Contributor badge
+	 * shows. Empty = no icon; what the player hides in their settings (#1242)
+	 * is left out, and `adminBadge` is then empty too. Titles never show in
+	 * chat, only over the head.
+	 */
+	chatIcons: z.object({
+		contributor: z.array(ChatIconPartSchema).max(3),
+		staff: z.array(ChatIconPartSchema).max(3),
+	}),
 	country: z.string(),
 	/** Profile status text (legacy `description`). */
 	description: z.string(),
@@ -274,10 +297,8 @@ export const ProfileSectionSchema = z.object({
 	siteRole: z.string(),
 	steamId: SteamId64,
 	/**
-	 * The title the player holds right now (a title of the day or a region
-	 * owner title), else "Contributor" for a player with commits to titan.tf's
-	 * public GitHub repositories: the chat tag before the name. `name` is ""
-	 * without one,
+	 * The title the player wears (Loadout > Title): it floats over their head
+	 * and never shows in chat (#945, #1241). `name` is "" without one,
 	 * `color` is the tag's RRGGBB, `xpBoostPct` the holder's XP bonus in
 	 * percent on top of every other boost (0 = none).
 	 */
@@ -309,7 +330,7 @@ export type ProfileSection = z.infer<typeof ProfileSectionSchema>;
 
 export const profileSection = defineSection({
 	description:
-		"Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now, the admin XP badge of a staff member and their own time zone.",
+		"Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they wear (shown over the head), the admin XP badge of a staff member, the staff and contributor icons before their name in chat and their own time zone.",
 	domain: "foundation",
 	name: "profile",
 	schema: ProfileSectionSchema,

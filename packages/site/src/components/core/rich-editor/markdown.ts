@@ -24,6 +24,12 @@ import {
 } from "platejs";
 import remarkGfm from "remark-gfm";
 
+import {
+	BaseMentionPlugin,
+	linksToMentions,
+	mentionsToLinks,
+} from "./mention-node";
+
 /** Blocks a list item can be: lists are indented blocks in Plate. */
 export const LIST_TARGETS = [
 	KEYS.p,
@@ -61,6 +67,7 @@ export const basePlugins = [
 	BaseCodeBlockPlugin,
 	BaseLinkPlugin,
 	BaseImagePlugin,
+	BaseMentionPlugin,
 	BaseIndentPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	BaseListPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	MarkdownPlugin.configure({ options: markdownOptions }),
@@ -103,7 +110,8 @@ export function markdownToValue(markdown: string): Value {
 	);
 	// `withoutMdx`: no pass that tidies HTML tags (it rewrites `<3 and a >`).
 	const value = deserializeMd(getConverter(), safe, { withoutMdx: true });
-	return value.length > 0 ? value : emptyValue();
+	// Stored mentions (`@` + profile link) become one mention piece each.
+	return value.length > 0 ? linksToMentions(value) : emptyValue();
 }
 
 /**
@@ -205,10 +213,9 @@ const ZERO_WIDTH_RE = /\u200B/gu;
 /** Editor content as the site's Markdown, trimmed at the end. */
 export function valueToMarkdown(value: Value): string {
 	// Zero-width spaces go first: an empty paragraph is then only blank lines.
-	const markdown = serializeMd(getConverter(), { value }).replace(
-		ZERO_WIDTH_RE,
-		""
-	);
+	const markdown = serializeMd(getConverter(), {
+		value: mentionsToLinks(value),
+	}).replace(ZERO_WIDTH_RE, "");
 	return unescapeTokens(markdown)
 		.replace(TRAILING_SPACE_RE, "")
 		.replace(END_SPACE_RE, "");

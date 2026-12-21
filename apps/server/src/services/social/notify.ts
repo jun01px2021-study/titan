@@ -8,6 +8,7 @@ import { type mongoose, NotificationModel } from "@hype/db";
 
 import { newlyMentionedUserIds } from "../core/mention-links";
 import { inAudience } from "../guilds/post-access";
+import { blockersAmong } from "./block-checks";
 
 type Id = string | mongoose.Types.ObjectId;
 
@@ -68,8 +69,8 @@ export const mentionHref = (place: MentionPlace): string =>
 
 /**
  * Tell each player a text mentions, once: never the author, never someone who
- * may not read it, and after an edit only players the old text did not
- * mention. Returns who was told.
+ * may not read it or blocked the author, and after an edit only players the
+ * old text did not mention. Returns who was told.
  */
 export async function notifyMentions(
 	opts: MentionPlace & {
@@ -83,9 +84,12 @@ export async function notifyMentions(
 	}
 ): Promise<mongoose.Types.ObjectId[]> {
 	const ids = await newlyMentionedUserIds(opts.text, opts.previous);
+	// A player who blocked the author is not told (#216).
+	const blockers = await blockersAmong(opts.authorId, ids);
 	const recipients = ids.filter(
 		(id) =>
 			String(id) !== String(opts.authorId) &&
+			!blockers.has(String(id)) &&
 			inAudience(opts.audience ?? null, id)
 	);
 	await notify(

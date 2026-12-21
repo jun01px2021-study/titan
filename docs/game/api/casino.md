@@ -712,6 +712,109 @@ Result:
 }
 ```
 
+### `casino.jackpot.refund`
+
+Refund an open jackpot round in full (#1254). Server-scoped and not immediate (queued through an API outage, it must not expire). timeout: no second player joined within `titan_jackpot_refund_timeout` of the first entry; disconnect: `steamId`, the only entrant, left (credited offline); restart: every open round of this server started before the event. A round with two or more entrants is NOT_REFUNDABLE for timeout and disconnect (it is drawn instead); an unknown round is ROUND_NOT_FOUND. The round moves open → refunded once, so a retry, duplicate or later map end refunds nothing more (empty `refunds`). Players not on the server get a `casino.jackpot.refunded` notice on their next join.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `casino` | no | – | server | 1 | 30/min per server | 400 d | titan-casino |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "timeout",
+        "disconnect",
+        "restart"
+      ]
+    },
+    "roundId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{6,64}$"
+    },
+    "steamId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reason"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "timeout",
+        "disconnect",
+        "restart"
+      ]
+    },
+    "refundedCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "refunds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "notify": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "timeout",
+              "disconnect",
+              "map_end",
+              "restart",
+              "expired"
+            ]
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountCents",
+          "notify",
+          "reason",
+          "roundId",
+          "steamId"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reason",
+    "refundedCents",
+    "refunds"
+  ]
+}
+```
+
 ### `casino.mapEnd`
 
 Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, refunds the stake (not the lucky coins) of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. Server-scoped and not immediate (it must not expire).
@@ -748,6 +851,45 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "jackpot": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "notify": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "timeout",
+              "disconnect",
+              "map_end",
+              "restart",
+              "expired"
+            ]
+          },
+          "roundId": {
+            "type": "string"
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountCents",
+          "notify",
+          "reason",
+          "roundId",
+          "steamId"
+        ]
+      }
+    },
     "jackpotRefunds": {
       "type": "integer",
       "minimum": -9007199254740991,
@@ -766,6 +908,7 @@ Result:
   },
   "required": [
     "duelsCancelled",
+    "jackpot",
     "jackpotRefunds",
     "refundedCents",
     "towerRefunds"

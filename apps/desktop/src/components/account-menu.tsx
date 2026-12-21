@@ -255,7 +255,7 @@ export function AccountMenu({
 		{
 			icon: ClapperboardIcon,
 			label: "Studio",
-			open: () => openSitePage("/sfm"),
+			open: () => openSitePage("/studio/film"),
 		},
 		{ icon: SettingsIcon, label: "Settings", open: onOpenSettings },
 	];

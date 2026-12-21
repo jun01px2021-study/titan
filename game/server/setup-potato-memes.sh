@@ -52,4 +52,5 @@ if [[ $TITAN_GAMEMODES == mvm ]]; then
 	done <<<"$potato_rows"
 	grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 { print $1 "\t" $5 }' | tf2_write "$SM/configs/map-downloads.txt" 644
 	say "Memes vs Machines files: $((potato_n - potato_bad)) of $potato_n in tf/custom/potato-memes$([[ $potato_bad == 0 ]] || echo ", $potato_bad download or hash FAILED (see $LOG)")"
+	. "$G/server/setup-mvm-additions.sh"   # #805: the robot icons of mode-mvm-additions.txt, from the FastDL
 fi

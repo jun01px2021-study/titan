@@ -10,8 +10,10 @@
 // catalogue item marked as Flair, so the rule holds the day Flair gets an
 // inventory item. When `flairTradeable(item)` lands in the flair catalogue
 // (branch flair-sources), `isFlairLocked` is the one place to call it.
+import { isMedalItemType } from "@hype/contracts/medal-items";
 import { StoreItemModel } from "@hype/db";
 
+import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
 import { type Id, MarketError, type Session, toObjectId } from "./common";
 
 export interface TradableDef {
@@ -60,6 +62,9 @@ export const GIFT_BLOCKED_FUNCTION_RE = /gift|exppack|refund/i;
  * GIFT_BLOCKED_FUNCTION_RE.
  */
 export function giftBlockReason(def: TradableDef): string | null {
+	if (isMedalItemType(def.type)) {
+		return MEDAL_LOCKED_MESSAGE;
+	}
 	if (isFlairLocked(def)) {
 		return "Flair you earned or got in a season cannot be given.";
 	}
@@ -99,8 +104,11 @@ export function copyBlockReason(copy: CopyState): string | null {
 		: "Equipped items cannot be given. Unequip it first.";
 }
 
-/** Refuse Flair on any Marketplace path (listing, swap, buy order, sell). */
+/** Refuse Flair and medals on any Marketplace path (listing, swap, buy order, sell). */
 export function assertMarketable(def: TradableDef): void {
+	if (isMedalItemType(def.type)) {
+		throw new MarketError(409, "NOT_TRADABLE", MEDAL_LOCKED_MESSAGE);
+	}
 	if (isFlairLocked(def)) {
 		throw new MarketError(
 			409,

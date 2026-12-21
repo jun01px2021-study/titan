@@ -47,6 +47,7 @@ export interface RelayItem {
 	/** Discord user id or SteamID64. */
 	target: string;
 	text: string;
+	/** The ticket's number; 0 for a notice not about a ticket. */
 	ticket: number;
 }
 
@@ -117,6 +118,22 @@ export async function queueTicketRelay(
 }
 
 /**
+ * Queue a Discord DM that is not about a ticket (the account-deleted notice,
+ * #205). Never throws: false when it could not be queued.
+ */
+export async function queueDiscordNotice(
+	target: string,
+	text: string
+): Promise<boolean> {
+	try {
+		await SupportRelayModel.create({ channel: "discord", target, text });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
  * Up to RELAY_BATCH pending rows of one channel, oldest first, claimed for
  * RELAY_CLAIM_MS or longer. Each claim counts as an attempt; a row claimed
  * SUPPORT_RELAY_MAX_ATTEMPTS times without being sent is marked failed.
@@ -142,10 +159,10 @@ export async function claimRelays(
 	const candidates = await SupportRelayModel.find(free)
 		.sort({ createdAt: 1 })
 		.limit(RELAY_BATCH)
-		.select({ attempts: 1 })
+		.select({ attempts: 1, ticketId: 1 })
 		.lean();
 	const items: RelayItem[] = [];
-	for (const { _id, attempts } of candidates) {
+	for (const { _id, attempts, ticketId } of candidates) {
 		const until = new Date(now.getTime() + RELAY_CLAIM_MS * 2 ** attempts);
 		// One row at a time so two pollers never claim the same row.
 		// biome-ignore lint/performance/noAwaitInLoops: see above
@@ -158,12 +175,14 @@ export async function claimRelays(
 				number: 1,
 			})
 			.lean();
-		if (row?.ticketId) {
+		// A row whose ticket is gone is skipped; a notice made without a
+		// ticket (account deleted) goes out with ticket 0.
+		if (row && (row.ticketId || !ticketId)) {
 			items.push({
 				id: String(row._id),
 				target: row.target,
 				text: row.text,
-				ticket: row.ticketId.number,
+				ticket: row.ticketId?.number ?? 0,
 			});
 		}
 	}

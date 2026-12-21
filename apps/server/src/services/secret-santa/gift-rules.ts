@@ -17,6 +17,7 @@ import {
 	CHEMISTRY_SET_TYPE,
 } from "@hype/contracts/chemistry-rules";
 import { isCraftedQuality } from "@hype/contracts/items";
+import { isMedalItemType } from "@hype/contracts/medal-items";
 import type {
 	SantaGiftableItem,
 	SantaGiftableList,
@@ -30,6 +31,7 @@ import {
 
 import { cleanItemName } from "../commerce/items";
 import { dollars } from "../market/common";
+import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
 
 import {
 	type Id,
@@ -199,6 +201,9 @@ export function giftRefusal(
 ): string | null {
 	if (!def) {
 		return "This item is no longer in the catalogue.";
+	}
+	if (isMedalItemType(def.type)) {
+		return MEDAL_LOCKED_MESSAGE;
 	}
 	if (isCurrencyLike(def)) {
 		return "Gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.";

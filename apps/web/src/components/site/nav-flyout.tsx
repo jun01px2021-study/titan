@@ -44,19 +44,31 @@ let shown: (() => void) | null = null;
  * (`[data-popup-open]`, rail.css).
  */
 export function NavFlyout({
+	aside,
 	children,
 	expanded,
+	head = true,
 	href,
+	isOpen,
 	items,
 	onNavigate,
 	onToggle,
 	title,
 }: {
+	/** Shown after a flyout item's title (FlyoutPanel). */
+	aside?: (href: string) => ReactNode;
 	/** The row's own link. */
 	children: ReactNode;
 	/** Its pages show under it in the sidebar. */
 	expanded: boolean;
+	/**
+	 * The flyout starts with the row's own page, in bold. Off for a row that
+	 * stands for a group with no page of its own (the staff console's).
+	 */
+	head?: boolean;
 	href: Route;
+	/** Whether a page is open (FlyoutPanel); the site's own rule by default. */
+	isOpen?: (href: string) => boolean;
 	/** The pages under the row that this viewer may see. */
 	items: NavChild[];
 	onNavigate?: () => void;
@@ -289,10 +301,12 @@ export function NavFlyout({
 				? createPortal(
 						<FlyoutPanel
 							anchor={row.current}
+							aside={aside}
 							depth={0}
 							focusFirst={via.focus}
-							head={{ href, title }}
+							head={head ? { href, title } : undefined}
 							id={panelId}
+							isOpen={isOpen}
 							items={items}
 							label={`${title} pages`}
 							onBack={root.closeAll}

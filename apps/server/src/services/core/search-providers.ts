@@ -24,6 +24,8 @@ import {
 	contentPreview,
 	loadContentRenderContext,
 } from "../social/content-text";
+// The Players section ranked for the viewer (#1056).
+import "../social/player-suggestions";
 import {
 	escapeRegex,
 	registerSearchProvider,
@@ -140,12 +142,16 @@ async function searchThreads(
 	})
 		.sort({ viewCount: -1 })
 		.maxTimeMS(SEARCH_MAX_TIME_MS)
-		.select({ authorId: 1, title: 1 })
+		.select({ archivedAt: 1, authorId: 1, title: 1 })
 		.limit(limit)
 		.lean();
 	const names = await authorNames(threads.map((t) => t.authorId));
 	return threads.map((t) => ({
-		description: names.get(String(t.authorId)) || undefined,
+		// Archived threads (#451) stay findable, marked as such (#1234).
+		description:
+			[t.archivedAt ? "Archived" : "", names.get(String(t.authorId))]
+				.filter(Boolean)
+				.join(" · ") || undefined,
 		href: `/forum/thread/${String(t._id)}`,
 		id: String(t._id),
 		title: t.title,

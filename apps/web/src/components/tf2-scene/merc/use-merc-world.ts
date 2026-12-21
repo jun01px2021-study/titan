@@ -58,18 +58,22 @@ function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
 export function useMercWorld(options: {
 	canvas: RefObject<HTMLCanvasElement | null>;
 	cls: TfClass;
+	/** An emote's sprite URL, shown over his head. */
+	emote?: string | null;
 	frame: RefObject<HTMLElement | null>;
 	look: TrailLook;
 	team: TeamId;
 }): MercStatus {
 	const { canvas, cls, frame, team } = options;
 	const { color, type } = options.look;
+	const sprite = options.look.sprite ?? null;
+	const emote = options.emote ?? null;
 	const [status, setStatus] = useState<MercStatus>("waiting");
 	const [world, setWorld] = useState<MercWorld | null>(null);
 	const onScreen = useOnScreen(frame);
 	const reduced = useReducedMotion();
-	const latest = useRef({ cls, look: { color, type }, team });
-	latest.current = { cls, look: { color, type }, team };
+	const latest = useRef({ cls, look: { color, sprite, type }, team });
+	latest.current = { cls, look: { color, sprite, type }, team };
 	const still = useRef(reduced);
 	still.current = reduced;
 	const started = useRef<boolean>(false);
@@ -141,13 +145,27 @@ export function useMercWorld(options: {
 		}
 		let live = true;
 		world
-			.setTrail({ color, type })
+			.setTrail({ color, sprite, type })
 			.then(() => live && still.current && world.layStill())
 			.catch(() => undefined);
 		return () => {
 			live = false;
 		};
-	}, [color, type, world]);
+	}, [color, sprite, type, world]);
+
+	useEffect(() => {
+		if (!world) {
+			return;
+		}
+		let live = true;
+		world
+			.setEmote(emote)
+			.then(() => live && still.current && world.layStill())
+			.catch(() => undefined);
+		return () => {
+			live = false;
+		};
+	}, [emote, world]);
 
 	useEffect(() => {
 		if (!world) {

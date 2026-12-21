@@ -124,8 +124,15 @@ describe("challenge packs", () => {
 			offerEndsAt: null,
 			pack: {
 				after: [],
-				bonus: { completed: 0, target: 5 },
+				// The bonus stands apart: a year of Titan+ for all five.
+				bonus: {
+					completed: 0,
+					rewards: [{ amount: 12, kind: "plus" }],
+					target: 5,
+				},
 				event: false,
+				// Five named challenges, no numbers: a set, not a sequence.
+				ordered: false,
 			},
 			status: "active",
 		});
@@ -293,14 +300,26 @@ describe("challenge packs", () => {
 			"Complete Wave 2",
 			"Complete Wave 10",
 		]);
+		// A dated step shows what it will ask before it opens; one with no
+		// date stays out. A step that opens later makes the pack a sequence.
+		expect(locked?.pack?.ordered).toBe(true);
 		expect(locked?.pack?.steps).toEqual([
 			...(locked?.tasks ?? []).map((t) => ({
 				detail: "on mvm_skullcove_ultimate",
 				name: t.label,
+				preview: null,
+				rewards: [],
 				taskId: t.id,
 				unlockAt: null,
 			})),
-			{ detail: "", name: null, taskId: null, unlockAt: soon.toISOString() },
+			{
+				detail: "on mvm_skullcove_ultimate",
+				name: "Bonus wave",
+				preview: { goal: 1, rule: expect.any(Object) },
+				rewards: [],
+				taskId: null,
+				unlockAt: soon.toISOString(),
+			},
 		]);
 
 		// Part 1 finished in game: Part 2 opens and says it is done.

@@ -10,6 +10,10 @@
 // also files every open bug ticket made before this existed (the backfill).
 // Off without GITHUB_ISSUES_TOKEN (a fine-grained token, Issues: write on the
 // repo only), so dev and test never post.
+//
+// One issue per ticket: a try notes postedAt just before it posts, so when
+// GitHub took the post but the answer was lost (timeout, crash before saving),
+// the retry finds the ticket's hidden marker on GitHub instead of posting again.
 import { hasRole } from "@hype/auth";
 import type { TicketGithub } from "@hype/contracts/support";
 import { GameServerModel, SupportTicketModel, TICKET_STATUS } from "@hype/db";
@@ -20,6 +24,7 @@ import { membersOf } from "./categories";
 import { SITE_URL } from "./constants";
 import { supportConflict, supportNotFound } from "./errors";
 import {
+	BASE_LABELS,
 	duplicateComment,
 	type IssueContext,
 	type IssueTicket,
@@ -30,6 +35,7 @@ import {
 	looksLikeTest,
 	sameBug,
 	subjectPlace,
+	ticketMarker,
 } from "./github-issue-text";
 import { loadPeople, personOrUnknown } from "./people";
 import { ticketAttachmentView } from "./ticket-attachments";
@@ -44,6 +50,10 @@ export const MAX_ATTEMPTS = 5;
 /** Window of the "same bug again" check. */
 export const DEDUPE_MS = 24 * 3_600_000;
 const FETCH_TIMEOUT_MS = 15_000;
+/** Clock slack when looking for what a lost try posted. */
+const POSTED_SLACK_MS = 60_000;
+/** Labels every filed issue starts with (the lost-try lookup filters on them). */
+const FILED_LABELS = BASE_LABELS.join(",");
 
 export interface IssueDeps {
 	fetch?: typeof fetch;
@@ -69,15 +79,25 @@ const repoOf = (deps: IssueDeps) => deps.repo ?? ISSUES_REPO;
 export const issueFilingEnabled = (deps: IssueDeps = {}): boolean =>
 	Boolean(tokenOf(deps));
 
+/** GitHub answered with an error (it did not take the post when 4xx). */
+class GithubError extends Error {
+	readonly status: number;
+	constructor(status: number, message: string) {
+		super(message);
+		this.status = status;
+	}
+}
+
+/** POST with a body, GET without one. */
 async function github<T>(
 	deps: IssueDeps,
 	path: string,
-	body: Record<string, unknown>
+	body?: Record<string, unknown>
 ): Promise<T> {
 	const doFetch = deps.fetch ?? fetch;
 	const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
 	const res = await doFetch(`${API}/repos/${repoOf(deps)}${path}`, {
-		body: JSON.stringify(body),
+		body: body ? JSON.stringify(body) : undefined,
 		headers: {
 			accept: "application/vnd.github+json",
 			authorization: `Bearer ${tokenOf(deps)}`,
@@ -85,7 +105,7 @@ async function github<T>(
 			"user-agent": "titan.tf",
 			"x-github-api-version": "2022-11-28",
 		},
-		method: "POST",
+		method: body ? "POST" : "GET",
 		signal: deps.signal ? AbortSignal.any([deps.signal, timeout]) : timeout,
 	});
 	if (!res.ok) {
@@ -94,7 +114,11 @@ async function github<T>(
 			.json()
 			.then((j) => (j as { message?: string } | null)?.message ?? "")
 			.catch(() => "");
-		throw new Error(`GitHub ${res.status} on ${path} ${detail}`.trim());
+		const [where] = path.split("?");
+		throw new GithubError(
+			res.status,
+			`GitHub ${res.status} on ${where} ${detail}`.trim()
+		);
 	}
 	return (await res.json()) as T;
 }
@@ -192,6 +216,61 @@ function issueTicket(ticket: TicketDoc): IssueTicket {
 	};
 }
 
+interface Posted {
+	body?: string | null;
+	html_url: string;
+	number?: number;
+}
+
+/**
+ * What an earlier try of this ticket posted although it failed (its answer
+ * was lost): the issue, or the comment on `onIssue`, with the ticket's marker.
+ * Null when no earlier try got as far as posting.
+ */
+async function lostPost(
+	ticket: TicketDoc,
+	deps: IssueDeps,
+	onIssue: number | null
+): Promise<Posted | null> {
+	const postedAt = ticket.github?.postedAt;
+	if (!postedAt) {
+		return null;
+	}
+	const since = new Date(postedAt.getTime() - POSTED_SLACK_MS).toISOString();
+	const path = onIssue
+		? `/issues/${onIssue}/comments?since=${since}&per_page=100`
+		: `/issues?state=all&labels=${encodeURIComponent(FILED_LABELS)}&since=${since}&per_page=100`;
+	const marker = ticketMarker(ticket.number);
+	const found = await github<Posted[]>(deps, path);
+	return found.find((p) => p.body?.includes(marker)) ?? null;
+}
+
+/** Post to GitHub, noting the moment first so a lost answer is found later. */
+async function postOnce<T>(
+	number: number,
+	deps: IssueDeps,
+	path: string,
+	body: Record<string, unknown>,
+	now: Date
+): Promise<T> {
+	await SupportTicketModel.updateOne(
+		{ number },
+		{ $set: { "github.postedAt": now } }
+	);
+	try {
+		return await github<T>(deps, path, body);
+	} catch (error) {
+		// A 4xx answer means GitHub did not take it: nothing to look for later.
+		if (error instanceof GithubError && error.status < 500) {
+			await SupportTicketModel.updateOne(
+				{ number },
+				{ $unset: { "github.postedAt": "" } }
+			);
+		}
+		throw error;
+	}
+}
+
 async function post(
 	ticket: TicketDoc,
 	deps: IssueDeps,
@@ -204,9 +283,16 @@ async function post(
 	};
 	const first = await earlierSameBug(ticket, now);
 	if (first?.github?.issue) {
-		await github(deps, `/issues/${first.github.issue}/comments`, {
-			body: duplicateComment(t, ctx),
-		});
+		const lost = await lostPost(ticket, deps, first.github.issue);
+		if (!lost) {
+			await postOnce(
+				t.number,
+				deps,
+				`/issues/${first.github.issue}/comments`,
+				{ body: duplicateComment(t, ctx) },
+				now
+			);
+		}
 		const url = first.github.url ?? "";
 		await settle(t.number, {
 			duplicateOf: first.number,
@@ -221,11 +307,21 @@ async function post(
 			url,
 		};
 	}
-	const issue = await github<{ html_url: string; number: number }>(
-		deps,
-		"/issues",
-		{ body: issueBody(t, ctx), labels: issueLabels(t), title: issueTitle(t) }
-	);
+	const lost = await lostPost(ticket, deps, null);
+	const issue =
+		lost?.number === undefined
+			? await postOnce<{ html_url: string; number: number }>(
+					t.number,
+					deps,
+					"/issues",
+					{
+						body: issueBody(t, ctx),
+						labels: issueLabels(t),
+						title: issueTitle(t),
+					},
+					now
+				)
+			: { html_url: lost.html_url, number: lost.number };
 	await settle(t.number, {
 		filedAt: now,
 		issue: issue.number,

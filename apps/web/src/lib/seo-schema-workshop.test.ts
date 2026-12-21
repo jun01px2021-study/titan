@@ -77,7 +77,7 @@ describe("maps", () => {
 const submission = {
 	commentCount: 4,
 	favouriteCount: 2,
-	images: [{ description: "", id: "i", title: "", url: "/w/b.png" }],
+	images: [{ description: "", id: "i", title: "", url: "/workshop/b.png" }],
 	rating: { total: 0 },
 	submission: {
 		author: { avatar: "", name: "Scout", steamId: "76561198000000002" },
@@ -85,7 +85,7 @@ const submission = {
 		deleted: false,
 		id: "65a1b2c3d4e5f60718293a4b",
 		result: "accepted",
-		thumbnail: "/w/a.png",
+		thumbnail: "/workshop/a.png",
 		title: "Bonk hat",
 		type: "Item",
 		updatedAt: "2026-02-03T00:00:00.000Z",
@@ -105,8 +105,8 @@ describe("workshop", () => {
 		const node = schema.submissionNode(submission, "A hat.");
 		expect(node.url).toBe("https://titan.tf/workshop/65a1b2c3d4e5f60718293a4b");
 		expect(node.image).toEqual([
-			"https://titan.tf/w/a.png",
-			"https://titan.tf/w/b.png",
+			"https://titan.tf/workshop/a.png",
+			"https://titan.tf/workshop/b.png",
 		]);
 		expect(node.interactionStatistic).toHaveLength(3);
 		expect(schema.isHiddenSubmission(submission)).toBe(false);

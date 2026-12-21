@@ -1,5 +1,6 @@
 // Work package: challenges. Extra scheduled jobs owned by this package (append here).
 
+import { ARCADE_PACK } from "../services/challenges/arcade-pack";
 import { startLiveSets } from "../services/challenges/auto-start";
 import {
 	completeCommunityChallenge,
@@ -49,18 +50,19 @@ const communityChallengeComplete = defineJob({
 
 /**
  * Puts the code-defined challenge packs in place (Smissmas: all five pay a
- * year of Titan Plus; Slender Fortress, #361) once each one is on. A no-op
- * for a pack that exists.
+ * year of Titan Plus; Slender Fortress, #361; the Arcade Campaign, #989) once
+ * each one is on. A no-op for a pack that exists.
  */
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
 	async run(ctx) {
 		const results: Awaited<ReturnType<typeof ensureSeasonPack>>[] = [];
-		for (const pack of SEASON_PACKS) {
+		for (const pack of [...SEASON_PACKS, ARCADE_PACK]) {
 			// biome-ignore lint/performance/noAwaitInLoops: packs are put in place one at a time
 			const result = await ensureSeasonPack(pack);
 			if (
 				result.created ||
+				result.reason === "switched-on" ||
 				result.reason === "missing-modules" ||
 				result.reason === "missing-items"
 			) {

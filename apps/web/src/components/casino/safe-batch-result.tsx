@@ -3,6 +3,7 @@
 import type { SafeBatchResult } from "@hype/contracts/casino";
 import { cn } from "@hype/ui/lib/utils";
 import { BombIcon, CheckIcon, XIcon } from "lucide-react";
+import { BatchSummary } from "@/components/core/batch-result";
 import { formatCredits } from "@/lib/format";
 import { countLabel, padCode } from "./format";
 
@@ -41,37 +42,24 @@ function stopNote(result: SafeBatchResult) {
  */
 export function SafeBatchSummary({ result }: { result: SafeBatchResult }) {
 	const won = result.winningCode !== null;
-	const note = stopNote(result);
-	let Icon = XIcon;
+	let icon = XIcon;
 	if (won) {
-		Icon = CheckIcon;
+		icon = CheckIcon;
 	} else if (result.exploded) {
-		Icon = BombIcon;
+		icon = BombIcon;
 	}
 	return (
-		<div
-			aria-live="polite"
-			className={cn(
-				"space-y-2 rounded-lg border p-3",
-				won ? "border-success/50 bg-success/10" : "bg-muted/40"
-			)}
-			role="status"
+		<BatchSummary
+			headline={headline(result)}
+			icon={icon}
+			note={stopNote(result)}
+			stats={[
+				`${countLabel(result.codes.length, "code", "codes")} tried`,
+				`${countLabel(result.spent, "lucky coin", "lucky coins")} spent`,
+				`${countLabel(result.luckycoins, "lucky coin", "lucky coins")} left`,
+			]}
+			success={won}
 		>
-			<p className="flex items-start gap-2 font-medium text-sm">
-				<Icon
-					className={cn(
-						"mt-0.5 size-4 shrink-0",
-						won ? "text-success" : "text-muted-foreground"
-					)}
-				/>
-				<span>{headline(result)}</span>
-			</p>
-			<p className="text-muted-foreground text-xs tabular-nums">
-				{countLabel(result.codes.length, "code", "codes")} tried ·{" "}
-				{countLabel(result.spent, "lucky coin", "lucky coins")} spent ·{" "}
-				{countLabel(result.luckycoins, "lucky coin", "lucky coins")} left
-			</p>
-			{note ? <p className="text-sm">{note}</p> : null}
 			<ul
 				aria-label="Codes tried"
 				className="flex max-h-28 flex-wrap gap-1 overflow-y-auto"
@@ -90,6 +78,6 @@ export function SafeBatchSummary({ result }: { result: SafeBatchResult }) {
 					</li>
 				))}
 			</ul>
-		</div>
+		</BatchSummary>
 	);
 }

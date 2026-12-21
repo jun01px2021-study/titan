@@ -58,6 +58,35 @@ export interface SeenBadgesResponse {
 	seenBadges: string[];
 }
 
+/** `Me.playing`: the server a signed-in player is in a game on (#758). */
+export interface MePlaying {
+	/** The server's address (`host:port`), as the server list has it. */
+	address: string;
+	/** Two-letter region prefix of the name ("SG"). */
+	country: string;
+	/** The server's name without the region prefix. */
+	server: string;
+}
+
+/**
+ * The ban that locks a signed-in account out of titan.tf, the API and the
+ * launcher (#835). While it is set the API answers `403 BANNED` to everything
+ * but the account itself, the ban status and the appeal; clients show the ban
+ * screen (`/banned`) instead.
+ */
+export interface MeBan {
+	createdAt: string;
+	/** Null while permanent. */
+	expiresAt: string | null;
+	/** Ban ID shown to the player (legacy id when imported). */
+	id: string;
+	permanent: boolean;
+	reason: string;
+}
+
+/** Code of the `403` every locked route answers a banned account with. */
+export const BANNED_CODE = "BANNED";
+
 /** `GET /api/core/me` (401 when signed out). */
 export interface Me {
 	/**
@@ -66,9 +95,17 @@ export interface Me {
 	 */
 	age?: AgeStatus;
 	balances: Balances;
+	/** Set while the account is locked out by a ban (#835); staff never are. */
+	ban?: MeBan | null;
 	level: number;
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;
+	/**
+	 * The game server this player is on right now (#758), from the game
+	 * session (the profile's "Playing on" status); null when not in a game.
+	 * Absent from an older server.
+	 */
+	playing?: MePlaying | null;
 	plus: boolean;
 	profile: MeProfile | null;
 	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */

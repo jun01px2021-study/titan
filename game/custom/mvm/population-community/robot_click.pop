@@ -7,7 +7,7 @@ population
 		T_TFBot_Scout_Tiny_Melee
 		{
 			Class Scout
-			ClassIcon scout_minion
+			ClassIcon scout
 			Name "Minion Scout"
 			Skill Expert
 			WeaponRestrictions MeleeOnly
@@ -16,7 +16,7 @@ population
 		T_TFBot_Scout_Tiny
 		{
 			Class Scout
-			ClassIcon scout_minion
+			ClassIcon scout
 			Name "Minion Scout"
 			Skill Expert
 			Scale 0.5
@@ -686,7 +686,7 @@ population
 		}
 		T_TFBot_Scout_Milk_Expert
 		{
-			ClassIcon	scout_shortstop_hyper
+			ClassIcon	scout_shortstop
 			Name	"Special Delivery Scout"
 			Class	Scout
 			Skill	Expert
@@ -710,7 +710,7 @@ population
 		}
 		T_TFBot_Scout_Shortstop_Expert
 		{
-			ClassIcon	scout_shortstop_hyper
+			ClassIcon	scout_shortstop
 			Health	650
 			Name	"Hyper Shortstop Scout"
 			Scale	1.4
@@ -940,7 +940,7 @@ population
 		}
 		T_TFBot_Scout_Pistol_Heal_Hyper
 		{
-			ClassIcon	scout_peppistol_hyper
+			ClassIcon	scout_peppistol
 			Name	"Hyper Healing Pistol Scout"
 			Class	Scout
 			Skill	Expert
@@ -1497,7 +1497,7 @@ population
 		}
 		T_TFBot_Soldier_Stun_Spammer_Hyper
 		{
-			ClassIcon	soldier_stun_infinite_hyper
+			ClassIcon	soldier_stun
 			Name "Hyper Stunner Soldier"
 			Item "The Lucky Shot"
 			Class	Soldier
@@ -1513,7 +1513,7 @@ population
 		}
 		T_TFBot_Soldier_Stun_Burst_Hyper
 		{
-			ClassIcon	soldier_stun_spammer_hyper
+			ClassIcon	soldier_stun_spammer
 			Name	"Hyper Stunner Soldier"
 			Item "The Lucky Shot"
 			Class	Soldier
@@ -1762,7 +1762,7 @@ population
 		}
 		T_TFBot_Soldier_FastRocket
 		{
-			ClassIcon	soldier_blast
+			ClassIcon	soldier
 			Name	"Pusher Soldier"
 			Class	Soldier
 			Skill	Expert
@@ -2060,7 +2060,7 @@ population
 
 		T_TFBot_Pyro_Tiny
 		{
-			ClassIcon	pyro_minion
+			ClassIcon	pyro
 			Name	"Minion Pyro"
 			Class	Pyro
 			Skill	Expert
@@ -2107,7 +2107,7 @@ population
 		}
 		T_TFBot_Pyro_Longflame
 		{
-			ClassIcon	pyro_long
+			ClassIcon	pyro
 			Name	"Long Flame Pyro"
 			Class	Pyro
 			Skill	Hard
@@ -2171,7 +2171,7 @@ population
 		{
 			Class Pyro
 			Name "Repulsive Flame Pyro"
-			ClassIcon pyro_push
+			ClassIcon pyro
 			Skill Hard
 			WeaponRestrictions PrimaryOnly
 			ItemAttributes
@@ -2325,7 +2325,7 @@ population
 		}
 		T_TFBot_Pyro_Dragon_Hyper
 		{
-			ClassIcon	pyro_dragon_fury_hyper
+			ClassIcon	pyro_dragon_fury
 			Name	"Ancient Dragon Pyro"
 			Class	Pyro
 			Skill	Expert
@@ -2809,7 +2809,7 @@ population
 		}
 		T_TFBot_Demo_Sticky_Hyper
 		{
-			ClassIcon	demo_sticky_hyper
+			ClassIcon	demo_sticky
 			Name	"Hyper Sticky Bomb Demo"
 			Class	Demoman
 			Skill	Expert
@@ -2841,7 +2841,7 @@ population
 		}
 		T_TFBot_Demo_Sticky_Powershot
 		{
-			ClassIcon	demo_sticky_nuke
+			ClassIcon	demo_sticky
 			Name	"Powered Sticky Demo"
 			Class	Demoman
 			Skill	Expert
@@ -2873,7 +2873,7 @@ population
 		}
 		T_TFBot_Demo_Sticky_Burst_Hyper
 		{
-			ClassIcon	demo_sticky_burst_hyper
+			ClassIcon	demo_sticky_burst
 			Name	"Hyper Sticky Bomb Demo"
 			Class	Demoman
 			Skill	Expert
@@ -2970,7 +2970,7 @@ population
 		{
 			Class Demoman
 			Name "Bleed Burst Fire Demo"
-			ClassIcon demo_burst_bleed
+			ClassIcon demo_bleed
 			Skill Expert
 			WeaponRestrictions PrimaryOnly
 			Attributes HoldFireUntilFullReload
@@ -3313,7 +3313,7 @@ population
 		}
 		T_TFBot_Demo_Loosecannon_Scatter
 		{
-			ClassIcon	demo_loosecannon_scatter
+			ClassIcon	demo_loosecannon
 			Name	"Scatter Cannon Demo"
 			Class	Demoman
 			Skill	Hard
@@ -3410,7 +3410,7 @@ population
 		}
 		T_TFBot_Demoknight_Persian
 		{
-			ClassIcon	demoknight_persian 
+			ClassIcon	demoknight 
 			Name	"Persian Demoknight"
 			Class	Demoman
 			Skill	Expert
@@ -3523,7 +3523,7 @@ population
 		}
 		T_TFBot_Demo_Chargeknight_Hyper
 		{
-			ClassIcon	demoknight_charge_hyper
+			ClassIcon	demoknight_charge
 			Name	"Hyper Chargeknight"
 			Class	Demoman
 			Skill	Expert
@@ -3704,7 +3704,7 @@ population
 		}
 		T_TFBot_Heavy_Poison
 		{
-			ClassIcon	heavy_toad_poison2
+			ClassIcon	heavy
 			Name	"Poison Heavy"
 			Class	HeavyWeapons
 			Skill	Hard
@@ -3738,7 +3738,7 @@ population
 		}
 		T_TFBot_Heavy_Brassbeast_Hyper
 		{
-			ClassIcon	heavy_brassbeast_hyper
+			ClassIcon	heavy_brassbeast
 			Name	"Hyper Goldgun Heavy"
 			Class	HeavyWeapons
 			Skill	Expert
@@ -4159,7 +4159,7 @@ population
 			Class Heavyweapons
 			Name "Extended Backup Steel Gauntlet"
 			Skill Hard
-			ClassIcon heavy_steelfist_backup
+			ClassIcon heavy_steelfist
 			Health 900
 			Scale 1.5
 			WeaponRestrictions MeleeOnly
@@ -4303,7 +4303,7 @@ population
 		T_TFBot_Heavy_Shotgun_Blast
 		{
 			Class Heavyweapons
-			ClassIcon heavy_shotgun_blast
+			ClassIcon heavy_shotgun
 			Name "Blast Shotgun Heavy"
 			Skill Hard
 			WeaponRestrictions SecondaryOnly
@@ -4866,7 +4866,7 @@ population
 		}
 		T_TFBot_Medic_Shield_Hyper
 		{
-			ClassIcon	medic_shield_uber_hyper
+			ClassIcon	medic_shield_uber
 			Health	300
 			Name	"Hyper Shield Medic"
 			Scale	1.2
@@ -5031,7 +5031,7 @@ population
 		}
 		T_TFBot_Sniper_Sydney_Slow
 		{
-			ClassIcon	sniper_sydneysleeper_slow
+			ClassIcon	sniper_sydneysleeper
 			Name	"Slow Sydney Sniper"
 			Class	Sniper
 			Skill	Hard
@@ -5091,7 +5091,7 @@ population
 		}
 		T_TFBot_Sniper_Crocostyle_Explosive_Headshot
 		{
-			ClassIcon	sniper_crocostyle_headshot
+			ClassIcon	sniper_crocostyle
 			Health	250
 			Name	"Croc-o-Style Sniper"
 			Class	Sniper
@@ -5558,7 +5558,7 @@ population
 			Health 1200
 			Scale 1.5
 			Name "Bleed Bowman Rapid Fire"
-			ClassIcon sniper_huntsman_bleed_multi
+			ClassIcon sniper_huntsman_bleed
 			Skill Expert			
 			WeaponRestrictions PrimaryOnly
 			Item "The Huntsman"
@@ -5580,7 +5580,7 @@ population
 			Class Sniper
 			Name "Bleed Penetrator Bowman"
 			Skill Expert
-			ClassIcon sniper_huntsman_bleed_penetrator
+			ClassIcon sniper_huntsman_bleed
 			WeaponRestrictions PrimaryOnly
 			Item "The Huntsman"
 
@@ -5599,7 +5599,7 @@ population
 			Skill Expert
 			Health 1200
 			Scale 1.5
-			ClassIcon sniper_huntsman_bleed_multi_penetrator
+			ClassIcon sniper_huntsman_bleed
 			WeaponRestrictions PrimaryOnly
 			Item "The Huntsman"
 
@@ -5700,7 +5700,7 @@ population
 		}
 		T_TFBot_Sniper_Huntsman_Hyper_Spammer_Penetration
 		{
-			ClassIcon	sniper_bow_multi_penetrator_hyper
+			ClassIcon	sniper_bow_multi_penetrator
 			Health	1200
 			Name	"Hyper Bowman Rapid Fire"
 			Scale	1.5

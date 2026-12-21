@@ -70,6 +70,22 @@ stock LogUMCMessage(const String:message[], any:...)
 }
 
 
+// titan (titantf/titan#1285): the player's name in their team colour (RED, BLU, grey otherwise) for the
+// rtv and nominate chat lines. Their phrases take the name as a string ({1:s}); the client index that
+// 3.8.2 passes there printed as "\x05", an empty name.
+#define UMC_CHAT_NAME (MAX_NAME_LENGTH + 8)
+stock UMC_ChatName(client, String:buffer[], maxlen)
+{
+	if (client <= 0 || !IsClientInGame(client))
+	{
+		strcopy(buffer, maxlen, "Console");
+		return;
+	}
+	new team = GetClientTeam(client);
+	FormatEx(buffer, maxlen, "%s%N", team == 2 ? "\x07FF4040" : (team == 3 ? "\x0799CCFF" : "\x07CCCCCC"), client);
+}
+
+
 stock StringToUpper(String:str[])
 {
 	new i = 0;

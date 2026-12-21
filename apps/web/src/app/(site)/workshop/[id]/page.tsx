@@ -1,11 +1,21 @@
+import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
+
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { SubmissionDetailView } from "@/components/workshop/submission-detail";
 import type { WorkshopDetail } from "@/components/workshop/types";
-import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { apiGetForPage } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
+import { describe, pageMetadata } from "@/lib/seo";
+import {
+	isHiddenSubmission,
+	submissionNode,
+	workshopDescription,
+} from "@/lib/seo-schema-workshop";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -13,37 +23,58 @@ interface Props {
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const { id } = await params;
+/**
+ * The submission for metadata and page: an old numeric link redirects, a
+ * malformed or unknown id (or a deleted one, for anyone but staff) is a
+ * 404. One request per render (apiGet dedupes it), so the view is counted once.
+ */
+const load = cache(async (id: string) => {
 	await redirectLegacyId("workshop", id, (to) => `/workshop/${to}`);
-	if (!OBJECT_ID.test(id)) {
-		return { title: "Workshop" };
-	}
-	// Same request as the page (no `view: 0`): apiGet dedupes it per render,
-	// so the detail is fetched — and the view counted — once.
-	const detail = await apiGetOrNull<WorkshopDetail>(
-		`/api/workshop/submissions/${id}`
-	);
-	return detail
-		? {
-				description: detail.submission.description.slice(0, 250),
-				title: `${detail.submission.title} - Workshop`,
-			}
-		: { title: "Workshop" };
-}
-
-export default async function SubmissionPage({ params }: Props) {
-	const { id } = await params;
 	if (!OBJECT_ID.test(id)) {
 		notFound();
 	}
-	const detail = await apiGetForPage<WorkshopDetail>(
+	return await apiGetForPage<WorkshopDetail>(
 		`/api/workshop/submissions/${id}`,
 		undefined,
 		{ callbackURL: `/workshop/${id}` }
 	);
+});
+
+/** The author's write-up as plain text. */
+const bodyText = ({ submission }: WorkshopDetail) =>
+	htmlToPlainText(submission.descriptionHtml) || submission.description.trim();
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+	const detail = await load((await params).id);
+	const { submission } = detail;
+	return pageMetadata({
+		description: describe(workshopDescription(detail, bodyText(detail))),
+		image: submission.thumbnail
+			? { alt: submission.title, url: submission.thumbnail }
+			: undefined,
+		// Deleted (only staff still open it) or closed by a moderator.
+		noindex: isHiddenSubmission(detail),
+		path: `/workshop/${submission.id}`,
+		title: `${submission.title} · Workshop`,
+	});
+}
+
+export default async function SubmissionPage({ params }: Props) {
+	const detail = await load((await params).id);
+	const { submission } = detail;
+	const crumbs = breadcrumbList([
+		{ name: "Workshop", path: "/workshop" },
+		{ name: submission.title, path: `/workshop/${submission.id}` },
+	]);
 	return (
 		<PageContainer className="max-w-7xl">
+			<JsonLd
+				data={
+					isHiddenSubmission(detail)
+						? crumbs
+						: [submissionNode(detail, bodyText(detail)), crumbs]
+				}
+			/>
 			<BackLink className="mb-4" href="/workshop">
 				Workshop
 			</BackLink>

@@ -26,6 +26,7 @@ import {
 } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { borrowClips, dropFlyaways } from "./engine-clip";
+import { createFigureEffects } from "./engine-effects";
 import { aimSweep, measureSweep, type Sweep } from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";
 import { isMesh, type Owned, prepare } from "./engine-materials";
@@ -33,6 +34,7 @@ import { bestStillTime, bonemerge, findBone } from "./engine-rig";
 import { openSurface } from "./engine-shared";
 import { createTurn } from "./engine-turn";
 import type { Effect } from "./fx-player";
+import type { AttachedEffect } from "./look";
 
 export interface ViewerOptions {
 	/** Plays the standing loop and the idle turn. Off: one still moment. */
@@ -43,6 +45,11 @@ export interface ViewerOptions {
 	clip?: string;
 	/** Unusual effect played on the head. `base` ends with a slash. */
 	effect?: { base: string; id: number };
+	/**
+	 * Effects on the class model's attachments (engine-effects.ts). Given,
+	 * even empty, the figure can take effects later (Viewer.setEffects).
+	 */
+	effects?: AttachedEffect[];
 	/** Holds the clip at this share of its length (0 to 1): a stance. */
 	hold?: number;
 	/** Cosmetics worn on it. `paint` is "rrggbb". */
@@ -59,7 +66,7 @@ export interface ViewerOptions {
 	/**
 	 * Draw through the page's one shared WebGL context (engine-shared.ts)
 	 * onto `canvas` as a plain 2D canvas, so one page can show a whole squad.
-	 * A figure with an effect keeps a context of its own.
+	 * A figure with effects keeps a context of its own.
 	 */
 	shared?: boolean;
 	team: "red" | "blu";
@@ -76,6 +83,8 @@ export type WornView = "full" | "bust" | "head";
 
 export interface Viewer {
 	dispose: () => void;
+	/** Swaps the effects on the attachments (a viewer made with `effects`). */
+	setEffects: (effects: readonly AttachedEffect[]) => void;
 	/** Stops drawing while off screen or in a hidden tab. */
 	setRunning: (on: boolean) => void;
 }
@@ -292,7 +301,8 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	const { canvas } = options;
 	const bust = options.view === "bust";
 	// Throws when WebGL is missing; the component then shows its fallback.
-	const shared = options.shared === true && !options.effect;
+	const shared =
+		options.shared === true && !(options.effect || options.effects);
 	const surface = openSurface(canvas, shared);
 	const { renderer } = surface;
 
@@ -380,9 +390,14 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 					owned
 				)
 			: null;
-		const draw = effect
-			? linearDraw(renderer, scene, camera, owned)
-			: () => surface.draw(scene, camera);
+		const attached = options.effects
+			? createFigureEffects(scene, player, () => turn.redraw())
+			: null;
+		attached?.set(options.effects ?? []);
+		const draw =
+			effect || attached
+				? linearDraw(renderer, scene, camera, owned)
+				: () => surface.draw(scene, camera);
 
 		let last = 0;
 		let time = 0;
@@ -400,6 +415,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 			}
 			group.rotation.y = yaw;
 			effect?.update(EFFECT_WARM + time);
+			attached?.update(time);
 			draw();
 			frames += 1;
 			if (frames === 2) {
@@ -409,7 +425,15 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 		surface.setLoop(frame);
 
 		return {
-			dispose,
+			dispose: () => {
+				attached?.dispose();
+				dispose();
+			},
+			setEffects: (effects) => {
+				if (!disposed) {
+					attached?.set(effects);
+				}
+			},
 			setRunning: (on) => {
 				if (disposed) {
 					return;

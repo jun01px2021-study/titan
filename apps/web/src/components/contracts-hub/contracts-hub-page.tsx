@@ -20,7 +20,8 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { ContractsHubView } from "./contracts-hub-view";
-import { hasViewParams, viewHref, viewToQuery } from "./hub-url";
+import { type ContractsTab, savedView, TAB_HREF } from "./hub-tabs";
+import { viewHref, viewToQuery } from "./hub-url";
 import { rewardsLine } from "./hub-words";
 import type { HubActions, HubView } from "./types";
 
@@ -29,7 +30,7 @@ const QUERY_KEY = CONTRACTS_HUB_KEY;
 /** How long the view rests before it is saved for the player. */
 const SAVE_DELAY_MS = 800;
 
-/** Where a card's pin goes: a quest's held quest, else the contract run. */
+/** Where a card's pin goes: a daily contract's own store, else the contract run. */
 function pinPath(hub: ContractsHub, id: string): string {
 	const kind = hub.contracts.find((c) => c.id === id)?.kind;
 	return kind === "quest"
@@ -38,35 +39,44 @@ function pinPath(hub: ContractsHub, id: string): string {
 }
 
 /**
- * The contracts hub on live data: the first answer comes with the page, then
- * the hub refetches every minute and on focus (progress arrives from the game
- * servers). Every action answers with the hub after the change, so the page
- * shows what the server decided, never a guess. The filters and sort run on
- * the API, stay in the URL and are saved per player (a bare `/contracts`
- * opens the last view).
+ * One tab of the Contracts page on live data: the first answer comes with
+ * the page, then the hub refetches every minute and on focus (progress
+ * arrives from the game servers). Every action answers with the hub after the
+ * change, so the page shows what the server decided, never a guess. The
+ * filters and sort stay in the tab's URL and are saved per player with the
+ * tab's kinds, so a bare `/contracts` opens the last tab and view.
  */
 export function ContractsHubPage({
 	banner,
 	initial,
 	initialView,
+	saved,
+	tab,
 }: {
-	/** A strip under the header (the legend hunt while it is on). */
+	/** A strip under the header (side objectives running on Bounties). */
 	banner?: ReactNode;
 	initial: ContractsHub;
 	/** The view the page opened with (from the URL, else the saved one). */
 	initialView: HubView;
+	/**
+	 * The view saved for the player, when the page opened without one in the
+	 * URL. Opening a tab bare then remembers that tab; a shared link opened
+	 * as is never overwrites what was saved.
+	 */
+	saved?: HubView | null;
+	tab: ContractsTab;
 }) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const [view, setView] = useState(initialView);
 	const viewRef = useRef(initialView);
-	const savedRef = useRef(viewToQuery(initialView));
+	const savedRef = useRef(viewToQuery(saved ?? savedView(initialView, tab)));
 	const [pending, setPending] = useState<string[]>([]);
 	const { data: hub, refetch } = useQuery({
 		initialData: initial,
 		queryFn: () => {
-			const qs = viewToQuery(viewRef.current);
+			const qs = viewToQuery(savedView(viewRef.current, tab));
 			return api.get<ContractsHub>(qs ? `${HUB}?${qs}` : HUB);
 		},
 		queryKey: QUERY_KEY,
@@ -75,35 +85,42 @@ export function ContractsHubPage({
 	});
 	const signedIn = Boolean(hub.viewer);
 
-	// A bare /contracts opened the saved view: show it in the address bar.
+	// A bare tab (or a bare /contracts) opened the saved view: show the tab
+	// and the view in the address bar.
 	useEffect(() => {
-		const params = new URLSearchParams(window.location.search);
-		if (!hasViewParams(params) && viewToQuery(initialView) !== "") {
-			router.replace(viewHref(initialView) as Route, { scroll: false });
+		const href = viewHref(initialView, tab);
+		const here = `${window.location.pathname}${window.location.search}`;
+		if (
+			here !== href &&
+			(window.location.search === "" ||
+				window.location.pathname !== TAB_HREF[tab])
+		) {
+			router.replace(href as Route, { scroll: false });
 		}
-	}, [initialView, router]);
+	}, [initialView, router, tab]);
 
 	// Remember the view for the player once it rests. A shared link opened
 	// as is does not overwrite it; only a change made here does.
 	useEffect(() => {
-		const qs = viewToQuery(view);
+		const keep = savedView(view, tab);
+		const qs = viewToQuery(keep);
 		if (!signedIn || qs === savedRef.current) {
 			return;
 		}
 		const timer = window.setTimeout(() => {
 			savedRef.current = qs;
-			api.put(`${HUB}/view`, view).catch(() => {
+			api.put(`${HUB}/view`, keep).catch(() => {
 				// Saving is a nicety; the URL still holds the view.
 				savedRef.current = "";
 			});
 		}, SAVE_DELAY_MS);
 		return () => window.clearTimeout(timer);
-	}, [view, signedIn]);
+	}, [view, signedIn, tab]);
 
 	function changeView(next: HubView) {
 		viewRef.current = next;
 		setView(next);
-		router.replace(viewHref(next) as Route, { scroll: false });
+		router.replace(viewHref(next, tab) as Route, { scroll: false });
 		refetch().catch(() => undefined);
 	}
 
@@ -202,8 +219,8 @@ export function ContractsHubPage({
 		onPin: (id, pinned) =>
 			act(
 				[id],
-				// Quests pin their held quest; jobs, side and class contracts their
-				// run (#979). Each lives in its own store on the server.
+				// Daily contracts pin their own entry; bounties, side and class
+				// contracts their run (#979). Each lives in its own store.
 				(one) => api.put<HubResult>(pinPath(hub, one), { pinned }),
 				() => undefined
 			),
@@ -226,6 +243,7 @@ export function ContractsHubPage({
 			banner={banner}
 			hub={hub}
 			onViewChange={changeView}
+			tab={tab}
 			view={view}
 		/>
 	);

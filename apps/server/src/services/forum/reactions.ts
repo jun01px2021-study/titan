@@ -2,7 +2,7 @@
 import type { ToggleReactionResponse } from "@hype/contracts/forum";
 import { FORUM_SCORE, ForumReactionModel, ForumThreadModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import { assertNotArchived } from "./archive";
 import { reactionGroups } from "./detail";
 import { emoteExists } from "./emotes";
 import { ForumError, isDuplicateKey } from "./errors";
@@ -24,6 +24,7 @@ export async function toggleReaction(
 	desired?: boolean
 ): Promise<ToggleReactionResponse> {
 	const thread = await findThread(param);
+	assertNotArchived(thread);
 	if (!(await emoteExists(emoteId))) {
 		throw new ForumError(400, "INVALID_EMOTE", "Unknown emote.");
 	}

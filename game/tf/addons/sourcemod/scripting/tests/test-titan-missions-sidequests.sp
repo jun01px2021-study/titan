@@ -2,8 +2,10 @@
 // kinds, the director's pick, scaling, capture and defend steps, the class
 // pick, the clock, the mode block-list and the extract and line rules
 // (#1084, #1085), the crit window (#1089), the no upgrades round (#1090),
-// the boss bar (#1092) and the MvM giant hunt, money magnet and Sentry Buster
-// (#1086 to #1088). Run by `bun run game:test:sm`.
+// the boss bar (#1092), the MvM giant hunt, money magnet and Sentry Buster
+// (#1086 to #1088), revive the Medic (#1184), the nest (#1181) and the RED and
+// BLU races (#941). Pickup and cart races: test-titan-missions-sidequests-pickups.sp;
+// kill races: test-titan-missions-sidequests-kills.sp. Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -11,6 +13,7 @@
 
 #include "harness.sp"
 #include "../titan-missions/sidequest-rules.sp"
+#include "../titan-missions/sidequest-rules-race.sp"
 
 public Plugin myinfo =
 {
@@ -50,6 +53,17 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_MvMOnly", Test_MvMOnly);
 	Tests_Run("SideQuest_WayPercent", Test_WayPercent);
 	Tests_Run("SideQuest_MoneyResult", Test_MoneyResult);
+	Tests_Run("SideQuest_IsRaceKind", Test_IsRaceKind);
+	Tests_Run("SideQuest_RaceHolder", Test_RaceHolder);
+	Tests_Run("SideQuest_RaceWinner", Test_RaceWinner);
+	Tests_Run("SideQuest_RaceFirstTo", Test_RaceFirstTo);
+	Tests_Run("SideQuest_RaceScoreText", Test_RaceScoreText);
+	Tests_Run("SideQuest_MedicResult", Test_MedicResult);
+	Tests_Run("SideQuest_MedicMayRise", Test_MedicMayRise);
+	Tests_Run("SideQuest_NestResult", Test_NestResult);
+	Tests_Run("SideQuest_NestGiantHealth", Test_NestGiantHealth);
+	Tests_Run("SideQuest_NestHidden", Test_NestHidden);
+	Tests_Run("SideQuest_ClassHealth", Test_ClassHealth);
 	Tests_End();
 }
 
@@ -64,7 +78,15 @@ void Test_KindFromId()
 	AssertEq("buster", SideQuest_KindFromId("buster"), SQ_KIND_BUSTER);
 	AssertEq("crits", SideQuest_KindFromId("crits"), SQ_KIND_CRITS);
 	AssertEq("noupgrades", SideQuest_KindFromId("NoUpgrades"), SQ_KIND_NOUPGRADES);
-	AssertEq("unknown", SideQuest_KindFromId("heist"), SQ_KIND_NONE);
+	AssertEq("medic", SideQuest_KindFromId("medic"), SQ_KIND_MEDIC);
+	AssertEq("nest", SideQuest_KindFromId("Nest"), SQ_KIND_NEST);
+	AssertEq("hotzone", SideQuest_KindFromId("hotzone"), SQ_KIND_HOTZONE);
+	AssertEq("pumpkin", SideQuest_KindFromId("pumpkin"), SQ_KIND_PUMPKIN);
+	AssertEq("cart", SideQuest_KindFromId("CART"), SQ_KIND_CART);
+	AssertEq("unknown", SideQuest_KindFromId("nope"), SQ_KIND_NONE);
+	AssertEq("empty", SideQuest_KindFromId(""), SQ_KIND_NONE);
+	AssertEq("laststand", SideQuest_KindFromId("LastStand"), SQ_KIND_LASTSTAND);
+	AssertEq("defuse", SideQuest_KindFromId("defuse"), SQ_KIND_DEFUSE);
 }
 
 void Test_ParseKinds()
@@ -75,8 +97,13 @@ void Test_ParseKinds()
 	AssertEq("first nine", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades"), (1 << 9) - 1);
 	AssertEq("MvM kinds", SideQuest_ParseKinds("giant,money,buster,noupgrades"),
 		(1 << SQ_KIND_GIANT) | (1 << SQ_KIND_MONEY) | (1 << SQ_KIND_BUSTER) | (1 << SQ_KIND_NOUPGRADES));
-	AssertEq("all twelve", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster"),
+	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand"),
 		(1 << SQ_KIND_COUNT) - 1);
+	AssertEq("all twelve", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster"),
+		(1 << 12) - 1);
+	AssertEq("batch 2", SideQuest_ParseKinds("defuse,tank,sniper,supply,laststand"),
+		(1 << SQ_KIND_DEFUSE) | (1 << SQ_KIND_TANK) | (1 << SQ_KIND_SNIPER) | (1 << SQ_KIND_SUPPLY) | (1 << SQ_KIND_LASTSTAND));
+	AssertEq("commas only", SideQuest_ParseKinds(","), 0);
 }
 
 void Test_PickKind()
@@ -260,6 +287,9 @@ void Test_MvMOnly()
 	AssertTrue("money", SideQuest_MvMOnly(SQ_KIND_MONEY));
 	AssertTrue("buster", SideQuest_MvMOnly(SQ_KIND_BUSTER));
 	AssertTrue("noupgrades", SideQuest_MvMOnly(SQ_KIND_NOUPGRADES));
+	AssertTrue("nest", SideQuest_MvMOnly(SQ_KIND_NEST));
+	AssertFalse("medic also off MvM", SideQuest_MvMOnly(SQ_KIND_MEDIC));
+	AssertFalse("a race", SideQuest_MvMOnly(SQ_KIND_HOTZONE));
 	AssertFalse("crits also off MvM", SideQuest_MvMOnly(SQ_KIND_CRITS));
 	AssertFalse("line", SideQuest_MvMOnly(SQ_KIND_LINE));
 }
@@ -282,4 +312,102 @@ void Test_MoneyResult()
 	AssertEq("all picked", SideQuest_MoneyResult(5, 0, 3, true), 1);
 	AssertEq("too few dropped", SideQuest_MoneyResult(2, 0, 3, true), -1);
 	AssertEq("just enough", SideQuest_MoneyResult(3, 0, 3, true), 1);
+}
+
+void Test_IsRaceKind()
+{
+	AssertTrue("hot zone", SideQuest_IsRaceKind(SQ_KIND_HOTZONE));
+	AssertTrue("crate", SideQuest_IsRaceKind(SQ_KIND_CRATE));
+	AssertTrue("cart", SideQuest_IsRaceKind(SQ_KIND_CART));
+	AssertFalse("capture is one team's", SideQuest_IsRaceKind(SQ_KIND_CAPTURE));
+	AssertFalse("nest is RED's", SideQuest_IsRaceKind(SQ_KIND_NEST));
+	AssertFalse("none", SideQuest_IsRaceKind(SQ_KIND_NONE));
+	AssertEq("hotzone id", SideQuest_KindFromId("HotZone"), SQ_KIND_HOTZONE);
+	AssertEq("crate id", SideQuest_KindFromId("crate"), SQ_KIND_CRATE);
+}
+
+void Test_RaceHolder()
+{
+	AssertEq("RED alone", SideQuest_RaceHolder(2, 0), SQ_TEAM_RED);
+	AssertEq("BLU alone", SideQuest_RaceHolder(0, 1), SQ_TEAM_BLU);
+	AssertEq("contested counts for nobody", SideQuest_RaceHolder(3, 1), 0);
+	AssertEq("empty", SideQuest_RaceHolder(0, 0), 0);
+}
+
+void Test_RaceWinner()
+{
+	AssertEq("RED longer", SideQuest_RaceWinner(12.0, 7.5), SQ_TEAM_RED);
+	AssertEq("BLU longer", SideQuest_RaceWinner(3.0, 40.0), SQ_TEAM_BLU);
+	AssertEq("only BLU scored", SideQuest_RaceWinner(0.0, 1.0), SQ_TEAM_BLU);
+	AssertEq("tie", SideQuest_RaceWinner(10.0, 10.0), 0);
+	AssertEq("same whole seconds is a tie", SideQuest_RaceWinner(10.5, 10.0), 0);
+	AssertEq("nobody scored", SideQuest_RaceWinner(0.0, 0.5), 0);
+}
+
+void Test_RaceFirstTo()
+{
+	AssertEq("nobody yet", SideQuest_RaceFirstTo(19.5, 12.0, 20.0), 0);
+	AssertEq("RED there", SideQuest_RaceFirstTo(20.0, 12.0, 20.0), SQ_TEAM_RED);
+	AssertEq("BLU there", SideQuest_RaceFirstTo(4.0, 20.5, 20.0), SQ_TEAM_BLU);
+	AssertEq("both there, the higher", SideQuest_RaceFirstTo(20.0, 20.5, 20.0), SQ_TEAM_BLU);
+}
+
+void Test_RaceScoreText()
+{
+	char text[48];
+	SideQuest_RaceScoreText(12.5, 7.0, text, sizeof(text));
+	AssertStrEq("both scores", text, "RED 12 s / BLU 7 s");
+	SideQuest_RaceScoreText(0.0, 0.0, text, sizeof(text));
+	AssertStrEq("nothing yet", text, "RED 0 s / BLU 0 s");
+}
+
+void Test_MedicResult()
+{
+	AssertEq("down, time left", SideQuest_MedicResult(false, false, false), 0);
+	AssertEq("never revived", SideQuest_MedicResult(false, false, true), -1);
+	AssertEq("up, holding", SideQuest_MedicResult(true, true, false), 0);
+	AssertEq("held", SideQuest_MedicResult(true, true, true), 1);
+	AssertEq("fell again", SideQuest_MedicResult(true, false, false), -1);
+	AssertEq("fell at the end", SideQuest_MedicResult(true, false, true), -1);
+}
+
+void Test_MedicMayRise()
+{
+	AssertFalse("nobody there", SideQuest_MedicMayRise(1, 0));
+	AssertTrue("a helper", SideQuest_MedicMayRise(1, 1));
+	AssertTrue("healed", SideQuest_MedicMayRise(20, 0));
+}
+
+void Test_NestResult()
+{
+	AssertEq("standing", SideQuest_NestResult(true, false), 0);
+	AssertEq("destroyed", SideQuest_NestResult(false, false), 1);
+	AssertEq("destroyed at the end", SideQuest_NestResult(false, true), 1);
+	AssertEq("giant out", SideQuest_NestResult(true, true), -1);
+}
+
+void Test_NestGiantHealth()
+{
+	AssertEq("scout", SideQuest_NestGiantHealth(1), 1600);
+	AssertEq("heavy", SideQuest_NestGiantHealth(6), 5000);
+	AssertEq("medic has no giant model", SideQuest_NestGiantHealth(5), 0);
+	AssertEq("none", SideQuest_NestGiantHealth(0), 0);
+}
+
+void Test_NestHidden()
+{
+	bool seen[3] = { true, false, false };
+	float nearest[3] = { 900.0, 100.0, 300.0 };
+	AssertEq("first unseen", SideQuest_NestHidden(seen, nearest, 3), 1);
+	bool allSeen[3] = { true, true, true };
+	AssertEq("farthest", SideQuest_NestHidden(allSeen, nearest, 3), 0);
+	AssertEq("none", SideQuest_NestHidden(allSeen, nearest, 0), -1);
+}
+
+void Test_ClassHealth()
+{
+	AssertEq("scout", SideQuest_ClassHealth(1), 125);
+	AssertEq("medic", SideQuest_ClassHealth(5), 150);
+	AssertEq("heavy", SideQuest_ClassHealth(6), 300);
+	AssertEq("out of range", SideQuest_ClassHealth(12), 125);
 }

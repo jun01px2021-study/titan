@@ -182,13 +182,12 @@ Related: [What are the types of events?](/help/article/17), [Return of the Legen
 
 ## The modes
 
-The raid is picked from:
+The raid is picked from the modes below that a server is running:
 
 - Multi Mod
 - Dodgeball
 - Machine Attacks
 - MvM
-- Uberupgrades
 - MvM x1000
 - x1000
 

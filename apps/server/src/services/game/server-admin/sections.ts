@@ -5,6 +5,7 @@ import {
 	bansSection,
 	commandsSection,
 	contentSection,
+	eventHostsSection,
 	ipBansSection,
 	rolesSection,
 	serverInfoSection,
@@ -19,6 +20,7 @@ import {
 	registerSnapshotSection,
 } from "../core/registry";
 import { loadBans } from "./bans";
+import { eventHostsSectionBody } from "./event-hosts";
 import { ipBansSectionBody } from "./ip-bans";
 import {
 	commandsSectionBody,
@@ -64,6 +66,10 @@ export function registerServerAdminSections(): void {
 	});
 	registerServerSection(ipBansSection.name, {
 		load: ({ server }) => ipBansSectionBody(server),
+	});
+	// Event host over the head while the host's event runs here (#836).
+	registerServerSection(eventHostsSection.name, {
+		load: ({ server }) => eventHostsSectionBody(server),
 	});
 
 	// Website edits reach connected players without waiting for the 10 min revalidation.

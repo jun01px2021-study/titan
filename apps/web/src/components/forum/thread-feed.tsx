@@ -16,6 +16,7 @@ import { api } from "@/lib/api-client";
 import { forumNewThreadsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
+import type { SearchQuery } from "./search-options";
 import { ThreadCard } from "./thread-card";
 import type {
 	ThreadFeed as Feed,
@@ -37,9 +38,12 @@ const newestId = (items: ThreadListItem[]) =>
 export function ThreadRows({
 	threads,
 	fresh,
+	search = false,
 }: {
 	threads: ThreadListItem[];
 	fresh?: Set<string>;
+	/** Search results: matched replies and the "Archived" mark show. */
+	search?: boolean;
 }) {
 	return (
 		<div className="overflow-hidden rounded-xl border bg-card">
@@ -47,6 +51,7 @@ export function ThreadRows({
 				<ThreadCard
 					fresh={fresh?.has(thread.id) ?? false}
 					key={thread.id}
+					search={search}
 					thread={thread}
 				/>
 			))}
@@ -96,12 +101,15 @@ export function ThreadFeed({
 	feed,
 	category,
 	q,
+	search,
 	initial,
 	live,
 }: {
 	feed: Feed;
 	category: string | null;
 	q?: string;
+	/** Search feed: date bounds and order (#1234). */
+	search?: SearchQuery;
 	initial: FeedPage;
 	live: boolean;
 }) {
@@ -116,8 +124,18 @@ export function ThreadFeed({
 				cursor: pageParam ?? undefined,
 				feed,
 				q,
+				...search,
 			}),
-		queryKey: ["forum", "threads", feed, category, q ?? ""],
+		queryKey: [
+			"forum",
+			"threads",
+			feed,
+			category,
+			q ?? "",
+			search?.sort ?? "",
+			search?.from ?? "",
+			search?.to ?? "",
+		],
 		staleTime: 30_000,
 	});
 	const loaded = query.data.pages.flatMap((p) => p.items);
@@ -147,7 +165,7 @@ export function ThreadFeed({
 						<EmptyTitle>No threads found</EmptyTitle>
 						<EmptyDescription>
 							{feed === "search"
-								? "No results. Try different keywords."
+								? "No threads or replies match. Try other words or filters."
 								: "Be the first to start a discussion."}
 						</EmptyDescription>
 					</EmptyHeader>
@@ -166,7 +184,7 @@ export function ThreadFeed({
 					onNew={addFresh}
 				/>
 			) : null}
-			<ThreadRows fresh={seen} threads={items} />
+			<ThreadRows fresh={seen} search={feed === "search"} threads={items} />
 			{query.isFetchNextPageError ? (
 				<QueryError
 					error={query.error}

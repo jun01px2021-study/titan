@@ -2,9 +2,12 @@
 // team quests ported from Renown that run inside titan-missions
 // (titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md): escort the
 // Civilian, protect the Engineers, defend a spot, destroy, capture and hold,
-// reach extraction (#1084), hold the line (#1085), a crit window (#1089) and
-// on MvM the giant hunt, money magnet, Sentry Buster and no upgrades round
-// (#1086, #1087, #1088, #1090).
+// reach extraction (#1084), hold the line (#1085), a crit window (#1089),
+// on MvM the giant hunt, money magnet, Sentry Buster, no upgrades round
+// (#1086, #1087, #1088, #1090) and destroy the nest (#1181), revive the
+// Medic (#1184), and the RED and BLU races (#941, #1186): hot zone, crate
+// drop, wanted, king's guard, Merasmus' wager, pumpkin harvest, gold rush,
+// duck hunt, intel heist and cart race.
 // One at a time per server. The plugin runs the quest locally; the API
 // records the running quest (`sidequests.start`, shown on the website's
 // contracts page) and pays every contributor of a won quest
@@ -39,11 +42,32 @@ export const SIDEQUEST_KINDS = [
 	"giant",
 	"money",
 	"buster",
+	"medic",
+	"nest",
+	"hotzone",
+	"crate",
+	"wanted",
+	"king",
+	"wager",
+	"pumpkin",
+	"goldrush",
+	"ducks",
+	"heist",
+	"cart",
+	"defuse",
+	"tank",
+	"sniper",
+	"supply",
+	"laststand",
 ] as const;
 export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
 export type SideQuestKind = z.infer<typeof SideQuestKind>;
 
-export const SideQuestTeam = z.enum(["red", "blue"]);
+/**
+ * The quest's team. "both" is a race (#941): RED and BLU each try to win it;
+ * it starts as "both" and ends as the winning team, or "both" when it fails.
+ */
+export const SideQuestTeam = z.enum(["red", "blue", "both"]);
 
 /** Plugin-generated id of one run (`sq-<unix>-<hex>`), unique per server. */
 const SideQuestRunKey = z
@@ -90,6 +114,11 @@ export const SideQuestCompletePayload = z
 	.refine((p) => new Set(p.contributors).size === p.contributors.length, {
 		message: "Duplicate contributor",
 		path: ["contributors"],
+	})
+	// A won race names its winner, so the run is recorded for that team (#941).
+	.refine((p) => p.outcome !== "won" || p.team !== "both", {
+		message: "A won race needs the winning team",
+		path: ["team"],
 	});
 export type SideQuestCompletePayload = z.infer<typeof SideQuestCompletePayload>;
 

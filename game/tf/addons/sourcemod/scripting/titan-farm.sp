@@ -17,7 +17,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/arcade>
 #include <titan/common/format>
 #include <titan/common/time>

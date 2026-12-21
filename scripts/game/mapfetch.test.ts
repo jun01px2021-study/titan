@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { serve, spawn } from "bun";
+import { serve, spawn, spawnSync } from "bun";
 
 const HELPER = resolve(import.meta.dir, "../../game/server/mapfetch.py");
 
@@ -223,5 +223,57 @@ describe("mapfetch nav meshes", () => {
 		// the hand-placed map and nav are not managed: untouched
 		expect(existsSync(navOf("mvm_keep"))).toBe(true);
 		expect(existsSync(bspOf("mvm_byhand"))).toBe(true);
+	});
+
+	// titantf/titan#1273: a campaign map is never evicted, the temp file is not counted twice, and a
+	// map the server must have may go under the 20% floor down to 10% once the rest is evicted.
+	test("the disk floor keeps campaign maps and lets them in down to the rotation floor", () => {
+		const tf = mkdtempSync(join(tmpdir(), "mapfetch-floor-"));
+		mkdirSync(join(tf, "maps"));
+		const script = [
+			"import collections, importlib.util, os, sys",
+			"spec = importlib.util.spec_from_file_location('mapfetch', sys.argv[1])",
+			"m = importlib.util.module_from_spec(spec)",
+			"spec.loader.exec_module(m)",
+			"DU = collections.namedtuple('DU', 'total used free')",
+			"other = 0",
+			"def du(_):",
+			"    used = other + sum(os.path.getsize(os.path.join(m.MAPS, f)) for f in os.listdir(m.MAPS))",
+			"    return DU(1000, used, 1000 - used)",
+			"m.shutil.disk_usage = du",
+			"def case(label, base, tmp, need, low):",
+			"    global other",
+			"    other = base",
+			"    for f in os.listdir(m.MAPS): os.remove(os.path.join(m.MAPS, f))",
+			"    for n in ('cp_old', 'cp_older', 'mvm_ma_ep1_3_v4'):",
+			"        open(m.bsp_path(n), 'wb').write(b'x' * 50)",
+			"    open(os.path.join(m.MAPS, '.fetch-t.bsp'), 'wb').write(b'x' * tmp)",
+			"    st = {'maps': {'cp_old': {'played': 2}, 'cp_older': {'played': 1}, 'mvm_ma_ep1_3_v4': {'played': 0}},",
+			"          'navs': {}, 'current': '', 'next': ''}",
+			"    ok = m.make_room(st, need, written=tmp, low_pct=low)",
+			"    print(label, ok, ','.join(sorted(st['maps'])))",
+			"case('lru', 450, 0, 250, None)",
+			"case('written', 450, 200, 200, None)",
+			"case('plain', 700, 120, 120, None)",
+			"case('campaign', 700, 120, 120, m.ROTATION_MIN_FREE_PCT)",
+		].join("\n");
+		const p = spawnSync(["python3", "-I", "-c", script, HELPER], {
+			env: {
+				PATH: process.env.PATH ?? "/usr/bin:/bin",
+				TITAN_TF_DIR: tf,
+				TITAN_MAPCYCLE_FILE: join(tf, "none.txt"),
+			},
+		});
+		rmSync(tf, { recursive: true, force: true });
+		expect(p.exitCode).toBe(0);
+		expect(p.stdout.toString().trim().split("\n")).toEqual([
+			"lru True cp_old,mvm_ma_ep1_3_v4",
+			"written True cp_old,cp_older,mvm_ma_ep1_3_v4",
+			"plain False cp_old,cp_older,mvm_ma_ep1_3_v4",
+			"campaign True mvm_ma_ep1_3_v4",
+		]);
+		expect(p.stderr.toString()).toContain(
+			"the disk goes under the 20% free floor, keeping 10%"
+		);
 	});
 });

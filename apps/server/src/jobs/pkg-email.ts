@@ -1,6 +1,7 @@
 // Player email: send queued outbox rows through useSend, and queue the
-// birthday emails that are due (services/email).
+// birthday emails and daily digests that are due (services/email).
 import { sendBirthdayEmails } from "../services/email/birthdays";
+import { sendDailyDigests } from "../services/email/digest";
 import { dispatchEmails } from "../services/email/outbox";
 import { defineJob, type Job } from "./types";
 
@@ -46,4 +47,22 @@ export const emailBirthdays = defineJob({
 	timeoutMs: 10 * 60_000,
 });
 
-export const emailJobs: Job[] = [emailSend, emailBirthdays];
+/**
+ * Daily digest (opt-in): from 08:00 in each player's own time zone, the
+ * notifications they have not read from the last day. Every 15 minutes for
+ * the :30 and :45 time zones, like the birthday job.
+ */
+export const emailDigest = defineJob({
+	name: "email-digest",
+	async run(ctx) {
+		const stats = await sendDailyDigests({ signal: ctx.signal });
+		if (stats.queued > 0) {
+			ctx.log("daily digests queued", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/15 * * * *",
+	timeoutMs: 10 * 60_000,
+});
+
+export const emailJobs: Job[] = [emailSend, emailBirthdays, emailDigest];

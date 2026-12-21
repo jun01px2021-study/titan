@@ -1,0 +1,120 @@
+// Blocking other players (#216): block, unblock, status and the block list in
+// settings. What a block hides and refuses lives in ./block-checks.ts.
+// Blocking removes the follows between the two players, both ways, so the
+// blocked player leaves the blocker's Following feed and followers list.
+import {
+	BLOCK_MAX,
+	type BlockListPage,
+	type BlockStatus,
+} from "@hype/contracts/blocks";
+import { BlockModel, FollowModel, type mongoose } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+
+import { type AuthorSummary, loadAuthors } from "./authors";
+import { SocialError } from "./errors";
+import { userBySteamId } from "./follows";
+
+type ObjectId = mongoose.Types.ObjectId;
+
+interface BlockRow {
+	_id: ObjectId;
+	blockedId: ObjectId;
+	createdAt: Date;
+}
+
+export async function blockStatus(
+	viewerId: ObjectId,
+	steamId: string
+): Promise<BlockStatus> {
+	const target = await userBySteamId(steamId);
+	const blocked = await BlockModel.exists({
+		blockedId: target.userId,
+		blockerId: viewerId,
+	});
+	return { blocked: Boolean(blocked), steamId: target.steamId };
+}
+
+const blockLimitReached = () =>
+	new SocialError(
+		409,
+		"BLOCK_LIMIT",
+		`You can block at most ${BLOCK_MAX} players.`
+	);
+
+async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
+	const pair = { blockedId, blockerId };
+	if (await BlockModel.exists(pair)) {
+		return;
+	}
+	if ((await BlockModel.countDocuments({ blockerId })) >= BLOCK_MAX) {
+		throw blockLimitReached();
+	}
+	await BlockModel.updateOne(
+		pair,
+		{ $setOnInsert: { createdAt: new Date() } },
+		{ upsert: true }
+	).catch((error: unknown) => {
+		// A block sent at the same moment already inserted it.
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+	});
+	await FollowModel.deleteMany({
+		$or: [
+			{ followeeId: blockedId, followerId: blockerId },
+			{ followeeId: blockerId, followerId: blockedId },
+		],
+	});
+}
+
+/** Block (`blocked: true`) or unblock a player. Idempotent. */
+export async function setBlock(
+	viewerId: ObjectId,
+	steamId: string,
+	blocked: boolean
+): Promise<BlockStatus> {
+	const target = await userBySteamId(steamId);
+	if (target.userId.equals(viewerId)) {
+		throw new SocialError(
+			400,
+			"CANNOT_BLOCK_SELF",
+			"You can't block yourself."
+		);
+	}
+	if (blocked) {
+		await addBlock(viewerId, target.userId);
+	} else {
+		await BlockModel.deleteOne({
+			blockedId: target.userId,
+			blockerId: viewerId,
+		});
+	}
+	return { blocked, steamId: target.steamId };
+}
+
+/** One page of the viewer's block list, newest block first. */
+export async function listBlocks(
+	viewerId: ObjectId,
+	page: { cursor?: string; limit: number }
+): Promise<BlockListPage<AuthorSummary>> {
+	const docs = await BlockModel.find({
+		blockerId: viewerId,
+		...cursorFilter(page.cursor, "createdAt", -1),
+	})
+		.sort({ createdAt: -1, _id: -1 })
+		.limit(page.limit + 1)
+		.lean<BlockRow[]>();
+	const rows = cursorPage(docs, page.limit, (d) => ({
+		id: d._id,
+		v: d.createdAt,
+	}));
+	const cards = await loadAuthors(rows.items.map((r) => r.blockedId));
+	const items = rows.items.flatMap((row) => {
+		const player = cards.get(String(row.blockedId));
+		// A deleted account keeps no profile: leave its row out.
+		return player ? [{ player, since: createdIsoOf(row) }] : [];
+	});
+	return { items, nextCursor: rows.nextCursor };
+}

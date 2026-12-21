@@ -1,4 +1,4 @@
-// Admin tooling for quests, battle pass campaigns and contracts (no legacy page).
+// Admin tooling for daily contracts, battle pass campaigns and contracts (no legacy page).
 import type { Metadata } from "next";
 
 import { requireAdminRole } from "@/components/admin/require-role";
@@ -21,7 +21,7 @@ export default async function ProgressionAdminPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Quests, battle passes and contracts."
+				description="Daily contracts, bounties and battle passes."
 				title="Progression"
 			/>
 			<ProgressionAdmin data={data} />

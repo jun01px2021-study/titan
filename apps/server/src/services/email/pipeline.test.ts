@@ -304,6 +304,28 @@ describe("dispatch", () => {
 		).toBe("failed");
 	});
 
+	test("account-deleted goes to the given address and leaves no row", async () => {
+		const queued = await enqueueEmail(
+			{
+				data: { deletedAt: "2026-12-25T03:00:00.000Z" },
+				idempotencyKey: "account-deleted:d-1",
+				kind: "account-deleted",
+				to: "Gone@Example.test",
+				userId: new mongoose.Types.ObjectId().toString(),
+			},
+			{ config }
+		);
+		expect(queued.status).toBe("queued");
+		const { impl, sent } = fakeFetch([
+			() => Response.json({ emailId: "em_d" }),
+		]);
+		expect((await dispatchEmails({ config, fetchImpl: impl })).sent).toBe(1);
+		expect(sent[0]?.body.to).toBe("gone@example.test");
+		expect(
+			await EmailOutboxModel.countDocuments({ kind: "account-deleted" })
+		).toBe(0);
+	});
+
 	test("gives up after the last attempt", async () => {
 		const user = await makeUser("g@example.test");
 		await verify(user.id, "g@example.test");

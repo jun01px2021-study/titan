@@ -4,36 +4,31 @@
 // email in Settings makes it unconfirmed again.
 import { randomInt } from "node:crypto";
 
+import type {
+	EmailStatus,
+	UpdateEmailPrefsRequest,
+} from "@hype/contracts/email-prefs";
 import { EmailAddressModel, ProfileModel } from "@hype/db";
 
 import { ENV } from "../../env.server";
 import { HttpError } from "../../lib/errors";
 import { emailSendingEnabled } from "./config";
 import { enqueueEmail, isEmailAddress, normalizeAddress } from "./outbox";
+import { emailSwitches, setEmailSwitches } from "./prefs";
 import { codeHash, codeMatches } from "./tokens";
-import { EMAIL_CATEGORIES, type EmailCategory } from "./types";
 
 export const CODE_TTL_MINUTES = 15;
 const CODE_MAX_ATTEMPTS = 5;
 /** A new code at most this often (the rate limiter is the per-hour cap). */
 const CODE_RESEND_MS = 60_000;
 
-export interface EmailStatus {
-	/** The contact email from Settings (empty when none is set). */
-	address: string;
-	/** Optional categories that are on. */
-	categories: Record<EmailCategory, boolean>;
-	/** A code was sent to this address and has not expired. */
-	codePending: boolean;
-	/** False when the site has no mail provider configured. */
-	sendingEnabled: boolean;
-	verified: boolean;
-}
+export type { EmailStatus } from "@hype/contracts/email-prefs";
 
 interface AddressState {
 	address?: string;
 	codeExpiresAt?: Date | null;
 	codeSentAt?: Date | null;
+	optIn?: string[];
 	optOut?: string[];
 	verifiedAt?: Date | null;
 }
@@ -57,12 +52,9 @@ export async function emailStatus(userId: string): Promise<EmailStatus> {
 		loadState(userId),
 	]);
 	const sameAddress = Boolean(address) && state?.address === address;
-	const optOut = state?.optOut ?? [];
 	return {
 		address,
-		categories: Object.fromEntries(
-			EMAIL_CATEGORIES.map((c) => [c, !optOut.includes(c)])
-		) as Record<EmailCategory, boolean>,
+		...emailSwitches(state),
 		codePending:
 			sameAddress &&
 			!state?.verifiedAt &&
@@ -171,24 +163,11 @@ export async function confirmVerificationCode(
 	);
 }
 
-/** Turn optional categories on or off (required mail is always sent). */
+/** Turn mail groups and notification categories on or off. */
 export async function updateEmailCategories(
 	userId: string,
-	categories: Partial<Record<EmailCategory, boolean>>
+	changes: UpdateEmailPrefsRequest
 ): Promise<void> {
-	const off = EMAIL_CATEGORIES.filter((c) => categories[c] === false);
-	const on = EMAIL_CATEGORIES.filter((c) => categories[c] === true);
-	if (off.length > 0) {
-		await EmailAddressModel.updateOne(
-			{ userId },
-			{ $addToSet: { optOut: { $each: off } } },
-			{ upsert: true }
-		);
-	}
-	if (on.length > 0) {
-		await EmailAddressModel.updateOne(
-			{ userId },
-			{ $pull: { optOut: { $in: on } } }
-		);
-	}
+	const { topics, ...categories } = changes;
+	await setEmailSwitches(userId, { ...categories, ...topics });
 }

@@ -236,7 +236,7 @@ const use = (
 ): StaffItemRewardUse => ({ detail, label, source });
 
 /** Places in the code that give the item out by its legacy id. */
-function fixedRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
+export function fixedRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 	const id = doc.legacyId;
 	if (typeof id !== "number") {
 		return [];
@@ -283,7 +283,7 @@ const PLAIN_CHEST_QUALITIES = [
 ];
 
 /** Random pools the item can drop from right now (none once retired). */
-function poolRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
+export function poolRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 	const fn = typeof doc.function === "string" ? doc.function : "";
 	const type = typeof doc.type === "string" ? doc.type : "";
 	const quality = typeof doc.quality === "string" ? doc.quality : "Common";

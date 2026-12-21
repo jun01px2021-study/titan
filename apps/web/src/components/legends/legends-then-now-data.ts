@@ -133,7 +133,7 @@ export const BRAND_NEW: readonly BrandNew[] = [
 		name: "Titles",
 	},
 	{
-		href: "/sfm",
+		href: "/studio/film",
 		id: "sfm",
 		line: "Make a poster, a GIF or a clip.",
 		name: "Studio",

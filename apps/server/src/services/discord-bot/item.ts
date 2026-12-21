@@ -1,5 +1,6 @@
 // What /item and /market show: a catalogue item found by name or id, its
 // shop price and its market numbers. The same data as the public market page.
+import { cleanItemDescription } from "../commerce/items";
 import { itemImageUrl } from "../inventory/catalog";
 import { listingOverview, resolveStoreItem } from "../market/listing-views";
 import { itemSummary } from "../market/sales";
@@ -46,7 +47,8 @@ export async function itemView(query: string): Promise<ItemLookup> {
 	return {
 		also,
 		item: {
-			description: item.description,
+			// Legacy rows keep escaped `\n`: real line breaks, as on the shop (#1257).
+			description: cleanItemDescription(item.description),
 			id: item.id,
 			image: itemImageUrl(item.image) || null,
 			name: item.name,

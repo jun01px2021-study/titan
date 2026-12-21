@@ -351,7 +351,7 @@ describe("invite search", () => {
 		);
 	});
 
-	test("without a query: the people the officer follows, free ones first", async () => {
+	test("without a query: the people the officer knows, never the guild's own members (#1056)", async () => {
 		const { guild, member, officer } = await crew();
 		const free = await makeUser();
 		for (const followee of [free, member]) {
@@ -362,10 +362,14 @@ describe("invite search", () => {
 			});
 		}
 		const listed = await search(officer, guild.tag);
-		expect(listed.source).toBe("following");
-		expect(listed.items.map((i) => [i.userId, i.status])).toEqual([
-			[free.id, "free"],
-			[member.id, "in_guild"],
-		]);
+		expect(listed.source).toBe("suggested");
+		expect(listed.items[0]).toMatchObject({
+			reason: "You follow them",
+			status: "free",
+			userId: free.id,
+		});
+		const ids = listed.items.map((i) => i.userId);
+		expect(ids).not.toContain(member.id);
+		expect(ids).not.toContain(officer.id);
 	});
 });

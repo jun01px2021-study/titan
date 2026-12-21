@@ -19,6 +19,16 @@
 // leaves (OnClientDisconnect, before the game drops the player from the list),
 // a mismatched m_iTeamNum is put back, so the right list loses the player.
 // `titan_fix_team_lists 0` turns it off.
+//
+// Not every team change fires player_team: Freak Fortress 2 moves its bosses to
+// the boss team with CTeam::RemovePlayer/AddPlayer plus an m_iTeamNum write
+// (SDKCall_ChangeClientTeam), so the lists follow the number. Putting that
+// number back made the next real team change take the boss off the wrong list,
+// leaving them on BLU's list for good; TF2's arena check then saw a living
+// "BLU" player and the round never ended when all of BLU died (#1286). So the
+// number is only put back when the team it names lists fewer players than
+// claim it (GetTeamClientCount is the list's real length), i.e. the player is
+// not on that list; otherwise the remembered list is stale and is dropped.
 
 #define TEAMGUARD_LOG_PER_MAP 30
 
@@ -84,6 +94,18 @@ void TeamGuard_Restore(int client, const char[] when)
 	{
 		return;
 	}
+	if (number >= 0 && number < GetTeamCount()
+		&& TeamGuard_OnNumberList(TeamGuard_Claims(number), GetTeamClientCount(number)))
+	{
+		// Moved between the lists by a plugin (FF2 boss swap): already on the right list.
+		if (g_TeamGuardLogged < TEAMGUARD_LOG_PER_MAP)
+		{
+			g_TeamGuardLogged++;
+			LogMessage("Team list guard: %N has team number %d and is on that team's list at %s (moved by a plugin, not on team %d's list); left as is (#1286)",
+				client, number, when, list);
+		}
+		return;
+	}
 	SetEntProp(client, Prop_Send, "m_iTeamNum", list);
 	g_TeamGuardRestored++;
 	if (g_TeamGuardLogged < TEAMGUARD_LOG_PER_MAP)
@@ -92,4 +114,18 @@ void TeamGuard_Restore(int client, const char[] when)
 		LogMessage("Team list guard: %N had team number %d but is on team %d's list at %s; put back %d (%d this map)",
 			client, number, list, when, list, g_TeamGuardRestored);
 	}
+}
+
+/** Players in game whose team number is `team` (bots and SourceTV too: they are on the lists). */
+static int TeamGuard_Claims(int team)
+{
+	int claims = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && GetEntProp(i, Prop_Send, "m_iTeamNum") == team)
+		{
+			claims++;
+		}
+	}
+	return claims;
 }

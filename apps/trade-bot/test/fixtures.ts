@@ -85,13 +85,25 @@ export function captureLogger(secrets: string[] = []) {
  * change their state like Steam would, and an accepted offer has an
  * exchange (GetTradeStatus) that settles after `exchangeDelayPolls` reads.
  */
+/** Where an accepted offer ends up, per accept mode (default Accepted). */
+const SETTLED_STATE: Partial<Record<FakeSteam["acceptMode"], number>> = {
+	escrow: OfferState.InEscrow,
+	"steam-declines": OfferState.InvalidItems,
+};
+
 export class FakeSteam implements SteamPort {
 	offers = new Map<string, OfferSnapshot>();
 	escrow = new Map<string, { me: number; them: number }>();
 	calls: { id: string; method: string }[] = [];
 	/** accept() result; "error-but-accepted" simulates Steam's flaky accept responses. */
-	acceptMode: "accepted" | "pending" | "error-but-accepted" | "steam-declines" =
-		"accepted";
+	acceptMode:
+		| "accepted"
+		| "pending"
+		| "error-but-accepted"
+		| "escrow"
+		| "steam-declines" = "accepted";
+	/** Asset ids in the bot's backpack; null = every received item is there. */
+	backpack: Set<string> | null = null;
 	/** Number of getOffer polls after accept during which the state stays Active. */
 	settleDelayPolls = 0;
 	/** Final ETradeStatus of exchanges (per offer override in `tradeStatus`). */
@@ -129,10 +141,7 @@ export class FakeSteam implements SteamPort {
 		const left = this.pendingSettle.get(id);
 		if (left !== undefined) {
 			if (left <= 0) {
-				o.state =
-					this.acceptMode === "steam-declines"
-						? OfferState.InvalidItems
-						: OfferState.Accepted;
+				o.state = SETTLED_STATE[this.acceptMode] ?? OfferState.Accepted;
 				this.pendingSettle.delete(id);
 			} else {
 				this.pendingSettle.set(id, left - 1);
@@ -144,7 +153,9 @@ export class FakeSteam implements SteamPort {
 	getExchange(id: string): Promise<TradeExchange> {
 		this.calls.push({ id, method: "getExchange" });
 		const o = this.get(id);
-		if (o.state !== OfferState.Accepted) {
+		// Steam keeps the exchange of a trade that happened, even when the
+		// offer turns InvalidItems/Canceled later (a reversal, #1253).
+		if (o.state !== OfferState.Accepted && !this.exchangeReads.has(id)) {
 			return Promise.reject(new Error("no trade id yet"));
 		}
 		if (this.exchangeErrors > 0) {
@@ -181,12 +192,23 @@ export class FakeSteam implements SteamPort {
 			return Promise.resolve("pending");
 		}
 		this.pendingSettle.set(id, this.settleDelayPolls);
+		if (this.acceptMode === "escrow") {
+			return Promise.resolve("escrow");
+		}
 		if (this.acceptMode === "error-but-accepted") {
 			return Promise.reject(
 				new Error("There was an error accepting this trade offer")
 			);
 		}
 		return Promise.resolve("accepted");
+	}
+
+	hasAssets(assetIds: string[]): Promise<boolean> {
+		this.calls.push({ id: assetIds.join(","), method: "hasAssets" });
+		const { backpack } = this;
+		return Promise.resolve(
+			backpack === null || assetIds.every((id) => backpack.has(id))
+		);
 	}
 
 	/** Staff accept a held offer on Steam (outside the bot). */

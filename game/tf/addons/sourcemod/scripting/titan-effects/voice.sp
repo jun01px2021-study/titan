@@ -132,6 +132,32 @@ static const char g_VoiceTable[][] =
 	"death|1395|8|Titan2.1/Content/Items/15/1395/spy0%i.mp3|3",
 };
 
+/**
+ * Item sounds that are on FastDL but not yet in the Titan Core pack (so not in
+ * configs/titan/content-defaults.txt): the meme Medic Calls and Battle Cries
+ * of #1267 (CC0, game/custom/meme-sounds/CREDITS.md). Clients fetch them from
+ * sv_downloadurl on join; the server needs no copy. Drop a line once the
+ * Core pack carries the file.
+ */
+static const char g_FastDlSounds[][] =
+{
+	"sound/Titan2.1/Content/Items/7/meme_huh.mp3",
+	"sound/Titan2.1/Content/Items/7/meme_oof.mp3",
+	"sound/Titan2.1/Content/Items/7/meme_bruh.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_airhorn.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_yeet.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_bonk.mp3",
+};
+
+/** Map start: offer the FastDL-only item sounds for download. */
+void Voice_OnMapStart()
+{
+	for (int i = 0; i < sizeof(g_FastDlSounds); i++)
+	{
+		AddFileToDownloadsTable(g_FastDlSounds[i]);
+	}
+}
+
 /** Item functions are ids/names; never let one escape the sound directory. */
 stock bool Voice_IsSafeName(const char[] name)
 {

@@ -251,6 +251,8 @@ export const legendBossStatsSchema = legendRefSchema.extend({
 	top: z.array(legendBoardRowSchema),
 	totals: legendTallySchema.extend({
 		healed: z.number().int(),
+		/** Heals the community stopped before they landed (#1002), positive. */
+		healPrevented: z.number().int(),
 		orders: z.number().int(),
 	}),
 });

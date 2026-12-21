@@ -37,18 +37,28 @@ if [ "${1:-}" = --upload ]; then
   upload_dir "$2"; cat "$2/upload.txt" "$2/upload-failed.txt" 2>/dev/null; exit 0
 fi
 
-if [ "${SERVICE_RESULT:-success}" = success ] && [ "${EXIT_CODE:-exited}" = exited ]; then exit 0; fi
+# success covers `systemctl stop/restart` (SIGTERM, code=killed status=TERM): a planned stop, not a crash (#1287).
+if [ "${SERVICE_RESULT:-success}" = success ]; then exit 0; fi
 sleep 2   # let journald catch the last console lines
+# A SEGV after a console `quit` or `_restart` is the exit-time crash (#1287: in sigsegv.ext.2.tf2.so on MvM,
+# in the engine on x1000; 0 players), not a gameplay crash. Planned restarts go through titan-tf2-restart.path
+# (systemctl restart, clean); this only happens on a hand-typed quit or the plugin's fallback. No folder, one line.
+if journalctl -u titan-tf2 -n 200 --no-pager -o cat 2>/dev/null | grep -qE 'server_message: "(quit|restart)"'; then
+  rm -f "$S"/data/dumps/*.dmp "$S"/data/dumps/*.dmp.txt
+  logger -t $LOGTAG "exit-time crash after a console quit, not saved (result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-} when=shutdown)"
+  exit 0
+fi
+when=play
 ts=$(date -u +%Y%m%dT%H%M%SZ); D=$R/crashes/$ts; mkdir -p "$D"
-echo "result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-} at=$ts" > "$D/info.txt"
 journalctl -u titan-tf2 -n 500 --no-pager -o short-iso > "$D/console-last500.log" 2>&1
+echo "result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-} when=$when at=$ts" > "$D/info.txt"
 mv "$S"/data/dumps/*.dmp "$S"/data/dumps/*.dmp.txt "$D/" 2>/dev/null
 ls -la "$S"/data/dumps/ >> "$D/info.txt" 2>&1
 for f in "$S"/logs/errors_$(date -u +%Y%m%d).log "$S"/logs/errors_$(date -u -d yesterday +%Y%m%d).log; do
   [ -f "$f" ] && tail -n 200 "$f" > "$D/$(basename "$f" .log)-tail.log"
 done
 cp -p "$S"/logs/accelerator.log "$D/" 2>/dev/null
-logger -t $LOGTAG "saved $D ($(ls "$D"/*.dmp 2>/dev/null | wc -l) dumps) result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-}"
+logger -t $LOGTAG "saved $D ($(ls "$D"/*.dmp 2>/dev/null | wc -l) dumps) result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-} when=$when"
 upload_dir "$D"
 ls -1dt $R/crashes/*/ 2>/dev/null | tail -n +31 | xargs -r rm -rf
 exit 0

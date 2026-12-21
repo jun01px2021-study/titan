@@ -33,6 +33,39 @@ async function loadInitialMe(): Promise<Me | null | undefined> {
 }
 
 /**
+ * The game's join MOTD (`/welcome`, #1262) is served bare: no client
+ * providers, live stream, analytics or badge script, only the page and the
+ * site's fonts and styles. The theme is dark unless this browser chose light.
+ */
+const BARE_PATH = /^\/welcome(?:[/?#]|$)/;
+const BARE_THEME_SCRIPT =
+	'try{var t=localStorage.getItem("theme");if(t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches)){var d=document.documentElement;d.classList.remove("dark");d.style.colorScheme="light"}}catch(e){}';
+
+/** The site around every other page: client providers and panel links. */
+async function SiteShell({
+	children,
+	ingame,
+	nonce,
+}: Readonly<{ children: ReactNode; ingame: boolean; nonce?: string }>) {
+	const [initialMe, initialSwitches] = await Promise.all([
+		loadInitialMe(),
+		getFeatureSwitches(),
+	]);
+	return (
+		<>
+			{ingame ? <IngameLinks /> : null}
+			<Providers
+				initialMe={initialMe}
+				initialSwitches={initialSwitches}
+				nonce={nonce}
+			>
+				{children}
+			</Providers>
+		</>
+	);
+}
+
+/**
  * The defaults every page starts from: the title template and the share card
  * (public/og/titan.png with its size and alt). Pages set their own title,
  * description and image through `pageMetadata` (lib/seo.ts).
@@ -71,16 +104,11 @@ export default async function RootLayout({
 	children,
 }: Readonly<{ children: ReactNode }>) {
 	// Per-request CSP nonce set by src/proxy.ts (inline theme script).
-	const [headerStore, cookieStore, initialMe, initialSwitches] =
-		await Promise.all([
-			headers(),
-			cookies(),
-			loadInitialMe(),
-			getFeatureSwitches(),
-		]);
+	const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
 	const nonce = headerStore.get("x-nonce") ?? undefined;
 	// The game's MOTD panel, as src/proxy.ts saw it (@hype/contracts/ingame).
 	const ingame = headerStore.get(INGAME_HEADER) === "1";
+	const bare = BARE_PATH.test(headerStore.get("x-request-path") ?? "");
 	// The look (accent, dark depth, full width, nav colour) is on <html> from the
 	// first byte: no flash of Titan blue, of the wrong page width or of the
 	// default nav.
@@ -88,9 +116,11 @@ export default async function RootLayout({
 		cookieStore.get(LOOK_COOKIE)?.value,
 		cookieStore.get(LEGACY_TEAM_COOKIE)?.value
 	);
+	const fonts = `${Hanken.variable} ${MonaSans.variable} ${GeistMono.variable}`;
+	const navbar = navbarStyle(look.navbar);
 	return (
 		<html
-			className={`${Hanken.variable} ${MonaSans.variable} ${GeistMono.variable}`}
+			className={bare ? `${fonts} dark` : fonts}
 			{...lookAttributes(look)}
 			// Text sized by the panel height (src/ingame.css).
 			data-ingame={ingame ? "" : undefined}
@@ -99,12 +129,20 @@ export default async function RootLayout({
 			data-season={seasonAt() ?? undefined}
 			lang="en"
 			// The nav colour's custom properties; next-themes adds color-scheme.
-			style={navbarStyle(look.navbar)}
+			style={bare ? { ...navbar, colorScheme: "dark" } : navbar}
 			suppressHydrationWarning
 		>
 			<head>
-				<SeenBadgesScript nonce={nonce} />
-				{process.env.NODE_ENV === "production" && (
+				{bare ? (
+					<script
+						// biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed script of this repo, no user data.
+						dangerouslySetInnerHTML={{ __html: BARE_THEME_SCRIPT }}
+						nonce={nonce}
+					/>
+				) : (
+					<SeenBadgesScript nonce={nonce} />
+				)}
+				{process.env.NODE_ENV === "production" && !bare && (
 					// A plain tag, not next/script: the server writes it, so no client
 					// code ships for it in the shell.
 					<script
@@ -116,14 +154,13 @@ export default async function RootLayout({
 				)}
 			</head>
 			<body className="min-h-svh antialiased">
-				{ingame ? <IngameLinks /> : null}
-				<Providers
-					initialMe={initialMe}
-					initialSwitches={initialSwitches}
-					nonce={nonce}
-				>
-					{children}
-				</Providers>
+				{bare ? (
+					children
+				) : (
+					<SiteShell ingame={ingame} nonce={nonce}>
+						{children}
+					</SiteShell>
+				)}
 			</body>
 		</html>
 	);

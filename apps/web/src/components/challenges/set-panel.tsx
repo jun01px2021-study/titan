@@ -141,7 +141,7 @@ function ChallengeRow({
 				</CollapsibleTrigger>
 				{counting && !done ? (
 					<Progress
-						aria-label="Challenge progress"
+						aria-label="Contract progress"
 						className="mt-2 max-w-xs"
 						value={pct}
 					/>
@@ -149,8 +149,8 @@ function ChallengeRow({
 				<CollapsibleContent className="space-y-2 pt-3">
 					<p className="text-muted-foreground text-xs">
 						{done
-							? "You received these rewards from completing this challenge:"
-							: "Upon the completion of this challenge, you will receive these rewards:"}
+							? "You received these rewards from completing this contract:"
+							: "Finish this contract to receive these rewards:"}
 					</p>
 					<RewardList rewards={challenge.rewards} />
 					<Button
@@ -167,7 +167,7 @@ function ChallengeRow({
 }
 
 /**
- * One challenge set (pack) with its steps in order, each done, counting or
+ * One campaign (challenge set) with its steps in order, each done, counting or
  * locked, and its bonus rewards. Live sets start on their own: there is
  * nothing to accept or disable.
  */
@@ -220,7 +220,7 @@ export function SetPanel({
 					</div>
 					{bucket === "live" && !locked ? (
 						<Progress
-							aria-label="Set progress"
+							aria-label="Campaign progress"
 							className="max-w-sm pt-1"
 							value={set.progressPercent}
 						/>
@@ -231,7 +231,7 @@ export function SetPanel({
 			<CollapsibleContent className="space-y-3 border-t p-4">
 				{challenges.length === 0 ? (
 					<p className="text-muted-foreground text-sm">
-						This set has no challenges yet.
+						This campaign has no contracts yet.
 					</p>
 				) : (
 					<>
@@ -240,7 +240,7 @@ export function SetPanel({
 								<RewardList rewards={set.rewards} />
 								<div className="flex items-center justify-between text-xs">
 									<span className="text-muted-foreground">
-										Complete <strong>{bonus.label} challenges</strong> to earn
+										Complete <strong>{bonus.label} contracts</strong> to earn
 										bonus rewards
 									</span>
 									<span className="font-mono tabular-nums">

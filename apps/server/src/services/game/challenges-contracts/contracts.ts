@@ -36,7 +36,7 @@ import type {
 	SectionLoadCtx,
 } from "../core/registry";
 import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
-import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
+import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import {
 	boostDelta,
 	contractBoostFactor,
@@ -57,7 +57,7 @@ import {
 import { takeOffer } from "./contract-offers";
 import { authorFor } from "./guild-author";
 import { filterOf } from "./law";
-import { turnInPlayerJob } from "./player-jobs";
+import { playerJobsAllowed, turnInPlayerJob } from "./player-jobs";
 import { grantResolved } from "./rewards";
 import { taskObjectives } from "./task-objective";
 
@@ -371,9 +371,12 @@ function accumulate(
 		}
 		const goal = Math.max(0, Math.floor(task.goal ?? 0));
 		const module = modules.get(String(task.lawModuleId)) ?? "";
-		// Score hits are capped by the hit rate of the task's module (scoreHitCap);
-		// a Contract Booster doubles what is left after the cap.
-		const cap = info.scoreGoal > 0 ? scoreHitCap(module) : undefined;
+		// Score hits are capped by the module's hit rate, task points by its cap
+		// grown to the goal (#1128); a Contract Booster doubles what is left.
+		const cap =
+			info.scoreGoal > 0
+				? scoreHitCap(module)
+				: goalCap(ctx.server, module, goal);
 		const n = boostDelta(
 			clampDelta(ctx, entry.key, entry.delta, module, window, cap),
 			boost
@@ -435,7 +438,9 @@ export async function applyContractCounters(
 				String(run.contractId)
 			)
 		: undefined;
-	if (!(run && info)) {
+	// A player job counts only where it may be paid: official servers, or
+	// community ones once PLAYER_JOBS_COMMUNITY_ENABLED is on (#1174).
+	if (!(run && info) || (info.player && !playerJobsAllowed(ctx.server))) {
 		return { ignored: entries.map((e) => e.key) };
 	}
 	const tasks = await tasksOf({ runId: run._id }, ctx.session);

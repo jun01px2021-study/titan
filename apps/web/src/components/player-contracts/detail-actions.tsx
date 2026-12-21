@@ -1,6 +1,6 @@
 "use client";
 
-// Actions on a job page: the author's cancel (confirmed, nobody holding a
+// Actions on a contract page: the author's cancel (confirmed, nobody holding a
 // run) and the report button every signed-in player has.
 import { Button } from "@hype/ui/components/button";
 import {
@@ -49,11 +49,11 @@ export function CancelJobButton({
 	return (
 		<Dialog>
 			<DialogTrigger render={<Button variant="secondary" />}>
-				Cancel job
+				Cancel contract
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Cancel this job?</DialogTitle>
+					<DialogTitle>Cancel this contract?</DialogTitle>
 					<DialogDescription>
 						It leaves the board at once and the unpaid{" "}
 						<Credits cents={escrowCents} /> comes back to you. The listing fee
@@ -67,7 +67,7 @@ export function CancelJobButton({
 						onClick={() => cancel.mutate()}
 						variant="destructive"
 					>
-						Cancel job
+						Cancel contract
 					</Button>
 				</DialogFooter>
 			</DialogContent>

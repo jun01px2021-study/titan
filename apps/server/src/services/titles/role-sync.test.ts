@@ -110,7 +110,7 @@ describe("definitions", () => {
 			function: "8CC152",
 			name: "Title: Contributor",
 		});
-		expect(byKey.get("event.host")?.name).toBe("Title: Event host");
+		expect(byKey.has("event.host")).toBe(false);
 		expect(byKey.get("sponsor")).toMatchObject({
 			function: "F2695C",
 			name: "Title: Sponsor",

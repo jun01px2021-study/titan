@@ -17,7 +17,11 @@
  *   with no player;
  * - `kill`, `assist`, `uber`: play of those Law codes on any server;
  * - `legendKill`: the legend's robot killed (its health left and the chunk);
- * - `order`: a filled order of the day (2% of the bar, no player).
+ * - `order`: a filled order of the day (2% of the bar, no player);
+ * - `healPrevented`: a heal the community stopped before it landed (#1002: a
+ *   filled order's missed-order heal, a second wind stopped by its order, a
+ *   counterattack held off by a busy day, a killed healer escort), a positive
+ *   amount with no player. It never moves the bar, so it is never damage.
  */
 export const LEGEND_LEDGER_KINDS = [
 	"damage",
@@ -27,6 +31,7 @@ export const LEGEND_LEDGER_KINDS = [
 	"uber",
 	"legendKill",
 	"order",
+	"healPrevented",
 ] as const;
 export type LegendLedgerKind = (typeof LEGEND_LEDGER_KINDS)[number];
 

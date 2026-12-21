@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFeatureSwitches } from "@/hooks/use-feature-switches";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { MY_GUILD_KEY } from "@/lib/live/query-keys";
 
 /**
  * The viewer's guild, open invites and open requests (`GET /api/guilds/me`).
@@ -19,7 +20,7 @@ export function useMyGuild(enabled = true) {
 	return useQuery({
 		enabled: Boolean(enabled && me && guilds),
 		queryFn: () => api.get<MyGuilds>("/api/guilds/me"),
-		queryKey: ["guilds", "me"],
+		queryKey: MY_GUILD_KEY,
 		staleTime: 60_000,
 	});
 }

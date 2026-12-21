@@ -31,6 +31,14 @@
 // missions in the download list and precaches them (#890).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
+// chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
+// Nightmare missions, voted on with !chaos, with an effect vote every minute (#693).
+// chaos-mission: where Chaos may run, judged on the mission running now (#1291).
+// ma-vanilla: the Machine Attacks features that need no Machine Attacks map (Chaos) on
+// every mvm_ map (titan_mvm_ma_vanilla, #307), with a log line per map of what runs.
+// ready: AFK defenders are readied up between waves (#1154). fast: Fast mode,
+// 30,000 starting cash and waves that ready up on their own (titan_mvm_fast or
+// a !fastmode vote, #1150).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -38,6 +46,7 @@
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
 #include <titan/economy>
+#include <idlesystem>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -80,6 +89,13 @@
 #include "titan-mvm/run-fort.sp"
 #include "titan-mvm/run-fort-bar.sp"
 #include "titan-mvm/ma-intel.sp"
+#include "titan-mvm/ma-vanilla.sp"
+#include "titan-mvm/chaos-pure.sp"
+#include "titan-mvm/chaos.sp"
+#include "titan-mvm/chaos-effects.sp"
+#include "titan-mvm/chaos-mission.sp"
+#include "titan-mvm/fast.sp"
+#include "titan-mvm/ready.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -114,6 +130,10 @@ public void OnPluginStart()
 	Scale_Init();
 	Run_Init();
 	MaIntel_Init();
+	MaVanilla_Init();
+	Chaos_Init();
+	Fast_Init();
+	Ready_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -135,6 +155,7 @@ public void OnLibraryAdded(const char[] name)
 		g_bApi = true;
 		Holiday_Load();
 	}
+	Ready_OnLibrary(name, true);
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -143,6 +164,7 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bApi = false;
 	}
+	Ready_OnLibrary(name, false);
 }
 
 public void OnMapStart()
@@ -155,17 +177,22 @@ public void OnMapStart()
 	Scale_Update();
 	Run_OnMapStart();
 	MaIntel_OnMapStart();
+	Chaos_OnMapStart();
+	Ready_OnMapStart();
 }
 
 public void OnConfigsExecuted()
 {
 	Run_OnConfigsExecuted();
+	MaVanilla_OnConfigsExecuted();
 }
 
 public void OnMapEnd()
 {
 	Mission_OnMapEnd();
 	Run_OnMapEnd();
+	Chaos_OnMapEnd();
+	Fast_OnMapEnd();
 	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
 	Scale_Reset();
 }
@@ -187,6 +214,9 @@ public void OnClientDisconnect(int client)
 	Scale_OnDisconnect(client);
 	Run_OnDisconnect(client);
 	MaIntel_OnDisconnect(client);
+	Chaos_OnDisconnect(client);
+	Fast_OnDisconnect(client);
+	Ready_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 

@@ -16,6 +16,7 @@ import {
 } from "@/lib/api-client";
 import { asApiDown } from "./api-down";
 import { isRepeatable, throughRestart } from "./api-restart";
+import { BANNED_PATH, isBannedError } from "./ban-lockout";
 import { isMalformedRef, orNotFound, orNull } from "./page-read";
 
 export { ApiError } from "@/lib/api-client";
@@ -69,7 +70,19 @@ async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
 		REQUEST_ID_HEADER,
 		subRequestId(headerStore.get(REQUEST_ID_HEADER))
 	);
-	return readApi<T>(path, { cache: "no-store", ...init, headers: forwarded });
+	try {
+		return await readApi<T>(path, {
+			cache: "no-store",
+			...init,
+			headers: forwarded,
+		});
+	} catch (error) {
+		// A banned account (#835) is sent to the ban page, not an error page.
+		if (isBannedError(error)) {
+			redirect(BANNED_PATH as Route);
+		}
+		throw error;
+	}
 }
 
 /**

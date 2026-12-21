@@ -1,10 +1,10 @@
-// titan-missions: the side quest kinds (#865, #1084, #1085, #1086 to #1090), from Renown's
+// titan-missions: the side quest kinds (#865, #1084, #1085, #1086 to #1090, #1181, #1184, #941), from Renown's
 // sidequest_*.inc: which kinds can start now and the setup of each.
 //   escort   walk the Civilian to the marker on the enemy side
 //   protect  keep the friendly Engineers alive until the clock runs out
 //   defend   keep the enemy off the spot until the clock runs out
 //   destroy  kill enough of the enemy team's most played class
-//   capture  hold the zone alone for SQ_CAPTURE_HOLD seconds
+//   capture  capture the marked control point to 100 percent (sidequest-capture-rules.sp, #1277)
 //   extract  every living teammate in the extraction point at once
 //   line     let fewer enemies than allowed walk over the marked line
 //   crits    kill enough enemies inside a crit window (sidequest-crits.sp)
@@ -12,6 +12,24 @@
 //   giant    MvM: kill the marked giant robot before it reaches the hatch
 //   money    MvM: pick up every credit pack the robots drop before it expires
 //   buster   MvM: kill the Sentry Buster before it detonates
+//   medic    revive the downed Medic and keep it alive (sidequest-medic.sp, #1184)
+//   nest     MvM: destroy the robot Engineer's hidden teleporter nest (sidequest-nest.sp, #1181)
+//   hotzone  RED and BLU race: hold the hot zone longest (sidequest-hotzone.sp)
+//   crate    RED and BLU race: first to hold the crate alone 20 s (sidequest-crate.sp)
+//   wanted   RED and BLU race: kill the WANTED top fragger, or keep yours alive (sidequest-wanted.sp)
+//   king     RED and BLU race: kill the other team's King first (sidequest-king.sp)
+//   wager    RED and BLU race: more kills of Merasmus' called type (sidequest-wager.sp)
+//   pumpkin  RED and BLU race: more kills by pumpkin bombs (sidequest-pumpkin.sp)
+//   goldrush RED and BLU race: grab more Australium bars (sidequest-goldrush.sp)
+//   ducks    RED and BLU race: catch more bonus ducks (sidequest-ducks.sp)
+//   heist    RED and BLU race: bring the briefcase to the own spawn exit (sidequest-heist.sp)
+//   cart     RED and BLU race: push the cart to the own goal (sidequest-cart.sp)
+// Batch 2 of Renown's side objectives (renowntf/renown#281), one file each:
+//   defuse     hold the zone until the bomb is defused (sidequest-defuse.sp, #1180)
+//   tank       MvM: destroy the rogue Tank before the cache (sidequest-tank.sp, #1182)
+//   sniper     MvM: kill the elite Sniper on high ground (sidequest-sniper.sp, #1183)
+//   supply     carry the briefcase to the drop zone (sidequest-supply.sp, #1185)
+//   laststand  keep the marked teammate alive (sidequest-laststand.sp, #1187)
 // The giant, money and buster kinds live on in sidequest-mvm.sp (robots,
 // packs, waves). The tick, markers and kill counting of each kind are in
 // sidequest-kinds-tick.sp.
@@ -59,7 +77,35 @@ int SideQuestKinds_Feasible()
 			bits |= 1 << SQ_KIND_BUSTER;
 		}
 	}
-	return bits;
+	if (SideQuestDefuse_CanStart())
+	{
+		bits |= 1 << SQ_KIND_DEFUSE;
+	}
+	if (SideQuestTank_CanStart())
+	{
+		bits |= 1 << SQ_KIND_TANK;
+	}
+	if (SideQuestSniper_CanStart())
+	{
+		bits |= 1 << SQ_KIND_SNIPER;
+	}
+	if (SideQuestSupply_CanStart())
+	{
+		bits |= 1 << SQ_KIND_SUPPLY;
+	}
+	if (SideQuestLastStand_CanStart())
+	{
+		bits |= 1 << SQ_KIND_LASTSTAND;
+	}
+	if (SideQuestMedic_CanStart())
+	{
+		bits |= 1 << SQ_KIND_MEDIC;
+	}
+	if (SideQuestNest_CanStart())
+	{
+		bits |= 1 << SQ_KIND_NEST;
+	}
+	return bits | SideQuestRace_Feasible() | SideQuestKills_Feasible();
 }
 
 /** The enemy team's most played class (robots and bots count), 0 without enemies. */
@@ -91,6 +137,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 		strcopy(why, maxlen, "MvM only: this kind needs the robots and waves of Mann vs. Machine");
 		return false;
 	}
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_Setup(why, maxlen); // #1274: a RED and BLU race
+	}
 	switch (g_iSqKind)
 	{
 		case SQ_KIND_ESCORT:
@@ -106,7 +156,12 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 				return false;
 			}
 			float goal[3];
-			if (!SideQuestZone_FindRoute(spot, goal, 1200.0) || !SideQuestEscort_BuildPath(spot, goal))
+			if (!SideQuestZone_FindSafeRoute(spot, goal, 1200.0))
+			{
+				strcopy(why, maxlen, "no start spot out of the enemy's reach and sight (#1091)");
+				return false;
+			}
+			if (!SideQuestEscort_BuildPath(spot, goal))
 			{
 				strcopy(why, maxlen, "no walkable route on this map's nav mesh");
 				return false;
@@ -128,9 +183,9 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 				strcopy(why, maxlen, "the server is full");
 				return false;
 			}
-			if (!SideQuestZone_Find(spot, 1))
+			if (!SideQuestZone_FindSafe(spot, 1))
 			{
-				strcopy(why, maxlen, "no free spot on this map");
+				strcopy(why, maxlen, "no free spot out of the enemy's reach and sight (#1091)");
 				return false;
 			}
 			SideQuestZone_Set(spot);
@@ -166,8 +221,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			}
 			else
 			{
-				g_flSqGoal = SQ_CAPTURE_HOLD;
-				FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Hold the marked zone alone for %d seconds", RoundToFloor(SQ_CAPTURE_HOLD));
+				// Percent, as on a TF2 control point: one capper takes
+				// SQ_CAPTURE_HOLD seconds, more capture faster (#1277).
+				g_flSqGoal = 100.0;
+				strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Capture the marked control point: stand on it, more teammates capture faster");
 			}
 		}
 		case SQ_KIND_EXTRACT:
@@ -223,6 +280,26 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			int count = SideQuest_ScaledCount(4, 1, SideQuest_CountTeam(g_iSqTeam), 20);
 			g_flSqGoal = float(count);
 			FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Destroy %d enemy %s", count, count == 1 ? g_sSqClassNames[g_iSqTargetClass] : g_sSqClassPlurals[g_iSqTargetClass]);
+		}
+		case SQ_KIND_DEFUSE:
+		{
+			return SideQuestDefuse_Setup(why, maxlen);
+		}
+		case SQ_KIND_TANK:
+		{
+			return SideQuestTank_Setup(why, maxlen);
+		}
+		case SQ_KIND_SNIPER:
+		{
+			return SideQuestSniper_Setup(why, maxlen);
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			return SideQuestSupply_Setup(why, maxlen);
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			return SideQuestLastStand_Setup(why, maxlen);
 		}
 		case SQ_KIND_GIANT:
 		{
@@ -281,6 +358,64 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			g_flSqGoal = 1.0;
 			strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Kill the Sentry Buster before it detonates");
 		}
+		case SQ_KIND_MEDIC:
+		{
+			return SideQuestMedic_Setup(why, maxlen);
+		}
+		case SQ_KIND_NEST:
+		{
+			return SideQuestNest_Setup(why, maxlen);
+		}
+		case SQ_KIND_HOTZONE, SQ_KIND_CRATE, SQ_KIND_GOLDRUSH, SQ_KIND_DUCKS, SQ_KIND_HEIST, SQ_KIND_CART:
+		{
+			return SideQuestRace_Setup(why, maxlen);
+		}
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		{
+			return SideQuestKills_Setup(why, maxlen);
+		}
+		default:
+		{
+			strcopy(why, maxlen, "this kind is not on this server yet");
+			return false;
+		}
 	}
 	return true;
+}
+
+/** Plugin start of the medic, nest (#1184, #1181) and batch 2 kinds (#1180 to #1187): their convars and hooks. */
+void SideQuestKinds_Init()
+{
+	SideQuestMedic_Init();
+	SideQuestNest_Init();
+	SideQuestDefuse_Init();
+	SideQuestTank_Init();
+	SideQuestSniper_Init();
+	SideQuestSupply_Init();
+	SideQuestLastStand_Init();
+}
+
+/** Map start of the batch 2 kinds: precache and forget the last map's entities. */
+void SideQuestKinds_OnMapStart()
+{
+	SideQuestDefuse_OnMapStart();
+	SideQuestTank_OnMapStart();
+	SideQuestSniper_OnMapStart();
+	SideQuestSupply_OnMapStart();
+	SideQuestLastStand_OnMapStart();
+}
+
+/** The quest ended or its setup failed: the zone's look, the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
+void SideQuestKinds_End()
+{
+	SideQuestDuel_End();
+	SideQuestLook_End();
+	SideQuestRace_End();
+	SideQuestMedic_End();
+	SideQuestNest_End();
+	SideQuestDefuse_End();
+	SideQuestTank_End();
+	SideQuestSniper_End();
+	SideQuestSupply_End();
+	SideQuestLastStand_End();
 }

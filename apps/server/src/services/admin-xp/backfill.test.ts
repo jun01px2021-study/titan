@@ -30,10 +30,13 @@ await import("../../services");
 const { orderSteps, runAdminXpBackfill, summaryLine } = await import(
 	"./backfill"
 );
-const { collectBans, collectComms } = await import("./backfill-moderation");
-const { collectRemovals, collectServerIssues } = await import(
-	"./backfill-site"
+const { collectBans } = await import("./backfill-moderation");
+const { collectInGameActions, parseStaffLine } = await import(
+	"./backfill-ingame"
 );
+const { collectRemovals } = await import("./backfill-site");
+const { collectServerIssues } = await import("./backfill-work");
+const { discordModStep, snowflakeTime } = await import("./backfill-discord");
 const { adminXpForBan } = await import("./hooks-bans");
 const { adminXpForRemoval } = await import("./hooks-site");
 const { makeXpUser } = await import("./testing");
@@ -55,6 +58,7 @@ beforeEach(async () => {
 		BanModel.collection.deleteMany({}),
 		ForumThreadModel.collection.deleteMany({}),
 		GameEventModel.collection.deleteMany({}),
+		ServerLogModel.collection.deleteMany({}),
 	]);
 });
 
@@ -90,24 +94,21 @@ async function insertBan(
 	return String(_id);
 }
 
+/** An in-game staff log line (`LogAction`), as titan-admin and the old servers wrote it. */
 async function insertComm(
 	by: XpUser,
-	action: string,
+	verb: string,
 	target: XpUser,
-	occurredAt: Date
+	createdAt: Date
 ) {
 	seq += 1;
-	await GameEventModel.collection.insertOne({
-		class: "admin",
-		installId: "backfill-test",
-		occurredAt,
-		payload: { action, kind: "action", targetSteamId: target.steamId },
-		receivedAt: occurredAt,
-		seq,
-		serverId: new mongoose.Types.ObjectId(),
-		status: "applied",
-		type: "admin.log",
-		userId: by.userId,
+	await ServerLogModel.collection.insertOne({
+		createdAt,
+		hostname: "Test server",
+		message: `"staff<${seq}><${by.steamId}><Red>" ${verb} "player<${seq + 1}><${target.steamId}><Blue>"`,
+		name: "staff",
+		status: "optional",
+		steamId: by.steamId,
 	});
 }
 
@@ -223,11 +224,15 @@ describe("runAdminXpBackfill", () => {
 		const admin = await makeXpUser("admin");
 		const player = await makeXpUser();
 		const other = await makeXpUser();
-		await insertComm(mod, "mute", player, at);
-		await insertComm(admin, "unmute", player, later(10 * MIN));
-		await insertComm(mod, "mute", other, later(3 * 60 * MIN));
+		await insertComm(mod, "muted", player, at);
+		await insertComm(admin, "unmuted", player, later(10 * MIN));
+		await insertComm(mod, "muted", other, later(3 * 60 * MIN));
 		const run = () =>
-			runAdminXpBackfill({ collectors: [collectComms], now, write: true });
+			runAdminXpBackfill({
+				collectors: [collectInGameActions],
+				now,
+				write: true,
+			});
 		await run();
 		const after = await xpOf(mod.userId);
 		expect(after).toBe(8);
@@ -299,6 +304,111 @@ describe("runAdminXpBackfill", () => {
 		});
 		expect(s.steps).toBe(0);
 		expect(s.line).toContain("no GITHUB_ISSUES_TOKEN");
+	});
+});
+
+describe("in-game staff log lines", () => {
+	test("parses the actor, verb and target of a LogAction line", () => {
+		const line = parseStaffLine(
+			'"Admin<12><[U:1:123]><Red>" gagged "Player<15><STEAM_0:1:456><Blue>"'
+		);
+		expect(line?.action).toEqual({ kind: "grant", sources: ["gag"] });
+		expect(line?.actorSteamId).toBe("76561197960265851");
+		expect(line?.targetSteamId).toBe("76561197960266641");
+		expect(
+			parseStaffLine('"A<1><[U:1:1]><>" silenced "B<2><[U:1:2]><>"')?.action
+		).toEqual({ kind: "grant", sources: ["mute", "gag"] });
+		expect(
+			parseStaffLine('"A<1><[U:1:1]><>" unmuted "B<2><[U:1:2]><>"')?.action
+		).toEqual({ kind: "undo", sources: ["mute"] });
+		expect(
+			parseStaffLine('"A<1><[U:1:1]><>" kicked "B<2><[U:1:2]><>"')?.action
+		).toEqual({ kind: "grant", sources: ["kick"] });
+		expect(
+			parseStaffLine('"A<1><[U:1:1]><>" slapped "B<2><[U:1:2]><>"')
+		).toBeNull();
+	});
+
+	test("kicks and warnings pay by SteamID; a line the live hook paid is skipped", async () => {
+		const mod = await makeXpUser("mod");
+		const [a, b] = await Promise.all([makeXpUser(), makeXpUser()]);
+		await insertComm(mod, "kicked", a, at);
+		await insertComm(mod, "warned", b, later(MIN));
+		// The live hook paid the warning at the same instant (game event key).
+		await AdminXpEventModel.collection.insertOne({
+			backfill: false,
+			createdAt: later(MIN),
+			key: "warn:live-event:grant",
+			kind: "grant",
+			reason: "warned",
+			revokedAt: null,
+			source: "warn",
+			sourceId: "live-event",
+			target: b.steamId,
+			updatedAt: later(MIN),
+			userId: mod.userId,
+			where: "Test server",
+			xp: 3,
+		});
+		const s = await runAdminXpBackfill({
+			collectors: [collectInGameActions],
+			now,
+			write: true,
+		});
+		expect(s.written).toBe(1);
+		expect(s.perSource.kick?.written).toBe(1);
+		expect(s.skipped).toBe(1);
+	});
+});
+
+describe("Discord moderation", () => {
+	const ctxFor = (discordId: string, userId: string) =>
+		({
+			staffByDiscordId: new Map([[discordId, userId]]),
+		}) as unknown as Parameters<typeof discordModStep>[0];
+	const id = "1300000000000000000";
+
+	test("pays the linked staff actor of a ban or timeout, not of other member updates", () => {
+		const ctx = ctxFor("42", "u1");
+		const ban = discordModStep(ctx, {
+			action_type: 22,
+			id,
+			target_id: "7",
+			user_id: "42",
+		});
+		expect(ban?.source).toBe("discord_mod");
+		expect(ban?.at.getTime()).toBe(snowflakeTime(id).getTime());
+		const nick = discordModStep(ctx, {
+			action_type: 24,
+			changes: [{ key: "nick", new_value: "x" }],
+			id,
+			target_id: "7",
+			user_id: "42",
+		});
+		expect(nick).toBeNull();
+		const timeout = discordModStep(ctx, {
+			action_type: 24,
+			changes: [{ key: "communication_disabled_until", new_value: "2026" }],
+			id,
+			target_id: "7",
+			user_id: "42",
+		});
+		expect(timeout?.kind).toBe("grant");
+	});
+
+	test("skips actors who are not staff and actions on staff", () => {
+		const ctx = ctxFor("42", "u1");
+		expect(
+			discordModStep(ctx, { action_type: 22, id, target_id: "7", user_id: "9" })
+		).toBeNull();
+		expect(
+			discordModStep(ctx, {
+				action_type: 20,
+				id,
+				target_id: "42",
+				user_id: "42",
+			})
+		).toBeNull();
 	});
 });
 

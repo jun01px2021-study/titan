@@ -76,7 +76,7 @@ interface PlayerRow {
 }
 
 /** Competition ranking over rows sorted by XP (ties share the rank). */
-class Ranker {
+export class Ranker {
 	private seen = 0;
 	private lastXp = Number.NaN;
 	private lastRank = 0;

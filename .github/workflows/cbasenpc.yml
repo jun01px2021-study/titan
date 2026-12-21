@@ -1,0 +1,196 @@
+name: CBaseNPC build
+
+# Slender Fortress needs the CBaseNPC extension (titantf/titan#43). Upstream 1.15.4.126 (TF2-DMB, May 2026) crashes
+# TF2 build 11345174: it reads TheNavMesh, TheNavAreas and g_TouchTrace as dwords inside functions, and the 32-bit
+# server_srv.so is now position-independent (titantf/titan#1289). This builds 1.15.4.126 with
+# game/server/cbasenpc/symbols.patch (takes them by symbol through gamedata Signatures, the old offsets stay the
+# fallback) the way upstream's .github/workflows/ci-extension.yml builds its release (ubuntu:20.04, clang-8,
+# SourceMod 1.12, Metamod 1.11), and publishes the release cbasenpc-1.15.4.126-titan.<run>: upstream's
+# linux tarball with this build's cbasenpc.ext.2.tf2.so and this repo's gamedata/cbasenpc.txt, which
+# game/server/setup-addons.sh pins (S_NPC).
+on:
+  push:
+    branches: [main]
+    paths:
+      - game/server/cbasenpc/**
+      - .github/workflows/cbasenpc.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cbasenpc
+  cancel-in-progress: false
+
+env:
+  CBASENPC_TAG: 1.15.4.126
+  CBASENPC_SHA: 9b6b503bdd7ff3103bd9e7f519ad181e63f82d73
+  UPSTREAM_TARBALL: https://github.com/TF2-DMB/CBaseNPC/releases/download/1.15.4.126/cbasenpc1.15.4.126_linux.tar.gz
+  UPSTREAM_TARBALL_SHA256: e2eb9b24108e7f44835421e3ceb584bfb83b9346c31de0e67ca16edd7a24a6cf
+
+jobs:
+  build:
+    name: linux (ubuntu:20.04, clang-8)
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    timeout-minutes: 30
+    env:
+      SDKS: tf2
+      MMSOURCE_VERSION: '1.11'
+      SOURCEMOD_VERSION: '1.12'
+      CACHE_PATH: cache
+      CC: clang-8
+      CXX: clang++-8
+    steps:
+      - name: Install container dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get -y install tzdata
+          apt-get install -y --no-install-recommends \
+            sudo git curl wget zstd patch file build-essential software-properties-common ca-certificates
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: titan checkout (patch and gamedata)
+        with:
+          path: titan
+          sparse-checkout: |
+            game/server/cbasenpc
+            game/tf/addons/sourcemod/gamedata/cbasenpc.txt
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: CBaseNPC checkout
+        with:
+          repository: TF2-DMB/CBaseNPC
+          ref: ${{ env.CBASENPC_SHA }}
+          fetch-depth: 0
+          submodules: true
+          path: CBaseNPC
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: SourceMod checkout
+        with:
+          repository: alliedmodders/sourcemod
+          ref: ${{ env.SOURCEMOD_VERSION }}-dev
+          submodules: true
+          path: ${{ env.CACHE_PATH }}/sourcemod
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Metamod-Source checkout
+        with:
+          repository: alliedmodders/metamod-source
+          ref: ${{ env.MMSOURCE_VERSION }}-dev
+          path: ${{ env.CACHE_PATH }}/metamod
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: AMBuild checkout
+        with:
+          repository: alliedmodders/ambuild
+          ref: 25a23ac92307eb1e181fd3e7d9385412d4034532
+          path: ${{ env.CACHE_PATH }}/ambuild
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: TF2 SDK checkout
+        with:
+          repository: alliedmodders/hl2sdk
+          ref: tf2
+          path: ${{ env.CACHE_PATH }}/hl2sdk-tf2
+
+      - name: Apply titan patch
+        working-directory: CBaseNPC
+        run: |
+          patch -p1 --forward --no-backup-if-mismatch < ../titan/game/server/cbasenpc/symbols.patch
+          grep -n 'GetMemSig("TheNavMesh"\|GetMemSig("TheNavAreas"\|GetMemSig("g_TouchTrace"' \
+            extension/sourcesdk/nav_mesh.cpp extension/sourcesdk/baseentity.cpp
+
+      - name: Setup Python (container)
+        shell: bash
+        run: |
+          apt-get install -y --no-install-recommends python3-pip python3-distutils
+          ln -sf /usr/bin/python3.8 /usr/local/bin/python
+          python --version
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install ./${{ env.CACHE_PATH }}/ambuild
+
+      - name: Linux dependencies
+        run: |
+          dpkg --add-architecture i386
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            gcc-multilib g++-multilib libstdc++6 lib32stdc++6 \
+            libc6-dev libc6-dev-i386 linux-libc-dev \
+            linux-libc-dev:i386 lib32z1-dev clang-8
+          $CC --version | head -1
+
+      - name: Build
+        working-directory: CBaseNPC
+        shell: bash
+        run: |
+          mkdir build
+          cd build
+          python ../configure.py --extension-only --enable-auto-versioning --enable-optimize --sdks=$SDKS \
+            --mms-path="$GITHUB_WORKSPACE/$CACHE_PATH/metamod" \
+            --hl2sdk-root="$GITHUB_WORKSPACE/$CACHE_PATH" \
+            --sm-path="$GITHUB_WORKSPACE/$CACHE_PATH/sourcemod"
+          ambuild
+
+      - name: Check the build has the patch
+        working-directory: CBaseNPC/build/package
+        shell: bash
+        run: |
+          so=addons/sourcemod/extensions/cbasenpc.ext.2.tf2.so
+          file "$so"
+          file "$so" | grep -q 'ELF 32-bit'
+          grep -c 'TheNavMesh found by symbol' "$so"
+          grep -q 'TheNavAreas found by symbol' "$so"
+          find . -type f | sort
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cbasenpc_linux
+          path: CBaseNPC/build/package
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: game/tf/addons/sourcemod/gamedata/cbasenpc.txt
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cbasenpc_linux
+          path: build
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o upstream.tar.gz "$UPSTREAM_TARBALL"
+          echo "$UPSTREAM_TARBALL_SHA256  upstream.tar.gz" | sha256sum -c -
+          mkdir pkg out
+          tar -xzf upstream.tar.gz -C pkg
+          a=addons/sourcemod
+          test -f "pkg/$a/extensions/cbasenpc.ext.2.tf2.so"
+          cp "build/$a/extensions/cbasenpc.ext.2.tf2.so" "pkg/$a/extensions/"
+          cp game/tf/addons/sourcemod/gamedata/cbasenpc.txt "pkg/$a/gamedata/"
+          (cd pkg && tar -czf "../out/cbasenpc${CBASENPC_TAG}-titan_linux.tar.gz" *)
+          cp "pkg/$a/extensions/cbasenpc.ext.2.tf2.so" "pkg/$a/gamedata/cbasenpc.txt" out/
+          (cd out && sha256sum * | tee SHA256SUMS)
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="cbasenpc-${CBASENPC_TAG}-titan.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "CBaseNPC ${CBASENPC_TAG} (titan build ${GITHUB_RUN_NUMBER})" \
+            --notes "CBaseNPC ${CBASENPC_TAG} (TF2-DMB/CBaseNPC@${CBASENPC_SHA}) with game/server/cbasenpc/symbols.patch: TheNavMesh, TheNavAreas and g_TouchTrace by symbol on Linux (TF2 build 11345174's server_srv.so is position-independent). Refs #1289. Built by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

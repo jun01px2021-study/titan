@@ -99,4 +99,28 @@
 		place-items: center;
 		border-radius: 0.75rem;
 	}
+
+	/* The worn Titan+ title (name-tags/worn-title.tsx, #1256): the moving
+	   name of flair.css (`.flair-name--spectrum.flair-anim`, its drift and
+	   its reduced-motion still) with the Titan+ colour set, the seven stops
+	   as they are (titan-accent.css; the game draws the same ones), closing
+	   on the first. They are pale, so on the light theme the title sits on
+	   TF2's chat fill, like a tag that fails there. */
+	.flair-name--spectrum.flair-name--titan-plus {
+		background-image: linear-gradient(
+			90deg,
+			var(--titan-accent-1),
+			var(--titan-accent-2),
+			var(--titan-accent-3),
+			var(--titan-accent-4),
+			var(--titan-accent-5),
+			var(--titan-accent-6),
+			var(--titan-accent-7),
+			var(--titan-accent-1)
+		);
+	}
+	/* Quiet look: the colours stay, still. */
+	[data-quiet] .flair-name--titan-plus {
+		animation: none;
+	}
 }

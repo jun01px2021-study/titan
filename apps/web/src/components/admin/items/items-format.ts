@@ -1,12 +1,12 @@
 // Small pure helpers of the staff Items pages: how names, prices and states
 // read. No React here, so the list and the editor share one wording.
 import { plainText } from "@hype/contracts/colour-codes";
+import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
 
 import type { Tone } from "@/components/admin/kit/status-pill";
 import { formatCredits, formatNumber } from "@/lib/format";
+import { itemDescriptionText } from "@/lib/item-description";
 
-const ESCAPED_NEWLINE = /\\n/g;
-const ESCAPED_CR = /\\r/g;
 const GEM_PRICED = /exppack|plus/i;
 const HEX_SIX = /^[0-9A-Fa-f]{6}$/;
 
@@ -15,10 +15,22 @@ export const cleanItemName = (name: string): string => plainText(name).trim();
 
 /** A stored description as players read it (old rows hold a literal "\n"). */
 export const cleanItemText = (text: string): string =>
-	text
-		.replace(ESCAPED_NEWLINE, "\n")
-		.replace(ESCAPED_CR, "")
-		.replaceAll("''", "'");
+	itemDescriptionText(text).replaceAll("''", "'");
+
+/**
+ * Stored values as the editor's fields hold them: a legacy written "\n" in
+ * the description is a real line break in the textarea, so staff see and
+ * keep the lines instead of editing backslashes (#1257). Unchanged text
+ * still compares equal, so opening an item marks nothing as changed.
+ */
+export const editableItemValues = (
+	values: StaffItemValues
+): StaffItemValues => {
+	const description = itemDescriptionText(values.description);
+	return description === values.description
+		? values
+		: { ...values, description };
+};
 
 /** EXP packs and Titan Plus gifts are sold for gems, everything else for credits. */
 export const isGemPriced = (fn: string): boolean => GEM_PRICED.test(fn);

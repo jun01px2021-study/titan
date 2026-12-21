@@ -14,7 +14,13 @@ import type {
 	ItemListings as ItemListingsPage,
 	MarketItemPage as MarketItemRead,
 } from "@/components/market/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGet, apiGetPublic, apiGetPublicForPage } from "@/lib/api";
+import { itemDescriptionLine } from "@/lib/item-description";
+import { describe, pageMetadata } from "@/lib/seo";
+import { productNode } from "@/lib/seo-schema";
+import { plural } from "@/lib/seo-schema-social";
+import { article, credits } from "@/lib/seo-schema-workshop";
 
 interface Props {
 	params: Promise<{ item: string }>;
@@ -57,9 +63,40 @@ const readListings = (itemId: string) =>
 		() => undefined
 	);
 
+/** The market's numbers for the description, when the summary could be read. */
+function marketFacts(summary: MarketSummary | undefined): string {
+	if (!summary) {
+		return "";
+	}
+	const facts = [
+		summary.lowestListing === null
+			? "no listings right now"
+			: `listed from ${credits(summary.lowestListing)}`,
+		`${plural(summary.volume7d, "sale")} in the last 7 days`,
+		summary.orderCount > 0 ? plural(summary.orderCount, "buy order") : null,
+	];
+	return `On the market: ${facts.filter(Boolean).join(", ")}.`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { item } = await loadItem((await params).item);
-	return { title: `${plainText(item.name)} · Market` };
+	// The same public read the page makes (Next's data cache shares it).
+	const summary = await read<MarketSummary>(item.id, "summary");
+	const name = `${item.quality} ${plainText(item.name)}`;
+	return pageMetadata({
+		description: describe(
+			[
+				`${name}, ${article(item.type || "item")} traded for credits on titan.tf.`,
+				marketFacts(summary),
+				itemDescriptionLine(item.description),
+			]
+				.filter(Boolean)
+				.join(" ")
+		),
+		image: item.image ? { alt: name, url: item.image } : undefined,
+		path: `/market/${item.id}`,
+		title: `${plainText(item.name)} · Market`,
+	});
 }
 
 /** Legacy market/<item_id>: accepts the new id or the legacy numeric item id. */
@@ -73,17 +110,33 @@ export default async function MarketItemPage({ params }: Props) {
 		read<{ items: SaleRecord[] }>(id, "sales"),
 		read<BuyOrderBook>(id, "orders"),
 	]);
+	const path = `/market/${id}`;
+	const name = `${item.quality} ${plainText(item.name)}`;
 	return (
-		<ItemListings
-			extra={
-				<ItemTradePosts
-					itemId={id}
-					itemName={`${item.quality} ${plainText(item.name)}`}
-				/>
-			}
-			initial={listings}
-			item={item}
-			market={{ book, history, sales, summary }}
-		/>
+		<>
+			<JsonLd
+				data={[
+					// Prices are in site credits, not a currency: no Offer.
+					productNode({
+						category: item.type,
+						description: describe(itemDescriptionLine(item.description), 500),
+						image: item.image,
+						name,
+						path,
+						sku: id,
+					}),
+					breadcrumbList([
+						{ name: "Market", path: "/market" },
+						{ name: plainText(item.name), path },
+					]),
+				]}
+			/>
+			<ItemListings
+				extra={<ItemTradePosts itemId={id} itemName={name} />}
+				initial={listings}
+				item={item}
+				market={{ book, history, sales, summary }}
+			/>
+		</>
 	);
 }

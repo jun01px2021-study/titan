@@ -26,6 +26,13 @@ export interface ModePack {
 	name: string;
 	/** Plugins under `addons/sourcemod/` that no map config loads. */
 	plugins: readonly string[];
+	/**
+	 * The mode's plugin sources in this repo, under `game/server/plugins/`
+	 * (`.sp` and `.inc`; a path that ends in `/` takes the folder and below).
+	 * They name the mode's own models, materials and sounds, which the pack
+	 * then carries even when the build machine has no compiled plugin.
+	 */
+	sources?: readonly string[];
 }
 
 const SHARED_PACKS = ["core", "mode-mvm"] as const;
@@ -98,17 +105,19 @@ export const MODE_PACKS: readonly ModePack[] = [
 	},
 	{
 		// Every boss profile of every pack, so a boss pack vote never leaves
-		// a player without the boss (titantf/titan#43). Credits:
+		// a player without the boss (titantf/titan#43). The plugin source names
+		// the mode's own pages, traps, music and ambience (#554). Credits:
 		// docs/game/SLENDER.md.
 		configs: ["configs/sf2/"],
 		description:
-			"Slender Fortress maps, with the models, materials and sounds of every boss in every boss pack.",
+			"Slender Fortress maps, the mode's pages, traps, music and sounds, and the models, materials and sounds of every boss in every boss pack.",
 		excludePacks: SHARED_PACKS,
 		key: "mode-sf2",
 		mapConfigs: ["slender/slender_.cfg"],
 		mapPrefixes: ["slender_"],
 		name: "Slender Fortress",
 		plugins: [],
+		sources: ["slender/"],
 	},
 	{
 		// No map config yet: the mode is not in the rotation (#110).

@@ -124,6 +124,13 @@ void Settings_Load(int client)
 	g_bStats[client] = QL_SettingEnabled(client, "missionStats");
 }
 
+/**
+ * Heading of the side panel's Team contracts group (#1251): the team mission
+ * block (order 10) carries it, else the side objective block (order 11), so
+ * it shows once, above the player's own contract (titan-contracts, 100).
+ */
+#define TEAM_CONTRACTS_HEADER "TEAM CONTRACTS\n"
+
 bool Mission_IsActive()
 {
 	return g_iObjectiveCount > 0;

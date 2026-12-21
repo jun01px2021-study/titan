@@ -45,6 +45,7 @@ export function ServerLobby({
 	connect,
 	live,
 	live3d,
+	playlists = false,
 	stockClass,
 }: {
 	initial: BrowserResponse | null;
@@ -54,6 +55,8 @@ export function ServerLobby({
 	live?: PlayLive | null;
 	/** The converted 3D class models are served here. */
 	live3d: boolean;
+	/** The playlist lobby on the stage (#994). */
+	playlists?: boolean;
 	/** The figure's class for a first visit or a signed-out visitor. */
 	stockClass: TfClass;
 }) {
@@ -125,6 +128,7 @@ export function ServerLobby({
 				live={live}
 				live3d={live3d}
 				me={me}
+				playlists={playlists}
 				region={region}
 				rows={rows}
 				sections={browser.data.sections}

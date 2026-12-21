@@ -284,7 +284,11 @@ public Action:OnPlayerChat(client, const String:command[], argc)
 						UMC_NominateMap(map_kv, arg, groupName, client, nomGroup);
 
 						//Display a message.
-						PrintToChatAll("[UMC] %t", "Player Nomination", client, arg);
+						//titan (#1285): the phrase takes the name, in team colour; the line is logged too.
+						decl String:chatName[UMC_CHAT_NAME];
+						UMC_ChatName(client, chatName, sizeof(chatName));
+						PrintToChatAll("[UMC] %t", "Player Nomination", chatName, arg);
+						LogMessage("%N nominated %s", client, arg);
 						LogUMCMessage("%N has nominated '%s' from group '%s'", client, arg, groupName);
 					}
 				}
@@ -418,7 +422,11 @@ public Action:Command_Nominate(client, args)
 					UMC_NominateMap(map_kv, arg, groupName, client, nomGroup);
 
 					//Display a message.
-					PrintToChatAll("[UMC] %t", "Player Nomination", client, arg);
+					//titan (#1285): the phrase takes the name, in team colour; the line is logged too.
+					decl String:chatName[UMC_CHAT_NAME];
+					UMC_ChatName(client, chatName, sizeof(chatName));
+					PrintToChatAll("[UMC] %t", "Player Nomination", chatName, arg);
+					LogMessage("%N nominated %s", client, arg);
 					LogUMCMessage("%N has nominated '%s' from group '%s'", client, arg, groupName);
 				}
 			}
@@ -684,7 +692,11 @@ public Handle_NominationMenu(Handle:menu, MenuAction:action, client, param2)
 			UMC_NominateMap(map_kv, map, group, client, nomGroup);
 
 			//Display a message.
-			PrintToChatAll("[UMC] %t", "Player Nomination", client, map);
+			//titan (#1285): the phrase takes the name, in team colour; the line is logged too.
+			decl String:chatName[UMC_CHAT_NAME];
+			UMC_ChatName(client, chatName, sizeof(chatName));
+			PrintToChatAll("[UMC] %t", "Player Nomination", chatName, map);
+			LogMessage("%N nominated %s", client, map);
 			LogUMCMessage("%N has nominated '%s' from group '%s'", client, map, group);
 
 			//Close handles for stored data for the client's menu.

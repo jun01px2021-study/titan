@@ -7,7 +7,8 @@
 // task. Then expired offers (stockedAt + expire < now) and offers of disabled
 // contracts are deleted, and runs of disabled contracts (plus their per-run
 // tasks) are deleted. Finally every enabled game server gets a "New contracts
-// have restocked!" broadcast.
+// have restocked!" broadcast. Event contracts (`Contract.event`, #365) are
+// restocked only while their holiday is on; their offers run out after it.
 import {
 	ContractModel,
 	ContractOfferModel,
@@ -21,6 +22,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
+import { activeHolidays } from "@hype/game-contract";
 
 import { BROADCAST_JOB, expireStaleBroadcasts } from "../servers/game";
 
@@ -52,6 +54,17 @@ export interface RestockResult {
 }
 
 const defaultRoll = () => randomInt(1, 101);
+
+/**
+ * `Contract.event` values restock may offer at `now`: none (all-year
+ * contracts) plus every holiday of the legacy calendar that is on.
+ */
+export function restockableEvents(now: Date): (string | null)[] {
+	const on = Object.entries(activeHolidays(now))
+		.filter(([, active]) => active)
+		.map(([holiday]) => holiday);
+	return [null, "", ...on];
+}
 
 interface ContractStockInput {
 	chance: number;
@@ -127,6 +140,7 @@ export async function restockContracts(
 	// Player contracts keep their own offers (services/player-contracts/slots.ts).
 	const contracts = await ContractModel.find({
 		enabled: true,
+		event: { $in: restockableEvents(now) },
 		...STAFF_CONTRACT_FILTER,
 		...(options.contractIds ? { _id: { $in: options.contractIds } } : {}),
 	}).lean();

@@ -1,4 +1,5 @@
-// Mann vs. Machine: the wave bar, credits, boss bar and round summaries.
+// Mann vs. Machine: the wave bar, credits, boss bar, round summaries and the
+// ready panel before a wave (hudtournament.res, read with its if_mvm keys).
 
 import { element, frame, part, ui } from "./define";
 import type { ElementDef, ScreenDef } from "./types";
@@ -29,6 +30,14 @@ export const MVM_SCREEN: ScreenDef = {
 			partsFile: ui("hudcurrencyaccount"),
 		}),
 		frame("upgradeStation", "panel", "Upgrade station", "HudUpgradePanel"),
+		element(
+			"ready",
+			"panel",
+			"Ready panel",
+			ui("hudtournament"),
+			"HudTournament",
+			{ mode: "if_mvm" }
+		),
 	],
 	id: "mvm",
 	name: "Mann vs. Machine",

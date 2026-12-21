@@ -39,6 +39,7 @@ export const EXCHANGE_ORDER_STATUSES = [
 	"delivered", // 1
 	"failed", // 2
 	"refunded", // 3 (and anything else)
+	"cancelled", // new: the player took back a gem withdrawal nobody had started on
 ] as const;
 export type ExchangeOrderStatus = (typeof EXCHANGE_ORDER_STATUSES)[number];
 

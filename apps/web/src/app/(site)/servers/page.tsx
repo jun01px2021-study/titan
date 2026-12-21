@@ -15,14 +15,20 @@ export const metadata: Metadata = pageMetadata({
 export default async function Page({
 	searchParams,
 }: {
-	searchParams: Promise<{ connect?: string; region?: string }>;
+	searchParams: Promise<{
+		connect?: string;
+		lobby?: string;
+		region?: string;
+	}>;
 }) {
-	const { connect, region } = await searchParams;
+	const { connect, lobby, region } = await searchParams;
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Play", path: "/servers" }])} />
 			<ServersPage
 				connect={connect}
+				// The playlist lobby (#994) while it is being built: /servers?lobby=playlists.
+				playlists={lobby === "playlists"}
 				region={region && REGION_SLUGS.has(region) ? region : ""}
 			/>
 		</>

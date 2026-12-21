@@ -16,10 +16,11 @@
 // participant). Law progress goes through titan-law when loaded. Both are
 // optional dependencies (§10.2).
 //
-// Modules (titan-seasonal/*.sp): globals, calendar, halloween, spells,
-// horde, boss, winter, fools, rickmay, gamemodes. Natives (include
-// <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing, the
-// Weather Machine consumable of titan-consumables (winter.sp, #1064).
+// Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
+// horde, boss, sky, weather (snow and fog, #1131), fools, rickmay, gamemodes,
+// and the New Year countdown (newyear_pure, newyear, fireworks: #1243). Natives
+// (include <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing,
+// the Weather Machine consumable of titan-consumables (weather.sp, #1064).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -39,32 +40,39 @@
 #include <titan/common/motd>
 #include <titan/common/particle>
 #include <titan/common/tag>
+#include <titan/common/worldtext>
 #include <titan/events/presentation-gamemodes>
 #include <titan/seasonal>
+#include <titan/spots>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
-#include <idlesystem>
 #include <titan/law>
 #include <titan/economy>
 #define REQUIRE_PLUGIN
 
 #include "titan-seasonal/pure.sp"
+#include "titan-seasonal/newyear_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
+#include "titan-seasonal/zombiemob.sp"
 #include "titan-seasonal/spells.sp"
 #include "titan-seasonal/horde.sp"
 #include "titan-seasonal/boss.sp"
-#include "titan-seasonal/winter.sp"
+#include "titan-seasonal/sky.sp"
+#include "titan-seasonal/weather_fog.sp"
+#include "titan-seasonal/weather.sp"
 #include "titan-seasonal/fools.sp"
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
+#include "titan-seasonal/fireworks.sp"
+#include "titan-seasonal/newyear.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan Seasonal",
 	author = "Titan",
-	description = "Holiday events, Halloween bosses, soldier statues and SF2 / FF2 / Machine Attacks glue",
+	description = "Holiday events, the New Year countdown, Halloween bosses, soldier statues and SF2 / FF2 / Machine Attacks glue",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -72,7 +80,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Gamemodes_MarkOptional();
-	CreateNative("TitanSeasonal_StartSnow", Native_StartSnow); // the Weather Machine of titan-consumables (winter.sp)
+	CreateNative("TitanSeasonal_StartSnow", Native_StartSnow); // the Weather Machine of titan-consumables (weather.sp)
 	CreateNative("TitanSeasonal_IsSnowing", Native_IsSnowing);
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
@@ -84,18 +92,19 @@ public void OnPluginStart()
 	Globals_LoadGameData();
 	Calendar_Init();
 	Halloween_Init();
+	ZombieMob_Init();
 	Spells_Init();
 	Horde_Init();
 	Boss_Init();
-	Winter_Init();
+	Weather_Init();
 	Fools_Init();
 	RickMay_Init();
 	Gamemodes_Init();
+	NewYear_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
 	g_bEconomy = LibraryExists("titan-economy");
-	g_bIdle = LibraryExists("idlesystem");
 	g_bAttrib = LibraryExists("tf2attributes");
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -123,10 +132,6 @@ public void OnLibraryAdded(const char[] name)
 	{
 		g_bEconomy = true;
 	}
-	else if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = true;
-	}
 	else if (StrEqual(name, "tf2attributes"))
 	{
 		g_bAttrib = true;
@@ -147,10 +152,6 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bEconomy = false;
 	}
-	else if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = false;
-	}
 	else if (StrEqual(name, "tf2attributes"))
 	{
 		g_bAttrib = false;
@@ -160,23 +161,34 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Calendar_Refresh();
+	TitanSpots_OnMapStart();
 	Halloween_OnMapStart();
 	Spells_OnMapStart();
 	Horde_OnMapStart();
 	Boss_OnMapStart();
 	RickMay_OnMapStart();
 	Gamemodes_OnMapStart();
-	Winter_OnMapStart();
+	Weather_OnMapStart();
+	NewYear_OnMapStart();
 }
 
 public void OnConfigsExecuted()
 {
 	Calendar_ApplyCvars();
+	Weather_Refresh(); // the map's one precipitation (also on a late load)
+}
+
+public void OnPluginEnd()
+{
+	ZombieMob_Restore();
+	TitanSpots_Cleanup(); // the spot finder's script entity
+	NewYear_OnPluginEnd(); // the sky clock
+	Weather_OnPluginEnd(); // the precipitation and the snow fog
 }
 
 public void OnClientDisconnect(int client)
 {
-	Winter_KillSnow(client);
+	Weather_OnClientDisconnect(client);
 	Seasonal_ResetClient(client);
 }
 
@@ -184,6 +196,7 @@ public void TitanAPI_OnBootstrap()
 {
 	Calendar_Refresh();
 	Calendar_ApplyCvars();
+	Weather_Refresh();
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
@@ -210,9 +223,9 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
-	Seasonal_OnEntityCreated(entity, classname);
 	Halloween_OnEntityCreated(entity, classname);
 	Horde_OnEntityCreated(entity, classname);
+	ZombieMob_OnEntityCreated(entity, classname);
 }
 
 public void TF2_OnConditionAdded(int client, TFCond condition)

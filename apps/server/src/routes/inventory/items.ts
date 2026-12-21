@@ -1,8 +1,9 @@
 // Inventory grid, inspect, item actions, chests, trading cards and the public
 // catalog lookup (load_inventory_items.php, sell_item.php, use_chest.php, …).
-import type { InventoryPage } from "@hype/contracts/inventory";
+import { CRAFT_BATCH_MAX, type InventoryPage } from "@hype/contracts/inventory";
 import {
 	chestReelSchema,
+	craftBatchResultSchema,
 	fragmentOpenSchema,
 } from "@hype/contracts/inventory-schemas";
 import { MAX_PAGE } from "@hype/contracts/pagination";
@@ -52,6 +53,8 @@ import {
 	slotIntoCollection,
 	toItemDefView,
 } from "../../services/inventory";
+import { craftBatch } from "../../services/inventory/craft-batch";
+import { refreshMedalItems } from "../../services/medals/items";
 import {
 	findProfile,
 	idParam,
@@ -63,6 +66,8 @@ import {
 
 /** Chests one `POST /chests/open` opens at most (the web sends batches). */
 const CHESTS_PER_OPEN = 100;
+/** One rate limit for single crafts and auto crafts: a batch is one request. */
+const CRAFT_LIMIT = { key: "inventory.craft", max: 20, windowMs: 60_000 };
 /** Largest page of `GET /chests` (the web asks for CHEST_PAGE_SIZE). */
 const CHEST_LIST_MAX = 500;
 
@@ -121,6 +126,11 @@ export const itemRoutes = new Hono<AppEnv>()
 			const query = c.req.valid("query");
 			// Quick modes only apply to your own inventory.
 			const mode = owner.isOwner ? query.mode : "inspect";
+			// Medals as items (#769): the owner's first page grants the medals they
+			// earned since the last look (throttled, bounded wait, never throws).
+			if (owner.isOwner && query.page === 1) {
+				await refreshMedalItems(profile.userId);
+			}
 			const [page, summary] = await Promise.all([
 				listInventory(profile.userId, { ...query, mode }, viewerOf(c)),
 				inventorySummary(profile.userId),
@@ -349,12 +359,38 @@ export const itemRoutes = new Hono<AppEnv>()
 		"/cards/craft",
 		describe({ summary: "Craft a complete trading-card set" }),
 		requireUser,
-		rateLimit({ key: "inventory.craft", max: 20, windowMs: 60_000 }),
+		rateLimit(CRAFT_LIMIT),
 		idempotent(),
 		validate("json", z.object({ series: z.number().int().min(1) })),
 		async (c) => {
 			const rewards = await craftSet(me(c), c.req.valid("json").series);
 			return c.json({ rewards });
+		}
+	)
+	/**
+	 * POST /api/inventory/cards/craft-batch { series, count? } (#1223): as many
+	 * sets as the cards allow (or `count`), at most CRAFT_BATCH_MAX, in one
+	 * transaction. Shares the single craft's rate limit as one request.
+	 */
+	.post(
+		"/cards/craft-batch",
+		describe({
+			response: craftBatchResultSchema,
+			summary: `Auto craft: up to ${CRAFT_BATCH_MAX} trading-card sets at once`,
+		}),
+		requireUser,
+		rateLimit(CRAFT_LIMIT),
+		idempotent(),
+		validate(
+			"json",
+			z.object({
+				count: z.number().int().min(1).max(CRAFT_BATCH_MAX).optional(),
+				series: z.number().int().min(1),
+			})
+		),
+		async (c) => {
+			const { count, series } = c.req.valid("json");
+			return c.json(await craftBatch(me(c), series, count));
 		}
 	)
 

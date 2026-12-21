@@ -12,8 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { PlayerPicture } from "@/components/player/player-picture";
-
+import { MentionRow, MentionRowCard } from "./mention-row";
 import { type CaretBox, type ListPlace, placeList, screenBox } from "./place";
 import {
 	type MentionCandidate,
@@ -61,7 +60,7 @@ export interface MentionPicker {
 }
 
 /** About six rows; less on a short screen. */
-const LIST_SIZE = { height: 280, width: 288 };
+const LIST_SIZE = { height: 320, width: 320 };
 
 const ARROWS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 
@@ -89,7 +88,8 @@ const sameTyped = (a: TypedMention | null, b: TypedMention | null) =>
 
 /**
  * The site's one @ picker (#770): a small list of players at the caret of
- * any text box, searched from the first letter. Arrows move, Enter or Tab
+ * any text box, searched from the first letter; a bare `@` lists the
+ * viewer's recent contacts and online players first (#1056). Arrows move, Enter or Tab
  * picks, Esc closes it until a new `@` is typed. A tap picks too: the list
  * never takes the focus, so a phone keyboard stays up, and it sits inside
  * what the keyboard leaves of the screen (`visualViewport`).
@@ -236,31 +236,18 @@ export function useMentionPicker({
 					>
 						{state === "found" ? (
 							players.map((player, at) => (
-								<button
-									aria-selected={at === index}
-									className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
+								<MentionRow
+									active={at === index}
 									id={optionId(at)}
 									key={player.steamId}
-									onClick={() => pick(player)}
-									onPointerMove={() => {
+									onHover={() => {
 										if (at !== index) {
 											setActive({ index: at, key });
 										}
 									}}
-									role="option"
-									tabIndex={-1}
-									type="button"
-								>
-									<PlayerPicture className="size-7" player={player} />
-									<span className="min-w-0 flex-1 truncate">
-										<span className="font-medium">{player.name}</span>
-										{player.username ? (
-											<span className="ml-1.5 text-muted-foreground">
-												@{player.username}
-											</span>
-										) : null}
-									</span>
-								</button>
+									onPick={() => pick(player)}
+									player={player}
+								/>
 							))
 						) : (
 							<p className="px-2 py-2.5 text-muted-foreground text-sm">
@@ -268,6 +255,7 @@ export function useMentionPicker({
 							</p>
 						)}
 					</div>
+					<MentionRowCard />
 				</div>,
 				host
 			)

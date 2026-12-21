@@ -146,7 +146,7 @@ export function CardActions({
 			/>
 		);
 	}
-	// Challenge packs run on their own: nothing to drop.
+	// Campaigns run on their own: nothing to drop.
 	return contract.dropFeeCents === null ||
 		contract.kind === "challenge" ? null : (
 		<DropAction

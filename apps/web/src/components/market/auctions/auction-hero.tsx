@@ -7,6 +7,11 @@ import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { UserChip } from "@/components/market/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatCredits } from "@/lib/format";
+import {
+	ITEM_DESCRIPTION_CLASS,
+	itemDescriptionClamp,
+	itemDescriptionText,
+} from "@/lib/item-description";
 
 import { AuctionActions, type AuctionHandlers } from "./auction-actions";
 import { bidCopy } from "./auction-copy";
@@ -69,8 +74,10 @@ export function AuctionHero({
 							<ColouredText text={item.name} />
 						</h1>
 						{item.description ? (
-							<p className="line-clamp-2 max-w-prose whitespace-pre-line text-muted-foreground text-sm">
-								{item.description.replaceAll("\\n", "\n")}
+							<p
+								className={`${itemDescriptionClamp(item.description)} ${ITEM_DESCRIPTION_CLASS} max-w-prose text-muted-foreground text-sm`}
+							>
+								{itemDescriptionText(item.description)}
 							</p>
 						) : null}
 						<p className="flex items-center gap-1.5 text-muted-foreground text-sm">

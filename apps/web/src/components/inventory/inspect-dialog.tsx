@@ -66,6 +66,7 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { unboxedReveal, useItemReveal } from "@/components/unbox/item-reveal";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -156,10 +157,12 @@ export function InspectDialog({
 	const close = () => onOpenChange(false);
 	// Lives here, not in the dialog body, so it outlasts the dialog closing.
 	const brandReveal = useBrandReveal();
+	const itemReveal = useItemReveal();
 
 	return (
 		<>
 			{brandReveal.layer}
+			{itemReveal.layer}
 			<Dialog
 				onOpenChange={(open) => (open ? null : close())}
 				open={Boolean(id)}
@@ -169,7 +172,10 @@ export function InspectDialog({
 						<InspectBody
 							actions={data.actions}
 							item={data.item}
-							onChestOpened={onChestOpened}
+							onChestOpened={
+								onChestOpened ??
+								((chest) => itemReveal.reveal(unboxedReveal(chest)))
+							}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
 						/>
@@ -376,7 +382,8 @@ function ActionBar({
 			const reveal = kind === "use" ? redeemReveal(item, message) : null;
 			if (reveal && onRedeemed) {
 				onRedeemed(reveal);
-			} else {
+			} else if (!(chest && onChestOpened)) {
+				// An opened chest is revealed by onChestOpened instead (#852).
 				toast.success(
 					message,
 					credits ? { icon: creditsToastIcon } : undefined

@@ -5,6 +5,8 @@
 // $5 000, gifts or EXP packs (server rule).
 
 #define SELL_MAX_PRICE_CENTS 500000
+/** Panel bytes below the description: spacers, "->3. Sell for $n (60%)" and the three controls. */
+#define SELL_TAIL_BYTES 96
 
 void Sell_Panel(int client)
 {
@@ -12,11 +14,20 @@ void Sell_Panel(int client)
 	TitanItems_TypeName(g_Selected[client].type, typeName, sizeof(typeName));
 	Format(title, sizeof(title), "%s%s %s\n%s", g_Selected[client].favourite ? "★ " : "", g_Selected[client].quality, g_Selected[client].name, typeName);
 	Titan_RemoveHexColors(title, sizeof(title));
+	Titan_WrapText(title, title, sizeof(title));
+	// The description wrapped at its own line breaks and the panel width
+	// (#1104, #1257), cut after a word to what the panel has room for.
+	char text[TITAN_PANEL_BYTES + 1];
+	text[0] = '\0';
+	Titan_WrapText(g_Selected[client].description, text, TITAN_PANEL_BYTES - (strlen(title) + 1) - SELL_TAIL_BYTES);
 
 	Panel panel = new Panel();
 	panel.SetTitle(title);
 	panel.DrawItem(" ", ITEMDRAW_SPACER);
-	panel.DrawText(g_Selected[client].description);
+	if (text[0] != '\0')
+	{
+		panel.DrawText(text);
+	}
 	panel.DrawItem(" ", ITEMDRAW_SPACER);
 	char money[32];
 	char line[64];

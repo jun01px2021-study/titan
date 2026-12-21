@@ -18,14 +18,14 @@ export function ChallengeFactory({ initial }: { initial: FactoryOptions }) {
 	return (
 		<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 			<Panel
-				description="A pack contains a set of challenges. Create a pack first before creating your challenges."
-				title="Create a challenge pack"
+				description="A campaign holds a set of contracts. Create the campaign first, then its contracts."
+				title="Create a campaign"
 			>
 				<CreateSetForm options={options} />
 			</Panel>
 			<Panel
-				description="There can be many challenges in one pack. Ideally, do not exceed 10."
-				title="Create a challenge"
+				description="A campaign can hold many contracts. Ideally, do not exceed 10."
+				title="Create a contract"
 			>
 				<CreateChallengeForm key={options.sets.length} options={options} />
 			</Panel>
@@ -33,10 +33,10 @@ export function ChallengeFactory({ initial }: { initial: FactoryOptions }) {
 				<Panel
 					description={
 						options.isRoot
-							? "All packs. Root packs are created disabled: switch them on when ready."
-							: "Packs you host."
+							? "All campaigns. Root campaigns are created disabled: switch them on when ready."
+							: "Campaigns you host."
 					}
-					title="Packs"
+					title="Campaigns"
 				>
 					<PackList options={options} />
 				</Panel>

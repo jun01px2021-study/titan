@@ -9,7 +9,10 @@ import { cache } from "react";
 
 import { GuildHqLive } from "@/components/guilds-hq/live/guild-hq-live";
 import type { GuildPostsPage } from "@/components/guilds-hq/live/guild-posts";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
+import { guildNode, guildSeo } from "@/lib/seo-schema-social";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
 const TAG_RE = /^[A-Za-z0-9]{2,5}$/;
@@ -36,12 +39,12 @@ const load = cache(async (tag: string) => {
 	);
 });
 
+/** The HQ's address: the tag as the guild spells it (upper case). */
+const hqPath = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const { guild } = await load((await params).tag);
-	return {
-		description: guild.description || `[${guild.tag}] ${guild.name}`,
-		title: `[${guild.tag}] ${guild.name}`,
-	};
+	const detail = await load((await params).tag);
+	return pageMetadata({ ...guildSeo(detail), path: hqPath(detail.guild.tag) });
 }
 
 /**
@@ -63,15 +66,27 @@ export default async function GuildPage({ params }: Props) {
 		// Only its total is used: "#3 of 24 guilds".
 		apiGetOrNull<PageResult<GuildSummary>>("/api/guilds", { limit: 1 }),
 	]);
+	const { guild } = detail;
 	return (
-		<GuildHqLive
-			activity={activity}
-			boardTotal={board?.total ?? null}
-			contracts={contracts}
-			detail={detail}
-			nowMs={nowMs}
-			posts={posts}
-			rivalTrophies={rivalTrophies}
-		/>
+		<>
+			<JsonLd
+				data={[
+					guildNode(detail),
+					breadcrumbList([
+						{ name: "Guilds", path: "/guilds" },
+						{ name: `[${guild.tag}] ${guild.name}`, path: hqPath(guild.tag) },
+					]),
+				]}
+			/>
+			<GuildHqLive
+				activity={activity}
+				boardTotal={board?.total ?? null}
+				contracts={contracts}
+				detail={detail}
+				nowMs={nowMs}
+				posts={posts}
+				rivalTrophies={rivalTrophies}
+			/>
+		</>
 	);
 }

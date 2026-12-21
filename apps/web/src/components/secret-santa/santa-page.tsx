@@ -18,7 +18,7 @@ import { GiftDesk } from "./gift-desk";
 import { HowItWorks } from "./how-it-works";
 import { SANTA_PALETTE } from "./palette";
 import { Note, Panel } from "./panel";
-import { Parcel3D } from "./parcel-3d";
+import { SantaGift3D } from "./santa-gift-3d";
 import { SAMPLE_SANTA_STATE } from "./santa-sample";
 import { StaffPanel } from "./staff-panel";
 import { StaffOpeningPreview } from "./staff-preview";
@@ -88,7 +88,7 @@ function Desk({
 						<DeskCountdown event={event} now={now} />
 					</div>
 				</div>
-				<Parcel3D
+				<SantaGift3D
 					className="mx-auto [--p3-size:10rem] md:[--p3-size:14rem]"
 					paper={paper}
 					phase={viewer?.incoming?.canOpen ? "waiting" : "still"}

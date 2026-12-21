@@ -20,6 +20,24 @@
 
 enum TitanApiState { TitanApi_Starting = 0, TitanApi_Online, TitanApi_Degraded, TitanApi_Misconfigured };
 
+// A player's account load (TitanAPI_GetPlayerLoadState, #333).
+enum TitanLoadState {
+	TitanLoad_None = 0,  // no account session (bot, Steam not verified yet)
+	TitanLoad_Loading,   // first fetch on its way (the saved copy may show: TitanAPI_IsPlayerFromCache)
+	TitanLoad_Loaded,    // live data
+	TitanLoad_Failed     // the fetch failed; titan-api keeps refetching by itself
+};
+
+// What TitanAPI_RetryPlayerLoad did.
+enum TitanLoadRetry {
+	TitanRetry_Started = 0, // a snapshot GET is on its way
+	TitanRetry_Wait,        // rate limited: waitSeconds until the next retry
+	TitanRetry_InFlight,    // already loading
+	TitanRetry_Loaded,      // already live
+	TitanRetry_Offline,     // the API breaker is open (waitSeconds to its next probe); recovery refetches
+	TitanRetry_Unavailable  // no session, or titan-api is not configured
+};
+
 enum TitanEventStatus {
 	TitanEvent_Applied = 0,   // server applied it now
 	TitanEvent_Duplicate,     // server had already APPLIED it (result is the original one); a repeat of an
@@ -58,6 +76,10 @@ native bool TitanAPI_GetSteamId64(int client, char[] buffer, int maxlen);
 native bool TitanAPI_GetSessionId(int client, char[] buffer, int maxlen);
 native int  TitanAPI_FindClientBySteamId64(const char[] steamId64);   // 0 if not in game
 native void TitanAPI_RefreshPlayer(int client, const char[] sections = "");  // "" = all, "a,b" = some
+native TitanLoadState TitanAPI_GetPlayerLoadState(int client);
+// One more full snapshot GET for a player whose load failed (a player's Retry button). Rate
+// limited by titan-api: one per player every 30 s, one per server every 2 s, none while offline.
+native TitanLoadRetry TitanAPI_RetryPlayerLoad(int client, int &waitSeconds = 0);
 // ---- snapshot reads -----------------------------------------------------------
 // Snapshots are flattened into a per-client StringMap of dot paths on load and on every patch
 // (e.g. "wallet.credits", "loadout.slots.trail.function", "quests.items.3.progress"), so each
@@ -136,6 +158,9 @@ forward void TitanAPI_OnBootstrap();                               // server sec
 // before OnClientPutInServer) is delivered one frame after OnClientPutInServer, i.e. after every
 // plugin reset its per-player state there. The live load follows a cache load once (fromCache=false).
 forward void TitanAPI_OnPlayerLoaded(int client, bool fromCache);
+// The player's account load failed before live data arrived (once per failure, in game only;
+// again after a TitanAPI_RetryPlayerLoad that fails). fromCache: the saved copy shows meanwhile.
+forward void TitanAPI_OnPlayerLoadFailed(int client, bool fromCache);
 forward void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section);   // also after hot patches
 forward void TitanAPI_OnPlayerUnloading(int client, bool mapChange);
 forward void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64,
@@ -163,6 +188,8 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_GetSessionId");
 	MarkNativeAsOptional("TitanAPI_FindClientBySteamId64");
 	MarkNativeAsOptional("TitanAPI_RefreshPlayer");
+	MarkNativeAsOptional("TitanAPI_GetPlayerLoadState");
+	MarkNativeAsOptional("TitanAPI_RetryPlayerLoad");
 	MarkNativeAsOptional("TitanAPI_GetInt");
 	MarkNativeAsOptional("TitanAPI_GetBool");
 	MarkNativeAsOptional("TitanAPI_GetFloat");

@@ -3,13 +3,14 @@
 
     plugin-pull.py --target <name> --plugins-dir <tf/addons/sourcemod/plugins> [--dry-run]
     plugin-pull.py --target <name> --plugins-dir <dir> --rollback       put back the files the last pull replaced
-    plugin-pull.py --target <name> --plugins-dir <dir> --status         what the last pull did
+    plugin-pull.py --target <name> --plugins-dir <dir> --status         what the last pull did, loaded or still staged
     plugin-pull.py --target github --sources <file> --plugins-dir <dir> GitHub Releases of the titantf plugin repos
 
 It reads <base>/plugins/<target>/manifest.json (written by game/scripts/plugin-upload.py), downloads every .smx
 whose sha256 differs from the file on disk, checks size and sha256, and only when every changed file checked out
 swaps them in (rename in the same folder, so SourceMod never sees half a file). SourceMod reloads a plugin whose
-file changed at the next map change: nothing here changes the map, reloads or restarts the server.
+file changed at the next map change. The pull itself never changes the map, reloads or restarts the server; --say
+(root, after each run) does `changelevel <same map>` when staged files wait and no human is on (plugin_load.py, #1170).
 The replaced files are kept in <backup-dir>/<UTC time>/ (newest --keep runs). Files that are not in the manifest
 are never touched or deleted. Run it as the owner of the plugins folder (the tf2 user), never as root.
 With --target github (plugin_github.py) each repo is one source: a source that fails is left out, the others go on.
@@ -19,6 +20,7 @@ Exit: 0 ok (changed or not), 1 failed (nothing of that source swapped), 2 bad us
 import argparse, datetime, fcntl, hashlib, json, os, re, shutil, sys, time, urllib.error, urllib.request
 
 import plugin_github as github
+import plugin_load as load
 
 BASE = "https://plugins.titan.tf"
 UA = "titan-plugin-pull/1"
@@ -27,7 +29,6 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
 # Where a plugin may go: plugins/<name>.smx, or the copy in plugins/disabled/ that map configs load by hand (#1144)
 DEST_RE = re.compile(r"^(disabled/)?[A-Za-z0-9._+-]{1,96}\.smx$")
 EXTRA_RE = re.compile(r"^(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt$")  # next to plugins/ (github)
-WARNING = "Plugin update {version} is ready: it installs at the next map change."
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_FILE = 32 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
@@ -260,14 +261,14 @@ def rollback(a):
     return 0
 
 
-def say(a):
-    """--say <console pipe>: the chat warning of the last pull, once. Run by root (the pipe is root's) right after a pull.
-    It reads only the version text from announce.json, which the tf2 user writes, and lets no other character through."""
+def announced(a):
+    """Version text of the pull that staged files in this run (announce.json, which the tf2 user writes), once, or None.
+    Only that text is read, and no other character than A-Z a-z 0-9 space . , _ - is let through."""
     path = os.path.join(a.backup_dir, "announce.json")
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
-    except FileNotFoundError:
-        return 0
+    except OSError:
+        return None
     try:
         with os.fdopen(fd) as f:
             info = json.loads(f.read(4096))
@@ -277,20 +278,18 @@ def say(a):
     run = last_run(a.backup_dir)
     if not run or not isinstance(info, dict) or info.get("run") != os.path.basename(run):
         log("announce.json does not belong to the last pull: no warning")
-        return 0
-    version = re.sub(r"[^A-Za-z0-9 .,_-]", "", str(info.get("version", "")))[:80] or "new"
-    line = "sm_say " + WARNING.format(version=version) + "\n"
+        return None
+    return re.sub(r"[^A-Za-z0-9 .,_-]", "", str(info.get("version", "")))[:80] or "new"
+
+
+def say(a):
+    """--say <console pipe>, as root (the pipe is root's) after every pull run: staged updates load at once on an empty
+    server, else one chat warning per map (plugin_load.py, #1170)."""
     try:
-        fd = os.open(a.say, os.O_WRONLY | os.O_NONBLOCK)
-        try:
-            os.write(fd, line.encode())
-        finally:
-            os.close(fd)
+        return load.after_pull(a, announced(a), lambda: load.humans(a.game_port))
     except OSError as e:
-        log(f"no chat warning (server not running?): {e}")
+        log(f"--say: {type(e).__name__}: {e}")
         return 0
-    log("chat: " + line.strip())
-    return 0
 
 
 def main():
@@ -306,7 +305,11 @@ def main():
     g.add_argument("--dry-run", action="store_true")
     g.add_argument("--rollback", action="store_true")
     g.add_argument("--status", action="store_true")
-    g.add_argument("--say", metavar="PIPE", help="as root, after a pull: warn in chat through the srcds console pipe")
+    g.add_argument("--say", metavar="PIPE", help="as root, after a pull: load staged updates on an empty server, else warn "
+                   "in chat once per map, through the srcds console pipe")
+    p.add_argument("--state-dir", default="/var/lib/plugin-pull", help="root's state for --say")
+    p.add_argument("--game-port", type=int, default=int(os.environ.get("PLUGIN_GAME_PORT") or 27015),
+                   help="game port for the player count of --say (default PLUGIN_GAME_PORT or 27015)")
     a = p.parse_args()
     a.base_url = a.base_url.rstrip("/")
     if not TARGET_RE.match(a.target) or not a.base_url.startswith("https://"):
@@ -332,6 +335,7 @@ def main():
     if a.status:
         run = last_run(a.backup_dir)
         log(open(os.path.join(run, "pull.json")).read() if run else "no pull yet")
+        log(load.status(a))
         return 0
     lock = open(os.path.join(a.backup_dir, ".lock"), "w")
     try:

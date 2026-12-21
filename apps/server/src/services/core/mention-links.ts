@@ -16,8 +16,12 @@ import { type mongoose, ProfileModel } from "@hype/db";
 import type sanitizeHtml from "sanitize-html";
 
 export interface MentionTarget {
+	/** Their picture now (an https URL), for the mention pill (#1046). */
+	avatar?: string;
 	/** The name the player has now. */
 	name: string;
+	/** Their Titan+ name colour ("RRGGBB"), for the mention pill (#1046). */
+	nameColor?: string;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 }
@@ -42,11 +46,21 @@ const LOOKUP_MAX = 250;
 const DIGITS_RE = /^\d+$/u;
 const LEGACY_ID_RE = /^\d{1,10}$/u;
 const USERNAME_COLLATION = { locale: "en", strength: 2 } as const;
-const SELECT = { legacyId: 1, name: 1, steamId: 1, userId: 1, username: 1 };
+const SELECT = {
+	avatar: 1,
+	legacyId: 1,
+	name: 1,
+	nameColor: 1,
+	steamId: 1,
+	userId: 1,
+	username: 1,
+};
 
 interface ProfileRow {
+	avatar?: string | null;
 	legacyId?: number | null;
 	name?: string | null;
+	nameColor?: string | null;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 	username?: string | null;
@@ -119,7 +133,9 @@ function directoryOf(rows: readonly ProfileRow[]): MentionDirectory {
 	const handles = new Map<string, MentionTarget>();
 	for (const row of rows) {
 		const target: MentionTarget = {
+			avatar: row.avatar ?? undefined,
 			name: row.name || row.username || row.steamId,
+			nameColor: row.nameColor ?? undefined,
 			steamId: row.steamId,
 			userId: row.userId,
 		};
@@ -156,8 +172,32 @@ const mdLabel = (text: string) => text.replace(MD_LABEL_RE, "\\$&");
 
 export const profileHref = (steamId: string): string => `/u/${steamId}`;
 
-const mentionLink = (name: string, href: string) =>
-	`[@${mdLabel(name)}](${href} "${MENTION_LINK_TITLE}")`;
+/** A picture the pill may show: one https address, nothing that ends the title. */
+const AVATAR_RE = /^https:\/\/[^\s"'|()<>\\]{1,300}$/u;
+const COLOR_RE = /^[0-9a-f]{6}$/iu;
+/** Splits the title's marker, picture and colour. */
+const TITLE_SEP = "|";
+
+/**
+ * The link's title: the marker, then the player's picture and Titan+ colour
+ * when they have them (`mention|<avatar>|<RRGGBB>`). The sanitizer turns it
+ * into the pill's data attributes (`mentionAttributes`).
+ */
+function mentionTitle(target?: Pick<MentionTarget, "avatar" | "nameColor">) {
+	const avatar = target?.avatar && AVATAR_RE.test(target.avatar);
+	const color = target?.nameColor && COLOR_RE.test(target.nameColor);
+	if (!(avatar || color)) {
+		return MENTION_LINK_TITLE;
+	}
+	return [
+		MENTION_LINK_TITLE,
+		avatar ? target?.avatar : "",
+		color ? target?.nameColor?.toLowerCase() : "",
+	].join(TITLE_SEP);
+}
+
+const mentionLink = (name: string, href: string, target?: MentionTarget) =>
+	`[@${mdLabel(name)}](${href} "${mentionTitle(target)}")`;
 
 /**
  * Each mention as a Markdown link to the profile, showing the player's
@@ -172,7 +212,7 @@ export function linkMentions(
 	return mapMentions(markdown, (mention) => {
 		const target = mentionTarget(directory, mention);
 		if (target) {
-			return mentionLink(target.name, href(target.steamId));
+			return mentionLink(target.name, href(target.steamId), target);
 		}
 		return mention.kind === "account"
 			? mentionLink(mention.name, href(mention.steamId))
@@ -183,21 +223,34 @@ export function linkMentions(
 /** A profile link: `/u/<id>` or the forum's `/profiles/<id>`. */
 const PROFILE_HREF_RE = /^\/(?:u|profiles)\/7656\d{13}$/u;
 
+/** The attributes a mention link may carry; the sanitizers allow these. */
+export const MENTION_DATA_ATTRIBUTES = ["data-avatar", "data-color"];
+
 /**
  * Sanitizer step for a rendered link: a mention link to a profile gets
- * `class="mention"` (highlighted, opens the player's card on the site).
+ * `class="mention"` (highlighted, opens the player's card on the site), and
+ * the player's picture and Titan+ colour as `data-avatar` / `data-color`
+ * for the pill (#1046).
  */
 export function mentionAttributes(
 	attribs: sanitizeHtml.Attributes
 ): sanitizeHtml.Attributes {
-	if (attribs.title !== MENTION_LINK_TITLE) {
+	const title: string | undefined = attribs.title;
+	const [marker, avatar = "", color = ""] = (title ?? "").split(TITLE_SEP);
+	if (marker !== MENTION_LINK_TITLE) {
 		return attribs;
 	}
 	const { title: _title, ...rest } = attribs;
 	const href: string | undefined = rest.href;
-	return href && PROFILE_HREF_RE.test(href)
-		? { ...rest, class: "mention" }
-		: rest;
+	if (!(href && PROFILE_HREF_RE.test(href))) {
+		return rest;
+	}
+	return {
+		...rest,
+		class: "mention",
+		...(AVATAR_RE.test(avatar) ? { "data-avatar": avatar } : {}),
+		...(COLOR_RE.test(color) ? { "data-color": color } : {}),
+	};
 }
 
 /** The ids of the players a text mentions, each once, at most MENTION_MAX. */

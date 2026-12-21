@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { classOfModelUrl, reportModelFailure } from "@/lib/model-failure";
 import type { Viewer, WornView } from "./engine";
-import type { WornModels } from "./look";
+import type { AttachedEffect, WornModels } from "./look";
 
 // A page gets at most three figures with a WebGL context of their own (a
 // podium); any past that shows its fallback picture. `shared` figures all
@@ -28,6 +28,7 @@ const live = new Set<symbol>();
  * draws them all. With reduced motion or the Quiet
  * look the figure stands still in its best moment; it can still be turned.
  * Drawing stops while the figure is off screen or the tab is hidden.
+ * `models.effects` can change without loading the figure again.
  * Styles: worn-look.css.
  */
 export function WornLook3D({
@@ -66,7 +67,13 @@ export function WornLook3D({
 		ready.current = onReady;
 		fail.current = onFail;
 	}, [onReady, onFail]);
-	const key = JSON.stringify(models);
+	// The effects on attachments swap on the figure already drawn; whether
+	// there are any decides the kind of figure, so it is part of the key.
+	const { effects, ...figure } = models;
+	const key = JSON.stringify({ ...figure, effects: effects ? [] : undefined });
+	const effectsKey = JSON.stringify(effects ?? null);
+	const wanted = useRef(effects);
+	const current = useRef<Viewer | null>(null);
 
 	useEffect(() => {
 		const host = stage.current;
@@ -113,6 +120,7 @@ export function WornLook3D({
 					...parsed,
 					animate: !still,
 					canvas,
+					effects: wanted.current,
 					onReady: () => {
 						if (!gone) {
 							setState("ready");
@@ -130,6 +138,11 @@ export function WornLook3D({
 					return;
 				}
 				viewer = made;
+				current.current = made;
+				// Effects picked while the figure was loading.
+				if (made && wanted.current) {
+					made.setEffects(wanted.current);
+				}
 				sync();
 			})
 			.catch((error: unknown) => {
@@ -145,10 +158,18 @@ export function WornLook3D({
 			watcher.disconnect();
 			document.removeEventListener("visibilitychange", sync);
 			viewer?.dispose();
+			current.current = null;
 			canvas.remove();
 			live.delete(me);
 		};
 	}, [key, view, turn, animate, shared]);
+
+	// After the effect above, so a figure that is still loading takes these.
+	useEffect(() => {
+		const list = JSON.parse(effectsKey) as AttachedEffect[] | null;
+		wanted.current = list ?? undefined;
+		current.current?.setEffects(list ?? []);
+	}, [effectsKey]);
 
 	return (
 		<span

@@ -103,11 +103,11 @@ static void Hud_PanelText(int client, char[] text, int maxlen)
 	}
 	if (left > 60)
 	{
-		Format(text, maxlen, "Team Contract\n%02d:%02d\n \n", left / 60, left % 60);
+		Format(text, maxlen, TEAM_CONTRACTS_HEADER ... "Team mission  %02d:%02d\nReward: 3,500 XP + consumables or items\n \n", left / 60, left % 60);
 	}
 	else
 	{
-		Format(text, maxlen, "Team Contract\n%ds\n \n", left);
+		Format(text, maxlen, TEAM_CONTRACTS_HEADER ... "Team mission  %ds\nReward: 3,500 XP + consumables or items\n \n", left);
 	}
 	int team = GetClientTeam(client);
 	int singleTeam = QL_SingleTeam();

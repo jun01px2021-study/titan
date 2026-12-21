@@ -10,7 +10,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Every chat command on Titan's Team Fortress 2 servers in one searchable table: the command, its aliases and what it does. Search by name, alias or description.",
+		"Every player and staff command on Titan's Team Fortress 2 servers in one searchable table: the command, its aliases and what it does, read from the server plugins at each release.",
 	path: "/commands",
 	title: "Commands",
 });
@@ -30,7 +30,7 @@ export default async function CommandsPage({
 				data={breadcrumbList([{ name: "Commands", path: "/commands" }])}
 			/>
 			<PageHeader
-				description="Every chat command available on our game servers."
+				description="Every player and staff command on our game servers, read from the server plugins at each release. Type them in chat with ! or /."
 				title="Commands"
 			/>
 			<CommandsTable items={items} query={searchQueryOf(params)} />

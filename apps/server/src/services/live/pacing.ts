@@ -30,6 +30,9 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	events: 2 * SECOND,
 	forum: 2 * SECOND,
 	giveaways: SECOND,
+	// Every guild's lines reach every signed-in stream: at most one refetch
+	// of the viewer's own guild card per 10 s.
+	"guild-log": 10 * SECOND,
 	jackpot: SECOND / 2,
 	"key-order": SECOND / 2,
 	lottery: SECOND,

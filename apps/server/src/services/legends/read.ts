@@ -55,6 +55,7 @@ import { legendVoteCounts } from "./fight";
 import { pendingLegendDeltas } from "./fold";
 import { gameTarget } from "./game-target";
 import {
+	gameEscortOf,
 	gameLegendHeals,
 	legendEscortOf,
 	legendHealsOf,
@@ -471,6 +472,7 @@ export async function gameLegends(
 	out.legends = awake.map((boss) => ({
 		className: boss.className,
 		cosmetics: boss.cosmetics,
+		escort: gameEscortOf(boss),
 		health: healthOf(boss, pending.get(String(boss._id)) ?? 0),
 		id: String(boss._id),
 		maxHealth: boss.maxHealth,

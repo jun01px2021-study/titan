@@ -312,18 +312,56 @@ export async function currentRaid() {
 	return await DailyRaidModel.findOne().sort({ startedAt: -1, _id: -1 }).lean();
 }
 
-/** dailyraid.php — start today's raid (idempotent per UTC day). */
+type RaidDoc = NonNullable<Awaited<ReturnType<typeof currentRaid>>>;
+
+const isRaidMode = (gamemode: string) =>
+	(DAILY_RAID_GAMEMODES as readonly string[]).includes(gamemode);
+
+/**
+ * Today's raid is on a mode that left the pool (#1300: Uberupgrades, no
+ * server runs it): pick it again in place, not the day before's mode, and
+ * point its feed entry at the new mode. The update is conditional on the old
+ * mode, so two instances never both pick.
+ */
+async function repickRetiredRaid(raid: RaidDoc, pool: readonly string[]) {
+	const before = await DailyRaidModel.findOne({ day: { $lt: raid.day } })
+		.sort({ startedAt: -1, _id: -1 })
+		.select("gamemode")
+		.lean();
+	const gamemode = pickRaidGamemode(before?.gamemode, pool);
+	const res = await DailyRaidModel.updateOne(
+		{ _id: raid._id, gamemode: raid.gamemode },
+		{ $set: { gamemode } }
+	);
+	if (res.modifiedCount > 0 && raid.activityId) {
+		await ActivityModel.updateOne(
+			{ _id: raid.activityId },
+			{ $set: { "payload.gamemode": gamemode } }
+		);
+	}
+	return await DailyRaidModel.findById(raid._id).lean();
+}
+
+/**
+ * dailyraid.php — start today's raid (idempotent per UTC day). `pool` is the
+ * modes to pick from (the job passes the ones a live server runs); a raid
+ * already set today on a retired mode is picked again.
+ */
 export async function startDailyRaid(
 	now = new Date(),
-	post: Post = postToFeed
+	post: Post = postToFeed,
+	pool: readonly string[] = DAILY_RAID_GAMEMODES
 ) {
 	const day = daySlot(now);
 	const existing = await DailyRaidModel.findOne({ day }).lean();
 	if (existing) {
-		return { created: false, raid: existing };
+		const raid = isRaidMode(existing.gamemode)
+			? existing
+			: await repickRetiredRaid(existing, pool);
+		return { created: false, raid };
 	}
 	const previous = await currentRaid();
-	const gamemode = pickRaidGamemode(previous?.gamemode);
+	const gamemode = pickRaidGamemode(previous?.gamemode, pool);
 	let raid: Awaited<ReturnType<typeof currentRaid>>;
 	try {
 		raid = await withTransaction(async (session) => {

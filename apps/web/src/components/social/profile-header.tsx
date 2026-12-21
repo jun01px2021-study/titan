@@ -15,7 +15,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BadgeShelf } from "@/components/achievements/shelf";
-import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
+import { ProfileAdminXpChip } from "@/components/admin-xp/profile-xp-sources";
+import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
 import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
 import { PlayerName } from "@/components/flair/player-name";
@@ -32,10 +33,7 @@ import {
 	ContributorLevelChip,
 	contributorLevelOf,
 } from "@/components/social/contributor-level-chip";
-import {
-	FollowButton,
-	FollowsYouBadge,
-} from "@/components/social/follow-button";
+import { FollowsYouBadge } from "@/components/social/follow-button";
 import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
 import type {
 	Presence,
@@ -47,6 +45,7 @@ import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
 import { fmtDate } from "./content-cards";
 import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
+import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
 
@@ -247,7 +246,7 @@ export function ProfileHeader({
 									{/* Icon only on phones, like X, so the row stays one line. */}
 									<span className="max-sm:sr-only">Message</span>
 								</Button>
-								<FollowButton prompt steamId={user.steamId} />
+								<ProfileFollow name={user.name} steamId={user.steamId} />
 							</>
 						)}
 					</div>
@@ -263,6 +262,7 @@ export function ProfileHeader({
 								nameColor={user.nameColor}
 								steamId={user.steamId}
 								tags={user.tags}
+								title={user.title}
 							>
 								{user.name}
 							</PlayerName>
@@ -285,7 +285,7 @@ export function ProfileHeader({
 						extra={
 							adminBadge || contributorLevel ? (
 								<span className="flex max-w-full flex-wrap gap-1.5">
-									<AdminRankBadge badge={adminBadge} variant="level" />
+									<ProfileAdminXpChip badge={adminBadge} />
 									<ContributorLevelChip level={contributorLevel} />
 								</span>
 							) : null

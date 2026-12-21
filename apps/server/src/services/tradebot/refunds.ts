@@ -25,11 +25,11 @@ import {
 	type SerializedKeyOrder,
 	serializeOrder,
 	serializePayment,
-	TRADE_ROLLED_BACK,
 	upsertOfferRecord,
 	VERIFY_EVERY_MS,
 	VERIFY_WINDOW_MS,
 } from "./records";
+import { reversalOf } from "./trade-states";
 
 interface RefundOptions {
 	adminId?: Id | undefined;
@@ -42,6 +42,8 @@ interface RefundOptions {
 
 /** What a refund really took back. */
 interface Revoked {
+	/** Gems or credits already spent, so not taken (staff were told). */
+	owedAmount: number;
 	revokedAmount: number;
 	revokedMs: number;
 }
@@ -60,6 +62,7 @@ async function writeRefundFlag(
 				{ _id: payment._id },
 				{
 					$set: {
+						"refund.owedAmount": revoked.owedAmount,
 						"refund.revokedAmount": revoked.revokedAmount,
 						"refund.revokedMs": revoked.revokedMs,
 					},
@@ -130,9 +133,13 @@ async function revokePayment(
 	now: Date,
 	session: ClientSession
 ): Promise<Revoked> {
+	const back =
+		(payment.payout ?? 0) > 0
+			? await takeBackPayout(payment, session)
+			: { owed: 0, taken: 0 };
 	return {
-		revokedAmount:
-			(payment.payout ?? 0) > 0 ? await takeBackPayout(payment, session) : 0,
+		owedAmount: back.owed,
+		revokedAmount: back.taken,
 		revokedMs:
 			payment.grantedMs > 0
 				? await shortenPlus(payment.userId, payment.grantedMs, session, now)
@@ -160,13 +167,14 @@ function refundPayment(
 		}
 		const flagged = Boolean(payment.refund?.flaggedAt);
 		const before: Revoked = {
+			owedAmount: payment.refund?.owedAmount ?? 0,
 			revokedAmount: payment.refund?.revokedAmount ?? 0,
 			revokedMs: payment.refund?.revokedMs ?? 0,
 		};
 		const revoke =
 			options.revokePlus &&
 			(payment.grantedMs > 0 || (payment.payout ?? 0) > 0) &&
-			before.revokedMs + before.revokedAmount === 0;
+			before.revokedMs + before.revokedAmount + before.owedAmount === 0;
 		if (flagged && !revoke) {
 			throw new TradebotError(
 				409,
@@ -235,20 +243,30 @@ export async function listPaymentsToVerify(now = new Date(), limit = 50) {
 }
 
 /**
- * Bot report of a fulfilled trade's current ETradeStatus. A rollback (Steam
- * Support, failed commit, escrow rollback) reverses the payment: refund
- * flag, what it gave taken back, Donation removed, payer notified and blocked
- * from trading with the bot again.
+ * Bot report of a fulfilled trade's current Steam state: ETradeStatus, and
+ * the ETradeOfferState when the bot read it. A reversal (Steam Support or
+ * escrow rollback, failed commit, or an offer that turned InvalidItems,
+ * Countered or Canceled after it was accepted) reverses the payment: refund
+ * flag, what it gave taken back (what was already spent is recorded as owed
+ * and staff are told), Donation removed, payer notified and blocked from
+ * trading with the bot again.
  */
 export async function recordTradeVerification(
-	input: { tradeOfferId: string; tradeStatus: number },
+	input: {
+		offerState?: number | undefined;
+		tradeOfferId: string;
+		tradeStatus: number;
+	},
 	now = new Date()
 ): Promise<{ reversed: boolean }> {
 	const payment = await KeyPaymentModel.findOne({
 		tradeOfferId: input.tradeOfferId,
 	}).lean<PaymentLean>();
 	if (!payment) {
-		const donation = await recordDonationStatus(input, now);
+		const donation = await recordDonationStatus(
+			{ tradeOfferId: input.tradeOfferId, tradeStatus: input.tradeStatus },
+			now
+		);
 		if (donation) {
 			return donation;
 		}
@@ -258,28 +276,31 @@ export async function recordTradeVerification(
 		{ _id: payment._id },
 		{ $set: { tradeStatus: input.tradeStatus, verifiedAt: now } }
 	);
-	if (!TRADE_ROLLED_BACK.has(input.tradeStatus)) {
+	const reversal = reversalOf(input);
+	if (!reversal) {
 		return { reversed: false };
 	}
+	let owed = payment.refund?.owedAmount ?? 0;
 	try {
-		await refundPayment(
+		const fresh = await refundPayment(
 			payment._id,
 			{
 				automatic: true,
-				note: `Steam trade status ${input.tradeStatus} (rolled back)`,
+				note: `Steam ${reversal} (status ${input.tradeStatus}${input.offerState === undefined ? "" : `, offer state ${input.offerState}`})`,
 				reason: "STEAM_ROLLBACK",
 				revokePlus: true,
 			},
 			now
 		);
+		owed = fresh.refund?.owedAmount ?? owed;
 	} catch (error) {
 		if (!(error instanceof TradebotError && error.code === "ALREADY_FLAGGED")) {
 			throw error;
 		}
 	}
 	await notify({
-		message: `Your trade with the bot was reversed on Steam, so ${REVERSED_TEXT[payment.product ?? "plus"]} you got for it were taken back. Contact support if this is a mistake.`,
-		payload: { tradeOfferId: input.tradeOfferId },
+		message: `Your trade with the bot was reversed on Steam (${reversal}), so ${REVERSED_TEXT[payment.product ?? "plus"]} you got for it were taken back.${owed > 0 ? ` ${owed} had already been spent; staff will contact you.` : ""} Contact support if this is a mistake.`,
+		payload: { href: "/gems", tradeOfferId: input.tradeOfferId },
 		recipientId: payment.userId,
 		title: "Trade reversed",
 		type: "tradebot.reversed",

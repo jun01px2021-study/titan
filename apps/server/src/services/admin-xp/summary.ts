@@ -8,6 +8,7 @@ import {
 	ADMIN_XP_SOURCES,
 	type AdminXpEventRow,
 	type AdminXpSource,
+	type AdminXpSourceTotal,
 	type AdminXpSummary,
 	adminLevelForXp,
 	adminRankForLevel,
@@ -42,8 +43,11 @@ const standingGrant = {
 	],
 };
 
-/** Totals per staff member and source (count = paid grants still standing). */
-async function sourceRows(
+/**
+ * Totals per staff member and source: xp sums every row (take-backs
+ * included), count is the paid grants still standing.
+ */
+export async function sourceRows(
 	userIds: ObjectId[],
 	now: Date
 ): Promise<SourceRow[]> {
@@ -67,6 +71,14 @@ async function sourceRows(
 	]);
 }
 
+/** One staff member's source rows as totals, sources with rows only, in ADMIN_XP_SOURCES order. */
+export function sourceTotals(rows: SourceRow[]): AdminXpSourceTotal[] {
+	return ADMIN_XP_SOURCES.flatMap((source) => {
+		const row = rows.find((r) => r._id.source === source);
+		return row ? [{ count: row.count, source, xp: row.xp }] : [];
+	});
+}
+
 export type AdminXpSummaryView = AdminXpSummary & {
 	name: string;
 	steamId: string | null;
@@ -80,12 +92,8 @@ export function summarize(
 	const xp = rows.reduce((sum, r) => sum + r.xp, 0);
 	const level = adminLevelForXp(xp);
 	const rank = adminRankForLevel(level);
-	const bySource = ADMIN_XP_SOURCES.flatMap((source) => {
-		const row = rows.find((r) => r._id.source === source);
-		return row ? [{ count: row.count, source, xp: row.xp }] : [];
-	});
 	return {
-		bySource,
+		bySource: sourceTotals(rows),
 		level,
 		name: user.name || user.steamId || String(user._id),
 		nextLevelXp: adminXpForLevel(level + 1),

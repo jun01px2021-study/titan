@@ -4,7 +4,6 @@ import type { UpdateCard, UpdatesPage } from "@hype/contracts/updates";
 import { updatePath } from "@hype/contracts/updates-limits";
 import { Button } from "@hype/ui/components/button";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { HistoryIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRef } from "react";
@@ -17,6 +16,7 @@ import { useNearEnd } from "@/components/updates/use-near-end";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
 
+import { DateTile } from "./date-tile";
 import { EventBanner } from "./event-banner";
 
 /** The Updates hub under its Events filter: the same entries, as a timeline. */
@@ -56,29 +56,32 @@ export function byYear(items: readonly UpdateCard[]): YearGroup[] {
 export function PastEventCard({ item }: { item: UpdateCard }) {
 	const href = updatePath(item.slug) as Route;
 	return (
-		<article className="group flex w-full flex-col overflow-hidden rounded-lg border bg-card">
+		<article className="group flex w-full flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-tint">
 			<Link href={href} prefetch={false} tabIndex={-1}>
 				<EventBanner
-					className="h-32"
+					className="aspect-[2/1] w-full"
 					event={{ banner: item.cover?.url ?? "", id: item.id }}
 				>
-					<div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+					<DateTile
+						at={item.date}
+						className="absolute top-3 left-3 bg-background text-foreground shadow-sm"
+					/>
 					{item.major ? (
-						<div className="absolute top-2 left-2">
+						<div className="absolute top-3 right-3">
 							<MajorBadge />
 						</div>
 					) : null}
-					<time
-						className="absolute right-2 bottom-2 left-2 truncate text-white/90 text-xs"
-						dateTime={item.date}
-					>
-						{formatDate(item.date)}
-					</time>
 				</EventBanner>
 			</Link>
-			<div className="flex flex-1 flex-col gap-2 p-3">
+			<div className="flex flex-1 flex-col gap-2 p-4">
+				<time
+					className="font-medium text-muted-foreground text-xs"
+					dateTime={item.date}
+				>
+					{formatDate(item.date)}
+				</time>
 				<Link
-					className="font-medium leading-tight hover:underline"
+					className="font-semibold text-base leading-snug hover:underline"
 					href={href}
 					prefetch={false}
 				>
@@ -143,10 +146,9 @@ export function EventHistory({
 			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 				<div className="flex items-baseline gap-2">
 					<h2
-						className="flex items-center gap-2 font-semibold text-sm"
+						className="font-display font-extrabold text-2xl uppercase leading-none"
 						id="event-history"
 					>
-						<HistoryIcon className="size-4" />
 						Event history
 					</h2>
 					{total > 0 ? (
@@ -172,7 +174,7 @@ export function EventHistory({
 							className="space-y-3"
 							key={group.year}
 						>
-							<div className="flex items-baseline gap-2 border-b pb-1.5">
+							<div className="flex items-baseline gap-2">
 								<h3
 									className="font-display font-extrabold text-2xl tabular-nums leading-none"
 									id={`events-${group.year}`}
@@ -210,7 +212,7 @@ export function EventHistory({
 						className="w-full"
 						disabled={isFetchingNextPage}
 						onClick={() => fetchNextPage()}
-						variant="outline"
+						variant="secondary"
 					>
 						{isFetchingNextPage ? "Loading older events…" : "Load older events"}
 					</Button>

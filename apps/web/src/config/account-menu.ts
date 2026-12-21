@@ -70,9 +70,10 @@ export const ACCOUNT_MENU_HREFS: {
 
 /**
  * Studio has a row of its own in the account menu ("Explore" signed out),
- * out of the rail since #742 (studio-row.tsx).
+ * out of the rail since #742 (studio-row.tsx). It opens the film tab, the
+ * first of Studio's tabs (#1293).
  */
-export const STUDIO_HREF = "/sfm";
+export const STUDIO_HREF = "/studio/film";
 
 /**
  * Rows that live in the account menu instead of the rail: the account menu's

@@ -106,7 +106,7 @@ export default async function WorkshopPage({
 							href="/workshop/contracts"
 						>
 							<BriefcaseIcon />
-							Player jobs
+							Player bounties
 						</Link>
 						<Link className={cn(buttonVariants())} href="/workshop/new">
 							<PlusIcon />

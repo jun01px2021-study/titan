@@ -128,6 +128,18 @@ export const LegendGameSchema = z.object({
 	/** Main class (`soldier`), or null while not known: the plugin skips it. */
 	className: z.string().nullable(),
 	cosmetics: z.array(LegendGameItemSchema),
+	/**
+	 * The healer escort while it lives (#1002), else null: a robot server
+	 * brings a Medic robot by this name that heals the legend's robot.
+	 */
+	escort: z
+		.object({
+			hp: z.number().int(),
+			maxHp: z.number().int(),
+			name: z.string(),
+		})
+		.nullable()
+		.optional(),
 	/** Pool left. */
 	health: z.number().int(),
 	id: z.string(),

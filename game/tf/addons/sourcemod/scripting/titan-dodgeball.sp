@@ -31,7 +31,7 @@
 #include <titan/common/chat>
 #include <titan/common/tag>
 #include <titan/version>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/events/presentation-gamemodes>
 
 #include "titan-dodgeball/globals.sp"

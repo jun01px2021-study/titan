@@ -129,6 +129,7 @@ export const STAFF_THREAD_STATES = [
 	"all",
 	"pinned",
 	"locked",
+	"archived",
 	"removed",
 ] as const;
 export type StaffThreadStateFilter = (typeof STAFF_THREAD_STATES)[number];
@@ -147,6 +148,8 @@ export const STAFF_REPLY_SORTS = ["newest", "oldest"] as const;
 export type StaffReplySort = (typeof STAFF_REPLY_SORTS)[number];
 
 export interface StaffThreadRow extends StaffRemovalFields {
+	/** When it was archived (#451); null while active. */
+	archivedAt: string | null;
 	author: StaffContentAuthor;
 	categories: CategoryLite[];
 	commentCount: number;
@@ -163,7 +166,13 @@ export interface StaffThreadRow extends StaffRemovalFields {
 /** `GET /api/forum/staff/threads`. */
 export interface StaffThreadPage extends PageResult<StaffThreadRow> {
 	/** `all` counts threads that are not removed. */
-	counts: { all: number; locked: number; pinned: number; removed: number };
+	counts: {
+		all: number;
+		archived: number;
+		locked: number;
+		pinned: number;
+		removed: number;
+	};
 	/** The player the `author` filter matched (null: no filter or nobody). */
 	filterAuthor: StaffPersonRef | null;
 }
@@ -209,6 +218,8 @@ export interface StaffForumCategoryList {
 
 /** `PATCH /api/forum/staff/threads/:id` body. */
 export interface StaffThreadPatch {
+	/** Archive (true) or bring back (false) the thread (#451). */
+	archived?: boolean;
 	locked?: boolean;
 	pinned?: boolean;
 	tagIds?: string[];

@@ -193,6 +193,38 @@ function DropdownMenuCheckboxItem({
 	);
 }
 
+/**
+ * A settings row in a menu: the label on the left, a switch on the right. It
+ * is a checkbox item (menuitemcheckbox) that keeps the menu open, so the
+ * switch is drawn, not a second control inside the row. Same track and thumb
+ * as `Switch`.
+ */
+function DropdownMenuSwitchItem({
+	className,
+	children,
+	...props
+}: MenuPrimitive.CheckboxItem.Props) {
+	return (
+		<MenuPrimitive.CheckboxItem
+			className={cn(
+				"group/switch-item relative flex cursor-default select-none items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+				className
+			)}
+			data-slot="dropdown-menu-switch-item"
+			{...props}
+		>
+			{children}
+			<span
+				aria-hidden="true"
+				className="pointer-events-none ml-auto inline-flex h-[18.4px] w-[32px] shrink-0 items-center rounded-full border border-transparent bg-foreground/45 transition-all group-data-checked/switch-item:bg-primary dark:bg-input/80 dark:group-data-checked/switch-item:bg-primary"
+				data-slot="dropdown-menu-switch"
+			>
+				<span className="motion-toggle-thumb block size-4 translate-x-0 rounded-full bg-background group-data-checked/switch-item:translate-x-[calc(100%-2px)] dark:bg-foreground dark:group-data-checked/switch-item:bg-primary-foreground" />
+			</span>
+		</MenuPrimitive.CheckboxItem>
+	);
+}
+
 function DropdownMenuRadioGroup({ ...props }: MenuPrimitive.RadioGroup.Props) {
 	return (
 		<MenuPrimitive.RadioGroup
@@ -277,5 +309,6 @@ export {
 	DropdownMenuSub,
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
+	DropdownMenuSwitchItem,
 	DropdownMenuTrigger,
 };

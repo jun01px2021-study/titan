@@ -6,6 +6,9 @@
 // own channel's rows (claiming them for a while so two pollers never send
 // one twice) and marks each one sent or failed. Rows go away on their own a
 // week after they were made (TTL), sent or not.
+//
+// The Discord DM "your account was deleted" (account deletion runs, #205)
+// goes the same way, without a ticket.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -36,7 +39,8 @@ const supportRelaySchema = new Schema(
 		target: { required: true, type: String },
 		/** The plain-text message, ready to send. */
 		text: { required: true, type: String },
-		ticketId: { ref: "SupportTicket", required: true, type: ObjectId },
+		/** The ticket it answers; null for a notice that is not about one. */
+		ticketId: { default: null, ref: "SupportTicket", type: ObjectId },
 	},
 	{ collection: "support_relays", timestamps: true, versionKey: false }
 );

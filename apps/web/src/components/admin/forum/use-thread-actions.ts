@@ -12,9 +12,13 @@ import { toast } from "@/lib/toast";
 import { fail } from "../content/parts";
 import { FORUM_KEY, FORUM_STAFF_API } from "./forum-shared";
 
-type Flag = "pinned" | "locked";
+type Flag = "archived" | "pinned" | "locked";
 
 const FLAG_DONE: Record<Flag, { off: string; on: string }> = {
+	archived: {
+		off: "Unarchived. It is back in the forum feeds.",
+		on: "Archived. It is read-only and listed under Archive.",
+	},
 	locked: {
 		off: "Unlocked. Replies are open again.",
 		on: "Locked. Nobody can reply.",
@@ -49,7 +53,7 @@ export function useForumActions(onChanged?: (row: StaffThreadRow) => void) {
 
 	const setFlag = (id: string, flag: Flag, value: boolean, undo = true) =>
 		patch.mutate(
-			{ body: flag === "pinned" ? { pinned: value } : { locked: value }, id },
+			{ body: { [flag]: value } satisfies StaffThreadPatch, id },
 			{
 				onSuccess: (row) => {
 					changed(row);

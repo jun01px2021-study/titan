@@ -7,6 +7,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { TrophyIcon } from "lucide-react";
+import type { Route } from "next";
 import type { ReactNode } from "react";
 
 import { Highlight } from "@/components/site/highlight";
@@ -18,7 +19,7 @@ import { setCount, setsIn } from "./hub-search";
 import type { SetActions } from "./set-panel";
 import type { Hub, HubSet } from "./types";
 
-/** The tabs that list challenge sets. Live sets start on their own. */
+/** The tabs that list campaigns. Live sets start on their own. */
 export const SET_TABS = [
 	"live",
 	"completed",
@@ -35,16 +36,16 @@ export interface OpenCategory {
 }
 
 const BUCKET_EMPTY: Record<Exclude<SetTab, "leaderboard">, string> = {
-	completed: "You have not finished a challenge set yet.",
-	expired: "None of the sets you played have ended.",
-	live: "No challenge sets are live right now.",
+	completed: "You have not finished a campaign yet.",
+	expired: "None of the campaigns you played have ended.",
+	live: "No campaigns are live right now.",
 };
 
 export const isSetTab = (tab: TabValue): tab is SetTab =>
 	tab !== "events" && tab !== "faq";
 
 /**
- * Above the tabs that list challenge sets: the search box, how many sets of
+ * Above the tabs that list campaigns: the search box, how many sets of
  * the tab match, and the "no match" state instead of the tab. The events and
  * FAQ tabs show as they are.
  */
@@ -69,21 +70,21 @@ export function SetTabsSearch({
 		<div className="space-y-4">
 			<div className="max-w-xl space-y-2">
 				<ListSearch
-					label="Search challenges"
-					placeholder="Search challenge sets by name, group or challenge"
+					label="Search campaigns"
+					placeholder="Search campaigns by name, group or contract"
 				/>
 				<SearchSummary
-					clearHref="/challenges"
+					clearHref={"/contracts/campaign" as Route}
 					count={count}
-					noun={["challenge set", "challenge sets"]}
+					noun={["campaign", "campaigns"]}
 					query={searching ? query : ""}
 				/>
 			</div>
 			{searching && count === 0 ? (
 				<NoMatches
-					clearHref="/challenges"
+					clearHref={"/contracts/campaign" as Route}
 					query={query}
-					what="challenge sets"
+					what="campaigns"
 				/>
 			) : (
 				children
@@ -116,7 +117,7 @@ export function BucketGrid({
 					<EmptyTitle>Nothing here yet</EmptyTitle>
 					<EmptyDescription>
 						{bucket === "leaderboard"
-							? "No challenge groups found."
+							? "No campaign groups found."
 							: BUCKET_EMPTY[bucket]}
 					</EmptyDescription>
 				</EmptyHeader>
@@ -169,10 +170,10 @@ export function LeaderboardSetPanel({
 					type="button"
 				>
 					<p className="flex items-center gap-1.5 font-medium text-sm">
-						<TrophyIcon className="size-3.5" /> Whole set
+						<TrophyIcon className="size-3.5" /> Whole campaign
 					</p>
 					<p className="text-muted-foreground text-xs">
-						Completion across all {set.challenges.length} challenges
+						Completion across all {set.challenges.length} contracts
 					</p>
 				</button>
 				{unlocked.map((c) => (

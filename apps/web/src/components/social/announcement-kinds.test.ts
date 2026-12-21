@@ -29,6 +29,8 @@ const KINDS = [
 	"community_challenge_started",
 	"community_challenge_completed",
 	"season_top",
+	"guild_founded",
+	"secret_santa",
 ];
 
 const event = { href: "/", icon: "check", subtitle: "", title: "" };
@@ -62,6 +64,8 @@ describe("announcement styles", () => {
 		expect(tier("lottery_winner")).toBe("banner");
 		expect(tier("lottery_status")).toBe("strip");
 		expect(tier("plus_donation")).toBe("strip");
+		expect(tier("secret_santa")).toBe("banner");
+		expect(tier("guild_founded")).toBe("strip");
 	});
 });
 

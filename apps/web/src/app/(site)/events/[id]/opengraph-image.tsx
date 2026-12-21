@@ -1,5 +1,7 @@
-/** Share card of an event: its banner cropped to 1200x630 (lib/og/cover.ts). No banner or a draft: the default card, public/og/titan.png. */
-import { coverImage, coverMetadata, loadEventCover } from "@/lib/og/cover";
+/** Share card of an event: its date, hours in UTC, title and host beside its cover (lib/og/event-card.tsx). A draft or missing event: the default card, public/og/titan.png. */
+import { drawEvent, loadEvent } from "@/lib/og/event-card";
+import { cardImage, cardMetadata } from "@/lib/og/render";
+import { CARD_CACHE } from "@/lib/og/theme";
 
 // Drawn per request so its own Cache-Control reaches the browser and
 // Cloudflare; the API read behind it is reused for an hour.
@@ -10,7 +12,7 @@ export function generateImageMetadata({
 }: {
 	params?: { id?: string };
 }) {
-	return coverMetadata(loadEventCover(params?.id));
+	return cardMetadata(loadEvent(params?.id));
 }
 
 export default async function Image({
@@ -19,5 +21,5 @@ export default async function Image({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = await params;
-	return coverImage(loadEventCover(id));
+	return cardImage(loadEvent(id), drawEvent, CARD_CACHE.thread);
 }

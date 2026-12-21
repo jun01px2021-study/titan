@@ -331,7 +331,7 @@ export function LegendsFight({
 						vote={legend.fight.vote}
 					/>
 				) : null}
-				<FightNews heals={heals} />
+				<FightNews heals={heals} slot={legend.slot} />
 			</div>
 		</section>
 	);

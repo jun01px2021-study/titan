@@ -5,12 +5,15 @@ import { cn } from "@hype/ui/lib/utils";
 import { useRef } from "react";
 
 import { MercFlat } from "./merc-flat";
-import { type TrailLook, trailLabel } from "./trail";
+import { lookSprite, type TrailLook, trailLabel } from "./trail";
 import { useMercWorld } from "./use-merc-world";
 
 export interface MercSceneProps {
 	className?: string;
 	cls?: TfClass;
+	/** An emote's sprite, shown over his head as titan-effects/emote.sp
+	 * shows it. Without the 3D scene the sprite alone is shown. */
+	emote?: string | null;
 	/** Read out in place of the scene; says the class and trail by default. */
 	label?: string;
 	team?: TeamId;
@@ -28,13 +31,35 @@ export interface MercSceneProps {
 export function MercScene({
 	className,
 	cls = "soldier",
+	emote = null,
 	label,
 	team = "red",
 	trail,
 }: MercSceneProps) {
 	const frame = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const status = useMercWorld({ canvas, cls, frame, look: trail, team });
+	const status = useMercWorld({
+		canvas,
+		cls,
+		emote,
+		frame,
+		look: trail,
+		team,
+	});
+	let flat = <MercFlat look={trail} />;
+	if (emote && !lookSprite(trail)) {
+		flat = (
+			// biome-ignore lint/performance/noImgElement: a sprite URL from the item (no next/image loader)
+			<img
+				alt=""
+				className="absolute inset-0 m-auto size-24 object-contain"
+				decoding="async"
+				height={96}
+				src={emote}
+				width={96}
+			/>
+		);
+	}
 
 	return (
 		<div
@@ -47,7 +72,7 @@ export function MercScene({
 			role="img"
 		>
 			{status === "flat" ? (
-				<MercFlat look={trail} />
+				flat
 			) : (
 				<canvas
 					className={cn(

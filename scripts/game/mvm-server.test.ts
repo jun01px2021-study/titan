@@ -230,6 +230,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			"titan_mvm_scale_x1000_health 8",
 			"titan_mvm_scale_x1000_damage 1.5",
 			'sm_servertype "Attack on Teufort"',
+			"sm plugins load disabled/Amplifier",
 			"sm plugins unload disabled/ma-weapon-bans",
 			"sig_perf_sendprop_optimize 0",
 			"tf_spells_enabled 0",

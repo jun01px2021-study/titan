@@ -1,6 +1,7 @@
 // Workshop submissions — writes (legacy external/events/src/html/workshop*.php):
 // create (needs 10 gems, not charged), edit + changelog, rating, moderation.
 // Reads live in ./submission-queries, pure rules in ./submission-rules.
+import { normalizeItemDescription } from "@hype/contracts/item-description";
 import type { DesignInput } from "@hype/contracts/workshop-designs";
 import {
 	ProfileModel,
@@ -77,14 +78,18 @@ export interface SubmissionInput {
 	weaponStats: { description: string; type: string }[];
 }
 
-function fieldsOf(input: SubmissionInput) {
+/** The stored fields of a submission (pure; exported for tests). */
+export function fieldsOf(input: SubmissionInput) {
 	const isItem = input.type === "Item";
 	const isWeapon = input.type === "Weapon";
 	return {
 		author: input.creator,
 		description: input.description,
 		file: input.file,
-		itemDescription: isItem ? input.itemDescription : "",
+		// The shop text: LF line breaks once, as the store item keeps it (#1257).
+		itemDescription: isItem
+			? normalizeItemDescription(input.itemDescription)
+			: "",
 		itemFunction: isItem ? deriveItemFunction(input.itemType, input) : "",
 		itemImage: isItem ? input.itemImage : "",
 		itemName: isItem ? input.itemName : "",

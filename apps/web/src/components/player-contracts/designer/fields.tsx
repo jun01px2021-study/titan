@@ -62,7 +62,7 @@ export function DesignerFields({
 		draft.tasks.length < L.tasksMax && firstFree ? firstFree : null;
 	return (
 		<div className="space-y-4">
-			<Block title="The job">
+			<Block title="The contract">
 				<div className="space-y-1">
 					<Label htmlFor="job-name">Name</Label>
 					<Input
@@ -113,8 +113,8 @@ export function DesignerFields({
 				))}
 				{options.modules.length === 0 ? (
 					<p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
-						No objectives are open for jobs right now, so a job cannot be
-						posted. Try again later.
+						No objectives are open for player bounties right now, so a contract
+						cannot be posted. Try again later.
 					</p>
 				) : null}
 				{hasModules && addCode ? (
@@ -136,7 +136,7 @@ export function DesignerFields({
 				) : null}
 				{hasModules && !addCode ? (
 					<p className="text-muted-foreground text-xs">
-						{L.tasksMax} tasks is the most a job can have.
+						{L.tasksMax} tasks is the most a contract can have.
 					</p>
 				) : null}
 			</Block>
@@ -185,8 +185,8 @@ export function DesignerFields({
 				<p className="text-muted-foreground text-xs">
 					{dollars(L.rewardMinCents)} to {dollars(L.rewardMaxCents)} per
 					completion, {L.slotsMin} to {L.slotsMax} completions, at most{" "}
-					{dollars(L.poolMaxCents)} per job. A run finished after its time limit
-					is not paid.
+					{dollars(L.poolMaxCents)} per contract. A run finished after its time
+					limit is not paid.
 				</p>
 			</Block>
 		</div>

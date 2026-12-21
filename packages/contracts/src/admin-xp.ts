@@ -85,11 +85,20 @@ export function adminRankForLevel(level: number): AdminRank {
  * profile, which shows everyone the level and the XP total (#1203).
  */
 export interface AdminBadge {
+	/** XP and actions per source, only on the public profile, so every number can be traced (#1202). */
+	bySource?: AdminXpSourceTotal[];
 	level?: number;
 	rank: AdminRank;
 	rankName: string;
 	/** Ledger total, only on the public profile. */
 	xp?: number;
+}
+
+/** One source's share of a staff member's XP: what it paid and how many actions counted. */
+export interface AdminXpSourceTotal {
+	count: number;
+	source: AdminXpSource;
+	xp: number;
 }
 
 export const ADMIN_XP_SOURCES = [
@@ -105,6 +114,8 @@ export const ADMIN_XP_SOURCES = [
 	"server_time",
 	"event",
 	"server_issue",
+	"discord_mod",
+	"discord_activity",
 ] as const;
 export type AdminXpSource = (typeof ADMIN_XP_SOURCES)[number];
 
@@ -112,6 +123,8 @@ export type AdminXpSource = (typeof ADMIN_XP_SOURCES)[number];
 export const ADMIN_XP_BASE: Record<AdminXpSource, number> = {
 	appeal: 25,
 	ban: 15,
+	discord_activity: 10,
+	discord_mod: 5,
 	event: 100,
 	gag: 8,
 	gallery: 6,
@@ -127,6 +140,8 @@ export const ADMIN_XP_BASE: Record<AdminXpSource, number> = {
 export const ADMIN_XP_SOURCE_NAMES: Record<AdminXpSource, string> = {
 	appeal: "Ban appeals decided",
 	ban: "Bans",
+	discord_activity: "Days active on Discord",
+	discord_mod: "Discord moderation",
 	event: "Events hosted",
 	gag: "Gags",
 	gallery: "Gallery decisions",
@@ -171,7 +186,7 @@ export function adminXpAfterDiminishing(base: number, nth: number): number {
 }
 
 export interface AdminXpSummary {
-	bySource: { source: AdminXpSource; xp: number; count: number }[];
+	bySource: AdminXpSourceTotal[];
 	level: number;
 	/** The staff member's name (the API always sends it). */
 	name?: string;

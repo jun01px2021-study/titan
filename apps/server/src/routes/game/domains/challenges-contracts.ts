@@ -17,6 +17,7 @@ import {
 	contractOfferDetail,
 	contractOffers,
 } from "../../../services/game/challenges-contracts/contract-offers";
+import { playerJobsAllowed } from "../../../services/game/challenges-contracts/player-jobs";
 import { type GameEnv, perServerLimit } from "../auth";
 
 const etagOf = (body: string) =>
@@ -42,14 +43,20 @@ export const challengesContractsGameRoutes = new Hono<GameEnv>()
 	.get(
 		"/contracts/offers",
 		perServerLimit("game.contracts.offers", 300),
-		async (c) => jsonWithEtag(c, await contractOffers())
+		async (c) => {
+			// Workshop contracts only where they can be taken (#1174).
+			const jobs = playerJobsAllowed(c.get("gameServer"));
+			return jsonWithEtag(c, await contractOffers(new Date(), jobs));
+		}
 	)
 	.get(
 		"/contracts/offers/:contractId",
 		perServerLimit("game.contracts.offer", 300),
 		validate("param", z.object({ contractId: ObjectIdString })),
 		async (c) => {
-			const detail = await contractOfferDetail(c.req.valid("param").contractId);
+			const jobs = playerJobsAllowed(c.get("gameServer"));
+			const { contractId } = c.req.valid("param");
+			const detail = await contractOfferDetail(contractId, new Date(), jobs);
 			if (!detail) {
 				throw notFound("This contract is not available right now.");
 			}

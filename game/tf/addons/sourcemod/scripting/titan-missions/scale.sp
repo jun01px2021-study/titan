@@ -52,12 +52,31 @@ static void Scale_Apply(int humans)
 	}
 }
 
+/**
+ * Server log line for every goal the run sets: "set" at the start, "raised
+ * from N" on a raise. The humans are counted live on RED/BLU; the formula
+ * clamps them to TITAN_MISSION_SCALE_MIN_HUMANS..MAX_HUMANS.
+ */
+static void Scale_LogGoal(const char[] change, int humans)
+{
+	int scaled = TitanMission_ScaleHumans(humans);
+	if (g_bScoring)
+	{
+		LogMessage("Team mission goal %s: playing to %d over %d objectives, for %d players on RED/BLU (scaled as %d).",
+			change, g_iPlayingTo, g_iObjectiveCount, humans, scaled);
+		return;
+	}
+	LogMessage("Team mission goal %s: %d (pool %d) for \"%s\" (%s), for %d players on RED/BLU (scaled as %d).",
+		change, g_Objective[0].points, g_Objective[0].basePoints, g_Objective[0].name, g_Objective[0].key, humans, scaled);
+}
+
 /** Mission start (after the draw): goals for the humans on the teams now. */
 void Scale_Start()
 {
 	g_iPeakHumans = Scale_CountTeamHumans();
 	Scale_Apply(g_iPeakHumans);
 	g_flNextRaise = GetEngineTime() + float(TITAN_MISSION_SCALE_RAISE_INTERVAL_SECONDS);
+	Scale_LogGoal("set", g_iPeakHumans);
 }
 
 void Scale_Reset()
@@ -98,6 +117,9 @@ void Scale_Tick()
 	{
 		return; // past the cap or a rounding step: same goal, nothing to announce
 	}
+	char change[32];
+	Format(change, sizeof(change), "raised from %d", before);
+	Scale_LogGoal(change, g_iPeakHumans);
 	char number[16];
 	char text[96];
 	QL_Number(after, number, sizeof(number));

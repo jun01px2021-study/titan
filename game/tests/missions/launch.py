@@ -7,7 +7,10 @@ Environment: AZ (the Azure CLI command), GROUP (resource group of the test machi
 storage account with the containers "files" and "results"), OWNER, SSH_KEY (a public key file), PLUGINS (a folder
 with mission-test.smx and story-test.smx, and titan-matalk.smx for "talk" missions). "files" holds base.tar.zst (the
 MvM server without maps and secrets) and maps.tar; BASE_TAR and MAPS_TAR name others there. MATALK is the folder of the
-ma-talk files (default game/custom/mvm/ma-talk). Every machine is gone 10 minutes after its work, and <hours> after
+ma-talk files (default game/custom/mvm/ma-talk). LOCATION is the Azure region of the machines (US or Europe:
+build and test machines stay out of Asia). REPO_REF (default origin/main) is the commit whose missions go over the copied
+server the way setup.sh step 4 puts them (#1151 renames, popfiles, missions-pulled.txt, potato-memes); REPO_REF=""
+leaves the copy as it is. Every machine is gone 10 minutes after its work, and <hours> after
 this start in any case.
 """
 import base64
@@ -27,6 +30,8 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_FILES = ["game/server/setup-mission-renames.sh", "game/custom/mvm/mission-renames.txt", "game/custom/mvm/missions-pulled.txt",
+              "game/custom/mvm/population", "game/custom/mvm/population-community", "game/custom/mvm/potato-memes", "game/custom/mvm/scripts"]
 E = os.environ
 
 
@@ -56,6 +61,9 @@ def main():
     size = sys.argv[6] if len(sys.argv) > 6 else "Standard_F16as_v7"
     if not 0.5 <= hours <= 8:
         sys.exit("a machine may live for 8 hours at most")
+    where = E.get("LOCATION", "")
+    if not where or any(x in where.lower() for x in ("asia", "hongkong", "japan", "korea", "india", "australia", "singapore", "china")):
+        sys.exit("LOCATION: an Azure region outside Asia, such as westus2 (azure.json would put the machines in eastasia)")
     with open(sys.argv[2]) as f:
         missions = json.load(f)
     random.Random(708).shuffle(missions)  # the same split for the same list
@@ -73,6 +81,12 @@ def main():
         talk = E.get("MATALK", f"{HERE}/../../custom/mvm/ma-talk")  # the maps' talk timing files (#715)
         for m in {x["map"] for x in missions if x.get("talk")}:
             tar.add(f"{talk}/{m}.cfg", f"ma-talk/{m}.cfg")
+        ref = E.get("REPO_REF", "origin/main")
+        if ref:  # the copied server can be older than the rotation: this commit's missions go over it (start.sh)
+            repo = subprocess.run(["git", "-C", f"{HERE}/../../..", "archive", "--format=tar", ref, "--", *REPO_FILES], stdout=subprocess.PIPE, check=True).stdout
+            info = tarfile.TarInfo("repo.tar")
+            info.size = len(repo)
+            tar.addfile(info, io.BytesIO(repo))
         for i in range(machines):
             part = json.dumps(missions[i::machines]).encode()
             info = tarfile.TarInfo(f"part-{i + 1}.json")
@@ -93,7 +107,8 @@ def main():
     for i in range(machines):
         name = f"{run}-{i + 1}"
         data = base64.b64encode(script.replace("@PART@", str(i + 1)).encode()).decode()
-        params = {"name": name, "size": size, "customData": data, "sshKey": ssh, "startTime": stamp(now - datetime.timedelta(minutes=5)), "endTime": stamp(end), "owner": E["OWNER"]}
+        params = {"name": name, "size": size, "customData": data, "sshKey": ssh, "startTime": stamp(now - datetime.timedelta(minutes=5)), "endTime": stamp(end), "owner": E["OWNER"],
+                  "location": where}
         path = f".{name}.params.json"  # not on the command line: it holds access tokens
         with open(path, "w") as f:
             json.dump({k: {"value": v} for k, v in params.items()}, f)

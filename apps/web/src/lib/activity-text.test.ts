@@ -30,12 +30,12 @@ describe("describeActivity", () => {
 		).toEqual({ href: "/raids", text: "Daily raid started (MvM)" });
 	});
 
-	test("community challenge started names the challenge", () => {
+	test("a new community goal names the goal", () => {
 		expect(
 			describeActivity(
 				item("challenges.community.started", { goal: 10, name: "Tanks" })
 			)?.text
-		).toBe("Community challenge started: Tanks");
+		).toBe("New community goal: Tanks");
 	});
 
 	test("unknown types are hidden unless the payload carries copy", () => {

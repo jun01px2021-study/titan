@@ -15,9 +15,16 @@ import {
 	SafeAttemptModel,
 	SafeModel,
 } from "@hype/db";
-import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import {
+	affordableUnits,
+	batchCount,
+	batchTake,
+	eachInOrder,
+	pickFree,
+	withRetries,
+} from "../core/batch-action";
 import { dollars, ordinal } from "./common";
 import { CasinoError } from "./errors";
 import {
@@ -42,29 +49,7 @@ export function pickUntried(
 	tried: ReadonlySet<number>,
 	want: number
 ): number[] {
-	const free = SAFE_RULES.codeSpace - tried.size;
-	const take = Math.max(0, Math.min(want, free));
-	if (free > take * 4) {
-		const picked = new Set<number>();
-		while (picked.size < take) {
-			const code = randomInt(0, SAFE_RULES.codeSpace);
-			if (!tried.has(code)) {
-				picked.add(code);
-			}
-		}
-		return [...picked];
-	}
-	const pool: number[] = [];
-	for (let code = 0; code < SAFE_RULES.codeSpace; code += 1) {
-		if (!tried.has(code)) {
-			pool.push(code);
-		}
-	}
-	for (let i = 0; i < take; i += 1) {
-		const j = randomInt(i, pool.length);
-		[pool[i], pool[j]] = [pool[j] as number, pool[i] as number];
-	}
-	return pool.slice(0, take);
+	return pickFree(0, SAFE_RULES.codeSpace, tried, want);
 }
 
 export interface BatchPlan {
@@ -145,14 +130,16 @@ function checkInput(input: BatchInput): number {
 			"Send a count or a list of codes."
 		);
 	}
-	const size = codes ? codes.length : (count ?? 0);
-	if (!Number.isInteger(size) || size < 1 || size > SAFE_BATCH_MAX) {
-		throw new CasinoError(
-			400,
-			"INVALID_BATCH",
-			`A batch tries 1 to ${SAFE_BATCH_MAX} codes.`
-		);
-	}
+	const size = batchCount(
+		codes ? codes.length : (count ?? 0),
+		SAFE_BATCH_MAX,
+		() =>
+			new CasinoError(
+				400,
+				"INVALID_BATCH",
+				`A batch tries 1 to ${SAFE_BATCH_MAX} codes.`
+			)
+	);
 	if (codes) {
 		for (const code of codes) {
 			if (!Number.isInteger(code) || code < 0 || code >= SAFE_RULES.codeSpace) {
@@ -220,7 +207,7 @@ async function loadBatch(
 		{ session }
 	).lean<{ luckycoins?: number }>();
 	const luckycoins = profile?.luckycoins ?? 0;
-	const affordable = Math.floor(luckycoins / SAFE_RULES.attemptCost);
+	const affordable = affordableUnits(luckycoins, SAFE_RULES.attemptCost);
 	if (affordable < 1) {
 		throw new CasinoError(
 			400,
@@ -303,14 +290,16 @@ async function runBatch(
 		if (plan.stop === null && plan.tried.length < requested) {
 			// Random picks were cut to what the player can pay for, or to the
 			// untried codes that were left.
-			plan.stop =
-				codes.length < Math.min(requested, affordable) ? "codes" : "balance";
+			const { short } = batchTake(requested, {
+				affordable,
+				available: codes.length,
+			});
+			plan.stop = short === "supply" ? "codes" : "balance";
 		}
-		let { luckycoins } = loaded;
-		for (const code of plan.tried) {
-			// biome-ignore lint/performance/noAwaitInLoops: each code is one charged try, in order, in this transaction
-			luckycoins = await chargeAttempt(user, safe, code, session);
-		}
+		const balances = await eachInOrder(plan.tried, (code) =>
+			chargeAttempt(user, safe, code, session)
+		);
+		const luckycoins = balances.at(-1) ?? loaded.luckycoins;
 		const pot = await addFails(safe, plan.fails, session);
 		const base = {
 			codes: plan.tried,
@@ -365,19 +354,12 @@ export async function tryBatch(
 ): Promise<SafeBatchResult> {
 	const requested = checkInput(input);
 	await ensureActiveSafe();
-	for (let round = 1; ; round += 1) {
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: a retry runs after the failed round
-			return await runBatch(user, input, requested, expectedSafeId);
-		} catch (error) {
-			const lostPick =
-				!input.codes &&
-				round < PICK_ROUNDS &&
-				error instanceof CasinoError &&
-				error.code === "CODE_TRIED";
-			if (!lostPick) {
-				throw error;
-			}
-		}
-	}
+	return await withRetries(
+		() => runBatch(user, input, requested, expectedSafeId),
+		(error) =>
+			!input.codes &&
+			error instanceof CasinoError &&
+			error.code === "CODE_TRIED",
+		PICK_ROUNDS
+	);
 }

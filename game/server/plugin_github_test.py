@@ -366,21 +366,22 @@ class GithubTest(unittest.TestCase):
     def test_chat_warning_once_after_a_pull(self):
         fifo = os.path.join(self.root, "console")
         os.mkfifo(fifo)
+        say = ("--say", fifo, "--state-dir", os.path.join(self.root, "state"))  # no SourceMod log: one warning per pull
         reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
         try:
-            self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)[0], 0)  # no pull yet: silent
+            self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", *say)[0], 0)  # no pull yet: silent
             self.release(REPO, "v1.0.2", {NAME: b"new"})
             self.run_pull()
-            self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)[0], 0)
+            self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", *say)[0], 0)
             self.assertEqual(os.read(reader, 4096),
                              b"sm_say Plugin update v1.0.2 is ready: it installs at the next map change.\n")
-            self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)
+            self.run_pull(f"updates on\n{REPO} stable\n", *say)
             self.assertEqual(os.read(reader, 4096), b"")  # once only: nothing more was written
         finally:
             os.close(reader)
         self.release(REPO, "v1.0.3", {NAME: b"newer"})
         self.run_pull()
-        code, out = self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)  # nobody reads: no warning, no error
+        code, out = self.run_pull(f"updates on\n{REPO} stable\n", *say)  # nobody reads: no warning, no error
         self.assertEqual(code, 0, out)
         self.assertIn("no chat warning", out)
 

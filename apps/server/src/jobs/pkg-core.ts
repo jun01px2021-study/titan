@@ -16,6 +16,7 @@ import { syncContributorLevels } from "../services/github/contributor-levels";
 import { syncContributors } from "../services/github/contributors";
 import { runTitleAwards } from "../services/titles/award";
 import { giveTitlesTheirPicture } from "../services/titles/item-art";
+import { backfillTitleItemInfo } from "../services/titles/item-info";
 import { runRoleTitleSync } from "../services/titles/role-sync";
 import { defineJob, type Job } from "./types";
 
@@ -246,7 +247,8 @@ export const numberMembersJob = defineJob({
  * one-time backfill: silent grants, then a `data_migrations` marker; later
  * runs, and the per-player sync after each role change, notify. Idempotent.
  * Each run first gives title items made without a picture the name tag
- * (#1171, services/titles/item-art.ts).
+ * (#1171, services/titles/item-art.ts) and title items without their quality
+ * or description both (#1281, services/titles/item-info.ts).
  */
 export const syncRoleTitles = defineJob({
 	name: "titles-role-sync",
@@ -254,6 +256,10 @@ export const syncRoleTitles = defineJob({
 		const art = await giveTitlesTheirPicture();
 		if (art.updated > 0) {
 			ctx.log("title items given the name tag picture", { ...art });
+		}
+		const info = await backfillTitleItemInfo();
+		if (info.updated > 0) {
+			ctx.log("title items given their quality and description", { ...info });
 		}
 		const result = await runRoleTitleSync({
 			now: ctx.startedAt,

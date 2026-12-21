@@ -87,6 +87,7 @@ void InitializeBossProfiles()
 	g_BossPackVoteStartTimeConVar = CreateConVar("sf2_boss_profile_pack_endvote_start", "4", "Specifies when to start the vote based on time remaining on the map, in minutes.", FCVAR_NOTIFY);
 	g_BossPackVoteStartRoundConVar = CreateConVar("sf2_boss_profile_pack_endvote_startround", "2", "Specifies when to start the vote based on rounds remaining on the map.", FCVAR_NOTIFY);
 	g_BossPackVoteShuffleConVar = CreateConVar("sf2_boss_profile_pack_endvote_shuffle", "0", "Shuffles the menu options of boss pack endvotes if enabled.");
+	InitializeBossPackRtv();
 
 	InitializeStatueProfiles();
 	InitializeChaserProfiles();
@@ -690,12 +691,106 @@ Handle g_BossPackVoteTimer = null;
 static bool g_BossPackVoteCompleted;
 static bool g_BossPackVoteStarted;
 
+// titantf/titan#183: when a player rocks the vote, offer the boss pack vote first,
+// since a new pack changes the bosses without leaving Slender Fortress.
+static ConVar g_BossPackRtvConVar;
+static bool g_BossPackRtvTipShown[MAXPLAYERS + 1];
+static float g_BossPackRtvLastTime[MAXPLAYERS + 1];
+
 void InitializeBossPackVotes()
 {
 	g_BossPackVoteMapTimer = null;
 	g_BossPackVoteTimer = null;
 	g_BossPackVoteCompleted = false;
 	g_BossPackVoteStarted = false;
+
+	for (int i = 0; i <= MaxClients; i++)
+	{
+		g_BossPackRtvTipShown[i] = false;
+		g_BossPackRtvLastTime[i] = 0.0;
+	}
+}
+
+static void InitializeBossPackRtv()
+{
+	g_BossPackRtvConVar = CreateConVar("sf2_boss_profile_pack_rtv", "2", "When a player types rtv: 0 = nothing, 1 = chat tip about the boss pack vote, 2 = start the boss pack vote (once per map) before the map vote.", _, true, 0.0, true, 2.0);
+
+	// The rtv command lives in umc-rockthevote; listeners work before it is registered.
+	AddCommandListener(Hook_BossPackRtvCommand, "sm_rtv");
+	AddCommandListener(Hook_BossPackRtvCommand, "sm_rockthevote");
+	AddCommandListener(Hook_BossPackRtvSay, "say");
+	AddCommandListener(Hook_BossPackRtvSay, "say_team");
+}
+
+static Action Hook_BossPackRtvCommand(int client, const char[] command, int argc)
+{
+	BossPackOnRockTheVote(client);
+	return Plugin_Continue;
+}
+
+static Action Hook_BossPackRtvSay(int client, const char[] command, int argc)
+{
+	char text[32];
+	GetCmdArgString(text, sizeof(text));
+	StripQuotes(text);
+	TrimString(text);
+
+	int start = (text[0] == '!' || text[0] == '/') ? 1 : 0;
+	if (strcmp(text[start], "rtv", false) == 0 || strcmp(text[start], "rockthevote", false) == 0)
+	{
+		BossPackOnRockTheVote(client);
+	}
+	return Plugin_Continue;
+}
+
+static void BossPackOnRockTheVote(int client)
+{
+	if (!g_Enabled || !IsValidClient(client) || IsFakeClient(client))
+	{
+		return;
+	}
+
+	int mode = g_BossPackRtvConVar.IntValue;
+	if (mode <= 0 || !g_BossPackEndOfMapVoteConVar.BoolValue || !g_BossPackVoteEnabled || g_BossPackVoteStarted)
+	{
+		return;
+	}
+
+	// "!rtv" reaches both the say listener and the sm_rtv listener; count it once.
+	float now = GetEngineTime();
+	if (now - g_BossPackRtvLastTime[client] < 1.0)
+	{
+		return;
+	}
+	g_BossPackRtvLastTime[client] = now;
+
+	if (mode >= 2 && !g_BossPackVoteCompleted && !NativeVotes_IsVoteInProgress())
+	{
+		InitiateBossPackVote(99);
+		if (g_BossPackVoteStarted)
+		{
+			LogMessage("RTV by %N: started the boss pack vote before the map vote (sf2_boss_profile_pack_rtv %d, #183)", client, mode);
+			CPrintToChatAll("{dodgerblue}%N wants a change: {lightblue}pick the next boss pack first, the map vote still follows.", client);
+			return;
+		}
+	}
+
+	if (g_BossPackRtvTipShown[client])
+	{
+		return;
+	}
+	g_BossPackRtvTipShown[client] = true;
+
+	if (g_BossPackVoteCompleted)
+	{
+		LogMessage("RTV by %N: told them the next boss pack is already picked (sf2_boss_profile_pack_rtv %d, #183)", client, mode);
+		CPrintToChat(client, "{dodgerblue}Want new bosses? {lightblue}The next boss pack is already picked: type !sf2nextpack to see it.");
+	}
+	else
+	{
+		LogMessage("RTV by %N: pointed them to the boss pack vote (sf2_boss_profile_pack_rtv %d, #183)", client, mode);
+		CPrintToChat(client, "{dodgerblue}Want new bosses? {lightblue}A boss pack vote runs before the map ends; type !sf2pack to see the current pack.");
+	}
 }
 
 void SetupTimeLimitTimerForBossPackVote()

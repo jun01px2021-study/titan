@@ -1,0 +1,1484 @@
+[
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titanapi_status",
+		"description": "Titan API state, outbox depth, breaker timers. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titanapi_flush",
+		"description": "Flush counters and the outbox now. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titanapi_reload",
+		"description": "Re-read configs/titan/api.cfg and probe. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titanapi_selftest",
+		"description": "Emit debug.echo events (dev servers) and check ordering. Staff only (admin flag z)."
+	},
+	{
+		"alias": "!mail, !noti, !notification, !notifications",
+		"category": "Profile, settings and stats",
+		"command": "!inbox",
+		"description": "Open your website notifications"
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!clearmotd",
+		"description": "Close the MOTD panel"
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!afk",
+		"description": "Mark yourself AFK, or back again."
+	},
+	{
+		"alias": "!hud, !set, !setting, !titan",
+		"category": "Profile, settings and stats",
+		"command": "!settings",
+		"description": "Open the settings menu"
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!fov <number>",
+		"description": "Set your field of view on every server: !fov <number>, 0 = your game's own"
+	},
+	{
+		"alias": "!bunnyhop",
+		"category": "Profile, settings and stats",
+		"command": "!bhop [on/off]",
+		"description": "Turn bunny hopping on or off for you: !bhop [on/off]"
+	},
+	{
+		"alias": "!p, !pro, !prof, !profile",
+		"category": "Profile, settings and stats",
+		"command": "!profiles",
+		"description": "View player profiles"
+	},
+	{
+		"alias": "!pos, !position, !place, !xp, !exp, !level",
+		"category": "Profile, settings and stats",
+		"command": "!rank",
+		"description": "Show your rank"
+	},
+	{
+		"alias": "!nrank",
+		"category": "Profile, settings and stats",
+		"command": "!nr",
+		"description": "Show your national rank"
+	},
+	{
+		"alias": "!lb, !leaderboard, !top, !top3, !top5, !top10, !top25, !top50, !top100, !top200, !top500",
+		"category": "Profile, settings and stats",
+		"command": "!leaderboards",
+		"description": "Show the leaderboards"
+	},
+	{
+		"alias": "!ntop, !nation, !nationtop, !national, !nationaltop, !topn, !topnation",
+		"category": "Profile, settings and stats",
+		"command": "!topnations",
+		"description": "Show the top nations"
+	},
+	{
+		"alias": "!near",
+		"category": "Profile, settings and stats",
+		"command": "!around",
+		"description": "Show the players ranked around you"
+	},
+	{
+		"alias": "!toptimes, !topplaytime, !mostactive",
+		"category": "Profile, settings and stats",
+		"command": "!toptime",
+		"description": "Show the players with the most time played"
+	},
+	{
+		"alias": "!ev, !evt, !event",
+		"category": "Profile, settings and stats",
+		"command": "!events",
+		"description": "Browse events"
+	},
+	{
+		"alias": "!td",
+		"category": "Profile, settings and stats",
+		"command": "!today",
+		"description": "Open the today menu"
+	},
+	{
+		"alias": "!h, !helpmenu",
+		"category": "Profile, settings and stats",
+		"command": "!help",
+		"description": "Open the help menu"
+	},
+	{
+		"alias": "!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall",
+		"category": "Profile, settings and stats",
+		"command": "!exchange",
+		"description": "Gems and exchange information"
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!account",
+		"description": "See whether your account data (level, items, progress) loaded, and retry it"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_adminlevel",
+		"description": "sm_adminlevel - admin XP rank and level of the staff in game. Staff only (admin flag b)."
+	},
+	{
+		"alias": "!bubble, !bubbles, !chatbubble",
+		"category": "Chat",
+		"command": "!cb [1-8]",
+		"description": "Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]"
+	},
+	{
+		"alias": "!prefix",
+		"category": "Chat",
+		"command": "!chatprefix",
+		"description": "Cycle your chat prefix (\"short\" toggles short numbers)"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!hidechat",
+		"description": "Hide other players' chat messages"
+	},
+	{
+		"alias": "!irc, !global, !world",
+		"category": "Chat",
+		"command": "!gc",
+		"description": "Send a message to every Titan server"
+	},
+	{
+		"alias": "!r, !rep, !reports",
+		"category": "Chat",
+		"command": "!report",
+		"description": "Report a bug"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!reportmsg",
+		"description": "Explain the bug you reported"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_nexttip",
+		"description": "Show the next chat tip now. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!wts",
+		"description": "Show your trade post from the website to everyone on the server"
+	},
+	{
+		"alias": "!boost",
+		"category": "Credits, gems and boosts",
+		"command": "!boosts",
+		"description": "Show the XP boosts in force for you"
+	},
+	{
+		"alias": "",
+		"category": "Credits, gems and boosts",
+		"command": "!rebirth",
+		"description": "Rebirth: start your level over for a permanent career XP boost"
+	},
+	{
+		"alias": "!bal, !cash, !credits, !money",
+		"category": "Credits, gems and boosts",
+		"command": "!balance",
+		"description": "Show your wallet balance"
+	},
+	{
+		"alias": "!nw",
+		"category": "Credits, gems and boosts",
+		"command": "!networth",
+		"description": "Announce your net worth"
+	},
+	{
+		"alias": "!econ",
+		"category": "Credits, gems and boosts",
+		"command": "!economy",
+		"description": "Announce the value of the whole economy"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_supplydrop",
+		"description": "Spawn a supply drop where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_vault",
+		"description": "Spawn a vault where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_supplychest",
+		"description": "Spawn supply chests (first one where you stand). Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_supplyfaucet [tier 0-7]",
+		"description": "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers). Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_itemdrop",
+		"description": "Spawn an item drop box where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawngems",
+		"description": "Spawn gems where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawngold",
+		"description": "Spawn gold where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnbadges",
+		"description": "Spawn XP badges where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnxp",
+		"description": "Spawn an XP vial where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnoddities",
+		"description": "Spawn random oddities (first one where you stand). Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawncrumpkins",
+		"description": "Spawn crumpkins where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_destroydrop",
+		"description": "Destroy the supply drop you are looking at. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_destroyvault",
+		"description": "Destroy the vault you are looking at. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spots",
+		"description": "Show where the spot finder would put drops now (20 s); optional count 1-16. Staff only (admin flag b)."
+	},
+	{
+		"alias": "!bp, !backpack, !in, !inv, !item, !items, !sell",
+		"category": "Backpack and loadout",
+		"command": "!inventory",
+		"description": "Open your backpack"
+	},
+	{
+		"alias": "!si, !search, !searchinv",
+		"category": "Backpack and loadout",
+		"command": "!searchinventory <text>",
+		"description": "Search your backpack: sm_si <text>"
+	},
+	{
+		"alias": "!ch, !chest, !openchest, !openchests",
+		"category": "Backpack and loadout",
+		"command": "!chests",
+		"description": "Your unopened chests"
+	},
+	{
+		"alias": "!miscellaneous",
+		"category": "Backpack and loadout",
+		"command": "!misc",
+		"description": "Backpack items of one type: Miscellaneous"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!passive",
+		"description": "Backpack items of one type: Passive"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!consumables",
+		"description": "Backpack items of one type: Consumable"
+	},
+	{
+		"alias": "!emote, !emotes",
+		"category": "Backpack and loadout",
+		"command": "!em",
+		"description": "Backpack items of one type: Emote"
+	},
+	{
+		"alias": "!badge, !badges",
+		"category": "Backpack and loadout",
+		"command": "!bad",
+		"description": "Backpack items of one type: Badge"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!nt",
+		"description": "Backpack items of one type: Name Tag"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!nd",
+		"description": "Backpack items of one type: Name Paint"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!cd",
+		"description": "Backpack items of one type: Chat Paint"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!bca",
+		"description": "Backpack items of one type: Battle Cry"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!mc",
+		"description": "Backpack items of one type: Medic Call"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!ur",
+		"description": "Backpack items of one type: Ubercharge Music"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!dc",
+		"description": "Backpack items of one type: Death Cry"
+	},
+	{
+		"alias": "!trails",
+		"category": "Backpack and loadout",
+		"command": "!trail",
+		"description": "Backpack items of one type: Trail"
+	},
+	{
+		"alias": "!rems",
+		"category": "Backpack and loadout",
+		"command": "!rem",
+		"description": "Backpack items of one type: REM"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!dt",
+		"description": "Backpack items of one type: Dispenser Music"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!cr",
+		"description": "Backpack items of one type: Charge Reaction"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!wep",
+		"description": "Backpack items of one type: Weapon"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!allbubbles",
+		"description": "Backpack items of one type: Chat Bubble"
+	},
+	{
+		"alias": "!equip, !lo",
+		"category": "Backpack and loadout",
+		"command": "!loadout",
+		"description": "Your loadout"
+	},
+	{
+		"alias": "!refresh",
+		"category": "Backpack and loadout",
+		"command": "!ref",
+		"description": "Re-roll random slots and reload your loadout"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!preset <A-H/1-8>",
+		"description": "Switch loadout preset: sm_preset <A-H/1-8>"
+	},
+	{
+		"alias": "!title",
+		"category": "Backpack and loadout",
+		"command": "!titles",
+		"description": "Pick the title you show, or None"
+	},
+	{
+		"alias": "!preview",
+		"category": "Backpack and loadout",
+		"command": "!pre <item id>",
+		"description": "Preview an item: sm_preview <item id>"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!store",
+		"description": "The store hub"
+	},
+	{
+		"alias": "!to, !trader, !trading, !tradeoffer, !tradeoffers",
+		"category": "Backpack and loadout",
+		"command": "!trade",
+		"description": "Send a trade request to a player on this server"
+	},
+	{
+		"alias": "",
+		"category": "Effects",
+		"command": "em [1-8]",
+		"description": "Use or pick an equipped emote: em [1-8]"
+	},
+	{
+		"alias": "",
+		"category": "Effects",
+		"command": "emote [1-8]",
+		"description": "Use or pick an equipped emote: emote [1-8]"
+	},
+	{
+		"alias": "",
+		"category": "Effects",
+		"command": "sprays",
+		"description": "Place one of your equipped sprays"
+	},
+	{
+		"alias": "",
+		"category": "Effects",
+		"command": "battlecall [1-8]",
+		"description": "Play an equipped battle cry: battlecall [1-8]"
+	},
+	{
+		"alias": "",
+		"category": "Effects",
+		"command": "bc [1-8]",
+		"description": "Play an equipped battle cry: bc [1-8]"
+	},
+	{
+		"alias": "!vol",
+		"category": "Effects",
+		"command": "!volume <percent 0-100>",
+		"description": "Set the volume of Titan sounds: <percent 0-100>"
+	},
+	{
+		"alias": "!buy",
+		"category": "Shop and website",
+		"command": "!shop",
+		"description": "Open the item shop"
+	},
+	{
+		"alias": "!ss, !searchsh",
+		"category": "Shop and website",
+		"command": "!searchshop <text>",
+		"description": "Search the item shop: sm_ss <text>"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_store_use <inventoryId>",
+		"description": "Debug: use an inventory item by id: sm_store_use <inventoryId>. Staff only (admin flag z)."
+	},
+	{
+		"alias": "!shoppingcart",
+		"category": "Shop and website",
+		"command": "!cart",
+		"description": "Open the website's Shopping Cart page (/cart) in the MOTD"
+	},
+	{
+		"alias": "!cards",
+		"category": "Shop and website",
+		"command": "!card",
+		"description": "Open the website's Trading Cards page (/cards) in the MOTD"
+	},
+	{
+		"alias": "!collections",
+		"category": "Shop and website",
+		"command": "!collection",
+		"description": "Open the website's Collection page (/collection) in the MOTD"
+	},
+	{
+		"alias": "!lucky, !lot, !lottery",
+		"category": "Shop and website",
+		"command": "!luck",
+		"description": "Open the website's Lottery page (/lottery) in the MOTD"
+	},
+	{
+		"alias": "!gifts, !send, !transfer",
+		"category": "Shop and website",
+		"command": "!gift",
+		"description": "Open the website's Gifts page (/gifts) in the MOTD"
+	},
+	{
+		"alias": "!giveaway, !giveaways",
+		"category": "Shop and website",
+		"command": "!give",
+		"description": "Open the website's Giveaways page (/giveaways) in the MOTD"
+	},
+	{
+		"alias": "!dm, !market, !ls, !listings",
+		"category": "Shop and website",
+		"command": "!bm",
+		"description": "Open the website's Marketplace page (/market) in the MOTD"
+	},
+	{
+		"alias": "!tradeposts",
+		"category": "Shop and website",
+		"command": "!posts",
+		"description": "Open the website's Trade Posts page (/market/posts) in the MOTD"
+	},
+	{
+		"alias": "!promo, !promotion, !promotions",
+		"category": "Shop and website",
+		"command": "!prom",
+		"description": "Open the website's Promotions page (/promotions) in the MOTD"
+	},
+	{
+		"alias": "!c, !con, !cons, !consum, !consume",
+		"category": "Consumables",
+		"command": "!consumable [1-8]",
+		"description": "Use a consumable: sm_c [1-8]"
+	},
+	{
+		"alias": "",
+		"category": "Consumables",
+		"command": "!light",
+		"description": "Remove your glowing dust"
+	},
+	{
+		"alias": "",
+		"category": "Cheat codes",
+		"command": "!cheats",
+		"description": "List your active cheat codes and the server's shared cheat code"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_lawdebug",
+		"description": "Toggle printing of law events to your console. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Your contracts (pool)",
+		"command": "!rq <message>",
+		"description": "Report the contract chosen in the !mycontracts menu: !rq <message>"
+	},
+	{
+		"alias": "",
+		"category": "Your contracts (pool)",
+		"command": "!cqr",
+		"description": "Cancel a contract report."
+	},
+	{
+		"alias": "!q, !quest, !quests",
+		"category": "Your contracts (pool)",
+		"command": "!mycontracts",
+		"description": "Show your contracts."
+	},
+	{
+		"alias": "!battlepasses",
+		"category": "Battle pass",
+		"command": "!battlepass",
+		"description": "Show your battle pass."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_startmission",
+		"description": "Start a team mission (any argument forces the scoring mode). Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setmission <key>",
+		"description": "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag z)."
+	},
+	{
+		"alias": "sm_sidequest",
+		"category": "Staff",
+		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
+		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titanmode",
+		"description": "Show the detected game mode, why, and its own contract objectives. Staff only (admin flag b)."
+	},
+	{
+		"alias": "!cha, !challenge",
+		"category": "Challenges",
+		"command": "!challenges",
+		"description": "Open the challenges menu."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_qc [kind 1-12]",
+		"description": "sm_qc [kind 1-12] — start a quick challenge now. Staff only (admin flag z)."
+	},
+	{
+		"alias": "!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs",
+		"category": "Contracts",
+		"command": "!contracker",
+		"description": "Open the ConTracker: take contracts for rewards."
+	},
+	{
+		"alias": "!mg, !mini, !minigame, !minigames, !game, !games, !arcade",
+		"category": "In-game casino",
+		"command": "!casino",
+		"description": "Open the casino"
+	},
+	{
+		"alias": "!dep, !deposit, !jp, !jack, !pot",
+		"category": "In-game casino",
+		"command": "!jackpot <amount>",
+		"description": "Deposit credits into the jackpot: !jackpot <amount>"
+	},
+	{
+		"alias": "!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf",
+		"category": "In-game casino",
+		"command": "!coinflip",
+		"description": "Coinflip: flip for fun or start a duel"
+	},
+	{
+		"alias": "!rock, !stone, !paper, !scissor, !scissors",
+		"category": "In-game casino",
+		"command": "!rps",
+		"description": "Betrayal rock, paper, scissors"
+	},
+	{
+		"alias": "",
+		"category": "In-game casino",
+		"command": "!coinbet <amount>",
+		"description": "Start a coinflip duel: !coinbet <amount>"
+	},
+	{
+		"alias": "",
+		"category": "In-game casino",
+		"command": "!rpsbet <amount>",
+		"description": "Start an rps duel: !rpsbet <amount>"
+	},
+	{
+		"alias": "!tow, !tower",
+		"category": "In-game casino",
+		"command": "!towers <amount>",
+		"description": "Play towers: !towers <amount>"
+	},
+	{
+		"alias": "!b, !bounty, !listbounties, !topbounties",
+		"category": "Bounties",
+		"command": "!bounties",
+		"description": "Show the open bounties"
+	},
+	{
+		"alias": "",
+		"category": "Bounties",
+		"command": "!setbounty <amount>",
+		"description": "Set the bounty reward: !setbounty <amount>"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_te",
+		"description": "Start a target elimination round. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_trivia [mode: 1 normal, 2 flash]",
+		"description": "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_triviac <id>",
+		"description": "Load trivia questions of an OpenTDB category: sm_triviac <id>. Staff only (admin flag z)."
+	},
+	{
+		"alias": "!v",
+		"category": "Server, links and fun",
+		"command": "!version",
+		"description": "Show the running Titan build."
+	},
+	{
+		"alias": "!seeds",
+		"category": "Server, links and fun",
+		"command": "!seed",
+		"description": "Ask for more players to join this server."
+	},
+	{
+		"alias": "!new, !newspaper, !change",
+		"category": "Server, links and fun",
+		"command": "!news",
+		"description": "Show the latest news."
+	},
+	{
+		"alias": "!menu, !wel, !welc",
+		"category": "Server, links and fun",
+		"command": "!welcome",
+		"description": "Open the welcome panel."
+	},
+	{
+		"alias": "!cmds, !command, !commands",
+		"category": "Server, links and fun",
+		"command": "!cmd",
+		"description": "Open the command reference."
+	},
+	{
+		"alias": "!disc, !discord",
+		"category": "Server, links and fun",
+		"command": "!ds",
+		"description": "Join our Discord."
+	},
+	{
+		"alias": "!premium, !dl, !download, !downloads",
+		"category": "Server, links and fun",
+		"command": "!pu",
+		"description": "Open the downloads page."
+	},
+	{
+		"alias": "!forums",
+		"category": "Server, links and fun",
+		"command": "!forum",
+		"description": "Open the forums."
+	},
+	{
+		"alias": "!group, !steam, !steamg, !community",
+		"category": "Server, links and fun",
+		"command": "!gr",
+		"description": "Open the Steam group."
+	},
+	{
+		"alias": "!ranks, !levels",
+		"category": "Server, links and fun",
+		"command": "!tiers",
+		"description": "Open the levels table."
+	},
+	{
+		"alias": "!mahelp",
+		"category": "Server, links and fun",
+		"command": "!ma",
+		"description": "Machine Attacks help."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!maps",
+		"description": "Open the maps center."
+	},
+	{
+		"alias": "!ads",
+		"category": "Server, links and fun",
+		"command": "!ad",
+		"description": "How to mute ads."
+	},
+	{
+		"alias": "!tplus, !don, !dono, !donate",
+		"category": "Server, links and fun",
+		"command": "!plus",
+		"description": "Get Titan+ at titan.tf/plus."
+	},
+	{
+		"alias": "!rules, !tos",
+		"category": "Server, links and fun",
+		"command": "!rule",
+		"description": "Open the rules."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!server",
+		"description": "Open the server list."
+	},
+	{
+		"alias": "!support",
+		"category": "Server, links and fun",
+		"command": "!sup",
+		"description": "Open support."
+	},
+	{
+		"alias": "!website",
+		"category": "Server, links and fun",
+		"command": "!web",
+		"description": "Open the website."
+	},
+	{
+		"alias": "!keys",
+		"category": "Server, links and fun",
+		"command": "!key",
+		"description": "Key exchange."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!slpacks",
+		"description": "Slender Fortress boss packs."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!stuck",
+		"description": "Join RED if you are stuck in spectator."
+	},
+	{
+		"alias": "!joinblue, !bwr",
+		"category": "Server, links and fun",
+		"command": "!joinblu",
+		"description": "How to play on BLU in MvM."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!online",
+		"description": "Players online on every Titan server."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!hug",
+		"description": "Hug a player."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!kiss",
+		"description": "Kiss a player."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!triggered",
+		"description": "Announce that you are triggered."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!tilt",
+		"description": "Announce that you are tilted."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!sus [player]",
+		"description": "Call a player suspicious, or yourself: sm_sus [player]"
+	},
+	{
+		"alias": "!water, !watermelon, !splash",
+		"category": "Server, links and fun",
+		"command": "!melon",
+		"description": "Splash a melon."
+	},
+	{
+		"alias": "!liked, !likes",
+		"category": "Server, links and fun",
+		"command": "!like",
+		"description": "Smash the like button."
+	},
+	{
+		"alias": "!pay, !res, !resp, !respect, !pr",
+		"category": "Server, links and fun",
+		"command": "!payrespect",
+		"description": "Press F to pay respects."
+	},
+	{
+		"alias": "!emo, !emoj, !lenny",
+		"category": "Server, links and fun",
+		"command": "!emoji",
+		"description": "Say a random emoticon."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!bonkme <time> <type 1-3>",
+		"description": "sm_bonkme <time> <type 1-3>"
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!stunme <time>",
+		"description": "sm_stunme <time>"
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!scareme <time>",
+		"description": "sm_scareme <time>"
+	},
+	{
+		"alias": "!civ",
+		"category": "Server, links and fun",
+		"command": "!civilian",
+		"description": "Strip all your weapons."
+	},
+	{
+		"alias": "!name, !myname",
+		"category": "Server, links and fun",
+		"command": "!changename <name>",
+		"description": "sm_name <name>"
+	},
+	{
+		"alias": "!stats",
+		"category": "Server, links and fun",
+		"command": "!fix",
+		"description": "Restore your weapon stats (before the round starts)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_edicts",
+		"description": "Edicts in use, recently freed and free, and this map's peak. Staff only (admin flag b)."
+	},
+	{
+		"alias": "!servers, !serverhop",
+		"category": "Server hop",
+		"command": "!hop",
+		"description": "Open the server hop menu: join another Titan server."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_god <target> <0/1>",
+		"description": "sm_god <target> <0/1>. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_hiddenurl <target> <url>",
+		"description": "sm_hiddenurl <target> <url>. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_restartmap",
+		"description": "Reload the current map. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_sc <command>",
+		"description": "sm_sc <command> - run a server command and show its output. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_destroy",
+		"description": "Remove the entity you are looking at. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_respawn <target>",
+		"description": "sm_respawn <target>. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_goto <name>",
+		"description": "sm_goto <name>. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bring <target>",
+		"description": "sm_bring <target>. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setclass <target> <class>",
+		"description": "sm_setclass <target> <class>. Staff only (admin flag b)."
+	},
+	{
+		"alias": "sm_switch",
+		"category": "Staff",
+		"command": "sm_move <target> <2 spec/3 blu/4 red>",
+		"description": "sm_move <target> <2 spec/3 blu/4 red>. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_fly",
+		"description": "Toggle noclip (not on idle/sandbox servers). Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_warn <target> <reason>",
+		"description": "sm_warn <target> <reason> - warn a player. Staff only (admin flag b)."
+	},
+	{
+		"alias": "!tag",
+		"category": "Titan+",
+		"command": "!t",
+		"description": "Set your Titan+ chat tag"
+	},
+	{
+		"alias": "",
+		"category": "Titan+",
+		"command": "!tcolor",
+		"description": "Set your Titan+ chat tag colour (hex)"
+	},
+	{
+		"alias": "!targethud, !hudcolor",
+		"category": "Titan+",
+		"command": "!th",
+		"description": "Set your Titan+ target HUD colour (hex)"
+	},
+	{
+		"alias": "",
+		"category": "Titan+",
+		"command": "!ctrail",
+		"description": "Pick your Titan+ custom trail"
+	},
+	{
+		"alias": "",
+		"category": "Titan+",
+		"command": "!ctc",
+		"description": "Set your Titan+ custom trail colour (hex)"
+	},
+	{
+		"alias": "!lt, !lost, !losttrail",
+		"category": "Titan+",
+		"command": "!losttrails",
+		"description": "Titan+ lost trails menu"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_fakeitem",
+		"description": "Print a fake item found message. Staff only (admin flag t)."
+	},
+	{
+		"alias": "!effects",
+		"category": "Cosmetics",
+		"command": "!eff",
+		"description": "Hide or show particle effects"
+	},
+	{
+		"alias": "!mm, !model, !models, !skin, !char, !character, !characters",
+		"category": "Cosmetics",
+		"command": "!skins",
+		"description": "Open the skin changer"
+	},
+	{
+		"alias": "!colorme, !bodyc, !colorb, !colorbody",
+		"category": "Cosmetics",
+		"command": "!bodycolor <red 0-255> <green 0-255> <blue 0-255>",
+		"description": "Set your body colour: <red 0-255> <green 0-255> <blue 0-255>"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!re",
+		"description": "Pick your respawn effect"
+	},
+	{
+		"alias": "tp, !tp",
+		"category": "Cosmetics",
+		"command": "!thirdperson",
+		"description": "Switch to third person"
+	},
+	{
+		"alias": "fp, !fp",
+		"category": "Cosmetics",
+		"command": "!firstperson",
+		"description": "Switch to first person"
+	},
+	{
+		"alias": "!taunts",
+		"category": "Cosmetics",
+		"command": "!taunt",
+		"description": "Open the taunt menu"
+	},
+	{
+		"alias": "!poses, !tauntspeed",
+		"category": "Cosmetics",
+		"command": "!pose",
+		"description": "Open the taunt poser"
+	},
+	{
+		"alias": "!zom, !zomb",
+		"category": "Cosmetics",
+		"command": "!zombie",
+		"description": "Toggle the zombie skin"
+	},
+	{
+		"alias": "!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines",
+		"category": "Cosmetics",
+		"command": "!speak",
+		"description": "Open the voice line menu"
+	},
+	{
+		"alias": "!stopradio, !listen",
+		"category": "Cosmetics",
+		"command": "!radio",
+		"description": "Open the radio"
+	},
+	{
+		"alias": "!radiovol",
+		"category": "Cosmetics",
+		"command": "!radiovolume <percent 10-100>",
+		"description": "Set the radio volume: <percent 10-100>"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!mission [popfile]",
+		"description": "Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!missions",
+		"description": "Open the mission menu of this MvM map"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!upgrades",
+		"description": "Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!autoupgrade",
+		"description": "Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!chaos",
+		"description": "Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!fastmode",
+		"description": "Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own"
+	},
+	{
+		"alias": "!machallenges",
+		"category": "Mann vs. Machine",
+		"command": "!mvmc",
+		"description": "This map's MvM challenges and how far the team is"
+	},
+	{
+		"alias": "",
+		"category": "Dodgeball",
+		"command": "!dtop",
+		"description": "Dodgeball top players"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_fh <0-11>",
+		"description": "Force a holiday: sm_fh <0-11>. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnspells",
+		"description": "Spawn rare spells where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnhorde",
+		"description": "Raise a zombie horde where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnboss",
+		"description": "Spawn a random boss where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_deleteboss",
+		"description": "Remove every boss on the map. Staff only (admin flag b)."
+	},
+	{
+		"alias": "!hidesnow, !togglesnow, !fog, !hidefog, !togglefog",
+		"category": "Seasonal events",
+		"command": "!snow",
+		"description": "Toggle snow and fog"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_weather <none/rain/snow/ash/auto>",
+		"description": "Set this map's weather: sm_weather <none/rain/snow/ash/auto>. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Seasonal events",
+		"command": "!adminmenu",
+		"description": "Admin menu"
+	},
+	{
+		"alias": "",
+		"category": "Seasonal events",
+		"command": "!kickadmins",
+		"description": "Kick every admin"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnstatues",
+		"description": "Spawn the soldier statues where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_newyear [utc offset] [seconds]",
+		"description": "New Year countdown: sm_newyear [test [utc offset] [seconds] / stop]. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Titan Farm",
+		"command": "!farm",
+		"description": "Open your Titan Farm: water, harvest and plant"
+	},
+	{
+		"alias": "",
+		"category": "Maps",
+		"command": "!rate",
+		"description": "Rate the current map (1 to 5 stars)"
+	},
+	{
+		"alias": "",
+		"category": "Maps",
+		"command": "!rating",
+		"description": "Show the current map's rating"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_legendweapon <legend number 1-7> <player>",
+		"description": "sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward). Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]",
+		"description": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool). Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_despawnlegend [legend id, numeral or name, or #userid]",
+		"description": "sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_legends",
+		"description": "List the legends: pool health and who is awake. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_robotweapon <player> [giant]",
+		"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test). Staff only (admin flag z)."
+	},
+	{
+		"alias": "!dd",
+		"category": "More server plugins",
+		"command": "!defaultdance",
+		"description": "Does the Default Dance."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!smug",
+		"description": "Does the Smug Dance."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_ragdoll",
+		"description": "Pick how the players you kill fall. Staff only (admin flag t)."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!hide",
+		"description": "Hide other players' trails"
+	},
+	{
+		"alias": "!pads",
+		"category": "More server plugins",
+		"command": "!pad",
+		"description": "Pad menu"
+	},
+	{
+		"alias": "!pad_help",
+		"category": "More server plugins",
+		"command": "!padhelp",
+		"description": "Help"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!disconnections",
+		"description": "Recent disconnections"
+	},
+	{
+		"alias": "sm_tauntem_list, sm_tauntem_ulist",
+		"category": "Staff",
+		"command": "sm_tauntem",
+		"description": "Force a taunt / list taunt ids. Staff only (admin flag n)."
+	},
+	{
+		"alias": "!rerollhat",
+		"category": "More server plugins",
+		"command": "!buildinghats",
+		"description": "Turn building hats off / reroll"
+	},
+	{
+		"alias": "!spec_ex",
+		"category": "More server plugins",
+		"command": "!spec",
+		"description": "Spectate"
+	},
+	{
+		"alias": "!sound_menu",
+		"category": "More server plugins",
+		"command": "!sound_list",
+		"description": "Sound list / menu"
+	},
+	{
+		"alias": "!vehicle, !vehmenu, !delveh, !delvehall",
+		"category": "More server plugins",
+		"command": "!veh",
+		"description": "Spawn, menu, remove vehicles"
+	},
+	{
+		"alias": "sm_setplayerspawn, sm_clearspawn, sm_clearplayerspawn",
+		"category": "Staff",
+		"command": "sm_setspawn",
+		"description": "Save or clear a spawn point. Staff only."
+	},
+	{
+		"alias": "sm_body, sm_big, sm_resizemyhead, sm_head, sm_heads, sm_resizemytorso, sm_torso, sm_resizemyhands, sm_hands, sm_hand, sm_resetme",
+		"category": "Staff",
+		"command": "sm_resizeme",
+		"description": "Resize yourself. Staff only (admin flag t)."
+	},
+	{
+		"alias": "sm_resizehead, sm_resizetorso, sm_resizehands, sm_resizereset",
+		"category": "Staff",
+		"command": "sm_resize",
+		"description": "Resize another player. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_footprints",
+		"description": "Footprints menu. Staff only (admin flag a)."
+	},
+	{
+		"alias": "sm_sheen",
+		"category": "Staff",
+		"command": "sm_sheens",
+		"description": "Sheens and killstreak effects. Staff only (admin flag k)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_trailgun",
+		"description": "Trail gun menu. Staff only (admin flag a)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_rainbowme",
+		"description": "Rainbow outline. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_nuke",
+		"description": "Place a nuke at your crosshair. Staff only (admin flag z)."
+	},
+	{
+		"alias": "sm_gi",
+		"category": "Staff",
+		"command": "sm_giveitem",
+		"description": "Give a custom item. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!togglechat",
+		"description": "Hide or show trade chat"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!listcmd",
+		"description": "Commands menu"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!votemute",
+		"description": "Vote to mute"
+	},
+	{
+		"alias": "!tobor, !betherobot, !berobot",
+		"category": "More server plugins",
+		"command": "!robot",
+		"description": "Become a robot"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_smite",
+		"description": "Slay with lightning. Staff only (admin flag f)."
+	}
+]

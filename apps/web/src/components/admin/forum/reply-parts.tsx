@@ -6,6 +6,8 @@ import { TableCell, TableRow } from "@hype/ui/components/table";
 import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 import type { MouseEvent } from "react";
 
+import { RowCheckbox } from "@/components/admin/bulk/bulk-bar";
+import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { Num } from "@/components/core/num";
 import { formatUtcDateTime } from "@/lib/utc";
 
@@ -34,11 +36,14 @@ export function ReplyRow({
 	busy,
 	onOpen,
 	onAction,
+	selection,
 }: {
 	row: StaffReplyRow;
 	busy: boolean;
 	onOpen: () => void;
 	onAction: (action: ReplyAction) => void;
+	/** Bulk selection of the list (#1214): a checkbox at the start. */
+	selection?: BulkSelection;
 }) {
 	const open = (e: MouseEvent<HTMLTableRowElement>) => {
 		if ((e.target as HTMLElement).closest("a, button")) {
@@ -47,7 +52,20 @@ export function ReplyRow({
 		onOpen();
 	};
 	return (
-		<TableRow className="cursor-pointer" onClick={open}>
+		<TableRow
+			className="cursor-pointer"
+			data-state={selection?.isPicked(row.id) ? "selected" : undefined}
+			onClick={open}
+		>
+			{selection ? (
+				<TableCell className="w-10 pl-3" onClick={(e) => e.stopPropagation()}>
+					<RowCheckbox
+						id={row.id}
+						label={`the reply by ${row.author.name}`}
+						selection={selection}
+					/>
+				</TableCell>
+			) : null}
 			<TableCell className="hidden pl-3 md:table-cell">
 				<Person
 					avatar={row.author.avatar}

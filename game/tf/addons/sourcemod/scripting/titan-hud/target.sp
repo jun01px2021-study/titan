@@ -67,24 +67,6 @@ public Action Timer_TargetHud(Handle timer)
 	return Plugin_Continue;
 }
 
-/** "Admin: Warden\n" ("Admin: Warden Lv 7\n" for a staff viewer), "" when the target has no admin rank. */
-void Target_FormatAdmin(int client, int target, char[] out, int maxlen)
-{
-	out[0] = '\0';
-	if (g_Cache[target].adminRankName[0] == '\0')
-	{
-		return;
-	}
-	if (g_Cache[target].adminLevel > 0 && CheckCommandAccess(client, "sm_adminlevel", ADMFLAG_GENERIC, false))
-	{
-		Format(out, maxlen, "Admin: %s Lv %d\n", g_Cache[target].adminRankName, g_Cache[target].adminLevel);
-	}
-	else
-	{
-		Format(out, maxlen, "Admin: %s\n", g_Cache[target].adminRankName);
-	}
-}
-
 void Target_Draw(int client, int target)
 {
 	if (g_Cache[target].plus && g_Cache[target].hudColor)
@@ -102,15 +84,13 @@ void Target_Draw(int client, int target)
 	{
 		Format(badge, sizeof(badge), " \nBadge: %s", g_Cache[target].badge);
 	}
-	char admin[48];
-	Target_FormatAdmin(client, target, admin, sizeof(admin));
 	char afk[72], afkLine[80];
 	Hud_FormatAfk(target, afk, sizeof(afk));
 	if (afk[0] != '\0')
 	{
 		Format(afkLine, sizeof(afkLine), "%s%s", badge[0] == '\0' ? " \n" : "", afk);
 	}
-	ShowSyncHudText(client, g_hTargetHud[client], "Level %s %s\n%s%s\n%s\n%s", level, g_Cache[target].ranks,
-		admin, g_Cache[target].status, badge, afkLine);
+	ShowSyncHudText(client, g_hTargetHud[client], "Level %s %s\n%s\n%s\n%s", level, g_Cache[target].ranks,
+		g_Cache[target].status, badge, afkLine);
 	Cards_DrawTitle(client, target);
 }

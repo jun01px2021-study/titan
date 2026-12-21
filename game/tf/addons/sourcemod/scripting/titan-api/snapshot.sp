@@ -23,8 +23,13 @@ static void Players_AppendListItem(char[] list, int maxlen, const char[] item)
 /** GET /players/:id/snapshot (If-None-Match on full fetches). sections "" = all. */
 void Players_FetchSnapshot(int client, const char[] sections)
 {
-	if (!Players_HasSession(client) || !Config_IsUsable() || g_bSnapshotInFlight[client])
+	if (!Players_HasSession(client) || g_bSnapshotInFlight[client])
 	{
+		return;
+	}
+	if (!Config_IsUsable())
+	{
+		LoadState_OnFetchFailed(client);
 		return;
 	}
 	char path[256], url[URL_LEN];
@@ -71,11 +76,13 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 	g_bSnapshotInFlight[client] = false;
 	if (error[0] != '\0')
 	{
+		LoadState_OnFetchFailed(client);
 		return; // network error: the rev poll retries
 	}
 	int status = view_as<int>(response.Status);
 	if (status == 304)
 	{
+		LoadState_OnLive(client);
 		Players_MarkLive(client);
 		Players_FireSnapshotReady(client);
 		return;
@@ -90,15 +97,19 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 	if (IsAuthFailure(response, status))
 	{
 		Sync_OnAuthFailure(status);
+		LoadState_OnFetchFailed(client);
 		return;
 	}
+	// Also a 404 after SNAPSHOT_RETRIES: session.start never got applied.
 	if (status != 200 || !IsJsonResponse(response))
 	{
+		LoadState_OnFetchFailed(client);
 		return;
 	}
 	JSONObject data = view_as<JSONObject>(response.Data);
 	if (data == null)
 	{
+		LoadState_OnFetchFailed(client);
 		return;
 	}
 	char etag[128];
@@ -108,6 +119,7 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 		Players_EtagKey(steamid, key, sizeof(key));
 		Store_KvSet(key, "", etag);
 	}
+	LoadState_OnLive(client);
 	Players_ApplySnapshot(client, data, full);
 	g_iSnapshotRetries[client] = 0;
 	if (g_sHotWhileFetching[client][0] != '\0')

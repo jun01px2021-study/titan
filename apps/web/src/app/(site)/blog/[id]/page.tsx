@@ -1,6 +1,7 @@
 import { ClockIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { blogHref, patchHref } from "@/components/social/content-cards";
@@ -8,6 +9,8 @@ import { ContentDetail, RelatedCard } from "@/components/social/content-detail";
 import type { BlogDetail } from "@/components/social/types";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
+import { articleNode, htmlText } from "@/lib/seo-schema";
+import { firstText, isoOrUndefined } from "@/lib/seo-schema-content";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -19,6 +22,14 @@ const load = (id: string) =>
 		`/api/social/blog/${encodeURIComponent(id)}`
 	);
 
+/** The post's own description, else its text, else who wrote it. */
+const descriptionOf = (blog: BlogDetail) =>
+	firstText(
+		blog.description,
+		htmlText(blog.html),
+		blog.author ? `A blog post by ${blog.author.name}.` : null
+	) || `${blog.title}, a titan.tf blog post.`;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const data = await apiGetOrNull<{ blog: BlogDetail }>(
 		`/api/social/blog/${encodeURIComponent((await params).id)}`
@@ -29,9 +40,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { blog } = data;
 	return pageMetadata({
 		article: { publishedTime: blog.publishedAt },
-		description: blog.description || `${blog.title}, a titan.tf blog post.`,
+		description: descriptionOf(blog),
 		// opengraph-image.tsx next to this page shares the banner.
 		image: null,
+		// Drafts open for editors only; they stay out of search.
+		noindex: !blog.visible,
 		path: blogHref(blog.id),
 		title: blog.title,
 		type: "article",
@@ -40,8 +53,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostPage({ params }: Props) {
 	const { blog, canEdit } = await load((await params).id);
+	const path = blogHref(blog.id);
 	return (
 		<PageContainer className="max-w-3xl">
+			<JsonLd
+				data={[
+					articleNode({
+						author: blog.author,
+						datePublished: isoOrUndefined(blog.publishedAt),
+						description: descriptionOf(blog),
+						headline: blog.title,
+						image: blog.banner || null,
+						path,
+						type: "BlogPosting",
+					}),
+					breadcrumbList([
+						{ name: "Updates", path: "/updates" },
+						{ name: "Blog", path: "/updates?type=blog" },
+						{ name: blog.title, path },
+					]),
+				]}
+			/>
 			<BackLink href="/updates?type=blog">Blog</BackLink>
 			<ContentDetail
 				author={blog.author}

@@ -127,6 +127,11 @@ async function lockedByMap(
 	return lockedBy;
 }
 
+/** Still locked, with a date it opens on: it can be previewed. */
+const datedLater = (c: Pick<ChallengeDoc, "unlockAt">, now: Date) =>
+	Number.isFinite(unlockTime(c.unlockAt)) &&
+	unlockTime(c.unlockAt) >= now.getTime();
+
 function challengeView(
 	c: ChallengeDoc,
 	row: RowDoc | undefined,
@@ -134,7 +139,9 @@ function challengeView(
 	now: Date
 ): HubChallenge {
 	const locked = unlockTime(c.unlockAt) >= now.getTime();
-	if (locked) {
+	// A step with an opening date shows what it asks and pays before it
+	// opens; one with no date stays hidden.
+	if (locked && !datedLater(c, now)) {
 		return {
 			description: null,
 			id: String(c._id),
@@ -278,7 +285,7 @@ export async function buildHub(
 	const [rewardMap, lockedBy] = await Promise.all([
 		challengeRewards(
 			challenges
-				.filter((c) => unlockTime(c.unlockAt) < now.getTime())
+				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
 				.map((c) => c._id)
 		),
 		lockedByMap(requirements, rows),

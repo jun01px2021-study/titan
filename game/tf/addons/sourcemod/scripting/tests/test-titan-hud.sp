@@ -8,6 +8,7 @@
 
 #include "harness.sp"
 #include "../titan-hud/pure.sp"
+#include <titan/common/shimmer>
 
 public Plugin myinfo =
 {
@@ -30,6 +31,7 @@ public void OnPluginStart()
 	Tests_Run("Panel_Clip", Test_PanelClip);
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
 	Tests_Run("Hud_TitleColor", Test_TitleColor);
+	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
 	Tests_End();
 }
 
@@ -216,4 +218,26 @@ void Test_TitleColor()
 	Hud_TitleColor("800080", rgb);
 	AssertTrue("purple lifted", Hud_ContrastOnBlack(rgb) >= 4.5);
 	AssertEq("purple keeps no green", rgb[1], 0);
+}
+
+void Test_Shimmer()
+{
+	int rgb[3];
+	Titan_ShimmerColor(TITAN_SHIMMER_PLUS, 0.0, rgb, 7.0);
+	AssertEq("starts on the first Titan+ stop", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x9EFFEF);
+	Titan_ShimmerColor(TITAN_SHIMMER_PLUS, 1.0, rgb, 7.0);
+	AssertEq("one stop later", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0xD1FFD6);
+	Titan_ShimmerColor(TITAN_SHIMMER_PLUS, 0.5, rgb, 7.0);
+	AssertTrue("halfway between the first two", rgb[0] > 0x9E && rgb[0] < 0xD1 && rgb[2] < 0xEF && rgb[2] > 0xD6);
+	Titan_ShimmerColor(TITAN_SHIMMER_PLUS, 6.5, rgb, 7.0);
+	AssertTrue("the last stop blends back into the first", rgb[0] < 0xFF && rgb[0] > 0x9E && rgb[2] > 0xA3 && rgb[2] < 0xEF);
+	Titan_ShimmerColor(TITAN_SHIMMER_PLUS, 15.0, rgb, 7.0);
+	AssertEq("loops", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0xD1FFD6);
+	for (int i = 0; i < TITAN_SHIMMER_STOPS; i++)
+	{
+		Titan_ShimmerStop(TITAN_SHIMMER_PLUS, i, rgb);
+		AssertTrue("every Titan+ stop reads on black", Hud_ContrastOnBlack(rgb) >= 4.5);
+		Titan_ShimmerStop(TITAN_SHIMMER_RAINBOW, i, rgb);
+		AssertTrue("every rainbow stop reads on black", Hud_ContrastOnBlack(rgb) >= 4.5);
+	}
 }

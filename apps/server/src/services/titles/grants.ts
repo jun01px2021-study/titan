@@ -15,6 +15,10 @@ import {
 	TITLE_NAME_PREFIX,
 	titleText,
 } from "@hype/contracts/player-titles";
+import {
+	titleItemDescription,
+	titleItemQuality,
+} from "@hype/contracts/title-item-info";
 import { isTitleKey } from "@hype/contracts/title-keys";
 import {
 	cleanItemName,
@@ -314,8 +318,9 @@ export function revokeGrant(input: RevokeGrantInput): Promise<boolean> {
 /**
  * The store item of `key`, made when there is none: type "Player Title",
  * price 0, not tradable, marketable or giftable, named "Title: <text>",
- * the colour as its function, the name tag as its picture. An existing one is returned as it is (staff
- * own its name and colour from then on).
+ * the colour as its function, the name tag as its picture, the quality and
+ * description of its key (#1281, contracts/title-item-info.ts). An existing
+ * one is returned as it is (staff own its name and colour from then on).
  */
 export async function ensureTitleDefinition(
 	input: TitleDefinitionInput
@@ -342,12 +347,13 @@ export async function ensureTitleDefinition(
 	try {
 		const doc = await StoreItemModel.create({
 			...def,
+			description: titleItemDescription(input.key),
 			image: TITLE_ITEM_IMAGE,
 			isGiftable: false,
 			isMarketable: false,
 			isTradable: false,
 			price: 0,
-			quality: input.quality ?? "Common",
+			quality: input.quality ?? titleItemQuality(input.key),
 		});
 		invalidateItemCaches();
 		return { _id: doc._id, ...def };

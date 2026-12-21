@@ -1,0 +1,312 @@
+/*
+ * The Play page's playlist lobby (#994, components/servers/playlists): the
+ * playlist tiles on the stage, the picked playlist's card and the "All
+ * playlists" list. Light on dark on the stage in both themes; the list
+ * follows the theme.
+ */
+@layer components {
+	/*
+	 * The playlist lobby (#994, playlists/playlist-lobby.tsx). Phone: the
+	 * title, the playlists as a swipe row, the card with PLAY, then YOU.
+	 * Wider: the playlists along the stage's foot under YOU, the card on the
+	 * right. Tiles are art with a scrim; the picked one is lit and carries a
+	 * bar in its mode's colour, the others sit back.
+	 */
+	.play-hero-grid[data-rail] {
+		grid-template-areas:
+			"title"
+			"rail"
+			"card"
+			"you";
+	}
+	.play-hero-rail {
+		grid-area: rail;
+		min-width: 0;
+	}
+	@media (min-width: 768px) {
+		.play-hero-grid[data-rail] {
+			grid-template-areas:
+				"title title title card"
+				"left you right card"
+				"rail rail rail card";
+			grid-template-rows: auto 1fr auto;
+		}
+		.play-hero-grid[data-rail] .play-hero-left,
+		.play-hero-grid[data-rail] .play-hero-right {
+			padding-bottom: 1rem;
+		}
+		.play-hero-grid[data-rail] .play-hero-you .lobby-you-figure {
+			height: clamp(12rem, 28vh, 20rem);
+		}
+	}
+	.playlist-rail-head {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 0.625rem;
+		text-shadow: 0 2px 12px oklch(0 0 0 / 0.6);
+	}
+	.playlist-all {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: center;
+		height: 2.25rem;
+		padding-inline: 0.875rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		background: oklch(1 0 0 / 0.12);
+		border-radius: 999px;
+		transition: background 150ms ease;
+	}
+	.playlist-all:hover {
+		background: oklch(1 0 0 / 0.2);
+	}
+	.playlist-rail {
+		display: flex;
+		gap: 0.75rem;
+		padding-inline: 1rem;
+		margin-inline: -1rem;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: 1rem;
+		scrollbar-width: none;
+	}
+	.playlist-rail::-webkit-scrollbar {
+		display: none;
+	}
+	.playlist-tile {
+		position: relative;
+		display: flex;
+		flex: 0 0 min(78%, 17rem);
+		flex-direction: column;
+		justify-content: space-between;
+		height: 10rem;
+		padding: 0.875rem;
+		overflow: clip;
+		color: oklch(1 0 0 / 0.96);
+		text-align: left;
+		scroll-snap-align: start;
+		background: oklch(0.2 0.01 250);
+		border-radius: 1.125rem;
+		isolation: isolate;
+		transition:
+			scale 150ms ease,
+			background 150ms ease;
+	}
+	@media (min-width: 768px) {
+		.playlist-rail {
+			padding-inline: 0;
+			padding-bottom: 0.25rem;
+			margin-inline: 0;
+		}
+		.playlist-tile {
+			flex: 1 0 13rem;
+			max-width: 20rem;
+			height: 10.5rem;
+		}
+	}
+	.playlist-art {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		opacity: 0.5;
+		filter: saturate(0.6);
+		transition:
+			opacity 200ms ease,
+			filter 200ms ease,
+			scale 400ms ease;
+	}
+	/* Row art in the drawer shows full colour. */
+	.playlist-row-art .playlist-art {
+		opacity: 1;
+		filter: none;
+	}
+	.playlist-tile-scrim {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(
+			to top,
+			oklch(0 0 0 / 0.85),
+			oklch(0 0 0 / 0.2) 75%
+		);
+	}
+	/* The picked tile: full art, a lift and a bar in its mode's colour. */
+	.playlist-tile[aria-pressed="true"] .playlist-art {
+		opacity: 1;
+		filter: none;
+	}
+	.playlist-tile[aria-pressed="true"]::after {
+		position: absolute;
+		inset: auto 0.875rem 0;
+		height: 0.3125rem;
+		content: "";
+		background: var(--mode, var(--brand));
+		border-radius: 999px 999px 0 0;
+	}
+	.playlist-tile:hover .playlist-art {
+		opacity: 0.85;
+		scale: 1.04;
+	}
+	.playlist-tile:active {
+		scale: 0.98;
+	}
+	.playlist-tile:focus-visible,
+	.playlist-all:focus-visible,
+	.playlist-row:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--ring);
+	}
+	.playlist-tile-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		min-height: 1.375rem;
+	}
+	.playlist-tile-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		min-width: 0;
+	}
+	.playlist-tile-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 800;
+		line-height: 1;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+	.playlist-tile-line {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		-webkit-line-clamp: 1;
+		font-size: 0.8125rem;
+		line-height: 1.3;
+		opacity: 0.85;
+	}
+	.playlist-tile-foot {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		opacity: 0.9;
+	}
+	.playlist-live {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: center;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.playlist-live-dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		background: oklch(0.6 0 0);
+		border-radius: 999px;
+	}
+	.playlist-live-dot[data-on] {
+		background: oklch(0.78 0.18 150);
+		box-shadow: 0 0 0 3px oklch(0.78 0.18 150 / 0.25);
+	}
+	.playlist-tag {
+		display: inline-flex;
+		align-items: center;
+		height: 1.375rem;
+		padding-inline: 0.5rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+		border-radius: 999px;
+	}
+	.playlist-tag[data-kind="raid"] {
+		color: oklch(0.2 0.03 70);
+		background: oklch(0.82 0.15 80);
+	}
+	.playlist-tag[data-kind="legend"] {
+		color: oklch(0.99 0 0);
+		background: oklch(0.58 0.2 27);
+	}
+	.playlist-tag[data-kind="seeding"] {
+		color: oklch(0.2 0.04 150);
+		background: oklch(0.8 0.16 150);
+	}
+	/* The card: the map on now and next as two filled rows. */
+	.playlist-maps {
+		display: grid;
+		gap: 0.375rem;
+		margin-top: 0.875rem;
+	}
+	.playlist-maps > div {
+		display: flex;
+		gap: 0.75rem;
+		align-items: baseline;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+	}
+	.playlist-maps dt {
+		width: 2.75rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		opacity: 0.7;
+	}
+	.playlist-maps dd {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	/* "All playlists": one filled row per playlist, in the theme's colours. */
+	.playlist-row {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		width: 100%;
+		padding: 0.5rem;
+		text-align: left;
+		background: color-mix(in oklab, var(--foreground) 5%, transparent);
+		border-radius: 0.875rem;
+		transition: background 150ms ease;
+	}
+	.playlist-row:hover {
+		background: color-mix(in oklab, var(--foreground) 9%, transparent);
+	}
+	.playlist-row[aria-pressed="true"] {
+		background: color-mix(in oklab, var(--mode, var(--brand)) 18%, transparent);
+	}
+	.playlist-row-art {
+		position: relative;
+		flex: none;
+		width: 5.5rem;
+		height: 3.75rem;
+		overflow: clip;
+		border-radius: 0.625rem;
+		isolation: isolate;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.playlist-tile,
+		.playlist-art,
+		.playlist-all,
+		.playlist-row {
+			transition: none;
+		}
+		.playlist-tile:hover .playlist-art {
+			scale: none;
+		}
+	}
+}

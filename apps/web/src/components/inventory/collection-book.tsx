@@ -34,6 +34,7 @@ import {
 	BookOpenIcon,
 	CheckIcon,
 	ChevronDownIcon,
+	LibraryBigIcon,
 	LockIcon,
 	StarIcon,
 	TriangleAlertIcon,
@@ -127,21 +128,33 @@ export function CollectionBook({
 		<div className="space-y-3">
 			<PageHeader
 				actions={
-					<Button
-						nativeButton={false}
-						render={
-							<Link
-								href={
-									(view === "book" ? `${base}?view=checklist` : base) as Route
-								}
-							/>
-						}
-						size="sm"
-						variant="outline"
-					>
-						{view === "book" ? <CheckIcon /> : <BookOpenIcon />}
-						{view === "book" ? "Checklist" : "Collection Book"}
-					</Button>
+					<div className="flex flex-wrap gap-2">
+						<Button
+							nativeButton={false}
+							render={
+								<Link
+									href={
+										(view === "book" ? `${base}?view=checklist` : base) as Route
+									}
+								/>
+							}
+							size="sm"
+							variant="outline"
+						>
+							{view === "book" ? <CheckIcon /> : <BookOpenIcon />}
+							{view === "book" ? "Checklist" : "Collection Book"}
+						</Button>
+						{/* Every item, owned or not, with how to get it (#1078). */}
+						<Button
+							nativeButton={false}
+							render={<Link href="/items" />}
+							size="sm"
+							variant="ghost"
+						>
+							<LibraryBigIcon />
+							Item Catalog
+						</Button>
+					</div>
 				}
 				description={
 					view === "book"

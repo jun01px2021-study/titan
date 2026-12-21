@@ -1,0 +1,146 @@
+"use client";
+
+// Queries and the mutation behind blocking a player (#216): the profile's
+// Block / Unblock, the player menu and the block list in Settings → Privacy.
+// Each player has one status entry, so every place agrees after a block.
+import type { BlockListPage, BlockStatus } from "@hype/contracts/blocks";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
+import { errorToast } from "@/components/social/feedback";
+import {
+	type FollowLink,
+	followKeys,
+	useViewerSteamId,
+} from "@/components/social/follow-queries";
+import type { AuthorSummary } from "@/components/social/types";
+import { api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+
+export type BlockPage = BlockListPage<AuthorSummary>;
+export type BlockRow = BlockPage["items"][number];
+
+const ROOT = ["social", "blocks"] as const;
+/** Feed queries (`ActivityFeed`): ["social", "feed", author, scope, ...]. */
+const FEED = ["social", "feed"] as const;
+
+export const blockKeys = {
+	list: [...ROOT, "list"] as const,
+	/** The block or unblock that is on its way for a player. */
+	set: (steamId: string) => [...ROOT, "set", steamId] as const,
+	status: (steamId: string) => [...ROOT, "status", steamId] as const,
+};
+
+/** How long a block state counts as fresh. */
+const STATUS_FRESH_MS = 30_000;
+
+/**
+ * Whether the viewer blocked `steamId`. Off when signed out and on yourself.
+ * A `seeded` row (the block list) never asks: the list fills its entry, so
+ * opening the list is one request, not one per row.
+ */
+export function useBlockStatus(steamId: string, { seeded = false } = {}) {
+	const viewer = useViewerSteamId();
+	return useQuery({
+		enabled: Boolean(viewer) && viewer !== steamId && !seeded,
+		queryFn: () => api.get<BlockStatus>(`/api/social/blocks/${steamId}`),
+		queryKey: blockKeys.status(steamId),
+		staleTime: STATUS_FRESH_MS,
+	});
+}
+
+/** The viewer's block list, newest first, a page at a time. */
+export function useBlockList() {
+	const queryClient = useQueryClient();
+	return useInfiniteQuery({
+		getNextPageParam: (last: BlockPage) => last.nextCursor ?? undefined,
+		initialPageParam: undefined as string | undefined,
+		queryFn: async ({ pageParam }) => {
+			const page = await api.get<BlockPage>("/api/social/blocks", {
+				cursor: pageParam,
+			});
+			// Every row is blocked: its Unblock button reads that player's entry.
+			for (const { player } of page.items) {
+				const id = player.steamId;
+				if (queryClient.isMutating({ mutationKey: blockKeys.set(id) }) === 0) {
+					queryClient.setQueryData<BlockStatus>(blockKeys.status(id), {
+						blocked: true,
+						steamId: id,
+					});
+				}
+			}
+			return page;
+		},
+		queryKey: blockKeys.list,
+	});
+}
+
+/**
+ * Block or unblock. The PUT carries the target state, so a retry can never
+ * flip it back. The button changes at once and goes back if the server says
+ * no. A block also ends the follows both ways, so the follow button, the
+ * counts and the feeds catch up.
+ */
+export function useSetBlock(steamId: string, name?: string) {
+	const queryClient = useQueryClient();
+	const viewer = useViewerSteamId();
+	const key = blockKeys.status(steamId);
+	return useMutation<
+		BlockStatus,
+		Error,
+		boolean,
+		{ before: BlockStatus | undefined }
+	>({
+		mutationFn: (blocked) =>
+			api.put<BlockStatus>(`/api/social/blocks/${steamId}`, { blocked }),
+		mutationKey: blockKeys.set(steamId),
+		onError: (error, blocked, context) => {
+			queryClient.setQueryData(key, context?.before);
+			errorToast(
+				error,
+				blocked
+					? "Could not block. Try again."
+					: "Could not unblock. Try again."
+			);
+		},
+		onMutate: async (blocked) => {
+			await queryClient.cancelQueries({ queryKey: key });
+			const before = queryClient.getQueryData<BlockStatus>(key);
+			queryClient.setQueryData<BlockStatus>(key, { blocked, steamId });
+			return { before };
+		},
+		onSuccess: (next) => {
+			queryClient.setQueryData<BlockStatus>(key, next);
+			const who = name ?? "Player";
+			toast.success(next.blocked ? `${who} blocked` : `${who} unblocked`);
+			// The list in settings is only marked old: an open list keeps the
+			// row, so a wrong tap can be undone there.
+			queryClient.invalidateQueries({
+				queryKey: blockKeys.list,
+				refetchType: "none",
+			});
+			if (!next.blocked) {
+				return;
+			}
+			queryClient.setQueryData<FollowLink>(followKeys.status(steamId), {
+				followedBy: false,
+				following: false,
+			});
+			for (const id of [steamId, viewer]) {
+				if (id) {
+					queryClient.invalidateQueries({ queryKey: followKeys.counts(id) });
+				}
+			}
+			queryClient.invalidateQueries({
+				queryKey: followKeys.lists,
+				refetchType: "none",
+			});
+			// Their posts leave your feeds the next time each one loads; a feed
+			// being read does not reorder under you.
+			queryClient.invalidateQueries({ queryKey: FEED, refetchType: "none" });
+		},
+	});
+}

@@ -30,6 +30,7 @@ import {
 	type SettingsEntry,
 	searchSettings,
 } from "@/lib/settings-index";
+import { onRevealSetting, takeRevealSetting } from "@/lib/settings-reveal";
 
 /** How long a row found by the search stays lit after the jump. */
 const FLASH_MS = 1800;
@@ -157,12 +158,20 @@ export function SettingsSearch({ children }: { children: ReactNode }) {
 		return () => window.removeEventListener("popstate", sync);
 	}, [pathname]);
 
-	// Straight to a setting from a shared link.
+	// Straight to a setting picked in the ⌘K command menu, or from a shared
+	// link. Picked while a settings page is open, it comes as a request.
 	useEffect(() => {
+		const picked = takeRevealSetting();
 		const anchor = decodeURIComponent(window.location.hash.slice(1));
-		if (anchor.startsWith("setting-")) {
+		if (picked) {
+			setTarget(picked);
+		} else if (anchor.startsWith("setting-")) {
 			setTarget({ anchor });
 		}
+		return onRevealSetting((next) => {
+			setQuery("");
+			setTarget({ ...next });
+		});
 	}, []);
 
 	useEffect(() => (target ? reveal(target) : undefined), [target]);

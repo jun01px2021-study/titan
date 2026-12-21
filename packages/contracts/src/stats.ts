@@ -3,6 +3,7 @@
 // services type their results with these, and web/native import them from here.
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
+import type { ContributorMark } from "./player-marks";
 import type { PlayerRegion } from "./player-regions";
 import type { TitleRef } from "./titles-catalog";
 
@@ -10,12 +11,19 @@ export interface PlayerRef {
 	avatar: string;
 	/** True while it is this player's birthday in their own time zone. */
 	birthday?: boolean;
+	/** The Contributor mark (#766); null or absent for everyone else. */
+	contributor?: ContributorMark | null;
 	/** The player's faction tag chip; null or absent when in no faction. */
 	faction?: { color: string; name: string; tag: string } | null;
 	/** Equipped flair ids (`null` when nothing is worn). */
 	flair?: FlairLoadout | null;
 	/** The player's guild tag chip; null or absent when in no guild. */
-	guild?: { color: string; name: string; tag: string } | null;
+	guild?: {
+		color: string;
+		emblem?: string;
+		name: string;
+		tag: string;
+	} | null;
 	name: string;
 	nameColor: string;
 	steamId: string;

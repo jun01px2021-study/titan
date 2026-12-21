@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { loadMapDatabase } from "@/components/map-db/list/load-maps";
 import { MapDatabase } from "@/components/map-db/list/map-database";
 import { MapListSkeleton } from "@/components/map-db/list/map-list-skeleton";
+import { NextUpdateBand } from "@/components/map-db/list/next-update-band";
 import { RequestBand } from "@/components/map-db/list/request-band";
 import {
 	type MapListState,
@@ -52,6 +53,9 @@ export default async function MapsPage({
 				description="Every map on our servers: how much it is played, how players rate it and who is on it right now."
 				title="Map Database"
 			/>
+			<Suspense fallback={null}>
+				<NextUpdateBand />
+			</Suspense>
 			<Suspense fallback={<MapListSkeleton />}>
 				<MapDatabaseSection state={state} />
 			</Suspense>

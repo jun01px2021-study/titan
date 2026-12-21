@@ -10,6 +10,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { Trash2Icon } from "lucide-react";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { PlayerMarks } from "@/components/social/player-marks";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { formatDateTime } from "@/lib/format";
 
@@ -74,6 +75,7 @@ function NameRow({
 			<AuthorName author={author} className="font-semibold" />
 			<LevelPill author={author} />
 			<RoleBadge badge={author.badge} />
+			<PlayerMarks player={author} />
 			{origin ? (
 				<span className="rounded-full bg-tint px-2 py-0.5 text-muted-foreground">
 					{origin}

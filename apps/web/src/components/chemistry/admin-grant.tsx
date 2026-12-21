@@ -13,19 +13,25 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import {
-	toastError,
-	useAttemptKey,
-	useDebounced,
-} from "@/components/inventory/hooks";
-import { ItemTile } from "@/components/inventory/item-tile";
+import { toastError, useAttemptKey } from "@/components/inventory/hooks";
+import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 import { qualityColor } from "@/lib/items";
 import { toast } from "@/lib/toast";
+
+const toItem = (t: ChemistryTarget) => fromDef(t.item);
+
+async function searchTargets(q: string) {
+	const res = await api.get<{ items: ChemistryTarget[] }>(
+		"/api/chemistry/targets",
+		{ q }
+	);
+	return res.items;
+}
 
 /** Root: grant a player an unopened Chemistry Set, with a reason. */
 export function AdminGrant({ me }: { me: { steamId: string } }) {
@@ -33,15 +39,7 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 	const [reason, setReason] = useState("");
 	const [rarity, setRarity] = useState<ChemistryRarity>("Holy");
 	const [target, setTarget] = useState<ChemistryTarget | null>(null);
-	const [search, setSearch] = useState("");
 	const [confirmFor, setConfirmFor] = useState<string | null>(null);
-	const q = useDebounced(search.trim(), 300);
-	const results = useQuery({
-		enabled: q.length >= 2,
-		queryFn: () =>
-			api.get<{ items: ChemistryTarget[] }>("/api/chemistry/targets", { q }),
-		queryKey: ["chemistry", "admin-targets", q],
-	});
 	const attempt = useAttemptKey();
 	const grant = useMutation({
 		mutationFn: () =>
@@ -121,37 +119,28 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 					))}
 				</div>
 			</fieldset>
-			<div className="space-y-2">
-				<Label htmlFor="chem-grant-item">Item the set names</Label>
-				<Input
-					id="chem-grant-item"
-					onChange={(e) => setSearch(e.target.value)}
-					placeholder="Search items (min. 2 characters)"
-					value={search}
-				/>
-				{target ? (
-					<p className="text-sm">
-						Selected:{" "}
-						<span style={{ color: qualityColor(rarity) }}>
+			<CatalogPick
+				description="Search by name for the item the set turns copies into."
+				id="chem-grant-item"
+				label="Item the set names"
+				minSearch={2}
+				onPick={(t) => {
+					attempt.reset();
+					setTarget(t);
+				}}
+				queryKey={(q) => ["chemistry", "admin-targets", q]}
+				search={searchTargets}
+				summary={
+					target ? (
+						<span className="text-sm" style={{ color: qualityColor(rarity) }}>
 							{rarity} Chemistry Set: <ColouredText text={target.item.name} />
 						</span>
-					</p>
-				) : null}
-				<div className="flex flex-wrap gap-2">
-					{results.data?.items.map((t) => (
-						<ItemTile
-							item={t.item}
-							key={t.item.itemId}
-							onClick={() => {
-								attempt.reset();
-								setTarget(t);
-							}}
-							selected={target?.item.itemId === t.item.itemId}
-							size="sm"
-						/>
-					))}
-				</div>
-			</div>
+					) : null
+				}
+				title="Item the set names"
+				toItem={toItem}
+				value={target}
+			/>
 			<div className="space-y-2">
 				<Label htmlFor="chem-grant-reason">Reason (logged)</Label>
 				<Textarea

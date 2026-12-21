@@ -225,7 +225,6 @@ materials/hud/leaderboard_class_demo_quickie_pda.vmt	potato-memes
 materials/hud/leaderboard_class_demo_radial.vmt	core
 materials/hud/leaderboard_class_demo_rapid_loss.vmt	core
 materials/hud/leaderboard_class_demo_rapidcaber.vmt	core
-materials/hud/leaderboard_class_demo_samurai_giant.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_demo_samurai_normal.vmt	core
 materials/hud/leaderboard_class_demo_scallops_blue.vmt	map
 materials/hud/leaderboard_class_demo_scallops_red.vmt	map
@@ -279,7 +278,6 @@ materials/hud/leaderboard_class_demoknight_heal.vmt	core
 materials/hud/leaderboard_class_demoknight_mittens.vmt	core
 materials/hud/leaderboard_class_demoknight_nineiron.vmt	core
 materials/hud/leaderboard_class_demoknight_peppered.vmt	core
-materials/hud/leaderboard_class_demoknight_persian.vmt	missing: the vmt is in RussiaTails/stuff-for-a-mvm-server, its texture nowhere
 materials/hud/leaderboard_class_demoknight_persian_nys.vmt	core
 materials/hud/leaderboard_class_demoknight_persian_nys_armored.vmt	potato-memes
 materials/hud/leaderboard_class_demoknight_samurai.vmt	stock
@@ -414,8 +412,6 @@ materials/hud/leaderboard_class_heavy_brass_tank.vmt	core
 materials/hud/leaderboard_class_heavy_brassbeast.vmt	core
 materials/hud/leaderboard_class_heavy_brassbeast_chief.vmt	core
 materials/hud/leaderboard_class_heavy_brassbeast_giant.vmt	core
-materials/hud/leaderboard_class_heavy_brassbeast_hyper.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_heavy_brassbeast_hyper_giant.vmt	missing: the vmt is in RussiaTails/stuff-for-a-mvm-server, its texture nowhere
 materials/hud/leaderboard_class_heavy_bread.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_bread_bleed.vmt	fastdl
 materials/hud/leaderboard_class_heavy_bread_giant.vmt	map
@@ -579,7 +575,6 @@ materials/hud/leaderboard_class_heavy_spirit.vmt	missing: not in TF2, a pack, th
 materials/hud/leaderboard_class_heavy_stat_clock.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_steelfist.vmt	stock
 materials/hud/leaderboard_class_heavy_steelfist_armored.vmt	core
-materials/hud/leaderboard_class_heavy_steelfist_backup.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_heavy_steelfist_battalion.vmt	core
 materials/hud/leaderboard_class_heavy_steelfist_buff.vmt	core
 materials/hud/leaderboard_class_heavy_steelfist_chili.vmt	core
@@ -818,7 +813,6 @@ materials/hud/leaderboard_class_medic_shield_lite_scallops_red.vmt	map
 materials/hud/leaderboard_class_medic_shield_qf.vmt	core
 materials/hud/leaderboard_class_medic_shield_qf_giant.vmt	core
 materials/hud/leaderboard_class_medic_shield_uber.vmt	core
-materials/hud/leaderboard_class_medic_shield_uber_hyper.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_medic_skull.vmt	core
 materials/hud/leaderboard_class_medic_superheal.vmt	core
 materials/hud/leaderboard_class_medic_syringe.vmt	core
@@ -997,7 +991,6 @@ materials/hud/leaderboard_class_pyro_magnet.vmt	fastdl
 materials/hud/leaderboard_class_pyro_manmelter.vmt	core
 materials/hud/leaderboard_class_pyro_manmelter_giant.vmt	core
 materials/hud/leaderboard_class_pyro_maul.vmt	fastdl
-materials/hud/leaderboard_class_pyro_minion.vmt	missing: the vmt is in RussiaTails/stuff-for-a-mvm-server, its texture nowhere
 materials/hud/leaderboard_class_pyro_neon.vmt	core
 materials/hud/leaderboard_class_pyro_neon_giant.vmt	core
 materials/hud/leaderboard_class_pyro_neonsign.vmt	core
@@ -1152,7 +1145,6 @@ materials/hud/leaderboard_class_scout_fan_upgraded.vmt	core
 materials/hud/leaderboard_class_scout_fanowar.vmt	core
 materials/hud/leaderboard_class_scout_fast.vmt	core
 materials/hud/leaderboard_class_scout_fast_fastcapture.vmt	core
-materials/hud/leaderboard_class_scout_fast_giant_hyper.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_scout_fast_hyper.vmt	fastdl
 materials/hud/leaderboard_class_scout_fast_missing.vmt	potato-memes
 materials/hud/leaderboard_class_scout_fast_scallops_blue.vmt	map
@@ -1464,7 +1456,6 @@ materials/hud/leaderboard_class_soldier_airstrike_chief.vmt	map
 materials/hud/leaderboard_class_soldier_airstrike_giant.vmt	core
 materials/hud/leaderboard_class_soldier_airstrike_para.vmt	core
 materials/hud/leaderboard_class_soldier_airstrike_para_g.vmt	map
-materials/hud/leaderboard_class_soldier_airstrike_para_giant.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_soldier_airstrike_para_hyper.vmt	fastdl
 materials/hud/leaderboard_class_soldier_ambush.vmt	core
 materials/hud/leaderboard_class_soldier_ambush_giant.vmt	core
@@ -1567,11 +1558,11 @@ materials/hud/leaderboard_class_soldier_buff_spammer_giant.vmt	core
 materials/hud/leaderboard_class_soldier_buff_spammer_scallops_blue.vmt	map
 materials/hud/leaderboard_class_soldier_buff_spammer_scallops_red.vmt	map
 materials/hud/leaderboard_class_soldier_buffed_giant.vmt	core
-materials/hud/leaderboard_class_soldier_burst_buff.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_soldier_burst_hyper.vmt	core
 materials/hud/leaderboard_class_soldier_burstfire.vmt	stock
 materials/hud/leaderboard_class_soldier_burstfire_backup.vmt	core
 materials/hud/leaderboard_class_soldier_burstfire_backup_giant.vmt	mode-mvm
+materials/hud/leaderboard_class_soldier_burstfire_buff.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_burstfire_crit.vmt	core
 materials/hud/leaderboard_class_soldier_burstfire_directhit_yoovy.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_burstfire_giant.vmt	core
@@ -1731,7 +1722,6 @@ materials/hud/leaderboard_class_soldier_scallops_red.vmt	map
 materials/hud/leaderboard_class_soldier_scatter.vmt	core
 materials/hud/leaderboard_class_soldier_scatter_giant.vmt	core
 materials/hud/leaderboard_class_soldier_scatter_hyper.vmt	fastdl
-materials/hud/leaderboard_class_soldier_scatter_hyper_giant.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_soldier_self.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_sergeant_crits.vmt	stock
 materials/hud/leaderboard_class_soldier_sergeant_mcrits.vmt	core

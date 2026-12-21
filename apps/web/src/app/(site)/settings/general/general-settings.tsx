@@ -23,6 +23,7 @@ import {
 } from "@/components/core/use-settings";
 import { UserAvatar } from "@/components/core/user-chip";
 import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
+import { PlusProfileSettings } from "@/components/loadout/plus-profile-card";
 import { QueryView } from "@/components/site/query-state";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -57,6 +58,7 @@ export function GeneralSettings() {
 			{(settings) => (
 				<div className="space-y-4">
 					<ProfileCard data={settings} />
+					<PlusProfileSettings data={settings} />
 					<FeaturedStatsCard steamId={settings.identity.steamId} />
 					<EmailCard />
 					<NotificationsCard />

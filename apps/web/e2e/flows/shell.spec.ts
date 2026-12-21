@@ -152,11 +152,25 @@ test("the old HUD builder address moves to its Studio tab for good, query kept",
 		maxRedirects: 0,
 	});
 	expect(res.status()).toBe(308);
-	expect(res.headers().location).toMatch(/\/sfm\/hud\?from=share&x=1$/);
+	expect(res.headers().location).toMatch(/\/studio\/hud\?from=share&x=1$/);
 	const picture = await request.get(`${BASE_URL}/hud/tf2/timer-progress.webp`, {
 		maxRedirects: 0,
 	});
 	expect(picture.status()).toBe(200);
+});
+
+test("the old /sfm addresses move to Studio's tabs for good, query kept", async ({
+	request,
+}) => {
+	for (const [from, to] of [
+		["/sfm?class=soldier", "/studio/film?class=soldier"],
+		["/sfm/hud?x=1", "/studio/hud?x=1"],
+		["/sfm/missions", "/studio/missions"],
+	] as const) {
+		const res = await request.get(`${BASE_URL}${from}`, { maxRedirects: 0 });
+		expect(res.status(), from).toBe(308);
+		expect(res.headers().location?.endsWith(to), from).toBe(true);
+	}
 });
 
 test("missing or malformed ids on detail pages answer 404, not a streamed 200 or a 500", async ({

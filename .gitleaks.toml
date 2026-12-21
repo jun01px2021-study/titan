@@ -89,6 +89,12 @@ regexes = [
   # Made-up MvM session key of the wave payload tests
   # (packages/game-contract/src/mvm-payload.test.ts).
   '''sessionKey: "0f1e2d3c4b5a4987"''',
+  # Made-up Discord user ids of the account-deletion notice tests
+  # (apps/server/src/services/core/account-data/notice.test.ts).
+  '''discordId: "[12]23456789012345678"''',
+  # The IndexNow key is public by design: it is served at /<key>.txt for the
+  # search engines to fetch (apps/web/src/lib/indexnow.ts).
+  '''export const INDEXNOW_KEY = "[0-9a-f]{32}";''',
 ]
 
 [[allowlists]]

@@ -6,7 +6,10 @@
 // own description, and how it looks or sounds in game (the compact
 // ItemPreview, the same choice as the dialogs make). Fields the place
 // showing the item did not have are read from the item catalog.
+import { catalogHref } from "@hype/contracts/item-catalog";
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
+import type { Route } from "next";
+import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
@@ -108,6 +111,15 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			<div className="item-tip-game empty:hidden">
 				<ItemPreview accent={color} compact item={item} />
 			</div>
+			{item.itemId && !item.tf2 ? (
+				// The item's public page: every way to get it (#1078).
+				<Link
+					className="item-tip-extra block underline-offset-4 hover:underline"
+					href={catalogHref({ id: item.itemId, name: item.name }) as Route}
+				>
+					See it in the Item Catalog
+				</Link>
+			) : null}
 		</div>
 	);
 }

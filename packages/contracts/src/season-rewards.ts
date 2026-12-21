@@ -219,6 +219,12 @@ export interface SeasonPayoutRow {
 /** GET /api/progression/admin/seasons/:number/rewards */
 export interface SeasonPayoutsResponse {
 	items: SeasonPayoutRow[];
+	/**
+	 * Set while the season runs: the rows and totals are what the payout would
+	 * do if the season froze now (read only, nothing is paid). `chestsReady`:
+	 * every chest it pays is in the store.
+	 */
+	preview: { chestsReady: boolean } | null;
 	season: {
 		name: string;
 		number: number;
@@ -226,7 +232,7 @@ export interface SeasonPayoutsResponse {
 		rewardsPaidAt: string | null;
 		status: "active" | "frozen";
 	};
-	/** Every number paid this season. */
+	/** Every number paid this season (or that would be, in a preview). */
 	totals: {
 		chests: number;
 		creditsCents: number;

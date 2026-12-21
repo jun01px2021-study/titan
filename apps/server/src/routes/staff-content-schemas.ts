@@ -84,6 +84,7 @@ const categoryLite = z.object({
 
 export const threadRowSchema = z.object({
 	...removalShape,
+	archivedAt: z.string().nullable(),
 	author: authorSchema,
 	categories: z.array(categoryLite),
 	commentCount: count,
@@ -100,6 +101,7 @@ export const threadRowSchema = z.object({
 export const threadPageSchema = pageOf(threadRowSchema).extend({
 	counts: z.object({
 		all: count,
+		archived: count,
 		locked: count,
 		pinned: count,
 		removed: count,

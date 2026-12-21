@@ -32,6 +32,10 @@ const ProfileChat = dynamic(
 	() => import("./profile-chat").then((m) => m.ProfileChat),
 	{ loading: TabLoading }
 );
+const ProfileReplies = dynamic(
+	() => import("./profile-replies").then((m) => m.ProfileReplies),
+	{ loading: TabLoading }
+);
 const ProfileSessions = dynamic(
 	() => import("./profile-sessions").then((m) => m.ProfileSessions),
 	{ loading: TabLoading }
@@ -45,15 +49,19 @@ const ProfileWall = dynamic(
 	{ loading: TabLoading }
 );
 
-/** The profile's tabs in order; Chat is for staff only. */
+/**
+ * The profile's tabs in order; Chat is for staff only. The Guestbook keeps
+ * its old `?tab=comments` (links in notifications).
+ */
 const TAB_TITLES: [ProfileTab, string][] = [
 	["activity", "Activity"],
+	["replies", "Replies"],
 	["forum", "Forum"],
 	["achievements", "Achievements"],
 	["statistics", "Statistics"],
 	["analysis", "Analysis"],
 	["sessions", "Sessions"],
-	["comments", "Comments"],
+	["comments", "Guestbook"],
 	["chat", "Chat"],
 ];
 
@@ -116,6 +124,9 @@ export function ProfileTabs({
 			/>
 			<TabsContent value="activity">
 				<ActivityFeedChunk author={steamId} initial={initialFeed} />
+			</TabsContent>
+			<TabsContent value="replies">
+				<ProfileReplies steamId={steamId} />
 			</TabsContent>
 			<TabsContent value="forum">
 				<ProfileThreads steamId={steamId} />

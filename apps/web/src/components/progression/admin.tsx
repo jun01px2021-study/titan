@@ -128,7 +128,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 	const toggleQuest = useAdminMutation(
 		({ id, enabled }: { id: string; enabled: boolean }) =>
 			api.patch(`${BASE}/quests/${id}`, { enabled }),
-		"Quest updated"
+		"Daily contract updated"
 	);
 	const toggleCampaign = useAdminMutation(
 		({ id, enabled }: { id: string; enabled: boolean }) =>
@@ -152,22 +152,22 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 	return (
 		<Tabs defaultValue="quests">
 			<TabsList variant="line">
-				<TabsTrigger value="quests">Quests</TabsTrigger>
+				<TabsTrigger value="quests">Daily</TabsTrigger>
 				<TabsTrigger value="campaigns">Battle passes</TabsTrigger>
 				<TabsTrigger value="contracts">Contracts</TabsTrigger>
 				<TabsTrigger value="seasons">Seasons</TabsTrigger>
 			</TabsList>
 			<TabsContent className="space-y-3 pt-4" value="quests">
 				<Input
-					aria-label="Filter quests"
+					aria-label="Filter daily contracts"
 					className="max-w-sm"
 					onChange={(e) => setFilter(e.target.value)}
-					placeholder="Filter quests…"
+					placeholder="Filter daily contracts…"
 					value={filter}
 				/>
-				<Section title={`Quests (${quests.length})`}>
+				<Section title={`Daily contracts (${quests.length})`}>
 					{quests.length === 0 ? (
-						<SectionEmpty>No quests.</SectionEmpty>
+						<SectionEmpty>No daily contracts.</SectionEmpty>
 					) : (
 						<Table>
 							<TableHeader>

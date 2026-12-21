@@ -92,16 +92,18 @@ export interface CallOptions {
 	body?: unknown;
 	/** null sends no Idempotency-Key; a string sends that one. */
 	key?: string | null;
+	/** The URL segment of another kind ("missions"); loadouts when absent. */
+	kind?: string;
 	/** A body sent as it is, with this content type. */
 	raw?: { text: string; type: string };
 }
 
-/** A request to the loadouts; `path` is below /api/tf2/creations/loadouts. */
+/** A request to the loadouts (or `kind`); `path` is below its base. */
 export async function call(
 	method: string,
 	path: string,
 	user: SessionUser | null = null,
-	{ body, key, raw }: CallOptions = {}
+	{ body, key, kind, raw }: CallOptions = {}
 ): Promise<Response> {
 	const headers: Record<string, string> = { origin: ORIGIN };
 	if (user) {
@@ -119,7 +121,8 @@ export async function call(
 		headers["content-type"] = "application/json";
 		payload = JSON.stringify(body);
 	}
-	return await app.request(`${BASE}${path}`, {
+	const base = kind ? `${TF2_CREATIONS_API_PATH}/${kind}` : BASE;
+	return await app.request(`${base}${path}`, {
 		body: payload,
 		headers,
 		method,

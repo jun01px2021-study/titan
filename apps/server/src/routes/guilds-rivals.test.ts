@@ -214,6 +214,8 @@ describe("pairing", () => {
 		expect([h.guild.id, i.guild.id]).toContain(String(row?.rivalId));
 		// The one-way side: H and I keep each other.
 		expect(String((await rivalOf(i, start))?.rivalId)).toBe(h.guild.id);
+		// Unsettled rows of this week would be settled by the next suite.
+		await GuildRivalModel.deleteMany({ weekStart: new Date(start) });
 	});
 });
 

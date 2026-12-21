@@ -17,6 +17,7 @@ import { useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
+import { DAILY_POOL_HREF } from "./hub-tabs";
 
 import type { HubActions, HubContract } from "./types";
 
@@ -32,9 +33,9 @@ export const REPORT_REASONS = [
 ] as const;
 
 /**
- * Report a quest the player holds. Today this exists only in game
- * (`!rq <message>` on an active quest); the reports feed the "Reported
- * quests" list that staff work from.
+ * Report a daily contract the player holds. In game this is `!rq <message>`
+ * on an active daily contract; the reports feed the "Reported contracts"
+ * list that staff work from.
  */
 export function ReportQuestDialog({
 	contract,
@@ -127,12 +128,12 @@ export function ReportQuestDialog({
 						Staff read reports in the{" "}
 						<Link
 							className="font-medium text-brand-text underline-offset-4 hover:underline"
-							href="/contracts?view=pool"
+							href={DAILY_POOL_HREF}
 						>
 							reported contracts list
 						</Link>
 						. The contract stays yours and keeps its progress. In game you can
-						swap a drop contract for another one once every 6 hours.
+						swap a daily contract for another one once every 6 hours.
 					</p>
 					<DialogFooter>
 						<Button

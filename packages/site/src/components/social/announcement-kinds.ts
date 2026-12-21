@@ -102,6 +102,7 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		"Enter the giveaway",
 		NAMED_WITH_LEAD
 	),
+	guild_founded: strip("party", "New guild", "See the guild"),
 	lfg: strip("party", "Looking for players", "Join"),
 	lottery_contribution: strip("lottery", "Lottery", "See the pot"),
 	lottery_status: strip("lottery", "Lottery", "Get a ticket"),
@@ -120,6 +121,7 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		"See the season",
 		NAMED_WITH_LEAD
 	),
+	secret_santa: banner("giveaway", "Secret Santa", "Join Secret Santa"),
 };
 
 /** A system post of a kind this list does not know yet. */

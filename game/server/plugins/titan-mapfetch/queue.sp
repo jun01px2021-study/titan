@@ -193,6 +193,13 @@ static void Done(Job job, bool ok, const char[] reason)
 {
 	g_hJobs.Erase(0);
 	g_iPos = 0;
+	// First the other plugins (titan-episodes, #1273): one may set another next map, which then
+	// downloads while a held change keeps waiting.
+	Call_StartForward(g_hFetched);
+	Call_PushString(job.maps);
+	Call_PushCell(ok);
+	Call_PushString(reason);
+	Call_Finish();
 	char text[256];
 	if (job.kind == Job_Voted)
 	{
@@ -268,6 +275,7 @@ static void VotedDone(const char[] map, bool ok, const char[] reason)
 		LogError("SetNextMap(%s) was refused after the vote's download", next);
 	}
 	PrintToServer("[titan-mapfetch] next map %s (%s)", next, ok ? "downloaded" : reason);
+	SaveState(); // data/titan-map.txt named the download as the next map: titan-episodes would wait for it
 	if (held)
 	{
 		ServerCommand("changelevel %s", next);

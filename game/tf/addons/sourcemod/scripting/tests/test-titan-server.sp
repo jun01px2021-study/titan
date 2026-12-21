@@ -49,6 +49,9 @@ void Test_TeamGuard()
 	AssertTrue("spectator list, number written back to RED", TeamGuard_NeedsRestore(2, 1));
 	AssertFalse("number matches the list", TeamGuard_NeedsRestore(2, 2));
 	AssertFalse("list not known yet (joining)", TeamGuard_NeedsRestore(3, -1));
+	AssertTrue("FF2 boss swap: BLU lists every player claiming BLU", TeamGuard_OnNumberList(1, 1));
+	AssertTrue("BLU list longer than its claimers (an old stuck entry)", TeamGuard_OnNumberList(1, 2));
+	AssertFalse("Gun Game flip: BLU list one short of its claimers", TeamGuard_OnNumberList(4, 3));
 }
 
 void Test_OrphanWeaponNot()

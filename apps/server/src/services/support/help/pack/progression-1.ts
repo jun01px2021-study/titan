@@ -395,16 +395,24 @@ Your daily post pays 10 gems for each day of your streak, counted before that po
 - After that, a full 7 day cycle pays 10, 20, 30 and so on up to 70 gems.
 - Missing a day does not reset your streak.
 
+## The play streak
+
+The fire behind your avatar and the streak count on your profile show your **play streak**: the days you play on Titan servers, counted in UTC days.
+
+- Each day you play adds one day. The fire lights at 2 days and changes colour as the streak grows.
+- Each missed day takes one day off instead of resetting it. A 10 day streak with one missed day becomes 9, and with three missed days 7. It never goes below 0.
+- Today only counts as missed once it is over, so playing later in the day keeps your streak.
+
 ## Weekly playtime
 
-The **Weekly playtime** section shows rewards for your hours in the last 7 days and how far along you are. Time on Titan servers counts, and so does active time on titan.tf and in Titan Desktop (up to 8 hours a day, never a minute you already spent in game). Each reward goes to your inventory on its own when you reach it, in game or on the website, and can be earned again every Monday.
+The **Weekly playtime** section shows rewards for the hours you play on Titan servers in a week. These rewards are collected in game, not on the website, and reset every Monday.
 
 Related: [Dailies docs](https://titan.tf/docs/progression/dailies), [What is the progression system?](/help/article/23). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 128,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-21T22:00:00.000Z",
 		slug: "progression-what-are-dailies",
 		title: "What are dailies and how do I collect them?",
 	},

@@ -22,6 +22,9 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   the game reads before a copy here.
   Newer community maps (titantf/titan#703) come from the Steam Workshop, with the missions their
   authors released there or on potato.tf ([ArchiveAssets](https://github.com/potato-tf/ArchiveAssets)).
+  Dropped on 21 Dec under the owner's rule (no extremely early versions, broken maps or missions, or maps without
+  screenshots): `mvm_refinery`, whose packed vscripts throw "wrong number of parameters" errors on every load (also
+  reported on its Workshop page).
   All credit goes to the mappers and mission writers; the files are kept as released:
   - `mvm_bigsnow`: map by ALIEN31ITA ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1587002624)), 3 missions.
     The Workshop page links the missions as a mega.nz download; the 3 here are the copies packed
@@ -35,7 +38,6 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
     Thunder Down Under by Fireshock.
   - `mvm_paradigm_rc5`: map by "the abstract concept of love" and E-Arkham
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3531674073)), Dendritic Destruction by Freyja.
-  - `mvm_refinery`: map and mission by "random" ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3557377583)).
   - `mvm_rustvalley_rc7a`: map by Sntr ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3555346141)),
     2 missions and `robot_rustvalley.pop` from potato.tf.
   - `mvm_scallops_rc11a`: map by Bazooks ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3215178726)),

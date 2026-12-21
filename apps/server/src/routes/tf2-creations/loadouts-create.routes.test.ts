@@ -230,7 +230,7 @@ describe("POST /loadouts", () => {
 		const owner = await makeUser();
 		await ban(owner);
 		const res = await call("POST", "", owner, { body: loadoutInput() });
-		await expectError(res, 403, "FORBIDDEN");
+		await expectError(res, 403, "BANNED");
 	});
 
 	test("per account rate limit: 429, another account is not held", async () => {

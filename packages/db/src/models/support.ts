@@ -139,6 +139,11 @@ const ticketGithubSchema = new Schema(
 		filedAt: { type: Date },
 		/** Issue number in the code repo. */
 		issue: { type: Number },
+		/**
+		 * Last post sent to GitHub whose answer may have been lost; a retry
+		 * looks there for the ticket's marker before posting again.
+		 */
+		postedAt: { type: Date },
 		/** Not filed on purpose: "staff" (Don't file), "staff-test", "not-a-bug". */
 		skip: { type: String },
 		url: { type: String },

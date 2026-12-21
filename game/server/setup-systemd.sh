@@ -85,7 +85,25 @@ unit titan-tf2.service.d/crash-capture.conf <<UNIT
 ExecStopPost=+$R/bin/crash-capture.sh
 UNIT
 [[ -f /etc/systemd/system/titan-tf2.service.d/infra3-crashcapture.conf ]] && rm -f /etc/systemd/system/titan-tf2.service.d/infra3-crashcapture.conf && CHANGED=1
+# Planned restarts (#1287): titan-server writes $R/state/restart.request (daily restart, TF2 update) instead of
+# a console quit, which crashes srcds on the way out. Root restarts the unit: a SIGTERM stop, clean exit.
+unit titan-tf2-restart.service <<UNIT
+[Unit]
+Description=titan: planned restart of titan-tf2 asked by titan-server (titantf/titan#1287)
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl --no-block restart titan-tf2.service
+UNIT
+unit titan-tf2-restart.path <<UNIT
+[Unit]
+Description=titan: watch for a planned restart request from titan-server (titantf/titan#1287)
+[Path]
+PathModified=$R/state/restart.request
+Unit=titan-tf2-restart.service
+[Install]
+WantedBy=multi-user.target
+UNIT
 systemctl daemon-reload
-systemctl enable -q titan-mapfetch.service titan-tf2.service titan-tf2-update.timer
+systemctl enable -q titan-mapfetch.service titan-tf2.service titan-tf2-update.timer titan-tf2-restart.path
 systemctl restart titan-mapfetch.service
-systemctl start titan-tf2-update.timer
+systemctl start titan-tf2-update.timer titan-tf2-restart.path

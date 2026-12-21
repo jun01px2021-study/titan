@@ -73,7 +73,7 @@ export const FACET_WORDS: Record<HubFacet, string> = {
 };
 
 const tierName = (tier: string): string =>
-	tier === "hard" ? "Hard drops" : (TIERS[tier as ClassTier]?.name ?? tier);
+	tier === "hard" ? "Hard daily" : (TIERS[tier as ClassTier]?.name ?? tier);
 
 /** What one filter value reads as on its chip. */
 export function facetLabel(facet: HubFacet, value: string): string {

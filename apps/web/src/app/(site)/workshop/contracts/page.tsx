@@ -1,4 +1,4 @@
-// Player Jobs board: live contracts players designed and paid for (Workshop).
+// Player bounties board: live contracts players designed and paid for (Workshop).
 import {
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW_CODES,
@@ -27,9 +27,9 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Contracts designed and paid for by Titan players. Take a job in TF2 from the ConTracker, finish it in time and get paid from the author's escrow.",
+		"Contracts designed and paid for by Titan players. Take one in TF2 from the ConTracker, finish it in time and get paid from the author's escrow.",
 	path: "/workshop/contracts",
-	title: "Player jobs",
+	title: "Player bounties",
 });
 
 const NUMBER_RE = /^\d{1,7}$/;
@@ -79,7 +79,7 @@ export default async function PlayerJobsPage({
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Workshop", path: "/workshop" },
-					{ name: "Player jobs", path: "/workshop/contracts" },
+					{ name: "Player bounties", path: "/workshop/contracts" },
 				])}
 			/>
 			<BackLink href="/workshop">Workshop</BackLink>
@@ -90,16 +90,16 @@ export default async function PlayerJobsPage({
 							className={buttonVariants({ variant: "secondary" })}
 							href={"/workshop/contracts/mine" as Route}
 						>
-							My jobs
+							My bounties
 						</Link>
 						<Link className={buttonVariants()} href="/workshop/contracts/new">
 							<PlusIcon />
-							Design a job
+							Design a bounty
 						</Link>
 					</>
 				}
-				description="Jobs designed and paid for by players. Take one in game from the ConTracker, finish it in time and get paid from the author's escrow."
-				title="Player jobs"
+				description="Contracts designed and paid for by players. Take one in game from the ConTracker, finish it in time and get paid from the author's escrow."
+				title="Player bounties"
 			/>
 			<div className="space-y-4">
 				<BoardControls query={query} />
@@ -107,7 +107,7 @@ export default async function PlayerJobsPage({
 					<Empty className="rounded-xl bg-muted/40">
 						<EmptyHeader>
 							<BriefcaseIcon className="mx-auto size-8 text-muted-foreground" />
-							<EmptyTitle>No jobs</EmptyTitle>
+							<EmptyTitle>No contracts</EmptyTitle>
 							<EmptyDescription>
 								Nothing matches right now. Design one and pay other players to
 								complete it.
@@ -123,7 +123,8 @@ export default async function PlayerJobsPage({
 				)}
 				<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
 					<span>
-						<Num value={board.total} /> live job{board.total === 1 ? "" : "s"}
+						<Num value={board.total} /> live contract
+						{board.total === 1 ? "" : "s"}
 					</span>
 					{board.pages > 1 ? (
 						<div className="flex items-center gap-2">

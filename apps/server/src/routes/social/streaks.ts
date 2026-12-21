@@ -11,7 +11,7 @@ export const streakRoutes = new Hono<AppEnv>().get(
 	describe({
 		response: z.object({ streaks: z.record(z.string(), z.number()) }),
 		summary:
-			"Days played in a row by SteamID64, for every public profile on a streak of 2 days or more",
+			"Play streak in days by SteamID64 (a day played adds one, a missed UTC day takes one off), for every public profile on a streak of 2 days or more",
 		tags: ["social"],
 	}),
 	async (c) => {

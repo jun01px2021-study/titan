@@ -35,6 +35,19 @@ export interface WornManifest {
 	version: number;
 }
 
+/**
+ * A game particle effect parented to one of the class model's attachments,
+ * as a plugin parents an info_particle_system (titan-plus/lost.sp). A model
+ * without that attachment draws nothing there, like the game.
+ */
+export interface AttachedEffect {
+	/** The attachment's name in the model ("foot_L", "flag"). */
+	attachment: string;
+	/** The folder that holds fx/, ending with a slash. */
+	base: string;
+	id: number;
+}
+
 /** What the viewer draws: model URLs, already resolved. */
 export interface WornModels {
 	bodygroups: Record<string, number>;
@@ -42,6 +55,11 @@ export interface WornModels {
 	clip?: string;
 	/** Unusual effect on the head; `base` is the folder that holds fx/. */
 	effect?: { base: string; id: number };
+	/**
+	 * Effects on attachments. Changing them swaps the effects on the figure
+	 * that is already drawn, without loading the models again.
+	 */
+	effects?: AttachedEffect[];
 	/** Holds the clip at this share of its length (0 to 1): a stance. */
 	hold?: number;
 	items: { paint?: string; url: string }[];

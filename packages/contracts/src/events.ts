@@ -100,6 +100,14 @@ export interface EventChallenge {
 	unlockAt: string | null;
 }
 
+/** After an event: who finished its linked challenge pack. */
+export interface EventRecap {
+	/** Players who finished the pack in all. */
+	finished: number;
+	/** The first few to finish, first to finish first. */
+	finishers: PublicProfile[];
+}
+
 export interface EventDetail {
 	boosts: EventBoostItem[];
 	challenge: EventChallenge | null;
@@ -111,7 +119,11 @@ export interface EventDetail {
 		repeatEnd: string | null;
 		rootId: string;
 	};
+	/** The newest players who answered Going (the first few, for the avatar stack). */
+	going?: PublicProfile[];
 	permissions: { canEdit: boolean; canModerate: boolean; isHost: boolean };
+	/** Once the event has ended and it has a challenge pack, else null. */
+	recap?: EventRecap | null;
 	series: {
 		allDay: boolean;
 		deleted: boolean;

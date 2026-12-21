@@ -2,7 +2,6 @@
 
 import {
 	estimatePace,
-	formatSpan,
 	type PaceVerdict,
 	shareLeft,
 } from "@hype/contracts/contract-time";
@@ -19,7 +18,7 @@ import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { LocalTime } from "./hub-clock";
 import { type DisplayState, fractionDone, ms } from "./hub-model";
-import { endedLine, paceLine, VERDICT_WORDS } from "./hub-words";
+import { endedLine, paceLine, spanText, VERDICT_WORDS } from "./hub-words";
 import type { HubContract } from "./types";
 
 const VERDICT_TONE: Record<PaceVerdict, string> = {
@@ -115,12 +114,12 @@ function Running({
 	nowMs: number;
 }) {
 	const end = ms(contract.deadline);
-	// A challenge pack has no start time to measure a pace from.
+	// A campaign has no start time to measure a pace from.
 	const pack = contract.kind === "challenge";
 	if (end === null) {
 		return pack ? (
 			<p className="text-muted-foreground text-xs">
-				No end date. Every challenge counts while you play on Titan.
+				No end date. Every contract in it counts while you play on Titan.
 			</p>
 		) : (
 			<PaceRow contract={contract} nowMs={nowMs} />
@@ -137,7 +136,7 @@ function Running({
 				}
 				icon={<ClockIcon aria-hidden="true" />}
 			>
-				{formatSpan(end - nowMs)} left
+				{spanText(end - nowMs)} left
 			</Lead>
 			<Fuse share={share} tone={share < 0.15 ? "bg-warning" : "bg-(--kind)"} />
 			{pack ? null : <PaceRow contract={contract} nowMs={nowMs} />}
@@ -154,14 +153,14 @@ function Late({ contract, nowMs }: { contract: HubContract; nowMs: number }) {
 				icon={<TriangleAlertIcon aria-hidden="true" />}
 				tone="text-destructive"
 			>
-				Late by {formatSpan(nowMs - deadline)}
+				Late by {spanText(nowMs - deadline)}
 			</Lead>
 			<Fuse
 				share={shareLeft(deadline, graceEnd, nowMs)}
 				tone="bg-destructive"
 			/>
 			<p className="text-muted-foreground text-xs">
-				Finish within {formatSpan(graceEnd - nowMs)}. After that a late fee of{" "}
+				Finish within {spanText(graceEnd - nowMs)}. After that a late fee of{" "}
 				<Credits cents={contract.lateFeeCents} /> is charged and the contract
 				ends. Once finished it is never charged.
 			</p>
@@ -195,13 +194,14 @@ function offerEndLine(
 	if (contract.kind === "challenge") {
 		// A pack starts on its own once it opens: its end is the set's end.
 		const end = offerEnd ?? ms(contract.deadline);
-		return end === null
-			? "No end date."
-			: `Ends in ${formatSpan(end - nowMs)}. `;
+		if (end === null) {
+			return "No end date.";
+		}
+		return `Ends in ${spanText(end - nowMs)}. `;
 	}
 	return offerEnd === null
 		? null
-		: `On the board for ${formatSpan(offerEnd - nowMs)} more. `;
+		: `On the Contract market for ${spanText(offerEnd - nowMs)} more. `;
 }
 
 function Waiting({
@@ -215,7 +215,7 @@ function Waiting({
 	const limit =
 		contract.timeLimitSeconds === null
 			? null
-			: formatSpan(contract.timeLimitSeconds * 1000);
+			: spanText(contract.timeLimitSeconds * 1000);
 	return (
 		<>
 			{contract.status === "locked" ? (

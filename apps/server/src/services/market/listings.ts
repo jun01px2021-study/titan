@@ -16,7 +16,12 @@ import { fromPromise, tryFromPromise, trySync } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailListingSold } from "../email/triggers";
-import { moveFromMarket, moveToMarket, pruneLoadout } from "../inventory";
+import {
+	keptLevel,
+	moveFromMarket,
+	moveToMarket,
+	pruneLoadout,
+} from "../inventory";
 
 import {
 	type Actor,
@@ -248,7 +253,13 @@ export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
 	}
 	const items = yield* loadItemViewsEffect([listing.itemId], session);
 	const item = items.get(String(listing.itemId));
-	return { item: item ?? null, label: itemLabel(item), price: listing.price };
+	return {
+		item: item ?? null,
+		label: itemLabel(item),
+		// The same answer as the first response, level included (#852).
+		level: keptLevel(listing.snapshot?.level) ?? null,
+		price: listing.price,
+	};
 });
 
 export const ownRecentPurchase = (
@@ -375,7 +386,9 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				sellerId: listing.sellerId,
 				soldAt: at,
 			};
-			const view = { item: item ?? null, label, price: listing.price };
+			// The copy keeps the level it rolled when it was made (#852).
+			const level = keptLevel(listing.snapshot?.level) ?? null;
+			const view = { item: item ?? null, label, level, price: listing.price };
 			return { sale, view };
 		})
 	);

@@ -40,6 +40,7 @@ void Players_InitState(int client)
 	g_sHotWhileFetching[client][0] = '\0';
 	g_iRefreshAt[client] = 0;
 	g_iLoadedPending[client] = 0;
+	LoadState_Reset(client);
 }
 
 void Players_Free(int client)

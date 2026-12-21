@@ -5,7 +5,9 @@
 // contributors with their styled names (#747). The objective's health is also
 // on TF2's boss bar (sidequest-bossbar.sp, #1092). On MvM the last robots of a
 // wave get a marker for RED (#1094). titan_sidequests_markers 0 turns every
-// marker off; a player with mission progress off sees none.
+// marker off; a player with mission progress off sees none. A race (#941)
+// shows both teams' scores ("RED 12 s / BLU 7 s") in gold instead of one
+// team's colour.
 
 #define SQ_HUD_OWNER "sidequests"
 #define SQ_HUD_ORDER 11
@@ -41,14 +43,19 @@ bool SideQuestHud_MarkersOn()
 	return g_cvSqHudMarkers == null || g_cvSqHudMarkers.BoolValue;
 }
 
-/** "RED SIDE QUEST" in the team colour, for chat. */
+/** "RED TEAM CONTRACT" in the team colour, for chat (#1251); "CONTRACT RACE" in gold for a race. */
 void SideQuestHud_Tag(char[] out, int maxlen)
 {
+	if (g_bSqRace)
+	{
+		FormatEx(out, maxlen, "%sCONTRACT RACE\x01", QL_COLOR_MYTHIC);
+		return;
+	}
 	char color[16];
 	char label[8];
 	SideQuest_TeamColor(g_iSqTeam, color, sizeof(color));
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
-	FormatEx(out, maxlen, "%s%s SIDE QUEST\x01", color, label);
+	FormatEx(out, maxlen, "%s%s TEAM CONTRACT\x01", color, label);
 }
 
 void SideQuestHud_Sound(const char[] sound)
@@ -76,17 +83,18 @@ void SideQuestHud_Announce()
 	}
 	SideQuest_FormatClock(g_iSqSeconds, clock, sizeof(clock));
 	Titan_PrintPlainAll("%s: %s%s\x01. %s on the clock. %s", tag, QL_COLOR_MYTHIC, g_sSqGoal, clock,
-		g_iSqKind == SQ_KIND_CRITS ? "Go!" : (SideQuestHud_MarkersOn() ? "Follow the marker." : ""));
+		g_iSqKind == SQ_KIND_CRITS || g_iSqKind == SQ_KIND_WAGER ? "Go!" : (SideQuestHud_MarkersOn() ? "Follow the marker." : ""));
 	SideQuestHud_Sound(SQ_SOUND_START);
 }
 
 /**
  * The end line. Won: the contributors by styled name (the first two, then a
- * count). Failed: `why`.
+ * count); a race names the winning team and both scores first. Failed: `why`.
  */
 void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributors, int count)
 {
 	char tag[48];
+	char head[128];
 	SideQuestHud_Tag(tag, sizeof(tag));
 	if (!won)
 	{
@@ -94,9 +102,30 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 		SideQuestHud_Sound(SQ_SOUND_FAIL);
 		return;
 	}
+	if (g_bSqRace)
+	{
+		char color[16];
+		char label[8];
+		char score[40];
+		SideQuest_TeamColor(g_iSqTeam, color, sizeof(color));
+		SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
+		SideQuestRace_Score(score, sizeof(score));
+		FormatEx(head, sizeof(head), "%s%s\x01 wins the %s (%s)!", color, label, tag, score);
+	}
+	else
+	{
+		FormatEx(head, sizeof(head), "%s complete!", tag);
+	}
 	if (count == 0)
 	{
-		Titan_PrintPlainAll("%s complete: %s, but nobody on the team helped.", tag, g_sSqGoal);
+		if (g_bSqRace)
+		{
+			Titan_PrintPlainAll("%s Nobody on the team is here to take the reward.", head);
+		}
+		else
+		{
+			Titan_PrintPlainAll("%s complete: %s, but nobody on the team helped.", tag, g_sSqGoal);
+		}
 		SideQuestHud_Sound(SQ_SOUND_WIN);
 		return;
 	}
@@ -105,18 +134,18 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 	QL_FormatName(contributors[0], first, sizeof(first));
 	if (count == 1)
 	{
-		Titan_PrintNamed(0, "%s complete! %s\x01 earns the reward.", tag, first);
+		Titan_PrintNamed(0, "%s %s\x01 earns the reward.", head, first);
 	}
 	else
 	{
 		QL_FormatName(contributors[1], second, sizeof(second));
 		if (count == 2)
 		{
-			Titan_PrintNamed(0, "%s complete! %s\x01 and %s\x01 earn the reward.", tag, first, second);
+			Titan_PrintNamed(0, "%s %s\x01 and %s\x01 earn the reward.", head, first, second);
 		}
 		else
 		{
-			Titan_PrintNamed(0, "%s complete! %s\x01, %s\x01 and %d more earn the reward.", tag, first, second, count - 2);
+			Titan_PrintNamed(0, "%s %s\x01, %s\x01 and %d more earn the reward.", head, first, second, count - 2);
 		}
 	}
 	SideQuestHud_Sound(SQ_SOUND_WIN);
@@ -131,7 +160,8 @@ void SideQuestHud_Rewarded(int client, JSONObject data)
 	}
 	char xp[16];
 	QL_Number(data.GetInt("xp"), xp, sizeof(xp));
-	Titan_PrintPlain(client, "You earned %s%s XP\x01 from the side quest.", QL_COLOR_MYTHIC, xp);
+	Titan_PrintPlain(client, "You earned %s%s XP\x01 from the team contract.", QL_COLOR_MYTHIC, xp);
+	LogMessage("Team contract reward paid: %L got %d XP", client, data.GetInt("xp"));
 }
 
 /**
@@ -143,7 +173,8 @@ void SideQuestHud_Tick(const char[] status)
 	char clock[16];
 	char label[8];
 	char line[256];
-	char block[200];
+	char block[256];
+	char xp[16];
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
 		strcopy(clock, sizeof(clock), "ONE WAVE"); // not on a clock
@@ -152,11 +183,31 @@ void SideQuestHud_Tick(const char[] status)
 	{
 		SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
 	}
-	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
-	FormatEx(line, sizeof(line), "%s SIDE QUEST: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
-	FormatEx(block, sizeof(block), "Side Quest (%s)\n%s\n%s\n%s\n \n", label, g_sSqKindTitles[g_iSqKind], clock, status);
+	// The Team contracts group (#1251): its heading unless the team mission's
+	// block above already has it; then progress and the reward.
+	QL_Number(SideQuest_KindXp(g_iSqKind), xp, sizeof(xp));
+	char header[32];
+	if (!Mission_IsActive())
+	{
+		strcopy(header, sizeof(header), TEAM_CONTRACTS_HEADER);
+	}
 	int color[4] = { 140, 190, 255, 255 };
-	if (g_iSqTeam == view_as<int>(TFTeam_Red))
+	if (g_bSqRace)
+	{
+		// Both scores are in `status` ("RED 12 s / BLU 7 s").
+		FormatEx(line, sizeof(line), "CONTRACT RACE: %s  %s\n%s", g_sSqKindTitles[g_iSqKind], clock, status);
+		FormatEx(block, sizeof(block), "%sRED vs BLU race: %s  %s\n%s\nReward: %s XP each\n \n", header, g_sSqKindTitles[g_iSqKind], clock, status, xp);
+		color[0] = 255;
+		color[1] = 215;
+		color[2] = 90;
+	}
+	else
+	{
+		SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
+		FormatEx(line, sizeof(line), "%s TEAM CONTRACT: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
+		FormatEx(block, sizeof(block), "%s%s: %s  %s\n%s\nReward: %s XP each\n \n", header, label, g_sSqKindTitles[g_iSqKind], clock, status, xp);
+	}
+	if (!g_bSqRace && g_iSqTeam == view_as<int>(TFTeam_Red))
 	{
 		color[0] = 255;
 		color[1] = 110;
@@ -208,10 +259,25 @@ void SideQuestHud_Clear()
 	}
 }
 
+/** A human with mission progress on, on `team` (RED or BLU), or on either playing team when `team` is 0. */
+static bool SideQuestHud_Sees(int client, int team)
+{
+	if (!QL_IsHuman(client) || !g_bProgress[client])
+	{
+		return false;
+	}
+	int on = GetClientTeam(client);
+	return team == 0 ? (on == view_as<int>(TFTeam_Red) || on == view_as<int>(TFTeam_Blue)) : on == team;
+}
+
 /**
- * Fires one annotation to every human with mission progress on (only those
- * on `team` when it is not 0), over `follow` (an entity) or at `pos` when
- * `follow` is 0.
+ * Fires one annotation over `follow` (an entity), or at `pos` when `follow`
+ * is 0, to the players SideQuestHud_Sees picks for `team`. The event has no
+ * colour: TF2 draws every annotation in the viewer's own team colour (the
+ * teambg_2 / teambg_3 images of AnnotationsPanelCallout.res), so a marker
+ * shows in its team's colour only by going to that team alone (#1275).
+ * visibilityBitfield names the same players (the client tests
+ * 1 << entindex, which wraps past 31), so the client drops it for anyone else.
  */
 static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const char[] text, int team)
 {
@@ -220,20 +286,33 @@ static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const 
 	{
 		return;
 	}
+	int bits = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (SideQuestHud_Sees(client, team))
+		{
+			bits |= 1 << (client & 31);
+		}
+	}
+	// The client reads %...% in annotation text as a key bind and prints
+	// "< NOT BOUND >" for anything else, so "45%" is spelt out (#1283).
+	char shown[192];
+	strcopy(shown, sizeof(shown), text);
+	ReplaceString(shown, sizeof(shown), "%", " percent");
 	event.SetFloat("worldPosX", pos[0]);
 	event.SetFloat("worldPosY", pos[1]);
 	event.SetFloat("worldPosZ", pos[2] + 72.0);
 	event.SetInt("id", id);
 	event.SetInt("follow_entindex", follow);
 	event.SetFloat("lifetime", 2.6);
-	event.SetString("text", text);
-	event.SetInt("visibilityBitfield", -1);
+	event.SetString("text", shown);
+	event.SetInt("visibilityBitfield", bits);
 	event.SetBool("show_distance", true);
 	event.SetBool("show_effect", false);
 	event.SetString("play_sound", "misc/null.wav");
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (QL_IsHuman(client) && g_bProgress[client] && (team == 0 || GetClientTeam(client) == team))
+		if (SideQuestHud_Sees(client, team))
 		{
 			event.FireToClient(client);
 		}
@@ -241,12 +320,38 @@ static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const 
 	event.Cancel();
 }
 
-/** A side quest marker over `follow` (an entity), or at `pos` when `follow` is 0, while markers are on. */
+/**
+ * The team a marker belongs to (#1275): the contract's own team; in a race,
+ * the team its text starts with ("RED drop-off", "BLU King: 120 HP",
+ * "RED carrier"), else 0 for both teams (the hot zone, the cart, the case,
+ * the pickups).
+ */
+static int SideQuestHud_MarkTeam(const char[] text)
+{
+	if (!g_bSqRace)
+	{
+		return g_iSqTeam == view_as<int>(TFTeam_Red) || g_iSqTeam == view_as<int>(TFTeam_Blue) ? g_iSqTeam : 0;
+	}
+	if (strncmp(text, "RED ", 4) == 0)
+	{
+		return view_as<int>(TFTeam_Red);
+	}
+	if (strncmp(text, "BLU ", 4) == 0)
+	{
+		return view_as<int>(TFTeam_Blue);
+	}
+	return 0;
+}
+
+/**
+ * A team contract marker over `follow` (an entity), or at `pos` when
+ * `follow` is 0, while markers are on, for the team it belongs to only.
+ */
 void SideQuestHud_Mark(int id, int follow, const float pos[3], const char[] text)
 {
 	if (SideQuestHud_MarkersOn())
 	{
-		SideQuestHud_Annotate(id, follow, pos, text, 0);
+		SideQuestHud_Annotate(id, follow, pos, text, SideQuestHud_MarkTeam(text));
 	}
 }
 

@@ -95,12 +95,18 @@ export function routeOf(
 
 export const isProdGated = (source: string) => PROD_GATE.test(source);
 
+/**
+ * A page in a parallel-route slot (`@modal/...`): it renders beside another
+ * page (an intercepted link, #462), never at an address of its own.
+ */
+const SLOT = /\/@[^/]+\//;
+
 /** Every page route under `appDir` (repo-relative) of `source`, sorted by route. */
 export function discoverPages(source: CodeSource, appDir: string): PageRoute[] {
 	const prefix = `${appDir}/`;
 	return source
 		.files(appDir)
-		.filter((file) => file.endsWith("/page.tsx"))
+		.filter((file) => file.endsWith("/page.tsx") && !SLOT.test(file))
 		.map((file) => {
 			const route = routeOf(file.slice(prefix.length));
 			const gate = GATED_PAGES[route.route];

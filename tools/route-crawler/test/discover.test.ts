@@ -37,6 +37,7 @@ describe("page routes", () => {
 
 	test("every page.tsx is found, sorted, gate marked", () => {
 		const source = memorySource({
+			"app/(site)/@modal/(.)login/page.tsx": "x",
 			"app/(site)/a-preview/page.tsx":
 				'if (process.env.NODE_ENV === "production") { notFound(); }',
 			"app/(site)/servers/[slug]/page.tsx": "x",

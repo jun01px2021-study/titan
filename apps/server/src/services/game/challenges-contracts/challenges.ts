@@ -36,7 +36,7 @@ import type {
 	EventCtx,
 	SectionLoadCtx,
 } from "../core/registry";
-import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
+import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import { filterOf } from "./law";
 import { grantResolved, resolveRewards } from "./rewards";
 
@@ -386,8 +386,15 @@ export async function applyChallengeCounters(
 		}
 		const { i, r } = found;
 		const module = modules.get(String(r.challenge.lawModuleId)) ?? "";
-		const delta = clampDelta(ctx, entry.key, entry.delta, module, window);
 		const goal = Math.max(0, Math.floor(r.challenge.points));
+		const delta = clampDelta(
+			ctx,
+			entry.key,
+			entry.delta,
+			module,
+			window,
+			goalCap(ctx.server, module, goal)
+		);
 		const next = Math.min(goal, Math.floor(r.row.progress) + delta);
 		if (next >= goal) {
 			// biome-ignore lint/performance/noAwaitInLoops: completions are ordered in one transaction

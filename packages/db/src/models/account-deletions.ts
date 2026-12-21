@@ -4,7 +4,8 @@
 // days (`pending`, cancellable), then the `core-account-deletions` job runs it.
 // A finished row is cut down to the deletion record (CEO decision, 7 Dec
 // 2026): no user id, SteamID or name, only a keyed hash of the account id,
-// the times and the counts per collection. It is kept 5 years and the TTL
+// the times and the counts per collection (the notice contacts are cleared
+// too). It is kept 5 years and the TTL
 // index on `keepUntil` removes it then; a cancelled row goes after 30 days.
 //
 // AccountExport: one export download link. The file itself is never stored:
@@ -49,6 +50,16 @@ const accountDeletionSchema = new Schema(
 		heldReason: { default: null, enum: ACCOUNT_DELETION_HOLDS, type: String },
 		/** When the TTL index deletes the row. */
 		keepUntil: { required: true, type: Date },
+		/**
+		 * Where the "your account was deleted" notice goes (#205): the verified
+		 * contact email and the linked Discord user id, saved by the first run
+		 * before anything is erased (a retry would find them gone). Cleared in
+		 * the record once the notice is queued.
+		 */
+		noticeDiscordId: { default: null, type: String },
+		noticeEmail: { default: null, type: String },
+		/** The first run saved the notice contacts (even when there were none). */
+		noticeSavedAt: { default: null, type: Date },
 		requestedAt: { default: Date.now, required: true, type: Date },
 		/** Not run before this time (confirmation + 14 days, or a put-off run). */
 		runAfter: { required: true, type: Date },

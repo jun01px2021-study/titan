@@ -2,30 +2,31 @@
 
 // The menu of the "…" button in a profile header (profile-more-menu.tsx), a
 // chunk of its own: the links that used to sit in the sidebar's status card
-// and Featured Items card, copying the profile link and a guild invite. It
-// mounts open.
-import { Button } from "@hype/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@hype/ui/components/dropdown-menu";
+// and Featured Items card, copying the profile link, a guild invite and
+// Block / Unblock (#216). A drop menu, on phones a bottom sheet. It mounts
+// open.
 import {
 	BackpackIcon,
-	EllipsisIcon,
+	FlagIcon,
 	LibraryIcon,
 	LinkIcon,
 	PlugIcon,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { useState } from "react";
 
-import { InviteMenuItem } from "@/components/guilds/invite-menu-item";
+import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
+import { ActionsButton } from "@/components/core/actions-button";
+import { useSendInvite } from "@/components/guilds/use-send-invite";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
+import { useViewerSteamId } from "@/components/social/follow-queries";
+import { useInviteTag } from "@/hooks/use-my-guild";
 import { toast } from "@/lib/toast";
 
+import { BlockConfirmDialog, useBlockAction } from "./block-menu";
 import { steamProfileUrl } from "./profile-links";
+
+const when = (ok: boolean, action: MenuAction): MenuAction[] =>
+	ok ? [action] : [];
 
 export function ProfileMorePopup({
 	name,
@@ -37,6 +38,11 @@ export function ProfileMorePopup({
 	serverIp: string;
 	steamId: string;
 }) {
+	const [confirmBlock, setConfirmBlock] = useState(false);
+	const viewer = useViewerSteamId();
+	const tag = useInviteTag();
+	const invite = useSendInvite(tag ?? "");
+	const block = useBlockAction(steamId, name, () => setConfirmBlock(true));
 	const copyLink = async () => {
 		try {
 			await navigator.clipboard.writeText(
@@ -47,51 +53,70 @@ export function ProfileMorePopup({
 			toast.error("Could not copy the link");
 		}
 	};
+	const actions: MenuAction[] = [
+		{
+			icon: <LinkIcon />,
+			id: "copy",
+			label: "Copy profile link",
+			onSelect: copyLink,
+		},
+		{
+			icon: <SteamIcon className="size-4" />,
+			id: "steam",
+			label: "Steam profile",
+			onSelect: () =>
+				window.open(steamProfileUrl(steamId), "_blank", "noopener,noreferrer"),
+		},
+		...when(Boolean(serverIp), {
+			icon: <PlugIcon />,
+			id: "join",
+			label: `Join ${name}'s game`,
+			onSelect: () => {
+				window.location.href = `steam://connect/${serverIp}`;
+			},
+		}),
+		{
+			href: `/inventory/${steamId}`,
+			icon: <BackpackIcon />,
+			id: "inventory",
+			label: "Inventory",
+		},
+		{
+			href: `/collection/${steamId}`,
+			icon: <LibraryIcon />,
+			id: "collection",
+			label: "Collection",
+		},
+		// Guild officers and owners, never on their own profile.
+		...when(Boolean(tag) && viewer !== steamId, {
+			disabled: invite.isPending,
+			icon: <FlagIcon />,
+			id: "invite",
+			label: "Invite to guild",
+			onSelect: () => invite.mutate({ name, steamId }),
+		}),
+		...(block ? [block] : []),
+	];
 	return (
-		<DropdownMenu defaultOpen>
-			<DropdownMenuTrigger
-				render={
-					<Button
-						aria-label={`More for ${name}`}
+		<>
+			<ActionMenu
+				actions={actions}
+				className="w-52"
+				title={name}
+				trigger={
+					<ActionsButton
+						label={`More for ${name}`}
 						size="icon-sm"
 						variant="outline"
 					/>
 				}
-			>
-				<EllipsisIcon />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-52">
-				<DropdownMenuItem onClick={copyLink}>
-					<LinkIcon /> Copy profile link
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					render={
-						<a
-							href={steamProfileUrl(steamId)}
-							rel="noopener noreferrer"
-							target="_blank"
-						/>
-					}
-				>
-					<SteamIcon className="size-4" /> Steam profile
-				</DropdownMenuItem>
-				{serverIp ? (
-					<DropdownMenuItem render={<a href={`steam://connect/${serverIp}`} />}>
-						<PlugIcon /> Join {name}'s game
-					</DropdownMenuItem>
-				) : null}
-				<DropdownMenuItem
-					render={<Link href={`/inventory/${steamId}` as Route} />}
-				>
-					<BackpackIcon /> Inventory
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					render={<Link href={`/collection/${steamId}` as Route} />}
-				>
-					<LibraryIcon /> Collection
-				</DropdownMenuItem>
-				<InviteMenuItem name={name} steamId={steamId} />
-			</DropdownMenuContent>
-		</DropdownMenu>
+			/>
+			<BlockConfirmDialog
+				name={name}
+				onOpenChange={setConfirmBlock}
+				open={confirmBlock}
+				steamId={steamId}
+			/>
+		</>
 	);
 }

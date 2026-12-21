@@ -6,15 +6,28 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
-import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { SearchIcon, XIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { CatalogPickerDialog } from "@/components/items/picker/catalog-pick";
+import type { PickerItem } from "@/components/items/picker/item-picker";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { api } from "@/lib/api-client";
 
 import { ItemImage } from "../item-tile";
-import { ItemSearch } from "./item-search";
+import { marketPickerItem } from "../market-picker";
+import type { MarketItem } from "../types";
 import { type PostDraft, wantCount } from "./post-draft";
+import { POSTS_KEY, type TradePostCatalog } from "./types";
 
 const NON_DIGITS = /\D/g;
+const FULL_HINT = `A post can want at most ${TRADE_POST_MAX_WANTS} things. Remove one to add another.`;
+
+async function searchCatalog(search: string) {
+	const res = await api.get<TradePostCatalog>("/api/market/posts/catalog", {
+		search,
+	});
+	return res.items;
+}
 
 /** A labelled amount field (credits in dollars, gems as a whole number). */
 export function AmountField({
@@ -85,6 +98,17 @@ export function WantsEditor({
 	const count = wantCount(draft);
 	const full = count >= TRADE_POST_MAX_WANTS;
 	const chosen = new Set(draft.wantItems.map((item) => item.id));
+	const [picking, setPicking] = useState(false);
+	const toItem = (item: MarketItem): PickerItem => ({
+		...marketPickerItem(item.id, item),
+		blocked: full && !chosen.has(item.id) ? FULL_HINT : null,
+	});
+	const toggle = (item: MarketItem) =>
+		onChange({
+			wantItems: chosen.has(item.id)
+				? draft.wantItems.filter((x) => x.id !== item.id)
+				: [...draft.wantItems, item],
+		});
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -124,17 +148,37 @@ export function WantsEditor({
 					))}
 				</ul>
 			) : null}
-			<ItemSearch
-				disabled={full}
-				exclude={chosen}
-				hint={
-					full
-						? `A post can want at most ${TRADE_POST_MAX_WANTS} things. Remove one to add another.`
-						: "Type at least 2 letters of the item name."
-				}
-				id={searchId}
-				label="Add a wanted item"
-				onPick={(item) => onChange({ wantItems: [...draft.wantItems, item] })}
+			<div className="space-y-1.5">
+				<Button
+					id={searchId}
+					onClick={() => setPicking(true)}
+					type="button"
+					variant="secondary"
+				>
+					<SearchIcon aria-hidden="true" />
+					{draft.wantItems.length > 0
+						? "Change wanted items"
+						: "Pick wanted items"}
+				</Button>
+				<p className="text-muted-foreground text-xs">
+					{full
+						? FULL_HINT
+						: "Search the catalogue by name, with filters and sort."}
+				</p>
+			</div>
+			<CatalogPickerDialog
+				description="Tap an item to add it, tap it again to drop it."
+				footer={`${count} of ${TRADE_POST_MAX_WANTS}`}
+				minSearch={2}
+				onOpenChange={setPicking}
+				onToggle={toggle}
+				open={picking}
+				picked={draft.wantItems.map((item) => item.id)}
+				pickedItems={draft.wantItems}
+				queryKey={(q) => [...POSTS_KEY, "catalog", q]}
+				search={searchCatalog}
+				title="Items you want"
+				toItem={toItem}
 			/>
 			{errors.wants}
 			<div className="flex flex-wrap gap-4">

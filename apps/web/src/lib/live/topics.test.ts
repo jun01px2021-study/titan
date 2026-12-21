@@ -22,6 +22,7 @@ const CONVERTED = [
 	"components/casino/giveaway-detail.tsx",
 	"components/casino/giveaways-lobby.tsx",
 	"components/casino/lottery-game.tsx",
+	"components/casino/lottery-participants.tsx",
 	"components/casino/safe-game.tsx",
 	"components/challenges/challenges-hub.tsx",
 	"components/challenges/leaderboard-dialog.tsx",
@@ -38,6 +39,7 @@ const CONVERTED = [
 	"components/forum/thread-feed.tsx",
 	"components/home-widgets/widgets/events.tsx",
 	"components/home-widgets/widgets/friends.tsx",
+	"components/home-widgets/widgets/guild-parts.tsx",
 	"components/home-widgets/widgets/servers.tsx",
 	"components/home-widgets/widgets/tracked.tsx",
 	"components/market/trading-views.tsx",
@@ -48,6 +50,7 @@ const CONVERTED = [
 	"components/servers/server-detail.tsx",
 	"components/social/feed.tsx",
 	"components/tradebot/admin/orders-tab.tsx",
+	"components/tradebot/admin/trade-cases-tab.tsx",
 	"components/tradebot/key-payment/use-key-order.ts",
 	"hooks/use-me.ts",
 ];

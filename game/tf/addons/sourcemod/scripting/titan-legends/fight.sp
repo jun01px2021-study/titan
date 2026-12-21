@@ -26,9 +26,6 @@
 static int s_iUnreportedVictim;
 static float s_fUnreportedAt;
 
-/** The legend each player hit last (its slot, -1 none): the one their HUD shows. */
-static int s_iHudSlot[MAXPLAYERS + 1] = { -1, ... };
-
 /** titan_legends_ledger_detail: hits, Law codes and kills carry the attacker's detail (#1118). */
 static ConVar s_cvLedgerDetail;
 
@@ -70,7 +67,7 @@ static void Fight_AddYours(int slot, int client, int credited)
 	if (client > 0 && client <= MaxClients)
 	{
 		g_iBossDamage[slot][client] += credited;
-		s_iHudSlot[client] = slot;
+		g_iHudSlot[client] = slot;
 	}
 }
 
@@ -83,7 +80,7 @@ void Fight_ClearYours(int client)
 		{
 			g_iBossDamage[slot][client] = 0;
 		}
-		s_iHudSlot[client] = -1;
+		g_iHudSlot[client] = -1;
 	}
 }
 
@@ -384,7 +381,7 @@ public void Fight_OnRoundWin(Event event, const char[] name, bool dontBroadcast)
 /** The slot `client`'s HUD shows: the legend they hit last, else the one with the lowest health share. */
 static int Fight_HudSlot(int client)
 {
-	int slot = s_iHudSlot[client];
+	int slot = g_iHudSlot[client];
 	if (slot != -1 && g_iBoss[slot] != 0 && IsPlayerAlive(g_iBoss[slot]) && g_iBossDamage[slot][client] > 0)
 	{
 		return slot;
@@ -472,10 +469,11 @@ void Fight_ShowHud(int ticking)
 
 /**
  * Titan_OnLaw: while a legend is awake, a human's Law code of the damage table
- * becomes counter `legend:do:<code>:<class>:<defindex>:<team>` (the count, or
- * the amount for heal and headshot damage; the weapon in hand for a code that
- * has one, #1118); the API turns it into damage on the front legend. Not
- * when `victim` is a legend robot that is not the pool's (test, egg).
+ * becomes counter `legend:do:[<legendId>:]<code>:<class>:<defindex>:<team>`
+ * (the count, or the amount for heal and headshot damage; the weapon in hand
+ * for a code that has one, #1118); the API turns it into damage on that legend
+ * (Target_PlayLegend, #871), else the rotation's target. Not when `victim` is
+ * a legend robot that is not the pool's (test, egg).
  */
 void Fight_OnLaw(int client, const char[] code, int amount, int victim)
 {
@@ -490,9 +488,10 @@ void Fight_OnLaw(int client, const char[] code, int amount, int victim)
 	{
 		return;
 	}
-	char key[112], detail[40];
+	char key[112], detail[40], id[40];
 	int weapon = Legends_CodeHasWeapon(code) ? GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") : -1;
 	Fight_Detail(client, Fight_Defindex(weapon), detail, sizeof(detail));
-	FormatEx(key, sizeof(key), "legend:do:%s%s", code, detail);
+	Target_PlayLegend(client, slot, id, sizeof(id)); // the legend it counts for (#871), "" the target
+	FormatEx(key, sizeof(key), "legend:do:%s%s%s", id, code, detail);
 	TitanAPI_AddCounter(client, key, amount);
 }

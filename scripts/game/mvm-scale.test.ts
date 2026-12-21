@@ -159,7 +159,7 @@ describe("MvM scale-down below 6 defenders (#1073)", () => {
 		// No wave bar even a frame later: no "0 of 0 robots" line.
 		expect(start).toContain("defenders < SCALE_BASE && planned");
 		expect(start).toContain(
-			'"Robots at %d%% health and %d%% damage, %d of %d robots this wave, at most %d at once, for %d defender%s."'
+			'"\\x07ADFF2FRobots at %d%% health and %d%% damage, %d of %d robots this wave, at most %d at once, for %d defender%s."'
 		);
 		expect(start).toContain(
 			'LogMessage("MvM scale wave %d start: %d defenders, %d of %d robots'

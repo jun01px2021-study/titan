@@ -3,7 +3,7 @@
 import type { DiscordFeed } from "@hype/db";
 import { ENV } from "../../env.server";
 
-const WEBHOOK_RE =
+export const WEBHOOK_RE =
 	/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/;
 
 const settings: Record<DiscordFeed, () => string | undefined> = {

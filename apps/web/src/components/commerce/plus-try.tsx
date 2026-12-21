@@ -2,11 +2,13 @@
 
 // The /plus "Try it" stage: pick a perk and see it the way the game draws it,
 // before you buy. Chat and HUD perks show on Scene A (the TF2 screen, with the
-// text the Titan plugins print), Trails+ on Scene B (your merc running), the
-// name colour as the website shows it. Signed out, the name is "You" on RED.
+// text the Titan plugins print), Trails+ on Scene B (your merc running), lost
+// trails and player skins on your class in 3D, the name colour as the
+// website shows it. Signed out, the name is "You" on RED.
 // For a Titan+ member the custom tag is their saved one and can be saved here
 // (plus-try-tag.tsx, #1166); every other perk is a preview.
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 import { type ReactNode, useCallback, useState } from "react";
 import { LazyMercScene } from "@/components/tf2-scene/merc/lazy-merc-scene";
 import {
@@ -26,6 +28,12 @@ import { Tf2Screen } from "@/components/tf2-scene/screen/tf2-screen";
 import { useMe } from "@/hooks/use-me";
 import type { TfClass } from "@/lib/class-avatar";
 import { nameColorStyle } from "@/lib/name-color";
+import {
+	LOST_START,
+	LOST_START_CLASS,
+	type LostLook,
+	type LostPoint,
+} from "./plus-lost";
 import type { PlusSkin } from "./plus-skins";
 import {
 	ChipField,
@@ -43,6 +51,16 @@ import {
 } from "./plus-try-skins";
 import { PlusTagSave, type TagLook } from "./plus-try-tag";
 
+// Lost trails bring three.js and their list of effects: loaded when picked.
+const LostStage = dynamic(
+	() => import("./plus-try-lost").then((module) => module.LostStage),
+	{ loading: () => <div className="tf2-skin-stage" />, ssr: false }
+);
+const LostOptions = dynamic(
+	() => import("./plus-try-lost").then((module) => module.LostOptions),
+	{ ssr: false }
+);
+
 /** The perks with a preview, by their title in plus-perks.ts. */
 export const TRY_GROUPS = [
 	{
@@ -50,7 +68,10 @@ export const TRY_GROUPS = [
 		title: "Chat",
 	},
 	{ perks: ["Exclusive HUD status", "Target HUD"], title: "HUD" },
-	{ perks: ["Trails+", "Player skins"], title: "On your merc" },
+	{
+		perks: ["Trails+", "Lost trails", "Player skins"],
+		title: "On your merc",
+	},
 	{ perks: ["Name color"], title: "Website" },
 ] as const;
 
@@ -68,6 +89,9 @@ interface Look {
 	fakeMethod: string;
 	fakeQuality: string;
 	hudColor: string;
+	lost: LostLook;
+	lostClass: TfClass;
+	lostPoint: LostPoint;
 	nameColor: string;
 	skin: PlusSkin;
 	skinClass: TfClass;
@@ -88,6 +112,9 @@ const START: Look = {
 	fakeMethod: "has found:",
 	fakeQuality: "Strange",
 	hudColor: "CF7336",
+	lost: LOST_START,
+	lostClass: LOST_START_CLASS,
+	lostPoint: "foot_L",
 	nameColor: "FF69B4",
 	skin: "Horseless Headless Horsemann",
 	skinClass: SKIN_START_CLASS,
@@ -304,6 +331,23 @@ export function PlusTry({
 			caption =
 				"Your trail follows you for 3 seconds, as everyone on the server sees it.";
 			break;
+		case "Lost trails":
+			scene = (
+				<LostStage look={look.lost} team={team} tfClass={look.lostClass} />
+			);
+			options = (
+				<LostOptions
+					look={look.lost}
+					onClass={(lostClass) => setLook((now) => ({ ...now, lostClass }))}
+					onLook={(lost) => setLook((now) => ({ ...now, lost }))}
+					onPoint={(lostPoint) => setLook((now) => ({ ...now, lostPoint }))}
+					point={look.lostPoint}
+					tfClass={look.lostClass}
+				/>
+			);
+			caption =
+				"Drag to turn. Each point carries its effect as everyone on the server sees it.";
+			break;
 		case "Player skins":
 			scene = (
 				<SkinStage skin={look.skin} team={team} tfClass={look.skinClass} />
@@ -371,6 +415,7 @@ export function PlusTry({
 						<p className="text-muted-foreground text-xs">{caption}</p>
 						{TEAM_PERKS.has(perk) ||
 						perk === "Trails+" ||
+						perk === "Lost trails" ||
 						(perk === "Player skins" && skinHasTeams(look.skin)) ? (
 							<TeamToggle onChange={setTeam} team={team} />
 						) : null}

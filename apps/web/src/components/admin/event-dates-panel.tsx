@@ -26,7 +26,7 @@ const EVENT_DATES_KEY = ["admin", "event-dates"] as const;
 
 const KIND_LABEL: Record<EventDate["kind"], string> = {
 	advent: "Advent",
-	challengeSet: "Challenge pack",
+	challengeSet: "Campaign",
 	event: "Event",
 	legendsHunt: "Legends",
 	season: "Season",

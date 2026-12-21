@@ -4,6 +4,8 @@
 // - jackpot: `casino.jackpot.deposit` escrows a deposit into the server's open
 //   round; `casino.jackpot.draw` (server-scoped) picks the winner weighted by
 //   deposit with a provably-fair roll and pays the whole pot;
+//   `casino.jackpot.refund` (server-scoped, queued) refunds a round nobody
+//   joined, whose only entrant left, or every open round after a restart;
 // - duels (coinflip, betrayal rock-paper-scissors): `casino.duel.create`
 //   escrows the challenger's stake, `casino.duel.accept` escrows the
 //   opponent's and the server settles (flip / sealed choices) atomically,
@@ -27,6 +29,7 @@ import { z } from "zod";
 import { ObjectIdString, SteamId64 } from "../common";
 import { defineEvent, defineSection } from "../registry";
 import { BountyClaimPayload, BountyClaimResult } from "./casino-bounty";
+import { JackpotRefund, JackpotRoundId } from "./casino-jackpot";
 
 /** Domain key. */
 export const casinoDomain = "casino" as const;
@@ -165,11 +168,6 @@ export const TARGET_COOLDOWN_SECONDS = 120;
 
 /** Escrow with no settlement this long after its last event is refunded by `game-casino-expire`. */
 export const CASINO_ESCROW_TIMEOUT_SECONDS = 2 * 3600;
-
-/** Plugin-chosen jackpot round key (unique per server). */
-export const JackpotRoundId = z
-	.string()
-	.regex(/^[A-Za-z0-9_-]{6,64}$/, "Invalid roundId");
 
 export const DUEL_GAMES = ["coinflip", "rps"] as const;
 export type DuelGame = (typeof DUEL_GAMES)[number];
@@ -641,6 +639,8 @@ export type MapEndPayload = z.infer<typeof MapEndPayload>;
 
 export const MapEndResult = z.object({
 	duelsCancelled: z.number().int(),
+	/** Each refunded jackpot entry (reason map_end), for the plugin's log and chat lines. */
+	jackpot: z.array(JackpotRefund),
 	jackpotRefunds: z.number().int(),
 	refundedCents: z.number().int(),
 	towerRefunds: z.number().int(),

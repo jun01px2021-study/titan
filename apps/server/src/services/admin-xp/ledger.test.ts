@@ -24,7 +24,8 @@ const { AdminXpEventModel, mongoose, ServerLogModel, UserModel } = await import(
 );
 await import("../../services");
 const { grantAdminXp, takeBackAdminXp } = await import("./ledger");
-const { adminBadgesBySteamId, adminBadgesFor } = await import("./badge");
+const { adminBadgesBySteamId, adminBadgesFor, profileAdminBadge } =
+	await import("./badge");
 const { adminXpLeaderboard, adminXpOf } = await import("./summary");
 const { makeXpUser } = await import("./testing");
 
@@ -197,6 +198,46 @@ describe("badges and summaries", () => {
 			viewerIsStaff: true,
 		});
 		expect(staffView.get(mod.steamId)?.level).toBe(1);
+	});
+
+	test("the profile badge traces its XP per source", async () => {
+		const [mod, a, b, c, d] = [
+			await makeXpUser("mod"),
+			await makeXpUser(),
+			await makeXpUser(),
+			await makeXpUser(),
+			await makeXpUser(),
+		];
+		await ban(mod, a);
+		await ban(mod, b, new Date(at.getTime() + 1));
+		await ban(mod, c, new Date(at.getTime() + 2));
+		// Same target within 24 h: a row that pays 0 is not counted.
+		await ban(mod, a, new Date(at.getTime() + 3));
+		// Another player: the same-target rule spans sources, so an appeal by
+		// a player this staff member banned today pays 0.
+		await grantAdminXp({
+			at: new Date(at.getTime() + 4),
+			reason: "appeal",
+			source: "appeal",
+			sourceId: "profile-appeal",
+			target: { userId: d.userId },
+			userId: mod.userId,
+		});
+		// A lifted ban: the take-back cancels the XP and the count.
+		await takeBackAdminXp({
+			reason: "ban lifted",
+			source: "ban",
+			sourceId: `ban-${n - 1}`,
+		});
+		const badge = await profileAdminBadge(mod.id, "mod");
+		expect(badge?.xp).toBe(55);
+		expect(badge?.level).toBeNumber();
+		expect(badge?.bySource).toEqual([
+			{ count: 1, source: "appeal", xp: 25 },
+			{ count: 2, source: "ban", xp: 30 },
+		]);
+		expect(await profileAdminBadge(mod.id, "user")).toBeNull();
+		expect(await profileAdminBadge(a.id, "mod")).toBeNull();
 	});
 
 	test("leaderboard and one staff member's rows, paged", async () => {

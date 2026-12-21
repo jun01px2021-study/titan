@@ -1,0 +1,134 @@
+# SourceMod 1.12.0-git7265 plugins/include/tf2.inc, enum TFCond (the compiler game/vendor/lock.json pins)
+# Written by: bun scripts/game/docs-gen-ids.ts --tfcond <sourcemod>/scripting/include/tf2.inc
+# Read by scripts/game/docs-gen-ids.ts for the TF2 conditions page. Columns: id, names (current last), comment.
+0	TFCond_Slowed	Revving Minigun, Sniper Rifle. Gives zoomed/revved pose
+1	TFCond_Zoomed	Sniper Rifle zooming
+2	TFCond_Disguising	Disguise smoke
+3	TFCond_Disguised	Disguise
+4	TFCond_Cloaked	Cloak effect
+5	TFCond_Ubercharged	Invulnerability, removed when being healed or by another Uber effect
+6	TFCond_TeleportedGlow	Teleport trail effect
+7	TFCond_Taunting	Used for taunting, can remove to stop taunting
+8	TFCond_UberchargeFading	Invulnerability expiration effect
+9	TFCond_Unknown1 TFCond_CloakFlicker	Cloak flickering effect
+10	TFCond_Teleporting	Used for teleporting, does nothing applying
+11	TFCond_Kritzkrieged	Crit boost, removed when being healed or another Uber effect
+12	TFCond_Unknown2 TFCond_TmpDamageBonus	Temporary damage buff, something along with attribute 19
+13	TFCond_DeadRingered	Dead Ringer damage resistance, gives TFCond_Cloaked
+14	TFCond_Bonked	Bonk! Atomic Punch effect
+15	TFCond_Dazed	Slow effect, can remove to remove stun effects
+16	TFCond_Buffed	Buff Banner mini-crits, icon, and glow
+17	TFCond_Charging	Forced forward, charge effect
+18	TFCond_DemoBuff	Eyelander eye glow
+19	TFCond_CritCola	Mini-crit effect
+20	TFCond_InHealRadius	Ring effect, rings disappear after a taunt ends
+21	TFCond_Healing	Used for healing, does nothing applying
+22	TFCond_OnFire	Ignite sound and vocals, can remove to remove afterburn
+23	TFCond_Overhealed	Used for overheal, does nothing applying
+24	TFCond_Jarated	Jarate effect
+25	TFCond_Bleeding	Bleed effect
+26	TFCond_DefenseBuffed	Battalion's Backup's defense, icon, and glow
+27	TFCond_Milked	Mad Milk effect
+28	TFCond_MegaHeal	Quick-Fix Ubercharge's knockback/stun immunity and visual effect
+29	TFCond_RegenBuffed	Concheror's speed boost, heal on hit, icon, and glow
+30	TFCond_MarkedForDeath	Fan o' War marked-for-death effect
+31	TFCond_NoHealingDamageBuff	Mini-crits, blocks healing, glow, no weapon mini-crit effects
+32	TFCond_SpeedBuffAlly	Disciplinary Action speed boost
+33	TFCond_HalloweenCritCandy	Halloween pumpkin crit-boost
+34	TFCond_CritCanteen	Crit-boost and doubles Sentry Gun fire-rate
+35	TFCond_CritDemoCharge	Crit glow, adds TFCond_Charging when charge meter is below 75%
+36	TFCond_CritHype	Soda Popper multi-jump effect
+37	TFCond_CritOnFirstBlood	Arena first blood crit-boost
+38	TFCond_CritOnWin	End-of-round crit-boost (May not remove correctly?)
+39	TFCond_CritOnFlagCapture	Intelligence capture crit-boost
+40	TFCond_CritOnKill	Crit-boost from crit-on-kill weapons
+41	TFCond_RestrictToMelee	Prevents switching once melee is out
+42	TFCond_DefenseBuffNoCritBlock	MvM Bomb Carrier defense buff (TFCond_DefenseBuffed without crit resistance)
+43	TFCond_Reprogrammed	No longer functions
+44	TFCond_CritMmmph	Phlogistinator crit-boost
+45	TFCond_DefenseBuffMmmph	Old Phlogistinator defense buff
+46	TFCond_FocusBuff	Hitman's Heatmaker no-unscope and faster Sniper charge
+47	TFCond_DisguiseRemoved	Enforcer damage bonus removed
+48	TFCond_MarkedForDeathSilent	Marked-for-death without sound effect
+49	TFCond_DisguisedAsDispenser	Dispenser disguise when crouching, max movement speed, sentries ignore player
+50	TFCond_Sapped	Sapper sparkle effect in MvM
+51	TFCond_UberchargedHidden	Out-of-bounds robot invulnerability effect
+52	TFCond_UberchargedCanteen	Invulnerability effect and Sentry Gun damage resistance
+53	TFCond_HalloweenBombHead	Bomb head effect (does not explode)
+54	TFCond_HalloweenThriller	Forced Thriller taunting
+55	TFCond_RadiusHealOnDamage	Radius healing, adds TFCond_InHealRadius, TFCond_Healing. Removed when a taunt ends, but this condition stays but does nothing
+56	TFCond_CritOnDamage	Miscellaneous crit-boost
+57	TFCond_UberchargedOnTakeDamage	Miscellaneous invulnerability
+58	TFCond_UberBulletResist	Vaccinator Uber bullet resistance
+59	TFCond_UberBlastResist	Vaccinator Uber blast resistance
+60	TFCond_UberFireResist	Vaccinator Uber fire resistance
+61	TFCond_SmallBulletResist	Vaccinator healing bullet resistance
+62	TFCond_SmallBlastResist	Vaccinator healing blast resistance
+63	TFCond_SmallFireResist	Vaccinator healing fire resistance
+64	TFCond_Stealthed	Cloaked until next attack
+65	TFCond_MedigunDebuff	Unknown
+66	TFCond_StealthedUserBuffFade	Cloaked, will appear for a few seconds on attack and cloak again
+67	TFCond_BulletImmune	Full bullet immunity
+68	TFCond_BlastImmune	Full blast immunity
+69	TFCond_FireImmune	Full fire immunity
+70	TFCond_PreventDeath	Survive to 1 health, then the condition is removed
+71	TFCond_MVMBotRadiowave	Stuns bots and applies radio effect
+72	TFCond_HalloweenSpeedBoost	Speed boost, non-melee fire rate and reload, infinite air jumps
+73	TFCond_HalloweenQuickHeal	Healing effect, adds TFCond_Healing along with TFCond_MegaHeal temporarily
+74	TFCond_HalloweenGiant	Double size, x10 max health increase, ammo regeneration, and forced thirdperson
+75	TFCond_HalloweenTiny	Half size and increased head size
+76	TFCond_HalloweenInHell	Applies TFCond_HalloweenGhostMode when the player dies
+77	TFCond_HalloweenGhostMode	Becomes a ghost unable to attack but can fly
+78	TFCond_MiniCritOnKill	Mini-crits effect
+79	TFCond_DodgeChance TFCond_ObscuredSmoke	75% chance to dodge an attack
+80	TFCond_Parachute	Parachute effect, removed when touching the ground
+81	TFCond_BlastJumping	Player is blast jumping
+82	TFCond_HalloweenKart	Player forced into a Halloween kart
+83	TFCond_HalloweenKartDash	Forced forward if in TFCond_HalloweenKart, zoom in effect, and dash animations
+84	TFCond_BalloonHead	Big head and lowered gravity
+85	TFCond_MeleeOnly	Forced melee, along with TFCond_SpeedBuffAlly and TFCond_HalloweenTiny
+86	TFCond_SwimmingCurse	Swim in the air with Jarate overlay
+87	TFCond_HalloweenKartNoTurn TFCond_FreezeInput	Prevents player from using controls
+88	TFCond_HalloweenKartCage	Puts a cage around the player if in TFCond_HalloweenKart, otherwise crashes
+89	TFCond_HasRune	Has a powerup
+90	TFCond_RuneStrength	Double damage and no damage falloff
+91	TFCond_RuneHaste	Double fire rate, reload speed, clip and ammo size, and 30% faster movement speed
+92	TFCond_RuneRegen	Regen ammo, health, and metal
+93	TFCond_RuneResist	Takes 1/2 damage and critical immunity
+94	TFCond_RuneVampire	Takes 3/4 damage, gain health on damage, and 40% increase in max health
+95	TFCond_RuneWarlock	Attacker takes damage and knockback on hitting the player and 50% increase in max health
+96	TFCond_RunePrecision	Less bullet spread, no damage falloff, 250% faster projectiles, and double damage, faster charge, and faster re-zoom for Sniper Rifles
+97	TFCond_RuneAgility	Increased movement speed, grappling hook speed, jump height, and instant weapon switch
+98	TFCond_GrapplingHook	Used when a player fires their grappling hook, no effect applying or removing
+99	TFCond_GrapplingHookSafeFall	Used when a player is pulled by their grappling hook, no effect applying or removing
+100	TFCond_GrapplingHookLatched	Used when a player latches onto a wall, no effect applying or removing
+101	TFCond_GrapplingHookBleeding	Used when a player is hit by attacker's grappling hook
+102	TFCond_AfterburnImmune	Deadringer afterburn immunity
+103	TFCond_RuneKnockout	Melee and grappling hook only, increased max health, knockback immunity, x4 more damage against buildings, and knockbacks a powerup off a victim on hit
+104	TFCond_RuneImbalance	Prevents gaining a crit-boost or Uber powerups
+105	TFCond_CritRuneTemp	Crit-boost effect
+106	TFCond_PasstimeInterception	Used when a player intercepts the Jack/Ball
+107	TFCond_SwimmingNoEffects	Swimming in the air without animations or overlay
+108	TFCond_EyeaductUnderworld	Refills max health, short Uber, escaped the underworld message on removal
+109	TFCond_KingRune	Increased max health and applies TFCond_KingAura
+110	TFCond_PlagueRune	Radius health kit stealing, increased max health, TFCond_Plague on touching a victim
+111	TFCond_SupernovaRune	Charge meter passively increasing, when charged activiated causes radius Bonk stun
+112	TFCond_Plague	Plague sound effect and message, blocks King powerup health regen
+113	TFCond_KingAura	Increased fire rate, reload speed, and health regen to players in a radius
+114	TFCond_SpawnOutline	Outline and health meter of teammates (and disguised spies)
+115	TFCond_KnockedIntoAir	Used when a player is airblasted
+116	TFCond_CompetitiveWinner	Unknown
+117	TFCond_CompetitiveLoser	Unknown
+118	TFCond_NoTaunting_DEPRECATED TFCond_HealingDebuff	Healing debuff from Medics and dispensers
+119	TFCond_PasstimePenaltyDebuff	Marked-for-death effect
+120	TFCond_GrappledToPlayer	Prevents taunting and some Grappling Hook actions
+121	TFCond_GrappledByPlayer	Unknown
+122	TFCond_ParachuteDeployed	Parachute deployed, prevents reopening it
+123	TFCond_Gas	Gas Passer effect
+124	TFCond_BurningPyro	Dragon's Fury afterburn on Pyros
+125	TFCond_RocketPack	Thermal Thruster launched effects, prevents reusing
+126	TFCond_LostFooting	Less ground friction
+127	TFCond_AirCurrent	Reduced air control and friction
+128	TFCond_HalloweenHellHeal	Used when a player gets teleported to hell
+129	TFCond_PowerupModeDominant	Reduces effects of certain powerups
+130	TFCond_ImmuneToPushback	Player is immune to pushback effects

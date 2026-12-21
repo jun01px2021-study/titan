@@ -28,6 +28,9 @@ export interface ReleasedItemDef {
 	type: "Consumable";
 }
 
+/** Any released item ensureReleasedItems writes (also the sound items of meme-sounds.ts). */
+export type CatalogItemDef = Omit<ReleasedItemDef, "type"> & { type: string };
+
 /** Legacy id of the Encore Ticket, well clear of the trading card ranges. */
 export const ENCORE_TICKET_ID = 3990;
 
@@ -341,7 +344,7 @@ export const deliverableItems = (
  * many were added.
  */
 export async function ensureReleasedItems(
-	items: readonly ReleasedItemDef[] = deliverableItems()
+	items: readonly CatalogItemDef[] = deliverableItems()
 ): Promise<number> {
 	if (items.length === 0) {
 		return 0;

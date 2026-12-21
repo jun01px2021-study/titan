@@ -28,7 +28,7 @@ export DEBIAN_FRONTEND=noninteractive
 systemctl stop unattended-upgrades || true
 dpkg --add-architecture i386
 for n in 1 2 3 4 5; do
-	apt-get -o DPkg::Lock::Timeout=300 update -qq && apt-get -o DPkg::Lock::Timeout=300 install -y -qq zstd python3 lib32gcc-s1 lib32stdc++6 \
+	apt-get -o DPkg::Lock::Timeout=300 update -qq && apt-get -o DPkg::Lock::Timeout=300 install -y -qq zstd bzip2 python3 lib32gcc-s1 lib32stdc++6 \
 		libcurl4-gnutls-dev:i386 libtinfo5:i386 libncurses5:i386 libsdl2-2.0-0:i386 > /dev/null && break
 	[ $n = 5 ] && exit 1
 	sleep 20
@@ -39,6 +39,23 @@ get "@KIT@" | tar xz -C $ROOT
 (get '@BASE@' | tar x --zstd -C $ROOT/base) & one=$!
 get '@MAPS@' | tar x -C $ROOT/maps/tf/maps
 wait $one
+if [ -f $ROOT/repo.tar ]; then  # launch.py's commit: its missions over the copied server, as setup.sh step 4 puts them
+	mkdir -p $ROOT/repo && tar xf $ROOT/repo.tar -C $ROOT/repo
+	G=$ROOT/repo/game TF=$ROOT/base/tf P=$ROOT/repo/game/custom/mvm/potato-memes
+	say() { echo "$*"; }
+	. $G/server/setup-mission-renames.sh  # #1151: old names on the copy take the new name first
+	mkdir -p $TF/scripts/population $TF/scripts/ma_pu $TF/addons/sourcemod/configs $TF/custom/potato-memes
+	cp $G/custom/mvm/population/*.pop $G/custom/mvm/population-community/*.pop $TF/scripts/population/
+	cp $G/custom/mvm/missions-pulled.txt $TF/addons/sourcemod/configs/
+	rm -rf $TF/custom/potato-memes/scripts && cp -r $P/scripts $TF/custom/potato-memes/  # #962: a popfile that left the repo leaves too
+	cp $G/custom/mvm/scripts/ma_pu/*.txt $TF/scripts/ma_pu/ && cp $G/custom/mvm/scripts/soundscapes_*.txt $TF/scripts/
+	# the missions' models, materials and sounds from the FastDL, as setup-potato-memes.sh gets them; a failed one is skipped
+	{ grep -v '^#' $P/content.txt | awk -F'\t' 'NF == 5 && $4 != "titan" && $5 !~ /^maps\// { print $5 }' | sort -u \
+		| grep -E '^(materials|models|sound|particles)/[A-Za-z0-9_./()-]+$' | grep -vF .. > /tmp/potato; } || true
+	(cd $TF/custom/potato-memes && xargs -a /tmp/potato -P 16 -I{} sh -c '[ -f "$1" ] || { mkdir -p "$(dirname "$1")" && curl -fsSL --retry 3 -A "Half-Life 2" \
+		"https://zeus.titan.tf/tf/$1.bz2" | bzip2 -dc > "$1.part" && mv "$1.part" "$1"; rm -f "$1.part"; }' _ {}) || true
+	echo "repo missions in at $(date -u +%T): $(ls $TF/scripts/population | wc -l) popfiles, $(find $TF/custom/potato-memes -type f | wc -l) potato-memes files"
+fi
 chown -R tester:tester $ROOT/base $ROOT/maps $ROOT/w
 echo "files are here at $(date -u +%T)"
 python3 $ROOT/run.py $ROOT "$ROOT/part-$PART.json" @SERVERS@ @HOURS@ tester

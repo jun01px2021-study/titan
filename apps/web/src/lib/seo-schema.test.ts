@@ -177,6 +177,18 @@ describe("forumPostingNode", () => {
 });
 
 describe("productNode", () => {
+	test("a multi-line description is one line in JSON-LD (#1257)", () => {
+		const node = productNode({
+			description: "Line one\nLine two\r\n  Line three ",
+			name: "Hat",
+			path: "/items/1-hat",
+		});
+		expect(node.description).toBe("Line one Line two Line three");
+		expect(
+			productNode({ description: " \n ", name: "Hat", path: "/items/1-hat" })
+				.description
+		).toBeUndefined();
+	});
 	test("has no offers for a price that is not in a real currency", () => {
 		const node = productNode({
 			description: "A hat",

@@ -1,4 +1,4 @@
-// Shared wording of the Player Jobs pages: task sentences, statuses, run
+// Shared wording of the Player bounties pages: task sentences, statuses, run
 // limits and the ConTracker text block as titan-contracts prints it.
 import { compactNumber } from "@hype/contracts/number-format";
 import {
@@ -82,7 +82,7 @@ export function contrackerText(input: {
 	tasks: TaskLike[];
 }): string {
 	return [
-		input.name || "Untitled job",
+		input.name || "Untitled bounty",
 		...(input.description ? [input.description] : []),
 		`by ${input.author}`,
 		"",

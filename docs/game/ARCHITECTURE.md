@@ -948,18 +948,18 @@ become one event each.
 
 ### 6.1 Time-based rewards (server-derived)
 
-Revision 1 had the plugin emit `economy.tick {gems|lucky|timeXp}` every 60–180 s. That let a
-backdated session mint days of rewards and produced ~40 events/min/server. Now:
+Revision 1 had the plugin emit `economy.tick {gems|lucky|timeXp}` every 60–180 s, which let a
+backdated session mint days of rewards (~40 events/min/server). Now:
 
-- `titan-players` adds `playtime:<team>` seconds every 10 s per player (and `playtime:afk`
-  while the idle detector says AFK). They flush with the normal counters.
-- The economy prefix handler converts **all team seconds (AFK too)** into gems, lucky coins and
-  time XP with the rates and boosts in force at `occurredAt` (bootstrap `boosts`), carrying
-  fractional remainders in `GamePlayerState.accrual`.
-- Accrual is capped per player per **wall-clock day** (`receivedAt`, UTC): at most 24 h of
-  playtime seconds count per day across all servers, independent of session length. The
-  seconds must also fit inside the session's verified window (`startedAt` to the event's
-  `to`, both bounded by the monotonic rules of §5.1).
+- `titan-players` adds `playtime:<team>` seconds every 10 s per player (`playtime:afk` while
+  idle); they flush with the normal counters. The economy prefix handler turns **all team
+  seconds (AFK too)** into gems, lucky coins and time XP at the rates and boosts in force at
+  `occurredAt` (bootstrap `boosts`), carrying remainders in `GamePlayerState.accrual`.
+- Per player and **wall-clock UTC day** (`receivedAt`) across all servers, at most 24 h of
+  seconds count, and they must fit the session's verified window (`startedAt` to the event's
+  `to`, §5.1). Time XP also stops at `LIMITS.maxTimeXpPerDay` (12 500) base XP before boosts
+  (#199, `accrual.timeXpToday` keyed by `econDay`); gems, coins and other XP reasons are not
+  counted. `GET /players/:id/today` returns `timeXp {cap, earned, remaining, resetsAt}`.
 - Gem grants honour `gameSettings.autoConvert` (0.30 credits per gem, legacy
   `titan/currency/gem.sp:129`) inside the kernel.
 

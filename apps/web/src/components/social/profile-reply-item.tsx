@@ -1,0 +1,245 @@
+"use client";
+
+import { MessageCircleIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { MouseEvent } from "react";
+
+import { Num } from "@/components/core/num";
+import { Prose } from "@/components/site/prose";
+import { AuthorAvatar, AuthorLine } from "@/components/social/author";
+import { CommentItem } from "@/components/social/comment-item";
+import { LikeButton } from "@/components/social/like-button";
+import { BotAvatar, BotLine } from "@/components/social/news/bot-mark";
+import { postHref } from "@/components/social/post-href";
+import { PlayerLink } from "@/components/social/profile-hover";
+import { SystemIcon } from "@/components/social/system-icon";
+import { TimeAgo } from "@/components/social/time-ago";
+import type { FeedComment, FeedPost } from "@/components/social/types";
+
+/** One row of a profile's Replies tab (#965). */
+export interface ProfileReply {
+	post: FeedPost;
+	reply: FeedComment;
+}
+
+/** The post's page, opened at the reply (its thread unfolds, comments.tsx). */
+export const replyHref = ({ post, reply }: ProfileReply) =>
+	`${postHref(post.id)}#comment-${reply.id}` as Route;
+
+const IMG_RE = /<img\b[^>]*>/gi;
+const SRC_RE = /\bsrc="([^"]+)"/i;
+const EMOTE_RE = /\bclass="[^"]*\bemote\b/i;
+
+/** The post's first picture for the thumbnail: an attachment, the news picture or one in its text. */
+function thumbOf(post: FeedPost): string | null {
+	const attached = post.attachments?.[0];
+	if (attached) {
+		return attached.thumbUrl ?? attached.url;
+	}
+	if (post.news?.picture) {
+		return post.news.picture;
+	}
+	for (const tag of post.html.match(IMG_RE) ?? []) {
+		const src = SRC_RE.exec(tag)?.[1];
+		if (src && !EMOTE_RE.test(tag)) {
+			return src.replaceAll("&amp;", "&");
+		}
+	}
+	return null;
+}
+
+/** The parent post's picture: the player, the news bot or the system mark. */
+function ParentAvatar({ post }: { post: FeedPost }) {
+	if (post.news) {
+		return <BotAvatar bot={post.news.bot} className="size-8 rounded-lg" />;
+	}
+	if (post.author) {
+		return (
+			<PlayerLink aria-label={post.author.name} steamId={post.author.steamId}>
+				<AuthorAvatar author={post.author} />
+			</PlayerLink>
+		);
+	}
+	return (
+		<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15">
+			<SystemIcon
+				className="size-4 text-brand-text"
+				name={post.event?.icon ?? "newspaper"}
+			/>
+		</span>
+	);
+}
+
+function ParentHeading({ post }: { post: FeedPost }) {
+	if (post.news) {
+		return <BotLine bot={post.news.bot} />;
+	}
+	if (post.author) {
+		return <AuthorLine author={post.author} levelClassName="max-sm:hidden" />;
+	}
+	return (
+		<span className="truncate font-medium text-sm">
+			{post.event?.title ?? "Titan"}
+		</span>
+	);
+}
+
+/** The post's words, cut to three lines (pictures go to the thumbnail). */
+function ParentText({ post }: { post: FeedPost }) {
+	if (post.news) {
+		return (
+			<p className="line-clamp-3 text-sm">
+				<span className="font-medium">{post.news.title}</span>
+				{post.news.excerpt ? ` ${post.news.excerpt}` : null}
+			</p>
+		);
+	}
+	if (post.event && !post.html) {
+		return (
+			<p className="line-clamp-3 text-muted-foreground text-sm">
+				{post.event.subtitle}
+			</p>
+		);
+	}
+	return (
+		<Prose
+			className="line-clamp-3 [&_.embed]:hidden [&_iframe]:hidden [&_img:not(.emote)]:hidden"
+			html={post.html}
+		/>
+	);
+}
+
+/**
+ * The post replied to, in short form: who wrote it, its first lines and a
+ * thumbnail, with its likes and replies. A thread line runs from its picture
+ * down to the reply's.
+ */
+function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
+	const thumb = thumbOf(post);
+	return (
+		<div className="flex gap-3 px-4 pt-3">
+			<div className="flex shrink-0 flex-col items-center">
+				<ParentAvatar post={post} />
+				<span
+					aria-hidden="true"
+					className="mt-1.5 -mb-2 w-0.5 flex-1 rounded-full bg-foreground/15"
+				/>
+			</div>
+			<div className="min-w-0 flex-1">
+				<div className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+					<ParentHeading post={post} />
+					<span aria-hidden="true">·</span>
+					<TimeAgo
+						className="shrink-0 whitespace-nowrap"
+						date={post.createdAt}
+					/>
+				</div>
+				<Link className="mt-0.5 flex gap-3" href={href}>
+					<div className="min-w-0 flex-1">
+						<ParentText post={post} />
+					</div>
+					{thumb ? (
+						// biome-ignore lint/performance/noImgElement: a small thumbnail of a picture the post already shows
+						<img
+							alt=""
+							className="size-16 shrink-0 rounded-lg bg-muted object-cover"
+							decoding="async"
+							height={64}
+							loading="lazy"
+							src={thumb}
+							width={64}
+						/>
+					) : null}
+				</Link>
+				<div className="mt-1 -ml-2 flex items-center gap-1 text-muted-foreground">
+					<LikeButton
+						endpoint={`/api/social/posts/${post.id}/like`}
+						initialCount={post.likeCount}
+						initialLiked={post.liked}
+						key={`${post.liked}:${post.likeCount}`}
+					/>
+					<Link
+						aria-label={
+							post.commentCount === 1
+								? "1 reply"
+								: `${post.commentCount} replies`
+						}
+						className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs hover:bg-muted hover:text-foreground"
+						href={href}
+					>
+						<MessageCircleIcon className="size-3.5" strokeWidth={2.5} />
+						{post.commentCount > 0 ? (
+							<span className="tabular-nums">
+								<Num value={post.commentCount} />
+							</span>
+						) : null}
+					</Link>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+/** Taps on these do their own thing, not open the thread. */
+const OWN_TAP =
+	"a,button,input,textarea,label,[role=menu],[role=menuitem],[role=dialog],[data-comment-actions]";
+
+const noop = () => undefined;
+
+/**
+ * The parent post above the player's reply, joined by a thread line, like
+ * X's Replies tab. A tap anywhere else on the row opens the thread at the
+ * reply; links, buttons and the reply's menu keep their own.
+ */
+export function ProfileReplyItem({
+	item,
+	onDeleted,
+	viewerId,
+}: {
+	item: ProfileReply;
+	onDeleted: () => void;
+	viewerId: string | null;
+}) {
+	const router = useRouter();
+	const href = replyHref(item);
+	const { post, reply } = item;
+	const open = (e: MouseEvent<HTMLElement>) => {
+		const target = e.target as Element;
+		// A menu or dialog of the row is a portal: its clicks bubble here too.
+		if (
+			!e.currentTarget.contains(target) ||
+			target.closest(OWN_TAP) ||
+			window.getSelection()?.toString()
+		) {
+			return;
+		}
+		router.push(href);
+	};
+	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: the row's links reach the thread by keyboard
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a tap on the row is a shortcut to its links
+		<li
+			className="cursor-pointer border-b transition-colors last:border-b-0 hover:bg-muted/30 [&_[data-comment]]:hover:bg-transparent"
+			data-profile-reply=""
+			onClick={open}
+		>
+			<ParentPost href={href} post={post} />
+			<ul>
+				<CommentItem
+					canReply={false}
+					comment={reply}
+					key={`${reply.liked}:${reply.likeCount}`}
+					layout="page"
+					onDeleted={onDeleted}
+					onReply={noop}
+					postAuthor={post.author}
+					viewerIsPostAuthor={Boolean(
+						viewerId && post.author && post.author.id === viewerId
+					)}
+				/>
+			</ul>
+		</li>
+	);
+}

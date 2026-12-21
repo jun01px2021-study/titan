@@ -31,8 +31,9 @@
 #include <titan/settings>
 #include <titan/version>
 #include <titan/common/format>
+#include <titan/common/time>
 #include <titan/common/utc>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/events/players-chat>
 #include <titan/events/items>
 #include <geoip>
@@ -68,6 +69,7 @@
 #include "titan-players/events_data.sp"
 #include "titan-players/events.sp"
 #include "titan-players/events_boosts.sp"
+#include "titan-players/today_timexp.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
 #include "titan-players/help_guide.sp"

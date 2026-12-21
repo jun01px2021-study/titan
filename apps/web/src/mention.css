@@ -1,19 +1,50 @@
 /*
  * An @mention in posts, comments and the forum (#770): the player's current
  * name as a link to their profile. Outside the layers, so the underline of
- * post text does not reach it.
+ * post text does not reach it. The pill shows the player's picture, and a
+ * Titan+ player's own colour (#1046): `--mention-color` is set per pill,
+ * already made readable for both themes.
  */
-a.mention {
-	padding: 0 0.2em;
+a.mention,
+.mention-chip {
+	--mention-tint: var(--mention-color, var(--brand-text));
+	padding: 0 0.25em;
 	font-weight: 600;
-	color: var(--brand-text);
+	color: var(--mention-tint);
+	white-space: nowrap;
 	text-decoration: none;
-	background: color-mix(in oklab, var(--brand-text) 12%, transparent);
+	background: color-mix(in oklab, var(--mention-tint) 12%, transparent);
 	border-radius: 0.3em;
 	transition: background-color 150ms ease;
 }
 
+a.mention.mention-plus {
+	box-shadow: inset 0 0 0 1px
+		color-mix(in oklab, var(--mention-tint) 35%, transparent);
+}
+
 a.mention:hover,
 a.mention:focus-visible {
-	background: color-mix(in oklab, var(--brand-text) 22%, transparent);
+	background: color-mix(in oklab, var(--mention-tint) 22%, transparent);
+}
+
+/* The player's picture, the height of the text, before the name. */
+.mention-face {
+	display: inline-block;
+	width: 1.15em;
+	height: 1.15em;
+	margin: 0 0.25em 0 0;
+	vertical-align: -0.2em;
+	object-fit: cover;
+	border-radius: 9999px;
+}
+
+/* A mention in the editor (#1224): one piece, picked or deleted whole. */
+.mention-chip {
+	cursor: default;
+	user-select: all;
+}
+
+.mention-chip[data-selected] {
+	box-shadow: 0 0 0 2px var(--ring);
 }

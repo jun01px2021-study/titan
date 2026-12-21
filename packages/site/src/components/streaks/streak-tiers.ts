@@ -154,6 +154,8 @@ export function listFlame(intensity: StreakIntensity) {
 	return look && { ...look, height: look.height / 2, sparks: 0 };
 }
 
-/** "1 day in a row", "12 days in a row". */
-export const streakLabel = (days: number) =>
-	`${days} day${days === 1 ? "" : "s"} in a row`;
+/**
+ * "1-day streak", "12-day streak". Not "in a row": a missed day takes one
+ * day off instead of ending the streak (#859).
+ */
+export const streakLabel = (days: number) => `${days}-day streak`;

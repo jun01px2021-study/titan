@@ -3,7 +3,12 @@
 // no second copy of it here) and its clock as `now`. Each player sees
 // "Community target: Legend IV · <name>, next in 2h 13m: Legend V · <name>."
 // on their first spawn of every map, and everyone in a team sees it again
-// when the next turn takes over. Nothing while the hunt is over.
+// when the next turn takes over. Nothing while the hunt is over. Each new
+// target is logged ("Legends: community target ...") for the server logs.
+//
+// Play codes count for the legend they were done around (Target_PlayLegend):
+// `legend:do:<legendId>:<code>...` while the API answers `playById: true`
+// (it takes the id); with no id or an older API they hit the target.
 
 #define TARGET_TELL_DELAY 2.0
 
@@ -16,6 +21,8 @@ static char s_sTargetNext[128];
 static int s_iTargetClockOffset;
 /** User id each client slot was told the target as, this map. */
 static int s_iTargetToldUserId[MAXPLAYERS + 1];
+/** The API takes a legend id in play keys (`playById` of `GET /legends`). */
+static bool s_bPlayById;
 
 void Target_Init()
 {
@@ -37,6 +44,7 @@ void Target_Read(JSONObject root)
 	{
 		s_iTargetClockOffset = root.GetInt("now") - GetTime();
 	}
+	s_bPlayById = root.HasKey("playById") && !root.IsNull("playById") && root.GetBool("playById");
 	if (!root.HasKey("target") || root.IsNull("target"))
 	{
 		s_iTargetEndsAt = 0;
@@ -63,6 +71,17 @@ void Target_Read(JSONObject root)
 	}
 	delete target;
 	bool newTurn = LegendTarget_IsNewTurn(s_iTargetEndsAt, endsAt);
+	if (endsAt != s_iTargetEndsAt)
+	{
+		char until[32], next[128] = "none";
+		FormatTime(until, sizeof(until), "%Y-%m-%d %H:%M:%S", endsAt - s_iTargetClockOffset);
+		if (s_sTargetNext[0] != '\0')
+		{
+			strcopy(next, sizeof(next), s_sTargetNext);
+		}
+		LogMessage("Legends: community target %s (slot %d)%s until %s (%d), next %s%s", s_sTargetTitle, s_iTargetSlot,
+			s_bTargetDefeated ? " defeated" : "", until, endsAt, next, newTurn ? ", a new turn" : "");
+	}
 	s_iTargetEndsAt = endsAt;
 	if (!newTurn)
 	{
@@ -145,5 +164,51 @@ static void Target_Tell(int client)
 	{
 		PrintToChat(client, "\x07FFD700[Legends]\x01 Community target: \x07%s%s\x01%s, next in %s.",
 			color, s_sTargetTitle, s_bTargetDefeated ? " (defeated)" : "", leftText);
+	}
+}
+
+/** A slot that holds a pool legend robot now (not a test or egg), else -1. */
+static int Target_PoolSlot(int slot)
+{
+	return slot >= 0 && slot < MAX_LEGENDS_ACTIVE && g_iBoss[slot] != 0 && Legends_ReportsPool(slot) ? slot : -1;
+}
+
+/**
+ * The legend `client`'s play counts for, as the play key's `<legendId>:` part
+ * (#871): the pool legend robot it was done to (`victimSlot`), else the one
+ * they hit last, else the only pool legend out on this server. "" (the API
+ * gives it to the rotation's target) when none fits, or while the API does
+ * not take the id.
+ */
+void Target_PlayLegend(int client, int victimSlot, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (!s_bPlayById)
+	{
+		return;
+	}
+	int slot = Target_PoolSlot(victimSlot);
+	if (slot == -1 && client > 0 && client <= MaxClients)
+	{
+		slot = Target_PoolSlot(g_iHudSlot[client]);
+	}
+	if (slot == -1)
+	{
+		for (int i = 0; i < MAX_LEGENDS_ACTIVE; i++)
+		{
+			if (Target_PoolSlot(i) == -1)
+			{
+				continue;
+			}
+			if (slot != -1)
+			{
+				return; // more than one out: the target
+			}
+			slot = i;
+		}
+	}
+	if (slot != -1 && g_Boss[slot].id[0] != '\0')
+	{
+		FormatEx(out, maxlen, "%s:", g_Boss[slot].id);
 	}
 }

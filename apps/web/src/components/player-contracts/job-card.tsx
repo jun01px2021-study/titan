@@ -1,4 +1,4 @@
-// One job as the Player Jobs board shows it; the designer's preview renders
+// One contract as the Player bounties board shows it; the designer's preview renders
 // the same card from the draft, so the author sees exactly what players see.
 import type { PlayerContractSummary } from "@hype/contracts/player-contracts";
 import { Badge } from "@hype/ui/components/badge";
@@ -58,7 +58,7 @@ export function JobCard({
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0 space-y-1">
 					<h2 className="truncate font-semibold text-base">
-						{job.name || "Untitled job"}
+						{job.name || "Untitled bounty"}
 					</h2>
 					<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
 						<PlayerPicture className="size-4" player={job.author} />

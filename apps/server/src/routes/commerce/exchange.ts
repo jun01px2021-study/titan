@@ -7,6 +7,10 @@ import {
 	exchangeWithdrawRequestSchema,
 	tf2OrderRequestSchema,
 } from "@hype/contracts/commerce";
+import {
+	hubIdSchema,
+	withdrawalCancelResultSchema,
+} from "@hype/contracts/exchange-hub";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -28,6 +32,7 @@ import {
 	sellGems,
 	withdrawGems,
 } from "../../services/commerce/exchange";
+import { cancelWithdrawal } from "../../services/commerce/exchange-cancel";
 import { createTf2Order } from "../../services/commerce/exchange-tf2";
 import { purchaseLimit, requestKey } from "./common";
 import { createPolarCheckout, polarProductIds } from "./integrations";
@@ -96,6 +101,27 @@ export const exchangeRoutes = new Hono<AppEnv>()
 					requestKey(c)
 				)
 			)
+	)
+	/**
+	 * POST /exchange/orders/:id/cancel (#209): take back a gem withdrawal that
+	 * no staff member or trade bot has started on; the gems come back once.
+	 */
+	.post(
+		"/exchange/orders/:id/cancel",
+		describe({
+			errors: [
+				{ code: "ORDER_NOT_FOUND", status: 404 },
+				{ code: "ORDER_NOT_CANCELLABLE", status: 409 },
+			],
+			response: withdrawalCancelResultSchema,
+			summary: "Cancel a gem withdrawal still waiting in the staff queue",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		purchaseLimit,
+		validate("param", z.object({ id: hubIdSchema })),
+		async (c) =>
+			c.json(await cancelWithdrawal(currentUser(c).id, c.req.valid("param").id))
 	)
 	/** POST /exchange/tf2 { type: key|refined, quantity } → Polar checkout url (keys.php / ref.php). */
 	.post(

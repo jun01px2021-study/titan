@@ -23,16 +23,24 @@
 // Side quests (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
 // short team quests ported from Renown (escort the Civilian, protect the
 // Engineers, defend a spot, destroy, capture and hold, reach extraction, hold
-// the line, crit window, MvM no upgrades round, and the MvM giant hunt, money
-// magnet and Sentry Buster, #1086 to #1088), one at a time, at random
-// (titan_sidequests_random) or by the root-only sm_sidequest. Modules:
-// sidequest-rules (pure, tested), -state (settings), -zones (spots, ring),
+// the line, crit window, MvM no upgrades round, the MvM giant hunt, money
+// magnet and Sentry Buster, #1086 to #1088, revive the Medic #1184, the MvM
+// robot nest #1181, and the RED and BLU races of #941: hot zone, crate drop,
+// wanted, King's guard, Merasmus' wager, pumpkin harvest, gold rush, duck
+// hunt, intel heist and cart race), one at a time, at random
+// (titan_sidequests_random) or by the root-only sm_sidequest. On PvP every
+// one-team kind is a RED and BLU race too and boss quests are co-op (#1274).
+// Modules: sidequest-rules (pure, tested; -rules-race for the races,
+// -rules-duel for the PvP races of #1274), -state (settings), -zones (spots, ring),
 // -npc (fake clients), -escort (nav path walk), -extract (trip spot), -line
 // (the line, crossings), -hud, -bossbar (objective health on TF2's boss bar),
-// -crits, -noupgrades, -mvm (robots, waves), -mvm-credits (credit packs), -api
-// (events), -kinds (feasibility, setup), -kinds-tick (ticks, markers, kills),
-// -director (draws, MvM reactions, command), -lifecycle (start, end, round
-// hooks).
+// -crits, -noupgrades, -mvm (robots, waves), -mvm-credits (credit packs),
+// -medic (revive marker via titan-revives), -nest and -nest-giant (MvM teleporter), -race
+// (two-team races), -duel (#1274 PvP races of the one-team kinds), -hotzone, -crate, -kills (kill races: -kills-pure,
+// -wanted, -king, -wager, -pumpkin), -pickups (shared by the pickup and cart
+// races: -goldrush, -ducks, -heist, -cart), -api (events),
+// -kinds (feasibility, setup), -kinds-tick (ticks, markers, kills), -director
+// (draws, MvM reactions, command), -lifecycle (start, end, round hooks).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -46,6 +54,7 @@
 #include <titan/common/number>
 #include <titan/common/chat>
 #include <titan/common/entity>
+#include <titan/common/particle>
 #include <sdkhooks>
 #include <titan/events/quests-law>
 #include <titan/lawextra>
@@ -54,6 +63,8 @@
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
+#include <titan/revives>
+#include <titan/chat>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"
@@ -64,8 +75,18 @@
 #include "titan-missions/progress.sp"
 #include "titan-missions/notices.sp"
 #include "titan-missions/sidequest-rules.sp"
+#include "titan-missions/sidequest-defuse-rules.sp"
+#include "titan-missions/sidequest-tank-rules.sp"
+#include "titan-missions/sidequest-sniper-rules.sp"
+#include "titan-missions/sidequest-supply-rules.sp"
+#include "titan-missions/sidequest-laststand-rules.sp"
+#include "titan-missions/sidequest-rules-race.sp"
+#include "titan-missions/sidequest-rules-duel.sp"
+#include "titan-missions/sidequest-capture-rules.sp"
+#include "titan-missions/sidequest-kills-pure.sp"
 #include "titan-missions/sidequest-state.sp"
 #include "titan-missions/sidequest-zones.sp"
+#include "titan-missions/sidequest-look.sp"
 #include "titan-missions/sidequest-npc.sp"
 #include "titan-missions/sidequest-escort.sp"
 #include "titan-missions/sidequest-extract.sp"
@@ -76,9 +97,33 @@
 #include "titan-missions/sidequest-noupgrades.sp"
 #include "titan-missions/sidequest-mvm.sp"
 #include "titan-missions/sidequest-mvm-credits.sp"
+#include "titan-missions/sidequest-defuse.sp"
+#include "titan-missions/sidequest-tank.sp"
+#include "titan-missions/sidequest-sniper.sp"
+#include "titan-missions/sidequest-supply.sp"
+#include "titan-missions/sidequest-laststand.sp"
+#include "titan-missions/sidequest-medic.sp"
+#include "titan-missions/sidequest-nest.sp"
+#include "titan-missions/sidequest-nest-giant.sp"
+#include "titan-missions/sidequest-race.sp"
+#include "titan-missions/sidequest-duel.sp"
+#include "titan-missions/sidequest-duel-tick.sp"
+#include "titan-missions/sidequest-hotzone.sp"
+#include "titan-missions/sidequest-crate.sp"
+#include "titan-missions/sidequest-kills.sp"
+#include "titan-missions/sidequest-wanted.sp"
+#include "titan-missions/sidequest-king.sp"
+#include "titan-missions/sidequest-wager.sp"
+#include "titan-missions/sidequest-pumpkin.sp"
+#include "titan-missions/sidequest-pickups.sp"
+#include "titan-missions/sidequest-goldrush.sp"
+#include "titan-missions/sidequest-ducks.sp"
+#include "titan-missions/sidequest-heist.sp"
+#include "titan-missions/sidequest-cart.sp"
 #include "titan-missions/sidequest-api.sp"
 #include "titan-missions/sidequest-kinds.sp"
 #include "titan-missions/sidequest-kinds-tick.sp"
+#include "titan-missions/sidequest-capture.sp"
 #include "titan-missions/sidequest-director.sp"
 #include "titan-missions/sidequest-lifecycle.sp"
 

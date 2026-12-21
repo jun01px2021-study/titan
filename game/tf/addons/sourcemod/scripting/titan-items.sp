@@ -31,7 +31,7 @@
 #include <titan/common/format>
 #include <titan/common/motd>
 #include <titan/common/wrap>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/perf>
 #include <titan/items>
 #include <titan/arcade>
@@ -56,6 +56,7 @@
 #include "titan-items/preview.sp"
 #include "titan-items/store.sp"
 #include "titan-items/trade.sp"
+#include "titan-items/chestoffer.sp"
 
 public Plugin myinfo =
 {
@@ -69,6 +70,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanItems_AnnounceItem", Native_AnnounceItem);
+	CreateNative("TitanItems_OfferChest", Native_OfferChest);
 	RegPluginLibrary(TITAN_ITEMS_LIBRARY);
 	return APLRes_Success;
 }

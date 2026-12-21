@@ -166,13 +166,17 @@ export type GuildLinkJoin = z.infer<typeof guildLinkJoinSchema>;
 /* ----------------------------- invite search ------------------------------ */
 
 export const guildInviteSearchQuerySchema = z.object({
-	/** Name prefix or SteamID; empty lists people the officer follows. */
+	/** Name prefix or SteamID; empty lists people the officer knows and players online (#1056). */
 	q: z.string().trim().max(64).default(""),
 });
 
 export const guildInviteCandidateSchema = z.object({
 	avatar: z.string(),
 	name: z.string(),
+	/** On the site in the last 10 minutes or in game now (#1056). */
+	online: z.boolean().optional(),
+	/** Why they are suggested ("Friends", "Traded with you"), when they are a contact. */
+	reason: z.string().optional(),
 	/** free: can be invited; invited: has an open invite; in_guild: in a guild. */
 	status: z.enum(["free", "invited", "in_guild"]),
 	steamId: z.string(),
@@ -182,8 +186,11 @@ export type GuildInviteCandidate = z.infer<typeof guildInviteCandidateSchema>;
 
 export const guildInviteSearchSchema = z.object({
 	items: z.array(guildInviteCandidateSchema),
-	/** search: matches of `q`; following: people the officer follows. */
-	source: z.enum(["search", "following"]),
+	/**
+	 * search: matches of `q`, contacts and online players first; suggested:
+	 * no `q`, the officer's contacts and players online (#1056).
+	 */
+	source: z.enum(["search", "suggested"]),
 });
 export type GuildInviteSearch = z.infer<typeof guildInviteSearchSchema>;
 

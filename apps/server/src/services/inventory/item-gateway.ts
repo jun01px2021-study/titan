@@ -18,6 +18,7 @@
 // field lists ITEM_COPY_FIELDS / BANK_COPY_FIELDS (packages/db items model).
 import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 
+import { assertNoMedals } from "../medals/locked";
 import { recordDrops, recordGiftDrops } from "./item-drops";
 import {
 	type ItemCause,
@@ -28,7 +29,7 @@ import {
 	reserveSerials,
 } from "./item-history";
 import { originOfCause, type StoredItemOrigin } from "./item-origin";
-import { levelDefsOf, rollItemLevel } from "./levels";
+import { levelDefsOf, missingLevels, rollItemLevel } from "./levels";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -281,6 +282,15 @@ export async function handOver(
 	session: ClientSession,
 	extra: Record<string, unknown> = {}
 ): Promise<number | null> {
+	// A medal never changes hands (#769).
+	const row = await InventoryItemModel.findOne(
+		{ _id: rowId },
+		{ itemId: 1 },
+		{ session }
+	).lean<{ itemId: ObjectId }>();
+	if (row) {
+		await assertNoMedals([row.itemId], session);
+	}
 	const before = await InventoryItemModel.findOneAndUpdate(
 		{ ...extra, _id: rowId, userId: from },
 		{
@@ -340,6 +350,17 @@ export async function moveToMarket(
 	listing: { id: Id; price: number },
 	session: ClientSession
 ): Promise<{ row: InventoryRowLean; snapshot: ListingSnapshot } | null> {
+	// A medal is never listed (#769).
+	const first = await InventoryItemModel.findOne(
+		filter,
+		{ itemId: 1 },
+		{
+			session,
+		}
+	).lean<{ itemId: ObjectId }>();
+	if (first) {
+		await assertNoMedals([first.itemId], session);
+	}
 	const removed = await InventoryItemModel.findOneAndDelete(filter, {
 		session,
 	}).lean<InventoryRowLean>();
@@ -394,6 +415,11 @@ export async function moveFromMarket(
 ): Promise<ObjectId> {
 	const snap = listing.snapshot ?? {};
 	const carried = pickCopyData(snap, ITEM_COPY_FIELDS);
+	// A copy listed before item levels gets its one roll on the way back (#851).
+	const [level] = await missingLevels(
+		[{ itemId: listing.itemId, level: snap.level }],
+		session
+	);
 	const _id = new mongoose.Types.ObjectId();
 	const sold = event === "sold";
 	const [serial] = await recordItemEvents(
@@ -430,6 +456,7 @@ export async function moveFromMarket(
 				loadoutSlot: null,
 				quantity: 1,
 				...carried,
+				...(level === undefined ? {} : { level }),
 				serial,
 				steamId: to.steamId ?? undefined,
 				userId: to.userId,

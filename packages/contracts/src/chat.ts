@@ -24,6 +24,7 @@ import {
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { PageResult, SearchedPage } from "./pagination";
+import type { PlayerMarkFields } from "./player-marks";
 import type { TitleRef } from "./titles-catalog";
 
 export {
@@ -110,7 +111,8 @@ export type CreatePartyBody = z.input<typeof createPartyBodySchema>;
 
 export type ChatBadge = "root" | "admin" | "mod" | "plus" | null;
 
-export interface ChatAuthor {
+/** `contributor` and `guild`: the marks beside the name (#766). */
+export interface ChatAuthor extends PlayerMarkFields {
 	avatar: string;
 	badge: ChatBadge;
 	/** True while it is this player's birthday in their own time zone. */

@@ -47,7 +47,7 @@ const SAMPLE_META: ContractMeta = {
 
 const CATEGORY_LABEL: Record<ContractMeta["category"], string> = {
 	class: "Class (ranked, level gate)",
-	job: "Job (the restocking board)",
+	job: "Bounty (the restocking board)",
 	side: "Side (no fees, daily cap)",
 };
 

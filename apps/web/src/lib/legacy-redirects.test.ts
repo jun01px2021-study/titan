@@ -145,11 +145,29 @@ describe("legacy redirects", () => {
 	test("the HUD builder's old address leads to its Studio tab", () => {
 		// LEGACY_REDIRECTS are permanent (next.config.ts) and Next keeps the
 		// query string (e2e: flows/shell.spec.ts).
-		expect(new Map(LEGACY_REDIRECTS).get("/hud")).toBe("/sfm/hud");
-		expect(served("/sfm/hud")).toBe(true);
+		expect(new Map(LEGACY_REDIRECTS).get("/hud")).toBe("/studio/hud");
+		expect(served("/studio/hud")).toBe(true);
 		expect(served("/hud")).toBe(false);
 		// The builder's pictures under /hud/tf2 keep loading.
 		expect(redirected("/hud/tf2/timer-progress.webp")).toBe(false);
+	});
+
+	test("Studio's old /sfm addresses lead to its tabs in one hop", () => {
+		// #1293: the tools moved from /sfm to /studio/<tool>.
+		const map = new Map(LEGACY_REDIRECTS);
+		expect(map.get("/sfm")).toBe("/studio/film");
+		expect(map.get("/sfm/hud")).toBe("/studio/hud");
+		expect(map.get("/sfm/missions")).toBe("/studio/missions");
+		expect(map.get("/hud")).toBe("/studio/hud");
+		// Each tab is a page and no redirect of its own (no chains).
+		for (const tab of ["/studio/film", "/studio/hud", "/studio/missions"]) {
+			expect(served(tab), tab).toBe(true);
+			expect(redirected(tab), tab).toBe(false);
+		}
+		expect(served("/sfm")).toBe(false);
+		expect(served("/sfm/hud")).toBe(false);
+		expect(redirected("/sfm/anything/else")).toBe(true);
+		expect(served("/studio")).toBe(false);
 	});
 
 	test("the external short links leave the site and hide no page", () => {

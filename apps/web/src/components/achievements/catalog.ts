@@ -28,7 +28,7 @@ export const ACHIEVEMENT_GROUPS: {
 	name: string;
 }[] = [
 	{
-		blurb: "Kills, robots, rounds, quests and the hours you put in.",
+		blurb: "Kills, robots, rounds, daily contracts and the hours you put in.",
 		id: "field",
 		name: "In the field",
 	},
@@ -134,8 +134,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
 		id: "contractor",
 		name: "Contractor",
 		read: (p) => p.stats.questsCompleted,
-		task: "Complete {n} quests",
-		unit: "quests",
+		task: "Complete {n} daily contracts",
+		unit: "daily contracts",
 	},
 	{
 		emblem: "timer",

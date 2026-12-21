@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ContractsHubView } from "./contracts-hub-view";
+import { CONTRACTS_TABS, type ContractsTab, TAB_TITLE } from "./hub-tabs";
 import { DEFAULT_VIEW } from "./hub-url";
 import { rewardsLine } from "./hub-words";
 import { claim, drop, pin, play, report, take } from "./sample-actions";
@@ -28,10 +29,13 @@ const STATES: { id: SampleState; label: string }[] = [
 export function ContractsHubPreview({
 	now,
 	state,
+	tab,
 }: {
 	/** The server clock of this request, in ms. */
 	now: number;
 	state: SampleState;
+	/** The Contracts tab drawn (Daily, Campaign or Bounties). */
+	tab: ContractsTab;
 }) {
 	// The clock the sample "server" answers with: `base` at the moment it was
 	// set, plus the time since.
@@ -100,10 +104,22 @@ export function ContractsHubPreview({
 							<Link
 								aria-current={s.id === state ? "page" : undefined}
 								className="rounded-full px-2 py-0.5 hover:bg-tint-strong aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-								href={`/contracts-hub-preview?state=${s.id}`}
+								href={`/contracts-hub-preview?state=${s.id}&tab=${tab}`}
 								key={s.id}
 							>
 								{s.label}
+							</Link>
+						))}
+					</span>
+					<span className="flex flex-wrap gap-1">
+						{CONTRACTS_TABS.map((t) => (
+							<Link
+								aria-current={t === tab ? "page" : undefined}
+								className="rounded-full px-2 py-0.5 hover:bg-tint-strong aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+								href={`/contracts-hub-preview?state=${state}&tab=${t}`}
+								key={t}
+							>
+								{TAB_TITLE[t]}
 							</Link>
 						))}
 					</span>
@@ -133,6 +149,7 @@ export function ContractsHubPreview({
 				hub={{ ...hub, now: new Date(base).toISOString() }}
 				loading={state === "loading"}
 				onViewChange={setView}
+				tab={tab}
 				view={view}
 			/>
 		</>

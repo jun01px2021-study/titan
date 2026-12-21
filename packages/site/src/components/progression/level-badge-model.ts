@@ -1,7 +1,14 @@
 import {
+	ADMIN_RANK_MIN_LEVEL,
+	ADMIN_RANKS,
+	type AdminRank,
+	adminRankForLevel,
+} from "@hype/contracts/admin-xp";
+import {
 	COLLECTOR_RANKS,
 	type CollectorKind,
 } from "@hype/contracts/collector-levels";
+import { CONTRIBUTOR_LEVELS } from "@hype/contracts/contributor-levels";
 
 /**
  * Level badges: which badge a career level or a season level shows. Pure
@@ -165,3 +172,37 @@ export function collectorLabel(kind: CollectorKind, level: number): string {
 		COLLECTOR_RANKS[Math.min(COLLECTOR_RANKS.length - 1, Math.floor(n / 5))];
 	return `${kind === "items" ? "Item" : "Card"} collector level ${formatNumberFull(n)}, ${rank}`;
 }
+
+/*
+ * Admin levels (#1164) and contributor levels (#676): which badge each level
+ * shows (#1240, staff-level-badge.tsx). Designer 2's art has one badge per
+ * admin rank and per contributor level (@hype/contracts/level-badges); the
+ * admin badge carries the level number, so every admin level looks
+ * different too. A level's key (`admin:<rank>:<step>`) can take its own art.
+ */
+
+export interface AdminLevelLook {
+	rank: AdminRank;
+	/** The level within its rank from 0; null when only the rank is known. */
+	step: number | null;
+}
+
+/** The badge of an admin level, or of a rank alone (`level` undefined). */
+export function adminLevelLook(
+	rank: AdminRank,
+	level?: number
+): AdminLevelLook {
+	if (level === undefined || !Number.isFinite(level)) {
+		return { rank: ADMIN_RANKS.includes(rank) ? rank : "recruit", step: null };
+	}
+	const n = clampLevel(level);
+	const own = adminRankForLevel(n);
+	return { rank: own, step: n - ADMIN_RANK_MIN_LEVEL[own] };
+}
+
+/** A contributor level as 1 to 5. */
+export const contributorStep = (level: number): number =>
+	Math.min(
+		CONTRIBUTOR_LEVELS.length,
+		Math.max(1, Math.floor(Number.isFinite(level) ? level : 1))
+	);

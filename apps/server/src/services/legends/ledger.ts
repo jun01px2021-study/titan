@@ -9,6 +9,10 @@
 // Deltas are batched per bucket (`legendLedgerBucket`): one `$inc` upsert per
 // player, kind, code, UTC minute and source, so the table grows with play
 // minutes and not with hits.
+//
+// A row with a `key` (healing prevented, ./heal-prevented.ts) is its own
+// bucket (`key:<key>`) and is written with `$setOnInsert` only, so the same
+// key never counts twice, whatever runs again.
 import {
 	type LegendLedgerKind,
 	legendLedgerKind,
@@ -35,6 +39,8 @@ export interface LegendLedgerDelta {
 	at?: Date | null;
 	code?: string | null;
 	delta: number;
+	/** Unique per thing counted: the row is its own bucket, written once. */
+	key?: string | null;
 	kind?: string | null;
 	src?: LegendDeltaSource | null;
 	steamId: string | null;
@@ -60,6 +66,8 @@ export interface LegendLedgerBucket {
 		userId: Id | null;
 		weapon: string | null;
 	};
+	/** A keyed bucket: written once (`$setOnInsert`), never added to. */
+	keyed: boolean;
 	units: number;
 }
 
@@ -119,19 +127,24 @@ export function legendLedgerBucket(f: LegendLedgerBucket["fields"]): string {
 	].join("|");
 }
 
-/** Batch deltas into buckets (pure), in first-seen order. */
+/** Batch deltas into buckets (pure), in first-seen order; a key counts once. */
 export function legendLedgerBuckets(
 	rows: readonly LegendLedgerDelta[]
 ): LegendLedgerBucket[] {
 	const out = new Map<string, LegendLedgerBucket>();
 	for (const row of rows) {
 		const fields = fieldsOf(row);
-		const bucket = legendLedgerBucket(fields);
+		const key = text(row.key);
+		const bucket = key ? `key:${key}` : legendLedgerBucket(fields);
+		if (key && out.has(bucket)) {
+			continue;
+		}
 		const sum = out.get(bucket) ?? {
 			amount: 0,
 			bucket,
 			events: 0,
 			fields,
+			keyed: Boolean(key),
 			units: 0,
 		};
 		sum.amount += row.delta;
@@ -156,10 +169,19 @@ export async function writeLegendLedger(
 		buckets.map((b) => ({
 			updateOne: {
 				filter: { bossId, bucket: b.bucket },
-				update: {
-					$inc: { amount: b.amount, events: b.events, units: b.units },
-					$setOnInsert: b.fields,
-				},
+				update: b.keyed
+					? {
+							$setOnInsert: {
+								...b.fields,
+								amount: b.amount,
+								events: b.events,
+								units: b.units,
+							},
+						}
+					: {
+							$inc: { amount: b.amount, events: b.events, units: b.units },
+							$setOnInsert: b.fields,
+						},
 				upsert: true,
 			},
 		})),

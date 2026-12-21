@@ -25,6 +25,7 @@ import {
 	serializeOrder,
 	TRADE_ROLLED_BACK,
 } from "./records";
+import { assertNoTradeHold, holdOnOrder, tradeHoldFor } from "./trade-hold";
 
 export type CreateOrderInput = BotOrderRequest & {
 	idempotencyKey?: string | undefined;
@@ -122,11 +123,21 @@ async function insertOrder(
 	throw new TradebotError(503, "CODE_EXHAUSTED", "Please try again");
 }
 
-/** SteamIDs/users whose earlier key payment was reversed on Steam may not trade with the bot again. */
+/**
+ * SteamIDs/users whose earlier payment Steam rolled back or reversed (by
+ * trade status or by offer state, #1253) may not trade with the bot again.
+ */
 const blockedFromKeys = (userId: Id, steamId: string) =>
 	KeyPaymentModel.exists({
-		$or: [{ userId }, { steamId }],
-		tradeStatus: { $in: [...TRADE_ROLLED_BACK] },
+		$and: [
+			{ $or: [{ userId }, { steamId }] },
+			{
+				$or: [
+					{ tradeStatus: { $in: [...TRADE_ROLLED_BACK] } },
+					{ "refund.reason": "STEAM_ROLLBACK" },
+				],
+			},
+		],
 	});
 
 export async function createOrder(
@@ -197,6 +208,9 @@ export async function createOrder(
 			{ details: { orderId: String(open._id) } }
 		);
 	}
+	// Steam would hold the trade: refuse with the days (the bot checks again on every offer).
+	const hold = await tradeHoldFor(userId, config);
+	assertNoTradeHold(hold);
 	const result = await insertOrder(
 		{
 			...terms,
@@ -207,6 +221,7 @@ export async function createOrder(
 			open: true,
 			status: "pending",
 			steamId: profile.steamId,
+			tradeHold: holdOnOrder(hold),
 			userId,
 		},
 		userId,

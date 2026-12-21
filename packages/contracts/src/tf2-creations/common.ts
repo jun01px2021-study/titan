@@ -33,7 +33,7 @@ export const visibilitySchema = z.enum(VISIBILITIES);
 export type Visibility = z.infer<typeof visibilitySchema>;
 
 /** The kinds the server stores. A kind is added with its contract, routes and screens. */
-export const CREATION_KINDS = ["loadout"] as const;
+export const CREATION_KINDS = ["loadout", "mission"] as const;
 export const creationKindSchema = z.enum(CREATION_KINDS);
 export type CreationKind = z.infer<typeof creationKindSchema>;
 

@@ -105,6 +105,8 @@ export const SERVER_SECTIONS = {
 	community: "challenges-contracts",
 	content: "server-admin",
 	dodgeball: "presentation-gamemodes",
+	/** Event hosts on this server while their event runs (#836). */
+	eventhosts: "server-admin",
 	/** Salted hashes of banned IPs (official servers only). */
 	ipbans: "server-admin",
 	law: "quests-law",

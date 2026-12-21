@@ -2,7 +2,10 @@
 // The route is a nav mesh path from TF2's own VScript NavMesh API, run in
 // titan/spots.inc's script entity (no gamedata, nothing client-side). The
 // Civilian walks it through OnPlayerRunCmd while an owner is near; when it is
-// stuck it jumps, and after a while it is put on its next waypoint.
+// stuck it jumps, and after a while it is put on its next waypoint. In a PvP
+// race (#1274) each team walks its own Civilian on the same route: RED's
+// (lane 0, NPC slot 0) from the start to the goal, BLU's (lane 1, slot 1)
+// the other way.
 
 #define SQ_PATH_MAX 48
 #define SQ_PATH_REACHED 64.0
@@ -11,12 +14,12 @@
 
 float g_flSqPath[SQ_PATH_MAX][3];
 int g_iSqPathCount;
-int g_iSqPathAt;            // the waypoint it walks to
 float g_flSqPathLength;     // start to goal, for the progress
-bool g_bSqEscortWalk;
-bool g_bSqEscortJump;
-float g_flSqStuckPos[3];
-float g_flSqStuckSince;
+static int s_iSqPathAt[2];  // the waypoint each lane walks to (in its own order)
+static bool s_bSqEscortWalk[2];
+static bool s_bSqEscortJump[2];
+static float s_flSqStuckPos[2][3];
+static float s_flSqStuckSince[2];
 
 // %% is a literal % for FormatEx; the six %.0f are the start and the goal.
 stock const char SQ_PATH_SCRIPT[] =
@@ -48,8 +51,7 @@ stock const char SQ_PATH_SCRIPT[] =
 /** Asks the nav mesh for a walk from `from` to `to` for `team` (0: the quest team). False without a path. */
 bool SideQuestEscort_BuildPath(const float from[3], const float to[3], int team = 0)
 {
-	g_iSqPathCount = 0;
-	g_iSqPathAt = 0;
+	SideQuestEscort_Reset();
 	g_flSqPathLength = 0.0;
 	int ent = TitanSpots_Script();
 	if (ent == -1)
@@ -86,9 +88,6 @@ bool SideQuestEscort_BuildPath(const float from[3], const float to[3], int team 
 			g_flSqPathLength += GetVectorDistance(g_flSqPath[at - 1], g_flSqPath[at]);
 		}
 	}
-	g_bSqEscortWalk = false;
-	g_bSqEscortJump = false;
-	g_flSqStuckSince = 0.0;
 	return g_iSqPathCount >= 2 && g_flSqPathLength > 0.0;
 }
 
@@ -99,13 +98,19 @@ static float SideQuestEscort_Flat(const float a[3], const float b[3])
 	return SquareRoot(dx * dx + dy * dy);
 }
 
-/** Path still to walk from `pos`. */
-static float SideQuestEscort_Remaining(const float pos[3])
+/** Waypoint `i` of `lane`'s walk: lane 1 walks the route backwards. */
+static int SideQuestEscort_Index(int lane, int i)
 {
-	float left = GetVectorDistance(pos, g_flSqPath[g_iSqPathAt]);
-	for (int i = g_iSqPathAt + 1; i < g_iSqPathCount; i++)
+	return lane == 1 ? g_iSqPathCount - 1 - i : i;
+}
+
+/** Path still to walk from `pos` on `lane`. */
+static float SideQuestEscort_Remaining(const float pos[3], int lane)
+{
+	float left = GetVectorDistance(pos, g_flSqPath[SideQuestEscort_Index(lane, s_iSqPathAt[lane])]);
+	for (int i = s_iSqPathAt[lane] + 1; i < g_iSqPathCount; i++)
 	{
-		left += GetVectorDistance(g_flSqPath[i - 1], g_flSqPath[i]);
+		left += GetVectorDistance(g_flSqPath[SideQuestEscort_Index(lane, i - 1)], g_flSqPath[SideQuestEscort_Index(lane, i)]);
 	}
 	return left;
 }
@@ -113,24 +118,25 @@ static float SideQuestEscort_Remaining(const float pos[3])
 /**
  * One tick: moves the waypoint on, walks only with `near` owners close,
  * handles getting stuck and returns true at the goal. `done` gets the part of
- * the path walked (0 to the path length).
+ * the path walked (0 to the path length). `lane` 1 is BLU's walk in a race.
  */
-bool SideQuestEscort_Tick(int civilian, int near, float &done)
+bool SideQuestEscort_Tick(int civilian, int near, float &done, int lane = 0)
 {
 	float pos[3];
 	GetClientAbsOrigin(civilian, pos);
-	while (g_iSqPathAt < g_iSqPathCount - 1 && SideQuestEscort_Flat(pos, g_flSqPath[g_iSqPathAt]) <= SQ_PATH_REACHED)
+	while (s_iSqPathAt[lane] < g_iSqPathCount - 1 && SideQuestEscort_Flat(pos, g_flSqPath[SideQuestEscort_Index(lane, s_iSqPathAt[lane])]) <= SQ_PATH_REACHED)
 	{
-		g_iSqPathAt++;
+		s_iSqPathAt[lane]++;
 	}
-	float left = SideQuestEscort_Remaining(pos);
+	int next = SideQuestEscort_Index(lane, s_iSqPathAt[lane]);
+	float left = SideQuestEscort_Remaining(pos, lane);
 	done = g_flSqPathLength - left;
 	if (done < 0.0)
 	{
 		done = 0.0;
 	}
-	bool atGoal = g_iSqPathAt == g_iSqPathCount - 1 && SideQuestEscort_Flat(pos, g_flSqPath[g_iSqPathAt]) <= SQ_PATH_GOAL;
-	g_bSqEscortWalk = SideQuest_EscortMoves(near, atGoal);
+	bool atGoal = s_iSqPathAt[lane] == g_iSqPathCount - 1 && SideQuestEscort_Flat(pos, g_flSqPath[next]) <= SQ_PATH_GOAL;
+	s_bSqEscortWalk[lane] = SideQuest_EscortMoves(near, atGoal);
 	if (atGoal)
 	{
 		done = g_flSqPathLength;
@@ -138,49 +144,54 @@ bool SideQuestEscort_Tick(int civilian, int near, float &done)
 	}
 
 	float now = GetGameTime();
-	if (!g_bSqEscortWalk || GetVectorDistance(pos, g_flSqStuckPos) > 24.0)
+	if (!s_bSqEscortWalk[lane] || GetVectorDistance(pos, s_flSqStuckPos[lane]) > 24.0)
 	{
-		g_flSqStuckPos[0] = pos[0];
-		g_flSqStuckPos[1] = pos[1];
-		g_flSqStuckPos[2] = pos[2];
-		g_flSqStuckSince = now;
+		s_flSqStuckPos[lane][0] = pos[0];
+		s_flSqStuckPos[lane][1] = pos[1];
+		s_flSqStuckPos[lane][2] = pos[2];
+		s_flSqStuckSince[lane] = now;
 	}
-	else if (now - g_flSqStuckSince >= 4.0)
+	else if (now - s_flSqStuckSince[lane] >= 4.0)
 	{
 		float hop[3];
-		hop[0] = g_flSqPath[g_iSqPathAt][0];
-		hop[1] = g_flSqPath[g_iSqPathAt][1];
-		hop[2] = g_flSqPath[g_iSqPathAt][2] + 16.0;
+		hop[0] = g_flSqPath[next][0];
+		hop[1] = g_flSqPath[next][1];
+		hop[2] = g_flSqPath[next][2] + 16.0;
 		float zero[3];
 		TeleportEntity(civilian, hop, NULL_VECTOR, zero);
-		g_flSqStuckPos[0] = hop[0];
-		g_flSqStuckPos[1] = hop[1];
-		g_flSqStuckPos[2] = hop[2];
-		g_flSqStuckSince = now;
+		s_flSqStuckPos[lane][0] = hop[0];
+		s_flSqStuckPos[lane][1] = hop[1];
+		s_flSqStuckPos[lane][2] = hop[2];
+		s_flSqStuckSince[lane] = now;
 	}
-	else if (now - g_flSqStuckSince >= 2.0)
+	else if (now - s_flSqStuckSince[lane] >= 2.0)
 	{
-		g_bSqEscortJump = true;
+		s_bSqEscortJump[lane] = true;
 	}
 	return false;
 }
 
-/** OnPlayerRunCmd for the Civilian: face the next waypoint and walk. */
+/** OnPlayerRunCmd for a Civilian (slot 0, or slot 1 in a race): face its next waypoint and walk. */
 Action SideQuestEscort_RunCmd(int client, int &buttons, float vel[3], float angles[3])
 {
-	if (g_iSqKind != SQ_KIND_ESCORT || g_iSqPathCount == 0 || client != SideQuestNpc_Get(0) || !IsPlayerAlive(client))
+	if (g_iSqKind != SQ_KIND_ESCORT || g_iSqPathCount == 0 || client <= 0 || !IsPlayerAlive(client))
+	{
+		return Plugin_Continue;
+	}
+	int lane = client == SideQuestNpc_Get(0) ? 0 : (client == SideQuestNpc_Get(1) ? 1 : -1);
+	if (lane == -1)
 	{
 		return Plugin_Continue;
 	}
 	vel[0] = 0.0;
 	vel[1] = 0.0;
 	vel[2] = 0.0;
-	if (g_bSqEscortWalk)
+	if (s_bSqEscortWalk[lane])
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		float dir[3];
-		MakeVectorFromPoints(pos, g_flSqPath[g_iSqPathAt], dir);
+		MakeVectorFromPoints(pos, g_flSqPath[SideQuestEscort_Index(lane, s_iSqPathAt[lane])], dir);
 		dir[2] = 0.0;
 		float look[3];
 		GetVectorAngles(dir, look);
@@ -189,19 +200,24 @@ Action SideQuestEscort_RunCmd(int client, int &buttons, float vel[3], float angl
 		angles[2] = 0.0;
 		TeleportEntity(client, NULL_VECTOR, angles, NULL_VECTOR);
 		vel[0] = SQ_ESCORT_SPEED;
-		if (g_bSqEscortJump)
+		if (s_bSqEscortJump[lane])
 		{
 			buttons |= IN_JUMP;
-			g_bSqEscortJump = false;
+			s_bSqEscortJump[lane] = false;
 		}
 	}
 	return Plugin_Changed;
 }
 
+/** Both lanes back to their first waypoint, standing. */
 void SideQuestEscort_Reset()
 {
 	g_iSqPathCount = 0;
-	g_iSqPathAt = 0;
-	g_bSqEscortWalk = false;
-	g_bSqEscortJump = false;
+	for (int lane = 0; lane < 2; lane++)
+	{
+		s_iSqPathAt[lane] = 0;
+		s_bSqEscortWalk[lane] = false;
+		s_bSqEscortJump[lane] = false;
+		s_flSqStuckSince[lane] = 0.0;
+	}
 }

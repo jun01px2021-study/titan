@@ -17,9 +17,10 @@ import { POSTS_KEY, type TradePostCatalog } from "./types";
 const MIN_LETTERS = 2;
 
 /**
- * Search the item catalogue by name and pick one item. Used for the Wants of
- * a post and for the board's "Has" and "Wants" filters. Results are real
- * buttons under the field; picking one clears the search.
+ * Search the item catalogue by name and pick one item: the board's "Has"
+ * and "Wants" filters, a quick type-ahead in a popover. Forms that pick
+ * items (a post's Wants) use the shared item picker (#937) instead. Results
+ * are real buttons under the field; picking one clears the search.
  */
 export function ItemSearch({
 	label,

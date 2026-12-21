@@ -43,7 +43,7 @@ export async function poolForServer(
 						offMissions: missionsNow(entry.offMissions),
 					})),
 					id: String(doc._id),
-					maps: [...new Set(doc.maps.map((entry) => entry.map))],
+					maps: cycleMaps(doc.maps),
 					name: doc.name,
 					offMissions: doc.maps.flatMap((entry) => entry.offMissions),
 					revision: doc.revision,
@@ -51,6 +51,21 @@ export async function poolForServer(
 			: null,
 		template: template ? templateRef(template) : null,
 	};
+}
+
+/**
+ * The map cycle file of a pool, each map once in play order. A UMC pool with
+ * vote groups and also maps without a group (Multi-Mod: the vote lists plus
+ * the server's short mapcycle.txt) keeps those two apart: the cycle is only
+ * the maps without a group. Otherwise every map of the pool.
+ */
+export function cycleMaps(
+	entries: readonly { group?: string | null; map: string }[]
+): string[] {
+	const plain = entries.filter((entry) => !entry.group);
+	const cycle =
+		plain.length > 0 && plain.length < entries.length ? plain : entries;
+	return [...new Set(cycle.map((entry) => entry.map))];
 }
 
 /** "Picked up" in the admin panel; one write per READ_WRITE_MS when nothing changed. */

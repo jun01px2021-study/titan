@@ -67,6 +67,15 @@ native TitanLegendsEgg TitanLegends_SpawnFromEgg(int client, int slot, char[] na
  */
 forward void TitanLegends_OnEggFailed(int userid, int slot);
 
+/**
+ * `client` is the bot of a neutral legend on a normal server (#1178): out,
+ * coming, or killed a moment ago. Its team flips with the fight, so a kill
+ * between it and a player of its current team is not a teamkill; team based
+ * stats count it as everyone's enemy. Guard with
+ * GetFeatureStatus(FeatureType_Native, "TitanLegends_IsNeutral").
+ */
+native bool TitanLegends_IsNeutral(int client);
+
 public SharedPlugin __pl_titan_legends =
 {
 	name = TITAN_LEGENDS_LIBRARY,
@@ -83,5 +92,6 @@ public void __pl_titan_legends_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanLegends_CanSpawnFromEgg");
 	MarkNativeAsOptional("TitanLegends_SpawnFromEgg");
+	MarkNativeAsOptional("TitanLegends_IsNeutral");
 }
 #endif

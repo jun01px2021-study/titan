@@ -117,7 +117,7 @@ describe("ledgerHref", () => {
 			refId: event,
 			refType: "GameEvent",
 		});
-		expect(ledgerHref(quest, known, "self")).toBe("/contracts?view=pool");
+		expect(ledgerHref(quest, known, "self")).toBe("/contracts/daily");
 		// The quest page is the player's own: staff get no link there.
 		expect(ledgerHref(quest, known, "staff")).toBeNull();
 	});

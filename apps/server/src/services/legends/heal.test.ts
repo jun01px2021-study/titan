@@ -1,7 +1,9 @@
 // Heals of Defeat the 7 Legends (#1002): regen over the time of a legend's
 // turn (once), a missed order's heal (never above full), the second wind
 // (once), the escort's share and kill, the counterattack line, and nothing
-// on a beaten legend.
+// on a beaten legend. Healing prevented: a filled order, a stopped second
+// wind, a counterattack held off and a killed escort each write one
+// `healPrevented` ledger row, once.
 //
 // Run: bun test src/services/legends/heal.test.ts
 import {
@@ -15,22 +17,28 @@ import {
 import {
 	legendCapHeal,
 	legendCounterattackHeal,
+	legendEscortHeal,
 	legendEscortSplit,
 	legendHealConfig,
+	legendOrderDay,
 	legendRegenHeal,
 	legendSecondWind,
 	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
 import {
 	LegendBossModel,
+	LegendDeltaModel,
 	LegendHealModel,
 	LegendHuntModel,
+	LegendLedgerModel,
+	LegendOrderModel,
 	type mongoose,
 } from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { ensureLegendOrders, settleLegendOrders } from "./fight";
 import { legendEscortFold, requestLegendFold } from "./fold";
+import { counterattackPrevented, escortPrevented } from "./heal-prevented";
 import { legendRegenWindow, runLegendHeals } from "./heal-tick";
 
 setDefaultTimeout(30_000);
@@ -240,5 +248,131 @@ describe("heals", () => {
 		});
 		expect(await runLegendHeals(when)).toEqual({ healed: 0 });
 		expect(await LegendHealModel.countDocuments({ bossId: id })).toBe(0);
+	});
+});
+
+/** The boss's healing prevented rows: [code, amount, player]. */
+async function preventedOf(bossId: Id): Promise<unknown[][]> {
+	const rows = await LegendLedgerModel.find({ bossId, kind: "healPrevented" })
+		.sort({ code: 1 })
+		.lean();
+	return rows.map((r) => [r.code, r.amount, r.steamId]);
+}
+
+describe("healing prevented", () => {
+	test("an escort killed stops the rest of its turn's heal, or a whole turn", () => {
+		const turn = rotationTurnAt(new Date(Date.UTC(2027, 0, 1, 12)));
+		const { escort } = legendHealConfig(turn.slot);
+		if (!escort) {
+			throw new Error("no escort");
+		}
+		const mid = new Date(turn.startsAt.getTime() + HOUR);
+		const rest = turn.endsAt.getTime() - mid.getTime();
+		const whole = turn.endsAt.getTime() - turn.startsAt.getTime();
+		const other = (turn.slot % 7) + 1;
+		expect(escortPrevented({ maxHealth: MAX, slot: turn.slot }, mid)).toBe(
+			legendEscortHeal(escort, MAX, rest)
+		);
+		expect(escortPrevented({ maxHealth: MAX, slot: other }, mid)).toBe(
+			legendEscortHeal(escort, MAX, whole)
+		);
+	});
+
+	test("a filled order counts the missed-order heal it stopped, once", async () => {
+		const now = Date.now();
+		const { id, slot } = await seed(now, { damage: 500_000 });
+		await ensureLegendOrders(new Date(now));
+		await LegendOrderModel.updateMany({ bossId: id }, { progress: 1e9 });
+		expect(await settleLegendOrders(new Date(now))).toEqual({
+			filled: 3,
+			missed: 0,
+		});
+		await settleLegendOrders(new Date(now + 60_000));
+		const each = MAX * legendHealConfig(slot).healOnMiss;
+		const rows = await preventedOf(id);
+		expect(rows).toHaveLength(3);
+		expect(rows.every(([, amount, who]) => amount === each && !who)).toBe(true);
+	});
+
+	test("a second wind stopped by its order counts the heal it would have done", async () => {
+		const now = Date.now();
+		const { id, slot } = await seed(now, {
+			damage: 950_000,
+			phase: "lastStand",
+			regenAt: new Date(now),
+		});
+		const config = legendHealConfig(slot);
+		await LegendOrderModel.create({
+			bossId: id,
+			code: config.secondWind.order,
+			day: legendOrderDay(new Date(now - DAY - HOUR), new Date(now)),
+			endsAt: new Date(now + HOUR),
+			goal: 1,
+			progress: 1,
+			status: "filled",
+		});
+		await runLegendHeals(new Date(now));
+		await runLegendHeals(new Date(now + 60_000));
+		expect(
+			await LegendHealModel.countDocuments({ source: "second_wind" })
+		).toBe(0);
+		expect(await preventedOf(id)).toEqual([
+			["second_wind", MAX * config.secondWind.to - 50_000, null],
+		]);
+	});
+
+	test("a busy day holds off the counterattack and counts its chunk", async () => {
+		const now = Date.now();
+		const { id, slot } = await seed(now, {
+			counterDay: null,
+			damage: 500_000,
+			regenAt: new Date(now),
+		});
+		// Day 0 (from the launch, a day and an hour ago) was over the line.
+		await LegendLedgerModel.create({
+			amount: MAX * 0.05,
+			bossId: id,
+			bucket: "busy-day",
+			kind: "damage",
+			minute: new Date(now - DAY),
+			steamId: "76561198000000001",
+		});
+		await runLegendHeals(new Date(now));
+		await runLegendHeals(new Date(now + 60_000));
+		expect(
+			await LegendHealModel.countDocuments({ source: "counterattack" })
+		).toBe(0);
+		expect(await preventedOf(id)).toEqual([
+			["counterattack", counterattackPrevented(slot, MAX), null],
+		]);
+	});
+
+	test("the fold that kills the escort counts the heal it stopped", async () => {
+		const now = Date.now();
+		const { id, slot } = await seed(now, {
+			escortHp: 10,
+			escortMaxHp: 10_000,
+			phase: "weakPoint",
+			regenAt: new Date(now),
+		});
+		await LegendDeltaModel.create({
+			at: new Date(now),
+			bossId: id,
+			code: "boss_damage",
+			delta: 1000,
+			kind: "damage",
+			steamId: "76561198000000001",
+			units: 1000,
+		});
+		await requestLegendFold(String(id));
+		const boss = await LegendBossModel.findById(id).lean();
+		const dead = boss?.escortDeadAt;
+		if (!dead) {
+			throw new Error("the escort did not die");
+		}
+		const amount = escortPrevented({ maxHealth: MAX, slot }, dead);
+		expect(await preventedOf(id)).toEqual(
+			amount > 0 ? [["escort_kill", amount, null]] : []
+		);
 	});
 });

@@ -261,6 +261,7 @@ static void Today_Render(int client, JSONObject feed)
 	{
 		Format(text, sizeof(text), "%s\n  %dH: %s", text, rewardHours, reward);
 	}
+	Today_TimeXpLine(feed, text, sizeof(text));
 	menu.AddItem("help", text);
 
 	// Contracts pool (formerly quests; quests-law snapshot: nextDropAt, items)

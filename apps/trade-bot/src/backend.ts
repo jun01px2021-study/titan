@@ -69,11 +69,22 @@ export interface FulfilPayload {
 	assetIds: string[];
 	/** What every one of them is. */
 	item: BotItem;
+	/** ETradeOfferState (the processor always sends it); the backend only pays Accepted (3). */
+	offerState?: number | undefined;
 	orderId: string;
 	receivedAt: string;
 	tradeId: string;
 	tradeOfferId: string;
 	/** ETradeStatus; the backend only accepts Complete (3). */
+	tradeStatus: number;
+}
+
+/** A fulfilled trade's state now (post-fulfil verification). */
+export interface VerifyPayload {
+	/** ETradeOfferState: InvalidItems, Countered or Canceled after accept is a reversal. */
+	offerState?: number | undefined;
+	tradeOfferId: string;
+	/** ETradeStatus: a rollback status is a reversal. */
 	tradeStatus: number;
 }
 
@@ -170,6 +181,12 @@ export interface Backend extends DonationBackend {
 	}) => Promise<{ status: string }>;
 	declined: (input: DeclinePayload) => Promise<DeclineResult>;
 	fulfil: (input: FulfilPayload) => Promise<{ duplicate: boolean }>;
+	/** The accepted offer is InEscrow on Steam: tell the player (no payment until Complete). */
+	markEscrow?: (input: {
+		days?: number | undefined;
+		orderId: string;
+		tradeOfferId: string;
+	}) => Promise<{ marked: boolean }>;
 	match: (partner: string, code: string) => Promise<MatchResult>;
 	offer: (tradeOfferId: string) => Promise<OfferRecord | null>;
 	/** Fulfilled payments due for a trade-status re-check (rollback detection). */
@@ -180,10 +197,7 @@ export interface Backend extends DonationBackend {
 		tradeOfferId: string;
 	}) => Promise<void>;
 	unfulfilled: () => Promise<UnfulfilledOrder[]>;
-	verifyPayment: (input: {
-		tradeOfferId: string;
-		tradeStatus: number;
-	}) => Promise<{ reversed: boolean }>;
+	verifyPayment: (input: VerifyPayload) => Promise<{ reversed: boolean }>;
 }
 
 export interface HeartbeatPayload {
@@ -343,12 +357,20 @@ export class BackendClient implements Backend, LeaseBackend, PayoutBackend {
 		return res.payments;
 	}
 
-	verifyPayment(input: { tradeOfferId: string; tradeStatus: number }) {
+	verifyPayment(input: VerifyPayload) {
 		return this.request<{ reversed: boolean }>(
 			"POST",
 			"/payments/verify",
 			input
 		);
+	}
+
+	markEscrow(input: {
+		days?: number | undefined;
+		orderId: string;
+		tradeOfferId: string;
+	}) {
+		return this.request<{ marked: boolean }>("POST", "/trades/escrow", input);
 	}
 
 	heartbeat(input: HeartbeatPayload) {

@@ -63,6 +63,11 @@ export const LIMITS = {
 	maxCountersPerEvent: 200,
 	/** Max playtime seconds credited per player per wall-clock day. */
 	maxPlaytimeSecondsPerDay: 86_400,
+	/**
+	 * Max base "Time Played" XP (before boosts) per player per UTC day across
+	 * all servers (#199). Other XP reasons are not counted.
+	 */
+	maxTimeXpPerDay: 12_500,
 	/** Old token stays valid this long after a rotation (seconds). */
 	tokenGraceSeconds: 15 * 60,
 } as const;

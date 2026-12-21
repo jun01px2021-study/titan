@@ -182,7 +182,9 @@ static int Admin_NearestRobot(const float point[3])
  * and becomes the neutral legend there (neutral.sp). `origin`: what the fight
  * reports (LEGENDS_ORIGIN_*). An egg also needs a running wave on a robot
  * server, room for a giant at the point and, on a normal server, a map its
- * bot can walk (BadPlace). `dryRun`: check only, nothing spawns. Ok, or why
+ * bot can walk (BadPlace). Every point, egg or admin, is refused in a spawn
+ * room or where players cannot walk (#1265, TitanSpots_PointOk).
+ * `dryRun`: check only, nothing spawns. Ok, or why
  * not with `reason` for the player.
  */
 TitanLegendsEgg Legends_SpawnAt(int client, const Legend legend, int origin, bool dryRun, char[] reason, int maxlen)
@@ -198,17 +200,28 @@ TitanLegendsEgg Legends_SpawnAt(int client, const Legend legend, int origin, boo
 		strcopy(reason, maxlen, "aim at the ground where the legend should appear");
 		return TitanLegendsEgg_BadPlace;
 	}
+	if (egg && !g_bRobotServer && !Neutral_PlaceAllows(reason, maxlen))
+	{
+		return TitanLegendsEgg_BadPlace;
+	}
+	if (egg && g_bRobotServer && !g_bWindowOpen)
+	{
+		strcopy(reason, maxlen, "a legend egg hatches during a wave: start the wave first");
+		return TitanLegendsEgg_NoWave;
+	}
+	if (egg && !Admin_FindRoom(client, point))
+	{
+		strcopy(reason, maxlen, "there is no room for a giant where you aim");
+		return TitanLegendsEgg_BadPlace;
+	}
+	// Never in a spawn room or a place players cannot reach (#1265, the shared spot finder).
+	bool placeOk = egg ? TitanSpots_PointOk(point, "legend-egg", reason, maxlen) : TitanSpots_PointOk(point, "sm_spawnlegend", reason, maxlen);
+	if (!placeOk)
+	{
+		return TitanLegendsEgg_BadPlace;
+	}
 	if (!g_bRobotServer)
 	{
-		if (egg && !Neutral_PlaceAllows(reason, maxlen))
-		{
-			return TitanLegendsEgg_BadPlace;
-		}
-		if (egg && !Admin_FindRoom(client, point))
-		{
-			strcopy(reason, maxlen, "there is no room for a giant where you aim");
-			return TitanLegendsEgg_BadPlace;
-		}
 		if (dryRun)
 		{
 			return TitanLegendsEgg_Ok;
@@ -218,17 +231,6 @@ TitanLegendsEgg Legends_SpawnAt(int client, const Legend legend, int origin, boo
 			return Legends_ActiveCount() + Neutral_ComingCount() >= Legends_MaxActive() ? TitanLegendsEgg_AlreadyAlive : TitanLegendsEgg_UnknownLegend;
 		}
 		return TitanLegendsEgg_Ok;
-	}
-
-	if (egg && !g_bWindowOpen)
-	{
-		strcopy(reason, maxlen, "a legend egg hatches during a wave: start the wave first");
-		return TitanLegendsEgg_NoWave;
-	}
-	if (egg && !Admin_FindRoom(client, point))
-	{
-		strcopy(reason, maxlen, "there is no room for a giant where you aim");
-		return TitanLegendsEgg_BadPlace;
 	}
 	int robot = Admin_NearestRobot(point);
 	if (robot == 0)

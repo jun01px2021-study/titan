@@ -6,6 +6,8 @@
 // `holdItems` (./holds.ts) accepts.
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
+import { medalItemIds } from "../medals/locked";
+
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
 
@@ -22,9 +24,16 @@ export interface StakeableRow {
 	userId: ObjectId;
 }
 
-/** What makes one of the user's rows stakeable. */
-export const stakeableFilter = (userId: Id) => ({
+/**
+ * What makes one of the user's rows stakeable. `medals`: the medal items'
+ * ids (medalItemIds), never staked (#769).
+ */
+export const stakeableFilter = (
+	userId: Id,
+	medals: readonly ObjectId[] = []
+) => ({
 	favourite: { $ne: true },
+	...(medals.length > 0 ? { itemId: { $nin: [...medals] } } : {}),
 	// An empty stack is no copy (an imported row may have no quantity).
 	quantity: { $not: { $lt: 1 } },
 	userId,
@@ -35,14 +44,15 @@ export const stakeableFilter = (userId: Id) => ({
  * of the given rows that are theirs (a quote before the stake). An old stack
  * is one row; a stake takes one unit of it.
  */
-export function stakeableRows(
+export async function stakeableRows(
 	userId: Id,
 	ids?: readonly Id[]
 ): Promise<StakeableRow[]> {
-	return InventoryItemModel.find(
+	const medals = await medalItemIds();
+	return await InventoryItemModel.find(
 		{
 			...(ids ? { _id: { $in: ids } } : {}),
-			...stakeableFilter(userId),
+			...stakeableFilter(userId, medals),
 		},
 		{ itemId: 1, steamId: 1, userId: 1 }
 	)

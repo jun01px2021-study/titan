@@ -468,11 +468,17 @@ public Action Timer_LootPanel(Handle timer)
 			strcopy(text, sizeof(text), g_hOddityPicked[client].FindValue(EntIndexToEntRef(target)) == -1
 				? "Hold [RELOAD] to Collect ODDITY\n \n" : "You have already collected this oddity.\n \n");
 		}
-		if (text[0] != '\0' && !(GetClientButtons(client) & IN_SCORE))
+		if (text[0] == '\0' || (GetClientButtons(client) & IN_SCORE))
 		{
-			SetHudTextParams(-1.0, 0.53, 1.0, 255, 255, 255, 255);
-			ShowSyncHudText(client, g_hPickupHud, "%s", text);
+			continue;
 		}
+		if (StrContains(text, "[RELOAD]") != -1 && IsValidEntity(target))
+		{
+			LootPrompt_Show(client, target, text);
+			continue;
+		}
+		SetHudTextParams(-1.0, 0.53, 1.0, 255, 255, 255, 255);
+		ShowSyncHudText(client, g_hPickupHud, "%s", text);
 	}
 	return Plugin_Continue;
 }

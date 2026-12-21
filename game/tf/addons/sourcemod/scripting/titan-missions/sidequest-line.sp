@@ -5,6 +5,9 @@
 // of the way, never in a spawn room or on the map's own objectives. Every
 // enemy that walks over it alive is one crossing (MvM: robots and tanks too);
 // when the allowed crossings are used up the quest fails.
+// PvP race (#1274): the line is gold and both teams attack it. Each player
+// who walks over it into the other team's half scores once a life for the
+// team; the first team to g_flSqGoal crossings wins (sidequest-duel.sp).
 
 #define SQ_LINE_FROM 0.3    // part of the route (from the enemy's end) the line may sit on
 #define SQ_LINE_TO 0.75
@@ -26,6 +29,7 @@ bool g_bSqLineSeen[MAXPLAYERS + 1];
 float g_flSqLineLast[MAXPLAYERS + 1][3];
 int g_iSqLineTanks[SQ_LINE_TANKS];
 float g_flSqLineTankLast[SQ_LINE_TANKS][3];
+bool g_bSqLineScored[MAXPLAYERS + 1]; // race: crossed this life already
 
 static bool SideQuestLine_RobotRoute(float from[3], float to[3])
 {
@@ -155,6 +159,7 @@ bool SideQuestLine_Setup()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_bSqLineSeen[client] = false;
+		g_bSqLineScored[client] = false;
 	}
 	for (int slot = 0; slot < SQ_LINE_TANKS; slot++)
 	{
@@ -163,8 +168,8 @@ bool SideQuestLine_Setup()
 	return true;
 }
 
-/** True when a move from `last` to `now` walks over the line from the enemy's side. */
-static bool SideQuestLine_Over(const float last[3], const float now[3])
+/** True when a move from `last` to `now` walks over the line from the enemy's side (`sign` -1: from the quest team's side). */
+static bool SideQuestLine_Over(const float last[3], const float now[3], float sign = 1.0)
 {
 	if (GetVectorDistance(last, now) > SQ_LINE_JUMP
 		|| FloatAbs(last[2] - g_flSqLineMid[2]) > SQ_LINE_HEIGHT || FloatAbs(now[2] - g_flSqLineMid[2]) > SQ_LINE_HEIGHT)
@@ -177,7 +182,7 @@ static bool SideQuestLine_Over(const float last[3], const float now[3])
 	SubtractVectors(now, g_flSqLineMid, b);
 	a[2] = 0.0;
 	b[2] = 0.0;
-	return SideQuest_LineCrossed(GetVectorDotProduct(a, g_flSqLineAcross), GetVectorDotProduct(b, g_flSqLineAcross),
+	return SideQuest_LineCrossed(GetVectorDotProduct(a, g_flSqLineAcross) * sign, GetVectorDotProduct(b, g_flSqLineAcross) * sign,
 		GetVectorDotProduct(a, g_flSqLineAlong), GetVectorDotProduct(b, g_flSqLineAlong),
 		g_flSqLineLeft + SQ_LINE_MARGIN, g_flSqLineRight + SQ_LINE_MARGIN);
 }
@@ -226,6 +231,11 @@ static int SideQuestLine_Tanks()
 /** One tick: counts new crossings and marks the quest team's guards near the line. */
 void SideQuestLine_Tick()
 {
+	if (SideQuestDuel_Active())
+	{
+		SideQuestLine_RaceTick();
+		return;
+	}
 	int enemy = SideQuest_Enemy(g_iSqTeam);
 	int crossed = 0;
 	for (int client = 1; client <= MaxClients; client++)
@@ -266,13 +276,55 @@ void SideQuestLine_Tick()
 	SideQuestLine_Draw();
 }
 
-/** Two beams across the walkway (floor and waist high), in the team colour, white just after a crossing. */
+/** Race: RED and BLU players over the line into the other half score once a life for their team. */
+static void SideQuestLine_RaceTick()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || g_bSqBot[client] || !IsPlayerAlive(client))
+		{
+			g_bSqLineSeen[client] = false;
+			g_bSqLineScored[client] = false;
+			continue;
+		}
+		int team = GetClientTeam(client);
+		if (team != SQ_TEAM_RED && team != SQ_TEAM_BLU)
+		{
+			continue;
+		}
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		if (QL_IsHuman(client) && GetVectorDistance(pos, g_flSqLineMid) <= SQ_NEAR)
+		{
+			g_bSqContributor[client] = true;
+		}
+		// The line is walked from g_iSqTeam's enemy's side: that team crosses with +1.
+		float sign = team == g_iSqTeam ? -1.0 : 1.0;
+		if (g_bSqLineSeen[client] && !g_bSqLineScored[client] && SideQuestLine_Over(g_flSqLineLast[client], pos, sign)
+			&& g_flSqRaceScore[team] < g_flSqGoal)
+		{
+			g_bSqLineScored[client] = true;
+			g_flSqRaceScore[team] += 1.0;
+			g_flSqLineFlashUntil = GetGameTime() + 1.5;
+		}
+		g_bSqLineSeen[client] = true;
+		g_flSqLineLast[client] = pos;
+	}
+	SideQuestLine_Draw();
+}
+
+/** Two beams across the walkway (floor and waist high), in the team colour (a race: gold), white just after a crossing. */
 void SideQuestLine_Draw()
 {
 	int color[4] = { 255, 255, 255, 255 };
 	if (GetGameTime() >= g_flSqLineFlashUntil)
 	{
-		if (g_iSqTeam == view_as<int>(TFTeam_Red))
+		if (g_bSqRace)
+		{
+			color[1] = 215;
+			color[2] = 0;
+		}
+		else if (g_iSqTeam == view_as<int>(TFTeam_Red))
 		{
 			color[1] = 64;
 			color[2] = 64;

@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ComponentProps, ComponentType } from "react";
 
 import { BirthdayBand } from "@/components/birthday/birthday-band";
+import { MiniChat } from "@/components/chat/mini-chat";
 import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import type { HomeResponse } from "@/components/core/types";
@@ -26,7 +27,7 @@ import { apiGet, apiGetOrNull } from "@/lib/api";
 import { getLegendsHunt } from "@/lib/legends-hunt";
 import { getMe } from "@/lib/session";
 import { SantaRailCard, TitleHoldersCard } from "./home-cards-lazy";
-import { HomeRail } from "./home-rail";
+import { ChatSignInBlock, HomeRail } from "./home-rail";
 import { LiveDot, liveTotals } from "./live-servers";
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -81,9 +82,13 @@ export async function Timeline({
 		: false;
 
 	// The right column, in the aside from `xl` and in the Panel drawer below.
+	// The mini chat is in the aside only: a 440px chat does not fit the
+	// half-height drawer; below `xl` the full chat page (/chat) is the way in.
+	const chat = me ? <MiniChat /> : <ChatSignInBlock />;
 	const rail = (roomy: boolean) => (
 		<HomeRail
 			announcements={variant}
+			chat={roomy ? null : chat}
 			home={home}
 			roomy={roomy}
 			seed={seed}

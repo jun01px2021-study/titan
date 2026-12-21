@@ -258,17 +258,20 @@
 		stroke-dasharray: 1.25 0.85;
 		transform: translateY(0.35px);
 	}
+	/* The Titan mark pressed into the leather: a darker cut of the hide, a
+	   shadow on its top lip and light catching its bottom lip. The leathers
+	   keep their colours in light and dark, so the mark does too. */
 	.pw-stamp {
 		position: absolute;
-		bottom: 7cqw;
+		bottom: 10cqw;
 		left: 50%;
-		font-size: max(10px, 2.8cqw);
-		font-weight: 700;
-		color: color-mix(in oklab, var(--stitch), transparent 35%);
-		text-transform: uppercase;
-		letter-spacing: 0.4em;
-		text-shadow: 0 -1px 0 rgb(0 0 0 / 0.55);
+		display: flex;
+		height: 20cqw;
+		color: color-mix(in oklab, var(--l2) 72%, black);
 		pointer-events: none;
+		opacity: 0.9;
+		filter: drop-shadow(0 -1px 0 rgb(0 0 0 / 0.45))
+			drop-shadow(0 1px 0 var(--edge));
 		transform: translateX(-50%);
 	}
 	/* Reduced motion and the Quiet look: a plain slide, no peek, no tilt. */

@@ -28,6 +28,7 @@ const API_FILES = [
 	"titan-api/counters.sp",
 	"titan-api/globals.sp",
 	"titan-api/http.sp",
+	"titan-api/load_state.sp",
 	"titan-api/natives.sp",
 	"titan-api/natives_outbox.sp",
 	"titan-api/outbox.sp",
@@ -273,6 +274,35 @@ describe("titan-api r4 fixes (source pins)", () => {
 		expect(body("Players_OnPutInServer")).toContain(
 			"RequestFrame(Frame_FireParkedLoad"
 		);
+	});
+
+	test("account load: failures are told once, the manual retry is rate limited (#333)", () => {
+		const response = body("OnSnapshotResponse");
+		// Network error, auth failure, non-200 (a 404 past its retries) and an empty body.
+		expect([
+			...response.matchAll(/LoadState_OnFetchFailed\(client\)/gu),
+		]).toHaveLength(4);
+		expect(response).toMatch(/LoadState_OnLive\(client\);\s*Players_MarkLive/u);
+		expect(response).toMatch(
+			/LoadState_OnLive\(client\);\s*Players_ApplySnapshot/u
+		);
+		const failed = body("LoadState_OnFetchFailed");
+		expect(failed).toContain("s_iFailedAt[client] > 0");
+		expect(failed).toMatch(
+			/if \(!IsClientInGame\(client\)\)\s*\{\s*s_bFailedPending/u
+		);
+		const retry = body("LoadState_Retry");
+		expect(retry).toContain("LOAD_RETRY_COOLDOWN");
+		expect(retry).toContain("LOAD_RETRY_SPACING");
+		expect(retry).toMatch(
+			/g_State == TitanApi_Degraded[\s\S]*return TitanRetry_Offline/u
+		);
+		// One GET per press, never the 404 retry chain.
+		expect(retry).toContain("g_iSnapshotRetries[client] = SNAPSHOT_RETRIES");
+		expect(
+			retry.indexOf("return TitanRetry_Wait") <
+				retry.indexOf("Players_FetchSnapshot")
+		).toBe(true);
 	});
 
 	test("compaction moves merged rows' in-flight counters (game-compact-merged-counters-never-settle)", () => {

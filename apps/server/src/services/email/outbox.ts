@@ -16,14 +16,16 @@ import { EMAIL_UNSUBSCRIBE_PATH } from "../../lib/http";
 import { logEvent } from "../../lib/request-log";
 import { absoluteSiteUrl } from "../../lib/site";
 import { type EmailSendConfig, emailSendConfig } from "./config";
+import { emailKindAllowed, unsubscribeTargetFor } from "./prefs";
 import { renderEmail } from "./templates";
 import { EmailDataError } from "./templates/registry";
 import { unsubscribeToken } from "./tokens";
 import {
-	type EmailCategory,
+	ADDRESS_GIVEN_KINDS,
+	type EmailUnsubscribeTarget,
 	type EnqueueEmailInput,
 	type EnqueueEmailResult,
-	KIND_CATEGORY,
+	FORGET_AFTER_SEND_KINDS,
 } from "./types";
 import { type SendResult, sendWithUseSend } from "./usesend";
 
@@ -45,11 +47,14 @@ export const normalizeAddress = (address: string): string =>
 	address.trim().toLowerCase();
 
 /**
- * Unsubscribe links of one category: `page` (the footer link, a page with a
- * confirm button) and `oneClick` (the List-Unsubscribe header; mail
- * providers POST it, RFC 8058).
+ * Unsubscribe links of one switch (a mail group or a notification
+ * category): `page` (the footer link, a page with a confirm button) and
+ * `oneClick` (the List-Unsubscribe header; mail providers POST it, RFC 8058).
  */
-export function unsubscribeUrls(userId: string, category: EmailCategory) {
+export function unsubscribeUrls(
+	userId: string,
+	category: EmailUnsubscribeTarget
+) {
 	const t = encodeURIComponent(
 		unsubscribeToken(ENV.BETTER_AUTH_SECRET, userId, category)
 	);
@@ -67,7 +72,7 @@ export function unsubscribeUrls(userId: string, category: EmailCategory) {
 export async function deliveryAddress(
 	userId: string
 ): Promise<
-	| { address: string; optOut: string[]; ok: true }
+	| { address: string; ok: true; optIn: string[]; optOut: string[] }
 	| { ok: false; reason: "no-address" | "unverified" }
 > {
 	const [profile, state] = await Promise.all([
@@ -75,8 +80,13 @@ export async function deliveryAddress(
 			.select({ contactEmail: 1 })
 			.lean<{ contactEmail?: string }>(),
 		EmailAddressModel.findOne({ userId })
-			.select({ address: 1, optOut: 1, verifiedAt: 1 })
-			.lean<{ address?: string; optOut?: string[]; verifiedAt?: Date }>(),
+			.select({ address: 1, optIn: 1, optOut: 1, verifiedAt: 1 })
+			.lean<{
+				address?: string;
+				optIn?: string[];
+				optOut?: string[];
+				verifiedAt?: Date;
+			}>(),
 	]);
 	const address = normalizeAddress(profile?.contactEmail ?? "");
 	if (!isEmailAddress(address)) {
@@ -85,7 +95,12 @@ export async function deliveryAddress(
 	if (!(state?.verifiedAt && state.address === address)) {
 		return { ok: false, reason: "unverified" };
 	}
-	return { address, ok: true, optOut: state.optOut ?? [] };
+	return {
+		address,
+		ok: true,
+		optIn: state.optIn ?? [],
+		optOut: state.optOut ?? [],
+	};
 }
 
 let dispatchRunning: Promise<unknown> | null = null;
@@ -113,7 +128,7 @@ export async function enqueueEmail(
 		return { reason: "disabled", status: "skipped" };
 	}
 	let to: string;
-	if (input.kind === "verify-address") {
+	if (ADDRESS_GIVEN_KINDS.has(input.kind)) {
 		to = normalizeAddress(input.to ?? "");
 		if (!isEmailAddress(to)) {
 			return { reason: "no-address", status: "skipped" };
@@ -123,8 +138,7 @@ export async function enqueueEmail(
 		if (!target.ok) {
 			return { reason: target.reason, status: "skipped" };
 		}
-		const category = KIND_CATEGORY[input.kind];
-		if (category !== "required" && target.optOut.includes(category)) {
+		if (!emailKindAllowed(target, input.kind)) {
 			return { reason: "opted-out", status: "skipped" };
 		}
 		to = target.address;
@@ -184,13 +198,12 @@ async function claim(now: Date): Promise<OutboxRow | null> {
 }
 
 async function render(row: OutboxRow) {
-	const category = KIND_CATEGORY[row.kind];
+	const target = unsubscribeTargetFor(row.kind);
 	const userId = String(row.userId);
 	const profile = await ProfileModel.findOne({ userId })
 		.select({ name: 1 })
 		.lean<{ name?: string }>();
-	const links =
-		category === "required" ? null : unsubscribeUrls(userId, category);
+	const links = target ? unsubscribeUrls(userId, target) : null;
 	const mail = renderEmail(row.kind, row.data, {
 		locale: "en",
 		name: (profile?.name ?? "").slice(0, 64),
@@ -206,6 +219,11 @@ async function render(row: OutboxRow) {
 }
 
 async function finish(row: OutboxRow, result: SendResult, now: Date) {
+	const forget = FORGET_AFTER_SEND_KINDS.has(row.kind);
+	if (result.ok && forget) {
+		await EmailOutboxModel.deleteOne({ _id: row._id });
+		return "sent" as const;
+	}
 	if (result.ok) {
 		await EmailOutboxModel.updateOne(
 			{ _id: row._id },
@@ -224,17 +242,21 @@ async function finish(row: OutboxRow, result: SendResult, now: Date) {
 	const giveUp = !result.retry || row.attempts >= MAX_ATTEMPTS;
 	const waitMinutes =
 		BACKOFF_MINUTES[Math.min(row.attempts, BACKOFF_MINUTES.length) - 1] ?? 1;
-	await EmailOutboxModel.updateOne(
-		{ _id: row._id },
-		{
-			$set: {
-				lastError: result.error,
-				lockedUntil: null,
-				nextAttemptAt: new Date(now.getTime() + waitMinutes * 60_000),
-				status: giveUp ? "failed" : "queued",
-			},
-		}
-	);
+	if (giveUp && forget) {
+		await EmailOutboxModel.deleteOne({ _id: row._id });
+	} else {
+		await EmailOutboxModel.updateOne(
+			{ _id: row._id },
+			{
+				$set: {
+					lastError: result.error,
+					lockedUntil: null,
+					nextAttemptAt: new Date(now.getTime() + waitMinutes * 60_000),
+					status: giveUp ? "failed" : "queued",
+				},
+			}
+		);
+	}
 	logEvent(giveUp ? "error" : "warn", {
 		action: giveUp ? "email.send_failed" : "email.send_retry",
 		email: { attempts: row.attempts, kind: row.kind },

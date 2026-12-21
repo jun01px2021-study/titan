@@ -66,6 +66,8 @@ export const siteSettingsSchema = new Schema(
 		/** (new) Featured stat keys in hero order (#963, @hype/contracts/featured-stats); absent is the default set. */
 		featuredStats: { default: undefined, type: [String] },
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
+		hideAdminLevel: { default: false, type: Boolean }, // (new) hide the admin rank and level from other players (#1242)
+		hideContributorLevel: { default: false, type: Boolean }, // (new) hide the contributor level from other players (#1242)
 		intensity: { default: 600, type: Number }, // intensity (100–800, default 600)
 		inverseNavbar: { default: false, type: Boolean }, // inverse_navbar
 		navbar: { default: "grey", type: String }, // navbar (colour name)
@@ -75,6 +77,7 @@ export const siteSettingsSchema = new Schema(
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
 		theme: { default: "grey", type: String }, // theme (colour name)
 		timezone: { default: "", type: String }, // timezone
+		undercover: { default: false, type: Boolean }, // (new) staff: hide staff tags, admin rank and chat icons from other players (#1242)
 		walletLeather: { default: 0, type: Number }, // (new) wallet leather, 0 Onyx 1 Saddle 2 Oxblood 3 Sage (#968)
 	},
 	{ _id: false }

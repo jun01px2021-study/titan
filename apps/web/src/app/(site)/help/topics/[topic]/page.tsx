@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Num } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -19,10 +20,68 @@ import { ArticleList } from "@/components/support/article-list";
 import { HelpSearch } from "@/components/support/help-search";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
-
-export const metadata: Metadata = { title: "Help Center" };
+import { pageMetadata } from "@/lib/seo";
+import { firstText, listOf } from "@/lib/seo-schema-content";
 
 const TOPIC = /^(?:[a-f0-9]{24}|my|general|all)$/i;
+
+interface Props {
+	params: Promise<{ topic: string }>;
+	searchParams: Promise<{ q?: string }>;
+}
+
+/**
+ * The topic, for metadata and page alike (apiGet shares the read per
+ * render). A malformed or unknown topic → notFound(); "my" signed out is
+ * not ok (401) and shows the sign-in prompt.
+ */
+async function loadTopic(props: Props) {
+	const [{ topic }, { q }] = await Promise.all([
+		props.params,
+		props.searchParams,
+	]);
+	if (!TOPIC.test(topic)) {
+		notFound();
+	}
+	const res = await load<HelpTopic>(`/api/support/help/topics/${topic}`, {
+		q: q?.slice(0, 100) || undefined,
+	});
+	if (!res.ok && res.status === 404) {
+		notFound();
+	}
+	return { res, topic: topic.toLowerCase() };
+}
+
+/** Article titles named in a topic's description when it has none of its own. */
+const NAMED_ARTICLES = 3;
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+	const { res, topic } = await loadTopic(props);
+	const path = `/help/topics/${topic}`;
+	if (!res.ok) {
+		return pageMetadata({
+			description: "The help articles you wrote for the titan.tf Help Center.",
+			noindex: true,
+			path,
+			title: "Your articles · Help Center",
+		});
+	}
+	const { data } = res;
+	const titles = data.articles.slice(0, NAMED_ARTICLES).map((a) => a.title);
+	return pageMetadata({
+		description: firstText(
+			data.topic.description,
+			titles.length > 0
+				? `${data.topic.name} in the titan.tf Help Center: ${listOf(titles)}.`
+				: null,
+			`${data.topic.name} in the titan.tf Help Center.`
+		),
+		// A player's own list and search results stay out of search.
+		noindex: topic === "my" || Boolean(data.search),
+		path,
+		title: `${data.topic.name} · Help Center`,
+	});
+}
 
 function emptyCopy(
 	search: string | null | undefined,
@@ -80,23 +139,8 @@ function TopicEmpty({
 	);
 }
 
-export default async function HelpTopicPage({
-	params,
-	searchParams,
-}: {
-	params: Promise<{ topic: string }>;
-	searchParams: Promise<{ q?: string }>;
-}) {
-	const [{ topic }, { q }] = await Promise.all([params, searchParams]);
-	if (!TOPIC.test(topic)) {
-		notFound();
-	}
-	const res = await load<HelpTopic>(`/api/support/help/topics/${topic}`, {
-		q: q?.slice(0, 100) || undefined,
-	});
-	if (!res.ok && res.status === 404) {
-		notFound();
-	}
+export default async function HelpTopicPage(props: Props) {
+	const { res, topic } = await loadTopic(props);
 	const back = (
 		<BackLink className="mb-3" href="/help">
 			Help Center
@@ -115,6 +159,12 @@ export default async function HelpTopicPage({
 	const searching = Boolean(data.search);
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Help Center", path: "/help" },
+					{ name: data.topic.name, path: `/help/topics/${topic}` },
+				])}
+			/>
 			<SupportTabs />
 			{back}
 			<PageHeader

@@ -49,7 +49,7 @@ export function PageBackgroundRow() {
 			>
 				<Button
 					nativeButton={false}
-					render={<Link href="/sfm" />}
+					render={<Link href="/studio/film" />}
 					variant="secondary"
 				>
 					<ClapperboardIcon aria-hidden />
@@ -76,7 +76,7 @@ export function PageBackgroundRow() {
 				<DimPicker />
 				<Button
 					nativeButton={false}
-					render={<Link href="/sfm" />}
+					render={<Link href="/studio/film" />}
 					size="sm"
 					variant="ghost"
 				>

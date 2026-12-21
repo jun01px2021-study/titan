@@ -11,6 +11,7 @@
 // fingerprint of what was asked for, so a key reused for a different request
 // is rejected instead of replaying someone else's result.
 import { createHash } from "node:crypto";
+import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import {
 	mongoose,
 	ProfileModel,
@@ -21,9 +22,10 @@ import { ambientSession, withTransaction } from "@hype/db/lib/tx";
 import { type Currency, debit } from "@hype/db/lib/wallet";
 import { logEvent } from "../../lib/request-log";
 import { emailGift } from "../email/triggers";
-import { grantItems, type ItemCause } from "../inventory";
+import { copyLevelsOf, grantItems, type ItemCause } from "../inventory";
 import { type FoundNotice, recordFound } from "../inventory/found";
 import { assertTransferAllowed } from "../market/transfer-guard";
+import { eitherBlocked } from "../social/block-checks";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { cleanItemName, type StoreItemLean } from "./items";
 import type { ClientSession, ObjectId } from "./types";
@@ -47,7 +49,14 @@ export interface PurchaseLine {
 
 export interface PurchaseResult {
 	currency: "credits" | "gems";
-	items: { id: string; name: string; price: number; quality: string }[];
+	items: {
+		id: string;
+		/** The level the delivered copy rolled (null: none; absent on replays, #852). */
+		level?: number | null;
+		name: string;
+		price: number;
+		quality: string;
+	}[];
 	purchaseId: string;
 	recipient: { id: string; name: string } | null;
 	/** True when this request was already processed (nothing charged again). */
@@ -138,12 +147,17 @@ interface PurchaseDoc {
 function toResult(
 	doc: PurchaseDoc,
 	recipient: { id: string; name: string } | null,
-	replayed: boolean
+	replayed: boolean,
+	/** Levels of the delivered copies by item id, in delivery order. */
+	levels?: Map<string, (number | null)[]>
 ): PurchaseResult {
 	return {
 		currency: doc.currency as "credits" | "gems",
 		items: doc.items.map((i) => ({
 			id: String(i.itemId),
+			...(levels
+				? { level: levels.get(String(i.itemId))?.shift() ?? null }
+				: {}),
 			name: i.name ?? "",
 			price: i.price ?? 0,
 			quality: i.quality ?? "",
@@ -253,6 +267,25 @@ interface Delivered {
 	itemId: ObjectId;
 }
 
+/** The level each delivered copy rolled, per item id in delivery order (#852). */
+async function deliveredLevels(
+	delivered: Delivered[],
+	session: ClientSession
+): Promise<Map<string, (number | null)[]>> {
+	const levels = await copyLevelsOf(
+		delivered.map((d) => d.inventoryId),
+		session
+	);
+	const byItem = new Map<string, (number | null)[]>();
+	for (const d of delivered) {
+		const key = String(d.itemId);
+		const list = byItem.get(key) ?? [];
+		list.push(levels.get(String(d.inventoryId)) ?? null);
+		byItem.set(key, list);
+	}
+	return byItem;
+}
+
 /** Gifts: the delivered rows go to the recipient's found-items inbox. */
 async function recordGift(
 	buyer: CommerceProfile,
@@ -340,6 +373,10 @@ async function deliverPurchase(
 	const gift =
 		spec.recipient && String(spec.recipient.userId) !== String(buyer.userId);
 	if (spec.recipient && gift) {
+		// No gifts across a block, either way (#216).
+		if (await eitherBlocked(buyer.userId, spec.recipient.userId)) {
+			throw new CommerceError(403, "BLOCKED", BLOCKED_TEXT);
+		}
 		// Paying for somebody else is a gift between two accounts.
 		await assertTransferAllowed({
 			actor: buyer,
@@ -421,7 +458,12 @@ export async function executePurchase(
 			const recipient = spec.recipient
 				? { id: String(spec.recipient.userId), name: spec.recipient.name ?? "" }
 				: null;
-			return toResult(doc.toObject() as PurchaseDoc, recipient, false);
+			return toResult(
+				doc.toObject() as PurchaseDoc,
+				recipient,
+				false,
+				await deliveredLevels(delivered, session)
+			);
 		},
 		{ session: spec.session }
 	);

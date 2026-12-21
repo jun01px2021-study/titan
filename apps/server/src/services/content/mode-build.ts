@@ -22,6 +22,9 @@ import { parseVpkDirectory, readSmxStrings } from "./source-formats";
 
 const VPK_DIRECTORY_RE = /_dir\.vpk$/iu;
 const SMX_RE = /\.smx$/iu;
+const PLUGIN_SOURCE_RE = /\.(?:sp|inc)$/iu;
+/** Where a mode's `sources` live in this repo, for reports. */
+const PLUGIN_SOURCES_DIR = "game/server/plugins/";
 
 /** Every file of the stock game: the listings of `*_dir.vpk` in `dirs`. */
 export async function readStockPaths(
@@ -105,10 +108,46 @@ export interface ModeReferences {
 	refs: Map<string, string>;
 }
 
-/** The assets that a mode's plugins and configs name. */
+/** The `.sp` and `.inc` files of a `sources` entry, else the entry itself. */
+async function listSources(dir: string, source: string): Promise<string[]> {
+	const listed = await listConfigs(dir, source);
+	const files = listed.filter((path) => PLUGIN_SOURCE_RE.test(path));
+	return files.length > 0 ? files : [source];
+}
+
+/**
+ * Asset references in a mode's plugin sources (`sources`, under `dir`), each
+ * with the source file that names it, and the sources that are not there.
+ */
+async function readSourceRefs(
+	mode: ModePack,
+	dir: string | undefined
+): Promise<{ missing: string[]; refs: [string, string][] }> {
+	const entries = [...(mode.sources ?? [])];
+	const lists = dir
+		? await Promise.all(entries.map((entry) => listSources(dir, entry)))
+		: [entries];
+	const missing: string[] = [];
+	const refs: [string, string][] = [];
+	for (const path of lists.flat()) {
+		const from = `${PLUGIN_SOURCES_DIR}${path}`;
+		// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+		const data = dir ? await readOptional(join(dir, path)) : null;
+		if (data) {
+			for (const ref of extractAssetRefs(data.toString("utf8"))) {
+				refs.push([ref, from]);
+			}
+		} else {
+			missing.push(from);
+		}
+	}
+	return { missing, refs };
+}
+
+/** The assets that a mode's plugins, configs and plugin sources name. */
 export async function readModeReferences(
 	mode: ModePack,
-	dirs: { mapConfigs: string; sourcemod: string }
+	dirs: { mapConfigs: string; pluginSources?: string; sourcemod: string }
 ): Promise<ModeReferences> {
 	const refs = new Map<string, string>();
 	const missingSources: string[] = [];
@@ -139,6 +178,13 @@ export async function readModeReferences(
 			}
 		}
 	}
+	const sources = await readSourceRefs(mode, dirs.pluginSources);
+	missingSources.push(...sources.missing);
+	for (const [ref, from] of sources.refs) {
+		if (!refs.has(ref)) {
+			refs.set(ref, from);
+		}
+	}
 	return { missingSources, refs };
 }
 
@@ -149,6 +195,11 @@ export interface ModeBuildOptions {
 	exclude?: RegExp;
 	/** The hub's map configs (`game/custom/hub/map-cfg`). */
 	mapConfigs: string;
+	/**
+	 * This repo's plugin sources (`game/server/plugins`), for modes with
+	 * `sources`; without it those are reported as missing.
+	 */
+	pluginSources?: string;
 	/** Live file lists: the packs to leave out, and the pack itself. */
 	published: ReadonlyMap<string, readonly ContentFileInput[]>;
 	root: string;

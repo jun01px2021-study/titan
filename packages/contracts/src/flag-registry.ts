@@ -47,7 +47,7 @@ export const FEATURE_FLAGS = {
 	hudBuilder: {
 		default: true,
 		description:
-			"The TF2 HUD builder, a tab of Studio at /sfm/hud. Shown only while the server has TF2's HUD files (TF2_HUD_BASE_DIR).",
+			"The TF2 HUD builder, a tab of Studio at /studio/hud. Shown only while the server has TF2's HUD files (TF2_HUD_BASE_DIR).",
 		needsServer: true,
 	},
 	exchangeWithdrawals: {

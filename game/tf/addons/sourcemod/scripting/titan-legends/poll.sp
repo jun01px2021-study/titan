@@ -5,7 +5,7 @@
 // is despawned here and no longer spawned. The answer's `news` (a phase
 // reached, an order filled or missed, the vote's result, a final blow, #775)
 // is printed in chat once per line; lines already there when the plugin loads
-// are not.
+// are not. Each legend's `escort` (#1002) goes to escort.sp.
 
 void Poll_Start()
 {
@@ -63,6 +63,7 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 		}
 		if (Poll_ReadLegend(row, g_Legends[count]))
 		{
+			Escort_Read(count, row); // its healer escort, for escort.sp (#1002)
 			count++;
 		}
 		delete row;

@@ -22,7 +22,13 @@
 		display: flex;
 		justify-content: center;
 		max-width: 100%;
-		transform: translateZ(calc(var(--depth) * -0.5));
+		/* The figure is a flat card standing on the top face; its bottom edge
+		   is where the front of his soles meets the floor (the 3D merc's
+		   stage is grounded on his toes). The middle of his stance sits about
+		   a sixth of the block's depth behind that, so the card stands that
+		   much in front of the middle, and his feet land on the middle of
+		   the face, on .podium-shadow. */
+		transform: translateZ(calc(var(--depth) * -0.33));
 		transition: translate 320ms var(--micro-spring, ease-out);
 	}
 	.podium-place:has(:where(.podium-figure:hover)) .podium-figure,

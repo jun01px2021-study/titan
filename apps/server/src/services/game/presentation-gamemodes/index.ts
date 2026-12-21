@@ -23,6 +23,7 @@ import {
 	legendKilled,
 	legendLoot,
 	legendWaveLost,
+	mvmChallengeComplete,
 	mvmMissionComplete,
 	mvmWave,
 	PlusSectionSchema,
@@ -52,6 +53,7 @@ import {
 	applyLegendWaveLost,
 } from "./legends";
 import { applyMvmMissionComplete, applyMvmWave } from "./mvm";
+import { applyMvmChallengeComplete } from "./mvm-challenges";
 import { applyLostTrailsCopy, applyPlusSet, loadPlus } from "./plus";
 import { applyBossDefeated, seasonalSection } from "./seasonal";
 
@@ -77,6 +79,9 @@ export function register(): void {
 	registerEvent(mvmWave, (ctx, p) => applyMvmWave(ctx, p));
 	registerEvent(mvmMissionComplete, (ctx, p) =>
 		applyMvmMissionComplete(ctx, p)
+	);
+	registerEvent(mvmChallengeComplete, (ctx, p) =>
+		applyMvmChallengeComplete(ctx, p)
 	);
 	registerEvent(seasonalBossDefeated, (ctx, p) => applyBossDefeated(ctx, p));
 	registerEvent(legendWaveLost, (ctx, p) => applyLegendWaveLost(ctx, p));

@@ -28,7 +28,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/common/string>
 #undef REQUIRE_PLUGIN
 #include <titan/chat>

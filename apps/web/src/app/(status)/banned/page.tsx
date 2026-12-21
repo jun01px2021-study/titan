@@ -3,10 +3,12 @@ import { GavelIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BanAppealForm } from "@/components/core/ban-appeal-form";
+import { BanSignOut } from "@/components/core/ban-sign-out";
 import { StatusScreen } from "@/components/core/status-screen";
 import type { BanStatus } from "@/components/core/types";
 import { apiGetOrNull } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { getMe } from "@/lib/session";
 
 const STEAM_ID64_RE = /^\d{17}$/;
 const BAN_TOKEN_RE = /^\d{17}\.\d{1,12}\.[A-Za-z0-9_-]{43}$/;
@@ -23,10 +25,15 @@ export default async function BannedPage({
 	// Ban token from the refused Steam sign-in (/login?error=banned_user&ban=…):
 	// shows this player their own reason and lets them appeal.
 	const token = banToken && BAN_TOKEN_RE.test(banToken) ? banToken : undefined;
-	const status = await apiGetOrNull<BanStatus>("/api/core/bans/status", {
-		steamId: valid,
-		token,
-	});
+	const [me, status] = await Promise.all([
+		getMe(),
+		apiGetOrNull<BanStatus>("/api/core/bans/status", {
+			steamId: valid,
+			token,
+		}),
+	]);
+	// A session the ban locked out (#835) sees its own ban and appeals from it.
+	const ownBan = Boolean(me?.ban) && !valid && !token;
 	const ban = status?.ban;
 	if (!ban) {
 		return (
@@ -61,6 +68,12 @@ export default async function BannedPage({
 							? "Permanent Ban"
 							: `Expires ${formatDateTime(ban.expiresAt)}`}
 					</p>
+					{ownBan ? (
+						<p>
+							While the ban lasts, your account can't use titan.tf, the launcher
+							or the API. You can still read the rules and appeal here.
+						</p>
+					) : null}
 					<p>
 						Only false bans can be appealed. See the{" "}
 						<Link className="underline" href="/rules">
@@ -68,7 +81,7 @@ export default async function BannedPage({
 						</Link>
 						.
 					</p>
-					{token ? (
+					{token || ownBan ? (
 						<BanAppealForm appeal={status?.appeal ?? null} token={token} />
 					) : (
 						<p>
@@ -80,6 +93,8 @@ export default async function BannedPage({
 			}
 			icon={<GavelIcon />}
 			title="You Are Banned From this Website"
-		/>
+		>
+			{me ? <BanSignOut /> : null}
+		</StatusScreen>
 	);
 }

@@ -29,7 +29,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/stocks>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/perf>
 #include <titan/events/store>
 #include <titan/arcade>

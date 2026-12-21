@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -10,7 +9,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { QueryState } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { scrollBehavior } from "@/lib/a11y";
@@ -19,6 +18,12 @@ import { eventsRangeKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { EventGrid, EventGridSkeleton } from "./event-card";
+import {
+	applyFilters,
+	EventFilters,
+	eventTypes,
+	useEventFilters,
+} from "./event-filters";
 import type { EventItem } from "./types";
 import {
 	addDays,
@@ -31,10 +36,12 @@ import {
 
 type RangeId = "week" | QuarterId;
 
+const isRange = (v: string | null): v is RangeId =>
+	v === "week" || QUARTERS.some((q) => q.id === v);
+
 const dayHeading = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
 	month: "long",
-	year: "numeric",
 });
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long" });
 const weekdayShort = new Intl.DateTimeFormat("en-US", { weekday: "short" });
@@ -83,78 +90,76 @@ const scrollToDay = (key: string) =>
 
 export function Upcoming() {
 	const { data: me } = useMe();
-	const [range, setRange] = useState<RangeId>("week");
-	const [filter, setFilter] = useState<"all" | "going">("all");
+	const filters = useEventFilters();
+	const asked = filters.param("range");
+	const range: RangeId = isRange(asked) ? asked : "week";
 	const { from, to } = useMemo(() => rangeFor(range), [range]);
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () =>
 			api.get<{ items: EventItem[] }>("/api/events/range", {
-				filter,
+				filter: "all",
 				from: from.toISOString(),
 				to: to.toISOString(),
 			}),
-		queryKey: eventsRangeKey(range, filter, from.toISOString()),
+		queryKey: eventsRangeKey(range, "all", from.toISOString()),
 		refetchInterval: livePoll(120_000),
 	});
-	const groups = useMemo(
-		() => groupEvents(range, from, data?.items ?? []),
-		[range, from, data]
-	);
+	const types = useMemo(() => eventTypes(data?.items ?? []), [data]);
+	const shown = applyFilters(data?.items ?? [], filters);
+	const groups = groupEvents(range, from, shown);
 	const nonEmpty = groups.filter((g) => g.events.length > 0);
+	const filtered = filters.going || !!filters.type;
 
 	return (
-		<section>
-			<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h2 className="font-semibold text-sm">Upcoming</h2>
-				<div className="flex flex-wrap items-center gap-2">
-					{me ? (
-						<div className="flex rounded-lg border p-0.5">
-							{(["all", "going"] as const).map((f) => (
-								<Button
-									key={f}
-									onClick={() => setFilter(f)}
-									size="xs"
-									variant={filter === f ? "secondary" : "ghost"}
-								>
-									{f === "all" ? "All" : "Going"}
-								</Button>
-							))}
-						</div>
-					) : null}
-					<Tabs onValueChange={(v) => setRange(v as RangeId)} value={range}>
-						<TabsList>
-							<TabsTrigger value="week">This Week</TabsTrigger>
-							{QUARTERS.map((q) => (
-								<TabsTrigger key={q.id} title={q.months} value={q.id}>
-									{q.label}
-									<span className="hidden text-muted-foreground md:inline">
-										{q.months}
-									</span>
-								</TabsTrigger>
-							))}
-						</TabsList>
-					</Tabs>
-				</div>
+		<section className="space-y-4">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
+					Upcoming
+				</h2>
+				<Tabs
+					onValueChange={(v) =>
+						filters.set("range", v === "week" ? null : String(v))
+					}
+					value={range}
+				>
+					<TabsList>
+						<TabsTrigger value="week">This week</TabsTrigger>
+						{QUARTERS.map((q) => (
+							<TabsTrigger key={q.id} title={q.months} value={q.id}>
+								{q.label}
+								<span className="hidden text-muted-foreground md:inline">
+									{q.months}
+								</span>
+							</TabsTrigger>
+						))}
+					</TabsList>
+				</Tabs>
 			</div>
 
+			<EventFilters signedIn={!!me} types={types} />
+
 			{range === "week" ? (
-				<div className="mb-4 grid grid-cols-7 gap-1">
+				<div className="grid grid-cols-7 gap-1">
 					{groups.map((g, i) => (
 						<button
 							className={cn(
-								"flex flex-col items-center rounded-md border py-1.5 text-xs transition-colors hover:bg-muted",
-								i === 0 && "border-transparent bg-muted",
-								g.events.length === 0 && "text-muted-foreground"
+								"flex flex-col items-center rounded-xl py-2 text-xs transition-colors",
+								i === 0
+									? "bg-foreground text-background"
+									: "bg-muted hover:bg-tint",
+								i > 0 && g.events.length === 0 && "text-muted-foreground"
 							)}
 							key={g.key}
 							onClick={() => scrollToDay(g.key)}
 							type="button"
 						>
 							<span>{weekdayShort.format(g.day)}</span>
-							<span className="font-semibold text-base">{g.day.getDate()}</span>
-							<span className="h-1.5">
+							<span className="font-display font-extrabold text-lg tabular-nums leading-tight">
+								{g.day.getDate()}
+							</span>
+							<span className="flex h-1.5 items-center">
 								{g.events.length > 0 ? (
-									<span className="block size-1 rounded-full bg-foreground" />
+									<span className="block size-1.5 rounded-full bg-red-600" />
 								) : null}
 							</span>
 						</button>
@@ -164,11 +169,15 @@ export function Upcoming() {
 
 			<QueryState
 				empty={
-					<Empty className="border border-dashed py-10">
+					<Empty className="rounded-2xl bg-muted/50 py-10">
 						<EmptyHeader>
-							<EmptyTitle>There are no events</EmptyTitle>
+							<EmptyTitle>
+								{filtered ? "No events match" : "Nothing planned yet"}
+							</EmptyTitle>
 							<EmptyDescription>
-								Try changing your filter to "All" or host an event yourself.
+								{filtered
+									? "Try All types, turn off Going or pick a longer range."
+									: "Pick a longer range above, or host an event yourself."}
 							</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
@@ -182,13 +191,17 @@ export function Upcoming() {
 			>
 				{null}
 			</QueryState>
-			<div className="space-y-6">
+			<div className="space-y-8">
 				{nonEmpty.map((g) => (
-					<div className="scroll-mt-16" id={`day-${g.key}`} key={g.key}>
-						<h3 className="mb-2 flex items-baseline gap-2 border-b pb-1 font-medium text-sm">
-							{dayHeading.format(g.day)}
-							<span className="font-normal text-muted-foreground text-xs">
-								{weekday.format(g.day)}
+					<div
+						className="scroll-mt-16 space-y-3"
+						id={`day-${g.key}`}
+						key={g.key}
+					>
+						<h3 className="flex items-baseline gap-2">
+							<span className="font-semibold">{weekday.format(g.day)}</span>
+							<span className="text-muted-foreground text-sm">
+								{dayHeading.format(g.day)}
 							</span>
 						</h3>
 						<EventGrid events={g.events} />

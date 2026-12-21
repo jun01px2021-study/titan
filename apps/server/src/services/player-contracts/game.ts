@@ -24,6 +24,13 @@ import { payFromEscrow } from "./money";
 import { notifyPlayerContract } from "./notify";
 import { creditsRewardView } from "./rewards";
 import { completedInTime, syncOffers } from "./slots";
+import {
+	isOwnJob,
+	NO_FACTS,
+	NO_PROFILE,
+	type TakeBlock,
+	takeBlockOf,
+} from "./take-rules";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -48,46 +55,30 @@ export async function recentPayouts(
 
 /**
  * Why a player may not take this job (empty: allowed). Shared by the accept
- * event and the web detail page, so both say the same thing.
+ * event and the web detail page, so both say the same thing; the board
+ * applies the same rules (./take-rules.ts) to every job it lists.
  */
 export async function takeBlockers(
 	pc: { _id: Id; authorId: Id; authorSteamId: string; contractId: Id },
 	player: { steamId: string; userId: Id },
 	now: Date,
 	session?: mongoose.ClientSession
-): Promise<{ code: string; reasons: string[] }> {
-	if (
-		String(pc.authorId) === String(player.userId) ||
-		pc.authorSteamId === player.steamId
-	) {
-		return { code: "OWN_CONTRACT", reasons: ["You cannot take your own job."] };
+): Promise<TakeBlock> {
+	if (isOwnJob(pc, player)) {
+		return takeBlockOf(pc, player, NO_FACTS);
 	}
 	const standing = await standingOf(player.userId, now, session);
-	const gates = standing ? completerReasons(standing) : ["Profile not found."];
+	const gates = standing ? completerReasons(standing) : [NO_PROFILE];
 	if (gates.length > 0) {
-		return { code: "NOT_ELIGIBLE", reasons: gates };
+		return takeBlockOf(pc, player, { ...NO_FACTS, gates });
 	}
-	if (
-		await ContractRunModel.exists({
-			contractId: pc.contractId,
-			userId: player.userId,
-		}).session(session ?? null)
-	) {
-		return {
-			code: "ALREADY_TAKEN",
-			reasons: ["You already took this job. Each player gets one run."],
-		};
+	const runs = { contractId: pc.contractId, userId: player.userId };
+	const taken = await ContractRunModel.exists(runs).session(session ?? null);
+	if (taken) {
+		return takeBlockOf(pc, player, { ...NO_FACTS, taken: true });
 	}
 	const paid = await recentPayouts(pc.authorId, player.userId, now, session);
-	if (paid >= L.payoutsPerCompleterPerAuthor) {
-		return {
-			code: "AUTHOR_PAYOUT_LIMIT",
-			reasons: [
-				`You were paid for ${L.payoutsPerCompleterPerAuthor} jobs by this author in the last ${L.payoutWindowDays} days.`,
-			],
-		};
-	}
-	return { code: "", reasons: [] };
+	return takeBlockOf(pc, player, { gates, paid, taken: false });
 }
 
 /** `contracts.accept` of a player contract: gates, then hold the job (rev bump). */

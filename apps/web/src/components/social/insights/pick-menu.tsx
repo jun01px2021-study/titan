@@ -1,7 +1,9 @@
 "use client";
 
 // A small "Label ▾" menu that picks one of a few values (insights filters,
-// reply sort, activity sort).
+// reply sort, activity sort). A dropdown on a computer, a bottom sheet (half
+// the screen at most) on a phone.
+import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
 import {
 	DropdownMenu,
@@ -12,9 +14,13 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
+import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import { ChevronDownIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+
+const ROW =
+	"flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none";
 
 export function PickMenu<T extends string>({
 	title,
@@ -34,22 +40,65 @@ export function PickMenu<T extends string>({
 	className?: string;
 	align?: "start" | "end";
 }) {
+	const phone = useIsMobile();
+	const [open, setOpen] = useState(false);
 	const options = Object.keys(labels) as T[];
+	const buttonProps = {
+		"aria-label": `${title}: ${labels[value]}`,
+		className: cn("gap-1 px-2 text-muted-foreground", className),
+		size: "xs" as const,
+		variant: "ghost" as const,
+	};
+	const face = (
+		<>
+			{icon}
+			{labels[value]}
+			<ChevronDownIcon className="size-3.5" />
+		</>
+	);
+
+	if (phone) {
+		return (
+			<>
+				<Button
+					{...buttonProps}
+					aria-haspopup="dialog"
+					onClick={() => setOpen(true)}
+				>
+					{face}
+				</Button>
+				<BottomSheet onOpenChange={setOpen} open={open} title={title}>
+					<SheetBody className="px-2 pt-1 pb-4">
+						<ul className="space-y-0.5">
+							{options.map((option) => (
+								<li key={option}>
+									<button
+										aria-pressed={option === value}
+										className={ROW}
+										onClick={() => {
+											onChange(option);
+											setOpen(false);
+										}}
+										type="button"
+									>
+										{labels[option]}
+										{option === value ? (
+											<CheckIcon aria-hidden className="size-4" />
+										) : null}
+									</button>
+								</li>
+							))}
+						</ul>
+					</SheetBody>
+				</BottomSheet>
+			</>
+		);
+	}
+
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<Button
-						aria-label={`${title}: ${labels[value]}`}
-						className={cn("gap-1 px-2 text-muted-foreground", className)}
-						size="xs"
-						variant="ghost"
-					/>
-				}
-			>
-				{icon}
-				{labels[value]}
-				<ChevronDownIcon className="size-3.5" />
+			<DropdownMenuTrigger render={<Button {...buttonProps} />}>
+				{face}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align={align} className="w-48 rounded-xl p-1.5">
 				<DropdownMenuGroup>

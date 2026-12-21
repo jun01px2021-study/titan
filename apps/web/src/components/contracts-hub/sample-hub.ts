@@ -84,7 +84,7 @@ function smissmasPack(
 		...BLANK,
 		deadline: at(19 * DAY),
 		description:
-			"Finish all five challenges before the Smissmas season ends to get 1 year of Titan+.",
+			"Finish all five contracts before the Smissmas season ends to get 1 year of Titan+.",
 		dropFeeCents: null,
 		id: "pack-smissmas",
 		kind: "challenge",
@@ -94,14 +94,18 @@ function smissmasPack(
 			after: [],
 			bonus: {
 				completed: tasks.filter((t) => t.progress >= t.goal).length,
+				rewards: [{ amount: 12, kind: "plus" }],
 				target: tasks.length,
 			},
 			event: false,
 			group: "Smissmas",
 			image: null,
-			steps: tasks.map((t) => ({
+			ordered: true,
+			steps: tasks.map((t, i) => ({
 				detail: "",
 				name: t.label,
+				preview: null,
+				rewards: [{ amount: 250 * (i + 1), kind: "xp" }],
 				taskId: t.id,
 				unlockAt: null,
 			})),
@@ -147,7 +151,7 @@ export function sampleHub(now: number, state: SampleState): ContractsHub {
 			...finished(at),
 		];
 	} else if (state === "empty") {
-		// Nothing taken yet: the job board and the pack to start.
+		// Nothing taken yet: the bounty board and the campaign to start.
 		contracts = [...board(at), smissmasPack(at, false)];
 	} else if (state === "signed-out") {
 		contracts = board(at);

@@ -15,24 +15,16 @@ under a disk cap, and drops the least recently played ones when it needs room.
   mapfetch.py evict                 enforce the cap now
   mapfetch.py status                print the state
 
-Rules:
-  - Only maps this tool downloaded are "managed" (state file); only managed maps are ever deleted.
-    Stock maps and anything put in maps/ by hand are never touched.
-  - A managed map in the current mapcycle, the running map or the next map is never evicted.
-  - A download lands in a temp file, is checked (HTTP length, MD5 against the ETag when the ETag is a
-    plain MD5, the bzip2 CRCs, the BSP header and lump bounds) and only then renamed into maps/, so a
-    half file never loads.
-  - A map in maps/ without <map>.nav gets FastDL's <map>.nav.bz2 too (NAV header checked): without it
-    MvM robots never spawn ("No Nav Mesh"). A nav FastDL lacks is asked again after NAV_RETRY s. A nav
-    this tool downloaded counts toward the cap and goes with its map; a nav put by hand is kept.
-  - Cap: managed maps stay under CAP_GB, and the disk keeps MIN_FREE_PCT % free after a download.
-    When the room cannot be made, the fetch is refused ("no_space"), nothing is deleted for nothing.
+Rules (what is checked, the cap, the free-space floors, what is never deleted): game/server/README.md,
+"Maps on demand". In short: only maps this tool downloaded are ever deleted, never a rotation or
+campaign map (TITAN_MAP_KEEP), and a half or bad file never lands in maps/.
 
 Config: /etc/titan/server.env (KEY=VALUE, written by setup.sh), environment overrides it.
 Stdlib only (python3 on Ubuntu 22.04+).
 """
 import bz2
 import contextlib
+import fnmatch
 import hashlib
 import http.server
 import json
@@ -78,6 +70,8 @@ MAPCYCLE = CFG.get("TITAN_MAPCYCLE_FILE", os.path.join(TF, "cfg", "mapcycle.txt"
 STATE = CFG.get("TITAN_MAPFETCH_STATE", "/srv/titan/state/maps.json")
 CAP = int(float(CFG.get("TITAN_MAP_CAP_GB", "15")) * 1024**3)
 MIN_FREE_PCT = float(CFG.get("TITAN_MIN_FREE_PCT", "20"))
+ROTATION_MIN_FREE_PCT = min(MIN_FREE_PCT, float(CFG.get("TITAN_ROTATION_MIN_FREE_PCT", "10")))  # #1273
+KEEP = CFG.get("TITAN_MAP_KEEP", "mvm_ma_*").split()  # name patterns never evicted: the Machine Attacks campaign
 MAX_BZ2 = int(float(CFG.get("TITAN_MAP_MAX_MB", "600")) * 1024**2)  # one map, compressed
 MAX_BSP = int(float(CFG.get("TITAN_MAP_MAX_BSP_MB", "2048")) * 1024**2)  # one map, decompressed
 MAX_NAV = int(float(CFG.get("TITAN_NAV_MAX_MB", "128")) * 1024**2)  # one nav, compressed or not
@@ -201,15 +195,20 @@ def nav_bsp_size(path):
     return None, (struct.unpack_from("<I", head, at)[0] if version >= 4 and len(head) >= at + 4 else None)
 
 
-def disk_ok_after(extra):
+def disk_ok_after(extra, floor_pct=MIN_FREE_PCT):
     du = shutil.disk_usage(MAPS)
-    free_after = du.free - extra
-    return free_after >= du.total * MIN_FREE_PCT / 100.0
+    return du.free - extra >= du.total * floor_pct / 100.0
 
 
 # ---------------------------------------------------------------- eviction
+def essential(name, cycle=None):
+    """A map the server must have: in its mapcycle, or a campaign map (TITAN_MAP_KEEP)."""
+    return name in (rotation() if cycle is None else cycle) or any(fnmatch.fnmatchcase(name, p) for p in KEEP)
+
+
 def protected(st):
     keep = set(rotation())
+    keep.update(m for m in st["maps"] if essential(m, keep))
     for k in ("current", "next"):
         if st.get(k):
             keep.add(st[k])
@@ -225,24 +224,30 @@ def remove_map(st, name):
     return size
 
 
-def make_room(st, need):
-    """Evict least recently played managed maps until `need` more bytes fit. True when it fits."""
+def make_room(st, need, written=0, low_pct=None):
+    """Evict least recently played managed maps until `need` more bytes fit. True when it fits.
+    `written` of them are on the disk already (cap only). With low_pct (a rotation map), when MIN_FREE_PCT
+    cannot be kept even with every evictable map gone, they all go and low_pct % free is enough."""
     keep = protected(st)
-    def fits():
-        return managed_bytes(st) + need <= CAP and disk_ok_after(need)
+    disk_need = need - written
+    def fits(pct=MIN_FREE_PCT):
+        return managed_bytes(st) + need <= CAP and disk_ok_after(disk_need, pct)
     if fits():
         return True
     order = sorted((m for m in st["maps"] if m not in keep), key=lambda m: st["maps"][m].get("played", 0))
     # Would it fit even with every evictable map gone? If not, delete nothing.
     freeable = sum(map_bytes(st, m) for m in order)
-    if managed_bytes(st) - freeable + need > CAP or not disk_ok_after(need - freeable):
+    pct = MIN_FREE_PCT if disk_ok_after(disk_need - freeable) else low_pct
+    if pct is None or managed_bytes(st) - freeable + need > CAP or not disk_ok_after(disk_need - freeable, pct):
         return False
     for name in order:
         if fits():
             break
         size = remove_map(st, name)
         log(f"evicted {name} ({size} bytes, least recently played)")
-    return fits()
+    if not fits() and fits(pct):
+        log(f"a rotation or campaign map: the disk goes under the {MIN_FREE_PCT:g}% free floor, keeping {pct:g}%")
+    return fits(pct)
 
 
 def evict():
@@ -293,7 +298,7 @@ def download(url, max_bz2, max_out, suffix):
         # At most 1 MB comes out per call and the output is capped, so a small file that
         # expands to many GB (a bzip2 bomb) is stopped before it fills memory or the disk.
         du = shutil.disk_usage(MAPS)
-        floor = du.total * MIN_FREE_PCT / 200.0  # never go below half the free-space floor
+        floor = du.total * min(MIN_FREE_PCT / 2.0, ROTATION_MIN_FREE_PCT) / 100.0  # half the floor, at most
         fd, out_tmp = tempfile.mkstemp(dir=MAPS, prefix=".fetch-", suffix=suffix)
         sha = hashlib.sha256()
         size = 0
@@ -346,7 +351,7 @@ def ensure_nav(name):
             bad, built_for = nav_bsp_size(tmp)
             if bad:
                 status, detail = "bad_file", bad
-            elif not disk_ok_after(size):
+            elif not disk_ok_after(0, ROTATION_MIN_FREE_PCT if essential(name) else MIN_FREE_PCT):  # tmp is on disk already
                 status, detail = "no_space", f"{size} bytes would take the disk under the floor"
         with STATE_LOCK:
             st = load_state()
@@ -385,9 +390,10 @@ def fetch(name):
                 return "bad_file", bad
             with STATE_LOCK:
                 st = load_state()
-                if not make_room(st, size):
+                low = ROTATION_MIN_FREE_PCT if essential(name) else None  # bsp_tmp is on the disk already
+                if not make_room(st, size, written=size, low_pct=low):
                     save_state(st)
-                    return "no_space", f"{size} bytes do not fit under the cap"
+                    return "no_space", f"{size} bytes do not fit under the cap or the {MIN_FREE_PCT if low is None else low:g}% free floor"
                 os.chmod(bsp_tmp, 0o644)
                 os.replace(bsp_tmp, bsp_path(name))
                 bsp_tmp = None
@@ -422,6 +428,7 @@ def status():
     du = shutil.disk_usage(MAPS)
     return {
         "cap_bytes": CAP, "managed_bytes": used, "min_free_pct": MIN_FREE_PCT,
+        "rotation_min_free_pct": ROTATION_MIN_FREE_PCT, "keep": KEEP,
         "disk_free_pct": round(du.free * 100.0 / du.total, 1),
         "current": st["current"], "next": st["next"], "rotation": rotation(),
         "managed": {k: {"bytes": v["bytes"], "played": v.get("played", 0)} for k, v in sorted(st["maps"].items())},
@@ -471,16 +478,9 @@ def main(argv):
         os.makedirs(MAPS, exist_ok=True)
         log(f"serving on 127.0.0.1:{PORT}, maps {MAPS}, cap {CAP} bytes, keep {MIN_FREE_PCT}% free")
         Server(("127.0.0.1", PORT), Handler).serve_forever()
-    elif cmd == "ensure":
+    elif cmd in ("ensure", "rotation"):
         rc = 0
-        for name in argv[2:]:
-            st, detail = fetch(name)
-            print(f"{name}: {st} {detail}".rstrip())
-            rc |= st not in ("present", "fetched")
-        return rc
-    elif cmd == "rotation":
-        rc = 0
-        for name in rotation():
+        for name in argv[2:] if cmd == "ensure" else rotation():
             st, detail = fetch(name)
             print(f"{name}: {st} {detail}".rstrip())
             rc |= st not in ("present", "fetched")

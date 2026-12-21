@@ -20,6 +20,7 @@ import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { ChestKindsBar } from "./chest-contents";
 import {
 	OpeningDialog,
 	type OpeningSession,
@@ -126,6 +127,8 @@ export function ChestOpener() {
 					</Badge>
 				) : null}
 			</form>
+
+			<ChestKindsBar chests={items} />
 
 			<QueryState
 				empty={

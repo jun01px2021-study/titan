@@ -27,7 +27,7 @@ import {
 	SenderReveal,
 	ShareGiftButton,
 } from "./opening-parts";
-import { Parcel3D } from "./parcel-3d";
+import { SantaGift3D } from "./santa-gift-3d";
 
 /** Reduced motion, or the site's Quiet look: no sequence, a plain fade. */
 function prefersCalm(): boolean {
@@ -144,9 +144,16 @@ function Scene({
 	const items = gift?.items ?? [];
 	const ready = beat.kind === "ready";
 	const rising = beat.kind === "item" ? items[beat.index] : undefined;
+	// Live 3D: the canvas reaches past the parcel's square so the item can
+	// rise out of it as its model; the name stays above as text (#1261).
+	const [live, setLive] = useState(false);
 	const parcel = (
-		<Parcel3D
+		<SantaGift3D
+			canvasClassName="-bottom-[20%] -left-[31.5%] h-[163%] w-[163%]"
 			className="[--p3-size:11rem] sm:[--p3-size:14rem]"
+			framing="stage"
+			item={rising ?? null}
+			onLive={setLive}
 			paper={paper}
 			phase={parcelPhaseAt(beat)}
 		/>
@@ -165,7 +172,9 @@ function Scene({
 				<ItemTray count={itemsOut(beat, items.length)} items={items} />
 			</div>
 			<div className="flex flex-1 items-end justify-center">
-				{rising ? <ItemRise item={rising} key={rising.id} /> : null}
+				{rising ? (
+					<ItemRise artless={live} item={rising} key={rising.id} />
+				) : null}
 				{beat.kind === "sender" && gift ? (
 					<SenderReveal card={gift.card} santa={gift.santa} />
 				) : null}

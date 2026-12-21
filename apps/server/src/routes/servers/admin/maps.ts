@@ -3,6 +3,10 @@
 // delete; a map name is in the library once, whatever its case.
 
 import {
+	mapNextUpdateBodySchema,
+	mapNextUpdateSchema,
+} from "@hype/contracts/maps";
+import {
 	MAP_NAME_RE,
 	parseMapNames,
 } from "@hype/contracts/staff-maps-commands";
@@ -22,6 +26,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import { setNextMapUpdate } from "../../../services/maps/next-update";
 import { toStaffMapDto } from "../../../services/servers/dto";
 import { idParam } from "./shared";
 import {
@@ -59,6 +64,31 @@ const mapPatchSchema = z
 	});
 
 export const mapRoutes = new Hono<AppEnv>()
+	/**
+	 * PUT /maps/next-update { at, note } (#427): when the next map rotation
+	 * update lands; the Maps page counts down to it. `at: null` clears it.
+	 */
+	.put(
+		"/maps/next-update",
+		describe({
+			response: mapNextUpdateSchema,
+			summary: "Set or clear the next map update the Maps page counts down to",
+		}),
+		requireRole("admin"),
+		idempotent(),
+		validate("json", mapNextUpdateBodySchema),
+		async (c) => {
+			const body = c.req.valid("json");
+			const next = await setNextMapUpdate(body);
+			await logStaffAction(
+				staffActorOf(c),
+				next.at
+					? `set the next map update to ${next.at}${next.note ? ` (${next.note})` : ""}`
+					: "cleared the next map update"
+			);
+			return c.json(next);
+		}
+	)
 	/**
 	 * POST /maps/bulk { text }: one map name per line (legacy addmaps.php).
 	 * Names already in the library, or repeated in the paste, are skipped.

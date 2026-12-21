@@ -1,7 +1,6 @@
 import "./landing.css";
 
 import { cn } from "@hype/ui/lib/utils";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
@@ -19,6 +18,7 @@ import {
 } from "./chapters";
 import { Hero } from "./hero";
 import { EarnCalculator, PracticeSafe, ScenesReel } from "./landing-lazy";
+import { LandingPhoto } from "./landing-photo";
 import { type LandingProps, readLanding } from "./landing-reads";
 import { LastCall } from "./last-call";
 import { LiveBoard } from "./live-board";
@@ -50,39 +50,6 @@ function Fact({
 			</span>
 			<span className="mt-2 block font-medium leading-snug">{children}</span>
 		</li>
-	);
-}
-
-/** A docs figure: the isometric drawing of the system, in both themes. */
-function Drawing({
-	name,
-	alt,
-	className,
-}: {
-	name: "servers" | "economy" | "casino";
-	alt: string;
-	className?: string;
-}) {
-	return (
-		<div className={className}>
-			<Image
-				alt={alt}
-				className="h-auto w-full dark:hidden"
-				height={460}
-				src={`/landing/fig-${name}.light.svg`}
-				unoptimized
-				width={720}
-			/>
-			<Image
-				alt=""
-				aria-hidden="true"
-				className="hidden h-auto w-full dark:block"
-				height={460}
-				src={`/landing/fig-${name}.dark.svg`}
-				unoptimized
-				width={720}
-			/>
-		</div>
 	);
 }
 
@@ -139,10 +106,7 @@ function Play({
 					"tl-settle mt-8 grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-8 gap-y-3"
 				)}
 			>
-				<Drawing
-					alt="A server rack cabinet on a workbench with eight units. The top unit is pulled out and lit."
-					name="servers"
-				/>
+				<LandingPhoto name="servers" sizes="(min-width: 1024px) 40vw, 92vw" />
 				<LiveBoard servers={servers} />
 			</div>
 		</Chapter>
@@ -155,7 +119,7 @@ function Play({
 
 /** What else you leave with; the three currencies are the Wallet above. */
 const REWARDS = [
-	["XP", "Playing, winning rounds, quests and contracts."],
+	["XP", "Playing, winning rounds and finishing contracts."],
 	["Levels", "Every level-up pays credits and a chest."],
 	["Items and chests", "From levelling up, supply drops and events."],
 ] as const;
@@ -165,12 +129,11 @@ function Earn({ chapters }: { chapters: Chapters }) {
 	return (
 		<Chapter
 			aside={
-				<div className="rounded-[22px] bg-[var(--tl-cream)] p-2 dark:bg-[#131313]">
-					<Drawing
-						alt="A shop till on a workbench with its cash drawer pulled open. The drawer has three compartments, one for each currency: credits, gems and lucky coins."
-						name="economy"
-					/>
-				</div>
+				<LandingPhoto
+					className="tl-settle"
+					name="economy"
+					sizes="(min-width: 1024px) 420px, 92vw"
+				/>
 			}
 			chapters={chapters}
 			id="earn"
@@ -228,12 +191,11 @@ function RiskIt({ chapters }: { chapters: Chapters }) {
 	return (
 		<Chapter
 			aside={
-				<div className="rounded-[22px] bg-[var(--tl-cream)] p-2 dark:bg-[#131313]">
-					<Drawing
-						alt="A safe on a workbench. Its door has a row of four code wheels above a three-spoke handle, a coin slot on the side and a small sealed strongbox on top."
-						name="casino"
-					/>
-				</div>
+				<LandingPhoto
+					className="tl-settle"
+					name="casino"
+					sizes="(min-width: 1024px) 420px, 92vw"
+				/>
 			}
 			chapters={chapters}
 			id="risk-it"

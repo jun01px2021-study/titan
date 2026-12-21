@@ -41,7 +41,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 			),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: ({ challenge }) => {
-			toast.success(`Challenge “${challenge.name}” created`);
+			toast.success(`Contract “${challenge.name}” created`);
 			setForm((f) => ({ ...f, description: "", name: "" }));
 			setRewards([]);
 		},
@@ -52,9 +52,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 	};
 	if (options.sets.length === 0) {
 		return (
-			<p className="text-muted-foreground text-sm">
-				Create a challenge pack first.
-			</p>
+			<p className="text-muted-foreground text-sm">Create a campaign first.</p>
 		);
 	}
 	return (
@@ -78,7 +76,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 					/>
 				</Field>
 			</div>
-			<Field htmlFor="ch-set" label="Challenge pack">
+			<Field htmlFor="ch-set" label="Campaign">
 				<OptionSelect
 					id="ch-set"
 					onValueChange={(next) => set("setId", next)}
@@ -91,9 +89,9 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				/>
 			</Field>
 			<Field
-				hint="Which module detects progress for this challenge."
+				hint="Which module detects progress for this contract."
 				htmlFor="ch-module"
-				label="Challenge module"
+				label="Contract module"
 			>
 				<OptionSelect
 					id="ch-module"
@@ -158,7 +156,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				/>
 			</Field>
 			<Button disabled={create.isPending} type="submit">
-				Create challenge
+				Create contract
 			</Button>
 		</form>
 	);

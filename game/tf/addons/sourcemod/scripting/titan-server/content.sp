@@ -70,6 +70,25 @@ void Content_OnBootstrap()
 	}
 }
 
+/** True for the files PrecacheModel can use: models, sprite materials and maps. */
+static bool Content_IsModelFile(const char[] path)
+{
+	int dot = FindCharInString(path, '.', true);
+	if (dot == -1)
+	{
+		return false;
+	}
+	return StrEqual(path[dot], ".mdl", false) || StrEqual(path[dot], ".vmt", false)
+		|| StrEqual(path[dot], ".spr", false) || StrEqual(path[dot], ".bsp", false);
+}
+
+/**
+ * Precached without preload (titantf/titan#1288): the lists hold about 9,600
+ * sounds (most never played on a given map) and every emote and trail sprite,
+ * and with preload every client loaded all of them while loading the map. Now a
+ * client loads each one the first time it is used. Textures (.vtf) and model
+ * parts (.vtx, .vvd, .phy) are not models, so they no longer take model slots.
+ */
 static void Content_Precache(const char[] type, const char[] path)
 {
 	if (StrEqual(type, "sound"))
@@ -77,11 +96,11 @@ static void Content_Precache(const char[] type, const char[] path)
 		char sound[PLATFORM_MAX_PATH];
 		strcopy(sound, sizeof(sound), path);
 		ReplaceString(sound, sizeof(sound), "sound/", "", false);
-		PrecacheSound(sound, true);
+		PrecacheSound(sound, false);
 	}
-	else
+	else if (Content_IsModelFile(path))
 	{
-		PrecacheModel(path, true);
+		PrecacheModel(path, false);
 	}
 }
 

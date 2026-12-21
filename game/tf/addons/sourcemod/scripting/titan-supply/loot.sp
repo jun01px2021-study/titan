@@ -250,5 +250,20 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if ((StrEqual(kind, "item") || StrEqual(kind, "fragment")) && name[0] != '\0')
 	{
 		Loot_AnnounceItem(client, StrEqual(kind, "item") ? "found" : "looted", quality, name);
+		Loot_OfferChest(client, kind, name);
+	}
+}
+
+/**
+ * A supply chest or supply drop fragment (opened like a chest) or a found
+ * chest: titan-items asks "Open your <name> now?" (#141).
+ */
+static void Loot_OfferChest(int client, const char[] kind, const char[] name)
+{
+	bool chest = StrEqual(kind, "fragment")
+		|| (StrContains(name, "chest", false) != -1 && StrContains(name, "fragment", false) == -1);
+	if (chest && GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
+	{
+		TitanItems_OfferChest(client, name);
 	}
 }

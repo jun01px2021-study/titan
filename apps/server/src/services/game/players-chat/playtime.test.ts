@@ -7,6 +7,7 @@ import {
 	GameEventModel,
 	GamePlaytimeDayModel,
 	InventoryItemModel,
+	NotificationModel,
 	ProfileModel,
 	ServerPlaytimeModel,
 	StoreItemModel,
@@ -25,6 +26,11 @@ import {
 	setupPlayersChat,
 } from "./testing";
 import { DAY_MS, daysBefore, utcDay } from "./util";
+import {
+	claimWeeklyOnSite,
+	notifyClaimableTiers,
+	weekStamp,
+} from "./weekly-claim";
 
 let app: App;
 const seen: PlaytimeSeconds[] = [];
@@ -180,7 +186,7 @@ describe("weekly rewards", () => {
 		expect(statuses.every((r) => r.status === "duplicate")).toBe(true);
 		expect(await chestCount()).toBe(unitsOf(1));
 		const p = await ProfileModel.findOne({ steamId: A }).lean();
-		expect(p?.weekly?.h5).toBe(1);
+		expect(p?.weekly?.h5).toBe(weekStamp(new Date()));
 		expect(p?.weekly?.h15 ?? 0).toBe(0);
 
 		// Later flushes this week do not grant the tier again.
@@ -218,7 +224,8 @@ describe("weekly rewards", () => {
 			}))
 		);
 		const p = await ProfileModel.findOne({ steamId: A }).lean();
-		expect(p?.weekly).toMatchObject({ h15: 1, h30: 1, h5: 1 });
+		const week = weekStamp(new Date());
+		expect(p?.weekly).toMatchObject({ h15: week, h30: week, h5: week });
 		const snap = await sim.snapshot(A, { sections: ["social"] });
 		const social = sectionOf(snap, "social");
 		expect(social.weeklyRewards).toEqual({ h10: true, h25: true, h50: true });
@@ -239,6 +246,77 @@ describe("weekly rewards", () => {
 		const flush = await sim.flush();
 		expect(flush.responses[0]?.body?.results.at(-1)?.status).toBe("applied");
 		expect(await chestCount()).toBe(unitsOf(1));
+	});
+});
+
+describe("weekly rewards on titan.tf (#1206)", () => {
+	const userIdOf = async () =>
+		String((await ProfileModel.findOne({ steamId: A }).lean())?.userId);
+	const codeOf = async (p: Promise<unknown>) =>
+		await p.then(
+			() => "ok",
+			(e: { code?: string }) => e.code
+		);
+
+	/** A player whose in-game hours reach the 10 h tier after the Monday reset. */
+	async function reachedAfterReset(): Promise<SimServer> {
+		const sim = await connected();
+		await seedPastWeek(10 * 3600);
+		await ProfileModel.updateOne({ steamId: A }, { $set: { "weekly.h5": 1 } });
+		sim.counter(A, "playtime:red", 5);
+		sim.flushCounters(A);
+		await sim.flush();
+		await ProfileModel.updateOne({ steamId: A }, { $set: { "weekly.h5": 0 } });
+		return sim;
+	}
+
+	test("a reached tier is claimed on the site once, and the game never grants it again", async () => {
+		const sim = await reachedAfterReset();
+		expect(await chestCount()).toBe(0);
+		const userId = await userIdOf();
+		const tier = await claimWeeklyOnSite(userId, "h10");
+		expect(tier.hours).toBe(10);
+		expect(await chestCount()).toBe(unitsOf(1));
+		expect(await codeOf(claimWeeklyOnSite(userId, "h10"))).toBe(
+			"ALREADY_CLAIMED"
+		);
+		sim.counter(A, "playtime:red", 5);
+		sim.flushCounters(A);
+		await sim.flush();
+		expect(await chestCount()).toBe(unitsOf(1));
+	});
+
+	test("the site refuses a tier the in-game hours do not reach", async () => {
+		await connected();
+		await seedPastWeek(9 * 3600);
+		const userId = await userIdOf();
+		expect(await codeOf(claimWeeklyOnSite(userId, "h10"))).toBe("NOT_EARNED");
+		expect(await chestCount()).toBe(0);
+	});
+
+	test("a tier crossed live in game also notifies the site and launcher", async () => {
+		const sim = await connected();
+		await seedPastWeek(10 * 3600 - 5);
+		sim.counter(A, "playtime:red", 10);
+		sim.flushCounters(A);
+		await sim.flush();
+		expect(
+			await NotificationModel.countDocuments({
+				type: "progression.weeklyReward",
+			})
+		).toBe(1);
+	});
+
+	test("after the reset, players who reach a tier are told once to claim it", async () => {
+		await reachedAfterReset();
+		expect(await notifyClaimableTiers()).toBe(1);
+		expect(await notifyClaimableTiers()).toBe(0);
+		const n = await NotificationModel.findOne({
+			type: "progression.weeklyReady",
+		}).lean();
+		expect((n?.payload as { href?: string } | undefined)?.href).toBe(
+			"/dailies"
+		);
 	});
 });
 

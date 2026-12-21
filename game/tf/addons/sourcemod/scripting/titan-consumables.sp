@@ -139,6 +139,7 @@ public void OnPluginStart()
 public void OnPluginEnd()
 {
 	Aoe_RemoveAll();
+	TitanSpots_Cleanup(); // the Horsemann Egg's nav script entity
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))

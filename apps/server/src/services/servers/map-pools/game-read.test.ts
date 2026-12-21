@@ -13,7 +13,7 @@ import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../../game/testing/setup";
 import { createSimServer } from "../../game/testing/sim";
 import { listPools } from "../map-pools";
-import { poolForServer } from "./game-read";
+import { cycleMaps, poolForServer } from "./game-read";
 
 let app: App;
 const PATH = "/maps/pool";
@@ -32,6 +32,32 @@ const createPool = (name: string) =>
 		],
 		name,
 	});
+
+describe("cycleMaps", () => {
+	test("every map once, or only the maps without a group next to vote groups", () => {
+		expect(
+			cycleMaps([
+				{ group: "", map: "mvm_alps" },
+				{ group: "", map: "mvm_decoy" },
+			])
+		).toEqual(["mvm_alps", "mvm_decoy"]);
+		expect(
+			cycleMaps([
+				{ group: "KOTH", map: "koth_harvest" },
+				{ group: "CP", map: "cp_dustbowl" },
+				{ group: "KOTH", map: "cp_dustbowl" },
+			])
+		).toEqual(["koth_harvest", "cp_dustbowl"]);
+		expect(
+			cycleMaps([
+				{ group: "KOTH", map: "koth_harvest" },
+				{ group: "", map: "cp_orange" },
+				{ group: "CP", map: "cp_dustbowl" },
+				{ group: null, map: "cp_orange_plaza" },
+			])
+		).toEqual(["cp_orange", "cp_orange_plaza"]);
+	});
+});
 
 describe("GET /maps/pool", () => {
 	test("needs a server key", async () => {

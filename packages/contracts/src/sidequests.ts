@@ -17,6 +17,23 @@ export const SIDE_QUEST_KINDS = [
 	"giant",
 	"money",
 	"buster",
+	"medic",
+	"nest",
+	"hotzone",
+	"crate",
+	"wanted",
+	"king",
+	"wager",
+	"pumpkin",
+	"goldrush",
+	"ducks",
+	"heist",
+	"cart",
+	"defuse",
+	"tank",
+	"sniper",
+	"supply",
+	"laststand",
 ] as const;
 
 export const runningSideQuestSchema = z.object({
@@ -29,7 +46,8 @@ export const runningSideQuestSchema = z.object({
 	/** Display name of the server. */
 	server: z.string(),
 	startedAt: z.string(),
-	team: z.enum(["red", "blue"]),
+	/** "both" for a race (#941): RED and BLU each try to win it. */
+	team: z.enum(["red", "blue", "both"]),
 });
 
 export const runningSideQuestsSchema = z.object({
@@ -45,14 +63,31 @@ export type RunningSideQuests = z.infer<typeof runningSideQuestsSchema>;
 export const SIDE_QUEST_NAMES: Record<SideQuestKindName, string> = {
 	buster: "Stop the Sentry Buster",
 	capture: "Capture and hold",
+	cart: "Cart race",
+	crate: "Crate drop",
 	crits: "Crit window",
 	defend: "Defend the spot",
+	defuse: "Defuse the bomb",
 	destroy: "Destroy",
+	ducks: "Duck hunt",
 	escort: "Civilian escort",
 	extract: "Reach extraction",
 	giant: "Giant hunt",
+	goldrush: "Gold rush",
+	heist: "Intel heist",
+	hotzone: "Hold the hot zone",
+	king: "King's guard",
+	laststand: "Last stand",
 	line: "Hold the line",
+	medic: "Revive the Medic",
 	money: "Money magnet",
+	nest: "Destroy the nest",
 	noupgrades: "No upgrades round",
 	protect: "Protect the Engineers",
+	pumpkin: "Pumpkin harvest",
+	sniper: "Sniper nest",
+	supply: "Supply run",
+	tank: "Stop the rogue Tank",
+	wager: "Merasmus' wager",
+	wanted: "Wanted",
 };

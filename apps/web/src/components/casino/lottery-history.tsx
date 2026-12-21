@@ -16,6 +16,7 @@ import {
 	useHistoryView,
 } from "./history-controls";
 import { ItemStrip } from "./item-tile";
+import { RoundPlayersToggle } from "./lottery-players";
 import type { LotteryHistoryItem } from "./types";
 import { UserChip } from "./user-chip";
 
@@ -100,6 +101,7 @@ export function LotteryHistory() {
 									{l.items.length > 0 ? (
 										<ItemStrip items={l.items} max={24} />
 									) : null}
+									<RoundPlayersToggle lotteryId={l.id} number={l.number} />
 									{l.serverSeed ? (
 										<Link
 											className="block break-all text-muted-foreground text-xs tabular-nums hover:underline"

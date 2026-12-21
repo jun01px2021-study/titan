@@ -15,6 +15,8 @@ import {
 	entryGroup,
 	entryHref,
 	LOADOUT_LOOK,
+	MENU_SETTINGS_MAX,
+	menuSettings,
 	PICKED_LOOK,
 	rangesOf,
 	SETTINGS_TAB_TITLES,
@@ -37,6 +39,7 @@ const FILES: Record<SettingsTabId, string[]> = {
 		`${PAGES}/general/birthday-card.tsx`,
 		`${PAGES}/general/notifications-card.tsx`,
 		`${PAGES}/general/featured-stats-card.tsx`,
+		"components/loadout/plus-profile-card.tsx",
 	],
 	privacy: [
 		`${PAGES}/privacy/privacy-settings.tsx`,
@@ -165,5 +168,48 @@ describe("settings search", () => {
 			[0, 4],
 			[16, 20],
 		]);
+	});
+});
+
+// The ⌘K command menu (components/site/command-palette.tsx) lists settings
+// from this same index, so it finds what the settings search finds.
+describe("command menu settings", () => {
+	const read = (path: string) => readFileSync(join(SRC, path), "utf8");
+
+	test("both searches read this one index", () => {
+		expect(read("components/core/settings-search.tsx")).toContain(
+			'from "@/lib/settings-index"'
+		);
+		const palette = read("components/site/command-palette.tsx");
+		expect(palette).toContain('from "@/lib/settings-index"');
+		expect(palette).toContain("menuSettings(");
+	});
+
+	test("lists what the settings search finds, and nothing else", () => {
+		for (const query of ["volume", "game sounds", "privacy", "menu", "oled"]) {
+			const found = searchSettings(query).flatMap(({ matches }) =>
+				matches.map(({ entry }) => entry)
+			);
+			const listed = menuSettings(query, 1000).map(({ entry }) => entry);
+			expect(listed).toHaveLength(found.length);
+			expect(new Set(listed)).toEqual(new Set(found));
+		}
+	});
+
+	test("names that match come first, at most the cap", () => {
+		const listed = menuSettings("menu");
+		expect(listed[0]?.entry.label).toBe("Menu");
+		const firstUnnamed = listed.findIndex(({ label }) => label.length === 0);
+		if (firstUnnamed !== -1) {
+			expect(
+				listed.slice(firstUnnamed).every(({ label }) => label.length === 0)
+			).toBe(true);
+		}
+		expect(menuSettings("e").length).toBe(MENU_SETTINGS_MAX);
+	});
+
+	test("nothing for nothing", () => {
+		expect(menuSettings("")).toEqual([]);
+		expect(menuSettings("zzqx")).toEqual([]);
 	});
 });

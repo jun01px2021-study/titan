@@ -3,6 +3,7 @@
 // records the submission on the item's history and, when asked, accepts the
 // submission in the SAME transaction (both happen or neither). Accepting an
 // item submission in the workshop lists it in the shop the same way (#646).
+import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { normalizeQuality } from "@hype/contracts/items";
 import {
 	ITEM_FUNCTION_FORMATS,
@@ -209,10 +210,10 @@ export function draftValues(doc: SubmissionDoc): {
 		notes,
 		values: {
 			...STAFF_ITEM_DEFAULTS,
-			description: (doc.itemDescription ?? "").slice(
-				0,
-				STAFF_ITEM_FIELD_BY_KEY.description.max
-			),
+			// Older submissions hold raw CRLF (#1257): LF once, then the limit.
+			description: normalizeItemDescription(doc.itemDescription)
+				.slice(0, STAFF_ITEM_FIELD_BY_KEY.description.max)
+				.trim(),
 			function: functionFromSubmission(type, doc.itemFunction ?? "", notes),
 			image: (doc.itemImage || doc.thumbnail || "").slice(
 				0,

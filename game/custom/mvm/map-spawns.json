@@ -2043,17 +2043,6 @@
     "spawnbot_tank_right",
     "spawnbot_top"
   ],
-  "mvm_refinery": [
-    "botspawn0_boss",
-    "botspawn0_flank",
-    "botspawn0_main",
-    "botspawn0_support",
-    "botspawn1_boss",
-    "botspawn1_flank",
-    "botspawn1_gatebot",
-    "botspawn1_main",
-    "botspawn1_support"
-  ],
   "mvm_relic_a3": ["spawnbot", "spawnbot_bomber", "spawnbot_mission_spy"],
   "mvm_repel_a2": [
     "redspawn1",

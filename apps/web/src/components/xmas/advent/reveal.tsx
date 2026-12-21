@@ -3,8 +3,11 @@
 import type { AdventRewardView } from "@hype/contracts/advent";
 import { ADVENT_TOTAL_PLAY_SECONDS } from "@hype/contracts/advent-rules";
 import { Button } from "@hype/ui/components/button";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
+import { Gift3D } from "../gift-3d/gift-3d";
+import { adventReward } from "../gift-3d/reward-kind";
+import { adventWrap } from "../gift-3d/wraps";
 import { placedPresent } from "./cabin-layout";
 import { PresentArt } from "./present-art";
 import { PresentDefs } from "./present-wraps";
@@ -25,7 +28,8 @@ const BOX = { d: 60, h: 80, w: 112, x: 112, y: 206 } as const;
 /**
  * The day's present, big, unwrapping once: it shakes, the bow pops off, the
  * ribbon lets go, the lid lifts and falls against the box, light comes up
- * inside, and the first reward rises out of it. Same paper as in the room.
+ * inside, and the first reward rises out of it as its 3D model (#1261). Same
+ * paper as in the room. The drawn present stands in while 3D loads.
  */
 function UnwrapStage({
 	day,
@@ -35,6 +39,36 @@ function UnwrapStage({
 	first: AdventRewardView | undefined;
 }) {
 	const wrap = placedPresent(day)?.wrap ?? day;
+	const reward = useMemo(() => (first ? adventReward(first) : null), [first]);
+	return (
+		<Gift3D
+			className="w-full"
+			fallback={<DrawnUnwrap day={day} first={first} wrap={wrap} />}
+			framing="stage"
+			phase="unwrap"
+			readyWithin={UNWRAP_HANDOVER_MS}
+			reward={reward}
+			wrap={adventWrap(wrap)}
+		/>
+	);
+}
+
+/**
+ * Past this the drawn present is too far into its own unwrap for the 3D one
+ * to start over in its place.
+ */
+const UNWRAP_HANDOVER_MS = 700;
+
+/** The drawn unwrap: the stand-in until the 3D present is ready, and without WebGL. */
+function DrawnUnwrap({
+	day,
+	first,
+	wrap,
+}: {
+	day: number;
+	first: AdventRewardView | undefined;
+	wrap: number;
+}) {
 	return (
 		<div className="adv-stage relative aspect-[300/220] w-full">
 			<svg

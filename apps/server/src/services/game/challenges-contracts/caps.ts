@@ -6,11 +6,47 @@
 // clamped and the event is audited `clamped`.
 import { LawModuleModel, type mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
-import { type ProgressCap, progressCap } from "@hype/game-contract";
+import {
+	LAW_MAGNITUDE_MODULES,
+	LAW_PROGRESS_RATE_CAPS,
+	type ProgressCap,
+	progressCap,
+} from "@hype/game-contract";
 import type { CounterWindow, EventCtx } from "../core/registry";
+import type { GameServerCtx } from "../core/types";
 
 /** Longest counter window credited (the plugin flushes every 10–30 s). */
 const MAX_WINDOW_SECONDS = 15 * 60;
+
+/** Fewest minutes of play an official server may fill a magnitude goal in. */
+export const GOAL_MINUTES = 5;
+
+/**
+ * Progress cap of one task or challenge with `goal`. A magnitude goal written
+ * for a high-damage server (King of Orange: 5,000,000 damage on x1000, where a
+ * rocket hits for ~90,000) sat under the flat 50,000/min cap, so nearly every
+ * point was clamped and the counter looked stuck (titantf/titan#1128). On an
+ * official server the cap grows to the goal over GOAL_MINUTES; community and
+ * dev servers, and codes with their own rate cap, keep the flat cap.
+ */
+export function goalCap(
+	server: Pick<GameServerCtx, "trust">,
+	module: string,
+	goal: number
+): ProgressCap {
+	const cap = progressCap(module);
+	const magnitude =
+		(LAW_MAGNITUDE_MODULES as readonly string[]).includes(module) &&
+		!LAW_PROGRESS_RATE_CAPS.has(module);
+	if (server.trust !== "official" || !magnitude) {
+		return cap;
+	}
+	const perMinute = Math.max(
+		cap.perMinute,
+		Math.ceil(Math.max(0, goal) / GOAL_MINUTES)
+	);
+	return { burst: perMinute, perMinute };
+}
 
 /** Allowed delta for a module over the counter window. */
 export function allowedDelta(

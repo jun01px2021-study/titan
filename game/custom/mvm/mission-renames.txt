@@ -241,11 +241,13 @@ mvm_copper_rc2a_terrible_mechanism_combo	mvm_copper_rc2a_int_terrible_mechanism_
 mvm_corridors	mvm_corridors_nor_default	// judged
 mvm_corridors2_b12	mvm_corridors2_b12_nor_default	// judged
 mvm_corridors2_b12_beta15original	mvm_corridors2_b12_int_beta15original	// judged
-mvm_corridors2_b12_operationrobot	mvm_corridors2_b12_nor_operationrobot	// judged
+mvm_corridors2_b12_nor_operationrobot	mvm_corridors2_b12_nor_default	// copy
+mvm_corridors2_b12_operationrobot	mvm_corridors2_b12_nor_default	// copy
 mvm_corridors2_b12_roboticmayhem	mvm_corridors2_b12_nor_roboticmayhem	// judged
 mvm_corridors2_b12_spawnbotdemo	mvm_corridors2_b12_int_spawnbotdemo	// judged
 mvm_corridors_beta15original	mvm_corridors_int_beta15original	// judged
-mvm_corridors_operationrobot	mvm_corridors_nor_operationrobot	// judged
+mvm_corridors_nor_operationrobot	mvm_corridors_nor_default	// copy
+mvm_corridors_operationrobot	mvm_corridors_nor_default	// copy
 mvm_corridors_roboticmayhem	mvm_corridors_nor_roboticmayhem	// judged
 mvm_corridors_spawnbotdemo	mvm_corridors_int_spawnbotdemo	// judged
 mvm_crash_landing	mvm_crash_landing_int_default	// judged
@@ -418,6 +420,7 @@ mvm_hellburg_final2_habiti_cadaveris	mvm_hellburg_adv_final2_habiti_cadaveris	//
 mvm_hellgate_beforethestorm	mvm_hellgate_nor_beforethestorm	// judged
 mvm_hellgate_theresistance	mvm_hellgate_int_theresistance	// judged
 mvm_hellgate_thestorm	mvm_hellgate_adv_thestorm	// judged
+mvm_hideout_b3_adv_advanced	mvm_hideout_b3_adv_advanced1	// copy
 mvm_hideout_b3_advanced1	mvm_hideout_b3_adv_advanced1	// name
 mvm_hideout_b3_chili_sabotage	mvm_hideout_b3_int_chili_sabotage	// author
 mvm_hideout_b3_click_advanced1	mvm_hideout_b3_adv_click_advanced1	// name
@@ -702,7 +705,6 @@ mvm_quetzal_rc5_intermediate_az_tech	mvm_quetzal_rc5_int_az_tech	// name
 mvm_rancher_b6_expert	mvm_rancher_b6_exp_expert	// name
 mvm_redcorp_b3_adv	mvm_redcorp_b3_adv_advanced	// name
 mvm_redcorp_b3_normal	mvm_redcorp_b3_nor_normal	// name
-mvm_refinery	mvm_refinery_nor_default	// judged
 mvm_relic_a3	mvm_relic_a3_nor_default	// judged
 mvm_relic_a3_expert	mvm_relic_a3_exp_expert	// name
 mvm_repel_a2_aatest	mvm_repel_a2_nor_aatest	// judged

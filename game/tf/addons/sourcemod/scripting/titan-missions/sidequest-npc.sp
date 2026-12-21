@@ -2,12 +2,14 @@
 // sidequest_engineers.inc: friendly Engineers for "protect the Engineers" and
 // the Civilian of the escort. Each is a fake client on the owner team with
 // raised max health and an outline; the enemy team can shoot it. They are
-// kicked when the quest ends, the map ends or the plugin unloads.
+// kicked when the quest ends, the map ends or the plugin unloads. In a PvP
+// race (#1274) each team can have its own NPC: every slot keeps its team.
 
 char g_sSqNpcNames[SQ_MAX_NPCS][] = { "Engineer A", "Engineer B", "Engineer C" };
 int g_iSqNpcUserId[SQ_MAX_NPCS];
 int g_iSqNpcMost[SQ_MAX_NPCS];    // max health
 int g_iSqNpcCount;
+int g_iSqNpcTeam[SQ_MAX_NPCS];    // the team it joined (g_iSqTeam at its spawn)
 bool g_bSqNpcDown[SQ_MAX_NPCS];    // died once (instant respawn must not undo it)
 bool g_bSqCivilianReady;          // the model file is on the server (checked after the config)
 char g_sSqNpcName[SQ_MAX_NPCS][MAX_NAME_LENGTH];
@@ -16,16 +18,20 @@ float g_flSqNpcWindowHurt[SQ_MAX_NPCS]; // damage taken in that window
 
 // The Civilian and the Engineers must not drop in the first seconds, also on
 // x1000 servers where one hit does thousands of damage (#1091, from Renown #285):
-// a short Uber at spawn, then at most a share of their max health a second.
+// a short Uber at spawn, then at most a share of their max health a hit and a second.
+// The Civilian is 1.25 times size, like Renown's Courier (renowntf/renown#87).
 #define SQ_NPC_START_UBER 8.0
 #define SQ_NPC_HURT_FLOOR 20.0
+#define SQ_CIVILIAN_SCALE 1.25
 #define SQ_LEGACY_CIVILIAN "models/player/civilian.mdl"
 
 ConVar g_cvSqNpcHurtShare;
+ConVar g_cvSqNpcHitShare;
 
 void SideQuestNpc_Init()
 {
 	g_cvSqNpcHurtShare = CreateConVar("titan_sidequests_npc_damage_cap", "12", "Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off).", _, true, 0.0, true, 100.0);
+	g_cvSqNpcHitShare = CreateConVar("titan_sidequests_npc_hit_cap", "10", "Most damage one hit does to the Civilian and the quest Engineers, in percent of their max health (0 turns the cap off).", _, true, 0.0, true, 100.0);
 }
 
 void SideQuestNpc_OnMapStart()
@@ -121,7 +127,7 @@ int SideQuestNpc_Get(int slot)
 	return userId != 0 ? GetClientOfUserId(userId) : 0;
 }
 
-/** Alive, in game, still on the owner team and not down once (instant respawn does not count). */
+/** Alive, in game, still on its own team and not down once (instant respawn does not count). */
 bool SideQuestNpc_Standing(int slot)
 {
 	if (g_bSqNpcDown[slot])
@@ -129,14 +135,21 @@ bool SideQuestNpc_Standing(int slot)
 		return false;
 	}
 	int bot = SideQuestNpc_Get(slot);
-	return bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot) && GetClientTeam(bot) == g_iSqTeam;
+	return bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot) && GetClientTeam(bot) == g_iSqNpcTeam[slot];
+}
+
+/** The team slot `slot` joined. */
+int SideQuestNpc_Team(int slot)
+{
+	return g_iSqNpcTeam[slot];
 }
 
 /** Raises TF2's own max health (so Medics and dispensers heal it up) and fills it. */
 static void SideQuestNpc_SetHealth(int bot, int health)
 {
 	char code[128];
-	FormatEx(code, sizeof(code), "self.AddCustomAttribute(\"max health additive bonus\", %d, -1)", health - 125);
+	int base = TF2_GetPlayerClass(bot) == TFClass_Medic ? 150 : 125; // the class's own max health
+	FormatEx(code, sizeof(code), "self.AddCustomAttribute(\"max health additive bonus\", %d, -1)", health - base);
 	SetVariantString(code);
 	AcceptEntityInput(bot, "RunScriptCode");
 	if (HasEntProp(bot, Prop_Data, "m_iMaxHealth"))
@@ -148,9 +161,10 @@ static void SideQuestNpc_SetHealth(int bot, int health)
 
 /**
  * Puts a fake client named `name` on the owner team at `spot` with `health`.
- * `civilian` dresses it as the Civilian. Returns the slot, or -1.
+ * `civilian` dresses it as the Civilian; `cls` is its class (the Medic of
+ * "revive the Medic", #1184). Returns the slot, or -1.
  */
-int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool civilian)
+int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool civilian, TFClassType cls = TFClass_Engineer)
 {
 	if (g_iSqNpcCount >= SQ_MAX_NPCS)
 	{
@@ -165,7 +179,7 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 	// Bot name plugins rename fake clients as they join: keep the quest's name.
 	SetClientName(bot, name);
 	ChangeClientTeam(bot, g_iSqTeam);
-	TF2_SetPlayerClass(bot, TFClass_Engineer, false, true);
+	TF2_SetPlayerClass(bot, cls, false, true);
 	TF2_RespawnPlayer(bot);
 	if (civilian)
 	{
@@ -178,6 +192,7 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 		{
 			SetEntProp(bot, Prop_Send, "m_bUseClassAnimations", 1);
 		}
+		SetEntPropFloat(bot, Prop_Send, "m_flModelScale", SQ_CIVILIAN_SCALE);
 	}
 	float zero[3];
 	TeleportEntity(bot, spot, NULL_VECTOR, zero);
@@ -187,9 +202,11 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 		SetEntProp(bot, Prop_Send, "m_bGlowEnabled", 1);
 	}
 	TF2_AddCondition(bot, TFCond_UberchargedCanteen, SQ_NPC_START_UBER);
+	LogMessage("side quest: the %s starts with %.0f s of Uber", name, SQ_NPC_START_UBER);
 	SDKHook(bot, SDKHook_OnTakeDamageAlive, SideQuestNpc_OnTakeDamage);
 	int slot = g_iSqNpcCount++;
 	g_iSqNpcUserId[slot] = GetClientUserId(bot);
+	g_iSqNpcTeam[slot] = g_iSqTeam;
 	g_bSqNpcDown[slot] = false;
 	g_iSqNpcMost[slot] = health;
 	g_flSqNpcWindowAt[slot] = 0.0;
@@ -224,14 +241,40 @@ static int SideQuestNpc_SlotOf(int bot)
 	return -1;
 }
 
-/** Caps the damage a quest NPC takes in one second (titan_sidequests_npc_damage_cap). */
+/** At most `share` percent of slot `slot`'s max health, never under SQ_NPC_HURT_FLOOR. */
+static float SideQuestNpc_Share(int slot, float share)
+{
+	float most = float(g_iSqNpcMost[slot]) * share / 100.0;
+	return most < SQ_NPC_HURT_FLOOR ? SQ_NPC_HURT_FLOOR : most;
+}
+
+/**
+ * Caps the damage a quest NPC takes in one hit (titan_sidequests_npc_hit_cap)
+ * and in one second (titan_sidequests_npc_damage_cap). Players and robots are
+ * never hooked, so only the NPCs are capped.
+ */
 public Action SideQuestNpc_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
-	float share = g_cvSqNpcHurtShare.FloatValue;
 	int slot = SideQuestNpc_SlotOf(victim);
-	if (share <= 0.0 || slot == -1 || damage <= 0.0)
+	if (slot == -1 || damage <= 0.0)
 	{
 		return Plugin_Continue;
+	}
+	Action result = Plugin_Continue;
+	float hitShare = g_cvSqNpcHitShare.FloatValue;
+	if (hitShare > 0.0)
+	{
+		float hitMost = SideQuestNpc_Share(slot, hitShare);
+		if (damage > hitMost)
+		{
+			damage = hitMost;
+			result = Plugin_Changed;
+		}
+	}
+	float share = g_cvSqNpcHurtShare.FloatValue;
+	if (share <= 0.0)
+	{
+		return result;
 	}
 	float now = GetGameTime();
 	if (now - g_flSqNpcWindowAt[slot] >= 1.0)
@@ -239,12 +282,7 @@ public Action SideQuestNpc_OnTakeDamage(int victim, int &attacker, int &inflicto
 		g_flSqNpcWindowAt[slot] = now;
 		g_flSqNpcWindowHurt[slot] = 0.0;
 	}
-	float most = float(g_iSqNpcMost[slot]) * share / 100.0;
-	if (most < SQ_NPC_HURT_FLOOR)
-	{
-		most = SQ_NPC_HURT_FLOOR;
-	}
-	float room = most - g_flSqNpcWindowHurt[slot];
+	float room = SideQuestNpc_Share(slot, share) - g_flSqNpcWindowHurt[slot];
 	if (room < 0.0)
 	{
 		room = 0.0;
@@ -252,7 +290,7 @@ public Action SideQuestNpc_OnTakeDamage(int victim, int &attacker, int &inflicto
 	if (damage <= room)
 	{
 		g_flSqNpcWindowHurt[slot] += damage;
-		return Plugin_Continue;
+		return result;
 	}
 	damage = room;
 	g_flSqNpcWindowHurt[slot] += room;
@@ -264,11 +302,11 @@ bool SideQuestNpc_ObjectiveSpot(float spot[3])
 {
 	switch (g_iSqKind)
 	{
-		case SQ_KIND_ESCORT, SQ_KIND_PROTECT:
+		case SQ_KIND_ESCORT, SQ_KIND_PROTECT, SQ_KIND_MEDIC:
 		{
-			// The first standing NPC, below.
+			// The first standing NPC, below (the Medic only once revived).
 		}
-		case SQ_KIND_DEFEND, SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE:
+		case SQ_KIND_DEFEND, SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE, SQ_KIND_DEFUSE, SQ_KIND_TANK, SQ_KIND_SUPPLY, SQ_KIND_HOTZONE, SQ_KIND_CRATE:
 		{
 			spot[0] = g_flSqZone[0];
 			spot[1] = g_flSqZone[1];
@@ -293,6 +331,16 @@ bool SideQuestNpc_ObjectiveSpot(float spot[3])
 		}
 	}
 	return false;
+}
+
+/** Back to the slot's raised max health, full (after a revive resets it). */
+void SideQuestNpc_Refill(int slot)
+{
+	int bot = SideQuestNpc_Get(slot);
+	if (bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot))
+	{
+		SideQuestNpc_SetHealth(bot, g_iSqNpcMost[slot]);
+	}
 }
 
 /** Standing NPCs; `fallen` gets the first slot that is down or gone (-1 when none). */
@@ -344,7 +392,7 @@ int SideQuestNpc_Most(int slot)
 	return g_iSqNpcMost[slot];
 }
 
-/** Owners near any standing NPC become contributors; returns how many owners are near slot `slot`. */
+/** Living humans of the slot's team near it become contributors; returns how many are near. */
 int SideQuestNpc_MarkNear(int slot, float radius)
 {
 	int bot = SideQuestNpc_Get(slot);
@@ -357,7 +405,7 @@ int SideQuestNpc_MarkNear(int slot, float radius)
 	int near = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!SideQuest_IsLiving(client, g_iSqTeam))
+		if (!SideQuest_IsLiving(client, g_iSqNpcTeam[slot]))
 		{
 			continue;
 		}

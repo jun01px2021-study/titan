@@ -27,6 +27,7 @@ char g_sTips[][] =
 	"Type `/welcome` to get started, or `/cmd` for every command.",
 	"Type `/today` for your quests, contracts, news and new shop items in one menu.",
 	"{{MVM}}{{cmd:sm_mission}}Type `/mission` between waves to vote for another mission, sorted by difficulty: Normal, Intermediate, Advanced, Expert and 666.",
+	"{{MVM}}{{map:mvm_}}{{cmd:sm_rtv}}Want another map? Type `/mission` and pick Another map to nominate one or call the map vote.",
 	"{{MINI}}Minigame maps use custom content. Allow all custom files in Options > Multiplayer, or let Titan Launcher fetch it ahead of time.",
 	"{{REG}}{{MINI}}Servers with fewer than 5 players give everyone +50% XP. Type `/seed` to ask Discord for more players.",
 	"Every Friday is Double XP. Put `titan.tf` in your name on Fridays for +200% more.",

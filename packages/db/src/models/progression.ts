@@ -106,6 +106,13 @@ const contractSchema = new Schema(
 		/** Not in the inferred legacy schema: display text for the new UI. */
 		description: { default: "", type: String },
 		enabled: { default: true, type: Boolean }, // enabled
+		/**
+		 * Holiday of the legacy calendar (@hype/game-contract `HOLIDAYS`, for
+		 * example "halloween") when this is an event contract: restock only
+		 * offers it while the holiday is on, so its offers run out after it
+		 * (#365). Unset: restocked all year.
+		 */
+		event: { type: String },
 		/** Seconds an offered contract stays available. */
 		expireSeconds: { default: 86_400, min: 0, type: Number }, // expire
 		/** Max number of concurrently available offers of this contract. */

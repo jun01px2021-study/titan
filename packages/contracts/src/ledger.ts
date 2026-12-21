@@ -93,10 +93,18 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Taken back: Steam reversed your trade with the bot",
 	},
+	"exchange.bot-reversed-owed": {
+		group: "exchange",
+		text: "Still owed after Steam reversed your trade with the bot",
+	},
 	"exchange.buy": { group: "exchange", text: "Gems for your metal order" },
 	"exchange.buy-credits": {
 		group: "exchange",
 		text: "Credits for your metal order",
+	},
+	"exchange.cancel": {
+		group: "exchange",
+		text: "Gems back from a cancelled withdrawal",
 	},
 	"exchange.refund": { group: "exchange", text: "Exchange order refunded" },
 	"exchange.sell": {
@@ -138,6 +146,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		text: "Target minigame win",
 	},
 	"game:missions.complete": { group: "rewards", text: "Mission completed" },
+	"game:mvmChallenge": { group: "rewards", text: "MvM challenge completed" },
 	"game:playtime": { group: "rewards", text: "Play time reward" },
 	"game:quests.completed": { group: "rewards", text: "Quest completed" },
 	"game:roundWon": { group: "rewards", text: "Round won" },

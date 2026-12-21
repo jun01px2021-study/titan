@@ -106,9 +106,14 @@ function summary(g: OfferGroup, info: ContractInfo, taskGoal: number) {
 	};
 }
 
-/** Live offers grouped by contract (legacy contracker_limited.sp ordering). */
+/**
+ * Live offers grouped by contract (legacy contracker_limited.sp ordering).
+ * playerJobs: false leaves workshop contracts (player jobs) out, for a server
+ * that may not take them (./player-jobs.ts `playerJobsAllowed`, #1174).
+ */
 export async function contractOffers(
-	now = new Date()
+	now = new Date(),
+	playerJobs = true
 ): Promise<ContractOffers> {
 	const groups = await liveOfferGroups(now);
 	const ids = [...groups.values()].map((g) => g.contractId);
@@ -119,7 +124,7 @@ export async function contractOffers(
 	const offers = [...groups.values()]
 		.flatMap((g) => {
 			const info = infos.get(String(g.contractId));
-			return info
+			return info && (playerJobs || !info.player)
 				? [summary(g, info, goals.get(String(g.contractId)) ?? 0)]
 				: [];
 		})
@@ -147,7 +152,8 @@ export async function contractOffers(
 /** One offered contract with its objectives and rewards (null when not offered). */
 export async function contractOfferDetail(
 	contractId: string,
-	now = new Date()
+	now = new Date(),
+	playerJobs = true
 ): Promise<ContractOfferDetail | null> {
 	const id = new mongoose.Types.ObjectId(contractId);
 	const group = (await liveOfferGroups(now, id)).get(contractId);
@@ -155,7 +161,7 @@ export async function contractOfferDetail(
 		return null;
 	}
 	const info = (await contractInfos([id], undefined, true)).get(contractId);
-	if (!info) {
+	if (!info || (info.player && !playerJobs)) {
 		return null;
 	}
 	const ranked = info.category === "class" && info.tier ? info.tier : null;

@@ -23,10 +23,11 @@ const KEY_HINTS = { family: "Verdana", tall: 8, weight: 400 } as const;
 const VERY_SMALL = { family: "Verdana", tall: 8, weight: 400 } as const;
 
 /** A label in a box of its own, aligned as its textAlignment says. */
-function Caption({
+export function Caption({
 	align = "flex-start",
 	box,
 	children,
+	colour = TAN_LIGHT,
 	ctx,
 	face,
 	shadow,
@@ -34,13 +35,14 @@ function Caption({
 	align?: CSSProperties["justifyContent"];
 	box: CSSProperties;
 	children: ReactNode;
+	colour?: string;
 	face: SchemeFontDefaults;
 	shadow?: boolean;
 }) {
 	return (
 		<span className="hb-label" style={{ ...box, justifyContent: align }}>
 			<FaceWords
-				colour={TAN_LIGHT}
+				colour={colour}
 				ctx={ctx}
 				face={face}
 				style={shadow ? { textShadow: "1px 1px 0 #000" } : undefined}

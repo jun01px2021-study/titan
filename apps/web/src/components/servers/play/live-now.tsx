@@ -45,7 +45,7 @@ const REFRESH_MS = 30_000;
 /** The viewer's own damage and points: once a minute. */
 const ME_REFRESH_MS = 60_000;
 /** Where the community week's contract opens (contracts/adapters/community.ts). */
-const GOAL_HREF = "/challenges";
+const GOAL_HREF = "/contracts/campaign";
 
 const shell = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
 const title =
@@ -289,7 +289,7 @@ function RaidCard({
 }
 
 /**
- * 3. Community goal: this week's challenge, everyone's progress, the reward,
+ * 3. Community goal: this week's goal, everyone's progress, the reward,
  * the viewer's points, Open goal.
  */
 function GoalCard({

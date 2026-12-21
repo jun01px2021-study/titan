@@ -1,6 +1,7 @@
 // Reads of the season rewards (#753, paid by ./rewards.ts): a player's rank
 // badges (one per paid top 100 place, for the profile and the season page)
-// and the admin list of who was paid for a season.
+// and the admin list of who was paid for a season (while it runs: who would
+// be, from ./payout-preview.ts).
 import type {
 	SeasonPayoutRow,
 	SeasonPayoutSkip,
@@ -9,12 +10,15 @@ import type {
 	SeasonRankDto,
 	SeasonRewardTier,
 } from "@hype/contracts/season-rewards";
+import { seasonRewardTier } from "@hype/contracts/season-rewards";
 import {
 	type mongoose,
 	ProfileModel,
 	SeasonModel,
 	SeasonRewardModel,
 } from "@hype/db";
+
+import { seasonPayoutPreview } from "./payout-preview";
 
 /** A player keeps every badge, the profile shows the newest ones. */
 export const RANK_BADGES_SHOWN = 12;
@@ -92,18 +96,54 @@ export async function seasonRanksOf(steamId: string): Promise<SeasonRankDto[]> {
 	});
 }
 
-/** Every top 100 place of a season and what was paid, best place first (admin). */
+/** The paid and skipped rows of a frozen season, best place first. */
+async function rewardRows(number: number): Promise<RewardRow[]> {
+	return await SeasonRewardModel.find({ season: number })
+		.sort({ rank: 1, _id: 1 })
+		.lean<RewardRow[]>()
+		.exec();
+}
+
+/** What the payout would write for a running season if it froze `now`. */
+async function previewRows(
+	number: number,
+	now: Date
+): Promise<{ chestsReady: boolean; rows: RewardRow[] }> {
+	const { chestsReady, places } = await seasonPayoutPreview(number, now);
+	const rows = places.map((p): RewardRow => {
+		const tier = p.skip ? null : seasonRewardTier(p.rank);
+		return {
+			_id: p.userId,
+			chests: tier?.chests ?? null,
+			createdAt: now,
+			creditsCents: tier?.creditsCents ?? 0,
+			gems: tier?.gems ?? 0,
+			rank: p.rank,
+			season: number,
+			skip: p.skip,
+			status: tier ? "paid" : "skipped",
+			steamId: p.steamId,
+			xp: tier?.xp ?? 0,
+		};
+	});
+	return { chestsReady, rows };
+}
+
+/**
+ * Every top 100 place of a season and what was paid, best place first
+ * (admin). While the season runs: what would be paid if it froze now.
+ */
 export async function seasonPayouts(
-	number: number
+	number: number,
+	now = new Date()
 ): Promise<SeasonPayoutsResponse | null> {
 	const season = await SeasonModel.findOne({ number }).lean<SeasonRow>().exec();
 	if (!season) {
 		return null;
 	}
-	const rows = await SeasonRewardModel.find({ season: number })
-		.sort({ rank: 1, _id: 1 })
-		.lean<RewardRow[]>()
-		.exec();
+	const preview =
+		season.status === "active" ? await previewRows(number, now) : null;
+	const rows = preview ? preview.rows : await rewardRows(number);
 	const found = await ProfileModel.find(
 		{ steamId: { $in: rows.map((r) => r.steamId) } },
 		{ avatar: 1, name: 1, steamId: 1 }
@@ -144,6 +184,7 @@ export async function seasonPayouts(
 	});
 	return {
 		items,
+		preview: preview ? { chestsReady: preview.chestsReady } : null,
 		season: {
 			name: season.name,
 			number: season.number,

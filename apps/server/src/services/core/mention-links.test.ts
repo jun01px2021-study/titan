@@ -71,6 +71,48 @@ describe("mentionAttributes", () => {
 	});
 });
 
+describe("mention pills (#1046)", () => {
+	const avatar = "https://avatars.steamstatic.com/abc123_full.jpg";
+	const plus: MentionTarget = { ...target, avatar, nameColor: "FF8800" };
+	const withPlus: MentionDirectory = {
+		accounts: new Map([[SID, plus]]),
+		handles: new Map([[SID, plus]]),
+	};
+
+	test("the link carries the player's picture and Titan+ colour", () => {
+		const out = linkMentions(mentionToken("x", SID), withPlus);
+		expect(out).toBe(`[@New \\[Name\\]](/u/${SID} "mention|${avatar}|ff8800")`);
+	});
+
+	test("the sanitizer turns them into data attributes", () => {
+		const title = `mention|${avatar}|ff8800`;
+		expect(mentionAttributes({ href: `/u/${SID}`, title })).toEqual({
+			class: "mention",
+			"data-avatar": avatar,
+			"data-color": "ff8800",
+			href: `/u/${SID}`,
+		});
+	});
+
+	test("anything else in the title is dropped", () => {
+		const title = 'mention|javascript:alert(1)|"red"';
+		expect(mentionAttributes({ href: `/u/${SID}`, title })).toEqual({
+			class: "mention",
+			href: `/u/${SID}`,
+		});
+		const bad: MentionTarget = {
+			...target,
+			avatar: 'https://x/"a',
+			nameColor: "red",
+		};
+		const directoryBad: MentionDirectory = {
+			accounts: new Map([[SID, bad]]),
+			handles: new Map(),
+		};
+		expect(linkMentions(mentionToken("x", SID), directoryBad)).toBe(link);
+	});
+});
+
 describe("mentionedUserIds", () => {
 	test("each player once, however often they are named", async () => {
 		const text = `@pal ${mentionToken("x", SID)} @${SID} @nobody`;

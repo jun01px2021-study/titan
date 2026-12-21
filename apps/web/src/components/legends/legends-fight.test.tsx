@@ -23,7 +23,12 @@ import {
 	fightHealthPercent,
 	LegendsFight,
 } from "./legends-fight";
-import { fightFeed, healTick, healTickText } from "./legends-fight-heal";
+import {
+	fightFeed,
+	healPreventedText,
+	healTick,
+	healTickText,
+} from "./legends-fight-heal";
 
 const legend = (slot: number, patch: Partial<Legend> = {}): Legend => ({
 	art: null,
@@ -356,5 +361,14 @@ describe("helpers", () => {
 		expect(feed.map((line) => line.id)).toEqual(["heal-h1", "n2", "n1"]);
 		expect(feed[0]?.heal).toBe(true);
 		expect(feed[0]?.title).toBe("Heal One healed 2,000 HP: Repair crew");
+	});
+
+	test("healing prevented: the stats' total, none for zero or an older API", () => {
+		expect(healPreventedText({ healPrevented: 12_000 })).toBe(
+			"Healing prevented 12,000 HP"
+		);
+		expect(healPreventedText({ healPrevented: 0 })).toBeNull();
+		expect(healPreventedText({})).toBeNull();
+		expect(healPreventedText(undefined)).toBeNull();
 	});
 });

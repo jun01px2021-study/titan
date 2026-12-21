@@ -4,7 +4,7 @@
 
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-
+import type { Vec3 } from "./camera";
 import {
 	type Dressed,
 	HELD_MARK,
@@ -16,6 +16,7 @@ import {
 import { type GazeRig, measureGazeRig } from "./head-turn";
 import type { StageKit } from "./kit";
 import { tameMetal } from "./materials";
+import { soleReach } from "./merc-frame";
 import {
 	applyStance,
 	type Breath,
@@ -48,6 +49,9 @@ export interface BuiltMerc {
 	release: () => void;
 	/** The class model, feet at its parent's origin. */
 	root: Three.Object3D;
+	/** How far his soles reach from under his hips, any way he turns, in
+	 * model units (soleReach); null when the model has no foot bones. */
+	soles: number | null;
 	/** The widest the merc gets as it turns, items in, in model units. */
 	width: number;
 }
@@ -96,11 +100,14 @@ function showHeld(root: Three.Object3D, show: boolean) {
 	});
 }
 
-/** Bounds of the body as posed now, and of everything shown. */
+/** Bounds of the body as posed now, of everything shown, and of what he
+ * stands on: everything shown but the weapon in his hands, which may dip
+ * below his soles without lifting him off the floor. */
 function posedBounds(THREE: typeof Three, root: Three.Object3D) {
 	root.updateMatrixWorld(true);
 	const body = new THREE.Box3();
 	const all = new THREE.Box3();
+	const worn = new THREE.Box3();
 	eachMesh(root, (mesh) => {
 		const box = drawnBounds(THREE, mesh);
 		// Body groups an item hides still count, so the merc stands at his
@@ -110,12 +117,36 @@ function posedBounds(THREE: typeof Three, root: Three.Object3D) {
 		}
 		if (mesh.visible) {
 			all.union(box);
+			if (!mesh.userData[HELD_MARK]) {
+				worn.union(box);
+			}
 		}
 	});
 	if (body.isEmpty()) {
 		body.setFromObject(root);
 	}
-	return { all: all.isEmpty() ? body : all, body };
+	return {
+		all: all.isEmpty() ? body : all,
+		body,
+		worn: worn.isEmpty() ? body : worn,
+	};
+}
+
+const FOOT_BONE = /^bip_(foot|toe)_[lr]$/i;
+
+/** Where his foot and toe bones are, in root's own space (root has no
+ * parent while he is measured). */
+function footBones(THREE: typeof Three, root: Three.Object3D): Vec3[] {
+	root.updateMatrixWorld(true);
+	const feet: Vec3[] = [];
+	const at = new THREE.Vector3();
+	eachBone(root, (bone) => {
+		if (FOOT_BONE.test(bone.name)) {
+			bone.getWorldPosition(at);
+			feet.push([at.x, at.y, at.z]);
+		}
+	});
+	return feet;
 }
 
 export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
@@ -154,6 +185,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		gaze,
 		head: root.getObjectByName("bip_head") ?? null,
 		height: 0,
+		soles: null,
 		pose(pose) {
 			mixer?.stopAllAction();
 			mixer = null;
@@ -199,8 +231,9 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		const { parent } = root;
 		parent?.remove(root);
 		root.position.set(0, 0, 0);
-		const { all, body } = posedBounds(THREE, root);
-		const feet = Math.min(all.min.y, body.min.y);
+		const { all, body, worn } = posedBounds(THREE, root);
+		// His soles (or a worn item's, a boot) on the floor, not a weapon.
+		const feet = Math.min(worn.min.y, body.min.y);
 		const center = body.getCenter(new THREE.Vector3());
 		const hips = root.getObjectByName("bip_pelvis");
 		if (hips) {
@@ -209,10 +242,12 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			center.z = at.z;
 		}
 		root.position.set(-center.x, -feet, -center.z);
+		const height = body.max.y - feet;
+		merc.soles = soleReach(footBones(THREE, root), height);
 		parent?.add(root);
 		const size = body.getSize(new THREE.Vector3());
 		const reach = all.getSize(new THREE.Vector3());
-		merc.height = body.max.y - feet;
+		merc.height = height;
 		merc.width = Math.hypot(reach.x, reach.z);
 		merc.foot = Math.max(size.x, size.z, size.y * 0.32);
 	}

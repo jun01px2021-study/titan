@@ -19,7 +19,6 @@ export const PLAYERS_CHAT_MODELS = [
 	"SupportCounter",
 	"SupportReport",
 	"SupportTicket",
-	"WebPlaytimeDay",
 ] as const;
 
 export const A = "76561198000000101";

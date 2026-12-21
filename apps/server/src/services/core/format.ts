@@ -24,6 +24,7 @@ import { contentSanitize, renderCentered } from "./legacy-center";
 import {
 	linkMentions,
 	lookupMentions,
+	MENTION_DATA_ATTRIBUTES,
 	mentionAttributes,
 } from "./mention-links";
 import { SPOILER_ATTRIBUTES, spoilerBlock, spoilerTag } from "./spoiler-markup";
@@ -221,7 +222,7 @@ const marked = new Marked(
 const SANITIZE: sanitizeHtml.IOptions = {
 	...BASE_SANITIZE_POLICY,
 	allowedAttributes: {
-		a: ["href", "title", "rel", "target", "class"],
+		a: ["href", "title", "rel", "target", "class", ...MENTION_DATA_ATTRIBUTES],
 		code: ["class"],
 		div: SPOILER_ATTRIBUTES,
 		iframe: ["src", "allowfullscreen", "loading"],

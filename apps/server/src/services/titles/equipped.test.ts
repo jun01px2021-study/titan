@@ -84,6 +84,7 @@ describe("equippedTitleOf", () => {
 			gameColor: expect.stringMatching(HEX),
 			inventoryId: String(copy._id),
 			itemId: String(copy.itemId),
+			key: ADMIN.key,
 			name: "Admin",
 		});
 

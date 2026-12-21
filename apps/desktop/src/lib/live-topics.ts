@@ -25,6 +25,7 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	events: null,
 	forum: null,
 	giveaways: null,
+	"guild-log": null,
 	jackpot: null,
 	"key-order": null,
 	lottery: null,

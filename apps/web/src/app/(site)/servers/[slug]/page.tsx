@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { MaWeaponBansSection } from "@/components/servers/ma-weapon-bans";
 import {
 	ServerDetail,
@@ -11,6 +12,7 @@ import { ServersPage } from "@/components/servers/servers-page";
 import {
 	REGION_SLUGS,
 	regionPlace,
+	serverHref,
 	serverName,
 } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";
@@ -18,6 +20,7 @@ import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 import { runsMachineAttacks } from "@/lib/ma-weapon-bans";
 import { pageMetadata } from "@/lib/seo";
+import { gameServerNode } from "@/lib/seo-schema";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
@@ -37,7 +40,7 @@ export async function generateMetadata({
 	if (!REGION_SLUGS.has(slug)) {
 		const detail = await loadServer(slug);
 		if (!detail) {
-			return { title: "Server not found" };
+			notFound();
 		}
 		const name = serverName(detail.server);
 		return pageMetadata({
@@ -72,8 +75,25 @@ export default async function Page({
 	if (!initial) {
 		notFound();
 	}
+	const { server } = initial;
+	const name = serverName(server);
+	const path = serverHref(server);
 	return (
 		<PageContainer className="max-w-6xl">
+			<JsonLd
+				data={[
+					gameServerNode({
+						name,
+						online: server.live,
+						path,
+						playersOnline: server.live ? server.state?.players : null,
+					}),
+					breadcrumbList([
+						{ name: "Servers", path: "/servers" },
+						{ name, path },
+					]),
+				]}
+			/>
 			<BackLink href="/servers">Servers</BackLink>
 			<ServerDetail initial={initial} />
 			{runsMachineAttacks(initial.server) ? <MaWeaponBansSection /> : null}

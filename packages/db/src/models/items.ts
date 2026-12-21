@@ -6,6 +6,7 @@
 // store_loadout (equipped slots).
 // SteamIDs are SteamID64 strings; owners are referenced by `userId`.
 import { plainText } from "@hype/contracts/colour-codes";
+import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { ITEM_GIFT_KINDS, ITEM_GIFT_VIAS } from "@hype/contracts/item-origin";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { type InferSchemaType, Schema } from "mongoose";
@@ -38,7 +39,14 @@ export const itemSearchName = (quality: string, name: string): string =>
 const storeItemSchema = new Schema(
 	{
 		...legacyField, // item_id
-		description: { default: "", type: String }, // item_desc
+		// item_desc. Stored with LF line breaks once (#1257): every write
+		// (create, save, $set) goes through the one normaliser.
+		description: {
+			default: "",
+			set: (value: unknown) =>
+				typeof value === "string" ? normalizeItemDescription(value) : value,
+			type: String,
+		},
 		featured: { default: false, type: Boolean }, // featured
 		function: { default: "", type: String }, // item_function (Chest, Item_Gift<N>, ...)
 		image: { default: "", type: String }, // item_image (relative asset path; 'random' special)
@@ -48,6 +56,12 @@ const storeItemSchema = new Schema(
 		loadoutSlot: { default: 0, type: Number }, // loadoutid (in-game slot id)
 		/** Level range rolled at grant (0 and 0: no level; see itemLevelRange). */
 		maxLevel: { default: 0, type: Number }, // item_maxlevel
+		/**
+		 * Medals as items (#769): the medal id of the medal collection
+		 * (`@hype/contracts/medal-items`, "career-0-1", "donor-3"...). Unset on
+		 * every other item. Unique where set.
+		 */
+		medalKey: { type: String },
 		minLevel: { default: 0, type: Number }, // item_minlevel
 		name: { required: true, type: String }, // item_name
 		/**
@@ -108,6 +122,15 @@ storeItemSchema.index(
 	{
 		name: "store_items_title_key_unique",
 		partialFilterExpression: { titleKey: { $type: "string" } },
+		unique: true,
+	}
+);
+// One definition per medal (services/medals/items.ts finds it by medal id).
+storeItemSchema.index(
+	{ medalKey: 1 },
+	{
+		name: "store_items_medal_key_unique",
+		partialFilterExpression: { medalKey: { $type: "string" } },
 		unique: true,
 	}
 );

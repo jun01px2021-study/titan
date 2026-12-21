@@ -1,15 +1,13 @@
-// Who holds the event host and sponsor roles now, for the role titles
-// (#945, ./role-sync.ts). Read-only.
+// Who holds the sponsor role now, for the role titles (#945,
+// ./role-sync.ts). Read-only.
 //
-// - Event host (#836): the host of an event staff approved (not pending, not
-//   removed) that has ended, on one of titan's game servers (its address is a
-//   registry server's "host:port", or a bare host only one registry server
-//   has). An event removed later no longer counts.
 // - Sponsor (#672): the owner of a sponsored server whose sponsorship is live,
 //   as services/servers/sponsored/lookup.ts decides: an order row while its
 //   Startup order is active, an adopted row until its paid time is over.
+// - registryAddresses: the event server addresses of titan's game servers.
+// Event host is no title any more (#836): see
+// services/game/server-admin/event-hosts.ts.
 import {
-	EventModel,
 	GameServerModel,
 	type mongoose,
 	SponsoredServerModel,
@@ -35,29 +33,6 @@ export async function registryAddresses(): Promise<string[]> {
 	}
 	const unique = [...hosts].flatMap(([host, n]) => (n === 1 ? [host] : []));
 	return [...new Set([...servers.map((s) => s.address), ...unique])];
-}
-
-/** Players who hosted an approved event that ended on a titan server. */
-export async function eventHostIds(
-	now: Date,
-	only?: ObjectId[]
-): Promise<ObjectId[]> {
-	const addresses = await registryAddresses();
-	if (addresses.length === 0) {
-		return [];
-	}
-	const hosts = await EventModel.distinct("hostId", {
-		$or: [
-			{ endAt: { $lte: now } },
-			// Legacy events without an end: over once they started.
-			{ endAt: null, startAt: { $lte: now } },
-		],
-		deleted: false,
-		hostId: only ? { $in: only } : { $type: "objectId" },
-		pending: false,
-		serverIp: { $in: addresses },
-	});
-	return hosts as ObjectId[];
 }
 
 interface SponsorRow {

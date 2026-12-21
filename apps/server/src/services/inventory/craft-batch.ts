@@ -1,0 +1,146 @@
+// Auto craft (#1223): one request crafts as many sets of a trading-card
+// series as the player's cards allow, at most CRAFT_BATCH_MAX, in one
+// transaction. Every set is a normal craft (chests.ts craftSet: one copy of
+// each card used up, one supply crate of SUPPLY_CRATE_ROLLS rewards); an error
+// rolls the whole batch back, so no card is used and nothing is granted.
+import {
+	CRAFT_BATCH_MAX,
+	type CraftBatchItem,
+	type CraftBatchResult,
+	type CraftReward,
+} from "@hype/contracts/inventory";
+import { InventoryItemModel, mongoose } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import {
+	batchCount,
+	batchTake,
+	eachInOrder,
+	tally,
+} from "../core/batch-action";
+import { toItemDefView } from "./catalog";
+import { cardSeries, consumeSet, openSupplyCrate, seriesCards } from "./chests";
+import { InventoryError } from "./errors";
+import type { ClientSession, Owner, StoreItemDoc } from "./items";
+import { pruneLoadout } from "./loadout";
+
+/**
+ * Whole sets `counts` (copies owned per card) make: the fewest copies of any
+ * card of the set; 0 when a card is missing.
+ */
+export function setsPossible(
+	cards: readonly { _id: unknown }[],
+	counts: ReadonlyMap<string, number>
+): number {
+	if (cards.length === 0) {
+		return 0;
+	}
+	return Math.min(...cards.map((card) => counts.get(String(card._id)) ?? 0));
+}
+
+/** Copies the owner holds of each card (the rows a craft can use up). */
+async function cardCounts(
+	owner: Owner,
+	cards: readonly StoreItemDoc[],
+	session: ClientSession
+): Promise<Map<string, number>> {
+	const userId =
+		typeof owner.userId === "string"
+			? new mongoose.Types.ObjectId(owner.userId)
+			: owner.userId;
+	const rows = await InventoryItemModel.aggregate<{ _id: unknown; n: number }>([
+		{ $match: { itemId: { $in: cards.map((c) => c._id) }, userId } },
+		{ $group: { _id: "$itemId", n: { $sum: 1 } } },
+	]).session(session);
+	return new Map(rows.map((r) => [String(r._id), r.n]));
+}
+
+/** The supply crates' rewards added up by item, the rarest roll slot first. */
+export function addUpRewards(
+	crates: readonly CraftReward[][]
+): CraftBatchItem[] {
+	const rows = crates
+		.flat()
+		.toSorted((a, b) => b.slot - a.slot)
+		.map(({ item, quantity }) => ({ item, quantity }));
+	return tally(
+		rows,
+		(r) => r.item.itemId,
+		(r) => r.quantity
+	).map(({ quantity, row }) => ({ item: row.item, quantity }));
+}
+
+function craftMessage(title: string, crafted: number, left: number): string {
+	const sets = crafted === 1 ? "1 set" : `${crafted} sets`;
+	const crates = crafted === 1 ? "1 supply crate" : `${crafted} supply crates`;
+	const made = `Crafted ${sets} of ${title} into ${crates}.`;
+	if (left <= 0) {
+		return made;
+	}
+	return `${made} Your cards make ${left} more; press Auto craft again.`;
+}
+
+/**
+ * Craft `count` sets of a series (all the cards allow when omitted), at most
+ * CRAFT_BATCH_MAX, each with the single craft's rules (see the top of this
+ * file). INCOMPLETE_SET when the cards do not make one set.
+ */
+export async function craftBatch(
+	owner: Owner,
+	seriesId: number,
+	count?: number
+): Promise<CraftBatchResult> {
+	const series = cardSeries(seriesId);
+	const requested =
+		count === undefined
+			? CRAFT_BATCH_MAX
+			: batchCount(
+					count,
+					CRAFT_BATCH_MAX,
+					() =>
+						new InventoryError(
+							400,
+							"INVALID_BATCH",
+							`Auto craft makes 1 to ${CRAFT_BATCH_MAX} sets at once.`
+						)
+				);
+	return await withTransaction(async (session) => {
+		const cards = await seriesCards(series, session);
+		const possible = setsPossible(
+			cards,
+			await cardCounts(owner, cards, session)
+		);
+		if (possible < 1) {
+			throw new InventoryError(
+				400,
+				"INCOMPLETE_SET",
+				"You do not have every card of this set."
+			);
+		}
+		const { take } = batchTake(requested, { available: possible });
+		const sets = Array.from({ length: take }, (_, i) => i);
+		const crates = await eachInOrder(sets, async () => {
+			await consumeSet(owner, cards, session);
+			return await openSupplyCrate(owner, session);
+		});
+		await pruneLoadout(owner.userId, {
+			itemIds: cards.map((card) => card._id),
+			session,
+		});
+		const left = possible - take;
+		return {
+			crafted: take,
+			made: addUpRewards(crates),
+			message: craftMessage(series.title, take, left),
+			possible,
+			requested,
+			seriesId: series.id,
+			stop: left > 0 && take === CRAFT_BATCH_MAX ? "cap" : null,
+			title: series.title,
+			used: cards.map((card) => ({
+				item: toItemDefView(card),
+				quantity: take,
+			})),
+		};
+	});
+}

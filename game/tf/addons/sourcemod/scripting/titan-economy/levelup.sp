@@ -166,7 +166,7 @@ static void LevelUp_VoicePath(TFClassType class, int index, char[] out, int maxl
 /** A level-up sound for the player, unless they turned `levelUpSounds` off. */
 static void LevelUp_Sound(int client, const char[] sound)
 {
-	if (g_bLevelUpSounds[client])
+	if (g_bLevelUpSounds[client] && !IsFakeClient(client))
 	{
 		EmitSoundToClient(client, sound);
 	}
@@ -271,6 +271,30 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	Natives_FireLevelUp(client, level);
 }
 
+/**
+ * A bot's level-up, just for show (#55, botlevel.sp): what everyone else sees
+ * of a player's level-up (the "has reached" line, a tier line, the class voice
+ * line). A bot has no screen, so no HUD, panel or own sound; no forward fires.
+ */
+void LevelUp_ShowBot(int bot, int level)
+{
+	char formatted[TITAN_LEVEL_TEXT], prefix[512], text[512];
+	Display_Notification(bot, "reached", prefix, sizeof(prefix));
+	TitanLevel_FormatChat(level, 0, ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
+	Format(text, sizeof(text), "%s\x07%sLevel %s", prefix, ECON_RARITY_MYTHIC, formatted);
+	Display_ItemMessageAll(text);
+	char tier[64], color[16];
+	if (LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
+	{
+		Display_Notification(bot, "unlocked", prefix, sizeof(prefix));
+		Titan_PrintNamed(0, "\x01%s\x07%s%s", prefix, color, tier);
+	}
+	LevelUp_PlayVoice(bot);
+}
+
+/** The chest of the level-up panel on screen, offered to open after Continue (#141). */
+static char g_sLevelUpChest[MAXPLAYERS + 1][48];
+
 void LevelUp_OnReward(int client, JSONObject data)
 {
 	if (!Economy_IsHuman(client) || data == null)
@@ -312,9 +336,33 @@ void LevelUp_OnReward(int client, JSONObject data)
 	Format(line, sizeof(line), " ⤷ %s\n \n", credits);
 	panel.DrawText(line);
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
-	panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
+	if (chest[0] != '\0' && GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
+	{
+		// Named after Send: the panel it replaces is cancelled inside Send and clears the name.
+		panel.Send(client, LevelUp_PanelHandler, MENU_TIME_FOREVER);
+		Format(g_sLevelUpChest[client], sizeof(g_sLevelUpChest[]), "%s Chest", chest);
+	}
+	else
+	{
+		panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
+	}
 	delete panel;
 	LevelUp_Sound(client, LEVELUP_SOUND_PANEL);
+}
+
+/** Continue: titan-items asks "Open your <rarity> Chest now?" (#141). */
+public int LevelUp_PanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+	if (action == MenuAction_Select && g_sLevelUpChest[client][0] != '\0'
+		&& GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
+	{
+		TitanItems_OfferChest(client, g_sLevelUpChest[client]);
+	}
+	if (action == MenuAction_Select || action == MenuAction_Cancel)
+	{
+		g_sLevelUpChest[client][0] = '\0';
+	}
+	return 0;
 }
 
 /**

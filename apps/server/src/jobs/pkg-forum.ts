@@ -1,4 +1,5 @@
 // Work package: forum — extra scheduled jobs owned by this package (append here).
+import { autoArchiveThreads } from "../services/forum/archive";
 import { reindexForum } from "../services/forum/maintenance";
 import type { Job } from "./types";
 import { defineJob } from "./types";
@@ -18,4 +19,17 @@ const forumReindex = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
-export const forumJobs: Job[] = [forumReindex];
+/**
+ * Archives threads with no activity for FORUM_AUTO_ARCHIVE_DAYS (#451): they
+ * move to the Archive tab and become read-only. Pinned threads stay.
+ */
+const forumAutoArchive = defineJob({
+	name: "forum-auto-archive",
+	async run(ctx) {
+		return await autoArchiveThreads((message) => ctx.log(message));
+	},
+	schedule: "37 4 * * *", // daily 04:37 UTC, after the reindex
+	timeoutMs: 10 * 60_000,
+});
+
+export const forumJobs: Job[] = [forumReindex, forumAutoArchive];

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { LotteryGame } from "@/components/casino/lottery-game";
+import { CurrentLotteryPlayers } from "@/components/casino/lottery-players";
 import type { LotteryView } from "@/components/casino/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
@@ -24,6 +26,9 @@ export default async function LotteryPage() {
 				])}
 			/>
 			<LotteryGame initial={initial} />
+			<Suspense>
+				<CurrentLotteryPlayers initial={initial} />
+			</Suspense>
 		</>
 	);
 }

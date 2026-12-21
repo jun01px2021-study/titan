@@ -101,8 +101,16 @@ export function toSummary(
 	};
 }
 
-export const toTagRef = (f: Pick<GuildLean, "color" | "name" | "tag">) =>
-	({ color: f.color, name: f.name, tag: f.tag }) satisfies GuildTagRef;
+/** The tag chip; with the emblem when the row has it (#766). */
+export const toTagRef = (
+	f: Pick<GuildLean, "color" | "name" | "tag"> & { emblem?: string | null }
+) =>
+	({
+		color: f.color,
+		...(f.emblem ? { emblem: f.emblem } : {}),
+		name: f.name,
+		tag: f.tag,
+	}) satisfies GuildTagRef;
 
 export function toPendingDto(
 	p: PendingLean,

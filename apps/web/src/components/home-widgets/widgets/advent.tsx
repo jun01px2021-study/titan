@@ -10,7 +10,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { FlameIcon, GiftIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import {
 	currentStreak,
@@ -28,7 +28,12 @@ import {
 	ADVENT_QUERY_KEY,
 	fetchAdvent,
 } from "@/components/xmas/advent/advent-query";
+import { placedPresent } from "@/components/xmas/advent/cabin-layout";
 import { PLAY_MINUTES, rewardListText } from "@/components/xmas/advent/copy";
+import { Gift3D } from "@/components/xmas/gift-3d/gift-3d";
+import { adventReward } from "@/components/xmas/gift-3d/reward-kind";
+import type { GiftPhase } from "@/components/xmas/gift-3d/timeline";
+import { adventWrap } from "@/components/xmas/gift-3d/wraps";
 import { Countdown } from "@/components/xmas/shared/countdown";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
@@ -64,7 +69,49 @@ function todayParts(door: AdventDoor, viewer: AdventViewer) {
 	};
 }
 
-/** Today's door: its tile, state, reward or play time, and Open when ready. */
+/** How today's present moves: shut, shaking when it can be opened, or open. */
+const PRESENT_PHASE = {
+	opened: "open",
+	ready: "waiting",
+} as const satisfies Partial<Record<AdventDoor["state"], GiftPhase>>;
+
+/**
+ * Today's present in 3D (#1261), in the room's paper for that day: it gives
+ * a small shake when it is ready to open, and stands open with the first
+ * reward over it once opened. The door's numbered tile stands in while it
+ * loads and without WebGL.
+ */
+function TodayPresent({ door }: { door: AdventDoor }) {
+	const first = door.reward?.[0];
+	const reward = useMemo(() => (first ? adventReward(first) : null), [first]);
+	const phase: GiftPhase =
+		door.state === "opened" || door.state === "ready"
+			? PRESENT_PHASE[door.state]
+			: "idle";
+	const tile = (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"grid size-10 place-items-center rounded-lg font-display font-extrabold text-lg tabular-nums",
+				TILE_TONE[tileLook(door, true)]
+			)}
+		>
+			{door.day}
+		</span>
+	);
+	return (
+		<Gift3D
+			className="grid size-16 shrink-0 place-items-center"
+			fallback={tile}
+			framing={phase === "open" ? "stage" : "box"}
+			phase={phase}
+			reward={reward}
+			wrap={adventWrap(placedPresent(door.day)?.wrap ?? door.day)}
+		/>
+	);
+}
+
+/** Today's door: its present, state, reward or play time, and Open when ready. */
 function TodayRow({
 	door,
 	viewer,
@@ -79,15 +126,7 @@ function TodayRow({
 	);
 	return (
 		<div className="flex items-center gap-3">
-			<span
-				aria-hidden="true"
-				className={cn(
-					"grid size-10 shrink-0 place-items-center rounded-lg font-display font-extrabold text-lg tabular-nums",
-					TILE_TONE[tileLook(door, true)]
-				)}
-			>
-				{door.day}
-			</span>
+			<TodayPresent door={door} />
 			<div className="min-w-0 flex-1">
 				<p className="flex items-center gap-1.5 font-semibold text-sm">
 					Door {door.day} {status}

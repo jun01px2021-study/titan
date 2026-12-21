@@ -8,7 +8,7 @@
 // wave still ends as designed, and its money drops in the robots' spawn, where TF2 gives a pack
 // straight to the defenders (CCurrencyPack in a BLU spawn room or off the nav mesh): a small team
 // gets the money of the whole wave. The wave bar shows only the robots that stay. The wave start
-// says it in chat and logs it; the wave end logs what was cut and the most robots alive at once.
+// says it in chat (in the supercharge green, #1153) and logs it; the wave end logs what was cut and the most robots alive at once.
 
 /** Wave bar entries: 12 in each of the two arrays of tf_objective_resource. */
 #define SCALE_SLOTS 24
@@ -73,18 +73,18 @@ void Scale_StartWave(bool retried)
 	{
 		if (g_bScaleX1000)
 		{
-			Titan_PrintPlainAll("Robots at %d%% health and %d%% damage, %d of %d robots this wave, at most %d at once, for %d defender%s (x1000: health x%s, damage x%s included).", health, damage, stay, g_iScaleAll, alive, defenders, plural, xh, xd);
+			Titan_PrintPlainAll("\x07ADFF2FRobots at %d%% health and %d%% damage, %d of %d robots this wave, at most %d at once, for %d defender%s (x1000: health x%s, damage x%s included).", health, damage, stay, g_iScaleAll, alive, defenders, plural, xh, xd);
 			return;
 		}
-		Titan_PrintPlainAll("Robots at %d%% health and %d%% damage, %d of %d robots this wave, at most %d at once, for %d defender%s.", health, damage, stay, g_iScaleAll, alive, defenders, plural);
+		Titan_PrintPlainAll("\x07ADFF2FRobots at %d%% health and %d%% damage, %d of %d robots this wave, at most %d at once, for %d defender%s.", health, damage, stay, g_iScaleAll, alive, defenders, plural);
 		return;
 	}
 	if (g_bScaleX1000)
 	{
-		Titan_PrintPlainAll("Robots at %d%% health and %d%% damage for %d defender%s (x1000: health x%s, damage x%s included).", health, damage, defenders, plural, xh, xd);
+		Titan_PrintPlainAll("\x07ADFF2FRobots at %d%% health and %d%% damage for %d defender%s (x1000: health x%s, damage x%s included).", health, damage, defenders, plural, xh, xd);
 		return;
 	}
-	Titan_PrintPlainAll("Robots at %d%% health and %d%% damage for %d defender%s.", health, damage, defenders, plural);
+	Titan_PrintPlainAll("\x07ADFF2FRobots at %d%% health and %d%% damage for %d defender%s.", health, damage, defenders, plural);
 }
 
 public void Frame_ScaleStartWave(any unused)

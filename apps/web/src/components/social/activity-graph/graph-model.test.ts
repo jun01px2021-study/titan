@@ -112,9 +112,19 @@ describe("streaks and the best day", () => {
 		expect(graph.best?.date).toBe("2026-11-22");
 	});
 
-	test("a gap before yesterday ends the current streak", () => {
+	test("each missed day takes one day off, down to 0 (#859)", () => {
+		// 3 days, then 8 missed days before today: 0.
 		const graph = buildGraph(activity(days.slice(0, 3)), "hours");
 		expect(graph.currentStreak).toBe(0);
+		// 10 days (20-29 Nov), a missed 30 Nov, today still empty: 9.
+		const ten = Array.from({ length: 10 }, (_, i) =>
+			day(`2026-11-${20 + i}`, 600)
+		);
+		expect(buildGraph(activity(ten), "hours").currentStreak).toBe(9);
+		// Then played today: 10, the best stays 10.
+		const back = buildGraph(activity([...ten, day(TO, 600)]), "hours");
+		expect(back.currentStreak).toBe(10);
+		expect(back.longestStreak).toBe(10);
 	});
 
 	test("nothing played is no streak and no best day", () => {

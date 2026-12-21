@@ -7,7 +7,7 @@
 export const NEW_BADGES = {
 	arcade: "/arcade",
 	guilds: "/guilds",
-	studio: "/sfm",
+	studio: "/studio",
 	"titan-farm": "/arcade/farm",
 } as const satisfies Record<string, string>;
 

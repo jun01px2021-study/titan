@@ -1,7 +1,7 @@
-// Legacy: quests.php (+ load_quest_reports.php modal). The quest pool of the
-// contracts page (`/contracts?view=pool`): every quest that can drop, the
-// disabled ones and the reported. The quests a player holds are the other
-// view of the same page.
+// Legacy: quests.php (+ load_quest_reports.php modal). The daily pool of the
+// Daily tab (`/contracts/daily?view=pool`): every daily contract that can
+// drop, the disabled ones and the reported. The daily contracts a player
+// holds are the tab itself.
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { CircleHelpIcon } from "lucide-react";
 
@@ -15,8 +15,7 @@ import type {
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 
-/** The pool's own address (the search keeps `view=pool`). */
-export const QUEST_POOL_HREF = "/contracts?view=pool";
+import { DAILY_POOL_HREF } from "./hub-tabs";
 
 function Hint({ children }: { children: string }) {
 	return (
@@ -27,7 +26,7 @@ function Hint({ children }: { children: string }) {
 	);
 }
 
-/** The quest lists with only the quests whose description holds every word. */
+/** The pool's lists with only the contracts whose description holds every word. */
 function searchQuests(quests: QuestsResponse, query: string) {
 	const match = <T extends QuestSummary>(rows: T[]) =>
 		filterByWords(rows, query, (q) => q.description);
@@ -36,7 +35,7 @@ function searchQuests(quests: QuestsResponse, query: string) {
 		gallery: match(quests.gallery),
 		reported: match(quests.reported),
 	};
-	// A quest can be in more than one list (disabled and reported).
+	// A contract can be in more than one list (disabled and reported).
 	const count = new Set(
 		[...shown.disabled, ...shown.gallery, ...shown.reported].map((q) => q.id)
 	).size;
@@ -64,14 +63,14 @@ export function QuestPool({
 					placeholder="Search by description, e.g. medic or capture"
 				/>
 				<SearchSummary
-					clearHref={QUEST_POOL_HREF}
+					clearHref={DAILY_POOL_HREF}
 					count={count}
 					noun={["contract", "contracts"]}
 					query={words.length > 0 ? query : ""}
 				/>
 			</div>
 			{words.length > 0 && count === 0 ? (
-				<NoMatches clearHref={QUEST_POOL_HREF} query={query} what="contracts" />
+				<NoMatches clearHref={DAILY_POOL_HREF} query={query} what="contracts" />
 			) : (
 				<div className="grid gap-4 lg:grid-cols-2">
 					<div className="space-y-4">
@@ -90,8 +89,8 @@ export function QuestPool({
 						<Section
 							description={
 								<Hint>
-									Reported by players, in game or on the contracts page, on a
-									contract they hold.
+									Reported by players, in game or on the Contracts page, on a
+									daily contract they hold.
 								</Hint>
 							}
 							title="Reported contracts"
@@ -106,10 +105,10 @@ export function QuestPool({
 					<Section
 						description={
 							<Hint>
-								All the contracts you might receive on your next drop.
+								Every daily contract you might get next while you play.
 							</Hint>
 						}
-						title="Drop gallery"
+						title="Daily pool"
 					>
 						{shown.gallery.length === 0 ? (
 							<SectionEmpty>{noneFound}</SectionEmpty>

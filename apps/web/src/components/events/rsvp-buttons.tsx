@@ -1,8 +1,11 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, StarIcon, XIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
@@ -11,25 +14,45 @@ import { toast } from "@/lib/toast";
 import type { RsvpResponse } from "./types";
 import { RSVP_LABELS } from "./utils";
 
-const OPTIONS: { icon: typeof CheckIcon; value: RsvpResponse }[] = [
-	{ icon: CheckIcon, value: "yes" },
-	{ icon: StarIcon, value: "maybe" },
-	{ icon: XIcon, value: "no" },
-];
-
-const MESSAGES: Record<RsvpResponse, string> = {
-	maybe:
-		"You are interested in this event. We will remind you 30 minutes before it starts.",
-	no: "You indicated you can't attend.",
-	yes: "You are registered. We will remind you 30 minutes before it starts.",
+const ANSWERED: Record<
+	RsvpResponse,
+	{ icon: typeof CheckIcon; note: string; title: string; tone: string }
+> = {
+	maybe: {
+		icon: StarIcon,
+		note: "We will remind you 30 minutes before it starts.",
+		title: "You're interested",
+		tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+	},
+	no: {
+		icon: XIcon,
+		note: "Changed your mind? Register below.",
+		title: "You can't go",
+		tone: "bg-muted text-muted-foreground",
+	},
+	yes: {
+		icon: CheckIcon,
+		note: "We will remind you 30 minutes before it starts.",
+		title: "You're going",
+		tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+	},
 };
 
+const ORDER: RsvpResponse[] = ["yes", "maybe", "no"];
+
+/**
+ * Registration on an event page: one big Register button, Interested and
+ * Can't go beside it, and once answered what the answer is with the others
+ * to switch to (or Cancel). Signed out, the button signs in first.
+ */
 export function RsvpButtons({
 	eventId,
 	initial,
+	signedIn,
 }: {
 	eventId: string;
 	initial: RsvpResponse | null;
+	signedIn: boolean;
 }) {
 	const router = useRouter();
 	const [current, setCurrent] = useState(initial);
@@ -49,24 +72,94 @@ export function RsvpButtons({
 			router.refresh();
 		},
 	});
+	const busy = mutation.isPending;
+
+	if (!signedIn) {
+		return (
+			<Button
+				className="h-11 w-full text-base"
+				nativeButton={false}
+				render={
+					<Link
+						href={
+							`/login?callbackURL=${encodeURIComponent(`/events/${eventId}`)}` as Route
+						}
+					/>
+				}
+				variant="plus"
+			>
+				Sign in to register
+			</Button>
+		);
+	}
+
+	if (!current) {
+		return (
+			<div className="space-y-2">
+				<Button
+					className="h-11 w-full text-base"
+					disabled={busy}
+					onClick={() => mutation.mutate("yes")}
+					variant="plus"
+				>
+					<CheckIcon /> Register
+				</Button>
+				<div className="grid grid-cols-2 gap-2">
+					{(["maybe", "no"] as const).map((value) => (
+						<Button
+							disabled={busy}
+							key={value}
+							onClick={() => mutation.mutate(value)}
+							size="sm"
+							variant="secondary"
+						>
+							{RSVP_LABELS[value]}
+						</Button>
+					))}
+				</div>
+			</div>
+		);
+	}
+
+	const answer = ANSWERED[current];
+	const Icon = answer.icon;
 	return (
-		<div className="space-y-2">
-			<div className="flex flex-wrap gap-1.5">
-				{OPTIONS.map(({ icon: Icon, value }) => (
+		<div className="space-y-3">
+			<div className="flex items-center gap-3">
+				<span
+					className={cn(
+						"flex size-10 shrink-0 items-center justify-center rounded-full",
+						answer.tone
+					)}
+				>
+					<Icon className="size-5" />
+				</span>
+				<div className="min-w-0">
+					<p className="font-semibold leading-tight">{answer.title}</p>
+					<p className="text-muted-foreground text-xs">{answer.note}</p>
+				</div>
+			</div>
+			<div className="flex flex-wrap gap-2">
+				{ORDER.filter((v) => v !== current).map((value) => (
 					<Button
-						disabled={mutation.isPending}
+						disabled={busy}
 						key={value}
-						onClick={() => mutation.mutate(current === value ? null : value)}
+						onClick={() => mutation.mutate(value)}
 						size="sm"
-						variant={current === value ? "default" : "outline"}
+						variant={value === "yes" ? "plus" : "secondary"}
 					>
-						<Icon /> {RSVP_LABELS[value]}
+						{value === "yes" ? "Register" : RSVP_LABELS[value]}
 					</Button>
 				))}
+				<Button
+					disabled={busy}
+					onClick={() => mutation.mutate(null)}
+					size="sm"
+					variant="ghost"
+				>
+					Cancel
+				</Button>
 			</div>
-			{current ? (
-				<p className="text-muted-foreground text-xs">{MESSAGES[current]}</p>
-			) : null}
 		</div>
 	);
 }

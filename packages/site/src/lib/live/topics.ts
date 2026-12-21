@@ -43,6 +43,7 @@ import {
 	LOTTERY_KEY,
 	ME_QUERY_KEY,
 	MY_CONTRACTS_KEY,
+	MY_GUILD_KEY,
 	NOTIFICATIONS_KEY,
 	SAFE_KEY,
 	SERVER_BROWSER_KEY,
@@ -114,6 +115,8 @@ export const LIVE_TOPIC_KEYS: Readonly<
 		{ key: GIVEAWAYS_ACTIVE_KEY },
 		{ byId: giveawayDetailKey, key: GIVEAWAY_DETAIL_KEY },
 	],
+	// Some guild's log got a line: the viewer's guild and its home card.
+	"guild-log": [{ key: MY_GUILD_KEY }],
 	jackpot: [{ key: JACKPOT_KEY }],
 	"key-order": [{ key: KEY_ORDER_KEY }],
 	lottery: [{ key: LOTTERY_KEY }],

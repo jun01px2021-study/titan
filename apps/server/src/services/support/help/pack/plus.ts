@@ -79,7 +79,7 @@ Related: [Terms](/terms), [Billing](/billing), [What is Titan+?](/help/article/1
 	},
 	{
 		category: "plus",
-		content: `Open the **Site** part of your [Loadout](/loadout?tab=site#plus) (or press **Personalize** on the [Titan+](/plus) page), change what you want and press **Save Titan+ settings**. You need an active Titan+ membership.
+		content: `Open **Your perks** on the [Titan+](/plus?tab=perks) page (the same settings are in the **Site** part of your [Loadout](/loadout?tab=site#plus)), change what you want and press **Save profile** or **Save in-game look** on that card. The profile ones are also under **Titan+ profile** in [Settings](/settings/general). You need an active Titan+ membership.
 
 ## Profile
 
@@ -117,7 +117,7 @@ Related: [What is Titan+?](/help/article/19), [Titan+ docs](https://titan.tf/doc
 		featured: false,
 		legacy: false,
 		number: 147,
-		revised: "2026-12-19T15:57:00.000Z",
+		revised: "2026-12-21T12:00:00.000Z",
 		slug: "plus-settings",
 		title: "How do I change my Titan+ settings?",
 	},
@@ -139,9 +139,9 @@ If you do not have Titan+, these commands reply "You must be a Titan Plus subscr
 
 ## On the site
 
-1. Open the **Site** part of your [Loadout](/loadout?tab=site#plus).
-2. Under the in-game section, fill in **Custom title** (up to 32 characters) and **Custom title colour**.
-3. Press **Save Titan+ settings**.
+1. Open **Your perks** on the [Titan+](/plus?tab=perks) page.
+2. In the **In-game** card, fill in **Custom title** (up to 32 characters) and **Custom title colour**.
+3. Press **Save in-game look**.
 
 To remove your tag, clear **Custom title** and save.
 
@@ -155,7 +155,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 		featured: false,
 		legacy: true,
 		number: 24,
-		revised: "2026-12-19T15:57:00.000Z",
+		revised: "2026-12-21T12:00:00.000Z",
 		slug: "plus-tag-customization",
 		title: "How do I set a custom tag and tag colour with Titan+?",
 	},

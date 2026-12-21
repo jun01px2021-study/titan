@@ -12,8 +12,11 @@
 // Bounds: the seconds must fit inside the session's verified window
 // (`GamePresence.startedAt` .. the event's `to`, plus one 10 s tick of slack),
 // and at most 24 h of seconds earn rewards per player and wall-clock (UTC) day
-// across all servers. Fractional progress carries over in
-// `GamePlayerState.accrual` (gemSec, luckySec, xpSec). `afkXpSec` is the
+// across all servers. On top, at most `LIMITS.maxTimeXpPerDay` base
+// "Time Played" XP (before boosts) is granted per player and UTC day (#199);
+// gems, lucky coins and every other XP reason are not limited by it
+// (`accrual.timeXpToday`, same day key as `econDay`). Fractional progress
+// carries over in `GamePlayerState.accrual` (gemSec, luckySec, xpSec). `afkXpSec` is the
 // leftover of the old AFK share (before #799): it folds into `xpSec` once.
 import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
@@ -40,6 +43,8 @@ export interface PlaytimeRewardSummary {
 	luckycoins: number;
 	/** Base milli-XP (before boosts) of the "Time Played" awards. */
 	timeMilliXpBase: number;
+	/** Base XP the daily time XP cap held back from this flush (#199). */
+	timeXpCapped: number;
 }
 
 interface Accrual {
@@ -49,7 +54,54 @@ interface Accrual {
 	econSeconds?: number;
 	gemSec?: number;
 	luckySec?: number;
+	/** Base "Time Played" XP granted on `econDay` (#199). */
+	timeXpToday?: number;
 	xpSec?: number;
+}
+
+/** Base "Time Played" XP still grantable under the daily cap (never negative). */
+export const timeXpAllowed = (
+	earned: number,
+	usedToday: number,
+	cap: number = LIMITS.maxTimeXpPerDay
+): number => Math.max(0, Math.min(earned, cap - usedToday));
+
+export interface TimeXpToday {
+	/** Base XP (before boosts) a player may earn from time played per UTC day. */
+	cap: number;
+	/** Base time XP earned so far this UTC day. */
+	earned: number;
+	/** Base time XP left today (0 = cap reached). */
+	remaining: number;
+	/** Unix seconds of the next UTC midnight, when the cap resets. */
+	resetsAt: number;
+}
+
+/** Daily time XP cap state of an accrual on `now`'s UTC day. */
+export function timeXpOf(acc: Accrual | undefined, now: Date): TimeXpToday {
+	const cap = LIMITS.maxTimeXpPerDay;
+	const earned =
+		acc?.econDay === utcDayKey(now) ? Math.max(0, acc.timeXpToday ?? 0) : 0;
+	const midnight = new Date(now);
+	midnight.setUTCHours(24, 0, 0, 0);
+	return {
+		cap,
+		earned,
+		remaining: Math.max(0, cap - earned),
+		resetsAt: Math.floor(midnight.getTime() / 1000),
+	};
+}
+
+/** `timeXpOf` for a player (today feed, #199). */
+export async function timeXpToday(
+	steamId: string,
+	now = new Date()
+): Promise<TimeXpToday> {
+	const state = await GamePlayerStateModel.findOne(
+		{ steamId },
+		{ accrual: 1 }
+	).lean<{ accrual?: Accrual }>();
+	return timeXpOf(state?.accrual, now);
 }
 
 async function verifiedWindowSeconds(
@@ -120,6 +172,7 @@ export async function applyPlaytimeRewards(
 		gems: 0,
 		luckycoins: 0,
 		timeMilliXpBase: 0,
+		timeXpCapped: 0,
 	};
 	const { steamId, userId } = ctx;
 	if (!(steamId && userId)) {
@@ -153,6 +206,12 @@ export async function applyPlaytimeRewards(
 		(acc.xpSec ?? 0) + (acc.afkXpSec ?? 0) + credited,
 		TIME_RATES.timeXpSeconds
 	);
+	// Legacy `g_bIsDev()`: no XP on dev servers (gems and coins still drop).
+	const earnedXp =
+		ctx.server.trust === "dev" ? 0 : xp.drops * TIME_RATES.timeXpBase;
+	const xpUsedToday = acc.econDay === day ? (acc.timeXpToday ?? 0) : 0;
+	const grantedXp = timeXpAllowed(earnedXp, xpUsedToday);
+	summary.timeXpCapped = earnedXp - grantedXp;
 
 	await GamePlayerStateModel.updateOne(
 		{ steamId },
@@ -162,6 +221,7 @@ export async function applyPlaytimeRewards(
 				"accrual.econSeconds": usedToday + credited,
 				"accrual.gemSec": gem.rest,
 				"accrual.luckySec": lucky.rest,
+				"accrual.timeXpToday": xpUsedToday + grantedXp,
 				"accrual.xpSec": xp.rest,
 				userId,
 			},
@@ -181,9 +241,8 @@ export async function applyPlaytimeRewards(
 		summary.luckycoins = lucky.drops * luckyPerCoin(local);
 		rewards.push({ amount: summary.luckycoins, kind: "luckycoins" });
 	}
-	const timeMilli = xp.drops * TIME_RATES.timeXpBase * 1000;
-	// Legacy `g_bIsDev()`: no XP on dev servers (gems and coins still drop).
-	if (timeMilli > 0 && ctx.server.trust !== "dev") {
+	const timeMilli = grantedXp * 1000;
+	if (timeMilli > 0) {
 		summary.timeMilliXpBase = timeMilli;
 		rewards.push({
 			baseMilliXp: timeMilli,

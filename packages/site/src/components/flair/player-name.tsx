@@ -1,11 +1,13 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { BirthdayBadge } from "@/components/birthday/birthday-badge";
 import { TaggedName } from "@/components/name-tags/tagged-name";
 import type { NameTags } from "@/components/name-tags/types";
+import { WornTitle } from "@/components/name-tags/worn-title";
 import { nameColorStyle } from "@/lib/name-color";
 
 import {
@@ -37,18 +39,26 @@ import {
  */
 export function PlayerName({
 	birthday = false,
+	title,
 	...props
 }: PlayerNameProps & {
 	/** On their birthday: the birthday badge right after the name (a sibling, so a truncated name never hides it). */
 	birthday?: boolean;
+	/** The title they wear (#945), after the name and badge; the Titan+ one shimmers (#1256). */
+	title?: TitleRef | null;
 }) {
-	if (!birthday) {
+	if (!(birthday || title)) {
 		return <FlairName {...props} />;
 	}
 	return (
 		<>
 			<FlairName {...props} />
-			<BirthdayBadge label={props.context === "profile"} />
+			{birthday ? <BirthdayBadge label={props.context === "profile"} /> : null}
+			<WornTitle
+				// The profile header's name is a heading: the title stays body size.
+				className={props.context === "profile" ? "text-[0.6em]" : undefined}
+				title={title}
+			/>
 		</>
 	);
 }

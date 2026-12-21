@@ -5,6 +5,11 @@ import {
 	markdownToValue,
 	valueToMarkdown,
 } from "@/components/core/rich-editor/markdown";
+import {
+	hasMention,
+	mentionNode,
+	plainWithTokens,
+} from "@/components/core/rich-editor/mention-node";
 
 const roundTrip = (markdown: string) =>
 	valueToMarkdown(markdownToValue(markdown));
@@ -65,6 +70,43 @@ describe("rich editor Markdown", () => {
 			},
 		];
 		expect(valueToMarkdown(picked)).toBe(`hi ${token} gg`);
+	});
+
+	test("a stored mention opens as one piece and saves the same (#1224)", () => {
+		const token = "@[Ana Lee](/u/76561190000000001)";
+		const value = markdownToValue(`hi ${token} gg`);
+		const line = value[0]?.children ?? [];
+		expect(line).toContainEqual(mentionNode("76561190000000001", "Ana Lee"));
+		expect(line.some((node) => node.type === "a")).toBe(false);
+		expect(valueToMarkdown(value)).toBe(`hi ${token} gg`);
+		const piece: Value = [
+			{
+				children: [
+					{ text: "gg " },
+					mentionNode("76561190000000001", "Ana Lee"),
+					{ text: "" },
+				],
+				type: "p",
+			},
+		];
+		expect(valueToMarkdown(piece)).toBe(`gg ${token}`);
+		// A plain profile link, an email and old `@name` handles stay as written.
+		for (const markdown of [
+			"[Ana](/u/76561190000000001)",
+			"me@[Ana](/u/76561190000000001)",
+			"hey @myst",
+		]) {
+			expect(roundTrip(markdown)).toBe(markdown);
+		}
+	});
+
+	test("copied mentions keep their token (#1224)", () => {
+		const value = markdownToValue("hi @[Ana Lee](/u/76561190000000001)\n\nbye");
+		expect(hasMention(value)).toBe(true);
+		expect(plainWithTokens(value)).toBe(
+			"hi @[Ana Lee](/u/76561190000000001)\nbye\n"
+		);
+		expect(hasMention(markdownToValue("plain"))).toBe(false);
 	});
 
 	test("everyday text is not rewritten", () => {

@@ -16,10 +16,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { DateTile } from "./date-tile";
 import { EventBanner, LiveBadge } from "./event-banner";
 import { HostAvatar, HostName } from "./host-avatar";
 import type { EventItem, RsvpResponse } from "./types";
-import { countdown, formatEventRange, steamConnectUrl } from "./utils";
+import { countdown, steamConnectUrl, whenLines } from "./utils";
 
 const RSVP_ICON: Record<RsvpResponse, typeof CheckIcon> = {
 	maybe: StarIcon,
@@ -78,7 +79,7 @@ export function TagList({ tags }: { tags: string[] }) {
 	return (
 		<div className="flex flex-wrap gap-1">
 			{tags.map((tag) => (
-				<Badge key={tag} variant="outline">
+				<Badge key={tag} variant="secondary">
 					{tag}
 				</Badge>
 			))}
@@ -86,7 +87,29 @@ export function TagList({ tags }: { tags: string[] }) {
 	);
 }
 
-/** Event card used by Live Now, Starting next and Upcoming lists. */
+const MY_RSVP: Partial<
+	Record<RsvpResponse, { className: string; label: string }>
+> = {
+	maybe: {
+		className: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+		label: "Interested",
+	},
+	yes: {
+		className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+		label: "Going",
+	},
+};
+
+/** The card's time line: the hours, or the days of a multi-day event. */
+function timeLine(event: EventItem) {
+	const { day, hours } = whenLines(event);
+	return hours === "All day" && day.includes(" to ") ? day : hours;
+}
+
+/**
+ * Event card used by Live now, Starting next, Upcoming and Past: the cover
+ * with a calendar date, then the time, title, host and who is coming.
+ */
 export function EventCard({
 	event,
 	className,
@@ -94,74 +117,89 @@ export function EventCard({
 	event: EventItem;
 	className?: string;
 }) {
+	const href = `/events/${event.id}` as const;
+	const mine = event.canRegister && event.myRsvp ? MY_RSVP[event.myRsvp] : null;
 	return (
 		<article
 			className={cn(
-				"group flex flex-col overflow-hidden rounded-lg border bg-card",
+				"group flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-tint",
 				className
 			)}
 		>
-			<Link href={`/events/${event.id}`} prefetch={false}>
-				<EventBanner className="h-32" event={event}>
-					<div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-					<div className="absolute top-2 left-2 flex gap-1">
+			<Link href={href} prefetch={false} tabIndex={-1}>
+				<EventBanner className="aspect-[2/1] w-full" event={event}>
+					<DateTile
+						at={event.startAt}
+						className="absolute top-3 left-3 bg-background text-foreground shadow-sm"
+					/>
+					<div className="absolute top-3 right-3 flex gap-1">
 						{event.live ? <LiveBadge /> : null}
 						{event.recurring ? (
-							<Badge className="bg-black/60 text-white" variant="secondary">
-								<RepeatIcon /> Recurring
-							</Badge>
-						) : null}
-					</div>
-					<p className="absolute right-2 bottom-2 left-2 truncate text-white/90 text-xs">
-						{formatEventRange(event)}
-					</p>
-				</EventBanner>
-			</Link>
-			<div className="flex flex-1 flex-col gap-2 p-3">
-				<div className="flex items-center justify-between gap-2 text-muted-foreground text-xs">
-					<span className="flex min-w-0 items-center gap-1.5">
-						<HostAvatar profile={event.host} />
-						{event.host ? (
-							<span className="flex min-w-0 items-center gap-1.5">
-								<span className="shrink-0">by</span>
-								<PlayerLink
-									className="inline-flex min-w-0 items-center gap-1.5 hover:underline"
-									steamId={event.host.steamId}
-								>
-									<HostName className="text-xs" profile={event.host} />
-								</PlayerLink>
+							<span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 font-semibold text-[10px] text-white uppercase tracking-wider">
+								<RepeatIcon className="size-3" /> Recurring
 							</span>
 						) : null}
-					</span>
-					<span className="shrink-0" suppressHydrationWarning>
+					</div>
+				</EventBanner>
+			</Link>
+			<div className="flex flex-1 flex-col gap-2 p-4">
+				<p className="flex flex-wrap items-center gap-x-2 font-medium text-muted-foreground text-xs">
+					<span suppressHydrationWarning>{timeLine(event)}</span>
+					<span
+						className={cn(event.live && "text-red-600 dark:text-red-400")}
+						suppressHydrationWarning
+					>
 						{countdown(event)}
 					</span>
-				</div>
+				</p>
 				<Link
-					className="flex items-center gap-1.5 font-medium leading-tight hover:underline"
-					href={`/events/${event.id}`}
+					className="font-semibold text-base leading-snug hover:underline"
+					href={href}
 					prefetch={false}
 				>
 					<span className="line-clamp-2">{event.title}</span>
-					{event.canRegister ? <RsvpIcon response={event.myRsvp} /> : null}
 				</Link>
-				{event.canRegister ? (
-					<p className="flex items-center gap-3 text-muted-foreground text-xs">
-						<span className="inline-flex items-center gap-1">
-							<UsersIcon className="size-3" /> {event.counts.yes} going
-						</span>
-						<span className="inline-flex items-center gap-1">
-							<StarIcon className="size-3" /> {event.counts.maybe} interested
-						</span>
-					</p>
-				) : null}
-				{event.excerpt ? (
-					<p className="line-clamp-3 text-muted-foreground text-sm">
-						{event.excerpt}
-					</p>
-				) : null}
-				<div className="mt-auto flex items-end justify-between gap-2 pt-1">
-					<TagList tags={event.tags} />
+				<div className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+					<HostAvatar profile={event.host} />
+					{event.host ? (
+						<PlayerLink
+							className="inline-flex min-w-0 items-center gap-1.5 hover:underline"
+							steamId={event.host.steamId}
+						>
+							<HostName className="text-xs" profile={event.host} />
+						</PlayerLink>
+					) : (
+						<span>titan.tf</span>
+					)}
+				</div>
+				<div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+					<div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+						{mine ? (
+							<span
+								className={cn(
+									"inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold",
+									mine.className
+								)}
+							>
+								{event.myRsvp === "yes" ? (
+									<CheckIcon className="size-3" />
+								) : (
+									<StarIcon className="size-3" />
+								)}
+								{mine.label}
+							</span>
+						) : null}
+						{event.canRegister && event.counts.yes > 0 ? (
+							<span className="inline-flex items-center gap-1">
+								<UsersIcon className="size-3" /> {event.counts.yes} going
+							</span>
+						) : null}
+						{event.tags.length > 0 ? (
+							<span className="rounded-full bg-muted px-2 py-0.5">
+								{event.tags[0]}
+							</span>
+						) : null}
+					</div>
 					<EventActions event={event} />
 				</div>
 			</div>
@@ -184,7 +222,7 @@ export function EventGridSkeleton({ count = 3 }: { count?: number }) {
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{Array.from({ length: count }, (_, i) => (
 				<div
-					className="h-64 animate-pulse rounded-lg border bg-muted/40"
+					className="h-72 animate-pulse rounded-2xl bg-muted/60"
 					// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton list
 					key={i}
 				/>

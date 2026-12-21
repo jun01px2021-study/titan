@@ -138,6 +138,8 @@ export async function completeSideQuest(
 				contributors: p.contributors,
 				outcome: p.outcome,
 				paid: rewards.map((r) => r.steamId),
+				// A race starts as "both" and ends with its winner (#941).
+				team: p.team,
 				xp,
 			},
 			$setOnInsert: {
@@ -145,7 +147,6 @@ export async function completeSideQuest(
 				goal: "",
 				kind: p.kind,
 				startedAt: new Date(Math.min(p.startedAt, occurred) * MS),
-				team: p.team,
 			},
 		},
 		{ returnDocument: "after", session, upsert: true }

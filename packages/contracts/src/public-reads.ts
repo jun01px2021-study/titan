@@ -28,6 +28,8 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 60,
 		sample: "/api/casino/leaderboard",
 	},
+	// The public Ban Board (#433): the same list for every viewer.
+	{ path: "/api/core/bans", revalidate: 60, sample: "/api/core/bans" },
 	{
 		path: "/api/core/flags/switches",
 		revalidate: 30,
@@ -43,6 +45,9 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 30,
 		sample: "/api/forum/categories",
 	},
+	{ path: "/api/items/catalog", revalidate: 60, sample: "/api/items/catalog" },
+	// No sample: an empty database knows no item, so every ref answers 404.
+	{ path: "/api/items/catalog/:ref", revalidate: 60 },
 	{ path: "/api/items/drops", revalidate: 5, sample: "/api/items/drops" },
 	{
 		path: "/api/items/drops/summary",
@@ -50,6 +55,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		sample: "/api/items/drops/summary",
 	},
 	{ path: "/api/maps", revalidate: 30, sample: "/api/maps" },
+	{
+		path: "/api/maps/next-update",
+		revalidate: 30,
+		sample: "/api/maps/next-update",
+	},
 	// No sample: an empty database knows no map, so every name answers 404.
 	{ path: "/api/maps/:name", revalidate: 30 },
 	// No sample: an empty database knows no item, so every ref answers 404.
@@ -77,6 +87,12 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 	// profile hides its date for everyone). No sample: an empty database has
 	// no profile, so every id answers 404.
 	{ path: "/api/social/profiles/:steamId/card", revalidate: 60 },
+	// A player's public ban history (#433), the same for every viewer.
+	{
+		path: "/api/social/profiles/:steamId/bans",
+		revalidate: 60,
+		sample: "/api/social/profiles/76561198000000001/bans",
+	},
 	{
 		path: "/api/social/streaks",
 		revalidate: 60,

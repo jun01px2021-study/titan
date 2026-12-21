@@ -20,6 +20,10 @@ const MAP_CONFIGS = resolve(
 	import.meta.dir,
 	"../../../../../game/custom/hub/map-cfg"
 );
+const PLUGIN_SOURCES = resolve(
+	import.meta.dir,
+	"../../../../../game/server/plugins"
+);
 const EXCLUDE_RE = /^maps\/x_(?:one|b)\.bsp$|\.wav$/iu;
 const MODE: ModePack = {
 	configs: ["configs/boss/", "configs/gone.cfg"],
@@ -64,7 +68,12 @@ describe("MODE_PACKS", () => {
 				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 				await access(join(MAP_CONFIGS, path));
 			}
+			for (const path of mode.sources ?? []) {
+				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+				await access(join(PLUGIN_SOURCES, path));
+			}
 		}
+		expect(selectModePacks("mode-sf2")[0]?.sources).toEqual(["slender/"]);
 	});
 	test("selects by key, or all", () => {
 		expect(selectModePacks("all")).toEqual(MODE_PACKS);
@@ -96,6 +105,9 @@ describe("buildModeFiles", () => {
 				'"model" "models/boss/a.mdl" "s" "sound/none.wav"',
 			"sm/plugins/disabled/x/x.smx": makeSmx(["ui/duel.wav", "core.wav"]),
 			"sm/plugins/extra.smx": makeSmx(["x/extra.wav", "x/empty.wav"]),
+			"src/x/include/x.inc": 'PrecacheSound("x/intro.mp3");\n',
+			"src/x/notes.txt": '"sound/x/notes.wav"\n',
+			"src/x/x.sp": '#define PAGE "models/x/page.mdl"\n// "sound/x/old.wav"\n',
 		};
 		await Promise.all(
 			Object.entries(files).map(async ([path, data]) => {
@@ -125,6 +137,29 @@ describe("buildModeFiles", () => {
 			"sound/x/extra.wav": "plugins/extra.smx",
 		});
 		expect(missingSources).toEqual(["configs/gone.cfg"]);
+	});
+
+	test("takes the mode's own assets from its plugin sources", async () => {
+		const mode: ModePack = {
+			...MODE,
+			configs: [],
+			mapConfigs: [],
+			plugins: [],
+			sources: ["x/", "gone/"],
+		};
+		const pluginSources = join(dir, "src");
+		const read = await readModeReferences(mode, { ...options, pluginSources });
+		expect(Object.fromEntries(read.refs)).toEqual({
+			"models/x/page.mdl": "game/server/plugins/x/x.sp",
+			"sound/x/intro.mp3": "game/server/plugins/x/include/x.inc",
+		});
+		expect(read.missingSources).toEqual(["game/server/plugins/gone/"]);
+		const without = await readModeReferences(mode, options);
+		expect(without.refs.size).toBe(0);
+		expect(without.missingSources).toEqual([
+			"game/server/plugins/x/",
+			"game/server/plugins/gone/",
+		]);
 	});
 
 	test("holds the mode's maps and assets and reports the rest", async () => {

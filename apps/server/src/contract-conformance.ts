@@ -16,6 +16,7 @@ import type {
 	SiteAlerts,
 	SitePromo,
 } from "@hype/contracts/admin";
+import type { AdminSearchResult } from "@hype/contracts/admin-search";
 import type {
 	CasinoOverview,
 	GiveawayDetail,
@@ -163,6 +164,7 @@ export type ContractConformance = [
 	Expect<Check<Json<"/admin/queues", "$get">, StaffQueues>>,
 	Expect<Check<Json<"/admin/users", "$get">, AdminUserPage>>,
 	Expect<Check<Json<"/admin/users/:id", "$get">, AdminUserDetail>>,
+	Expect<Check<Json<"/admin/search", "$get">, AdminSearchResult>>,
 	Expect<Check<Json<"/admin/alerts", "$get">, SiteAlerts>>,
 	Expect<Check<Json<"/admin/alerts/:key", "$put">, SiteAlert>>,
 	Expect<Check<Json<"/admin/promos/:key", "$put">, SitePromo>>,

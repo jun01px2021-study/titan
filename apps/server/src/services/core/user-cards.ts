@@ -4,6 +4,7 @@
 // AuthorView) instead of each re-querying and re-deriving badge/level rules.
 import { highestRole, type Role } from "@hype/auth";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { NameTags } from "@hype/contracts/name-tags";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { mongoose, ProfileModel, UserModel } from "@hype/db";
@@ -21,6 +22,7 @@ import {
 	isBirthdayToday,
 	type StoredBirthday,
 } from "./birthday";
+import { type ContributorMark, loadPlayerMarks } from "./player-marks";
 import { levelTag, type ShownLevelSource } from "./shown-level";
 
 export {
@@ -36,8 +38,12 @@ export interface UserCard {
 	badge: UserBadge | null;
 	/** True while it is this player's birthday (core/birthday.ts). */
 	birthday: boolean;
+	/** The Contributor mark beside the name (#766, core/player-marks.ts). */
+	contributor?: ContributorMark | null;
 	/** Equipped flair ids, null when nothing is worn (services/flair/ref.ts). */
 	flair: FlairLoadout | null;
+	/** Their guild's tag and emblem beside the name (#766), null outside one. */
+	guild?: GuildTagRef | null;
 	/** False when only the auth user exists (no Profile row yet). */
 	hasProfile: boolean;
 	legacyId: number | string | null;
@@ -59,6 +65,8 @@ export interface UserCard {
 	tags: NameTags | null;
 	/** The title beside their name right now (titles/holders.ts), undefined without one. */
 	title: TitleRef | undefined;
+	/** Staff gone undercover (#1242): no staff badge; `role` stays the real one for staff tools. */
+	undercover: boolean;
 	userId: string;
 	username: string | null;
 }
@@ -74,7 +82,7 @@ interface ProfileRow {
 	plusUntil?: Date | null;
 	rebirth?: ShownLevelSource["rebirth"];
 	score?: number;
-	settings?: { timezone?: string | null } | null;
+	settings?: { timezone?: string | null; undercover?: boolean | null } | null;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 	username?: string | null;
@@ -88,7 +96,7 @@ interface UserRow {
 	steamId?: string | null;
 }
 
-const PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+const PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 function toCard(
 	userId: string,
@@ -99,9 +107,10 @@ function toCard(
 	const roleRaw = user?.role ?? null;
 	const plusUntil = profile?.plusUntil ?? null;
 	const score = profile?.score ?? 0;
+	const undercover = Boolean(profile?.settings?.undercover);
 	return {
 		avatar: profile?.avatar || user?.image || "",
-		badge: userBadge(roleRaw, plusUntil, now),
+		badge: userBadge(undercover ? null : roleRaw, plusUntil, now),
 		birthday: isBirthdayToday(profile, new Date(now)),
 		flair: flairRefOf(profile),
 		hasProfile: Boolean(profile),
@@ -117,24 +126,34 @@ function toCard(
 		steamId: profile?.steamId ?? user?.steamId ?? "",
 		tags: null,
 		title: titleRefOf(userId) ?? undefined,
+		undercover,
 		userId,
 		username: profile?.username ?? null,
 	};
 }
 
-/** Fill `tags` of the cards (one batched read for the whole list). */
+/**
+ * Fill `tags`, `contributor` and `guild` of the cards (one batched read each
+ * for the whole list).
+ */
 async function withTags(
 	cards: Map<string, UserCard>,
 	profiles: ProfileRow[]
 ): Promise<Map<string, UserCard>> {
-	const tags = await loadNameTags(
-		profiles.map((p) => ({
-			preset: activeLoadoutPreset(p.gameSettings),
-			userId: p.userId,
-		}))
-	);
+	const [tags, marks] = await Promise.all([
+		loadNameTags(
+			profiles.map((p) => ({
+				preset: activeLoadoutPreset(p.gameSettings),
+				userId: p.userId,
+			}))
+		),
+		loadPlayerMarks([...cards.values()].map((card) => card.userId)),
+	]);
 	for (const card of cards.values()) {
 		card.tags = tags.get(card.userId) ?? null;
+		const mark = marks.get(card.userId);
+		card.contributor = mark?.contributor ?? null;
+		card.guild = mark?.guild ?? null;
 	}
 	return cards;
 }

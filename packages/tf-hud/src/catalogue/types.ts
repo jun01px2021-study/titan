@@ -97,6 +97,11 @@ export interface PanelDef extends PanelFlags {
 	/** For a part kept in another file than the element's parts file. */
 	file?: string;
 	id: string;
+	/**
+	 * The game mode block whose keys win on the board ("if_mvm" for a Mann vs.
+	 * Machine panel); unset, the Casual match's if_match.
+	 */
+	mode?: string;
 	name: string;
 	paint: Paint;
 	/** Block path inside the file's root. */

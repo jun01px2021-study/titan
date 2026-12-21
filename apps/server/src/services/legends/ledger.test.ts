@@ -96,6 +96,28 @@ describe("legendLedgerBuckets", () => {
 		expect(total).toBe(rows.reduce((s, r) => s + r.delta, 0));
 		expect(out.reduce((s, b) => s + b.events, 0)).toBe(rows.length);
 	});
+
+	test("a keyed row (healing prevented) is its own bucket and counts once", () => {
+		const stopped = row({
+			code: "second_wind",
+			delta: 5000,
+			key: "boss:second_wind:prevented",
+			kind: "healPrevented",
+			steamId: null,
+			userId: null,
+		});
+		const out = legendLedgerBuckets([row(), stopped, { ...stopped }]);
+		expect(out).toHaveLength(2);
+		expect(out[1]).toMatchObject({
+			amount: 5000,
+			bucket: "key:boss:second_wind:prevented",
+			events: 1,
+			keyed: true,
+		});
+		expect(out[1]?.fields.kind).toBe("healPrevented");
+		expect(out[1]?.fields.steamId).toBeNull();
+		expect(out[0]?.keyed).toBe(false);
+	});
 });
 
 describe("legendRowsApplied", () => {

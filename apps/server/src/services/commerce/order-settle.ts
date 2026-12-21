@@ -23,8 +23,8 @@ export const refundGemsOf = (o: ExchangeOrderLean): number => {
 	);
 };
 
-/** Return reserved stock of refunded orders. */
-async function releaseStock(
+/** Return reserved stock of refunded or cancelled orders. */
+export async function releaseStock(
 	orders: ExchangeOrderLean[],
 	session: ClientSession
 ): Promise<void> {

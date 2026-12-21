@@ -3,7 +3,7 @@
 //
 // GET    /threads                    threads of all players (state, category, q, author, sort)
 // GET    /threads/:id                one thread with its text, also when removed
-// PATCH  /threads/:id                { pinned?, locked?, tagIds? }
+// PATCH  /threads/:id                { archived?, pinned?, locked?, tagIds? }
 // POST   /threads/:id/remove         { reason } → removed for everyone (deleted = 2)
 // POST   /threads/:id/restore        { reason } → visible again (staff removals only)
 // GET    /replies                    replies of all players (state, q, author, thread, sort)
@@ -11,6 +11,7 @@
 // POST   /replies/:id/restore        { reason }
 // GET    /categories                 categories with their thread counts
 // POST   /categories/reorder         admin: { ids } in the wanted order
+// POST   /bulk                       one action on many threads or replies (./staff-bulk.ts)
 import {
 	STAFF_CONTENT_STATES,
 	STAFF_REPLY_SORTS,
@@ -59,6 +60,7 @@ import {
 	threadPageSchema,
 	threadRowSchema,
 } from "../staff-content-schemas";
+import { forumStaffBulkRoutes } from "./staff-bulk";
 
 const TAGS = ["forum"];
 const idParam = z.object({ id: objectId });
@@ -86,6 +88,8 @@ const replyQuery = pageQuery.extend({
 
 const threadPatch = z
 	.object({
+		/** Archive (true) or bring back (false) the thread (#451). */
+		archived: z.boolean().optional(),
 		locked: z.boolean().optional(),
 		pinned: z.boolean().optional(),
 		/** Replaces the thread's categories (the service allows FORUM_MAX_TAGS). */
@@ -93,6 +97,7 @@ const threadPatch = z
 	})
 	.refine(
 		(v) =>
+			v.archived !== undefined ||
 			v.locked !== undefined ||
 			v.pinned !== undefined ||
 			v.tagIds !== undefined,
@@ -105,6 +110,8 @@ const actionLimit = () =>
 
 export const forumStaffRoutes = new Hono<AppEnv>()
 	.use(requireRole("mod"))
+	/* --------------------------- bulk (#1214) --------------------------- */
+	.route("/", forumStaffBulkRoutes)
 	/* -------------------------------- threads ------------------------------- */
 	.get(
 		"/threads",

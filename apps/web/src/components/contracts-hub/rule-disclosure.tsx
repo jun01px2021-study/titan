@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { formatNumber } from "@/lib/format";
 
+import { LAW_MODULES_HREF } from "./hub-tabs";
 import { describeRule } from "./law-words";
 import type { HubContract } from "./types";
 
@@ -47,7 +48,7 @@ export function RuleDisclosure({ contract }: { contract: HubContract }) {
 				15 seconds.{" "}
 				<Link
 					className="font-medium text-brand-text underline-offset-4 hover:underline"
-					href="/challenges/law-modules"
+					href={LAW_MODULES_HREF}
 				>
 					See every module
 				</Link>

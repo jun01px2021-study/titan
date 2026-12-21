@@ -147,6 +147,7 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 	notifications: ["recipientId"],
 	profile_comments: ["targetId"],
 	referrals: ["referredId", "referrerId"],
+	social_blocks: ["blockerId", "blockedId"],
 	social_follows: ["followerId", "followeeId"],
 	tf2_trade_posts: ["ownerId"],
 	workshop_uploads: ["ownerId"],
@@ -154,7 +155,7 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 
 const OWNER_ID_PATHS = new Set(["authorId", "userId"]);
 const USER_ID_NAME =
-	/^(author|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/;
+	/^(author|blocked|blocker|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/;
 const NAME_FIELD = /^(author|creator|host|owner|seller|user)Name$/;
 const NESTED_STEAM = /^steamId$|SteamId$/;
 

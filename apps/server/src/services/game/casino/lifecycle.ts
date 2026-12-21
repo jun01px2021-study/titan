@@ -2,12 +2,16 @@
 // - `casino.mapEnd` (legacy core.sp:1196,1205 / titan-core.sp:1163,1172):
 //   refunds open jackpot deposits and unfinished tower stakes and cancels open
 //   duels of the server — only escrow created at or before the event;
+// - `session.start` of a player: the `casino.jackpot.refunded` notice of each
+//   jackpot refund they were away for (#1254), chained like `session.end`;
 // - `session.end` of a player: refunds their unfinished tower run and cancels
 //   their open duels. The foundation owns `session.end` and exposes no hook
 //   list, so the step is chained after its handler, inside the same event
 //   transaction (the quests-law pattern), keeping its result unchanged;
 // - `game-casino-expire` (job, every 5 min): escrow without an event for 2 h is
-//   refunded (crash fallback), each document in its own transaction.
+//   refunded (crash fallback), and a jackpot round with one entrant older
+//   than JACKPOT_LONE_BACKSTOP_SECONDS (the plugin's timeout refund did not
+//   arrive), each document in its own transaction.
 import {
 	GameDuelModel,
 	GameJackpotRoundModel,
@@ -16,19 +20,26 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import {
 	CASINO_ESCROW_TIMEOUT_SECONDS,
+	JACKPOT_LONE_BACKSTOP_SECONDS,
+	JACKPOT_REFUNDED_NOTICE,
+	type JackpotRefund,
 	type MapEndPayload,
 	type MapEndResult,
 	sessionEnd,
+	sessionStart,
 } from "@hype/game-contract";
 import type { EventCtx } from "../core/registry";
 import { getEventHandler, type RegisteredEvent } from "../core/registry";
+import { hasCapability } from "../core/trust";
 import type { ObjectId } from "../core/types";
 import { eventSettlement, type Settlement } from "./common";
 import {
 	cancelDuel,
+	logJackpotRefunds,
 	type RefundTotals,
 	refundAll,
 	refundJackpotRound,
+	refundJackpotRounds,
 	refundTowerRun,
 } from "./escrow";
 
@@ -58,9 +69,8 @@ export async function applyMapEnd(
 		{ _id: 1 },
 		{ session }
 	).lean();
-	const jackpot = await refundAll(ids(rounds), (id) =>
-		refundJackpotRound(s, id, "mapEnd", upTo)
-	);
+	const jackpot = await refundJackpotRounds(s, ids(rounds), "map_end", upTo);
+	ctx.afterCommit(() => logJackpotRefunds(jackpot.refunds));
 	const towers = await refundAll(ids(runs), (id) =>
 		refundTowerRun(s, id, "mapEnd", upTo)
 	);
@@ -74,6 +84,7 @@ export async function applyMapEnd(
 	});
 	return {
 		duelsCancelled: duelRefunds.count,
+		jackpot: jackpot.refunds,
 		jackpotRefunds: jackpot.count,
 		refundedCents: jackpot.cents + towers.cents + duelRefunds.cents,
 		towerRefunds: towers.count,
@@ -140,6 +151,69 @@ export function chainSessionEndRefunds(): void {
 	reg[CHAINED] = true;
 }
 
+/** At most this many waiting refund notices per join (the rest come next join). */
+const NOTICE_BATCH = 10;
+
+/**
+ * The `casino.jackpot.refunded` notice of each jackpot refund the joining
+ * player was away for, once: the round's `noticeSteamIds` loses them in the
+ * same `session.start` transaction. Only where the casino runs.
+ */
+export async function deliverRefundNotices(ctx: EventCtx): Promise<number> {
+	const { session, steamId } = ctx;
+	if (!(steamId && hasCapability(ctx.server, "casino"))) {
+		return 0;
+	}
+	const rounds = await GameJackpotRoundModel.find(
+		{ noticeSteamIds: steamId },
+		{ entries: 1, refundReason: 1, roundId: 1 },
+		{ session }
+	)
+		.sort({ refundedAt: 1 })
+		.limit(NOTICE_BATCH)
+		.lean();
+	if (rounds.length === 0) {
+		return 0;
+	}
+	for (const round of rounds) {
+		const cents = round.entries
+			.filter((e) => e.steamId === steamId)
+			.reduce((sum, e) => sum + e.cents, 0);
+		ctx.notice(steamId, JACKPOT_REFUNDED_NOTICE, {
+			amountCents: cents,
+			reason: round.refundReason ?? "",
+			roundId: round.roundId,
+		});
+	}
+	await GameJackpotRoundModel.updateMany(
+		{ _id: { $in: ids(rounds) } },
+		{ $pull: { noticeSteamIds: steamId } },
+		{ session }
+	);
+	return rounds.length;
+}
+
+const NOTICES_CHAINED = Symbol.for("hype.game.casino.sessionStartChained");
+type NoticesChained = RegisteredEvent & { [NOTICES_CHAINED]?: true };
+
+/** Chain `deliverRefundNotices` after the `session.start` handler (idempotent). */
+export function chainSessionStartNotices(): void {
+	const reg = getEventHandler(sessionStart.type) as NoticesChained | undefined;
+	if (!reg) {
+		throw new Error("casino: session.start must be registered first");
+	}
+	if (reg[NOTICES_CHAINED]) {
+		return;
+	}
+	const inner = reg.handler;
+	reg.handler = async (ctx, payload, session) => {
+		const result = await inner(ctx, payload, session);
+		await deliverRefundNotices(ctx);
+		return result;
+	};
+	reg[NOTICES_CHAINED] = true;
+}
+
 /* ----------------------------------- job ----------------------------------- */
 
 const JOB_BATCH = 200;
@@ -164,8 +238,21 @@ export async function expireCasinoEscrow(now = new Date()): Promise<{
 	towerRuns: number;
 }> {
 	const cutoff = new Date(now.getTime() - CASINO_ESCROW_TIMEOUT_SECONDS * 1000);
+	const loneCutoff = new Date(
+		now.getTime() - JACKPOT_LONE_BACKSTOP_SECONDS * 1000
+	);
 	const filter = { lastEventAt: { $lt: cutoff } };
-	const [rounds, runs, duels] = await Promise.all([
+	const [lone, rounds, runs, duels] = await Promise.all([
+		GameJackpotRoundModel.find(
+			{
+				"entries.1": { $exists: false },
+				startedAt: { $lt: loneCutoff },
+				status: "open",
+			},
+			{ _id: 1 }
+		)
+			.limit(JOB_BATCH)
+			.lean(),
 		GameJackpotRoundModel.find({ ...filter, status: "open" }, { _id: 1 })
 			.limit(JOB_BATCH)
 			.lean(),
@@ -191,13 +278,25 @@ export async function expireCasinoEscrow(now = new Date()): Promise<{
 		}
 		return done;
 	};
+	// Keyed by round: a retried transaction overwrites its aborted attempt.
+	const refunds = new Map<string, JackpotRefund[]>();
+	const jackpot =
+		(why: "expired" | "timeout") => async (s: Settlement, id: ObjectId) => {
+			const r = await refundJackpotRound(s, id, why, now, why === "timeout");
+			if (r.count > 0) {
+				refunds.set(String(id), r.refunds);
+			}
+			return r;
+		};
+	// Lone rounds first ("timeout"); an idle one of them is then already refunded.
+	const loneDone = await each(lone, "GameJackpotRound", jackpot("timeout"));
+	const idleDone = await each(rounds, "GameJackpotRound", jackpot("expired"));
+	logJackpotRefunds([...refunds.values()].flat());
 	return {
 		duels: await each(duels, "GameDuel", (s, id) =>
 			cancelDuel(s, id, "expired", now)
 		),
-		jackpotRounds: await each(rounds, "GameJackpotRound", (s, id) =>
-			refundJackpotRound(s, id, "expired", now)
-		),
+		jackpotRounds: loneDone + idleDone,
 		towerRuns: await each(runs, "GameTowerRun", (s, id) =>
 			refundTowerRun(s, id, "expired", now)
 		),

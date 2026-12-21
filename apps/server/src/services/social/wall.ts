@@ -10,6 +10,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { withFolds } from "../support/reported-comments";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import { assertNotBlocked, blockedIdsOf, notByBlocked } from "./block-checks";
 import { loadContentRenderContext, renderContentHtml } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
@@ -85,6 +86,8 @@ export async function listWallComments(
 		deleted: DELETED.visible,
 		targetId: profile.userId,
 		...cursorFilter(cursor, "createdAt", -1),
+		// Players the viewer blocked are left out (#216).
+		...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
 	})
 		.sort("-createdAt -_id")
 		.limit(limit + 1)
@@ -113,6 +116,9 @@ export async function addWallComment(
 	const profile = await loadProfileDoc(steamId);
 	if (!canViewProfile(profile, viewer)) {
 		throw socialForbidden("This profile is private.");
+	}
+	if (String(profile.userId) !== viewer.id) {
+		await assertNotBlocked(viewer.id, profile.userId);
 	}
 	const authorId = new ObjectId(viewer.id);
 	const created = await ProfileCommentModel.create({

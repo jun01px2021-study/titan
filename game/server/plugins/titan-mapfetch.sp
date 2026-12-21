@@ -31,6 +31,11 @@
 // Workshop maps (titan-mapfetch/workshop.sp, titantf/titan#719) are never fetched from FastDL: a
 // command that names one by its map name runs again with its Workshop id, and the game downloads it.
 //
+// Other plugins hear how every download ended: public void TitanMapfetch_OnFetched(const char[] maps,
+// bool ok, const char[] reason), called before the next map is decided, so a plugin may set another
+// one. titan-episodes (titantf/titan#1273) sets a missing episode as sm_nextmap and moves on to the
+// episode after it only when the download failed.
+//
 // Standalone: needs only SourceMod 1.12 and REST in Pawn (game/vendor/lock.json).
 #pragma semicolon 1
 #pragma newdecls required
@@ -58,6 +63,7 @@ public Plugin myinfo =
 ConVar g_cvPort;
 ConVar g_cvCooldown;
 ConVar g_cvNextmap;
+GlobalForward g_hFetched;    // TitanMapfetch_OnFetched(maps, ok, reason)
 
 ArrayList g_hCycle;          // maps of the mapcycle: the only names a player may make us fetch
 float g_fNextPlayerFetch[MAXPLAYERS + 1];
@@ -73,6 +79,7 @@ public void OnPluginStart()
 {
 	g_cvPort = CreateConVar("titan_mapfetch_port", "27080", "Port of the local map fetch helper (127.0.0.1)", FCVAR_PROTECTED, true, 1.0, true, 65535.0);
 	g_cvCooldown = CreateConVar("titan_mapfetch_player_cooldown", "60", "Seconds between map fetches one player (no change-map flag) can trigger", FCVAR_PROTECTED, true, 0.0);
+	g_hFetched = new GlobalForward("TitanMapfetch_OnFetched", ET_Ignore, Param_String, Param_Cell, Param_String);
 	g_hJobs = new ArrayList(sizeof(Job));
 	g_hCycle = new ArrayList(ByteCountToCells(MAP_LEN));
 	g_cvNextmap = FindConVar("sm_nextmap");

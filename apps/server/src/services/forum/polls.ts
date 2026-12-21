@@ -12,7 +12,7 @@ import {
 	PollVoteModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import { assertNotArchived } from "./archive";
 import { ForumError, isDuplicateKey } from "./errors";
 import { type ObjectId, Types } from "./mongo";
 import { findThread, isObjectIdString, type Viewer } from "./shared";
@@ -90,6 +90,7 @@ export async function votePoll(
 	}
 	const pollId = await withTransaction(async (session) => {
 		const thread = await findThread(threadParam, { session });
+		assertNotArchived(thread);
 		if (!thread.pollId) {
 			throw new ForumError(404, "NO_POLL", "This thread has no poll.");
 		}

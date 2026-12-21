@@ -1,0 +1,242 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: base rules first, then the size, tier and calm overrides; specificity, not order, decides them. */
+/*
+ * The item reveal (#852, components/unbox/item-reveal*.tsx): a shop buy, a
+ * market buy or a chest's pull as one big card that rises face down and
+ * turns over, like the gift card reveal (brand-cards.css: the overlay is its
+ * `.bcr`, and the rise and turn are its keyframes). The card is always ink,
+ * lit from behind the art in the rarity colour (`--rar`), with the rarity
+ * as a solid band at its foot. Sacred and up wear the drifting 2026 foil.
+ * The level rolls through the item's range and lands on the copy's own.
+ * Reduced motion and the Quiet look (`data-calm`, set from both) fade it in.
+ */
+@layer components {
+	.ir-card {
+		--ir-w: min(16.5rem, 66vw, 34dvh);
+		--rar: rgb(126 126 126);
+		position: relative;
+		flex: none;
+		width: var(--ir-w);
+		aspect-ratio: 5 / 7;
+		perspective: 1400px;
+		animation: bcr-rise 620ms
+			var(--micro-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) both;
+	}
+	.ir-card[data-size="md"] {
+		--ir-w: min(10.5rem, 44vw, 26dvh);
+	}
+	.ir-flip {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		transform-style: preserve-3d;
+		animation: bcr-turn 1000ms cubic-bezier(0.3, 1.35, 0.5, 1) 640ms both;
+	}
+	.ir-side {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: calc(var(--ir-w) * 0.07);
+		-webkit-backface-visibility: hidden;
+		backface-visibility: hidden;
+	}
+
+	/* The back: the Titan mark on hatched ink, as on the crate's cards. */
+	.ir-back {
+		display: grid;
+		place-items: center;
+		color: rgb(255 255 255 / 0.9);
+		background:
+			repeating-linear-gradient(
+				135deg,
+				rgb(255 255 255 / 0.045) 0 2px,
+				transparent 2px 9px
+			),
+			radial-gradient(90% 70% at 50% 28%, #2c3240, transparent),
+			linear-gradient(160deg, #22262f, #111318);
+		box-shadow: 0 1.25rem 2.5rem -1rem rgb(0 0 0 / 0.6);
+		transform: rotateY(180deg);
+	}
+	.ir-mark {
+		width: auto;
+		height: 28%;
+	}
+
+	/* The face: ink, the art lit from behind in the rarity colour. */
+	.ir-face {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		color: #fff;
+		text-align: center;
+		background:
+			radial-gradient(
+				85% 55% at 50% 33%,
+				color-mix(in oklab, var(--rar) 62%, transparent),
+				transparent 72%
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in oklab, var(--rar) 16%, #191c22),
+				#0d0f13 72%
+			);
+		box-shadow: 0 1.5rem 3rem -1.25rem
+			color-mix(in oklab, var(--rar) 60%, rgb(0 0 0 / 0.7));
+	}
+	.ir-art {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		flex: 1;
+		place-items: center;
+		width: 100%;
+		min-height: 0;
+		padding: 13% 15% 3%;
+	}
+	.ir-art > * {
+		max-width: 100%;
+		max-height: 100%;
+	}
+	.ir-art img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		filter: drop-shadow(0 0.6rem 0.9rem rgb(0 0 0 / 0.55));
+	}
+	.ir-name {
+		position: relative;
+		z-index: 1;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		padding: 0 9%;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		font-family: var(--font-display);
+		font-size: calc(var(--ir-w) * 0.088);
+		font-weight: 800;
+		font-stretch: 120%;
+		line-height: 1.05;
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+	}
+	.ir-kind {
+		position: relative;
+		z-index: 1;
+		margin-top: calc(var(--ir-w) * 0.03);
+		font-size: calc(var(--ir-w) * 0.058);
+		color: rgb(255 255 255 / 0.66);
+	}
+	.ir-level {
+		display: inline-block;
+		min-width: 2ch;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		color: #fff;
+	}
+	.ir-level[data-landed] {
+		animation: ir-level-land 520ms
+			var(--micro-spring, cubic-bezier(0.34, 1.4, 0.64, 1));
+	}
+	@keyframes ir-level-land {
+		0% {
+			color: var(--rar);
+			scale: 1.6;
+		}
+	}
+	/* The rarity, a solid band; its words go dark on light rarities. */
+	.ir-band {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		padding: calc(var(--ir-w) * 0.035) 0;
+		margin-top: calc(var(--ir-w) * 0.065);
+		font-size: calc(var(--ir-w) * 0.052);
+		font-weight: 800;
+		color: #fff;
+		/* biome-ignore lint/suspicious/noDuplicateProperties: black on light rarities where relative colour works, white otherwise */
+		color: oklch(from var(--rar) calc((l - 0.66) * -1000) 0 0);
+		text-transform: uppercase;
+		letter-spacing: 0.16em;
+		background: var(--rar);
+	}
+
+	/* Epic to Mythic: a stronger light, and one glint across the face. */
+	.ir-card[data-tier="1"] .ir-face,
+	.ir-card[data-tier="2"] .ir-face {
+		box-shadow: 0 1.5rem 3.5rem -1rem
+			color-mix(in oklab, var(--rar) 80%, transparent);
+	}
+	.ir-card[data-tier="1"] .ir-face::after,
+	.ir-card[data-tier="2"] .ir-face::after {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		pointer-events: none;
+		content: "";
+		background: linear-gradient(
+			105deg,
+			transparent 35%,
+			rgb(255 255 255 / 0.32) 48%,
+			transparent 60%
+		);
+		translate: -120% 0;
+		animation: ir-glint 900ms var(--micro-out, ease-out) 1500ms both;
+	}
+	@keyframes ir-glint {
+		to {
+			translate: 120% 0;
+		}
+	}
+	/* Sacred and up: the 2026 foil drifts round the edge and fills the band. */
+	.ir-card[data-tier="2"] .ir-face::before {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		padding: calc(var(--ir-w) * 0.014);
+		pointer-events: none;
+		content: "";
+		background: var(--unbox-foil);
+		background-size: 400% 100%;
+		border-radius: inherit;
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask-composite: exclude;
+		animation: unbox-foil-drift 18s linear infinite alternate;
+	}
+	.ir-card[data-tier="2"] .ir-band {
+		color: var(--titan-accent-ink, #0b0b14);
+		background: var(--unbox-foil);
+		background-size: 400% 100%;
+		animation: unbox-foil-drift 18s linear infinite alternate;
+	}
+
+	/* In a dialog (the chest opening): the card on its own lit floor. */
+	.ir-inline {
+		display: grid;
+		place-items: center;
+		padding: 1rem;
+		overflow: hidden;
+		background:
+			radial-gradient(
+				55% 70% at 50% 46%,
+				color-mix(in oklab, var(--rar) 34%, transparent),
+				transparent 72%
+			),
+			var(--muted);
+		border-radius: 0.75rem;
+	}
+
+	/* Calm: the face fades in, nothing flies, turns, glints or drifts. */
+	.ir-card[data-calm],
+	.ir-card[data-calm] .ir-flip {
+		animation: bcr-fade 300ms ease-out both;
+	}
+	.ir-card[data-calm] .ir-face::after {
+		display: none;
+	}
+	.ir-card[data-calm] .ir-face::before,
+	.ir-card[data-calm] .ir-band,
+	.ir-card[data-calm] .ir-level[data-landed] {
+		animation: none;
+	}
+}

@@ -218,6 +218,7 @@ export interface OfferInput {
 }
 
 const CURRENCY = /^[A-Z]{3}$/;
+const WHITESPACE = /\s+/g;
 
 export interface ProductInput {
 	/** Category in the catalogue ("Hat", "Key"). */
@@ -254,7 +255,9 @@ export function productNode(product: ProductInput): SchemaNode {
 		"@type": "Product",
 		brand: { "@type": "Brand", name: SITE_NAME },
 		category: product.category ?? undefined,
-		description: product.description ?? undefined,
+		// One line: a multi-line item description reads as sentences (#1257).
+		description:
+			product.description?.replace(WHITESPACE, " ").trim() || undefined,
 		image: product.image ? absoluteUrl(product.image) : undefined,
 		name: product.name,
 		offers: offer,

@@ -154,7 +154,7 @@ describe("internal links", () => {
 describe("sections that are switched off", () => {
 	const off = { ...defaultFeatureFlags(), hudBuilder: false };
 	const HELD = [
-		"/sfm/hud",
+		"/studio/hud",
 		...FEATURE_SWITCH_PATHS.guilds,
 		...FEATURE_SWITCH_PATHS.factions,
 		...FEATURE_SWITCH_PATHS.items,
@@ -194,7 +194,7 @@ describe("sections that are switched off", () => {
 		// visitor away after the switch is on.
 		for (const [layout, gate] of [
 			["(site)/guilds/layout.tsx", "getFeatureSwitches()).guilds"],
-			["(site)/sfm/hud/layout.tsx", "getFeatureFlags()).hudBuilder"],
+			["(site)/studio/hud/layout.tsx", "getFeatureFlags()).hudBuilder"],
 		] as const) {
 			const source = readFileSync(join(APP, layout), "utf8");
 			expect(source).toContain(gate);

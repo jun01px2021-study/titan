@@ -264,6 +264,7 @@ void Sig_DoStab(int client)
 bool Sig_BehindSpot(int client, int victim, float spot[3])
 {
 	float origin[3], angles[3], fwd[3], right[3], mins[3], maxs[3], chest[3];
+	char why[64];
 	GetClientAbsOrigin(victim, origin);
 	GetClientEyeAngles(victim, angles);
 	angles[0] = 0.0;
@@ -288,7 +289,10 @@ bool Sig_BehindSpot(int client, int victim, float spot[3])
 			continue;
 		}
 		TR_TraceRayFilter(chest, spot, MASK_PLAYERSOLID, RayType_EndPoint, Powers_TraceIgnorePlayers);
-		if (!TR_DidHit())
+		// Never into a spawn room or a place players cannot reach (#1265, the shared spot finder);
+		// on a robot server only onto the robots' path, where it can walk on from (#1272).
+		if (!TR_DidHit() && TitanSpots_PointOk(spot, "legend-teleport", why, sizeof(why))
+			&& (!g_bRobotServer || TitanSpots_PathOk(spot)))
 		{
 			return true;
 		}

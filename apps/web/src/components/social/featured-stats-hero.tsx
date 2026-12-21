@@ -42,6 +42,7 @@ export function FeaturedStatsHero({
 		<div className="flex max-w-3xl items-start gap-2">
 			<FeaturedStatTiles
 				className="min-w-0 flex-1 grid-cols-2 lg:grid-cols-6 min-[400px]:grid-cols-3"
+				steamId={steamId}
 				tiles={tiles}
 			/>
 			{own ? (

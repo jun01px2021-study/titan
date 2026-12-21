@@ -316,6 +316,8 @@ export interface TitleRef {
 	/** "RRGGBB", the colour the title shows on the site. */
 	color?: string;
 	id: string;
+	/** Registry key of a title a role or result brings ("plus"), ./title-keys.ts. */
+	key?: string;
 	/** The words shown ("Gift Giver", "Admin"). */
 	name?: string;
 	others?: string[];

@@ -223,7 +223,7 @@ export function EarnCalculator() {
 			</dl>
 			<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
 				Bonuses add up: XP = 85 every 5 minutes x (1 + all bonuses, now{" "}
-				{percent(flat + charge)}). Kills, objectives, wins, quests and chests
+				{percent(flat + charge)}). Kills, objectives, wins, contracts and chests
 				come on top.
 			</p>
 		</div>

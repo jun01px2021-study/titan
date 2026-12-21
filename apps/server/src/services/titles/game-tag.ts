@@ -1,6 +1,7 @@
-// The title in the game snapshot (`profile.title`): the chat tag before the
-// name and the XP bonus the boosts panel shows. The tag is the title the
-// player wears (#945): the item in their Title slot, picked in Loadout >
+// The title in the game snapshot (`profile.title`): the title over the head
+// (never in chat, #1241: chat shows role icons, ../game/core/chat-icons.ts)
+// and the XP bonus the boosts panel shows. The title is the one the player
+// wears (#945): the item in their Title slot, picked in Loadout >
 // Title on the site or with !titles in game. Nothing is shown without one.
 // The XP bonus comes from the titles they hold, worn or not.
 //

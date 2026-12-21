@@ -6,7 +6,12 @@
  */
 import { z } from "zod";
 
-import type { ChestReel, FragmentOpenResult, ItemDef } from "./inventory";
+import type {
+	ChestReel,
+	CraftBatchResult,
+	FragmentOpenResult,
+	ItemDef,
+} from "./inventory";
 
 export const itemDefSchema = z.object({
 	description: z.string(),
@@ -41,10 +46,29 @@ export const fragmentOpenSchema = z.object({
 	message: z.string(),
 });
 
+const craftBatchItemSchema = z.object({
+	item: itemDefSchema,
+	quantity: z.number().int(),
+});
+
+/** `POST /api/inventory/cards/craft-batch` (#1223). */
+export const craftBatchResultSchema = z.object({
+	crafted: z.number().int(),
+	made: z.array(craftBatchItemSchema),
+	message: z.string(),
+	possible: z.number().int(),
+	requested: z.number().int(),
+	seriesId: z.number().int(),
+	stop: z.enum(["cap"]).nullable(),
+	title: z.string(),
+	used: z.array(craftBatchItemSchema),
+});
+
 // Compile-time check: the schemas describe exactly the exported types.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const INVENTORY_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof itemDefSchema>, ItemDef>,
 	Same<z.infer<typeof chestReelSchema>, ChestReel>,
 	Same<z.infer<typeof fragmentOpenSchema>, FragmentOpenResult>,
-] = [true, true, true];
+	Same<z.infer<typeof craftBatchResultSchema>, CraftBatchResult>,
+] = [true, true, true, true];

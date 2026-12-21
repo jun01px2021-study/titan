@@ -10,9 +10,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { ShieldAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -23,14 +21,22 @@ import {
 	PlayerSummary,
 } from "@/components/admin/pickers/player-field";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { qualityColor } from "./constants";
-import { toastError, useAttemptKey, useDebounced } from "./hooks";
-import { ItemTile } from "./item-tile";
+import { toastError, useAttemptKey } from "./hooks";
 import type { ItemDef } from "./types";
+
+async function searchCatalog(q: string) {
+	const res = await api.get<{ items: ItemDef[] }>(
+		"/api/inventory/admin/catalog",
+		{ q }
+	);
+	return res.items;
+}
 
 /** titanium.php — Titanium Distributor (staff). */
 export function TitaniumForm({
@@ -41,16 +47,7 @@ export function TitaniumForm({
 	const router = useRouter();
 	const [player, setPlayer] = useState<PickedPlayer | null>(null);
 	const [confirming, setConfirming] = useState(false);
-	const [search, setSearch] = useState("");
 	const [item, setItem] = useState<ItemDef | null>(null);
-	const q = useDebounced(search.trim(), 300);
-
-	const results = useQuery({
-		enabled: q.length >= 3,
-		queryFn: () =>
-			api.get<{ items: ItemDef[] }>("/api/inventory/admin/catalog", { q }),
-		queryKey: ["inventory", "admin-catalog", q],
-	});
 
 	// Retrying the same grant (e.g. after a timeout) reuses its key, so the
 	// server replays it instead of granting a second copy.
@@ -96,12 +93,6 @@ export function TitaniumForm({
 		setConfirming(true);
 	}
 
-	const groups = new Map<string, ItemDef[]>();
-	for (const row of results.data?.items ?? []) {
-		const key = row.type.includes("Name Tag") ? "Name Tags" : row.type;
-		groups.set(key, [...(groups.get(key) ?? []), row]);
-	}
-
 	return (
 		<div className="space-y-4">
 			<Alert variant="destructive">
@@ -129,54 +120,33 @@ export function TitaniumForm({
 							}}
 							value={player}
 						/>
-						<div className="space-y-2">
-							<Label htmlFor="titanium-item">Item</Label>
-							<Input
-								id="titanium-item"
-								onChange={(e) => setSearch(e.target.value)}
-								placeholder="Search items (min. 3 characters)"
-								value={search}
-							/>
-							{item ? (
-								<p className="text-sm">
-									Selected:{" "}
-									<span style={{ color: qualityColor("Titanium") }}>
-										Titanium <ColouredText text={item.name} />
-									</span>{" "}
-									<span className="text-muted-foreground">
-										(base: {item.quality})
+						<CatalogPick
+							description="Search the catalogue by name. The player gets its Titanium variant."
+							id="titanium-item"
+							label="Item"
+							minSearch={3}
+							onPick={(row) => {
+								attempt.reset();
+								setItem(row);
+							}}
+							queryKey={(q) => ["inventory", "admin-catalog", q]}
+							search={searchCatalog}
+							summary={
+								item ? (
+									<span className="text-sm">
+										<span style={{ color: qualityColor("Titanium") }}>
+											Titanium <ColouredText text={item.name} />
+										</span>{" "}
+										<span className="text-muted-foreground">
+											(base: {item.quality})
+										</span>
 									</span>
-								</p>
-							) : null}
-							<div className="max-h-80 space-y-3 overflow-y-auto">
-								{[...groups.entries()].map(([group, rows]) => (
-									<div key={group}>
-										<p className="mb-1 text-muted-foreground text-xs uppercase">
-											{group}
-										</p>
-										<div className="flex flex-wrap gap-2">
-											{rows.map((row) => (
-												<ItemTile
-													item={row}
-													key={row.itemId}
-													onClick={() => {
-														attempt.reset();
-														setItem(row);
-													}}
-													selected={item?.itemId === row.itemId}
-													size="sm"
-												/>
-											))}
-										</div>
-									</div>
-								))}
-								{results.isSuccess && groups.size === 0 ? (
-									<p className="text-muted-foreground text-sm">
-										No items found.
-									</p>
-								) : null}
-							</div>
-						</div>
+								) : null
+							}
+							title="Item to grant as Titanium"
+							toItem={fromDef}
+							value={item}
+						/>
 						<Button disabled={grant.isPending} type="submit">
 							Grant
 						</Button>

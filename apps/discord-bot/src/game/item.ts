@@ -5,7 +5,7 @@ import type { ItemLookup } from "../backend-world";
 import type { PanelBlock } from "../cards/panel";
 import type { Command, CommandContext } from "../context";
 import { escapeText, notice, option } from "../interaction";
-import { cleanText, credits, num } from "../text";
+import { credits, joinedLines, num } from "../text";
 import { panelReply } from "./panel-reply";
 
 type Found = Extract<ItemLookup, { status: "ok" }>;
@@ -26,7 +26,8 @@ function change(pct: number | null): string {
 }
 
 function hero({ item }: Found, figure: { label: string; value: string }) {
-	const about = cleanText(item.description, ABOUT_MAX);
+	// One card line: a multi-line description keeps its lines apart (#1257).
+	const about = joinedLines(item.description, ABOUT_MAX);
 	return {
 		figure,
 		lines: [`${item.quality} ${item.type}`, ...(about ? [about] : [])],

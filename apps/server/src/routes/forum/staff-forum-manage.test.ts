@@ -166,7 +166,13 @@ describe("lists: filters, search and counts", () => {
 		expect((await act(mod, "threads", removed, "remove")).status).toBe(200);
 
 		const all = await threads(`author=${carol.steamId}`);
-		expect(all.counts).toEqual({ all: 3, locked: 1, pinned: 1, removed: 1 });
+		expect(all.counts).toEqual({
+			all: 3,
+			archived: 0,
+			locked: 1,
+			pinned: 1,
+			removed: 1,
+		});
 		expect(all.total).toBe(3);
 		expect(ids(all).sort()).toEqual([plain, pinned, locked].sort());
 		const by = `author=${carol.id}`;
@@ -184,6 +190,7 @@ describe("lists: filters, search and counts", () => {
 		expect(byCategory.items[0]?.categories).toMatchObject([{ name: "Guides" }]);
 		expect(byCategory.counts).toEqual({
 			all: 1,
+			archived: 0,
 			locked: 0,
 			pinned: 0,
 			removed: 0,
@@ -193,7 +200,13 @@ describe("lists: filters, search and counts", () => {
 		const q = encodeURIComponent("c++ (TIPS");
 		const search = await threads(`${by}&q=${q}`);
 		expect(ids(search)).toEqual([plain]);
-		expect(search.counts).toEqual({ all: 1, locked: 0, pinned: 0, removed: 1 });
+		expect(search.counts).toEqual({
+			all: 1,
+			archived: 0,
+			locked: 0,
+			pinned: 0,
+			removed: 1,
+		});
 
 		const nobody = await threads("author=76561190000000000");
 		expect(nobody).toMatchObject({ items: [], total: 0 });

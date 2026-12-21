@@ -9,6 +9,7 @@ import { ArrowDownLeftIcon, ArrowUpRightIcon, HashIcon } from "lucide-react";
 
 import { Highlight } from "@/components/site/highlight";
 
+import { CancelWithdrawalButton } from "./cancel-withdrawal";
 import { describeOrder } from "./format";
 import { OrderStatusBadge } from "./item-visuals";
 import type { ExchangeOrder } from "./types";
@@ -103,6 +104,11 @@ function OrderRow({
 						{give.sign}
 						{give.label}
 					</p>
+				) : null}
+				{order.cancellable ? (
+					<div className="mt-1">
+						<CancelWithdrawalButton orderId={order.id} />
+					</div>
 				) : null}
 			</div>
 			<Tooltip>

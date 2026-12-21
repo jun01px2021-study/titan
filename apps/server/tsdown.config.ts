@@ -19,9 +19,12 @@ export default defineConfig({
 	// retention-count is the read-only count pass of the retention sweep;
 	// email-test-send mails every template to a staff inbox; gallery-import
 	// loads the picture walls from R2 (deploy step, once); backfill-admin-xp
-	// rebuilds staff admin XP from past work (#1202, rerunnable).
+	// rebuilds staff admin XP from past work (#1202, rerunnable);
+	// backfill-item-levels rolls levels on copies older than item levels
+	// (#851, rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
+		"backfill-item-levels": "./src/scripts/backfill-item-levels.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		index: "./src/index.ts",

@@ -1,7 +1,7 @@
 // Role titles (#945): the titles a role brings follow the role. Admin or Mod
 // (`user.role`; the owner wears Admin, as on the site), Titan+
 // (`Profile.plusUntil`), Contributor (a linked GitHub account with a merged
-// contribution), Event host and Sponsor (./role-sources.ts) and the admin XP
+// contribution), Sponsor (./role-sources.ts) and the admin XP
 // rank (./admin-rank-titles.ts) are granted and taken back through
 // grants.ts. Nothing here equips a title: the player chooses to wear one.
 //
@@ -11,8 +11,8 @@
 //   admin XP grant or take-back that changes the rank.
 // - The `titles-role-sync` job (jobs/pkg-core.ts) runs `runRoleTitleSync`
 //   every 15 minutes: every player at once, for roles that start or end
-//   without an event (Titan+ running out, a lapsed staff grant, an event that
-//   ended, a sponsorship whose order ran out). The same run moves the board
+//   without an event (Titan+ running out, a lapsed staff grant, a
+//   sponsorship whose order ran out). The same run moves the board
 //   title items (./board-items.ts).
 // - The job's first complete run is the one-time backfill: silent grants to
 //   everyone who already holds a role, then a `data_migrations` marker. Until
@@ -22,7 +22,11 @@
 //   exists the job grants them silently and the per-player sync skips them.
 //
 // Only grants this file made (source "role-sync" or "backfill") are taken
-// back; a grant from anywhere else stays with its maker.
+// back; a grant from anywhere else stays with its maker. The exception is a
+// retired title (RETIRED_TITLE_KEYS): every open grant of it goes, whoever
+// made it. Event host is one (#836): it is no title, but a role shown over
+// the host's head in game only while their event runs on its server (the
+// `eventhosts` server section, services/game/server-admin/event-hosts.ts).
 import { highestRole, staffRoleQuery } from "@hype/auth";
 import {
 	CONTRIBUTOR_NAME,
@@ -52,7 +56,7 @@ import {
 	revokeGrant,
 	type TitleDefinitionInput,
 } from "./grants";
-import { eventHostIds, sponsorIds } from "./role-sources";
+import { sponsorIds } from "./role-sources";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
@@ -72,6 +76,13 @@ export const SYNCED_TITLE_KEYS = [
 ] as const;
 export type SyncedTitleKey = (typeof SYNCED_TITLE_KEYS)[number];
 
+/**
+ * Synced keys nobody should hold any more: never granted, and every open
+ * grant is taken back whatever its source. Event host (#836) is a role over
+ * the head while the host's event runs, not a title.
+ */
+export const RETIRED_TITLE_KEYS: readonly string[] = ["event.host"];
+
 /** `TitleGrant.source` of a grant made after the backfill. */
 export const ROLE_SYNC_SOURCE = "role-sync";
 /** `TitleGrant.source` of a silent grant of the one-time backfill. */
@@ -85,9 +96,9 @@ export const ROLE_TITLE_BACKFILL_ID = "titles-role-backfill";
  * The title items of the site's fixed keys, named and coloured as the site
  * already shows them: the Admin, Mod and Titan+ role marks next to a name
  * (contracts/role-marks.ts) and the Contributor chat tag worn in game
- * (contracts/linked-accounts.ts). Event host and Sponsor have no look yet:
- * a title tone each. The admin ranks look like their badge. Donor levels
- * wait for #676.
+ * (contracts/linked-accounts.ts). Sponsor has no look yet: a title tone.
+ * The admin ranks look like their badge. Donor levels wait for #676. No
+ * Event host item is made (#836, RETIRED_TITLE_KEYS).
  */
 export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
 	{
@@ -98,7 +109,6 @@ export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
 	{ color: ROLE_MARKS.mod.color, key: "role.mod", text: ROLE_MARKS.mod.label },
 	{ color: ROLE_MARKS.plus.color, key: "plus", text: ROLE_MARKS.plus.label },
 	{ color: CONTRIBUTOR_TAG_COLOR, key: "contributor", text: CONTRIBUTOR_NAME },
-	{ color: TITLE_TONE_HEX.blue, key: "event.host", text: "Event host" },
 	{ color: TITLE_TONE_HEX.red, key: "sponsor", text: "Sponsor" },
 	...ADMIN_RANK_TITLE_DEFINITIONS,
 ];
@@ -148,28 +158,25 @@ type Holder = readonly [ObjectId, SyncedTitleKey];
 async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 	const users = only ? { _id: { $in: only } } : {};
 	const owners = only ? { userId: { $in: only } } : {};
-	const [staff, plus, contributors, hosts, sponsors, ranks] = await Promise.all(
-		[
-			UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
-				{ _id: ObjectId; role?: string | null }[]
-			>(),
-			ProfileModel.find(
-				{ plusUntil: { $gt: now }, ...owners },
-				{ userId: 1 }
-			).lean<{ userId: ObjectId }[]>(),
-			AccountModel.find(
-				{
-					"contributions.0": { $exists: true },
-					providerId: "github",
-					...owners,
-				},
-				{ userId: 1 }
-			).lean<{ userId: ObjectId }[]>(),
-			eventHostIds(now, only),
-			sponsorIds(now, only),
-			adminRankHolders(only),
-		]
-	);
+	const [staff, plus, contributors, sponsors, ranks] = await Promise.all([
+		UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
+			{ _id: ObjectId; role?: string | null }[]
+		>(),
+		ProfileModel.find(
+			{ plusUntil: { $gt: now }, ...owners },
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+		AccountModel.find(
+			{
+				"contributions.0": { $exists: true },
+				providerId: "github",
+				...owners,
+			},
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+		sponsorIds(now, only),
+		adminRankHolders(only),
+	]);
 	return [
 		...staff.flatMap((user): Holder[] => {
 			const key = staffTitleKey(user.role);
@@ -177,7 +184,6 @@ async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 		}),
 		...plus.map((p): Holder => [p.userId, "plus"]),
 		...contributors.map((a): Holder => [a.userId, "contributor"]),
-		...hosts.map((id): Holder => [id, "event.host"]),
 		...sponsors.map((id): Holder => [id, "sponsor"]),
 		...ranks,
 	];
@@ -226,7 +232,8 @@ function changesFor(wanted: Wanted, held: HeldGrant[]): Change[] {
 	}
 	for (const grant of held) {
 		const keep = wanted.get(String(grant.userId))?.has(grant.key);
-		if (!keep && OWN_SOURCES.includes(grant.source)) {
+		const retired = RETIRED_TITLE_KEYS.includes(grant.key);
+		if (!keep && (retired || OWN_SOURCES.includes(grant.source))) {
 			changes.push({ key: grant.key, op: "revoke", userId: grant.userId });
 		}
 	}

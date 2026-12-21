@@ -142,8 +142,9 @@ export function readLoadout(search: string): LoadoutLink | null {
 	};
 }
 
-/** The loadout in a pasted link: a whole address (this site's /loadout or
- * /sfm, on any host) or just its query string. Null when it holds none. */
+/** The loadout in a pasted link: a whole address (this site's /loadout,
+ * /studio/film or the old /sfm, on any host) or just its query string. Null
+ * when it holds none. */
 export function readPastedLoadout(text: string): LoadoutLink | null {
 	const pasted = text.trim();
 	if (!pasted) {
@@ -159,8 +160,9 @@ export function readPastedLoadout(text: string): LoadoutLink | null {
 	}
 }
 
-/** Easy SFM with this loadout on the merc: the one way every place that
- * shows a loadout (the builder, a shared link, a list) offers to film it. */
+/** Studio's film tab with this loadout on the merc: the one way every place
+ * that shows a loadout (the builder, a shared link, a list) offers to film
+ * it. */
 export function filmHref(loadout: LoadoutLink): string {
-	return `/sfm?${writeLoadout(loadout)}`;
+	return `/studio/film?${writeLoadout(loadout)}`;
 }

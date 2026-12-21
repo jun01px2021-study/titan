@@ -49,7 +49,7 @@ export const LEGENDS: readonly Legend[] = [
 	{
 		glyph: "compass",
 		id: "grand-quest",
-		name: "Grand Quest",
+		name: "Grand Contract",
 		team: "red",
 		year: 2017,
 	},

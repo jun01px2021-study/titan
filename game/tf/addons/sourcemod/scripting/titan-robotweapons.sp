@@ -1,0 +1,171 @@
+// titan-robotweapons — weapons dropped by robots (titantf/titan#894).
+// In Mann vs. Machine a killed robot sometimes drops the weapon it fought
+// with: regular robots rarely (titan_robotweapons_chance), giants more often
+// (titan_robotweapons_giant_chance). Legend robots drop their own signature
+// weapon (titan-legends, #863) and Sentry Busters drop nothing. The drop is
+// the weapon's stock model, turning and glowing, with a marker and a chat
+// line; the first RED human of the robot's class to walk over it takes it.
+//
+// The weapon keeps the robot's helpful attributes (damage, fire rate, clip,
+// reload...), capped, plus a base boost by source (pure.sp) and a killstreak
+// sheen. It wears out with use, Minecraft style: shots, hits and time held
+// cost durability, giant weapons last longer, the side panel shows the TF2
+// wear name (Factory New ... Battle Scarred) and the durability left, with
+// warnings at 25% and 10%. At zero it breaks and the player gets their own
+// weapon back. It stays the player's for the map: a death or resupply gives
+// it back (same class), a class change keeps it for when they return. Map
+// change or leaving the server ends it.
+//
+// Server side only: a stock weapon entity with item attributes
+// (tf2attributes), a prop with the stock model, a tf_glow and an annotation.
+// No client file, command or setting is involved. Keeping the weapons in the
+// shared inventory across maps and servers is the next step of #894.
+//
+// Modules (titan-robotweapons/*.sp): pure (rules, tested), drop (the weapon
+// on the ground), hold (the weapon in a player's hands, durability).
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+#include <titan/version>
+#include <titan/common/chat>
+#include <titan/common/entity>
+#include <titan/common/tf2>
+#include <titan/giant>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#include <titan/hud>
+#include <tf2attributes>
+#define REQUIRE_PLUGIN
+
+#include "titan-robotweapons/pure.sp"
+
+/** One robot weapon: what it is, its stats and the durability left. */
+enum struct RobotWeaponItem
+{
+	int defindex;
+	/** Weapon slot (GetPlayerWeaponSlot) it takes, the same for the robot and the player. */
+	int slot;
+	int classType;
+	RobotWeaponSource source;
+	int attrCount;
+	int attrs[ROBOTWEAPON_ATTRS_MAX];
+	float values[ROBOTWEAPON_ATTRS_MAX];
+	int durability;
+	int maxDurability;
+	char classname[64];
+	char title[96];
+}
+
+ConVar g_cvEnabled;
+ConVar g_cvChance;
+ConVar g_cvGiantChance;
+ConVar g_cvLifetime;
+bool g_bAttrib;
+bool g_bHud;
+
+#include "titan-robotweapons/drop.sp"
+#include "titan-robotweapons/hold.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan Robot Weapons",
+	author = "Titan",
+	description = "Robots drop their weapons in MvM: pick them up, fight with them until they wear out",
+	version = TITAN_VERSION,
+	url = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	g_cvEnabled = CreateConVar("titan_robotweapons_enabled", "1",
+		"Robots drop their weapons in Mann vs. Machine (#894): 0 off, 1 on", _, true, 0.0, true, 1.0);
+	g_cvChance = CreateConVar("titan_robotweapons_chance", "0.03",
+		"Chance (0-1) that a regular robot drops its weapon when killed", _, true, 0.0, true, 1.0);
+	g_cvGiantChance = CreateConVar("titan_robotweapons_giant_chance", "0.25",
+		"Chance (0-1) that a giant robot drops its weapon when killed", _, true, 0.0, true, 1.0);
+	g_cvLifetime = CreateConVar("titan_robotweapons_lifetime", "30",
+		"Seconds a dropped robot weapon stays on the ground", _, true, 5.0, true, 300.0);
+	AutoExecConfig(true, "titan-robotweapons");
+
+	g_bAttrib = LibraryExists("tf2attributes");
+	g_bHud = LibraryExists("titan-hud");
+	Drop_Start();
+	Hold_Start();
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	if (StrEqual(name, "tf2attributes"))
+	{
+		g_bAttrib = true;
+	}
+	else if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = true;
+	}
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	if (StrEqual(name, "tf2attributes"))
+	{
+		g_bAttrib = false;
+	}
+	else if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = false;
+	}
+}
+
+public void OnMapStart()
+{
+	Hold_Precache();
+}
+
+public void OnMapEnd()
+{
+	Drop_Reset();
+	Hold_Reset();
+}
+
+public void OnPluginEnd()
+{
+	Drop_ClearAll();
+	Hold_LoseAll();
+}
+
+public void OnClientDisconnect(int client)
+{
+	Hold_Forget(client);
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	Hold_OnEntityCreated(entity, classname);
+}
+
+/** Robot weapons run here: on, with tf2attributes, on an MvM map. */
+bool RobotWeapons_Active()
+{
+	return g_cvEnabled.BoolValue && g_bAttrib && GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
+}
+
+/** A player on the server, not a bot or SourceTV. */
+bool RobotWeapons_IsHuman(int client)
+{
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
+}
+
+/** The weapon in words for chat and the panel. */
+void RobotWeapons_ClassName(int classType, char[] name, int maxlen)
+{
+	static const char names[10][] = {
+		"", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer"
+	};
+	strcopy(name, maxlen, classType >= 1 && classType <= 9 ? names[classType] : "");
+}

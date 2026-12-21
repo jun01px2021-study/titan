@@ -122,6 +122,10 @@ const HEALED = {
 const ORDERS = {
 	$sum: { $cond: [{ $eq: ["$kind", "order"] }, "$amount", 0] },
 };
+/** Heals the community stopped (#1002), a positive number. */
+const HEAL_PREVENTED = {
+	$sum: { $cond: [{ $eq: ["$kind", "healPrevented"] }, "$amount", 0] },
+};
 const PLAYER_DAMAGE = { $sum: { $cond: [IS_PLAYER, "$amount", 0] } };
 
 const bossTimeline = (unit: LegendTimelineUnit) => [
@@ -167,7 +171,11 @@ interface BossFacet {
 	byTeam: BreakdownGroup[];
 	byWeapon: BreakdownGroup[];
 	timeline: TimelineBucket[];
-	totals: (Tally & { healed: number; orders: number })[];
+	totals: (Tally & {
+		healed: number;
+		healPrevented: number;
+		orders: number;
+	})[];
 }
 
 const bossRows = (
@@ -202,6 +210,7 @@ async function loadBossStats(
 									_id: null,
 									damage: PLAYER_DAMAGE,
 									healed: HEALED,
+									healPrevented: HEAL_PREVENTED,
 									orders: ORDERS,
 									...TALLY,
 								},
@@ -247,6 +256,7 @@ async function loadBossStats(
 			damage: int(totals?.damage),
 			events: int(totals?.events),
 			healed: int(totals?.healed),
+			healPrevented: int(totals?.healPrevented),
 			kills: int(totals?.kills),
 			legendKills: int(totals?.legendKills),
 			orders: int(totals?.orders),

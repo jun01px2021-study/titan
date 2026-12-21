@@ -5,6 +5,16 @@
 // vertical ring; every `rate` seconds players inside `radius` get the
 // effect. Each field lasts `duration` seconds (60 s for all six, #896).
 // One active field per kind and player.
+//
+// Beast Soul (#1296) used to hand HalloweenGiant to everyone inside for one
+// tick at a time. TF2 sets health to the giant max when the form goes on and
+// to the normal max when it comes off, so the gap between ticks snapped
+// players back to normal size, and robots, Legends and bosses that walked in
+// were cut to class health for good. Now the form only goes to human players
+// of the owner's team at normal size and class health; it is held for the
+// whole stay (each tick extends it past the next one), taken off on exit and
+// at expiry, and health never ends lower than it was before the form. The
+// other five kinds only add conditions or gravity and never touch health.
 
 enum AoeEffect
 {
@@ -35,9 +45,17 @@ enum struct AoeKind
 // draw their rings for this long and redraw them until the field ends.
 #define AOE_RING_LIFE 20.0
 
+// Beast Soul: each tick holds the form this much past the next tick.
+#define AOE_GIANT_HOLD 2.0
+
 static AoeKind s_Kinds[AOE_KINDS];
 static Handle s_hTimer[MAXPLAYERS + 1][AOE_KINDS];
 static int s_iFlag[MAXPLAYERS + 1][AOE_KINDS];
+/** Beast Soul: whose field made this player giant (0 = none), and the health before it. */
+static int s_iGiantOwner[MAXPLAYERS + 1];
+static int s_iGiantHealth[MAXPLAYERS + 1];
+/** TF2 class health by TFClassType (scout, sniper, soldier, demo, medic, heavy, pyro, spy, engineer). */
+static const int s_iClassHealth[10] = { 0, 125, 125, 200, 175, 150, 300, 175, 125, 125 };
 
 static void Aoe_Define(int i, const char[] fn, const char[] model, const char[] scale, const char[] sound,
                        float radius, float rate, float duration, int r, int g, int b, int a, bool invisible, AoeEffect effect)
@@ -99,6 +117,71 @@ void Aoe_Precache()
 		for (int i = 0; i < AOE_KINDS; i++)
 		{
 			s_hTimer[client][i] = null; // TIMER_FLAG_NO_MAPCHANGE timers died with the map
+		}
+		s_iGiantOwner[client] = 0;
+	}
+}
+
+/**
+ * Beast Soul only grows the owner's own team: living human players at normal
+ * size with no more than twice their class health. Robots and Legends (bots),
+ * bosses and anyone already resized keep their own form and health.
+ */
+static bool Aoe_CanGiant(int owner, int target)
+{
+	if (!IsClientInGame(owner) || !IsPlayerAlive(target) || IsFakeClient(target) || GetClientTeam(target) != GetClientTeam(owner))
+	{
+		return false;
+	}
+	if (TF2_IsPlayerInCondition(target, TFCond_HalloweenGiant) || GetEntPropFloat(target, Prop_Send, "m_flModelScale") != 1.0)
+	{
+		return false;
+	}
+	int cls = view_as<int>(TF2_GetPlayerClass(target));
+	if (cls < 1 || cls > 9)
+	{
+		return false;
+	}
+	return GetEntProp(target, Prop_Data, "m_iMaxHealth") <= s_iClassHealth[cls] * 2;
+}
+
+static void Aoe_GiantOn(int owner, int target, float hold)
+{
+	int before = GetClientHealth(target);
+	s_iGiantOwner[target] = owner;
+	s_iGiantHealth[target] = before;
+	TF2_AddCondition(target, TFCond_HalloweenGiant, hold);
+	if (GetClientHealth(target) < before)
+	{
+		SetEntityHealth(target, before);
+	}
+}
+
+/** Takes the form off; health ends no lower than before the form, or than the giant had left. */
+static void Aoe_GiantOff(int target)
+{
+	s_iGiantOwner[target] = 0;
+	if (!IsClientInGame(target) || !IsPlayerAlive(target) || !TF2_IsPlayerInCondition(target, TFCond_HalloweenGiant))
+	{
+		return;
+	}
+	int now = GetClientHealth(target);
+	int keep = now < s_iGiantHealth[target] ? now : s_iGiantHealth[target];
+	TF2_RemoveCondition(target, TFCond_HalloweenGiant);
+	if (GetClientHealth(target) < keep)
+	{
+		SetEntityHealth(target, keep);
+	}
+}
+
+/** Ends the form on everyone this owner's Beast Soul made giant. */
+static void Aoe_GiantOffAll(int owner)
+{
+	for (int target = 1; target <= MaxClients; target++)
+	{
+		if (s_iGiantOwner[target] == owner)
+		{
+			Aoe_GiantOff(target);
 		}
 	}
 }
@@ -246,6 +329,10 @@ public Action Timer_AoeTick(Handle timer, DataPack pack)
 	if (flag == INVALID_ENT_REFERENCE)
 	{
 		s_hTimer[owner][i] = null;
+		if (s_Kinds[i].effect == AoeEffect_Giant)
+		{
+			Aoe_GiantOffAll(owner);
+		}
 		return Plugin_Stop;
 	}
 	float center[3], pos[3];
@@ -289,9 +376,24 @@ public Action Timer_AoeTick(Handle timer, DataPack pack)
 			}
 			case AoeEffect_Giant:
 			{
-				if (inside)
+				if (s_iGiantOwner[target] == owner)
 				{
-					TF2_AddCondition(target, TFCond_HalloweenGiant, s_Kinds[i].rate);
+					if (!IsPlayerAlive(target) || !TF2_IsPlayerInCondition(target, TFCond_HalloweenGiant))
+					{
+						s_iGiantOwner[target] = 0; // died, or something else ended the form
+					}
+					else if (inside)
+					{
+						TF2_AddCondition(target, TFCond_HalloweenGiant, s_Kinds[i].rate + AOE_GIANT_HOLD);
+					}
+					else
+					{
+						Aoe_GiantOff(target);
+					}
+				}
+				else if (inside && s_iGiantOwner[target] == 0 && Aoe_CanGiant(owner, target))
+				{
+					Aoe_GiantOn(owner, target, s_Kinds[i].rate + AOE_GIANT_HOLD);
 				}
 			}
 			case AoeEffect_Stealth:
@@ -328,6 +430,10 @@ static void Aoe_Remove(int owner, int i)
 	{
 		RemoveEntity(flag);
 	}
+	if (s_Kinds[i].effect == AoeEffect_Giant)
+	{
+		Aoe_GiantOffAll(owner);
+	}
 	if (s_Kinds[i].effect == AoeEffect_LowGravity)
 	{
 		for (int target = 1; target <= MaxClients; target++)
@@ -349,6 +455,7 @@ void Aoe_ResetClient(int client)
 			Aoe_Remove(client, i);
 		}
 	}
+	s_iGiantOwner[client] = 0;
 }
 
 void Aoe_RemoveAll()

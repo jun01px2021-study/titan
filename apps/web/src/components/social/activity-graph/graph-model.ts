@@ -4,6 +4,8 @@
  * as the API sends them.
  */
 
+import { dateDayNumber, playStreak } from "@hype/contracts/play-streak";
+
 import type { ActivityDay, ProfileActivity } from "@/components/social/types";
 import { formatNumber } from "@/lib/format";
 
@@ -40,8 +42,9 @@ export interface Graph {
 	best: Cell | null;
 	/** Every day of the window, oldest first. */
 	cells: Cell[];
-	/** Days in a row ending today (or yesterday, if today is still empty). */
+	/** The play streak today: a missed day takes one day off (#859). */
 	currentStreak: number;
+	/** The highest the streak reached in the year. */
 	longestStreak: number;
 	months: MonthLabel[];
 	/** Sum of the picked metric over the window. */
@@ -111,24 +114,22 @@ function monthLabels(cells: Cell[]): MonthLabel[] {
 	return labels;
 }
 
-function streaks(cells: Cell[]): { current: number; longest: number } {
-	let longest = 0;
-	let run = 0;
-	for (const cell of cells) {
-		run = cell.seconds > 0 ? run + 1 : 0;
-		longest = Math.max(longest, run);
-	}
-	// Today may still be empty: the streak then ends yesterday.
-	let end = cells.length - 1;
-	if (end >= 0 && (cells[end]?.seconds ?? 0) === 0) {
-		end -= 1;
-	}
-	let current = 0;
-	while (end >= 0 && (cells[end]?.seconds ?? 0) > 0) {
-		current += 1;
-		end -= 1;
-	}
-	return { current, longest };
+/**
+ * The play streak over the API's year (not the grid, which starts on a
+ * Sunday), so it matches the fire on avatars: a missed day takes one day off
+ * (@hype/contracts/play-streak, #859).
+ */
+function streaks(activity: ProfileActivity): {
+	current: number;
+	longest: number;
+} {
+	const from = dateDayNumber(activity.from);
+	const played = activity.days
+		.filter((day) => day.seconds > 0)
+		.map((day) => dateDayNumber(day.date))
+		.filter((day) => day >= from);
+	const { best, current } = playStreak(played, dateDayNumber(activity.to));
+	return { current, longest: best };
 }
 
 /**
@@ -172,7 +173,7 @@ export function buildGraph(activity: ProfileActivity, metric: Metric): Graph {
 			best = cell;
 		}
 	}
-	const { current, longest } = streaks(cells);
+	const { current, longest } = streaks(activity);
 	return {
 		activeDays: cells.filter((cell) => cell.seconds > 0).length,
 		best,

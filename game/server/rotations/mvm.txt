@@ -263,7 +263,6 @@ mvm_charon_b11
 mvm_derelict_rc4
 mvm_new_zealand
 mvm_paradigm_rc5
-mvm_refinery
 mvm_rustvalley_rc7a
 cp_yukon_final
 mvm_scallops_rc11a

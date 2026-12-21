@@ -175,7 +175,13 @@ export interface ThreadRow {
 }
 
 export interface ThreadPage {
-	counts: { all: number; locked: number; pinned: number; removed: number };
+	counts: {
+		all: number;
+		archived: number;
+		locked: number;
+		pinned: number;
+		removed: number;
+	};
 	filterAuthor: { id: string; name: string } | null;
 	items: ThreadRow[];
 	total: number;

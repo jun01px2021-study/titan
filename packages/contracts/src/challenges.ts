@@ -176,7 +176,10 @@ export interface RewardItemOption {
 export interface HubChallenge {
 	description: string | null;
 	id: string;
-	/** Not unlocked yet: shown as "???" with an unlock countdown; details hidden. */
+	/**
+	 * Not unlocked yet. With an unlock date it still shows its name, task and
+	 * rewards (a preview); with none its details stay hidden.
+	 */
 	locked: boolean;
 	name: string | null;
 	/** The user has a row for this challenge (it shows in the user's tabs). */

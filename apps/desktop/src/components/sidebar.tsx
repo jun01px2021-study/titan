@@ -1,13 +1,18 @@
 import { cn } from "cn";
 
 import { useCustomising } from "../lib/nav-layout-store";
-import { SIDEBAR_ITEMS } from "../lib/sidebar-items";
+import {
+	isServersPlace,
+	SERVERS_PLACE,
+	SIDEBAR_ITEMS,
+} from "../lib/sidebar-items";
 import { SIDEBAR_RAIL } from "../lib/sidebar-width";
 import { isTauri } from "../lib/tauri";
 import type { CaptionMode } from "../lib/types";
 import { useResizableSidebar } from "../lib/use-resizable-sidebar";
 import { TitanMark } from "./logo";
 import { PlayButton } from "./play-button";
+import { ServersButton } from "./servers-button";
 import { SidebarAccount } from "./sidebar-account";
 import { SidebarNav } from "./sidebar-nav";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
@@ -43,7 +48,8 @@ const SIDEBAR_TOP: Record<CaptionMode, string> = {
 };
 
 /**
- * The left rail: brand, navigation, PLAY and the account.
+ * The left rail: brand, navigation, PLAY with Servers beside it (#1266)
+ * and the account.
  * Resizable by its right edge; under 14.5rem (232 px, its narrow end) the
  * play block tightens so every label still fits on one line. In a window
  * under 768 px it is a rail of icons with their names as tooltips (#736),
@@ -64,6 +70,7 @@ export function Sidebar({
 	const sidebar = useResizableSidebar();
 	const customising = useCustomising();
 	const rail = sidebar.rail && !customising;
+	const current = item ? `${page}/${item}` : page;
 	return (
 		<aside
 			aria-label="Sidebar"
@@ -97,7 +104,7 @@ export function Sidebar({
 				)}
 			</div>
 			<SidebarNav
-				current={item ? `${page}/${item}` : page}
+				current={current}
 				items={SIDEBAR_ITEMS}
 				onGo={onNavigate}
 				rail={rail}
@@ -105,7 +112,16 @@ export function Sidebar({
 			<div
 				className={cn("space-y-3 p-4", rail ? "px-3" : "@max-[14.5rem]:px-3")}
 			>
-				<PlayButton rail={rail} />
+				<div className={cn("flex gap-2", rail && "flex-col items-center")}>
+					<div className="min-w-0 flex-1">
+						<PlayButton rail={rail} />
+					</div>
+					<ServersButton
+						active={isServersPlace(current)}
+						onOpen={() => onNavigate(SERVERS_PLACE)}
+						rail={rail}
+					/>
+				</div>
 				<SidebarAccount
 					onOpenAccount={() => onNavigate("account")}
 					onOpenSettings={() => onNavigate("settings")}

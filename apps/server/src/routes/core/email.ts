@@ -1,5 +1,11 @@
 // Player email: delivery settings (/api/core/settings/email) and the public
 // unsubscribe link (/api/core/email/unsubscribe, csrf-exempt, token only).
+import {
+	EMAIL_CATEGORIES,
+	EMAIL_TOPICS,
+	EMAIL_UNSUBSCRIBE_TARGETS,
+	updateEmailPrefsSchema,
+} from "@hype/contracts/email-prefs";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -19,26 +25,22 @@ import {
 	sendVerificationCode,
 	updateEmailCategories,
 } from "../../services/email/address";
+import { setEmailSwitches } from "../../services/email/prefs";
 import { readUnsubscribeToken } from "../../services/email/tokens";
-
-const categoriesSchema = z.object({
-	account: z.boolean(),
-	news: z.boolean(),
-	recap: z.boolean(),
-});
 
 const statusSchema = z.object({
 	address: z.string(),
-	categories: categoriesSchema,
+	categories: z.record(z.enum(EMAIL_CATEGORIES), z.boolean()),
 	codePending: z.boolean(),
 	sendingEnabled: z.boolean(),
+	topics: z.record(z.enum(EMAIL_TOPICS), z.boolean()),
 	verified: z.boolean(),
 });
 
 const codeBody = z.object({ code: z.string().regex(/^\d{6}$/, "6 digits") });
 const unsubscribeQuery = z.object({ t: z.string().min(1).max(200) });
 const unsubscribeResponse = z.object({
-	category: z.enum(["account", "recap", "news"]),
+	category: z.enum(EMAIL_UNSUBSCRIBE_TARGETS),
 	unsubscribed: z.boolean(),
 });
 
@@ -75,13 +77,16 @@ export const emailSettingsRoutes = new Hono<AppEnv>()
 			return c.json(await emailStatus(userId));
 		}
 	)
-	/** PATCH /api/core/settings/email/categories { account?, recap?, news? }. */
+	/**
+	 * PATCH /api/core/settings/email/categories { account?, recap?, news?,
+	 * digest?, topics?: { trading?, market? ... } }.
+	 */
 	.patch(
 		"/categories",
 		describe({ response: statusSchema, summary: "Email categories" }),
 		requireUser,
 		rateLimit({ key: "core.email.prefs", max: 60, windowMs: 60 * 60_000 }),
-		validate("json", categoriesSchema.partial()),
+		validate("json", updateEmailPrefsSchema),
 		async (c) => {
 			const userId = currentUser(c).id;
 			await updateEmailCategories(userId, c.req.valid("json"));
@@ -123,7 +128,7 @@ export const emailUnsubscribeRoutes = new Hono<AppEnv>()
 		validate("query", unsubscribeQuery),
 		async (c) => {
 			const { category, userId } = readToken(c.req.valid("query").t);
-			await updateEmailCategories(userId, { [category]: false });
+			await setEmailSwitches(userId, { [category]: false });
 			return c.json({ category, unsubscribed: true });
 		}
 	);

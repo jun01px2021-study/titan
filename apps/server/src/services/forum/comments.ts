@@ -1,38 +1,28 @@
 // Thread comments (legacy thread_comment.php, like_forum_comment.php,
 // delete_forum_comment.php and the comment list of load_thread.php).
 import type {
-	ForumComment as CommentDto,
 	CreateCommentResponse,
 	ForumCommentList,
 } from "@hype/contracts/forum";
 import {
 	FORUM_DELETED,
 	FORUM_SCORE,
-	type ForumComment,
-	ForumCommentLikeModel,
 	ForumCommentModel,
 	ForumSubscriptionModel,
 	ForumThreadModel,
-	NotificationModel,
 } from "@hype/db";
 import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { mentionedUserIds } from "../core/mention-links";
+import { blockedIdsOf, blockersAmong } from "../social/block-checks";
 import { withFolds } from "../support/reported-comments";
-import {
-	authorOf,
-	type ForumAuthor,
-	loadAuthors,
-	loadPostCounts,
-} from "./authors";
-import { isLegacyComment, renderCommentHtml } from "./comment-html";
-import { commentNotFound, ForumError, isDuplicateKey } from "./errors";
-import {
-	buildRenderContext,
-	extractReplyToken,
-	type RenderContext,
-} from "./format";
+import { assertNotArchived, NOT_ARCHIVED } from "./archive";
+import { authorOf, loadAuthors } from "./authors";
+import { type CommentDoc, hydrate } from "./comment-dto";
+import { findComment } from "./comment-likes";
+import { commentNotFound, ForumError } from "./errors";
+import { extractReplyToken } from "./format";
 import { type ObjectId, Types } from "./mongo";
 import {
 	type ForumNotificationInput,
@@ -54,66 +44,10 @@ export {
 	commentHtmlCacheSize,
 	renderCommentHtml,
 } from "./comment-html";
-
-type CommentDoc = ForumComment & { _id: ObjectId };
-
-/** One "liked your comment" notification per liker and comment per day. */
-export const COMMENT_LIKE_NOTIFY_WINDOW_MS = 86_400_000;
-
-function toDto(
-	c: CommentDoc,
-	ctx: RenderContext,
-	authors: Map<string, ForumAuthor>,
-	posts: Map<string, number>,
-	liked: Set<string>,
-	viewer: Viewer | null
-): CommentDto {
-	return {
-		author: {
-			...authorOf(authors, c.authorId),
-			posts: posts.get(String(c.authorId)) ?? 0,
-		},
-		canDelete: Boolean(
-			viewer && (String(c.authorId) === viewer.id || isMod(viewer))
-		),
-		createdAt: new Date(c.createdAt).toISOString(),
-		html: renderCommentHtml(c, ctx),
-		id: String(c._id),
-		legacyId: typeof c.legacyId === "number" ? c.legacyId : null,
-		liked: liked.has(String(c._id)),
-		likes: c.likeCount ?? 0,
-		parentId: c.parentId ? String(c.parentId) : null,
-		replies: [],
-	};
-}
-
-async function hydrate(
-	docs: CommentDoc[],
-	viewer: Viewer | null
-): Promise<CommentDto[]> {
-	if (docs.length === 0) {
-		return [];
-	}
-	const authorIds = docs.map((d) => d.authorId);
-	const [authors, posts, ctx, likes] = await Promise.all([
-		loadAuthors(authorIds),
-		loadPostCounts(authorIds),
-		buildRenderContext(
-			docs.map((d) => d.message),
-			docs.filter(isLegacyComment).map((d) => d.message)
-		),
-		viewer
-			? ForumCommentLikeModel.find({
-					commentId: { $in: docs.map((d) => d._id) },
-					userId: new Types.ObjectId(viewer.id),
-				})
-					.select({ commentId: 1 })
-					.lean()
-			: Promise.resolve([]),
-	]);
-	const liked = new Set(likes.map((l) => String(l.commentId)));
-	return docs.map((d) => toDto(d, ctx, authors, posts, liked, viewer));
-}
+export {
+	COMMENT_LIKE_NOTIFY_WINDOW_MS,
+	toggleCommentLike,
+} from "./comment-likes";
 
 /** Top-level comments per page when the client does not ask (old clients). */
 export const COMMENTS_DEFAULT_LIMIT = 100;
@@ -122,10 +56,12 @@ export const COMMENTS_MAX_LIMIT = 100;
 export const COMMENTS_MAX_REPLIES = 1000;
 
 /**
- * One page of top-level comments (date ASC, cursor) with their replies (one
- * level, date ASC). `total` counts every top-level comment of the thread.
- * Reads are bounded by the page: the old list loaded, hydrated and rendered up
- * to 2,000 comments per request and silently dropped the rest.
+ * One page of top-level comments (date ASC, cursor) with all their replies in
+ * one flat list each (date ASC; `inReplyTo` nests them, #224). `total` counts
+ * every top-level comment of the thread. Reads are bounded by the page: the
+ * old list loaded, hydrated and rendered up to 2,000 comments per request and
+ * silently dropped the rest. `focus` (a "Continue thread" link) returns only
+ * the top-level comment that comment sits under.
  */
 const THREAD_PAGE_INDEX = {
 	threadId: 1,
@@ -138,7 +74,7 @@ const THREAD_PAGE_INDEX = {
 export async function listComments(
 	param: string,
 	viewer: Viewer | null,
-	page: { cursor?: string; limit?: number } = {}
+	page: { cursor?: string; focus?: string; limit?: number } = {}
 ): Promise<ForumCommentList> {
 	const thread = await findThread(param);
 	const limit = Math.min(
@@ -150,7 +86,22 @@ export async function listComments(
 		parentId: null,
 		threadId: thread._id,
 	};
-	const [docs, total] = await Promise.all([
+	if (page.focus) {
+		const [root, total, blocked] = await Promise.all([
+			focusRoot(thread._id, page.focus),
+			ForumCommentModel.countDocuments(topFilter),
+			blockedIdsOf(viewer?.id),
+		]);
+		const shown = shownFilter(blocked);
+		const items = await withReplies(
+			root.filter(shown),
+			shown,
+			viewer,
+			thread.authorId
+		);
+		return { items, nextCursor: null, total };
+	}
+	const [docs, total, blocked] = await Promise.all([
 		ForumCommentModel.find({
 			...topFilter,
 			...cursorRange(page.cursor, "createdAt", 1),
@@ -163,11 +114,56 @@ export async function listComments(
 			.limit(limit + 1)
 			.lean<CommentDoc[]>(),
 		ForumCommentModel.countDocuments(topFilter),
+		blockedIdsOf(viewer?.id),
 	]);
-	const { items: top, nextCursor } = cursorPage(docs, limit, (d) => ({
+	const pageRows = cursorPage(docs, limit, (d) => ({
 		id: d._id,
 		v: d.createdAt,
 	}));
+	const { nextCursor } = pageRows;
+	// Comments by players the viewer blocked are left out (#216); the cursor
+	// stays on the rows read, so a run of them is still paged past.
+	const shown = shownFilter(blocked);
+	const top = pageRows.items.filter(shown);
+	const items = await withReplies(top, shown, viewer, thread.authorId);
+	return { items, nextCursor, total };
+}
+
+/** Leaves out comments by players the viewer blocked (#216). */
+function shownFilter(blocked: readonly unknown[]): (d: CommentDoc) => boolean {
+	const hidden = new Set(blocked.map(String));
+	return (d) => !hidden.has(String(d.authorId));
+}
+
+/** The visible top-level comment `id` sits under (or is), as a list. */
+async function focusRoot(
+	threadId: ObjectId,
+	id: string
+): Promise<CommentDoc[]> {
+	const filter = idFilter(id);
+	const focus = filter
+		? await ForumCommentModel.findOne({ ...filter, threadId })
+				.select({ parentId: 1 })
+				.lean<Pick<CommentDoc, "_id" | "parentId">>()
+		: null;
+	if (!focus) {
+		return [];
+	}
+	const root = await ForumCommentModel.findOne({
+		_id: focus.parentId ?? focus._id,
+		deleted: FORUM_DELETED.none,
+		threadId,
+	}).lean<CommentDoc>();
+	return root ? [root] : [];
+}
+
+/** Top-level comments as DTOs, each with its replies (folds applied). */
+async function withReplies(
+	top: CommentDoc[],
+	shown: (d: CommentDoc) => boolean,
+	viewer: Viewer | null,
+	threadAuthorId: ObjectId
+) {
 	const replies = top.length
 		? await ForumCommentModel.find({
 				deleted: FORUM_DELETED.none,
@@ -176,10 +172,11 @@ export async function listComments(
 				.sort({ createdAt: 1, _id: 1 })
 				.limit(COMMENTS_MAX_REPLIES)
 				.lean<CommentDoc[]>()
+				.then((rows) => rows.filter(shown))
 		: [];
 	const dtos = await withFolds(
 		"forum_comment",
-		await hydrate([...top, ...replies], viewer),
+		await hydrate([...top, ...replies], viewer, threadAuthorId),
 		viewer?.id ?? null
 	);
 	const items = dtos.slice(0, top.length);
@@ -189,7 +186,7 @@ export async function listComments(
 			byId.get(reply.parentId)?.replies.push(reply);
 		}
 	}
-	return { items, nextCursor, total };
+	return items;
 }
 
 async function findReplyParent(
@@ -215,8 +212,8 @@ async function findReplyParent(
 }
 
 /**
- * Post a comment. Legacy rules: `!reply <id>` (or `replyTo`) nests under a
- * comment (one level), +15 trending score, auto-subscribe, notifications for
+ * Post a comment. Legacy rules: `!reply <id>` (or `replyTo`) answers a
+ * comment or reply (any depth, #224), +15 trending score, auto-subscribe, notifications for
  * mentions / the replied-to author / subscribers, daily comment reward (3 gems).
  * New: thread must exist, not be deleted or locked.
  */
@@ -232,6 +229,7 @@ export async function createComment(
 		throw new ForumError(400, "EMPTY_COMMENT", "You cannot post nothing!");
 	}
 	const thread = await findThread(param);
+	assertNotArchived(thread);
 	if (thread.locked) {
 		throw new ForumError(
 			403,
@@ -259,11 +257,21 @@ export async function createComment(
 			threadId: thread._id,
 		};
 		if (parent) {
+			// Under the top-level comment; a reply to a reply also keeps which
+			// one it answers, so the branch nests at any depth (#224).
 			doc.parentId = parent.parentId ?? parent._id;
+			if (parent.parentId) {
+				doc.inReplyToId = parent._id;
+			}
 		}
 		await ForumCommentModel.create([doc], { session });
 		const bumped = await ForumThreadModel.updateOne(
-			{ _id: thread._id, deleted: FORUM_DELETED.none, locked: false },
+			{
+				...NOT_ARCHIVED,
+				_id: thread._id,
+				deleted: FORUM_DELETED.none,
+				locked: false,
+			},
 			{
 				$inc: { commentCount: parent ? 0 : 1, score: FORUM_SCORE.comment },
 				$set: { lastActivityAt: now },
@@ -317,6 +325,10 @@ export async function createComment(
 			});
 		}
 		notes.delete(viewer.id);
+		// Nobody who blocked the writer hears from them (#216).
+		for (const blocker of await blockersAmong(userId, [...notes.keys()])) {
+			notes.delete(blocker);
+		}
 		await notifyForum([...notes.values()], session);
 
 		const claimed = await claimDailyForumReward(userId, "forumComment", {
@@ -339,25 +351,11 @@ export async function createComment(
 		threadId: thread._id,
 		threadTitle: thread.title,
 	});
-	const [dto] = await hydrate([comment], viewer);
+	const [dto] = await hydrate([comment], viewer, thread.authorId);
 	if (!dto) {
 		throw commentNotFound();
 	}
 	return { comment: dto, reward };
-}
-
-async function findComment(id: string): Promise<CommentDoc> {
-	const filter = idFilter(id);
-	const comment = filter
-		? await ForumCommentModel.findOne({
-				...filter,
-				deleted: FORUM_DELETED.none,
-			}).lean<CommentDoc>()
-		: null;
-	if (!comment) {
-		throw commentNotFound();
-	}
-	return comment;
 }
 
 /**
@@ -414,85 +412,4 @@ export async function deleteComment(
 	});
 	await removalXp(viewer, deleted, "forum_comment", comment);
 	return { deleted };
-}
-
-/**
- * Toggle a like (legacy 'liked' | 'disliked'), or set an explicit state when
- * `desired` is given (PUT — safe to retry). The author is notified at most
- * once per (liker, comment), so like/unlike toggling cannot spam.
- */
-export async function toggleCommentLike(
-	viewer: Viewer,
-	id: string,
-	desired?: boolean
-): Promise<{ liked: boolean; likes: number }> {
-	const comment = await findComment(id);
-	const userId = new Types.ObjectId(viewer.id);
-	const key = { commentId: comment._id, userId };
-	const liked = await withTransaction(async (session) => {
-		if (desired === true) {
-			if (await ForumCommentLikeModel.exists(key).session(session)) {
-				return true;
-			}
-		} else {
-			const removed = await ForumCommentLikeModel.deleteOne(key, { session });
-			if (removed.deletedCount > 0) {
-				await ForumCommentModel.updateOne(
-					{ _id: comment._id, likeCount: { $gt: 0 } },
-					{ $inc: { likeCount: -1 } },
-					{ session }
-				);
-				return false;
-			}
-			if (desired === false) {
-				return false;
-			}
-		}
-		await ForumCommentLikeModel.create([key], { session });
-		await ForumCommentModel.updateOne(
-			{ _id: comment._id },
-			{ $inc: { likeCount: 1 } },
-			{ session }
-		);
-		if (String(comment.authorId) !== viewer.id) {
-			// Bounded like social likes: the {recipientId, createdAt} range
-			// reads only the author's recent notifications, not all of them.
-			const already = await NotificationModel.exists({
-				createdAt: {
-					$gte: new Date(Date.now() - COMMENT_LIKE_NOTIFY_WINDOW_MS),
-				},
-				"payload.commentId": String(comment._id),
-				recipientId: comment.authorId,
-				senderId: userId,
-				type: "forum.comment.like",
-			}).session(session);
-			if (!already) {
-				const me = authorOf(await loadAuthors([userId]), userId);
-				await notifyForum(
-					[
-						{
-							commentId: comment._id,
-							message: `${me.name} liked your forum comment: "${quote(comment.message)}"`,
-							recipientId: comment.authorId,
-							senderId: userId,
-							threadId: comment.threadId,
-							title: "New Like",
-							type: "forum.comment.like",
-						},
-					],
-					session
-				);
-			}
-		}
-		return true;
-	}).catch((error: unknown) => {
-		if (isDuplicateKey(error)) {
-			return true;
-		}
-		throw error;
-	});
-	const fresh = await ForumCommentModel.findById(comment._id)
-		.select({ likeCount: 1 })
-		.lean();
-	return { liked, likes: fresh?.likeCount ?? 0 };
 }

@@ -1,6 +1,8 @@
 // In-game jackpot (legacy titan/casino/jackpot.sp, rows 156–157): deposits
 // are escrowed into this server's open round; the draw picks the winner
 // weighted by deposit with a provably-fair roll and pays the whole pot.
+// `casino.jackpot.refund` (#1254) refunds a round nobody joined in time, a
+// round whose only entrant left, or every open round after a restart.
 import { GameJackpotRoundModel } from "@hype/db";
 import { pickWeighted, roll } from "@hype/db/lib/fair";
 import {
@@ -11,6 +13,8 @@ import {
 	type JackpotDepositResult,
 	type JackpotDrawPayload,
 	type JackpotDrawResult,
+	type JackpotRefundPayload,
+	type JackpotRefundResult,
 } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
@@ -23,6 +27,7 @@ import {
 	payCredits,
 	takeStake,
 } from "./common";
+import { logJackpotRefunds, refundJackpotRounds } from "./escrow";
 
 const chanceBp = (cents: number, total: number) =>
 	total > 0 ? Math.round((cents * 10_000) / total) : 0;
@@ -191,6 +196,56 @@ export async function applyJackpotDraw(
 		winnerName: names.get(winner.steamId) || winner.name || "",
 		winnerSteamId: winner.steamId,
 	};
+}
+
+export async function applyJackpotRefund(
+	ctx: EventCtx,
+	p: JackpotRefundPayload
+): Promise<JackpotRefundResult> {
+	const { session } = ctx;
+	const serverId = ctx.server._id;
+	const s = eventSettlement(ctx, { reason: p.reason });
+	let roundIds: ObjectId[];
+	if (p.reason === "restart") {
+		// Every round the server left open before it came back up.
+		const open = await GameJackpotRoundModel.find(
+			{ serverId, startedAt: { $lte: ctx.occurredAt }, status: "open" },
+			{ _id: 1 },
+			{ session }
+		).lean();
+		roundIds = open.map((r) => r._id);
+	} else {
+		const round = await GameJackpotRoundModel.findOne(
+			{ roundId: p.roundId, serverId },
+			{ entries: 1, status: 1 },
+			{ session }
+		).lean();
+		if (!round) {
+			return ctx.reject("ROUND_NOT_FOUND", "Unknown jackpot round");
+		}
+		if (round.status !== "open") {
+			// Drawn or already refunded: nothing left to refund (idempotent).
+			return { reason: p.reason, refundedCents: 0, refunds: [] };
+		}
+		if (round.entries.length >= JACKPOT_MIN_ENTRANTS) {
+			ctx.reject("NOT_REFUNDABLE", "A second player joined this round");
+		}
+		if (p.reason === "disconnect" && round.entries[0]?.steamId !== p.steamId) {
+			ctx.reject("NOT_REFUNDABLE", "The leaver is not this round's entrant");
+		}
+		roundIds = [round._id];
+	}
+	const why = p.reason;
+	const totals = await refundJackpotRounds(
+		s,
+		roundIds,
+		why,
+		ctx.occurredAt,
+		why !== "restart"
+	);
+	ctx.afterCommit(() => logJackpotRefunds(totals.refunds));
+	ctx.audit({ jackpotEntries: totals.count, reason: why });
+	return { reason: why, refundedCents: totals.cents, refunds: totals.refunds };
 }
 
 /** This server's open round (the plugin resumes its HUD after a reload). */

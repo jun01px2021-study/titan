@@ -12,6 +12,7 @@ import {
 	ExchangeOrderModel,
 	GamePresenceModel,
 	GameServerModel,
+	GuildEventModel,
 	NotificationModel,
 	PostModel,
 	ProfileModel,
@@ -139,7 +140,9 @@ describe("the table", () => {
 		expect(fieldsOf(ServerLiveModel)).toEqual(["revision"]);
 		const profile = fieldsOf(ProfileModel);
 		expect(profile).toContain("credits");
-		for (const noisy of ["lastSeenWebAt", "status", "campaignProgress"]) {
+		// `status` counts: it is the server the player is on (Me.playing, #758).
+		expect(profile).toContain("status");
+		for (const noisy of ["lastSeenWebAt", "campaignProgress"]) {
 			expect(profile).not.toContain(noisy);
 		}
 		expect(fieldsOf(GamePresenceModel)).toEqual(["endedAt"]);
@@ -171,7 +174,8 @@ describe("activity posts", () => {
 describe("own hints", () => {
 	const ownTopics = LIVE_TOPICS.filter((t) => liveScopeOf(t) === "own");
 
-	test("every own hint names users of the row, or is the shared weekly challenge", () => {
+	test("every own hint names users of the row, or is the shared weekly challenge or a guild log line", () => {
+		const shared = [coll(CommunityChallengeWeekModel), coll(GuildEventModel)];
 		for (const route of routes) {
 			for (const operation of route.operations) {
 				const specs: LiveHintSpec[] =
@@ -182,7 +186,7 @@ describe("own hints", () => {
 						continue;
 					}
 					if ("everyone" in spec) {
-						expect(route.collection).toBe(coll(CommunityChallengeWeekModel));
+						expect(shared).toContain(route.collection);
 						continue;
 					}
 					expect("users" in spec).toBe(true);

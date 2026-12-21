@@ -43,7 +43,8 @@ stock void TitanSpots_ReadMap()
 		int ent = -1;
 		while ((ent = FindEntityByClassname(ent, triggers[k])) != -1 && g_iTitanSpotsTriggerCount[k] < TITAN_SPOTS_TRIGGERS)
 		{
-			if (TitanSpots_IsDisabled(ent) || (k == TITAN_SPOTS_HURTS && GetEntPropFloat(ent, Prop_Data, "m_flDamage") <= 0.0))
+			// A spawn room that is off for now (a later stage's, #1265) is still a room behind a spawn door.
+			if (k == TITAN_SPOTS_HURTS && (TitanSpots_IsDisabled(ent) || GetEntPropFloat(ent, Prop_Data, "m_flDamage") <= 0.0))
 			{
 				continue;
 			}
@@ -112,7 +113,7 @@ stock bool TitanSpots_Ground(const float pos[3], float ground[3])
 	return normal[2] >= 0.7;
 }
 
-/** Within `margin` of the player hull at `pos`: an enabled spawn room (TITAN_SPOTS_ROOMS) or a damaging hurt trigger (TITAN_SPOTS_HURTS). */
+/** Within `margin` of the player hull at `pos`: a spawn room, on or off (TITAN_SPOTS_ROOMS), or an enabled damaging hurt trigger (TITAN_SPOTS_HURTS). */
 stock bool TitanSpots_InTrigger(const float pos[3], int kind, float margin)
 {
 	float mins[3], maxs[3];

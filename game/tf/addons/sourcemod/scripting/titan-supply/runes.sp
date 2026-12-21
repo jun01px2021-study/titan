@@ -51,16 +51,26 @@ void Runes_Make(const float pos[3], float lifetime)
 	}
 }
 
-/** Legacy supply drop destruction: one rune, a second (1/2) and a third (1/3) nearby. */
+/**
+ * Legacy supply drop destruction: one rune, a second (1/2) and a third (1/3)
+ * nearby. A nearby point in a spawn room or out of reach (TitanSpots_PointOk,
+ * #1265) puts that rune on the drop point instead.
+ */
 void Runes_Scatter(const float origin[3])
 {
 	float pos[3];
+	char why[64];
 	pos = origin;
 	Runes_Make(pos, 30.0);
 	for (int odds = 2; odds <= 3; odds++)
 	{
+		pos = origin;
 		pos[0] += GetRandomFloat(-360.0, 360.0);
 		pos[1] += GetRandomFloat(-360.0, 360.0);
+		if (!TitanSpots_PointOk(pos, "runes", why, sizeof(why), false))
+		{
+			pos = origin;
+		}
 		pos[2] += GetRandomFloat(10.0, 50.0);
 		if (GetRandomInt(1, odds) == 1)
 		{

@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
 import { LocalTime } from "./hub-clock";
+import type { ContractsTab } from "./hub-tabs";
 import { KIND } from "./kind-meta";
 import type { ContractsHub, HubView } from "./types";
 
@@ -38,7 +39,7 @@ export function ZoneHeading({
 	);
 }
 
-/** The free drop slots as one dashed box, with the time of the next drop. */
+/** The free daily slots as one dashed box, with the time of the next drop. */
 export function QuestSlots({
 	free,
 	nextDropMs,
@@ -58,8 +59,8 @@ export function QuestSlots({
 			</p>
 			<p className="mt-1.5 text-muted-foreground text-xs">
 				{nextDropMs !== null && nextDropMs > nowMs
-					? `The next contract drops in ${formatSpan(nextDropMs - nowMs)}, while you are on a Titan server.`
-					: "A contract drops the next time you are on a Titan server."}
+					? `The next daily contract drops in ${formatSpan(nextDropMs - nowMs)}, while you are on a Titan server.`
+					: "A daily contract drops the next time you are on a Titan server."}
 			</p>
 		</div>
 	);
@@ -100,7 +101,7 @@ function hint(view: HubView, hub: ContractsHub): string {
 		return `Side contracts pop up while you play. Today: ${hub.side.today} of ${hub.side.perDay}.`;
 	}
 	if (same(view.status, ["ready"])) {
-		return "A contract shows up here when every task is done. Drop contracts pay out on their own.";
+		return "A contract shows up here when every task is done. Daily contracts pay out on their own.";
 	}
 	if (
 		same(view.status, ["claimed", "ended"]) ||
@@ -150,18 +151,33 @@ export function FilterEmpty({
 	);
 }
 
-/** A player who holds nothing yet: when things arrive, and where to play. */
-export function HubEmpty({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
-	const restock = new Date(hub.jobs.nextRestockAt).getTime();
+/** What a player who holds nothing on a tab yet is told comes next. */
+function emptyWords(tab: ContractsTab, hub: ContractsHub, nowMs: number) {
+	if (tab === "bounties") {
+		const restock = new Date(hub.jobs.nextRestockAt).getTime();
+		return `The board restocks in ${formatSpan(restock - nowMs)}. Side contracts pop up during a round on a Titan server. Everything you take is tracked here on its own.`;
+	}
+	if (tab === "campaign") {
+		return "No campaign is running for you right now. New ones open with events and updates, and count on their own while you play.";
+	}
+	return "Your first daily contract drops once you play on a Titan server. Everything you get is tracked here on its own.";
+}
+
+/** A player who holds nothing on the tab yet: what comes, and where to play. */
+export function HubEmpty({
+	hub,
+	nowMs,
+	tab = "daily",
+}: {
+	hub: ContractsHub;
+	nowMs: number;
+	tab?: ContractsTab;
+}) {
 	return (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
 				<EmptyTitle>Nothing to track yet</EmptyTitle>
-				<EmptyDescription>
-					The board restocks in {formatSpan(restock - nowMs)}. Your first
-					contract drops once you play on a Titan server, and side contracts pop
-					up during a round. Everything you get is tracked here on its own.
-				</EmptyDescription>
+				<EmptyDescription>{emptyWords(tab, hub, nowMs)}</EmptyDescription>
 			</EmptyHeader>
 			<OpenSection href="/servers">
 				<EmptyContent>

@@ -8,6 +8,8 @@ import {
 	casinoStakeGroupsSchema,
 	casinoStakeItemsSchema,
 	type GiveawayDetail,
+	LOTTERY_BATCH_MAX,
+	lotteryBatchResultSchema,
 	SAFE_BATCH_MAX,
 	safeBatchResultSchema,
 } from "@hype/contracts/casino";
@@ -43,6 +45,7 @@ import {
 } from "../services/casino/giveaway";
 import { joinGiveaway } from "../services/casino/giveaway-join";
 import { casinoLeaderboard, casinoOverview } from "../services/casino/hub";
+import { buyRandomTickets } from "../services/casino/lottery-batch";
 import { buyTickets, contributeItems } from "../services/casino/lottery-play";
 import {
 	currentLotteryView,
@@ -82,6 +85,17 @@ const safeHistorySchema = roundHistorySchema.extend({
 const lotteryHistorySchema = roundHistorySchema.extend({
 	who: listFilter(optionValues(WON_WHO)),
 });
+
+/**
+ * One rate limit for a single action and its batch (#1199, #1226): a batch is
+ * one request.
+ */
+const SAFE_TRY_LIMIT = { key: "casino.safe.try", max: 120, windowMs: 60_000 };
+const LOTTERY_BUY_LIMIT = {
+	key: "casino.lottery.buy",
+	max: 60,
+	windowMs: 60_000,
+};
 
 const stakeSearch = z.object({ search: z.string().max(100).optional() });
 
@@ -161,7 +175,7 @@ export const casinoRoutes = new Hono<AppEnv>()
 		"/safe/try",
 		describe({ summary: "Try a Break the Safe code (5 lucky coins)" }),
 		requireUser,
-		rateLimit({ key: "casino.safe.try", max: 120, windowMs: 60_000 }),
+		rateLimit(SAFE_TRY_LIMIT),
 		idempotent(),
 		validate(
 			"json",
@@ -187,7 +201,7 @@ export const casinoRoutes = new Hono<AppEnv>()
 			summary: `Try up to ${SAFE_BATCH_MAX} Break the Safe codes at once (5 lucky coins each)`,
 		}),
 		requireUser,
-		rateLimit({ key: "casino.safe.try", max: 120, windowMs: 60_000 }),
+		rateLimit(SAFE_TRY_LIMIT),
 		idempotent(),
 		validate(
 			"json",
@@ -276,7 +290,7 @@ export const casinoRoutes = new Hono<AppEnv>()
 		"/lottery/:id/tickets",
 		describe({ summary: "Buy lottery tickets with lucky coins" }),
 		requireUser,
-		rateLimit({ key: "casino.lottery.buy", max: 60, windowMs: 60_000 }),
+		rateLimit(LOTTERY_BUY_LIMIT),
 		idempotent(),
 		validate("param", idParam),
 		validate(
@@ -293,6 +307,34 @@ export const casinoRoutes = new Hono<AppEnv>()
 				await buyTickets(actor(c), { amount, lotteryId: id, start })
 			);
 		}
+	)
+	/**
+	 * POST /api/casino/lottery/:id/tickets/random { count } (#1226): up to
+	 * LOTTERY_BATCH_MAX random free tickets in one transaction, 1 lucky coin
+	 * each; buys what the coins pay for. Shares the ticket rate limit as one
+	 * request.
+	 */
+	.post(
+		"/lottery/:id/tickets/random",
+		describe({
+			response: lotteryBatchResultSchema,
+			summary: `Auto buy: up to ${LOTTERY_BATCH_MAX} random lottery tickets at once (1 lucky coin each)`,
+		}),
+		requireUser,
+		rateLimit(LOTTERY_BUY_LIMIT),
+		idempotent(),
+		validate("param", idParam),
+		validate(
+			"json",
+			z.object({ count: z.number().int().min(1).max(LOTTERY_BATCH_MAX) })
+		),
+		async (c) =>
+			c.json(
+				await buyRandomTickets(actor(c), {
+					count: c.req.valid("json").count,
+					lotteryId: c.req.valid("param").id,
+				})
+			)
 	)
 	/** POST /api/casino/lottery/:id/contribute { itemIds }: pool inventory items. */
 	.post(

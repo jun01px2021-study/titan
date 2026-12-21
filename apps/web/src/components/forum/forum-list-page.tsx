@@ -11,6 +11,11 @@ import { hexColor } from "./author-chip";
 import { ForumFeedSubNav, ForumMobileNav } from "./forum-mobile-nav";
 import { ForumNav } from "./forum-nav";
 import { ForumSearch } from "./forum-search";
+import {
+	parseSearchFilters,
+	type SearchQuery,
+	searchQuery,
+} from "./search-options";
 import { PinnedThreadCard } from "./thread-card";
 import { ThreadFeed } from "./thread-feed";
 import {
@@ -44,7 +49,12 @@ function parseView(params: Record<string, string | string[] | undefined>) {
 	const rawFeed = first(params.feed);
 	const isOverview = !(THREAD_FEEDS as readonly string[]).includes(rawFeed);
 	const feed: Feed = isOverview ? "new" : (rawFeed as Feed);
-	return { feed, isOverview, q: first(params.q).slice(0, 100) };
+	return {
+		feed,
+		filters: parseSearchFilters(first(params.date), first(params.sort)),
+		isOverview,
+		q: first(params.q).slice(0, 100),
+	};
 }
 
 function findCategoryParam(categories: Category[], categoryId: string | null) {
@@ -61,13 +71,14 @@ function findCategoryParam(categories: Category[], categoryId: string | null) {
 async function loadFeed(
 	feed: Feed,
 	category: string | undefined,
-	q: string
+	q: string,
+	search: SearchQuery
 ): Promise<{ initial: FeedPage | null; signInRequired: boolean }> {
 	try {
 		const initial = await apiGet<FeedPage>("/api/forum/threads", {
 			category,
 			feed,
-			q: feed === "search" ? q : undefined,
+			...(feed === "search" ? { q, ...search } : {}),
 		});
 		return { initial, signInRequired: false };
 	} catch (error) {
@@ -109,7 +120,21 @@ function HeaderTitle({ category }: { category: Category | null }) {
 	);
 }
 
+/** What the Archive tab holds (#451); nothing on the other feeds. */
+function ArchiveNote({ feed }: { feed: Feed }) {
+	if (feed !== "archive") {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-sm">
+			Threads with no replies for 90 days move here. They stay readable and
+			searchable, but are read-only.
+		</p>
+	);
+}
+
 /** Legacy forum.php list view (overview / feeds / tag pages / search). */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one view holding its filters, paging and row actions; splitting it is follow-up work
 export async function ForumListPage({
 	searchParams,
 	categoryId = null,
@@ -118,15 +143,16 @@ export async function ForumListPage({
 	categoryId?: string | null;
 }) {
 	const params = await searchParams;
-	const { feed, isOverview, q } = parseView(params);
+	const { feed, filters, isOverview, q } = parseView(params);
 	const needsSearch = feed === "search" && q.trim().length < SEARCH_MIN_LENGTH;
+	const search = searchQuery(filters);
 	const showPinned = isOverview || feed === "new";
 	const live = isOverview || feed === "new" || feed === "recent";
 	const loadThreads = (categoryRef: string | undefined) =>
 		Promise.all([
 			needsSearch
 				? { initial: null, signInRequired: false }
-				: loadFeed(feed, categoryRef, q),
+				: loadFeed(feed, categoryRef, q, search),
 			loadPinned(showPinned && !categoryRef),
 		]);
 	// Categories are a shared, cached read (apiGetPublic). The overview and
@@ -193,8 +219,16 @@ export async function ForumListPage({
 						<h2 className="font-medium text-sm">{FEED_LABELS[activeFeed]}</h2>
 						{live ? <LiveBadge /> : null}
 					</div>
+					<ArchiveNote feed={feed} />
 					{feed === "search" ? (
-						<ForumSearch category={activeCategory} initial={q} />
+						<ForumSearch
+							categories={categories}
+							category={activeCategory}
+							filters={filters}
+							initial={q}
+							// A new address (Back, Forward, a filter) shows its own term.
+							key={`${activeCategory}|${q}|${filters.date}|${filters.sort}`}
+						/>
 					) : null}
 					{signInRequired ? (
 						<SignInRequired
@@ -214,6 +248,7 @@ export async function ForumListPage({
 							initial={initial}
 							live={live}
 							q={feed === "search" ? q : undefined}
+							search={feed === "search" ? search : undefined}
 						/>
 					) : null}
 				</section>

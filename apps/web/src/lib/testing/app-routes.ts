@@ -39,7 +39,8 @@ export function servedRoutes(
 	}
 	for (const name of readdirSync(dir)) {
 		const path = join(dir, name);
-		if (!statSync(path).isDirectory()) {
+		// A parallel-route slot (`@modal`) only renders pages served elsewhere.
+		if (name.startsWith("@") || !statSync(path).isDirectory()) {
 			continue;
 		}
 		let part: string;

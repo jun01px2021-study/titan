@@ -16,7 +16,7 @@ import {
 	santaCardWhen,
 } from "./card-view";
 import { SANTA_PALETTE } from "./palette";
-import { Parcel3D } from "./parcel-3d";
+import { SantaGift3D } from "./santa-gift-3d";
 import { useSantaState, useServerNow } from "./use-santa";
 
 const STEP_DOT: Record<SantaStep["state"], string> = {
@@ -121,7 +121,7 @@ export function SantaRailCard({
 						{santaCardWhen(state, now)}
 					</p>
 				</div>
-				<Parcel3D
+				<SantaGift3D
 					className={cn(
 						"shrink-0 self-center",
 						compact ? "[--p3-size:4.5rem]" : "[--p3-size:6.5rem]"

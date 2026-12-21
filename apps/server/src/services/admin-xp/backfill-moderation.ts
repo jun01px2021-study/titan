@@ -1,22 +1,20 @@
 // Admin XP backfill sources for moderation (#1202, ./backfill.ts): bans
 // (website, in game and imported, with the live take-back rules for lifted
-// ones), decided ban appeals, in-game kicks / mutes / gags / warnings and
-// their undos (`admin.log`, kept 400 days), and time on game servers
-// (`admin.presence`, kept 400 days). Every step uses the live hook's ledger
-// key (./hooks-bans.ts, ./hooks-comms.ts, ./hooks-presence.ts).
+// ones; imported bans get their issuer from the in-game ban line), decided
+// ban appeals, and time on game servers (`admin.presence` since 21 Dec 2026,
+// before that the daily playtime books). In-game kicks, mutes, gags and
+// warnings are read from the staff log (./backfill-ingame.ts). Every step
+// uses the live hook's ledger key (./hooks-bans.ts, ./hooks-presence.ts).
 import { ADMIN_XP_SERVER_TIME_BLOCK_MIN } from "@hype/contracts/admin-xp";
 import {
-	AdminXpEventModel,
 	BanModel,
 	BanReviewModel,
 	GameEventModel,
+	GamePlaytimeDayModel,
 	GameServerModel,
 	mongoose,
 } from "@hype/db";
-import {
-	ADMIN_PRESENCE_MIN_HUMANS,
-	type AdminLogAction,
-} from "@hype/game-contract";
+import { ADMIN_PRESENCE_MIN_HUMANS } from "@hype/game-contract";
 
 import {
 	type BackfillCollector,
@@ -25,24 +23,22 @@ import {
 	grantStep,
 	isStaffId,
 	sinceFilter,
+	staffIdOf,
 	takeBackStep,
 } from "./backfill";
+import { type StaffLine, staffLines } from "./backfill-ingame";
 import { liftTakesBack } from "./hooks-bans";
 import {
-	commUndoTakesBack,
-	GRANTS,
-	latestCommGrant,
-	targetKeys,
-	UNDOES,
-	type Undone,
-	VERBS,
-} from "./hooks-comms";
-import { blockId, dayKey, SERVER_TIME_MAX_BLOCKS } from "./hooks-presence";
-import { takeBackAdminXp } from "./ledger";
+	blockId,
+	dayKey,
+	SERVER_TIME_MAX_BLOCKS,
+	serverTimeBlocks,
+} from "./hooks-presence";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 const BLOCK_SECONDS = ADMIN_XP_SERVER_TIME_BLOCK_MIN * 60;
+const DAY_MS = 86_400_000;
 
 const staffOids = (ctx: BackfillCtx) =>
 	[...ctx.staff.keys()].map((id) => new mongoose.Types.ObjectId(id));
@@ -55,10 +51,17 @@ async function serverNames(): Promise<Map<string, string>> {
 	return new Map(rows.map((r) => [String(r._id), r.alias || r.address]));
 }
 
-/** Ban id -> the game server an in-game ban came from (`admin.ban`). */
-async function banServers(
+interface BanOrigin {
+	/** The staff member who issued it in game (the event's player). */
+	staffId: string | null;
+	where: string | undefined;
+}
+
+/** Ban id -> the game server and issuer of an in-game ban (`admin.ban`). */
+async function banOrigins(
+	ctx: BackfillCtx,
 	names: Map<string, string>
-): Promise<Map<string, string>> {
+): Promise<Map<string, BanOrigin>> {
 	const rows = await GameEventModel.find(
 		{
 			class: "admin",
@@ -66,21 +69,60 @@ async function banServers(
 			status: "applied",
 			type: "admin.ban",
 		},
-		{ "result.banId": 1, serverId: 1 }
-	).lean<{ result?: { banId?: string }; serverId: ObjectId }[]>();
-	const out = new Map<string, string>();
+		{ "result.banId": 1, serverId: 1, steamId: 1, userId: 1 }
+	).lean<
+		{
+			result?: { banId?: string };
+			serverId: ObjectId;
+			steamId?: string | null;
+			userId?: ObjectId | null;
+		}[]
+	>();
+	const out = new Map<string, BanOrigin>();
 	for (const row of rows) {
-		const name = names.get(String(row.serverId));
-		if (row.result?.banId && name) {
-			out.set(row.result.banId, name);
+		if (row.result?.banId) {
+			out.set(row.result.banId, {
+				staffId: staffIdOf(ctx, row.userId, row.steamId),
+				where: names.get(String(row.serverId)),
+			});
 		}
 	}
 	return out;
 }
 
+/** Bans without a recorded issuer are matched to a ban line this close. */
+const BAN_LINE_MS = 15 * 60_000;
+
+/**
+ * The staff member whose in-game ban line banned `steamId` closest to `at`
+ * (within BAN_LINE_MS): the issuer of imported bans, which keep none.
+ */
+function banLineIssuer(lines: StaffLine[]) {
+	const byTarget = new Map<string, StaffLine[]>();
+	for (const line of lines) {
+		if (line.action.kind === "ban" && line.staffId && line.targetSteamId) {
+			const list = byTarget.get(line.targetSteamId) ?? [];
+			list.push(line);
+			byTarget.set(line.targetSteamId, list);
+		}
+	}
+	return (steamId: string, at: Date): StaffLine | null => {
+		let best: StaffLine | null = null;
+		let gap = BAN_LINE_MS;
+		for (const line of byTarget.get(steamId) ?? []) {
+			const d = Math.abs(line.at.getTime() - at.getTime());
+			if (d <= gap) {
+				best = line;
+				gap = d;
+			}
+		}
+		return best;
+	};
+}
+
 interface BanRow {
 	_id: ObjectId;
-	bannedById: ObjectId;
+	bannedById?: ObjectId | null;
 	createdAt: Date;
 	revokedAt?: Date | null;
 	revokedById?: ObjectId | null;
@@ -99,11 +141,18 @@ async function reviewLifts(): Promise<Set<string>> {
 	);
 }
 
-/** Bans: pay the issuer; take back the ones the live lift rules would. */
+/**
+ * Bans: pay the issuer; take back the ones the live lift rules would. Bans
+ * imported from the legacy site and SourceBans++ keep no issuer: theirs is
+ * the staff member of the `admin.ban` event, else of the in-game ban line.
+ */
 export const collectBans: BackfillCollector = async (ctx) => {
-	const [bans, lifts, names] = await Promise.all([
+	const [bans, lifts, names, lines] = await Promise.all([
 		BanModel.find(
-			{ bannedById: { $in: staffOids(ctx) }, ...sinceFilter(ctx, "createdAt") },
+			{
+				$or: [{ bannedById: { $in: staffOids(ctx) } }, { bannedById: null }],
+				...sinceFilter(ctx, "createdAt"),
+			},
 			{
 				bannedById: 1,
 				createdAt: 1,
@@ -115,11 +164,21 @@ export const collectBans: BackfillCollector = async (ctx) => {
 		).lean<BanRow[]>(),
 		reviewLifts(),
 		serverNames(),
+		staffLines(ctx),
 	]);
-	const where = await banServers(names);
+	const origins = await banOrigins(ctx, names);
+	const lineIssuer = banLineIssuer(lines);
 	const steps: BackfillStep[] = [];
 	for (const ban of bans) {
 		const id = String(ban._id);
+		const origin = origins.get(id);
+		const line = ban.bannedById ? null : lineIssuer(ban.steamId, ban.createdAt);
+		const issuer = ban.bannedById
+			? String(ban.bannedById)
+			: (origin?.staffId ?? line?.staffId ?? null);
+		if (!issuer) {
+			continue;
+		}
 		steps.push(
 			grantStep({
 				at: ban.createdAt,
@@ -127,8 +186,8 @@ export const collectBans: BackfillCollector = async (ctx) => {
 				source: "ban",
 				sourceId: id,
 				target: { steamId: ban.steamId, userId: ban.userId ?? null },
-				userId: ban.bannedById,
-				where: where.get(id),
+				userId: issuer,
+				where: origin?.where ?? line?.where,
 			})
 		);
 		if (!ban.revokedAt) {
@@ -136,9 +195,9 @@ export const collectBans: BackfillCollector = async (ctx) => {
 		}
 		// An in-game unban lifts the actor's own bans and leaves revokedById unset.
 		const reason = liftTakesBack(
-			{ bannedById: ban.bannedById, createdAt: ban.createdAt, id },
+			{ bannedById: issuer, createdAt: ban.createdAt, id },
 			{
-				byId: ban.revokedById ?? ban.bannedById,
+				byId: ban.revokedById ?? issuer,
 				review: lifts.has(`${ban.steamId}|${ban.revokedAt.getTime()}`),
 			},
 			ban.revokedAt
@@ -206,120 +265,6 @@ export const collectAppeals: BackfillCollector = async (ctx) => {
 	});
 };
 
-interface LogRow {
-	_id: ObjectId;
-	occurredAt: Date;
-	payload?: { action?: AdminLogAction | null; targetSteamId?: string | null };
-	serverId: ObjectId;
-	userId?: ObjectId | null;
-}
-
-/**
- * An in-game undo (unmute, ungag, unsilence): the live rule, once. A rerun
- * finds the take-back it wrote at that instant on that player and stops,
- * so it never reaches for an older grant.
- */
-function undoStep(
-	row: LogRow,
-	steamId: string,
-	sources: readonly Undone[],
-	where: string
-): BackfillStep {
-	const at = row.occurredAt;
-	const run = async () => {
-		const keys = await targetKeys(steamId);
-		let userId: string | undefined;
-		let taken = 0;
-		for (const source of sources) {
-			// biome-ignore lint/performance/noAwaitInLoops: two lookups at most, in order
-			const done = await AdminXpEventModel.exists({
-				createdAt: at,
-				kind: "revoke",
-				source,
-				target: { $in: keys },
-			});
-			const grant = done ? null : await latestCommGrant(source, at, keys);
-			const reason = grant
-				? commUndoTakesBack(grant, row.userId ?? null, at)
-				: null;
-			if (grant && reason) {
-				const xp = await takeBackAdminXp({
-					at,
-					backfill: true,
-					reason: `${source} ${reason} on ${where}`,
-					source,
-					sourceId: grant.sourceId,
-				});
-				if (xp > 0) {
-					taken += xp;
-					userId = String(grant.userId);
-				}
-			}
-		}
-		return userId
-			? { status: "written" as const, userId, xp: -taken }
-			: { status: "skipped" as const };
-	};
-	return { at, kind: "revoke", run, source: sources[0] ?? "mute" };
-}
-
-/** In-game kicks, mutes, gags, warnings and their undos (`admin.log`). */
-export const collectComms: BackfillCollector = async (ctx) => {
-	const actions = [...Object.keys(GRANTS), ...Object.keys(UNDOES)];
-	const [rows, names] = await Promise.all([
-		GameEventModel.find(
-			{
-				class: "admin",
-				"payload.action": { $in: actions },
-				"payload.kind": "action",
-				"payload.targetSteamId": { $type: "string" },
-				status: "applied",
-				type: "admin.log",
-				...sinceFilter(ctx, "occurredAt"),
-			},
-			{
-				occurredAt: 1,
-				"payload.action": 1,
-				"payload.targetSteamId": 1,
-				serverId: 1,
-				userId: 1,
-			}
-		).lean<LogRow[]>(),
-		serverNames(),
-	]);
-	const steps: BackfillStep[] = [];
-	for (const row of rows) {
-		const action = row.payload?.action;
-		const steamId = row.payload?.targetSteamId;
-		if (!(action && steamId)) {
-			continue;
-		}
-		const where = names.get(String(row.serverId)) ?? "a game server";
-		const undoes = UNDOES[action];
-		if (undoes) {
-			steps.push(undoStep(row, steamId, undoes, where));
-			continue;
-		}
-		if (!isStaffId(ctx, row.userId)) {
-			continue;
-		}
-		for (const source of GRANTS[action] ?? []) {
-			steps.push(
-				grantStep({
-					at: row.occurredAt,
-					reason: `${VERBS[source]} "${steamId}"`,
-					source,
-					sourceId: String(row._id),
-					target: { steamId },
-					userId: String(row.userId),
-					where,
-				})
-			);
-		}
-	}
-	return steps;
-};
-
 interface PresenceRow {
 	active?: { seconds?: number; steamId?: string }[];
 	occurredAt: Date;
@@ -379,12 +324,58 @@ export const collectServerTime: BackfillCollector = async (ctx) => {
 			}
 		}
 	}
+	steps.push(...(await playtimeDaySteps(ctx, days)));
 	return steps;
 };
+
+/**
+ * Days before `admin.presence` (or with less of it): the daily playtime
+ * books (`GamePlaytimeDay`, kept 40 days) of staff, time in game minus the
+ * time flagged AFK, pay the blocks presence did not, at the end of the day.
+ * Same block keys as the live hook, so a block is never paid twice.
+ */
+async function playtimeDaySteps(
+	ctx: BackfillCtx,
+	paid: Map<string, { blocks: number }>
+): Promise<BackfillStep[]> {
+	const rows = await GamePlaytimeDayModel.find(
+		{
+			steamId: { $in: [...ctx.staffBySteamId.keys()] },
+			...(ctx.since ? { day: { $gte: dayKey(ctx.since) } } : {}),
+		},
+		{ afk: 1, day: 1, steamId: 1, total: 1 }
+	).lean<{ afk?: number; day: string; steamId: string; total?: number }[]>();
+	const steps: BackfillStep[] = [];
+	for (const row of rows) {
+		const userId = ctx.staffBySteamId.get(row.steamId);
+		const start = new Date(`${row.day}T00:00:00Z`);
+		if (!userId || Number.isNaN(start.getTime())) {
+			continue;
+		}
+		const at = new Date(
+			Math.min(start.getTime() + DAY_MS - 1, ctx.now.getTime())
+		);
+		const active = Math.max(0, (row.total ?? 0) - (row.afk ?? 0));
+		const blocks = serverTimeBlocks(active);
+		const from = (paid.get(`${userId}|${row.day}`)?.blocks ?? 0) + 1;
+		for (let n = from; n <= blocks; n += 1) {
+			steps.push(
+				grantStep({
+					at,
+					reason: `${ADMIN_XP_SERVER_TIME_BLOCK_MIN} minutes in game (${row.day}, block ${n}, daily playtime)`,
+					source: "server_time",
+					sourceId: blockId(userId, start, n),
+					userId,
+					where: "game servers",
+				})
+			);
+		}
+	}
+	return steps;
+}
 
 export const MODERATION_COLLECTORS: readonly BackfillCollector[] = [
 	collectBans,
 	collectAppeals,
-	collectComms,
 	collectServerTime,
 ];

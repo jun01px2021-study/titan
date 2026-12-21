@@ -6,14 +6,13 @@ import {
 	LISTING_WANT_MAX_QUANTITY,
 } from "@hype/contracts/market-exchange-limits";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { Skeleton } from "@hype/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
-import { MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { MinusIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
-import { BlockError } from "@/components/market/item-market/block-state";
-import { ItemImage, ItemTooltip } from "@/components/market/item-tile";
+import { CatalogPickerDialog } from "@/components/items/picker/catalog-pick";
+import type { PickerItem } from "@/components/items/picker/item-picker";
+import { ItemImage } from "@/components/market/item-tile";
+import { marketPickerItem } from "@/components/market/market-picker";
 import type { Items, MarketItem } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { api } from "@/lib/api-client";
@@ -28,9 +27,16 @@ export interface WantDraft {
 export const wantsBody = (wants: WantDraft[]) =>
 	wants.map((w) => ({ itemId: w.item.id, quantity: w.quantity }));
 
+async function searchWantable(search: string) {
+	const res = await api.get<Items<MarketItem>>("/api/market/wantable", {
+		search,
+	});
+	return res.items;
+}
+
 /**
- * "Sell for items": search the catalogue and choose up to four items to ask
- * for, each with a quantity. The chosen wants sit on top as tiles.
+ * "Sell for items": pick up to four catalogue items to ask for in the shared
+ * item picker, each with a quantity. The chosen wants sit on top as tiles.
  */
 export function SellForItems({
 	wants,
@@ -42,15 +48,28 @@ export function SellForItems({
 	/** The item being sold: it cannot be asked for. */
 	exclude?: string;
 }) {
-	const [search, setSearch] = useState("");
-	const term = useDeferredValue(search.trim());
-	const catalog = useQuery({
-		queryFn: () =>
-			api.get<Items<MarketItem>>("/api/market/wantable", { search: term }),
-		queryKey: [...MARKET_KEY, "wantable", term],
-		staleTime: 60_000,
-	});
+	const [picking, setPicking] = useState(false);
 	const full = wants.length >= LISTING_WANT_MAX_KINDS;
+	const chosen = new Set(wants.map((w) => w.item.id));
+	const blocked = (item: MarketItem) => {
+		if (item.id === exclude) {
+			return "This is the item you are selling";
+		}
+		if (full && !chosen.has(item.id)) {
+			return `Up to ${LISTING_WANT_MAX_KINDS} items: remove one first`;
+		}
+		return null;
+	};
+	const toItem = (item: MarketItem): PickerItem => ({
+		...marketPickerItem(item.id, item),
+		blocked: blocked(item),
+	});
+	const toggle = (item: MarketItem) =>
+		onChange(
+			chosen.has(item.id)
+				? wants.filter((w) => w.item.id !== item.id)
+				: [...wants, { item, quantity: 1 }]
+		);
 	const setQuantity = (id: string, quantity: number) =>
 		onChange(
 			wants.map((w) =>
@@ -65,9 +84,6 @@ export function SellForItems({
 					: w
 			)
 		);
-	const results = (catalog.data?.items ?? []).filter(
-		(item) => item.id !== exclude && !wants.some((w) => w.item.id === item.id)
-	);
 
 	return (
 		<div className="space-y-3 rounded-xl bg-muted p-3">
@@ -139,62 +155,36 @@ export function SellForItems({
 					})}
 				</ul>
 			) : null}
-			<Input
-				aria-label="Search the catalogue for an item you want"
-				disabled={full}
-				onChange={(e) => setSearch(e.target.value)}
-				placeholder={
-					full
-						? `${LISTING_WANT_MAX_KINDS} items chosen. Remove one to add another.`
-						: "Search the catalogue…"
-				}
-				value={search}
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+				<Button
+					onClick={() => setPicking(true)}
+					size="sm"
+					type="button"
+					variant="secondary"
+				>
+					<SearchIcon aria-hidden="true" />
+					{wants.length > 0 ? "Change items" : "Pick items"}
+				</Button>
+				{full ? (
+					<p className="text-muted-foreground text-xs">
+						{LISTING_WANT_MAX_KINDS} items chosen. Remove one to add another.
+					</p>
+				) : null}
+			</div>
+			<CatalogPickerDialog
+				description="Tap an item to ask for it, tap it again to drop it. Gift cards and EXP packs cannot be asked for: ask for credits on top instead."
+				footer={`${wants.length} of ${LISTING_WANT_MAX_KINDS} picked`}
+				minSearch={0}
+				onOpenChange={setPicking}
+				onToggle={toggle}
+				open={picking}
+				picked={wants.map((w) => w.item.id)}
+				pickedItems={wants.map((w) => w.item)}
+				queryKey={(q) => [...MARKET_KEY, "wantable", q]}
+				search={searchWantable}
+				title="Items you want"
+				toItem={toItem}
 			/>
-			{full ? null : (
-				<div className="min-h-16">
-					{catalog.isPending ? (
-						<div className="grid grid-cols-6 gap-2 sm:grid-cols-8">
-							{["a", "b", "c", "d", "e", "f"].map((key) => (
-								<Skeleton className="aspect-square" key={key} />
-							))}
-						</div>
-					) : null}
-					{catalog.error && !catalog.data ? (
-						<BlockError
-							error={catalog.error}
-							onRetry={() => catalog.refetch()}
-							what="the catalogue"
-						/>
-					) : null}
-					{catalog.data && results.length === 0 ? (
-						<p className="py-3 text-center text-muted-foreground text-xs">
-							No item matches. Gift cards and EXP packs cannot be asked for: ask
-							for credits on top instead.
-						</p>
-					) : null}
-					<ul className="grid grid-cols-6 gap-2 sm:grid-cols-8">
-						{results.map((item) => (
-							<li key={item.id}>
-								<ItemTooltip
-									item={item}
-									trigger={
-										<button
-											aria-label={`Ask for ${item.quality} ${plainText(item.name)}`}
-											className="block w-full rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-											onClick={() =>
-												onChange([...wants, { item, quantity: 1 }])
-											}
-											type="button"
-										/>
-									}
-								>
-									<ItemImage item={item} />
-								</ItemTooltip>
-							</li>
-						))}
-					</ul>
-				</div>
-			)}
 		</div>
 	);
 }

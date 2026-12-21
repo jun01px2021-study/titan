@@ -34,8 +34,8 @@ export const KIND: Record<
 		color: "var(--accent-purple)",
 		Icon: TrophyIcon,
 		ink: LIGHT_INK,
-		label: "Challenge",
-		plural: "Challenges",
+		label: "Campaign",
+		plural: "Campaigns",
 	},
 	class: {
 		color: "var(--accent-red)",
@@ -48,15 +48,15 @@ export const KIND: Record<
 		color: "var(--accent-orange)",
 		Icon: BriefcaseIcon,
 		ink: DARK_INK,
-		label: "Board",
-		plural: "Board",
+		label: "Bounty",
+		plural: "Bounties",
 	},
 	quest: {
 		color: "var(--accent-blue)",
 		Icon: TargetIcon,
 		ink: LIGHT_INK,
-		label: "Drop",
-		plural: "Drops",
+		label: "Daily",
+		plural: "Daily",
 	},
 	side: {
 		color: "var(--accent-teal)",
@@ -68,12 +68,12 @@ export const KIND: Record<
 };
 
 export const TIERS: Record<ClassTier, { name: string; stamp: string }> = {
-	grand: { name: "Grand Quest", stamp: "GQ" },
+	grand: { name: "Grand Contract", stamp: "GC" },
 	s: { name: "S Class", stamp: "S" },
 	ss: { name: "SS Class", stamp: "SS" },
 	sss: { name: "SSS Class", stamp: "SSS" },
-	year10: { name: "10 Year Quest", stamp: "10Y" },
-	year100: { name: "100 Year Quest", stamp: "100Y" },
+	year10: { name: "10 Year Contract", stamp: "10Y" },
+	year100: { name: "100 Year Contract", stamp: "100Y" },
 };
 
 /** `--kind` and `--kind-ink` for everything inside a card or chip. */
@@ -83,7 +83,7 @@ export const kindVars = (kind: ContractKind): CSSProperties =>
 		"--kind-ink": KIND[kind].ink,
 	}) as CSSProperties;
 
-/** What a contract is called on its tab: "Board", "Drop", "S Class". */
+/** What a contract is called on its tag: "Bounty", "Daily", "S Class". */
 export const kindLabel = (c: Pick<HubContract, "kind" | "tier">): string =>
 	c.tier ? TIERS[c.tier].name : KIND[c.kind].label;
 

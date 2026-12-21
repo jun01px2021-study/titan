@@ -1,11 +1,18 @@
-// Legend badges (#870). Everyone with damage on a beaten legend gets that
+// Legend badges (#870). Everyone who helped defeat a legend gets that
 // legend's badge (one per slot); the tier comes from how many of its defeats
 // they took part in and their best place (@hype/contracts/legends-badges).
+// A defeat is either:
+// - the season pool emptied: everyone with damage on that board, ranked;
+// - its robot killed on a game server: everyone on that robot's loot list
+//   (present, over the damage floor, legends_loot moment "robot") and whoever
+//   landed the kill (ledger kind `legendKill`). Loot rows stop at the daily
+//   drop cap, so a player counts max(robot loot rows, kills landed), never
+//   both for the same robot.
 // The fold starts a grant when a legend falls (startLegendBadges); the
-// `legends-badges` job grants every beaten legend again, which is the
-// backfill for legends beaten before badges and the retry. A grant recomputes
-// each row from the ledger and upserts it, so it is safe to run any number of
-// times, also at once.
+// `legends-badges` job grants every legend again, which is the backfill for
+// defeats before badges, the robot kills, and the retry. A grant recomputes
+// each row from the ledger and loot and upserts it, so it is safe to run any
+// number of times, also at once.
 import {
 	type LegendBadge,
 	legendBadgeTier,
@@ -14,6 +21,7 @@ import {
 	LegendBadgeModel,
 	LegendBossModel,
 	LegendLedgerModel,
+	LegendLootModel,
 	type mongoose,
 } from "@hype/db";
 
@@ -53,11 +61,61 @@ function ranksOf(players: BeatenBoard["players"]): Map<string, number> {
 	return out;
 }
 
-/** The badge of each player over the beaten boards of one legend (pure). */
+/** A player's part in one legend's robot kills on game servers. */
+export interface RobotHelp {
+	/** Robots of the legend they helped kill. */
+	kills: number;
+	/** The newest of those kills. */
+	lastAt: Date;
+	steamId: string;
+}
+
+/** Robot kills per player from loot rows and kills landed (pure). */
+export function robotHelp(
+	loot: readonly { count: number; lastAt: Date; steamId: string }[],
+	landed: readonly { count: number; lastAt: Date; steamId: string }[]
+): RobotHelp[] {
+	const by = new Map<string, RobotHelp>();
+	for (const row of [...loot, ...landed]) {
+		if (row.count <= 0) {
+			continue;
+		}
+		const h = by.get(row.steamId);
+		if (h) {
+			h.kills = Math.max(h.kills, row.count);
+			if (row.lastAt > h.lastAt) {
+				h.lastAt = row.lastAt;
+			}
+		} else {
+			by.set(row.steamId, {
+				kills: row.count,
+				lastAt: row.lastAt,
+				steamId: row.steamId,
+			});
+		}
+	}
+	return [...by.values()];
+}
+
+/**
+ * The badge of each player over the beaten boards and robot kills of one
+ * legend (pure). Robot kills add defeats but no place: a robot's own ranks
+ * are among a handful of players, so only a season board place counts.
+ */
 export function legendBadgeGrants(
-	boards: readonly BeatenBoard[]
+	boards: readonly BeatenBoard[],
+	robots: readonly RobotHelp[] = []
 ): BadgeGrant[] {
 	const by = new Map<string, BadgeGrant>();
+	for (const r of robots) {
+		by.set(r.steamId, {
+			bestRank: null,
+			defeats: r.kills,
+			lastBeatenAt: r.lastAt,
+			steamId: r.steamId,
+			tier: 0,
+		});
+	}
 	for (const board of boards) {
 		for (const [steamId, rank] of ranksOf(board.players)) {
 			const g = by.get(steamId) ?? {
@@ -92,27 +150,75 @@ async function boardOf(bossId: Id): Promise<BeatenBoard["players"]> {
 	return rows.map((r) => ({ damage: r.damage, steamId: r._id }));
 }
 
+interface HelpRow {
+	_id: string;
+	count: number;
+	lastAt: Date;
+}
+
+const asHelp = (rows: HelpRow[]) =>
+	rows.map((r) => ({ count: r.count, lastAt: r.lastAt, steamId: r._id }));
+
+/** Robot kills of these bosses (one legend's seasons) per player. */
+async function robotHelpOf(bossIds: Id[]): Promise<RobotHelp[]> {
+	const [loot, landed] = await Promise.all([
+		LegendLootModel.aggregate<HelpRow>([
+			{ $match: { bossId: { $in: bossIds }, moment: "robot" } },
+			{
+				$group: {
+					_id: "$steamId",
+					count: { $sum: 1 },
+					lastAt: { $max: "$createdAt" },
+				},
+			},
+		]),
+		LegendLedgerModel.aggregate<HelpRow>([
+			{
+				$match: {
+					bossId: { $in: bossIds },
+					kind: "legendKill",
+					steamId: { $ne: null },
+				},
+			},
+			{
+				$group: {
+					_id: "$steamId",
+					count: { $sum: { $max: ["$units", 1] } },
+					lastAt: { $max: "$minute" },
+				},
+			},
+		]),
+	]);
+	return robotHelp(asHelp(loot), asHelp(landed));
+}
+
 /** Grants (or updates) the badges of the legend in `slot`; returns the count. */
 export async function grantLegendBadges(
 	slot: number,
 	now: Date = new Date()
 ): Promise<number> {
 	const bosses = await LegendBossModel.find(
-		{ beatenAt: { $ne: null }, slot },
+		{ slot },
 		{ beatenAt: 1, name: 1, season: 1 }
 	)
 		.sort({ season: -1 })
-		.lean<{ _id: Id; beatenAt: Date; name: string }[]>();
+		.lean<{ _id: Id; beatenAt: Date | null; name: string }[]>();
 	if (bosses.length === 0) {
 		return 0;
 	}
-	const boards = await Promise.all(
-		bosses.map(async (b) => ({
-			beatenAt: b.beatenAt,
-			players: await boardOf(b._id),
-		}))
+	const beaten = bosses.filter(
+		(b): b is typeof b & { beatenAt: Date } => b.beatenAt !== null
 	);
-	const grants = legendBadgeGrants(boards);
+	const [boards, robots] = await Promise.all([
+		Promise.all(
+			beaten.map(async (b) => ({
+				beatenAt: b.beatenAt,
+				players: await boardOf(b._id),
+			}))
+		),
+		robotHelpOf(bosses.map((b) => b._id)),
+	]);
+	const grants = legendBadgeGrants(boards, robots);
 	if (grants.length === 0) {
 		return 0;
 	}
@@ -139,13 +245,11 @@ export async function grantLegendBadges(
 	return grants.length;
 }
 
-/** Every beaten legend's badges again: the backfill and the retry. */
+/** Every legend's badges again: the backfill, robot kills and the retry. */
 export async function grantAllLegendBadges(
 	now: Date = new Date()
 ): Promise<{ badges: number; legends: number }> {
-	const slots = (await LegendBossModel.distinct("slot", {
-		beatenAt: { $ne: null },
-	})) as number[];
+	const slots = (await LegendBossModel.distinct("slot")) as number[];
 	let badges = 0;
 	for (const slot of slots) {
 		// biome-ignore lint/performance/noAwaitInLoops: one legend at a time

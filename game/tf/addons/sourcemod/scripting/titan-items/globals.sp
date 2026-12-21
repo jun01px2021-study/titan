@@ -156,10 +156,10 @@ stock void Items_Hud(int client, bool error, const char[] text)
 	}
 }
 
-/** Legacy Client_LoadingAnimation. */
+/** Legacy Client_LoadingAnimation: the braille spinner (slash frames unless titan_loading_braille is 1). */
 stock void Items_Loading(int client)
 {
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "", TitanLoading_Braille);
 }
 
 stock void Items_Unavailable(int client)

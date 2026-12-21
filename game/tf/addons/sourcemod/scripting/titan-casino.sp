@@ -11,9 +11,11 @@
 // Outcomes (winner, coin side, bomb layout) come from the server's result in
 // TitanAPI_OnEventResult; the plugin only animates them. At map end the plugin
 // emits the server-scoped `casino.mapEnd`, which refunds open jackpot
-// deposits and unfinished tower stakes and cancels open duels.
+// deposits and unfinished tower stakes and cancels open duels. A lone jackpot
+// round is refunded on timeout or when its entrant leaves, and a fresh server
+// start refunds the rounds it left open (jackpot_refund.sp, #1254).
 //
-// Modules (titan-casino/*.sp): globals, menu (hub + rules), jackpot (+ slide), duels_*
+// Modules (titan-casino/*.sp): globals, menu (hub + rules), jackpot (+ slide, refund), duels_*
 // (coinflip + rps: state, entry, challenge, opponent, results), towers +
 // towers_panel, results (dispatch).
 #pragma semicolon 1
@@ -43,6 +45,7 @@
 #include "titan-casino/jackpot.sp"
 #include "titan-casino/jackpot_command.sp"
 #include "titan-casino/jackpot_slide.sp"
+#include "titan-casino/jackpot_refund.sp"
 #include "titan-casino/duels.sp"
 #include "titan-casino/duels_entry.sp"
 #include "titan-casino/duels_challenge.sp"
@@ -61,18 +64,25 @@ public Plugin myinfo =
 	url = "https://titan.tf"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	JackpotRefund_OnLoad(late);
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
 	Globals_Init();
 	Menu_Init();
 	Jackpot_Init();
+	JackpotRefund_Init();
 	Duels_Init();
 	Towers_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	if (g_bApi)
 	{
-		Jackpot_Resync();
+		JackpotRefund_OnApiReady();
 	}
 }
 
@@ -81,7 +91,7 @@ public void OnLibraryAdded(const char[] name)
 	if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = true;
-		Jackpot_Resync();
+		JackpotRefund_OnApiReady();
 	}
 }
 
@@ -124,5 +134,6 @@ public void OnClientDisconnect(int client)
 	Duels_OnDisconnect(client);
 	Towers_ResetClient(client);
 	Jackpot_OnDisconnect(client);
+	JackpotRefund_ResetClient(client);
 	Globals_ResetClient(client);
 }

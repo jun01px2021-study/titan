@@ -9,6 +9,7 @@ import {
 	EXTERNAL_REDIRECTS,
 	LEGACY_REDIRECTS,
 } from "./src/lib/legacy-redirects";
+import { CONTRACTS_QUERY_REDIRECTS } from "./src/lib/legacy-redirects-contracts";
 import { splitVarlockRule } from "./src/lib/varlock-rules";
 
 const withVarlock = varlockNextConfigPlugin();
@@ -94,6 +95,10 @@ const nextConfig: NextConfig = {
 			// The running build lives at /version.json (GET /api/version);
 			// /version without the extension goes there instead of a 404.
 			{ destination: "/version.json", permanent: false, source: "/version" },
+			// Studio is its tabs (/studio/film, /hud, /missions, #1293); the
+			// bare /studio opens the first. Temporary, so /studio stays free
+			// for a page of its own.
+			{ destination: "/studio/film", permanent: false, source: "/studio" },
 			// Trade URLs (trade?partner=<id>&secret=<key>); the query is kept.
 			{
 				destination: "/trading/new",
@@ -101,6 +106,11 @@ const nextConfig: NextConfig = {
 				permanent: true,
 				source: "/trade",
 			},
+			// Old /contracts?kind=... and ?view=pool links to their tab (#62).
+			...CONTRACTS_QUERY_REDIRECTS.map((redirect) => ({
+				...redirect,
+				permanent: true,
+			})),
 			...LEGACY_REDIRECTS.map(([source, destination]) => ({
 				destination,
 				permanent: true,

@@ -11,6 +11,8 @@
 // day the game counters use), read and raised in the same transaction.
 // A website play also collects the "Play the Arcade" daily task (5 gems once
 // per 24 hours, progression/dailies.ts), with its own atomic cooldown.
+// Skill plays also count toward contract and Campaign arcade tasks
+// (./arcade-tasks.ts), XP cap or not.
 import {
 	ARCADE_PLAY_BATTLEPASS,
 	ARCADE_PLAY_RULES,
@@ -26,12 +28,15 @@ import type { EventCtx } from "../game/core/registry";
 import { hasRewardHandler, type Reward } from "../game/core/rewards";
 import { siteCtxIn } from "../game/core/site-ctx";
 import { awardDailyTask, DailyError } from "../progression/dailies";
+import { countArcadeTasks } from "./arcade-tasks";
 
 type Session = mongoose.ClientSession;
 
 export interface ArcadePlay<G extends ArcadePlayGame = ArcadePlayGame> {
 	action: ArcadePlayAction<G>;
 	game: G;
+	/** Fort Fortune build: landmarks it finished (arcade tasks). */
+	landmarks?: number;
 	/** The document the play is about (ledger ref of the grant). */
 	ref: { id: mongoose.Types.ObjectId | string; type: string };
 	/** How many of the action (floors climbed, chests opened); default 1. */
@@ -164,6 +169,7 @@ export async function grantArcadePlay(
 		xpToday: before + xp,
 	};
 	if (xp === 0) {
+		await countArcadeTasks(owner.ctx, play);
 		return reward;
 	}
 	totals[xpKey(play.game)] = before + xp;
@@ -192,6 +198,8 @@ export async function grantArcadePlay(
 			e.kind === "battlepassXp" &&
 			(e.result as { applied?: boolean } | null)?.applied === true
 	);
+	// After the XP: both raise the same `daily` totals document.
+	await countArcadeTasks(owner.ctx, play);
 	return {
 		...reward,
 		battlepassXp: applied ? bp : 0,

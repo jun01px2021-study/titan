@@ -260,7 +260,6 @@ export const DAILY_RAID_GAMEMODES = [
 	"Dodgeball",
 	"Machine Attacks",
 	"MvM",
-	"Uberupgrades",
 	"MvM x1000",
 	"x1000",
 ] as const;

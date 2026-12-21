@@ -1,12 +1,14 @@
 // Mission lifecycle (legacy titan/mission/function.sp): the periodic draw,
-// sm_startmission, the objective draw from the pool, completion checks,
-// completion (missions.complete) and expiry.
+// sm_startmission, sm_setmission (a chosen pool entry), the objective draw
+// from the pool, completion checks, completion (missions.complete) and expiry.
 
 Handle g_hDrawTimer;
+char g_sChosenKey[MISSION_KEY_LEN]; // sm_setmission: the pool entry the next draw starts ("" = random)
 
 void Run_Init()
 {
 	RegAdminCmd("sm_startmission", Command_StartMission, ADMFLAG_ROOT, "Start a team mission (any argument forces the scoring mode).");
+	RegAdminCmd("sm_setmission", Command_SetMission, ADMFLAG_ROOT, "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console.");
 	CreateTimer(1.0, Timer_MissionTick, _, TIMER_REPEAT);
 	g_cvInterval.AddChangeHook(Run_OnIntervalChanged);
 	Run_ScheduleDraws();
@@ -26,6 +28,7 @@ public void Run_OnIntervalChanged(ConVar convar, const char[] oldValue, const ch
 void Run_OnMapStart()
 {
 	TitanMode_ReadGamemode(g_sServerType, sizeof(g_sServerType));
+	g_sChosenKey[0] = '\0';
 	Run_Reset();
 }
 
@@ -74,6 +77,74 @@ public Action Command_StartMission(int client, int args)
 		return Plugin_Handled;
 	}
 	Run_Start(args >= 1);
+	return Plugin_Handled;
+}
+
+/** Index of the pool entry `key` (any case), -1 when this map's pool has none. */
+static int Run_FindPool(const char[] key)
+{
+	MissionDef def;
+	for (int i = 0; i < g_hPool.Length; i++)
+	{
+		g_hPool.GetArray(i, def);
+		if (StrEqual(def.key, key, false))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+/** sm_setmission without a key: this map's pool in the caller's console. */
+static void Run_ListPool(int client)
+{
+	ReplyToCommand(client, "%sUsage: sm_setmission <key>. This map's pool has %d team missions (listed in the console).", TITAN_TAG_PLAIN, g_hPool.Length);
+	MissionDef def;
+	for (int i = 0; i < g_hPool.Length; i++)
+	{
+		g_hPool.GetArray(i, def);
+		PrintToConsole(client, "  %s  %s (%s, goal %d)%s", def.key, def.name, def.code, def.points,
+			Law_CodeFitsMap(def.code) ? "" : " - not on this map");
+	}
+}
+
+/**
+ * sm_setmission <key>: start the pool entry `key` (single mode) through the
+ * usual announcement and 3 s draw. A running mission ends first, unrewarded;
+ * a draw already announced takes the chosen key instead of a random one.
+ */
+public Action Command_SetMission(int client, int args)
+{
+	if (args < 1)
+	{
+		Run_ListPool(client);
+		return Plugin_Handled;
+	}
+	char key[MISSION_KEY_LEN];
+	GetCmdArg(1, key, sizeof(key));
+	int index = Run_FindPool(key);
+	if (index == -1)
+	{
+		ReplyToCommand(client, "%sNo team mission \"%s\" in this map's pool; sm_setmission alone lists the keys.", TITAN_TAG_PLAIN, key);
+		return Plugin_Handled;
+	}
+	MissionDef def;
+	g_hPool.GetArray(index, def);
+	if (!Law_CodeFitsMap(def.code))
+	{
+		ReplyToCommand(client, "%s\"%s\" (%s) can't happen on this map: it has no such objective.", TITAN_TAG_PLAIN, def.name, def.code);
+		return Plugin_Handled;
+	}
+	bool replaced = Mission_IsActive();
+	if (replaced)
+	{
+		Run_Reset();
+	}
+	strcopy(g_sChosenKey, sizeof(g_sChosenKey), def.key);
+	Run_Start(false);
+	LogAction(client, -1, "\"%L\" set the team mission to \"%s\" (%s, %s)%s.", client, def.name, def.key, def.code,
+		replaced ? ", replacing the running one" : "");
+	ReplyToCommand(client, "%sTeam mission set to %s (%s); it starts in 3 seconds.", TITAN_TAG_PLAIN, def.name, def.key);
 	return Plugin_Handled;
 }
 
@@ -155,31 +226,67 @@ static int Run_Draw(int count, bool scoring)
 		{
 			continue;
 		}
-		strcopy(g_Objective[drawn].key, MISSION_KEY_LEN, def.key);
-		strcopy(g_Objective[drawn].name, MISSION_NAME_LEN, def.name);
-		strcopy(g_Objective[drawn].code, 64, def.code);
-		g_Objective[drawn].basePoints = def.points;
-		g_Objective[drawn].points = def.points; // scaled by Scale_Start
-		g_Objective[drawn].score = def.score;
-		g_Objective[drawn].redPoints = 0;
-		g_Objective[drawn].bluePoints = 0;
+		Run_Fill(drawn, def);
 		drawn++;
 	}
 	delete candidates;
 	return drawn;
 }
 
+/** Objective `slot` from a pool entry whose rule is already compiled into it. */
+static void Run_Fill(int slot, MissionDef def)
+{
+	strcopy(g_Objective[slot].key, MISSION_KEY_LEN, def.key);
+	strcopy(g_Objective[slot].name, MISSION_NAME_LEN, def.name);
+	strcopy(g_Objective[slot].code, 64, def.code);
+	g_Objective[slot].basePoints = def.points;
+	g_Objective[slot].points = def.points; // scaled by Scale_Start
+	g_Objective[slot].score = def.score;
+	g_Objective[slot].redPoints = 0;
+	g_Objective[slot].bluePoints = 0;
+}
+
+/** The sm_setmission entry as the only objective: 1, or 0 when it left the pool or its rule can't be read (logged). */
+static int Run_DrawChosen(const char[] key)
+{
+	int index = Run_FindPool(key);
+	if (index == -1)
+	{
+		LogError("Team mission \"%s\" set by sm_setmission left the pool before it started.", key);
+		return 0;
+	}
+	MissionDef def;
+	g_hPool.GetArray(index, def);
+	if (!Run_CompileRule(def, 0))
+	{
+		return 0;
+	}
+	Run_Fill(0, def);
+	return 1;
+}
+
 /** Legacy Timer_TeamMission_Start + T_GetMissions. */
 public Action Timer_MissionStart(Handle timer, any forced)
 {
 	g_bStarting = false;
+	char chosen[MISSION_KEY_LEN];
+	strcopy(chosen, sizeof(chosen), g_sChosenKey);
+	g_sChosenKey[0] = '\0';
 	if (Mission_IsActive())
 	{
 		return Plugin_Stop;
 	}
-	bool scoring = view_as<bool>(forced) || GetRandomInt(1, 10) == 1;
-	int count = scoring ? GetRandomInt(2, MISSIONS_MAX) : 1;
-	int drawn = Run_Draw(count, scoring);
+	bool scoring = false;
+	int drawn = 0;
+	if (chosen[0] != '\0')
+	{
+		drawn = Run_DrawChosen(chosen);
+	}
+	else
+	{
+		scoring = view_as<bool>(forced) || GetRandomInt(1, 10) == 1;
+		drawn = Run_Draw(scoring ? GetRandomInt(2, MISSIONS_MAX) : 1, scoring);
+	}
 	if (drawn == 0)
 	{
 		Titan_PrintToChatAll("Couldn't find any missions.");

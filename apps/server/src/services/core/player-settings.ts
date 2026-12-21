@@ -59,6 +59,14 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 	customTitle: at("customTitle", "plusUpdatedAt.customTitle"),
 	customTitleColor: at("customTitleColor", "plusUpdatedAt.customTitleColor"),
 	fullWidth: at("settings.fullWidth", "settingsUpdatedAt.fullWidth"),
+	hideAdminLevel: at(
+		"settings.hideAdminLevel",
+		"settingsUpdatedAt.hideAdminLevel"
+	),
+	hideContributorLevel: at(
+		"settings.hideContributorLevel",
+		"settingsUpdatedAt.hideContributorLevel"
+	),
 	launchOptions: at(
 		"launcherSettings.launchOptions",
 		"settingsUpdatedAt.launchOptions"
@@ -89,6 +97,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 	),
 	trailColor: at("trailColor", "plusUpdatedAt.trailColor"),
 	trailType: at("trailType", "plusUpdatedAt.trailType"),
+	undercover: at("settings.undercover", "settingsUpdatedAt.undercover"),
 	walletLeather: at(
 		"settings.walletLeather",
 		"settingsUpdatedAt.walletLeather"

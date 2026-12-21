@@ -2,7 +2,8 @@
 // Horsemann Egg, #1050 Golden Key, #1051 Party Popper, #1062 Deflator, #1063
 // Dud Nuke, #1064 Weather Machine, #1065 Party Pack, #1066 Contract Booster,
 // #935 Medal Shower, Pinata, Chat Megaphone, Hot Potato, #1074 MvM Cash
-// Pack and MvM Tour Ticket, and #1075 Legend Eggs legend-egg-1 to 7) into
+// Pack and MvM Tour Ticket, #1075 Legend Eggs legend-egg-1 to 7 and #891
+// Crumpkin Patch) into
 // public/art/items/<name>.webp, with a 256px copy for shop tiles in
 // public/art/items-256 (titan#475):
 //
@@ -15,10 +16,11 @@
 // uses the site's display font (public/fonts/og/MonaSans-ExtraBold-Wide.ttf).
 // With --out, a PNG copy is written too, for review.
 //
-// Medal Shower and MvM Cash Pack are real game art (titan#1130): the cash
-// pickup model titan.tf serves and TF2 Wiki renders of the badge model. The
-// page fetches them through /remote/<host>/<path> here (only the hosts in
-// REMOTE), so those two need the network. On GitHub Actions:
+// Medal Shower, MvM Cash Pack and Crumpkin Patch are real game art
+// (titan#1130, #891): the cash pickup model titan.tf serves and TF2 Wiki
+// renders of the badge and crumpkin models. The page fetches them through
+// /remote/<host>/<path> here (only the hosts in REMOTE), so those need the
+// network. On GitHub Actions:
 //   gh workflow run item-art.yml -f items="medal-shower mvm-cash-pack"
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

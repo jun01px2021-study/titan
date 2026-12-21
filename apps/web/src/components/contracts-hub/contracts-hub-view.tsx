@@ -6,24 +6,16 @@ import {
 	isDefaultView,
 	viewToQuery,
 } from "@hype/contracts/contracts-hub-view";
-import { Button } from "@hype/ui/components/button";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { countLabel } from "@/lib/format";
 
 import { ContractCard } from "./contract-card";
 import { ContractsHeader } from "./contracts-header";
 import { FestiveProgress } from "./festive-progress";
 import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
-import {
-	displayState,
-	fractionDone,
-	ms,
-	openCount,
-	sortContracts,
-} from "./hub-model";
+import { ms, openCount, sortContracts } from "./hub-model";
 import {
 	FilterEmpty,
 	HubEmpty,
@@ -33,7 +25,7 @@ import {
 	ZoneHeading,
 } from "./hub-states";
 import { HubSummary } from "./hub-summary";
-import { viewOf } from "./hub-url";
+import { type ContractsTab, scopeHub, TAB_HREF } from "./hub-tabs";
 import { heldContract } from "./take-words";
 import type {
 	ContractsHub,
@@ -48,13 +40,15 @@ interface BoardProps {
 	hub: ContractsHub;
 	nowMs: number;
 	onViewChange: (next: HubView) => void;
+	tab: ContractsTab;
 	view: HubView;
 }
 
 /**
  * The filtered, sorted list and chip counts for a view. The server's answer
- * is used while it is for this view and knows every card; after a pick it
- * is worked out here until the fresh answer lands, so chips never wait.
+ * is used while it is for this view and knows every card; after a pick (and
+ * on a tab, which holds only some kinds) it is worked out here with the same
+ * shared code, so chips never wait.
  */
 export function viewResult(
 	hub: ContractsHub,
@@ -86,17 +80,15 @@ function Cards({
 	hub,
 	nowMs,
 	actions,
-	className,
 	tail,
 }: Pick<BoardProps, "actions" | "hub" | "nowMs"> & {
 	list: HubContract[];
-	className: string;
 	/** A last tile after the cards (the next restock). */
 	tail?: ReactNode;
 }) {
 	const holding = heldContract(hub.contracts);
 	return (
-		<ul className={className}>
+		<ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 			{list.map((contract) => (
 				<li className="flex [&>article]:w-full" key={contract.id}>
 					<ContractCard
@@ -113,129 +105,39 @@ function Cards({
 	);
 }
 
-/**
- * Everything active at once: contracts (jobs, side, class) as a board on
- * the left, the quest slots as a column on the right. On a phone the two
- * stack and the kind chips narrow the page.
- */
-function TwoZones({
-	hub,
-	nowMs,
-	actions,
-	onViewChange,
-	visible,
-}: BoardProps & {
-	visible: HubContract[];
-}) {
-	const contracts = visible.filter(
-		(c) => c.kind !== "quest" && c.kind !== "challenge"
-	);
-	const quests = visible.filter((c) => c.kind === "quest");
-	const held = openCount(hub.contracts, "quest", nowMs);
-	// Packs under way, ready to claim or with an end date (events) show here;
-	// the other live packs wait under the Challenges filter.
-	const allPacks = visible.filter((c) => c.kind === "challenge");
-	const packs = allPacks.filter((c) => {
-		const state = displayState(c, nowMs);
-		return (
-			state !== "locked" &&
-			(state !== "active" || c.deadline !== null || fractionDone(c) > 0)
-		);
-	});
-	const morePacks = allPacks.length - packs.length;
-	return (
-		<div className="space-y-8">
-			<div className="grid gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-				<section aria-labelledby="zone-contracts">
-					<ZoneHeading
-						id="zone-contracts"
-						note={`Side contracts today: ${hub.side.today} of ${hub.side.perDay}`}
-						title="On the clock"
-					/>
-					<Cards
-						actions={actions}
-						className="grid gap-4 md:grid-cols-2"
-						hub={hub}
-						list={contracts}
-						nowMs={nowMs}
-						tail={
-							<RestockTile
-								nowMs={nowMs}
-								restockMs={ms(hub.jobs.nextRestockAt) ?? nowMs}
-							/>
-						}
-					/>
-				</section>
-				<section aria-labelledby="zone-quests">
-					<ZoneHeading
-						id="zone-quests"
-						note={`No time limit. ${held} of ${hub.quests.max} slots`}
-						title="Drops"
-					/>
-					<div className="space-y-4">
-						<Cards
-							actions={actions}
-							className="grid gap-4 md:grid-cols-2 lg:grid-cols-1"
-							hub={hub}
-							list={quests}
-							nowMs={nowMs}
-						/>
-						<QuestSlots
-							free={hub.quests.max - held}
-							nextDropMs={ms(hub.quests.nextDropAt)}
-							nowMs={nowMs}
-						/>
-					</div>
-				</section>
-			</div>
-			{packs.length > 0 || morePacks > 0 ? (
-				<section aria-labelledby="zone-packs">
-					<ZoneHeading
-						id="zone-packs"
-						note="Each challenge pays when you finish it, the pack bonus when the pack is done"
-						title="Challenge packs"
-					/>
-					<div className="space-y-4">
-						<Cards
-							actions={actions}
-							className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-							hub={hub}
-							list={packs}
-							nowMs={nowMs}
-						/>
-						{morePacks > 0 ? (
-							<Button
-								onClick={() => onViewChange(viewOf({ kind: ["challenge"] }))}
-								variant="outline"
-							>
-								{packs.length > 0
-									? `See ${countLabel(morePacks, "more pack")}`
-									: `See ${countLabel(morePacks, "challenge pack")}`}
-							</Button>
-						) : null}
-					</div>
-				</section>
-			) : null}
-		</div>
-	);
+/** The heading over a tab's cards while no filter is on. */
+function boardHeading(tab: ContractsTab, hub: ContractsHub, nowMs: number) {
+	if (tab === "daily") {
+		const held = openCount(hub.contracts, "quest", nowMs);
+		return {
+			note: `No time limit. ${held} of ${hub.quests.max} slots`,
+			title: "Your daily contracts",
+		};
+	}
+	if (tab === "bounties") {
+		return {
+			note: `Side contracts today: ${hub.side.today} of ${hub.side.perDay}`,
+			title: "Bounty board",
+		};
+	}
+	return null;
 }
 
+/**
+ * The tab's cards. With no filter on, Daily ends with its free slots and
+ * Bounties with the next restock; a filter that matches nothing says so.
+ */
 function Board(props: BoardProps & { visible: HubContract[] }) {
-	const { hub, nowMs, view, actions, onViewChange, visible } = props;
+	const { hub, nowMs, view, actions, onViewChange, tab, visible } = props;
 	if (hub.contracts.length === 0) {
-		return <HubEmpty hub={hub} nowMs={nowMs} />;
+		return <HubEmpty hub={hub} nowMs={nowMs} tab={tab} />;
 	}
-	if (isDefaultView(view)) {
-		return <TwoZones {...props} />;
-	}
-	const onlyQuests =
-		view.kind.length === 1 &&
-		view.kind[0] === "quest" &&
-		isDefaultView({ ...view, kind: [] });
-	const questSlots = onlyQuests
-		? Math.max(0, hub.quests.max - openCount(hub.contracts, "quest", nowMs))
-		: 0;
-	if (visible.length === 0 && questSlots === 0) {
+	const plain = isDefaultView(view);
+	const slots =
+		tab === "daily" && plain
+			? Math.max(0, hub.quests.max - openCount(hub.contracts, "quest", nowMs))
+			: 0;
+	if (visible.length === 0 && slots === 0) {
 		return (
 			<FilterEmpty
 				hub={hub}
@@ -244,45 +146,115 @@ function Board(props: BoardProps & { visible: HubContract[] }) {
 			/>
 		);
 	}
+	const heading = plain ? boardHeading(tab, hub, nowMs) : null;
 	return (
-		<div className="space-y-4">
-			<Cards
-				actions={actions}
-				className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-				hub={hub}
-				list={visible}
-				nowMs={nowMs}
-			/>
-			<QuestSlots
-				free={questSlots}
-				nextDropMs={ms(hub.quests.nextDropAt)}
-				nowMs={nowMs}
-			/>
+		<section aria-labelledby={heading ? "zone-board" : undefined}>
+			{heading ? (
+				<ZoneHeading
+					id="zone-board"
+					note={heading.note}
+					title={heading.title}
+				/>
+			) : null}
+			<div className="space-y-4">
+				<Cards
+					actions={actions}
+					hub={hub}
+					list={visible}
+					nowMs={nowMs}
+					tail={
+						tab === "bounties" && plain ? (
+							<RestockTile
+								nowMs={nowMs}
+								restockMs={ms(hub.jobs.nextRestockAt) ?? nowMs}
+							/>
+						) : undefined
+					}
+				/>
+				<QuestSlots
+					free={slots}
+					nextDropMs={ms(hub.quests.nextDropAt)}
+					nowMs={nowMs}
+				/>
+			</div>
+		</section>
+	);
+}
+
+/** What a visitor is asked to sign in for, per tab. */
+const SIGN_IN: Record<ContractsTab, { description: string; title: string }> = {
+	bounties: {
+		description:
+			"Take a contract from the board, finish its tasks on a Titan server before the time runs out, and claim the pay here.",
+		title: "Sign in to take bounties",
+	},
+	campaign: {
+		description:
+			"Campaigns count on their own while you play. Sign in to see your progress and claim rewards here.",
+		title: "Sign in to follow campaigns",
+	},
+	daily: {
+		description:
+			"Daily contracts drop while you play on a Titan server and are tracked on their own. Sign in to see yours and claim rewards here.",
+		title: "Sign in to get daily contracts",
+	},
+};
+
+/** A visitor: why to sign in, and the board as it stands today. */
+function Visitor({
+	actions,
+	hub,
+	nowMs,
+	tab,
+}: Pick<BoardProps, "actions" | "hub" | "nowMs" | "tab">) {
+	return (
+		<div className="space-y-8">
+			<SignInRequired callbackURL={TAB_HREF[tab]} {...SIGN_IN[tab]} />
+			{hub.contracts.length > 0 ? (
+				<section aria-labelledby="zone-board">
+					<ZoneHeading
+						id="zone-board"
+						note="Take one here once you sign in, or on a Titan server"
+						title="On the board today"
+					/>
+					<Cards
+						actions={actions}
+						hub={hub}
+						list={sortContracts(hub.contracts, nowMs)}
+						nowMs={nowMs}
+					/>
+				</section>
+			) : null}
 		</div>
 	);
 }
 
 /**
- * The contracts hub: jobs, side contracts, class contracts and quests on
- * one page. It only draws what it is given; a container fetches the hub,
- * keeps the view (in the URL and per user) and wires the actions.
+ * One tab of the Contracts page on the hub's data: Daily, Bounties, or
+ * Campaign while the campaign sets are off. It only draws what it is given;
+ * a container fetches the hub, keeps the view (in the URL and per user) and
+ * wires the actions.
  */
 export function ContractsHubView({
 	banner,
-	hub,
+	hub: fullHub,
+	tab,
 	view,
 	onViewChange,
 	actions,
 	loading = false,
 }: {
-	/** A strip under the header (the legend hunt while it is on). */
+	/** A strip under the header (side objectives running on Bounties). */
 	banner?: ReactNode;
+	/** The whole hub: the tab picks its own kinds out of it. */
 	hub: ContractsHub;
+	tab: ContractsTab;
 	view: HubView;
 	onViewChange: (next: HubView) => void;
 	actions: HubActions;
 	loading?: boolean;
 }) {
+	const hub = useMemo(() => scopeHub(fullHub, tab), [fullHub, tab]);
 	const nowMs = useHubClock(ms(hub.now) ?? 0);
 	let body: ReactNode;
 	if (loading) {
@@ -292,7 +264,7 @@ export function ContractsHubView({
 		const visible = inOrder(hub, result.ids);
 		body = (
 			<div className="flex flex-col gap-5">
-				<HubSummary actions={actions} hub={hub} nowMs={nowMs} />
+				<HubSummary actions={actions} hub={hub} nowMs={nowMs} tab={tab} />
 				<FestiveProgress contracts={hub.contracts} nowMs={nowMs} />
 				{hub.contracts.length > 0 ? (
 					<HubFilters
@@ -308,42 +280,19 @@ export function ContractsHubView({
 					hub={hub}
 					nowMs={nowMs}
 					onViewChange={onViewChange}
+					tab={tab}
 					view={view}
 					visible={visible}
 				/>
 			</div>
 		);
 	} else {
-		body = (
-			<div className="space-y-8">
-				<SignInRequired
-					callbackURL="/contracts"
-					description="Your contracts are tracked while you play. Sign in to take contracts, see your progress and claim rewards here."
-					title="Sign in to see your contracts"
-				/>
-				{hub.contracts.length > 0 ? (
-					<section aria-labelledby="zone-board">
-						<ZoneHeading
-							id="zone-board"
-							note="Take one here once you sign in, or on a Titan server"
-							title="On the board today"
-						/>
-						<Cards
-							actions={actions}
-							className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-							hub={hub}
-							list={sortContracts(hub.contracts, nowMs)}
-							nowMs={nowMs}
-						/>
-					</section>
-				) : null}
-			</div>
-		);
+		body = <Visitor actions={actions} hub={hub} nowMs={nowMs} tab={tab} />;
 	}
 
 	return (
 		<PageContainer>
-			<ContractsHeader view="hub" />
+			<ContractsHeader tab={tab} />
 			{banner}
 			{body}
 		</PageContainer>

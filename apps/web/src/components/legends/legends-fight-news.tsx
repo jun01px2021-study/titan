@@ -1,6 +1,7 @@
 "use client";
 
 import type { LegendHealEvent } from "@hype/contracts/legends-hunt";
+import type { LegendBossStats } from "@hype/contracts/legends-stats";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
@@ -9,7 +10,7 @@ import Link from "next/link";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
-import { fightFeed } from "./legends-fight-heal";
+import { fightFeed, healPreventedText } from "./legends-fight-heal";
 import {
 	LEGENDS_NEWS_PATH,
 	LEGENDS_NEWS_SLUG,
@@ -26,13 +27,17 @@ const REFRESH_MS = 60_000;
  * posted them (GET /api/social/bots/return-of-the-legends), and the
  * legend's heals from the fight read (#1002) as green lines ("Poot Man
  * healed 2,000 HP: missed order"), newest first, with a link to the bot's
- * page for the rest.
+ * page for the rest. Over them, the legend's "Healing prevented" total from
+ * its stats (GET /api/legends/stats/:slot), once there is one.
  */
 export function FightNews({
 	heals = [],
+	slot,
 }: {
 	/** The legend's recent heals, newest first; none on an older API. */
 	heals?: readonly LegendHealEvent[];
+	/** The legend on the stage, for its healing prevented total. */
+	slot?: number;
 }) {
 	const { data, isError, isFetched } = useQuery({
 		queryFn: async () => legendsNewsFrom(await api.get(LEGENDS_NEWS_PATH)),
@@ -41,6 +46,17 @@ export function FightNews({
 		refetchIntervalInBackground: false,
 		retry: 1,
 	});
+	// The boss stats' read (same key as legends-boss-stats.tsx, one fetch).
+	const statsPath = `/api/legends/stats/${slot ?? 0}`;
+	const stats = useQuery({
+		enabled: slot !== undefined,
+		queryFn: () => api.get<LegendBossStats>(statsPath),
+		queryKey: ["legends", "stats", slot ?? 0],
+		refetchInterval: livePoll(REFRESH_MS),
+		refetchIntervalInBackground: false,
+		retry: 1,
+	});
+	const prevented = healPreventedText(stats.data?.totals);
 	const lines = fightFeed(data ?? [], heals);
 	const titleId = "rotl-news-title";
 	let body = (
@@ -90,6 +106,7 @@ export function FightNews({
 					<ArrowRightIcon aria-hidden="true" className="size-4" />
 				</Link>
 			</header>
+			{prevented ? <p className="rotl-news-prevented">{prevented}</p> : null}
 			{body}
 		</section>
 	);

@@ -38,11 +38,14 @@ export async function loadAuthors(
 			badge: badgeFor({
 				now,
 				plusUntil: card.plusUntil,
-				role: card.roleRaw,
+				// Undercover staff (#1242) show no staff badge.
+				role: card.undercover ? null : card.roleRaw,
 				steamId: card.steamId,
 			}),
 			birthday: card.birthday,
+			contributor: card.contributor ?? null,
 			flair: card.flair,
+			guild: card.guild ?? null,
 			level: card.level,
 			levelBucket: levelBucket(card.level),
 			name: card.name,

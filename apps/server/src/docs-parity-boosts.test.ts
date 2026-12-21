@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { SAFE_RULES } from "@hype/db";
+import { LIMITS } from "@hype/game-contract";
 
 import {
 	BUY_GEMS_PER_REFINED,
@@ -135,6 +136,10 @@ describe("levels docs quote the boosts the server applies", () => {
 		});
 		expect(page).toContain(
 			`**${TIME_RATES.timeXpBase} XP every ${TIME_RATES.timeXpSeconds / 60} minutes**`
+		);
+		// Daily cap on time XP (#199): ~12 h of base drops.
+		expect(page).toContain(
+			`Time Played XP stops at **${LIMITS.maxTimeXpPerDay.toLocaleString("en-US")} XP a day** before boosts (about ${Math.floor((LIMITS.maxTimeXpPerDay / TIME_RATES.timeXpBase) * (TIME_RATES.timeXpSeconds / 3600))} hours`
 		);
 		expect(LEVEL_CURVE).toEqual({
 			linearPerLevel: 1000,

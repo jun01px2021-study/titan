@@ -35,6 +35,8 @@ export interface TradebotConfig {
 		/** Most refined one withdrawal may hold. */
 		maxRefined: number;
 	};
+	/** Steam Web API key for the trade hold check before an order (GetTradeHoldDurations); unset = the bot checks at the offer. */
+	steamApiKey?: string | undefined;
 	/** sha256 hex of the accepted bot bearer tokens (several during a rotation). */
 	tokenSha256s: string[];
 	tradeUrl: string;
@@ -59,6 +61,7 @@ export const LEASE_TTL_MS = 90_000;
 export const STUCK_AFTER_MS = 30 * 60_000;
 
 export interface TradebotEnv {
+	STEAM_API_KEY?: string | undefined;
 	TITAN_PLUS_KEYS_PER_MONTH?: number;
 	TITAN_PLUS_KEYS_PER_YEAR?: number;
 	TRADEBOT_API_TOKEN_SHA256?: string;
@@ -121,6 +124,7 @@ export function tradebotConfigFromEnv(env: TradebotEnv): TradebotConfig {
 			enabled: env.TRADEBOT_PAYOUTS_ENABLED === true,
 			maxRefined: env.TRADEBOT_PAYOUT_MAX_REFINED ?? 50,
 		},
+		steamApiKey: env.STEAM_API_KEY?.trim() || undefined,
 		tokenSha256s,
 		tradeUrl,
 	};

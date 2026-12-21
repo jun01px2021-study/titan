@@ -10,7 +10,7 @@ import {
 } from "@hype/contracts/guilds-limits";
 import { cn } from "@hype/ui/lib/utils";
 
-import { EMBLEM_ICONS, EMBLEM_LABELS } from "./emblem";
+import { EMBLEM_ICONS, EMBLEM_LABELS } from "@/components/guilds/emblem";
 
 const COLOR_NAMES: Record<GuildColor, string> = {
 	"#14b8a6": "Teal",

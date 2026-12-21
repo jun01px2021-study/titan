@@ -6,12 +6,12 @@
 // `Idempotency-Key` (required where a daily reward is paid or a vote is cast).
 //
 // Legacy → API:
-//   load_threads.php            GET    /threads?feed=&category=&q=&cursor=&limit=
+//   load_threads.php            GET    /threads?feed=&category=&q=&cursor=&limit=  (search: + sort=&from=&to=)
 //   load_new_threads.php        GET    /threads/new?after=&feed=&category=   (live feed polling)
 //   get_latest_threadid.php     GET    /threads/latest
 //   load_pinned_threads.php     GET    /threads/pinned
 //   forum.php (POST new_thread) POST   /threads
-//   load_thread.php             GET    /threads/:id  (+ POST /threads/:id/view, GET /threads/:id/comments)
+//   load_thread.php             GET    /threads/:id  (+ POST /threads/:id/view in ./forum/insights, GET /threads/:id/comments)
 //   forum.php (submit_edits)    PATCH  /threads/:id   (+ PATCH /threads/:id/moderation for lock/pin)
 //   delete_thread.php           DELETE /threads/:id
 //   subscribe_thread.php        POST   /threads/:id/subscription (toggle; PUT sets state)
@@ -24,7 +24,6 @@
 //   forum.php categories        GET    /categories, GET /categories/:id (+ admin CRUD)
 //   load_markdown.php           GET    /emotes, GET /mentions?q=, POST /preview
 //   rss_forum.php               GET    /rss
-import { THREAD_FEEDS } from "@hype/contracts/forum";
 import { POLL_DURATIONS, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -47,8 +46,6 @@ import { describe } from "../lib/route-meta";
 import { escapeHtml } from "../lib/sanitize";
 import { staffActorOf } from "../lib/staff-audit";
 import {
-	COMMENTS_DEFAULT_LIMIT,
-	COMMENTS_MAX_LIMIT,
 	createComment,
 	deleteComment,
 	listComments,
@@ -57,13 +54,11 @@ import {
 import { getThreadDetail } from "../services/forum/detail";
 import { emotePicker } from "../services/forum/emotes";
 import {
-	feedCursorSchema,
 	latestThreadId,
 	latestThreads,
 	listThreads,
 	newThreadsAfter,
 	pinnedThreads,
-	relatedThreads,
 } from "../services/forum/feeds";
 import {
 	buildRenderContext,
@@ -72,27 +67,25 @@ import {
 import { searchMentions } from "../services/forum/mentions";
 import { votePoll } from "../services/forum/polls";
 import { toggleReaction } from "../services/forum/reactions";
+import { relatedThreads } from "../services/forum/related";
 import type { Viewer } from "../services/forum/shared";
 import {
 	createThread,
 	deleteThread,
 	editThread,
 	moderateThread,
-	recordView,
 	toggleSubscription,
 } from "../services/forum/threads";
 import { forumCategoryRoutes } from "./forum/categories";
+import { commentsQuery } from "./forum/comments-query";
+import { categoryParam, feedQuerySchema } from "./forum/feed-query";
+import { forumInsightRoutes } from "./forum/insights";
 import { idParam, PUBLIC_ID_RE, text } from "./forum/shared";
 import { forumStaffRoutes } from "./forum/staff";
 
 /* --------------------------------- helpers -------------------------------- */
 
 const TRAILING_SLASH = /\/$/;
-
-const categoryParam = z
-	.union([z.literal("all"), z.string().regex(PUBLIC_ID_RE, "Invalid category")])
-	.optional()
-	.transform((v) => (v === "all" ? undefined : v));
 
 function viewerOf(c: AppContext): Viewer | null {
 	const user = c.get("user");
@@ -158,18 +151,14 @@ const commentSchema = z.object({
 	replyTo: z.string().regex(PUBLIC_ID_RE).nullish(),
 });
 
-const feedQuerySchema = feedCursorSchema.extend({
-	category: categoryParam,
-	feed: z.enum(THREAD_FEEDS).default("new"),
-	q: z.string().max(200).optional(),
-});
-
 /* --------------------------------- routes --------------------------------- */
 
 export const forumRoutes = new Hono<AppEnv>()
 	/* --------- categories (./forum/categories), staff (./forum/staff) -------- */
 	.route("/categories", forumCategoryRoutes)
 	.route("/staff", forumStaffRoutes)
+	/* ---- thread views + insights, author and staff only (./forum/insights) --- */
+	.route("/", forumInsightRoutes)
 
 	/* -------------------------------- threads ------------------------------- */
 	.get(
@@ -267,13 +256,6 @@ export const forumRoutes = new Hono<AppEnv>()
 					staffActorOf(c)
 				)
 			)
-	)
-	.post(
-		"/threads/:id/view",
-		requireUser,
-		validate("param", idParam),
-		async (c) =>
-			c.json(await recordView(requireViewer(c), c.req.valid("param").id))
 	)
 	.post(
 		"/threads/:id/subscription",
@@ -377,18 +359,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	.get(
 		"/threads/:id/comments",
 		validate("param", idParam),
-		validate(
-			"query",
-			z.object({
-				cursor: z.string().max(512).optional(),
-				limit: z.coerce
-					.number()
-					.int()
-					.min(1)
-					.max(COMMENTS_MAX_LIMIT)
-					.default(COMMENTS_DEFAULT_LIMIT),
-			})
-		),
+		validate("query", commentsQuery),
 		async (c) =>
 			c.json(
 				await listComments(

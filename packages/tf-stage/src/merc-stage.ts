@@ -28,10 +28,10 @@ import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
 
 export interface MercStageOptions extends StageCoreOptions {
 	/** Stands him on the bottom edge of the canvas: a level camera puts the
-	 * front of the floor under him (his feet and his shadow) on the edge,
-	 * for every class, pose, weapon and canvas size, so a page can stand the
-	 * canvas on something (a podium block). Off by default: the loadout's
-	 * view, his feet some way above the bottom. */
+	 * front of his soles on the edge, for every class, pose, weapon and
+	 * canvas size, so a page can stand the canvas on something (a podium
+	 * block) and draw his shadow there; the stage draws none. Off by
+	 * default: the loadout's view, his feet some way above the bottom. */
 	grounded?: boolean;
 	/** Drag to turn, click to spin. On by default. */
 	interactive?: boolean;
@@ -126,7 +126,10 @@ export async function createMercStage(
 			1
 		);
 		shadow.mesh.position.y = 0.002;
-		shadow.mesh.visible = true;
+		// Grounded, the bottom edge cuts through the floor at his toes, so
+		// the blob would end in a straight line: the page's own floor (a
+		// podium's top face) draws his shadow instead.
+		shadow.mesh.visible = !options.grounded;
 		frame();
 	}
 
@@ -138,9 +141,12 @@ export async function createMercStage(
 		renderer.setSize(clientWidth, clientHeight, false);
 		camera.aspect = clientWidth / clientHeight;
 		const scale = turntable.scale.x;
-		// Grounded, the front of his blob shadow (a little past his toes)
-		// is what touches the bottom edge.
-		const reach = current ? (current.built.foot * scale * SHADOW_DEEP) / 2 : 0;
+		// Grounded, the front of his soles touches the bottom edge (a model
+		// without foot bones: half his footprint).
+		const soles = current
+			? (current.built.soles ?? (current.built.foot * SHADOW_DEEP) / 2)
+			: 0;
+		const reach = soles * scale;
 		const { position, target } = mercFrame({
 			aspect: camera.aspect,
 			fov: FOV,

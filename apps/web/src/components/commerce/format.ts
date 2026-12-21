@@ -53,6 +53,7 @@ export const formatGems = (gems: number) => `${formatNumber(gems)} gems`;
 export const STATUS_LABEL: Record<OrderStatus, string> = {
 	awaiting_payment: "Awaiting payment",
 	awaiting_trade: "Waiting for staff",
+	cancelled: "Cancelled",
 	delivered: "Delivered",
 	failed: "Failed",
 	pending: "Pending",

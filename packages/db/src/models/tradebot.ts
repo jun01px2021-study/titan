@@ -99,6 +99,17 @@ const keyPaymentOrderSchema = new Schema(
 		},
 		/** Payer SteamID64 (must equal the trade offer partner). */
 		steamId: { required: true, type: String },
+		/**
+		 * Steam trade hold (escrow) of the payer: checked when the order is made
+		 * (GetTradeHoldDurations), or reported by the bot for a trade Steam holds.
+		 */
+		tradeHold: {
+			checkedAt: Date,
+			days: Number,
+			endsAt: Date,
+			/** clear, held or unknown (Steam could not be asked). */
+			status: String,
+		},
 		/** Steam trade offer that paid this order (set when the bot claims it). */
 		tradeOfferId: { type: String },
 		userId: { ref: "User", required: true, type: ObjectId },
@@ -168,6 +179,11 @@ const keyPaymentSchema = new Schema(
 			flaggedAt: Date,
 			flaggedById: { ref: "User", type: ObjectId },
 			note: String,
+			/**
+			 * Gems or credits the clawback could not take (already spent): the
+			 * wallet never goes below 0, so the rest is owed and staff are told.
+			 */
+			owedAmount: Number,
 			/** CHARGEBACK (admin flag) or STEAM_ROLLBACK (trade reversed on Steam). */
 			reason: String,
 			/** Gems or credits actually taken back (never below a zero balance). */

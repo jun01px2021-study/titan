@@ -17,6 +17,21 @@ export function cleanText(text: string, max: number): string {
 	return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
+const LINE_BREAK_RE = /\r\n|\r|\n/;
+
+/**
+ * Text of several lines (an item description) on one line, its lines kept
+ * apart by " · " instead of running into each other: "Line one · Line two"
+ * (#1257). Blank lines go; the whole is cut at `max` characters.
+ */
+export function joinedLines(text: string, max: number): string {
+	const lines = text
+		.split(LINE_BREAK_RE)
+		.map((line) => cleanText(line, max))
+		.filter(Boolean);
+	return cleanText(lines.join(" · "), max);
+}
+
 /**
  * In-game colour codes players keep in their Steam name: `<#ef8141>`, `#ef8141`.
  * The same rule as plainPlayerName in packages/contracts, which the bot image

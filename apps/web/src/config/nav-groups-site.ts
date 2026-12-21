@@ -30,22 +30,37 @@ export const siteNavGroups: NavGroup[] = [
 			{
 				// The HUD builder is a tab of Studio (#742), no row of its own.
 				// Hidden while the `hudBuilder` flag is off (the server has no
-				// copy of TF2's HUD files); /sfm/hud then redirects to
+				// copy of TF2's HUD files); /studio/hud then redirects to
 				// /downloads.
 				children: [
 					{
 						flag: "hudBuilder",
-						href: "/sfm/hud",
+						href: "/studio/hud",
 						keywords: ["hud", "hud builder", "hud editor", "tf2 hud"],
 						title: "HUD builder",
 					},
+					{
+						// The MvM Mission Maker is a tab of Studio too (#919).
+						href: "/studio/missions",
+						keywords: [
+							"mvm",
+							"mann vs machine",
+							"mission maker",
+							"popfile",
+							"pop file",
+							"rafmod",
+							"wave",
+						],
+						title: "Mission Maker",
+					},
 				],
-				href: "/sfm",
+				href: "/studio/film",
 				icon: ClapperboardIcon,
 				keywords: [
 					"easy sfm",
 					"sfm",
 					"source filmmaker",
+					"studio",
 					"film",
 					"poster",
 					"gif",

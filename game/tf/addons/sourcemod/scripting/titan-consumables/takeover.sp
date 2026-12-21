@@ -107,6 +107,7 @@ bool Takeover_Claim(int kind, int client, const char[] value, bool presentOnly, 
 /** The chat refusal of a claim still cooling down (the item is not spent). */
 void Takeover_PrintCooldown(int client, int kind)
 {
-	Titan_PrintPlain(client, "\x07FF4040Someone just used one. Try again in %d seconds. The item was not consumed.",
-		Takeover_CooldownLeft(kind));
+	int left = Takeover_CooldownLeft(kind);
+	Titan_PrintPlain(client, "\x07FF4040Someone just used one. Try again in %d %s. The item was not consumed.",
+		left, left == 1 ? "second" : "seconds");
 }

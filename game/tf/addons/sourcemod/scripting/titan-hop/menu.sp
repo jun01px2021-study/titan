@@ -382,7 +382,8 @@ static void Menu_Confirm(int client, const char[] id)
 	panel.DrawText(line);
 	if (server.bots > 0)
 	{
-		Format(line, sizeof(line), "Players: %d/%d (+%d bots)", server.players, server.slots, server.bots);
+		Format(line, sizeof(line), "Players: %d/%d (+%d %s)", server.players, server.slots, server.bots,
+			server.bots == 1 ? "bot" : "bots");
 	}
 	else
 	{

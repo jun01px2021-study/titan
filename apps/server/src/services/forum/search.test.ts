@@ -1,0 +1,228 @@
+// Forum search (#1234) against the local replica set (throwaway db).
+// Run: cd apps/server && bun test src/services/forum/search.test.ts
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+	createDb,
+	ForumCategoryModel,
+	ForumCommentModel,
+	ForumThreadModel,
+	mongoose,
+	ProfileModel,
+	UserModel,
+} from "@hype/db";
+import {
+	clearTestDatabase,
+	resetTestDatabase,
+	SERVER_TEST_DB_URL,
+} from "../../testing/db";
+import { createComment } from "./comments";
+import { listThreads } from "./feeds";
+import { excerptAround, rankHits, searchOffset } from "./search";
+import type { Viewer } from "./shared";
+import { staffUpdateThread } from "./staff-actions";
+import { createThread } from "./threads";
+
+let seq = 0;
+async function makeUser(
+	role = "user"
+): Promise<Viewer & { steamId: string; name: string }> {
+	seq += 1;
+	const steamId = String(76_561_198_200_000_000n + BigInt(seq));
+	const name = `searcher${seq}`;
+	const userId = new mongoose.Types.ObjectId();
+	await UserModel.create({
+		_id: userId,
+		email: `${steamId}@steam.invalid`,
+		name,
+		role,
+		steamId,
+	});
+	await ProfileModel.create({ name, steamId, userId });
+	return { id: String(userId), name, role, steamId };
+}
+
+const ids = (items: { id: string }[]) => items.map((t) => t.id);
+const DAY_MS = 86_400_000;
+
+describe("search helpers", () => {
+	test("excerptAround keeps the words around the match", () => {
+		const text = `${"lead in words ".repeat(30)}the medic payload trick ${"tail ".repeat(40)}`;
+		const out = excerptAround(text, "Medic Payload", 80);
+		expect(out).toContain("medic payload");
+		expect(out.startsWith("…")).toBe(true);
+		expect(out.endsWith("…")).toBe(true);
+		expect(excerptAround("short text", "short", 80)).toBe("short text");
+		// Not found: from the start.
+		expect(excerptAround(text, "absent", 20).startsWith("lead")).toBe(true);
+	});
+
+	test("searchOffset only reads small whole numbers", () => {
+		expect(searchOffset(undefined)).toBe(0);
+		expect(searchOffset("15")).toBe(15);
+		expect(searchOffset("-1")).toBe(0);
+		expect(searchOffset("abc")).toBe(0);
+		expect(searchOffset("99999")).toBe(0);
+	});
+
+	test("rankHits orders by match, newest or replies", () => {
+		const hit = (id: string, score: number, at: number, comments: number) => ({
+			at,
+			score,
+			thread: { _id: id, commentCount: comments },
+		});
+		const hits = [hit("a", 1, 30, 5), hit("b", 5, 10, 1), hit("c", 2, 20, 9)];
+		const order = (sort: "relevance" | "newest" | "replies") =>
+			rankHits(hits, sort).map((h) => h.thread._id);
+		expect(order("relevance")).toEqual(["b", "c", "a"]);
+		expect(order("newest")).toEqual(["a", "c", "b"]);
+		expect(order("replies")).toEqual(["c", "a", "b"]);
+	});
+});
+
+beforeAll(async () => {
+	await createDb({ DATABASE_URL: SERVER_TEST_DB_URL, NODE_ENV: "test" });
+	await resetTestDatabase();
+	await Promise.all([
+		ForumThreadModel.createIndexes(),
+		ForumCommentModel.createIndexes(),
+	]);
+}, 60_000);
+
+afterAll(async () => {
+	await clearTestDatabase();
+	await mongoose.disconnect();
+});
+
+describe("forum search", () => {
+	test("finds replies, keeps archived threads, filters and sorts", async () => {
+		const author = await makeUser();
+		const replier = await makeUser();
+		const mod = await makeUser("admin");
+		const guides = await ForumCategoryModel.create({ name: "Guides" });
+
+		const byTitle = await createThread(author, {
+			message: "how to rocket jump over the gate",
+			tagIds: [String(guides._id)],
+			title: "Sticky trimping guide",
+		});
+		const byReply = await createThread(author, {
+			message: "what loadout should I run",
+			tagIds: [],
+			title: "Loadout question",
+		});
+		await createComment(author, byReply.id, { content: "any ideas?" });
+		const reply = await createComment(replier, byReply.id, {
+			content: "Try sticky trimping on the second point, it is quick.",
+		});
+		const replyId = reply.comment.id;
+
+		// Both: the title match and the reply-only match, the reply linked.
+		const found = await listThreads({ feed: "search", q: "sticky trimping" });
+		expect(ids(found.items)).toEqual(
+			expect.arrayContaining([byTitle.id, byReply.id])
+		);
+		const titleHit = found.items.find((t) => t.id === byTitle.id);
+		const replyHit = found.items.find((t) => t.id === byReply.id);
+		expect(titleHit?.match).toBeNull();
+		expect(replyHit?.match?.commentId).toBe(replyId);
+		expect(replyHit?.match?.author.name).toBe(replier.name);
+		expect(replyHit?.match?.excerpt.toLowerCase()).toContain("sticky trimping");
+		// Best match first: the title weighs more than a reply.
+		expect(found.items[0]?.id).toBe(byTitle.id);
+
+		// Most replies first.
+		const busiest = await listThreads({
+			feed: "search",
+			q: "sticky trimping",
+			sort: "replies",
+		});
+		expect(busiest.items[0]?.id).toBe(byReply.id);
+
+		// Category: only the tagged thread.
+		const inGuides = await listThreads({
+			category: String(guides._id),
+			feed: "search",
+			q: "sticky trimping",
+		});
+		expect(ids(inGuides.items)).toEqual([byTitle.id]);
+
+		// Date range: an old reply falls out of "past week" and into "older".
+		await ForumCommentModel.updateOne(
+			{ _id: replyId },
+			{ createdAt: new Date(Date.now() - 400 * DAY_MS) }
+		);
+		const recent = await listThreads({
+			feed: "search",
+			from: new Date(Date.now() - 7 * DAY_MS),
+			q: "sticky trimping",
+		});
+		expect(ids(recent.items)).toEqual([byTitle.id]);
+		const older = await listThreads({
+			feed: "search",
+			q: "sticky trimping",
+			to: new Date(Date.now() - 365 * DAY_MS),
+		});
+		expect(ids(older.items)).toEqual([byReply.id]);
+
+		// Archived threads stay in the results, marked archived.
+		await staffUpdateThread(
+			{ id: mod.id, name: mod.name, role: "admin", steamId: mod.steamId },
+			byTitle.id,
+			{ archived: true }
+		);
+		const withArchived = await listThreads({
+			feed: "search",
+			q: "sticky trimping",
+		});
+		expect(withArchived.items.find((t) => t.id === byTitle.id)?.archived).toBe(
+			true
+		);
+
+		// Deleted replies are not found.
+		await ForumCommentModel.updateOne({ _id: replyId }, { deleted: 1 });
+		const afterDelete = await listThreads({
+			feed: "search",
+			q: "sticky trimping",
+		});
+		expect(ids(afterDelete.items)).not.toContain(byReply.id);
+	});
+
+	test("pages through results by offset", async () => {
+		const author = await makeUser();
+		const made: string[] = [];
+		for (let i = 0; i < 3; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: threads are made one after another so the pages have a known order
+			const t = await createThread(author, {
+				message: `body ${i}`,
+				tagIds: [],
+				title: `Pagination medic ${i}`,
+			});
+			made.push(t.id);
+		}
+		const first = await listThreads({
+			feed: "search",
+			limit: 2,
+			q: "pagination medic",
+			sort: "newest",
+		});
+		expect(first.items).toHaveLength(2);
+		expect(first.nextCursor).toBe("2");
+		const second = await listThreads({
+			cursor: first.nextCursor ?? undefined,
+			feed: "search",
+			limit: 2,
+			q: "pagination medic",
+			sort: "newest",
+		});
+		expect(second.nextCursor).toBeNull();
+		expect([...ids(first.items), ...ids(second.items)].sort()).toEqual(
+			[...made].sort()
+		);
+	});
+
+	test("short terms are refused", async () => {
+		await expect(
+			listThreads({ feed: "search", q: "abc" })
+		).rejects.toMatchObject({ code: "SEARCH_TOO_SHORT" });
+	});
+});

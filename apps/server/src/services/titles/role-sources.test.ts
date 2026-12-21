@@ -29,10 +29,10 @@ const {
 	StartupOrderModel,
 } = await import("@hype/db");
 await import("../../services");
-const { activeTitleKeys } = await import("./grants");
-const { eventHostIds, registryAddresses, sponsorIds } = await import(
-	"./role-sources"
+const { activeTitleKeys, ensureGrant, ensureTitleDefinition } = await import(
+	"./grants"
 );
+const { registryAddresses, sponsorIds } = await import("./role-sources");
 const { runRoleTitleSync } = await import("./role-sync");
 const { makePlayer, makePlayers } = await import("./testing");
 
@@ -135,47 +135,32 @@ describe("event hosts", () => {
 		]);
 	});
 
-	test("only approved events that ended on a titan server count", async () => {
-		const [ran, bare, pending, removed, elsewhere, soon, legacy] =
-			await makePlayers(7);
-		await hosted(ran);
-		await hosted(bare, { serverIp: "203.0.113.5" });
-		await hosted(pending, { pending: true });
-		await hosted(removed, { deleted: true });
-		await hosted(elsewhere, { serverIp: "192.0.2.1:27015" });
-		await hosted(soon, { endAt: ahead(HOUR), startAt: ago(HOUR) });
-		await hosted(legacy, { endAt: null });
-		// A bare host that two servers share names neither of them.
-		await hosted(removed, { serverIp: "203.0.113.9" });
-		// System events have no host.
-		await hosted(ran, { hostId: null });
-
-		expect(ids(await eventHostIds(new Date()))).toEqual(
-			ids([ran.userId, bare.userId, legacy.userId])
-		);
-		expect(ids(await eventHostIds(new Date(), [bare.userId]))).toEqual(
-			ids([bare.userId])
-		);
-	});
-
-	test("the title comes with one notice, unequipped, and goes with the event", async () => {
+	test("Event host is no title: every grant of it is taken back (#836)", async () => {
 		await runRoleTitleSync();
-		const host = await makePlayer();
-		await hosted(host);
-		await hosted(host, { endAt: ago(DAY), startAt: ago(DAY + HOUR) });
+		await ensureTitleDefinition({
+			color: "7DB4E6",
+			key: "event.host",
+			text: "Event host",
+		});
+		const [past, staffGiven, running] = await makePlayers(3);
+		await hosted(past);
+		await hosted(running, { endAt: ahead(HOUR), startAt: ago(HOUR) });
+		for (const [player, source] of [
+			[past, "role-sync"],
+			[staffGiven, "staff"],
+			[running, "season"],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: three grants
+			await ensureGrant({ key: "event.host", source, userId: player.userId });
+		}
 
-		expect(await runRoleTitleSync()).toMatchObject({ granted: 1 });
-		expect(await keysOf(host)).toEqual(["event.host"]);
-		expect(await notices(host)).toBe(1);
+		expect(await runRoleTitleSync()).toMatchObject({ granted: 0, revoked: 3 });
+		for (const player of [past, staffGiven, running]) {
+			// biome-ignore lint/performance/noAwaitInLoops: three players
+			expect(await keysOf(player)).toEqual([]);
+		}
+		expect(await runRoleTitleSync()).toMatchObject({ granted: 0, revoked: 0 });
 		expect(await LoadoutSlotModel.countDocuments({})).toBe(0);
-		expect(await runRoleTitleSync()).toMatchObject({ granted: 0 });
-
-		await EventModel.updateMany(
-			{ hostId: host.userId },
-			{ $set: { deleted: true } }
-		);
-		expect(await runRoleTitleSync()).toMatchObject({ revoked: 1 });
-		expect(await keysOf(host)).toEqual([]);
 	});
 });
 

@@ -1,4 +1,4 @@
-// Staff review of player jobs (paid contracts designed by players).
+// Staff review of player bounties (paid contracts designed by players).
 import {
 	PLAYER_CONTRACT_QUEUES,
 	type PlayerContractQueue,
@@ -11,7 +11,7 @@ import { PlayerContractQueueView } from "@/components/player-contracts/admin-que
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Player jobs" };
+export const metadata: Metadata = { title: "Player bounties" };
 
 const PATH = "/admin/progression/player-contracts";
 const PAGE_RE = /^\d{1,4}$/;
@@ -37,8 +37,8 @@ export default async function PlayerJobsAdminPage({
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Jobs players designed and paid for. New authors wait here; unreviewed jobs are refunded after 72 hours."
-				title="Player jobs"
+				description="Contracts players designed and paid for. New authors wait here; unreviewed contracts are refunded after 72 hours."
+				title="Player bounties"
 			/>
 			<PlayerContractQueueView data={data} tab={tab} />
 		</PageContainer>

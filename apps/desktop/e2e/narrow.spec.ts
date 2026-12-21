@@ -14,7 +14,7 @@ const NARROW = { height: 860, width: 520 };
 /** tauri.conf.json `minWidth` × `minHeight`. */
 const MINIMUM = { height: 600, width: 900 };
 const WIDE = { height: 760, width: 1024 };
-const PAGE_NAMES = ["Home", "Feed", "Downloads", "Servers", "HUDs"];
+const PAGE_NAMES = ["Home", "Feed", "Downloads", "HUDs", "Installations"];
 const SERVERS = [
 	"Titan SEA #4 — Chill Zone",
 	"Titan SEA #2 — Payload",
@@ -150,6 +150,11 @@ test.describe("narrow window, 520 px", () => {
 		await expect(
 			rail.getByRole("button", { name: "Play Team Fortress 2" })
 		).toBeVisible();
+		// Servers is the lightning under PLAY (#1266), a square like it.
+		const servers = rail.getByRole("button", { exact: true, name: "Servers" });
+		await expect(servers).toBeVisible();
+		await expect(servers).toHaveAttribute("title", "Servers");
+		expect((await boxOf(servers)).width).toBeLessThanOrEqual(48);
 		await expect(
 			rail.getByRole("button", { name: /^Account menu for / })
 		).toBeVisible();
@@ -291,10 +296,7 @@ for (const theme of THEMES) {
 		await rail.getByRole("button", { name: "Play Team Fortress 2" }).click();
 		await expect(rail.getByRole("status")).toHaveText("Playing");
 		await shot(page, `${theme}-520-playing`);
-		await page
-			.getByRole("navigation", { name: "Pages" })
-			.getByRole("button", { name: "Servers" })
-			.hover();
+		await rail.getByRole("button", { exact: true, name: "Servers" }).hover();
 		await expect(page.getByRole("tooltip")).toHaveText("Servers");
 		await shot(page, `${theme}-520-tooltip`);
 	});

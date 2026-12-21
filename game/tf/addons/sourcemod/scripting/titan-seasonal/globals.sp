@@ -7,7 +7,6 @@
 bool g_bApi;
 bool g_bLaw;
 bool g_bEconomy;
-bool g_bIdle;
 bool g_bAttrib;
 
 Handle g_hEventHud;
@@ -15,12 +14,10 @@ Handle g_hSDKUpdateObjectiveResource;
 Handle g_hSDKEquipWearable;
 
 bool g_bSnowSetting[MAXPLAYERS + 1];
-bool g_bInSpawn[MAXPLAYERS + 1];
 
 void Seasonal_ResetClient(int client)
 {
 	g_bSnowSetting[client] = true;
-	g_bInSpawn[client] = false;
 	RickMay_ResetClient(client);
 }
 
@@ -39,9 +36,9 @@ void Seasonal_LoadSettings(int client)
 	bool snow = !TitanAPI_GetSetting(client, "snow", value) || value != 0;
 	if (snow != g_bSnowSetting[client])
 	{
-		// Changed in the settings menu or on the website: show or hide it now (winter.sp).
+		// Changed in the settings menu or on the website: show or hide it now (weather.sp).
 		g_bSnowSetting[client] = snow;
-		Winter_ApplySetting(client);
+		Weather_ApplySetting(client);
 	}
 }
 
@@ -139,40 +136,36 @@ int Seasonal_HumanCount()
 	return count;
 }
 
-bool Seasonal_IsIdle(int client)
+/**
+ * Fresh spots for the holiday spawns (bosses, the zombie horde, Rick May
+ * statues, rare spells) from the shared spot finder (include/titan/spots.inc,
+ * #948): a nav mesh spot first, then near a player, then near a pack, each
+ * checked for ground, room, spawn rooms, hurt triggers, objectives, players,
+ * spacing and fairness. Fills slots 0..found-1 and returns found; the other
+ * slots keep their last point.
+ */
+int Seasonal_SaveSpots(float slots[][3], int count)
 {
-	return g_bIdle && IdleSys_IsClientIdle(client);
+	TitanSpotOptions opt;
+	opt.Init();
+	opt.count = count;
+	float spots[TITAN_SPOTS_MAX][3];
+	TitanSpotSource sources[TITAN_SPOTS_MAX];
+	int found = TitanSpots_Find(spots, sources, opt);
+	for (int i = 0; i < found && i < count; i++)
+	{
+		slots[i] = spots[i];
+	}
+	return found < count ? found : count;
 }
 
-/** Legacy GetRandomAliveNonAFKPlayer: on the ground, not AFK, outside spawn (unless allowed), humans in MvM. */
-int Seasonal_RandomAlivePlayer(bool allowInSpawn = false)
+/** Seasonal_SaveSpots for one slot. */
+void Seasonal_SaveSpot(float pos[3])
 {
-	int candidates[MAXPLAYERS + 1];
-	int count = 0;
-	bool mvm = Seasonal_IsMvM();
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (!IsClientInGame(i) || !IsPlayerAlive(i) || !(GetEntityFlags(i) & FL_ONGROUND))
-		{
-			continue;
-		}
-		bool bot = IsFakeClient(i);
-		if ((!bot && Seasonal_IsIdle(i)) || (mvm && bot) || (!allowInSpawn && g_bInSpawn[i]))
-		{
-			continue;
-		}
-		candidates[count++] = i;
-	}
-	return count == 0 ? -1 : candidates[GetRandomInt(0, count - 1)];
-}
-
-void Seasonal_SavePosition(float pos[3], bool allowInSpawn)
-{
-	int client = Seasonal_RandomAlivePlayer(allowInSpawn);
-	if (client > 0)
-	{
-		GetClientAbsOrigin(client, pos);
-	}
+	float one[1][3];
+	one[0] = pos;
+	Seasonal_SaveSpots(one, 1);
+	pos = one[0];
 }
 
 /** HUD line to every human (legacy g_hLootingHud announcements). */
@@ -277,32 +270,5 @@ void Seasonal_StripHats(int client)
 		{
 			RemoveEntity(entity);
 		}
-	}
-}
-
-/** Respawn-room tracking (legacy Hook_EnterSpawn / Hook_LeaveSpawn): random spawn spots avoid spawn rooms. */
-public void Hook_EnterSpawn(int room, int client)
-{
-	if (client > 0 && client <= MaxClients && IsClientInGame(client) && IsPlayerAlive(client))
-	{
-		g_bInSpawn[client] = true;
-	}
-}
-
-public void Hook_LeaveSpawn(int room, int client)
-{
-	if (client > 0 && client <= MaxClients)
-	{
-		g_bInSpawn[client] = false;
-	}
-}
-
-/** Track respawn rooms (legacy titan/event.sp OnEntityCreated func_respawnroom). */
-void Seasonal_OnEntityCreated(int entity, const char[] classname)
-{
-	if (StrEqual(classname, "func_respawnroom", false))
-	{
-		SDKHook(entity, SDKHook_StartTouch, Hook_EnterSpawn);
-		SDKHook(entity, SDKHook_EndTouch, Hook_LeaveSpawn);
 	}
 }

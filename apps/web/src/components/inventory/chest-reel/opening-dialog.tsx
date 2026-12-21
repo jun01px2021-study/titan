@@ -1,6 +1,6 @@
 "use client";
 
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -11,9 +11,14 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { ArrowUpIcon, KeyRoundIcon, PackageOpenIcon } from "lucide-react";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { itemKindLabel } from "@/components/items/item-type-info";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import {
+	ItemRevealCard,
+	rolledLine,
+} from "@/components/unbox/item-reveal-card";
 import { qualityColor } from "@/lib/items";
 
 import { previewCommand } from "../constants";
@@ -63,6 +68,7 @@ export function OpeningDialog({
 	}
 	const many = results.length > 1;
 	const color = qualityColor(featured.item.quality);
+	const rolled = rolledLine(featured.level, featured.item.levelRange);
 
 	return (
 		<Dialog onOpenChange={(open) => (open ? null : onClose())} open>
@@ -88,59 +94,36 @@ export function OpeningDialog({
 					</DialogDescription>
 				</DialogHeader>
 
-				<ChestReel
-					fillers={fillers}
-					onLanded={() => setLanded(true)}
-					seed={featured.inventoryId}
-					skip={skipped}
-					won={featured.item}
+				{landed ? (
+					// After the spin the pull turns over on its own card (#852).
+					<div
+						className="ir-inline"
+						style={{ "--rar": color } as CSSProperties}
+					>
+						<ItemRevealCard
+							item={{ ...featured.item, level: featured.level ?? null }}
+							key={featured.inventoryId}
+							size="md"
+						/>
+					</div>
+				) : (
+					<ChestReel
+						fillers={fillers}
+						onLanded={() => setLanded(true)}
+						seed={featured.inventoryId}
+						skip={skipped}
+						won={featured.item}
+					/>
+				)}
+
+				<OpeningStatus
+					count={results.length}
+					featured={featured}
+					landed={landed}
+					rolled={rolled}
 				/>
 
-				{/* Reserved height: the dialog does not jump when the reel stops. */}
-				<div aria-live="polite" className="min-h-16 text-center" role="status">
-					{landed ? (
-						<>
-							<p
-								className="font-display font-extrabold text-2xl uppercase leading-tight"
-								style={{ color }}
-							>
-								{featured.item.quality}{" "}
-								<ColouredText text={featured.item.name} />
-							</p>
-							<p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm">
-								{many ? <span>Best pull of {results.length}</span> : null}
-								<span>{itemTypeName(featured.item.type)}</span>
-								<ResultPills result={featured} />
-							</p>
-						</>
-					) : (
-						<p className="pt-3 text-muted-foreground text-sm">Rolling</p>
-					)}
-				</div>
-
-				{landed && many ? (
-					<ItemGrid className="max-h-[38vh] overflow-y-auto">
-						{results.map((r) => (
-							<ItemTile
-								badge={
-									r.upgraded ? (
-										<span className="absolute bottom-0.5 left-0.5 flex size-4 items-center justify-center rounded-full bg-success text-background">
-											<ArrowUpIcon
-												aria-label="Rarity upgrade"
-												className="size-3"
-											/>
-										</span>
-									) : null
-								}
-								item={r.item}
-								key={r.inventoryId}
-								onClick={() =>
-									copyToClipboard(previewCommand(r.item), "Preview command")
-								}
-							/>
-						))}
-					</ItemGrid>
-				) : null}
+				{landed && many ? <HaulGrid results={results} /> : null}
 
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="flex items-center gap-2 text-sm">
@@ -155,32 +138,13 @@ export function OpeningDialog({
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						{landed ? (
-							<>
-								{many ? null : (
-									<Button
-										onClick={() =>
-											copyToClipboard(
-												previewCommand(featured.item),
-												"Preview command"
-											)
-										}
-										variant="ghost"
-									>
-										Copy preview command
-									</Button>
-								)}
-								{onOpenAnother ? (
-									<Button
-										disabled={busy}
-										onClick={onOpenAnother}
-										variant="secondary"
-									>
-										<PackageOpenIcon />
-										Open another
-									</Button>
-								) : null}
-								<Button onClick={onClose}>Done</Button>
-							</>
+							<LandedActions
+								busy={busy}
+								featured={featured}
+								many={many}
+								onClose={onClose}
+								onOpenAnother={onOpenAnother}
+							/>
 						) : (
 							<Button onClick={() => setSkipped(true)} variant="secondary">
 								Skip
@@ -190,6 +154,100 @@ export function OpeningDialog({
 				</div>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/** Under the card: "Rolling", then what landed (read out to screen readers). */
+function OpeningStatus({
+	count,
+	featured,
+	landed,
+	rolled,
+}: {
+	count: number;
+	featured: ChestResult;
+	landed: boolean;
+	rolled: string;
+}) {
+	return (
+		<div aria-live="polite" className="min-h-8 text-center" role="status">
+			{landed ? (
+				<>
+					<p className="sr-only">
+						{featured.item.quality} {plainText(featured.item.name)},{" "}
+						{itemKindLabel({ ...featured.item, level: featured.level })}
+					</p>
+					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm">
+						{count > 1 ? <span>Best pull of {count}</span> : null}
+						{rolled ? <span>{rolled}</span> : null}
+						<ResultPills result={featured} />
+					</p>
+				</>
+			) : (
+				<p className="pt-3 text-muted-foreground text-sm">Rolling</p>
+			)}
+		</div>
+	);
+}
+
+/** Every item from a multi-chest open; a tile copies its preview command. */
+function HaulGrid({ results }: { results: ChestResult[] }) {
+	return (
+		<ItemGrid className="max-h-[38vh] overflow-y-auto">
+			{results.map((r) => (
+				<ItemTile
+					badge={
+						r.upgraded ? (
+							<span className="absolute bottom-0.5 left-0.5 flex size-4 items-center justify-center rounded-full bg-success text-background">
+								<ArrowUpIcon aria-label="Rarity upgrade" className="size-3" />
+							</span>
+						) : null
+					}
+					item={{ ...r.item, level: r.level ?? null }}
+					key={r.inventoryId}
+					onClick={() =>
+						copyToClipboard(previewCommand(r.item), "Preview command")
+					}
+				/>
+			))}
+		</ItemGrid>
+	);
+}
+
+/** After the landing: copy the preview command (one chest), open another, done. */
+function LandedActions({
+	busy,
+	featured,
+	many,
+	onClose,
+	onOpenAnother,
+}: {
+	busy: boolean;
+	featured: ChestResult;
+	many: boolean;
+	onClose: () => void;
+	onOpenAnother?: () => void;
+}) {
+	return (
+		<>
+			{many ? null : (
+				<Button
+					onClick={() =>
+						copyToClipboard(previewCommand(featured.item), "Preview command")
+					}
+					variant="ghost"
+				>
+					Copy preview command
+				</Button>
+			)}
+			{onOpenAnother ? (
+				<Button disabled={busy} onClick={onOpenAnother} variant="secondary">
+					<PackageOpenIcon />
+					Open another
+				</Button>
+			) : null}
+			<Button onClick={onClose}>Done</Button>
+		</>
 	);
 }
 

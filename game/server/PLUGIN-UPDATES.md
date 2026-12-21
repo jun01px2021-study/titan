@@ -1,9 +1,9 @@
 # Plugin updates without a restart (plugins.titan.tf)
 
 A build host publishes compiled `.smx` files; each server pulls them and stages them for the next map
-change. Nothing changes the map, reloads plugins or restarts the server: SourceMod reloads a plugin whose
-file changed when the map changes. For a change to `titan-api.smx` (other plugins depend on it) a
-restart is still the safe way.
+change. SourceMod reloads a plugin whose file changed when the map changes. On a server with no human
+players that happens at once (below, #1170); with players on it waits for the map change. Nothing restarts
+the server. For a change to `titan-api.smx` (other plugins depend on it) a restart is still the safe way.
 
 - Publish (build host, key in `/srv/pool/secrets/r2-plugin-builds`, write access to the
   `titan-plugin-builds` bucket only): `python3 game/scripts/plugin-upload.py --target titan --version <sha> out/*.smx`.
@@ -51,8 +51,17 @@ the server's own ones in `game/server/plugins/` (titan-lock, titan-ware, titan-c
   the server has none. They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested
   manifest, then each file against its own line) and are swapped in before the plugins. The log names what it leaves
   to `setup.sh` (other repos, translation subfolders, changed translations).
-- Chat warning: after a pull that staged anything, root writes `sm_say Plugin update <tag> is ready: it installs at the
-  next map change.` into the srcds console pipe (`PLUGIN_CONSOLE` in `/etc/plugin-pull/<instance>.env`).
+- Load at once on an empty server, one chat warning per map (#1170, `plugin_load.py`): after every run root (`--say`)
+  looks for pulls made since the current map started (SourceMod's `logs/L<date>.log` line `-------- Mapchange to <map>
+  --------`). Staged files waiting and no human player (`players.py`, public query on `PLUGIN_GAME_PORT`, default 27015):
+  it writes `changelevel <same map>` into the srcds console pipe (`PLUGIN_CONSOLE` in `/etc/plugin-pull/<instance>.env`),
+  once the map has run a minute and at most once per 5 minutes. The journal says
+  `titan-plugin-pull: no human players, changelevel <map> to load N staged plugin updates (<tag>)`, then at the new map
+  start `titan-plugin-pull: loaded N staged plugin updates on an empty server (<tag>, map <map>)`. With players on (or
+  no answer from the server) nothing reloads: `sm_say Plugin update <newest tag> is ready: it installs at the next map
+  change.` goes out once per map; later releases on the same map log `chat warning already given on this map`. No map
+  start in the SourceMod logs: no reload, one warning per pull as before. State in `/var/lib/plugin-pull`.
+- `--status` also says `staged, not loaded yet: ...` or `loaded: no pull since the map <map> started at <time>`.
 - Speed: the timer runs every minute and production uses `delay 0`; the release is up about a minute after a push to
   main, so a push is staged on the servers within about 3 minutes and loads at the next map change.
 - Do not list `Weapon-Multipliers` on a server that `setup.sh` built: the `tf2x10` and `tf2x1000` of that repo need
@@ -77,7 +86,7 @@ The sha256 shows that a download is whole. The attestation shows that the shared
 branch, so a release made or edited by hand is refused. It does not stop somebody who can push to that branch, and it
 does not stop an older attested release being put back. A plugin can do anything the game server's user can. So
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
-Tests: `python3 game/server/plugin_github_test.py`.
+Tests: `python3 game/server/plugin_github_test.py` and `python3 game/server/plugin_load_test.py`.
 
 ## x1000 weapon config from Weapon-Multipliers (titan #60)
 

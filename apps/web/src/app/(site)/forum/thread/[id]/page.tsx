@@ -1,4 +1,5 @@
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { cn } from "@hype/ui/lib/utils";
 // Legacy forum/thread/<id> (forum.php?id= + load_thread.php). `?source` opens the
 // "View Source" mode; `?edit` redirects to the edit form.
 import type { Metadata, Route } from "next";
@@ -7,16 +8,20 @@ import { cache } from "react";
 
 import { ComposerRoot } from "@/components/composer/composer-root";
 import { RelatedThreads } from "@/components/forum/related-threads";
+import { ThreadInsightsSlot } from "@/components/forum/thread-insights-slot";
 import { ThreadView } from "@/components/forum/thread-view";
 import {
 	COMMENTS_PAGE_SIZE,
+	type CommentItem,
 	type ForumCommentList,
 	type RelatedThreads as Related,
 	type ThreadDetail,
 } from "@/components/forum/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { describe, pageMetadata } from "@/lib/seo";
+import { type CommentInput, forumPostingNode } from "@/lib/seo-schema";
 
 const getThread = cache((id: string) =>
 	apiGetOrNull<ThreadDetail>(`/api/forum/threads/${encodeURIComponent(id)}`)
@@ -62,6 +67,53 @@ export async function generateMetadata({
 	});
 }
 
+/** A first-page comment (and its replies) as a schema.org Comment; folded ones stay out. */
+function commentInput(comment: CommentItem, threadPath: string): CommentInput {
+	return {
+		author: comment.author,
+		datePublished: comment.createdAt,
+		likes: comment.likes,
+		replies: comment.replies
+			.filter((reply) => !reply.fold)
+			.map((reply) => commentInput(reply, threadPath)),
+		text: htmlToPlainText(comment.html),
+		url: `${threadPath}#comment-${comment.id}`,
+	};
+}
+
+/** DiscussionForumPosting + breadcrumbs of a live thread. */
+function threadJsonLd(
+	thread: ThreadDetail["thread"],
+	comments: ForumCommentList
+) {
+	const path = `/forum/thread/${thread.id}`;
+	const [category] = thread.tags;
+	return [
+		forumPostingNode({
+			author: thread.author,
+			commentCount: thread.comments,
+			comments: comments.items
+				.filter((comment) => !comment.fold)
+				.map((comment) => commentInput(comment, path)),
+			dateModified: thread.editedAt,
+			datePublished: thread.createdAt,
+			headline: thread.title,
+			likeCount: thread.reactions,
+			path,
+			section: category?.name,
+			text: htmlToPlainText(thread.html),
+			viewCount: thread.views,
+		}),
+		breadcrumbList([
+			{ name: "Forum", path: "/forum" },
+			...(category
+				? [{ name: category.name, path: `/forum/category/${category.id}` }]
+				: []),
+			{ name: thread.title, path },
+		]),
+	];
+}
+
 export default async function ThreadPage({
 	params,
 	searchParams,
@@ -97,13 +149,21 @@ export default async function ThreadPage({
 	const replyable =
 		thread.deleted === 0 &&
 		!thread.locked &&
+		!thread.archived &&
 		(viewer.canComment || !viewer.signedIn);
+	// Its author and staff get the Insights card (#1213), on a computer beside
+	// the thread (canDelete: the author or a mod, on a live thread).
+	const insights = viewer.canDelete;
+	const aside = Boolean(related) || insights;
 
 	return (
 		<PageContainer>
+			{thread.deleted === 0 ? (
+				<JsonLd data={threadJsonLd(thread, comments)} />
+			) : null}
 			<ComposerRoot
 				// Desktop: the width of the thread column, beside the related list.
-				className={related ? "lg:mr-[calc(280px+2rem)]" : undefined}
+				className={aside ? "lg:mr-[calc(280px+2rem)]" : undefined}
 				replyable={replyable}
 				replyTo={thread.author.name}
 			>
@@ -115,9 +175,24 @@ export default async function ThreadPage({
 							initialSource={"source" in query}
 						/>
 					</div>
-					{related ? (
-						<aside className="lg:sticky lg:top-16 lg:self-start">
-							<RelatedThreads related={related} />
+					{aside ? (
+						<aside
+							// Only the card in it: that shows in the thread column on a phone.
+							// The card scrolls away; the related list below it stays put
+							// (sticky, and it scrolls inside itself).
+							className={cn("space-y-4", !related && "max-lg:hidden")}
+						>
+							{insights ? (
+								<ThreadInsightsSlot
+									className="hidden lg:flex"
+									detail={detail}
+								/>
+							) : null}
+							{related ? (
+								<div className="lg:sticky lg:top-16">
+									<RelatedThreads related={related} />
+								</div>
+							) : null}
 						</aside>
 					) : null}
 				</div>

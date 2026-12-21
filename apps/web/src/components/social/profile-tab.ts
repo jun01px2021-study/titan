@@ -1,6 +1,11 @@
-/** Tabs of /u/[steamId]; the active one lives in `?tab=` (linked from notifications). */
+/**
+ * Tabs of /u/[steamId]; the active one lives in `?tab=` (linked from
+ * notifications). "comments" is the Guestbook (comments on the profile
+ * itself); "replies" the player's replies on other people's posts (#965).
+ */
 export const PROFILE_TABS = [
 	"activity",
+	"replies",
 	"forum",
 	"achievements",
 	"statistics",

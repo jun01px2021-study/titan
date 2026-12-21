@@ -9,8 +9,8 @@ import { apiGetForPage } from "@/lib/api";
 import { getFeatureFlags } from "@/lib/feature-flags";
 
 export const metadata: Metadata = {
-	description: "Create new challenges, or manage existing ones.",
-	title: "Challenge Factory",
+	description: "Create new campaigns, or manage existing ones.",
+	title: "Campaign Factory",
 };
 
 const PATH = "/admin/challenges";
@@ -30,8 +30,8 @@ export default async function ChallengeFactoryPage() {
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader
-				description="Create challenge packs and challenges for events."
-				title="Challenge Factory"
+				description="Create campaigns and their contracts for events."
+				title="Campaign Factory"
 			/>
 			<ChallengeFactory initial={options} />
 		</PageContainer>

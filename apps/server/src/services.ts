@@ -5,6 +5,10 @@ import { log } from "evlog";
 import { ENV } from "./env.server";
 import { logEvent } from "./lib/request-log";
 import { welcomeNewPlayer } from "./services/core/welcome";
+import { emailSendingEnabled } from "./services/email/config";
+
+/** Lazy: the email outbox imports lib/http, which imports this file. */
+const signInLink = () => import("./services/email/sign-in-link");
 
 // Under `bun test` (NODE_ENV=test) autoIndex is off: a file that lets the app
 // open the connection gets a clean database whose indexes are all built before
@@ -18,6 +22,13 @@ if (ENV.NODE_ENV === "test" && !testFileOwnsConnection) {
 	await resetTestDatabase();
 }
 export const auth = createAuth(ENV, db, [], {
+	// Sign in with a one-time link to the confirmed contact email (#208).
+	emailLink: {
+		beforeSignIn: async (user) => (await signInLink()).beforeSignInLink(user),
+		enabled: emailSendingEnabled,
+		findAccount: async (email) => (await signInLink()).findSignInAccount(email),
+		sendLink: async (link) => (await signInLink()).sendSignInLink(link),
+	},
 	// Better Auth's own lines (plugin errors such as a failed Polar webhook,
 	// origin rejections) become structured events, on the request's wide
 	// event when there is one.

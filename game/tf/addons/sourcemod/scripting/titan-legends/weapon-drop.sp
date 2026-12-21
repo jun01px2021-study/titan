@@ -213,7 +213,7 @@ static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, in
 
 	char className[16];
 	LegendWeapon_ClassName(s_iDropClass, className, sizeof(className));
-	PrintToChatAll("\x07%s%s\x01 dropped its signature weapon! The first \x05%s\x01 to grab it fights with the legend's stats.",
+	Titan_PrintPlainAll("\x07%s%s\x01 dropped its signature weapon! The first \x05%s\x01 to grab it fights with the legend's stats.",
 		s_sDropColor, s_sDropTitle, className);
 	char text[64];
 	Format(text, sizeof(text), "Legend weapon (%s)", className);
@@ -345,7 +345,7 @@ public Action Timer_WeaponDropTick(Handle timer, any gen)
 	}
 	if (GetGameTime() >= s_fDropExpires)
 	{
-		PrintToChatAll("The weapon of \x07%s%s\x01 vanished.", s_sDropColor, s_sDropTitle);
+		Titan_PrintPlainAll("The weapon of \x07%s%s\x01 vanished.", s_sDropColor, s_sDropTitle);
 		WeaponDrop_Clear();
 		return Plugin_Stop;
 	}

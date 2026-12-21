@@ -8,6 +8,10 @@
  *   - /commands seed   → docs/game/server-commands.txt, the bulk-import format
  *     of POST /servers/admin/commands/bulk (`command|aliases|description|type`),
  *     used by `db:seed:demo` and pasted by root on the admin commands page.
+ *   - /commands list   → apps/server/src/services/servers/commands.generated.json,
+ *     every player and staff command plus the live server's stock and
+ *     third-party ones (docs/game/live-commands); the API syncs the site's
+ *     list from it at each start (titantf/titan#103, commands-site.ts).
  *
  * Each plugin of game/plugins.txt is walked through its include graph (like
  * spcomp), comments are stripped, and every `RegConsoleCmd` / `RegAdminCmd` /
@@ -21,12 +25,21 @@
  * The check also runs as `bun run game:test` (scripts/game/docs-gen.test.ts,
  * CI `game` / backend job) and `bun run docs:check`.
  */
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 import { toPosix } from "../lib/posix-path";
+import {
+	PLAYER_PREFIX,
+	renderServerCommands,
+	renderSiteCommands,
+	sectionOf,
+} from "./commands-site";
+import { devPages } from "./docs-gen-dev-commands";
+import { idPages } from "./docs-gen-ids";
+import { nativePages } from "./docs-gen-natives";
+import { liveOnlyCommands } from "./live-commands";
 import { listedPlugins, ROOT, resolveInclude, SCRIPTING } from "./plugin-deps";
-import { PLUGIN_SECTIONS } from "./plugin-sections";
 
 /* --------------------------------- sources -------------------------------- */
 
@@ -156,7 +169,6 @@ const ONLY_LITERALS_RE = /^\s*(?:"(?:[^"\\]|\\.)*"\s*)+$/u;
 
 const ESCAPE_RE = /\\(?<char>.)/gu;
 const SP_EXT_RE = /\.sp$/u;
-const LAST_ALIAS_RE = /,[^,]*$/u;
 
 const unescapeLiteral = (s: string) => s.replace(ESCAPE_RE, "$1");
 
@@ -469,13 +481,8 @@ export function allConvars(): Convar[] {
 
 /* -------------------------------- rendering ------------------------------- */
 
-const sectionOf = (plugin: string) => PLUGIN_SECTIONS[plugin] ?? plugin;
-
 const MDX_ESCAPE_RE = /[<>{}|\\]/gu;
 const MD_CELL_RE = /[\\|]/gu;
-/** `sm_x` is typed as `!x` in chat; other names are console-only commands. */
-const PLAYER_PREFIX = (name: string) =>
-	SM_PREFIX_RE.test(name) ? `!${name.replace(SM_PREFIX_RE, "")}` : name;
 
 /** Text for an MDX table cell (no JSX, no expressions, no column breaks). */
 const mdxText = (s: string) => s.replace(MDX_ESCAPE_RE, (c) => `\\${c}`);
@@ -634,33 +641,13 @@ export function renderConvars(convars: Convar[]): string {
 	return lines.join("\n");
 }
 
-/** Bulk-import lines for POST /servers/admin/commands/bulk (player commands). */
-export function renderServerCommands(commands: Command[]): string {
-	const clean = (s: string) => s.replaceAll("|", "/").trim();
-	return `${commands
-		.filter((c) => c.admin === null)
-		.map((c) => {
-			const [primary = "", ...aliases] = c.names.map(PLAYER_PREFIX);
-			let alias = aliases.join(", ");
-			if (alias.length > 256) {
-				alias = `${alias.slice(0, 252).replace(LAST_ALIAS_RE, "")}, …`;
-			}
-			return [
-				clean(usage(primary, c.help)),
-				clean(alias),
-				clean(c.help),
-				sectionOf(c.plugin),
-			].join("|");
-		})
-		.join("\n")}\n`;
-}
-
 /* ---------------------------------- files --------------------------------- */
 
 export const OUTPUTS = {
 	commandsMdx: "apps/fumadocs/content/docs/commands.mdx",
 	convars: "docs/game/CONVARS.md",
 	serverCommands: "docs/game/server-commands.txt",
+	siteCommands: "apps/server/src/services/servers/commands.generated.json",
 	staff: "docs/ops/staff-commands.md",
 } as const;
 
@@ -679,6 +666,9 @@ function spliceGenerated(page: string, block: string): string {
 export function generate(): Map<string, string> {
 	const commands = allCommands();
 	assertOneOwnerPerName(commands);
+	const known = new Set(
+		commands.flatMap((c) => c.names.map((n) => n.toLowerCase()))
+	);
 	const convars = allConvars();
 	const page = readFileSync(join(ROOT, OUTPUTS.commandsMdx), "utf8");
 	return new Map([
@@ -688,7 +678,14 @@ export function generate(): Map<string, string> {
 		],
 		[OUTPUTS.staff, renderStaffCommands(commands)],
 		[OUTPUTS.convars, renderConvars(convars)],
-		[OUTPUTS.serverCommands, renderServerCommands(commands)],
+		[OUTPUTS.serverCommands, renderServerCommands(commands, usage)],
+		[
+			OUTPUTS.siteCommands,
+			renderSiteCommands([...commands, ...liveOnlyCommands(known)], usage),
+		],
+		...idPages(),
+		...nativePages(),
+		...devPages(commands, convars),
 	]);
 }
 
@@ -721,6 +718,7 @@ if (import.meta.main) {
 		console.log("docs-gen: commands, staff commands and convars are current");
 	} else {
 		for (const [path, content] of generate()) {
+			mkdirSync(dirname(join(ROOT, path)), { recursive: true });
 			writeFileSync(join(ROOT, path), content);
 			console.log(`wrote ${path}`);
 		}

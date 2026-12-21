@@ -1,6 +1,7 @@
 // Tests of titan-seasonal's holiday calendar logic (titan-seasonal/pure.sp):
 // the bootstrap paths and what a forced `titan_force_holiday` value switches
-// on. Run by `bun run game:test:sm`.
+// on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
+// #1243). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -8,6 +9,7 @@
 
 #include "harness.sp"
 #include "../titan-seasonal/pure.sp"
+#include "../titan-seasonal/newyear_pure.sp"
 
 public Plugin myinfo =
 {
@@ -25,6 +27,9 @@ public void OnPluginStart()
 	Tests_Run("Holiday_ApplyForced single", Test_ForcedSingle);
 	Tests_Run("Holiday_ApplyForced groups", Test_ForcedGroups);
 	Tests_Run("Holiday_ApplyForced out of range", Test_ForcedOutOfRange);
+	Tests_Run("New Year calendar", Test_NewYearCalendar);
+	Tests_Run("New Year next midnight", Test_NewYearNextMidnight);
+	Tests_Run("New Year places", Test_NewYearPlaces);
 	Tests_End();
 }
 
@@ -109,4 +114,64 @@ void Test_ForcedOutOfRange()
 	holidays[Holiday_Lunar] = true;
 	Holiday_ApplyForced(12, holidays);
 	AssertEq("12 is no holiday", CountActive(holidays), 0);
+}
+
+// The New Year midnights into 2027 (#1243): 2027-01-01 00:00 UTC is 1798761600.
+#define TEST_NY_2027 1798761600
+
+void Test_NewYearCalendar()
+{
+	AssertEq("epoch is day 0", NY_DaysFromCivil(1970, 1, 1), 0);
+	AssertEq("2027-01-01 is day 20819", NY_DaysFromCivil(2027, 1, 1), TEST_NY_2027 / 86400);
+	int year, month, day;
+	NY_CivilFromDays(TEST_NY_2027 / 86400 - 1, year, month, day);
+	AssertEq("day before: year", year, 2026);
+	AssertEq("day before: month", month, 12);
+	AssertEq("day before: day", day, 31);
+	AssertEq("YearOf 31 Dec", NY_YearOf(TEST_NY_2027 - 1), 2026);
+	AssertEq("YearNear 21 Dec", NY_YearNear(TEST_NY_2027 - 10 * 86400), 2027);
+	AssertEq("YearNear 1 Jan", NY_YearNear(TEST_NY_2027 + 5 * 3600), 2027);
+	char text[64];
+	NY_FormatUtc(TEST_NY_2027 - 14 * 3600, text, sizeof(text));
+	AssertStrEq("Kiritimati midnight in UTC", text, "2026-12-31 10:00 UTC");
+}
+
+void Test_NewYearNextMidnight()
+{
+	int at, hours, year;
+	AssertFalse("21 Dec: nothing near", NY_NextMidnight(TEST_NY_2027 - 10 * 86400, at, hours, year));
+	AssertTrue("31 Dec 09:00 UTC", NY_NextMidnight(TEST_NY_2027 - 15 * 3600, at, hours, year));
+	AssertEq("first zone", hours, 14);
+	AssertEq("first midnight", at, TEST_NY_2027 - 14 * 3600);
+	AssertEq("year it turns", year, 2027);
+	int tokyo = TEST_NY_2027 - 9 * 3600;
+	AssertTrue("10 s after Tokyo", NY_NextMidnight(tokyo + 10, at, hours, year));
+	AssertEq("still Tokyo while it lingers", hours, 9);
+	AssertTrue("50 s after Tokyo", NY_NextMidnight(tokyo + 50, at, hours, year));
+	AssertEq("then Singapore", hours, 8);
+	AssertTrue("1 Jan 11:59 UTC", NY_NextMidnight(TEST_NY_2027 + 11 * 3600 + 59 * 60, at, hours, year));
+	AssertEq("last zone", hours, -12);
+	AssertEq("last midnight", at, TEST_NY_2027 + 12 * 3600);
+	AssertFalse("after the last", NY_NextMidnight(TEST_NY_2027 + 12 * 3600 + 100, at, hours, year));
+}
+
+void Test_NewYearPlaces()
+{
+	char text[96];
+	NY_FirstPlace(9, text, sizeof(text));
+	AssertStrEq("first city", text, "Tokyo");
+	NY_Places(9, text, sizeof(text));
+	AssertStrEq("two cities", text, "Tokyo and Seoul");
+	NY_Places(8, text, sizeof(text));
+	AssertStrEq("three cities", text, "Singapore, Hong Kong and Perth");
+	NY_Places(14, text, sizeof(text));
+	AssertStrEq("one place", text, "Kiritimati");
+	NY_Places(15, text, sizeof(text));
+	AssertStrEq("no such zone", text, "");
+	NY_ZoneLabel(14, text, sizeof(text));
+	AssertStrEq("east label", text, "UTC+14");
+	NY_ZoneLabel(0, text, sizeof(text));
+	AssertStrEq("UTC label", text, "UTC");
+	NY_ZoneLabel(-5, text, sizeof(text));
+	AssertStrEq("west label", text, "UTC-5");
 }

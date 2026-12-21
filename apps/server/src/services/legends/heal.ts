@@ -38,6 +38,7 @@ import { legendTitle, postLegendFeeds, postLegendNews } from "./news";
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
 type GameHeal = NonNullable<LegendsGameResponse["heals"]>[number];
+type GameEscort = LegendsGameResponse["legends"][number]["escort"];
 
 export interface HealBoss {
 	_id: Id;
@@ -339,6 +340,16 @@ export function legendEscortOf(boss: {
 		maxHp: Math.round(maxHp),
 		name: escort.name,
 	};
+}
+
+/** The escort for the game plugin's poll: name and health while it lives, else null. */
+export function gameEscortOf(
+	boss: Parameters<typeof legendEscortOf>[0]
+): GameEscort {
+	const escort = legendEscortOf(boss);
+	return escort
+		? { hp: escort.hp, maxHp: escort.maxHp, name: escort.name }
+		: null;
 }
 
 /**

@@ -1,10 +1,20 @@
 // Shared contract between the email pipeline (core) and the templates (content).
 
-export const EMAIL_CATEGORIES = ["account", "recap", "news"] as const;
-export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
+import type { EmailCategory, EmailTopic } from "@hype/contracts/email-prefs";
+
+export {
+	EMAIL_CATEGORIES,
+	EMAIL_TOPICS,
+	type EmailCategory,
+	type EmailTopic,
+	type EmailUnsubscribeTarget,
+	OPT_IN_EMAIL_CATEGORIES,
+} from "@hype/contracts/email-prefs";
 
 export type EmailKind =
 	| "verify-address"
+	| "account-deleted"
+	| "sign-in-link"
 	| "receipt"
 	| "gift-received"
 	| "trade-offer"
@@ -16,7 +26,8 @@ export type EmailKind =
 	| "monthly-recap"
 	| "season-result"
 	| "birthday"
-	| "news";
+	| "news"
+	| "daily-digest";
 
 export interface RenderedEmail {
 	readonly html: string;
@@ -30,12 +41,27 @@ export interface EnqueueEmailInput {
 	readonly idempotencyKey: string;
 	readonly kind: EmailKind;
 	/**
-	 * verify-address only: the not yet verified address the code goes to.
-	 * Every other kind goes to the player's verified contact email.
+	 * verify-address: the not yet verified address the code goes to.
+	 * account-deleted: the verified address saved before the account was
+	 * erased. Every other kind goes to the player's verified contact email.
 	 */
 	readonly to?: string;
 	readonly userId: string;
 }
+
+/** Kinds sent to `to` as given, not looked up from the account. */
+export const ADDRESS_GIVEN_KINDS: ReadonlySet<EmailKind> = new Set([
+	"verify-address",
+	"account-deleted",
+]);
+
+/**
+ * Kinds whose outbox row is removed once it is sent or given up: mail to an
+ * account that no longer exists keeps no address behind.
+ */
+export const FORGET_AFTER_SEND_KINDS: ReadonlySet<EmailKind> = new Set([
+	"account-deleted",
+]);
 
 export type EnqueueEmailResult =
 	| { readonly status: "queued" }
@@ -52,6 +78,8 @@ export type EnqueueEmailResult =
 
 export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"verify-address": "required",
+	"account-deleted": "required",
+	"sign-in-link": "required",
 	receipt: "required",
 	"gift-received": "account",
 	"trade-offer": "account",
@@ -64,4 +92,17 @@ export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"season-result": "recap",
 	birthday: "recap",
 	news: "news",
+	"daily-digest": "digest",
+};
+
+/**
+ * The notification category of an instant mail. Its email switch has to be
+ * on too, and the mail's unsubscribe link turns off just that category.
+ */
+export const KIND_TOPIC: Partial<Record<EmailKind, EmailTopic>> = {
+	"gift-received": "store",
+	"market-sold": "market",
+	"ticket-reply": "support",
+	"trade-completed": "trading",
+	"trade-offer": "trading",
 };

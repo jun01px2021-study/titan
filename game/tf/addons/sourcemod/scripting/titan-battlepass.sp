@@ -27,7 +27,7 @@
 #include <titan/common/number>
 #include <titan/common/motd>
 #include <titan/common/chat>
-#include <titan/loading>
+#include <titan/common/loading>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-battlepass/globals.sp"

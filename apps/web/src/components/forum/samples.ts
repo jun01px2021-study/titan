@@ -70,6 +70,7 @@ export const SAMPLE_CATEGORIES: Category[] = [
 function sampleThread(index: number): ThreadListItem {
 	const shape = SHAPES[index % SHAPES.length] ?? SHAPES[0];
 	return {
+		archived: false,
 		author: {
 			avatar: "",
 			badge: null,

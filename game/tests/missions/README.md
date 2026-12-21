@@ -32,13 +32,18 @@ It does not test how hard a mission is, how it looks, or what happens with more 
 ```sh
 STORE=... SAS=... bash copy-live.sh             # on the live server
 python3 inventory.py mapcycle.txt allmaps.txt pops.txt tf2_misc_dir.vpk > missions.json
-python3 launch.py run1 missions.json 5 16 8      # 5 machines, 16 servers on each, gone after 8 hours at most
+LOCATION=westus2 python3 launch.py run1 missions.json 5 16 8   # 5 machines, 16 servers on each, gone after 8 hours at most
 gh workflow run mission-test.yml -f run=run1
 ```
 
 A job with `"talk": true` plays a Machine Attacks map with `titan-matalk` and its file from
 `game/custom/mvm/ma-talk` ([#715](https://github.com/titantf/titan/issues/715)); it passes only when the story ends and
 the plugin's log says it applied the file. Run each map with and without it to compare.
+
+The copy of the live server can be older than the rotation. Each machine then puts the missions of `REPO_REF` (default
+`origin/main`) over it as `setup.sh` step 4 does: the #1151 renames, the popfiles, `missions-pulled.txt` and
+potato-memes with its FastDL files. A map the copy lacks comes from the FastDL, as players get it, or the mission fails
+with "not on FastDL". Missions in the list must use the new names.
 
 `launch.py` lists the environment it needs. The secret `MISSION_TEST_RESULTS` is the address of the results container
 with a token that can only read it. Servers have no network, so they are never on the server list. No machine holds an

@@ -1,9 +1,12 @@
+import type { AdminRank } from "@hype/contracts/admin-xp";
 import { COLLECTOR_RANKS } from "@hype/contracts/collector-levels";
 import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
 
 import { kitMedal } from "@/components/badges-3d/medal-kit";
 import {
+	adminLevelLook,
 	careerRank,
+	contributorStep,
 	GRADES,
 	METALS,
 	type SeasonRim,
@@ -27,6 +30,10 @@ import { formatNumber } from "@/lib/format";
  *   collector:<items|cards>:<rank 0-5>:<complete 0/1>
  *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2>
  *   season-end:<kind>[:xmas]             season-rank:<metal>[:xmas]
+ *   admin:<rank>[:<step>]                contributor-level:<1-5>
+ *
+ * The admin and contributor level badges (#1240) have no models yet: their
+ * keys also pick the designer's art (staff-badge-art.ts).
  *
  * The family medals of titan#769 (contributor, donor, years, smissmas,
  * secret-santa, challenges, contracts) take their keys from medal-kit.ts.
@@ -141,6 +148,21 @@ export const seasonRankBadgeKey = (place: number, xmas = false): BadgeKey =>
 /** A legacy medal (legacy-medal.tsx): Titan 1 or Titan 2. */
 export const legacyBadgeKey = (generation: 1 | 2): BadgeKey =>
 	`legacy:${generation}`;
+
+/**
+ * An admin level badge: the rank and the level's step within it (Paragon
+ * stops at its last look), or the rank alone when the level is not shown.
+ */
+export function adminBadgeKey(rank: AdminRank, level?: number): BadgeKey {
+	const look = adminLevelLook(rank, level);
+	return look.step === null
+		? `admin:${look.rank}`
+		: `admin:${look.rank}:${look.step}`;
+}
+
+/** A contributor level badge (1 to 5). Not `contributor:`, the #769 medals. */
+export const contributorLevelBadgeKey = (level: number): BadgeKey =>
+	`contributor-level:${contributorStep(level)}`;
 
 /* ------------------------------ key -> model ------------------------------ */
 

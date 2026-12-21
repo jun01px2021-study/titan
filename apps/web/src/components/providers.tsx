@@ -15,6 +15,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { FEATURE_SWITCHES_QUERY_KEY } from "@/hooks/use-feature-switches";
 import { errorMessage, isUnauthorized } from "@/lib/api-client";
+import { leaveForBanned } from "@/lib/ban-lockout";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import {
 	type ErrorEffects,
@@ -28,6 +29,7 @@ import type { Me } from "@/lib/types";
 import { setViewerZone } from "@/lib/zone";
 
 import { AgeGate } from "./age/age-gate";
+import { BanGate } from "./core/ban-gate";
 import { FlairViewerStyle } from "./flair/viewer-style";
 import { LiveProvider } from "./live/live-provider";
 import { ThemeProvider } from "./theme-provider";
@@ -119,6 +121,10 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 		// failed mutation updates the cache for what may have happened.
 		mutationCache: new MutationCache({
 			onError: (error, _variables, _context, mutation) => {
+				// A ban landed (#835): the whole page goes to the ban page.
+				if (leaveForBanned(error)) {
+					return;
+				}
 				applyEffects(
 					mutationErrorEffects(error, {
 						refreshed: mutation.meta?.refreshed === true,
@@ -136,6 +142,9 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 		}),
 		queryCache: new QueryCache({
 			onError: (error) => {
+				if (leaveForBanned(error)) {
+					return;
+				}
 				if (isUnauthorized(error)) {
 					applyEffects({ invalidate: [], refreshPage: false, signedOut: true });
 				}
@@ -210,7 +219,10 @@ export default function Providers({
 					<ViewerZoneSync />
 					<LiveProvider>
 						<TooltipProvider delay={300}>
-							<AgeGate>{children}</AgeGate>
+							{/* A banned account sees only the ban page (#835). */}
+							<BanGate>
+								<AgeGate>{children}</AgeGate>
+							</BanGate>
 						</TooltipProvider>
 					</LiveProvider>
 					<ItemPreviewHost />

@@ -46,3 +46,16 @@ bool TeamGuard_NeedsRestore(int number, int list)
 {
 	return list >= 0 && number != list;
 }
+
+/**
+ * Is a player whose number and remembered list differ already on the list of
+ * the team the number names (#1286)? Yes when that team's list holds at least
+ * as many players as claim the number: a plugin moved the player between the
+ * lists itself (Freak Fortress 2's boss swap with CTeam::AddPlayer), so the
+ * remembered list is stale and putting the number back would leave the player
+ * on two lists. A raw number write (the Gun Game flip) leaves that list short.
+ */
+bool TeamGuard_OnNumberList(int claims, int listed)
+{
+	return listed >= claims;
+}

@@ -12,16 +12,16 @@ import { toast } from "@/lib/toast";
 const MIN_LENGTH = 20;
 
 /**
- * Sign-in-free ban appeal: a banned player can not hold a session, so the
- * ban token from the refused Steam sign-in authorizes one "Appeal a Ban"
- * support ticket.
+ * Ban appeal, one "Appeal a Ban" support ticket. A banned player can not sign
+ * in, so the ban token from the refused Steam sign-in authorizes it; a session
+ * the ban locked out (#835) appeals for its own account without a token.
  */
 export function BanAppealForm({
 	appeal,
 	token,
 }: {
 	appeal: { number: number; statusLabel: string } | null;
-	token: string;
+	token?: string;
 }) {
 	const [message, setMessage] = useState("");
 	const [sent, setSent] = useState(appeal);

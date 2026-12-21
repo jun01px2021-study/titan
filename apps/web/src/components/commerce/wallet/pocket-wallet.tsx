@@ -151,8 +151,8 @@ export function PocketWallet({
 	/** Names the wallet for screen readers ("Your wallet"). */
 	label: string;
 	leather?: Leather;
-	/** Pressed into the leather of the pocket ("Titan"). */
-	stamp?: string;
+	/** Pressed into the leather of the pocket (the Titan mark). */
+	stamp?: ReactNode;
 }) {
 	const reduced = usePrefersReducedMotion();
 	const { look } = useLook();

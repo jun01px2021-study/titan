@@ -346,7 +346,7 @@ void Menus_ShowCategory(int client, const char[] key)
 	}
 	else if (category != -1)
 	{
-		Format(title, sizeof(title), "Item Shop -> %s\n \n", s_Categories[category].key);
+		Format(title, sizeof(title), "Item Shop -> %s\n \n", s_Categories[category].label);
 		s_SortMode = s_Categories[category].sort;
 	}
 	else

@@ -1,0 +1,35 @@
+import { cn } from "@hype/ui/lib/utils";
+
+import { dateTile } from "./utils";
+
+/** A calendar page: the month on a red strip, the day large under it. */
+export function DateTile({
+	at,
+	className,
+}: {
+	at: string;
+	className?: string;
+}) {
+	const { day, month } = dateTile(at);
+	return (
+		<span
+			className={cn(
+				"flex size-12 shrink-0 flex-col overflow-hidden rounded-xl bg-muted text-center",
+				className
+			)}
+		>
+			<span
+				className="bg-red-600 py-0.5 font-semibold text-[10px] text-white uppercase leading-tight tracking-wider"
+				suppressHydrationWarning
+			>
+				{month}
+			</span>
+			<span
+				className="flex flex-1 items-center justify-center font-display font-extrabold text-xl tabular-nums leading-none"
+				suppressHydrationWarning
+			>
+				{day}
+			</span>
+		</span>
+	);
+}

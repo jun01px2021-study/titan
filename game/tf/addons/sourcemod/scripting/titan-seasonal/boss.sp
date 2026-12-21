@@ -38,10 +38,7 @@ void Boss_OnMapStart()
 
 public Action Timer_SaveBossPositions(Handle timer)
 {
-	for (int i = 0; i < 3; i++)
-	{
-		Seasonal_SavePosition(g_flBossPos[i], false);
-	}
+	Seasonal_SaveSpots(g_flBossPos, sizeof(g_flBossPos));
 	return Plugin_Continue;
 }
 

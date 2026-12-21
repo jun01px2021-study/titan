@@ -36,7 +36,7 @@ export function EventCodeDialog({
 				<DialogHeader>
 					<DialogTitle>Have an event code?</DialogTitle>
 					<DialogDescription>
-						Enter it here to unlock the event's challenges.
+						Enter it here to unlock the event's campaign.
 					</DialogDescription>
 				</DialogHeader>
 				<form className="flex gap-2" onSubmit={submit}>

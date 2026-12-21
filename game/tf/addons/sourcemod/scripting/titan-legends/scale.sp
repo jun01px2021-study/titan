@@ -156,6 +156,7 @@ void Scale_LogSpawn(int slot)
 	{
 		next = Scale_SingleWaveInterval();
 	}
+	// %.2f cuts off rather than rounds (1.3 logged as 1.29), so add half a step.
 	LogToGame("titan-legends: legend spawn legend=\"%s\" id=%s mode=%s difficulty=%s humans=%d multiplier=%.2f health=%d next_interval=%.0f",
-		title, g_Boss[slot].id, kind, difficulty, s_iHumans, Scale_Multiplier(s_iMode), g_iBossRobotHealth[slot], next);
+		title, g_Boss[slot].id, kind, difficulty, s_iHumans, Scale_Multiplier(s_iMode) + 0.005, g_iBossRobotHealth[slot], next);
 }

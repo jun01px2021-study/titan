@@ -14,7 +14,7 @@ import type {
 import { NO_ACTION, unifiedId } from "../unified";
 import { contract } from "./shared";
 
-const CHALLENGES_HREF = "/challenges";
+const CHALLENGES_HREF = "/contracts/campaign";
 
 /** A set's place, by the hub's buckets: done, on it, run out, or open. */
 export function challengeSetStatus(set: HubSet): ContractStatus {
@@ -56,7 +56,7 @@ function rewardLines(rewards: RewardView[]): ContractRewardLine[] {
 }
 
 /**
- * Accept and re-accept go to /challenges for now (Engineering's action
+ * Accept and re-accept go to the Campaign tab for now (Engineering's action
  * route comes later); a set with unmet prerequisites says what to finish.
  */
 function actionFor(set: HubSet, status: ContractStatus): ContractAction {

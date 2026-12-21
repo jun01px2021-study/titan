@@ -1,4 +1,4 @@
-// The jobs I posted: their status, money and my totals as an author.
+// The contracts I posted: their status, money and my totals as an author.
 import type { PlayerContractMine } from "@hype/contracts/player-contracts";
 import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata } from "next";
@@ -10,7 +10,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "My jobs" };
+export const metadata: Metadata = { ...NOINDEX, title: "My bounties" };
 
 export default async function MyJobsPage() {
 	const mine = await apiGetForPage<PlayerContractMine>(
@@ -27,21 +27,21 @@ export default async function MyJobsPage() {
 	] as const;
 	return (
 		<PageContainer className="max-w-7xl">
-			<BackLink href="/workshop/contracts">Player jobs</BackLink>
+			<BackLink href="/workshop/contracts">Player bounties</BackLink>
 			<PageHeader
 				actions={
 					mine.author.eligibility.ok ? (
 						<Link className={buttonVariants()} href="/workshop/contracts/new">
-							Design a job
+							Design a bounty
 						</Link>
 					) : null
 				}
 				description={
 					mine.author.trusted
-						? "Your jobs go live at once."
-						: "Your jobs wait for staff review before they go live."
+						? "Your contracts go live at once."
+						: "Your contracts wait for staff review before they go live."
 				}
-				title="My jobs"
+				title="My bounties"
 			/>
 			<div className="space-y-4">
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -60,7 +60,7 @@ export default async function MyJobsPage() {
 				</div>
 				{mine.author.eligibility.ok ? null : (
 					<div className="rounded-xl bg-muted/50 p-4 text-sm">
-						<p className="font-medium">You cannot post a job yet</p>
+						<p className="font-medium">You cannot post a contract yet</p>
 						<ul className="text-muted-foreground">
 							{mine.author.eligibility.reasons.map((r) => (
 								<li key={r}>{r}</li>
@@ -70,7 +70,7 @@ export default async function MyJobsPage() {
 				)}
 				{mine.items.length === 0 ? (
 					<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
-						You have not posted a job yet.
+						You have not posted a contract yet.
 					</p>
 				) : (
 					<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

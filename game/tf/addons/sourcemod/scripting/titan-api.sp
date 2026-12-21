@@ -37,6 +37,7 @@
 #include "titan-api/sessions.sp"
 #include "titan-api/snapshot.sp"
 #include "titan-api/snapshot_cache.sp"
+#include "titan-api/load_state.sp"
 #include "titan-api/settings.sp"
 #include "titan-api/sync.sp"
 #include "titan-api/revs.sp"
@@ -59,6 +60,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	g_bLateLoad = late;
 	Natives_Register();
 	Revs_RegisterNatives();
+	LoadState_RegisterNatives();
 	RegPluginLibrary(TITAN_API_LIBRARY);
 	return APLRes_Success;
 }
@@ -66,6 +68,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 public void OnPluginStart()
 {
 	Globals_Init();
+	LoadState_Init();
 	Commands_Register();
 	HookEvent("player_disconnect", Event_PlayerDisconnect, EventHookMode_Pre);
 	HookEvent("teamplay_round_win", Event_RoundEnd, EventHookMode_PostNoCopy);
@@ -193,6 +196,7 @@ public void OnClientPutInServer(int client)
 	}
 	// A load that completed during signon fires now that the client is in game.
 	Players_OnPutInServer(client);
+	LoadState_OnPutInServer(client);
 }
 
 public void OnClientDisconnect(int client)

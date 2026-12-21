@@ -32,9 +32,11 @@ titan-hud.sp
 titan-plus.sp
 titan-cosmetics.sp
 titan-mvm.sp
+titan-mvm-challenges.sp
 titan-dodgeball.sp
 titan-seasonal.sp
 titan-farm.sp
 titan-maps.sp
 titan-legends.sp
 titan-revives.sp
+titan-robotweapons.sp

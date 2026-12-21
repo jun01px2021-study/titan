@@ -4,6 +4,7 @@ import {
 	featuredStatsPath,
 } from "@hype/contracts/featured-stats";
 import type { FollowCounts } from "@hype/contracts/follows";
+import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
 import type { WornLooks } from "@hype/contracts/worn-look";
@@ -16,9 +17,11 @@ import { cache } from "react";
 import { AchievementsBoardLazy } from "@/components/achievements/board-lazy";
 import { BirthdayBanner } from "@/components/birthday/birthday-banner";
 import { ReceivedPresentsSlot } from "@/components/birthday/gifts/received-presents-slot";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer } from "@/components/site/page-header";
 import { ActivityGraph } from "@/components/social/activity-graph/activity-graph";
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
+import { CollectorWindowHost } from "@/components/social/collector-window-host";
 import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
@@ -29,15 +32,16 @@ import {
 import { ProfileStats } from "@/components/social/profile-stats";
 import { parseProfileTab } from "@/components/social/profile-tab";
 import { ProfileTabs } from "@/components/social/profile-tabs";
-import type {
-	FeedPage,
-	PrivateProfile,
-	ProfileActivity,
-	ProfileView,
-} from "@/components/social/types";
+import type { FeedPage, ProfileActivity } from "@/components/social/types";
 import { apiGet, apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
 import { getFeatureSwitches } from "@/lib/feature-switches";
-import { describe, pageMetadata } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
+import {
+	isFullProfile,
+	type ProfileRead,
+	profileNode,
+	profileSeo,
+} from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
 
 const STEAMID64_RE = /^\d{17}$/u;
@@ -60,31 +64,50 @@ const load = cache(async (steamId: string) => {
 	if (!STEAMID64_RE.test(steamId)) {
 		return null;
 	}
-	return apiGetOrNull<ProfileView | PrivateProfile>(
-		`/api/social/profiles/${steamId}`
-	);
+	return apiGetOrNull<ProfileRead>(`/api/social/profiles/${steamId}`);
 });
 
+/** The bio as plain text (spoilers masked), "" for a private profile. */
+const bioText = (data: ProfileRead) =>
+	"bio" in data ? htmlToPlainText(data.bio.html) : "";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const { steamId } = await params;
-	const data = await load(steamId);
+	const data = await load((await params).steamId);
 	if (!data) {
-		return { title: "Profile not found" };
+		notFound();
 	}
-	const bio = "bio" in data ? describe(data.bio.markdown) : "";
-	const title = `${data.user.name}'s Profile`;
+	// Private and thin profiles stay out of search (profileSeo).
 	return pageMetadata({
-		description:
-			bio || `${data.user.name}'s titan.tf profile: stats, items and activity.`,
+		...profileSeo(data, bioText(data)),
 		// The share picture is the player's Titan 3 card (opengraph-image.tsx
 		// next to this page adds it).
 		image: null,
-		// A private profile shows only its name: nothing for search to keep.
-		noindex: !("stats" in data),
-		path: `/u/${steamId}`,
-		title,
+		path: `/u/${data.user.steamId}`,
 		type: "profile",
 	});
+}
+
+/** ProfilePage (full public profiles only) and the crumbs Profiles > name. */
+function ProfileJsonLd({
+	data,
+	follows,
+}: {
+	data: ProfileRead;
+	follows: FollowCounts | null;
+}) {
+	const crumbs = breadcrumbList([
+		{ name: "Profiles", path: "/profiles" },
+		{ name: data.user.name, path: `/u/${data.user.steamId}` },
+	]);
+	return (
+		<JsonLd
+			data={
+				isFullProfile(data) && !data.isPrivate
+					? [profileNode(data, bioText(data), follows), crumbs]
+					: [crumbs]
+			}
+		/>
+	);
 }
 
 /** The viewer's presents from friends when this is their own profile. */
@@ -194,6 +217,7 @@ export default async function UserProfilePage({
 	if (!("stats" in data)) {
 		return (
 			<PageContainer className="space-y-4">
+				<ProfileJsonLd data={data} follows={follows} />
 				<ProfileHeader
 					card={card}
 					data={data}
@@ -232,14 +256,19 @@ export default async function UserProfilePage({
 	) : null;
 	return (
 		<PageContainer className="space-y-4">
-			<ProfileHeader
-				card={card}
-				data={data}
-				featured={featured}
-				follows={follows}
-				guildLink={switches.guilds}
-				streak={streak}
-			/>
+			<ProfileJsonLd data={data} follows={follows} />
+			{/* The header's item and card collector stats open every collector
+			    badge for this player (#1212), the open track in the address. */}
+			<CollectorWindowHost name={data.user.name} steamId={data.user.steamId}>
+				<ProfileHeader
+					card={card}
+					data={data}
+					featured={featured}
+					follows={follows}
+					guildLink={switches.guilds}
+					streak={streak}
+				/>
+			</CollectorWindowHost>
 			{birthday ? (
 				<BirthdayBanner
 					name={data.user.name}

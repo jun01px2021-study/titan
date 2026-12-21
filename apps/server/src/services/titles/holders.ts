@@ -142,12 +142,21 @@ export function clearTitleHolders(): void {
 
 /**
  * The chip beside this player's name: the title they wear (store item id,
- * words and colour), null without one. Synchronous, from memory (see the
- * header).
+ * words, colour and the key of a role title, so the site knows the Titan+
+ * title, which shimmers, #1256), null without one. Synchronous, from memory
+ * (see the header).
  */
 export function titleRefOf(userId: unknown): TitleRef | null {
 	const worn = wornTitleOf(userId);
-	return worn ? { color: worn.color, id: worn.itemId, name: worn.name } : null;
+	if (!worn) {
+		return null;
+	}
+	return {
+		color: worn.color,
+		id: worn.itemId,
+		...(worn.key ? { key: worn.key } : {}),
+		name: worn.name,
+	};
 }
 
 /** Fresh title chips outside a request (jobs, chat). */

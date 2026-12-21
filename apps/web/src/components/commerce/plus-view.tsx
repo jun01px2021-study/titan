@@ -45,20 +45,33 @@ import { PlusLoyalty } from "./plus-loyalty";
 import { GAME_PERKS, WEBSITE_PERKS } from "./plus-perks";
 import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
 import { PlusTry, TRY_PERKS, type TryPerk } from "./plus-try";
+import { PlusMemberTabs, type PlusTab, usePlusTab } from "./plus-your-perks";
 import type { PlusPage } from "./types";
 
-/** plus.php: status, purchase options, free trial, gifting, perks, top subscribers. */
-export function PlusView({ initial }: { initial: PlusPage | null }) {
+/**
+ * plus.php: status, purchase options, free trial, gifting, perks, top
+ * subscribers. Members also get Your perks, every Titan+ setting (#913).
+ */
+export function PlusView({
+	initial,
+	initialTab,
+}: {
+	initial: PlusPage | null;
+	/** Members only: the part `?tab=` asks for. */
+	initialTab: PlusTab;
+}) {
 	const { data, error, refetch } = useQuery({
 		initialData: initial ?? undefined,
 		queryFn: () => api.get<PlusPage>("/api/commerce/plus"),
 		queryKey: ["commerce", "plus"],
 	});
 	const status = data?.status ?? null;
+	const member = Boolean(status?.active);
 	// Only a real server cost makes a goal; none yet, so no card (#954).
 	const goal = data?.goal ?? null;
 	// Card checkout off: no Subscribe tab at all (no dead button); Keys first.
 	const card = Boolean(data?.checkoutAvailable);
+	const [tab, selectTab] = usePlusTab(initialTab);
 	const [tryPerk, setTryPerk] = useState<TryPerk>("Custom tag");
 	const tryIt = (title: string) => {
 		if (TRY_PERKS.has(title)) {
@@ -69,27 +82,8 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 		}
 	};
 
-	return (
-		<PageContainer>
-			<PageHeader
-				actions={<StatusPill status={status} />}
-				description={
-					status?.active
-						? `${PLUS_SUPPORT.thanks} Your perks are below.`
-						: `${PLUS_SUPPORT.lead} Subscribers keep the servers running and get perks in game and on the website.`
-				}
-				title="Titan+"
-			/>
-			{error && !data ? (
-				<div className="mb-6">
-					<QueryError
-						error={error}
-						onRetry={() => refetch()}
-						title="Couldn't load Titan+ details"
-					/>
-				</div>
-			) : null}
-
+	const plan = (
+		<>
 			{status?.firstTimeOffer || !status ? (
 				<div className="mb-6 rounded-lg border border-dashed p-4 text-sm">
 					<strong>Never subscribed to Titan+ before?</strong>{" "}
@@ -100,11 +94,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 				</div>
 			) : null}
 
-			<PlusTry
-				member={Boolean(status?.active)}
-				onPick={setTryPerk}
-				perk={tryPerk}
-			/>
+			<PlusTry member={member} onPick={setTryPerk} perk={tryPerk} />
 
 			<div
 				className={
@@ -217,11 +207,52 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 					<TopSubscribers rows={data?.topSubscribers ?? []} />
 				</TabsContent>
 			</Tabs>
+		</>
+	);
+
+	return (
+		<PageContainer>
+			<PageHeader
+				actions={
+					<StatusPill
+						onPersonalize={() => selectTab("perks")}
+						status={status}
+					/>
+				}
+				description={
+					status?.active
+						? `${PLUS_SUPPORT.thanks} Your perks and their settings are below.`
+						: `${PLUS_SUPPORT.lead} Subscribers keep the servers running and get perks in game and on the website.`
+				}
+				title="Titan+"
+			/>
+			{error && !data ? (
+				<div className="mb-6">
+					<QueryError
+						error={error}
+						onRetry={() => refetch()}
+						title="Couldn't load Titan+ details"
+					/>
+				</div>
+			) : null}
+
+			{member ? (
+				<PlusMemberTabs onSelect={selectTab} plan={plan} tab={tab} />
+			) : (
+				<div>{plan}</div>
+			)}
 		</PageContainer>
 	);
 }
 
-function StatusPill({ status }: { status: PlusPage["status"] }) {
+function StatusPill({
+	onPersonalize,
+	status,
+}: {
+	/** Members: opens Your perks. */
+	onPersonalize: () => void;
+	status: PlusPage["status"];
+}) {
 	if (!status?.active) {
 		return status ? (
 			<Badge variant="outline">Not subscribed</Badge>
@@ -251,11 +282,7 @@ function StatusPill({ status }: { status: PlusPage["status"] }) {
 					</>
 				)}
 			</Button>
-			<Button
-				nativeButton={false}
-				render={<Link href="/loadout?tab=site#plus" />}
-				variant="outline"
-			>
+			<Button onClick={onPersonalize} variant="outline">
 				<SettingsIcon />
 				Personalize
 			</Button>

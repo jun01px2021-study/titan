@@ -25,7 +25,7 @@ const COINS: readonly {
 }[] = [
 	{
 		currency: "credits",
-		earn: "Every level-up pays credits, and so do quick challenges in game and challenge rewards.",
+		earn: "Every level-up pays credits, and so do daily contracts and campaign rewards.",
 		glow: "rgb(240 178 52 / 0.42)",
 		href: "/shop",
 		name: "Credits",

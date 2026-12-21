@@ -13,15 +13,18 @@ const render = (kind: EmailKind, ctx = SAMPLE_CONTEXT) =>
 	renderEmail(kind, SAMPLE_DATA[kind], ctx);
 
 const SUBJECTS: Record<EmailKind, string> = {
+	"account-deleted": "Your Titan account was deleted",
 	"appeal-result": "Ban appeal #1042: decision",
 	"ban-notice": "Your Titan account is banned",
 	birthday: "Happy birthday, Sample Player",
+	"daily-digest": "Your Titan digest: 9 unread notifications",
 	"gift-received": "Another Player sent you a gift on Titan",
 	"market-sold": "Sold: Eternal Midnight for $99.00",
 	"monthly-recap": "Your November on Titan: 42 h played, Season 1 #87",
 	news: "The winter update is here",
 	receipt: "Your Titan receipt: Titan+ (1 month)",
 	"season-result": "Season 1: you finished #87",
+	"sign-in-link": "Your titan.tf sign-in link",
 	"ticket-reply": "Ticket #1043: new support reply",
 	"trade-completed": "Another Player accepted your trade",
 	"trade-offer": "Another Player sent you a trade offer",
@@ -29,6 +32,7 @@ const SUBJECTS: Record<EmailKind, string> = {
 };
 
 const SIGN_OFFS: Partial<Record<EmailKind, string>> = {
+	"account-deleted": "Titan support",
 	"appeal-result": "Titan staff",
 	"ban-notice": "Titan staff",
 	"ticket-reply": "Titan support",
@@ -37,8 +41,8 @@ const SIGN_OFFS: Partial<Record<EmailKind, string>> = {
 const ALL_CAPS_BRAND = /\bTITAN\b(?! \|)/;
 
 describe("email templates", () => {
-	test("all thirteen kinds render the sample data", () => {
-		expect(EMAIL_KINDS).toHaveLength(13);
+	test("every kind renders the sample data", () => {
+		expect(EMAIL_KINDS).toHaveLength(16);
 		for (const kind of EMAIL_KINDS) {
 			const mail = render(kind);
 			expect(mail.subject).toBe(SUBJECTS[kind]);

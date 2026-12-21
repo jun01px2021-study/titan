@@ -11,6 +11,7 @@ import {
 	type PlayerLevelsResponse,
 	playerLevelsResponseSchema,
 } from "@hype/contracts/player-levels";
+import { profileRepliesPageSchema } from "@hype/contracts/profile-replies";
 import {
 	analysisQuerySchema,
 	contentBodySchema,
@@ -34,7 +35,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
-import { profileAdminBadge } from "../../services/admin-xp/badge";
+import { shownRoleBadges } from "../../services/social/badge-choices";
 import { searchProfiles } from "../../services/social/directory";
 import { featuredStatsFor } from "../../services/social/featured-stats";
 import { memberCardOf } from "../../services/social/member-card";
@@ -48,6 +49,7 @@ import {
 	listUserThreads,
 	recentChat,
 } from "../../services/social/profile-extras";
+import { listProfileReplies } from "../../services/social/profile-replies";
 import {
 	canViewProfile,
 	getProfileView,
@@ -111,18 +113,22 @@ export const profileRoutes = new Hono<AppEnv>()
 	)
 	/** GET /profiles/:steamId → profile view (or { viewable: false } when private). */
 	.get("/:steamId", validate("param", steamIdParam), async (c) => {
-		const view = await getProfileView(
-			c.req.valid("param").steamId,
-			viewerOf(c)
-		);
+		const viewer = viewerOf(c);
+		const view = await getProfileView(c.req.valid("param").steamId, viewer);
 		if (!("stats" in view)) {
 			return c.json(view);
 		}
-		// Staff with admin XP: rank, level and XP total for every viewer (#1203).
+		// Staff with admin XP: rank, level and XP total for every viewer (#1203),
+		// unless they hide it (#1242); a hidden contributor level likewise.
 		const { id, role } = view.user;
 		const body: ProfileView & { adminBadge: AdminBadge | null } = {
 			...view,
-			adminBadge: await profileAdminBadge(id, role),
+			...(await shownRoleBadges({
+				contributor: view.contributor,
+				role,
+				userId: id,
+				viewer,
+			})),
 		};
 		return c.json(body);
 	})
@@ -231,6 +237,28 @@ export const profileRoutes = new Hono<AppEnv>()
 				},
 				201
 			)
+	)
+	/** GET /profiles/:steamId/replies?cursor&limit — the Replies tab (#965). */
+	.get(
+		"/:steamId/replies",
+		describe({
+			response: profileRepliesPageSchema,
+			summary:
+				"A player's replies on other people's feed and guild posts, newest first, each with the post it answers (removed posts and guild-only posts of other guilds left out)",
+		}),
+		validate("param", steamIdParam),
+		validate("query", cursorQuerySchema),
+		async (c) => {
+			const viewer = viewerOf(c);
+			const profile = await assertViewable(
+				c.req.valid("param").steamId,
+				viewer
+			);
+			const { cursor, limit } = c.req.valid("query");
+			return c.json(
+				await listProfileReplies(profile.userId, viewer, cursor, limit)
+			);
+		}
 	)
 	/** GET /profiles/:steamId/threads?page&limit&category (load_user_threads.php). */
 	.get(

@@ -91,6 +91,16 @@ void Progression_Amount(int client, const char[] key, int amount)
 	TitanAPI_AddCounter(client, counter, amount);
 }
 
+/**
+ * A hit or kill between two players of one team that is no teamkill: one is a
+ * neutral legend, whose team flips with the fight (titan-legends, #1178).
+ */
+bool Progression_NeutralFight(int victim, int attacker)
+{
+	return victim != attacker && GetFeatureStatus(FeatureType_Native, "TitanLegends_IsNeutral") == FeatureStatus_Available
+		&& (TitanLegends_IsNeutral(victim) || TitanLegends_IsNeutral(attacker));
+}
+
 public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
@@ -101,7 +111,8 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 		return Plugin_Continue;
 	}
 	if (Gamemode_IsFarm() || g_bInSpawn[victim]
-		|| GetClientTeam(victim) == GetClientTeam(attacker) || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+		|| (GetClientTeam(victim) == GetClientTeam(attacker) && !Progression_NeutralFight(victim, attacker))
+		|| (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
 		return Plugin_Continue;
 	}
@@ -211,13 +222,23 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 		}
 		else if (mvm)
 		{
-			Economy_AwardXP(client, 0, Awards_Milli(100.0), "waveFinished", "Wave Finished");
+			Economy_AwardXP(client, 0, Awards_Milli(100.0 * Progression_FastShare()), "waveFinished", "Wave Finished");
 		}
 		else
 		{
 			Economy_AwardXP(client, 0, Awards_Milli(300.0), "roundComplete", "Round Complete");
 		}
 	}
+}
+
+/**
+ * MvM Fast mode (titan-mvm, titan_mvm_fast, #1150): 30,000 starting cash and waves
+ * that ready up on their own make missions quick, so wave and mission XP is halved.
+ */
+static float Progression_FastShare()
+{
+	ConVar fast = FindConVar("titan_mvm_fast");
+	return fast != null && fast.BoolValue ? 0.5 : 1.0;
 }
 
 public void Event_ProgressionWaveComplete(Event event, const char[] name, bool dontBroadcast)
@@ -230,7 +251,7 @@ public void Event_ProgressionWaveComplete(Event event, const char[] name, bool d
 	{
 		if (Economy_IsHuman(client))
 		{
-			Economy_AwardXP(client, 0, Awards_Milli(200.0), "waveCompleted", "Wave Completed");
+			Economy_AwardXP(client, 0, Awards_Milli(200.0 * Progression_FastShare()), "waveCompleted", "Wave Completed");
 		}
 	}
 }
@@ -241,7 +262,7 @@ public void Event_ProgressionMissionComplete(Event event, const char[] name, boo
 	{
 		if (Economy_IsHuman(client))
 		{
-			Economy_AwardXP(client, 0, Awards_Milli(2000.0), "missionCompleted", "Mission Completed");
+			Economy_AwardXP(client, 0, Awards_Milli(2000.0 * Progression_FastShare()), "missionCompleted", "Mission Completed");
 		}
 	}
 }

@@ -12,11 +12,6 @@
 //   the `playtime:*` counter handler. Weekly/monthly hours and the weekly
 //   rewards are computed from these buckets (legacy summed `disconnect.sessiontime`).
 //   TTL: 40 days after the day.
-// - WebPlaytimeDay: active minutes on titan.tf and in the launcher (#1206) per
-//   player and UTC day, from visible-tab heartbeats, never while an open game
-//   session (GamePresence) counts the same minute. Kept apart from the game
-//   buckets (leaderboards, titles and referrals read those); only the weekly
-//   10/25/50 h rewards add it in. TTL: 40 days after the day.
 import { CREATOR_SOURCES } from "@hype/contracts/creator-limits";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -142,30 +137,3 @@ export const GamePlaytimeDayModel = defineModel(
 	gamePlaytimeDaySchema
 );
 export type GamePlaytimeDay = InferSchemaType<typeof gamePlaytimeDaySchema>;
-
-/* -------------------------------------------------------------------------- */
-/* WebPlaytimeDay                                                              */
-/* -------------------------------------------------------------------------- */
-const webPlaytimeDaySchema = new Schema(
-	{
-		/** UTC day `YYYY-MM-DD`. */
-		day: { required: true, type: String },
-		/** TTL (40 days after the day). */
-		expiresAt: { required: true, type: Date },
-		/** Newest credited minute (ms epoch / 60 000): one credit per minute, however many tabs. */
-		lastMinute: { default: 0, type: Number },
-		/** Seconds of active web time this day (60 per credited minute). */
-		seconds: { default: 0, min: 0, type: Number },
-		steamId: { required: true, type: String },
-		userId: { ref: "User", type: ObjectId },
-	},
-	{ collection: "web_playtime_days", versionKey: false }
-);
-webPlaytimeDaySchema.index({ steamId: 1, day: -1 }, { unique: true });
-webPlaytimeDaySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-
-export const WebPlaytimeDayModel = defineModel(
-	"WebPlaytimeDay",
-	webPlaytimeDaySchema
-);
-export type WebPlaytimeDay = InferSchemaType<typeof webPlaytimeDaySchema>;

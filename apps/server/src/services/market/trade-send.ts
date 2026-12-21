@@ -1,6 +1,7 @@
 // Sending a trade offer (legacy trade_offer / trade_item: send_offer.php).
 // Nothing is held: the partner accepts later (./trades.ts), and the swap
 // checks ownership and balances again inside its transaction.
+import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import { TRADE_MAX_ITEMS_PER_SIDE } from "@hype/contracts/market";
 import {
 	CREDITS_FOR_GEMS_MESSAGE,
@@ -15,6 +16,7 @@ import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailTradeOffer } from "../email/triggers";
+import { eitherBlocked } from "../social/block-checks";
 
 import {
 	type Actor,
@@ -156,6 +158,10 @@ const createOffer = Effect.fnUntraced(function* (
 	);
 	const partnerId = check.profile.userId;
 	const senderId = toObjectId(actor.userId);
+	// No offers across a block, either way (#216).
+	if (yield* fromPromise(() => eitherBlocked(senderId, partnerId))) {
+		return yield* marketFail(403, "BLOCKED", BLOCKED_TEXT);
+	}
 	const myItems = [...new Set(input.myItems)];
 	const theirItems = [...new Set(input.theirItems)];
 	yield* validateOfferShape(input, myItems, theirItems);

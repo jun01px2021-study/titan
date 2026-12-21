@@ -11,6 +11,7 @@ import { isPlusActive } from "../../core/badges";
 import { isBirthdayToday } from "../../core/birthday";
 import { gameAdminBadgeOf, gameTitleOf } from "../../titles/game-tag";
 
+import { contributorLevelOf, gameRoleBadges } from "./chat-icons";
 import { registerCounters } from "./counters";
 import { profileLevelBody } from "./profile-level";
 import {
@@ -77,17 +78,23 @@ export function registerFoundation(): void {
 			if (!profile) {
 				return null;
 			}
-			const [user, adminBadge, title] = await Promise.all([
+			const [user, adminBadge, title, contributorLevel] = await Promise.all([
 				UserModel.findById(profile.userId)
 					.select("role")
 					.lean<{ role?: string }>(),
 				gameAdminBadgeOf(profile.userId),
 				gameTitleOf(profile.userId),
+				contributorLevelOf(profile.userId),
 			]);
 			const plusUntil = profile.plusUntil ?? null;
 			return ProfileSectionSchema.parse({
 				...profileLevelBody(profile),
-				adminBadge,
+				...gameRoleBadges({
+					adminBadge,
+					choices: profile.settings,
+					contributorLevel,
+					role: user?.role,
+				}),
 				birthday: isBirthdayToday(profile),
 				country: profile.country ?? "",
 				description: profile.statusText ?? "",
@@ -109,10 +116,21 @@ export function registerFoundation(): void {
 	// Saving or removing a birthday, or a new time zone, on the website moves
 	// `profile.birthday`; the clock moving it is ./birthday-revs.ts. A rebirth
 	// is done on the website too: the level drops and the R mark changes. A new
-	// display name or handle changes who an in-game @mention finds.
+	// display name or handle changes who an in-game @mention finds. Hiding an
+	// admin or contributor level, or going undercover (#1242), changes the chat
+	// icons and the admin badge.
 	registerRevWatch({
 		collection: "profiles",
-		fields: ["birthday", "name", "rebirth", "settings.timezone", "username"],
+		fields: [
+			"birthday",
+			"name",
+			"rebirth",
+			"settings.hideAdminLevel",
+			"settings.hideContributorLevel",
+			"settings.timezone",
+			"settings.undercover",
+			"username",
+		],
 		keyOf: (doc) =>
 			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
 		sections: ["profile"],

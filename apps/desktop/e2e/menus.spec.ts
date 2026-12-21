@@ -30,7 +30,6 @@ const DEFAULT = [
 	"downloads",
 	"huds",
 	"custom",
-	"servers",
 ];
 
 async function dragTo(page: Page, grip: Locator, y: number) {
@@ -203,7 +202,7 @@ test.describe("right-click menus", () => {
 		page,
 	}) => {
 		await open(page, "downloads", ["no-auto-update"]);
-		const item = navOf(page).getByRole("button", { name: "Servers" });
+		const item = navOf(page).getByRole("button", { name: "Installations" });
 		await item.focus();
 		await page.keyboard.press("Shift+F10");
 		await expect(menuOf(page)).toBeVisible();
@@ -234,16 +233,16 @@ test.describe("customise the sidebar", () => {
 		await item("Feed").click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Hide" }).click();
 		await expect(item("Feed")).toHaveCount(0);
-		await item("Servers").focus();
+		await item("Installations").focus();
 		for (let step = 0; step < 8; step += 1) {
 			await page.keyboard.press("Alt+ArrowUp");
 		}
-		await expect(item("Servers")).toBeFocused();
-		expect((await navLabels(page))[0]).toBe("Servers");
+		await expect(item("Installations")).toBeFocused();
+		expect((await navLabels(page))[0]).toBe("Installations");
 		await page.waitForLoadState("networkidle");
 		await page.reload();
 		await expect(navOf(page)).toBeVisible();
-		expect((await navLabels(page))[0]).toBe("Servers");
+		expect((await navLabels(page))[0]).toBe("Installations");
 		await expect(item("Feed")).toHaveCount(0);
 		// The open page can't be hidden.
 		await item("Downloads").click({ button: "right" });
@@ -290,7 +289,7 @@ test.describe("customise the sidebar", () => {
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 10"
+			"Home, 2 of 9"
 		);
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.getByRole("button", { name: "Hide Feed" }).click();
@@ -306,7 +305,6 @@ test.describe("customise the sidebar", () => {
 			"Downloads",
 			"HUDs",
 			"Installations",
-			"Servers",
 		]);
 	});
 
@@ -326,7 +324,12 @@ test.describe("customise the sidebar", () => {
 			"signed-in",
 			"nav-layout-saved",
 		]);
-		await expect.poll(async () => (await navLabels(page))[0]).toBe("Servers");
+		// That layout was saved with the old Servers row (#1266): Servers is
+		// the button beside PLAY now, so the list starts at Downloads.
+		await expect.poll(async () => (await navLabels(page))[0]).toBe("Downloads");
+		await expect(
+			navOf(page).getByRole("button", { exact: true, name: "Servers" })
+		).toHaveCount(0);
 		await expect(
 			navOf(page).getByRole("button", { exact: true, name: "Chat" })
 		).toHaveCount(0);
@@ -342,10 +345,10 @@ test.describe("customise the sidebar", () => {
 			"nav-layout-404",
 		]);
 		await navOf(page)
-			.getByRole("button", { name: "Servers" })
+			.getByRole("button", { name: "Installations" })
 			.click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page))[8]).toBe("Servers");
+		expect((await navLabels(page))[7]).toBe("Installations");
 		await page.waitForTimeout(800);
 		expect(problems).toEqual([]);
 	});

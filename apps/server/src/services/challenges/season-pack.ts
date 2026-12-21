@@ -1,7 +1,8 @@
 // Challenge packs the server keeps in place: the Smissmas pack goes live with
 // the Christmas season and pays a year of Titan Plus once every challenge in
 // it is done (the set bonus: game/challenges-contracts); the Slender Fortress
-// pack (#361) stays for good. The `challenges-ensure-season-pack` job creates
+// (#361) and Ghost Town MvM (#363) packs stay for good. The
+// `challenges-ensure-season-pack` job creates
 // each one once; after that staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
@@ -47,6 +48,11 @@ export interface SeasonPack {
 	plusMonths: number;
 	/** Set bonus items, on top of `plusMonths`. */
 	rewards?: SeasonReward[];
+	/**
+	 * Turns a set that was made off on, once: only while nobody has edited it
+	 * since this time (its `updatedAt`), so a staff switch-off later stays.
+	 */
+	switchOnIfUntouchedSince?: Date;
 	unlockAt: Date;
 }
 
@@ -112,8 +118,8 @@ const SLENDER_MODE: LawFilter = {
 /**
  * Slender Fortress (#361): pages and escapes count through titan-law's SF2
  * hooks (`sf_finditem`, `sf_escape`), which only fire in that mode; play time
- * counts on Slender Fortress only. It never ends. Made disabled: staff turn
- * it on once Slender Fortress is in the live mode vote (#43).
+ * counts on Slender Fortress only. It never ends. On for players: the live
+ * set, made off on 21 Dec, is switched on once by the pack job.
  */
 export const SLENDER_FORTRESS: SeasonPack = {
 	category: "Slender Fortress",
@@ -147,10 +153,79 @@ export const SLENDER_FORTRESS: SeasonPack = {
 	],
 	description:
 		"Survive the Slender Fortress mode: find pages, escape and keep playing. Finish all four for 20,000 XP, 1,000 Gems and a Chest.",
-	enabled: false,
 	expiresAt: null,
 	key: "slender-fortress",
 	name: "Lights Out",
+	plusMonths: 0,
+	rewards: [
+		{ itemLegacyId: XP_ITEM, quantity: 20_000 },
+		{ itemLegacyId: GEMS_ITEM, quantity: 1000 },
+		{ itemLegacyId: CHEST_ITEM, quantity: 1 },
+	],
+	switchOnIfUntouchedSince: new Date("2026-12-21T16:30:00Z"),
+	unlockAt: new Date("2026-12-21T00:00:00Z"),
+};
+
+/**
+ * Ghost Town (mvm_ghost_town, "Caliginous Caper", and its 666 mission): the
+ * map rule matches the map name, so every mission on it counts.
+ */
+const GHOST_TOWN_MAP: LawFilter = {
+	maps: {
+		any: [
+			{ caseSensitive: false, match: "contains", pattern: "mvm_ghost_town" },
+		],
+	},
+	v: 1,
+};
+
+/**
+ * Ghost Town MvM (#363): souls (`collect_soul`, TF2's Halloween soul packs),
+ * robots killed, bombs reset and waves won, all on the Ghost Town map only.
+ * It never ends. Made disabled: staff turn it on once soul pickups are seen
+ * counting on a live Ghost Town round.
+ */
+export const GHOST_TOWN: SeasonPack = {
+	category: "Mann vs. Machine",
+	challenges: [
+		{
+			description: "Collect 200 souls in Ghost Town.",
+			filter: GHOST_TOWN_MAP,
+			module: "collect_soul",
+			name: "Soul Harvest",
+			points: 200,
+		},
+		{
+			description: "Eliminate 500 robots in Ghost Town.",
+			filter: {
+				...GHOST_TOWN_MAP,
+				target: { kind: "robot", sameTeam: false, self: false },
+			},
+			module: "kill",
+			name: "Exorcist",
+			points: 500,
+		},
+		{
+			description: "Reset the bomb 10 times in Ghost Town.",
+			filter: GHOST_TOWN_MAP,
+			module: "reset_bomb",
+			name: "Graveyard Guard",
+			points: 10,
+		},
+		{
+			description: "Win 15 waves in Ghost Town.",
+			filter: GHOST_TOWN_MAP,
+			module: "win_wave",
+			name: "Rest in Pieces",
+			points: 15,
+		},
+	],
+	description:
+		"Hold the haunted town against the robot horde: collect souls, eliminate robots, reset the bomb and win waves in Ghost Town. Finish all four for 20,000 XP, 1,000 Gems and a Chest.",
+	enabled: false,
+	expiresAt: null,
+	key: "mvm-ghost-town",
+	name: "Ghost Town",
 	plusMonths: 0,
 	rewards: [
 		{ itemLegacyId: XP_ITEM, quantity: 20_000 },
@@ -164,6 +239,7 @@ export const SLENDER_FORTRESS: SeasonPack = {
 export const SEASON_PACKS: readonly SeasonPack[] = [
 	SMISSMAS_2026,
 	SLENDER_FORTRESS,
+	GHOST_TOWN,
 ];
 
 export type EnsurePackResult =
@@ -171,7 +247,12 @@ export type EnsurePackResult =
 	| {
 			created: false;
 			key: string;
-			reason: "exists" | "ended" | "missing-modules" | "missing-items";
+			reason:
+				| "exists"
+				| "switched-on"
+				| "ended"
+				| "missing-modules"
+				| "missing-items";
 			missing?: string[];
 	  };
 
@@ -224,6 +305,19 @@ export async function ensureSeasonPack(
 	now = new Date()
 ): Promise<EnsurePackResult> {
 	if (await ChallengeSetModel.exists({ seasonKey: pack.key })) {
+		if (pack.switchOnIfUntouchedSince) {
+			const on = await ChallengeSetModel.updateOne(
+				{
+					enabled: false,
+					seasonKey: pack.key,
+					updatedAt: { $lte: pack.switchOnIfUntouchedSince },
+				},
+				{ $set: { enabled: true } }
+			);
+			if (on.modifiedCount > 0) {
+				return { created: false, key: pack.key, reason: "switched-on" };
+			}
+		}
 		return { created: false, key: pack.key, reason: "exists" };
 	}
 	if (pack.expiresAt && now.getTime() >= pack.expiresAt.getTime()) {

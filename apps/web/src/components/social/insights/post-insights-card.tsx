@@ -19,7 +19,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ChevronRightIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Num } from "@/components/core/num";
 import {
 	AUDIENCE_LABEL,
@@ -45,7 +45,13 @@ const COMPARE_LABEL = {
 export const insightsHref = (postId: string) =>
 	`/activity/${postId}/insights` as Route;
 
-function Compare({ metric }: { metric: InsightMetric }) {
+function Compare({
+	metric,
+	typicalLabel,
+}: {
+	metric: InsightMetric;
+	typicalLabel: string;
+}) {
 	if (!metric.compare) {
 		return null;
 	}
@@ -57,10 +63,59 @@ function Compare({ metric }: { metric: InsightMetric }) {
 					? "font-semibold text-foreground"
 					: "text-muted-foreground"
 			)}
-			title={`Your typical post: ${Math.round(metric.typical ?? 0)} at the same age`}
+			title={`${typicalLabel}: ${Math.round(metric.typical ?? 0)} at the same age`}
 		>
 			{COMPARE_LABEL[metric.compare]}
 		</span>
+	);
+}
+
+/** One row of numbers: its name and, on hover, what it counts. */
+export interface MetricItem<K extends string> {
+	hint?: string;
+	key: K;
+	label: string;
+}
+
+/** Numbers against the typical one, as rows (a card) or tiles (a page). */
+export function MetricList<K extends string>({
+	items,
+	metrics,
+	tiles = false,
+	typicalLabel = "Your typical post",
+}: {
+	items: MetricItem<K>[];
+	metrics: Record<K, InsightMetric>;
+	tiles?: boolean;
+	typicalLabel?: string;
+}) {
+	return (
+		<dl className={cn(tiles ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "")}>
+			{items.map(({ hint, key, label }) => (
+				<div
+					className={cn(
+						"flex items-baseline justify-between gap-2",
+						tiles ? "flex-col rounded-xl border p-3" : "py-1.5"
+					)}
+					key={key}
+				>
+					<dt className="text-muted-foreground text-sm" title={hint}>
+						{label}
+					</dt>
+					<dd className="flex items-baseline gap-2">
+						<span
+							className={cn(
+								"font-semibold tabular-nums",
+								tiles ? "text-2xl" : "text-sm"
+							)}
+						>
+							<Num value={metrics[key].value} />
+						</span>
+						<Compare metric={metrics[key]} typicalLabel={typicalLabel} />
+					</dd>
+				</div>
+			))}
+		</dl>
 	);
 }
 
@@ -72,48 +127,26 @@ export function InsightNumbers({
 	data: PostInsights;
 	tiles?: boolean;
 }) {
-	return (
-		<dl className={cn(tiles ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "")}>
-			{METRICS.map(({ key, label }) => (
-				<div
-					className={cn(
-						"flex items-baseline justify-between gap-2",
-						tiles ? "flex-col rounded-xl border p-3" : "py-1.5"
-					)}
-					key={key}
-				>
-					<dt className="text-muted-foreground text-sm">{label}</dt>
-					<dd className="flex items-baseline gap-2">
-						<span
-							className={cn(
-								"font-semibold tabular-nums",
-								tiles ? "text-2xl" : "text-sm"
-							)}
-						>
-							<Num value={data.metrics[key].value} />
-						</span>
-						<Compare metric={data.metrics[key]} />
-					</dd>
-				</div>
-			))}
-		</dl>
-	);
+	return <MetricList items={METRICS} metrics={data.metrics} tiles={tiles} />;
 }
 
-/** Who and which span the numbers cover. */
+/** Who and which span the numbers cover (`children`: more pickers first). */
 export function InsightFilters({
 	audience,
 	range,
 	onAudience,
 	onRange,
+	children,
 }: {
 	audience: InsightAudience;
 	range: InsightRange;
 	onAudience: (next: InsightAudience) => void;
 	onRange: (next: InsightRange) => void;
+	children?: ReactNode;
 }) {
 	return (
 		<div className="-ml-2 flex flex-wrap gap-1">
+			{children}
 			<PickMenu
 				labels={AUDIENCE_LABEL}
 				onChange={onAudience}
@@ -130,11 +163,15 @@ export function InsightFilters({
 	);
 }
 
-export function PrivateNote() {
+export function PrivateNote({
+	children = "Only you can see these numbers.",
+}: {
+	children?: ReactNode;
+}) {
 	return (
 		<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 			<LockIcon aria-hidden className="size-3" />
-			Only you can see these numbers.
+			{children}
 		</p>
 	);
 }

@@ -3,6 +3,9 @@
 // the 120 s Timer_UpdateJobs / Client_SyncJobs push is replaced by hot counters,
 // and the overdue charge by the server's `game-contracts-overdue` job).
 
+/** Task i of the loaded run was built from its rule (false: none in the live section yet, #1097). */
+static bool s_bRuled[MAXPLAYERS + 1][CONTRACT_TASKS_MAX];
+
 void Cache_Clear(int client)
 {
 	delete g_hFilters[client];
@@ -90,6 +93,7 @@ void Cache_Load(int client)
 		task.local = false;
 		Format(path, sizeof(path), "contracts.active.tasks.%d.filter", i);
 		JSONObject filter = view_as<JSONObject>(TitanAPI_GetJSON(client, path));
+		s_bRuled[client][i] = filter != null;
 		if (filter != null)
 		{
 			Objective_ReadState(filter, task.st);
@@ -109,15 +113,66 @@ void Cache_Load(int client)
 	}
 }
 
+/**
+ * Whether the live section now has a rule a loaded task was built without: a
+ * load from the SQLite cache has no live JSON, and the same run's later
+ * snapshot only patched progress, so its tasks never counted (#1097).
+ */
+static bool Cache_RulesArrived(int client)
+{
+	char path[64];
+	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	{
+		if (s_bRuled[client][i])
+		{
+			continue;
+		}
+		Format(path, sizeof(path), "contracts.active.tasks.%d.filter", i);
+		JSON filter = TitanAPI_GetJSON(client, path);
+		if (filter != null)
+		{
+			delete filter;
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Tasks of the loaded run that count on this server. */
+static int Cache_LocalTasks(int client)
+{
+	int local = 0;
+	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	{
+		if (g_Tasks[client][i].local)
+		{
+			local++;
+		}
+	}
+	return local;
+}
+
 /** Hot patches (score / task progress) keep the compiled filters; anything else reloads. */
 void Cache_OnSectionUpdated(int client)
 {
 	char runId[32];
+	char was[32] = "none";
 	Cache_String(client, "contracts.active.runId", runId, sizeof(runId));
-	if (!g_Contract[client].active || !StrEqual(runId, g_Contract[client].runId)
+	bool changed = !StrEqual(runId, g_Contract[client].runId);
+	if (g_Contract[client].active)
+	{
+		strcopy(was, sizeof(was), g_Contract[client].runId);
+	}
+	if (!g_Contract[client].active || changed || Cache_RulesArrived(client)
 		|| TitanAPI_GetArrayLength(client, "contracts.active.tasks") != g_Contract[client].taskCount)
 	{
 		Cache_Load(client);
+		// A run taken on the website (or another server) mid-game: proof it is counted here (#1097).
+		if (changed && runId[0] != '\0' && !Actions_TakenHere(client, runId))
+		{
+			LogMessage("[titan-contracts] %L: contract run %s -> %s taken outside this server's menu (website take): reloaded %d tasks, %d count on this server",
+				client, was, runId, g_Contract[client].taskCount, Cache_LocalTasks(client));
+		}
 		return;
 	}
 	g_Contract[client].score = Cache_Int(client, "contracts.active.score");

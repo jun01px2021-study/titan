@@ -50,7 +50,7 @@ import {
 	serverFromToken,
 } from "./game";
 import { broadcastSeeds, formatSeedDate } from "./jobs";
-import { getLivePings, getServerViews } from "./live";
+import { getLivePings, getServerViews, shownCountryId } from "./live";
 import { applyA2sMiss } from "./live-state/reduce-a2s";
 import { updateLive } from "./live-state/store";
 
@@ -280,6 +280,13 @@ describe("heartbeats", () => {
 		// A region somebody picked stays, and so does an unknown country.
 		expect(serverRegion({ countryId: "HK", region: "EU" })).toBe("EU");
 		expect(serverRegion({ countryId: "ZZ", region: "" })).toBe("SEA");
+		// #1197: a legacy "VA" (Vatican City to flag lookups) on a US server
+		// shows as US, also when the row has no picked region.
+		expect(shownCountryId({ countryId: "VA", region: "SEA" })).toBe("US");
+		expect(shownCountryId({ countryId: "VA", region: "" })).toBe("US");
+		expect(shownCountryId({ countryId: "VA", region: "US" })).toBe("US");
+		expect(shownCountryId({ countryId: "HK", region: "SEA" })).toBe("HK");
+		expect(shownCountryId({ countryId: "", region: "US" })).toBe("");
 	});
 
 	test("down and unknown are told apart: statusKnown needs a recent poll", async () => {

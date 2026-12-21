@@ -17,11 +17,18 @@ describe("hub view in the URL", () => {
 		);
 	});
 
-	test("writes the shortest URL", () => {
-		expect(viewHref(DEFAULT_VIEW)).toBe("/contracts");
-		expect(viewHref(viewOf({ kind: ["quest"] }))).toBe("/contracts?kind=quest");
+	test("writes the shortest URL on the view's tab", () => {
+		expect(viewHref(DEFAULT_VIEW)).toBe("/contracts/daily");
+		// Daily shows one kind: picking it is no filter.
+		expect(viewHref(viewOf({ kind: ["quest"] }))).toBe("/contracts/daily");
 		expect(viewHref(viewOf({ sort: "ending", status: [] }))).toBe(
-			"/contracts?status=any&sort=ending"
+			"/contracts/daily?status=any&sort=ending"
 		);
+		expect(viewHref(viewOf({ kind: ["side"] }), "bounties")).toBe(
+			"/contracts/bounties?kind=side"
+		);
+		expect(
+			viewHref(viewOf({ kind: ["job", "side", "class"] }), "bounties")
+		).toBe("/contracts/bounties");
 	});
 });

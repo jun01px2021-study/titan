@@ -27,6 +27,7 @@ function path(spec: PathSpec): readonly string[] {
 export interface PanelOptions extends PanelFlags {
 	create?: Readonly<Record<string, string>>;
 	file?: string;
+	mode?: string;
 	shadow?: PathSpec;
 }
 

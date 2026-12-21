@@ -2,7 +2,7 @@
 // "Wave N of M" / "Final Wave" announcement for players with
 // `waveNotifications`, the map vote at the final wave, and holiday bomb
 // models (April Fools / Halloween / Christmas, not on Attack on Teufort) on the
-// robots' bomb only.
+// robots' bomb only. In Fast mode (fast.sp, #1150) the announcement says so.
 
 static const char g_sFlagAprilFools[][] = { "models/props_lakeside_event/bomb_temp.mdl" };
 static const char g_sFlagHalloween[][] = { "models/props_halloween/jackolantern_02.mdl" };
@@ -45,11 +45,11 @@ public void Event_WaveStart(Event event, const char[] name, bool dontBroadcast)
 			{
 				if (last)
 				{
-					ShowHudText(client, -1, "Final Wave");
+					ShowHudText(client, -1, "Final Wave%s", Fast_On() ? "\nFast mode" : "");
 				}
 				else
 				{
-					ShowHudText(client, -1, "Wave %d of %d", wave, total);
+					ShowHudText(client, -1, "Wave %d of %d%s", wave, total, Fast_On() ? "\nFast mode" : "");
 				}
 			}
 		}

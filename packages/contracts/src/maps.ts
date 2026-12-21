@@ -326,3 +326,18 @@ export type MapListQuery = z.infer<typeof mapListQuerySchema>;
 export const mapRateBodySchema = z.object({
 	stars: z.number().int().min(1).max(5),
 });
+
+/** How far ahead staff may schedule the next map update (#427). */
+export const MAP_UPDATE_MAX_AHEAD_DAYS = 180;
+/** GET /api/maps/next-update: the next map rotation update (at null: none set). */
+export const mapNextUpdateSchema = z.object({
+	at: z.string().datetime().nullable(),
+	note: z.string(),
+});
+export type MapNextUpdate = z.infer<typeof mapNextUpdateSchema>;
+/** PUT /api/servers/admin/maps/next-update (admin): set, or clear with at null. */
+export const mapNextUpdateBodySchema = z.object({
+	at: z.string().datetime().nullable(),
+	note: z.string().trim().max(140).default(""),
+});
+export type MapNextUpdateBody = z.infer<typeof mapNextUpdateBodySchema>;

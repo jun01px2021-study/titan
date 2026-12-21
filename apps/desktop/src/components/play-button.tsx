@@ -111,7 +111,7 @@ export function PlayButton({ rail = false }: { rail?: boolean }) {
 			</div>
 			{canStop ? (
 				<button
-					className="ln-stop flex h-9 shrink-0 items-center gap-1.5 rounded-full @max-[14.5rem]:px-2.5 px-3 font-semibold text-[13px]"
+					className="ln-stop flex h-9 @max-[14.5rem]:w-9 shrink-0 items-center @max-[14.5rem]:justify-center gap-1.5 rounded-full @max-[14.5rem]:px-0 px-3 font-semibold text-[13px]"
 					data-hold-tip=""
 					disabled={stopping}
 					onClick={stop}
@@ -119,7 +119,9 @@ export function PlayButton({ rail = false }: { rail?: boolean }) {
 					type="button"
 				>
 					<SquareIcon aria-hidden="true" className="size-3 fill-current" />
-					Stop
+					{/* Servers sits beside this block (#1266): at the narrow end
+					    Stop is its square alone, so PLAYING still fits. */}
+					<span className="@max-[14.5rem]:sr-only">Stop</span>
 				</button>
 			) : null}
 		</div>

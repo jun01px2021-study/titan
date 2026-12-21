@@ -43,6 +43,9 @@ import {
 } from "./staff-list-parts";
 
 const ALL = "all";
+/** The list is synced from the plugins at each deploy (titantf/titan#103). */
+const COMMANDS_INTRO =
+	"The commands players read on the Commands page, synced from the plugins at every deploy. Edits made here last until the next deploy.";
 
 /** Address bar state of the page (values equal to these are left out of it). */
 const DEFAULTS = { cat: ALL, q: "", sort: "name" };
@@ -195,8 +198,8 @@ export function CommandsAdmin({ role }: { role: string }) {
 			}
 			description={
 				all
-					? `The chat commands players read on the Commands page. ${countLabel(all.length, "command")} in ${countLabel(categories.length, "category", "categories")}.`
-					: "The chat commands players read on the Commands page."
+					? `${COMMANDS_INTRO} ${countLabel(all.length, "command")} in ${countLabel(categories.length, "category", "categories")}.`
+					: COMMANDS_INTRO
 			}
 			title="Commands"
 		>
@@ -253,7 +256,7 @@ export function CommandsAdmin({ role }: { role: string }) {
 			{deleting.target ? (
 				<ConfirmDialog
 					confirmLabel="Delete command"
-					description="Removes it from the Commands page for everyone. The command itself keeps working in game; only its entry in the list goes."
+					description="Removes it from the Commands page until the next deploy, which lists every command the plugins register again. The command itself keeps working in game."
 					destructive
 					onConfirm={() => deleting.target && remove.mutate(deleting.target)}
 					onOpenChange={deleting.setOpen}

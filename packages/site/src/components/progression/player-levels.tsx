@@ -5,6 +5,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
+import {
+	CollectorOpenButton,
+	useCollectorOpener,
+} from "@/components/badges/collector-window-context";
 import { LevelNum } from "@/components/core/num";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { api } from "@/lib/api-client";
@@ -59,6 +63,24 @@ function chipTitle(l: PlayerLevel): string {
 const STALE_MS = 5 * 60_000;
 
 /**
+ * The levels read itself (GET /api/social/profiles/:steamId/levels), shared
+ * by the chips and the collector window (#1212), which also uses the
+ * collector counts the chips leave out.
+ */
+export function usePlayerLevelsRead(steamId: string | null) {
+	return useQuery({
+		enabled: Boolean(steamId),
+		queryFn: () =>
+			api.get<PlayerLevelsResponse>(
+				`/api/social/profiles/${encodeURIComponent(steamId ?? "")}/levels`
+			),
+		queryKey: ["social", "profiles", steamId, "levels"],
+		retry: false,
+		staleTime: STALE_MS,
+	});
+}
+
+/**
  * Every level a player has, from one read (GET
  * /api/social/profiles/:steamId/levels): career, the running season, the
  * running battle pass and the item and card collectors. The server leaves out
@@ -74,16 +96,7 @@ export function usePlayerLevels({
 	rebirths?: number;
 	steamId: string | null;
 }): PlayerLevel[] {
-	const levels = useQuery({
-		enabled: Boolean(steamId),
-		queryFn: () =>
-			api.get<PlayerLevelsResponse>(
-				`/api/social/profiles/${encodeURIComponent(steamId ?? "")}/levels`
-			),
-		queryKey: ["social", "profiles", steamId, "levels"],
-		retry: false,
-		staleTime: STALE_MS,
-	});
+	const levels = usePlayerLevelsRead(steamId);
 	return levels.data
 		? levelsFromResponse(levels.data)
 		: [{ kind: "career", level: career, rebirths }];
@@ -160,6 +173,9 @@ export function PlayerLevelChips({
 }) {
 	const career = levels.find((l) => l.kind === "career");
 	const season = levels.find((l) => l.kind === "season");
+	// On the player's own profile page the collector chips open the
+	// collector window (#1212); anywhere else they stay plain chips.
+	const openCollector = useCollectorOpener(steamId);
 	const request = {
 		career: career?.level,
 		name,
@@ -201,9 +217,20 @@ export function PlayerLevelChips({
 						</li>
 					);
 				}
+				const collector =
+					openCollector && (l.kind === "items" || l.kind === "cards")
+						? l.kind
+						: null;
 				return (
-					<li className={chip} key={l.kind} title={chipTitle(l)}>
+					<li
+						className={cn(chip, collector && "relative")}
+						key={l.kind}
+						title={chipTitle(l)}
+					>
 						<ChipParts l={l} />
+						{collector && openCollector ? (
+							<CollectorOpenButton kind={collector} open={openCollector} />
+						) : null}
 					</li>
 				);
 			})}

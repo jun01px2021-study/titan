@@ -56,23 +56,28 @@ export function fromDailyTask(task: DailyTask, streakDay = 1): UnifiedContract {
 }
 
 /**
- * A weekly playtime reward and what it pays: granted on its own once the
- * hours (game plus titan.tf and launcher time, #1206) reach it; resets on Monday.
+ * A weekly playtime reward and what it pays, with the in-game hours toward
+ * it; granted in game when reached, or claimed on /dailies (#1206). Resets
+ * on Monday.
  */
 export function fromPlaytime(
 	w: DailiesState["weekly"][number],
 	now: number,
 	weeklyHours = 0
 ): UnifiedContract {
+	let action = NO_ACTION;
+	if (w.claimable) {
+		action = { kind: "claim", label: "Claim" };
+	} else if (!w.claimed) {
+		action = { kind: null, label: "Play on titan servers" };
+	}
 	return contract({
-		action: w.claimed
-			? NO_ACTION
-			: { kind: null, label: "Granted automatically" },
+		action,
 		detailHref: DAILIES_HREF,
 		expiresAt: nextMondayUtc(now),
 		goal: w.hours,
 		id: unifiedId("gem", `playtime-${w.key}`),
-		objective: `Play ${w.hours} hours this week on Titan servers, titan.tf or Titan Desktop`,
+		objective: `Play ${w.hours} hours on Titan servers this week`,
 		progress: w.claimed ? w.hours : Math.min(weeklyHours, w.hours),
 		rewards: w.items.map((item) => ({
 			amount: item.qty,

@@ -1,0 +1,224 @@
+"use client";
+
+import type {
+	PlayerSettingKey,
+	PlayerSettingsPatch,
+	PlayerSettingsResponse,
+} from "@hype/contracts/player-settings";
+import { buttonVariants } from "@hype/ui/components/button";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+	InputGroupText,
+} from "@hype/ui/components/input-group";
+import { Label } from "@hype/ui/components/label";
+import { SparklesIcon } from "lucide-react";
+import Link from "next/link";
+import { type FormEvent, useState } from "react";
+
+import { PictureField } from "@/components/core/picture-field";
+import { colourStyle } from "@/components/core/player-setting-rows";
+import {
+	SettingRow,
+	SettingsCard,
+	SettingsSkeleton,
+} from "@/components/core/setting-controls";
+import type { SettingsResponse } from "@/components/core/types";
+import {
+	usePlayerSettings,
+	useSavePlayerSettings,
+} from "@/components/core/use-player-settings";
+import { errorMessage, useSaveSettings } from "@/components/core/use-settings";
+import { QueryError } from "@/components/site/query-state";
+import { formatDate } from "@/lib/format";
+import { patchOf, type SettingValue } from "@/lib/player-settings";
+import { toast } from "@/lib/toast";
+
+import {
+	changedIn,
+	coloursOk,
+	keepNewer,
+	nothing,
+	ON_PROFILE,
+	PlusFields,
+	PlusSaveBar,
+} from "./plus-fields";
+
+interface CardProps {
+	data: SettingsResponse;
+	settings: PlayerSettingsResponse;
+}
+
+/**
+ * The Titan+ options of your profile: its address, banner and name colour.
+ * One card, drawn on the Titan+ page, in the Loadout and in Settings >
+ * General; each reads and saves the same settings.
+ */
+export function PlusProfileCard({
+	data,
+	getLink = true,
+	settings,
+}: CardProps & {
+	/** Without Titan+: a Get Titan+ link on the card. */
+	getLink?: boolean;
+}) {
+	return data.plus.active ? (
+		<PlusProfileForm data={data} settings={settings} />
+	) : (
+		<SettingsCard
+			action={
+				getLink ? (
+					<Link className={buttonVariants({ size: "sm" })} href="/plus">
+						<SparklesIcon />
+						Get Titan+
+					</Link>
+				) : undefined
+			}
+			description="Profile URL, banner and name colour come with Titan+."
+			id="plus-profile"
+			title="Titan+ profile"
+		>
+			<PlusFields
+				locked={settings.lockedSettings}
+				onChange={nothing}
+				settings={ON_PROFILE}
+				values={settings.values}
+			/>
+		</SettingsCard>
+	);
+}
+
+/** The card where the account settings are already loaded (Settings > General). */
+export function PlusProfileSettings({ data }: { data: SettingsResponse }) {
+	const settings = usePlayerSettings({ onFocus: true });
+	if (settings.isPending) {
+		return <SettingsSkeleton rows={2} />;
+	}
+	if (!settings.data) {
+		return (
+			<QueryError
+				error={settings.error}
+				onRetry={() => settings.refetch()}
+				title="Couldn't load your Titan+ settings"
+			/>
+		);
+	}
+	return <PlusProfileCard data={data} settings={settings.data} />;
+}
+
+function PlusProfileForm({ data, settings }: CardProps) {
+	// The profile address and banner are not in the shared list.
+	const [form, setForm] = useState({
+		background: data.plus.background,
+		customUrl: data.plus.customUrl,
+	});
+	const [draft, setDraft] = useState<PlayerSettingsPatch>({});
+	const [problem, setProblem] = useState<string | null>(null);
+	const saveProfile = useSaveSettings("plus", { silent: true });
+	const saveSettings = useSavePlayerSettings();
+	const saving = saveProfile.isPending || saveSettings.isPending;
+	const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+		setForm({ ...form, [key]: value });
+
+	const values = { ...settings.values, ...draft };
+	const changed = changedIn(ON_PROFILE, values, settings.values);
+	const profileChanged =
+		form.background !== data.plus.background ||
+		form.customUrl !== data.plus.customUrl;
+
+	const submit = async (event: FormEvent) => {
+		event.preventDefault();
+		setProblem(null);
+		const patch: PlayerSettingsPatch = Object.assign(
+			{},
+			...changed.map(({ key }) => patchOf(key, values[key]))
+		);
+		try {
+			// The address first: it can be taken, and then nothing is saved.
+			if (profileChanged) {
+				await saveProfile.mutateAsync(form);
+			}
+			if (changed.length > 0) {
+				await saveSettings.mutateAsync(patch);
+			}
+			setDraft(keepNewer(patch));
+			toast.success("Settings saved");
+		} catch (error) {
+			setProblem(errorMessage(error));
+		}
+	};
+	return (
+		<form onSubmit={submit}>
+			<SettingsCard
+				description={
+					data.plus.plusUntil
+						? `Titan+ active until ${formatDate(data.plus.plusUntil)}.`
+						: "Titan+ active."
+				}
+				id="plus-profile"
+				title="Titan+ profile"
+			>
+				<PlusFields
+					before={
+						<>
+							<div className="space-y-1.5" id="setting-plus-url">
+								<Label htmlFor="custom-url">Profile URL</Label>
+								<InputGroup>
+									<InputGroupAddon>
+										<InputGroupText className="font-mono text-xs">
+											/p/
+										</InputGroupText>
+									</InputGroupAddon>
+									<InputGroupInput
+										id="custom-url"
+										maxLength={32}
+										onChange={(e) =>
+											set(
+												"customUrl",
+												e.target.value.replace(/[^a-z0-9]/gi, "")
+											)
+										}
+										placeholder="yourname"
+										value={form.customUrl}
+									/>
+								</InputGroup>
+							</div>
+							<div className="space-y-1.5" id="setting-plus-banner">
+								<Label htmlFor="banner">Profile banner</Label>
+								<PictureField
+									id="banner"
+									maxLength={512}
+									onChange={(address) => set("background", address.trim())}
+									value={form.background}
+								/>
+							</div>
+						</>
+					}
+					locked={settings.lockedSettings}
+					onChange={(key: PlayerSettingKey, value: SettingValue) =>
+						setDraft((now) => ({ ...now, ...patchOf(key, value) }))
+					}
+					settings={ON_PROFILE}
+					values={values}
+				/>
+				<SettingRow label="Preview">
+					<span className="font-medium" style={colourStyle(values.nameColor)}>
+						{data.identity.name}
+					</span>
+				</SettingRow>
+				<PlusSaveBar
+					disabled={
+						!(
+							coloursOk(ON_PROFILE, values) &&
+							(changed.length > 0 || profileChanged)
+						)
+					}
+					label="Save profile"
+					problem={problem}
+					saving={saving}
+				/>
+			</SettingsCard>
+		</form>
+	);
+}

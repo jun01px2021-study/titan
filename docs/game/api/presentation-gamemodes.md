@@ -591,6 +591,98 @@ Result:
 }
 ```
 
+### `mvm.challenge.complete`
+
+An MvM mission challenge (#934, #950) was completed: every listed RED player gets it on their checklist and the challenge XP through the reward kernel (win conditions pay more), capped per player and hour. Unknown pack / mission / challenge ids are rejected.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | server | 1 | 20/min per server | 400 d | titan-mvm-challenges |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "challenge": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "map": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "mission": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "pack": {
+      "type": "string",
+      "enum": [
+        "ma",
+        "wave30"
+      ]
+    },
+    "players": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "challenge",
+    "map",
+    "mission",
+    "pack",
+    "players"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "capped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "first": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rewarded": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "xp": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "capped",
+    "first",
+    "rewarded",
+    "xp"
+  ]
+}
+```
+
 ### `mvm.mission.complete`
 
 An MvM mission was completed: one `NovusMissionCompletion` row per present player (time = mission duration).
@@ -606,26 +698,23 @@ Payload:
   "type": "object",
   "properties": {
     "durationSec": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 43200
+      "type": "number"
     },
     "map": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+      "maxLength": 1024
     },
     "players": {
       "minItems": 1,
-      "maxItems": 32,
+      "maxItems": 100,
       "type": "array",
       "items": {
         "type": "string"
       }
     },
     "popfile": {
-      "default": "",
       "type": "string",
-      "pattern": "^[A-Za-z0-9_.-]{0,128}$"
+      "maxLength": 1024
     },
     "sessionKey": {
       "type": "string",
@@ -684,9 +773,7 @@ Payload:
   "type": "object",
   "properties": {
     "durationSec": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 10800
+      "type": "number"
     },
     "endTick": {
       "default": 0,
@@ -696,32 +783,23 @@ Payload:
     },
     "map": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+      "maxLength": 1024
     },
     "players": {
       "minItems": 1,
-      "maxItems": 32,
+      "maxItems": 100,
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "assists": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 5000
+            "type": "number"
           },
           "canteens": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100
+            "type": "number"
           },
           "cash": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000
+            "type": "number"
           },
           "class": {
             "default": 0,
@@ -730,49 +808,28 @@ Payload:
             "maximum": 9
           },
           "damage": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 10000000
+            "type": "number"
           },
           "deaths": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 1000
+            "type": "number"
           },
           "giantDamage": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 10000000
+            "type": "number"
           },
           "giantKills": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 1000
+            "type": "number"
           },
           "kills": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 5000
+            "type": "number"
           },
           "score": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000
+            "type": "number"
           },
           "steamId": {
             "type": "string"
           },
           "tankDamage": {
-            "default": 0,
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 10000000
+            "type": "number"
           }
         },
         "required": [
@@ -781,9 +838,8 @@ Payload:
       }
     },
     "popfile": {
-      "default": "",
       "type": "string",
-      "pattern": "^[A-Za-z0-9_.-]{0,128}$"
+      "maxLength": 1024
     },
     "sessionKey": {
       "type": "string",

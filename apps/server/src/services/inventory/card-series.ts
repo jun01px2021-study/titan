@@ -225,9 +225,6 @@ const STEP_UP: Record<CardDef["quality"], CardDef["quality"]> = {
 	Uncommon: "Rare",
 };
 
-const HOW_MADE =
-	"Made in titan's Easy SFM stage (titan.tf/sfm) with TF2's own models and animations, since Source Filmmaker itself only runs on Windows.";
-
 const SERIES_PREFIX = /^Trading Card Series \d+: /;
 
 /** The base card's name without its series ("Orange Plaza", "Jun"). */
@@ -240,7 +237,8 @@ const sfmCard = (
 	base: CardDef,
 	scene: string
 ): CardDef => ({
-	description: `SFM edition of ${base.name.replace("Trading Card ", "")}. ${scene} ${HOW_MADE}`,
+	// No "SFM edition" wording on the card (#1222): the scene, then its base card.
+	description: `${scene} Based on ${base.name.replace("Trading Card ", "")}.`,
 	image: `${S5_ART}/${slug}.png`,
 	legacyId,
 	name: `Trading Card Series 5: ${baseName(base)}`,

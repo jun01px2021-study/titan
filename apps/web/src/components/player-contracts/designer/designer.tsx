@@ -36,7 +36,7 @@ export function ContractDesigner({
 	options: PlayerContractOptions;
 }) {
 	const [draft, setDraft] = useState(() => {
-		// Start with one task on an objective that is open for jobs: the
+		// Start with one task on an objective that is open for player bounties: the
 		// default when it is, else the first open one, else none.
 		const open = EMPTY_DRAFT.tasks.filter((t) =>
 			options.modules.some((m) => m.code === t.code)
@@ -118,8 +118,8 @@ export function ContractDesigner({
 			</Button>
 			<p className="text-muted-foreground text-xs">
 				{options.trusted
-					? "Your jobs go live at once."
-					: `New authors' jobs wait for staff review (up to ${L.reviewTimeoutHours} hours, a full refund if nobody reviews it).`}
+					? "Your contracts go live at once."
+					: `New authors' contracts wait for staff review (up to ${L.reviewTimeoutHours} hours, a full refund if nobody reviews it).`}
 			</p>
 		</div>
 	);
@@ -128,7 +128,7 @@ export function ContractDesigner({
 			{gates.length > 0 ? (
 				<Alert variant="destructive">
 					<CircleAlertIcon />
-					<AlertTitle>You cannot post a job yet</AlertTitle>
+					<AlertTitle>You cannot post a contract yet</AlertTitle>
 					<AlertDescription>
 						<ul>
 							{gates.map((g) => (

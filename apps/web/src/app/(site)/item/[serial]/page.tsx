@@ -10,8 +10,10 @@ import { cache } from "react";
 
 import { ItemHistoryView } from "@/components/items/history/item-history-view";
 import { itemHref } from "@/components/items/history/item-href";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
+import { productNode } from "@/lib/seo-schema";
 
 interface Props {
 	params: Promise<{ serial: string }>;
@@ -43,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { serial } = await serialOf(params);
 	const history = serial === null ? null : await load(serial);
 	if (!history) {
-		return { title: "Item not found" };
+		notFound();
 	}
 	const name = `${history.item.quality} ${plainText(history.item.name)}`;
 	return pageMetadata({
@@ -70,5 +72,27 @@ export default async function ItemHistoryPage({ params }: Props) {
 	if (!history) {
 		notFound();
 	}
-	return <ItemHistoryView initial={history} />;
+	const name = `${history.item.quality} ${plainText(history.item.name)} ${formatSerial(history.serial)}`;
+	const path = itemHref(history.serial);
+	return (
+		<>
+			<JsonLd
+				data={[
+					// Priced in site credits only: no Offer (not a real currency).
+					productNode({
+						category: history.item.type,
+						image: history.item.image,
+						name,
+						path,
+						sku: String(history.serial),
+					}),
+					breadcrumbList([
+						{ name: "Drops", path: "/drops" },
+						{ name, path },
+					]),
+				]}
+			/>
+			<ItemHistoryView initial={history} />
+		</>
+	);
 }

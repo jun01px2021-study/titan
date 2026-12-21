@@ -102,6 +102,8 @@ int g_iBossFatalRemaining[MAX_LEGENDS_ACTIVE] = { -1, ... };
 char g_sBossOriginalName[MAX_LEGENDS_ACTIVE][MAX_NAME_LENGTH];
 /** Each player's scored damage on the robot of the slot (the HUD's "You", the loot); zeroed at its promote. */
 int g_iBossDamage[MAX_LEGENDS_ACTIVE][MAXPLAYERS + 1];
+/** The legend each player hit last (its slot, -1 none): their HUD's, and their play's (#871). */
+int g_iHudSlot[MAXPLAYERS + 1] = { -1, ... };
 int g_iBossNameTag[MAX_LEGENDS_ACTIVE] = { INVALID_ENT_REFERENCE, ... };
 /** The side the legend fought on at its spawn: 3 BLU, 2 RED. */
 int g_iBossTeam[MAX_LEGENDS_ACTIVE];

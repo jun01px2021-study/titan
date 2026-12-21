@@ -305,7 +305,9 @@ describe("PATCH /api/core/player-settings", () => {
 		});
 		expect(ok.status).toBe(200);
 		const view = (await ok.json()) as PlayerSettingsResponse;
-		expect(view.lockedSettings).toEqual([]);
+		// Titan+ unlocks every Titan+ setting; the staff-only badge rows (#1242)
+		// stay locked for a player who is not staff.
+		expect(view.lockedSettings).toEqual(["hideAdminLevel", "undercover"]);
 		expect(view.values.nameColor).toBe("FF0000");
 		const profile = await profileOf(plus);
 		expect(profile?.nameColor).toBe("FF0000");

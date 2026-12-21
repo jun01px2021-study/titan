@@ -10,6 +10,7 @@
  * Safe to rerun: every row uses the live hook's ledger key, so a rerun or an
  * action the live hooks already paid writes nothing.
  */
+import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 import { createDb, mongoose } from "@hype/db";
@@ -30,12 +31,33 @@ if (since && Number.isNaN(since.getTime())) {
 	process.exit(1);
 }
 
+/**
+ * The Discord bot's token and community server, for the audit log (the bot's
+ * own variables; the api container does not have them by default):
+ *   DISCORD_BOT_TOKEN (or DISCORD_BOT_TOKEN_FILE), DISCORD_COMMUNITY_GUILD_ID
+ */
+function discordDeps() {
+	const file = process.env.DISCORD_BOT_TOKEN_FILE;
+	const token =
+		process.env.DISCORD_BOT_TOKEN?.trim() ||
+		(file && existsSync(file) ? readFileSync(file, "utf8").trim() : "");
+	const guildId =
+		process.env.DISCORD_COMMUNITY_GUILD_ID?.trim() ||
+		process.env.DISCORD_GUILD_ID?.trim() ||
+		"";
+	return token && guildId ? { guildId, token } : null;
+}
+
 console.log(
 	`backfill-admin-xp: target ${describeMongoUrl(ENV.DATABASE_URL)}${write ? "" : " (dry run)"}${since ? ` since ${since.toISOString().slice(0, 10)}` : ""}`
 );
 await createDb(ENV, { appName: "hype-backfill-admin-xp", autoIndex: false });
 try {
-	const summary = await runAdminXpBackfill({ since, write });
+	const summary = await runAdminXpBackfill({
+		discord: discordDeps(),
+		since,
+		write,
+	});
 	console.log(summary.line);
 } finally {
 	await mongoose.disconnect();

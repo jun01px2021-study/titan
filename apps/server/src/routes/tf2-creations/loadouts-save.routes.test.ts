@@ -145,7 +145,7 @@ describe("PUT /loadouts/:slug/save", () => {
 		await expectError(
 			await call("PUT", `/${saved.slug}/save`, reader),
 			403,
-			"FORBIDDEN"
+			"BANNED"
 		);
 	});
 

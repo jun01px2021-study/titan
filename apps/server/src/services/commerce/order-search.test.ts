@@ -41,7 +41,11 @@ describe("orderWordsFilter", () => {
 								],
 							},
 						},
-						{ status: { $in: ["delivered", "failed", "refunded"] } },
+						{
+							status: {
+								$in: ["cancelled", "delivered", "failed", "refunded"],
+							},
+						},
 					],
 				},
 			],

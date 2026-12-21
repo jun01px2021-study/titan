@@ -51,6 +51,8 @@ jobs:
         run: scripts/game/lint.sh
       - name: Plugin updater (plugin-pull.py --target github)
         run: python3 game/server/plugin_github_test.py
+      - name: Staged plugin updates (plugin_load.py, plugin-pull.py --say)
+        run: python3 game/server/plugin_load_test.py
       - name: Weapon config updater (weapon-config-pull.py)
         run: python3 game/server/weapon_config_pull_test.py
       - name: Crash uploader (crash-upload.py, crash-capture.sh)

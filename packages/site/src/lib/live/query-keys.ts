@@ -96,6 +96,11 @@ export const exchangeOrdersKey = (view: string, page: number) =>
 export const MY_CONTRACTS_KEY = ["progression", "contracts", "mine"] as const;
 /** The contracts hub (/contracts): board, active contracts and history. */
 export const CONTRACTS_HUB_KEY = ["progression", "hub"] as const;
+/** The viewer's guild (`GET /api/guilds/me`) and its home card's reads below it. */
+export const MY_GUILD_KEY = ["guilds", "me"] as const;
+/** One read of the home guild card (#912): "activity", "contracts" or "detail". */
+export const myGuildPartKey = (tag: string, part: string) =>
+	[...MY_GUILD_KEY, tag, part] as const;
 export const KEY_ORDER_KEY = ["tradebot", "order"] as const;
 /** Every inventory query (lists, counts, found items): gifts move copies. */
 export const INVENTORY_QUERIES_KEY = ["inventory"] as const;

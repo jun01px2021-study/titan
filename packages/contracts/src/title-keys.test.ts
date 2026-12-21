@@ -6,11 +6,13 @@ import {
 	FIXED_TITLE_KEYS,
 	isRoleTitleKey,
 	isTitleKey,
+	PLUS_TITLE_KEY,
 	ROLE_TITLE_KEYS,
 	TITLE_KEY_FAMILIES,
 	TITLE_KEY_MAX_LENGTH,
 	titleKeyFamily,
 	titleKeyLabel,
+	titleShimmerOf,
 } from "./title-keys";
 
 describe("title key registry", () => {
@@ -94,5 +96,15 @@ describe("title key registry", () => {
 		expect(titleKeyLabel("role.admin")).toBe("Admin role");
 		expect(titleKeyLabel("donor.3")).toBe("Donor 3");
 		expect(titleKeyLabel("season.2026-s1.top1")).toBe("Season 2026-s1 top1");
+	});
+
+	test("only the Titan+ title shimmers", () => {
+		expect(isTitleKey(PLUS_TITLE_KEY)).toBe(true);
+		expect(titleShimmerOf("plus")).toBe("plus");
+		for (const key of ["role.admin", "donor.3", "plus.gold", "Plus", ""]) {
+			expect(titleShimmerOf(key)).toBeNull();
+		}
+		expect(titleShimmerOf(null)).toBeNull();
+		expect(titleShimmerOf(undefined)).toBeNull();
 	});
 });

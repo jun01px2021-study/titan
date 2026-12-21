@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "index",
+    "conditions",
+    "items",
+    "attributes",
+    "effects",
+    "particles",
+    "particles-taunt",
+    "particles-respawn",
+    "contracts",
+    "modes",
+    "more"
+  ],
+  "title": "Supported IDs"
+}

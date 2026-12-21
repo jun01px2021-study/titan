@@ -208,6 +208,24 @@
 				"windows"		"\x55\x8B\xEC\x81\xEC\x7C\x01\x00\x00" 
 				"linux"			"@_ZN8CNavMesh4LoadEv"
 			}
+			// titan's CBaseNPC build (game/server/cbasenpc, titantf/titan#1289) takes these by symbol on Linux:
+			// server_srv.so is position-independent since TF2 build 11345174, so the "TheNavMesh", "TheNavAreas"
+			// and "g_TouchTrace" offsets above are only the fallback (and still the way on Windows). g_TouchTrace is file-static, so its symbol is mangled (_ZL12g_TouchTrace).
+			"TheNavMesh"
+			{
+				"library"		"server"
+				"linux"			"@TheNavMesh"
+			}
+			"TheNavAreas"
+			{
+				"library"		"server"
+				"linux"			"@TheNavAreas"
+			}
+			"g_TouchTrace"
+			{
+				"library"		"server"
+				"linux"			"@_ZL12g_TouchTrace"
+			}
 			// Find CNavMesh::Load first, then continue until you find call to CNavArea::CheckWaterLevel() in source
 			// CNavArea::CheckWaterLevel calls CNavMesh::GetGroundHeight
 			"CNavMesh::GetGroundHeight"

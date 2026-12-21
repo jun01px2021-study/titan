@@ -1,16 +1,21 @@
 import { describe, expect, test } from "bun:test";
 
-import { KIND, kindLabel } from "./kind-meta";
+import { KIND, kindLabel, TIERS } from "./kind-meta";
 
-const OLD_WORDS_RE = /\b(jobs?|quests?)\b/i;
+const OLD_WORDS_RE = /\b(jobs?|quests?|challenges?)\b/i;
 
 describe("kind names on the contracts page", () => {
-	test("every kind is a contract: no tab or tag says job or quest", () => {
+	test("every kind is a contract: no tab or tag says job, quest or challenge", () => {
 		for (const meta of Object.values(KIND)) {
 			expect(`${meta.label} ${meta.plural}`).not.toMatch(OLD_WORDS_RE);
 		}
-		expect(kindLabel({ kind: "job", tier: null })).toBe("Board");
-		expect(kindLabel({ kind: "quest", tier: null })).toBe("Drop");
-		expect(KIND.quest.plural).toBe("Drops");
+		for (const tier of Object.values(TIERS)) {
+			expect(tier.name).not.toMatch(OLD_WORDS_RE);
+		}
+		expect(kindLabel({ kind: "job", tier: null })).toBe("Bounty");
+		expect(kindLabel({ kind: "quest", tier: null })).toBe("Daily");
+		expect(kindLabel({ kind: "challenge", tier: null })).toBe("Campaign");
+		expect(kindLabel({ kind: "class", tier: "grand" })).toBe("Grand Contract");
+		expect(TIERS.grand.stamp).toBe("GC");
 	});
 });

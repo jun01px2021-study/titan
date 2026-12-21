@@ -13,6 +13,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Num } from "@/components/core/num";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
@@ -26,16 +27,21 @@ import { PersonAvatar } from "@/components/support/person-chip";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { parseRouteNumber } from "@/lib/route-params";
+import { pageMetadata } from "@/lib/seo";
+import { articleNode, htmlText } from "@/lib/seo-schema";
+import { firstText, isoOrUndefined } from "@/lib/seo-schema-content";
 
-export const metadata: Metadata = { title: "Help Center" };
-
-export default async function HelpArticlePage({
-	params,
-}: {
+interface Props {
 	params: Promise<{ number: string }>;
-}) {
-	const { number } = await params;
-	const n = parseRouteNumber(number);
+}
+
+/**
+ * The article, for metadata and page alike (apiGet shares the read, and the
+ * view it counts, per render). A malformed number, an unknown article or one
+ * the reader may not see (under review, deleted) → notFound().
+ */
+async function loadArticle(params: Props["params"]) {
+	const n = parseRouteNumber((await params).number);
 	if (n === null) {
 		notFound();
 	}
@@ -43,11 +49,54 @@ export default async function HelpArticlePage({
 	if (!res.ok) {
 		notFound();
 	}
+	return res.data;
+}
+
+type Article = HelpArticleView["article"];
+
+const pathOf = (article: Article) => `/help/article/${article.number}`;
+const topicPathOf = (article: Article) =>
+	`/help/topics/${article.category.id ?? "general"}`;
+const descriptionOf = (article: Article) =>
+	firstText(htmlText(article.html), article.content) ||
+	`${article.title}, a titan.tf Help Center article.`;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+	const { article } = await loadArticle(params);
+	return pageMetadata({
+		article: { modifiedTime: isoOrUndefined(article.editedAt) },
+		description: descriptionOf(article),
+		// Under review or deleted: only the author and staff see it.
+		noindex: article.status !== "published",
+		path: pathOf(article),
+		title: `${article.title} · Help Center`,
+		type: "article",
+	});
+}
+
+export default async function HelpArticlePage({ params }: Props) {
 	const { article, next, related, relatedTopics, votes, myVote, canModerate } =
-		res.data;
-	const topicHref = `/help/topics/${article.category.id ?? "general"}` as Route;
+		await loadArticle(params);
+	const topicHref = topicPathOf(article) as Route;
 	return (
 		<PageContainer>
+			<JsonLd
+				data={[
+					articleNode({
+						author: article.author,
+						dateModified: isoOrUndefined(article.editedAt),
+						description: descriptionOf(article),
+						headline: article.title,
+						path: pathOf(article),
+						type: "TechArticle",
+					}),
+					breadcrumbList([
+						{ name: "Help Center", path: "/help" },
+						{ name: article.category.name, path: topicPathOf(article) },
+						{ name: article.title, path: pathOf(article) },
+					]),
+				]}
+			/>
 			<SupportTabs />
 			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
 				<article className="min-w-0 space-y-5">

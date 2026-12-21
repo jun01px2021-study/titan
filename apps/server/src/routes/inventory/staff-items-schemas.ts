@@ -3,6 +3,7 @@
 // a field added there is accepted here without another edit. Bodies are
 // strict: a key that is not a registry field or a known flag is refused, so
 // `sold`, `retiredAt`, `searchName` or `legacyId` can never be written.
+import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { ITEM_KIND_GROUPS } from "@hype/contracts/staff-item-kinds";
 import {
 	STAFF_ITEM_FIELDS,
@@ -36,7 +37,16 @@ function fieldSchema(field: StaffItemFieldDef, request: boolean): z.ZodType {
 			return request ? fraction.transform(roundSale) : fraction;
 		}
 		case "longText":
-			return z.string().max(field.max);
+			// Line breaks stored once as LF (#1257): CRLF from a Windows
+			// textarea or an escaped `\n` must not count twice against the
+			// limit, nor make an unchanged text read as an edit.
+			return request
+				? z
+						.string()
+						.max(field.max * 2)
+						.transform(normalizeItemDescription)
+						.pipe(z.string().max(field.max))
+				: z.string().max(field.max);
 		default:
 			return z.string().trim().max(field.max);
 	}

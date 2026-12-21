@@ -1,19 +1,24 @@
 "use client";
 
+import {
+	type EmailUnsubscribeTarget,
+	emailTargetName,
+} from "@hype/contracts/email-prefs";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { errorMessage } from "@/components/core/use-settings";
 import { api } from "@/lib/api-client";
 
-type Category = "account" | "recap" | "news";
+type Target = EmailUnsubscribeTarget;
 
-const LABELS: Record<Category, string> = {
+/** What the link turns off, after "Stop getting". */
+const LABELS: Partial<Record<Target, string>> = {
 	account:
 		"account activity emails (gifts, trade offers and trades, market sales, support replies)",
-	news: "news emails",
 	recap: "recap emails (monthly recap, season results, birthday)",
 };
+const labelOf = (target: Target) => LABELS[target] ?? emailTargetName(target);
 
 const PATH = "/api/core/email/unsubscribe";
 
@@ -21,15 +26,13 @@ const PATH = "/api/core/email/unsubscribe";
 export function UnsubscribeForm({ token }: { token: string }) {
 	const link = useQuery({
 		enabled: token !== "",
-		queryFn: () => api.get<{ category: Category }>(PATH, { t: token }),
+		queryFn: () => api.get<{ category: Target }>(PATH, { t: token }),
 		queryKey: ["core", "email-unsubscribe", token],
 		retry: false,
 	});
 	const unsubscribe = useMutation({
 		mutationFn: () =>
-			api.post<{ category: Category }>(
-				`${PATH}?t=${encodeURIComponent(token)}`
-			),
+			api.post<{ category: Target }>(`${PATH}?t=${encodeURIComponent(token)}`),
 	});
 	const settings = (
 		<Link
@@ -58,8 +61,8 @@ export function UnsubscribeForm({ token }: { token: string }) {
 		return (
 			<div className="space-y-4 text-sm">
 				<p>
-					Done. You will not get {LABELS[link.data.category]} any more. Receipts
-					and notices about your account still arrive.
+					Done. You will not get {labelOf(link.data.category)} any more.
+					Receipts and notices about your account still arrive.
 				</p>
 				{settings}
 			</div>
@@ -67,7 +70,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
 	}
 	return (
 		<div className="space-y-4 text-sm">
-			<p>Stop getting {LABELS[link.data.category]}?</p>
+			<p>Stop getting {labelOf(link.data.category)}?</p>
 			{unsubscribe.isError ? (
 				<p className="text-destructive">{errorMessage(unsubscribe.error)}</p>
 			) : null}

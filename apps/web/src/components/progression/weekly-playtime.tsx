@@ -1,20 +1,29 @@
 import { qualityColor } from "@hype/contracts/items";
 import type { DailiesState } from "@hype/contracts/progression";
 import { Badge } from "@hype/ui/components/badge";
+import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 
 import { Section } from "./section";
 import { itemLine, tierProgress } from "./weekly-playtime-model";
 
+type TierKey = DailiesState["weekly"][number]["key"];
+
 /**
- * The weekly 10/25/50 h rewards with the hours so far (#1206). Game time and
- * active time on titan.tf or in Titan Desktop add up; each reward arrives on
- * its own the moment the hours reach it, wherever the player is.
+ * The weekly 10/25/50 h rewards with the in-game hours so far (#1206). Only
+ * time on titan game servers counts. A tier the hours reach is granted in
+ * game at once; one that was not (e.g. after the Monday reset) has a Claim
+ * button here, so nobody has to join a server for it.
  */
 export function WeeklyPlaytime({
+	claiming,
+	onClaim,
 	tiers,
 	weeklyHours,
 }: {
+	/** The tier being claimed, if any. */
+	claiming?: TierKey | null;
+	onClaim?: (tier: TierKey) => void;
 	tiers: DailiesState["weekly"];
 	weeklyHours: number;
 }) {
@@ -25,7 +34,7 @@ export function WeeklyPlaytime({
 					{weeklyHours} h
 				</span>
 			}
-			description="Hours from the last 7 days on titan.tf servers, on titan.tf and in Titan Desktop (a minute in game is not counted twice). Rewards arrive on their own and can be earned again every Monday."
+			description="Hours played on titan.tf game servers in the last 7 days. A reward reached while you play is added at once; one that is waiting can be claimed here, no need to join a server. Resets every Monday."
 			title="Weekly playtime"
 		>
 			<ul className="divide-y">
@@ -52,11 +61,11 @@ export function WeeklyPlaytime({
 										))}
 									</span>
 								</span>
-								{tier.claimed ? (
-									<Badge>Collected</Badge>
-								) : (
-									<Badge variant="outline">In progress</Badge>
-								)}
+								<TierStatus
+									claiming={claiming ?? null}
+									onClaim={onClaim}
+									tier={tier}
+								/>
 							</div>
 							<div className="flex items-center gap-2">
 								<Progress
@@ -74,4 +83,32 @@ export function WeeklyPlaytime({
 			</ul>
 		</Section>
 	);
+}
+
+function TierStatus({
+	claiming,
+	onClaim,
+	tier,
+}: {
+	claiming: TierKey | null;
+	onClaim?: (tier: TierKey) => void;
+	tier: DailiesState["weekly"][number];
+}) {
+	if (tier.claimed) {
+		return <Badge>Collected</Badge>;
+	}
+	if (tier.claimable && onClaim) {
+		return (
+			<Button
+				aria-label={`Claim the ${tier.hours} hour reward`}
+				className="shrink-0"
+				disabled={claiming !== null}
+				onClick={() => onClaim(tier.key)}
+				size="xs"
+			>
+				{claiming === tier.key ? "Claiming…" : "Claim"}
+			</Button>
+		);
+	}
+	return <Badge variant="outline">In progress</Badge>;
 }

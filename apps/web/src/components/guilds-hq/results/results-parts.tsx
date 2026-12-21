@@ -93,8 +93,7 @@ export function RivalResult({
 		return (
 			<Tile title="Rival">
 				<p className="text-muted-foreground text-sm">
-					No rival that week. Rivals are picked each Monday from guilds that
-					scored the week before.
+					No rival that week. Every guild with members gets a rival each Monday.
 				</p>
 			</Tile>
 		);

@@ -1059,6 +1059,9 @@ Hot paths: `challenges.items.*.progress`
                       "human"
                     ]
                   },
+                  "giant": {
+                    "type": "boolean"
+                  },
                   "name": {
                     "type": "object",
                     "properties": {
@@ -2053,6 +2056,9 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               "human"
                             ]
                           },
+                          "giant": {
+                            "type": "boolean"
+                          },
                           "name": {
                             "type": "object",
                             "properties": {
@@ -2940,6 +2946,9 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         "robot",
                         "human"
                       ]
+                    },
+                    "giant": {
+                      "type": "boolean"
                     },
                     "name": {
                       "type": "object",

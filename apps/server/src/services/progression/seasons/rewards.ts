@@ -44,7 +44,7 @@ import { clearCache } from "../../stats/cache";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-interface Place {
+export interface Place {
 	rank: number;
 	steamId: string;
 	userId: ObjectId;
@@ -74,7 +74,7 @@ export const seasonHref = (season: number) =>
  * Why a place is not paid: a ban that still runs, a deleted account, or an
  * account left out of the seasons after its standing was frozen.
  */
-async function skipsOf(
+export async function skipsOf(
 	places: Place[],
 	now: Date
 ): Promise<Map<string, SeasonPayoutSkip>> {
@@ -116,7 +116,7 @@ async function skipsOf(
 }
 
 /** Store item ids of the chests the paid places need; throws when one is missing. */
-async function chestItems(
+export async function chestItems(
 	places: Place[]
 ): Promise<Map<SeasonChestTier, ObjectId>> {
 	const tiers = new Set<SeasonChestTier>();

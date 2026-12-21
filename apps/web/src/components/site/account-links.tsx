@@ -107,6 +107,7 @@ import { useFlags } from "@/hooks/use-flags";
 import { openCustomise } from "@/hooks/use-nav-layout";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 import { openNavHref } from "@/lib/open-nav-href";
+import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
 import { LogoMark } from "./logo";
 import { MenuFinePrint } from "./menu-fine-print";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
@@ -145,8 +146,8 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/billing": CreditCardIcon,
 	"/brand": PaletteIcon,
 	"/cart": ShoppingCartIcon,
-	"/challenges": SwordsIcon,
-	"/challenges/law-modules": GavelIcon,
+	"/contracts/campaign": SwordsIcon,
+	"/contracts/campaign/law-modules": GavelIcon,
 	"/chemistry": FlaskConicalIcon,
 	"/collection": AwardIcon,
 	"/commands": TerminalIcon,
@@ -424,6 +425,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 							<ThemePill />
 						</div>
 						<ThemeSnowRow />
+						<DisplaySwitchRows />
 					</div>
 					<MenuFinePrint className="px-1 pt-1" />
 				</DialogContent>
@@ -443,6 +445,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				<CustomiseRow />
 				<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
+				<DisplaySwitchItems rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				<MenuFinePrint className="px-1.5 pt-0.5 pb-1.5" />
 			</DropdownMenuContent>

@@ -99,6 +99,21 @@ export function assertTitleKey(key: string): string {
 	return key;
 }
 
+/** The key of the Titan+ title. */
+export const PLUS_TITLE_KEY = "plus" satisfies FixedTitleKey;
+
+/**
+ * The animated looks a worn title can have (#1256). The Titan+ title
+ * shimmers through the Titan+ gradient: on the site the moving name gradient
+ * (web titles.css `.flair-name--titan-plus`), in game titan-hud's shimmer.
+ */
+export type TitleShimmer = "plus";
+
+/** The shimmer of the title with key `key`; null for a plain title. */
+export const titleShimmerOf = (
+	key: string | null | undefined
+): TitleShimmer | null => (key === PLUS_TITLE_KEY ? "plus" : null);
+
 /** The key of a donor level's title: `donorTitleKey(3)` is "donor.3". */
 export function donorTitleKey(level: number | string): string {
 	return assertTitleKey(`donor.${String(level).trim().toLowerCase()}`);

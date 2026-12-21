@@ -16,6 +16,7 @@ import {
 import { HubTakeResultSchema } from "@hype/contracts/contracts-hub";
 import {
 	CONTRACTS_CONFIG_KEY,
+	ContractModel,
 	ContractOfferModel,
 	ContractRunModel,
 	ContractsConfigModel,
@@ -171,7 +172,7 @@ describe("POST /hub/contracts/:id/take", () => {
 		expect(await errorOf(a.status === 409 ? a : b)).toEqual({
 			code: "OFFER_GONE",
 			message:
-				"Every copy of this contract has been taken. The board restocks at 00:00 UTC.",
+				"Every copy of this contract has been taken. The Contract market restocks at 00:00 UTC.",
 		});
 		expect(await ContractRunModel.countDocuments()).toBe(1);
 		expect(await ContractOfferModel.countDocuments()).toBe(0);
@@ -210,6 +211,25 @@ describe("POST /hub/contracts/:id/take", () => {
 		const res = await take(job.contractId, me.userId);
 		expect(res.status).toBe(409);
 		expect(await codeOf(res)).toBe("LEVEL_REQUIRED");
+		expect(await ContractOfferModel.countDocuments()).toBe(1);
+	});
+
+	test("a player job that is not live is off the board and cannot be taken", async () => {
+		const me = await player(0);
+		const job = await seedContract("Medic", { category: "job" });
+		await ContractModel.updateOne(
+			{ _id: job.contractId },
+			{ $set: { kind: "player" } }
+		);
+		const hub = await hubOf(await send("GET", "/hub", me.userId));
+		expect(card(hub.contracts, String(job.contractId))).toBeUndefined();
+		const res = await take(job.contractId, me.userId);
+		expect(res.status).toBe(409);
+		expect(await errorOf(res)).toEqual({
+			code: "CONTRACT_DISABLED",
+			message: "This contract is no longer on the Contract market.",
+		});
+		expect(await ContractRunModel.countDocuments()).toBe(0);
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
 	});
 

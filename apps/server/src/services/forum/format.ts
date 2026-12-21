@@ -36,6 +36,7 @@ import {
 import {
 	linkMentions,
 	lookupMentions,
+	MENTION_DATA_ATTRIBUTES,
 	type MentionDirectory,
 	mentionAttributes,
 	NO_MENTIONS,
@@ -212,7 +213,7 @@ function postprocess(html: string): string {
 const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 	...BASE_SANITIZE_POLICY,
 	allowedAttributes: {
-		a: ["href", "title", "rel", "target", "class"],
+		a: ["href", "title", "rel", "target", "class", ...MENTION_DATA_ATTRIBUTES],
 		code: ["class"],
 		iframe: ["src", "title", "allow", "allowfullscreen", "loading"],
 		img: ["src", "alt", "title", "width", "height", "loading", "class"],

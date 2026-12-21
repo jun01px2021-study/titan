@@ -116,6 +116,21 @@ export function escortPercent(escort: Pick<LegendEscort, "hp" | "maxHp">) {
 }
 
 /**
+ * "Healing prevented 12,000 HP": the heals the community stopped (#1002,
+ * filled orders, a stopped second wind or counterattack, a killed escort)
+ * from the legend's stats. Null for none, or an older API without it.
+ */
+export function healPreventedText(
+	totals: { healPrevented?: number } | null | undefined
+): string | null {
+	const amount = Math.round(totals?.healPrevented ?? 0);
+	if (!(Number.isFinite(amount) && amount > 0)) {
+		return null;
+	}
+	return `Healing prevented ${fullNumber(amount)} HP`;
+}
+
+/**
  * A line of the fight's news: a bot post, or a heal (green) with its ready
  * line ("Poot Man healed 2,000 HP: missed order") as the title and no text.
  */

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { dropWords, paceLine, rewardsLine, rewardText } from "./hub-words";
+import {
+	dropWords,
+	paceLine,
+	rewardsLine,
+	rewardText,
+	spanText,
+} from "./hub-words";
 import { sampleHub } from "./sample-hub";
 import type { HubReward } from "./types";
 
@@ -75,6 +81,18 @@ describe("paceLine", () => {
 			"No estimate: no progress for 2 days"
 		);
 		expect(paceLine({ kind: "none", reason: "done" })).toBeNull();
+	});
+});
+
+describe("spanText", () => {
+	const HOUR = 3_600_000;
+
+	test("a number never parts from its unit when a line wraps", () => {
+		expect(spanText((7 * 24 + 15) * HOUR)).toBe("7\u00a0d\u00a015\u00a0h");
+		expect(`Time limit once it starts: ${spanText(72 * HOUR)}.`).toEndWith(
+			"starts: 3\u00a0d."
+		);
+		expect(spanText(0)).toBe("0\u00a0s");
 	});
 });
 

@@ -2,7 +2,6 @@
 
 import {
 	type MentionQuery,
-	mentionName,
 	settledMentionQuery,
 } from "@hype/contracts/mentions";
 import { KEYS, TextApi } from "platejs";
@@ -12,6 +11,8 @@ import { useRef } from "react";
 import type { CaretBox } from "@/components/core/mention-picker/place";
 import { useMentionPicker } from "@/components/core/mention-picker/use-mention-picker";
 import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
+
+import { mentionNode } from "./mention-node";
 
 const SPACE_RE = /\s/u;
 
@@ -83,8 +84,8 @@ function caretBox(): CaretBox | null {
 }
 
 /**
- * The @ picker in the rich editor (#770). A pick becomes `@` and a link to
- * the player's profile, which the editor writes out as the stored mention
+ * The @ picker in the rich editor (#770). A pick becomes one mention piece
+ * (#1224), which the editor writes out as the stored mention
  * `@[Name](/u/<SteamID64>)`. It takes the place of the typed `@query`, and
  * only once a phone keyboard has finished its word (#911).
  */
@@ -106,15 +107,7 @@ export function useEditorMentions(editor: PlateEditor) {
 		});
 		editor.tf.delete();
 		editor.tf.insertNodes(
-			[
-				{ text: "@" },
-				{
-					children: [{ text: mentionName(player.name) || player.steamId }],
-					type: KEYS.link,
-					url: `/u/${player.steamId}`,
-				},
-				{ text: " " },
-			],
+			[mentionNode(player.steamId, player.name), { text: " " }],
 			{ select: true }
 		);
 		editor.tf.focus();

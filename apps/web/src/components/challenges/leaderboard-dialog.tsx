@@ -78,7 +78,7 @@ function ChallengeRows({ rows }: { rows: ChallengeLeaderboardRow[] }) {
 		<Table>
 			<TableHeader>
 				<TableRow>
-					<TableHead>Challenger</TableHead>
+					<TableHead>Player</TableHead>
 					<TableHead>Progress</TableHead>
 					<TableHead className="text-center">Status</TableHead>
 					<TableHead className="text-center">Pinned</TableHead>
@@ -139,7 +139,7 @@ function SetRows({ rows }: { rows: SetLeaderboardRow[] }) {
 		<Table>
 			<TableHeader>
 				<TableRow>
-					<TableHead>Challenger</TableHead>
+					<TableHead>Player</TableHead>
 					<TableHead>Progress</TableHead>
 					<TableHead className="text-center">Status</TableHead>
 					<TableHead>Started</TableHead>
@@ -222,8 +222,8 @@ export function LeaderboardDialog({
 		}
 		toast(
 			next
-				? "The active challenge leaderboard will refresh automatically."
-				: "The active challenge leaderboard has stopped refreshing."
+				? "This leaderboard will refresh automatically."
+				: "This leaderboard has stopped refreshing."
 		);
 	};
 	const { data } = query;
@@ -243,7 +243,7 @@ export function LeaderboardDialog({
 					<DialogTitle className="flex items-center gap-2">
 						{query.isPending ? <Skeleton className="h-5 w-48" /> : null}
 						{data && !empty ? data.name : null}
-						{empty ? "Nobody has started on this challenge." : null}
+						{empty ? "Nobody has started on this yet." : null}
 						{live ? <Badge variant="outline">Live</Badge> : null}
 					</DialogTitle>
 					<DialogDescription className="whitespace-pre-line">

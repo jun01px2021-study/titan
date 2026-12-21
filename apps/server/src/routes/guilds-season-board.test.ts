@@ -104,10 +104,8 @@ describe("season board", () => {
 		// The guild page's place is the season place too.
 		const detail = (await (
 			await call("GET", `/${fresh.tag}`, null)
-		).json()) as {
-			position: number;
-		};
-		expect(detail.position).toBe(f?.position ?? -1);
+		).json()) as { guild: { position: number } };
+		expect(detail.guild.position).toBe(f?.position ?? -1);
 	});
 
 	test("a new season starts every guild at 0", async () => {

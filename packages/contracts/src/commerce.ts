@@ -83,6 +83,8 @@ export const purchaseResultSchema = z.object({
 	items: z.array(
 		z.object({
 			id: z.string(),
+			/** The level the delivered copy rolled (null: none; absent on replays). */
+			level: z.number().int().nullable().optional(),
 			name: z.string(),
 			price: z.number().int(),
 			quality: z.string(),

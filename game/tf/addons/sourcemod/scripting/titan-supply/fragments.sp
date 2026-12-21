@@ -29,12 +29,13 @@ static int Fragments_SpawnProp(const char[] model, const char[] prefix, const fl
 	{
 		return -1;
 	}
+	// Dropped onto a floor point players can walk to (#1295), popping straight
+	// up: a sideways throw sent fragments over fences and player clips, out of reach.
 	float pos[3], vel[3], ang[3];
-	Util_ScatterPoint(origin, pos);
+	Spots_LootLanding(origin, pos);
+	pos[2] += 24.0;
 	ang[0] = 90.0;
-	vel[0] = GetRandomFloat(-200.0, 200.0);
-	vel[1] = GetRandomFloat(-200.0, 200.0);
-	vel[2] = GetRandomFloat(300.0, 500.0);
+	vel[2] = GetRandomFloat(150.0, 250.0);
 	int entity = CreateEntityByName("prop_physics_override");
 	if (!Titan_IsValidEnt(entity))
 	{

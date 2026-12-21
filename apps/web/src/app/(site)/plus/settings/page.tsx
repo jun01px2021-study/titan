@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import { permanentRedirect } from "next/navigation";
 
-/** Titan+ perks are worn from the Loadout's Site part (#933). */
+/** Titan+ perks are set on the Titan+ page, Your perks (#913). */
 export default function PlusSettingsRedirect() {
-	permanentRedirect("/loadout?tab=site#plus" as Route);
+	permanentRedirect("/plus?tab=perks" as Route);
 }

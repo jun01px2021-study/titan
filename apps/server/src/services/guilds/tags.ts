@@ -31,8 +31,16 @@ async function tagsBy(
 	const guilds = await GuildModel.find({
 		_id: { $in: [...new Set(members.map((m) => String(m.guildId)))] },
 	})
-		.select("tag color name")
-		.lean<{ _id: ObjectId; color: string; name: string; tag: string }[]>();
+		.select("tag color name emblem")
+		.lean<
+			{
+				_id: ObjectId;
+				color: string;
+				emblem?: string;
+				name: string;
+				tag: string;
+			}[]
+		>();
 	const byId = new Map(guilds.map((f) => [String(f._id), toTagRef(f)]));
 	for (const m of members) {
 		const ref = byId.get(String(m.guildId));

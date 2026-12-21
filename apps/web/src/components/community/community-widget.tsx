@@ -64,7 +64,7 @@ function Row({
 
 /**
  * The home page card: this week's and this season's community goals as two
- * slim meters with their next milestone, and a link to /challenges (the page
+ * slim meters with their next milestone, and a link to /contracts/campaign (the page
  * that shows the community goal in full; there is no /community page).
  * Either can be null (no goal running). Styles: `.cg-widget` in community.css.
  */
@@ -83,7 +83,7 @@ export function CommunityWidget({
 		<section className={cn("cg-widget", className)}>
 			<header className="flex items-center justify-between gap-2">
 				<h2 className="font-bold text-base">Community goals</h2>
-				<Link className="cg-widget-link" href={"/challenges" as Route}>
+				<Link className="cg-widget-link" href={"/contracts/campaign" as Route}>
 					See all
 					<ArrowRightIcon aria-hidden="true" className="size-3.5" />
 				</Link>

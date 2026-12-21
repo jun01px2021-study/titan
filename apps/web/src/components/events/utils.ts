@@ -1,6 +1,6 @@
 import { timeAgo } from "@/lib/format";
 import { safeDateFormat } from "@/lib/utc";
-import { zonedFormat } from "@/lib/zone";
+import { zonedFormat, zoneLabel } from "@/lib/zone";
 
 import type { EventItem, RsvpResponse } from "./types";
 
@@ -31,7 +31,27 @@ const dateTimeFmt = safeDateFormat(
 	})
 );
 
+const longDayFmt = safeDateFormat(
+	zonedFormat("en-GB", { day: "numeric", month: "long", weekday: "long" })
+);
+const shortDayFmt = safeDateFormat(
+	zonedFormat("en-GB", { day: "numeric", month: "short", weekday: "short" })
+);
+const monthFmt = safeDateFormat(zonedFormat("en-US", { month: "short" }));
+const dayNumberFmt = safeDateFormat(zonedFormat("en-US", { day: "numeric" }));
+
 export const formatDate = (d: Date | string) => dateFmt.format(new Date(d));
+/** "Saturday 21 December", in the viewer's zone. */
+export const formatLongDay = (d: Date | string) =>
+	longDayFmt.format(new Date(d));
+/** "Sat 21 Dec", in the viewer's zone. */
+export const formatShortDay = (d: Date | string) =>
+	shortDayFmt.format(new Date(d));
+/** The calendar tile of a date: "Dec" and "21", in the viewer's zone. */
+export const dateTile = (d: Date | string) => ({
+	day: dayNumberFmt.format(new Date(d)),
+	month: monthFmt.format(new Date(d)),
+});
 export const formatTime = (d: Date | string) => timeFmt.format(new Date(d));
 export const formatDateTime = (d: Date | string) =>
 	dateTimeFmt.format(new Date(d));
@@ -79,16 +99,67 @@ export function formatEventRange(e: {
 	return `${formatDateTime(start)} → ${formatDateTime(end)}`;
 }
 
+/**
+ * The event's two time lines on its page: the day, then the hours with the
+ * viewer's zone ("8:00 PM to 10:00 PM SGT").
+ */
+export function whenLines(e: {
+	allDay: boolean;
+	endAt: string | null;
+	startAt: string;
+}): { day: string; hours: string } {
+	const start = new Date(e.startAt);
+	const zone = zoneLabel(start);
+	const inZone = zone ? ` ${zone}` : "";
+	if (e.allDay) {
+		return { day: formatLongDay(start), hours: "All day" };
+	}
+	if (!e.endAt) {
+		return {
+			day: formatLongDay(start),
+			hours: `${formatTime(start)}${inZone}`,
+		};
+	}
+	const end = new Date(e.endAt);
+	if (sameDay(start, end)) {
+		return {
+			day: formatLongDay(start),
+			hours: `${formatTime(start)} to ${formatTime(end)}${inZone}`,
+		};
+	}
+	if (isMidnight(start) && isMidnight(end)) {
+		const lastDay = new Date(end.getTime() - 1);
+		return {
+			day: `${formatShortDay(start)} to ${formatShortDay(lastDay)}`,
+			hours: "All day",
+		};
+	}
+	return {
+		day: formatLongDay(start),
+		hours: `${formatTime(start)} to ${formatShortDay(end)}, ${formatTime(end)}${inZone}`,
+	};
+}
+
+/** When the event is over (an all-day event at 23:59 of its day), in ms. */
+export function endTime(e: {
+	allDay: boolean;
+	endAt: string | null;
+	startAt: string;
+}): number {
+	const start = new Date(e.startAt).getTime();
+	if (e.allDay) {
+		return start + DAY_MS - 60_000;
+	}
+	return e.endAt ? new Date(e.endAt).getTime() : start;
+}
+
 /** "Starts in 2 hours" / "Ends in 10 minutes" / "Ended 3 days ago". */
 export function countdown(
 	e: { allDay: boolean; endAt: string | null; startAt: string },
 	now = Date.now()
 ): string {
 	const start = new Date(e.startAt).getTime();
-	let end = e.endAt ? new Date(e.endAt).getTime() : start;
-	if (e.allDay) {
-		end = start + DAY_MS - 60_000; // legacy: 23:59 of the day
-	}
+	const end = endTime(e); // legacy: an all-day event ends at 23:59
 	if (now < start) {
 		return `Starts ${timeAgo(start)}`;
 	}
@@ -106,7 +177,10 @@ export const RSVP_LABELS: Record<RsvpResponse, string> = {
 
 export const steamConnectUrl = (ip: string) => `steam://connect/${ip}`;
 
-/** Deterministic monochrome placeholder when an event has no banner. */
+/** Hues of the cover of an event without a banner: Titan blue, teal, green, amber, red. */
+const COVER_HUES = [245, 200, 160, 75, 28] as const;
+
+/** Deterministic one-hue cover when an event has no banner. */
 export function bannerStyle(e: Pick<EventItem, "banner" | "id">) {
 	if (e.banner) {
 		return;
@@ -115,8 +189,9 @@ export function bannerStyle(e: Pick<EventItem, "banner" | "id">) {
 	for (const ch of e.id) {
 		hash = (hash * 31 + ch.charCodeAt(0)) % 360;
 	}
+	const hue = COVER_HUES[hash % COVER_HUES.length];
 	return {
-		backgroundImage: `linear-gradient(135deg, oklch(0.32 0 0) 0%, oklch(0.18 0 0) ${40 + (hash % 40)}%, oklch(0.1 0 0) 100%)`,
+		backgroundImage: `linear-gradient(135deg, oklch(0.5 0.13 ${hue}) 0%, oklch(0.3 0.09 ${hue}) ${40 + (hash % 40)}%, oklch(0.17 0.04 ${hue}) 100%)`,
 	};
 }
 

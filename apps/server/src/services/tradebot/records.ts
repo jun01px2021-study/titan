@@ -59,10 +59,27 @@ export interface OrderLean {
 	refundedAt?: Date | null;
 	status: KeyPaymentOrderStatus;
 	steamId: string;
+	tradeHold?: {
+		checkedAt?: Date;
+		days?: number;
+		endsAt?: Date | null;
+		status?: string;
+	} | null;
 	tradeOfferId?: string | null;
 	updatedAt: Date;
 	userId: ObjectId;
 }
+
+/** The payer's trade hold as the player and staff see it (null = never checked). */
+export const serializeHold = (hold: OrderLean["tradeHold"]) =>
+	hold?.status
+		? {
+				checkedAt: isoOrNull(hold.checkedAt),
+				days: hold.days ?? 0,
+				endsAt: isoOrNull(hold.endsAt),
+				status: hold.status as "clear" | "held" | "unknown",
+			}
+		: null;
 
 const isStuck = (o: OrderLean, now: number): boolean =>
 	o.status === "accepted" &&
@@ -105,6 +122,7 @@ export function serializeOrder(
 		refundedAt: isoOrNull(o.refundedAt),
 		status: o.status,
 		stuck: isStuck(o, now),
+		tradeHold: serializeHold(o.tradeHold),
 		tradeOfferId: o.tradeOfferId ?? null,
 		tradeUrl: config.tradeUrl,
 	};
@@ -134,6 +152,7 @@ export interface PaymentLean {
 		flaggedAt?: Date;
 		flaggedById?: ObjectId;
 		note?: string;
+		owedAmount?: number;
 		reason?: string;
 		revokedAmount?: number;
 		revokedMs?: number;
@@ -168,6 +187,7 @@ export const serializePayment = (p: PaymentLean) => ({
 				flaggedAt: isoOrNull(p.refund.flaggedAt),
 				flaggedById: p.refund.flaggedById ? String(p.refund.flaggedById) : null,
 				note: p.refund.note ?? "",
+				owedAmount: p.refund.owedAmount ?? 0,
 				reason: p.refund.reason ?? "CHARGEBACK",
 				revokedAmount: p.refund.revokedAmount ?? 0,
 				revokedMs: p.refund.revokedMs ?? 0,

@@ -3,12 +3,12 @@
 // canvas), then one of two framings:
 // - the loadout's: the camera a little over his middle, looking down a
 //   touch, so his feet sit some way above the bottom of the canvas;
-// - grounded: a level camera at the height that puts the front of the floor
-//   under him (his feet and the shadow round them) on the bottom edge of the
-//   canvas. The stage stands every merc with his lowest point on the floor
-//   (merc-build.ts), so a page that stands the canvas on something (a
-//   podium block) has his feet on it, whatever his class, pose, weapon or
-//   the canvas size.
+// - grounded: a level camera at the height that puts the front of his soles
+//   (soleReach) on the bottom edge of the canvas. The stage stands every
+//   merc with his soles on the floor (merc-build.ts), so a page that stands
+//   the canvas on something (a podium block) has his feet on it, whatever
+//   his class, pose, weapon or the canvas size. Not the front of a shadow:
+//   that sat his feet a few pixels up, at the back of the block's top.
 // Plain numbers, no three.js.
 
 import type { Vec3 } from "./camera";
@@ -19,9 +19,9 @@ export interface MercFrameInput {
 	/** Vertical field of view, in degrees. */
 	fov: number;
 	/**
-	 * Grounded framing: how far the floor under him reaches toward the
-	 * camera from the point under his hips (his feet and his shadow), in
-	 * world units. Left out: the loadout's framing.
+	 * Grounded framing: how far his soles reach toward the camera from the
+	 * point under his hips (soleReach), in world units. Left out: the
+	 * loadout's framing.
 	 */
 	ground?: { reach: number };
 	/** The height the view holds: the tallest class with room over his hat. */
@@ -33,6 +33,29 @@ export interface MercFrameInput {
 export interface MercFrame {
 	position: Vec3;
 	target: Vec3;
+}
+
+/** How far a sole reaches past its toe bone, over his height. */
+const SOLE_TIP = 0.05;
+
+/**
+ * How far his soles reach out from the point under his hips, whichever way
+ * he turns: the farthest foot or toe bone across the floor, plus the bit of
+ * sole past it. A grounded frame puts that far edge on the bottom of the
+ * canvas, so the soles touch it. Null without foot bones.
+ */
+export function soleReach(
+	feet: readonly Vec3[],
+	height: number
+): number | null {
+	if (feet.length === 0) {
+		return null;
+	}
+	let far = 0;
+	for (const [x, , z] of feet) {
+		far = Math.max(far, Math.hypot(x, z));
+	}
+	return far + height * SOLE_TIP;
 }
 
 export function mercFrame({

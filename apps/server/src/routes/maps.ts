@@ -7,10 +7,12 @@
 import {
 	type MapDetail,
 	type MapList,
+	type MapNextUpdate,
 	mapDetailSchema,
 	mapListQuerySchema,
 	mapListSchema,
 	mapNameParamSchema,
+	mapNextUpdateSchema,
 } from "@hype/contracts/maps";
 import { Hono } from "hono";
 
@@ -24,6 +26,7 @@ import {
 import { describe } from "../lib/route-meta";
 import { getMapDetail } from "../services/maps/detail";
 import { listMaps } from "../services/maps/list";
+import { getNextMapUpdate } from "../services/maps/next-update";
 
 /** Seconds browsers, the CDN and the web's data cache reuse a list page. */
 export const MAP_LIST_CACHE_SECONDS = 30;
@@ -52,6 +55,22 @@ export const mapsRoutes = new Hono<AppEnv>()
 		validate("query", mapListQuerySchema),
 		async (c) => {
 			const body: MapList = await listMaps(c.req.valid("query"));
+			cacheFor(c, MAP_LIST_CACHE_SECONDS, {
+				staleWhileRevalidate: MAP_LIST_CACHE_SECONDS * 2,
+			});
+			return c.json(body);
+		}
+	)
+	// Before "/:name": "next-update" is not a map.
+	.get(
+		"/next-update",
+		describe({
+			response: mapNextUpdateSchema,
+			summary: "When staff plan the next map rotation update (null: none set)",
+		}),
+		mapsReadLimit,
+		async (c) => {
+			const body: MapNextUpdate = await getNextMapUpdate();
 			cacheFor(c, MAP_LIST_CACHE_SECONDS, {
 				staleWhileRevalidate: MAP_LIST_CACHE_SECONDS * 2,
 			});

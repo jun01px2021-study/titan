@@ -69,6 +69,7 @@ export async function toStaffThreadRows(
 	const byId = new Map(categories.map((c) => [String(c._id), c]));
 	return threads.map((t) => ({
 		...removalFields(t, people, actor),
+		archivedAt: t.archivedAt ? new Date(t.archivedAt).toISOString() : null,
 		author: toAuthor(people, t.authorId),
 		categories: (t.tagIds ?? [])
 			.map((id) => byId.get(String(id)))
@@ -99,7 +100,13 @@ export interface StaffThreadQuery {
 	state: StaffThreadStateFilter;
 }
 
-const NO_THREAD_COUNTS = { all: 0, locked: 0, pinned: 0, removed: 0 };
+const NO_THREAD_COUNTS = {
+	all: 0,
+	archived: 0,
+	locked: 0,
+	pinned: 0,
+	removed: 0,
+};
 
 type SortSpec = Record<string, 1 | -1>;
 
@@ -124,28 +131,22 @@ const countThreads = (filter: Filter) =>
 	ForumThreadModel.countDocuments(filter).maxTimeMS(STAFF_QUERY_MAX_MS).exec();
 
 /**
- * `GET /api/forum/staff/threads`, most recent activity first unless another
- * `sort` is asked. `all` leaves removed threads out; `pinned` and `locked`
- * are visible threads only (few rows, sorted after they are read). The
- * title search is an escaped, case-insensitive substring match (threads are
- * few enough to read; the query still stops after STAFF_QUERY_MAX_MS). The
- * counts follow the category, search and author, so the chips add up.
+ * The Mongo match of each state chip for the thread list's category, title
+ * search and author (also what a bulk "select all matching" acts on, #1214).
+ * Null when the author matches no player.
  */
-export async function listStaffThreads(
-	query: StaffThreadQuery,
-	actor: StaffModerator
-): Promise<StaffThreadPage> {
-	const { limit, page } = query;
+export async function staffThreadFilters(
+	query: Pick<StaffThreadQuery, "author" | "category" | "q">
+): Promise<{
+	filterAuthor: StaffPersonRef | null;
+	filters: Record<StaffThreadStateFilter, Filter>;
+} | null> {
 	const base: Filter = {};
 	let filterAuthor: StaffPersonRef | null = null;
 	if (query.author) {
 		const author = await resolveAuthorFilter(query.author);
 		if (!author) {
-			return {
-				...pageResult([], 0, { limit, page }),
-				counts: NO_THREAD_COUNTS,
-				filterAuthor,
-			};
+			return null;
 		}
 		base.authorId = author.id;
 		filterAuthor = author.person;
@@ -158,19 +159,48 @@ export async function listStaffThreads(
 		base.title = { $options: "i", $regex: escapeRegex(term) };
 	}
 	const visible = { ...base, deleted: FORUM_DELETED.none };
-	const filters: Record<StaffThreadStateFilter, Filter> = {
-		all: visible,
-		locked: { ...visible, locked: true },
-		pinned: { ...visible, pinned: true },
-		removed: { ...base, deleted: REMOVED },
+	return {
+		filterAuthor,
+		filters: {
+			all: visible,
+			archived: { ...visible, archivedAt: { $exists: true } },
+			locked: { ...visible, locked: true },
+			pinned: { ...visible, pinned: true },
+			removed: { ...base, deleted: REMOVED },
+		},
 	};
-	const [all, locked, pinned, removed] = await Promise.all([
+}
+
+/**
+ * `GET /api/forum/staff/threads`, most recent activity first unless another
+ * `sort` is asked. `all` leaves removed threads out; `pinned`, `locked` and
+ * `archived` are visible threads only (few rows, sorted after they are read). The
+ * title search is an escaped, case-insensitive substring match (threads are
+ * few enough to read; the query still stops after STAFF_QUERY_MAX_MS). The
+ * counts follow the category, search and author, so the chips add up.
+ */
+export async function listStaffThreads(
+	query: StaffThreadQuery,
+	actor: StaffModerator
+): Promise<StaffThreadPage> {
+	const { limit, page } = query;
+	const match = await staffThreadFilters(query);
+	if (!match) {
+		return {
+			...pageResult([], 0, { limit, page }),
+			counts: NO_THREAD_COUNTS,
+			filterAuthor: null,
+		};
+	}
+	const { filterAuthor, filters } = match;
+	const [all, archived, locked, pinned, removed] = await Promise.all([
 		countThreads(filters.all),
+		countThreads(filters.archived),
 		countThreads(filters.locked),
 		countThreads(filters.pinned),
 		countThreads(filters.removed),
 	]);
-	const counts = { all, locked, pinned, removed };
+	const counts = { all, archived, locked, pinned, removed };
 	const total = counts[query.state];
 	const docs =
 		total === 0
@@ -271,26 +301,23 @@ const countReplies = (filter: Filter) =>
 	ForumCommentModel.countDocuments(filter).maxTimeMS(STAFF_QUERY_MAX_MS).exec();
 
 /**
- * `GET /api/forum/staff/replies`, newest first. Replies have no text index:
- * the search is an escaped substring match over one author's or one thread's
- * replies, or over the last SEARCH_WINDOW_DAYS days when neither is given.
+ * The Mongo match of the reply list's author, thread and search, without the
+ * state (also what a bulk "select all matching" acts on, #1214). Null when
+ * the author matches no player.
  */
-export async function listStaffReplies(
-	query: StaffReplyQuery,
-	actor: StaffModerator
-): Promise<StaffReplyPage> {
-	const { limit, page } = query;
+export async function staffReplyFilter(
+	query: Pick<StaffReplyQuery, "author" | "q" | "thread">
+): Promise<{
+	base: Filter;
+	filterAuthor: StaffPersonRef | null;
+	windowDays: number | null;
+} | null> {
 	const base: Filter = {};
 	let filterAuthor: StaffPersonRef | null = null;
 	if (query.author) {
 		const author = await resolveAuthorFilter(query.author);
 		if (!author) {
-			return {
-				...pageResult([], 0, { limit, page }),
-				counts: { removed: 0, visible: 0 },
-				filterAuthor,
-				searchWindowDays: null,
-			};
+			return null;
 		}
 		base.authorId = author.id;
 		filterAuthor = author.person;
@@ -303,6 +330,29 @@ export async function listStaffReplies(
 		Boolean(base.authorId || base.threadId)
 	);
 	Object.assign(base, search.filter);
+	return { base, filterAuthor, windowDays: search.windowDays };
+}
+
+/**
+ * `GET /api/forum/staff/replies`, newest first. Replies have no text index:
+ * the search is an escaped substring match over one author's or one thread's
+ * replies, or over the last SEARCH_WINDOW_DAYS days when neither is given.
+ */
+export async function listStaffReplies(
+	query: StaffReplyQuery,
+	actor: StaffModerator
+): Promise<StaffReplyPage> {
+	const { limit, page } = query;
+	const match = await staffReplyFilter(query);
+	if (!match) {
+		return {
+			...pageResult([], 0, { limit, page }),
+			counts: { removed: 0, visible: 0 },
+			filterAuthor: null,
+			searchWindowDays: null,
+		};
+	}
+	const { base, filterAuthor, windowDays } = match;
 	const [visible, removed] = await Promise.all([
 		countReplies({ ...base, ...deletedFilter("visible") }),
 		countReplies({ ...base, ...deletedFilter("removed") }),
@@ -322,7 +372,7 @@ export async function listStaffReplies(
 		...pageResult(rows, total, { limit, page }),
 		counts: { removed, visible },
 		filterAuthor,
-		searchWindowDays: search.windowDays,
+		searchWindowDays: windowDays,
 	};
 }
 

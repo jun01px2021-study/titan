@@ -8,7 +8,7 @@ const ENDS = "2026-01-08T12:00:00.000Z";
 
 const category = (id: string, name: string): HubCategory => ({
 	banner: "",
-	description: "Challenge group",
+	description: "Campaign group",
 	id,
 	name,
 	sets: [
@@ -18,14 +18,14 @@ const category = (id: string, name: string): HubCategory => ({
 			buckets: ["available"],
 			categoryId: id,
 			challenges: [],
-			description: "Challenge set",
+			description: "Campaign",
 			expired: false,
 			expiresAt: null,
 			hasCode: false,
 			host: null,
 			id: `${id}-set`,
 			lockedBy: [],
-			name: "Challenge set",
+			name: "Campaign",
 			plusMonths: 0,
 			progressPercent: 0,
 			rewards: [],
@@ -38,15 +38,15 @@ export const SAMPLE_CHALLENGES_HUB: Hub = {
 	activeLimit: 30,
 	activeWarning: 25,
 	categories: [
-		category("sample-a", "Challenge group"),
-		category("sample-b", "A longer challenge group"),
+		category("sample-a", "Campaign group"),
+		category("sample-b", "A longer campaign group"),
 	],
 	now: AT,
 };
 
 export const SAMPLE_COMMUNITY: CommunityOverview = {
 	current: {
-		challengeName: "Community challenge",
+		challengeName: "Community goal",
 		completedAt: null,
 		expiresAt: ENDS,
 		goal: 100_000,

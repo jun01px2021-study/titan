@@ -6,7 +6,9 @@ import { needsAge } from "../lib/age";
 import { formatNumber } from "../lib/format";
 import { latestNotes } from "../lib/home";
 import { RELEASE_NOTES } from "../lib/home-assets";
-import { useAccount, useAppInfo } from "../lib/queries";
+import { useAccount, useAppInfo, useServers } from "../lib/queries";
+import { playedServer } from "../lib/servers";
+import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
 import { AnswerAge } from "./age-question";
 import { AuthorAvatar } from "./chat-author";
@@ -62,6 +64,38 @@ function SignedOut() {
 	);
 }
 
+/**
+ * "Playing on" (#758): the server the game session says this account is on,
+ * with its map and site page when the server list has it.
+ */
+function PlayingOn({ playing }: { playing: NonNullable<Account["playing"]> }) {
+	const servers = useServers();
+	const listed = playedServer(servers.data, playing.address);
+	const map = listed?.state?.mapName || listed?.state?.map;
+	return (
+		<div className="flex min-w-0 items-center gap-3">
+			<span
+				aria-hidden="true"
+				className="size-2 shrink-0 rounded-full bg-success"
+			/>
+			<p className="min-w-0 flex-1 truncate text-sm leading-snug">
+				Playing on <span className="font-semibold">{playing.server}</span>
+				{map ? <span className="text-muted-foreground"> · {map}</span> : null}
+			</p>
+			{listed ? (
+				<Button
+					className="shrink-0 rounded-full"
+					onClick={() => openSitePage(`/servers/${listed.serverId}`)}
+					size="sm"
+					variant="secondary"
+				>
+					Server page
+				</Button>
+			) : null}
+		</div>
+	);
+}
+
 function SignedIn({ me }: { me: Account }) {
 	const { credits = 0 } = me.balances;
 	const unread = me.unreadNotifications;
@@ -95,6 +129,7 @@ function SignedIn({ me }: { me: Account }) {
 					) : null}
 				</div>
 			</div>
+			{me.playing ? <PlayingOn playing={me.playing} /> : null}
 			{needsAge(me) ? (
 				<AnswerAge />
 			) : (
@@ -114,7 +149,10 @@ function SignedIn({ me }: { me: Account }) {
 	);
 }
 
-/** Signed in: level, credits, unread notifications. Signed out: sign in. */
+/**
+ * Signed in: level, the server being played on, credits, unread
+ * notifications. Signed out: sign in.
+ */
 export function AccountCard({ onGo }: { onGo: (page: string) => void }) {
 	const account = useAccount();
 	const me = account.data;

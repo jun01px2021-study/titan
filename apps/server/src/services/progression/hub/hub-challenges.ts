@@ -17,6 +17,7 @@ import type {
 	HubReward,
 	HubTask,
 } from "@hype/contracts/contracts-hub";
+import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
 import {
 	ChallengeModel,
 	ChallengeRequirementModel,
@@ -82,40 +83,39 @@ async function challengeRules(ids: string[]): Promise<Map<string, Rule>> {
 	);
 }
 
-/** Item rewards of the pack and its challenges, one chip per item. */
-function packRewards(set: HubSet, open: HubChallenge[]): HubReward[] {
+/** Item rewards, one chip per item; Plus months last. */
+function itemRewards(views: RewardView[], plusMonths = 0): HubReward[] {
 	const byItem = new Map<string, HubReward>();
-	const add = (view: RewardView) => {
+	for (const view of views) {
 		const amount = Math.max(0, Math.floor(view.quantity));
 		if (amount <= 0) {
-			return;
+			continue;
 		}
 		const key = view.itemId || `${view.quality}:${view.name}`;
 		const seen = byItem.get(key);
 		if (seen) {
 			seen.amount += amount;
-			return;
+			continue;
 		}
 		byItem.set(key, {
 			amount,
 			item: { image: view.image, name: view.name, quality: view.quality },
 			kind: "item",
 		});
-	};
-	for (const view of set.rewards) {
-		add(view);
-	}
-	for (const challenge of open) {
-		for (const view of challenge.rewards) {
-			add(view);
-		}
 	}
 	const rewards = [...byItem.values()];
-	if (set.plusMonths > 0) {
-		rewards.push({ amount: set.plusMonths, kind: "plus" });
+	if (plusMonths > 0) {
+		rewards.push({ amount: plusMonths, kind: "plus" });
 	}
 	return rewards;
 }
+
+/** Everything the pack pays: its bonus and every open step. */
+const packRewards = (set: HubSet, open: HubChallenge[]): HubReward[] =>
+	itemRewards(
+		[...set.rewards, ...open.flatMap((c) => c.rewards)],
+		set.plusMonths
+	);
 
 /** Packs to finish first, in the order staff added them. */
 async function prerequisites(setIds: string[]): Promise<Map<string, string[]>> {
@@ -148,21 +148,30 @@ async function prerequisites(setIds: string[]): Promise<Map<string, string[]>> {
 	return out;
 }
 
-const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-
 /**
- * The steps of a pack in reading order: "Wave 2" before "Wave 10", then the
- * steps still locked, soonest first. A step that never unlocks is left out.
+ * The steps of a pack in reading order: "Wave 2" before "Wave 10", "Stage V"
+ * before "Stage IX", then the steps still locked, soonest first. A step that
+ * never unlocks is left out.
  */
 export function packSteps(challenges: HubChallenge[]): HubChallenge[] {
 	const open = challenges
 		.filter((c) => !c.locked)
-		.sort((a, b) => natural.compare(a.name ?? "", b.name ?? ""));
+		.sort((a, b) => compareStepNames(a.name ?? "", b.name ?? ""));
 	const later = challenges
 		.filter((c) => c.locked && c.unlockAt !== null)
-		.sort((a, b) => (a.unlockAt ?? "").localeCompare(b.unlockAt ?? ""));
+		.sort(
+			(a, b) =>
+				(a.unlockAt ?? "").localeCompare(b.unlockAt ?? "") ||
+				compareStepNames(a.name ?? "", b.name ?? "")
+		);
 	return [...open, ...later];
 }
+
+/** A sequence: numbered names, or steps that open on later dates. */
+const inOrder = (steps: HubChallenge[]) =>
+	steps.some((c) => c.locked) || readsInOrder(steps.map((c) => c.name ?? ""));
+
+const goalOf = (c: HubChallenge) => Math.max(0, Math.floor(c.points ?? 0));
 
 type PackStatus = Extract<
 	HubContract["status"],
@@ -192,6 +201,8 @@ function statusOf(set: HubSet): PackStatus | null {
 interface PackInfo {
 	after: string[];
 	group: { banner: string; name: string };
+	/** What each locked step will ask, by challenge id. */
+	previews: Map<string, HubTask["rule"]>;
 	steps: HubChallenge[];
 	tasks: HubTask[];
 }
@@ -204,16 +215,28 @@ function packOf(set: HubSet, info: PackInfo): HubPack {
 			done: !set.lockedBy.includes(name),
 			name,
 		})),
-		bonus: bonus ? { completed: done.length, target: bonus.target } : null,
+		bonus: bonus
+			? {
+					completed: done.length,
+					rewards: itemRewards(set.rewards, set.plusMonths),
+					target: bonus.target,
+				}
+			: null,
 		event: set.hasCode,
 		group: info.group.name,
 		image: bannerImage(info.group.banner),
-		steps: info.steps.map((c) => ({
-			detail: c.locked ? "" : (c.description ?? "").trim(),
-			name: c.locked ? null : c.name,
-			taskId: c.locked ? null : c.id,
-			unlockAt: c.locked ? c.unlockAt : null,
-		})),
+		ordered: inOrder(info.steps),
+		steps: info.steps.map((c) => {
+			const rule = c.locked ? info.previews.get(c.id) : undefined;
+			return {
+				detail: (c.description ?? "").trim(),
+				name: c.name,
+				preview: rule ? { goal: goalOf(c), rule } : null,
+				rewards: itemRewards(c.rewards),
+				taskId: c.locked ? null : c.id,
+				unlockAt: c.locked ? c.unlockAt : null,
+			};
+		}),
 	};
 }
 
@@ -295,12 +318,16 @@ export async function heldChallenges(
 		(p) => p.status !== "rewarded" || recent.includes(p)
 	);
 	const [rules, after] = await Promise.all([
-		challengeRules(packs.flatMap((p) => p.open.map((c) => c.id))),
+		challengeRules(packs.flatMap((p) => p.steps.map((c) => c.id))),
 		prerequisites(packs.map((p) => p.set.id)),
 	]);
 	const descriptions = await moduleDescriptions(
 		[...rules.values()].map((r) => r.module)
 	);
+	const ruleFor = (c: HubChallenge) => {
+		const rule = rules.get(c.id);
+		return ruleOf(rule?.module ?? "", rule?.filter ?? null, descriptions);
+	};
 	return packs.map(({ doneAt, group, open, set, status, steps }) =>
 		packCard(
 			set,
@@ -308,20 +335,18 @@ export async function heldChallenges(
 			{
 				after: after.get(set.id) ?? [],
 				group,
+				previews: new Map(
+					steps.filter((c) => c.locked).map((c) => [c.id, ruleFor(c)])
+				),
 				steps,
 				tasks: open.map((c): HubTask => {
-					const rule = rules.get(c.id);
-					const goal = Math.max(0, Math.floor(c.points ?? 0));
+					const goal = goalOf(c);
 					return {
 						goal,
 						id: c.id,
 						label: c.name,
 						progress: Math.min(goal, Math.max(0, Math.floor(c.progress))),
-						rule: ruleOf(
-							rule?.module ?? "",
-							rule?.filter ?? null,
-							descriptions
-						),
+						rule: ruleFor(c),
 					};
 				}),
 			},

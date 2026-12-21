@@ -1,5 +1,6 @@
 // Legend badges (#870): helping bring a legend down earns that legend's
-// badge, one per legend (by slot, the same legend in every season). The tier
+// badge, one per legend (by slot, the same legend in every season). A defeat
+// is its season pool emptied or its robot killed on a game server. The tier
 // goes up with repeat defeats of that legend or a top place on its board.
 // Granted by apps/server/src/services/legends/badges.ts when a legend falls,
 // and caught up from the ledger by the `legends-badges` job.

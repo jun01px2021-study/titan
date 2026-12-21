@@ -1,6 +1,6 @@
 "use client";
 
-// Staff queue of player jobs: Pending, Live, Reported and Ended tabs with
+// Staff queue of player bounties: Pending, Live, Reported and Ended tabs with
 // Approve, Reject and Take down (each asks for a reason, kept in the staff log).
 import {
 	PLAYER_CONTRACT_QUEUES,
@@ -35,7 +35,11 @@ const TAB_LABEL: Record<PlayerContractQueue, string> = {
 type Action = "approve" | "reject" | "takedown";
 
 const ACTION: Record<Action, { done: string; label: string; title: string }> = {
-	approve: { done: "Approved", label: "Approve", title: "Approve this job?" },
+	approve: {
+		done: "Approved",
+		label: "Approve",
+		title: "Approve this contract?",
+	},
 	reject: {
 		done: "Rejected and refunded",
 		label: "Reject",

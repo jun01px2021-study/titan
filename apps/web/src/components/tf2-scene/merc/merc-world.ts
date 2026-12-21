@@ -1,7 +1,7 @@
 /**
  * The 3D side of the merc scene: a TF2 map, a merc running round a ring on
- * it, the camera following, and his sprite trail behind him. It knows no
- * React; use-merc-world.ts drives it.
+ * it, the camera following, his sprite trail behind him and an emote over
+ * his head. It knows no React; use-merc-world.ts drives it.
  */
 
 import {
@@ -26,13 +26,15 @@ import {
 import {
 	createTrailState,
 	hammerToMetres,
-	hasTrail,
-	spriteUrl,
+	lookRgb,
+	lookSprite,
+	PLUS_TRAIL,
 	stepTrail,
 	TRAIL,
 	type TrailLook,
+	type TrailSpec,
 	type TrailState,
-	trailRgb,
+	trailSpec,
 } from "./trail";
 import { createTrailRibbon, type TrailRibbon } from "./trail-ribbon";
 
@@ -45,6 +47,13 @@ const LONGEST_STEP = 0.1;
 /** The still frame's steps through the trail's lifetime. */
 const STILL_STEP = 1 / 60;
 const FOV = 40;
+/**
+ * titan-effects/emote.sp: an env_sprite at scale 0.1 (its texture's size
+ * times 0.1 units) and render mode 1, set 100 units over the player's
+ * origin and then kept there on his head attachment. The material faces
+ * the camera ($spriteorientation vp_parallel), as a three.js sprite does.
+ */
+const EMOTE = { rise: 100, scale: 0.1 } as const;
 
 export interface MercPick {
 	cls: TfClass;
@@ -58,6 +67,9 @@ export interface MercWorld {
 	/** Draws one frame with a full trail laid out behind him. */
 	layStill: () => void;
 	resize: (width: number, height: number) => void;
+	/** Shows an emote's sprite over his head (null takes it off); resolves
+	 * once its texture is in. */
+	setEmote: (url: string | null) => Promise<void>;
 	/** Swaps the merc; resolves once the new one is in. */
 	setMerc: (pick: MercPick) => Promise<void>;
 	/** Changes the trail's sprite and colour; resolves once its texture is
@@ -97,7 +109,8 @@ export async function createMercWorld(
 	const { THREE } = stage;
 	let merc: PlayMerc | null = null;
 	let ribbon: TrailRibbon | null = null;
-	const textures = new Map<number, Promise<Three.Texture>>();
+	let emote: Three.Sprite | null = null;
+	const textures = new Map<string, Promise<Three.Texture>>();
 	let disposed = false;
 	try {
 		const problem = await stage.showMap(RUN_PLACE, [0, 0, 0], onProgress);
@@ -122,22 +135,22 @@ export async function createMercWorld(
 	let mercToken = 0;
 	let wanted = "";
 	let lookToken = 0;
+	let emoteToken = 0;
+	let spec: TrailSpec = PLUS_TRAIL;
 	const rise = hammerToMetres(TRAIL.rise);
 
-	function texture(type: 1 | 2 | 3): Promise<Three.Texture> {
-		let loading = textures.get(type);
+	function texture(url: string): Promise<Three.Texture> {
+		let loading = textures.get(url);
 		if (!loading) {
-			loading = new THREE.TextureLoader()
-				.loadAsync(spriteUrl(type))
-				.then((made) => {
-					made.colorSpace = THREE.SRGBColorSpace;
-					// The sprites carry no clamp flag, so they wrap as in game.
-					made.wrapS = THREE.RepeatWrapping;
-					made.wrapT = THREE.RepeatWrapping;
-					made.needsUpdate = true;
-					return made;
-				});
-			textures.set(type, loading);
+			loading = new THREE.TextureLoader().loadAsync(url).then((made) => {
+				made.colorSpace = THREE.SRGBColorSpace;
+				// The sprites carry no clamp flag, so they wrap as in game.
+				made.wrapS = THREE.RepeatWrapping;
+				made.wrapT = THREE.RepeatWrapping;
+				made.needsUpdate = true;
+				return made;
+			});
+			textures.set(url, loading);
 		}
 		return loading;
 	}
@@ -153,8 +166,9 @@ export async function createMercWorld(
 		const view = cameraAt(pose, groundAt(heights, 0));
 		stage.camera.position.set(...view.position);
 		stage.camera.lookAt(...view.target);
+		emote?.position.set(pose.x, ground + hammerToMetres(EMOTE.rise), pose.z);
 		const head = [pose.x, ground + rise, pose.z] as const;
-		stepTrail(trail, head, now);
+		stepTrail(trail, head, now, spec);
 		ribbon?.update(trail.points, head, now, stage.camera.position);
 	}
 
@@ -192,16 +206,59 @@ export async function createMercWorld(
 	async function setTrail(look: TrailLook) {
 		lookToken += 1;
 		const mine = lookToken;
-		const rgb = trailRgb(look.color);
-		if (!hasTrail(look.type)) {
-			ribbon?.setLook(null, rgb);
+		const rgb = lookRgb(look);
+		const next = trailSpec(look);
+		const sprite = lookSprite(look);
+		if (!sprite) {
+			ribbon?.setLook(null, rgb, next);
 			return;
 		}
-		const map = await texture(look.type);
+		const map = await texture(sprite);
 		if (disposed || mine !== lookToken) {
 			return;
 		}
-		ribbon?.setLook(map, rgb);
+		if (next !== spec) {
+			// Points laid with the other setup would live the wrong time.
+			trail = createTrailState();
+			spec = next;
+		}
+		ribbon?.setLook(map, rgb, next);
+	}
+
+	function dropEmote() {
+		if (emote) {
+			stage.scene.remove(emote);
+			emote.material.dispose();
+			emote = null;
+		}
+	}
+
+	async function setEmote(url: string | null) {
+		emoteToken += 1;
+		const mine = emoteToken;
+		if (!url) {
+			dropEmote();
+			return;
+		}
+		const map = await texture(url);
+		if (disposed || mine !== emoteToken) {
+			return;
+		}
+		if (!emote) {
+			emote = new THREE.Sprite(
+				new THREE.SpriteMaterial({ toneMapped: false, transparent: true })
+			);
+			stage.scene.add(emote);
+		}
+		emote.material.map = map;
+		emote.material.needsUpdate = true;
+		const { height, width } = map.image as { height: number; width: number };
+		emote.scale.set(
+			hammerToMetres(width * EMOTE.scale),
+			hammerToMetres(height * EMOTE.scale),
+			1
+		);
+		place();
 	}
 
 	await Promise.all([setMerc(pick), setTrail(start.look)]);
@@ -211,6 +268,7 @@ export async function createMercWorld(
 			disposed = true;
 			merc?.dispose();
 			ribbon?.dispose();
+			dropEmote();
 			for (const loading of textures.values()) {
 				loading.then((made) => made.dispose()).catch(() => undefined);
 			}
@@ -223,13 +281,14 @@ export async function createMercWorld(
 		},
 		layStill() {
 			trail = createTrailState();
-			const steps = Math.ceil(TRAIL.lifetime / STILL_STEP);
+			const steps = Math.ceil(spec.lifetime / STILL_STEP);
 			for (let i = 0; i < steps; i += 1) {
 				advance(STILL_STEP);
 			}
 			stage.frame(0);
 		},
 		resize: stage.resize,
+		setEmote,
 		setMerc,
 		setTrail,
 	};

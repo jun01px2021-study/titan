@@ -115,6 +115,7 @@ const LIST: HubContract[] = [
 			event: true,
 			group: "Smissmas",
 			image: null,
+			ordered: false,
 			steps: [],
 		},
 		status: "complete",

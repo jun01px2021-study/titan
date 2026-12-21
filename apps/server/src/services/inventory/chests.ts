@@ -29,7 +29,9 @@ import {
 	loadOwned,
 	type Owner,
 	pickRandomItem,
+	type StoreItemDoc,
 } from "./items";
+import { copyLevelsOf } from "./levels";
 import { pruneLoadout } from "./loadout";
 import { sortSpec } from "./sort";
 import type { UseOrigin } from "./use";
@@ -146,6 +148,8 @@ export function openChest(
 			session
 		);
 		const [newId] = newIds;
+		// The level this copy rolled, for the reveal (#852).
+		const levels = await copyLevelsOf(newIds, session);
 		// Rare bonus Chemistry Set (CHEMISTRY_RULES.chestDrop), same transaction.
 		const chemistrySet = await maybeDropSet(owner, chest, session);
 		return {
@@ -154,6 +158,7 @@ export function openChest(
 			goldenKey,
 			inventoryId: String(newId),
 			item: toItemDefView(reward),
+			level: levels.get(String(newId)) ?? null,
 			upgraded,
 		};
 	});
@@ -161,89 +166,125 @@ export function openChest(
 
 /* ------------------------------ trading cards ----------------------------- */
 
+export type CardSeriesDef = (typeof CARD_SERIES)[number];
+
+/** The set `seriesId`, or SERIES_NOT_FOUND. */
+export function cardSeries(seriesId: number): CardSeriesDef {
+	const series = CARD_SERIES.find((s) => s.id === seriesId);
+	if (!series) {
+		throw new InventoryError(
+			404,
+			"SERIES_NOT_FOUND",
+			"This set does not exist."
+		);
+	}
+	return series;
+}
+
+/** Every card of a set (catalog rows), or SERIES_NOT_FOUND. */
+export async function seriesCards(
+	series: CardSeriesDef,
+	session: ClientSession
+): Promise<StoreItemDoc[]> {
+	const cards = await StoreItemModel.find(legacyIdFilter(series.set), null, {
+		session,
+	})
+		.sort({ legacyId: 1 })
+		.lean<StoreItemDoc[]>();
+	if (cards.length === 0) {
+		throw new InventoryError(
+			404,
+			"SERIES_NOT_FOUND",
+			"This set does not exist."
+		);
+	}
+	return cards;
+}
+
+/**
+ * Use up one copy of every card (unfavourited duplicates first, legacy
+ * DELETE ... LIMIT 1), or INCOMPLETE_SET.
+ */
+export async function consumeSet(
+	owner: Owner,
+	cards: readonly Pick<StoreItemDoc, "_id">[],
+	session: ClientSession
+): Promise<void> {
+	for (const card of cards) {
+		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
+		const removed = await endCopy(
+			{ itemId: card._id, userId: owner.userId },
+			{ event: "used", via: "craft" },
+			session,
+			sortSpec(["favourite", 1], ["_id", 1])
+		);
+		if (!removed) {
+			throw new InventoryError(
+				400,
+				"INCOMPLETE_SET",
+				"You do not have every card of this set."
+			);
+		}
+	}
+}
+
+/** One supply crate: SUPPLY_CRATE_ROLLS random rewards granted to the owner. */
+export async function openSupplyCrate(
+	owner: Owner,
+	session: ClientSession
+): Promise<CraftReward[]> {
+	const rewards: CraftReward[] = [];
+	for (const [index, [rarity, min, max]] of SUPPLY_CRATE_ROLLS.entries()) {
+		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
+		const reward = await pickRandomItem(
+			{
+				$or: [
+					{
+						function: { $not: DROP_EXCLUDED_FUNCTION_RE },
+						price: { $gt: 0 },
+					},
+					{
+						legacyId: {
+							$gte: SUPPLY_EXCLUSIVE_RANGE[0],
+							$lte: SUPPLY_EXCLUSIVE_RANGE[1],
+						},
+					},
+				],
+				quality: rarity,
+				...droppableFilter(),
+			},
+			session
+		);
+		if (!reward) {
+			throw new InventoryError(
+				400,
+				"CRATE_EMPTY",
+				"The supply crate has no possible contents right now. Nothing was consumed."
+			);
+		}
+		const quantity = randomInt(min, max + 1);
+		const ids = await grantItems(owner, reward._id, quantity, session, {
+			cause: { activity: "card-set", origin: "craft" },
+		});
+		await recordUnboxed(owner, itemRefs(ids, reward._id), "web", session);
+		rewards.push({ item: toItemDefView(reward), quantity, slot: index + 1 });
+	}
+	return rewards;
+}
+
 /** craft_set.php: consume one of each card of the series → 10 supply crate rewards. */
-export function craftSet(
+export async function craftSet(
 	owner: Owner,
 	seriesId: number
 ): Promise<CraftReward[]> {
-	const series = CARD_SERIES.find((s) => s.id === seriesId);
-	if (!series) {
-		return Promise.reject(
-			new InventoryError(404, "SERIES_NOT_FOUND", "This set does not exist.")
-		);
-	}
-	return withTransaction(async (session) => {
-		const cards = await StoreItemModel.find(
-			legacyIdFilter(series.set),
-			{
-				_id: 1,
-			},
-			{ session }
-		).lean();
-		if (cards.length === 0) {
-			throw new InventoryError(
-				404,
-				"SERIES_NOT_FOUND",
-				"This set does not exist."
-			);
-		}
-		for (const card of cards) {
-			// Prefer unfavourited duplicates (legacy DELETE ... LIMIT 1).
-			// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
-			const removed = await endCopy(
-				{ itemId: card._id, userId: owner.userId },
-				{ event: "used", via: "craft" },
-				session,
-				sortSpec(["favourite", 1], ["_id", 1])
-			);
-			if (!removed) {
-				throw new InventoryError(
-					400,
-					"INCOMPLETE_SET",
-					"You do not have every card of this set."
-				);
-			}
-		}
+	const series = cardSeries(seriesId);
+	return await withTransaction(async (session) => {
+		const cards = await seriesCards(series, session);
+		await consumeSet(owner, cards, session);
 		await pruneLoadout(owner.userId, {
 			itemIds: cards.map((card) => card._id),
 			session,
 		});
-		const rewards: CraftReward[] = [];
-		for (const [index, [rarity, min, max]] of SUPPLY_CRATE_ROLLS.entries()) {
-			// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
-			const reward = await pickRandomItem(
-				{
-					$or: [
-						{
-							function: { $not: DROP_EXCLUDED_FUNCTION_RE },
-							price: { $gt: 0 },
-						},
-						{
-							legacyId: {
-								$gte: SUPPLY_EXCLUSIVE_RANGE[0],
-								$lte: SUPPLY_EXCLUSIVE_RANGE[1],
-							},
-						},
-					],
-					quality: rarity,
-					...droppableFilter(),
-				},
-				session
-			);
-			if (!reward) {
-				throw new InventoryError(
-					400,
-					"CRATE_EMPTY",
-					"The supply crate has no possible contents right now. Nothing was consumed."
-				);
-			}
-			const quantity = randomInt(min, max + 1);
-			const ids = await grantItems(owner, reward._id, quantity, session, {
-				cause: { activity: "card-set", origin: "craft" },
-			});
-			await recordUnboxed(owner, itemRefs(ids, reward._id), "web", session);
-			rewards.push({ item: toItemDefView(reward), quantity, slot: index + 1 });
-		}
-		return rewards;
+		return await openSupplyCrate(owner, session);
 	});
 }

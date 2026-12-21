@@ -6,6 +6,7 @@
 import { BanModel, type mongoose, UserModel } from "@hype/db";
 import { activeBanFilter, longestActiveBan } from "@hype/db/lib/bans";
 
+import { forgetBanLockouts } from "../../lib/ban-gate";
 import { logEvent } from "../../lib/request-log";
 import { bumpRevs, revFromDate } from "../game/core/revs";
 import { queueStaffRefresh } from "./staff-sync";
@@ -53,6 +54,8 @@ export async function resyncBans(
 	if (!steamId) {
 		return 0;
 	}
+	// The site lockout (#835) reads the new state on the next request.
+	forgetBanLockouts(steamId);
 	await bumpRevs(steamId, ["bans"], revFromDate(now)).catch(
 		(error: unknown) => {
 			logEvent("warn", { action: "admin.ban.rev_bump_failed" }, error);

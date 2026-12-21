@@ -17,8 +17,8 @@ import Link from "next/link";
 import { Person } from "@/components/admin/kit/person";
 import { EmptyState, Panel, StatTile } from "@/components/admin/kit/surface";
 import { LoadError, RowsSkeleton } from "@/components/admin/people/list-states";
+import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
-
 import { LevelBar } from "./level-bar";
 import {
 	identityOf,
@@ -26,7 +26,6 @@ import {
 	useAdminXpLeaderboard,
 	useStaffDirectory,
 } from "./queries";
-import { AdminRankBadge } from "./rank-badge";
 
 /** Where the staff directory (names and faces) is. */
 type DirectoryState = "failed" | "loaded" | "loading";

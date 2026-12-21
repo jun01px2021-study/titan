@@ -14,9 +14,8 @@ const OFF = {
 	wardrobe: false,
 };
 
-const challengesEntry = navGroups
-	.flatMap((g) => g.items)
-	.find((i) => i.href === "/challenges");
+const navItems = navGroups.flatMap((g) => g.items);
+const contractsEntry = navItems.find((i) => i.href === "/contracts");
 
 describe("feature flags on the web", () => {
 	test("the API answer overlays the registry defaults", () => {
@@ -56,15 +55,20 @@ describe("feature flags on the web", () => {
 		});
 	});
 
-	test("the Challenges nav entry follows the challenges flag", () => {
-		expect(challengesEntry?.flag).toBe("challenges");
-		if (!challengesEntry) {
+	test("one Contracts entry with its tabs, no Challenges entry (#62)", () => {
+		expect(navItems.map((i) => i.href)).not.toContain("/challenges");
+		expect(contractsEntry?.children?.map((c) => c.href)).toEqual(
+			expect.arrayContaining([
+				"/contracts/daily",
+				"/contracts/campaign",
+				"/contracts/bounties",
+			])
+		);
+		if (!contractsEntry) {
 			return;
 		}
-		const on = { ...OFF, challenges: true };
-		expect(isNavVisible(challengesEntry, null, on)).toBe(true);
-		expect(isNavVisible(challengesEntry, null, OFF)).toBe(false);
-		expect(isNavVisible(challengesEntry, { role: "root" }, OFF)).toBe(false);
+		// The challenges flag gates campaign content, not the menu entry.
+		expect(isNavVisible(contractsEntry, null, OFF)).toBe(true);
 	});
 
 	test("the Wardrobe sits in the Loadout, not in the nav on its own", () => {

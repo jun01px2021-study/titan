@@ -6,15 +6,28 @@
 /** A marker where the dead player stands, like TF2's MvM marker. */
 void Markers_Create(int owner)
 {
+	float origin[3];
+	GetClientAbsOrigin(owner, origin);
+	origin[2] += 8.0;
+	float lifetime = g_cvLifetime.FloatValue;
+	Markers_CreateAt(owner, origin, 0, lifetime > 0.0 ? GetGameTime() + lifetime : 0.0);
+}
+
+/**
+ * A marker of `owner` at `origin`: `maxHealth` 0 is half the owner's max
+ * health, `expires` 0.0 never. Returns the marker, or -1.
+ */
+int Markers_CreateAt(int owner, const float origin[3], int maxHealth, float expires)
+{
 	if (!Titan_EntityRoom())
 	{
-		return;
+		return -1;
 	}
 	int marker = CreateEntityByName("entity_revive_marker");
 	if (marker == -1)
 	{
 		LogError("Could not create entity_revive_marker for client %d", owner);
-		return;
+		return -1;
 	}
 	int team = GetClientTeam(owner);
 	int playerClass = view_as<int>(TF2_GetPlayerClass(owner));
@@ -40,16 +53,13 @@ void Markers_Create(int owner)
 		{
 			AcceptEntityInput(marker, "Kill");
 		}
-		return;
+		return -1;
 	}
-	float origin[3];
-	GetClientAbsOrigin(owner, origin);
-	origin[2] += 8.0;
 	TeleportEntity(marker, origin, NULL_VECTOR, NULL_VECTOR);
-	Markers_SetMaxHealth(marker, Markers_DefaultMaxHealth(owner));
+	Markers_SetMaxHealth(marker, maxHealth > 0 ? maxHealth : Markers_DefaultMaxHealth(owner));
 	Markers_SetHealth(marker, 1);
-	float lifetime = g_cvLifetime.FloatValue;
-	Markers_Register(marker, owner, lifetime > 0.0 ? GetGameTime() + lifetime : 0.0);
+	Markers_Register(marker, owner, expires);
+	return marker;
 }
 
 /** SetEntProp when the marker has the property (a TF2 update may drop one). */

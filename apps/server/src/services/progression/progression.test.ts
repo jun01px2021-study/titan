@@ -30,6 +30,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { weekStamp } from "../game/players-chat/weekly-claim";
 import { getBattlepass } from "./battlepass";
 import { restockContracts } from "./contracts";
 import {
@@ -252,20 +253,25 @@ describe("contract restock (legacy dailyjobs.php)", () => {
 });
 
 describe("reset-weekly-rewards job", () => {
-	test("clears weekly flags and is idempotent", async () => {
-		const userId = await makeProfile({ weekly: { h5: 1, h15: 1, h30: 0 } });
+	test("reopens earlier weeks only and is idempotent", async () => {
+		const startedAt = new Date();
+		const thisWeek = weekStamp(startedAt);
+		const userId = await makeProfile({
+			weekly: { h5: 1, h15: thisWeek - 7, h30: thisWeek },
+		});
 		const ctx = {
 			alert: () => Promise.resolve(),
 			log: () => undefined,
 			name: "reset-weekly-rewards",
 			signal: new AbortController().signal,
-			startedAt: new Date(),
+			startedAt,
 			trigger: "manual" as const,
 		};
-		await resetWeekly.run(ctx);
+		expect(await resetWeekly.run(ctx)).toEqual({ notified: 0, reopened: 2 });
 		const profile = await ProfileModel.findOne({ userId }).lean();
-		expect(profile?.weekly).toMatchObject({ h5: 0, h15: 0, h30: 0 });
-		expect(await resetWeekly.run(ctx)).toEqual({ profiles: 0 });
+		// A tier granted this week (in game or on titan.tf) stays granted.
+		expect(profile?.weekly).toMatchObject({ h5: 0, h15: 0, h30: thisWeek });
+		expect(await resetWeekly.run(ctx)).toEqual({ notified: 0, reopened: 0 });
 	});
 });
 

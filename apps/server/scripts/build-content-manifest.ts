@@ -18,7 +18,9 @@
 //                       key=mode:<sourcemod dir> is a game-mode pack from
 //                       mode-packs.ts, or all of them with the key `all`: its
 //                       maps, plus the assets its plugins and configs under
-//                       <dir> name. Maps the root lacks stay as published.
+//                       <dir> and its plugin sources in this repo's
+//                       game/server/plugins name (mode-sf2: slender/). Maps
+//                       the root lacks stay as published.
 //                       Also left out of the folder packs of the same run.
 //   --stock <dir>       with mode: packs: a folder with the stock *_dir.vpk
 //                       files (repeatable; a server has them in tf/ and hl2/)
@@ -89,6 +91,7 @@ const MAP_CONFIGS = resolve(
 	import.meta.dir,
 	"../../../game/custom/hub/map-cfg"
 );
+const PLUGIN_SOURCES = resolve(import.meta.dir, "../../../game/server/plugins");
 const FF2_SPEC = "ff2:";
 const MODE_SPEC = "mode:";
 const DEFAULT_DB = "mongodb://127.0.0.1:27017/hype?replicaSet=rs0";
@@ -257,6 +260,7 @@ async function scanModePack(
 		...options,
 		baseUrl: packBaseUrl(options.baseUrl, pack.key),
 		mapConfigs: MAP_CONFIGS,
+		pluginSources: PLUGIN_SOURCES,
 		sourcemod,
 	});
 	const size = formatBytes(totalSize(build.assets));

@@ -127,7 +127,7 @@ Related: [How do I contact the staff?](/help)
 	},
 	{
 		category: "community",
-		content: `[Studio](/sfm) (once called Easy SFM) lets you film a TF2 merc in a few taps: pick a set, a class, a moment and a look, then render a poster, a GIF or a short clip. It runs in your browser and works without signing in.
+		content: `[Studio](/studio/film) (once called Easy SFM) lets you film a TF2 merc in a few taps: pick a set, a class, a moment and a look, then render a poster, a GIF or a short clip. It runs in your browser and works without signing in.
 
 ## The five steps
 
@@ -159,12 +159,12 @@ For **Background**, the button reads **Set as background**. You can change how d
 
 Share your best shots on the [feed](/activity) or the [forum](/forum).
 
-Related: [Studio](/sfm)
+Related: [Studio](/studio/film)
 `,
 		featured: false,
 		legacy: false,
 		number: 186,
-		revised: "2026-12-13T02:00:00.000Z",
+		revised: "2026-12-21T16:00:00.000Z",
 		slug: "community-easy-sfm",
 		title: "What is Studio?",
 	},

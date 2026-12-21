@@ -67,6 +67,16 @@ badge-casual          materials/models/vgui/12v12_badge_color, the main menu's
                       casual rank badge drawn flat: its star in the tier's
                       blue on TF2's logo, rim and blades as the model shows
                       them (wiki File:GUI_Main_menu.png)
+boss-bar, -surround   materials/hud/halloween_bar, halloween_bar_surround
+checkmark             hud/checkmark (the MvM ready panel)
+mvm/level-owned, -unowned, buy, sell, sell-off
+                      pve/upgrade_owned, upgrade_unowned, buy_enabled,
+                      sell_enabled, sell_disabled
+mvm/damage, clip, reload, firing
+                      achievements/tf_demoman_kill_x_with_directpipe,
+                      tf_scout_destroy_sentry_with_pistol,
+                      tf_heavy_survive_crocket, tf_scout_dodge_damage (the
+                      upgrade icons scripts/items/mvm_upgrades.txt names)
 
 Maps: screenshots from the Official Team Fortress Wiki
 (wiki.teamfortress.com), scaled to 1600 by 900.

@@ -83,14 +83,19 @@ export interface MedalGroup {
 
 /** What the collection is built from (null: not readable, or none). */
 export interface MedalSources {
-	/** Owned flair ids and the Titan 2 join year (the viewer's own only). */
+	/** Owned flair ids and the Titan 2 join year (a profile's: the legacy medal only). */
 	flair: { badgeYear: number | null; owned: readonly string[] } | null;
 	levels: PlayerLevelsResponse | null;
-	/** Progress toward the family medals (GET /api/medals/progress). */
+	/**
+	 * Progress toward the family medals: GET /api/medals/progress (your own),
+	 * or GET /api/medals/players/:steamId (a profile's, `tierOnly`).
+	 */
 	progress: MedalProgress | null;
 	/** Every season (GET /api/progression/seasons), for colours and names. */
 	seasonList: readonly SeasonDto[];
 	seasons: PlayerSeasonsResponse | null;
+	/** The donor total is only the start of its tier (anyone's profile). */
+	tierOnly?: boolean;
 	/** Whole years with Titan, worked out on the server (null: not known). */
 	years: number | null;
 }

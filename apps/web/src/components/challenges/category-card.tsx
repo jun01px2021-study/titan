@@ -75,7 +75,7 @@ export function CategoryCard({
 					</h3>
 					{expiring ? (
 						<ClockIcon
-							aria-label="One or more challenge sets in this category will expire."
+							aria-label="One or more campaigns in this group will expire."
 							className="size-4 text-amber-300"
 						/>
 					) : null}
@@ -86,7 +86,7 @@ export function CategoryCard({
 					</p>
 				) : null}
 				<p className="font-mono text-[11px] text-white/60 uppercase tracking-wider">
-					{count} {count === 1 ? "set" : "sets"}
+					{count} {count === 1 ? "campaign" : "campaigns"}
 				</p>
 				{footer}
 			</div>

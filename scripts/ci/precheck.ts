@@ -7,12 +7,13 @@
 //   - Biome on the pushed files whose disk copy matches the pushed commit
 //     (a file someone edited since is skipped; CI checks it).
 //   - File length on the pushed files as committed (pure git).
-//   - Type check of the touched packages and their dependents (turbo-cached).
+//   - Type check of the touched packages, only with PRECHECK_TYPES=1 (off by
+//     default: never on the shared PC; CI type checks every push).
 //     tsc reads the disk, so while the folder has uncommitted TypeScript only
 //     errors in pushed, unedited files block; the rest is printed as a note.
 //
-//   bun run check:push                    all three, on origin/main..HEAD
-//   PRECHECK_TYPES=0 bun run check:push   Biome and file length only
+//   bun run check:push                    Biome and file length
+//   PRECHECK_TYPES=1 bun run check:push   plus the type check (CI machines)
 //   HUSKY=0 git push                    skip the hook (red-main fixes only)
 import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -179,7 +180,9 @@ results.push(
 	])
 );
 
-if (changed.length > 0 && process.env.PRECHECK_TYPES !== "0") {
+// Opt-in only: with many agents pushing from one PC, a tsc per push stacked up
+// to 18-50 GB of RAM. CI (ci.yml) type checks every push to main instead.
+if (changed.length > 0 && process.env.PRECHECK_TYPES === "1") {
 	results.push(typeCheck(range, pushed));
 }
 

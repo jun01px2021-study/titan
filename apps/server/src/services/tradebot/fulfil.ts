@@ -27,9 +27,9 @@ import {
 	type PaymentLean,
 	type SerializedKeyPayment,
 	serializePayment,
-	TRADE_STATUS_COMPLETE,
 	upsertOfferRecord,
 } from "./records";
+import { creditAllowed, OFFER_STATE } from "./trade-states";
 
 export interface FulfilInput {
 	/** Asset ids of the received items. Bot: post-trade ids, as many as the order asks for. */
@@ -38,6 +38,8 @@ export interface FulfilInput {
 	item?: BotItem | undefined;
 	manualById?: Id | undefined;
 	note?: string | undefined;
+	/** ETradeOfferState the bot saw (bot: Accepted when sent; anything else is refused). */
+	offerState?: number | undefined;
 	orderId: string;
 	receivedAt: Date;
 	source: "bot" | "manual";
@@ -134,12 +136,21 @@ async function loadFulfillableOrder(
 				"Trade offer does not belong to this order"
 			);
 		}
-		if (input.tradeStatus !== TRADE_STATUS_COMPLETE) {
-			throw new TradebotError(
-				422,
-				"TRADE_NOT_COMPLETE",
-				"The Steam trade is not complete"
-			);
+		// Credit only an Accepted offer with a Complete exchange: never Active,
+		// InEscrow or CreatedNeedsConfirmation (#1253).
+		const offerState = input.offerState ?? OFFER_STATE.Accepted;
+		if (!creditAllowed({ offerState, tradeStatus: input.tradeStatus })) {
+			throw offerState === OFFER_STATE.Accepted
+				? new TradebotError(
+						422,
+						"TRADE_NOT_COMPLETE",
+						"The Steam trade is not complete"
+					)
+				: new TradebotError(
+						422,
+						"OFFER_NOT_ACCEPTED",
+						"The Steam offer is not accepted"
+					);
 		}
 		const { give } = orderTerms(order);
 		if ((input.item ?? "keys") !== give) {

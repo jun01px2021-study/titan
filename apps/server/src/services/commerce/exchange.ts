@@ -30,6 +30,7 @@ import {
 	WITHDRAW_GEMS_PER_REFINED,
 } from "./constants";
 import { CommerceError, isDuplicateKey } from "./errors";
+import { alertExchangeOrder } from "./exchange-alert";
 import { orderWordsFilter } from "./order-search";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
@@ -43,6 +44,8 @@ export interface ExchangeOrderLean {
 	/** Absent on a legacy row whose date was NULL: see `orderDate`. */
 	date?: Date | null;
 	gemsSpent?: number;
+	/** Staff member who closed it (deliver / fail / refund). */
+	handledById?: ObjectId | null;
 	legacyId?: unknown;
 	/** Metal orders (./metal-orders): refined metal the player stated. */
 	metalRefined?: number;
@@ -76,8 +79,28 @@ export const txHash = (
 		)
 		.digest("hex");
 
+/**
+ * A gem withdrawal the player may still cancel (#209): waiting in the staff
+ * queue, not closed by staff and never handed to the trade bot (any `payout`
+ * means staff approved it for the bot). Also the cancel's conditional update.
+ */
+export const CANCELLABLE_WITHDRAWAL = {
+	handledById: null,
+	payout: null,
+	status: "pending",
+	type: "Withdraw Gems",
+} as const;
+
+export const isCancellable = (o: ExchangeOrderLean): boolean =>
+	o.type === CANCELLABLE_WITHDRAWAL.type &&
+	o.status === CANCELLABLE_WITHDRAWAL.status &&
+	!o.payout &&
+	!o.handledById;
+
 export const serializeOrder = (o: ExchangeOrderLean) => ({
 	amount: o.amount,
+	/** The player may cancel it now (POST /exchange/orders/:id/cancel). */
+	cancellable: isCancellable(o),
 	date: orderDate(o).toISOString(),
 	gemsSpent: o.gemsSpent ?? 0,
 	id: String(o._id),
@@ -249,7 +272,7 @@ export function withdrawGems(
 		},
 		async () => {
 			await assertWithdrawalsOpen();
-			return withTransaction(async (session) => {
+			const placed = await withTransaction(async (session) => {
 				assertAmount(refined);
 				const profile = await getProfileByUserId(userId, session);
 				if (!profile.tradeUrl) {
@@ -300,6 +323,9 @@ export function withdrawGems(
 					replayed: false,
 				};
 			});
+			// Committed: staff deliver it or hand it to the bot (#186).
+			alertExchangeOrder(placed.order);
+			return placed;
 		},
 		(o) => ({ gems: null, order: serializeOrder(o), replayed: true })
 	);

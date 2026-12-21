@@ -3,7 +3,7 @@
 // `legendsLedgerAdminRoutes` at /api/legends/admin/ledger with the root-only
 // legends admin (it answers while the flag is off).
 //
-//   GET /stats/:slot              anyone  a legend's stats: totals, breakdowns, timeline, top 10 (cached 30 s)
+//   GET /stats/:slot              anyone  a legend's stats: totals (healing prevented too, #1002), breakdowns, timeline, top 10 (cached 30 s)
 //   GET /stats/:slot/players      anyone  the full leaderboard, a page, sortable (cached 30 s)
 //   GET /stats/:slot/ledger       anyone  the legend's ledger rows, newest first, a cursor page
 //   GET /stats/players/:steamId   anyone  a player's stats: all legends, a season or one legend

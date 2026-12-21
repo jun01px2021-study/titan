@@ -39,6 +39,7 @@
       "!**/next-env.d.ts",
       "!apps/native/uniwind-types.d.ts",
       "!apps/fumadocs/openapi.json",
+      "!apps/server/src/services/servers/commands.generated.json",
       "!apps/native/assets/third-party-notices.json",
       "!apps/web/public/maps/*.json",
       "!apps/web/public/badges-3d/*/index.json",

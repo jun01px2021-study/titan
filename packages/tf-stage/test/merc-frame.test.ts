@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { Vec3 } from "../src/camera";
 import { CLASS_HEIGHTS } from "../src/classes";
-import { type MercFrame, mercFrame } from "../src/merc-frame";
+import { type MercFrame, mercFrame, soleReach } from "../src/merc-frame";
 
 const FOV = 24;
 const HEIGHT = 1.1;
@@ -102,6 +102,54 @@ describe("mercFrame grounded", () => {
 			width: 1.2,
 		});
 		expect(frame.position[1]).toBe(frame.target[1]);
+	});
+});
+
+describe("soleReach", () => {
+	test("the farthest foot or toe across the floor, plus the sole past it", () => {
+		const reach = soleReach(
+			[
+				[0.05, 0.02, 0.03],
+				[-0.04, 0.01, 0.12],
+				[0.02, 0.4, 0.5],
+			],
+			1
+		);
+		// The high bone counts by its spot on the floor, not its height.
+		expect(reach).toBeCloseTo(Math.hypot(0.02, 0.5) + 0.05, 9);
+	});
+
+	test("the same whichever way he turns", () => {
+		const feet: [number, number, number][] = [
+			[0.06, 0, 0.1],
+			[-0.06, 0, -0.02],
+		];
+		const turned = feet.map(([x, y, z]): [number, number, number] => [
+			z,
+			y,
+			-x,
+		]);
+		expect(soleReach(turned, 0.9)).toBeCloseTo(soleReach(feet, 0.9) ?? 0, 9);
+	});
+
+	test("null without foot bones", () => {
+		expect(soleReach([], 1)).toBeNull();
+	});
+
+	test("a grounded frame on it keeps the point under his hips just over the edge", () => {
+		const reach = soleReach([[0.04, 0, 0.11]], 0.95) ?? 0;
+		const frame = mercFrame({
+			aspect: 0.75,
+			fov: FOV,
+			ground: { reach },
+			height: HEIGHT,
+			width: 0.8,
+		});
+		const feet = onCanvas(frame, 0.75, [0, 0, 0]).y;
+		expect(feet).toBeGreaterThan(-1);
+		// Under 3% of the canvas height: about 6 px on a 235 px podium
+		// canvas, which podium-box.css stands that much forward on its block.
+		expect((feet + 1) / 2).toBeLessThan(0.03);
 	});
 });
 

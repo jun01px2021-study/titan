@@ -11,8 +11,8 @@ import {
 	test,
 } from "bun:test";
 import {
-	collectorLevel,
 	collectorProgress,
+	collectorStanding,
 } from "@hype/contracts/collector-levels";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import {
@@ -228,7 +228,13 @@ describe("collector levels match the client's maths", () => {
 		// 6 unique + 2 finished sections × 25 = 56 points: level 5.
 		expect(client.points).toBe(56);
 		const { body } = await levels(p.steamId);
-		expect(body.items).toEqual({ complete: false, level: client.level });
+		expect(body.items).toMatchObject({
+			complete: false,
+			level: client.level,
+			points: 56,
+			setsDone: 2,
+			unique: 6,
+		});
 		expect(body.items?.level).toBe(5);
 	});
 
@@ -251,7 +257,7 @@ describe("collector levels match the client's maths", () => {
 			book.sections.map((s) => ({ owned: s.count, total: s.total }))
 		);
 		expect(client.complete).toBe(true);
-		expect((await levels(p.steamId)).body.items).toEqual({
+		expect((await levels(p.steamId)).body.items).toMatchObject({
 			complete: true,
 			level: client.level,
 		});
@@ -270,8 +276,12 @@ describe("collector levels match the client's maths", () => {
 		const client = collectorProgress("cards", clientSets);
 		expect(client.points).toBe(4);
 		const { body } = await levels(p.steamId);
-		expect(body.cards).toEqual(collectorLevel("cards", clientSets));
-		expect(body.cards).toEqual({ complete: false, level: client.level });
+		expect(body.cards).toEqual(collectorStanding("cards", clientSets));
+		expect(body.cards).toMatchObject({
+			complete: false,
+			level: client.level,
+			points: 4,
+		});
 	});
 });
 
@@ -379,8 +389,8 @@ describe("privacy", () => {
 		expect(body.career).toBe(5);
 		expect(body.season).toBe(3);
 		// Two trails, one finished section: 2 + 25 = 27 points, level 3.
-		expect(body.items).toEqual({ complete: false, level: 3 });
-		expect(body.cards).toEqual({ complete: false, level: 1 });
+		expect(body.items).toMatchObject({ complete: false, level: 3, points: 27 });
+		expect(body.cards).toMatchObject({ complete: false, level: 1, points: 1 });
 		expect(body.battlepass).toBe(9);
 	};
 
@@ -420,7 +430,7 @@ describe("privacy", () => {
 		const other = await makePlayer();
 		const anon = await levels(p.steamId);
 		expect(anon.body.cards).toBeNull();
-		expect(anon.body.items).toEqual({ complete: false, level: 3 });
+		expect(anon.body.items).toMatchObject({ complete: false, level: 3 });
 		expect(anon.body.season).toBe(3);
 		expect(anon.cache).toBe(NOT_SHARED);
 		expect((await levels(p.steamId, other)).body.cards).toBeNull();

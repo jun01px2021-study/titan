@@ -5,7 +5,9 @@
 //     the index could belong to another entity (a control point), which the plugin then killed or dragged
 //     along with the pet. Both are entity references now, checked before every use.
 //   - #909: a failed CreateEntityByName (-1 when no edict is free) went on to SetEntityModel. A pet now waits
-//     while the server is short of edicts (Titan_EntityRoom) and stops on a failed create; userid 0 is skipped.
+//     while the server is short of edicts and stops on a failed create; userid 0 is skipped. Pets that are out
+//     are removed quietly when the free edicts run low, and MvM keeps a larger margin so robots always spawn
+//     (pets_tf2/room.sp). One log line per map at most.
 //   - Pets without an idle sound ("sound_idle" "") played an empty sound ("EmitAmbientSound: sound not
 //     precached"); pets.cfg was read again for every pet; the sound timer kept a client index.
 //   - #48: the Seals (pets 1-8) use models/props_selbyen/seal*.mdl, which is not in TF2's own files (it comes
@@ -161,6 +163,7 @@ public void OnMapStart()
 	// Entity references do not survive a map change: forget them, never kill by an old index (#123).
 	for (int i = 1; i <= MaxClients; i++)
 		ForgetPet(i);
+	Room_MapStart();
 	if (g_cvReload.BoolValue)
 		LoadConfig();
 
@@ -193,6 +196,11 @@ public void OnMapStart()
 		if (strlen(g_Pet[i].soundJump) > 3)
 			PrecacheSound(g_Pet[i].soundJump);
 	}
+}
+
+public void OnConfigsExecuted()
+{
+	Room_ConfigsExecuted();
 }
 
 public void OnClientAuthorized(int client, const char[] auth)
@@ -260,9 +268,13 @@ public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 	SpawnPet(client);
 }
 
-/** A pet that could not spawn (no free edict, #909) is tried again instead of waiting for the next life. */
+/**
+ * Pets go while edicts are low; a pet that could not spawn (no free edict, #909) is tried again instead of
+ * waiting for the next life.
+ */
 public Action Timer_Missing(Handle timer)
 {
+	RemovePetsIfLow();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
@@ -279,5 +291,6 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 }
 
 #include "pets_tf2/config.sp"
+#include "pets_tf2/room.sp"
 #include "pets_tf2/pet.sp"
 #include "pets_tf2/menus.sp"

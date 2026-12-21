@@ -274,6 +274,8 @@ export function PlayHero({
 	slots,
 	heroRef,
 	thumbnails,
+	rail,
+	card,
 }: {
 	/** The server on the card, null when none is up. */
 	row: Row | null;
@@ -295,6 +297,10 @@ export function PlayHero({
 	heroRef: RefObject<HTMLElement | null>;
 	/** Staff map thumbnails by map, for the picture. */
 	thumbnails: ReadonlyMap<string, string>;
+	/** The playlist tiles on the stage's foot (playlists/playlist-lobby.tsx, #994). */
+	rail?: ReactNode;
+	/** A card in place of the server card (the picked playlist, #994). */
+	card?: ReactNode;
 }) {
 	const countLine =
 		servers > 0
@@ -311,7 +317,7 @@ export function PlayHero({
 				<HeroPicture map={mapBackdrop(row?.server.state?.map, thumbnails)} />
 			</div>
 			<span aria-hidden="true" className="play-hero-scrim" />
-			<div className="play-hero-grid">
+			<div className="play-hero-grid" data-rail={rail ? "" : undefined}>
 				<div className="play-hero-title">
 					{place ? (
 						<p className="font-semibold text-sm uppercase tracking-widest opacity-85">
@@ -337,17 +343,19 @@ export function PlayHero({
 				<div className="play-hero-right">
 					<SquadFlanks live3d={figure.live3d} side="right" slots={slots} />
 				</div>
+				{rail ? <div className="play-hero-rail">{rail}</div> : null}
 				<div className="play-hero-card">
-					{row === null ? (
-						fallback
-					) : (
-						<HeroCard
-							favorites={favorites}
-							pool={pool}
-							quick={quick}
-							row={row}
-						/>
-					)}
+					{card ??
+						(row === null ? (
+							fallback
+						) : (
+							<HeroCard
+								favorites={favorites}
+								pool={pool}
+								quick={quick}
+								row={row}
+							/>
+						))}
 				</div>
 			</div>
 		</section>

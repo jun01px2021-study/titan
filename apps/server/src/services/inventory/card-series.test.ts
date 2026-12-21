@@ -20,7 +20,7 @@ import {
 	series3CardId,
 	series5LegendCardId,
 } from "./card-series";
-import { SERIES_4_CARDS, SERIES_4_RANGE } from "./card-series-4";
+import { SERIES_4_CARDS, SERIES_4_RANGES } from "./card-series-4";
 import { SERIES_6_CARDS, SERIES_6_RANGE } from "./card-series-6";
 import { CARD_SERIES } from "./catalog";
 import { craftSet } from "./chests";
@@ -39,6 +39,7 @@ const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;
 const S3_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series3\/[a-z0-9-]+\.png$/;
 const S4_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z-]+\.png$/;
+const S4_DESCRIPTION = /^Sarah's Titan SFM (scene|render) /;
 const S5_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series5\/[a-z0-9_-]+\.png$/;
 const S6_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series6\/[a-z]+\.png$/;
@@ -236,34 +237,48 @@ describe("trading card series 3: the legends (#903)", () => {
 });
 
 describe("trading card series 4: titan ex (#1053)", () => {
-	test("the set is Sarah's 5 SFM scenes, Rare to Legendary, credited", () => {
+	test("the set is Sarah's 29 SFM scenes, Rare to Legendary, credited", () => {
 		const series = CARD_SERIES.find((s) => s.id === 4);
 		expect(series?.title).toBe("Series 4: Titan EX");
-		expect(series?.set.ranges).toEqual([[...SERIES_4_RANGE]]);
-		expect(SERIES_4_CARDS.map((c) => c.legacyId)).toEqual([
-			3881, 3882, 3883, 3884, 3885,
-		]);
+		expect(series?.set.ranges).toEqual(
+			SERIES_4_RANGES.map(([lo, hi]) => [lo, hi])
+		);
+		const ids = [
+			...Array.from({ length: 20 }, (_, i) => 3881 + i),
+			...Array.from({ length: 9 }, (_, i) => 3955 + i),
+		];
+		expect(SERIES_4_CARDS.map((c) => c.legacyId)).toEqual(ids);
 		for (const card of SERIES_4_CARDS) {
 			expect(card.name.startsWith("Trading Card Series 4: ")).toBe(true);
 			expect(card.image).toMatch(S4_ART_URL);
-			expect(card.description).toContain("Sarah's Titan SFM scene");
+			expect(card.description).toMatch(S4_DESCRIPTION);
 			expect(card.description).toEndWith("SFM art by Sarah.");
 		}
+		expect(new Set(SERIES_4_CARDS.map((c) => c.image)).size).toBe(29);
 		expect(
 			SERIES_4_CARDS.filter((c) =>
 				c.description.includes("Main Menu Backgrounds mod")
 			)
 		).toHaveLength(4);
-		expect(SERIES_4_CARDS.map((c) => c.quality)).toEqual([
-			"Epic",
-			"Rare",
-			"Epic",
-			"Rare",
-			"Legendary",
+		expect(
+			SERIES_4_CARDS.filter((c) => c.description.includes("This is Titan"))
+		).toHaveLength(9);
+		const count = (q: string) =>
+			SERIES_4_CARDS.filter((c) => c.quality === q).length;
+		expect([count("Rare"), count("Epic"), count("Legendary")]).toEqual([
+			21, 7, 1,
 		]);
+		expect(SERIES_4_CARDS.find((c) => c.legacyId === 3885)?.quality).toBe(
+			"Legendary"
+		);
 		expect(new Set(RELEASED_CARDS.map((c) => c.legacyId)).size).toBe(ALL);
 		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-4")).toMatchObject({
-			set: { ranges: [[3881, 3885]] },
+			set: {
+				ranges: [
+					[3881, 3900],
+					[3955, 3963],
+				],
+			},
 			subtitle: "Trading Cards · SFM art by Sarah",
 			title: "Series 4: Titan EX",
 		});
@@ -273,7 +288,7 @@ describe("trading card series 4: titan ex (#1053)", () => {
 		await ensureCardSeries();
 		const s4 = (await listCardSeries(owner.userId)).find((s) => s.id === 4);
 		expect(s4?.title).toBe("Series 4: Titan EX");
-		expect(s4?.total).toBe(5);
+		expect(s4?.total).toBe(29);
 		expect(
 			s4?.cards.find((c) => c.name.endsWith("Series 4: Titan HQ"))?.fullImage
 		).toBe("https://titan.tf/art/cards/series4/titan-hq_full.jpg");
@@ -281,7 +296,10 @@ describe("trading card series 4: titan ex (#1053)", () => {
 		const book = await collectionBook(owner.userId, "book", true);
 		expect(
 			book.sections.find((s) => s.title === "Series 4: Titan EX")
-		).toMatchObject({ subtitle: "Trading Cards · SFM art by Sarah", total: 5 });
+		).toMatchObject({
+			subtitle: "Trading Cards · SFM art by Sarah",
+			total: 29,
+		});
 	});
 });
 
@@ -309,8 +327,11 @@ describe("trading card series 5: return of the legends, SFM editions (#904)", ()
 				`Trading Card Series 5: ${base?.name.replace(SERIES_PREFIX, "")}`
 			);
 			expect(card.image).toMatch(S5_ART_URL);
-			expect(card.description).toContain("SFM edition of Series ");
-			expect(card.description).toContain("Easy SFM");
+			expect(card.description).toContain(
+				`Based on ${base?.name.replace("Trading Card ", "")}.`
+			);
+			// no "SFM edition" text anywhere on Series 5 (#1222)
+			expect(`${card.name} ${card.description}`).not.toContain("SFM");
 			expect<string>(card.quality).toBe(up[base?.quality ?? ""] ?? "");
 		}
 		// the Legendary legends' SFM editions are Mythic

@@ -64,6 +64,7 @@ import {
 	markdownToValue,
 	valueToMarkdown,
 } from "./markdown";
+import { MentionPlugin } from "./mention-element";
 import { startMention, useEditorMentions } from "./mentions";
 import { emptyEchoes, isBlank, received, sent } from "./sync";
 import type { RichEditorHandle, RichEditorProps } from "./types";
@@ -109,6 +110,7 @@ const plugins = [
 		],
 	}).withComponent(LinkElement),
 	ImagePlugin,
+	MentionPlugin,
 	IndentPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	ListPlugin.configure({
 		inject: { targetPlugins: LIST_TARGETS },

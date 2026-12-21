@@ -8,7 +8,10 @@
 //   "\x01".."\x06", "\x07RRGGBB" and "\x08RRGGBBAA", item colours "#RRGGBB"
 //   (Titan_RemoveHexColors) and "{tag}" tags (TitanAPI_SanitizeRemoteText);
 // - a "\n" in the text stays a line break (a real paragraph break), and an
-//   empty line is kept as " " (the menu drops empty lines).
+//   empty line is kept as " " (the menu drops empty lines). The API sends a
+//   description's line breaks as real "\n" (JSON `\n`, decoded once by
+//   ripext), never as the two characters "\" "n" (#1257); a chat line folds
+//   them into spaces with Titan_OneLine.
 // A whole menu or panel is at most TITAN_PANEL_BYTES bytes (SourceMod's radio
 // menu buffer); Titan_TextPage cuts a wrapped text that is longer into pages.
 #if defined _titan_common_wrap_included
@@ -285,6 +288,33 @@ stock bool Titan_WrapText(const char[] text, char[] out, int maxlen, int width =
 	strcopy(out, maxlen, tmp);
 	StrCat(out, maxlen, "...");
 	return false;
+}
+
+/**
+ * `text` as one chat line (#1257): every line break, tab and run of spaces
+ * becomes one space, and the ends are trimmed. Chat shows no line breaks, so
+ * a multi-line description reads "Line one Line two" there.
+ */
+stock void Titan_OneLine(char[] text)
+{
+	int w = 0;
+	bool space = false;
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		int c = text[i];
+		if (c == '\n' || c == '\r' || c == '\t' || c == ' ')
+		{
+			space = w > 0;
+			continue;
+		}
+		if (space)
+		{
+			text[w++] = ' ';
+			space = false;
+		}
+		text[w++] = text[i];
+	}
+	text[w] = '\0';
 }
 
 /**

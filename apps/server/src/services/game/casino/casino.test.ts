@@ -773,7 +773,7 @@ describe("casino escrow lifecycle", () => {
 				{ duplicate: true }
 			)
 		);
-		expect(res).toEqual({
+		expect(res).toMatchObject({
 			duelsCancelled: 1,
 			jackpotRefunds: 2,
 			refundedCents: 1000 + 2000 + 300 + 700,

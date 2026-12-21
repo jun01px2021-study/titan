@@ -34,6 +34,26 @@ already has, and setup moves every titan plugin it is not told to load into `plu
 without it a setup run turns revive markers off. The line was added to `server.env` on all seven servers
 on 21 Dec (they had the hand-copied file only).
 
+## Episodes on disk
+
+This goes for every server with Machine Attacks maps, HK 2 MvM too. Only the repo's version of each
+episode stays: setup (`setup-ma-latest.sh`) deletes every other `mvm_ma_ep*` map, nav, AI graph,
+download list, popfile, subtitle file and soundscape, also under `tf/custom` (titantf/titan#791). Older
+copies were picked by the map vote, by admins' short names (`sm_map ma_ep3`) and by the empty-server
+change. A new version ships by renaming its popfile in `game/custom/mvm/population` (`<map>.pop` or
+`<map>_<nor|int|adv|exp>_<mission>.pop`); the old version's files go at the next setup, each one named
+in the setup log. A map in `/etc/titan/mapcycle.txt` always stays: when the popfiles got their mission
+names, the old rule matched no map and setup deleted the campaign (titantf/titan#1273).
+
+`titan-episodes` does not pass over an episode that is not on disk (#1273): it becomes `sm_nextmap`,
+`titan-mapfetch` downloads it and holds the map change. The log shows `episode <map> is not on disk:
+titan-mapfetch downloads it`, then `episode <map> is on disk now`. Only when the download fails, or has
+not ended after 15 minutes, does the episode after it come next: the error log gets `Machine Attacks
+episode <map> skipped: its download failed (<reason>)`, and staff in game (change-map flag) are told,
+once an hour per map. `sm_fetchmap <map>` tries again once there is room. The map helper never evicts a
+campaign map (`TITAN_MAP_KEEP`, `mvm_ma_*`), and one may take the disk down to
+`TITAN_ROTATION_MIN_FREE_PCT` (10) % free once every other downloaded map is gone.
+
 ## Banned weapons
 
 Machine Attacks maps take some weapons away because their upgrades crash the server or other players

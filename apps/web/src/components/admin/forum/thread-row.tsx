@@ -5,6 +5,8 @@ import type { StaffThreadRow } from "@hype/contracts/staff-content";
 import { Button } from "@hype/ui/components/button";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import {
+	ArchiveIcon,
+	ArchiveRestoreIcon,
 	EllipsisIcon,
 	LockIcon,
 	LockOpenIcon,
@@ -15,6 +17,8 @@ import {
 	Trash2Icon,
 } from "lucide-react";
 import { lazy, type MouseEvent } from "react";
+import { RowCheckbox } from "@/components/admin/bulk/bulk-bar";
+import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { hexColor } from "@/components/forum/author-chip";
@@ -59,7 +63,7 @@ export function ThreadPills({
 	withReason?: boolean;
 }) {
 	const removed = row.state !== "visible";
-	if (!(removed || row.pinned || row.locked)) {
+	if (!(removed || row.pinned || row.locked || row.archivedAt)) {
 		return <span className="hidden text-muted-foreground md:inline">Open</span>;
 	}
 	return (
@@ -73,6 +77,7 @@ export function ThreadPills({
 			) : null}
 			{row.pinned ? <StatusPill tone="accent">Pinned</StatusPill> : null}
 			{row.locked ? <StatusPill tone="wait">Locked</StatusPill> : null}
+			{row.archivedAt ? <StatusPill tone="neutral">Archived</StatusPill> : null}
 		</span>
 	);
 }
@@ -82,6 +87,8 @@ export type ThreadAction =
 	| "unpin"
 	| "lock"
 	| "unlock"
+	| "archive"
+	| "unarchive"
 	| "categories"
 	| "remove"
 	| "restore";
@@ -92,6 +99,7 @@ export function threadActions(row: StaffThreadRow): ThreadAction[] {
 	if (row.state === "visible") {
 		actions.push(row.pinned ? "unpin" : "pin");
 		actions.push(row.locked ? "unlock" : "lock");
+		actions.push(row.archivedAt ? "unarchive" : "archive");
 		actions.push("categories");
 	}
 	if (row.can.remove) {
@@ -104,21 +112,25 @@ export function threadActions(row: StaffThreadRow): ThreadAction[] {
 }
 
 export const ACTION_LABEL: Record<ThreadAction, string> = {
+	archive: "Archive",
 	categories: "Edit categories",
 	lock: "Lock",
 	pin: "Pin",
 	remove: "Remove",
 	restore: "Restore",
+	unarchive: "Unarchive",
 	unlock: "Unlock",
 	unpin: "Unpin",
 };
 
 const ACTION_ICON = {
+	archive: ArchiveIcon,
 	categories: TagsIcon,
 	lock: LockIcon,
 	pin: PinIcon,
 	remove: Trash2Icon,
 	restore: RotateCcwIcon,
+	unarchive: ArchiveRestoreIcon,
 	unlock: LockOpenIcon,
 	unpin: PinOffIcon,
 } satisfies Record<ThreadAction, unknown>;
@@ -144,11 +156,14 @@ export function ThreadRow({
 	busy,
 	onOpen,
 	onAction,
+	selection,
 }: {
 	row: StaffThreadRow;
 	busy: boolean;
 	onOpen: () => void;
 	onAction: (action: ThreadAction) => void;
+	/** Bulk selection of the list (#1214): a checkbox before the title. */
+	selection?: BulkSelection;
 }) {
 	const actions = threadActions(row);
 	const trigger = (
@@ -166,7 +181,20 @@ export function ThreadRow({
 		onOpen();
 	};
 	return (
-		<TableRow className="cursor-pointer" onClick={open}>
+		<TableRow
+			className="cursor-pointer"
+			data-state={selection?.isPicked(row.id) ? "selected" : undefined}
+			onClick={open}
+		>
+			{selection ? (
+				<TableCell className="w-10 pl-3" onClick={(e) => e.stopPropagation()}>
+					<RowCheckbox
+						id={row.id}
+						label={`the thread ${row.title}`}
+						selection={selection}
+					/>
+				</TableCell>
+			) : null}
 			<TableCell className="w-full max-w-0 whitespace-normal py-2.5 pl-3">
 				<button
 					className="block w-full rounded-sm text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

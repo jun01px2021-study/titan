@@ -29,6 +29,7 @@ export * from "./farm";
 export * from "./flair";
 export * from "./fortune";
 export * from "./forum";
+export * from "./forum-insights";
 // Picture walls (titan.tf/weare, /history).
 export * from "./gallery";
 export * from "./gallery-submissions";
@@ -38,6 +39,7 @@ export * from "./game-casino";
 export * from "./game-challenges-contracts";
 export * from "./game-contract-ranks";
 export * from "./game-economy";
+export * from "./game-mvm-challenges";
 export * from "./game-players-chat";
 export * from "./game-presentation-gamemodes";
 export * from "./game-quests-law";
@@ -66,6 +68,8 @@ export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";
 export * from "./market-exchange";
+// Medals as items (#769): one grant per player and medal.
+export * from "./medal-grants";
 // Picture uploads to the media bucket (/api/media/uploads).
 export * from "./media-uploads";
 // Titan 3 numbers (user.titan3Number): the counter document.
@@ -76,6 +80,7 @@ export * from "./platform";
 export * from "./player-contracts";
 export * from "./progression";
 export * from "./rebirths";
+export * from "./revisions";
 export * from "./reward-tickets";
 export * from "./seasons";
 export * from "./secret-santa";
@@ -89,6 +94,7 @@ export * from "./servers/server-templates";
 export * from "./servers-heartbeat";
 export * from "./servers-registry";
 export * from "./social";
+export * from "./social-blocks";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./social-insights";

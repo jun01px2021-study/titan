@@ -108,7 +108,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, "Item_HorsemannEgg"))
 	{
-		return Horsemann_Apply(client);
+		return Horsemann_Apply(client, eventId); // refunded later when he never gets to fight
 	}
 	if (StrEqual(fn, "Item_PartyPopper"))
 	{

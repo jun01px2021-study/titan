@@ -4,9 +4,11 @@ import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
+import type { PlayerMarkFields } from "@hype/contracts/player-marks";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
 import type { ReplyAudience } from "@hype/contracts/social";
 import type { CommentFold } from "@hype/contracts/support";
+import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
 
@@ -19,7 +21,8 @@ export interface Badge {
 	label: string;
 }
 
-export interface AuthorSummary {
+/** `contributor` and `guild`: the marks beside the name (#766). */
+export interface AuthorSummary extends PlayerMarkFields {
 	avatar: string;
 	badge: Badge | null;
 	/** True while it is this player's birthday in their own time zone. */
@@ -38,6 +41,8 @@ export interface AuthorSummary {
 	steamId: string;
 	/** Name tags of the current preset (front and back), when the server sends them. */
 	tags?: NameTags | null;
+	/** The title they wear (#945), absent without one. */
+	title?: TitleRef | null;
 	username: string | null;
 }
 

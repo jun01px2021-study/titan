@@ -3,6 +3,7 @@
 import type { FeedScope } from "@hype/contracts/news";
 import { DELETED, GuildMemberModel, mongoose, WITH_GUILD_ONLY } from "@hype/db";
 import { hiddenPostKinds } from "../core/flag-hidden";
+import { blockedIdsOf } from "./block-checks";
 import { followingFeedAuthors } from "./follow-lists";
 import { loadNewsPrefs, newsFeedFilter } from "./news/prefs";
 import { displayablePostFilter } from "./post-visibility";
@@ -67,16 +68,24 @@ export async function feedFilter(
 	if ((following || scope === "guild") && !viewer) {
 		return { filter: NOTHING, options: {} };
 	}
-	const [prefs, authors, hidden, guilds] = await Promise.all([
+	const [prefs, authors, hidden, guilds, blocked] = await Promise.all([
 		loadNewsPrefs(viewer?.id ?? null),
 		// A profile timeline (`authorId`) is one author whatever the scope.
 		following && viewer && !q.authorId ? followingFeedAuthors(viewer) : null,
 		hiddenPostKinds(),
 		guildsOf(viewer),
+		// A profile timeline the viewer opened shows even a blocked author.
+		q.authorId ? [] : blockedIdsOf(viewer?.id),
 	]);
 	if (scope === "guild" && guilds.length === 0) {
 		return { filter: NOTHING, options: {} };
 	}
+	// Under $and: the cursor and `after` reads bring an $or of their own, and
+	// `authorId` may be taken by the Following authors.
+	const and = [
+		...(guilds.length > 0 ? guildClauses(scope, guilds) : []),
+		...(blocked.length > 0 ? [{ authorId: { $nin: blocked } }] : []),
+	];
 	return {
 		filter: {
 			deleted: DELETED.visible,
@@ -84,8 +93,7 @@ export async function feedFilter(
 			...newsFeedFilter(scope, prefs),
 			...(authors ? { authorId: { $in: authors } } : {}),
 			...(q.authorId ? { authorId: new ObjectId(q.authorId) } : {}),
-			// Under $and: the cursor and `after` reads bring an $or of their own.
-			...(guilds.length > 0 ? { $and: guildClauses(scope, guilds) } : {}),
+			...(and.length > 0 ? { $and: and } : {}),
 		},
 		// Without guilds the model leaves every guild-only post out by itself.
 		options: guilds.length > 0 ? WITH_GUILD_ONLY : {},

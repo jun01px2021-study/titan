@@ -1,6 +1,6 @@
 "use client";
 
-// Admin: the class contract rank ladder (S Class to 100 Year Quest). Each
+// Admin: the class contract rank ladder (S Class to 100 Year Contract). Each
 // rank's player level, the finished contracts of the rank below it needs,
 // and the default time limit of its contracts. Saved with a reason (audited).
 import {
@@ -86,7 +86,7 @@ export function ContractRanksAdmin() {
 
 	return (
 		<Section
-			description="Class contracts climb one ladder. A player takes a rank once they reach its level and have finished enough contracts of the rank below (S Class counts job contracts). A contract without its own time limit gets its rank's."
+			description="Class contracts climb one ladder. A player takes a rank once they reach its level and have finished enough contracts of the rank below (S Class counts bounties). A contract without its own time limit gets its rank's."
 			title="Contract ranks"
 		>
 			<Table>

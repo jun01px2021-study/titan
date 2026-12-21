@@ -4,8 +4,9 @@
 // Events, We are Titan, Sponsored servers and Creator sponsorship sit under
 // Community and show under it while it is open. Chat is a main row of its own again, as
 // on the site since 18 Dec. Studio (with the HUD builder as its tab) is in the
-// account menu; the bell sits beside the account button. Servers is the
-// site's Play page (titan.tf/servers, #944), with the launcher's own ping.
+// account menu; the bell sits beside the account button. Servers, the
+// site's Play page (titan.tf/servers, #944) with the launcher's own ping, is
+// the lightning button beside PLAY (#1266), not a row of this list.
 // Account and Settings are in the account menu (signed out: the gear beside
 // Sign in), not in this list (#1137).
 import {
@@ -24,7 +25,6 @@ import {
 	MessagesSquareIcon,
 	NewspaperIcon,
 	PackageOpenIcon,
-	ServerIcon,
 	StoreIcon,
 } from "lucide-react";
 
@@ -81,8 +81,10 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
 	{ icon: CrosshairIcon, id: "huds", label: "HUDs" },
 	{ icon: FolderOpenIcon, id: "custom", label: "Installations" },
-	{ icon: ServerIcon, id: "servers", label: "Servers", site: "/servers" },
 ];
+
+/** The server list's address, which the button beside PLAY opens (#1266). */
+export const SERVERS_PLACE = "site/servers";
 
 /** Where an item leads, as the address shows it: `site/forum`, `chat`. */
 export const placeOfItem = (item: NavItem) =>
@@ -118,3 +120,11 @@ export function activeNav(
 	const top = items.find((item) => isAt(item, current));
 	return { child: null, top: top?.id ?? null };
 }
+
+/**
+ * The server list (or a page of it, `site/servers/parties`) is open, so the
+ * Servers button beside PLAY is lit. Sponsored servers stays Community's.
+ */
+export const isServersPlace = (current: string) =>
+	(current === SERVERS_PLACE || current.startsWith(`${SERVERS_PLACE}/`)) &&
+	activeNav(SIDEBAR_ITEMS, current).top === null;

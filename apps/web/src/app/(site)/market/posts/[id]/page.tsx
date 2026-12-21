@@ -6,7 +6,13 @@ import type {
 	TradePostDetail,
 	TradePostPage,
 } from "@/components/market/posts/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { describe, pageMetadata } from "@/lib/seo";
+import {
+	tradePostDescription,
+	tradePostTitle,
+} from "@/lib/seo-schema-workshop";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -14,7 +20,10 @@ interface Props {
 
 const SIMILAR_POSTS = 4;
 
-/** Request-cached so metadata and page share one fetch; unknown posts → 404. */
+/**
+ * Request-cached so metadata and page share one fetch. A malformed ref, an
+ * unknown post or one staff closed (for anyone but its owner and staff) → 404.
+ */
 const load = cache((ref: string) =>
 	apiGetForPage<TradePostDetail>(
 		`/api/market/posts/${encodeURIComponent(ref)}`,
@@ -25,11 +34,13 @@ const load = cache((ref: string) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { post } = await load((await params).id);
-	return {
-		description:
-			"A trade post on titan.tf: what a player has and what they want for it.",
-		title: `Trade post by ${post.user.name}`,
-	};
+	return pageMetadata({
+		description: describe(tradePostDescription(post)),
+		// A closed or traded post is no longer on offer.
+		noindex: post.status !== "open",
+		path: `/market/posts/${post.code}`,
+		title: `${tradePostTitle(post)} · Trade posts`,
+	});
 }
 
 /** One trade post, by id or by its short share code. */
@@ -47,5 +58,16 @@ export default async function TradePostDetailPage({ params }: Props) {
 	const similar = (others?.items ?? [])
 		.filter((other) => other.id !== post.id)
 		.slice(0, SIMILAR_POSTS);
-	return <PostDetail initial={detail} similar={similar} />;
+	return (
+		<>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Market", path: "/market" },
+					{ name: "Trade posts", path: "/market/posts" },
+					{ name: tradePostTitle(post), path: `/market/posts/${post.code}` },
+				])}
+			/>
+			<PostDetail initial={detail} similar={similar} />
+		</>
+	);
 }

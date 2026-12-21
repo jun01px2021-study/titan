@@ -141,6 +141,13 @@ export type PollVote = InferSchemaType<typeof pollVoteSchema>;
 const forumThreadSchema = new Schema(
 	{
 		...legacyField, // id (old links /forum/thread/<int> resolve via legacyId)
+		/**
+		 * Archived (#451): read-only, out of the main feeds, listed under the
+		 * Archive tab and still found by search. Unset while active.
+		 */
+		archivedAt: { type: Date },
+		/** Staff member who archived it; unset when the age rule did. */
+		archivedById: { ref: "User", type: ObjectId },
 		authorId: { ref: "User", required: true, type: ObjectId }, // steamid → User
 		/** Top-level, non-deleted comments (legacy "comments" count). Cache. */
 		commentCount: { default: 0, min: 0, type: Number },
@@ -205,6 +212,14 @@ forumThreadSchema.index(
 	{ lastActivityAt: -1 },
 	{ name: "forum_thread_locked", partialFilterExpression: { locked: true } }
 );
+// Archive tab (#451) and the staff "Archived" filter: only archived threads.
+forumThreadSchema.index(
+	{ lastActivityAt: -1, _id: -1, deleted: 1 },
+	{
+		name: "forum_thread_archived",
+		partialFilterExpression: { archivedAt: { $exists: true } },
+	}
+);
 
 export const ForumThreadModel = defineModel("ForumThread", forumThreadSchema);
 export type ForumThread = InferSchemaType<typeof forumThreadSchema>;
@@ -227,7 +242,8 @@ export const ForumTagModel = defineModel("ForumTag", forumTagSchema);
 export type ForumTag = InferSchemaType<typeof forumTagSchema>;
 
 /* -------------------------------------------------------------------------- */
-/* ForumComment — legacy `forum_comment` (one nesting level via parentId).    */
+/* ForumComment — legacy `forum_comment`: parentId is the top-level comment,  */
+/* inReplyToId the comment a reply answers at any depth (#224).               */
 /* -------------------------------------------------------------------------- */
 const forumCommentSchema = new Schema(
 	{
@@ -241,6 +257,9 @@ const forumCommentSchema = new Schema(
 		deletedById: { ref: "User", type: ObjectId },
 		/** Why staff removed it (deleted = 2, staff console; new). */
 		deletedReason: { type: String },
+		editedAt: { type: Date }, // (new, #908)
+		/** The reply this one answers (new, #224); unset: it answers parentId. */
+		inReplyToId: { ref: "ForumComment", type: ObjectId },
 		likeCount: { default: 0, min: 0, type: Number }, // cache of ForumCommentLike rows
 		message: { default: "", type: String }, // message (markdown)
 		parentId: { ref: "ForumComment", type: ObjectId }, // reply (0 → unset = top-level)
@@ -264,6 +283,11 @@ forumCommentSchema.index({ parentId: 1, createdAt: 1 });
 forumCommentSchema.index({ authorId: 1, deleted: 1 });
 // Staff console reply list: newest first per state, across all threads.
 forumCommentSchema.index({ deleted: 1, createdAt: -1, _id: -1 });
+// Forum search finds replies too (#1234): phrase `$text`, like the threads'.
+forumCommentSchema.index(
+	{ message: "text" },
+	{ default_language: "none", name: "forum_comment_search" }
+);
 
 export const ForumCommentModel = defineModel(
 	"ForumComment",

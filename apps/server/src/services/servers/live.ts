@@ -381,12 +381,20 @@ export interface TopServerItem {
  */
 /**
  * The country code players see: a legacy US state code ("VA", Vatican City
- * to every flag lookup) on a US server reads as "US" (#1197). No code stays "".
+ * to every flag lookup) on a US server reads as "US" (#1197). The region is
+ * the listed one (`serverRegion`): a row with no picked region (SEA) takes it
+ * from its country, so "VA" there is still a US server. No code stays "".
  */
 export const shownCountryId = (server: {
 	countryId?: string | null;
 	region?: string | null;
-}): string => (server.countryId?.trim() ? serverPlaceCode(server) : "");
+}): string =>
+	server.countryId?.trim()
+		? serverPlaceCode({
+				countryId: server.countryId,
+				region: serverRegion(server),
+			})
+		: "";
 
 export async function getTopServers(now = Date.now()) {
 	const nodes = await GameServerModel.find(LISTED_SERVERS)

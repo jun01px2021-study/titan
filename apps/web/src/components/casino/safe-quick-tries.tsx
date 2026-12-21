@@ -1,13 +1,16 @@
 "use client";
 
 import { SAFE_BATCH_MAX, type SafeBatchResult } from "@hype/contracts/casino";
-import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
-import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DicesIcon } from "lucide-react";
 import { useState } from "react";
+import {
+	BatchResultSheet,
+	LastResultButton,
+	useBatchResult,
+} from "@/components/core/batch-result";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { SAFE_KEY } from "@/lib/live/query-keys";
@@ -44,10 +47,8 @@ export function QuickTries({
 }) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
-	const phone = useIsMobile();
 	const [count, setCount] = useState(0);
-	const [result, setResult] = useState<SafeBatchResult | null>(null);
-	const [sheet, setSheet] = useState(false);
+	const shown = useBatchResult<SafeBatchResult>();
 	const batch = useMutation({
 		mutationFn: (n: number) =>
 			api.post<SafeBatchResult>("/api/casino/safe/try-batch", {
@@ -61,14 +62,13 @@ export function QuickTries({
 					: error.message
 			);
 		},
-		onMutate: () => setResult(null),
+		onMutate: () => shown.clear(),
 		onSettled: () => {
 			queryClient.invalidateQueries({ queryKey: SAFE_KEY });
 			invalidateMe();
 		},
 		onSuccess: async (res) => {
-			setResult(res);
-			setSheet(phone);
+			shown.show(res);
 			await onTried(res);
 		},
 	});
@@ -105,24 +105,11 @@ export function QuickTries({
 						: null}
 					{busy || tries > 0 ? null : "Try random codes"}
 				</Button>
-				{phone && result && !sheet ? (
-					<Button onClick={() => setSheet(true)} type="button" variant="ghost">
-						Last result
-					</Button>
-				) : null}
+				<LastResultButton state={shown} />
 			</div>
-			{result && !phone ? <SafeBatchSummary result={result} /> : null}
-			{phone ? (
-				<BottomSheet
-					onOpenChange={setSheet}
-					open={sheet && result !== null}
-					title="Random tries"
-				>
-					<SheetBody className="px-4 pt-1 pb-4">
-						{result ? <SafeBatchSummary result={result} /> : null}
-					</SheetBody>
-				</BottomSheet>
-			) : null}
+			<BatchResultSheet state={shown} title="Random tries">
+				{(result) => <SafeBatchSummary result={result} />}
+			</BatchResultSheet>
 		</div>
 	);
 }

@@ -12,6 +12,7 @@ import type {
 	FortuneSpinResult,
 	FortuneState,
 } from "@hype/contracts/fortune";
+import { FORTUNE_RULES } from "@hype/contracts/fortune-catalog";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { grantArcadePlay } from "../arcade/play-reward";
@@ -36,17 +37,32 @@ function tx<T>(
 	);
 }
 
-/** The per-play reward of a move that went through (#989). */
+/**
+ * The per-play reward of a move that went through (#989); `landmarks` a build
+ * finished count toward arcade tasks.
+ */
 const payPlay = (
 	ctx: FortuneCtx,
 	board: Board,
-	action: ArcadePlayAction<"fortune">
+	action: ArcadePlayAction<"fortune">,
+	landmarks = 0
 ) =>
 	grantArcadePlay(
 		board.userId,
-		{ action, game: "fortune", ref: { id: board._id, type: "FortuneBoard" } },
+		{
+			action,
+			game: "fortune",
+			landmarks,
+			ref: { id: board._id, type: "FortuneBoard" },
+		},
 		{ now: ctx.now, session: ctx.session }
 	);
+
+/** 1 when this build took the landmark to its top stage. */
+const finishedLandmarks = (r: { stage: number; stageBefore: number }) =>
+	r.stageBefore < FORTUNE_RULES.maxStage && r.stage >= FORTUNE_RULES.maxStage
+		? 1
+		: 0;
 
 /**
  * The player's game. Nothing is created for a player who never played (they
@@ -111,7 +127,7 @@ export const buildFortune = (
 		);
 		return {
 			...result,
-			play: await payPlay(ctx, board, "build"),
+			play: await payPlay(ctx, board, "build", finishedLandmarks(result)),
 			state: await fortuneState(ctx, board),
 		};
 	});

@@ -1,6 +1,12 @@
-// Item history and the drops feed. Mounted at /api/items. Read-only: these
-// routes show what the item gateway recorded; nothing here moves an item or
-// edits an entry.
+// Item history, the drops feed and the public item catalog (#1078). Mounted
+// at /api/items. Read-only: these routes show what the item gateway recorded
+// and the item definitions; nothing here moves an item or edits an entry.
+import {
+	catalogDetailSchema,
+	catalogMineSchema,
+	catalogPageSchema,
+	catalogQuerySchema,
+} from "@hype/contracts/item-catalog-schemas";
 import {
 	dropsPageSchema,
 	dropsQuerySchema,
@@ -21,6 +27,7 @@ import {
 	notFound,
 	objectId,
 	rateLimit,
+	requireUser,
 	validate,
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
@@ -29,11 +36,23 @@ import {
 	getItemHistory,
 	recentHistory,
 } from "../services/inventory/history-views";
+import {
+	catalogDetail,
+	listCatalogItems,
+	ownedCopies,
+} from "../services/item-catalog";
 
 /** Seconds a CDN or the web's data cache may reuse the public feed reads. */
 export const DROPS_CACHE_SECONDS = 5;
 export const DROPS_SUMMARY_CACHE_SECONDS = 15;
 export const RECENT_HISTORY_CACHE_SECONDS = 30;
+/** The item catalog: one shared read of every definition per minute. */
+export const CATALOG_CACHE_SECONDS = 60;
+
+/** An item definition id or its legacy number. */
+const catalogRefParam = z.object({
+	ref: z.string().regex(/^(?:[a-f0-9]{24}|\d{1,9})$/i, "Invalid item"),
+});
 
 const serialParam = z.object({
 	serial: z.string().regex(/^\d{1,12}$/, "Invalid serial"),
@@ -71,6 +90,64 @@ export const itemsRoutes = new Hono<AppEnv>()
 			const { cursor, limit, ...query } = c.req.valid("query");
 			cacheFor(c, DROPS_CACHE_SECONDS);
 			return c.json(await listDrops(query, { cursor, limit }));
+		}
+	)
+
+	/** Every item definition: search, filters, sort and the filters' values. */
+	.get(
+		"/catalog",
+		describe({
+			response: catalogPageSchema,
+			summary: "Item catalog: every item definition, filtered and sorted",
+		}),
+		validate("query", catalogQuerySchema),
+		async (c) => {
+			cacheFor(c, CATALOG_CACHE_SECONDS);
+			return c.json(await listCatalogItems(c.req.valid("query")));
+		}
+	)
+
+	/** One item definition: how to get it, market value, copies in play. */
+	.get(
+		"/catalog/:ref",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: catalogDetailSchema,
+			summary: "Item catalog entry of one item definition",
+		}),
+		readLimit,
+		validate("param", catalogRefParam),
+		async (c) => {
+			const detail = await catalogDetail(c.req.valid("param").ref);
+			if (!detail) {
+				throw notFound("This item does not exist.");
+			}
+			cacheFor(c, CATALOG_CACHE_SECONDS);
+			return c.json(detail);
+		}
+	)
+
+	/** Copies of the item the signed-in player owns. */
+	.get(
+		"/catalog/:ref/mine",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: catalogMineSchema,
+			summary: "Copies of a catalog item the signed-in player owns",
+		}),
+		requireUser,
+		readLimit,
+		validate("param", catalogRefParam),
+		async (c) => {
+			const userId = c.get("profile")?.userId;
+			if (!userId) {
+				return c.json({ copies: 0 });
+			}
+			const copies = await ownedCopies(c.req.valid("param").ref, userId);
+			if (copies === null) {
+				throw notFound("This item does not exist.");
+			}
+			return c.json({ copies });
 		}
 	)
 

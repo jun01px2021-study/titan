@@ -13,6 +13,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { logEvent } from "../../lib/request-log";
+import { assertNotBlocked } from "./block-checks";
 import { SocialError } from "./errors";
 import { notify } from "./notify";
 
@@ -252,6 +253,8 @@ export async function setFollow(
 		);
 	}
 	if (following) {
+		// No follow across a block, either way (#216).
+		await assertNotBlocked(viewerId, target.userId);
 		if (await addFollow(viewerId, target.userId)) {
 			// The follow stands even when the bell could not be written.
 			await noticeNewFollow(viewerId, target.userId).catch((error: unknown) => {

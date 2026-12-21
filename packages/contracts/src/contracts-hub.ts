@@ -200,8 +200,21 @@ const iso = z.string();
 export const HubPackStepSchema = z.object({
 	/** Staff text under the name (map, mission). Empty when there is none. */
 	detail: z.string(),
-	/** Null while the step is locked: its name stays hidden until it opens. */
+	/**
+	 * Null only for a locked step with no opening date: it stays hidden. A
+	 * step with an opening date shows its name, task and reward before it
+	 * opens.
+	 */
 	name: z.string().nullable(),
+	/**
+	 * What a locked step will ask, so it can be previewed before it opens.
+	 * Null for an open step (its task says it) and a hidden one.
+	 */
+	preview: z
+		.object({ goal: z.number().int().min(0), rule: LawRuleSchema })
+		.nullable(),
+	/** What this step pays on its own when it is done. */
+	rewards: z.array(HubRewardSchema),
 	/** The task with this step's progress. Null while the step is locked. */
 	taskId: z.string().nullable(),
 	/** When a locked step opens. */
@@ -217,6 +230,8 @@ export const HubPackSchema = z.object({
 	bonus: z
 		.object({
 			completed: z.number().int().min(0),
+			/** What the bonus pays, apart from the steps' own rewards. */
+			rewards: z.array(HubRewardSchema),
 			target: z.number().int().min(0),
 		})
 		.nullable(),
@@ -226,6 +241,11 @@ export const HubPackSchema = z.object({
 	group: z.string(),
 	/** The pack art (its group banner): an https URL or a site path. */
 	image: z.string().nullable(),
+	/**
+	 * The steps read as a sequence (numbered: "Wave 1", "Act II") or open on
+	 * later dates. False: a set to finish in any order (`./step-order`).
+	 */
+	ordered: z.boolean(),
 	steps: z.array(HubPackStepSchema),
 });
 export type HubPack = z.infer<typeof HubPackSchema>;
@@ -352,7 +372,7 @@ export const questReportBodySchema = z
 		reason: z.enum(QUEST_REPORT_REASONS),
 	})
 	.refine((body) => body.reason !== "other" || body.message.length > 0, {
-		message: "Say what is wrong with the quest.",
+		message: "Say what is wrong with the daily contract.",
 		path: ["message"],
 	});
 export type QuestReportBody = z.infer<typeof questReportBodySchema>;

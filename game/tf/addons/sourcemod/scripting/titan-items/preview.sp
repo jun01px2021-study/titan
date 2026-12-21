@@ -160,9 +160,7 @@ static void Preview_Describe(int client, const char[] name, const char[] descrip
 {
 	char text[PREVIEW_DESC_LEN];
 	strcopy(text, sizeof(text), description);
-	ReplaceString(text, sizeof(text), "\r", "");
-	ReplaceString(text, sizeof(text), "\n", " ");
-	TrimString(text);
+	Titan_OneLine(text); // a multi-line description: one space per line break (#1257)
 	if (text[0] == '\0')
 	{
 		PrintToChat(client, "%s No previews available.", CHAT_TAG);

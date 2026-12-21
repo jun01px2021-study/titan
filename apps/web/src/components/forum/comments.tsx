@@ -9,7 +9,7 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { FlagIcon, LockIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
+import { FlagIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import {
 	ComposerReply,
@@ -40,8 +40,10 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
+import { ClosedNote } from "./closed-note";
 import { ForumMarkdown } from "./forum-markdown";
 import { MarkdownEditor } from "./markdown-editor";
+import { AuthorBadge, AuthorLikedMark, RepliesSection } from "./reply-marks";
 import {
 	COMMENTS_PAGE_SIZE,
 	type CommentItem,
@@ -148,10 +150,13 @@ function CommentCard({
 		>
 			<header className="flex items-center gap-2 text-xs">
 				<AuthorChip author={comment.author} />
+				<AuthorBadge comment={comment} />
 				<span className="text-muted-foreground">
 					<RelativeTime date={comment.createdAt} withTitle />
 				</span>
-				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground">
+				{/* Finger-sized (40px) on phones. */}
+				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
+					<AuthorLikedMark comment={comment} liked={liked} />
 					<Button
 						aria-label={liked ? "Unlike" : "Like"}
 						aria-pressed={liked}
@@ -306,6 +311,7 @@ function Composer({
 						</span>
 						<Button
 							aria-label="Cancel reply"
+							className="max-md:size-10"
 							onClick={() => {
 								onCancelReply();
 								moveFocus(`#${REPLY_INPUT_ID}`);
@@ -360,15 +366,20 @@ export function ThreadComments({
 	initial,
 	signedIn,
 	canComment,
+	archived = false,
 	locked,
 	onChanged,
+	marks,
 }: {
 	threadId: string;
 	initial: CommentsData;
 	signedIn: boolean;
 	canComment: boolean;
+	/** Archived (#451): read-only, says so instead of the lock line. */
+	archived?: boolean;
 	locked: boolean;
 	onChanged: () => void;
+	marks: { author: CommentItem["author"]; viewerIsAuthor: boolean };
 }) {
 	const queryClient = useQueryClient();
 	// The thread page's floating composer holds the reply box (and the
@@ -425,7 +436,7 @@ export function ThreadComments({
 		moveFocus(`#${REPLY_INPUT_ID}`);
 	};
 	return (
-		<section className="space-y-4">
+		<RepliesSection marks={marks}>
 			<h2 className={SIDE_TITLE}>
 				<Num value={total} /> {total === 1 ? "reply" : "replies"}
 			</h2>
@@ -469,13 +480,8 @@ export function ThreadComments({
 						/>
 					)
 				: null}
-			{locked ? (
-				<p className="flex items-center gap-2 rounded-2xl bg-card p-4 text-muted-foreground text-sm">
-					<LockIcon className="size-4" />
-					This thread is locked. No further replies allowed.
-				</p>
-			) : null}
-			{signedIn || locked
+			<ClosedNote archived={archived} locked={locked} />
+			{signedIn || locked || archived
 				? null
 				: inComposer(
 						<SignInRequired
@@ -484,6 +490,6 @@ export function ThreadComments({
 							variant="bar"
 						/>
 					)}
-		</section>
+		</RepliesSection>
 	);
 }

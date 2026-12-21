@@ -44,10 +44,10 @@ const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const TAKE_REFUSALS: Record<string, string> = {
 	ALREADY_ACTIVE:
 		"You already have a contract running or waiting to be claimed. Finish, claim or drop it first.",
-	CONTRACT_DISABLED: "This contract is no longer on the board.",
+	CONTRACT_DISABLED: "This contract is no longer on the Contract market.",
 	NO_TASKS: "This contract has no tasks yet, so it cannot be taken.",
 	OFFER_GONE:
-		"Every copy of this contract has been taken. The board restocks at 00:00 UTC.",
+		"Every copy of this contract has been taken. The Contract market restocks at 00:00 UTC.",
 	PROFILE_NOT_FOUND:
 		"Join a Titan server once to set up your profile, then take contracts here.",
 	SIDE_LIMIT:

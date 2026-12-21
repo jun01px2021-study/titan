@@ -18,8 +18,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,22 +35,20 @@ import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
-import {
-	countLabel,
-	formatDateTime,
-	maxTicketPurchase,
-	padTicket,
-} from "./format";
+import { countLabel, formatDateTime, padTicket } from "./format";
 import { ItemTile } from "./item-tile";
+import {
+	AutoBuyDialog,
+	LotteryBatchResultView,
+	useRandomTickets,
+} from "./lottery-auto-buy";
 import { CONTRIBUTION, itemsLine } from "./pick-limit";
-import { QuickAmounts, QuickItemPick } from "./quick-stake-bar";
+import { QuickItemPick } from "./quick-stake-bar";
 import { StakePicker, useInvalidateStakeItems } from "./stake-picker";
 import type { BuyTicketsResult, LotteryView } from "./types";
 
 /** Tickets per grid page (2,000-number grid → 10 pages; ~50 rows on a phone). */
 const PAGE = 200;
-/** Ticket chips in "Auto buy" (1 lucky coin each). */
-const TICKET_CHIPS = [10, 50, 100, 500];
 
 function ContributeDialog({
 	lotteryId,
@@ -128,87 +124,6 @@ function ContributeDialog({
 	);
 }
 
-function AutoBuyDialog({
-	open,
-	onOpenChange,
-	defaultStart,
-	luckycoins,
-	maxBatch,
-	onBuy,
-	pending,
-}: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
-	defaultStart: number;
-	luckycoins: number;
-	maxBatch: number;
-	onBuy: (start: number, amount: number) => void;
-	pending: boolean;
-}) {
-	const [amount, setAmount] = useState("");
-	const [start, setStart] = useState("");
-	const startValue = Number(start || defaultStart);
-	const amountValue = Number(amount);
-	const valid =
-		Number.isInteger(amountValue) &&
-		amountValue > 0 &&
-		Number.isInteger(startValue) &&
-		startValue > 0;
-	const affordable = maxTicketPurchase(luckycoins, maxBatch);
-	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>How many tickets to automatically buy?</DialogTitle>
-					<DialogDescription>
-						Buys consecutive ticket numbers from the starting number you choose.
-						Numbers someone else already owns are skipped.
-					</DialogDescription>
-				</DialogHeader>
-				<div className="grid gap-3 sm:grid-cols-2">
-					<div className="space-y-1.5">
-						<Label htmlFor="autobuy-amount">Number of tickets</Label>
-						<Input
-							id="autobuy-amount"
-							inputMode="numeric"
-							onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-							placeholder="100"
-							value={amount}
-						/>
-					</div>
-					<div className="space-y-1.5">
-						<Label htmlFor="autobuy-start">Starting ticket number</Label>
-						<Input
-							id="autobuy-start"
-							inputMode="numeric"
-							onChange={(e) => setStart(e.target.value.replace(/\D/g, ""))}
-							placeholder={String(defaultStart)}
-							value={start}
-						/>
-					</div>
-				</div>
-				<QuickAmounts
-					chips={TICKET_CHIPS}
-					label="Number of tickets"
-					max={affordable}
-					onChange={(n) => setAmount(String(n))}
-					value={amountValue}
-				/>
-				<DialogFooter>
-					<Button
-						disabled={!valid || pending}
-						onClick={() => onBuy(startValue, amountValue)}
-					>
-						{valid
-							? `Buy ${countLabel(amountValue, "ticket", "tickets")} for ${countLabel(amountValue, "lucky coin", "lucky coins")}`
-							: "Buy"}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
-	);
-}
-
 export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
@@ -224,6 +139,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 		retry: false,
 	});
 	const view = query.data;
+	const random = useRandomTickets(view?.lottery.id, () => setAutoOpen(false));
 	// Tickets that were already mine when the page opened: only ones bought
 	// after that are stamped.
 	const mineAtOpen = useRef<Set<number> | null>(null);
@@ -309,6 +225,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
+						<LotteryBatchResultView random={random} />
 						<p className="flex items-center gap-3 font-mono font-semibold text-5xl tabular-nums">
 							<Coin3D size={44} />
 							<RollingNumber
@@ -450,8 +367,9 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				maxBatch={view.rules.maxBatch}
 				onBuy={(start, amount) => buy.mutate({ amount, start })}
 				onOpenChange={setAutoOpen}
+				onRandom={(count) => random.mutation.mutate(count)}
 				open={autoOpen}
-				pending={buy.isPending}
+				pending={buy.isPending || random.mutation.isPending}
 			/>
 		</div>
 	);

@@ -9,6 +9,7 @@ import {
 } from "@hype/db";
 
 import { cached } from "../stats/cache";
+import { isArchived } from "./archive";
 import { authorOf, loadAuthors, loadPostCounts } from "./authors";
 import { findEmotesByIds } from "./emotes";
 import { threadNotFound } from "./errors";
@@ -106,11 +107,12 @@ function viewerFlags(
 	subscribed: boolean
 ): ThreadDetail["viewer"] {
 	const visible = thread.deleted === FORUM_DELETED.none;
+	const archived = isArchived(thread);
 	const isAuthor = viewer !== null && String(thread.authorId) === viewer.id;
 	return {
-		canComment: viewer !== null && visible && !thread.locked,
+		canComment: viewer !== null && visible && !thread.locked && !archived,
 		canDelete: visible && (isAuthor || isMod(viewer)),
-		canEdit: visible && (isAuthor || isAdmin(viewer)),
+		canEdit: visible && !archived && (isAuthor || isAdmin(viewer)),
 		canModerate: visible && isAdmin(viewer),
 		isAuthor,
 		signedIn: viewer !== null,

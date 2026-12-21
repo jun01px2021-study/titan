@@ -13,6 +13,7 @@ import type {
 import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
 import { type ChatAuthor, loadAuthors } from "./authors";
+import { idOf, shownTo } from "./blocked";
 import { ObjectId, type QueryFilter } from "./db";
 import type { ChatActor } from "./emotes";
 import { resolveEmotes } from "./emotes";
@@ -283,7 +284,7 @@ export async function openChannel(
 	rows.length = Math.min(rows.length, CHANNEL_INITIAL_LIMIT);
 	rows.reverse();
 	const [{ emotes, items }, maps] = await Promise.all([
-		toDtos(rows, channel, viewer),
+		shownTo(rows, viewer).then((shown) => toDtos(shown, channel, viewer)),
 		// From the oldest message shown (or the start of history) up to now.
 		serverMaps(channel, { since: hasMore ? rows[0]?.createdAt : undefined }),
 	]);
@@ -294,8 +295,8 @@ export async function openChannel(
 			name: isGlobal(channel) ? "Global" : info.name,
 		},
 		cursor: {
-			after: items.at(-1)?.id ?? null,
-			before: items[0]?.id ?? null,
+			after: idOf(rows.at(-1)),
+			before: idOf(rows[0]),
 			eventsAfter: new Date(),
 			live,
 		},
@@ -379,7 +380,7 @@ export async function listMessages(
 	}
 	const wantEvents = !query.before && query.eventsAfter !== undefined;
 	const [{ emotes, items }, events, maps, players] = await Promise.all([
-		toDtos(rows, channel, viewer),
+		shownTo(rows, viewer).then((shown) => toDtos(shown, channel, viewer)),
 		wantEvents && query.eventsAfter
 			? presenceDtos(channel, query.eventsAfter)
 			: Promise.resolve([]),
@@ -389,8 +390,8 @@ export async function listMessages(
 	]);
 	return {
 		cursor: {
-			after: items.at(-1)?.id ?? query.after ?? null,
-			before: items[0]?.id ?? query.before ?? null,
+			after: idOf(rows.at(-1)) ?? query.after ?? null,
+			before: idOf(rows[0]) ?? query.before ?? null,
 			eventsAfter: wantEvents
 				? eventsCursor(query.eventsAfter ?? null, events, maps)
 				: null,

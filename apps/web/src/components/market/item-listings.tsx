@@ -1,7 +1,9 @@
 "use client";
 
+import { plainText } from "@hype/contracts/colour-codes";
 import { type ReactNode, useRef } from "react";
 
+import { useItemReveal } from "@/components/unbox/item-reveal";
 import { useMe } from "@/hooks/use-me";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { api } from "@/lib/api-client";
@@ -61,6 +63,7 @@ export function ItemListings({
 		queryKey: [...MARKET_KEY, "item-trades", item.id, me?.user.id ?? null],
 	});
 	const market = useItemMarket(item.id, initialMarket, Boolean(me));
+	const itemReveal = useItemReveal();
 	const buy = useMarketAction(
 		(id: string, attempt) => {
 			market.touch();
@@ -70,7 +73,31 @@ export function ItemListings({
 				attempt
 			);
 		},
-		{ success: (d) => `${d.label} was successfully purchased.` }
+		{
+			// With the item known, the item card turns over instead (#852).
+			onSuccess: (d, id) => {
+				if (!d.item) {
+					return;
+				}
+				const seller = listings.find((l) => l.id === id)?.seller.name;
+				itemReveal.reveal({
+					item: {
+						function: d.item.effect,
+						image: d.item.image,
+						level: d.level ?? null,
+						name: d.item.name,
+						quality: d.item.quality,
+						type: d.item.type,
+					},
+					line: seller
+						? `From ${plainText(seller)}. It is in your inventory.`
+						: "It is in your inventory.",
+					title: "Bought",
+				});
+			},
+			success: (d) =>
+				d.item ? null : `${d.label} was successfully purchased.`,
+		}
 	);
 	const trade = useMarketAction(
 		(vars: { give: string[]; id: string }, attempt) => {
@@ -99,45 +126,50 @@ export function ItemListings({
 	});
 
 	return (
-		<MarketItemView
-			buyPending={buy.isPending}
-			count={
-				first === undefined
-					? null
-					: `${listings.length}${query.hasNextPage ? "+" : ""}`
-			}
-			extra={extra}
-			item={item}
-			listFooter={<LoadMore query={query} />}
-			listings={listingsBlock}
-			listRef={listRef}
-			market={{
-				book: market.book,
-				history: market.history,
-				onCancelOrder: (order) => market.cancel.mutate(order.id),
-				onPlaceOrder: (body) => market.place.mutate(body),
-				onSellNow: (inventoryItemId, minPrice) =>
-					market.sellNow.mutate({ inventoryItemId, minPrice }),
-				onTrade: (listing, give) => trade.mutate({ give, id: listing.id }),
-				pending:
-					market.place.isPending ||
-					market.cancel.isPending ||
-					market.sellNow.isPending ||
-					trade.isPending,
-				sales: market.sales,
-				summary: market.summary,
-				trades: {
-					data: trades.query.isSuccess ? trades.items : undefined,
-					error: trades.query.error,
-					retry: () => {
-						trades.query.refetch();
+		<>
+			{itemReveal.layer}
+			<MarketItemView
+				buyPending={buy.isPending}
+				count={
+					first === undefined
+						? null
+						: `${listings.length}${query.hasNextPage ? "+" : ""}`
+				}
+				extra={extra}
+				item={item}
+				listFooter={<LoadMore query={query} />}
+				listings={listingsBlock}
+				listRef={listRef}
+				market={{
+					book: market.book,
+					history: market.history,
+					onCancelOrder: (order) => market.cancel.mutate(order.id),
+					onPlaceOrder: (body) => market.place.mutate(body),
+					onSellNow: (inventoryItemId, minPrice) =>
+						market.sellNow.mutate({ inventoryItemId, minPrice }),
+					onTrade: (listing, give) => trade.mutate({ give, id: listing.id }),
+					pending:
+						market.place.isPending ||
+						market.cancel.isPending ||
+						market.sellNow.isPending ||
+						trade.isPending,
+					sales: market.sales,
+					summary: market.summary,
+					trades: {
+						data: trades.query.isSuccess ? trades.items : undefined,
+						error: trades.query.error,
+						retry: () => {
+							trades.query.refetch();
+						},
 					},
-				},
-				tradesFooter: <LoadMore query={trades.query} />,
-				viewerState: market.viewer.data,
-			}}
-			onBuy={(listing) => buy.mutate(listing.id)}
-			viewer={me ? { credits: me.balances.credits, userId: me.user.id } : null}
-		/>
+					tradesFooter: <LoadMore query={trades.query} />,
+					viewerState: market.viewer.data,
+				}}
+				onBuy={(listing) => buy.mutate(listing.id)}
+				viewer={
+					me ? { credits: me.balances.credits, userId: me.user.id } : null
+				}
+			/>
+		</>
 	);
 }

@@ -4,10 +4,9 @@
 // (profile-more-popup.tsx) and the menu code under it are a chunk of their
 // own, loaded on the first press (LazyMenu): a profile page that nobody opens
 // the menu on never downloads them.
-import { Button } from "@hype/ui/components/button";
-import { EllipsisIcon } from "lucide-react";
 import { lazy } from "react";
 
+import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 
@@ -34,13 +33,11 @@ export function ProfileMoreMenu({
 			}
 			preload={preloadPopup}
 			trigger={
-				<Button
-					aria-label={`More for ${name}`}
+				<ActionsButton
+					label={`More for ${name}`}
 					size="icon-sm"
 					variant="outline"
-				>
-					<EllipsisIcon />
-				</Button>
+				/>
 			}
 		/>
 	);

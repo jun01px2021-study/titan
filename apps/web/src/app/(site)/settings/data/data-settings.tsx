@@ -135,7 +135,7 @@ function DeleteCard({ status }: { status: AccountDataStatus }) {
 	}
 	return (
 		<SettingsCard
-			description={`Deleting your account removes your profile, inventory, coins, trades, messages and settings, and signs you out everywhere. It runs ${status.waitDays} days after you confirm, and you can cancel until then. Posts and items other players rely on stay, with your name removed. Payment and coin records and bans are kept. A record that the deletion happened is kept for ${status.keepYears} years. Once it has run it cannot be undone.`}
+			description={`Deleting your account removes your profile, inventory, coins, trades, messages and settings, and signs you out everywhere. It runs ${status.waitDays} days after you confirm, and you can cancel until then. Posts and items other players rely on stay, with your name removed. Payment and coin records and bans are kept. A record that the deletion happened is kept for ${status.keepYears} years. Once it has run it cannot be undone, and we tell you it is done by email (your verified address) and by Discord message (if linked).`}
 			title="Delete my account"
 		>
 			{status.blockers.length > 0 ? (

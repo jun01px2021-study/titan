@@ -40,10 +40,62 @@ export const TRAIL = {
 
 export type TrailType = 0 | 1 | 2 | 3;
 
-/** What the player picked: `!ctrail` type and `!ctc` colour. */
+/**
+ * What the player picked: `!ctrail` type and `!ctc` colour. A Trail item
+ * sets `sprite` instead: its own sprite, drawn as an item trail
+ * (ITEM_TRAIL), with the type and colour unused.
+ */
 export interface TrailLook {
 	color: string;
+	/** A Trail item's sprite URL (the item's picture is its base texture). */
+	sprite?: string | null;
 	type: TrailType;
+}
+
+/** How the env_spritetrail is set up, where the two plugins differ. */
+export interface TrailSpec {
+	/** Render mode 5 (added on top) instead of 1 (alpha blended). */
+	additive: boolean;
+	/** Seconds a point lives. */
+	lifetime: number;
+	/** m_flTextureRes: v grows by this much per unit along the trail. */
+	textureRes: number;
+}
+
+/** titan-plus/trail.sp (see the top of this file). */
+export const PLUS_TRAIL: TrailSpec = {
+	additive: false,
+	lifetime: TRAIL.lifetime,
+	textureRes: 0,
+};
+
+/**
+ * titan-effects/trail.sp, a Trail item: lifetime 1.0, the same widths and
+ * height, render colour white, render mode 5, and m_flTextureRes 0.05, so
+ * the sprite repeats every 20 units along the trail. SpriteTrail.cpp gives
+ * each new point the last point's v plus the distance times the resolution.
+ */
+export const ITEM_TRAIL: TrailSpec = {
+	additive: true,
+	lifetime: 1,
+	textureRes: 0.05,
+};
+
+export const trailSpec = (look: TrailLook): TrailSpec =>
+	look.sprite ? ITEM_TRAIL : PLUS_TRAIL;
+
+const WHITE = [255, 255, 255] as const;
+
+/** The colour the sprite is tinted with: an item trail's is white. */
+export const lookRgb = (look: TrailLook): readonly [number, number, number] =>
+	look.sprite ? WHITE : trailRgb(look.color);
+
+/** The sprite the trail draws, or null when there is no trail. */
+export function lookSprite(look: TrailLook): string | null {
+	if (look.sprite) {
+		return look.sprite;
+	}
+	return hasTrail(look.type) ? spriteUrl(look.type) : null;
 }
 
 /** trail.sp g_sTrailTypes, by type. */
@@ -113,9 +165,11 @@ export function alphaAt(life: number): number {
 	return (TRAIL.renderAmount / 255) * life;
 }
 
-/** One point of the trail, in stage space (metres), and when it dies. */
+/** One point of the trail, in stage space (metres), when it dies, and its
+ * texture v (0 unless the trail sets a texture resolution). */
 export interface TrailPoint {
 	dieTime: number;
+	v: number;
 	x: number;
 	y: number;
 	z: number;
@@ -134,12 +188,30 @@ export function createTrailState(): TrailState {
 
 type Vec3 = readonly [number, number, number];
 
+/** The v of a point at `at` after `last` (SpriteTrail.cpp UpdateTrail). */
+export function nextV(
+	last: TrailPoint | undefined,
+	at: Vec3,
+	textureRes: number
+): number {
+	if (!last || textureRes <= 0) {
+		return 0;
+	}
+	const metres = Math.hypot(last.x - at[0], last.y - at[1], last.z - at[2]);
+	return last.v + (metres / HAMMER_METRES) * textureRes;
+}
+
 /**
  * Moves the trail on to `now` with its head at `head` (metres): drops the
  * points whose lifetime is over, then adds one where SpriteTrail.cpp's
  * UpdateTrail would.
  */
-export function stepTrail(state: TrailState, head: Vec3, now: number): void {
+export function stepTrail(
+	state: TrailState,
+	head: Vec3,
+	now: number,
+	spec: TrailSpec = PLUS_TRAIL
+): void {
 	const { points } = state;
 	let dead = 0;
 	while (dead < points.length && (points[dead] as TrailPoint).dieTime <= now) {
@@ -164,13 +236,14 @@ export function stepTrail(state: TrailState, head: Vec3, now: number): void {
 			points.shift();
 		}
 		points.push({
-			dieTime: now + TRAIL.lifetime,
+			dieTime: now + spec.lifetime,
+			v: nextV(last, head, spec.textureRes),
 			x: head[0],
 			y: head[1],
 			z: head[2],
 		});
 	}
-	state.nextUpdate = now + TRAIL.lifetime / TRAIL.maxPoints;
+	state.nextUpdate = now + spec.lifetime / TRAIL.maxPoints;
 }
 
 const CLASS_NAMES: Record<string, string> = {
@@ -188,6 +261,9 @@ const CLASS_NAMES: Record<string, string> = {
 /** What the scene shows, for screen readers. */
 export function trailLabel(cls: string, look: TrailLook): string {
 	const who = CLASS_NAMES[cls] ?? cls;
+	if (look.sprite) {
+		return `${who} running with the trail`;
+	}
 	if (!hasTrail(look.type)) {
 		return `${who} running with no trail`;
 	}

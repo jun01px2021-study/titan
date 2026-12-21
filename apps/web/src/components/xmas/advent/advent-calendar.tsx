@@ -18,6 +18,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
+import { warmGift3D } from "../gift-3d/gift-3d";
 import { ADVENT_QUERY_KEY, fetchAdvent } from "./advent-query";
 import { Collected, TodayBar } from "./collected";
 import { rewardListText } from "./copy";
@@ -105,9 +106,18 @@ function AdventView({
 	const door = calendar.doors.find((d) => d.day === selected);
 	const todayDoor = calendar.doors.find((d) => d.day === today);
 	const canAct = viewer !== null && !viewer.banned;
+	const canOpenOne =
+		canAct && calendar.doors.some((d) => d.state === "ready" || d.snowReady);
+	// The 3D present loads while the viewer looks, so the reveal starts in 3D.
+	useEffect(() => {
+		if (canOpenOne) {
+			warmGift3D();
+		}
+	}, [canOpenOne]);
 
 	const openDoor = (day: number) => {
 		if (!(open.isPending || revealed)) {
+			warmGift3D();
 			open.mutate(day);
 		}
 	};

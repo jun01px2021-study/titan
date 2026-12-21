@@ -141,6 +141,36 @@ export const safeBatchResultSchema = z.object({
 export type SafeBatchResult = z.infer<typeof safeBatchResultSchema>;
 export type SafeBatchStop = (typeof SAFE_BATCH_STOPS)[number];
 
+/** Most tickets one lottery auto buy (`POST /api/casino/lottery/:id/tickets/random`) buys. */
+export const LOTTERY_BATCH_MAX = 1000;
+
+/**
+ * Why an auto buy got fewer tickets than asked: `balance` (out of lucky
+ * coins) or `tickets` (no free numbers left). `null`: every ticket asked for.
+ */
+export const LOTTERY_BATCH_STOPS = ["balance", "tickets"] as const;
+
+/** POST /api/casino/lottery/:id/tickets/random (#1226): N random free tickets, each a normal ticket. */
+export const lotteryBatchResultSchema = z.object({
+	/** Lucky coins left after the batch. */
+	luckycoins: z.number().int(),
+	/** One line for the player ("Bought 50 random tickets for 50 lucky coins."). */
+	message: z.string(),
+	/** The player's tickets in this lottery after the batch. */
+	myTickets: z.number().int(),
+	/** How many tickets the player asked for. */
+	requested: z.number().int(),
+	/** Lucky coins spent (ticket cost × tickets bought). */
+	spent: z.number().int(),
+	stop: z.enum(LOTTERY_BATCH_STOPS).nullable(),
+	/** All tickets in this lottery after the batch. */
+	ticketCount: z.number().int(),
+	/** The ticket numbers bought, lowest first. */
+	tickets: z.array(z.number().int()),
+});
+export type LotteryBatchResult = z.infer<typeof lotteryBatchResultSchema>;
+export type LotteryBatchStop = (typeof LOTTERY_BATCH_STOPS)[number];
+
 export interface SafeVerify {
 	code?: number;
 	ended?: boolean;

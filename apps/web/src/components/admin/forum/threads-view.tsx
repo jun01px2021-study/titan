@@ -1,5 +1,6 @@
 "use client";
 
+import { FORUM_BULK_MAX } from "@hype/contracts/forum-bulk";
 import {
 	STAFF_THREAD_SORTS,
 	STAFF_THREAD_STATES,
@@ -17,8 +18,14 @@ import {
 } from "@hype/ui/components/table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MessagesSquareIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
+import {
+	BulkActionBar,
+	SelectAllMatching,
+	SelectPageCheckbox,
+} from "@/components/admin/bulk/bulk-bar";
+import { useBulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 
@@ -35,6 +42,11 @@ import {
 import { EmptyState, Panel } from "../kit/surface";
 import { pageOf, useUrlFilters } from "../kit/use-url-filters";
 import { SimpleSelect } from "../simple-select";
+import {
+	ForumBulkDialog,
+	type ForumBulkRequest,
+	threadBulkActions,
+} from "./forum-bulk";
 import {
 	FORUM_FILTERS,
 	FORUM_KEY,
@@ -55,6 +67,10 @@ const ALL_CATEGORIES = "all";
 
 const EMPTY: Record<StaffThreadStateFilter, { hint: string; title: string }> = {
 	all: { hint: "Nobody has started a thread yet.", title: "No threads" },
+	archived: {
+		hint: "Threads with no replies for 90 days, or archived from their menu, show up here.",
+		title: "No archived threads",
+	},
 	locked: {
 		hint: "Lock a thread from its menu to stop new replies.",
 		title: "No locked threads",
@@ -102,6 +118,7 @@ function emptyWords(input: {
 }
 
 /** Threads of all players: find, read, pin, lock, re-categorise, remove, restore. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one view holding its filters, paging and row actions; splitting it is follow-up work
 export function ThreadsView({ viewerId }: { viewerId: string }) {
 	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS);
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
@@ -152,11 +169,22 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 		],
 	});
 
+	// Bulk (#1214): the selection starts over on another page or filter.
+	const pageIds = useMemo(() => (data?.items ?? []).map((t) => t.id), [data]);
+	const selection = useBulkSelection(
+		pageIds,
+		data?.total ?? 0,
+		`${state}|${filters.category}|${filters.author}|${filters.q}|${sort}|${page}`
+	);
+	const [bulk, setBulk] = useState<ForumBulkRequest | null>(null);
+
 	const run = (row: StaffThreadRow, action: ThreadAction) => {
 		if (action === "pin" || action === "unpin") {
 			actions.setFlag(row.id, "pinned", action === "pin");
 		} else if (action === "lock" || action === "unlock") {
 			actions.setFlag(row.id, "locked", action === "lock");
+		} else if (action === "archive" || action === "unarchive") {
+			actions.setFlag(row.id, "archived", action === "archive");
 		} else if (action === "categories") {
 			// One dialog at a time: the detail panel closes first.
 			setSheetOpen(false);
@@ -174,6 +202,7 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 		{ count: counts?.all, label: "All", value: "all" },
 		{ count: counts?.pinned, label: "Pinned", value: "pinned" },
 		{ count: counts?.locked, label: "Locked", value: "locked" },
+		{ count: counts?.archived, label: "Archived", value: "archived" },
 		{ count: counts?.removed, label: "Removed", value: "removed" },
 	];
 	const categoryOptions = [
@@ -185,6 +214,12 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 	];
 	const items = data?.items ?? [];
 	const words = reasonWords("thread", pending?.action ?? "remove");
+	const bulkFilter = {
+		author: filters.author || undefined,
+		category: filters.category || undefined,
+		q: filters.q || undefined,
+		state,
+	};
 	const empty = emptyWords({
 		narrowed: Boolean(filters.q || filters.category),
 		state,
@@ -246,6 +281,14 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 				/>
 			) : null}
 			{data && items.length > 0 ? (
+				<SelectAllMatching
+					max={FORUM_BULK_MAX}
+					noun="thread"
+					pageSize={PAGE_SIZE}
+					selection={selection}
+				/>
+			) : null}
+			{data && items.length > 0 ? (
 				<Panel
 					className="transition-opacity data-[stale=true]:opacity-60"
 					data-stale={isFetching}
@@ -254,6 +297,9 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 					<Table aria-label="Threads">
 						<TableHeader>
 							<TableRow>
+								<TableHead className="w-10 pl-3">
+									<SelectPageCheckbox selection={selection} />
+								</TableHead>
 								<TableHead className="pl-3">Thread</TableHead>
 								<TableHead className="hidden md:table-cell">Author</TableHead>
 								<TableHead className="hidden text-right lg:table-cell">
@@ -281,11 +327,35 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 										setSheetOpen(true);
 									}}
 									row={row}
+									selection={selection}
 								/>
 							))}
 						</TableBody>
 					</Table>
 				</Panel>
+			) : null}
+			<BulkActionBar
+				actions={threadBulkActions(state)}
+				busy={actions.busy}
+				noun="thread"
+				onAction={(action) =>
+					setBulk({
+						action,
+						kind: "threads",
+						target: selection.allMatching
+							? { filter: bulkFilter }
+							: { ids: selection.ids },
+					})
+				}
+				selection={selection}
+			/>
+			{bulk ? (
+				<ForumBulkDialog
+					count={selection.count}
+					onClose={() => setBulk(null)}
+					onDone={selection.clear}
+					request={bulk}
+				/>
 			) : null}
 			{data ? (
 				<Pager

@@ -72,10 +72,11 @@ export const legendsLootJob = defineJob({
 });
 
 /**
- * `legends-badges` (every 15 min): the badge of every beaten legend for
- * everyone who helped (services/legends/badges.ts). The final blow grants at
- * once; this is the backfill for legends beaten before badges, and the retry.
- * Recomputed from the ledger and upserted, so a run changes nothing twice.
+ * `legends-badges` (every 15 min): each legend's badge for everyone who
+ * helped defeat it, the season pool or its robot on a game server
+ * (services/legends/badges.ts). The final blow grants at once; this grants
+ * robot kills, backfills older defeats, and retries. Recomputed from the
+ * ledger and loot and upserted, so a run changes nothing twice.
  */
 export const legendsBadgesJob = defineJob({
 	name: "legends-badges",

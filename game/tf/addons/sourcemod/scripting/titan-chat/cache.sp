@@ -99,12 +99,7 @@ void Cache_Load(int client)
 	c.spoiler = Cache_Bool(client, "inventory.perks.spoiler") || Cache_Int(client, "inventory.perks.spoiler") > 0;
 	c.plus = Cache_Bool(client, "profile.plus.active");
 	c.birthday = Cache_Bool(client, "profile.birthday");
-	// The title held right now (a title of the day or a region owner title): server text, still never trusted as format text.
-	if (TitanAPI_GetString(client, "profile.title.name", c.titleTag, sizeof(c.titleTag)) && c.titleTag[0] != '\0')
-	{
-		Chat_StripColorBytes(c.titleTag);
-		Cache_Hex(client, "profile.title.color", c.titleColor, sizeof(c.titleColor));
-	}
+	// Titles float over the head (titan-hud), never in chat (#1241); the chat shows role icons instead.
 	AdminBadge_Load(client, c);
 
 	if (!TitanAPI_GetString(client, "social.rank.country", c.country, sizeof(c.country)) || c.country[0] == '\0')

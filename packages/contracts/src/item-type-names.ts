@@ -58,18 +58,41 @@ export function storedItemType(value: string): string {
 	return STORED_BY_NAME.get(value.trim().toLowerCase()) ?? value;
 }
 
-/**
- * The texts a search should try: the search itself and, when it holds a new
- * type name, the same text with the stored name, so "Battle Cry: Trager"
- * also finds the item named "Battle Call: Trager".
- */
-export function itemTypeSearchTexts(search: string): string[] {
-	let swapped = search;
-	for (const [stored, name] of Object.entries(ITEM_TYPE_NAMES)) {
-		const at = swapped.toLowerCase().indexOf(name.toLowerCase());
+/** `text` with each `from` name (any case) replaced by its `to` name. */
+function swapTypeNames(
+	text: string,
+	pairs: ReadonlyArray<readonly [string, string]>
+): string {
+	let swapped = text;
+	for (const [from, to] of pairs) {
+		const at = swapped.toLowerCase().indexOf(from.toLowerCase());
 		if (at !== -1) {
-			swapped = `${swapped.slice(0, at)}${stored}${swapped.slice(at + name.length)}`;
+			swapped = `${swapped.slice(0, at)}${to}${swapped.slice(at + from.length)}`;
 		}
 	}
-	return swapped === search ? [search] : [search, swapped];
+	return swapped;
+}
+
+const NEW_TO_STORED = Object.entries(ITEM_TYPE_NAMES).map(
+	([stored, name]) => [name, stored] as const
+);
+const STORED_TO_NEW = Object.entries(ITEM_TYPE_NAMES).map(
+	([stored, name]) => [stored, name] as const
+);
+
+/**
+ * The texts a search should try: the search itself and, when it holds a
+ * type name, the same text with the other name. "Battle Cry: Trager" also
+ * finds an item still named "Battle Call: Trager", and "Battle Call: Trager"
+ * finds it once renamed to "Battle Cry: Trager".
+ */
+export function itemTypeSearchTexts(search: string): string[] {
+	const texts = [search];
+	for (const pairs of [NEW_TO_STORED, STORED_TO_NEW]) {
+		const swapped = swapTypeNames(search, pairs);
+		if (!texts.includes(swapped)) {
+			texts.push(swapped);
+		}
+	}
+	return texts;
 }

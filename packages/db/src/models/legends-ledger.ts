@@ -48,7 +48,7 @@ const legendLedgerSchema = new Schema(
 		code: { default: null, type: String },
 		/** Deltas folded into the bucket. */
 		events: { default: 0, type: Number },
-		/** `damage` | `heal` | `kill` | `assist` | `uber` | `legendKill` | `order`. */
+		/** `damage` | `heal` | `kill` | `assist` | `uber` | `legendKill` | `order` | `healPrevented`. */
 		kind: { required: true, type: String },
 		map: { default: null, type: String },
 		/** Start of the UTC minute of the contributions in the bucket. */

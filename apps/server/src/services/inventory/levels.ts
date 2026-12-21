@@ -5,7 +5,7 @@ import {
 	type ItemLevelRange,
 	itemLevelRange,
 } from "@hype/contracts/item-schema";
-import { StoreItemModel } from "@hype/db";
+import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
 import type { ClientSession, Id } from "./items";
@@ -58,6 +58,29 @@ export async function levelDefsOf(
 	return new Map(defs.map((def) => [String(def._id), def]));
 }
 
+/**
+ * A level for each carried copy that has none (copies granted before item
+ * levels, #851): one server roll from its definition's range when the copy
+ * comes back into an inventory. Undefined where the copy keeps its own level
+ * or its definition has no level. One read, and only when a copy needs it.
+ */
+export async function missingLevels(
+	copies: readonly { itemId: Id; level?: unknown }[],
+	session?: ClientSession
+): Promise<(number | undefined)[]> {
+	const needs = copies.map((c) => keptLevel(c.level) === undefined);
+	if (!needs.includes(true)) {
+		return copies.map(() => undefined);
+	}
+	const defs = await levelDefsOf(
+		copies.filter((_, i) => needs[i]).map((c) => c.itemId),
+		session
+	);
+	return copies.map((c, i) =>
+		needs[i] ? rollItemLevel(defs.get(String(c.itemId))) : undefined
+	);
+}
+
 /** A valid stored level (1..100), or undefined. Guards carried values. */
 export function keptLevel(level: unknown): number | undefined {
 	return typeof level === "number" &&
@@ -66,4 +89,31 @@ export function keptLevel(level: unknown): number | undefined {
 		level <= 100
 		? level
 		: undefined;
+}
+
+/**
+ * The stored level of each copy, keyed by its row id (one read). Copies
+ * without a level are left out. For results that show what was just
+ * granted (a chest opening, a shop purchase, #852).
+ */
+export async function copyLevelsOf(
+	rowIds: readonly Id[],
+	session?: ClientSession
+): Promise<Map<string, number>> {
+	const levels = new Map<string, number>();
+	if (rowIds.length === 0) {
+		return levels;
+	}
+	const rows = await InventoryItemModel.find(
+		{ _id: { $in: [...rowIds] } },
+		{ level: 1 },
+		{ session }
+	).lean<{ _id: unknown; level?: unknown }[]>();
+	for (const row of rows) {
+		const level = keptLevel(row.level);
+		if (level !== undefined) {
+			levels.set(String(row._id), level);
+		}
+	}
+	return levels;
 }
