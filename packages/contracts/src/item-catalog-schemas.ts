@@ -10,6 +10,7 @@ import {
 	CATALOG_TRADABLE,
 	DEFAULT_CATALOG_ORDER,
 } from "./item-catalog";
+import { historyPlayerSchema } from "./item-history";
 
 /** GET /api/items/catalog query. Empty strings mean "any". */
 export const catalogQuerySchema = z.object({
@@ -132,3 +133,31 @@ export type CatalogDetail = z.infer<typeof catalogDetailSchema>;
 /** GET /api/items/catalog/:ref/mine: the signed-in player's copies. */
 export const catalogMineSchema = z.object({ copies: z.number() });
 export type CatalogMine = z.infer<typeof catalogMineSchema>;
+
+/** Owners a page of the item page's list shows. */
+export const CATALOG_OWNERS_PAGE = 20;
+
+/** GET /api/items/catalog/:ref/owners query. */
+export const catalogOwnersQuerySchema = z.object({
+	limit: z.coerce.number().int().min(1).max(100).default(CATALOG_OWNERS_PAGE),
+	page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+export type CatalogOwnersQuery = z.infer<typeof catalogOwnersQuerySchema>;
+
+/**
+ * Who owns an item, most copies first. Players with a private inventory or
+ * profile count in `copies` and `owners` only: they are never in `items`.
+ */
+export const catalogOwnersSchema = z.object({
+	/** Copies in every backpack, private ones too. */
+	copies: z.number(),
+	items: z.array(z.object({ copies: z.number(), player: historyPlayerSchema })),
+	limit: z.number(),
+	/** Every player who holds a copy, private ones too. */
+	owners: z.number(),
+	page: z.number(),
+	pages: z.number(),
+	/** The players the list can name. */
+	total: z.number(),
+});
+export type CatalogOwners = z.infer<typeof catalogOwnersSchema>;

@@ -69295,6 +69295,115 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/items/catalog/{ref}/owners": {
+			"get": {
+				"operationId": "get_api_items_catalog_ref_owners",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"copies": {"type":"number"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"copies": {"type":"number"},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":"string"},
+															"name": {"type":"string"},
+															"nameColor": {"type":"string"},
+															"private": {"type":"boolean"},
+															"steamId": {"type":["string","null"]}
+														},
+														"required": ["avatar","name","nameColor","private","steamId"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["copies","player"],
+												"additionalProperties": false
+											}
+										},
+										"limit": {"type":"number"},
+										"owners": {"type":"number"},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"total": {"type":"number"}
+									},
+									"required": ["copies","items","limit","owners","page","pages","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["items"],
+				"summary": "Players who own a catalog item, most copies first",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "ref",
+						"required": true,
+						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":20,"type":"integer","minimum":1,"maximum":100}
+					},
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
+					}
+				]
+			}
+		},
 		"/api/items/drops": {
 			"get": {
 				"operationId": "get_api_items_drops",

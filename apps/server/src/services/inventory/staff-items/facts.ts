@@ -45,7 +45,8 @@ export const OWNED_TOTALS_TTL_MS = 5 * 60_000;
 const REWARDS_TTL_MS = 60_000;
 const REWARD_ROWS_MAX = 50;
 
-const copies = { $sum: { $ifNull: ["$quantity", 1] } };
+/** Copies of a `$group` over inventory rows. */
+export const copies = { $sum: { $ifNull: ["$quantity", 1] } };
 
 /** Copies in backpacks per item id, for the items of one page. */
 export async function ownedByItem(
