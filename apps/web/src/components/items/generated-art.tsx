@@ -1,6 +1,11 @@
 import { NAMED_ITEM_ART } from "@hype/contracts/named-item-art";
+import {
+	parseTitleGradient,
+	type TitleGradient,
+} from "@hype/contracts/title-gradient";
 import { type ReactNode, useId } from "react";
 
+import { FlowLayer } from "./paint-flow-layer";
 import { fitTagText } from "./tag-fit";
 
 /**
@@ -16,7 +21,9 @@ import { fitTagText } from "./tag-fit";
  * The props are rendered in TF2's backpack icon style: soft lit, matte, no
  * outlines. Colours come from the item (`color`: one hex, or two for a name
  * dye, from the legacy `item_function`), else from its quality, else from a
- * stable hash of its name so the same item always looks the same.
+ * stable hash of its name so the same item always looks the same. A name
+ * tag painted with a gradient (#1357) gets the gradient flowing over its
+ * paint layer instead (paint-flow-layer.tsx).
  */
 export type GeneratedArtKind =
 	| "chat-dye"
@@ -124,22 +131,36 @@ function pick(name: string, offset = 0): string {
 
 const ART = "/art/drawn";
 
+type PaintLayer = "a" | "b";
+
+/** A paint layer's moving gradient, and how far into its loop it starts. */
+export interface LayerFlow {
+	gradient: TitleGradient;
+	phase?: number;
+}
+
 /**
  * One rendered prop: its picture, then each grey paint layer multiplied by a
  * colour. Layer "a" is the prop's main paint, "b" the second one (the second
- * can of a name dye).
+ * can of a name dye). A layer in `flows` takes a moving gradient instead.
  */
-function Prop({
+export function Prop({
 	name,
 	paints,
+	flows = {},
 }: {
 	name: string;
-	paints: Partial<Record<"a" | "b", string>>;
+	paints: Partial<Record<PaintLayer, string>>;
+	flows?: Partial<Record<PaintLayer, LayerFlow>>;
 }) {
 	const id = useId();
 	const layers = (["a", "b"] as const).flatMap((layer) => {
 		const paint = paints[layer];
-		return paint ? [{ layer, paint }] : [];
+		return paint && !flows[layer] ? [{ layer, paint }] : [];
+	});
+	const flowing = (["a", "b"] as const).flatMap((layer) => {
+		const flow = flows[layer];
+		return flow ? [{ flow, layer }] : [];
 	});
 	return (
 		<>
@@ -174,11 +195,25 @@ function Prop({
 					width="128"
 				/>
 			))}
+			{flowing.map(({ layer, flow }) => (
+				<FlowLayer
+					gradient={flow.gradient}
+					href={`${ART}/${name}-${layer}.webp`}
+					key={layer}
+					phase={flow.phase}
+				/>
+			))}
 		</>
 	);
 }
 
-function Frame({ label, children }: { label: string; children: ReactNode }) {
+export function Frame({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
 	return (
 		<svg
 			aria-label={label}
@@ -195,12 +230,25 @@ function Frame({ label, children }: { label: string; children: ReactNode }) {
 /** Where the blank face of the tag render sits, in the 128 unit frame. */
 const TAG_FACE = { angle: -4.8, width: 70, x: 79, y: 74 };
 
-function Tag({ name, fill }: { name: string; fill: string }) {
+function Tag({
+	name,
+	fill,
+	gradient,
+}: {
+	name: string;
+	fill: string;
+	/** A gradient paint (#1357): it flows over the tag, `fill` its first stop. */
+	gradient?: TitleGradient | null;
+}) {
 	// Shrunk to fit the face, then cut with "…" (tag-fit.ts, #1305).
 	const { lines, size } = fitTagText(bareName(name), TAG_FACE.width);
 	return (
 		<>
-			<Prop name="tag" paints={{ a: fill }} />
+			<Prop
+				flows={gradient ? { a: { gradient } } : undefined}
+				name="tag"
+				paints={{ a: fill }}
+			/>
 			{/* The title, printed on the tag and following its tilt. */}
 			<text
 				fill={inkOn(fill)}
@@ -270,20 +318,24 @@ export function GeneratedItemArt({
 }: {
 	kind: GeneratedArtKind;
 	name: string;
-	/** One hex, or two comma separated for a name dye (legacy item_function). */
+	/**
+	 * One hex, or two comma separated for a name dye (legacy item_function).
+	 * A tag also takes a gradient spec (a painted name tag or title, #1357).
+	 */
 	color?: string | null;
 	/** The item's quality colour, used when it carries no colour of its own. */
 	qualityColor?: string | null;
 }) {
+	const gradient = kind === "tag" ? parseTitleGradient(color) : null;
 	const [firstHex, secondHex] = (color ?? "").split(",");
-	const own = parseHex(firstHex);
+	const own = gradient ? `#${gradient.stops[0]}` : parseHex(firstHex);
 	const fallback = parseHex(qualityColor ?? undefined) ?? pick(name);
 	const fill = own ?? (kind === "tag" ? fallback : pick(name));
 	switch (kind) {
 		case "tag":
 			return (
 				<Frame label={name}>
-					<Tag fill={fill} name={name} />
+					<Tag fill={fill} gradient={gradient} name={name} />
 				</Frame>
 			);
 		case "name-dye":
