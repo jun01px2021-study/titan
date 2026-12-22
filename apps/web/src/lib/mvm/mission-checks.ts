@@ -182,7 +182,11 @@ function extras(
 	mission: Mission
 ): { extra: KvNode[]; kind: BlockKind; where: Where }[] {
 	const out: { extra: KvNode[]; kind: BlockKind; where: Where }[] = [
-		{ extra: mission.extra, kind: "schedule", where: { name: "Mission settings" } },
+		{
+			extra: mission.extra,
+			kind: "schedule",
+			where: { name: "Mission settings" },
+		},
 	];
 	const spawner = (s: Spawner | null, where: Where) => {
 		if (s?.kind === "bot") {

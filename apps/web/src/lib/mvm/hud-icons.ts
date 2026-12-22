@@ -24,13 +24,7 @@ const ICONS: Readonly<Record<BotClass, readonly string[]>> = {
 	],
 	Medic: ["medic", "medic_giant", "medic_uber"],
 	Pyro: ["pyro", "pyro_giant", "pyro_flare"],
-	Scout: [
-		"scout",
-		"scout_bat",
-		"scout_bonk",
-		"scout_fan",
-		"scout_giant_fast",
-	],
+	Scout: ["scout", "scout_bat", "scout_bonk", "scout_fan", "scout_giant_fast"],
 	Sniper: ["sniper", "sniper_bow", "sniper_jarate"],
 	Soldier: [
 		"soldier",

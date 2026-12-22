@@ -30,9 +30,9 @@ describe("patchFiles", () => {
 	});
 
 	test("removes only the very file that was added", () => {
-		expect(
-			patchFiles(LIST, { remove: gone("sound/c.mp3") })
-		).toEqual(LIST.slice(0, 1));
+		expect(patchFiles(LIST, { remove: gone("sound/c.mp3") })).toEqual(
+			LIST.slice(0, 1)
+		);
 		expect(patchFiles(LIST, { remove: gone("sound/c.mp3", "b") })).toBeNull();
 		expect(patchFiles(LIST, { remove: gone("sound/x.mp3") })).toBeNull();
 	});

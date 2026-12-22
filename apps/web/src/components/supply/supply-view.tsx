@@ -57,10 +57,10 @@ function Intro() {
 }
 
 interface ShelfProps {
-	page: SupplyPage;
 	offers: SupplyOffer[];
-	onOrder: (offer: SupplyOffer) => void;
 	onExpire: () => void;
+	onOrder: (offer: SupplyOffer) => void;
+	page: SupplyPage;
 }
 
 /** The Exclusives tab. */

@@ -35,18 +35,16 @@ export async function announcePublished(
 		return false;
 	}
 	const now = new Date();
-	const claimed = await BlogPostModel
-		.findOneAndUpdate(
-			{ _id: id, announcedAt: { $exists: false }, visible: true },
-			{ $set: { announcedAt: now } },
-			{ projection: { banner: 1, content: 1, title: 1 } }
-		)
-		.lean<{
-			_id: mongoose.Types.ObjectId;
-			banner?: string;
-			content?: string;
-			title?: string;
-		}>();
+	const claimed = await BlogPostModel.findOneAndUpdate(
+		{ _id: id, announcedAt: { $exists: false }, visible: true },
+		{ $set: { announcedAt: now } },
+		{ projection: { banner: 1, content: 1, title: 1 } }
+	).lean<{
+		_id: mongoose.Types.ObjectId;
+		banner?: string;
+		content?: string;
+		title?: string;
+	}>();
 	if (!claimed) {
 		return false;
 	}

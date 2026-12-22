@@ -362,7 +362,11 @@ describe("robots", () => {
 	});
 
 	test("the class comes from the mission's own template first", () => {
-		const bot = { ...newBot(), botClass: "" as const, template: "Boss_Soldier" };
+		const bot = {
+			...newBot(),
+			botClass: "" as const,
+			template: "Boss_Soldier",
+		};
 		expect(classOf(bot)).toBe("Soldier");
 		expect(
 			classOf(bot, [

@@ -54,9 +54,7 @@ export function useItemLook(name: string, cls: TfClass | null): ItemLook {
 	let known: CatalogEntry | undefined;
 	if (catalog) {
 		known =
-			stock === null
-				? namedItem(catalog, key)
-				: catalog.items[String(stock)];
+			stock === null ? namedItem(catalog, key) : catalog.items[String(stock)];
 	}
 	const settled = cls === null || state !== "loading";
 	const { data: found } = useQuery({

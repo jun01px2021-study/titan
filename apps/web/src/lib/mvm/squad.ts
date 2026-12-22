@@ -92,7 +92,9 @@ export function addMember(raw: RawSpawner, robot: Single): RawSpawner {
 export function repeatMember(raw: RawSpawner, at: number): RawSpawner {
 	return withChildren(
 		raw,
-		childrenOf(raw.node).flatMap((node, i) => (i === at ? [node, node] : [node]))
+		childrenOf(raw.node).flatMap((node, i) =>
+			i === at ? [node, node] : [node]
+		)
 	);
 }
 

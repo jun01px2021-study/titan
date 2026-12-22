@@ -148,7 +148,7 @@ export function ToggleField({
 }) {
 	const id = useId();
 	return (
-		<div className="flex items-start gap-3 max-sm:min-h-11 pointer-coarse:min-h-11">
+		<div className="flex pointer-coarse:min-h-11 items-start gap-3 max-sm:min-h-11">
 			<Switch
 				checked={checked}
 				className="mt-0.5"

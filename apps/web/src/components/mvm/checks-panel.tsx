@@ -109,9 +109,7 @@ export function ChecksPanel({ mission }: { mission: Mission }) {
 			<CardContent className="grid gap-4">
 				<WaveTotals mission={mission} />
 				<CheckList />
-				<p className="break-all text-muted-foreground text-xs">
-					{fileName}
-				</p>
+				<p className="break-all text-muted-foreground text-xs">{fileName}</p>
 				<div className="-mt-2 flex flex-wrap gap-2">
 					<Button onClick={() => download(fileName, text)} size="sm">
 						<DownloadIcon data-icon="inline-start" />

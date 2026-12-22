@@ -117,8 +117,7 @@ function RobotItemDialog({
 		staleTime: 5 * 60_000,
 	});
 	const items = useMemo(
-		() =>
-			found.data?.filter(wearable).map((item) => pickerItem(item, stock)),
+		() => found.data?.filter(wearable).map((item) => pickerItem(item, stock)),
 		[found.data, stock]
 	);
 	const picked = useMemo(() => {

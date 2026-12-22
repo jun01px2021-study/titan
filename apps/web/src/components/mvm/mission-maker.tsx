@@ -252,7 +252,7 @@ export function MissionMaker() {
 				<div className="flex flex-wrap items-center gap-2">
 					<OptionSelect
 						aria-label="Draft"
-						className="w-full max-sm:h-11! sm:w-72 pointer-coarse:h-11!"
+						className="pointer-coarse:h-11! w-full max-sm:h-11! sm:w-72"
 						onValueChange={select}
 						options={drafts.map((d) => ({ label: draftLabel(d), value: d.id }))}
 						value={active.id}
