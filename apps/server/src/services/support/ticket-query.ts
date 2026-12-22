@@ -18,6 +18,7 @@ import {
 	type GroupMembers,
 	groupMembers,
 	groupQueue,
+	hasSection,
 	membersOf,
 	queueGroups,
 	SECTION_CATEGORIES,
@@ -43,11 +44,16 @@ export function groupFilter(group: TicketGroupId): Filter {
 	return { category: { $in: patterns(groupMembers(group)) } };
 }
 
-/** `category` clause of a queue (the fallback queue holds unknown categories). */
+/**
+ * `category` clause of a queue (the fallback queue holds unknown categories).
+ * Groups with their own admin section (#1363) are in no queue.
+ */
 export function queueFilter(queue: TicketQueue): Filter {
 	if (queue === FALLBACK_QUEUE) {
-		const others = TICKET_GROUP_IDS.filter((g) => groupQueue(g) !== queue);
-		// Categories with their own staff section are in no queue (#1363).
+		// Groups (#1363) and categories with their own staff section are in no queue.
+		const others = TICKET_GROUP_IDS.filter(
+			(g) => groupQueue(g) !== queue || hasSection(g)
+		);
 		const out = [...patterns(membersOf(others)), ...SECTION_CATEGORIES];
 		return { category: { $nin: out } };
 	}

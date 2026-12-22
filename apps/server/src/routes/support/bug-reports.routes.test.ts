@@ -1,0 +1,346 @@
+// Bug reports on the staff console (#1363), end to end through the app: only
+// staff see them and only admins delete; the filters (status, severity, area,
+// reporter, linked issue), cursor paging, create / edit / delete with their
+// staff log rows; bug tickets leave the Support tickets queue, and the old
+// ticket page points at the bug report's own page.
+import { describe, expect, test } from "bun:test";
+import {
+	BUG_REPORT_CATEGORIES,
+	type BugReportDetail,
+	type BugReportListResponse,
+	parseBugIssue,
+} from "@hype/contracts/bug-reports";
+import type { TicketThread } from "@hype/contracts/support";
+import type { AdminTicketList } from "@hype/contracts/support-queues";
+import {
+	ServerLogModel,
+	SupportReplyModel,
+	SupportReportModel,
+	SupportTicketModel,
+	TICKET_STATUS,
+} from "@hype/db";
+
+import { groupMembers } from "../../services/support/categories";
+import type { SessionUser } from "../../testing/session-users";
+import { loadParityAdminSuite } from "../admin/parity-admin.fixtures";
+
+const { call, makeUser, staff } = await loadParityAdminSuite();
+
+const BASE = "/api/support/admin/bug-reports";
+
+let nextNumber = 8100;
+const players: Record<string, SessionUser> = {};
+
+async function playerNamed(name: string): Promise<SessionUser> {
+	players[name] ??= await makeUser("user", name);
+	return players[name];
+}
+
+async function ticket(fields: Record<string, unknown> = {}, who = "ann") {
+	const player = await playerNamed(who);
+	nextNumber += 1;
+	const doc = await SupportTicketModel.create({
+		category: "Bug Report",
+		message: "It broke",
+		number: nextNumber,
+		status: TICKET_STATUS.open,
+		subject: `Bug test ${nextNumber}`,
+		userId: player.id,
+		...fields,
+	});
+	return doc.number;
+}
+
+const json = async <T>(res: Response) => (await res.json()) as T;
+const codeOf = async (res: Response) =>
+	(await json<{ error: { code: string } }>(res)).error.code;
+
+async function list(query: string, user: SessionUser = staff.mod) {
+	const res = await call("GET", `${BASE}?${query}`, { user });
+	expect(res.status).toBe(200);
+	return await json<BugReportListResponse>(res);
+}
+
+const numbersOf = (page: BugReportListResponse) =>
+	page.items.map((r) => r.number);
+
+describe("bug reports (#1363)", () => {
+	test("the contract's categories are the registry's Bugs group", () => {
+		expect([...BUG_REPORT_CATEGORIES].sort()).toEqual(
+			[...groupMembers("bugs").names].sort()
+		);
+		expect(groupMembers("bugs").prefixes).toEqual([]);
+	});
+
+	test("an issue is a number, #number or a titantf/titan issue link", () => {
+		expect(parseBugIssue("123")).toBe(123);
+		expect(parseBugIssue(" #45 ")).toBe(45);
+		expect(parseBugIssue("https://github.com/titantf/titan/issues/1363")).toBe(
+			1363
+		);
+		expect(parseBugIssue("github.com/titantf/titan/issues/7#issuecomment-1")).toBe(
+			7
+		);
+		expect(parseBugIssue("https://github.com/other/repo/issues/3")).toBeNull();
+		expect(parseBugIssue("https://github.com/titantf/titan/pull/3")).toBeNull();
+		expect(parseBugIssue("soon")).toBeNull();
+		expect(parseBugIssue("0")).toBeNull();
+	});
+
+	test("players and signed-out visitors get no bug reports", async () => {
+		expect((await call("GET", BASE)).status).toBe(401);
+		const player = await playerNamed("ann");
+		expect((await call("GET", BASE, { user: player })).status).toBe(403);
+		const n = await ticket();
+		expect(
+			(await call("GET", `${BASE}/${n}`, { user: player })).status
+		).toBe(403);
+		expect(
+			(await call("DELETE", `${BASE}/${n}`, { user: player })).status
+		).toBe(403);
+	});
+
+	test("filters: status, severity, area, reporter and linked issue", async () => {
+		const tag = "Wallaby";
+		const subject = (s: string) => `${tag} ${s}`;
+		const high = await ticket({
+			bug: { area: "website", severity: "high" },
+			subject: subject("high website"),
+		});
+		const low = await ticket(
+			{ bug: { severity: "low" }, subject: subject("low") },
+			"bob"
+		);
+		const closed = await ticket({
+			status: TICKET_STATUS.closed,
+			subject: subject("closed"),
+		});
+		const waiting = await ticket({
+			github: { issue: 99, url: "https://github.com/titantf/titan/issues/99" },
+			status: TICKET_STATUS.supportReply,
+			subject: subject("waiting"),
+		});
+		const general = await ticket({
+			category: "General",
+			subject: subject("not a bug"),
+		});
+		const q = `q=${tag}`;
+
+		expect(numbersOf(await list(q))).toEqual([waiting, low, high]);
+		expect(numbersOf(await list(`${q}&status=all`))).toEqual([
+			waiting,
+			closed,
+			low,
+			high,
+		]);
+		expect(numbersOf(await list(`${q}&status=closed`))).toEqual([closed]);
+		expect(numbersOf(await list(`${q}&status=waiting`))).toEqual([waiting]);
+		expect(numbersOf(await list(`${q}&status=needs-reply`))).toEqual([
+			low,
+			high,
+		]);
+		expect(numbersOf(await list(`${q}&severity=high`))).toEqual([high]);
+		expect(numbersOf(await list(`${q}&severity=unset`))).toEqual([waiting]);
+		expect(numbersOf(await list(`${q}&area=website`))).toEqual([high]);
+		expect(numbersOf(await list(`${q}&area=unset`))).toEqual([waiting, low]);
+		expect(numbersOf(await list(`${q}&issue=linked`))).toEqual([waiting]);
+		expect(numbersOf(await list(`${q}&issue=none`))).toEqual([low, high]);
+		expect(numbersOf(await list(`${q}&sort=oldest`))).toEqual([
+			high,
+			low,
+			waiting,
+		]);
+
+		const bob = await playerNamed("bob");
+		const byBob = await list(`${q}&reporter=${bob.id}`);
+		expect(numbersOf(byBob)).toEqual([low]);
+		expect(byBob.reporter?.id).toBe(bob.id);
+		expect(byBob.items[0]?.reporter.id).toBe(bob.id);
+
+		const row = (await list(`${q}&issue=linked`)).items[0];
+		expect(row?.issue).toEqual({
+			number: 99,
+			url: "https://github.com/titantf/titan/issues/99",
+		});
+		expect(numbersOf(await list(`q=${general}`))).toEqual([]);
+		expect(
+			(await call("GET", `${BASE}?severity=urgent`, { user: staff.mod }))
+				.status
+		).toBe(400);
+	});
+
+	test("cursor paging walks every row once, then ends", async () => {
+		const tag = "Bandicoot";
+		const made: number[] = [];
+		for (let i = 0; i < 5; i += 1) {
+			made.push(await ticket({ subject: `${tag} ${i}` }));
+		}
+		const seen: number[] = [];
+		let cursor: string | null = null;
+		let pages = 0;
+		do {
+			const page: BugReportListResponse = await list(
+				`q=${tag}&limit=2${cursor ? `&cursor=${cursor}` : ""}`
+			);
+			seen.push(...numbersOf(page));
+			cursor = page.nextCursor;
+			pages += 1;
+		} while (cursor && pages < 10);
+		expect(seen).toEqual([...made].reverse());
+		expect(pages).toBe(3);
+		const bad = await call("GET", `${BASE}?cursor=nonsense`, {
+			user: staff.mod,
+		});
+		expect(bad.status).toBe(400);
+		expect(await codeOf(bad)).toBe("INVALID_CURSOR");
+	});
+
+	test("bug tickets leave the Support queue; its counts agree", async () => {
+		const bug = await ticket({ category: "Website Bug", subject: "Numbat" });
+		const other = await ticket({ category: "General", subject: "Numbat" });
+		const res = await call(
+			"GET",
+			"/api/support/admin/tickets?queue=support&status=all&q=Numbat",
+			{ user: staff.mod }
+		);
+		const queue = await json<AdminTicketList>(res);
+		const numbers = queue.items.map((t) => t.number);
+		expect(numbers).toContain(other);
+		expect(numbers).not.toContain(bug);
+		expect(queue.facets.groups.map((g) => g.key)).not.toContain("bugs");
+
+		const open = await call(
+			"GET",
+			"/api/support/admin/tickets?queue=support&status=open&limit=1",
+			{ user: staff.mod }
+		);
+		const openList = await json<AdminTicketList>(open);
+		expect(openList.queues.find((q) => q.key === "support")?.count).toBe(
+			openList.total
+		);
+	});
+
+	test("the old ticket page points a bug report at its own page", async () => {
+		const bug = await ticket({ category: "Server Bug" });
+		const other = await ticket({ category: "General" });
+		const thread = async (n: number) =>
+			await json<TicketThread>(
+				await call("GET", `/api/support/admin/tickets/${n}`, {
+					user: staff.mod,
+				})
+			);
+		expect((await thread(bug)).ticket.section).toBe(
+			`/admin/bug-reports/${bug}`
+		);
+		expect((await thread(other)).ticket.section).toBeNull();
+		const notBug = await call("GET", `${BASE}/${other}`, { user: staff.mod });
+		expect(notBug.status).toBe(404);
+	});
+
+	test("staff log a bug for a player, edit it, and an admin deletes it", async () => {
+		const carol = await playerNamed("carol");
+		const created = await call("POST", BASE, {
+			body: {
+				area: "forum",
+				message: "The reply button does nothing",
+				reporterId: carol.id,
+				severity: "medium",
+				subject: "Forum reply button",
+			},
+			user: staff.mod,
+		});
+		expect(created.status).toBe(201);
+		const { number } = await json<{ number: number }>(created);
+		const stored = await SupportTicketModel.findOne({ number }).lean();
+		expect(String(stored?.userId)).toBe(carol.id);
+		expect(stored?.category).toBe("Bug Report");
+		expect(stored?.bug).toEqual({ area: "forum", severity: "medium" });
+		expect(
+			await SupportReportModel.countDocuments({ ticketId: stored?._id })
+		).toBe(1);
+		expect(
+			await ServerLogModel.countDocuments({
+				message: { $regex: `logged bug report ticket #${number}\\b` },
+			})
+		).toBe(1);
+
+		const badIssue = await call("PATCH", `${BASE}/${number}`, {
+			body: { issue: "https://github.com/other/repo/issues/1" },
+			user: staff.mod,
+		});
+		expect(badIssue.status).toBe(400);
+		expect(await codeOf(badIssue)).toBe("INVALID_ISSUE");
+
+		const edited = await call("PATCH", `${BASE}/${number}`, {
+			body: {
+				area: null,
+				category: "Website Bug",
+				issue: "#321",
+				severity: "critical",
+				status: "waiting",
+				subject: "Reply button",
+			},
+			user: staff.mod,
+		});
+		expect(edited.status).toBe(200);
+		const detail = await json<BugReportDetail>(edited);
+		expect(detail).toMatchObject({
+			area: null,
+			category: "Website Bug",
+			issue: { number: 321 },
+			severity: "critical",
+			status: TICKET_STATUS.supportReply,
+			subject: "Reply button",
+		});
+		expect(
+			await ServerLogModel.countDocuments({
+				message: { $regex: `edited bug report ticket #${number}:` },
+			})
+		).toBe(1);
+
+		const unlinked = await json<BugReportDetail>(
+			await call("PATCH", `${BASE}/${number}`, {
+				body: { issue: "", status: "closed" },
+				user: staff.mod,
+			})
+		);
+		expect(unlinked.issue).toBeNull();
+		expect(unlinked.issueSkip).toBe("staff");
+		expect(unlinked.status).toBe(TICKET_STATUS.closed);
+
+		const asMod = await call("DELETE", `${BASE}/${number}`, {
+			user: staff.mod,
+		});
+		expect(asMod.status).toBe(403);
+		const deleted = await call("DELETE", `${BASE}/${number}`, {
+			user: staff.admin,
+		});
+		expect(deleted.status).toBe(200);
+		expect(await SupportTicketModel.exists({ number })).toBeNull();
+		expect(
+			await SupportReportModel.countDocuments({ ticketId: stored?._id })
+		).toBe(0);
+		expect(
+			await SupportReplyModel.countDocuments({ ticketId: stored?._id })
+		).toBe(0);
+		expect(
+			await ServerLogModel.countDocuments({
+				message: { $regex: `deleted bug report ticket #${number}\\b` },
+			})
+		).toBe(1);
+		const again = await call("GET", `${BASE}/${number}`, { user: staff.mod });
+		expect(again.status).toBe(404);
+	});
+
+	test("logging a bug for an unknown account is refused", async () => {
+		const res = await call("POST", BASE, {
+			body: {
+				message: "x",
+				reporterId: "0123456789abcdef01234567",
+				subject: "Nobody",
+			},
+			user: staff.mod,
+		});
+		expect(res.status).toBe(404);
+	});
+});

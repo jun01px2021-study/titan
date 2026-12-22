@@ -55,6 +55,10 @@ export default async function AdminTicketPage({
 	if (!res.ok && res.status === 404) {
 		notFound();
 	}
+	// Tickets with their own staff section (bug reports, #1363) open there.
+	if (res.ok && res.data.ticket.section) {
+		redirect(res.data.ticket.section as Route);
+	}
 	if (res.ok && isSponsorship(res.data) && !(await searchParams).thread) {
 		const to = await sponsorshipPage(n);
 		if (to) {

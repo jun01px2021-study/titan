@@ -19,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { appealUnderReview, reviewAppeal } from "../admin/ban-review-cases";
 import { adminXpForReport } from "../admin-xp/hooks-site";
 import { emailTicketReply } from "../email/triggers";
+import { ticketSectionHref } from "./categories";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { supportConflict, supportForbidden, supportNotFound } from "./errors";
@@ -228,6 +229,7 @@ export async function getTicketThread(
 			ref: ticket.ref?.type
 				? { id: ticket.ref.id ?? null, type: ticket.ref.type }
 				: null,
+			...(asStaff ? { section: ticketSectionHref(ticket) } : {}),
 			source: ticket.source ?? "site",
 			status: ticket.status,
 			statusLabel: statusLabel(ticket.status),

@@ -7,13 +7,14 @@ import type {
 } from "@hype/contracts/support-queues";
 import {
 	TICKET_GROUP_IDS,
+	TICKET_GROUP_SECTIONS,
 	TICKET_QUEUE_LABELS,
 	TICKET_QUEUES,
 	TICKET_SORT_LABELS,
 	TICKET_SORTS,
 } from "@hype/contracts/support-queues";
 import { cn } from "@hype/ui/lib/utils";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -67,6 +68,25 @@ function keptParams(params: Record<string, string | undefined>) {
 	return kept;
 }
 
+/** Old links to a group with its own section (bug reports, #1363) go there. */
+function sectionHref(
+	path: string,
+	{ q, sort, status }: { q?: string; sort: TicketSort; status: string }
+) {
+	const query = new URLSearchParams();
+	if (status !== "open") {
+		query.set("status", status);
+	}
+	if (q) {
+		query.set("q", q);
+	}
+	if (sort === "oldest") {
+		query.set("sort", sort);
+	}
+	const search = query.toString();
+	return (search ? `${path}?${search}` : path) as Route;
+}
+
 function emptyText(label: string, status: string, filtered: boolean) {
 	if (filtered) {
 		return `No ${label} ticket matches these filters.`;
@@ -98,6 +118,10 @@ export default async function AdminTicketsPage({
 	const group: TicketGroupId | undefined = TICKET_GROUP_IDS.find(
 		(g) => g === sp.group
 	);
+	const section = group ? TICKET_GROUP_SECTIONS[group] : undefined;
+	if (section) {
+		redirect(sectionHref(section, { q, sort, status }));
+	}
 	const sortQuery = sort === DEFAULT_SORT ? undefined : sort;
 	const res = await load<AdminTicketListData>("/api/support/admin/tickets", {
 		group,

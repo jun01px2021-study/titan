@@ -17,6 +17,7 @@ import {
 	categoryGroup,
 	categoryQueue,
 	groupLabel,
+	hasSection,
 	inOwnSection,
 	queueGroups,
 } from "./categories";
@@ -157,7 +158,8 @@ export async function openPerQueue(): Promise<TicketFacet[]> {
 	]);
 	const counts = new Map<TicketQueue, number>();
 	for (const r of rows) {
-		if (inOwnSection(r._id)) {
+		// Records with their own staff section are in no queue (#1363).
+		if (inOwnSection(r._id) || hasSection(categoryGroup(r._id))) {
 			continue;
 		}
 		const queue = categoryQueue(r._id);

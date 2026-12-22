@@ -46,6 +46,7 @@ import {
 	UsersIcon,
 } from "lucide-react";
 
+import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
@@ -431,6 +432,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				queue: "tickets",
 				title: "Tickets",
 			},
+			BUG_REPORTS_NAV_ITEM,
 			SPONSORSHIPS_NAV_ITEM,
 			{
 				description: "Review player help articles and topics",

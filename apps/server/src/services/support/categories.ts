@@ -10,6 +10,7 @@ import {
 import type { TicketCategoryGroup } from "@hype/contracts/support";
 import {
 	TICKET_GROUP_IDS,
+	TICKET_GROUP_SECTIONS,
 	type TicketGroupId,
 	type TicketQueue,
 } from "@hype/contracts/support-queues";
@@ -174,9 +175,22 @@ export const categoryQueue = (category: string): TicketQueue =>
 export const groupLabel = (group: TicketGroupId): string =>
 	TICKET_GROUPS[group].label;
 
-/** Groups of a queue, in display order. */
+/** A group with its own admin section (#1363), out of the ticket queues. */
+export const hasSection = (group: TicketGroupId): boolean =>
+	Boolean(TICKET_GROUP_SECTIONS[group]);
+
+/** Admin page of a ticket whose group has its own section, else null. */
+export function ticketSectionHref(ticket: {
+	category: string;
+	number: number;
+}): string | null {
+	const section = TICKET_GROUP_SECTIONS[categoryGroup(ticket.category)];
+	return section ? `${section}/${ticket.number}` : null;
+}
+
+/** Groups of a queue, in display order (sections left out). */
 export const queueGroups = (queue: TicketQueue): TicketGroupId[] =>
-	TICKET_GROUP_IDS.filter((g) => groupQueue(g) === queue);
+	TICKET_GROUP_IDS.filter((g) => groupQueue(g) === queue && !hasSection(g));
 
 /** What a group matches by name: exact category names and name prefixes. */
 export interface GroupMembers {

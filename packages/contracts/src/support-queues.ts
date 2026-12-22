@@ -30,6 +30,15 @@ export const TICKET_GROUP_IDS = [
 export type TicketGroupId = (typeof TICKET_GROUP_IDS)[number];
 
 /**
+ * Groups that left the ticket queues for their own admin section (#1363), with
+ * its path: the queues leave them out, and an old ticket or filter link goes
+ * to the section instead.
+ */
+export const TICKET_GROUP_SECTIONS: Partial<Record<TicketGroupId, string>> = {
+	bugs: "/admin/bug-reports",
+};
+
+/**
  * Status filters over the legacy numeric statuses: Needs reply = Open (1) +
  * User Reply (3), Waiting on player = Support Reply (2), Closed = 0.
  */

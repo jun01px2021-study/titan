@@ -21,6 +21,10 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import {
+	ticketAttachmentSchema,
+	ticketBugSchema,
+} from "./support-ticket-parts";
 
 export * from "./staff-applications";
 export * from "./support-relays";
@@ -108,21 +112,6 @@ export const TICKET_REF_TYPES = [
 export type TicketRefType = (typeof TICKET_REF_TYPES)[number];
 
 /**
- * A file sent with a ticket (Discord /bug and /ticket). The bytes live in
- * upload storage under `key` (the server's services/support/ticket-attachments);
- * the ticket keeps what the thread view shows.
- */
-const ticketAttachmentSchema = new Schema(
-	{
-		contentType: { required: true, type: String },
-		key: { required: true, type: String },
-		name: { required: true, type: String },
-		size: { required: true, type: Number },
-	},
-	{ _id: true }
-);
-
-/**
  * The public GitHub issue of a bug ticket (new, #972; the server's
  * services/support/github-issues). Absent until the filer looks at it.
  */
@@ -157,6 +146,8 @@ const supportTicketSchema = new Schema(
 		/** Staff member working on it (new, #785); absent = nobody. */
 		assigneeId: { ref: "User", type: ObjectId },
 		attachments: { default: undefined, type: [ticketAttachmentSchema] },
+		/** Staff triage of a bug report (new, #1363): severity and area. */
+		bug: { default: undefined, type: ticketBugSchema },
 		category: { required: true, trim: true, type: String }, // category
 		github: { default: undefined, type: ticketGithubSchema },
 		lastReplyAt: { type: Date }, // derived (support_reply max(date))

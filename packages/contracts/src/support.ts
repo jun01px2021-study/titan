@@ -118,6 +118,11 @@ export interface TicketThread {
 		ref: { id: string | null; type: string } | null;
 		/** Staff view of a bug ticket only (#972): its public GitHub issue. */
 		github?: TicketGithub | null;
+		/**
+		 * Staff view only (#1363): the admin page that holds this ticket now
+		 * (a bug report's own page); the old ticket page sends staff there.
+		 */
+		section?: string | null;
 		source: TicketSource;
 		status: number;
 		statusLabel: string;
