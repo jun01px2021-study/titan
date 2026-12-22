@@ -1,18 +1,19 @@
 // One open chat channel, the way the website's use-channel-feed.ts runs it:
 // the first read, then the live stream (chat-stream.ts) for new messages,
-// deletions and joins/leaves; polling (every 3 s, every minute while hidden
-// or behind a running TF2) only while the stream is down; paging back
-// through history. Mount it keyed by the channel id.
+// deletions, joins/leaves and who is in the channel; polling (every 3 s,
+// every minute while hidden or behind a running TF2) only while the stream
+// is down; paging back through history. Mount it keyed by the channel id.
 import type {
 	ChatAuthor,
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
+import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useActivity } from "./activity";
-import { HIDDEN_POLL_MS, laterId, POLL_MS, unseen } from "./chat";
+import { HIDDEN_POLL_MS, laterId, membersAfter, POLL_MS, unseen } from "./chat";
 import type { StreamStatus } from "./chat-stream";
 import { listenToChannel } from "./chat-transport";
 import { call } from "./tauri";
@@ -98,28 +99,21 @@ export function useChatFeed(channel: string) {
 		[]
 	);
 
-	const addEvents = useCallback((list: ChatPresence[]) => {
-		const fresh = list.filter((e) => !seenEvents.current.has(e.id));
-		if (fresh.length === 0) {
-			return;
-		}
-		for (const ev of fresh) {
-			seenEvents.current.add(ev.id);
-		}
-		setEvents((prev) => [...prev, ...fresh]);
-		setPlayers((prev) => {
-			let next = prev;
-			for (const { author, kind } of fresh) {
-				const present = next.some((p) => p.steamId === author.steamId);
-				if (kind === "join" && !present) {
-					next = [...next, author];
-				} else if (kind === "leave" && present) {
-					next = next.filter((p) => p.steamId !== author.steamId);
-				}
+	/** New join/leave lines, and who is in the channel now when the read says so. */
+	const addEvents = useCallback(
+		(list: ChatPresence[], members?: ChatAuthor[]) => {
+			const fresh = list.filter((e) => !seenEvents.current.has(e.id));
+			for (const ev of fresh) {
+				seenEvents.current.add(ev.id);
 			}
-			return next;
-		});
-	}, []);
+			if (fresh.length > 0) {
+				setEvents((prev) => [...prev, ...fresh]);
+			}
+			const global = channel === GLOBAL_CHANNEL;
+			setPlayers((prev) => membersAfter(prev, fresh, members, global));
+		},
+		[channel]
+	);
 
 	const activity = useActivity();
 	const poll = useQuery({
@@ -148,7 +142,7 @@ export function useChatFeed(channel: string) {
 		cursor.current.eventsAfter =
 			pollData.cursor.eventsAfter ?? cursor.current.eventsAfter;
 		addFresh(pollData.items, pollData.emotes);
-		addEvents(pollData.events);
+		addEvents(pollData.events, pollData.players);
 	}, [pollData, addFresh, addEvents]);
 
 	/** Drops a deleted line (a staff delete here, or one the stream reports). */
@@ -163,6 +157,9 @@ export function useChatFeed(channel: string) {
 		}
 		return listenToChannel(channel, live, {
 			onDelete: ({ id }) => remove(id),
+			// Players who crash or time out have no leave line, and web visitors
+			// none at all: this list is what takes them out.
+			onMembers: ({ players: members }) => setPlayers(members),
 			onMessage: ({ emotes: newEmotes, item }) => addFresh([item], newEmotes),
 			onPresence: ({ item }) => addEvents([item]),
 			// Missed events: one read of what came after the cursor.
@@ -176,7 +173,7 @@ export function useChatFeed(channel: string) {
 						cursor.current.eventsAfter =
 							data.cursor.eventsAfter ?? cursor.current.eventsAfter;
 						addFresh(data.items, data.emotes);
-						addEvents(data.events);
+						addEvents(data.events, data.players);
 					})
 					.catch(() => refetchPoll());
 			},

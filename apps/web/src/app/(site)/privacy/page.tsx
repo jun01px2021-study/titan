@@ -396,6 +396,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Remembers if you keep the sidebar open, on the site and in the staff console",
 							"1 year",
 						],
+						[
+							"titan-chat-list",
+							"Remembers how wide you made the channel list on the chat page",
+							"1 year",
+						],
 					]}
 				/>
 				<p>

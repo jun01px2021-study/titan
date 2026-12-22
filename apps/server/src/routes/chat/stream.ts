@@ -31,7 +31,8 @@ import {
 	frameOf,
 	sendTyping,
 } from "../../services/chat/live/web";
-import { membersKey, sharedChannelMembers } from "../../services/chat/members";
+import { memberView, sharedChannelMembers } from "../../services/chat/members";
+import { isGlobal } from "../../services/chat/messages";
 import { actorOf, assertNotBanned, ok } from "./context";
 
 const tags = ["chat"];
@@ -112,31 +113,35 @@ interface StreamInput {
 /**
  * Who is in the channel (`members` event): once when the stream opens (it may
  * have changed since the channel was opened), then every
- * CHAT_MEMBERS_REFRESH_MS when it changed. Web visitors come and go without
- * a join/leave line, so this list is what keeps the count true. The event
- * carries no `id:`: a snapshot is not a place to resume the stream from.
+ * CHAT_MEMBERS_REFRESH_MS when it differs from what the client shows
+ * (`view`). Web visitors come and go without a join/leave line, and a player
+ * who crashes has no leave line, so this list is what keeps the count true.
+ * The event carries no `id:`: a snapshot is not a place to resume the stream
+ * from.
  */
 function sendMembers(
 	stream: SSEStreamingApi,
 	channel: string,
+	view: ReturnType<typeof memberView>,
 	enqueue: (write: () => Promise<unknown>) => void
 ): { stop: () => void } {
-	let sent: string | null = null;
 	let stopped = false;
 	const send = () => {
+		const readAt = Date.now();
 		sharedChannelMembers(channel)
 			.then((players) => {
-				const key = membersKey(players);
-				if (stopped || key === sent) {
+				if (stopped) {
 					return;
 				}
-				sent = key;
-				enqueue(() =>
-					stream.writeSSE({
-						data: JSON.stringify({ players }),
-						event: "members",
-					})
-				);
+				// Compared in its turn, after every line queued before it.
+				enqueue(async () => {
+					if (view.due(players, readAt)) {
+						await stream.writeSSE({
+							data: JSON.stringify({ players }),
+							event: "members",
+						});
+					}
+				});
 			})
 			.catch(() => undefined);
 	};
@@ -178,6 +183,7 @@ async function runStream(
 				backlog -= 1;
 			});
 	};
+	const view = memberView(isGlobal(viewer.channel));
 	const deliver = (entry: ChatLiveEntry) =>
 		enqueue(async () => {
 			const frame = await frameOf(hub, entry, viewer);
@@ -187,6 +193,10 @@ async function runStream(
 					event: frame.event,
 					id: frame.id,
 				});
+				if (frame.event === "presence") {
+					const { author, kind } = frame.data.item;
+					view.line(kind, author.steamId, Date.now());
+				}
 			}
 		});
 
@@ -215,7 +225,7 @@ async function runStream(
 		const id = hub.cursor();
 		enqueue(() => stream.writeSSE({ data: "{}", event: "ping", id }));
 	}, CHAT_STREAM_HEARTBEAT_MS);
-	const members = sendMembers(stream, viewer.channel, enqueue);
+	const members = sendMembers(stream, viewer.channel, view, enqueue);
 	const maxAge = setTimeout(finish, CHAT_STREAM_MAX_AGE_MS);
 	try {
 		await finished;

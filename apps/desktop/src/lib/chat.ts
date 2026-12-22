@@ -1,5 +1,9 @@
 // Pure helpers of the chat page (pages/chat.tsx), kept apart for unit tests.
-import type { ChatMessage, ChatPresence } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatMessage,
+	ChatPresence,
+} from "@hype/contracts/chat";
 
 import { shownImage } from "./images";
 
@@ -70,6 +74,46 @@ export function unseen(items: ChatMessage[], seen: Set<string>): ChatMessage[] {
 		}
 	}
 	return fresh;
+}
+
+/**
+ * The member list after a join or leave line (the website's `applyPresence`).
+ * In Global (`global`) leaving a server is not leaving: the player may still
+ * be on the website, so only the next member list takes them out.
+ */
+export function applyPresence(
+	players: ChatAuthor[],
+	line: Pick<ChatPresence, "author" | "kind">,
+	global: boolean
+): ChatAuthor[] {
+	const { steamId } = line.author;
+	const present = players.some((p) => p.steamId === steamId);
+	if (line.kind === "join") {
+		return present ? players : [...players, line.author];
+	}
+	return present && !global
+		? players.filter((p) => p.steamId !== steamId)
+		: players;
+}
+
+/**
+ * The member list after a read of the channel: its join and leave lines, then
+ * its own list (`members`), which is who is there now and wins over them.
+ */
+export function membersAfter(
+	players: ChatAuthor[],
+	lines: readonly Pick<ChatPresence, "author" | "kind">[],
+	members: ChatAuthor[] | undefined,
+	global: boolean
+): ChatAuthor[] {
+	if (members) {
+		return members;
+	}
+	let next = players;
+	for (const line of lines) {
+		next = applyPresence(next, line, global);
+	}
+	return next;
 }
 
 /** Consecutive messages of one author, shown as one group of bubbles. */

@@ -44,6 +44,25 @@ function remember(doc: LiveState, steamId: string, stamp: Stamp) {
 		.slice(0, SERVER_LIVE_MAX_TOMBSTONES);
 }
 
+/**
+ * A2S counts nobody on the server: rows last written before `before` are of
+ * players whose leave was never reported (a crash, a quick restart, a leave
+ * during a map change). Newer rows stay: that player may have joined just
+ * after the answer. The departure keeps the row's own order key, so any later
+ * event of the player lists them again.
+ */
+export function dropGonePlayers(doc: LiveState, before: Date): void {
+	const kept: LivePlayerRow[] = [];
+	for (const row of doc.playerList) {
+		if (row.stamp && new Date(row.stamp.at).getTime() >= before.getTime()) {
+			kept.push(row);
+		} else if (row.stamp && row.steamId) {
+			remember(doc, row.steamId, row.stamp);
+		}
+	}
+	doc.playerList = kept;
+}
+
 /** Plugin rows decide `players` when the event is newer than the last count. */
 function countPlayers(doc: LiveState, mark: Stamp) {
 	if (isNewer(doc.stamps.counts, mark)) {

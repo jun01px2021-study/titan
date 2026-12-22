@@ -77,6 +77,8 @@ function setup() {
 		channel: "global",
 		handlers: {
 			onDelete: ({ id }) => log.push(`delete ${id}`),
+			onMembers: ({ players }) =>
+				log.push(`members ${players.map((p) => p.steamId).join(",")}`),
 			onMessage: ({ item }) => log.push(`message ${item.id}`),
 			onPresence: ({ item }) => log.push(`presence ${item.id}`),
 			onResync: () => log.push("resync"),
@@ -114,6 +116,18 @@ describe("chat stream", () => {
 		);
 		expect(statuses).toEqual(["connecting", "live"]);
 		expect(log).toEqual(["message m1", "delete m0"]);
+	});
+
+	test("the member list arrives whole, also when nobody is left", () => {
+		const { log, net } = setup();
+		const h = net.last()?.handlers;
+		h?.onText(ready(true));
+		h?.onText(
+			'event: members\ndata: {"players":[{"steamId":"1"},{"steamId":"2"}]}\n\n'
+		);
+		h?.onText('event: members\ndata: {"players":[]}\n\n');
+		h?.onText("event: members\ndata: {}\n\n");
+		expect(log).toEqual(["members 1,2", "members "]);
 	});
 
 	test("a ready that could not resume asks for a resync", () => {

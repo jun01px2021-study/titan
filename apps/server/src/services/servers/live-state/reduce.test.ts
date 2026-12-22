@@ -137,6 +137,23 @@ describe("A2S liveness", () => {
 		expect(listed(doc)).toEqual([A]);
 	});
 
+	test("A2S counts nobody: players whose leave never came are dropped, one who just joined stays", () => {
+		const doc = applyA2sAnswer(fresh(), answer({ players: 1 }), at(0));
+		apply(doc, player("join", A), mark(1, 1), 1);
+		// Still counted (A, or anyone else): the plugin's list stands.
+		applyA2sAnswer(doc, answer({ players: 1 }), at(30));
+		expect(listed(doc)).toEqual([A]);
+		// A crashed out; B joined as the server answered.
+		apply(doc, player("join", B), mark(2, 44), 44);
+		applyA2sAnswer(doc, answer({ bots: 1, players: 1 }), at(45));
+		expect(listed(doc)).toEqual([B]);
+		// The same event delivered again does not bring A back, a new one does.
+		apply(doc, player("join", A), mark(1, 1), 46);
+		expect(listed(doc)).toEqual([B]);
+		apply(doc, player("join", A), mark(3, 47), 47);
+		expect(listed(doc)).toEqual([A, B]);
+	});
+
 	test("A2S sees a new map first: the old round state is void, the plugin's map event still applies", () => {
 		const doc = applyA2sAnswer(
 			fresh(),

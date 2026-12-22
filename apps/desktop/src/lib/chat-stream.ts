@@ -31,6 +31,8 @@ export const STREAM_IDLE_MS = 45_000;
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {
 	onDelete: (data: ChatStreamEvents["delete"]) => void;
+	/** Everyone in the channel now: replaces the list. */
+	onMembers: (data: ChatStreamEvents["members"]) => void;
 	onMessage: (data: ChatStreamEvents["message"]) => void;
 	onPresence: (data: ChatStreamEvents["presence"]) => void;
 	/** The stream could not replay what was missed: catch up another way. */
@@ -87,6 +89,13 @@ function dispatch(event: SseEvent, handlers: ChatStreamHandlers): boolean {
 			const data = parseData<ChatStreamEvents["delete"]>(event.data);
 			if (data?.id) {
 				handlers.onDelete(data);
+			}
+			return false;
+		}
+		case "members": {
+			const data = parseData<ChatStreamEvents["members"]>(event.data);
+			if (data?.players) {
+				handlers.onMembers(data);
 			}
 			return false;
 		}

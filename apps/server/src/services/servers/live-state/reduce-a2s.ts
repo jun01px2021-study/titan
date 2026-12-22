@@ -1,9 +1,14 @@
 // A2S poll results applied to a live document (pure: mutates and returns the
 // copy it is given). Online = answered; offline after 3 missed polls in a
 // row, unless a plugin event in the same window proves the server alive.
-import { SERVER_LIVE_MAX_MISSES, SERVER_LIVE_MAX_PLAYERS } from "@hype/db";
+import {
+	SERVER_LIVE_MAX_MISSES,
+	SERVER_LIVE_MAX_PLAYERS,
+	SERVER_LIVE_POLL_SECONDS,
+} from "@hype/db";
 
 import type { A2SInfo, A2SPlayer } from "../a2s";
+import { dropGonePlayers } from "./players";
 import { a2sStamp, pluginListFresh, pluginProvesLife } from "./state";
 import type { LiveState } from "./types";
 
@@ -51,6 +56,17 @@ export function applyA2sAnswer(
 	doc.locked = info.locked;
 	doc.gameVersion = info.version;
 	doc.stamps.info = stamp;
+
+	if (info.players - info.bots <= 0) {
+		// Not even a client that is still connecting: whoever the list still
+		// names has left without a leave event. An empty server hibernates, so
+		// the plugin's next snapshot may be far away.
+		doc.connecting = 0;
+		dropGonePlayers(
+			doc,
+			new Date(now.getTime() - SERVER_LIVE_POLL_SECONDS * 1000)
+		);
+	}
 
 	const pluginList = pluginListFresh(doc, now);
 	// A2S counts clients still connecting as players and SourceTV and MvM

@@ -1,11 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatMessage, ChatPresence } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatMessage,
+	ChatPresence,
+} from "@hype/contracts/chat";
 
 import {
+	applyPresence,
 	bubblePosition,
 	chatRows,
 	groupMessages,
 	laterId,
+	membersAfter,
 	messageParts,
 	originText,
 	unseen,
@@ -31,6 +37,42 @@ const msg = (
 		web: false,
 		...extra,
 	}) as ChatMessage;
+
+describe("who is in the channel", () => {
+	const a = { name: "A", steamId: "1" } as ChatAuthor;
+	const b = { name: "B", steamId: "2" } as ChatAuthor;
+
+	test("join and leave lines add and remove a player once", () => {
+		const both = applyPresence([a], { author: b, kind: "join" }, false);
+		expect(both).toEqual([a, b]);
+		expect(applyPresence(both, { author: b, kind: "join" }, false)).toBe(both);
+		expect(applyPresence(both, { author: a, kind: "leave" }, false)).toEqual([
+			b,
+		]);
+	});
+
+	test("in Global, leaving a server keeps the member until the next list", () => {
+		const both = [a, b];
+		expect(applyPresence(both, { author: a, kind: "leave" }, true)).toBe(both);
+		expect(membersAfter(both, [], [b], true)).toEqual([b]);
+	});
+
+	test("a player who timed out without a leave line goes with the next member list", () => {
+		const joined = membersAfter(
+			[a],
+			[{ author: b, kind: "join" }],
+			undefined,
+			false
+		);
+		expect(joined).toEqual([a, b]);
+		expect(membersAfter(joined, [], [a], false)).toEqual([a]);
+		// The list wins over the lines read with it.
+		expect(
+			membersAfter([a], [{ author: b, kind: "join" }], [a], false)
+		).toEqual([a]);
+		expect(membersAfter(joined, [], [], false)).toEqual([]);
+	});
+});
 
 describe("chat helpers", () => {
 	test("emote tokens become images, unknown tokens stay text", () => {

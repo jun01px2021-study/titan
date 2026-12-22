@@ -1,11 +1,14 @@
 import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
+import { ResizeHandle } from "@hype/ui/components/resize-handle";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { useResizablePane } from "@hype/ui/hooks/use-resizable-pane";
+import { CHAT_LIST_LIMITS, paneWidthCss } from "@hype/ui/lib/resize";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { WifiOffIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { ChannelList } from "../components/chat-channel-list";
@@ -14,6 +17,7 @@ import { RetryButton } from "../components/load-error";
 import { PageBody } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
 import { pollEvery, useActivity } from "../lib/activity";
+import { readChatListWidth, writeChatListWidth } from "../lib/chat-list-width";
 import { failedMessages } from "../lib/chat-store";
 import { keys, useAccount } from "../lib/queries";
 import { call, errorMessage } from "../lib/tauri";
@@ -28,7 +32,61 @@ const CHANNELS_QUIET_POLL_MS = 2 * 60_000;
  * first and a channel opens full width with a back button, as on a phone.
  */
 const LIST_PANE =
-	"min-h-0 w-full shrink-0 @min-[560px]:block @min-[560px]:w-[260px] @min-[560px]:rounded-3xl @min-[560px]:bg-card @min-[760px]:w-[300px] @min-[860px]:w-[340px] @min-[1100px]:w-[372px]";
+	"relative min-h-0 w-full shrink-0 @min-[560px]:block @min-[560px]:rounded-3xl @min-[560px]:bg-card";
+/** Until the player drags the edge (ChatSkeleton has the same widths). */
+const LIST_PANE_DEFAULT =
+	"@min-[560px]:w-[260px] @min-[760px]:w-[300px] @min-[860px]:w-[340px] @min-[1100px]:w-[372px]";
+const LIST_PANE_CHOSEN = "@min-[560px]:w-(--chat-list-width)";
+const LIST_PANE_ID = "chat-list";
+const HANDLE_SHOWN = "hidden @min-[560px]:block";
+
+const savedWidths = () => window.localStorage;
+
+/** The channel list's card, as wide as the player dragged it (#1455). */
+function ListPane({
+	children,
+	className,
+}: {
+	children: ReactNode;
+	className: string;
+}) {
+	const [saved, setSaved] = useState(() => readChatListWidth(savedWidths));
+	const { handle, paneRef, width } = useResizablePane({
+		limits: CHAT_LIST_LIMITS,
+		onSave: (next) => {
+			setSaved(next);
+			writeChatListWidth(savedWidths, next);
+		},
+		width: saved,
+	});
+	return (
+		<aside
+			className={cn(
+				LIST_PANE,
+				width === null ? LIST_PANE_DEFAULT : LIST_PANE_CHOSEN,
+				className
+			)}
+			id={LIST_PANE_ID}
+			ref={paneRef}
+			style={
+				width === null
+					? undefined
+					: ({
+							"--chat-list-width": paneWidthCss(width, CHAT_LIST_LIMITS),
+						} as CSSProperties)
+			}
+		>
+			{children}
+			<ResizeHandle
+				className={HANDLE_SHOWN}
+				controls={LIST_PANE_ID}
+				label="Resize channel list"
+				placement="gap"
+				{...handle}
+			/>
+		</aside>
+	);
+}
 
 /** The list and the thread while the first reads are on their way. */
 function ChatSkeleton() {
@@ -134,13 +192,13 @@ export function ChatPage() {
 		const current = list.find((c) => c.id === selected && c.joinable) ?? null;
 		content = (
 			<div className="flex h-full min-h-0 gap-3">
-				<aside className={cn(LIST_PANE, current ? "hidden" : "block")}>
+				<ListPane className={current ? "hidden" : "block"}>
 					<ChannelList
 						channels={list}
 						onSelect={setSelected}
 						selected={current?.id ?? null}
 					/>
-				</aside>
+				</ListPane>
 				<section
 					aria-label="Conversation"
 					className={cn(

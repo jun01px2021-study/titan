@@ -3,7 +3,7 @@
 // its output), plus the player list.
 import type { mongoose } from "@hype/db";
 
-import { isLive } from "./state";
+import { a2sFresh, isLive, pluginListComplete, pollerActive } from "./state";
 import { loadLive } from "./store";
 import type { LivePlayerRow, LiveState } from "./types";
 
@@ -99,6 +99,31 @@ export async function liveRowOf(
 ): Promise<LiveRow | null> {
 	const [row] = await liveRows(now, [serverId]);
 	return row ?? null;
+}
+
+/**
+ * Who a server itself says is on it now. `complete`: nobody else is, so
+ * someone missing here has left, whatever an old session says. Not complete:
+ * the server is up but its player list is missing, late or only partly known
+ * (or nothing is known about the server at all).
+ */
+export function ownSteamIds(
+	doc: LiveState,
+	now = new Date()
+): { complete: boolean; steamIds: string[] } {
+	if (!isLive(doc, now)) {
+		// Down for the poller means nobody plays there. Without a running
+		// poller a silent plugin proves nothing.
+		return { complete: pollerActive(doc, now), steamIds: [] };
+	}
+	const steamIds = doc.playerList.map((p) => p.steamId).filter(Boolean);
+	// A2S counts everyone, listed or not: zero needs no list.
+	const empty =
+		steamIds.length === 0 &&
+		doc.players === 0 &&
+		doc.connecting === 0 &&
+		a2sFresh(doc, now);
+	return { complete: empty || pluginListComplete(doc, now), steamIds };
 }
 
 /** SteamIDs listed on servers that are up (the plugin's player lists). */

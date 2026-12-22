@@ -8,9 +8,7 @@ import {
 	SIDEBAR_DEFAULT,
 	SIDEBAR_MAX,
 	SIDEBAR_MIN,
-	SIDEBAR_STEP,
 	sidebarMaxFor,
-	sidebarWidthForKey,
 	writeSidebarWidth,
 } from "./sidebar-width";
 
@@ -97,29 +95,5 @@ describe("saved width", () => {
 		expect(storage.values.get("sidebar-width")).toBe("300");
 		writeSidebarWidth(storage, SIDEBAR_DEFAULT);
 		expect(storage.values.has("sidebar-width")).toBe(false);
-	});
-});
-
-describe("sidebarWidthForKey", () => {
-	test("arrows step by 16 px, 64 px with Shift, within the limits", () => {
-		expect(sidebarWidthForKey("ArrowRight", false, 240, 420)).toBe(
-			240 + SIDEBAR_STEP
-		);
-		expect(sidebarWidthForKey("ArrowLeft", true, 300, 420)).toBe(
-			300 - SIDEBAR_STEP * 4
-		);
-		expect(sidebarWidthForKey("ArrowLeft", false, 205, 420)).toBe(SIDEBAR_MIN);
-		expect(sidebarWidthForKey("ArrowRight", false, 410, 420)).toBe(420);
-	});
-
-	test("Home, End and Enter jump to min, max and default", () => {
-		expect(sidebarWidthForKey("Home", false, 300, 420)).toBe(SIDEBAR_MIN);
-		expect(sidebarWidthForKey("End", false, 300, 360)).toBe(360);
-		expect(sidebarWidthForKey("Enter", false, 300, 420)).toBe(SIDEBAR_DEFAULT);
-	});
-
-	test("other keys are left alone", () => {
-		expect(sidebarWidthForKey("a", false, 300, 420)).toBeNull();
-		expect(sidebarWidthForKey("Tab", false, 300, 420)).toBeNull();
 	});
 });

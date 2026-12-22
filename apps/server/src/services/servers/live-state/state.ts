@@ -100,6 +100,15 @@ export const pluginListFresh = (doc: LiveState, now: Date) =>
 	doc.stamps.list?.source === "plugin" &&
 	ageMs(doc.stamps.list.at, now) < PLUGIN_LIST_FRESH_MS;
 
+/**
+ * The fresh plugin list names everyone: a snapshot (the full list) came
+ * within the same time. After a longer silence single events list only the
+ * players they are about, until the next snapshot.
+ */
+export const pluginListComplete = (doc: LiveState, now: Date) =>
+	pluginListFresh(doc, now) &&
+	ageMs(doc.plugin.snapshotAt, now) < PLUGIN_LIST_FRESH_MS;
+
 /** A plugin event this recent proves the server alive (same window as 3 polls). */
 export const pluginProvesLife = (at: Date, now: Date) =>
 	ageMs(at, now) < A2S_FRESH_MS;

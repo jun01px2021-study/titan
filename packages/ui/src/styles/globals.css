@@ -475,6 +475,14 @@
 	}
 }
 
+/* While a pane is dragged wider or narrower (hooks/use-resize-handle.ts), the
+ * pointer keeps the resize cursor anywhere in the window. Unlayered so it
+ * wins over the `cursor-*` utilities. */
+:root[data-pane-resizing],
+:root[data-pane-resizing] * {
+	cursor: col-resize;
+}
+
 /* `:name:` emotes in server-rendered content (img.emote). Unlayered so it
  * wins over prose / `[&_img]` utilities in every content renderer. */
 img.emote {

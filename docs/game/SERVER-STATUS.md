@@ -47,6 +47,9 @@ Rules (pure, `reduce-a2s.ts`, `reduce-plugin.ts`, `players.ts`):
 - **Reconcile.** A snapshot refreshes every row it lists, removes rows older than itself that it
   does not list (a missed leave), adds missing players (a missed join) and never touches rows
   written after it or re-adds a player who left after it.
+- **Nobody there.** When A2S counts no client at all, rows older than one poll are removed: those
+  players left without a leave event (a crash, a quick restart, a leave during a map change), and
+  an empty server hibernates, so its next snapshot may be far away.
 - **Writes** are compare-and-set on `version` (poller and plugin may write at once). Plugin
   events are applied after their event transaction commits: the live document is a projection,
   never value, and a lost write is repaired by the next snapshot.
@@ -70,6 +73,11 @@ XP boosts, the chat server directory and stats sampling (`server_stat` keeps its
 now taken from the live documents) all read the live documents. The admin servers page shows per
 server: online or offline since when, last A2S answer, last plugin event, sources and the A2S
 round-trip time.
+
+Chat members ("In this channel", `chat-directory.ts` `playersIn`) are the server's own list
+(`ownSteamIds`). Open game sessions only fill in for a server whose list is missing or late, never
+for one that lists its players, is empty or is offline: a session whose end event was lost stays
+open for 10 minutes.
 
 ## Alerts
 

@@ -17,11 +17,14 @@ import {
 } from "../chat/servers";
 import { serverRegion } from "./format";
 import { getLivePings, shownCountryId } from "./live";
-import { liveSteamIds } from "./live-state/read";
+import { ownSteamIds } from "./live-state/read";
+import { loadLive } from "./live-state/store";
 
 /**
  * Open game sessions heard from recently (the presence sweep closes the
- * silent ones after the same time).
+ * silent ones after the same time). A session whose end never arrived (a
+ * crash, a lost event) stays open that long, so sessions only speak for a
+ * server whose own player list is not known (`playersIn`).
  */
 const liveSessionFilter = (now: Date) => ({
 	endedAt: null,
@@ -99,16 +102,32 @@ export const chatServerDirectoryImpl: ChatServerDirectory = {
 		}
 		const serverIds = nodes.map((n) => n._id);
 		const now = new Date();
-		// The plugin's player list, and the players with a live session: a
-		// server whose list is missing or late still shows who plays on it.
-		const [listed, sessions] = await Promise.all([
-			liveSteamIds(now, serverIds),
-			GamePresenceModel.distinct("steamId", {
+		// A server's own list is who is on it now: an open session never adds
+		// anyone to it (#1456). A server whose list is missing or late still
+		// shows who plays on it, by its open sessions.
+		const docs = await loadLive(serverIds);
+		const present = new Set<string>();
+		const unsure: typeof serverIds = [];
+		for (const serverId of serverIds) {
+			const doc = docs.get(String(serverId));
+			const own = doc ? ownSteamIds(doc, now) : null;
+			for (const steamId of own?.steamIds ?? []) {
+				present.add(steamId);
+			}
+			if (!own?.complete) {
+				unsure.push(serverId);
+			}
+		}
+		if (unsure.length > 0) {
+			const sessions = await GamePresenceModel.distinct("steamId", {
 				...liveSessionFilter(now),
-				...(ip ? { serverId: { $in: serverIds } } : {}),
-			}),
-		]);
-		return [...new Set([...listed, ...sessions.map(String)])];
+				serverId: { $in: unsure },
+			});
+			for (const steamId of sessions) {
+				present.add(String(steamId));
+			}
+		}
+		return [...present];
 	},
 	async presenceEvents(ip, { after, limit }) {
 		const filter = {
