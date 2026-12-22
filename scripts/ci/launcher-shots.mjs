@@ -3,6 +3,7 @@
 // A titan.tf page inside the launcher is a second webview over the window's
 // page area: it is shot too (`-site`), and places.json says where it sits.
 import { writeFile } from "node:fs/promises";
+// biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
 
 const OUT = process.env.SHOT_OUT ?? "shots";

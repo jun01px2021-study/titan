@@ -4,8 +4,8 @@
 // share one folder, so its uncommitted files are other people's half-done
 // work and must not fail your push.
 //
-//   - Biome on the pushed files whose disk copy matches the pushed commit
-//     (a file someone edited since is skipped; CI checks it).
+//   - Biome on the pushed files as committed, in a copy of their own: the
+//     folder may hold other versions of them.
 //   - No file goes back to how it was before a recent commit on main, unless the
 //     message says so (undo.ts).
 //   - File length on the pushed files as committed (pure git).
@@ -17,8 +17,8 @@
 //   bun run check:push                    Biome and file length
 //   PRECHECK_TYPES=1 bun run check:push   plus the type check (CI machines)
 //   HUSKY=0 git push                    skip the hook (red-main fixes only)
-import { existsSync } from "node:fs";
-import { join, posix } from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
 import { text as readAll } from "node:stream/consumers";
 import { spawnSync } from "bun";
 import { undoMessage, undoneByPush } from "./undo";
@@ -33,6 +33,8 @@ const SPACES = /\s+/;
 const TSC_ERROR = /^(\S+?):check-types: (.+?)\(\d+,\d+\): error TS\d+/;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips terminal colours
 const ANSI = /\u001b\[[0-9;]*m/g;
+const BLOB = /^[0-9a-f]+ blob (\d+)$/;
+const NEWLINE = 10;
 // Files per Biome call (the Windows command line holds about 32k characters).
 const MAX_FILE_ARGS = 200;
 
@@ -77,10 +79,10 @@ async function pushedRange(): Promise<{ from: string; to: string } | null> {
 	return { from, to };
 }
 
-function step(label: string, cmd: string[]): boolean {
+function step(label: string, cmd: string[], cwd = ROOT): boolean {
 	const started = performance.now();
 	const { exitCode } = spawnSync(cmd, {
-		cwd: ROOT,
+		cwd,
 		stderr: "inherit",
 		stdout: "inherit",
 	});
@@ -91,6 +93,66 @@ function done(label: string, ok: boolean, started: number): boolean {
 	const seconds = ((performance.now() - started) / 1000).toFixed(1);
 	console.log(`${ok ? "ok" : "FAILED"}: ${label} (${seconds} s)`);
 	return ok;
+}
+
+/** Files of a commit, read with one git process; a missing one is left out. */
+function filesAt(commit: string, paths: string[]): Map<string, Buffer> {
+	const { stdout } = spawnSync(["git", "cat-file", "--batch"], {
+		cwd: ROOT,
+		stderr: "ignore",
+		stdin: Buffer.from(paths.map((path) => `${commit}:${path}\n`).join("")),
+	});
+	const files = new Map<string, Buffer>();
+	let at = 0;
+	for (const path of paths) {
+		const start = stdout.indexOf(NEWLINE, at) + 1;
+		const size = BLOB.exec(stdout.subarray(at, start - 1).toString())?.[1];
+		at = start;
+		if (size !== undefined) {
+			files.set(path, stdout.subarray(start, start + Number(size)));
+			at += Number(size) + 1;
+		}
+	}
+	return files;
+}
+
+/** Where a file's package.json can be: its folder and every one above. */
+function manifestsOf(path: string): string[] {
+	const dir = posix.dirname(path);
+	return dir === "."
+		? ["package.json"]
+		: [`${dir}/package.json`, ...manifestsOf(dir)];
+}
+
+/**
+ * Biome on the pushed content. The copy is in tmp: git ignores it, Biome finds
+ * its shared rules in the node_modules above, and reads no package.json in a
+ * folder that starts with a dot.
+ */
+function lintPushed(commit: string, paths: string[]): boolean[] {
+	const copy = join(ROOT, "tmp", `precheck-${process.pid}`);
+	const wanted = new Set([
+		"biome.json",
+		...paths,
+		...paths.flatMap(manifestsOf),
+	]);
+	const biome = join(ROOT, "node_modules", "@biomejs", "biome", "bin", "biome");
+	const passed: boolean[] = [];
+	try {
+		for (const [path, content] of filesAt(commit, [...wanted])) {
+			mkdirSync(dirname(join(copy, path)), { recursive: true });
+			writeFileSync(join(copy, path), content);
+		}
+		for (let at = 0; at < paths.length; at += MAX_FILE_ARGS) {
+			const batch = paths.slice(at, at + MAX_FILE_ARGS);
+			const cmd = [process.execPath, biome, "check"];
+			cmd.push("--no-errors-on-unmatched", ...batch);
+			passed.push(step(`Biome, ${batch.length} pushed files`, cmd, copy));
+		}
+	} finally {
+		rmSync(copy, { force: true, recursive: true });
+	}
+	return passed;
 }
 
 /** Repo-relative path of a tsc error path printed in a package folder. */
@@ -179,27 +241,11 @@ const changed = lines(
 	git(["diff", "--name-only", "--diff-filter=d", range.from, range.to])
 );
 const pushed = new Set(changed);
-const edited = new Set(lines(git(["diff", "--name-only", range.to, "--"])));
-const linted = changed.filter(
-	(path) =>
-		LINTED.test(path) && !edited.has(path) && existsSync(join(ROOT, path))
-);
-const skipped = changed.filter((path) => LINTED.test(path) && edited.has(path));
+const linted = changed.filter((path) => LINTED.test(path));
 if (!(await undoes)) {
 	process.exit(1); // built on an older tree: the other checks would be wasted
 }
-const results: boolean[] = [];
-
-if (skipped.length > 0) {
-	console.log(
-		`Biome skips ${skipped.length} pushed files edited on disk since (CI checks them).`
-	);
-}
-for (let at = 0; at < linted.length; at += MAX_FILE_ARGS) {
-	const batch = linted.slice(at, at + MAX_FILE_ARGS);
-	const cmd = ["bun", "x", "ultracite", "check", ...batch];
-	results.push(step(`Biome, ${batch.length} pushed files`, cmd));
-}
+const results = linted.length > 0 ? lintPushed(range.to, linted) : [];
 
 results.push(
 	step("File length", [

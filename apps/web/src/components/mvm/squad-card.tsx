@@ -174,6 +174,7 @@ export function SquadCard({
 			onRemove={onRemove}
 		/>
 	);
+	const beside = phone ? null : actions;
 	const below = open && !phone;
 	const fields = <SquadFields onChange={onChange} spawn={spawn} wave={wave} />;
 	return (
@@ -197,7 +198,7 @@ export function SquadCard({
 				>
 					<SquadLine open={open} spawn={spawn} title={title} />
 				</button>
-				{phone ? null : actions}
+				{beside}
 			</div>
 			<CheckNotes checks={own} />
 			{below ? <div className="px-2 pt-2 pb-3">{fields}</div> : null}
