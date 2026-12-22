@@ -60,6 +60,7 @@ interface AccountUser {
 	createdAt?: Date | string | null;
 	id: string;
 	name?: string | null;
+	role?: string | null;
 	steamId?: string | null;
 }
 

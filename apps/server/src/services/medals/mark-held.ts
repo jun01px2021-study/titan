@@ -46,12 +46,12 @@ export async function markHeldCopiesNew({
 	if (await hasMarker(MARK_HELD_ID)) {
 		return NOTHING;
 	}
-	const [medalItems, titleItems] = await Promise.all([
+	const [medalItems, titleItems] = (await Promise.all([
 		StoreItemModel.distinct("_id", { medalKey: { $type: "string" } }),
 		StoreItemModel.distinct("_id", {
 			titleKey: { $in: [...BOARD_TITLE_KEYS] },
 		}),
-	]);
+	])) as [mongoose.Types.ObjectId[], mongoose.Types.ObjectId[]];
 	if (!write) {
 		const [medals, titles] = await Promise.all([
 			unmarkedCopies(medalItems, NEW_MARKS_SINCE),

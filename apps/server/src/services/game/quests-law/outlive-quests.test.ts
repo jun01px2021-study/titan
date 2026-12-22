@@ -2,11 +2,18 @@ import { describe, expect, test } from "bun:test";
 
 import { doableQuest, neverCounts, OUTLIVE_TEXT } from "./outlive-quests";
 
+/** A quest as it is stored: its filter can be anything. */
+interface StoredQuest {
+	description?: string;
+	filter: unknown;
+	points?: number;
+}
+
 const modes = (...any: string[]) => ({ gamemodes: { any }, v: 1 });
 
 describe("outlive quests count only without respawns (titantf/titan#1491)", () => {
 	test("a mode with respawns goes, with its team limit", () => {
-		const stored = {
+		const stored: StoredQuest = {
 			description: "Outlive Opponents in MvM",
 			filter: { ...modes("MvM"), self: { state: "alive", teams: ["red"] } },
 			points: 50,
@@ -17,14 +24,17 @@ describe("outlive quests count only without respawns (titantf/titan#1491)", () =
 			filter: { self: { state: "alive" }, v: 1 },
 			points: 50,
 		});
-		const teamOnly = {
+		const teamOnly: StoredQuest = {
 			filter: { ...modes("Machine Attacks"), self: { teams: ["red"] } },
 		};
 		expect(doableQuest("outlive", teamOnly).filter).toEqual({ v: 1 });
 	});
 
 	test("a quest without a mode keeps its filter and says where it counts", () => {
-		const stored = { description: "Outlive Opponents", filter: null };
+		const stored: StoredQuest = {
+			description: "Outlive Opponents",
+			filter: null,
+		};
 		expect(neverCounts("outlive", null)).toBe(false);
 		expect(doableQuest("outlive", stored)).toEqual({
 			description: OUTLIVE_TEXT,

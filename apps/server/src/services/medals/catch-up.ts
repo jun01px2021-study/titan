@@ -17,11 +17,14 @@ export interface MedalCatchUpResult {
 
 /** The accounts with a Titan 3 number (they signed in or played since launch). */
 export async function titan3PlayerIds(): Promise<mongoose.Types.ObjectId[]> {
-	const rows = await UserModel.find(
-		// `$type` as in the partial unique index, so the query can use it.
-		{ titan3Number: { $type: "number" } },
-		{ _id: 1 }
-	).lean<{ _id: mongoose.Types.ObjectId }[]>();
+	// `$type` as in the partial unique index, so the query can use it. Through
+	// the driver: Mongoose's types do not know "number" as a `$type`.
+	const rows = await UserModel.collection
+		.find<{ _id: mongoose.Types.ObjectId }>(
+			{ titan3Number: { $type: "number" } },
+			{ projection: { _id: 1 } }
+		)
+		.toArray();
 	return rows.map((row) => row._id);
 }
 
