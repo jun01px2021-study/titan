@@ -67028,9 +67028,20 @@
 												"required": ["chancePct","items","kind","total"],
 												"additionalProperties": false
 											}
+										},
+										"unusual": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"chancePct":{"type":"number"},"effects":{"type":"number"}},
+													"required": ["chancePct","effects"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
 										}
 									},
-									"required": ["chest","pools"],
+									"required": ["chest","pools","unusual"],
 									"additionalProperties": false
 								}
 							}
@@ -74853,7 +74864,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -75030,7 +75052,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -75095,7 +75128,18 @@
 												"name": {"type":"string"},
 												"price": {"type":"number"},
 												"quality": {"type":"string"},
-												"type": {"type":"string"}
+												"type": {"type":"string"},
+												"unusual": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+															"required": ["id","name"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												}
 											},
 											"required": ["description","id","image","legacyId","name","price","quality","type"],
 											"additionalProperties": false
@@ -75255,7 +75299,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -75297,7 +75352,18 @@
 																		"name": {"type":"string"},
 																		"price": {"type":"number"},
 																		"quality": {"type":"string"},
-																		"type": {"type":"string"}
+																		"type": {"type":"string"},
+																		"unusual": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																					"required": ["id","name"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		}
 																	},
 																	"required": ["description","id","image","legacyId","name","price","quality","type"],
 																	"additionalProperties": false
@@ -75405,7 +75471,18 @@
 																		"name": {"type":"string"},
 																		"price": {"type":"number"},
 																		"quality": {"type":"string"},
-																		"type": {"type":"string"}
+																		"type": {"type":"string"},
+																		"unusual": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																					"required": ["id","name"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		}
 																	},
 																	"required": ["description","id","image","legacyId","name","price","quality","type"],
 																	"additionalProperties": false
@@ -75685,7 +75762,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -75749,7 +75837,18 @@
 												"name": {"type":"string"},
 												"price": {"type":"number"},
 												"quality": {"type":"string"},
-												"type": {"type":"string"}
+												"type": {"type":"string"},
+												"unusual": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+															"required": ["id","name"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												}
 											},
 											"required": ["description","id","image","legacyId","name","price","quality","type"],
 											"additionalProperties": false
@@ -75849,7 +75948,18 @@
 														"name": {"type":"string"},
 														"price": {"type":"number"},
 														"quality": {"type":"string"},
-														"type": {"type":"string"}
+														"type": {"type":"string"},
+														"unusual": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
 													},
 													"required": ["description","id","image","legacyId","name","price","quality","type"],
 													"additionalProperties": false
@@ -75924,7 +76034,18 @@
 														"name": {"type":"string"},
 														"price": {"type":"number"},
 														"quality": {"type":"string"},
-														"type": {"type":"string"}
+														"type": {"type":"string"},
+														"unusual": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
 													},
 													"required": ["description","id","image","legacyId","name","price","quality","type"],
 													"additionalProperties": false
@@ -76024,7 +76145,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -76095,7 +76227,18 @@
 														"name": {"type":"string"},
 														"price": {"type":"number"},
 														"quality": {"type":"string"},
-														"type": {"type":"string"}
+														"type": {"type":"string"},
+														"unusual": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
 													},
 													"required": ["description","id","image","legacyId","name","price","quality","type"],
 													"additionalProperties": false
@@ -76198,7 +76341,18 @@
 												"name": {"type":"string"},
 												"price": {"type":"number"},
 												"quality": {"type":"string"},
-												"type": {"type":"string"}
+												"type": {"type":"string"},
+												"unusual": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+															"required": ["id","name"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												}
 											},
 											"required": ["description","id","image","legacyId","name","price","quality","type"],
 											"additionalProperties": false
@@ -76245,7 +76399,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -76287,7 +76452,18 @@
 																		"name": {"type":"string"},
 																		"price": {"type":"number"},
 																		"quality": {"type":"string"},
-																		"type": {"type":"string"}
+																		"type": {"type":"string"},
+																		"unusual": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																					"required": ["id","name"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		}
 																	},
 																	"required": ["description","id","image","legacyId","name","price","quality","type"],
 																	"additionalProperties": false
@@ -76407,7 +76583,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -76449,7 +76636,18 @@
 																		"name": {"type":"string"},
 																		"price": {"type":"number"},
 																		"quality": {"type":"string"},
-																		"type": {"type":"string"}
+																		"type": {"type":"string"},
+																		"unusual": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																					"required": ["id","name"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		}
 																	},
 																	"required": ["description","id","image","legacyId","name","price","quality","type"],
 																	"additionalProperties": false
@@ -76778,7 +76976,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -76871,7 +77080,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -76957,7 +77177,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -77030,7 +77261,18 @@
 														"name": {"type":"string"},
 														"price": {"type":"number"},
 														"quality": {"type":"string"},
-														"type": {"type":"string"}
+														"type": {"type":"string"},
+														"unusual": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
 													},
 													"required": ["description","id","image","legacyId","name","price","quality","type"],
 													"additionalProperties": false
@@ -77163,7 +77405,18 @@
 														"name": {"type":"string"},
 														"price": {"type":"number"},
 														"quality": {"type":"string"},
-														"type": {"type":"string"}
+														"type": {"type":"string"},
+														"unusual": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
 													},
 													"required": ["description","id","image","legacyId","name","price","quality","type"],
 													"additionalProperties": false
@@ -77285,7 +77538,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -77389,7 +77653,18 @@
 														"name": {"type":"string"},
 														"price": {"type":"number"},
 														"quality": {"type":"string"},
-														"type": {"type":"string"}
+														"type": {"type":"string"},
+														"unusual": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
 													},
 													"required": ["description","id","image","legacyId","name","price","quality","type"],
 													"additionalProperties": false
@@ -77567,7 +77842,18 @@
 																						"name": {"type":"string"},
 																						"price": {"type":"number"},
 																						"quality": {"type":"string"},
-																						"type": {"type":"string"}
+																						"type": {"type":"string"},
+																						"unusual": {
+																							"anyOf": [
+																								{
+																									"type": "object",
+																									"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																									"required": ["id","name"],
+																									"additionalProperties": false
+																								},
+																								{"type":"null"}
+																							]
+																						}
 																					},
 																					"required": ["description","id","image","legacyId","name","price","quality","type"],
 																					"additionalProperties": false
@@ -77654,7 +77940,18 @@
 																				"name": {"type":"string"},
 																				"price": {"type":"number"},
 																				"quality": {"type":"string"},
-																				"type": {"type":"string"}
+																				"type": {"type":"string"},
+																				"unusual": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																							"required": ["id","name"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				}
 																			},
 																			"required": ["description","id","image","legacyId","name","price","quality","type"],
 																			"additionalProperties": false
@@ -77815,7 +78112,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -77902,7 +78210,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -78089,7 +78408,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -78176,7 +78506,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -78364,7 +78705,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -78451,7 +78803,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -78597,7 +78960,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -78684,7 +79058,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -78825,7 +79210,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -79062,7 +79458,18 @@
 																					"name": {"type":"string"},
 																					"price": {"type":"number"},
 																					"quality": {"type":"string"},
-																					"type": {"type":"string"}
+																					"type": {"type":"string"},
+																					"unusual": {
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																								"required": ["id","name"],
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
+																					}
 																				},
 																				"required": ["description","id","image","legacyId","name","price","quality","type"],
 																				"additionalProperties": false
@@ -79149,7 +79556,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -79277,7 +79695,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -79364,7 +79793,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -79482,7 +79922,18 @@
 													"name": {"type":"string"},
 													"price": {"type":"number"},
 													"quality": {"type":"string"},
-													"type": {"type":"string"}
+													"type": {"type":"string"},
+													"unusual": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													}
 												},
 												"required": ["description","id","image","legacyId","name","price","quality","type"],
 												"additionalProperties": false
@@ -79609,7 +80060,18 @@
 																						"name": {"type":"string"},
 																						"price": {"type":"number"},
 																						"quality": {"type":"string"},
-																						"type": {"type":"string"}
+																						"type": {"type":"string"},
+																						"unusual": {
+																							"anyOf": [
+																								{
+																									"type": "object",
+																									"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																									"required": ["id","name"],
+																									"additionalProperties": false
+																								},
+																								{"type":"null"}
+																							]
+																						}
 																					},
 																					"required": ["description","id","image","legacyId","name","price","quality","type"],
 																					"additionalProperties": false
@@ -79696,7 +80158,18 @@
 																				"name": {"type":"string"},
 																				"price": {"type":"number"},
 																				"quality": {"type":"string"},
-																				"type": {"type":"string"}
+																				"type": {"type":"string"},
+																				"unusual": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																							"required": ["id","name"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				}
 																			},
 																			"required": ["description","id","image","legacyId","name","price","quality","type"],
 																			"additionalProperties": false
@@ -79885,7 +80358,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -79912,7 +80396,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -79943,7 +80438,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -79971,7 +80477,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -80046,7 +80563,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -80141,7 +80669,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -80231,7 +80770,18 @@
 																						"name": {"type":"string"},
 																						"price": {"type":"number"},
 																						"quality": {"type":"string"},
-																						"type": {"type":"string"}
+																						"type": {"type":"string"},
+																						"unusual": {
+																							"anyOf": [
+																								{
+																									"type": "object",
+																									"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																									"required": ["id","name"],
+																									"additionalProperties": false
+																								},
+																								{"type":"null"}
+																							]
+																						}
 																					},
 																					"required": ["description","id","image","legacyId","name","price","quality","type"],
 																					"additionalProperties": false
@@ -80288,7 +80838,18 @@
 																						"name": {"type":"string"},
 																						"price": {"type":"number"},
 																						"quality": {"type":"string"},
-																						"type": {"type":"string"}
+																						"type": {"type":"string"},
+																						"unusual": {
+																							"anyOf": [
+																								{
+																									"type": "object",
+																									"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																									"required": ["id","name"],
+																									"additionalProperties": false
+																								},
+																								{"type":"null"}
+																							]
+																						}
 																					},
 																					"required": ["description","id","image","legacyId","name","price","quality","type"],
 																					"additionalProperties": false
@@ -80517,7 +81078,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -80574,7 +81146,18 @@
 																			"name": {"type":"string"},
 																			"price": {"type":"number"},
 																			"quality": {"type":"string"},
-																			"type": {"type":"string"}
+																			"type": {"type":"string"},
+																			"unusual": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																						"required": ["id","name"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			}
 																		},
 																		"required": ["description","id","image","legacyId","name","price","quality","type"],
 																		"additionalProperties": false
@@ -80950,7 +81533,18 @@
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
-															"type": {"type":"string"}
+															"type": {"type":"string"},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
@@ -81137,7 +81731,18 @@
 													"name": {"type":"string"},
 													"price": {"type":"number"},
 													"quality": {"type":"string"},
-													"type": {"type":"string"}
+													"type": {"type":"string"},
+													"unusual": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													}
 												},
 												"required": ["description","id","image","legacyId","name","price","quality","type"],
 												"additionalProperties": false
@@ -108836,7 +109441,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
@@ -108878,7 +109494,18 @@
 																		"name": {"type":"string"},
 																		"price": {"type":"number"},
 																		"quality": {"type":"string"},
-																		"type": {"type":"string"}
+																		"type": {"type":"string"},
+																		"unusual": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																					"required": ["id","name"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		}
 																	},
 																	"required": ["description","id","image","legacyId","name","price","quality","type"],
 																	"additionalProperties": false
@@ -108926,7 +109553,18 @@
 																	"name": {"type":"string"},
 																	"price": {"type":"number"},
 																	"quality": {"type":"string"},
-																	"type": {"type":"string"}
+																	"type": {"type":"string"},
+																	"unusual": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"number"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
 																},
 																"required": ["description","id","image","legacyId","name","price","quality","type"],
 																"additionalProperties": false
