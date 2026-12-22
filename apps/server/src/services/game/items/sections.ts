@@ -1,7 +1,15 @@
 // Snapshot sections of the items domain: `inventory` (private) and `loadout`
 // (public). Both loaders are deterministic: they only read stored state (the
 // random-from-favourites choices come from `GameLoadoutRoll`) and emit keys in
-// a fixed order, so the snapshot ETag is stable.
+// a fixed order, so the snapshot ETag is stable. A painted name tag or title
+// slot (#1357) shows its paint: `function` its colour, `gradient` its spec.
+import {
+	type ItemPaint,
+	isPaintableItemType,
+	paintColour,
+	paintGradient,
+} from "@hype/contracts/item-paint";
+import { formatTitleGradient } from "@hype/contracts/title-gradient";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
@@ -122,6 +130,54 @@ async function withoutPresents<T extends { itemId?: ObjectId | null }>(
 	return rows.filter((r) => !(r.itemId && presents.has(String(r.itemId))));
 }
 
+/**
+ * A name tag or title slot as its paint shows it (#1357): the paint's colour
+ * in `function`, a gradient paint's spec in `gradient`.
+ */
+function painted(
+	view: LoadoutSlotView,
+	paint: ItemPaint | null | undefined
+): LoadoutSlotView {
+	const colour = paint ? paintColour(paint) : "";
+	if (!(paint && colour && isPaintableItemType(view.type))) {
+		return view;
+	}
+	const gradient = paintGradient(paint);
+	return {
+		...view,
+		function: colour,
+		...(gradient ? { gradient: formatTitleGradient(gradient) } : {}),
+	};
+}
+
+/**
+ * The paint each worn name tag or title definition shows (#1357): the most
+ * recently painted copy the owner holds unwrapped, like the site's name tags.
+ */
+async function paintsByDef(
+	userId: ObjectId,
+	defs: { _id: ObjectId; type?: string | null }[]
+): Promise<Map<string, ItemPaint>> {
+	const ids = defs.filter((d) => isPaintableItemType(d.type)).map((d) => d._id);
+	const paints = new Map<string, ItemPaint>();
+	if (ids.length === 0) {
+		return paints;
+	}
+	const rows = await InventoryItemModel.find(
+		{ itemId: { $in: ids }, paint: { $ne: null }, userId, ...NOT_WRAPPED },
+		{ itemId: 1, paint: 1 }
+	)
+		.sort({ "paint.at": -1 })
+		.lean();
+	for (const row of rows) {
+		const key = String(row.itemId);
+		if (row.paint && !paints.has(key)) {
+			paints.set(key, row.paint);
+		}
+	}
+	return paints;
+}
+
 export async function loadLoadoutSection(
 	ctx: SectionLoadCtx
 ): Promise<LoadoutSection> {
@@ -145,9 +201,10 @@ export async function loadLoadoutSection(
 			userId,
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1 }
+		{ itemId: 1, paint: 1 }
 	).lean();
 	const rollItemOf = new Map(rollRows.map((r) => [String(r._id), r.itemId]));
+	const rollPaintOf = new Map(rollRows.map((r) => [String(r._id), r.paint]));
 	const itemIds = [
 		...rows.map((r) => r.itemId).filter(Boolean),
 		...rollRows.map((r) => r.itemId),
@@ -162,6 +219,7 @@ export async function loadLoadoutSection(
 		).lean()
 	);
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
+	const paintOf = await paintsByDef(userId, defs);
 	const rollBySlot = new Map(rolls.map((r) => [r.slot, r]));
 	const bySlot = new Map<string, LoadoutSlotView>();
 	for (const row of rows) {
@@ -175,7 +233,13 @@ export async function loadLoadoutSection(
 				LOADOUT_SLOTS[key]?.category === "Consumable"
 			);
 			if (def) {
-				bySlot.set(key, { ...itemFields(def), random: false });
+				bySlot.set(
+					key,
+					painted(
+						{ ...itemFields(def), random: false },
+						paintOf.get(String(def._id))
+					)
+				);
 			}
 			continue;
 		}
@@ -187,10 +251,12 @@ export async function loadLoadoutSection(
 			itemId ? defById.get(String(itemId)) : undefined,
 			true
 		);
-		bySlot.set(key, {
+		const view = {
 			...(def ? itemFields(def) : EMPTY_ITEM_FIELDS),
 			random: true,
-		});
+		};
+		// An empty roll reads no paint ("undefined" is no copy's id).
+		bySlot.set(key, painted(view, rollPaintOf.get(String(roll?.inventoryId))));
 	}
 	const slots: Record<string, LoadoutSlotView> = {};
 	for (const key of LOADOUT_SLOT_KEYS) {

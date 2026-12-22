@@ -402,6 +402,8 @@ export type InventorySection = z.infer<typeof InventorySectionSchema>;
 
 export const LoadoutSlotSchema = z.object({
 	...ItemDefFields,
+	/** Gradient paint of a name tag or title (#1357); one colour: `function`. */
+	gradient: z.string().optional(),
 	random: z.boolean(),
 });
 export type LoadoutSlotView = z.infer<typeof LoadoutSlotSchema>;

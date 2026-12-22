@@ -6,12 +6,18 @@
 //                                              grouped backpack page (private visibility)
 //   GET /players/:id/inventory/:inventoryId    one owned row + item definition (private)
 //   GET /items/:itemRef                        public item definition (`/preview <id>`)
+//   POST /paint                                {steamId, itemId, canId, spec?}: paint a
+//                                              name tag or title with a Paint Can (#1357)
 //
 // Private reads follow the snapshot rule (§7.1): the player must have an open
-// session on the calling server (or one that ended < 10 min ago).
+// session on the calling server (or one that ended < 10 min ago). So does the
+// paint, which also needs the `value` capability (it uses up a can).
+import { paintLine } from "@hype/contracts/item-paint";
 import {
 	InventoryItemRef,
 	InventoryQuery,
+	ItemPaintBody,
+	ItemPaintResponse,
 	ObjectIdString,
 	SteamId64,
 } from "@hype/game-contract";
@@ -19,6 +25,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import { notFound, validate } from "../../../lib/http";
+import { describe } from "../../../lib/route-meta";
 import type { ObjectId } from "../../../services/game/core/types";
 import { activePreset } from "../../../services/game/items/common";
 import {
@@ -27,7 +34,9 @@ import {
 	itemDefinition,
 	playerOf,
 } from "../../../services/game/items/reads";
-import { type GameEnv, perServerLimit } from "../auth";
+import { applyPaint } from "../../../services/inventory/paint";
+import { refreshGameTitles } from "../../../services/titles/game-tag";
+import { type GameEnv, perServerLimit, requireCapability } from "../auth";
 import { assertPrivateRead } from "../private-reads";
 
 /** The player, when present on the calling server (private visibility). */
@@ -89,5 +98,49 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 				throw notFound();
 			}
 			return c.json(def);
+		}
+	)
+	.post(
+		"/paint",
+		describe({
+			description:
+				"Paints one of the player's name tags or titles (`itemId`) with one of their Paint Cans (`canId`), which is used up; the paint replaces any paint the item had. The Custom Paint Can needs `spec`. The player must be on the calling server. `line` is the item's new \"Paint Color: ...\" line; errors answer { error: { code, message } }.",
+			errors: [
+				{ code: "ITEM_NOT_FOUND", status: 404 },
+				{ code: "NOT_A_PAINT_CAN", status: 400 },
+				{ code: "INVALID_PAINT", status: 400 },
+				{ code: "NOT_PAINTABLE", status: 409 },
+				{ code: "ITEM_WRAPPED", status: 409 },
+			],
+			response: ItemPaintResponse,
+			summary: "Paint a name tag or title with a Paint Can",
+			tags: ["game"],
+		}),
+		requireCapability("value"),
+		perServerLimit("game.items.paint", 120),
+		validate("json", ItemPaintBody),
+		async (c) => {
+			const { canId, itemId, spec, steamId } = c.req.valid("json");
+			const player = await privatePlayer(c, steamId);
+			const done = await applyPaint({
+				canId,
+				itemId,
+				spec: spec ?? null,
+				steamId,
+				userId: player.userId,
+			});
+			if (done.title) {
+				await refreshGameTitles([steamId]);
+			}
+			const paint = done.paint ?? { key: "", spec: "" };
+			return c.json(
+				ItemPaintResponse.parse({
+					itemId: done.itemId,
+					line: done.paint ? paintLine(done.paint) : "",
+					message: done.message,
+					paint: paint.key,
+					spec: paint.spec,
+				})
+			);
 		}
 	);

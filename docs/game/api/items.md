@@ -831,6 +831,9 @@ Hot paths: none
           "type": {
             "type": "string"
           },
+          "gradient": {
+            "type": "string"
+          },
           "random": {
             "type": "boolean"
           }
