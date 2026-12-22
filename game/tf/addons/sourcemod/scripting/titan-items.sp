@@ -2,8 +2,9 @@
 //
 // Backpack (all / type / rarity / search / chests), the item inspect panel
 // (use, equip, favourite, delete, sell), the loadout panel with presets A–H,
-// random-from-favourites slots, `/refresh`, `/preview`, the store hub and
-// in-game trade requests. Replaces titan/item/inventory/*, titan/item/loadout/*,
+// random-from-favourites slots, `/refresh`, `/preview`, the store hub,
+// in-game trade requests and Paint Cans on name tags and titles (#1357).
+// Replaces titan/item/inventory/*, titan/item/loadout/*,
 // titan/item/function/{preview,item,message,rarity}.sp, titan/item/trade.sp and
 // titan/item/store.sp.
 //
@@ -41,6 +42,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-items/globals.sp"
+#include "titan-items/paint-pure.sp"
 #include "titan-items/slots.sp"
 #include "titan-items/messages.sp"
 #include "titan-items/actions.sp"
@@ -57,6 +59,7 @@
 #include "titan-items/store.sp"
 #include "titan-items/trade.sp"
 #include "titan-items/chestoffer.sp"
+#include "titan-items/paint.sp"
 
 public Plugin myinfo =
 {
@@ -149,6 +152,7 @@ public void OnClientDisconnect(int client)
 {
 	Trade_OnClientDisconnect(client);
 	InvCache_OnDisconnect(client); // also on a map change: the pages stay for the same player
+	Paint_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
