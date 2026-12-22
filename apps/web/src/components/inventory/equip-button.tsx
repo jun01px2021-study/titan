@@ -8,8 +8,7 @@ import { CheckIcon, ShirtIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
-import { useMyFlair } from "@/components/flair/use-my-flair";
-import { toast } from "@/lib/toast";
+import { useWearFlair } from "@/components/flair/wear-button";
 import { wornText } from "./equip-words";
 import { useOwnedWearables } from "./use-loadout";
 
@@ -54,23 +53,9 @@ function ButtonBody({ worn }: { worn: string | null }) {
 
 /** A site look (#933) has no loadout: it is worn at once. */
 function SiteLookEquip({ id, ...look }: Look & { id: string }) {
-	const { equip, mine } = useMyFlair();
-	const worn = Object.values(mine.data?.equipped ?? {}).includes(id);
-	const wear = async () => {
-		const { findFlairItem } = await import("@hype/contracts/flair-catalog");
-		const kind = findFlairItem(id)?.kind;
-		if (!kind) {
-			return;
-		}
-		try {
-			await equip.mutateAsync({ itemId: id, kind });
-			toast.success("Equipped", { description: "It shows on your profile." });
-		} catch {
-			// useMyFlair already said what went wrong.
-		}
-	};
+	const { pending, wear, worn } = useWearFlair(id);
 	return (
-		<Button disabled={worn || equip.isPending} onClick={wear} {...look}>
+		<Button disabled={worn || pending} onClick={wear} {...look}>
 			<ButtonBody worn={worn ? "Equipped" : null} />
 		</Button>
 	);

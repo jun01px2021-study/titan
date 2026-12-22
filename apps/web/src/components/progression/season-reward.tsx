@@ -3,12 +3,11 @@
 import type { FlairMine } from "@hype/contracts/flair";
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { flairListedFor } from "@hype/contracts/flair-listing";
-import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { Swatch } from "@/components/flair/flair-preview";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
+import { WearButton } from "@/components/flair/wear-button";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -101,14 +100,7 @@ export function SeasonRewardsView({
 							</div>
 						</div>
 						{earned ? (
-							<Button
-								nativeButton={false}
-								render={<Link href="/loadout?tab=site#look" />}
-								size="sm"
-								variant="outline"
-							>
-								Wear it
-							</Button>
+							<WearButton id={item.id} size="sm" variant="outline" />
 						) : null}
 					</section>
 				);

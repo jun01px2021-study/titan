@@ -53,8 +53,7 @@ export const listsCatalogue = (
 
 /**
  * The shop entry of one site look item (`flair:hat-party`,
- * `wardrobe:taunt-kazotsky`): the Site Look items with that one open. The
- * Loadout's locked tiles link here.
+ * `wardrobe:taunt-kazotsky`): the Site Look items with that one open.
  */
 export const siteShopHref = (ref: string): string =>
 	`/shop?${new URLSearchParams({ category: SITE_LOOK_CATEGORY, look: ref })}`;

@@ -239,6 +239,12 @@ function WornCard({
 	const router = useRouter();
 	const [picked, setPicked] = useState(first.class);
 	const [backdrop, setBackdrop] = useState(initialBackdrop);
+	// One put on elsewhere on the page comes with the page's own refresh.
+	const [served, setServed] = useState(initialBackdrop);
+	if (served !== initialBackdrop) {
+		setServed(initialBackdrop);
+		setBackdrop(initialBackdrop);
+	}
 	const [hidden, setHidden] = useState(worn.hidden);
 	const [picking, setPicking] = useState(false);
 	const pickerMounted = useOpenedOnce(picking);

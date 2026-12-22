@@ -95,11 +95,13 @@ function RevealLayer({
 		done.current?.focus({ preventScroll: true });
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
+				// A dialog under the card stays open: Esc closes only the card.
+				e.stopPropagation();
 				close();
 			}
 		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
+		window.addEventListener("keydown", onKey, true);
+		return () => window.removeEventListener("keydown", onKey, true);
 	}, [close]);
 
 	return (
