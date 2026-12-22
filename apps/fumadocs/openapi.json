@@ -108306,6 +108306,7 @@
 											"additionalProperties": {
 												"type": "object",
 												"properties": {
+													"badge": {"type":"string","enum":["root","admin","mod","plus"]},
 													"contributor": {
 														"type": "object",
 														"properties": {
@@ -108368,7 +108369,7 @@
 					}
 				},
 				"tags": ["social"],
-				"summary": "Career level, rebirths, Contributor mark and guild tag by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
+				"summary": "Career level, rebirths, role badge, Contributor mark and guild tag by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
 				"parameters": [
 					{
 						"in": "query",
