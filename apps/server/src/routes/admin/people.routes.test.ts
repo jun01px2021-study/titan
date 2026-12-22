@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type { AdminUserDetail, AdminUserPage } from "@hype/contracts/admin";
-import type { StaffList } from "@hype/contracts/staff-people";
+import type { TeamList } from "@hype/contracts/staff-people";
 
 import {
 	type Cast,
@@ -230,34 +230,70 @@ describe("GET /api/admin/users/:id", () => {
 });
 
 describe("GET /api/admin/staff", () => {
-	test("root only", async () => {
+	const list = async (user: TestUser) => {
+		const res = await call("GET", STAFF, { user });
+		expect(res.status).toBe(200);
+		return ((await res.json()) as TeamList).items;
+	};
+
+	test("staff only", async () => {
 		expect((await call("GET", STAFF)).status).toBe(401);
-		expect((await call("GET", STAFF, { user: cast.mod })).status).toBe(403);
-		expect((await call("GET", STAFF, { user: cast.admin })).status).toBe(403);
+		expect((await call("GET", STAFF, { user: plain })).status).toBe(403);
 	});
 
-	test("lists every staff member with flags, nickname and end date", async () => {
-		const res = await call("GET", STAFF, { user: cast.root });
-		expect(res.status).toBe(200);
-		const { items } = (await res.json()) as StaffList;
+	test("owners get every staff member once, with flags, nickname and end date", async () => {
+		const items = await list(cast.root);
 		expect(items).toHaveLength(5);
+		expect(new Set(items.map((i) => i.id)).size).toBe(5);
 		const row = (u: TestUser) => items.find((i) => i.id === u.id);
 		expect(row(perk)).toMatchObject({
-			expiresAt: null,
-			flags: "acfjkot:80",
+			grant: {
+				expiresAt: null,
+				flags: "acfjkot:80",
+				nickname: "Perk Mod nick",
+			},
 			name: "Perk Mod",
-			nickname: "Perk Mod nick",
 			role: "mod",
 			steamId: perk.steamId,
 		});
-		const ends = new Date(row(timed)?.expiresAt ?? 0).getTime();
+		const ends = new Date(row(timed)?.grant?.expiresAt ?? 0).getTime();
 		expect(Math.abs(ends - inDays(30).getTime())).toBeLessThan(60_000);
 		// A role set without a grant has no flags and never ends.
 		expect(row(cast.root)).toMatchObject({
-			expiresAt: null,
-			flags: "",
+			grant: { expiresAt: null, flags: "" },
 			role: "root",
 		});
+	});
+
+	test("other staff get the same people with levels, without the role settings", async () => {
+		const items = await list(cast.mod);
+		expect(sorted(items.map((i) => i.id))).toEqual(
+			sorted((await list(cast.root)).map((i) => i.id))
+		);
+		expect(items.every((i) => i.grant === undefined)).toBe(true);
+		expect(items.find((i) => i.id === cast.admin.id)).toMatchObject({
+			level: 1,
+			role: "admin",
+			today: { xp: 0 },
+			xp: 0,
+		});
+	});
+
+	test("a name without its colour tag, and the Steam picture behind a chosen avatar", async () => {
+		const steamAvatar = "https://avatars.steamstatic.com/abc_full.jpg";
+		await ProfileModel.updateOne(
+			{ userId: perk.id },
+			{
+				$set: {
+					avatar: "https://titan.tf/chosen.png",
+					avatarChoice: { kind: "class" },
+					name: "<#ef8141>Perk Mod",
+					steamAvatar,
+				},
+			}
+		);
+		const row = (await list(cast.mod)).find((i) => i.id === perk.id);
+		expect(row).toMatchObject({ image: steamAvatar, name: "Perk Mod" });
 	});
 
 	test("a permanent role gives the lifetime date to plusUntil (the staff perk)", async () => {

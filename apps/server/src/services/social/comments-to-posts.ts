@@ -13,6 +13,7 @@
  *   carried over, and a row changed on the new side since then wins.
  */
 import { mongoose } from "@hype/db";
+import type { AnyBulkWriteOperation, UpdateFilter } from "mongodb";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
@@ -194,7 +195,7 @@ async function moveReplies(
 		.find({ _id: { $in: batch.map((comment) => comment._id) } })
 		.toArray();
 	const byId = new Map(rows.map((row) => [String(row._id), row]));
-	const ops = batch.flatMap((comment) => {
+	const ops = batch.flatMap((comment): AnyBulkWriteOperation<NewReply>[] => {
 		const reply = replyOf(comment, counts.get(String(comment._id)) ?? 0);
 		const row = byId.get(String(comment._id));
 		if (!row) {
@@ -203,7 +204,7 @@ async function moveReplies(
 				{
 					updateOne: {
 						filter: { _id: comment._id },
-						update: { $setOnInsert: reply },
+						update: { $setOnInsert: reply } as UpdateFilter<NewReply>,
 						upsert: true,
 					},
 				},
@@ -216,7 +217,14 @@ async function moveReplies(
 			return [];
 		}
 		tally.repliesChanged += 1;
-		return [{ updateOne: { filter: { _id: comment._id }, update } }];
+		return [
+			{
+				updateOne: {
+					filter: { _id: comment._id },
+					update: update as UpdateFilter<NewReply>,
+				},
+			},
+		];
 	});
 	if (write && ops.length > 0) {
 		await posts.bulkWrite(ops, { ordered: false });

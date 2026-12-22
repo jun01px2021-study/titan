@@ -1,16 +1,50 @@
 /** Search and order of the team page. The team is loaded whole, so both run in the browser. */
-import type { StaffRow } from "@hype/contracts/admin";
+import { highestRole, type Role } from "@hype/auth/role-rank";
+import type { TeamMember } from "@hype/contracts/staff-people";
 
-export const TEAM_SORTS = ["name", "ends"] as const;
+import { roleEnd } from "./people-format";
+
+export const TEAM_SORTS = ["role", "xp", "today", "name", "ends"] as const;
 export type TeamSort = (typeof TEAM_SORTS)[number];
 
-export const TEAM_SORT_OPTIONS: { label: string; value: TeamSort }[] = [
+const SORT_OPTIONS: { label: string; value: TeamSort }[] = [
+	{ label: "Role", value: "role" },
+	{ label: "Most XP", value: "xp" },
+	{ label: "Most XP today", value: "today" },
 	{ label: "Name A to Z", value: "name" },
 	{ label: "Ending soonest", value: "ends" },
 ];
 
-export const teamSortOf = (value: string): TeamSort =>
-	TEAM_SORTS.find((s) => s === value) ?? "name";
+/** The orders a viewer can pick: when a role ends is for who manages roles. */
+export const teamSortOptions = (canManage: boolean) =>
+	SORT_OPTIONS.filter((o) => canManage || o.value !== "ends");
+
+export const teamSortOf = (value: string, canManage: boolean): TeamSort =>
+	teamSortOptions(canManage).find((o) => o.value === value)?.value ?? "role";
+
+/** Staff roles, highest first, with the heading of each one's list. */
+const TEAM_ROLES = [
+	{ label: "Owners", value: "root" },
+	{ label: "Admins", value: "admin" },
+	{ label: "Moderators", value: "mod" },
+] as const;
+export type TeamRole = "all" | (typeof TEAM_ROLES)[number]["value"];
+
+/** The role filter with counts: everyone, then only the roles somebody has. */
+export function teamRoleOptions(members: TeamMember[]) {
+	const options: { count: number; label: string; value: TeamRole }[] = [
+		{ count: members.length, label: "All staff", value: "all" },
+	];
+	for (const role of TEAM_ROLES) {
+		const count = members.filter(
+			(m) => highestRole(m.role) === role.value
+		).length;
+		if (count > 0) {
+			options.push({ ...role, count });
+		}
+	}
+	return options;
+}
 
 /** Words a role can be found by ("owner" finds root, "moderator" finds mod). */
 const ROLE_WORDS: Record<string, string> = {
@@ -45,8 +79,17 @@ export function steamId64From(text: string): string | null {
  * Members matching a search: every word must be found in the name, the
  * nickname, the SteamID64 or the role. A whole SteamID in another format
  * ("[U:1:…]", "STEAM_0:…") finds its player too. Empty search keeps everyone.
+ * `role` leaves only the staff members with that role.
  */
-export function filterTeam(members: StaffRow[], search: string): StaffRow[] {
+export function filterTeam(
+	everyone: TeamMember[],
+	search: string,
+	role: TeamRole = "all"
+): TeamMember[] {
+	const members =
+		role === "all"
+			? everyone
+			: everyone.filter((m) => highestRole(m.role) === role);
 	const text = search.trim().toLowerCase();
 	if (!text) {
 		return members;
@@ -59,7 +102,7 @@ export function filterTeam(members: StaffRow[], search: string): StaffRow[] {
 	return members.filter((m) => {
 		const haystack = [
 			m.name,
-			m.nickname,
+			m.grant?.nickname ?? "",
 			m.steamId,
 			...m.role.split(",").map((r) => ROLE_WORDS[r.trim()] ?? r),
 		]
@@ -71,22 +114,27 @@ export function filterTeam(members: StaffRow[], search: string): StaffRow[] {
 
 const byName = new Intl.Collator("en", { sensitivity: "base" });
 
-const endOf = (member: StaffRow): number =>
-	member.expiresAt
-		? new Date(member.expiresAt).getTime()
-		: Number.POSITIVE_INFINITY;
+const RANK: Record<Role, number> = { admin: 1, mod: 2, root: 0, user: 3 };
+
+/** The value each order goes by, smallest first; ties go by name. */
+const SORT_VALUE: Record<TeamSort, (member: TeamMember) => number> = {
+	ends: ({ grant }) =>
+		grant?.expiresAt && roleEnd(grant.expiresAt).kind !== "permanent"
+			? new Date(grant.expiresAt).getTime()
+			: Number.MAX_SAFE_INTEGER,
+	name: () => 0,
+	role: (m) => RANK[highestRole(m.role)],
+	today: (m) => -m.today.xp,
+	xp: (m) => -m.xp,
+};
 
 /** A new array in the chosen order. "ends": soonest first, permanent roles last. */
-export function sortTeam(members: StaffRow[], sort: TeamSort): StaffRow[] {
-	const named = (a: StaffRow, b: StaffRow) =>
-		byName.compare(a.name, b.name) || a.id.localeCompare(b.id);
-	return members.toSorted((a, b) => {
-		if (sort === "ends") {
-			const [endA, endB] = [endOf(a), endOf(b)];
-			if (endA !== endB) {
-				return endA < endB ? -1 : 1;
-			}
-		}
-		return named(a, b);
-	});
+export function sortTeam(members: TeamMember[], sort: TeamSort): TeamMember[] {
+	const keyOf = SORT_VALUE[sort];
+	return members.toSorted(
+		(a, b) =>
+			keyOf(a) - keyOf(b) ||
+			byName.compare(a.name, b.name) ||
+			a.id.localeCompare(b.id)
+	);
 }

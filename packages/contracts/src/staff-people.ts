@@ -2,7 +2,8 @@
 // Titan Plus subscribers list. Response types the web renders, plus the enum
 // values the server validates query strings with.
 
-import type { StaffRow } from "./admin";
+import type { StaffMeta } from "./admin";
+import type { AdminXpSummary } from "./admin-xp";
 import type { PageResult } from "./pagination";
 
 /* -------------------------------------------------------------------------- */
@@ -20,8 +21,34 @@ export type AdminUserSort = (typeof ADMIN_USER_SORTS)[number];
 /* Team (GET /api/admin/staff)                                                 */
 /* -------------------------------------------------------------------------- */
 
-export interface StaffList {
-	items: StaffRow[];
+/** The role's settings: only for viewers who can manage roles (owners). */
+export interface TeamGrant extends Omit<StaffMeta, "role"> {
+	/**
+	 * Two-step sign-in is set up (#484). Left out while the server does not
+	 * know it; the team page shows the column once it is sent.
+	 */
+	twoStep?: boolean;
+}
+
+/** One staff member: who, which role, and their Team levels standing. */
+export interface TeamMember
+	extends Pick<
+		AdminXpSummary,
+		"level" | "nextLevelXp" | "rank" | "rankName" | "today" | "xp"
+	> {
+	/** Missing when the viewer cannot manage roles. */
+	grant?: TeamGrant;
+	id: string;
+	/** Their Steam picture, whatever avatar they chose on the site. */
+	image: string | null;
+	/** Without chat colour tags. */
+	name: string;
+	role: string;
+	steamId: string;
+}
+
+export interface TeamList {
+	items: TeamMember[];
 }
 
 /* -------------------------------------------------------------------------- */

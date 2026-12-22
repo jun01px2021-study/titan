@@ -1,6 +1,7 @@
 // Staff roles (legacy manage.php). Stored in the core RoleGrant; see
 // services/admin/staff.ts. Every change is in the staff audit log and is
 // pushed to the online servers it covers (services/admin/staff-sync.ts).
+import { hasRole } from "@hype/auth/lib/roles";
 import { staffInputSchema, staffReasonSchema } from "@hype/contracts/admin";
 import { Hono } from "hono";
 
@@ -25,21 +26,25 @@ import {
 	upsertStaff,
 } from "../../services/admin/staff";
 import { queueStaffRefresh } from "../../services/admin/staff-sync";
-import { listStaff } from "../../services/admin/users";
+import { listTeam } from "../../services/admin/team";
 import { staffListSchema, staffServerChoicesSchema } from "./people-schemas";
 import { actorOf, idParam, loadTarget, targetLabel } from "./shared";
 
 export const staffRoutes = new Hono<AppEnv>()
-	/** GET /api/admin/staff — root (manage.php member list). */
+	/** GET /api/admin/staff — mod+: the team with levels; root also gets each role's settings. */
 	.get(
 		"/staff",
 		describe({
 			response: staffListSchema,
-			summary: "List staff (root)",
+			summary:
+				"The team: every staff member with their Team levels; owners also get each role's settings",
 			tags: ["admin"],
 		}),
-		requireRole("root"),
-		async (c) => c.json({ items: await listStaff() })
+		requireRole("mod"),
+		async (c) =>
+			c.json({
+				items: await listTeam({ manage: hasRole(currentUser(c).role, "root") }),
+			})
 	)
 	/** GET /api/admin/staff/servers — mod+: servers and modes of the scope pickers (bans, admin grants). */
 	.get(

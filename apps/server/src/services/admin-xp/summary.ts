@@ -109,7 +109,8 @@ export function summarize(
 	};
 }
 
-async function summariesOf(
+/** Each user's summary, in the order given. */
+export async function summariesOf(
 	users: StaffUser[],
 	now: Date
 ): Promise<AdminXpSummaryView[]> {

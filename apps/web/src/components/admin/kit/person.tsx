@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -38,16 +39,18 @@ export function Person({
 	size?: "sm" | "md";
 	className?: string;
 }) {
+	// Some players keep chat colour tags (`<#ef8141>`) in their Steam name.
+	const shown = plainPlayerName(name) || name;
 	const face = (
 		<Avatar className={size === "sm" ? "size-6" : "size-9"}>
 			<AvatarImage alt="" src={smallAvatar(avatar)} />
-			<ClassAvatarFallback seed={name} />
+			<ClassAvatarFallback seed={shown} />
 		</Avatar>
 	);
 	const text = (
 		<span className="min-w-0">
 			<span className="block truncate font-medium group-hover/person:underline">
-				{name}
+				{shown}
 			</span>
 			{sub ? (
 				<span className="block truncate text-muted-foreground text-xs tabular-nums">

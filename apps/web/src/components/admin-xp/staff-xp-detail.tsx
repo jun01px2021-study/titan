@@ -5,7 +5,6 @@ import {
 	type AdminXpSummary,
 	adminXpForLevel,
 } from "@hype/contracts/admin-xp";
-import { Skeleton } from "@hype/ui/components/skeleton";
 
 import { Person } from "@/components/admin/kit/person";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
@@ -16,7 +15,7 @@ import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
 import { uniqueItems } from "@/components/site/infinite-list";
 import { EventHistory } from "./event-history";
 import { LevelBar } from "./level-bar";
-import { identityOf, useAdminXpDetail, useStaffDirectory } from "./queries";
+import { useAdminXpDetail, useTeam } from "./queries";
 
 /** Who this is, their rank and level, and the three numbers that matter. */
 function SummaryPanels({
@@ -26,37 +25,25 @@ function SummaryPanels({
 	self: boolean;
 	summary: AdminXpSummary;
 }) {
-	const directory = useStaffDirectory();
-	const identity = identityOf(undefined, directory.data, summary.userId);
-	let who = "Former staff member";
+	const team = useTeam();
+	const member = team.data?.items.find((m) => m.id === summary.userId);
+	let sub = summary.steamId ?? "";
 	if (self) {
-		who = "Your team XP";
-	} else if (identity) {
-		who = identity.name;
+		sub = "You";
+	} else if (team.isSuccess && !member) {
+		sub = "No longer on the team";
 	}
 	const capped = summary.today.xp >= summary.today.cap;
 	return (
 		<div className="grid gap-3 md:grid-cols-3">
 			<Panel className="space-y-3">
-				{identity ? (
-					<Person
-						avatar={identity.avatar}
-						id={summary.userId}
-						name={identity.name}
-						steamId={identity.steamId}
-						sub={self ? "You" : identity.steamId}
-					/>
-				) : null}
-				{!identity && directory.isPending ? (
-					<div aria-busy="true" className="flex items-center gap-2.5">
-						<span className="sr-only">Loading</span>
-						<Skeleton className="size-9 shrink-0 rounded-full" />
-						<Skeleton className="h-3.5 w-32" />
-					</div>
-				) : null}
-				{identity || directory.isPending || directory.isError ? null : (
-					<p className="font-semibold">{who}</p>
-				)}
+				<Person
+					avatar={member?.image}
+					id={summary.userId}
+					name={member?.name ?? summary.name ?? "Staff member"}
+					steamId={summary.steamId}
+					sub={sub}
+				/>
 				{/* The level's own badge (#1240), its number inside. */}
 				<div className="flex items-center gap-3">
 					<StaffLevelBadge

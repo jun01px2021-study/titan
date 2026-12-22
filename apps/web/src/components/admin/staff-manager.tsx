@@ -1,35 +1,53 @@
 "use client";
 
 import { highestRole } from "@hype/auth/role-rank";
-import type { StaffMeta, StaffRow } from "@hype/contracts/admin";
-import type { StaffList } from "@hype/contracts/staff-people";
+import type { StaffMeta } from "@hype/contracts/admin";
+import type { TeamMember } from "@hype/contracts/staff-people";
 import { Button } from "@hype/ui/components/button";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { SearchIcon, ShieldIcon, UserPlusIcon } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { TEAM_LEVELS_ID } from "@/components/admin-xp/team-levels-href";
-import { Num } from "@/components/core/num";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+	ArrowLeftIcon,
+	SearchIcon,
+	ShieldIcon,
+	UserIcon,
+	UserPlusIcon,
+} from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+
+import { TEAM_KEY, useTeam } from "@/components/admin-xp/queries";
+import { StaffXpDetail } from "@/components/admin-xp/staff-xp-detail";
+import {
+	STAFF_PARAM,
+	staffIdOf,
+	teamLevelsHref,
+} from "@/components/admin-xp/team-levels-href";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { api } from "@/lib/api-client";
-import { FilterBar, SearchField, SortSelect } from "./kit/controls";
-import { EmptyState, StaffPage, StatTile } from "./kit/surface";
+
+import {
+	FilterBar,
+	FilterChips,
+	SearchField,
+	SortSelect,
+} from "./kit/controls";
+import { EmptyState, StaffPage } from "./kit/surface";
 import { useUrlFilters } from "./kit/use-url-filters";
 import { LoadError, RowsSkeleton } from "./people/list-states";
-import { ROLE_ENDING_DAYS, roleEnd } from "./people/people-format";
 import { PlayerPicker } from "./people/player-picker";
 import {
 	filterTeam,
 	sortTeam,
-	TEAM_SORT_OPTIONS,
+	teamRoleOptions,
 	teamSortOf,
+	teamSortOptions,
 } from "./people/team-filter";
-import { TeamGroups } from "./people/team-groups";
+import { TeamTable } from "./people/team-table";
 import { StaffRoleDialog } from "./staff-role-dialog";
 
-const STAFF_KEY = ["admin", "staff"] as const;
-
-/** Search and order live in the address bar, like on the paged lists. */
-const DEFAULTS = { q: "", sort: "name" };
+/** Search, role and order live in the address bar, like on the paged lists. */
+const DEFAULTS = { q: "", role: "all", sort: "role" };
 
 interface Editing {
 	current: StaffMeta | null;
@@ -37,25 +55,26 @@ interface Editing {
 	name: string;
 }
 
-const metaOf = (member: StaffRow): StaffMeta => ({
-	expiresAt: member.expiresAt,
-	flags: member.flags,
-	nickname: member.nickname,
+const metaOf = (member: TeamMember): StaffMeta => ({
+	expiresAt: member.grant?.expiresAt ?? null,
+	flags: member.grant?.flags ?? "",
+	nickname: member.grant?.nickname ?? "",
 	role: highestRole(member.role),
-	servers: member.servers,
+	servers: member.grant?.servers ?? ["*"],
 });
 
-/**
- * Team (legacy manage.php): who is staff, what the role allows, when it ends.
- * Root only. `children` (the Team levels section, #1333) goes under the team.
- */
-export function StaffManager({
-	children,
-	viewerId,
-}: {
-	children?: ReactNode;
+interface TeamProps {
+	/** Owners: who is on the team, their role and when it ends. */
+	canManage: boolean;
 	viewerId: string;
-}) {
+}
+
+/** The one table of the team, with search, role filter and order. */
+function TeamList({
+	canManage,
+	hrefOf,
+	viewerId,
+}: TeamProps & { hrefOf: (userId: string) => Route }) {
 	const queryClient = useQueryClient();
 	const [picking, setPicking] = useState(false);
 	const [editing, setEditing] = useState<Editing | null>(null);
@@ -71,81 +90,65 @@ export function StaffManager({
 			setFilters({ q: settled });
 		}
 	}, [settled]);
-	const sort = teamSortOf(filters.sort);
 
-	const { data, isPending, error, refetch } = useQuery({
-		queryFn: () => api.get<StaffList>("/api/admin/staff"),
-		queryKey: STAFF_KEY,
-	});
-	const refresh = () => queryClient.invalidateQueries({ queryKey: STAFF_KEY });
-	// A link to Team levels (#team-levels) lands on it once the team above
-	// has loaded and pushed it down, once per visit.
-	const landed = useRef<boolean>(false);
-	useEffect(() => {
-		if (landed.current || !(data || error)) {
-			return;
-		}
-		landed.current = true;
-		if (window.location.hash === `#${TEAM_LEVELS_ID}`) {
-			document.getElementById(TEAM_LEVELS_ID)?.scrollIntoView();
-		}
-	}, [data, error]);
-	const members = data?.items ?? [];
+	const { data, isPending, error, refetch } = useTeam();
+	const members = useMemo(() => data?.items ?? [], [data]);
+	const roles = useMemo(() => teamRoleOptions(members), [members]);
+	const role = roles.find((r) => r.value === filters.role)?.value ?? "all";
+	const sort = teamSortOf(filters.sort, canManage);
 	const shown = useMemo(
-		() => sortTeam(filterTeam(data?.items ?? [], text), sort),
-		[data, text, sort]
+		() => sortTeam(filterTeam(members, text, role), sort),
+		[members, text, role, sort]
 	);
-	const searching = text.trim() !== "";
-	const endingSoon = members.filter(
-		(m) => roleEnd(m.expiresAt).kind === "soon"
-	).length;
 
 	return (
 		<StaffPage
 			actions={
-				<Button onClick={() => setPicking(true)}>
-					<UserPlusIcon />
-					Add member
-				</Button>
+				<>
+					<Button
+						nativeButton={false}
+						render={<Link href={hrefOf(viewerId)} />}
+						variant="outline"
+					>
+						<UserIcon />
+						Your XP
+					</Button>
+					{canManage ? (
+						<Button onClick={() => setPicking(true)}>
+							<UserPlusIcon />
+							Add member
+						</Button>
+					) : null}
+				</>
 			}
-			description="Who is on the team, what each role allows and when it ends. A role that has ended is taken away by itself."
+			description="Everyone on the team, their role, and the rank and level they earned with team XP: closed reports, decided appeals, bans, time on the servers and hosted events."
 			title="Team"
 		>
-			{data ? (
-				<div className="grid grid-cols-2 gap-3 md:max-w-xl">
-					<StatTile
-						hint="Owners, admins and moderators"
-						label="Team size"
-						value={<Num value={members.length} />}
-					/>
-					<StatTile
-						hint={
-							endingSoon > 0
-								? "Extend the role, or let it end"
-								: "No role ends soon"
-						}
-						label={`Ending within ${ROLE_ENDING_DAYS} days`}
-						tone={endingSoon > 0 ? "attention" : "plain"}
-						value={<Num value={endingSoon} />}
-					/>
-				</div>
-			) : null}
 			{members.length > 0 ? (
 				<FilterBar>
 					<SearchField
 						label="Search the team"
 						onChange={setText}
-						placeholder="Name, nickname, SteamID or role"
+						placeholder="Name, SteamID or role"
 						value={text}
 					/>
+					{/* "All staff" and one role would be the same list twice. */}
+					{roles.length > 2 ? (
+						<FilterChips
+							label="Role"
+							onChange={(next) => setFilters({ role: next })}
+							options={roles}
+							value={role}
+						/>
+					) : null}
 					<SortSelect
 						onChange={(next) => setFilters({ sort: next })}
-						options={TEAM_SORT_OPTIONS}
+						options={teamSortOptions(canManage)}
 						value={sort}
 					/>
 				</FilterBar>
 			) : null}
-			{isPending ? <RowsSkeleton rows={6} /> : null}
+			{isPending ? <RowsSkeleton rows={8} /> : null}
 			{error && !data ? (
 				<LoadError
 					error={error}
@@ -155,8 +158,7 @@ export function StaffManager({
 			) : null}
 			{data && members.length === 0 ? (
 				<EmptyState
-					action={<Button onClick={() => setPicking(true)}>Add member</Button>}
-					hint="Nobody has a staff role. Add the first moderator."
+					hint="Nobody has a staff role."
 					icon={ShieldIcon}
 					title="No team yet"
 				/>
@@ -164,54 +166,62 @@ export function StaffManager({
 			{members.length > 0 && shown.length === 0 ? (
 				<EmptyState
 					action={
-						<Button onClick={() => setText("")} variant="outline">
-							Clear the search
+						<Button
+							onClick={() => {
+								setText("");
+								setFilters({ q: "", role: "all" });
+							}}
+							variant="outline"
+						>
+							Show all staff
 						</Button>
 					}
-					hint="Try a name, a nickname, a SteamID, or a role such as moderator."
+					hint="Try a name, a SteamID, or a role such as moderator."
 					icon={SearchIcon}
 					title="Nobody on the team matches"
 				/>
 			) : null}
 			{shown.length > 0 ? (
-				<TeamGroups
+				<TeamTable
+					canManage={canManage}
+					hrefOf={hrefOf}
 					members={shown}
 					onEdit={(m) =>
 						setEditing({ current: metaOf(m), id: m.id, name: m.name })
 					}
-					searching={searching}
 					viewerId={viewerId}
 				/>
 			) : null}
-			{children}
-			<PlayerPicker
-				onOpenChange={setPicking}
-				onPick={(u) => {
-					setPicking(false);
-					// Someone already on the team: edit their real role, not a blank one.
-					const member = members.find((m) => m.id === u.id);
-					let current: StaffMeta | null = null;
-					if (member) {
-						current = metaOf(member);
-					} else if (u.role !== "user") {
-						current = {
-							expiresAt: null,
-							flags: "",
-							nickname: u.name,
-							role: u.role,
-							servers: ["*"],
-						};
-					}
-					setEditing({ current, id: u.id, name: u.name });
-				}}
-				open={picking}
-				viewerId={viewerId}
-			/>
+			{canManage ? (
+				<PlayerPicker
+					onOpenChange={setPicking}
+					onPick={(u) => {
+						setPicking(false);
+						// Someone already on the team: edit their real role, not a blank one.
+						const member = members.find((m) => m.id === u.id);
+						let current: StaffMeta | null = null;
+						if (member) {
+							current = metaOf(member);
+						} else if (u.role !== "user") {
+							current = {
+								expiresAt: null,
+								flags: "",
+								nickname: u.name,
+								role: u.role,
+								servers: ["*"],
+							};
+						}
+						setEditing({ current, id: u.id, name: u.name });
+					}}
+					open={picking}
+					viewerId={viewerId}
+				/>
+			) : null}
 			{editing ? (
 				<StaffRoleDialog
 					current={editing.current}
 					key={editing.id}
-					onDone={refresh}
+					onDone={() => queryClient.invalidateQueries({ queryKey: TEAM_KEY })}
 					onOpenChange={(o) => {
 						if (!o) {
 							setEditing(null);
@@ -222,6 +232,45 @@ export function StaffManager({
 					userName={editing.name}
 				/>
 			) : null}
+		</StaffPage>
+	);
+}
+
+/**
+ * Team (legacy manage.php, #1333): one table of everyone on the team, or with
+ * `?staff=` one staff member's level, XP sources and history. Every change of
+ * staff member is a new history entry, so Back and Forward walk through what
+ * you looked at, and the table's own filters stay in the address.
+ */
+export function StaffManager({ canManage, viewerId }: TeamProps) {
+	const params = useSearchParams();
+	const query = params.toString();
+	const staff = staffIdOf(params.get(STAFF_PARAM));
+	if (!staff) {
+		return (
+			<TeamList
+				canManage={canManage}
+				hrefOf={(id) => teamLevelsHref(id, 1, query)}
+				viewerId={viewerId}
+			/>
+		);
+	}
+	return (
+		<StaffPage
+			actions={
+				<Button
+					nativeButton={false}
+					render={<Link href={teamLevelsHref(undefined, 1, query)} />}
+					variant="outline"
+				>
+					<ArrowLeftIcon />
+					All staff
+				</Button>
+			}
+			description="Total and level, today against the daily cap, where the XP came from and every grant and take-back."
+			title="Team XP"
+		>
+			<StaffXpDetail key={staff} self={staff === viewerId} userId={staff} />
 		</StaffPage>
 	);
 }

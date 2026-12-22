@@ -31,12 +31,8 @@ import { syncRoleGrant } from "../core/roles";
 import { makeUser, setupAdminDatabase } from "./admin.fixtures";
 import { buildEmbed } from "./discord";
 import { flagsForRole, removeStaff, upsertStaff } from "./staff";
-import {
-	canSeeSessionDetails,
-	getUserDetail,
-	listStaff,
-	searchUsers,
-} from "./users";
+import { listTeam } from "./team";
+import { canSeeSessionDetails, getUserDetail, searchUsers } from "./users";
 
 setupAdminDatabase();
 
@@ -89,7 +85,7 @@ describe("staff roles (RoleGrant is the only store)", () => {
 		expect((await UserModel.findById(u.id).lean())?.role).toBe("user");
 	});
 
-	test("listStaff and the detail page read the grant", async () => {
+	test("listTeam and the detail page read the grant", async () => {
 		const u = await makeUser();
 		await upsertStaff(u.id, u.steamId, {
 			expiresAt: null,
@@ -97,10 +93,11 @@ describe("staff roles (RoleGrant is the only store)", () => {
 			nickname: "Boss",
 			role: "admin",
 		});
-		const row = (await listStaff()).find((s) => s.id === String(u.id));
+		const row = (await listTeam({ manage: true })).find(
+			(s) => s.id === String(u.id)
+		);
 		expect(row).toMatchObject({
-			flags: "b:50",
-			nickname: "Boss",
+			grant: { flags: "b:50", nickname: "Boss" },
 			role: "admin",
 		});
 		const detail = await getUserDetail(u.id, { id: "x", role: "root" });
