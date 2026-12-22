@@ -60,7 +60,7 @@ for (const theme of THEMES) {
 		await expect(menu.getByRole("radio")).toHaveCount(0);
 		await shot(page, `${theme}-idle-menu`);
 		expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
-		await menu.getByRole("button", { name: "Stop Idle mode" }).click();
+		await menu.getByRole("button", { name: /^Stop Idle mode/u }).click();
 		await expect(menu).toHaveCount(0);
 		await expect(play(page)).toBeVisible();
 		await expect(state(page)).toHaveText("");

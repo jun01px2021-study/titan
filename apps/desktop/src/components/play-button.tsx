@@ -131,7 +131,7 @@ function Words({
 			</span>
 			<ChevronUpIcon
 				aria-hidden="true"
-				className="size-4 shrink-0 opacity-70"
+				className="@max-[14.5rem]:hidden size-4 shrink-0 opacity-70"
 			/>
 		</>
 	);
