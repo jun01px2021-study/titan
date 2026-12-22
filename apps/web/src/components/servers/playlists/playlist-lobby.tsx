@@ -125,6 +125,12 @@ function Art({ src }: { src: string }) {
 	);
 }
 
+/** A tile has room for its two strongest tags; the card shows them all. */
+const TILE_TAGS = 2;
+
+/** This many tiles show on the rail; more, and "All playlists" lists them. */
+const RAIL_TILES = 3;
+
 /** One large mode tile: key art, tags, name, one line, the live count. */
 function Tile({
 	playlist,
@@ -146,7 +152,7 @@ function Tile({
 			<Art src={playlist.cover} />
 			<span aria-hidden="true" className="playlist-tile-scrim" />
 			<span className="playlist-tile-tags">
-				<Tags tags={playlist.tags} />
+				<Tags tags={playlist.tags.slice(0, TILE_TAGS)} />
 			</span>
 			<span className="playlist-tile-body">
 				<span className="playlist-tile-name">{playlist.name}</span>
@@ -247,13 +253,14 @@ export function PlaylistRail({
 	picked: string | null;
 	onPick: (key: string) => void;
 }) {
+	const more = playlists.length > RAIL_TILES;
 	return (
 		<section aria-label="Playlists" className="playlist-rail-wrap">
-			<div className="playlist-rail-head">
+			<div className="playlist-rail-head" data-plain={more ? undefined : ""}>
 				<h2 className="font-display font-extrabold text-lg uppercase tracking-wide">
 					Playlists
 				</h2>
-				{playlists.length > 2 ? (
+				{more ? (
 					<AllPlaylists onPick={onPick} picked={picked} playlists={playlists} />
 				) : null}
 			</div>
@@ -298,7 +305,9 @@ export function PlaylistCard({
 			<h2 className="mt-2 font-display font-extrabold text-3xl uppercase leading-none">
 				{playlist.name}
 			</h2>
-			<p className="mt-1.5 text-sm opacity-85">{playlist.line}</p>
+			<p className="playlist-card-line mt-1.5 text-sm opacity-85">
+				{playlist.line}
+			</p>
 			<dl className="playlist-maps">
 				<div className="lobby-panel-row">
 					<dt>Now</dt>

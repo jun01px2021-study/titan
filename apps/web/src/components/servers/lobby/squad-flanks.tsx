@@ -2,7 +2,7 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { UserPlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { WornLook3D } from "@/components/worn-look/worn-look-3d";
 import { isTfClass } from "@/lib/class-avatar";
@@ -20,19 +20,28 @@ const teamWord = (p: LivePlayer) =>
 const mateLabel = (p: LivePlayer) =>
 	`${p.name}, ${isTfClass(p.className) ? titleCase(p.className) : "no class yet"}, ${teamWord(p)}. Open profile`;
 
+/** The stage width the flanks need: 64rem, as in servers-play.css. */
+const WIDE = 1024;
+
 /**
- * Whether the page is wide enough for the flanks (servers-play.css, 768px),
- * or null before the first look. Only the squad that shows loads models.
+ * Whether the stage around `ref` is wide enough for the flanks, or null
+ * before the first look. Only the squad that shows loads models.
  */
-function useWide(): boolean | null {
+function useWide(ref: RefObject<HTMLElement | null>): boolean | null {
 	const [wide, setWide] = useState<boolean | null>(null);
 	useEffect(() => {
-		const query = window.matchMedia("(min-width: 768px)");
-		const read = () => setWide(query.matches);
-		read();
-		query.addEventListener("change", read);
-		return () => query.removeEventListener("change", read);
-	}, []);
+		const stage = ref.current?.closest(".play-hero");
+		if (!stage || typeof ResizeObserver === "undefined") {
+			return;
+		}
+		const observer = new ResizeObserver(([entry]) => {
+			if (entry) {
+				setWide(entry.contentRect.width >= WIDE);
+			}
+		});
+		observer.observe(stage);
+		return () => observer.disconnect();
+	}, [ref]);
 	return wide;
 }
 
@@ -125,7 +134,8 @@ export function SquadFlanks({
 	/** The converted models are served (TF2_ASSETS_DIR is set). */
 	live3d: boolean;
 }) {
-	const wide = useWide();
+	const ref = useRef<HTMLUListElement>(null);
+	const wide = useWide(ref);
 	const mine = slots
 		.map((player, index) => ({ index, player, ...flankPlace(index) }))
 		.filter((s) => s.side === side)
@@ -134,7 +144,7 @@ export function SquadFlanks({
 			(a, b) => (Number(b.outer) - Number(a.outer)) * (side === "left" ? 1 : -1)
 		);
 	return (
-		<ul className={cn("lobby-flank", `lobby-flank-${side}`)}>
+		<ul className={cn("lobby-flank", `lobby-flank-${side}`)} ref={ref}>
 			{mine.map(({ index, outer, player }) => (
 				<li
 					className="lobby-flank-slot"
@@ -164,9 +174,14 @@ export function SquadFaces({
 	/** The converted models are served (TF2_ASSETS_DIR is set). */
 	live3d: boolean;
 }) {
-	const wide = useWide();
+	const ref = useRef<HTMLUListElement>(null);
+	const wide = useWide(ref);
 	return (
-		<ul aria-label="Players on this server" className="lobby-squad-faces">
+		<ul
+			aria-label="Players on this server"
+			className="lobby-squad-faces"
+			ref={ref}
+		>
 			{slots.map((player, index) =>
 				player ? (
 					<li key={player.steamId}>

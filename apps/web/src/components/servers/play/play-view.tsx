@@ -256,14 +256,20 @@ export function PlayView({
 		/>
 	);
 
+	const liveNow = (
+		<LiveNow
+			rows={scoped}
+			seed={live ?? null}
+			signedIn={me !== null}
+			thumbnails={thumbnails}
+		/>
+	);
+	// The lobby opens on PLAY: its tiles already say what is live.
+	const [above, below] = playlists ? [null, liveNow] : [liveNow, null];
+
 	return (
 		<div className="space-y-8">
-			<LiveNow
-				rows={scoped}
-				seed={live ?? null}
-				signedIn={me !== null}
-				thumbnails={thumbnails}
-			/>
+			{above}
 			<PlayHero
 				card={
 					playlist && target ? (
@@ -303,6 +309,7 @@ export function PlayView({
 				slots={slots}
 				thumbnails={thumbnails}
 			/>
+			{below}
 			<section aria-labelledby="servers-title" className="space-y-3">
 				<h2
 					className="font-display font-extrabold text-2xl uppercase"

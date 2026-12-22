@@ -309,8 +309,8 @@ function GoalCard({
 	const faces = week.topContributors
 		.flatMap((c) => (c.user?.avatar ? [c.user] : []))
 		.slice(0, 3);
-	// Two short lines beside the faces, so "ends in" is never cut off next to
-	// Open goal at 390 or in the narrow third column at 1440.
+	// Two short lines beside the faces; where they and Open goal do not fit in
+	// one row (a tablet's half-width card), Open goal goes under them.
 	const players = countLabel(week.participants, "player");
 	const ends = endsLine(now, Date.parse(week.expiresAt));
 	// The viewer's place and what it earns, or what the top places get.
@@ -358,8 +358,8 @@ function GoalCard({
 			{place ? (
 				<p className="mt-2 text-muted-foreground text-xs">{place}</p>
 			) : null}
-			<div className="mt-auto flex items-center gap-3 pt-3">
-				<div className="flex min-w-0 flex-1 items-center gap-2">
+			<div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
+				<div className="flex min-w-0 flex-auto items-center gap-2">
 					{faces.length > 0 ? (
 						<span aria-hidden="true" className="flex shrink-0">
 							{faces.map((user) => (
@@ -377,7 +377,7 @@ function GoalCard({
 						{ends ? <span className="whitespace-nowrap">{ends}</span> : null}
 					</span>
 				</div>
-				<Link className={secondary} href={GOAL_HREF as Route}>
+				<Link className={cn(secondary, "flex-none")} href={GOAL_HREF as Route}>
 					Open goal
 				</Link>
 			</div>
