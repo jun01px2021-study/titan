@@ -31,7 +31,7 @@ mvm_ma_ep3_3_v5
 mvm_ma_ep4_3_v5
 mvm_ma_ep5_3_v7
 mvm_ma_ep6_3_v4
-mvm_ma_ep7_3_v3
+// mvm_ma_ep7_3_v3 is out of play: players' games crash in it (titantf/titan#1453, missions-pulled.txt)
 mvm_ma_ep8_3_v4
 mvm_ma_ep9_3_v4
 2koth_abbey

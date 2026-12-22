@@ -47,7 +47,9 @@ const popfiles = readdirSync(join(GAME, "custom/mvm/population"))
 const machineAttacks = rotation.filter((map) => map.startsWith("mvm_ma_"));
 // Machine Attacks maps out of play (missions-pulled.txt, #936): out of the rotation, files kept for a fix.
 const pulled = readPulled(read("custom/mvm/missions-pulled.txt"));
-const shelved = popfiles.filter((pop) => pulled.has(pop.toLowerCase()));
+const shelved = popfiles
+	.filter((pop) => pulled.has(pop.toLowerCase()))
+	.map((pop) => pop.replace(MISSION_PART, ""));
 // A SourcePawn function from its head to its closing brace.
 const body = (source: string, head: string) => {
 	const at = source.indexOf(head);
@@ -59,7 +61,7 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 	test("the stock MvM maps, then hamn's 21 Machine Attacks maps, each once", () => {
 		expect(rotation.slice(0, STOCK_MVM.length)).toEqual(STOCK_MVM);
 		expect([...machineAttacks, ...shelved]).toHaveLength(21);
-		expect(shelved).toEqual([]);
+		expect(shelved).toEqual(["mvm_ma_ep7_3_v3"]);
 		for (const map of machineAttacks) {
 			expect(map).toMatch(NEW_VERSION);
 		}
