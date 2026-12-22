@@ -14,6 +14,10 @@
 //   only), so other servers print it like local chat (titantf/titan#813).
 //   It is answered from the live chat hub (services/chat/live) the moment a
 //   line commits; nothing polls the database while it waits.
+// - A public line offered with `crossChat`, like a `!gc` line, is stored as a
+//   global line when cross-chat.ts lets it through (flag, bans, network gags,
+//   cap), else as a local one. Relayed lines name their server
+//   "DE - Machine Attacks".
 import { ChatMessageModel, mongoose } from "@hype/db";
 import {
 	CHAT_RELAY_CURSOR_RE,
@@ -32,12 +36,14 @@ import {
 } from "../../chat/live/hub";
 import {
 	chatServerNames,
+	gameServerTag,
 	globalLineServer,
 	storedServerName,
 } from "../../chat/server-names";
 import { loadProfileCards } from "../../core/user-cards";
 import { registerEvent } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
+import { relaysEverywhere } from "./cross-chat";
 import { stripGameMarkup } from "./util";
 
 export function registerChat(): void {
@@ -48,17 +54,25 @@ export function registerChat(): void {
 			ctx.server.address,
 			ctx.server.name
 		);
+		const steamId = ctx.steamId as string;
+		const global = await relaysEverywhere(steamId, {
+			crossChat: payload.crossChat,
+			global: payload.global,
+			message: payload.message,
+			occurredAt: ctx.occurredAt,
+			teamOnly: payload.teamOnly,
+		});
 		const [doc] = await ChatMessageModel.create(
 			[
 				{
 					channel: ctx.server.address,
 					createdAt: ctx.occurredAt,
-					global: payload.global,
+					global,
 					map: payload.map,
 					message: payload.message,
 					serverName,
-					steamId: ctx.steamId as string,
-					styled: payload.global && payload.styled ? payload.styled : undefined,
+					steamId,
+					styled: global && payload.styled ? payload.styled : undefined,
 					userId: ctx.userId ?? undefined,
 					web: false,
 				},
@@ -68,7 +82,7 @@ export function registerChat(): void {
 		if (!doc) {
 			return ctx.retry("INTERNAL");
 		}
-		ctx.audit({ global: payload.global });
+		ctx.audit({ crossChat: payload.crossChat, global });
 		return { id: String(doc._id) };
 	});
 }
@@ -117,7 +131,7 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 		message: stripGameMarkup(r.message ?? ""),
 		name: stripGameMarkup(cards.get(r.steamId)?.name || "Unknown", 64),
 		serverName: stripGameMarkup(
-			r.web && !r.global ? "Web" : globalLineServer(names, r),
+			r.web && !r.global ? "Web" : gameServerTag(globalLineServer(names, r)),
 			64
 		),
 		steamId: r.steamId,

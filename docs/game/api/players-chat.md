@@ -9,7 +9,7 @@ Owned by this domain. Contract source:
 
 ### `chat.message`
 
-A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`.
+A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`; a `crossChat` line (a public line, sent at the next tick) is relayed the same way while the `crossServerChat` flag is on and the player is not banned, gagged or muted on the network or over the relay cap, else kept local.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -21,6 +21,10 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "crossChat": {
+      "default": false,
+      "type": "boolean"
+    },
     "global": {
       "default": false,
       "type": "boolean"

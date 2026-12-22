@@ -7,6 +7,7 @@ import { withFlagDefaults } from "./use-flags";
 const OFF = {
 	arcade: true,
 	challenges: false,
+	crossServerChat: true,
 	exchangeWithdrawals: true,
 	fortune: false,
 	hudBuilder: true,
@@ -22,6 +23,7 @@ describe("feature flags on the web", () => {
 		expect(withFlagDefaults(undefined)).toEqual({
 			arcade: true,
 			challenges: false,
+			crossServerChat: true,
 			exchangeWithdrawals: true,
 			fortune: false,
 			hudBuilder: true,
@@ -33,6 +35,7 @@ describe("feature flags on the web", () => {
 		).toEqual({
 			arcade: true,
 			challenges: false,
+			crossServerChat: true,
 			exchangeWithdrawals: true,
 			fortune: true,
 			hudBuilder: false,
@@ -47,6 +50,7 @@ describe("feature flags on the web", () => {
 		).toEqual({
 			arcade: true,
 			challenges: false,
+			crossServerChat: true,
 			exchangeWithdrawals: true,
 			fortune: false,
 			hudBuilder: true,

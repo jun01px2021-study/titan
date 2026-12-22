@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	gameServerTag,
 	globalLineServer,
 	hostnamePlace,
 	isServerAddress,
@@ -12,7 +13,7 @@ import type { ChatServerName } from "./servers";
 const de: ChatServerName = {
 	alias: "",
 	hostname: "titan.tf DE | MvM x1000",
-	ip: "51.116.171.204:27015",
+	ip: "203.0.113.10:27015",
 	place: "DE",
 };
 const hk: ChatServerName = {
@@ -24,7 +25,7 @@ const hk: ChatServerName = {
 const fresh: ChatServerName = {
 	alias: "",
 	hostname: "",
-	ip: "4.157.253.62:27015",
+	ip: "198.51.100.20:27015",
 	place: "US",
 };
 
@@ -32,9 +33,9 @@ const names = new Map([de, hk, fresh].map((s) => [s.ip, s]));
 
 describe("server names in Global (#1353)", () => {
 	test("addresses are never names", () => {
-		expect(isServerAddress("51.116.171.204:27015")).toBe(true);
+		expect(isServerAddress("203.0.113.10:27015")).toBe(true);
 		expect(isServerAddress("x1000.titan.tf:27015")).toBe(true);
-		expect(isServerAddress("20.239.95.250")).toBe(true);
+		expect(isServerAddress("192.0.2.30")).toBe(true);
 		expect(isServerAddress("x1000")).toBe(false);
 		expect(isServerAddress("titan.tf HK | x1000")).toBe(false);
 	});
@@ -65,6 +66,13 @@ describe("server names in Global (#1353)", () => {
 		expect(serverLabel(hk, "Unknown")).toBe("[HK] x1000");
 		expect(serverLabel(fresh, fresh.ip)).toBe("[US] Server");
 		expect(serverLabel(undefined, "1.2.3.4:27015")).toBe("Server");
+	});
+
+	test("game servers print the tag as place - name (#813)", () => {
+		expect(gameServerTag(serverLabel(de, de.ip))).toBe("DE - MvM x1000");
+		expect(gameServerTag("[HK] x1000")).toBe("HK - x1000");
+		expect(gameServerTag("Server")).toBe("Server");
+		expect(gameServerTag("Global")).toBe("Global");
 	});
 
 	test("website lines in Global stay Global", () => {

@@ -38,6 +38,9 @@ const NETWORK_WORD_RE = /^\s*(?:titan|winner)\.tf\s+/i;
 /** A place code right after the network's name ("titan.tf HK | x1000", "Titan.TF [SG] | MvM"). */
 const HOST_PLACE_RE = /^\s*(?:titan|winner)\.tf\s+\[?([a-z]{2,3})\]?(?!\w)/i;
 
+/** The place code in front of a server label ("[DE] MvM x1000"). */
+const LABEL_PLACE_RE = /^\[([A-Z]{2,3})\] /;
+
 /** The place code a hostname carries ("" when none; codes are upper case). */
 export function hostnamePlace(hostname: string): string {
 	const code = HOST_PLACE_RE.exec(hostname)?.[1] ?? "";
@@ -82,6 +85,14 @@ export const globalLineServer = (
 	row.channel === GLOBAL_CHAT_CHANNEL
 		? "Global"
 		: serverLabel(names.get(row.channel), row.serverName);
+
+/**
+ * The same label as the game servers print it before a relayed line:
+ * "[DE] Machine Attacks" reads "DE - Machine Attacks", the way the server
+ * names itself from its hostname (titantf/titan#813).
+ */
+export const gameServerTag = (label: string): string =>
+	label.replace(LABEL_PLACE_RE, "$1 - ");
 
 /** Registry names are read at most this often. */
 const NAMES_TTL_MS = 30_000;

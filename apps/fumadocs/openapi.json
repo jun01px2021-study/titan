@@ -5708,7 +5708,8 @@
 															"legendsHunt",
 															"wardrobe",
 															"hudBuilder",
-															"exchangeWithdrawals"
+															"exchangeWithdrawals",
+															"crossServerChat"
 														]
 													},
 													"updatedAt": {"type":["string","null"]},
@@ -5773,7 +5774,8 @@
 												"legendsHunt",
 												"wardrobe",
 												"hudBuilder",
-												"exchangeWithdrawals"
+												"exchangeWithdrawals",
+												"crossServerChat"
 											]
 										},
 										"updatedAt": {"type":["string","null"]},
@@ -5814,7 +5816,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"enum": ["arcade","challenges","fortune","legendsHunt","wardrobe","hudBuilder","exchangeWithdrawals"]
+							"enum": ["arcade","challenges","fortune","legendsHunt","wardrobe","hudBuilder","exchangeWithdrawals","crossServerChat"]
 						}
 					},
 					{
@@ -30240,7 +30242,8 @@
 											"legendsHunt",
 											"wardrobe",
 											"hudBuilder",
-											"exchangeWithdrawals"
+											"exchangeWithdrawals",
+											"crossServerChat"
 										]
 									},
 									"additionalProperties": {"type":"boolean"},
@@ -30251,7 +30254,8 @@
 										"legendsHunt",
 										"wardrobe",
 										"hudBuilder",
-										"exchangeWithdrawals"
+										"exchangeWithdrawals",
+										"crossServerChat"
 									]
 								}
 							}

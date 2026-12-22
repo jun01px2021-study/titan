@@ -55,6 +55,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Metal withdrawals: players turn gems into TF2 Refined Metal in the Withdraw metal tab on /gems. Off hides that tab and refuses new withdrawals (403 WITHDRAWALS_PAUSED). Orders already placed stay in the player's orders and history, and staff still deliver, fail or refund them from the order queue.",
 	},
+	crossServerChat: {
+		default: true,
+		description:
+			"Cross-server chat: every public chat line in game goes to all titan servers and the website's Global channel, shown there after a grey (place - server) tag. Team chat and commands stay local, and bans, gags and mutes stop a player's lines on every server. Off keeps public lines on their own server; !gc still sends one line everywhere.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

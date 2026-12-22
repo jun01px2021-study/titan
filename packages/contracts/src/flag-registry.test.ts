@@ -17,6 +17,7 @@ describe("feature flag registry", () => {
 		expect(defaultFeatureFlags()).toEqual({
 			arcade: true,
 			challenges: false,
+			crossServerChat: true,
 			exchangeWithdrawals: true,
 			fortune: false,
 			hudBuilder: true,
@@ -49,6 +50,7 @@ describe("feature flag registry", () => {
 		expect(unansweredFeatureFlags()).toEqual({
 			arcade: true,
 			challenges: false,
+			crossServerChat: true,
 			exchangeWithdrawals: true,
 			fortune: false,
 			hudBuilder: false,

@@ -199,6 +199,14 @@ export const playersLook = defineEvent({
 });
 
 export const ChatMessagePayload = z.object({
+	/**
+	 * A public `say` line the server offers to every titan server (auto
+	 * cross-server chat, titantf/titan#813). The API relays it like a global
+	 * line while the `crossServerChat` flag is on and the player is not
+	 * banned, gagged or muted on the network or over the relay cap; otherwise
+	 * it stays a local line. Carries `styled`.
+	 */
+	crossChat: z.boolean().default(false),
 	/** `true` for `!gc` / `!irc` messages (cross-server "IRC" chat). */
 	global: z.boolean().default(false),
 	map: optionalText(128),
@@ -218,7 +226,7 @@ export const ChatMessagePayload = z.object({
 export const chatMessage = defineEvent({
 	class: "social",
 	description:
-		"A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`.",
+		"A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`; a `crossChat` line (a public line, sent at the next tick) is relayed the same way while the `crossServerChat` flag is on and the player is not banned, gagged or muted on the network or over the relay cap, else kept local.",
 	domain: "players-chat",
 	emitters: ["titan-chat"],
 	limits: { perPlayerPerMinute: 40, perServerPerMinute: 600 },

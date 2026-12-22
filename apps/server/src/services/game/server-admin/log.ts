@@ -19,6 +19,7 @@ import { adminLog } from "@hype/game-contract";
 import { log as logger } from "evlog";
 
 import { gameCommXp } from "../../admin-xp/hooks-comms";
+import { markNetworkGag, networkGagChange } from "../../chat/network-gags";
 import { registerEvent, storePayloadAs } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
 import { hideIps, hidePayloadIps } from "./ip-bans";
@@ -158,6 +159,11 @@ export function registerAdminLog(): void {
 			).catch(() => undefined);
 		}
 		gameCommXp(ctx, p);
+		// A gag or mute here also keeps the player's lines off the other servers (#813).
+		const gag = networkGagChange(p.action);
+		if (gag && p.targetSteamId) {
+			await markNetworkGag(p.targetSteamId, gag, ctx.occurredAt);
+		}
 		ctx.audit({
 			kind: p.kind,
 			...(p.targetSteamId ? { targetSteamId: p.targetSteamId } : {}),

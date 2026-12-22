@@ -42,6 +42,7 @@ const admin = new mongoose.Types.ObjectId();
 const DEFAULTS = {
 	arcade: true,
 	challenges: false,
+	crossServerChat: true,
 	exchangeWithdrawals: true,
 	fortune: false,
 	hudBuilder: false,
@@ -103,6 +104,7 @@ describe("flag reads", () => {
 			"wardrobe",
 			"hudBuilder",
 			"exchangeWithdrawals",
+			"crossServerChat",
 		]);
 	});
 });

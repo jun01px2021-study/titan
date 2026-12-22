@@ -1,6 +1,6 @@
-// titan-chat: cross-server "IRC" chat (legacy titan/chat/global.sp; rows 100, 232,
-// 254, 256). `!gc <text>` emits an immediate global `chat.message` and prints it
-// locally. Lines from elsewhere (global lines of the other servers, website
+// titan-chat: cross-server chat (legacy titan/chat/global.sp; rows 100, 232, 254,
+// 256). Public lines are relayed by themselves (say.sp); `!gc <text>` emits one at
+// once and prints it here. Lines from elsewhere (relayed lines, website
 // lines posted into this server's channel) arrive through ONE open listen call:
 // GET /chat/messages stays open at the API, which answers it the moment a line
 // for this server is saved; the answer is printed and the next call starts in

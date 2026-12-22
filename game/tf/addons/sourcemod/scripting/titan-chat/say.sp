@@ -12,9 +12,9 @@
 //     titan_chat_spam_window s of the last): from the titan_chat_spam_warn-th
 //     repeat with a warning, a 20 s gag at titan_chat_spam_gag. Words that run a
 //     command without "!" (titan_chat_spam_exempt: rtd, rtv, nominate...) never count;
-//  6. the line is logged as `chat.message` and broadcast with the rank
-//     prefix, dyes, mentions, spoilers and easter eggs. Players with the
-//     `hideChat` setting do not receive other players' lines.
+//  6. the line is logged as `chat.message`, a public one for every titan server
+//     (Say_IsCrossChat), and broadcast with the rank prefix, dyes, mentions, spoilers and
+//     easter eggs. Players with `hideChat` do not receive other players' lines.
 
 static char g_sLastMessage[MAXPLAYERS + 1][CHAT_MAX_MESSAGE];
 static int g_iStrikes[MAXPLAYERS + 1];
@@ -148,6 +148,18 @@ static bool Say_IsSpam(int client, const char[] message)
 	return false;
 }
 
+/**
+ * Auto cross-server chat (titantf/titan#813): this public line is offered to every titan
+ * server. Team chat and commands ("!cmd", "/cmd", words like "rtv" that run one) stay here,
+ * and so do the lines of a player staff muted. The API has the last word: the
+ * `crossServerChat` flag, bans, gags of the other servers and the relay cap.
+ */
+static bool Say_IsCrossChat(int client, const char[] message, bool teamOnly)
+{
+	return !teamOnly && message[0] != '!' && message[0] != '/' && !Say_IsExemptTrigger(message)
+		&& !(g_bBaseComm && BaseComm_IsClientMuted(client));
+}
+
 public Action Listener_Say(int client, const char[] command, int argc)
 {
 	if (!Chat_IsHuman(client))
@@ -200,7 +212,13 @@ public Action Listener_Say(int client, const char[] command, int argc)
 	}
 	bool teamOnly = StrEqual(command, "say_team");
 	Cache_RefreshAllSettings();
-	Say_Log(client, message, false, teamOnly);
+	bool crossChat = Say_IsCrossChat(client, message, teamOnly);
+	char styled[CHAT_MAX_FORMATTED];
+	if (crossChat)
+	{
+		Say_FormatStyled(client, message, false, spoiler, false, styled, sizeof(styled));
+	}
+	Say_Log(client, message, false, teamOnly, styled, crossChat);
 	Say_Broadcast(client, message, teamOnly, spoiler);
 	return Plugin_Handled;
 }
@@ -238,11 +256,13 @@ public Action Timer_ChatFlush(Handle timer)
 }
 
 /**
- * Emit `chat.message` (immediately for global lines, at the next tick for the
- * others). A global line carries `styled` (Say_FormatStyled), which the other
- * servers print as it is after the grey server tag (titantf/titan#813).
+ * Emit `chat.message`: at once for a `!gc` line, at the next tick for a public line
+ * offered to every server (`crossChat`; it keeps its normal lifetime, so an API outage
+ * does not cost the chat history), a little later for the others. Lines for other
+ * servers carry `styled` (Say_FormatStyled), which those print as it is after the grey
+ * server tag (titantf/titan#813).
  */
-void Say_Log(int client, const char[] message, bool global, bool teamOnly, const char[] styled = "")
+void Say_Log(int client, const char[] message, bool global, bool teamOnly, const char[] styled = "", bool crossChat = false)
 {
 	if (!g_bApi)
 	{
@@ -253,6 +273,7 @@ void Say_Log(int client, const char[] message, bool global, bool teamOnly, const
 	JSONObject payload = new JSONObject();
 	payload.SetString("message", message);
 	payload.SetBool("global", global);
+	payload.SetBool("crossChat", crossChat);
 	payload.SetBool("teamOnly", teamOnly);
 	payload.SetInt("team", GetClientTeam(client));
 	payload.SetString("map", map);
@@ -262,7 +283,12 @@ void Say_Log(int client, const char[] message, bool global, bool teamOnly, const
 	}
 	TitanAPI_Emit(client, TITAN_EV_CHAT_MESSAGE, payload, global ? TitanEmit_Immediate : TITAN_EV_CHAT_MESSAGE_FLAGS);
 	delete payload;
-	if (!global)
+	if (crossChat)
+	{
+		g_fLastChatFlush = GetEngineTime();
+		TitanAPI_RequestFlush();
+	}
+	else if (!global)
 	{
 		Say_RequestFlush();
 	}
