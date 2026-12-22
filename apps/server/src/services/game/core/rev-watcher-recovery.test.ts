@@ -178,9 +178,9 @@ describe("rev watcher recovery", () => {
 			.insertOne({ steamId: missed });
 
 		await eventually(() => logs.some((l) => l.includes("resume token lost")));
-		expect(await walletRev(missed)).toBeTruthy();
-		expect(streams.length).toBe(2);
+		await eventually(async () => Boolean(await walletRev(missed)));
 		await eventually(() => w.state() === "running");
+		expect(streams.length).toBe(2);
 		// The new stream started from now (no resumeAfter with the dead token).
 		const later = nextSteamId();
 		await seen(later);

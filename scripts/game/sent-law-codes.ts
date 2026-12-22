@@ -11,8 +11,13 @@ export const SCRIPTING = join(
 const DEFINE = /^#define (?<name>LAW_[A-Z0-9_]+) "(?<value>[a-z0-9_]+)"/gmu;
 const COMMENT = /\/\*[\s\S]*?\*\/|\/\/.*/gu;
 const CONSTANT = /\bLAW_[A-Z0-9_]+\b/gu;
-/** Any call that sends progress: Law_Fire, Law_FireAll or Law_Progress. */
-const SENDING_CALL = /\bLaw_(?:Fire|FireAll|Progress)\([^;]*/gu;
+/**
+ * Any call that sends progress: Law_Fire, Law_FireAll, Law_Progress, or a
+ * plugin's own wrapper of Law_Progress. Also a `laws` table, which a plugin
+ * picks its code from (titan-seasonal/boss.sp).
+ */
+const SENDING_CALL =
+	/\b(?:Law_(?:Fire|FireAll|Progress)|(?:Bounty|Legends|Seasonal)_Law|Cons_LawProgress)\([^;]*|\blaws\[\]\[\] = [^;]*/gu;
 
 /** Plugin source without its comments: a code named in a comment is not sent. */
 export const source = (path: string) =>
