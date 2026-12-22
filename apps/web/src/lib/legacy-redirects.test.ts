@@ -20,6 +20,8 @@ import {
 
 const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/g;
 const QUERY = /[?#].*$/;
+/** An open-ended last part (`/bank/:path*`), which may stand for nothing. */
+const REST = /\/:\w+\*$/;
 
 /** Sample values for the `:name` segments of legacy sources. */
 const SAMPLE: Record<string, string> = {
@@ -101,7 +103,8 @@ describe("legacy redirects", () => {
 			if (destination.startsWith("/api/")) {
 				continue;
 			}
-			expect(served(sample(destination)), destination).toBe(true);
+			const page = sample(destination.replace(REST, ""));
+			expect(served(page), destination).toBe(true);
 		}
 	});
 
