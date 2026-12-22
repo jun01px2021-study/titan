@@ -143,7 +143,9 @@ async function answerInBrowser(context, name) {
 		for (const write of own ? writes : []) {
 			const match = write.method === method && write.path.exec(pathname);
 			if (match) {
-				await route.fulfill({ json: write.answer(match) });
+				await route.fulfill({
+					json: write.answer(match, request.postDataJSON()),
+				});
 				console.log(`${name}: ${method} ${pathname} answered with test data`);
 				return;
 			}
