@@ -927,14 +927,14 @@ Result:
         "null"
       ]
     },
+    "record": {
+      "type": "boolean"
+    },
     "missionId": {
       "type": [
         "string",
         "null"
       ]
-    },
-    "record": {
-      "type": "boolean"
     },
     "rows": {
       "type": "integer",
@@ -947,8 +947,8 @@ Result:
   },
   "required": [
     "best",
-    "missionId",
     "record",
+    "missionId",
     "rows",
     "sessionId"
   ]
