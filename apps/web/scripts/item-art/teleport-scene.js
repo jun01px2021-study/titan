@@ -74,7 +74,7 @@ export const randomTeleport = {
 	build: buildSign,
 	fit: 0.78,
 	async load() {
-		teleporter = await wikiRender("RED_Teleporter.png");
+		teleporter = await wikiRender("0/09/RED_Teleporter.png");
 	},
 	overlay(ctx, size) {
 		place(

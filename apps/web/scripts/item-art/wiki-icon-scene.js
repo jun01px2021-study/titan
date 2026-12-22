@@ -18,7 +18,7 @@ function wikiIcon(file, fit = 0.84) {
 	};
 }
 
-export const necroSmashEveryone = wikiIcon("Backpack_Necro_Smasher.png");
-export const giftapult = wikiIcon("Backpack_Giftapult.png");
-export const giftWrap = wikiIcon("Backpack_Gift_Wrap.png");
-export const mvmTourTicket = wikiIcon("Backpack_Tour_of_Duty_Ticket.png");
+export const necroSmashEveryone = wikiIcon("1/13/Backpack_Necro_Smasher.png");
+export const giftapult = wikiIcon("c/cf/Backpack_Giftapult.png");
+export const giftWrap = wikiIcon("6/64/Backpack_Gift_Wrap.png");
+export const mvmTourTicket = wikiIcon("9/9b/Backpack_Tour_of_Duty_Ticket.png");

@@ -124,11 +124,11 @@ function bossEgg(file, tint) {
 	};
 }
 
-export const horsemannEgg = bossEgg("HHH.png", ORANGE);
-export const legendEgg1 = bossEgg("Medic.png", RED);
-export const legendEgg2 = bossEgg("Heavy.png", BLU);
-export const legendEgg3 = bossEgg("Soldier.png", RED);
-export const legendEgg4 = bossEgg("Pyro.png", RED);
-export const legendEgg5 = bossEgg("Sniper.png", BLU);
-export const legendEgg6 = bossEgg("Engineer.png", RED);
-export const legendEgg7 = bossEgg("Spy.png", BLU);
+export const horsemannEgg = bossEgg("c/cd/HHH.png", ORANGE);
+export const legendEgg1 = bossEgg("2/26/Medic.png", RED);
+export const legendEgg2 = bossEgg("0/08/Heavy.png", BLU);
+export const legendEgg3 = bossEgg("7/7b/Soldier.png", RED);
+export const legendEgg4 = bossEgg("c/c8/Pyro.png", RED);
+export const legendEgg5 = bossEgg("8/8f/Sniper.png", BLU);
+export const legendEgg6 = bossEgg("d/d8/Engineer.png", RED);
+export const legendEgg7 = bossEgg("3/36/Spy.png", BLU);

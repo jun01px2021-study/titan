@@ -22,11 +22,11 @@ function group(figures) {
 }
 
 export const changeClass = group([
-	{ box: { h: 0.86, w: 0.66, x: 0.03, y: 0.06 }, file: "Heavy.png" },
-	{ box: { h: 0.74, w: 0.44, x: 0.55, y: 0.2 }, file: "Scout.png" },
+	{ box: { h: 0.86, w: 0.66, x: 0.03, y: 0.06 }, file: "0/08/Heavy.png" },
+	{ box: { h: 0.74, w: 0.44, x: 0.55, y: 0.2 }, file: "6/69/Scout.png" },
 ]);
 
 export const giantYourself = group([
-	{ box: { h: 0.9, w: 0.74, x: 0.24, y: 0.04 }, file: "Soldier.png" },
-	{ box: { h: 0.45, w: 0.4, x: 0.02, y: 0.51 }, file: "Soldier.png" },
+	{ box: { h: 0.9, w: 0.74, x: 0.24, y: 0.04 }, file: "7/7b/Soldier.png" },
+	{ box: { h: 0.45, w: 0.4, x: 0.02, y: 0.51 }, file: "7/7b/Soldier.png" },
 ]);

@@ -96,9 +96,8 @@ export async function remoteImage(path) {
 	return image;
 }
 
-/** The path of a TF2 Wiki file for remoteImage(). */
-export const wikiFile = (name) =>
-	`wiki.teamfortress.com/wiki/Special:FilePath/${name}`;
+/** A TF2 Wiki image ("6/69/Scout.png", its address there) for remoteImage(). */
+export const wikiFile = (path) => `wiki.teamfortress.com/w/images/${path}`;
 
 /** An image cut to its visible pixels, as a canvas. */
 export function trimmed(image) {
