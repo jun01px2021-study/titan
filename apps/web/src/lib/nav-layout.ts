@@ -22,8 +22,11 @@ export const RAIL_OPEN_COOKIE = "titan-rail-open";
 /** The sidebar's one section. */
 export const NAV_SECTION = "main";
 
-/** A menu entry's id in a saved layout: `/chat` is `chat`. */
-export const navId = (href: string) => href.slice(1);
+/**
+ * A menu entry's id in a saved layout: `/chat` is `chat`, `/arcade/giveaways`
+ * is `arcade.giveaways` (a cookie would have to escape the slash).
+ */
+export const navId = (href: string) => href.slice(1).replaceAll("/", ".");
 
 export interface SavedNav {
 	layout: NavLayout;

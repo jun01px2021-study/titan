@@ -31,7 +31,7 @@ import type { Viewer } from "./shared";
 import { listStaffThreads } from "./staff-lists";
 import { createThread } from "./threads";
 
-type Player = Viewer & { steamId: string; name: string };
+type Player = Viewer & { name: string; role: string; steamId: string };
 
 let seq = 0;
 async function makeUser(role = "user"): Promise<Player> {

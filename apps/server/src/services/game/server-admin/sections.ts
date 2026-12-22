@@ -67,7 +67,7 @@ export function registerServerAdminSections(): void {
 		load: () => contentSectionBody(),
 	});
 	registerServerSection(applicationsSection.name, {
-		load: () => applicationsSectionBody(),
+		load: () => Promise.resolve(applicationsSectionBody()),
 	});
 	registerServerSection(ipBansSection.name, {
 		load: ({ server }) => ipBansSectionBody(server),
