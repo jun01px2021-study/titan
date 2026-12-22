@@ -21,6 +21,7 @@ import {
 	isStaff,
 	mustLoad,
 } from "./access";
+import { linkedContractIds } from "./contracts";
 import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
 import type { ObjectIdT, Session } from "./types";
@@ -95,12 +96,14 @@ export async function createEvent(
 				hostId: new ObjectId(actor.userId),
 				hostSteamId: actor.steamId ?? null,
 			});
+	const contractIds = await linkedContractIds(actor, input.contractIds, []);
 
 	const base = {
 		banner: input.banner,
 		canRegister: input.canRegister,
 		challengeSetId:
 			staff && input.challengeSetId ? new ObjectId(input.challengeSetId) : null,
+		contractIds,
 		description: input.description,
 		hostId: host.hostId,
 		hostSteamId: host.hostSteamId,
@@ -236,10 +239,17 @@ export async function updateEvent(
 		const picked = await pickedHost(actor, input, session);
 		const { challengeSetId, hostId, hostSteamId, repeatEnd, repeatInterval } =
 			privilegedFields(actor, root, input, picked);
+		const contractIds = await linkedContractIds(
+			actor,
+			input.contractIds,
+			root.contractIds ?? [],
+			session
+		);
 		const shared = {
 			banner: input.banner,
 			canRegister: input.canRegister,
 			challengeSetId,
+			contractIds,
 			description: input.description,
 			hostId,
 			hostSteamId,

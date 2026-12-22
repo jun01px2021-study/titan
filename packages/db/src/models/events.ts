@@ -48,6 +48,11 @@ const eventSchema = new Schema(
 		banner: { default: "", type: String }, // banner (https URL; empty → default background)
 		canRegister: { default: false, type: Boolean }, // can_register (RSVP enabled)
 		challengeSetId: { ref: "ChallengeSet", type: ObjectId }, // challenge_set_id (0 → unset)
+		/** Workshop contracts linked by the host or staff (#1148, new on titan.tf). */
+		contractIds: {
+			default: [],
+			type: [{ ref: "PlayerContract", type: ObjectId }],
+		},
 		deleted: { default: false, type: Boolean }, // deleted (soft delete / rejected)
 		description: { default: "", type: String }, // description (markdown)
 		/** End of the event. `endAt == startAt` = all-day event. Unset = legacy end 0 (no end). */

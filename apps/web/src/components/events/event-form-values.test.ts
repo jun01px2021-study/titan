@@ -28,6 +28,7 @@ describe("newEventValues", () => {
 			boosts: [],
 			canRegister: false,
 			challengeSetId: null,
+			contractIds: [],
 			hostId: null,
 			repeatEnd: null,
 			repeatInterval: "none",

@@ -22,6 +22,7 @@ import {
 	profilesFor,
 	VISIBLE,
 } from "./access";
+import { eventContracts } from "./contracts";
 import { integrations, safely } from "./integrations";
 import { goingProfiles, packRecap } from "./recap";
 import { rsvpMap } from "./rsvp";
@@ -262,35 +263,37 @@ export async function eventDetail(
 	const [dto] = await toDtos([event], viewer);
 	const ended = effectiveEnd(event).getTime() < Date.now();
 	const setId = event.challengeSetId;
-	const [boosts, series, challenge, server, going, recap] = await Promise.all([
-		// Children inherit the root's bonuses.
-		EventBoostModel.find({ eventId: { $in: [event._id, rootId] } })
-			.sort({ _id: 1 })
-			.lean(),
-		EventModel.find({
-			_id: { $ne: event._id },
-			$or: [{ _id: rootId }, { parentId: rootId }],
-			...(staff ? {} : { deleted: false }),
-		})
-			.sort({ startAt: 1 })
-			.limit(400)
-			.select({ _id: 1, deleted: 1, endAt: 1, startAt: 1 })
-			.lean<Pick<EventLean, "_id" | "deleted" | "endAt" | "startAt">[]>(),
-		event.challengeSetId
-			? safely(
-					() => integrations().challengeSet(String(event.challengeSetId)),
-					null
-				)
-			: Promise.resolve(null),
-		event.serverIp
-			? safely(() => integrations().serverStatus(event.serverIp), null)
-			: Promise.resolve(null),
-		event.canRegister ? safely(() => goingProfiles(event._id), []) : [],
-		// The recap: who finished the pack, once the event is over.
-		ended && setId
-			? safely<EventRecap | null>(() => packRecap(setId), null)
-			: null,
-	]);
+	const [boosts, series, challenge, contracts, server, going, recap] =
+		await Promise.all([
+			// Children inherit the root's bonuses.
+			EventBoostModel.find({ eventId: { $in: [event._id, rootId] } })
+				.sort({ _id: 1 })
+				.lean(),
+			EventModel.find({
+				_id: { $ne: event._id },
+				$or: [{ _id: rootId }, { parentId: rootId }],
+				...(staff ? {} : { deleted: false }),
+			})
+				.sort({ startAt: 1 })
+				.limit(400)
+				.select({ _id: 1, deleted: 1, endAt: 1, startAt: 1 })
+				.lean<Pick<EventLean, "_id" | "deleted" | "endAt" | "startAt">[]>(),
+			event.challengeSetId
+				? safely(
+						() => integrations().challengeSet(String(event.challengeSetId)),
+						null
+					)
+				: Promise.resolve(null),
+			safely(() => eventContracts(event.contractIds, viewer), []),
+			event.serverIp
+				? safely(() => integrations().serverStatus(event.serverIp), null)
+				: Promise.resolve(null),
+			event.canRegister ? safely(() => goingProfiles(event._id), []) : [],
+			// The recap: who finished the pack, once the event is over.
+			ended && setId
+				? safely<EventRecap | null>(() => packRecap(setId), null)
+				: null,
+		]);
 	const host = isHost(viewer, event);
 	return {
 		boosts: boosts.map((b) => ({
@@ -300,6 +303,7 @@ export async function eventDetail(
 			text: b.text,
 		})),
 		challenge,
+		contracts,
 		event: {
 			...(dto as EventDto),
 			description: event.description,
@@ -329,10 +333,11 @@ export async function eventDetail(
 }
 
 /** Data needed to pre-fill the edit form (series root), with its host. */
-export async function eventForEdit(root: EventLean) {
-	const [boosts, profiles] = await Promise.all([
+export async function eventForEdit(root: EventLean, editor: Actor) {
+	const [boosts, profiles, contracts] = await Promise.all([
 		EventBoostModel.find({ eventId: root._id }).sort({ _id: 1 }).lean(),
 		profilesFor([root.hostId]),
+		eventContracts(root.contractIds, editor, true),
 	]);
 	const hostId = root.hostId ? String(root.hostId) : null;
 	return {
@@ -344,6 +349,8 @@ export async function eventForEdit(root: EventLean) {
 		})),
 		canRegister: root.canRegister,
 		challengeSetId: root.challengeSetId ? String(root.challengeSetId) : null,
+		contractIds: (root.contractIds ?? []).map(String),
+		contracts,
 		description: root.description,
 		endAt: (root.endAt ?? root.startAt).toISOString(),
 		host: hostId ? (profiles.get(hostId) ?? null) : null,

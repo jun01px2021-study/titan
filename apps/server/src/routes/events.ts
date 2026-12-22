@@ -256,7 +256,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 		if (!canEdit(actor, root)) {
 			throw forbidden("You cannot edit this event");
 		}
-		return c.json(await eventForEdit(root));
+		return c.json(await eventForEdit(root, actor));
 	})
 
 	/** PATCH /api/events/:id → edit the series (host or admin). */

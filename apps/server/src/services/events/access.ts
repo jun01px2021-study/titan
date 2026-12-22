@@ -42,6 +42,8 @@ export interface EventLean {
 	banner: string;
 	canRegister: boolean;
 	challengeSetId?: ObjectIdT | null;
+	/** Workshop contracts (#1148); unset on events from before. */
+	contractIds?: ObjectIdT[] | null;
 	createdAt: Date;
 	deleted: boolean;
 	description: string;

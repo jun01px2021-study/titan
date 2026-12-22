@@ -5,7 +5,8 @@
 // and the in-game ConTracker text. Every gate is shown before sending (level
 // and account age with the player's own numbers, credits, limits); the
 // server checks all of it again. `from` starts the draft from an existing
-// contract (Duplicate, #1003).
+// contract (Duplicate, #1003). `embed` runs it inside another page's dialog
+// (the event form, #1148).
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	type PlayerContractLawCode,
@@ -25,6 +26,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import {
+	type Draft,
 	draftProblems,
 	EMPTY_DRAFT,
 	fromContract,
@@ -38,17 +40,40 @@ import { Preview } from "./preview";
 import { Receipt, ReceiptBar } from "./receipt";
 import { Submitted } from "./submitted";
 
+/** Inside a dialog of another page: that page keeps the state and goes on. */
+export interface DesignerEmbed {
+	/** Key of the payment, so paying again after reopening never pays twice. */
+	attempt: ReturnType<typeof useAttemptKey>;
+	/** The unfinished draft to go on with, or null for a blank one. */
+	draft: Draft | null;
+	/** Paid and posted; runs even when the dialog was closed meanwhile. */
+	onCreated: (result: PlayerContractCreateResult) => void;
+	onDraftChange: (draft: Draft) => void;
+	/** Not posted, and why (also shown in the designer while it is open). */
+	onFailed: (message: string) => void;
+}
+
+const failureText = (error: Error) =>
+	error instanceof ApiError
+		? error.message
+		: "Something went wrong. Try again.";
+
 export function ContractDesigner({
 	author,
+	embed,
 	from,
 	options,
 }: {
 	author: { avatar: string; name: string; steamId: string };
+	embed?: DesignerEmbed;
 	/** The contract to duplicate, or null for a blank draft. */
 	from: PlayerContractDetail | null;
 	options: PlayerContractOptions;
 }) {
-	const [draft, setDraft] = useState(() => {
+	const [draft, setDraft] = useState<Draft>(() => {
+		if (embed?.draft) {
+			return embed.draft;
+		}
 		const copy = from ? fromContract(from, options) : null;
 		if (copy && copy.tasks.length > 0) {
 			return copy;
@@ -68,7 +93,12 @@ export function ContractDesigner({
 		};
 	});
 	const [view, setView] = useState<"design" | "preview">("design");
-	const attempt = useAttemptKey();
+	const ownAttempt = useAttemptKey();
+	const attempt = embed?.attempt ?? ownAttempt;
+	const changeDraft = (next: Draft) => {
+		setDraft(next);
+		embed?.onDraftChange(next);
+	};
 	const money = receipt(draft, options.balanceCents, options.todayFundedCents);
 	const problems = draftProblems(draft);
 	if (draft.tasks.length === 0) {
@@ -86,9 +116,16 @@ export function ContractDesigner({
 				}
 			);
 		},
-		onSuccess: () => attempt.reset(),
+		onError: (error) => {
+			attempt.settle(error);
+			embed?.onFailed(failureText(error));
+		},
+		onSuccess: (result) => {
+			attempt.reset();
+			embed?.onCreated(result);
+		},
 	});
-	if (create.data) {
+	if (create.data && !embed) {
 		return <Submitted result={create.data} />;
 	}
 	const input = toInput(draft);
@@ -111,9 +148,7 @@ export function ContractDesigner({
 		<div className="space-y-2">
 			{create.error ? (
 				<p className="text-destructive text-sm" role="alert">
-					{create.error instanceof ApiError
-						? create.error.message
-						: "Something went wrong. Try again."}
+					{failureText(create.error)}
 				</p>
 			) : null}
 			{problems.length > 0 ? (
@@ -125,7 +160,7 @@ export function ContractDesigner({
 			) : null}
 			<Button
 				className="w-full"
-				disabled={blocked || create.isPending}
+				disabled={blocked || create.isPending || create.isSuccess}
 				onClick={() => create.mutate()}
 				size="lg"
 			>
@@ -179,15 +214,26 @@ export function ContractDesigner({
 				<div
 					className={cn("space-y-4", view === "preview" && "hidden lg:block")}
 				>
-					<DesignerFields draft={draft} onChange={setDraft} options={options} />
+					<DesignerFields
+						draft={draft}
+						onChange={changeDraft}
+						options={options}
+					/>
 					<div className="space-y-4 lg:hidden">
 						<Receipt lines={money.lines} />
 						{submit}
 					</div>
-					<ReceiptBar lines={money.lines} />
+					<ReceiptBar className={embed && "bottom-0"} lines={money.lines} />
 				</div>
 				<aside className={cn(view === "design" && "hidden lg:block")}>
-					<div className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+					<div
+						className={cn(
+							"space-y-4 lg:sticky lg:overflow-y-auto",
+							embed
+								? "lg:top-0 lg:max-h-[calc(100dvh-8rem)]"
+								: "lg:top-20 lg:max-h-[calc(100vh-6rem)]"
+						)}
+					>
 						<div className="hidden space-y-4 lg:block">
 							<Receipt lines={money.lines} />
 							{submit}

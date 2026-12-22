@@ -8,6 +8,10 @@ import type { RewardView } from "./challenges";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { CursorPage, PageResult } from "./pagination";
+import type { PlayerContractSummary } from "./player-contracts";
+
+/** Most Workshop contracts one event links. */
+export const EVENT_CONTRACTS_MAX = 5;
 
 export type RsvpResponse = "yes" | "maybe" | "no";
 export type RepeatInterval = "none" | "day" | "week" | "month" | "year";
@@ -111,6 +115,11 @@ export interface EventRecap {
 export interface EventDetail {
 	boosts: EventBoostItem[];
 	challenge: EventChallenge | null;
+	/**
+	 * The Workshop contracts linked to the event that the viewer may see
+	 * (#1148). Absent from an older server.
+	 */
+	contracts?: PlayerContractSummary[];
 	event: EventItem & {
 		description: string;
 		descriptionHtml: string;
@@ -139,6 +148,8 @@ export interface EventFormValues {
 	boosts: { icon: string; iconBg: string; text: string }[];
 	canRegister: boolean;
 	challengeSetId: string | null;
+	/** Workshop contracts of the event: the host's own, or any for staff. */
+	contractIds: string[];
 	description: string;
 	endAt: string;
 	/**
@@ -157,6 +168,8 @@ export interface EventFormValues {
 }
 
 export interface EventForEdit extends EventFormValues {
+	/** Those of `contractIds` the editor may see. */
+	contracts: PlayerContractSummary[];
 	/** The current host (null when the event is hosted by Titan). */
 	host: PublicProfile | null;
 	id: string;

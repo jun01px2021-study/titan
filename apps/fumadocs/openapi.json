@@ -38797,6 +38797,7 @@
 									},
 									"canRegister": {"default":false,"type":"boolean"},
 									"challengeSetId": {"default":null,"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},
+									"contractIds": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"description": {"default":"","type":"string","maxLength":20000},
 									"endAt": {
 										"anyOf": [
@@ -38954,6 +38955,7 @@
 									},
 									"canRegister": {"default":false,"type":"boolean"},
 									"challengeSetId": {"default":null,"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},
+									"contractIds": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"description": {"default":"","type":"string","maxLength":20000},
 									"endAt": {
 										"anyOf": [

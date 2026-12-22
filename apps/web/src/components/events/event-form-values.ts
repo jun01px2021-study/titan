@@ -27,6 +27,7 @@ export function newEventValues(now = new Date()): EventFormValues {
 		boosts: [],
 		canRegister: false,
 		challengeSetId: null,
+		contractIds: [],
 		description: "",
 		endAt: toLocalInput(new Date(start.getTime() + HOUR_MS)),
 		hostId: null,

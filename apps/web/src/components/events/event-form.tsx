@@ -1,6 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+import type { PlayerContractSummary } from "@hype/contracts/player-contracts";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -18,6 +19,12 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { EventBoostsEditor } from "./event-boosts-editor";
 import { EventChallengeField } from "./event-challenge-field";
+import { EventContractDialogs } from "./event-contract-dialogs";
+import {
+	type EventContractDialog,
+	EventContractsField,
+	knownContracts,
+} from "./event-contracts-field";
 import {
 	DateTimeField,
 	FieldBox,
@@ -70,6 +77,17 @@ export function EventForm({
 	const [hostPick, setHostPick] = useState<PickedPlayer | null>(() =>
 		pickedFromProfile(initial?.host)
 	);
+	// The Workshop contracts the editor may see, by id: those saved on the
+	// event, then each one created or picked here.
+	const [known, setKnown] = useState(() => knownContracts(initial));
+	const [dialog, setDialog] = useState<EventContractDialog | null>(null);
+	const addContract = (contract: PlayerContractSummary) => {
+		setKnown((k) => new Map(k).set(contract.id, contract));
+		setValues((v) => ({
+			...v,
+			contractIds: [...new Set([...v.contractIds, contract.id])],
+		}));
+	};
 	const set = <K extends keyof EventFormValues>(
 		key: K,
 		value: EventFormValues[K]
@@ -106,207 +124,226 @@ export function EventForm({
 		: null;
 
 	return (
-		<form
-			className="space-y-4"
-			noValidate
-			onSubmit={form.onSubmit(
-				() => save.mutate(values),
-				() => ({ title: values.title.trim() ? null : "Enter a title." })
-			)}
-		>
-			{staff ? null : (
-				<Alert>
-					<InfoIcon />
-					<AlertDescription>
-						Events created by players must go through a review process by the
-						moderation team before they appear to the public in the calendar.
-					</AlertDescription>
-				</Alert>
-			)}
+		<>
+			<form
+				className="space-y-4"
+				noValidate
+				onSubmit={form.onSubmit(
+					() => save.mutate(values),
+					() => ({ title: values.title.trim() ? null : "Enter a title." })
+				)}
+			>
+				{staff ? null : (
+					<Alert>
+						<InfoIcon />
+						<AlertDescription>
+							Events created by players must go through a review process by the
+							moderation team before they appear to the public in the calendar.
+						</AlertDescription>
+					</Alert>
+				)}
 
-			<Section step={1} title="Event details">
-				<FieldBox
-					error={form.error("title")}
-					htmlFor="title"
-					label="Title *"
-					wide
-				>
-					<Input maxLength={120} required {...textInput("title")} />
-				</FieldBox>
-				<FieldBox
-					error={form.error("banner")}
-					htmlFor="banner"
-					label="Banner"
-					note="A wide picture. Leave empty for a default background."
-					wide
-				>
-					<PictureField
-						id="banner"
-						onChange={(address) => {
-							set("banner", address);
-							form.clear("banner");
-						}}
-						value={values.banner}
-						{...form.invalid("banner")}
-					/>
-				</FieldBox>
-				<FieldBox htmlFor="description" label="Details" wide>
-					<MarkdownEditor
-						id="description"
-						maxLength={20_000}
-						onChange={(v) => set("description", v)}
-						placeholder="Describe your event (Markdown supported)"
-						value={values.description}
-					/>
-				</FieldBox>
-			</Section>
-
-			<Section step={2} title="Additional details">
-				<FieldBox error={form.error("link")} htmlFor="link" label="Link">
-					<Input placeholder="https://" type="url" {...textInput("link")} />
-				</FieldBox>
-				<FieldBox
-					error={form.error("serverIp")}
-					htmlFor="ip"
-					label="Server IP"
-					note="Shows a Connect button. Pick a Titan server or type any address."
-				>
-					<EventServerField
-						onChange={(address) => set("serverIp", address)}
-						value={values.serverIp}
-					/>
-				</FieldBox>
-				{staff ? (
+				<Section step={1} title="Event details">
 					<FieldBox
-						htmlFor="challenge"
-						label="Campaign"
-						note="If this event is tied to a campaign, pick it here."
+						error={form.error("title")}
+						htmlFor="title"
+						label="Title *"
 						wide
 					>
-						<EventChallengeField
-							onChange={(id) => set("challengeSetId", id)}
-							value={values.challengeSetId}
-						/>
-					</FieldBox>
-				) : null}
-				<EventHostField
-					admin={admin}
-					creating={!eventId}
-					host={initial?.host ?? null}
-					onHostChange={(player) => {
-						setHostPick(player);
-						set("hostId", player?.id ?? null);
-					}}
-					onSystemChange={(v) => set("system", v)}
-					picked={hostPick}
-					staff={staff}
-					system={values.system}
-				/>
-				<FieldBox
-					htmlFor="tags"
-					label="Tags"
-					note="Press Enter after each tag."
-					wide
-				>
-					<EventTagsInput
-						id="tags"
-						onChange={(tags) => set("tags", tags)}
-						value={values.tags}
-					/>
-				</FieldBox>
-				{staff ? (
-					<SwitchField
-						checked={raid}
-						id="raid"
-						label="Scheduled raid"
-						note="A raid on the Titan server picked above: legends keep coming from start to end, and it is listed in game (!raids) and on the Raids page. Add a bonus below for its boost."
-						onCheckedChange={setRaid}
-					/>
-				) : null}
-				<SwitchField
-					checked={values.canRegister}
-					id="registration"
-					label="Registration"
-					note="Users can indicate whether they are going, interested or cannot attend."
-					onCheckedChange={(v) => set("canRegister", v)}
-				/>
-			</Section>
-
-			{staff ? (
-				<Section hint="(optional)" step={3} title="Bonuses">
-					<EventBoostsEditor
-						onChange={(boosts) => set("boosts", boosts)}
-						value={values.boosts}
-					/>
-				</Section>
-			) : null}
-
-			<Section step={staff ? 4 : 3} title="Event time">
-				<DateTimeField
-					disabled={!hydrated}
-					error={form.error("from")}
-					label="From *"
-					note={
-						timeZone
-							? `In your time zone (${timeZone}). Everyone sees it in theirs.`
-							: undefined
-					}
-					onNow={() => set("startAt", toLocalInput(new Date()))}
-					{...timeInput("startAt", "from")}
-				/>
-				<DateTimeField
-					disabled={allDay || !hydrated}
-					error={form.error("to")}
-					label="To *"
-					onNow={() => set("endAt", toLocalInput(new Date()))}
-					{...timeInput("endAt", "to")}
-				/>
-				<div className="flex items-center gap-3 md:col-span-2">
-					<Switch
-						checked={allDay}
-						id="allday"
-						onCheckedChange={(v) => setValues((s) => withAllDay(s, v))}
-					/>
-					<Label htmlFor="allday">All-day event</Label>
-				</div>
-			</Section>
-
-			{admin ? (
-				<Section step={staff ? 5 : 4} title="Event repeat">
-					<FieldBox htmlFor="repeat" label="Repeat">
-						<OptionSelect
-							id="repeat"
-							onValueChange={(next) =>
-								set("repeatInterval", next as RepeatInterval)
-							}
-							options={REPEAT_OPTIONS}
-							value={values.repeatInterval}
-						/>
+						<Input maxLength={120} required {...textInput("title")} />
 					</FieldBox>
 					<FieldBox
-						htmlFor="repeat-end"
-						label="End repeat"
-						note="Ignored if no repeat is selected. Max 200 occurrences."
+						error={form.error("banner")}
+						htmlFor="banner"
+						label="Banner"
+						note="A wide picture. Leave empty for a default background."
+						wide
 					>
-						<Input
-							disabled={values.repeatInterval === "none"}
-							id="repeat-end"
-							onChange={(e) => set("repeatEnd", e.target.value || null)}
-							type="date"
-							value={values.repeatEnd ?? ""}
+						<PictureField
+							id="banner"
+							onChange={(address) => {
+								set("banner", address);
+								form.clear("banner");
+							}}
+							value={values.banner}
+							{...form.invalid("banner")}
+						/>
+					</FieldBox>
+					<FieldBox htmlFor="description" label="Details" wide>
+						<MarkdownEditor
+							id="description"
+							maxLength={20_000}
+							onChange={(v) => set("description", v)}
+							placeholder="Describe your event (Markdown supported)"
+							value={values.description}
 						/>
 					</FieldBox>
 				</Section>
-			) : null}
 
-			<div className="flex justify-end gap-2">
-				<Button onClick={() => router.back()} type="button" variant="ghost">
-					Cancel
-				</Button>
-				<Button disabled={save.isPending || !hydrated} type="submit">
-					{eventId ? "Save" : "Create"}
-				</Button>
-			</div>
-		</form>
+				<Section step={2} title="Additional details">
+					<FieldBox error={form.error("link")} htmlFor="link" label="Link">
+						<Input placeholder="https://" type="url" {...textInput("link")} />
+					</FieldBox>
+					<FieldBox
+						error={form.error("serverIp")}
+						htmlFor="ip"
+						label="Server IP"
+						note="Shows a Connect button. Pick a Titan server or type any address."
+					>
+						<EventServerField
+							onChange={(address) => set("serverIp", address)}
+							value={values.serverIp}
+						/>
+					</FieldBox>
+					{staff ? (
+						<FieldBox
+							htmlFor="challenge"
+							label="Campaign"
+							note="If this event is tied to a campaign, pick it here."
+							wide
+						>
+							<EventChallengeField
+								onChange={(id) => set("challengeSetId", id)}
+								value={values.challengeSetId}
+							/>
+						</FieldBox>
+					) : null}
+					<EventHostField
+						admin={admin}
+						creating={!eventId}
+						host={initial?.host ?? null}
+						onHostChange={(player) => {
+							setHostPick(player);
+							set("hostId", player?.id ?? null);
+						}}
+						onSystemChange={(v) => set("system", v)}
+						picked={hostPick}
+						staff={staff}
+						system={values.system}
+					/>
+					<FieldBox
+						htmlFor="tags"
+						label="Tags"
+						note="Press Enter after each tag."
+						wide
+					>
+						<EventTagsInput
+							id="tags"
+							onChange={(tags) => set("tags", tags)}
+							value={values.tags}
+						/>
+					</FieldBox>
+					{staff ? (
+						<SwitchField
+							checked={raid}
+							id="raid"
+							label="Scheduled raid"
+							note="A raid on the Titan server picked above: legends keep coming from start to end, and it is listed in game (!raids) and on the Raids page. Add a bonus below for its boost."
+							onCheckedChange={setRaid}
+						/>
+					) : null}
+					<SwitchField
+						checked={values.canRegister}
+						id="registration"
+						label="Registration"
+						note="Users can indicate whether they are going, interested or cannot attend."
+						onCheckedChange={(v) => set("canRegister", v)}
+					/>
+				</Section>
+
+				<Section hint="(optional)" step={3} title="Contracts">
+					<EventContractsField
+						ids={values.contractIds}
+						known={known}
+						onOpen={setDialog}
+						onRemove={(id) =>
+							set("contractIds", values.contractIds.filter((c) => c !== id))
+						}
+					/>
+				</Section>
+
+				{staff ? (
+					<Section hint="(optional)" step={4} title="Bonuses">
+						<EventBoostsEditor
+							onChange={(boosts) => set("boosts", boosts)}
+							value={values.boosts}
+						/>
+					</Section>
+				) : null}
+
+				<Section step={staff ? 5 : 4} title="Event time">
+					<DateTimeField
+						disabled={!hydrated}
+						error={form.error("from")}
+						label="From *"
+						note={
+							timeZone
+								? `In your time zone (${timeZone}). Everyone sees it in theirs.`
+								: undefined
+						}
+						onNow={() => set("startAt", toLocalInput(new Date()))}
+						{...timeInput("startAt", "from")}
+					/>
+					<DateTimeField
+						disabled={allDay || !hydrated}
+						error={form.error("to")}
+						label="To *"
+						onNow={() => set("endAt", toLocalInput(new Date()))}
+						{...timeInput("endAt", "to")}
+					/>
+					<div className="flex items-center gap-3 md:col-span-2">
+						<Switch
+							checked={allDay}
+							id="allday"
+							onCheckedChange={(v) => setValues((s) => withAllDay(s, v))}
+						/>
+						<Label htmlFor="allday">All-day event</Label>
+					</div>
+				</Section>
+
+				{admin ? (
+					<Section step={6} title="Event repeat">
+						<FieldBox htmlFor="repeat" label="Repeat">
+							<OptionSelect
+								id="repeat"
+								onValueChange={(next) =>
+									set("repeatInterval", next as RepeatInterval)
+								}
+								options={REPEAT_OPTIONS}
+								value={values.repeatInterval}
+							/>
+						</FieldBox>
+						<FieldBox
+							htmlFor="repeat-end"
+							label="End repeat"
+							note="Ignored if no repeat is selected. Max 200 occurrences."
+						>
+							<Input
+								disabled={values.repeatInterval === "none"}
+								id="repeat-end"
+								onChange={(e) => set("repeatEnd", e.target.value || null)}
+								type="date"
+								value={values.repeatEnd ?? ""}
+							/>
+						</FieldBox>
+					</Section>
+				) : null}
+
+				<div className="flex justify-end gap-2">
+					<Button onClick={() => router.back()} type="button" variant="ghost">
+						Cancel
+					</Button>
+					<Button disabled={save.isPending || !hydrated} type="submit">
+						{eventId ? "Save" : "Create"}
+					</Button>
+				</div>
+			</form>
+			<EventContractDialogs
+				linked={values.contractIds}
+				onAdd={addContract}
+				onOpenChange={setDialog}
+				open={dialog}
+			/>
+		</>
 	);
 }

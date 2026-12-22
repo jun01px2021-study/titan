@@ -16,6 +16,7 @@ import type { CalendarEvent } from "./calendar-links";
 import { Comments } from "./comments";
 import { EventBanner, LiveBadge } from "./event-banner";
 import { TagList } from "./event-card";
+import { EventContracts } from "./event-contracts";
 import { EventPack } from "./event-pack";
 import { EventPeople } from "./event-people";
 import { AddToCalendar, ShareEvent } from "./event-share";
@@ -202,7 +203,7 @@ function Extras({ detail }: { detail: EventDetail }) {
  */
 export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
-	const { event, challenge, recap, server } = detail;
+	const { event, challenge, contracts = [], recap, server } = detail;
 	const ended = new Date(event.endsAt).getTime() < Date.now();
 	const people = (
 		<EventPeople
@@ -289,6 +290,10 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 					</Section>
 
 					{challenge ? <EventPack pack={challenge} /> : null}
+
+					{contracts.length > 0 ? (
+						<EventContracts contracts={contracts} />
+					) : null}
 
 					<div className="lg:hidden">
 						<Extras detail={detail} />
