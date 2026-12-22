@@ -91,7 +91,8 @@ async function loadSiteBans(
 	links: LinkedAccount[],
 	now: Date
 ): Promise<SiteBan[]> {
-	const notFromDiscord = { origin: { $ne: "discord" } };
+	// "discord" as const: the find() filter types reject a widened string for the enum.
+	const notFromDiscord = { origin: { $ne: "discord" as const } };
 	const [linked, sent] = await Promise.all([
 		BanModel.find(
 			{

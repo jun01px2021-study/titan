@@ -23,6 +23,7 @@ import {
 	RoleGrantModel,
 	ServerDisconnectModel,
 	ServerLogModel,
+	type ServerLogStatus,
 	UserModel,
 } from "@hype/db";
 
@@ -287,7 +288,8 @@ const FOLLOWUP_STATE: Record<string, StaffFollowupState> = {
 
 /** Root only: follow ups asked of this staff member, newest first, and counts. */
 async function followupsOf(userId: ObjectId): Promise<StaffFollowups> {
-	const statuses = Object.keys(FOLLOWUP_STATE);
+	// Typed as the schema enum: the find() filter types reject a plain string[].
+	const statuses = Object.keys(FOLLOWUP_STATE) as ServerLogStatus[];
 	const [rows, counts] = await Promise.all([
 		ServerLogModel.find(
 			{ actorId: userId, status: { $in: statuses } },
