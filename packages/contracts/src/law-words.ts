@@ -6,6 +6,7 @@
 
 import type { LawRule, LawTargetFilter, TfClassName } from "./contracts-hub";
 
+import { LAST_LIFE_MODES } from "./game-modes";
 import { ruleNotes } from "./law-notes";
 import { fullNumber as formatNumber } from "./number-format";
 
@@ -47,6 +48,7 @@ const PHRASES: Record<string, Phrase> = {
 	kill_crit: (n, t) => `Kill ${amount(n, t)} with critical hits`,
 	kill_minicrit: (n, t) => `Kill ${amount(n, t)} with mini-crits`,
 	kill_sentry: (n, t) => `Kill ${amount(n, t)} with a sentry gun`,
+	outlive: (n, t) => `Outlive ${amount(n, t)}`,
 	play_round: (n) => `Play ${amount(n, w("round"))}`,
 	push_payload: (n) => `Push the cart ${amount(n, w("unit"))}`,
 };
@@ -139,6 +141,10 @@ export function describeRule(rule: LawRule, goal: number): RuleWords {
 		? phrase(goal, target) + actorWords(rule)
 		: `${rule.moduleDescription || rule.module}${actorWords(rule)}: ${amount(goal, unit)}`;
 	const notes = ruleNotes(rule.filter);
+	// It counts in these modes alone, so a rule that names none says which.
+	if (rule.module === "outlive" && !rule.filter?.gamemodes?.any?.length) {
+		notes.push(`Modes without respawns: ${LAST_LIFE_MODES.join(", ")}`);
+	}
 	const self = rule.filter?.self;
 	const counted = [
 		rule.moduleClass === "amount"

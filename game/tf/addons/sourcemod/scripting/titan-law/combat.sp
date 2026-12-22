@@ -122,14 +122,34 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 		Weapon_EndEvent();
 	}
 
+	bool lastLife = Combat_LastLife();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (QL_IsHuman(client) && IsPlayerAlive(client))
 		{
-			Law_Fire(client, victim, LAW_OUTLIVE);
+			if (lastLife)
+			{
+				Law_Fire(client, victim, LAW_OUTLIVE);
+			}
 			Law_Fire(client, victim, LAW_KILL_ALL);
 		}
 	}
+}
+
+/**
+ * Does a dead player stay dead for the round here? Outliving somebody who
+ * respawns means nothing (titantf/titan#1491). The game mode's file says so
+ * (set `lastlife`); a map without a known mode does when it plays Arena rules.
+ */
+static bool Combat_LastLife()
+{
+	char mode[32];
+	if (GetFeatureStatus(FeatureType_Native, "TitanMode_HasSet") == FeatureStatus_Available
+		&& TitanMode_GetId(mode, sizeof(mode)))
+	{
+		return TitanMode_HasSet("lastlife");
+	}
+	return Law_MapMode() == LawMapMode_Arena;
 }
 
 /** Every human sees a (human) player die: law `boss_death` (target = the victim). */

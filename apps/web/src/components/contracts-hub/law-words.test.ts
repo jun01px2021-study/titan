@@ -68,6 +68,17 @@ describe("describeRule", () => {
 		);
 	});
 
+	test("outlive names the modes it counts in, unless the rule does (#1491)", () => {
+		const open = describeRule(rule("outlive"), 20);
+		expect(open.sentence).toBe("Outlive 20 enemies");
+		expect(open.notes).toHaveLength(1);
+		expect(open.notes[0]).toStartWith("Modes without respawns: ");
+		expect(open.notes[0]).toContain("Deathrun");
+		expect(open.notes[0]).not.toContain("MvM");
+		const named = rule("outlive", { gamemodes: { any: ["Deathrun"] } });
+		expect(describeRule(named, 1).notes).toEqual(ruleNotes(named.filter));
+	});
+
 	test("an unknown module falls back to its public description", () => {
 		const words = describeRule(
 			rule("collect_soul", null, {

@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { LAST_LIFE_MODES } from "@hype/contracts/game-modes";
 // Task templates of a contract (legacy job_task): a contract without tasks is
 // never offered by the restock, so staff edit them here.
 import { Button } from "@hype/ui/components/button";
@@ -79,11 +80,18 @@ function ModeHint({
 	code: string | undefined;
 	gamemode: string;
 }) {
-	const { unknown } = taskModes(gamemode);
+	const { modes, unknown } = taskModes(gamemode);
 	if (unknown.length > 0) {
 		return (
 			<p className="text-warning text-xs">
 				No game mode is named {unknown.join(" or ")}.
+			</p>
+		);
+	}
+	if (code === "outlive" && modes.length === 0) {
+		return (
+			<p className="text-muted-foreground text-xs">
+				Counts only in modes without respawns: {LAST_LIFE_MODES.join(", ")}.
 			</p>
 		);
 	}

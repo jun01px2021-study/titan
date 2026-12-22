@@ -87,6 +87,7 @@ async function quest(
 		code?: string;
 		description?: string;
 		enabled?: boolean;
+		filter?: unknown;
 		points?: number;
 		retired?: boolean;
 		reward?: number;
@@ -97,6 +98,7 @@ async function quest(
 	const q = await QuestModel.create({
 		description: fields.description ?? `Quest ${legacyCounter}`,
 		enabled: fields.enabled ?? true,
+		filter: fields.filter,
 		legacyId: legacyCounter,
 		points: fields.points ?? 10,
 		reward: fields.reward ?? 5,
@@ -292,6 +294,13 @@ describe("drop check", () => {
 		await sim.flush({ concurrent: 4 });
 		await sim.flush({ duplicate: true });
 		expect(await activeQuests(A)).toHaveLength(1);
+	});
+
+	test("an outlive quest of a mode with respawns is never dropped (#1491)", async () => {
+		await quest({ code: "outlive", filter: { gamemodes: { any: ["MvM"] } } });
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		expect(await activeQuests(A)).toHaveLength(0);
 	});
 
 	test("retired quests are replaced by the check", async () => {

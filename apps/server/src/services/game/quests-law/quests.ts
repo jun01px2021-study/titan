@@ -35,6 +35,7 @@ import type {
 } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassStatus } from "./battlepass";
+import { doableQuest, neverCounts } from "./outlive-quests";
 import { completeQuest, settleFull } from "./quest-complete";
 import {
 	type ActiveQuest,
@@ -132,11 +133,13 @@ async function pickQuest(
 	}
 	const defs = await GameQuestDefModel.find(
 		defFilter,
-		{ questId: 1 },
+		{ code: 1, questId: 1 },
 		{ session }
 	)
 		.limit(5000)
-		.lean<{ questId: ObjectId }[]>();
+		.lean<{ code: string; questId: ObjectId }[]>();
+	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
+	const codeOf = (id: ObjectId) => codes.get(String(id)) ?? "";
 	const excluded = new Set(exclude.map(String));
 	const ids = defs
 		.map((d) => d.questId)
@@ -144,9 +147,9 @@ async function pickQuest(
 	if (ids.length === 0) {
 		return null;
 	}
-	const candidates = await QuestModel.find(
+	const enabled = await QuestModel.find(
 		{ _id: { $in: ids }, enabled: true, points: { $gt: 0 } },
-		{ description: 1, points: 1, reward: 1 },
+		{ description: 1, filter: 1, points: 1, reward: 1 },
 		{ session }
 	)
 		.sort({ _id: 1 })
@@ -154,14 +157,19 @@ async function pickQuest(
 			{
 				_id: ObjectId;
 				description?: string;
+				filter?: unknown;
 				points?: number;
 				reward?: number;
 			}[]
 		>();
+	const candidates = enabled.filter(
+		(row) => !neverCounts(codeOf(row._id), row.filter)
+	);
 	if (candidates.length === 0) {
 		return null;
 	}
-	const q = pick(candidates);
+	const picked = pick(candidates);
+	const q = doableQuest(codeOf(picked._id), picked);
 	return {
 		_id: q._id,
 		description: q.description ?? "",
