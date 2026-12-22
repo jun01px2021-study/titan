@@ -207,11 +207,11 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 	};
 
 	return (
-		<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
+		<div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
 			<div className="space-y-4">
 				<Card>
 					<CardContent className="@container">
-						<div className="grid @2xl:grid-cols-[minmax(0,1fr)_21rem] @2xl:items-center gap-4">
+						<div className="grid @2xl:grid-cols-[minmax(0,1fr)_21rem] grid-cols-1 @2xl:items-center gap-4">
 							<Safe3D className="@2xl:h-96 @md:h-60 h-44 w-full" ref={safe3d} />
 							<form
 								className="mx-auto grid w-full min-w-0 max-w-md gap-3"

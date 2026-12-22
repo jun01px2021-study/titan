@@ -39,7 +39,7 @@ export function UserChip({
 	return (
 		<PlayerLink
 			className={cn(
-				"inline-flex min-w-0 items-center gap-2 hover:underline",
+				"inline-flex min-w-0 max-w-full items-center gap-2 hover:underline",
 				className
 			)}
 			steamId={user.steamId}
