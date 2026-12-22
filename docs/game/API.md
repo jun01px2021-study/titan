@@ -81,6 +81,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `quests.replace` | [quests-law](./api/quests-law.md) | `progress` | yes |
 | `quests.report` | [quests-law](./api/quests-law.md) | `progress` | no |
 | `seasonal.boss.defeated` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
+| `server.changing` | [server-admin](./api/server-admin.md) | `session` | yes |
 | `server.heartbeat` | [server-admin](./api/server-admin.md) | `session` | no |
 | `server.map` | [server-admin](./api/server-admin.md) | `session` | no |
 | `server.player` | [server-admin](./api/server-admin.md) | `session` | no |

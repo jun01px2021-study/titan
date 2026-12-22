@@ -66,6 +66,8 @@ export interface LiveState {
 	bots: number;
 	connecting: number;
 	currentWave: number;
+	/** Last sign of life before the last outage; null when none was seen. */
+	downSince: Date | null;
 	gameVersion: string;
 	hostname: string;
 	lastSeenAt: Date | null;

@@ -52,6 +52,7 @@
 #include "titan-api/breaker.sp"
 #include "titan-api/notices.sp"
 #include "titan-api/sync.sp"
+#include "titan-api/map_change.sp"
 #include "titan-api/revs.sp"
 #include "titan-api/http.sp"
 #include "titan-api/natives_outbox.sp"
@@ -176,6 +177,7 @@ public Action Command_LevelChange(int client, const char[] command, int argc)
 	if (client == 0)
 	{
 		g_bMapEnding = true;
+		MapChange_Asked(argc);
 	}
 	return Plugin_Continue;
 }
@@ -185,6 +187,7 @@ public void OnMapEnd()
 	// Flush trigger: map end (the clients' disconnects already ran, see
 	// Players_IsMapChangeDisconnect).
 	g_bMapEnding = true;
+	MapChange_Report();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Players_HasSession(client))

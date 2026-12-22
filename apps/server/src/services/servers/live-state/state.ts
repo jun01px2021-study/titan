@@ -25,6 +25,7 @@ export function emptyLive(serverId: mongoose.Types.ObjectId): LiveState {
 		bots: 0,
 		connecting: 0,
 		currentWave: 0,
+		downSince: null,
 		gameVersion: "",
 		hostname: "",
 		lastSeenAt: null,
@@ -58,6 +59,27 @@ export function emptyLive(serverId: mongoose.Types.ObjectId): LiveState {
 		updatedAt: null,
 		version: 0,
 	};
+}
+
+/** A server that came back within this time is still "just back". */
+export const JUST_BACK_MS = 2 * 60_000;
+
+/** How long a server was away: down now or just back up, else 0. */
+export function awayMs(
+	doc: Pick<LiveState, "downSince" | "online" | "since">,
+	now: Date
+): number {
+	if (!doc.since) {
+		return 0;
+	}
+	const since = new Date(doc.since).getTime();
+	const ago = now.getTime() - since;
+	if (!doc.online) {
+		return Math.max(0, ago);
+	}
+	return doc.downSince && ago < JUST_BACK_MS
+		? Math.max(0, since - new Date(doc.downSince).getTime())
+		: 0;
 }
 
 export const a2sStamp = (now: Date): Stamp => ({

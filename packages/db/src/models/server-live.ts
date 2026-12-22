@@ -115,6 +115,8 @@ const serverLiveSchema = new Schema(
 		bots: { default: 0, min: 0, type: Number },
 		connecting: { default: 0, min: 0, type: Number },
 		currentWave: { default: 0, min: 0, type: Number },
+		/** Last sign of life before the last outage; null when none was seen. */
+		downSince: { default: null, type: Date },
 		gameVersion: { default: "", type: String },
 		hostname: { default: "", type: String },
 		/** Last plugin departures (bounded), so an older join never re-adds a player who left. */

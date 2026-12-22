@@ -2,8 +2,8 @@
 //
 // Events: admin.log, admin.ban, admin.unban, admin.anticheat.ban,
 // admin.anticheat.ipban, admin.ip.ban, admin.ip.unban, admin.presence [admin],
-// server.heartbeat, server.map, server.round, server.player (live status,
-// ./status.ts) and
+// server.heartbeat, server.changing, server.map, server.round, server.player
+// (live status, ./status.ts) and
 // server.rcon.ack [session, server-scoped], server.seed [social].
 // Sections: roles, bans (private). Server sections: server, version, sponsor,
 // welcome, commands, content, ipbans. Read endpoints live in

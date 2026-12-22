@@ -95,6 +95,7 @@ async function announces(
 /**
  * Store a map start once per game event. With `server` (a fresh event of a
  * public server) a real change is also marked for the global channel.
+ * Returns the map the server started before this one (null: none known).
  */
 export async function recordMapChange(input: {
 	at: Date;
@@ -102,10 +103,10 @@ export async function recordMapChange(input: {
 	eventId: string;
 	map: string;
 	server?: MapChangeServer | null;
-}): Promise<void> {
+}): Promise<string | null> {
 	const map = input.map.trim();
 	if (!(map && input.channel)) {
-		return;
+		return null;
 	}
 	const last = await ChatMapChangeModel.findOne({ channel: input.channel })
 		.sort({ at: -1 })
@@ -116,7 +117,7 @@ export async function recordMapChange(input: {
 		mapKey(last.map) === mapKey(map) &&
 		Math.abs(input.at.getTime() - last.at.getTime()) < SAME_MAP_QUIET_MS
 	) {
-		return;
+		return last.map;
 	}
 	const { server } = input;
 	const global =
@@ -139,6 +140,7 @@ export async function recordMapChange(input: {
 			throw err;
 		}
 	}
+	return last?.map ?? null;
 }
 
 /** The time span of a read: `since` includes, `after` and `before` exclude. */

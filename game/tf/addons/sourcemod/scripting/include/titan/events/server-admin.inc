@@ -50,6 +50,11 @@
 #define TITAN_EV_ADMIN_UNBAN_CLASS "admin"
 #define TITAN_EV_ADMIN_UNBAN_FLAGS TitanEmit_Default
 
+// server.changing [session] immediate server-scoped, v1
+#define TITAN_EV_SERVER_CHANGING "server.changing"
+#define TITAN_EV_SERVER_CHANGING_CLASS "session"
+#define TITAN_EV_SERVER_CHANGING_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline | TitanEmit_ServerScoped)
+
 // server.heartbeat [session] server-scoped, v1
 #define TITAN_EV_SERVER_HEARTBEAT "server.heartbeat"
 #define TITAN_EV_SERVER_HEARTBEAT_CLASS "session"

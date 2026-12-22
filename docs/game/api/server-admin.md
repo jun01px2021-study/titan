@@ -624,6 +624,45 @@ Result:
 }
 ```
 
+### `server.changing`
+
+The server leaves its map for another one (`OnMapEnd` after a `changelevel`). Other servers' chat says `is changing to` (titantf/titan#1513); `server.map` follows once the new map runs. Not sent for a reload of the same map, a crash or a shutdown. One that arrives late is kept but not shown.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `session` | yes | 60 s | server | 1 | 12/min per server | 30 d, payload 24 h | titan-api |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "humans": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "map": {
+      "type": "string",
+      "maxLength": 512
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
 ### `server.heartbeat`
 
 Full status snapshot: the reconcile of the live document (`ServerLive`, docs/game/SERVER-STATUS.md), every 5 minutes (60 s on plugins without the `server.map` / `server.round` / `server.player` events). Calls `recordHeartbeat` (fixes a missed join or leave) and refreshes the listed players' `GamePresence.lastSeenAt` (same effect as `POST /heartbeat`). One received more than 180 s after `occurredAt` (an outage backlog) only raises that time's `server_stat` sample to its counts, so the backlog's `session.start`s are corroborated against the count of their own time. `pingId` is the live document id.

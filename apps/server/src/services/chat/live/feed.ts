@@ -19,6 +19,7 @@
 import {
 	BLOCKS_SIGNAL,
 	ChatMapChangeModel,
+	ChatMapLineModel,
 	ChatMessageModel,
 	ChatSignalModel,
 	mongoose,
@@ -28,6 +29,7 @@ import { isObjectIdString } from "@hype/db/lib/text";
 import { log } from "evlog";
 
 import type { MapChangeRow } from "../map-changes";
+import type { MapLineRow } from "../map-lines";
 import { type ChatPresenceSource, chatServerDirectory } from "../servers";
 import { type ChatHub, type ChatLiveRow, chatHub } from "./hub";
 import { quietDeleteTracker, type TransactionFields } from "./quiet-delete";
@@ -79,6 +81,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 	const messages = ChatMessageModel.collection.collectionName;
 	const signals = ChatSignalModel.collection.collectionName;
 	const maps = ChatMapChangeModel.collection.collectionName;
+	const mapLines = ChatMapLineModel.collection.collectionName;
 	const presence = new Map<string, ChatPresenceSource["toEvent"]>(
 		(chatServerDirectory().presenceSources?.() ?? []).map((source) => [
 			source.collection,
@@ -94,7 +97,9 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 						operationType: { $in: ["insert", "delete"] },
 					},
 					{
-						"ns.coll": { $in: [signals, maps, ...presence.keys()] },
+						"ns.coll": {
+							$in: [signals, maps, mapLines, ...presence.keys()],
+						},
 						operationType: "insert",
 					},
 				],
@@ -142,10 +147,16 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		}
 	};
 
-	/** A row the game servers wrote: a map start or a join/leave line. */
+	/** A row the game servers wrote: a map start, a map line or a join/leave line. */
 	const publishServerRow = (coll: string, doc: Record<string, unknown>) => {
 		if (coll === maps) {
 			hub.publish({ kind: "map", row: doc as unknown as MapChangeRow });
+			return;
+		}
+		if (coll === mapLines) {
+			if (doc.shown === true) {
+				hub.publish({ kind: "mapLine", row: doc as unknown as MapLineRow });
+			}
 			return;
 		}
 		const event = presence.get(coll)?.(doc);

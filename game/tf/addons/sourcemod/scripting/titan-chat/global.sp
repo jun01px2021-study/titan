@@ -5,9 +5,9 @@
 // GET /chat/messages stays open at the API, which answers it the moment a line
 // for this server is saved; the answer is printed and the next call starts in
 // the same frame. Nothing here runs on a polling timer. Players with
-// `globalChat` off see neither. A line looks exactly like local chat (the
-// sender's server draws it with Say_FormatStyled) after a grey "(server)"
-// tag (titantf/titan#813).
+// `globalChat` off see neither. A line looks exactly like local chat (Say_FormatStyled)
+// after a grey "(server)" tag (titantf/titan#813). "is changing to" and "is now on" of
+// another server's map change are lines without a sender, sent like these (#1513).
 
 // Longest cursor the API returns is 49 characters (`CHAT_RELAY_CURSOR_MAX`).
 #define GLOBAL_CURSOR_LEN 64
