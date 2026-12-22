@@ -85,6 +85,14 @@ export const titleHolderSchema = z.object({
 });
 export type TitleHolder = z.infer<typeof titleHolderSchema>;
 
+/** Who has held a title the most often, over all its periods. */
+export const titleMostHeldSchema = z.object({
+	/** Null for a private profile ("a private player"). */
+	player: titlePlayerSchema.nullable(),
+	times: z.number().int().min(1),
+});
+export type TitleMostHeld = z.infer<typeof titleMostHeldSchema>;
+
 /** One of the leaders of the running race. */
 export const titleRaceRowSchema = z.object({
 	place: z.number().int(),
@@ -122,11 +130,15 @@ export const titleCardSchema = z.object({
 	/** The signed-in player's standing in the running race, null when signed out. */
 	me: titleStandingSchema.nullable(),
 	minimumText: z.string(),
+	/** The player who has held it the most, null while nobody has. */
+	mostHeld: titleMostHeldSchema.nullable(),
 	name: z.string(),
 	/** The top 3 of the running period: who would hold it next. */
 	race: z.array(titleRaceRowSchema),
 	/** Region id of a region owner title, null for daily titles. */
 	region: z.string().nullable(),
+	/** What puts a player with nothing counted yet on the board. */
+	start: z.string(),
 	/**
 	 * `held`; `resting` (nobody reached the minimum); `revoked` (staff took it
 	 * away, it rests until it moves); `pending` (the period just started and
@@ -146,6 +158,8 @@ export const titlesPageSchema = z.object({
 	regions: z.array(titleCardSchema),
 	viewer: z
 		.object({
+			/** Themselves, for their own row; also with a private profile. */
+			player: titlePlayerSchema.nullable(),
 			/** Their region (from the country on their profile), null without one. */
 			region: z.string().nullable(),
 			/** True for admins and up: they may take a title away. */

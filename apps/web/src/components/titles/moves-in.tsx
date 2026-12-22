@@ -24,10 +24,34 @@ export function timeLeftText(ms: number): string {
 }
 
 /**
+ * Milliseconds until `at`, null until mounted (the server does not know the
+ * viewer's clock), looked at again twice a minute.
+ */
+function useTimeLeft(at: string): number | null {
+	const [now, setNow] = useState<number | null>(null);
+	useEffect(() => {
+		setNow(Date.now());
+		const timer = setInterval(() => setNow(Date.now()), 30_000);
+		return () => clearInterval(timer);
+	}, []);
+	return now === null ? null : new Date(at).getTime() - now;
+}
+
+/** "Changes hands in 5 h 12 min", on each title. */
+export function ChangesHands({ at }: { at: string }) {
+	const left = useTimeLeft(at);
+	if (left === null) {
+		return null;
+	}
+	return left <= 0
+		? "Changes hands any minute now"
+		: `Changes hands in ${timeLeftText(left)}`;
+}
+
+/**
  * The schedule line of a section: the fixed time in UTC as written, and how
- * long that is from now. The countdown appears after mount (the server does
- * not know the viewer's clock) and updates twice a minute. `onDue` runs once
- * when the moment has passed, so the page can load the new holders.
+ * long that is from now. `onDue` runs once when the moment has passed, so the
+ * page can load the new holders.
  */
 export function MovesIn({
 	at,
@@ -40,13 +64,7 @@ export function MovesIn({
 	children: string;
 	onDue?: () => void;
 }) {
-	const [now, setNow] = useState<number | null>(null);
-	useEffect(() => {
-		setNow(Date.now());
-		const timer = setInterval(() => setNow(Date.now()), 30_000);
-		return () => clearInterval(timer);
-	}, []);
-	const left = now === null ? null : new Date(at).getTime() - now;
+	const left = useTimeLeft(at);
 	const due = left !== null && left <= 0;
 	// Once per moment: a new `at` (the next period) arms it again.
 	const firedFor = useRef<string | null>(null);

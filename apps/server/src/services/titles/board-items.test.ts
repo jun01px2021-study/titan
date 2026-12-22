@@ -111,10 +111,10 @@ describe("keys and items", () => {
 		const byKey = new Map(items.map((i) => [i.titleKey, i]));
 		expect(byKey.get(GIFT)).toMatchObject({
 			function: "F2695C",
-			name: "Title: Gift Giver",
+			name: "Title: Secret Saxton",
 		});
 		expect(byKey.get(SEA)).toMatchObject({
-			function: "E7B53B",
+			function: "35D6BE",
 			name: "Title: SEA Owner",
 		});
 	});

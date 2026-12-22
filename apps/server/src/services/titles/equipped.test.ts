@@ -211,12 +211,12 @@ describe("title gradients (#1343)", () => {
 			toEquippedTitle(
 				{
 					_id: id as never,
-					name: "Gift Giver",
+					name: "Secret Saxton",
 					titleKey: "leaderboard.daily.gift-giver",
 				},
 				"c"
 			).gradient
-		).toBe("sweep 6 FF7A7A FFC36B FF9BD6");
+		).toBe("sweep 6 FF6F6F FFF1DC 7FE08A FFD27A");
 	});
 
 	test("a title's own spec in `function` counts; a solid colour has none", () => {

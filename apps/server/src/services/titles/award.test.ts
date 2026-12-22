@@ -124,17 +124,17 @@ describe("awardDay", () => {
 			[
 				giver.id,
 				"Title of the day",
-				"You hold Clock Puncher today. You played 3 h yesterday.",
-			],
-			[
-				runner.id,
-				"Title of the day",
-				"You hold Fast Learner today. You earned 9,000 XP in game yesterday.",
+				"You hold Lives in Spawn today. You played 3 h yesterday.",
 			],
 			[
 				giver.id,
 				"Title of the day",
-				"You hold Gift Giver today. You gifted 3 players yesterday.",
+				"You hold Secret Saxton today. You gifted 3 players yesterday.",
+			],
+			[
+				runner.id,
+				"Title of the day",
+				"You hold Tryhard Hat today. You earned 9,000 XP in game yesterday.",
 			],
 		]);
 		expect(notes[0]?.payload?.href).toBe("/titles");

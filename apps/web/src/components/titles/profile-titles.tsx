@@ -18,7 +18,7 @@ const timesText = (times: number): string => {
 
 /**
  * A profile's titles: the ones held right now as labelled chips with the
- * number that won them, and one quiet line of history ("Gift Giver 3 times,
+ * number that won them, and one quiet line of history ("Secret Saxton 3 times,
  * last on Nov 28, 2026"). Renders nothing for a player who never held one.
  */
 export function ProfileTitles({ titles }: { titles: PlayerTitles | null }) {

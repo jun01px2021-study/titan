@@ -130923,7 +130923,24 @@
 													"how": {"type":"string"},
 													"icon": {
 														"type": "string",
-														"enum": ["gift","zap","clock","scroll","checks","store","coins","heart","lifebuoy","crown"]
+														"enum": [
+															"gift",
+															"zap",
+															"clock",
+															"scroll",
+															"checks",
+															"store",
+															"coins",
+															"heart",
+															"lifebuoy",
+															"globe-sea",
+															"globe-eu",
+															"globe-na",
+															"globe-sa",
+															"globe-oce",
+															"globe-asia",
+															"globe-mea"
+														]
 													},
 													"id": {"type":"string"},
 													"label": {"type":"string"},
@@ -130950,6 +130967,112 @@
 														]
 													},
 													"minimumText": {"type":"string"},
+													"mostHeld": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"player": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"avatar": {"type":"string"},
+																					"flair": {
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {
+																									"backdrop": {"type":"string"},
+																									"badge": {"type":"string"},
+																									"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+																									"banner": {"type":"string"},
+																									"effect": {"type":"string"},
+																									"frame": {"type":"string"},
+																									"hat": {"type":"string"},
+																									"nameStyle": {"type":"string"},
+																									"nameplate": {"type":"string"}
+																								},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
+																					},
+																					"name": {"type":"string"},
+																					"nameColor": {"type":"string"},
+																					"steamId": {"type":"string"},
+																					"tags": {
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {
+																									"back": {
+																										"anyOf": [
+																											{
+																												"type": "object",
+																												"properties": {
+																													"color": {"type":"string"},
+																													"runs": {
+																														"type": "array",
+																														"items": {
+																															"type": "object",
+																															"properties": {"color":{"type":"string"},"text":{"type":"string"}},
+																															"required": ["color","text"],
+																															"additionalProperties": false
+																														}
+																													},
+																													"text": {"type":"string"}
+																												},
+																												"required": ["color","text"],
+																												"additionalProperties": false
+																											},
+																											{"type":"null"}
+																										]
+																									},
+																									"front": {
+																										"anyOf": [
+																											{
+																												"type": "object",
+																												"properties": {
+																													"color": {"type":"string"},
+																													"runs": {
+																														"type": "array",
+																														"items": {
+																															"type": "object",
+																															"properties": {"color":{"type":"string"},"text":{"type":"string"}},
+																															"required": ["color","text"],
+																															"additionalProperties": false
+																														}
+																													},
+																													"text": {"type":"string"}
+																												},
+																												"required": ["color","text"],
+																												"additionalProperties": false
+																											},
+																											{"type":"null"}
+																										]
+																									}
+																								},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
+																					}
+																				},
+																				"required": ["avatar","flair","name","nameColor","steamId"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"times": {"type":"integer","minimum":1,"maximum":9007199254740991}
+																},
+																"required": ["player","times"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"race": {
 														"type": "array",
@@ -131059,8 +131182,24 @@
 														}
 													},
 													"region": {"type":["string","null"]},
+													"start": {"type":"string"},
 													"state": {"type":"string","enum":["held","resting","revoked","pending"]},
-													"tone": {"type":"string","enum":["gold","red","blue","green"]}
+													"tone": {
+														"type": "string",
+														"enum": [
+															"gold",
+															"red",
+															"blue",
+															"green",
+															"sea",
+															"eu",
+															"na",
+															"sa",
+															"oce",
+															"asia",
+															"mea"
+														]
+													}
 												},
 												"required": [
 													"boostPct",
@@ -131071,9 +131210,11 @@
 													"label",
 													"me",
 													"minimumText",
+													"mostHeld",
 													"name",
 													"race",
 													"region",
+													"start",
 													"state",
 													"tone"
 												],
@@ -131200,7 +131341,24 @@
 													"how": {"type":"string"},
 													"icon": {
 														"type": "string",
-														"enum": ["gift","zap","clock","scroll","checks","store","coins","heart","lifebuoy","crown"]
+														"enum": [
+															"gift",
+															"zap",
+															"clock",
+															"scroll",
+															"checks",
+															"store",
+															"coins",
+															"heart",
+															"lifebuoy",
+															"globe-sea",
+															"globe-eu",
+															"globe-na",
+															"globe-sa",
+															"globe-oce",
+															"globe-asia",
+															"globe-mea"
+														]
 													},
 													"id": {"type":"string"},
 													"label": {"type":"string"},
@@ -131227,6 +131385,112 @@
 														]
 													},
 													"minimumText": {"type":"string"},
+													"mostHeld": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"player": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"avatar": {"type":"string"},
+																					"flair": {
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {
+																									"backdrop": {"type":"string"},
+																									"badge": {"type":"string"},
+																									"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+																									"banner": {"type":"string"},
+																									"effect": {"type":"string"},
+																									"frame": {"type":"string"},
+																									"hat": {"type":"string"},
+																									"nameStyle": {"type":"string"},
+																									"nameplate": {"type":"string"}
+																								},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
+																					},
+																					"name": {"type":"string"},
+																					"nameColor": {"type":"string"},
+																					"steamId": {"type":"string"},
+																					"tags": {
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {
+																									"back": {
+																										"anyOf": [
+																											{
+																												"type": "object",
+																												"properties": {
+																													"color": {"type":"string"},
+																													"runs": {
+																														"type": "array",
+																														"items": {
+																															"type": "object",
+																															"properties": {"color":{"type":"string"},"text":{"type":"string"}},
+																															"required": ["color","text"],
+																															"additionalProperties": false
+																														}
+																													},
+																													"text": {"type":"string"}
+																												},
+																												"required": ["color","text"],
+																												"additionalProperties": false
+																											},
+																											{"type":"null"}
+																										]
+																									},
+																									"front": {
+																										"anyOf": [
+																											{
+																												"type": "object",
+																												"properties": {
+																													"color": {"type":"string"},
+																													"runs": {
+																														"type": "array",
+																														"items": {
+																															"type": "object",
+																															"properties": {"color":{"type":"string"},"text":{"type":"string"}},
+																															"required": ["color","text"],
+																															"additionalProperties": false
+																														}
+																													},
+																													"text": {"type":"string"}
+																												},
+																												"required": ["color","text"],
+																												"additionalProperties": false
+																											},
+																											{"type":"null"}
+																										]
+																									}
+																								},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
+																					}
+																				},
+																				"required": ["avatar","flair","name","nameColor","steamId"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"times": {"type":"integer","minimum":1,"maximum":9007199254740991}
+																},
+																"required": ["player","times"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"race": {
 														"type": "array",
@@ -131336,8 +131600,24 @@
 														}
 													},
 													"region": {"type":["string","null"]},
+													"start": {"type":"string"},
 													"state": {"type":"string","enum":["held","resting","revoked","pending"]},
-													"tone": {"type":"string","enum":["gold","red","blue","green"]}
+													"tone": {
+														"type": "string",
+														"enum": [
+															"gold",
+															"red",
+															"blue",
+															"green",
+															"sea",
+															"eu",
+															"na",
+															"sa",
+															"oce",
+															"asia",
+															"mea"
+														]
+													}
 												},
 												"required": [
 													"boostPct",
@@ -131348,9 +131628,11 @@
 													"label",
 													"me",
 													"minimumText",
+													"mostHeld",
 													"name",
 													"race",
 													"region",
+													"start",
 													"state",
 													"tone"
 												],
@@ -131361,8 +131643,104 @@
 											"anyOf": [
 												{
 													"type": "object",
-													"properties": {"region":{"type":["string","null"]},"staff":{"type":"boolean"}},
-													"required": ["region","staff"],
+													"properties": {
+														"player": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"avatar": {"type":"string"},
+																		"flair": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"backdrop": {"type":"string"},
+																						"badge": {"type":"string"},
+																						"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+																						"banner": {"type":"string"},
+																						"effect": {"type":"string"},
+																						"frame": {"type":"string"},
+																						"hat": {"type":"string"},
+																						"nameStyle": {"type":"string"},
+																						"nameplate": {"type":"string"}
+																					},
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"name": {"type":"string"},
+																		"nameColor": {"type":"string"},
+																		"steamId": {"type":"string"},
+																		"tags": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"back": {
+																							"anyOf": [
+																								{
+																									"type": "object",
+																									"properties": {
+																										"color": {"type":"string"},
+																										"runs": {
+																											"type": "array",
+																											"items": {
+																												"type": "object",
+																												"properties": {"color":{"type":"string"},"text":{"type":"string"}},
+																												"required": ["color","text"],
+																												"additionalProperties": false
+																											}
+																										},
+																										"text": {"type":"string"}
+																									},
+																									"required": ["color","text"],
+																									"additionalProperties": false
+																								},
+																								{"type":"null"}
+																							]
+																						},
+																						"front": {
+																							"anyOf": [
+																								{
+																									"type": "object",
+																									"properties": {
+																										"color": {"type":"string"},
+																										"runs": {
+																											"type": "array",
+																											"items": {
+																												"type": "object",
+																												"properties": {"color":{"type":"string"},"text":{"type":"string"}},
+																												"required": ["color","text"],
+																												"additionalProperties": false
+																											}
+																										},
+																										"text": {"type":"string"}
+																									},
+																									"required": ["color","text"],
+																									"additionalProperties": false
+																								},
+																								{"type":"null"}
+																							]
+																						}
+																					},
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		}
+																	},
+																	"required": ["avatar","flair","name","nameColor","steamId"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"region": {"type":["string","null"]},
+														"staff": {"type":"boolean"}
+													},
+													"required": ["player","region","staff"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -131725,7 +132103,24 @@
 														"anyOf": [
 															{
 																"type": "string",
-																"enum": ["gift","zap","clock","scroll","checks","store","coins","heart","lifebuoy","crown"]
+																"enum": [
+																	"gift",
+																	"zap",
+																	"clock",
+																	"scroll",
+																	"checks",
+																	"store",
+																	"coins",
+																	"heart",
+																	"lifebuoy",
+																	"globe-sea",
+																	"globe-eu",
+																	"globe-na",
+																	"globe-sa",
+																	"globe-oce",
+																	"globe-asia",
+																	"globe-mea"
+																]
 															},
 															{"type":"null"}
 														]
@@ -131735,7 +132130,7 @@
 													"kind": {"type":"string","enum":["season","leaderboard","event","region","daily"]},
 													"name": {"type":"string"},
 													"since": {"type":"string"},
-													"tone": {"anyOf":[{"type":"string","enum":["gold","red","blue","green"]},{"type":"null"}]},
+													"tone": {"anyOf":[{"type":"string","enum": ["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]},{"type":"null"}]},
 													"until": {"type":["string","null"]}
 												},
 												"required": ["color","count","holders","icon","id","itemId","kind","name","since","tone","until"],
@@ -131806,13 +132201,45 @@
 													"boostPct": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"icon": {
 														"type": "string",
-														"enum": ["gift","zap","clock","scroll","checks","store","coins","heart","lifebuoy","crown"]
+														"enum": [
+															"gift",
+															"zap",
+															"clock",
+															"scroll",
+															"checks",
+															"store",
+															"coins",
+															"heart",
+															"lifebuoy",
+															"globe-sea",
+															"globe-eu",
+															"globe-na",
+															"globe-sa",
+															"globe-oce",
+															"globe-asia",
+															"globe-mea"
+														]
 													},
 													"id": {"type":"string"},
 													"label": {"type":"string"},
 													"name": {"type":"string"},
 													"text": {"type":"string"},
-													"tone": {"type":"string","enum":["gold","red","blue","green"]},
+													"tone": {
+														"type": "string",
+														"enum": [
+															"gold",
+															"red",
+															"blue",
+															"green",
+															"sea",
+															"eu",
+															"na",
+															"sa",
+															"oce",
+															"asia",
+															"mea"
+														]
+													},
 													"until": {"type":"string"}
 												},
 												"required": ["boostPct","icon","id","label","name","text","tone","until"],
