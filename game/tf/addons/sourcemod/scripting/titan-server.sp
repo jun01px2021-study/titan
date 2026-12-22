@@ -85,6 +85,7 @@
 #include "titan-server/setspawn.sp"
 #include "titan-server/teamguard.sp"
 #include "titan-server/afkvotes.sp"
+#include "titan-server/votetally.sp"
 
 public Plugin myinfo =
 {
@@ -204,6 +205,7 @@ public void OnConfigsExecuted()
 	Cvars_OnConfigsExecuted();
 	Template_OnConfigsExecuted();
 	AfkVotes_OnConfigsExecuted();
+	VoteTally_OnConfigsExecuted();
 }
 
 public void OnClientConnected(int client)
