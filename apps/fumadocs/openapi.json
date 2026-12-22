@@ -123330,7 +123330,9 @@
 																		"australium": {"type":"boolean"},
 																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {
 																			"type": "string",
@@ -123485,7 +123487,9 @@
 															"australium": {"type":"boolean"},
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
+															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
@@ -123637,7 +123641,9 @@
 														"australium": {"type":"boolean"},
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
+														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"sheen": {"type":"integer","minimum":1,"maximum":7},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
@@ -123815,7 +123821,9 @@
 															"australium": {"type":"boolean"},
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
+															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
@@ -123969,7 +123977,9 @@
 															"australium": {"type":"boolean"},
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
+															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
@@ -124146,7 +124156,9 @@
 														"australium": {"type":"boolean"},
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
+														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"sheen": {"type":"integer","minimum":1,"maximum":7},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
@@ -124242,7 +124254,9 @@
 															"australium": {"type":"boolean"},
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
+															"killstreak": {"type":"integer","minimum":1,"maximum":3},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
@@ -124659,7 +124673,9 @@
 																		"australium": {"type":"boolean"},
 																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {
 																			"type": "string",
@@ -124808,7 +124824,9 @@
 																		"australium": {"type":"boolean"},
 																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {
 																			"type": "string",
@@ -126311,7 +126329,9 @@
 														"australium": {"type":"boolean"},
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
+														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
@@ -126322,7 +126342,6 @@
 														"wear": {"type":"number","enum":[1,2,3,4,5]},
 														"customName": {"type":"string","minLength":1,"maxLength":100},
 														"icon": {"type":"string","minLength":1,"maxLength":300},
-														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"name": {"type":"string","minLength":1,"maxLength":300},
 														"paintBlu": {"type":"integer","minimum":0,"maximum":16777215},
 														"position": {
@@ -126330,7 +126349,6 @@
 															"enum": ["primary","secondary","melee","pda","pda2","building","head","misc","misc2"]
 														},
 														"quality": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"unusualName": {"type":"string","minLength":1,"maxLength":300}
 													},
 													"required": ["defindex","slot","name","position","quality"],
@@ -126509,7 +126527,9 @@
 														"australium": {"type":"boolean"},
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
+														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
+														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
@@ -126520,7 +126540,6 @@
 														"wear": {"type":"number","enum":[1,2,3,4,5]},
 														"customName": {"type":"string","minLength":1,"maxLength":100},
 														"icon": {"type":"string","minLength":1,"maxLength":300},
-														"killstreak": {"type":"integer","minimum":1,"maximum":3},
 														"name": {"type":"string","minLength":1,"maxLength":300},
 														"paintBlu": {"type":"integer","minimum":0,"maximum":16777215},
 														"position": {
@@ -126528,7 +126547,6 @@
 															"enum": ["primary","secondary","melee","pda","pda2","building","head","misc","misc2"]
 														},
 														"quality": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"unusualName": {"type":"string","minLength":1,"maxLength":300}
 													},
 													"required": ["defindex","slot","name","position","quality"],
