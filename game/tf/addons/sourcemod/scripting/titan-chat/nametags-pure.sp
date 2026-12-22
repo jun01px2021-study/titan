@@ -1,6 +1,6 @@
 // titan-chat: the name tag rules without game state (nametags.sp), so
 // tests/test-titan-chat-nametags.sp can run them. Needs Titan_IsValidHex
-// (<titan/common/string>).
+// (<titan/common/string>) and Titan_GradientAt (<titan/common/shimmer>).
 
 /**
  * Bytes for "front tag + name + back tag" in one chat line (contract
@@ -115,4 +115,92 @@ stock bool NameTags_KeepCodes(int nameSize, int frontCoded, int backCoded)
 		size += backCoded + 1;
 	}
 	return size <= NAME_TAG_ROOM + NAME_TAG_CODE_ROOM;
+}
+
+/**
+ * Most colour switches a gradient tag takes (#1357): one per run of letters,
+ * so a long tag shades in steps. Nine extra switches are NAME_TAG_CODE_ROOM.
+ */
+#define NAME_TAG_GRADIENT_RUNS 10
+
+/**
+ * How many runs a gradient tag may take with `spare` bytes left (#1357): what
+ * NAME_TAG_ROOM plus NAME_TAG_CODE_ROOM leaves after the name and the shown
+ * tags as printed. The first switch stands in for the tag's own colour code,
+ * every other one costs 7 bytes ("\x07RRGGBB"), at most NAME_TAG_GRADIENT_RUNS.
+ */
+stock int NameTags_GradientRuns(int spare)
+{
+	if (spare < 0)
+	{
+		spare = 0;
+	}
+	int runs = 1 + spare / 7;
+	return runs > NAME_TAG_GRADIENT_RUNS ? NAME_TAG_GRADIENT_RUNS : runs;
+}
+
+/**
+ * The words of a tag shaded by a gradient (#1343, #1357: a gradient or painted
+ * name tag), as a chat line cannot move: `out` gets the words with a colour
+ * switch ("\x07RRGGBB") before each run of letters, at most `runs` runs, the
+ * first run in the first stop and the last in the last (Titan_GradientAt).
+ * Spaces cost nothing and a UTF-8 character is never split. Returns the
+ * switches written; 0 (and the words alone) without letters, stops or runs.
+ */
+stock int NameTags_GradientCodes(const char[] words, const int[] stops, int count, int runs, char[] out, int maxlen)
+{
+	int len = strlen(words);
+	int letters = 0;
+	for (int i = 0; i < len; i++)
+	{
+		int c = words[i] & 0xFF;
+		if ((c & 0xC0) != 0x80 && c != ' ')
+		{
+			letters++;
+		}
+	}
+	if (letters == 0 || count < 1 || runs < 1)
+	{
+		strcopy(out, maxlen, words);
+		return 0;
+	}
+	if (runs > letters)
+	{
+		runs = letters;
+	}
+	int n = 0, letter = 0, run = -1, codes = 0;
+	int rgb[3];
+	char hex[8];
+	for (int i = 0; i < len; i++)
+	{
+		int c = words[i] & 0xFF;
+		if ((c & 0xC0) != 0x80 && c != ' ')
+		{
+			int mine = letter * runs / letters;
+			letter++;
+			if (mine != run)
+			{
+				run = mine;
+				if (n + 8 >= maxlen)
+				{
+					break;
+				}
+				Titan_GradientAt(stops, count, runs > 1 ? float(mine) / float(runs - 1) : 0.0, rgb);
+				FormatEx(hex, sizeof(hex), "%02X%02X%02X", rgb[0], rgb[1], rgb[2]);
+				out[n++] = '\x07';
+				for (int k = 0; k < 6; k++)
+				{
+					out[n++] = hex[k];
+				}
+				codes++;
+			}
+		}
+		if (n + 1 >= maxlen)
+		{
+			break;
+		}
+		out[n++] = words[i];
+	}
+	out[n] = '\0';
+	return codes;
 }

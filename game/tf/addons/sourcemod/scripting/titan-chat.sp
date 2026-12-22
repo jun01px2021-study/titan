@@ -30,6 +30,7 @@
 #include <titan/version>
 #include <titan/common/format>
 #include <titan/common/chatsplit>
+#include <titan/common/shimmer>
 #include <titan/events/players-chat>
 
 #undef REQUIRE_PLUGIN

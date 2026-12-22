@@ -154,6 +154,46 @@ stock void Titan_GradientColor(int mode, const int[] stops, int count, float per
 	}
 }
 
+/**
+ * The colour at `pos` (0 .. 1) of a gradient laid once across still text,
+ * such as a chat line (#1357): no time and no loop, so the first letter takes
+ * the first stop, the last letter the last stop and the letters between blend
+ * through the others. A pulse reads the same way (a team paint runs RED to
+ * BLU across the word).
+ */
+stock void Titan_GradientAt(const int[] stops, int count, float pos, int rgb[3])
+{
+	if (count <= 0)
+	{
+		rgb[0] = rgb[1] = rgb[2] = 255;
+		return;
+	}
+	if (pos < 0.0)
+	{
+		pos = 0.0;
+	}
+	else if (pos > 1.0)
+	{
+		pos = 1.0;
+	}
+	float at = pos * float(count - 1);
+	int index = RoundToFloor(at);
+	if (index >= count - 1)
+	{
+		index = count - 1;
+	}
+	float part = at - float(index);
+	int from = stops[index];
+	int to = stops[index + 1 < count ? index + 1 : index];
+	for (int i = 0; i < 3; i++)
+	{
+		int shift = 16 - 8 * i;
+		int a = (from >> shift) & 0xFF;
+		int b = (to >> shift) & 0xFF;
+		rgb[i] = RoundToNearest(float(a) + float(b - a) * part);
+	}
+}
+
 /** The Titan+ set as a gradient (TITAN_SHIMMER_PLUS, swept in 7 s), for an API that sends no spec. */
 stock int Titan_PlusGradient(int stops[TITAN_GRADIENT_STOPS_MAX], int &count, float &period)
 {

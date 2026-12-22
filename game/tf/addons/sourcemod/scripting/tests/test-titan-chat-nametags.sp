@@ -1,12 +1,14 @@
 // Tests of the name tag rules (titan-chat/nametags-pure.sp, #1139): colour
 // codes taken out or turned into chat switches, which tags fit next to the
-// name (counted in words, as the site counts them) and when the codes stay.
+// name (counted in words, as the site counts them) and when the codes stay;
+// a gradient or painted tag shaded a colour per run of letters (#1357).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <titan/common/string>
+#include <titan/common/shimmer>
 
 #include "harness.sp"
 #include "../titan-chat/nametags-pure.sp"
@@ -27,6 +29,9 @@ public void OnPluginStart()
 	Tests_Run("NameTags_ColorCodes", Test_ColorCodes);
 	Tests_Run("NameTags_FitSizes", Test_FitSizes);
 	Tests_Run("NameTags_KeepCodes", Test_KeepCodes);
+	Tests_Run("Titan_GradientAt", Test_GradientAt);
+	Tests_Run("NameTags_GradientRuns", Test_GradientRuns);
+	Tests_Run("NameTags_GradientCodes", Test_GradientCodes);
 	Tests_End();
 }
 
@@ -77,4 +82,55 @@ void Test_KeepCodes()
 	AssertTrue("at the limit", NameTags_KeepCodes(16, 95, 0));
 	AssertFalse("past the limit: one colour", NameTags_KeepCodes(16, 96, 0));
 	AssertTrue("nothing shown", NameTags_KeepCodes(16, 0, 0));
+}
+
+void Test_GradientAt()
+{
+	int stops[3] = { 0xFF0000, 0x00FF00, 0x0000FF };
+	int rgb[3];
+	Titan_GradientAt(stops, 3, 0.0, rgb);
+	AssertEq("start: first stop r", rgb[0], 0xFF);
+	AssertEq("start: first stop g", rgb[1], 0);
+	Titan_GradientAt(stops, 3, 0.5, rgb);
+	AssertEq("middle: second stop g", rgb[1], 0xFF);
+	AssertEq("middle: second stop r", rgb[0], 0);
+	Titan_GradientAt(stops, 3, 1.0, rgb);
+	AssertEq("end: last stop b", rgb[2], 0xFF);
+	Titan_GradientAt(stops, 3, 0.25, rgb);
+	AssertEq("a blend between stops r", rgb[0], 128);
+	AssertEq("a blend between stops g", rgb[1], 128);
+	Titan_GradientAt(stops, 3, 7.0, rgb);
+	AssertEq("past the end: clamped", rgb[2], 0xFF);
+	Titan_GradientAt(stops, 0, 0.5, rgb);
+	AssertEq("no stops: white", rgb[1], 0xFF);
+}
+
+void Test_GradientRuns()
+{
+	AssertEq("no room: one run (the tag's own code)", NameTags_GradientRuns(0), 1);
+	AssertEq("negative room: one run", NameTags_GradientRuns(-20), 1);
+	AssertEq("13 bytes: one more switch", NameTags_GradientRuns(13), 2);
+	AssertEq("14 bytes: two more", NameTags_GradientRuns(14), 3);
+	AssertEq("capped", NameTags_GradientRuns(500), NAME_TAG_GRADIENT_RUNS);
+}
+
+void Test_GradientCodes()
+{
+	int redBlu[2] = { 0xFF0000, 0x0000FF };
+	char out[160];
+	AssertEq("two letters: two switches", NameTags_GradientCodes("Ab", redBlu, 2, 10, out, sizeof(out)), 2);
+	AssertStrEq("first letter first stop, last letter last stop", out, "\x07FF0000A\x070000FFb");
+	NameTags_GradientCodes("A b", redBlu, 2, 10, out, sizeof(out));
+	AssertStrEq("spaces take no switch", out, "\x07FF0000A \x070000FFb");
+	NameTags_GradientCodes("abcd", redBlu, 2, 2, out, sizeof(out));
+	AssertStrEq("fewer runs than letters: letters share a run", out, "\x07FF0000ab\x070000FFcd");
+	NameTags_GradientCodes("abc", redBlu, 2, 1, out, sizeof(out));
+	AssertStrEq("one run: the first stop", out, "\x07FF0000abc");
+	int three[3] = { 0xFF0000, 0x00FF00, 0x0000FF };
+	NameTags_GradientCodes("abc", three, 3, 10, out, sizeof(out));
+	AssertStrEq("the middle letter takes the middle stop", out, "\x07FF0000a\x0700FF00b\x070000FFc");
+	NameTags_GradientCodes("\xC3\xA9t\xC3\xA9", redBlu, 2, 10, out, sizeof(out));
+	AssertStrEq("UTF-8 letters stay whole", out, "\x07FF0000\xC3\xA9\x07800080t\x070000FF\xC3\xA9");
+	AssertEq("no letters: no switch", NameTags_GradientCodes("   ", redBlu, 2, 10, out, sizeof(out)), 0);
+	AssertStrEq("no letters: the words alone", out, "   ");
 }

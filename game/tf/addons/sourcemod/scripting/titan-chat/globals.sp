@@ -5,6 +5,7 @@
 #define CHAT_MAX_FORMATTED 512
 #define CHAT_MAX_NAME 192
 #define NAME_TAG_MAX 160 // a name tag with its colour codes (nametags.sp, #1139)
+#define NAME_TAG_GRADIENT_MAX 80 // "<sweep|pulse> <seconds> <RRGGBB>...", up to 8 stops (#1357)
 
 /** Chat prefix choices (legacy settings `leveltiers` / `iChatPrefix`): -1 off, 0 random, 1..26. */
 #define CHAT_PREFIX_OFF -1
@@ -92,9 +93,12 @@ enum struct ChatCache
 	char frontTag[NAME_TAG_MAX];
 	char frontTagPlain[64];
 	char frontTagColor[16];
+	// A gradient spec (#1343, #1357: a gradient or painted tag), "" for one colour: nametags.sp
+	char frontTagGradient[NAME_TAG_GRADIENT_MAX];
 	char backTag[NAME_TAG_MAX];
 	char backTagPlain[64];
 	char backTagColor[16];
+	char backTagGradient[NAME_TAG_GRADIENT_MAX];
 	char customTag[64];
 	char customTagColor[16];
 	// text items (include/titan/item-effects.inc), "" when none may show
