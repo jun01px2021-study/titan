@@ -278,8 +278,8 @@ test.describe("sidebar account row", () => {
 	}) => {
 		await open(page, "downloads", ["no-auto-update", "signed-in"]);
 		const row = page.getByRole("button", { name: /^Account menu for /u });
-		// A player with no picture gets a drawn class; a chevron would be lucide.
-		await expect(row.locator("svg.lucide")).toHaveCount(0);
+		// The symbol beside the name of staff and Titan+ is a lucide icon too.
+		await expect(row.locator('svg[class*="lucide-chevron"]')).toHaveCount(0);
 		const box = await row.boundingBox();
 		const aside = await sidebar(page).boundingBox();
 		if (box && aside) {
