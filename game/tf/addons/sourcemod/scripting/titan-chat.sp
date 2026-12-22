@@ -30,6 +30,7 @@
 #include <titan/item-effects>
 #include <titan/version>
 #include <titan/common/format>
+#include <titan/common/nametext>
 #include <titan/common/chatsplit>
 #include <titan/common/shimmer>
 #include <titan/common/loading>
