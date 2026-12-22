@@ -113,7 +113,7 @@ function crack(points, z) {
 }
 
 /** Stone, raised frame, dark word face, plinth and mound. */
-function stone({ frameMaterial, material, seed, top }) {
+export function stone({ frameMaterial, material, seed, top }) {
 	const g = new Group();
 	const outline = TOPS[top];
 	g.add(new Mesh(slab(outline(0.03, new Shape()), DEPTH, 0.05), material));

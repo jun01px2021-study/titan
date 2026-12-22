@@ -1,7 +1,8 @@
 // The Horsemann Egg (titan#1049), in the look of the shop's older boss eggs
 // (Merasmus, Monoculus, Skeleton Horde): a pale egg with big round spots in
 // pumpkin orange, and the Horseless Headless Horsemann inside it standing at
-// the lower right. He is a TF2 Wiki render (merc-render.js). The Legend Eggs
+// the lower right. He is a TF2 Wiki render (merc-render.js). The Zombie Horde
+// Egg (titan#887) is the same in rotten green with a zombie Soldier. The Legend Eggs
 // have a look of their own (legend-egg-scene.js).
 import { Group, LatheGeometry, Mesh, MeshBasicMaterial, Vector2 } from "three";
 import { canvas2d, colorTexture } from "./item-art-stage.js";
@@ -11,6 +12,7 @@ import { daylight, place, wikiRender } from "./merc-render.js";
 const EGG = { h: 1, r: 0.833 };
 /** The tint as [r, g, b]: the shade the shell falls off to, and its spots. */
 const ORANGE = [186, 104, 46];
+const GREEN = [104, 142, 62];
 /**
  * The spots as shares of the egg's box: centre, radii, turn, and how far
  * each is darkened, copied from the older eggs.
@@ -136,3 +138,4 @@ function bossEgg(file, tint, repaint = (render) => render) {
 }
 
 export const horsemannEgg = bossEgg("c/cd/HHH.png", ORANGE, daylight);
+export const zombieHordeEgg = bossEgg("d/da/Soldier_Zombie.png", GREEN);

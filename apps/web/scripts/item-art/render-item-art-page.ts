@@ -5,7 +5,7 @@
 // fetches its real model or renders first (titan#1130); one with draw() is
 // made of finished 2D renders and goes through composeItem(); one with a glow
 // (the Legend Eggs) is drawn on its own stage by renderGlowItem().
-import { horsemannEgg } from "./boss-egg-scene.js";
+import { horsemannEgg, zombieHordeEgg } from "./boss-egg-scene.js";
 import { bountyBalloon } from "./bounty-balloon-scene.js";
 import {
 	bankNote,
@@ -24,6 +24,7 @@ import { emoteSpray } from "./emote-spray-scene.js";
 import { encoreTicket } from "./encore-ticket-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { grandFinale } from "./grand-finale-scene.js";
+import { graveSurprise } from "./grave-surprise-scene.js";
 import {
 	gravestoneCommon,
 	gravestoneEpic,
@@ -118,6 +119,7 @@ const items: Record<string, ItemArt> = {
 	giftapult,
 	"golden-key": goldenKey,
 	"grand-finale": grandFinale,
+	"grave-surprise": graveSurprise,
 	"horsemann-egg": horsemannEgg,
 	"hot-potato": hotPotato,
 	"juggernaut-disc": juggernautDisc,
@@ -159,6 +161,7 @@ const items: Record<string, ItemArt> = {
 	"trivia-blitz": triviaBlitz,
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,
+	"zombie-horde-egg": zombieHordeEgg,
 };
 /**
  * The props of the text items (titan#1497), without their words: these belong
