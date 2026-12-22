@@ -14,7 +14,7 @@ import type { StageItem } from "./dress";
 import type { LightId } from "./lighting";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
 import { mercFrame } from "./merc-frame";
-import { blobShadow, shadowTexture } from "./room";
+import { mercFloor, SHADOW_DEEP } from "./room";
 import {
 	createStageCore,
 	prefersReducedMotion,
@@ -78,9 +78,6 @@ export interface MercStage {
 /** The view frames the tallest class with a little room over his hat. */
 const FRAME_HEIGHT = 1.1;
 const FOV = 24;
-/** The blob shadow across and deep, for the size of his footprint. */
-const SHADOW_WIDE = 1.1;
-const SHADOW_DEEP = 0.7;
 
 export async function createMercStage(
 	canvas: HTMLCanvasElement,
@@ -94,9 +91,10 @@ export async function createMercStage(
 
 	const turntable = new THREE.Group();
 	scene.add(turntable);
-	const shadow = blobShadow(THREE, shadowTexture(THREE));
-	shadow.mesh.visible = false;
-	scene.add(shadow.mesh);
+	// Grounded, the bottom edge cuts through the floor at his toes, so a
+	// shadow would end in a straight line: the page's own floor (a podium's
+	// top face) draws it instead.
+	const floor = options.grounded ? null : mercFloor(THREE, turntable);
 
 	const turner = createTurner(
 		canvas,
@@ -120,16 +118,7 @@ export async function createMercStage(
 		const tall = relative ? CLASS_HEIGHTS[cls] : 1;
 		const scale = built.height > 0 ? tall / built.height : 1;
 		turntable.scale.setScalar(scale);
-		shadow.mesh.scale.set(
-			built.foot * scale * SHADOW_WIDE,
-			built.foot * scale * SHADOW_DEEP,
-			1
-		);
-		shadow.mesh.position.y = 0.002;
-		// Grounded, the bottom edge cuts through the floor at his toes, so
-		// the blob would end in a straight line: the page's own floor (a
-		// podium's top face) draws his shadow instead.
-		shadow.mesh.visible = !options.grounded;
+		floor?.place(built);
 		frame();
 	}
 
@@ -261,7 +250,7 @@ export async function createMercStage(
 				release(current);
 				current = null;
 			}
-			shadow.dispose();
+			floor?.dispose();
 			core.dispose();
 		},
 		setLight: core.lighting.set,

@@ -6,7 +6,7 @@
  * ping). Pure, bun-tested in playlist-model.test.ts.
  */
 import { bestRow, type Row } from "../browser-model";
-import { coverOf, type Mode, type ModeKey } from "../modes";
+import { coverOf, MODES, type Mode, type ModeKey } from "../modes";
 import { prettyMap } from "../rotation-model";
 import { isOnline } from "../server-status";
 
@@ -99,6 +99,14 @@ export const playlistKey = (name: string): string =>
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
 
+/**
+ * The mode a playlist is: the one it is named after ("Machine Attacks" on a
+ * server that is between missions reads as plain MvM), else its lead's.
+ */
+const playlistMode = (name: string, lead: Row): Mode =>
+	MODES.find((mode) => playlistKey(mode.label) === playlistKey(name)) ??
+	lead.mode;
+
 const busiest = (rows: readonly Row[]): Row | undefined =>
 	[...rows].sort((a, b) => b.humans - a.humans)[0];
 
@@ -165,13 +173,14 @@ export function playlistsOf(
 			continue;
 		}
 		const s = lead.server.state;
+		const mode = playlistMode(group.name, lead);
 		out.push({
 			best,
 			cover: coverOf(busiest(group.rows)?.server ?? lead.server, thumbnails),
 			key,
 			lead,
-			line: playlistLine(lead.mode, group.name),
-			mode: lead.mode,
+			line: playlistLine(mode, group.name),
+			mode,
 			name: group.name,
 			next: s?.nextMap ? prettyMap(s.nextMap) : null,
 			now: s ? s.mapName || prettyMap(s.map) : null,

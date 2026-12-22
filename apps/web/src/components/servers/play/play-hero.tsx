@@ -271,6 +271,7 @@ export function PlayHero({
 	fallback,
 	figure,
 	favorites,
+	friends,
 	slots,
 	heroRef,
 	thumbnails,
@@ -292,6 +293,8 @@ export function PlayHero({
 	figure: StageFigure;
 	/** The account's favourites, for the card's star. */
 	favorites: ListFavorites;
+	/** Who you follow that is playing now (friends-playing.tsx). */
+	friends?: ReactNode;
 	/** The four places beside the figure (`flankSlots`, null = open). */
 	slots: readonly (LivePlayer | null)[];
 	heroRef: RefObject<HTMLElement | null>;
@@ -330,7 +333,10 @@ export function PlayHero({
 					>
 						Play
 					</h1>
-					<p className="mt-2 text-base tabular-nums opacity-90">{countLine}</p>
+					<div className="mt-2 flex flex-wrap items-center @2xl:justify-start justify-between gap-x-4 gap-y-2">
+						<p className="text-base tabular-nums opacity-90">{countLine}</p>
+						{friends}
+					</div>
 				</div>
 				<div className="play-hero-left">
 					<SquadFlanks live3d={figure.live3d} side="left" slots={slots} />

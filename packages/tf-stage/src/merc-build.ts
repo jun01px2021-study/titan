@@ -16,7 +16,7 @@ import {
 import { type GazeRig, measureGazeRig } from "./head-turn";
 import type { StageKit } from "./kit";
 import { tameMetal } from "./materials";
-import { soleReach } from "./merc-frame";
+import { type FloorSpot, floorSpot, soleReach } from "./merc-frame";
 import {
 	applyStance,
 	type Breath,
@@ -37,7 +37,11 @@ const CLIPS = new Set(["idle", "proud"]);
 export interface BuiltMerc {
 	/** Steps the clip or the breathing; seconds since the stage started. */
 	animate: (delta: number, seconds: number) => void;
-	/** How far apart the feet stand, in model units, for the shadow. */
+	/** Where his feet stand, in model units from under his hips, for the
+	 * shadow (floorSpot); null when the model has no foot bones. */
+	floor: FloorSpot | null;
+	/** How far apart the feet stand, in model units: the shadow's size when
+	 * there is no floor spot, and his size on the floor for picking. */
 	foot: number;
 	/** The bones that turn his head to look somewhere; null without a head. */
 	gaze: GazeRig | null;
@@ -181,6 +185,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			mixer?.update(delta);
 			breath?.step(seconds);
 		},
+		floor: null,
 		foot: 0,
 		gaze,
 		head: root.getObjectByName("bip_head") ?? null,
@@ -243,7 +248,9 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		}
 		root.position.set(-center.x, -feet, -center.z);
 		const height = body.max.y - feet;
-		merc.soles = soleReach(footBones(THREE, root), height);
+		const bones = footBones(THREE, root);
+		merc.floor = floorSpot(bones, height);
+		merc.soles = soleReach(bones, height);
 		parent?.add(root);
 		const size = body.getSize(new THREE.Vector3());
 		const reach = all.getSize(new THREE.Vector3());
