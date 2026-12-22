@@ -102,6 +102,6 @@ describe("side panel Auto mode (#1419)", () => {
 		expect(panel).toContain(
 			'FormatEx(block, sizeof(block), "%s %s\\n%s%s%s\\n \\n"'
 		);
-		expect(quests).toContain('"%s\\n%s/%s\\n \\n"');
+		expect(quests).toContain('"%s\\n%s/%s%s\\n \\n"');
 	});
 });
