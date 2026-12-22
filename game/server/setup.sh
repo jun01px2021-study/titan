@@ -265,7 +265,7 @@ own=(titan-mapfetch titan-chattag); own+=(brofist); [[ ${TITAN_LOCK:-1} == 1 ]] 
 # titantf/titan#593: MvM headshots, Machine Attacks subtitles, next episode (#643), talk timing (#715); !fov; x10 for vsh_ maps.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(map-downloads)   # per-map downloads of the Memes vs Machines missions (#962, setup-potato-memes.sh)
-# cash: Set Cash 1.1.1 (#829), the archive has 1.1.0, which errors when a player leaves right after spawning.
+# cash: Set Cash 1.2.0 (#829, #1327), the archive has 1.1.0, which errors when a player leaves right after spawning.
 # buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885).
 for p in unrestricted_fov addcond pets_tf2 specialragdolls cash buildinghats tf2attributes default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)

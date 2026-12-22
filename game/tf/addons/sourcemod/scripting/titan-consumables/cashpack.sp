@@ -16,6 +16,9 @@
 // (results.sp): the credits are given only on `applied`, and refunded as
 // undelivered otherwise.
 
+// Of titan-mvm (cash-keep.sp), optional: the credits stay after a lost wave (#1327).
+native bool TitanMvm_GiveCash(int client, int amount);
+
 #define CASHPACK_SOUND "MVM.MoneyPickup"
 #define CASHPACK_STATS_CLASS "CTFMannVsMachineStats"
 #define CASHPACK_TF2_CAP 30000 // CTFPlayer::AddCurrency
@@ -195,10 +198,16 @@ static int CashPack_Amount(int size, int &waveCash)
 /**
  * Gives the credits as spending below 0, so they are in TF2's own count of the player's cash. TF2 sets
  * the cash from that count at an upgrade refund (the station's button, Change Class) and after a lost
- * wave, and credits written to m_nCurrency alone were lost there (#1327).
+ * wave, and credits written to m_nCurrency alone were lost there (#1327). titan-mvm does the same, and
+ * gives the credits again when the wave they were given in is lost.
  */
 static void CashPack_Give(int client, int before, int amount)
 {
+	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_GiveCash") == FeatureStatus_Available
+		&& TitanMvm_GiveCash(client, amount))
+	{
+		return;
+	}
 	char code[48];
 	FormatEx(code, sizeof(code), "self.RemoveCurrency(%d)", -amount);
 	SetVariantString(code);

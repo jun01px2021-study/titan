@@ -40,7 +40,8 @@
 // a !fastmode vote, #1150).
 // stall: staff alert when robots stop spawning in an active wave or the wave
 // stays at 0 with humans on (admin.log mvmStalled, #411).
-// cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381).
+// cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given
+// by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
 // charge-pure, charge-look, charge-boost, charge-chaos and charge-storm (Overclocked, gold
 // Australium and purple Cursed robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
@@ -106,6 +107,7 @@
 #include "titan-mvm/ready.sp"
 #include "titan-mvm/stall.sp"
 #include "titan-mvm/cash.sp"
+#include "titan-mvm/cash-keep.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
 #include "titan-mvm/charge-look.sp"
@@ -140,6 +142,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Vote_MarkOptional();
 	AutoUpgrade_MarkOptional();
+	CashKeep_CreateNative();
 	return APLRes_Success;
 }
 
@@ -163,6 +166,7 @@ public void OnPluginStart()
 	Ready_Init();
 	Stall_Init();
 	Cash_Init();
+	CashKeep_Init();
 	Charge_Init();
 	Boss_Init();
 	Last_Init();
@@ -217,6 +221,7 @@ public void OnMapStart()
 	Last_OnMapStart();
 	Walls_OnMapStart();
 	Mods_OnMapStart();
+	CashKeep_OnMapStart();
 }
 
 public void OnConfigsExecuted()
