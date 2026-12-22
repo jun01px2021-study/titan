@@ -1,6 +1,7 @@
 "use client";
 
 import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
+import { itemEffectOf } from "@hype/contracts/item-effects";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import { cn } from "@hype/ui/lib/utils";
@@ -21,7 +22,12 @@ import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 import { isPaintCanType } from "../paint/paint-look";
 import { BrandCard } from "./brand-cards/brand-card";
 import { brandCardOf } from "./brand-cards/spec";
-import { type EffectItem, EffectItemArt, effectItemOf } from "./effect-art";
+import {
+	type EffectItem,
+	EffectItemArt,
+	effectItemOf,
+	namedEffectArt,
+} from "./effect-art";
 import {
 	GeneratedItemArt,
 	generatedArtKind,
@@ -43,7 +49,7 @@ const SiteLookArt = dynamic(() =>
  * calls, songs) are drawn from the item's own name and colour instead
  * (generated-art.tsx), and items that had no picture get the new painted art.
  * Text items (titles, tags, messages, Chat Bubbles) are drawn from their own
- * text when `effect` is passed (effect-art.tsx). titan.tf's own cards (the
+ * text when `effect` or the preview item has it (effect-art.tsx). titan.tf's own cards (the
  * Titan+ Access Pass and the gift cards) are drawn and tilt toward the
  * pointer (brand-cards/). A Paint Can shows its paint in the drawn cans,
  * and a painted name tag or title its paint (#1357: pass the paint's spec as
@@ -100,7 +106,7 @@ export function ItemImg({
 		alt,
 		className,
 		color,
-		effect,
+		effect: effect ?? previewEffect(preview),
 		iconClassName,
 		image,
 		priority,
@@ -128,6 +134,15 @@ export function ItemImg({
 	);
 }
 
+/** The text item behind a preview card, for a picture without `effect`. */
+function previewEffect(
+	preview: PreviewItem | false | null | undefined
+): EffectItem | undefined {
+	return preview && itemEffectOf(preview.type)
+		? { fn: preview.function, type: preview.type }
+		: undefined;
+}
+
 /**
  * Art drawn from the item's own data: a Paint Can in its paint (#1357), a
  * text item's text, a site look as worn. Null for every other item.
@@ -135,19 +150,23 @@ export function ItemImg({
 function ownArt(
 	effect: EffectItem | undefined,
 	alt: string,
-	image: string | null | undefined
+	image: string | null | undefined,
+	quality: string | null | undefined
 ): ReactElement | null {
 	const look = siteFlairOfImage(image);
 	if (look) {
 		return <SiteLookArt id={look} name={alt} />;
 	}
-	if (!effect) {
-		return null;
-	}
-	if (isPaintCanType(effect.type)) {
+	if (effect && isPaintCanType(effect.type)) {
 		return <PaintCanArt fn={effect.fn} name={alt} />;
 	}
-	return effectItemOf(effect) ? <EffectItemArt item={effect} /> : null;
+	if (effect && effectItemOf(effect)) {
+		return <EffectItemArt item={effect} quality={quality} />;
+	}
+	// The generic tag picture says nothing about a text item: draw its prop.
+	return !image || generatedArtKind(image) === "tag"
+		? namedEffectArt(alt, quality)
+		: null;
 }
 
 /** The picture element itself (a hook: it remembers a failed load). */
@@ -209,7 +228,7 @@ function useItemArt({
 			</span>
 		);
 	}
-	const own = ownArt(effect, alt, image);
+	const own = ownArt(effect, alt, image, quality);
 	if (own) {
 		return (
 			<span className={cn("block size-full select-none", className)}>

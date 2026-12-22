@@ -71,6 +71,8 @@ export function ItemImage({
 	item?: {
 		function?: string | null;
 		paint?: ItemPaint | null;
+		/** The rarity: a Gravestone Message has a stone for each (#1497). */
+		quality?: string | null;
 		type?: string | null;
 	} | null;
 }) {
@@ -86,6 +88,7 @@ export function ItemImage({
 			image={src}
 			preview={preview}
 			priority={priority}
+			quality={item?.quality}
 		/>
 	);
 }

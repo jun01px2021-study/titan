@@ -175,6 +175,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 				>
 					<ItemImg
 						alt={plainText(item.name)}
+						effect={{ fn: item.effect, type: item.type }}
 						image={item.image}
 						preview={false}
 						priority

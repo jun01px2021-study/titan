@@ -62,7 +62,10 @@ export const fromBasic = (item: {
 	name: string;
 	quality?: string | null;
 	type?: string | null;
+	/** Public function of a text item. */
+	effect?: string | null;
 }): PreviewItem => ({
+	function: item.effect ?? undefined,
 	image: item.image ?? null,
 	itemId: item.itemId ?? item.id ?? null,
 	name: item.name,
