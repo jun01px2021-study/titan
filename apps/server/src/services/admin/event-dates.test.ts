@@ -191,7 +191,7 @@ describe("setEventDate", () => {
 
 	test("the campaign of an event moves with its event only", async () => {
 		const { event, set } = await seed();
-		const rootId = event.parentId;
+		const rootId = event.parentId as mongoose.Types.ObjectId;
 		await EventModel.create({
 			_id: rootId,
 			challengeSetId: set._id,

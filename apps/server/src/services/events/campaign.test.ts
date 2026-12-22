@@ -120,7 +120,8 @@ const inGame = async (serverId: mongoose.Types.ObjectId) => {
 	return items.map((i) => i.name).sort();
 };
 
-const card = async (now = NOW) =>
+/** The player's card now: the contracts open when the event is saved, after NOW. */
+const card = async (now = new Date()) =>
 	(await heldChallenges(new mongoose.Types.ObjectId(player.userId), now))[0];
 
 beforeAll(async () => {
@@ -258,7 +259,7 @@ describe("the campaign of an event", () => {
 			serverId: there,
 			unlockAt: at(26),
 		});
-		await deleteEvent(admin, id);
+		await deleteEvent(admin, id, { all: true, reason: "" });
 		const closed = await packOf(event._id);
 		expect(closed?.expiresAt?.getTime()).toBeLessThanOrEqual(Date.now());
 		expect(closed?.enabled).toBe(true);

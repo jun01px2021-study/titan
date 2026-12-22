@@ -9,6 +9,7 @@ import { Credits } from "@/components/core/num";
 import { useEquipDialog } from "@/components/inventory/equip-button";
 import { TimeLeft } from "@/components/supply/time-left";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 
 import { FavouriteButton } from "./favourites";
 import { ItemCard } from "./item-card";
@@ -50,7 +51,9 @@ function TodaysDeals({
 		initialDataUpdatedAt: initialData && Date.parse(initialData.now),
 		queryFn: () => api.get<DailySales>("/api/commerce/shop/daily-sales"),
 		queryKey: ["commerce", "shop", "daily-sales"],
-		refetchInterval: (query) => (dealsDue(query.state.data) ? MINUTE : false),
+		refetchInterval: livePoll<DailySales>((deals) =>
+			dealsDue(deals) ? MINUTE : false
+		),
 	});
 	if (!data?.items.length) {
 		return null;

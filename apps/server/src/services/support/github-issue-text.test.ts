@@ -109,7 +109,7 @@ describe("personal data", () => {
 		expect(out).not.toContain("GH-12");
 		expect(out).not.toContain("<img");
 		expect(publicText("&#64;octocat &commat;octocat")).toBe(
-			"&amp;#64;octocat &amp;commat;octocat"
+			"&amp;#\u200b64;octocat &amp;commat;octocat"
 		);
 	});
 

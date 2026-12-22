@@ -10,7 +10,7 @@ import {
 	MAP_FEEDBACK_PER_DAY,
 	type MapFeedbackOutcome,
 } from "@hype/game-contract";
-import type { ClientSession } from "mongoose";
+import type { ClientSession, Types } from "mongoose";
 
 import { loadProfileCards } from "../core/user-cards";
 import { playerCard } from "./detail-people";
@@ -38,7 +38,7 @@ export async function storeFeedback(
 		server: string;
 		steamId: string;
 		text: string;
-		userId?: unknown;
+		userId?: Types.ObjectId | null;
 	},
 	session: ClientSession | null = null
 ): Promise<{ outcome: MapFeedbackOutcome; waitSeconds: number }> {

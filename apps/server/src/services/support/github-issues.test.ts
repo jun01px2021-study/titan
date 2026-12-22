@@ -166,6 +166,7 @@ describe("GitHub issues of bug tickets", () => {
 		const userId = new mongoose.Types.ObjectId();
 		await UserModel.collection.insertOne({
 			_id: userId,
+			email: "crate-fan@example.test",
 			name: "Crate Fan",
 			role: "user",
 		});
@@ -232,6 +233,7 @@ describe("GitHub issues of bug tickets", () => {
 		const staffId = new mongoose.Types.ObjectId();
 		await UserModel.collection.insertOne({
 			_id: staffId,
+			email: "staff@example.test",
 			name: "Staff",
 			role: "admin",
 		});

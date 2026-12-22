@@ -302,13 +302,13 @@ export function taskDraft(t: SavedTask): TaskDraft | null {
 		code,
 		gamemodes: t.gamemodes,
 		goal: String(t.goal),
-		killTypes: t.killTypes,
+		killTypes: t.killTypes ?? [],
 		maps: t.maps,
-		mapTypes: t.mapTypes,
+		mapTypes: t.mapTypes ?? [],
 		servers: t.servers ?? [],
 		team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
-		weaponGroups: t.weaponGroups,
-		weapons: t.weapons,
+		weaponGroups: t.weaponGroups ?? [],
+		weapons: t.weapons ?? [],
 	});
 }
 

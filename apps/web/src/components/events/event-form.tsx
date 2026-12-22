@@ -54,7 +54,7 @@ import { useSaveEvent } from "./use-save-event";
 
 /** The form fields that hold any string (not null, not a fixed set), so an <Input> can edit them. */
 type TextKey = {
-	[K in keyof EventFormValues]: EventFormValues[K] extends string
+	[K in keyof EventFormValues]-?: EventFormValues[K] extends string
 		? string extends EventFormValues[K]
 			? K
 			: never
