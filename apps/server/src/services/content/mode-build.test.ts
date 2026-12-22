@@ -323,6 +323,19 @@ describe("buildModeFiles", () => {
 		]);
 	});
 
+	test("a map in leaveOutMaps is not built and not kept", async () => {
+		const published = new Map([
+			...options.published,
+			["mode-x", [entry("maps/x_b.bsp"), entry("maps/x_c.bsp")]],
+		] as const);
+		const build = await buildModeFiles(
+			{ ...MODE, leaveOutMaps: ["x_one", "X_b"] },
+			{ ...options, published }
+		);
+		expect(build.maps).toEqual([]);
+		expect(paths(build.keptMaps)).toEqual(["maps/x_c.bsp"]);
+	});
+
 	test("fails without maps or the file list of a pack it leaves out", async () => {
 		await expect(
 			buildModeFiles({ ...MODE, mapPrefixes: ["z_"] }, options)

@@ -22,6 +22,8 @@ export interface ModePack {
 	 */
 	keepPublished?: boolean;
 	key: string;
+	/** Map names the pack must not hold, such as maps we may not re-share. */
+	leaveOutMaps?: readonly string[];
 	/**
 	 * File lists under `game/`, tab separated, one file a line (see
 	 * `extractListRefs`).
@@ -164,6 +166,14 @@ export const MODE_PACKS: readonly ModePack[] = [
 		description: "The Slender Fortress maps played on Titan servers.",
 		excludePacks: SHARED_PACKS,
 		key: "maps-slender",
+		// Their GameBanana pages say to ask before sharing them elsewhere
+		// (dust2: maybe the same map as one there). See docs/game/SLENDER.md.
+		leaveOutMaps: [
+			"slender_assault_final",
+			"slender_de_dust2_a1_fix1",
+			"slender_his_world_a3",
+			"slender_turbine_lz_b6b_fix1",
+		],
 		mapConfigs: [],
 		mapPrefixes: ["slender_"],
 		name: "Slender Fortress Maps",

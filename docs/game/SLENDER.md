@@ -37,15 +37,27 @@ Jason278. CBaseNPC by TF2-DMB, CollisionHook by voided, More Colors by Dr. McKay
 | Map | Made by |
 |---|---|
 | `slender_aquatica_classic3`, `slender_offices_r2`, `slender_phoenix_v2` | Diviously (Offices original by MixMakMax, ambience by Spook; Aquatica optimisation by Rorek) |
-| `slender_arizona_b1` | Rorek, Purple |
+| `slender_arizona_b1` | Glubbable (as named by its Workshop port); Halloween edit by Rorek, Purple |
+| `slender_assault_final` | Lari Muuriaisniemi, GroundSnake; fixes by Demon Hamster Eating my Wafflez |
+| `slender_badlands_survive_v3`, `slender_well_a6` | Edits of Valve's maps; the author is not named |
+| `slender_bloodwood_r2`, `slender_dustbowl_b2a`, `slender_hydro_b3`, `slender_mansion_b3b` | Glubbable (as named by their Workshop ports) |
 | `slender_boxing_ring_v3a` | Demon Hamster Eating my Wafflez, Mentrillum, The Gaben |
 | `slender_broken_v2` | Red Fox, Mentrillum |
 | `slender_desecration_b2a` | Rorek, Purple |
-| `slender_frost_run_classic3`, `slender_lockers_b7a`, `slender_sector_six_b2c`, `slender_swarm_v2a` | Glubbable |
+| `slender_frost_run_classic3`, `slender_lockers_b7a`, `slender_sector_six_b2c` | Glubbable |
+| `slender_his_world_a3` | Doomblade3890 |
 | `slender_newfnaf3_b2_demonhamster`, `slender_zombie_mall_a2_demonhamster` | Demon Hamster Eating my Wafflez (edits) |
+| `slender_turbine_lz_b6b_fix1` | Flobster, LZ; fixes by Demon Hamster Eating my Wafflez |
 
 The other maps of the group come from Titan's old map library; their authors are named in the maps
 themselves and on the map pages of titan.tf where known.
+
+Not in the launcher pack `maps-slender` (`leaveOutMaps` in
+`apps/server/src/services/content/mode-packs.ts`), because their GameBanana pages say to ask before
+sharing them on other sites: `slender_assault_final` (gamebanana.com/mods/69059),
+`slender_turbine_lz_b6b_fix1` (gamebanana.com/mods/69062) and `slender_his_world_a3`
+(gamebanana.com/mods/69063). `slender_de_dust2_a1_fix1` is left out too: it may be the map at
+gamebanana.com/mods/610584, which says the same. The servers still send these four to players who join.
 
 ### Boss packs
 

@@ -272,13 +272,17 @@ function excludedPaths(
 
 /**
  * The maps of a mode: those under the root, and every published one that is
- * not there, so a root with a few new maps never drops the others.
+ * not there, so a root with a few new maps never drops the others. Maps in
+ * `leaveOutMaps` are in neither.
  */
 async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
 	if (mode.mapPrefixes.length === 0) {
 		return { keptMaps: [], maps: [] };
 	}
-	const { files } = await scanContent({
+	const leftOut = new Set(
+		(mode.leaveOutMaps ?? []).map((name) => `maps/${name}.bsp`.toLowerCase())
+	);
+	const scan = await scanContent({
 		baseUrl: options.baseUrl,
 		concurrency: options.concurrency,
 		dirs: ["maps"],
@@ -289,12 +293,19 @@ async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
 		),
 		root: options.root,
 	});
+	const files = scan.files.filter(
+		(file) => !leftOut.has(file.path.toLowerCase())
+	);
 	const fresh = new Set(files.map((file) => file.path.toLowerCase()));
 	const kept = (options.published.get(mode.key) ?? []).filter((file) => {
 		const path = file.path.toLowerCase();
 		return (
 			path.startsWith("maps/") &&
-			!(fresh.has(path) || options.exclude?.test(file.path))
+			!(
+				fresh.has(path) ||
+				leftOut.has(path) ||
+				options.exclude?.test(file.path)
+			)
 		);
 	});
 	if (files.length + kept.length === 0) {
