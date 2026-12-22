@@ -20,6 +20,7 @@ import {
 	type StaffPosition,
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
+import type { DryRunResult, ViewAs } from "@hype/contracts/staff-eligibility";
 import {
 	mongoose,
 	StaffApplicationModel,
@@ -31,6 +32,12 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportForbidden } from "../errors";
 import { type Actor, isStaffRole, openTicket } from "../tickets";
+import {
+	assertEligible,
+	eligibilityFor,
+	eligibilitySummary,
+	ineligibleReason,
+} from "./eligibility";
 import { withTicketStatus } from "./shared";
 
 /* ---------------------------------- input --------------------------------- */
@@ -158,19 +165,32 @@ function positionBlock(
 const APPLICATION_HISTORY_LIMIT = 100;
 
 export async function applicationOverview(actor: Actor) {
-	const [rows, pending] = await Promise.all([
+	const [rows, pending, eligibility] = await Promise.all([
 		StaffApplicationModel.find({ userId: actor.userId })
 			.sort({ _id: -1 })
 			.limit(APPLICATION_HISTORY_LIMIT)
 			.lean(),
 		hasOpenApplication(actor.userId),
+		eligibilitySummary(actor),
 	]);
+	// `canApply`: the form opens (role and open application). `eligibility`:
+	// how many requirements (#500) the account meets; submit needs all of them.
 	const positions = Object.fromEntries(
 		STAFF_POSITIONS.map((p) => {
 			const reason = positionBlock(actor, p, pending);
-			return [p, { canApply: reason === null, reason }];
+			return [
+				p,
+				{ canApply: reason === null, eligibility: eligibility[p], reason },
+			];
 		})
-	) as Record<StaffPosition, { canApply: boolean; reason: string | null }>;
+	) as Record<
+		StaffPosition,
+		{
+			canApply: boolean;
+			eligibility: { eligible: boolean; met: number; total: number };
+			reason: string | null;
+		}
+	>;
 	return {
 		// Legacy fields (moderator) for older clients.
 		canApply: positions.moderator.canApply,
@@ -198,6 +218,8 @@ export async function submitStaffApplication(
 			"You already have an application under review."
 		);
 	}
+	// Every requirement (#500) is checked again here, whatever the form showed.
+	await assertEligible(actor, position);
 	const title = STAFF_POSITION_TITLES[position];
 	const nickname = input.answers.nickname || actor.name;
 	const now = new Date();
@@ -249,6 +271,23 @@ export async function submitStaffApplication(
 		title: `New ${title} Application #${ticket.number} (${nickname})`,
 	});
 	return { candidateId, number: ticket.number };
+}
+
+/**
+ * Staff preview (#1360): the answers were already validated by the route like
+ * a real submit; this only says whether the server would take it. Nothing is
+ * stored, no ticket opens and nobody is alerted.
+ */
+export async function dryRunApplication(
+	actor: Actor,
+	position: StaffPosition,
+	viewAs: ViewAs | null
+): Promise<DryRunResult> {
+	if (!isStaffRole(actor.role)) {
+		throw supportForbidden("Only staff can preview the application form.");
+	}
+	const eligibility = await eligibilityFor(actor, position, viewAs);
+	return { block: ineligibleReason(eligibility), eligibility, saved: false };
 }
 
 /** Back-compat wrapper for the legacy POST /applications/moderator body. */
