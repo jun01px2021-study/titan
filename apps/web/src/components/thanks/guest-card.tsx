@@ -2,9 +2,9 @@
 
 // One guest in the "Everyone who came" list (#1470): their picture, name,
 // level, streak and marks as the rest of the site draws them. The whole card
-// is the button that lights them up in the photo and makes them cheer; the
-// picture opens their profile. A guest known only from Discord has the default
-// picture and no level or streak.
+// is the button that lights them up in the photo (in the 3D view they cheer
+// too); the picture opens their profile. A guest known only from Discord has
+// the default picture and no level or streak.
 
 import type { PlayerCard } from "@hype/contracts/social";
 import type { TfClass } from "@hype/tf-stage";
@@ -91,21 +91,24 @@ function GuestStreak({
 }
 
 export function GuestCard({
+	cheers,
 	cls,
 	guest,
 	name,
 	on,
-	onCheer,
+	onPick,
 	onPoint,
 	player,
 }: {
-	/** The class they stand as, once the photo is dressed. */
+	/** The 3D view is on, where picking them makes them cheer. */
+	cheers: boolean;
+	/** The class they stand as. */
 	cls: TfClass | undefined;
 	guest: GatheringGuest;
 	name: string;
 	/** Lit up in the photo now. */
 	on: boolean;
-	onCheer: () => void;
+	onPick: () => void;
 	onPoint: () => void;
 	player: PlayerCard | undefined;
 }) {
@@ -113,10 +116,10 @@ export function GuestCard({
 	return (
 		<li className="thx-name" data-on={on}>
 			<button
-				aria-label={`Make ${name} cheer`}
+				aria-label={cheers ? `Make ${name} cheer` : `Find ${name} in the photo`}
 				aria-pressed={on}
 				className="thx-name-hit"
-				onClick={onCheer}
+				onClick={onPick}
 				onFocus={onPoint}
 				onMouseEnter={onPoint}
 				type="button"

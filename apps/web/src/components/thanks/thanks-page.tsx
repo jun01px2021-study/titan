@@ -3,23 +3,24 @@
 // /thanks (#1354): the thank-you page for the 2026 Gathering (20 Dec 2026,
 // event #1057) and for the year. A winter night in the Christmas Season's
 // palette (thanks.css) with titan blue for the links: the title, the group
-// photo in 3D (group-scene.tsx), every guest's name, a thank-you for the
-// year and what comes next on Titan 3. Site fonts only.
+// photo (group-photo.tsx), every guest's name, a thank-you for the year and
+// what comes next on Titan 3. Site fonts only.
 
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { PlayerCard } from "@hype/contracts/social";
-import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 
+import { scrollBehavior } from "@/lib/a11y";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
-import { GroupScene } from "./group-scene";
+import { GroupPhoto } from "./group-photo";
 import { GuestCard } from "./guest-card";
 import { GATHERING, type GatheringGuest, GUESTS, guestKey } from "./guests";
+import { PHOTO_CLASSES } from "./photo-spots";
 
 const DISPLAY = "font-display font-black uppercase";
 const KICKER = "font-bold font-display text-sm uppercase tracking-[0.12em]";
@@ -68,15 +69,24 @@ export function ThanksPage({
 	players: Record<string, PlayerCard>;
 }) {
 	const [focus, setFocus] = useState<string | null>(null);
-	const [classes, setClasses] = useState<ReadonlyMap<string, TfClass>>(
-		new Map()
-	);
+	/** The 3D view is on, instead of the picture. */
+	const [live, setLive] = useState(false);
+	const stageRef = useRef<HTMLDivElement>(null);
 	const cheerRef = useRef<((key: string) => void) | null>(null);
 	const playerOf = (guest: GatheringGuest): PlayerCard | undefined =>
 		guest.steamId ? players[guest.steamId] : undefined;
 	/** Their name today, else the one they came with. */
 	const nameOf = (guest: GatheringGuest): string =>
 		plainPlayerName(playerOf(guest)?.name) || guest.name;
+	/** Lights a guest from the list up on the photo, and brings it on screen. */
+	const pick = (key: string) => {
+		setFocus(key);
+		cheerRef.current?.(key);
+		stageRef.current?.scrollIntoView({
+			behavior: scrollBehavior(),
+			block: "nearest",
+		});
+	};
 
 	return (
 		<div className="thx">
@@ -110,16 +120,20 @@ export function ThanksPage({
 				</ul>
 			</header>
 
-			<GroupScene
+			<GroupPhoto
 				cheerRef={cheerRef}
 				focus={focus}
+				live={live}
 				nameOf={nameOf}
-				onDressed={setClasses}
 				onFocus={setFocus}
+				onLive={setLive}
+				stageRef={stageRef}
 			/>
 			<p className="thx-hint">
-				Point at anyone to see their name, tap to make them cheer, drag to look
-				around. Players wear what they wore on our servers that night.
+				{live
+					? "Point at anyone to see their name, tap to make them cheer, drag to look around."
+					: "Point at or tap anyone to see their name."}{" "}
+				Players wear what they wore on our servers that night.
 			</p>
 
 			<section aria-labelledby="thx-guests" className="thx-section">
@@ -127,23 +141,23 @@ export function ThanksPage({
 					Everyone who came
 				</h2>
 				<p className="thx-hint">
-					Tap a card to make them cheer in the photo. Tap a picture to open
-					their profile.
+					{live
+						? "Tap a card to make them cheer."
+						: "Tap a card to find them in the photo."}{" "}
+					Tap a picture to open their profile.
 				</p>
 				<ul className="thx-names">
 					{GUESTS.map((guest) => {
 						const key = guestKey(guest);
 						return (
 							<GuestCard
-								cls={classes.get(key)}
+								cheers={live}
+								cls={PHOTO_CLASSES.get(key)}
 								guest={guest}
 								key={key}
 								name={nameOf(guest)}
 								on={focus === key}
-								onCheer={() => {
-									setFocus(key);
-									cheerRef.current?.(key);
-								}}
+								onPick={() => pick(key)}
 								onPoint={() => setFocus(key)}
 								player={playerOf(guest)}
 							/>

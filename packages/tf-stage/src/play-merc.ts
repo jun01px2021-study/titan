@@ -43,6 +43,9 @@ export interface PlayMerc {
 	/** Plays a clip from its start (or from `at` seconds), looping or held on
 	 * its last frame. A clip the class lacks leaves him as he was. */
 	play: (clip: string, options?: { at?: number; loop?: boolean }) => void;
+	/** Poses him at second `at` of a clip now, before any frame is drawn, for
+	 * a still taken of him. A clip the class lacks leaves him as he was. */
+	pose: (clip: string, at: number) => Promise<void>;
 }
 
 export interface PlayMercDeps {
@@ -188,6 +191,16 @@ export async function createPlayMerc(
 					time = playOptions.at ?? 0;
 				})
 				.catch(() => undefined);
+		},
+		async pose(name, at) {
+			token += 1;
+			const mine = token;
+			const loaded = await library.clip(spec.cls, name);
+			if (loaded && mine === token) {
+				current = { clip: loaded.clip, loop: true };
+				time = at;
+				ticker.tick(0);
+			}
 		},
 	};
 }
