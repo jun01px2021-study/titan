@@ -8,13 +8,13 @@ describe("outlive quests count only without respawns (titantf/titan#1491)", () =
 	test("a mode with respawns goes, with its team limit", () => {
 		const stored = {
 			description: "Outlive Opponents in MvM",
-			filter: { ...modes("MvM"), self: { alive: true, teams: ["red"] } },
+			filter: { ...modes("MvM"), self: { state: "alive", teams: ["red"] } },
 			points: 50,
 		};
 		expect(neverCounts("outlive", stored.filter)).toBe(true);
 		expect(doableQuest("outlive", stored)).toEqual({
 			description: OUTLIVE_TEXT,
-			filter: { self: { alive: true }, v: 1 },
+			filter: { self: { state: "alive" }, v: 1 },
 			points: 50,
 		});
 		const teamOnly = {
