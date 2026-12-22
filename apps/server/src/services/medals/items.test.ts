@@ -30,9 +30,10 @@ const { holdFromInventory } = await import("../inventory/item-gateway-hold");
 const { assertMarketable, giftBlockReason } = await import(
 	"../market/tradable"
 );
+const { tradeInventory } = await import("../market/trade-partner");
 const { ensureMedalDefinition, refreshMedalItems, syncMedalItems } =
 	await import("./items");
-const { MEDAL_LOCKED_MESSAGE } = await import("./locked");
+const { MEDAL_LOCKED_MESSAGE, staysWithOwner } = await import("./locked");
 const { alignMedalRarities } = await import("./rarity");
 const { makePlayer } = await import("../titles/testing");
 
@@ -226,6 +227,15 @@ describe("a medal stays with its owner", () => {
 		).rejects.toMatchObject(locked);
 		const still = await InventoryItemModel.findById(copy._id).lean();
 		expect(String(still?.userId)).toBe(String(owner.userId));
+	});
+
+	test("the lists of items to trade or sell leave it out", async () => {
+		const owner = await makePlayer();
+		await syncMedalItems(owner.userId);
+		expect((await copiesOf(owner.userId)).length).toBeGreaterThan(0);
+		expect(await tradeInventory(owner.userId)).toEqual([]);
+		expect(staysWithOwner({ type: MEDAL_ITEM_TYPE })).toBe(true);
+		expect(staysWithOwner({ legacyId: null, type: "Hat" })).toBe(false);
 	});
 
 	test("the market and gift rules refuse it by type", () => {

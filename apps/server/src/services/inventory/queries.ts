@@ -14,6 +14,7 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
+import { staysWithOwner } from "../medals/locked";
 import {
 	type InventoryMode,
 	type ItemDefView,
@@ -452,6 +453,7 @@ export async function inspectItem(
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
+			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
 			primary: isGiftWrap(view) ? null : primaryAction(view),
 			sellable: isSellable(item),

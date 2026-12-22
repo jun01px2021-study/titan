@@ -33,7 +33,7 @@ const ITEM: InventoryRow = {
 	type: "Collectable",
 };
 
-const OWNER: InspectResult["actions"] = {
+const OWNER: NonNullable<InspectResult["actions"]> = {
 	equipSlots: [],
 	preview: false,
 	primary: null,
@@ -41,18 +41,27 @@ const OWNER: InspectResult["actions"] = {
 	sellPrice: 60,
 };
 
+const render = (actions: InspectResult["actions"]) =>
+	renderWithSwitches(
+		<Dialog open>
+			<InspectBody
+				actions={actions}
+				item={asPresent(ITEM)}
+				onDone={() => undefined}
+			/>
+		</Dialog>,
+		allSwitches(true)
+	);
+
 describe("the inspect window's buttons", () => {
-	test("sit in rows, never in one column", () => {
-		const html = renderWithSwitches(
-			<Dialog open>
-				<InspectBody
-					actions={OWNER}
-					item={asPresent(ITEM)}
-					onDone={() => undefined}
-				/>
-			</Dialog>,
-			allSwitches(true)
+	test("an item that stays with its owner has no market button", () => {
+		expect(render({ ...OWNER, marketLocked: true })).not.toContain(
+			"List on Market"
 		);
+	});
+
+	test("sit in rows, never in one column", () => {
+		const html = render(OWNER);
 		expect(html).toContain("List on Market");
 		const classes = html.match(FOOTER_CLASS)?.[1]?.split(" ") ?? [];
 		expect(classes).toContain("flex-row");

@@ -7,6 +7,7 @@
 // (#1506) are items that stay with their player too, by the same check.
 import { DomainError } from "@hype/contracts/errors";
 import { SEASON_FLAIR } from "@hype/contracts/flair-catalog";
+import { isMedalItemType } from "@hype/contracts/medal-items";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
@@ -28,6 +29,18 @@ const EARNED_LOOK_MESSAGE =
 const EARNED_LOOKS = SEASON_FLAIR.map(({ id }) =>
 	siteItemLegacyId({ id, source: "flair" })
 ).filter((id) => id !== null);
+
+const EARNED_LOOK_IDS: ReadonlySet<number> = new Set(EARNED_LOOKS);
+
+/**
+ * True for a store item that never leaves its owner: a medal, or a look
+ * earned in a season. What offers items to trade or sell leaves these out.
+ */
+export const staysWithOwner = (item: {
+	legacyId?: number | string | null;
+	type?: string | null;
+}): boolean =>
+	isMedalItemType(item.type) || EARNED_LOOK_IDS.has(Number(item.legacyId));
 
 /**
  * The store item ids of every medal (about 130 at most) and season look,

@@ -95,6 +95,8 @@ export interface LoadoutSlotDef {
 export interface InspectResult {
 	actions: {
 		equipSlots: LoadoutSlotDef[];
+		/** True for a medal or an earned look: it can never be listed or traded. */
+		marketLocked?: boolean;
 		preview: boolean;
 		primary: "open" | "open-fragment" | "use" | "in-game" | null;
 		sellable: boolean;

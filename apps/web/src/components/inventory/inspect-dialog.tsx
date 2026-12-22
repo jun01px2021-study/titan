@@ -13,7 +13,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
-import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -46,15 +45,9 @@ import {
 	type RevealOptions,
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
-import { GiftGlyph } from "@/components/items/gift-badge";
-import { giftLine } from "@/components/items/gift-line";
 import { ItemHistoryLink } from "@/components/items/history/history-link";
 import { itemFrame } from "@/components/items/item-image";
-import {
-	itemKindLabel,
-	TypeExplanation,
-} from "@/components/items/item-type-info";
-import { MvmOnlyBadge } from "@/components/items/mvm-only";
+import { TypeExplanation } from "@/components/items/item-type-info";
 import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
@@ -65,7 +58,6 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
-import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isPaintCanType } from "@/components/paint/paint-look";
 import { PaintPanel } from "@/components/paint/paint-panel";
@@ -78,6 +70,7 @@ import { previewCommand, qualityColor } from "./constants";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { InspectBadges } from "./inspect-badges";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
 import { redeemReveal } from "./redeem-reveal";
@@ -180,25 +173,6 @@ export function InspectDialog({
 					)}
 				</DialogContent>
 			</Dialog>
-		</>
-	);
-}
-
-/** The badges under the name: kind, limited, Unusual, favourite, gift. */
-function InspectBadges({ item }: { item: InventoryRow }) {
-	return (
-		<>
-			<Badge variant="outline">{itemKindLabel(item)}</Badge>
-			<MvmOnlyBadge item={item} />
-			{item.limited ? <Badge>Limited</Badge> : null}
-			{item.unusual ? <UnusualPill unusual={item.unusual} /> : null}
-			{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
-			{item.gift ? (
-				<Badge className="gap-1" variant="secondary">
-					<GiftGlyph className="text-brand-text" />
-					{giftLine(item.gift)}
-				</Badge>
-			) : null}
 		</>
 	);
 }
@@ -418,14 +392,16 @@ function ActionBar({
 							Cannot be sold to the shop
 						</Button>
 					)}
-					<Button
-						render={<Link href={`/market?sell=${item.id}` as Route} />}
-						size="sm"
-						variant="outline"
-					>
-						<StoreIcon />
-						List on Market
-					</Button>
+					{actions.marketLocked ? null : (
+						<Button
+							render={<Link href={`/market?sell=${item.id}` as Route} />}
+							size="sm"
+							variant="outline"
+						>
+							<StoreIcon />
+							List on Market
+						</Button>
+					)}
 				</>
 			)}
 			<PrimaryAction
