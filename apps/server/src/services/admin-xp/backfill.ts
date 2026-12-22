@@ -197,6 +197,8 @@ export interface BackfillOptions {
 	discord?: DiscordAuditDeps | null;
 	issues?: ServerIssueDeps;
 	now?: Date;
+	/** No server log line when the run wrote nothing (scheduled runs). */
+	quiet?: boolean;
 	since?: Date | null;
 	/** Write the rows; false counts what the sources hold. */
 	write?: boolean;
@@ -315,6 +317,23 @@ function dropUndated(read: BackfillStep[], notes: string[]): BackfillStep[] {
 	return dated;
 }
 
+/** The run's server log line; a quiet run that wrote nothing leaves none. */
+async function logRun(
+	line: string,
+	written: number,
+	quiet = false
+): Promise<void> {
+	if (quiet && written === 0) {
+		return;
+	}
+	await ServerLogModel.create({
+		hostname: "Website",
+		message: `"Admin XP backfill <><>" ${line}`,
+		name: "Admin XP backfill",
+		status: "optional",
+	});
+}
+
 /**
  * Read every source, then (with `write`) run the steps oldest first through
  * the ledger. Never notifies; one summary line per run.
@@ -404,12 +423,7 @@ export async function runAdminXpBackfill(
 		[...earners.keys()].map((id) => ctx.staff.get(id))
 	);
 	const line = summaryLine(s);
-	await ServerLogModel.create({
-		hostname: "Website",
-		message: `"Admin XP backfill <><>" ${line}`,
-		name: "Admin XP backfill",
-		status: "optional",
-	});
+	await logRun(line, s.written, opts.quiet);
 	logEvent("info", {
 		action: "admin_xp.backfill",
 		earners: s.earners,
