@@ -119,7 +119,7 @@ export function SiteRail() {
 						aria-hidden="true"
 						className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-fd-foreground uppercase leading-none"
 					>
-						titan
+						Titan
 					</span>
 				</a>
 			</div>

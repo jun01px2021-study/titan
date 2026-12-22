@@ -16,7 +16,7 @@ import type { StaffServerPlace } from "./staff-server-place";
 export type HostKind = "agent" | "alchemy";
 
 export const HOST_KIND_LABELS: Record<HostKind, string> = {
-	agent: "titan host agent",
+	agent: "Titan host agent",
 	alchemy: "Alchemy",
 };
 

@@ -13,7 +13,7 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
   archive's `sf2bots` and `sf-botslay`) on `slender_` maps; `unload_gamemodes.cfg` unloads them on every
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
-- Bosses: `game/tf/addons/sourcemod/configs/sf2` (242 bosses in 44 packs from titan's old Slender
+- Bosses: `game/tf/addons/sourcemod/configs/sf2` (242 bosses in 44 packs from Titan's old Slender
   Fortress server). A boss pack vote runs at the end of each `slender_` map.
 - Downloads: maps, navs and boss files are on FastDL (the release `content-20261221-sf2` added the ones
   that were missing). On 21 Dec every file sf2.smx puts in the downloads table (its own and those of all 242
@@ -44,7 +44,7 @@ Jason278. CBaseNPC by TF2-DMB, CollisionHook by voided, More Colors by Dr. McKay
 | `slender_frost_run_classic3`, `slender_lockers_b7a`, `slender_sector_six_b2c`, `slender_swarm_v2a` | Glubbable |
 | `slender_newfnaf3_b2_demonhamster`, `slender_zombie_mall_a2_demonhamster` | Demon Hamster Eating my Wafflez (edits) |
 
-The other maps of the group come from titan's old map library; their authors are named in the maps
+The other maps of the group come from Titan's old map library; their authors are named in the maps
 themselves and on the map pages of titan.tf where known.
 
 ### Boss packs
@@ -67,5 +67,5 @@ themselves and on the map pages of titan.tf where known.
 | Fiddlesticks, Sett, Jhin, Memphis Tennessee (`pack22`, `pack23`, `boxingring`) | Diviously |
 | Armless (`pack20`) | Mentrillum |
 
-Bosses not listed here came with titan's old Slender Fortress server (the Mentrillum 1.6.03 setup and
+Bosses not listed here came with Titan's old Slender Fortress server (the Mentrillum 1.6.03 setup and
 community packs); their profiles do not name an author.

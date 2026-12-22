@@ -37,7 +37,7 @@ manifest.json>`) stay the way to hold a server on one release.
 
 The published build (Admin, Servers, Builds; the build each server compares its own with) follows `titan stable`
 by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5
-minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. Every titan plugin, including
+minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. Every Titan plugin, including
 the server's own ones in `game/server/plugins/` (titan-lock, titan-ware, titan-chattag, ...), carries that number.
 Third-party plugins keep their upstream version, and the old Hub's builds without source here (resize, votemute,
 betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
@@ -48,7 +48,7 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
 - Off: `updates off` in that file. It is read on every run.
 - Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
   in `plugin_github.py`; add a new server plugin there). Configs are never touched.
-- The `titan` line also brings titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
+- The `titan` line also brings Titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
   server's gamedata fails to start): `gamedata/*.txt` of the release is replaced, a `translations/*.txt` only added when
   the server has none. They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested
   manifest, then each file against its own line) and are swapped in before the plugins. The log names what it leaves
@@ -99,7 +99,7 @@ attested release is refused only by a server that recorded a newer one. A plugin
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
 Tests: `python3 game/server/plugin_github_test.py` and `python3 game/server/plugin_load_test.py`.
 
-## x1000 weapon config from Weapon-Multipliers (titan #60)
+## x1000 weapon config from Weapon-Multipliers (Titan #60)
 
 The x1000 servers keep `configs/x1000.default.txt` on the `plugins-stable` release of `titantf/Weapon-Multipliers`:
 a weapon change merged there reaches the servers by itself. `weapon-config-pull.py` (root, timer every 5 min) checks
@@ -108,7 +108,7 @@ takes only the config out of it. It must parse with the root `tf2x1000_base_item
 over 7 characters. When it differs from the server's file it first warns in chat through the console pipe
 (`sm_say Weapon stats update <tag> is ready: it installs at the next map change.`), then swaps the file in by rename.
 The plugin reads its config when a map starts, so the stats change at the next map change; no warning (no server), no
-install. The plugin itself (`.smx`) and the x-1/x100 configs are never touched: the titan servers build their own.
+install. The plugin itself (`.smx`) and the x-1/x100 configs are never touched: the Titan servers build their own.
 
 - Install (timer and updates ON): `sudo sh game/server/weapon-config-pull-install.sh /srv/tf2/server/tf/addons/sourcemod/configs`.
   Settings in `/etc/weapon-config-pull.conf`: `updates on|off` (read on every run), `mode safe|pure`, `delay <minutes>`

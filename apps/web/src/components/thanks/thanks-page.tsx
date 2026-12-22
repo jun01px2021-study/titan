@@ -173,7 +173,7 @@ export function ThanksPage() {
 					To everyone who played this year
 				</h2>
 				<p>
-					Every match, trade, bug report and idea you sent made titan better.
+					Every match, trade, bug report and idea you sent made Titan better.
 					Thank you for playing, for building it with us and for bringing your
 					friends along.
 				</p>
@@ -183,7 +183,7 @@ export function ThanksPage() {
 				<p>
 					Titan 3 came this December with the Return of the Legends update.
 					Season 1 ends on 1 January, and 2027 is the first whole year on the
-					new titan. See you on the servers.
+					new Titan. See you on the servers.
 				</p>
 				<div className="thx-actions">
 					<Pill href="/return-of-the-legends">What's new in Titan 3</Pill>

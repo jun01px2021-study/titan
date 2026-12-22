@@ -350,7 +350,7 @@ function build(): SettingsEntry[] {
 		]),
 		...card("data", "Your data", undefined, [
 			{
-				description: "Download a JSON file of the data titan holds about you.",
+				description: "Download a JSON file of the data Titan holds about you.",
 				label: "Export my data",
 			},
 			{

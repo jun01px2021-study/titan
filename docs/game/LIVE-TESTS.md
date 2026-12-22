@@ -1,6 +1,6 @@
-# Live tests of the titan plugins
+# Live tests of the Titan plugins
 
-The live tests run the titan plugins on a real TF2 dedicated server on a developer PC, fully scripted. One command builds the plugins, installs them like on a game server, starts a local hype API with a throw-away test database, boots the server, drives it over RCON and reads the results back from the server console. No one has to join the game.
+The live tests run the Titan plugins on a real TF2 dedicated server on a developer PC, fully scripted. One command builds the plugins, installs them like on a game server, starts a local hype API with a throw-away test database, boots the server, drives it over RCON and reads the results back from the server console. No one has to join the game.
 
 ```sh
 TF2DS_DIR=E:/tf2ds-hype bun run game:live
@@ -13,7 +13,7 @@ Exit code 0 means every check passed. Exit code 1 means a check failed, a suite 
 1. Downloads the Windows builds of the pinned runtime (SourceMod 1.12, Metamod 2.0, REST in Pawn 1.3.2) once into a cache and checks each sha256 against `game/vendor/local-windows.json`.
 2. Compiles every plugin of `game/plugins.txt` plus the test plugins in `game/tests` with the pinned compiler, as a test build (`--define TITAN_LIVETEST`).
 3. Empties the test database, registers a test server in it and writes that server's token into `configs/titan/api.cfg`.
-4. Installs a clean titan server into `TF2DS_DIR`: runtime, kept stock plugins, vendored plugins, gamedata, translations, configs and the fresh plugin builds. Old titan plugins, logs and local SQLite files are removed first.
+4. Installs a clean Titan server into `TF2DS_DIR`: runtime, kept stock plugins, vendored plugins, gamedata, translations, configs and the fresh plugin builds. Old Titan plugins, logs and local SQLite files are removed first.
 5. Starts `apps/server` on `127.0.0.1` (port + 5) against the test database.
 6. Starts `srcds.exe` (LAN only, console mirrored to `tf/console.log`) on `cp_badlands` and waits for RCON.
 7. Runs the suites in order, then reads the SourceMod error log.
@@ -37,7 +37,7 @@ Run some suites only with `--suites boot,api,arcade`.
 
 ## Setup on a new PC
 
-1. Install a TF2 dedicated server that nothing else uses, for example with `steamcmd +force_install_dir E:\tf2ds-hype +login anonymous +app_update 232250 +quit`. The run overwrites its titan files and its `server.cfg`.
+1. Install a TF2 dedicated server that nothing else uses, for example with `steamcmd +force_install_dir E:\tf2ds-hype +login anonymous +app_update 232250 +quit`. The run overwrites its Titan files and its `server.cfg`.
 2. Install Git for Windows (the compile script needs its bash; WSL bash cannot run the Windows compiler). Set `LIVE_BASH` to use another bash.
 3. Have a MongoDB replica set on this PC. The default is `mongodb://127.0.0.1:27017/hype_test_game_live?replicaSet=rs0`. Point elsewhere with `LIVE_DATABASE_URL` or `--db`. The database name must contain `test`, because the run drops it.
 4. `bun install` in the repo.

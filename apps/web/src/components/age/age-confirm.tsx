@@ -60,7 +60,7 @@ function Restricted() {
 			<CardHeader>
 				<CardTitle>You can't use Titan</CardTitle>
 				<CardDescription>
-					titan is for players aged 16 and older, so we signed you out. Your
+					Titan is for players aged 16 and older, so we signed you out. Your
 					account and everything in it are kept.
 				</CardDescription>
 			</CardHeader>
@@ -157,7 +157,7 @@ export function AgeConfirm({
 			<CardHeader>
 				<CardTitle>Confirm your age</CardTitle>
 				<CardDescription>
-					titan is for players aged 16 and older.
+					Titan is for players aged 16 and older.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3 text-sm">

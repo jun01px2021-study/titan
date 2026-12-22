@@ -237,7 +237,7 @@ export function AvatarPicker({
 					/>
 				</AvatarTile>
 				<AvatarTile
-					name="titan 3D"
+					name="Titan 3D"
 					note={titanNote(titan)}
 					onPick={() => setSide("titan")}
 					picked={tried === "titan"}

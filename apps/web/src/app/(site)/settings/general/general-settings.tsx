@@ -321,7 +321,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 					Update from Steam
 				</Button>
 			}
-			description="Your display name comes from Steam. Your avatar does too, unless you wear your titan 3D avatar (Profile, at the top of this page)."
+			description="Your display name comes from Steam. Your avatar does too, unless you wear your Titan 3D avatar (Profile, at the top of this page)."
 			id="steam"
 			title="Steam"
 		>

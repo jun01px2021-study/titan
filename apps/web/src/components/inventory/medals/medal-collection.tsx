@@ -118,7 +118,7 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 	return (
 		<PageContainer>
 			<PageHeader
-				description={`${formatNumber(earned)} of ${formatNumber(all.length)} earned. Every badge and medal titan gives, in 3D.`}
+				description={`${formatNumber(earned)} of ${formatNumber(all.length)} earned. Every badge and medal Titan gives, in 3D.`}
 				title="Medals"
 			/>
 			<div className="mb-6 flex flex-wrap items-center gap-2">

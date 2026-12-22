@@ -69,7 +69,7 @@ export default async function AdminHomePage({
 					</Link>
 				</>
 			}
-			description="What needs staff now, and how titan is doing."
+			description="What needs staff now, and how Titan is doing."
 			title="Overview"
 		>
 			<div className="space-y-4">

@@ -39,7 +39,7 @@ export const SETTINGS = {
 	},
 	"idle-mode": {
 		description:
-			"Runs TF2 text-only on a titan server you pick: no picture and no sound, so it needs far less CPU, memory and graphics. Steam item drops don't happen in text mode (Valve, 2013), and titan counts you as AFK.",
+			"Runs TF2 text-only on a Titan server you pick: no picture and no sound, so it needs far less CPU, memory and graphics. Steam item drops don't happen in text mode (Valve, 2013), and Titan counts you as AFK.",
 		group: "Game",
 		label: "Idle mode",
 		words: "afk textmode headless console low resources background server join",

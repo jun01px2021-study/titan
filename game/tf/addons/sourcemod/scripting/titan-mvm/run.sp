@@ -61,7 +61,7 @@ void Run_Init()
 	g_cvRunStepXp = CreateConVar("titan_mvm_run_step_xp", "150", "Base XP for each defender per Escort leg, Raid point, robot sentry or quarter of a Civilian run (titan-economy waveCompleted)", _, true, 0.0, true, 2000.0);
 	g_cvRunXpCap = CreateConVar("titan_mvm_run_xp_cap", "1000", "Most base XP one defender gets from one run (0 no cap)", _, true, 0.0, true, 10000.0);
 	g_cvRunHitCap = CreateConVar("titan_mvm_run_hit_cap", "0.08", "Most of its max health one hit may take from the Civilian, a Civilian run Engineer or a robot sentry, as a share (0 off)", _, true, 0.0, true, 1.0);
-	g_cvRunModel = CreateConVar("titan_mvm_escort_model", "models/player/civilian/civilian.mdl", "Model of the escorted Civilian (titan content pack). Without this file on the server Escort is not offered");
+	g_cvRunModel = CreateConVar("titan_mvm_escort_model", "models/player/civilian/civilian.mdl", "Model of the escorted Civilian (Titan content pack). Without this file on the server Escort is not offered");
 	AddCommandListener(Run_OnReady, "tournament_player_readystate");
 	HookEvent("mvm_begin_wave", Event_RunWaveStart, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_failed", Event_RunWaveFailed, EventHookMode_PostNoCopy);

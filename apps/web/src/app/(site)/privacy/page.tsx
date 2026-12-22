@@ -13,7 +13,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"What titan stores about you, why, for how long, who else receives it, the cookies we set and what you can do about it.",
+		"What Titan stores about you, why, for how long, who else receives it, the cookies we set and what you can do about it.",
 	path: "/privacy",
 	title: "Privacy Policy",
 });
@@ -24,10 +24,10 @@ const SECTIONS: LegalDocSection[] = [
 			<>
 				<p>
 					<LegalEntityLine />. It is responsible for your personal data on
-					titan.
+					Titan.
 				</p>
 				<p>
-					titan runs the website at titan.tf, the Titan Team Fortress 2 game
+					Titan runs the website at titan.tf, the Titan Team Fortress 2 game
 					servers and the Titan apps. This page describes what those store about
 					you today. For questions or requests, write to{" "}
 					<MailLink email={PRIVACY_EMAIL} />.
@@ -109,7 +109,7 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						[
 							"Ledger: every change to your XP, credits and gems",
-							"titan",
+							"Titan",
 							"Keeping balances correct",
 						],
 						[
@@ -159,8 +159,8 @@ const SECTIONS: LegalDocSection[] = [
 							"Contract: we need this data to provide the service you use",
 						],
 						[
-							"Enforcing the rules: bans, reports, appeals, preventing cheating and abuse, and keeping titan secure (sign-in sessions, logs, rate limits)",
-							"Legitimate interest: keeping titan fair and safe for everyone on it",
+							"Enforcing the rules: bans, reports, appeals, preventing cheating and abuse, and keeping Titan secure (sign-in sessions, logs, rate limits)",
+							"Legitimate interest: keeping Titan fair and safe for everyone on it",
 						],
 						[
 							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile push notifications, the optional contact email, and staff applications",
@@ -235,7 +235,7 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						[
 							"Polar",
-							"Your titan user id and what you buy. Polar collects your payment and billing details itself.",
+							"Your Titan user id and what you buy. Polar collects your payment and billing details itself.",
 							"Card payments, subscriptions and refunds",
 						],
 						[
@@ -351,7 +351,7 @@ const SECTIONS: LegalDocSection[] = [
 	{
 		body: (
 			<>
-				<p>These are the cookies titan sets:</p>
+				<p>These are the cookies Titan sets:</p>
 				<LegalTable
 					head={["Cookie", "Purpose", "Lifetime"]}
 					rows={[
@@ -481,7 +481,7 @@ export default function PrivacyPage() {
 			current="/privacy"
 			intro={
 				<p>
-					What titan stores about you, why, for how long, which other services
+					What Titan stores about you, why, for how long, which other services
 					receive it, the cookies we set and what you can do about it.
 				</p>
 			}

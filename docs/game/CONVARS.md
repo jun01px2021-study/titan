@@ -356,7 +356,7 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_run_step_xp` | `150` | 0 … 2000 | Base XP for each defender per Escort leg, Raid point, robot sentry or quarter of a Civilian run (titan-economy waveCompleted) |
 | `titan_mvm_run_xp_cap` | `1000` | 0 … 10000 | Most base XP one defender gets from one run (0 no cap) |
 | `titan_mvm_run_hit_cap` | `0.08` | 0 … 1 | Most of its max health one hit may take from the Civilian, a Civilian run Engineer or a robot sentry, as a share (0 off) |
-| `titan_mvm_escort_model` | `models/player/civilian/civilian.mdl` |  | Model of the escorted Civilian (titan content pack). Without this file on the server Escort is not offered |
+| `titan_mvm_escort_model` | `models/player/civilian/civilian.mdl` |  | Model of the escorted Civilian (Titan content pack). Without this file on the server Escort is not offered |
 | `titan_mvm_ma_vanilla` | `1` | 0 … 1 | Machine Attacks features that need no Machine Attacks map also run on the other mvm_ maps: the Chaos mode vote on every mission (0 off: Machine Attacks maps and Nightmare missions only) |
 | `titan_mvm_scale_ma_count` | `0` | 0 … 1 | Fewer robots per wave and alive at once below 6 defenders (titan_mvm_scale_count, titan_mvm_scale_alive) also on Machine Attacks maps (0 off: they keep every robot and the server's tf_mvm_max_invaders) |
 | `titan_mvm_chaos` | `1` | 0 … 1 | Players may vote Chaos mode on (sm_chaos) on Machine Attacks maps and Nightmare missions, and every mvm_ mission with titan_mvm_ma_vanilla 1 (0 off) |
@@ -508,7 +508,7 @@ Config file: `cfg/sourcemod/titan-partner.cfg`.
 | `titan_partner_key` | `""` |  | Partner key from titan.tf staff (tpk_...). Keep it secret (protected: value hidden from clients) |
 | `titan_partner_url` | `https://titan.tf/api/partner/v1/xp-reports` |  | Where XP reports go (protected: value hidden from clients) |
 | `titan_partner_interval` | `300` | 60 … 900 | Seconds between XP reports |
-| `titan_partner_notify` | `1` | 0 … 1 | Tell players in chat what titan XP they earned |
+| `titan_partner_notify` | `1` | 0 … 1 | Tell players in chat what Titan XP they earned |
 | `titan_partner_admins` | `1` | 0 … 1 | Make titan.tf staff SourceMod admins here when titan.tf staff turned it on for this server |
 
 ## brofist

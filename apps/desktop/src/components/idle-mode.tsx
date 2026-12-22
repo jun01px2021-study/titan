@@ -28,7 +28,7 @@ function blocker(
 	if (loading) {
 		return null;
 	}
-	return count === 0 ? "No titan server can be joined right now." : null;
+	return count === 0 ? "No Titan server can be joined right now." : null;
 }
 
 /**

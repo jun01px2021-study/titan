@@ -1,6 +1,6 @@
 # Machine Attacks (MvM missions)
 
-**Machine Attacks** is the Mann vs. Machine story campaign made by **redmyclan**. titan runs the
+**Machine Attacks** is the Mann vs. Machine story campaign made by **redmyclan**. Titan runs the
 **New Version** remakes of its 21 episode maps by **hamn** (titantf/titan#643), from hamn's
 GameBanana pages. All credit for the maps and missions goes to the two of them and the Machine
 Attacks team. The files here are kept as released, with LF line endings; only two upgrade files were
@@ -14,7 +14,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   `tf/scripts/population/` on every server, and `titan-mvm` picks a random mission of the current
   map from these and the stock popfiles. Players vote for another mission of the map with `/mission`
   (titantf/titan#683).
-- `population-community/`: missions of the old titan MvM servers' community maps (titantf/titan#59), by their
+- `population-community/`: missions of the old Titan MvM servers' community maps (titantf/titan#59), by their
   original authors, with the templates they `#base`. Installed into the same folder. Missions that need
   the sigsegv extension, or that have a wave no robot can spawn for, are left out.
   `missions-pulled.txt` names the missions that `titan-mvm` never picks or offers, each with why (they crash, hang or
@@ -112,7 +112,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   runs the map's own cleanup on the old handlers. `setup-mvm-vscripts.sh` installs it.
 - `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine
   Attacks servers.
-- `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old titan MvM servers,
+- `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old Titan MvM servers,
   500 cash to every human every 10 seconds through the `cash` and `comcycle` hub plugins.
 - `maps_translation/` (with `TITAN_GAMEMODES=mvm`): the English subtitles, shown by
   `game/server/plugins/translationhook.sp`. One file per map; each line is

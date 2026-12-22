@@ -199,7 +199,7 @@ and the roll's seed, so an audit can replay it. Only damage counts, never the te
   | Legendary crate | 10 |
 
   Each later legend raises the rarer tiers by 5% per tier step and currency by 25% (legend VII
-  pays 2.5× currency). Items are a random droppable titan item of that rarity. Crates are the
+  pays 2.5× currency). Items are a random droppable Titan item of that rarity. Crates are the
   Stack of Chests chests. An empty pool pays 2.50 × (tier + 1) credits instead.
 
 | Route | Who | What |
@@ -286,7 +286,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   the humans defend on Attack on Teufort, RED while they play BLU there. So every human can hurt
   it and it fights every human. The roster team only colours the name. On Attack on Teufort a
   round won by the legend's side counts as a lost wave. With humans on both sides (AOT's mixed
-  mode, off on titan) it stays BLU.
+  mode, off on Titan) it stays BLU.
 - Neutral legend on normal servers (#862, `titan-legends/neutral.sp`, `neutral-fight.sp`; server side only, no
   client files): on CTF, CP, KOTH and payload maps with a nav mesh, while a round runs, with at
   least `titan_legends_normal_min_humans` (6) humans, every `titan_legends_normal_interval`

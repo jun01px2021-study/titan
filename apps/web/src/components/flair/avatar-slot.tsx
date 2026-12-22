@@ -25,7 +25,7 @@ export function AvatarSlot({
 					label="Avatar"
 					onClick={open}
 					quality="Common"
-					tip="Your Steam avatar or your titan 3D avatar."
+					tip="Your Steam avatar or your Titan 3D avatar."
 				>
 					<PlayerPicture
 						className="size-16"

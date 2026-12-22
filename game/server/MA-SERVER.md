@@ -30,7 +30,7 @@ the unit from `setup.sh` starts on `TITAN_MAP` through `boot-map.sh`. A copy is 
 `/srv/titan/state/backup-1193-20261221/`.
 
 `TITAN_PLUGINS` must list `titan-revives` (#901). The release follower only updates plugins a server
-already has, and setup moves every titan plugin it is not told to load into `plugins/disabled/`, so
+already has, and setup moves every Titan plugin it is not told to load into `plugins/disabled/`, so
 without it a setup run turns revive markers off. The line was added to `server.env` on all seven servers
 on 21 Dec (they had the hand-copied file only).
 

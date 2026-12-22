@@ -271,7 +271,7 @@ export function modesPage(): Page {
 			),
 		],
 		description:
-			"Every game mode titan detects, with how it is detected, and the objective codes each mode adds.",
+			"Every game mode Titan detects, with how it is detected, and the objective codes each mode adds.",
 		slug: "modes",
 		title: "Game modes",
 	};

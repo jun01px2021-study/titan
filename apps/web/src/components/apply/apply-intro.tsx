@@ -264,7 +264,7 @@ export function SupportRulesNote() {
 		<p className="text-muted-foreground text-xs">
 			To back a candidate your account must be at least{" "}
 			{SUPPORT_RULES.minAccountDays} days old with {SUPPORT_RULES.minHours}{" "}
-			hours on titan servers. You can back up to{" "}
+			hours on Titan servers. You can back up to{" "}
 			{SUPPORT_RULES.maxActiveSupports} candidates at a time. Staff can't back
 			anyone, because they make the decision.
 		</p>

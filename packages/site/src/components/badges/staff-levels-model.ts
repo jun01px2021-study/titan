@@ -196,7 +196,7 @@ export function donorLevels(level: DonorLevel): StaffLadder {
 		next: level.next
 			? `${level.next.name} from ${dollars(level.next.cents)} given in total.`
 			: "The top donor level.",
-		note: "Everything given to titan over time counts: Titan+ and other payments, and items given to the trade bot. Only the level is public, never the total.",
+		note: "Everything given to Titan over time counts: Titan+ and other payments, and items given to the trade bot. Only the level is public, never the total.",
 		percent: null,
 		standing: donorLevelLabel(level.level),
 		steps: DONOR_LEVELS.map(

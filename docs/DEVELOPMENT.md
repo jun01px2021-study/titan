@@ -237,7 +237,7 @@ in `docs/ops/cutover.md`.
 | `bun run db:migrate[:dry\|:verify]` | Legacy import |
 | `bun run db:sync-indexes` | Sync MongoDB indexes (run on every deploy; prints the target host/db) |
 | `bun run game:deps` | Every required extension/library of the listed plugins is in the pinned runtime (also in `check:hygiene`) |
-| `bun run game:collisions` | One owner per command/convar/native/library name across the titan plugins, the enabled vendored `.smx` and (`--stock <SM scripting dir>`) the stock plugins a server keeps (`game/vendor/stock-plugins.json`); overlaps only via `game/collisions.allow.json` (also in `check:hygiene`; CI `game` adds `--stock`) |
+| `bun run game:collisions` | One owner per command/convar/native/library name across the Titan plugins, the enabled vendored `.smx` and (`--stock <SM scripting dir>`) the stock plugins a server keeps (`game/vendor/stock-plugins.json`); overlaps only via `game/collisions.allow.json` (also in `check:hygiene`; CI `game` adds `--stock`) |
 | `bun run game:includes` | Every file under `scripting/include` is reached by a listed plugin in compile.sh's include order (unused ones live in `scripting/legacy/include`; also in `check:hygiene`) |
 | `bun run test:ops:image` / `test:ops:maintenance` | Runtime checks of the API image layout and of maintenance mode on a standalone web build |
 | `bun run smoke:prod -- --base <url>` | Signed-out, read-only smoke of a deployed origin (cutover §4, after deploys) |
@@ -257,7 +257,7 @@ Shared shadcn/ui primitives live in `packages/ui` (style `base-nova`, Base UI
 
 ## Version numbers
 
-titan has one version, `major.minor.patch.release`, on the site, the plugins, `!version` and the admin Builds page. It is the newest plugin release (`plugins-v<version>`), numbered by `game/scripts/release_version.py`; nobody types it in.
+Titan has one version, `major.minor.patch.release`, on the site, the plugins, `!version` and the admin Builds page. It is the newest plugin release (`plugins-v<version>`), numbered by `game/scripts/release_version.py`; nobody types it in.
 
 - **Minor** goes up on the first release with a new feature in a week (Monday to Sunday, UTC), and patch goes back to 0. A new feature is a commit that starts with "Add", "New" or "feat:", also after an area ("MvM: add ...").
 - **Patch** goes up on the first release of a day when minor did not.

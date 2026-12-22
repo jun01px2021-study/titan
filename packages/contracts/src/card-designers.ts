@@ -47,7 +47,7 @@ export const CARD_DESIGNER_BRIEF: readonly (readonly [
 	],
 	[
 		"Frame",
-		"titan draws the frame, not you: the rounded card, the suit and rank in the corners and your credit on the bottom line, in the site's fonts. Send only the art.",
+		"Titan draws the frame, not you: the rounded card, the suit and rank in the corners and your credit on the bottom line, in the site's fonts. Send only the art.",
 	],
 	[
 		"Rarity",

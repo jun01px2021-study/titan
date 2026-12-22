@@ -107,12 +107,12 @@ function OutpostTrades({
 						href={`/market?tab=tf2&kind=titan&user=${steamId}` as Route}
 						prefetch={false}
 					>
-						All their titan trades
+						All their Titan trades
 					</Link>
 				) : null
 			}
 			count={more ? `${rows.length}+` : String(rows.length)}
-			note="Open trades for titan items and TF2 items, last bumped first."
+			note="Open trades for Titan items and TF2 items, last bumped first."
 			title="On the Outpost"
 		>
 			{tf2.error ? (
@@ -128,7 +128,7 @@ function OutpostTrades({
 					className="rounded-xl bg-card"
 					error={titan.error}
 					onRetry={() => titan.refetch()}
-					title="Couldn't load the titan trades"
+					title="Couldn't load the Titan trades"
 				/>
 			) : null}
 			{rows.length > 0 ? (

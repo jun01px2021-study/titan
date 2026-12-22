@@ -104,16 +104,16 @@ const lines = (what: string, how: string): string =>
 
 const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 	"card-designer": lines(
-		"Title of titan's card designers.",
+		"Title of Titan's card designers.",
 		"have a card designer application accepted."
 	),
 	contributor: lines(
-		"Title of the players who helped build titan.",
+		"Title of the players who helped build Titan.",
 		"have a commit in a public titantf repository on GitHub, or an issue completed there, and link your GitHub account."
 	),
 	"event.host": lines(
 		"Title of community event hosts.",
-		"host an event staff approved on one of titan's game servers."
+		"host an event staff approved on one of Titan's game servers."
 	),
 	"event.legend-of-titan": lines(
 		"Title of Defeat the 7 Legends.",
@@ -128,15 +128,15 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 		"it comes with an active Titan+ subscription and goes when it ends."
 	),
 	"role.admin": lines(
-		"Staff title of titan's admins.",
+		"Staff title of Titan's admins.",
 		"it comes with the Admin role and goes when the role ends."
 	),
 	"role.mod": lines(
-		"Staff title of titan's moderators.",
+		"Staff title of Titan's moderators.",
 		"it comes with the Moderator role and goes when the role ends."
 	),
 	sponsor: lines(
-		"Title of titan's server sponsors.",
+		"Title of Titan's server sponsors.",
 		"sponsor a game server; it stays while the sponsorship is live."
 	),
 };

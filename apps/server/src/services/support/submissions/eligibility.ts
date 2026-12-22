@@ -223,7 +223,7 @@ const hoursCheck: CheckFn = (rules, s) => {
 		),
 		have: s.hours,
 		key: "hours",
-		label: `${need} hours on titan servers`,
+		label: `${need} hours on Titan servers`,
 		met: s.hours >= need,
 		need,
 		unit: "hours",

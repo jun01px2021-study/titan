@@ -98,7 +98,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   health (escort: 300 + 75 a teammate, up to 1500; protect: 400 + 50 a teammate, up to 1200).
   They leave when the quest ends. The Civilian walks a nav mesh path (VScript
   `GetNavAreasFromBuildPath`) while a teammate is within 350 units, and only then.
-- Escort uses the real Civilian model from the titan content pack
+- Escort uses the real Civilian model from the Titan content pack
   (`models/player/civilian/civilian.mdl` and its skins in `materials/models/player/civilian_vip`).
   Players with the pack have it already; the others download it from FastDL when they join
   (21 files, about 12 MB compressed, once). Escort is skipped while
@@ -314,7 +314,7 @@ reach a zone fast.
   captured (it fills up, with no low warning; #1277), every player of both teams sees it on TF2's own boss health bar
   at the top of the screen (the map's `monster_resource`, or one made when the map has none,
   server side only). TF2 has one bar: while a Tank, MONOCULUS, Horsemann or Merasmus is alive,
-  or a titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
+  or a Titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
   text line. At 25% the quest team gets one chat warning with a sound. The bar goes away when
   the quest ends, on round end and on map change.
 - Side panel block (for players with the stats panel on): `Side Quest (RED)`, the title, the
@@ -456,7 +456,7 @@ blowing up next to it takes a fifth. Markers go to the fort's team only (#1275) 
 
 ## Open items
 
-- **Civilian model** (decided 19 Dec 2026, #865): the titan content pack's Civilian, offered
+- **Civilian model** (decided 19 Dec 2026, #865): the Titan content pack's Civilian, offered
   as a download with its skins. A server without the model file skips escort.
 - The fake clients' movement (`OnPlayerRunCmd`) and the NPCs on MvM are untested on a live
   server.

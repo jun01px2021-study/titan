@@ -8459,7 +8459,7 @@
 				},
 				"tags": ["admin"],
 				"summary": "Register a partner server",
-				"description": "Registers a server titan does not run. The answer holds its key once; only a hash is stored.",
+				"description": "Registers a server Titan does not run. The answer holds its key once; only a hash is stored.",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -8571,8 +8571,8 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "Change a partner server's tier or note, pause or resume it, or make titan's staff admins there",
-				"description": "`titanStaff: true` makes titan's staff SourceMod admins on the partner server (titan-partner pulls them from `GET /api/partner/v1/staff`); turn it on only for partners titan trusts, such as Renown and its Attack on Teufort servers.",
+				"summary": "Change a partner server's tier or note, pause or resume it, or make Titan's staff admins there",
+				"description": "`titanStaff: true` makes Titan's staff SourceMod admins on the partner server (titan-partner pulls them from `GET /api/partner/v1/staff`); turn it on only for partners Titan trusts, such as Renown and its Attack on Teufort servers.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -32148,7 +32148,7 @@
 				},
 				"tags": ["core"],
 				"summary": "Choose your avatar",
-				"description": "\"steam\" shows your Steam picture, \"class\" a class portrait on a TF2 paint (drawn by the server), \"loadout\" the titan 3D avatar: a picture of your in-game look on a backdrop that you uploaded first (POST /api/media/uploads, a square still). The picture becomes your avatar everywhere. A \"loadout\" picture that is replaced is removed.",
+				"description": "\"steam\" shows your Steam picture, \"class\" a class portrait on a TF2 paint (drawn by the server), \"loadout\" the Titan 3D avatar: a picture of your in-game look on a backdrop that you uploaded first (POST /api/media/uploads, a square still). The picture becomes your avatar everywhere. A \"loadout\" picture that is replaced is removed.",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -84567,7 +84567,7 @@
 				},
 				"tags": ["partner"],
 				"summary": "titan staff for a partner server",
-				"description": "Called by the titan-partner SourceMod plugin only (titantf/titan#57). Signed like `POST /xp-reports`, with the empty string as the payload. Answers titan's staff with the SourceMod flags they hold on titan's own servers (grants for every server only, never `z`), for the plugin to make them admins. `enabled` is false and the list empty until titan staff turn `titanStaff` on for the partner server. An unknown or revoked key or a bad signature is answered 401.",
+				"description": "Called by the titan-partner SourceMod plugin only (titantf/titan#57). Signed like `POST /xp-reports`, with the empty string as the payload. Answers Titan's staff with the SourceMod flags they hold on Titan's own servers (grants for every server only, never `z`), for the plugin to make them admins. `enabled` is false and the list empty until Titan staff turn `titanStaff` on for the partner server. An unknown or revoked key or a bad signature is answered 401.",
 				"security": [],
 				"x-required-role": "partner-server"
 			}

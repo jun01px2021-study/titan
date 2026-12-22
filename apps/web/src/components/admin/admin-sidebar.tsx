@@ -124,7 +124,7 @@ export function AdminSidebar({ role }: { role: string }) {
 							className="rail-label grid gap-1 pr-2 pl-2.5"
 						>
 							<span className="font-black font-display text-[1.4rem] text-foreground uppercase leading-none">
-								titan
+								Titan
 							</span>
 							<span className="font-bold font-display text-[11px] text-muted-foreground uppercase leading-none tracking-[0.1em]">
 								Staff · {ROLE_LABEL[role] ?? role}
