@@ -134,6 +134,7 @@ describe("list", () => {
 		expect(badCursor.status).toBe(400);
 		expect(await codeOf(badCursor)).toBe("INVALID_CURSOR");
 		for (const query of ["role=janitor", "status=maybe", "date=2y"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time keeps a failure readable
 			const res = await call("GET", `/api/admin/applications?${query}`, {
 				user: staff.mod,
 			});
