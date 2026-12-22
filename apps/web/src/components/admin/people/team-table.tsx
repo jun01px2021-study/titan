@@ -80,7 +80,7 @@ function Rows({
 							<TableHead className="hidden xl:table-cell">
 								On the game servers
 							</TableHead>
-							{twoStep ? <TableHead>Two-step sign-in</TableHead> : null}
+							{twoStep ? <TableHead>Two-step</TableHead> : null}
 							<TableHead>Role ends</TableHead>
 						</>
 					) : null}
@@ -117,7 +117,7 @@ function Rows({
 						{canManage ? (
 							<>
 								<TableCell className="hidden xl:table-cell">
-									{m.grant ? <GameRights {...m.grant} /> : null}
+									{m.grant ? <GameRights {...m.grant} short /> : null}
 								</TableCell>
 								{twoStep ? (
 									<TableCell>

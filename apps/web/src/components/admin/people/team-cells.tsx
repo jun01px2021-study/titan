@@ -56,11 +56,16 @@ export function RoleEnds({ expiresAt }: { expiresAt: string | null }) {
 	);
 }
 
-/** What the flags allow in words, with the raw string and the servers underneath. */
+/**
+ * What the flags allow in words, with the raw string and the servers
+ * underneath. `short` (the table) keeps a long list to two lines; pointing at
+ * it, or editing the role, shows all of it.
+ */
 export function GameRights({
 	flags,
 	servers,
-}: Pick<TeamGrant, "flags" | "servers">) {
+	short = false,
+}: Pick<TeamGrant, "flags" | "servers"> & { short?: boolean }) {
 	const choices = useServerChoices();
 	if (!flags) {
 		return (
@@ -70,9 +75,15 @@ export function GameRights({
 		);
 	}
 	const immunity = immunitySummary(flags);
+	const rights = staffFlagsSummary(flags);
 	return (
 		<div className="max-w-md whitespace-normal">
-			<p>{staffFlagsSummary(flags)}</p>
+			<p
+				className={short ? "line-clamp-2" : undefined}
+				title={short ? rights : undefined}
+			>
+				{rights}
+			</p>
 			<p
 				className="text-muted-foreground text-xs tabular-nums"
 				title={immunity ?? undefined}
