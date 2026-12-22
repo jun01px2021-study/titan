@@ -217,9 +217,7 @@ describe("reading", () => {
 				WITH_GUILD_ONLY as Record<string, unknown>
 			)
 		).toHaveLength(1);
-		const [answer] = await ReplyModel.find({ _id: comment }).populate(
-			"postId"
-		);
+		const [answer] = await ReplyModel.find({ _id: comment }).populate("postId");
 		expect(answer?.postId).toBeNull();
 		const own = await PostModel.findById(post, null, WITH_GUILD_ONLY);
 		expect(own?.message).toContain(SECRET);
@@ -369,9 +367,7 @@ describe("jobs and staff", () => {
 			expect(tally.failed).toEqual([]);
 			const authorId = new mongoose.Types.ObjectId(user.id);
 			expect(await PostModel.collection.countDocuments({ authorId })).toBe(0);
-			expect(await ReplyModel.collection.countDocuments({ authorId })).toBe(
-				0
-			);
+			expect(await ReplyModel.collection.countDocuments({ authorId })).toBe(0);
 			expect(
 				await PostLikeModel.collection.countDocuments({ userId: authorId })
 			).toBe(0);

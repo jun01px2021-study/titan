@@ -42,28 +42,22 @@ export const activityScore = (counts: ActivityCounts): number =>
 export async function activityCounts(
 	userId: ObjectIdT
 ): Promise<ActivityCounts> {
-	const [
-		posts,
-		comments,
-		received,
-		commentsReceived,
-		subscribedIds,
-		likedIds,
-	] = await Promise.all([
-		PostModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
-		ReplyModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
-		PostModel.aggregate<{ n: number }>([
-			{ $match: { authorId: userId, deleted: DELETED.visible } },
-			{ $group: { _id: null, n: { $sum: "$likeCount" } } },
-		]),
-		ReplyModel.aggregate<{ n: number }>([
-			{ $match: { authorId: userId, deleted: DELETED.visible } },
-			{ $group: { _id: null, n: { $sum: "$likeCount" } } },
-		]),
-		PostSubscriptionModel.find({ userId }).distinct("postId"),
-		// Posts and replies both (#1416).
-		PostLikeModel.find({ userId }).distinct("postId"),
-	]);
+	const [posts, comments, received, commentsReceived, subscribedIds, likedIds] =
+		await Promise.all([
+			PostModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
+			ReplyModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
+			PostModel.aggregate<{ n: number }>([
+				{ $match: { authorId: userId, deleted: DELETED.visible } },
+				{ $group: { _id: null, n: { $sum: "$likeCount" } } },
+			]),
+			ReplyModel.aggregate<{ n: number }>([
+				{ $match: { authorId: userId, deleted: DELETED.visible } },
+				{ $group: { _id: null, n: { $sum: "$likeCount" } } },
+			]),
+			PostSubscriptionModel.find({ userId }).distinct("postId"),
+			// Posts and replies both (#1416).
+			PostLikeModel.find({ userId }).distinct("postId"),
+		]);
 	const [subscribed, postLiked, commentLiked] = await Promise.all([
 		PostModel.countDocuments({
 			_id: { $in: subscribedIds },

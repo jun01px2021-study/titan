@@ -34,7 +34,7 @@ export function LauncherBanner({ className }: { className?: string }) {
 				</Button>
 			}
 			className={cn(
-				"group-data-launcher/shell:hidden [--stage-height:21rem]",
+				"[--stage-height:21rem] group-data-launcher/shell:hidden",
 				className
 			)}
 			data-promo="launcher-play"

@@ -24,13 +24,8 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const {
-	ReplyModel,
-	DELETED,
-	PostModel,
-	ProfileCommentModel,
-	ServerLogModel,
-} = db;
+const { ReplyModel, DELETED, PostModel, ProfileCommentModel, ServerLogModel } =
+	db;
 
 let alice: TestUser;
 let bob: TestUser;

@@ -131,10 +131,7 @@ describe("a comment on its own page", () => {
 		expect(last.ancestors.map((a) => a.id)).toEqual(ids.slice(0, 5));
 		expect(last.replies).toEqual([]);
 		const first = await readReplyThread(ids[0] as string, null);
-		expect(first.replies.map((r) => r.id)).toEqual([
-			...ids.slice(1),
-			aside.id,
-		]);
+		expect(first.replies.map((r) => r.id)).toEqual([...ids.slice(1), aside.id]);
 	});
 
 	test("a removed or blocked one above leaves a gap; the rest stays", async () => {
@@ -153,9 +150,9 @@ describe("a comment on its own page", () => {
 		// The replies below a removed one still count as part of the conversation.
 		const top = await readReplyThread(ids[0] as string, null);
 		expect(top.replies.map((r) => r.id)).toEqual(ids.slice(2));
-		await expect(
-			readReplyThread(ids[1] as string, null)
-		).rejects.toMatchObject({ status: 404 });
+		await expect(readReplyThread(ids[1] as string, null)).rejects.toMatchObject(
+			{ status: 404 }
+		);
 
 		await BlockModel.create({
 			blockedId: new mongoose.Types.ObjectId(fan.id),

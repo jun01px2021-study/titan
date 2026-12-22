@@ -107,9 +107,7 @@ export async function addComment(
 	const post = await getVisiblePost(postId, viewer, "write");
 	// The post's reply setting (#788): refused, or held for its author.
 	const { awaitsApproval } = await checkReply(post, viewer.id);
-	const target = replyTo
-		? await targetOf(post._id, replyTo, viewer.id)
-		: null;
+	const target = replyTo ? await targetOf(post._id, replyTo, viewer.id) : null;
 	if (awaitsApproval) {
 		return {
 			comment: await holdReply(viewer, post, content, target),
