@@ -3,7 +3,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { ExternalLinkIcon, UserIcon } from "lucide-react";
 
 import { needsAge } from "../lib/age";
-import { formatNumber } from "../lib/format";
+import { formatCredits, formatNumber } from "../lib/format";
 import { latestNotes } from "../lib/home";
 import { RELEASE_NOTES } from "../lib/home-assets";
 import { useAccount, useAppInfo, useServers } from "../lib/queries";
@@ -12,6 +12,7 @@ import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
 import { AnswerAge } from "./age-question";
 import { AuthorAvatar } from "./chat-author";
+import { CurrencyFigure } from "./currency-figure";
 import { Figure, HomeCard, OpenPage } from "./home-card";
 import { LevelChip } from "./level-chip";
 import { RetryButton } from "./load-error";
@@ -136,8 +137,13 @@ function SignedIn({ me }: { me: Account }) {
 			) : (
 				<dl className="flex flex-wrap gap-x-10 gap-y-3">
 					<Figure
-						label={credits === 1 ? "credit" : "credits"}
-						value={formatNumber(credits)}
+						label="credits"
+						value={
+							<CurrencyFigure
+								currency="credits"
+								value={formatCredits(credits)}
+							/>
+						}
 					/>
 					<Figure
 						label={unread === 1 ? "new notification" : "new notifications"}

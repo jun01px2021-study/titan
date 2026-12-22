@@ -30,7 +30,3 @@ export function periodText(period: string): string {
 	const [year, month] = period.split("-");
 	return `${MONTHS[Number(month) - 1] ?? month} ${year}`;
 }
-
-/** "12,000 gems", or "Not paid" while no amount is recorded. */
-export const amountText = (gems: number | null): string =>
-	gems === null ? "Not paid" : `${gems.toLocaleString("en-US")} gems`;

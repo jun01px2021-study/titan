@@ -64,7 +64,7 @@ export function Figure({
 }: {
 	label: string;
 	strong?: boolean;
-	value: string;
+	value: ReactNode;
 }) {
 	return (
 		<div className="flex min-w-0 flex-col-reverse">

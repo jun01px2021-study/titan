@@ -12,6 +12,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { SeasonRewardWords } from "@/components/seasons/reward-words";
 import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
 import { formatDate, formatNumberFull } from "@/lib/format";
 
@@ -51,40 +52,6 @@ function totals() {
 	);
 }
 
-/** `seasonRewardText` to look at: gems and credits as icon and number. */
-function rewardWords(
-	reward: Pick<SeasonRewardTier, "chests" | "creditsCents" | "gems" | "xp">
-): ReactNode {
-	const parts: ReactNode[] = [];
-	if (reward.gems > 0) {
-		parts.push(<CurrencyAmount amount={reward.gems} currency="gems" />);
-	}
-	if (reward.creditsCents > 0) {
-		parts.push(
-			<CurrencyAmount amount={reward.creditsCents} currency="credits" />
-		);
-	}
-	if (reward.xp > 0) {
-		parts.push(`${formatNumberFull(reward.xp)} XP`);
-	}
-	if (reward.chests.count > 0) {
-		parts.push(chestText(reward.chests));
-	}
-	return parts.reduce<ReactNode>(
-		(line, part, i) =>
-			i === 0 ? (
-				part
-			) : (
-				<>
-					{line}
-					{i === parts.length - 1 ? " and " : ", "}
-					{part}
-				</>
-			),
-		null
-	);
-}
-
 /** The viewer's place for the card, and what it earns (or earned). */
 function placeLine(
 	mine: SeasonStandingDto | null,
@@ -97,7 +64,7 @@ function placeLine(
 			text: (
 				<>
 					You finished {placeText(paid.rank)} and were paid{" "}
-					{rewardWords(paid.reward)}.
+					<SeasonRewardWords reward={paid.reward} />.
 				</>
 			),
 		};
@@ -131,7 +98,7 @@ function placeLine(
 				text: (
 					<>
 						You are {placeText(mine.rank)} right now. If the season ended now,
-						you would get {rewardWords(tier)}.
+						you would get <SeasonRewardWords reward={tier} />.
 					</>
 				),
 			}

@@ -1,5 +1,6 @@
 import type { BotItem, BotProduct } from "@hype/contracts/bot-exchange";
 import { ArrowRightIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { CardArt } from "@/components/site/card-art";
 
@@ -12,7 +13,7 @@ function Side({
 }: {
 	art: string;
 	label: string;
-	text: string;
+	text: ReactNode;
 }) {
 	return (
 		<div className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:gap-3 sm:text-left">
@@ -37,7 +38,7 @@ export function TradeSides({
 }: {
 	/** How many items (sets the size of the pile). */
 	count: number;
-	get: string;
+	get: ReactNode;
 	give: BotItem;
 	giveText: string;
 	want: BotProduct;

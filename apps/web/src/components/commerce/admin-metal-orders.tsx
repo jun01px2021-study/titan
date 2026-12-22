@@ -145,7 +145,16 @@ function QueueRow({
 				{isRoot ? (
 					<ConfirmButton
 						confirmLabel={`Credit ${payout(order)}`}
-						description={`Only confirm after you have seen ${formatNumber(order.refined)} Refined Metal from this Steam account arrive in the site's trade inventory. ${payout(order)} are added to ${order.user.name}'s account at once and the action is logged.`}
+						description={
+							<>
+								Only confirm after you have seen {formatNumber(order.refined)}{" "}
+								Refined Metal from this Steam account arrive in the site's trade
+								inventory.{" "}
+								<CurrencyAmount amount={order.amount} currency={order.want} />{" "}
+								are added to {order.user.name}'s account at once and the action
+								is logged.
+							</>
+						}
 						disabled={busy}
 						onConfirm={() => confirm.mutate()}
 						title={`Confirm the trade of ${order.user.name}?`}

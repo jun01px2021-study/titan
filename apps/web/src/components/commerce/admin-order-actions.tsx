@@ -8,6 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckIcon, Undo2Icon, XIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
@@ -79,21 +80,27 @@ function previewText(
 	action: Action,
 	data: OrdersPreview | undefined,
 	failed: boolean
-): string {
+): ReactNode {
 	if (!data) {
 		return failed
 			? "Could not load the affected orders."
 			: "Counting the affected orders…";
 	}
-	const refund =
-		action === "refund"
-			? ` ${formatNumber(data.refundGems)} gems are refunded.`
-			: "";
-	const sent =
-		action === "deliver"
-			? " Only confirm once the items were actually sent."
-			: "";
-	return `${data.count} order(s) (${data.types.join(", ") || "none"}) will change.${refund}${sent}`;
+	return (
+		<>
+			{data.count} order(s) ({data.types.join(", ") || "none"}) will change.
+			{action === "refund" ? (
+				<>
+					{" "}
+					<CurrencyAmount amount={data.refundGems} currency="gems" /> are
+					refunded.
+				</>
+			) : null}
+			{action === "deliver"
+				? " Only confirm once the items were actually sent."
+				: null}
+		</>
+	);
 }
 
 /** The bot may have sent something already: staff look on Steam first. */

@@ -24,6 +24,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import type { KeyOrder, TradebotConfig } from "../types";
+import { ProductAmount } from "./product-amount";
 import { TradeSides } from "./trade-sides";
 import {
 	type Choice,
@@ -54,7 +55,7 @@ function OfferTile({
 	onPick,
 	picked,
 }: {
-	get: string;
+	get: ReactNode;
 	give: string;
 	note?: string;
 	onPick: () => void;
@@ -118,7 +119,13 @@ function AmountField({
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 					{config.exchange.creditPackages.map((pack) => (
 						<OfferTile
-							get={productLabel("credits", pack.creditsCents, 0)}
+							get={
+								<ProductAmount
+									months={0}
+									payout={pack.creditsCents}
+									product="credits"
+								/>
+							}
 							give={itemsLabel("refined", pack.refined)}
 							key={pack.refined}
 							onPick={() => setRaw(String(pack.refined))}
@@ -288,7 +295,17 @@ export function TradePicker({
 						) : null}
 						<TradeSides
 							count={offer?.count ?? 1}
-							get={offer?.get ?? "Pick an amount"}
+							get={
+								offer ? (
+									<ProductAmount
+										months={offer.months}
+										payout={offer.payout}
+										product={want}
+									/>
+								) : (
+									"Pick an amount"
+								)
+							}
 							give={give}
 							giveText={offer?.give ?? "Pick an amount"}
 							want={want}

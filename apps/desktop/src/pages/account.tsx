@@ -5,6 +5,7 @@ import { LogOutIcon, SquareUserIcon, WifiOffIcon } from "lucide-react";
 import { AccountSessions } from "../components/account-sessions";
 import { AnswerAge } from "../components/age-question";
 import { AuthorAvatar } from "../components/chat-author";
+import { CurrencyFigure } from "../components/currency-figure";
 import { LevelChip } from "../components/level-chip";
 import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
@@ -25,6 +26,46 @@ const ROLE_LABEL: Record<string, string> = {
 	mod: "Mod",
 	root: "Admin",
 };
+
+const BALANCES = [
+	{
+		currency: "credits",
+		exact: formatCreditsFull,
+		label: "Credits",
+		short: formatCredits,
+	},
+	{
+		currency: "gems",
+		exact: formatNumberFull,
+		label: "Gems",
+		short: formatNumber,
+	},
+	{
+		currency: "luckycoins",
+		exact: formatNumberFull,
+		label: "Lucky coins",
+		short: formatNumber,
+	},
+] as const;
+
+/** One balance: the coin art and amount, the exact figure on hover. */
+function BalanceStat({
+	amount,
+	of: { currency, exact, label, short },
+}: {
+	amount: number;
+	of: (typeof BALANCES)[number];
+}) {
+	const full = exact(amount);
+	const value = short(amount);
+	return (
+		<Stat
+			full={full === value ? undefined : full}
+			label={label}
+			value={<CurrencyFigure currency={currency} value={value} />}
+		/>
+	);
+}
 
 export function AccountPage() {
 	const account = useAccount();
@@ -149,21 +190,13 @@ export function AccountPage() {
 					) : null}
 				</section>
 				<div className="grid grid-cols-3 gap-3">
-					<Stat
-						full={formatCreditsFull(balances.credits ?? 0)}
-						label="Credits"
-						value={formatCredits(balances.credits ?? 0)}
-					/>
-					<Stat
-						full={formatNumberFull(balances.gems ?? 0)}
-						label="Gems"
-						value={formatNumber(balances.gems ?? 0)}
-					/>
-					<Stat
-						full={formatNumberFull(balances.luckycoins ?? 0)}
-						label="Lucky coins"
-						value={formatNumber(balances.luckycoins ?? 0)}
-					/>
+					{BALANCES.map((balance) => (
+						<BalanceStat
+							amount={balances[balance.currency] ?? 0}
+							key={balance.currency}
+							of={balance}
+						/>
+					))}
 				</div>
 				<AccountSessions />
 			</PageBody>

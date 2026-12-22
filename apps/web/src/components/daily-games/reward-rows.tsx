@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -107,11 +108,28 @@ export function RewardRows({
 							</span>
 						}
 						key={reward.kind}
-						title={`+${formatNumber(reward.amount)} ${gems ? "gems" : "XP"}`}
+						title={
+							gems ? (
+								<CurrencyAmount
+									amount={reward.amount}
+									currency="gems"
+									sign="+"
+								/>
+							) : (
+								`+${formatNumber(reward.amount)} XP`
+							)
+						}
 						where={
-							total === undefined
-								? null
-								: `You now have ${formatNumber(total)} ${gems ? "gems" : "XP"}`
+							total === undefined ? null : (
+								<>
+									You now have{" "}
+									{gems ? (
+										<CurrencyAmount amount={total} currency="gems" />
+									) : (
+										`${formatNumber(total)} XP`
+									)}
+								</>
+							)
 						}
 					/>
 				);

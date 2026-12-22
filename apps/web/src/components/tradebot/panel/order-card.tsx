@@ -26,12 +26,12 @@ import { useNow } from "@/hooks/use-now";
 import { formatClock, formatDate } from "@/lib/format";
 
 import type { KeyOrder } from "../types";
+import { ProductAmount } from "./product-amount";
 import { TradeSides } from "./trade-sides";
 import {
 	declineTitle,
 	isSlow,
 	ORDER_STEPS,
-	orderGets,
 	orderGives,
 	orderText,
 	steamItemsLabel,
@@ -187,7 +187,13 @@ export function OrderCard({
 				<Steps order={order} />
 				<TradeSides
 					count={order.itemCount}
-					get={orderGets(order)}
+					get={
+						<ProductAmount
+							months={order.months}
+							payout={order.payout}
+							product={order.product}
+						/>
+					}
 					give={order.give}
 					giveText={orderGives(order)}
 					want={order.product}

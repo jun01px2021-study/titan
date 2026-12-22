@@ -8,16 +8,16 @@ import {
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";
-
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ItemCard } from "@/components/commerce/item-card";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { isSoundItemType } from "@/lib/item-sounds";
 import { itemImageUrl } from "@/lib/items";
 
 import { hasChatPreview, ItemChatPreview } from "./chat-previews";
-import { cleanItemName, cleanItemText, priceLabel } from "./items-format";
+import { cleanItemName, cleanItemText, isGemPriced } from "./items-format";
 
 /**
  * The live preview beside the editor: the item exactly as the shop card and
@@ -58,7 +58,10 @@ export function ItemPreviewPanel({
 									)}
 								>
 									<ShoppingCartIcon aria-hidden />
-									{priceLabel(salePrice, values.function)}
+									<CurrencyAmount
+										amount={salePrice}
+										currency={isGemPriced(values.function) ? "gems" : "credits"}
+									/>
 								</div>
 							) : (
 								<p className="px-0.5 text-muted-foreground text-xs">
