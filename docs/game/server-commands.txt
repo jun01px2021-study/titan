@@ -61,6 +61,7 @@
 !ref|!refresh|Re-roll random slots and reload your loadout|Backpack and loadout
 !preset <A-H/1-8>||Switch loadout preset: sm_preset <A-H/1-8>|Backpack and loadout
 !titles|!title|Pick the title you show, or None|Backpack and loadout
+!ragdoll|!ragdolls|Pick how your body looks when you die, and those of your kills|Backpack and loadout
 !pre <item id>|!preview|Preview an item: sm_preview <item id>|Backpack and loadout
 !store||The store hub|Backpack and loadout
 !trade|!to, !trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server|Backpack and loadout

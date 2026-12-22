@@ -14,7 +14,7 @@
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_golden,
-// body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
+// ragdolls, body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision.
 #pragma semicolon 1
 #pragma newdecls required
@@ -35,6 +35,7 @@
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
+#include <titan/cheats>
 #define REQUIRE_PLUGIN
 // TF2Items is not part of the pinned runtime (game/vendor/lock.json): an
 // optional extension, so the plugin loads without it and only the features
@@ -50,6 +51,7 @@
 #include "titan-cosmetics/skin.sp"
 #include "titan-cosmetics/skin_apply.sp"
 #include "titan-cosmetics/skin_golden.sp"
+#include "titan-cosmetics/ragdolls.sp"
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
 #include "titan-cosmetics/respawn.sp"
@@ -98,6 +100,7 @@ public void OnPluginStart()
 	Effects_Init();
 	Skin_Init();
 	SkinGolden_Init();
+	Ragdolls_Init();
 	Body_Init();
 	Respawn_Init();
 	ThirdPerson_Init();
@@ -165,8 +168,14 @@ public void OnMapEnd()
 	Radio_OnMapEnd();
 }
 
+public void OnClientPutInServer(int client)
+{
+	Ragdolls_OnClient(client);
+}
+
 public void OnClientDisconnect(int client)
 {
+	Ragdolls_Reset(client);
 	Respawn_Remove(client);
 	Zombie_OnDisconnect(client);
 	Speak_OnDisconnect(client);
@@ -244,7 +253,9 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 		return;
 	}
 	// 32: TF_DEATHFLAG_DEADRINGER, a Dead Ringer's fake death.
-	SkinApply_OnDeath(client, (event.GetInt("death_flags") & 32) != 0);
+	bool feign = (event.GetInt("death_flags") & 32) != 0;
+	SkinApply_OnDeath(client, feign);
+	Ragdolls_OnDeath(client, GetClientOfUserId(event.GetInt("attacker")), feign);
 	if (Cosmetics_IsHuman(client))
 	{
 		Respawn_Remove(client);

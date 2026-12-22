@@ -47,6 +47,7 @@
 #include "titan-items/messages.sp"
 #include "titan-items/actions.sp"
 #include "titan-items/actions_results.sp"
+#include "titan-items/ragdolls.sp"
 #include "titan-items/backpack.sp"
 #include "titan-items/invcache.sp"
 #include "titan-items/invcache_filter.sp"
