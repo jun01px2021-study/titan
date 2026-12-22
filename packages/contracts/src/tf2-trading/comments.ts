@@ -1,5 +1,6 @@
 // Comments under a trade post, as on TF2 Outpost's trade page: who said what
-// and when, with the poster's own answers marked. Plain text only.
+// and when, with the poster's own answers marked. No HTML; the markdown
+// (pictures, emotes) shows as on a feed reply.
 
 import { z } from "zod";
 
@@ -11,7 +12,7 @@ export const MAX_COMMENT_LENGTH = 500;
 /** Visible comments one post may carry; past it the thread takes no more. */
 export const MAX_POST_COMMENTS = 500;
 
-/** A comment's text: plain, length-limited, held to the offer rule. */
+/** A comment's text: no HTML, length-limited, held to the offer rule. */
 export const commentBodySchema = tradeTextSchema(MAX_COMMENT_LENGTH, 1);
 
 /** A new comment, or an edit of one's own. */
@@ -35,6 +36,8 @@ export const tradeCommentSchema = z.object({
 	/** Only moderators see hidden comments, together with the reason. */
 	hidden: z.boolean(),
 	hiddenReason: z.string().nullable(),
+	/** `body` rendered as a feed reply is: markdown, pictures, emotes. */
+	html: z.string(),
 	id: objectIdSchema,
 	postId: objectIdSchema,
 	/** When it was written, ISO; the screen words it ("2 min ago"). */

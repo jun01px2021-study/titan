@@ -71,6 +71,7 @@ export const SAMPLE_COMMENTS: readonly TradeComment[] = [0, 1].map((index) => ({
 	editedAt: null,
 	hidden: false,
 	hiddenReason: null,
+	html: "<p>A comment as long as a usual one</p>",
 	id: sampleId(10 + index),
 	postId: SAMPLE_TRADE.id,
 	when: SOME_TIME,

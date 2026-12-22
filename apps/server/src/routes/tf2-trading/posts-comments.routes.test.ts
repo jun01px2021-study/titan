@@ -220,6 +220,8 @@ describe("POST /:kind/:id/comments", () => {
 				editedAt: null,
 				hidden: false,
 				hiddenReason: null,
+				// The body as markdown, escaped: what the thread shows (#1365).
+				html: expect.stringContaining("Under &lt; 2 keys"),
 				id: expect.any(String),
 				postId: post.id,
 				when: expect.any(String),

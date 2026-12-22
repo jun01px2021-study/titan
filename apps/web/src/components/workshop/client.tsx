@@ -16,18 +16,15 @@ import {
 	useLazyDialogTrigger,
 } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
-import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
-import { MarkdownEditor as CommentEditor } from "@/components/social/markdown-editor";
+import { CommentComposer } from "@/components/social/comment-composer";
+import { ReplyRow } from "@/components/social/reply-row";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { isTagEnd } from "@/lib/keys";
 import { toast } from "@/lib/toast";
 import type { ReasonDialogText } from "./reason-dialog-view";
-import { AuthorChip } from "./shared";
 import type { CommentItem, CommentPage } from "./types";
 
 /** Layout only: a short thread, never shown. Empty avatars load no picture. */
@@ -63,46 +60,6 @@ export function errorMessage(error: unknown): string {
 	return "Something went wrong";
 }
 
-function CommentComposer({
-	postPath,
-	onPosted,
-}: {
-	postPath: string;
-	onPosted: () => void;
-}) {
-	const [message, setMessage] = useState("");
-	const post = useMutation({
-		mutationFn: () => api.post(postPath, { message }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: () => {
-			setMessage("");
-			toast.success("Your comment has been posted.");
-			onPosted();
-		},
-	});
-	// The Home composer's card, like comments everywhere else.
-	return (
-		<CommentBox>
-			<CommentEditor
-				actions={
-					<CommentBoxActions
-						canSend={Boolean(message.trim())}
-						hasDraft={message.length > 0}
-						onCancel={() => setMessage("")}
-						onSend={() => post.mutate()}
-						pending={post.isPending}
-					/>
-				}
-				minimal
-				onChange={setMessage}
-				placeholder="Leave a comment…"
-				rows={1}
-				value={message}
-			/>
-		</CommentBox>
-	);
-}
-
 /**
  * Discussion thread (oldest first, cursor paginated) with composer, for votes
  * and workshop submissions. `initial` is the server-rendered first page.
@@ -133,6 +90,15 @@ export function CommentsSection({
 			api.get<CommentPage>(path, { cursor: pageParam }),
 		queryKey,
 	});
+	const post = useMutation({
+		mutationFn: (message: string) => api.post(path, { message }),
+		onError: (error) => toast.error(errorMessage(error)),
+		onSuccess: () => {
+			toast.success("Your comment has been posted.");
+			queryClient.invalidateQueries({ queryKey });
+			onPosted();
+		},
+	});
 	// biome-ignore lint/suspicious/noUnnecessaryConditions: data stays undefined until the first page loads when there is no server-rendered `initial`.
 	const comments = query.data?.pages.flatMap((page) => page.items);
 	return (
@@ -159,21 +125,15 @@ export function CommentsSection({
 				sample={SAMPLE_COMMENTS}
 			>
 				{(items) => (
-					<ul className="divide-y rounded-lg border">
+					<ul className="space-y-1">
 						{items.map((c) => (
-							<li className="space-y-2 p-3" key={c.id}>
-								<div className="flex items-center justify-between gap-2">
-									<AuthorChip author={c.author} />
-									<time
-										className="shrink-0 text-muted-foreground text-xs"
-										dateTime={c.createdAt}
-										suppressHydrationWarning
-									>
-										<RelativeTime date={c.createdAt} />
-									</time>
-								</div>
-								<Prose html={c.messageHtml} />
-							</li>
+							<ReplyRow
+								author={c.author}
+								createdAt={c.createdAt}
+								html={c.messageHtml}
+								id={c.id}
+								key={c.id}
+							/>
 						))}
 					</ul>
 				)}
@@ -189,12 +149,10 @@ export function CommentsSection({
 				</Button>
 			) : null}
 			{me ? (
+				// The feed's reply box, like comments everywhere else (#1365).
 				<CommentComposer
-					onPosted={() => {
-						queryClient.invalidateQueries({ queryKey });
-						onPosted();
-					}}
-					postPath={path}
+					onSend={(message) => post.mutateAsync(message)}
+					placeholder="Leave a comment…"
 				/>
 			) : (
 				<SteamSignInButton label="Login via Steam to Comment" />

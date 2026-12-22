@@ -274,6 +274,8 @@ export interface GiveawayDetail extends GiveawayRow {
 	entered: boolean;
 	isHost: boolean;
 	messageHtml: string;
+	/** The feed post that carries its comments (#467); null without one. */
+	postId: string | null;
 	seedValid: boolean | null;
 	serverSeed: string | null;
 	serverSeedHash: string;

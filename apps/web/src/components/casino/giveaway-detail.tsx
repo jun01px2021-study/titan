@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { Comments } from "@/components/social/comments";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -233,6 +234,12 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 						</div>
 					</CardContent>
 				</Card>
+				{g.postId ? (
+					// The feed post's thread, as under any post (#467).
+					<Card className="px-2">
+						<Comments layout="page" postId={g.postId} />
+					</Card>
+				) : null}
 			</div>
 			<div className="space-y-4">
 				<Card>

@@ -26,6 +26,7 @@ import {
 	cursorPage,
 } from "@hype/db/lib/pagination";
 
+import { renderContentMarkdown } from "../../../core/format";
 import {
 	assertCommentAuthor,
 	authorsComment,
@@ -74,6 +75,8 @@ export function presentComment(
 		// SECURITY PASS: a moderator's reason is shown to moderators only
 		hiddenReason:
 			comment.hidden && isModerator(viewer) ? comment.hiddenReason : null,
+		// Shown like a feed reply: markdown, pictures and emotes (#1365).
+		html: renderContentMarkdown(comment.body),
 		id: comment._id.toString(),
 		postId: comment.postId.toString(),
 		when: comment.createdAt.toISOString(),

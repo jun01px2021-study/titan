@@ -20,13 +20,11 @@ import { api, outcomeUncertain } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
 import { type AttachedPicture, withPictures } from "@/lib/picture-attachments";
-import { CommentBox, CommentBoxActions } from "./comment-box";
+import { CommentComposerCard } from "./comment-composer";
 import {
 	boxPlaceholder,
 	COMMENT_MAX_LENGTH,
-	canSendDraft,
 	holdsDraft,
-	pictureProps,
 	ReplyingTo,
 	type ReplyTarget,
 	SheetComposer,
@@ -48,7 +46,6 @@ import {
 	viewerAuthor,
 } from "./comment-threads";
 import { errorToast, rewardToast } from "./feedback";
-import { MarkdownEditor } from "./markdown-editor";
 import { POST_COMMENTS_ID } from "./post-href";
 import { foldReplies } from "./reply-fold";
 import { GatedComposer, heldNotice, replyGate } from "./reply-gate";
@@ -278,36 +275,24 @@ export function Comments({
 				reply={reply}
 			/>
 		) : (
-			<CommentBox
+			<CommentComposerCard
+				autoFocus={focusComposer}
 				// In the bar: straight on its surface, as in Threads (#487).
 				className={bar ? "bg-transparent" : undefined}
 				compact={!page || bar !== null}
-				{...pictures.dropZone}
-			>
-				<MarkdownEditor
-					actions={
-						<CommentBoxActions
-							canSend={canSendDraft(draft, pictures)}
-							hasDraft={hasDraft}
-							onCancel={() => {
-								pictures.store.clear();
-								setReply(null);
-								restartEditor("", false);
-							}}
-							onSend={send}
-							pending={false}
-						/>
-					}
-					autoFocus={focusComposer}
-					key={editorKey}
-					minimal
-					onChange={editDraft}
-					placeholder={boxPlaceholder(layout, bar !== null, postAuthor)}
-					rows={1}
-					value={draft}
-					{...pictureProps(pictures)}
-				/>
-			</CommentBox>
+				draft={draft}
+				editorKey={editorKey}
+				hasDraft={hasDraft}
+				onCancel={() => {
+					pictures.store.clear();
+					setReply(null);
+					restartEditor("", false);
+				}}
+				onChange={editDraft}
+				onSend={send}
+				pictures={pictures}
+				placeholder={boxPlaceholder(layout, bar !== null, postAuthor)}
+			/>
 		);
 	const signIn = bar ? (
 		<SignInRequired

@@ -7,21 +7,16 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
-import { useState } from "react";
-import { PlayerLevel } from "@/components/player/player-level";
-import { Prose } from "@/components/site/prose";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
-import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { CommentComposer } from "@/components/social/comment-composer";
+import { ReplyRow } from "@/components/social/reply-row";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { eventCommentsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-import { HostAvatar } from "./host-avatar";
 import type { EventComment, EventCommentsPage } from "./types";
 
 /**
@@ -32,7 +27,6 @@ export function Comments({ eventId }: { eventId: string }) {
 	const { data: me } = useMe();
 	const queryClient = useQueryClient();
 	const key = eventCommentsKey(eventId);
-	const [message, setMessage] = useState("");
 
 	const query = useInfiniteQuery({
 		getNextPageParam: (lastPage: EventCommentsPage) =>
@@ -57,13 +51,11 @@ export function Comments({ eventId }: { eventId: string }) {
 	}
 
 	const post = useMutation({
-		mutationFn: () => api.post(`/api/events/${eventId}/comments`, { message }),
+		mutationFn: (message: string) =>
+			api.post(`/api/events/${eventId}/comments`, { message }),
 		onError: (error) =>
 			toast.error(error instanceof ApiError ? error.message : "Failed to post"),
-		onSuccess: async () => {
-			setMessage("");
-			await queryClient.invalidateQueries({ queryKey: key });
-		},
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
 	});
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete(`/api/events/comments/${id}`),
@@ -96,37 +88,27 @@ export function Comments({ eventId }: { eventId: string }) {
 				onRetry={() => query.refetch()}
 				skeleton={<SkeletonList className="h-16 w-full" count={2} />}
 			>
-				<ul className="space-y-2">
+				<ul className="space-y-1">
 					{items.map((c) => (
-						<li className="flex gap-3 rounded-2xl bg-card p-4" key={c.id}>
-							<HostAvatar profile={c.author} />
-							<div className="min-w-0 flex-1 space-y-1">
-								<div className="flex items-center gap-2 text-xs">
-									<span className="font-medium">
-										{c.author?.name ?? "Unknown"}
-									</span>
-									<PlayerLevel steamId={c.author?.steamId} />
-									<span
-										className="text-muted-foreground"
-										suppressHydrationWarning
+						<ReplyRow
+							actions={
+								c.canDelete ? (
+									<Button
+										aria-label="Delete comment"
+										onClick={() => remove.mutate(c.id)}
+										size="icon-sm"
+										variant="ghost"
 									>
-										<RelativeTime date={c.createdAt} />
-									</span>
-									{c.canDelete ? (
-										<Button
-											aria-label="Delete comment"
-											className="ml-auto"
-											onClick={() => remove.mutate(c.id)}
-											size="icon-xs"
-											variant="ghost"
-										>
-											<Trash2Icon />
-										</Button>
-									) : null}
-								</div>
-								<Prose html={c.html} />
-							</div>
-						</li>
+										<Trash2Icon />
+									</Button>
+								) : null
+							}
+							author={c.author}
+							createdAt={c.createdAt}
+							html={c.html}
+							id={c.id}
+							key={c.id}
+						/>
 					))}
 				</ul>
 			</QueryState>
@@ -141,26 +123,11 @@ export function Comments({ eventId }: { eventId: string }) {
 				</Button>
 			) : null}
 			{me ? (
-				// The Home composer's card, like comments everywhere else.
-				<CommentBox>
-					<MarkdownEditor
-						actions={
-							<CommentBoxActions
-								canSend={Boolean(message.trim())}
-								hasDraft={message.length > 0}
-								onCancel={() => setMessage("")}
-								onSend={() => post.mutate()}
-								pending={post.isPending}
-							/>
-						}
-						maxLength={4000}
-						minimal
-						onChange={setMessage}
-						placeholder="Write a comment…"
-						rows={1}
-						value={message}
-					/>
-				</CommentBox>
+				// The feed's reply box, like comments everywhere else (#1365).
+				<CommentComposer
+					maxLength={4000}
+					onSend={(message) => post.mutateAsync(message)}
+				/>
 			) : (
 				<div className="flex flex-wrap items-center gap-3 rounded-2xl bg-card p-4 text-muted-foreground text-sm">
 					Sign in via Steam to comment.

@@ -22,9 +22,12 @@ const PictureStrip = dynamic(
 	{ ssr: false }
 );
 
-/** The picture props of a comment's editor, for both composers. */
-export const pictureProps = (pictures: PictureAttachments) => ({
-	maxLength: COMMENT_MAX_LENGTH - pictures.length,
+/** The picture props of a comment's editor, for every composer. */
+export const pictureProps = (
+	pictures: PictureAttachments,
+	max = COMMENT_MAX_LENGTH
+) => ({
+	maxLength: max - pictures.length,
 	onPictures: pictures.add,
 	pictures: pictures.has ? (
 		<PictureStrip className="pt-1 pb-1.5" pictures={pictures} />

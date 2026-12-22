@@ -11,6 +11,7 @@ import {
 	mongoose,
 	type PostKind,
 	PostModel,
+	PostSubscriptionModel,
 	ProfileModel,
 } from "@hype/db";
 
@@ -50,6 +51,14 @@ interface Mapped {
 const num = (v: unknown) =>
 	typeof v === "number" && Number.isFinite(v) ? v : 0;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** What subscribeHosts reads of a post just made. */
+interface MirroredPost {
+	_id: ObjectIdT;
+	authorId?: ObjectIdT | null;
+	authorSteamId?: string | null;
+	kind: string;
+}
 
 /** Map one Activity to a system post, or null when it isn't a feed event. */
 export function mapActivity(
@@ -235,7 +244,33 @@ async function loadWinners(activities: ActivityLean[]) {
 	);
 }
 
-async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
+/**
+ * A giveaway's post carries its comments (#467), so its host hears of them as
+ * the writer of any post does (createPost subscribes the writer too).
+ */
+async function subscribeHosts(posts: readonly MirroredPost[]): Promise<void> {
+	const rows = posts.flatMap((post) =>
+		post.kind === "giveaway" && post.authorId
+			? [
+					{
+						postId: post._id,
+						steamId: post.authorSteamId ?? undefined,
+						userId: post.authorId,
+					},
+				]
+			: []
+	);
+	if (rows.length > 0) {
+		await PostSubscriptionModel.insertMany(rows, { ordered: false });
+	}
+}
+
+/**
+ * Mirror these activities now, those not mirrored yet; returns how many posts
+ * were created. Also for a page that needs its post before the next run (a
+ * giveaway's comments, #467).
+ */
+export async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 	const ids = activities.map((a) => String(a._id));
 	const done = new Set(
 		(
@@ -271,12 +306,14 @@ async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 	}
 	try {
 		const inserted = await PostModel.insertMany(docs, { ordered: false });
+		await subscribeHosts(inserted);
 		return inserted.length;
 	} catch (error) {
 		// A concurrent run mirrored some of them first: the unique index kept one.
 		if (isDuplicateKey(error)) {
-			const result = (error as { insertedDocs?: unknown[] }).insertedDocs;
-			return result?.length ?? 0;
+			const { insertedDocs = [] } = error as { insertedDocs?: MirroredPost[] };
+			await subscribeHosts(insertedDocs);
+			return insertedDocs.length;
 		}
 		throw error;
 	}

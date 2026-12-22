@@ -35,6 +35,7 @@ import {
 	userSummaries,
 } from "./common";
 import { CasinoError } from "./errors";
+import { giveawayPostId } from "./giveaway-post";
 import { awardRoundItems, holdItems, releaseGiveawayWin } from "./round-holds";
 import type { ObjectId, Session } from "./types";
 
@@ -414,21 +415,20 @@ export async function giveawayDetail(
 	if (!row) {
 		return null;
 	}
-	const entered = viewer
-		? Boolean(
-				await GiveawayEntryModel.exists({
-					giveawayId: doc._id,
-					userId: viewer.id,
-				})
-			)
-		: false;
+	const [entered, postId] = await Promise.all([
+		viewer
+			? GiveawayEntryModel.exists({ giveawayId: doc._id, userId: viewer.id })
+			: null,
+		giveawayPostId(row.id, doc.startedAt ?? doc.endsAt),
+	]);
 	const ended = doc.status === "ended";
 	return {
 		...row,
 		clientSeed: doc.clientSeed,
-		entered,
+		entered: Boolean(entered),
 		isHost: viewer ? String(doc.hostId) === viewer.id : false,
 		messageHtml: renderContentMarkdown(doc.message ?? ""),
+		postId,
 		seedValid:
 			ended && doc.legacyId === undefined
 				? verifySeed(doc.serverSeed, doc.serverSeedHash)

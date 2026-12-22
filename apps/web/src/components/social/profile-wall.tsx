@@ -20,9 +20,8 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
-import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
+import { CommentComposer } from "@/components/social/comment-composer";
 import { errorToast } from "@/components/social/feedback";
-import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { PostBody } from "@/components/social/photo-stack/post-body";
 import { SignInPrompt } from "@/components/social/sign-in-prompt";
 import { SAMPLE_WALL } from "@/components/social/social-samples";
@@ -137,8 +136,6 @@ export function ProfileWall({ steamId }: { steamId: string }) {
 	const me = useMe();
 	const queryClient = useQueryClient();
 	const key = ["social", "wall", steamId] as const;
-	const [draft, setDraft] = useState("");
-	const [editorKey, setEditorKey] = useState(0);
 	const wall = useInfiniteQuery({
 		getNextPageParam: (last: WallPage) => last.nextCursor ?? undefined,
 		initialPageParam: undefined as string | undefined,
@@ -160,48 +157,29 @@ export function ProfileWall({ steamId }: { steamId: string }) {
 		);
 	const attempt = useAttemptKey();
 	const post = useMutation({
-		mutationFn: () =>
+		mutationFn: (content: string) =>
 			api.post<{ comment: WallComment }>(
 				`/api/social/profiles/${steamId}/comments`,
-				{ content: draft },
-				{ idempotencyKey: attempt.keyFor({ content: draft }) }
+				{ content },
+				{ idempotencyKey: attempt.keyFor({ content }) }
 			),
 		onError: (error) =>
 			errorToast(error, "An error occurred while adding your comment."),
 		onSuccess: ({ comment }) => {
 			attempt.reset();
 			setPages((list, i) => (i === 0 ? [comment, ...list] : list));
-			setDraft("");
-			setEditorKey((k) => k + 1);
 		},
 	});
 	const items = uniqueItems(wall.data?.pages, (c) => c.id);
 	return (
 		<div className="space-y-3">
 			{me.data ? (
-				<CommentBox>
-					<MarkdownEditor
-						actions={
-							<CommentBoxActions
-								canSend={Boolean(draft.trim())}
-								hasDraft={draft.length > 0}
-								onCancel={() => {
-									setDraft("");
-									setEditorKey((k) => k + 1);
-								}}
-								onSend={() => post.mutate()}
-								pending={post.isPending}
-							/>
-						}
-						key={editorKey}
-						maxLength={PROFILE_COMMENT_MAX_LENGTH}
-						minimal
-						onChange={setDraft}
-						placeholder="Leave a comment…"
-						rows={1}
-						value={draft}
-					/>
-				</CommentBox>
+				// The feed's reply box, like comments everywhere else (#1365).
+				<CommentComposer
+					maxLength={PROFILE_COMMENT_MAX_LENGTH}
+					onSend={(content) => post.mutateAsync(content)}
+					placeholder="Leave a comment…"
+				/>
 			) : (
 				<SignInPrompt action="comment" />
 			)}

@@ -26,10 +26,10 @@ export const BUMP_COOLDOWN_MS = 30 * 60 * 1000;
 
 /**
  * Free text a trader writes (notes, wanted offers, comments): plain text
- * (../tf2-shared/plain-text; never rendered as Markdown or HTML, so links
- * stay inert text), and
- * refused when it offers real money, gift cards, crypto or titan.tf currency
- * (offer-rule.ts).
+ * (../tf2-shared/plain-text). Notes and offers are printed as text, so their
+ * links stay inert; a comment's Markdown shows as a feed reply's does
+ * (comments.ts). It is refused when it offers real money, gift cards, crypto
+ * or titan.tf currency (offer-rule.ts).
  */
 export function tradeTextSchema(max: number, min = 0) {
 	return plainTextSchema(max, { min }).superRefine((text, context) => {

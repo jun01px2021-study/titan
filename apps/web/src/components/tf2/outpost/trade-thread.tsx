@@ -13,7 +13,6 @@ import {
 	type TradeComment,
 } from "@hype/contracts/tf2-trading";
 import { Button, buttonVariants } from "@hype/ui/components/button";
-import { Textarea } from "@hype/ui/components/textarea";
 import {
 	useInfiniteQuery,
 	useMutation,
@@ -23,8 +22,9 @@ import { FlagIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { QueryError } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
+import { CommentComposer } from "@/components/social/comment-composer";
+import { ReplyRow } from "@/components/social/reply-row";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import {
 	addTradeComment,
@@ -37,7 +37,6 @@ import { tradeHref } from "./outpost-address";
 import { SAMPLE_COMMENTS } from "./outpost-sample";
 import { ReportDialog } from "./report-dialog";
 import { tradeError } from "./trade-errors";
-import { TraderChip } from "./trader-chip";
 import { OUTPOST_KEY, refreshTrades, rowsOf } from "./use-trades";
 
 const commentsKey = (postId: string) =>
@@ -54,29 +53,16 @@ function Comment({
 }) {
 	const [reporting, setReporting] = useState(false);
 	const mine = meId !== null && comment.author.id === meId;
+	const { image, name, steamId } = comment.author;
 	return (
-		<li className="space-y-1">
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-				<TraderChip trader={comment.author} />
-				{comment.byOwner ? (
-					<span className="inline-flex h-5 items-center rounded-full bg-brand px-2 font-semibold text-brand-foreground text-xs">
-						Poster
-					</span>
-				) : null}
-				<RelativeTime
-					className="text-muted-foreground text-xs"
-					date={comment.when}
-					withTitle
-				/>
-				{comment.editedAt ? (
-					<span className="text-muted-foreground text-xs">edited</span>
-				) : null}
-				<span className="ml-auto flex items-center gap-1">
+		<ReplyRow
+			actions={
+				<>
 					{mine ? (
 						<Button
 							aria-label="Delete your comment"
 							onClick={onDelete}
-							size="icon-xs"
+							size="icon-sm"
 							title="Delete"
 							variant="ghost"
 						>
@@ -87,86 +73,66 @@ function Comment({
 						<Button
 							aria-label={`Report the comment by ${comment.by}`}
 							onClick={() => setReporting(true)}
-							size="icon-xs"
+							size="icon-sm"
 							title="Report"
 							variant="ghost"
 						>
 							<FlagIcon aria-hidden />
 						</Button>
 					) : null}
-				</span>
-			</div>
-			<p className="whitespace-pre-line break-words pl-9 text-sm">
-				{comment.body}
-			</p>
-			{reporting ? (
-				<ReportDialog
-					onOpenChange={setReporting}
-					open={reporting}
-					target={{
-						commentId: comment.id,
-						kind: "comment",
-						postId: comment.postId,
-					}}
-				/>
-			) : null}
-		</li>
+					{reporting ? (
+						<ReportDialog
+							onOpenChange={setReporting}
+							open={reporting}
+							target={{
+								commentId: comment.id,
+								kind: "comment",
+								postId: comment.postId,
+							}}
+						/>
+					) : null}
+				</>
+			}
+			author={{ avatar: image, name, steamId }}
+			badge={
+				comment.byOwner ? (
+					<span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand px-2 font-semibold text-brand-foreground text-xs">
+						Poster
+					</span>
+				) : null
+			}
+			createdAt={comment.when}
+			edited={comment.editedAt !== null}
+			html={comment.html}
+			id={comment.id}
+		/>
 	);
 }
 
+/** The feed's reply box; the text is held to the trade rules first. */
 function Composer({ postId }: { postId: string }) {
 	const client = useQueryClient();
-	const [body, setBody] = useState("");
-	const [problem, setProblem] = useState("");
 	const post = useMutation({
 		mutationFn: (text: string) => addTradeComment(postId, text),
 		onError: (error) =>
-			setProblem(tradeError(error, "Couldn't post the comment.")),
+			toast.error(tradeError(error, "Couldn't post the comment.")),
 		onSuccess: () => {
-			setBody("");
 			client.invalidateQueries({ queryKey: commentsKey(postId) });
 			// The count on the trade's row follows.
 			return refreshTrades(client);
 		},
 	});
-	const submit = () => {
-		const checked = commentBodySchema.safeParse(body);
+	const send = (text: string) => {
+		const checked = commentBodySchema.safeParse(text);
 		if (!checked.success) {
-			setProblem(checked.error.issues[0]?.message ?? "Write a comment first.");
-			return;
+			const problem =
+				checked.error.issues[0]?.message ?? "Write a comment first.";
+			toast.error(problem);
+			return Promise.reject(new Error(problem));
 		}
-		setProblem("");
-		post.mutate(checked.data);
+		return post.mutateAsync(checked.data);
 	};
-	const problemId = `comment-problem-${postId}`;
-	return (
-		<form
-			className="space-y-2"
-			onSubmit={(event) => {
-				event.preventDefault();
-				submit();
-			}}
-		>
-			<Textarea
-				aria-describedby={problem ? problemId : undefined}
-				aria-invalid={problem ? true : undefined}
-				aria-label="Your comment"
-				maxLength={MAX_COMMENT_LENGTH}
-				onChange={(event) => setBody(event.target.value)}
-				placeholder="Write a comment"
-				rows={2}
-				value={body}
-			/>
-			{problem ? (
-				<p className="text-destructive text-sm" id={problemId} role="alert">
-					{problem}
-				</p>
-			) : null}
-			<Button disabled={post.isPending || !body.trim()} size="sm" type="submit">
-				Post comment
-			</Button>
-		</form>
-	);
+	return <CommentComposer maxLength={MAX_COMMENT_LENGTH} onSend={send} />;
 }
 
 export function TradeThread({
@@ -219,7 +185,7 @@ export function TradeThread({
 					sample={SAMPLE_COMMENTS}
 				>
 					{(rows) => (
-						<ol className="space-y-4">
+						<ol className="-mx-3 space-y-1 sm:-mx-4">
 							{rows.map((comment) => (
 								<Comment
 									comment={comment}
