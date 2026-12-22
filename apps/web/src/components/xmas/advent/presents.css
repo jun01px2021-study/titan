@@ -121,6 +121,10 @@
 .pr.pr-unwrap .pr-out {
 	animation: pr-fade-in 300ms ease-out 1300ms both;
 }
+/* Shut while the 3D present gets ready (reveal.tsx). */
+.adv-hold * {
+	animation-play-state: paused !important;
+}
 
 @keyframes pr-rise {
 	0% {

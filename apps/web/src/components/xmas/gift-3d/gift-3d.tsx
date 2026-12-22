@@ -101,7 +101,12 @@ export function Gift3D({
 		const canvas = canvasRef.current;
 		const holder = box.current;
 		// Data saver: the drawn present is the still, with nothing to load.
-		if (!(reached && canvas && holder) || prefersDataSaver()) {
+		if (!(reached && canvas && holder)) {
+			return;
+		}
+		const giveUp = () => latest.current.onLive?.(false);
+		if (prefersDataSaver()) {
+			giveUp();
 			return;
 		}
 		const mountedAt = performance.now();
@@ -118,7 +123,11 @@ export function Gift3D({
 		};
 		(async () => {
 			const loaded = await loadScene().catch(() => null);
-			if (cancelled || !loaded) {
+			if (cancelled) {
+				return;
+			}
+			if (!loaded) {
+				giveUp();
 				return;
 			}
 			try {
@@ -131,6 +140,7 @@ export function Gift3D({
 					wrap,
 				});
 			} catch {
+				giveUp();
 				return;
 			}
 			sceneRef.current = scene;
@@ -144,6 +154,7 @@ export function Gift3D({
 				performance.now() - mountedAt > readyWithin
 			) {
 				stop();
+				giveUp();
 				return;
 			}
 			resizer = new ResizeObserver(([entry]) => {
@@ -163,7 +174,7 @@ export function Gift3D({
 			cancelled = true;
 			stop();
 			setLive(false);
-			latest.current.onLive?.(false);
+			giveUp();
 		};
 	}, [reached, key]);
 

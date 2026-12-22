@@ -185,19 +185,17 @@ function Scene({
 					beat.kind === "sender" ? "opacity-30" : null
 				)}
 			>
-				{ready ? (
-					<button
-						aria-label="Open your gift"
-						className="rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						disabled={pending}
-						onClick={onStart}
-						type="button"
-					>
-						{parcel}
-					</button>
-				) : (
-					parcel
-				)}
+				{/* One button for every beat: a second place in the tree would
+				    build the 3D parcel again in the middle of the opening. */}
+				<button
+					aria-label={ready ? "Open your gift" : "Your gift"}
+					className="rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					disabled={pending || !ready}
+					onClick={onStart}
+					type="button"
+				>
+					{parcel}
+				</button>
 			</div>
 		</div>
 	);
