@@ -46,7 +46,10 @@ export function MissionEditor({
 		<MissionSceneProvider value={scene}>
 			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
 				<div className="grid min-w-0 grid-cols-1 gap-6">
-					<section aria-label="Waves" className="grid min-w-0 grid-cols-1 gap-4">
+					<section
+						aria-label="Waves"
+						className="grid min-w-0 grid-cols-1 gap-4"
+					>
 						<WaveStrip
 							onAdd={() => add(newWave(), waves.length - 1)}
 							onOrder={setWaves}
