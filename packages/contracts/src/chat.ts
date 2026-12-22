@@ -254,6 +254,9 @@ export const streamQuerySchema = z.object({
  *   stream could not replay from the client's cursor, so the client reloads
  *   the channel (`GET /api/chat/channels/:channel`) and keeps listening.
  * - `reset`: the server lost its place mid-stream; reload the channel.
+ * - `blocks`: the viewer blocked or unblocked someone. `hidden` holds the
+ *   SteamID64s of everyone they block now: lines by these players leave the
+ *   channel, lines by anyone unblocked can be read again.
  * - `members`: everyone in the channel now (see
  *   {@link OpenChannelResponse.players}); sent when the stream opens and
  *   whenever it changes. It replaces the client's list.
@@ -261,6 +264,7 @@ export const streamQuerySchema = z.object({
  *   a ping, for much longer holds a dead connection and opens a new one.
  */
 export interface ChatStreamEvents<D = string> {
+	blocks: { hidden: string[] };
 	delete: { id: string };
 	/** A map started on the channel's server (in Global: a public server's new map). */
 	map: { item: ChatMapChange<D> };

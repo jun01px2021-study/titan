@@ -31,6 +31,8 @@ export interface ChatLiveRow {
 }
 
 export type ChatLiveEvent =
+	/** `userId` blocked or unblocked someone: their streams read it again. */
+	| { kind: "blocks"; userId: string }
 	| { kind: "delete"; id: string }
 	/** A map started on a server (its channel shows a marker). */
 	| { kind: "map"; row: MapChangeRow }

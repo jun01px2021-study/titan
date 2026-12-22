@@ -72,8 +72,9 @@ export async function feedFilter(
 		// A profile timeline (`authorId`) is one author whatever the scope.
 		following && viewer && !q.authorId ? followingFeedAuthors(viewer) : null,
 		guildsOf(viewer),
-		// A profile timeline the viewer opened shows even a blocked author.
-		q.authorId ? [] : blockedIdsOf(viewer?.id),
+		// Also on a profile timeline: a blocked player's posts are hidden there
+		// until the viewer unblocks them (#1313).
+		blockedIdsOf(viewer?.id),
 	]);
 	if (scope === "guild" && guilds.length === 0) {
 		return { filter: NOTHING, options: {} };

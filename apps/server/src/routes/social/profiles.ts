@@ -298,12 +298,13 @@ export const profileRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) => {
+			const viewer = viewerOf(c);
 			const profile = await assertViewable(
 				c.req.valid("param").steamId,
-				viewerOf(c)
+				viewer
 			);
 			return c.json(
-				await listUserThreads(profile.userId, c.req.valid("query"))
+				await listUserThreads(profile.userId, c.req.valid("query"), viewer)
 			);
 		}
 	)

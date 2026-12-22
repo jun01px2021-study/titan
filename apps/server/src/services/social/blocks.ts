@@ -7,10 +7,17 @@ import {
 	type BlockListPage,
 	type BlockStatus,
 } from "@hype/contracts/blocks";
-import { BlockModel, FollowModel, type mongoose } from "@hype/db";
+import {
+	BLOCKS_SIGNAL,
+	BlockModel,
+	ChatSignalModel,
+	FollowModel,
+	type mongoose,
+} from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+import { log } from "evlog";
 
 import { type AuthorSummary, loadAuthors } from "./authors";
 import { SocialError } from "./errors";
@@ -69,6 +76,23 @@ async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
 	});
 }
 
+/**
+ * Tell the viewer's open chats (services/chat/live), on every API process,
+ * that their blocks changed. The block stands without it: a chat opened later
+ * reads the blocks itself.
+ */
+async function signalBlocks(userId: ObjectId): Promise<void> {
+	try {
+		await ChatSignalModel.create({ kind: BLOCKS_SIGNAL, userId });
+	} catch (error) {
+		log.warn({
+			action: "social.blocks",
+			error: error instanceof Error ? error.message : undefined,
+			phase: "chat-signal",
+		});
+	}
+}
+
 /** Block (`blocked: true`) or unblock a player. Idempotent. */
 export async function setBlock(
 	viewerId: ObjectId,
@@ -91,6 +115,7 @@ export async function setBlock(
 			blockerId: viewerId,
 		});
 	}
+	await signalBlocks(viewerId);
 	return { blocked, steamId: target.steamId };
 }
 

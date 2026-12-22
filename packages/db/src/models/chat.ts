@@ -76,6 +76,12 @@ export const CHAT_SIGNAL_TTL_SECONDS = 60;
  */
 export const QUIET_DELETES_SIGNAL = "quietDeletes";
 
+/**
+ * Kind of the signal written when a player blocks or unblocks someone (#1313):
+ * `userId` is the blocker, whose open chat streams read their blocks again.
+ */
+export const BLOCKS_SIGNAL = "blocks";
+
 const isTyping = function (this: { kind?: string }) {
 	return this.kind === "typing";
 };
@@ -86,7 +92,7 @@ const chatSignalSchema = new Schema(
 		channel: { required: isTyping, trim: true, type: String },
 		createdAt: { default: Date.now, required: true, type: Date },
 		kind: {
-			enum: ["typing", QUIET_DELETES_SIGNAL],
+			enum: ["typing", QUIET_DELETES_SIGNAL, BLOCKS_SIGNAL],
 			required: true,
 			type: String,
 		},

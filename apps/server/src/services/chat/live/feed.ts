@@ -17,6 +17,7 @@
 // Chat deletes made inside a quiet-delete transaction (the retention sweep,
 // ./quiet-delete.ts) are not published; every other delete is.
 import {
+	BLOCKS_SIGNAL,
 	ChatMapChangeModel,
 	ChatMessageModel,
 	ChatSignalModel,
@@ -153,6 +154,19 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		}
 	};
 
+	/** A signal row: someone is typing, or changed who they block. */
+	const publishSignal = (doc: Record<string, unknown>) => {
+		if (doc.kind === "typing") {
+			hub.publish({
+				channel: String(doc.channel),
+				kind: "typing",
+				steamId: String(doc.steamId),
+			});
+		} else if (doc.kind === BLOCKS_SIGNAL) {
+			hub.publish({ kind: "blocks", userId: String(doc.userId) });
+		}
+	};
+
 	const handle = (change: Change) => {
 		const coll = change.ns?.coll ?? "";
 		const doc = change.fullDocument;
@@ -163,12 +177,8 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		} else if (coll === messages && doc) {
 			sawId(doc._id);
 			hub.publish({ kind: "message", row: doc as unknown as ChatLiveRow });
-		} else if (coll === signals && doc?.kind === "typing") {
-			hub.publish({
-				channel: String(doc.channel),
-				kind: "typing",
-				steamId: String(doc.steamId),
-			});
+		} else if (coll === signals && doc) {
+			publishSignal(doc);
 		} else if (doc) {
 			publishServerRow(coll, doc);
 		}

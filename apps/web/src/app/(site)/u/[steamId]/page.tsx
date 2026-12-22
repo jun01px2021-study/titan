@@ -1,5 +1,6 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
+import type { BlockStatus } from "@hype/contracts/blocks";
 import type { CoupleOfResponse } from "@hype/contracts/chat";
 import {
 	type FeaturedStatsView,
@@ -125,6 +126,17 @@ function ProfileJsonLd({
 			}
 		/>
 	);
+}
+
+/** Whether the viewer blocked this player: a notice replaces their posts. */
+async function blockedOf(steamId: string): Promise<boolean> {
+	const me = await getMe();
+	if (!(me && STEAMID64_RE.test(steamId)) || me.user.steamId === steamId) {
+		return false;
+	}
+	return apiGet<BlockStatus>(`/api/social/blocks/${steamId}`)
+		.then((status) => status.blocked)
+		.catch(() => false);
 }
 
 /** The viewer's presents from friends when this is their own profile. */
@@ -259,6 +271,7 @@ function loadProfilePage(steamId: string, tab: ProfileTab) {
 			: null,
 		banHistoryOf(steamId),
 		staffProgressOf(steamId),
+		blockedOf(steamId),
 	]);
 }
 
@@ -283,6 +296,7 @@ export default async function UserProfilePage({
 		couple,
 		bans,
 		staffProgress,
+		blocked,
 	] = await loadProfilePage(steamId, tab);
 	if (!data) {
 		notFound();
@@ -398,8 +412,10 @@ export default async function UserProfilePage({
 				<div className="order-1 min-w-0 lg:order-2">
 					<ProfileTabs
 						achievements={<AchievementsBoardLazy profile={data} />}
+						initialBlocked={blocked}
 						initialFeed={feed}
 						initialTab={tab}
+						name={data.user.name}
 						statistics={
 							<ProfileStats
 								legends={<ProfileLegends data={legends} />}

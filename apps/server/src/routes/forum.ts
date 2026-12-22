@@ -186,10 +186,17 @@ export const forumRoutes = new Hono<AppEnv>()
 				feed: z.enum(["new", "recent"]).default("new"),
 			})
 		),
-		async (c) => c.json(await newThreadsAfter(c.req.valid("query")))
+		async (c) =>
+			c.json(
+				await newThreadsAfter({ ...c.req.valid("query"), viewer: viewerOf(c) })
+			)
 	)
-	.get("/threads/latest", async (c) => c.json({ id: await latestThreadId() }))
-	.get("/threads/pinned", async (c) => c.json({ items: await pinnedThreads() }))
+	.get("/threads/latest", async (c) =>
+		c.json({ id: await latestThreadId(viewerOf(c)) })
+	)
+	.get("/threads/pinned", async (c) =>
+		c.json({ items: await pinnedThreads(viewerOf(c)) })
+	)
 	.post(
 		"/threads",
 		describe({
@@ -354,7 +361,7 @@ export const forumRoutes = new Hono<AppEnv>()
 			)
 	)
 	.get("/threads/:id/related", validate("param", idParam), async (c) =>
-		c.json(await relatedThreads(c.req.valid("param").id))
+		c.json(await relatedThreads(c.req.valid("param").id, viewerOf(c)))
 	)
 
 	/* ------------------------------- comments ------------------------------- */

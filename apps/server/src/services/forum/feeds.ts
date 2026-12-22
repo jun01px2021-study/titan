@@ -4,6 +4,9 @@
 //
 // Feeds use keyset (cursor) pagination over (sortField, _id), so "Load More"
 // stays stable while new threads arrive and never walks a deep `skip`.
+//
+// Threads by players the viewer blocked (#216, #1313) are left out in the
+// queries, so pages stay full. The staff lists (staff-lists.ts) show everyone.
 import {
 	FEED_PAGE_SIZE,
 	type ForumSearchSort,
@@ -23,6 +26,7 @@ import {
 } from "@hype/db/lib/pagination";
 import { z } from "zod";
 
+import { blockedIdsOf, notByBlocked } from "../social/block-checks";
 import { ARCHIVED, NOT_ARCHIVED } from "./archive";
 import { ForumError } from "./errors";
 import { Types } from "./mongo";
@@ -95,7 +99,10 @@ async function feedFilter(
 	category: CategoryDoc | null,
 	viewer: Viewer | null | undefined
 ): Promise<Record<string, unknown>> {
-	const filter: Record<string, unknown> = { deleted: FORUM_DELETED.none };
+	const filter: Record<string, unknown> = {
+		deleted: FORUM_DELETED.none,
+		...(await notBlockedBy(viewer)),
+	};
 	if (category) {
 		filter.tagIds = category._id;
 	}
@@ -128,6 +135,10 @@ async function feedFilter(
 	}
 	return filter;
 }
+
+/** Leaves out threads by players the viewer blocked. */
+const notBlockedBy = async (viewer: Viewer | null | undefined) =>
+	notByBlocked("authorId", await blockedIdsOf(viewer?.id));
 
 /** Combine the feed filter with the cursor filter (both may use `$or`). */
 const withCursor = (
@@ -167,6 +178,7 @@ export async function listThreads(query: FeedQuery): Promise<ThreadFeedPage> {
 			q: query.q,
 			sort: query.sort,
 			to: query.to,
+			viewer: query.viewer,
 		});
 		return { ...found, category: categoryLite };
 	}
@@ -195,9 +207,13 @@ export async function newThreadsAfter(query: {
 	after?: string;
 	category?: string;
 	feed: "new" | "recent";
+	viewer?: Viewer | null;
 }): Promise<NewThreadsResponse> {
 	const category = query.category ? await findCategory(query.category) : null;
-	const filter: Record<string, unknown> = { deleted: FORUM_DELETED.none };
+	const filter: Record<string, unknown> = {
+		deleted: FORUM_DELETED.none,
+		...(await notBlockedBy(query.viewer)),
+	};
 	if (category) {
 		filter.tagIds = category._id;
 	}
@@ -219,8 +235,13 @@ export async function newThreadsAfter(query: {
 }
 
 /** Legacy get_latest_threadid.php. */
-export async function latestThreadId(): Promise<string | null> {
-	const doc = await ForumThreadModel.findOne({ deleted: FORUM_DELETED.none })
+export async function latestThreadId(
+	viewer: Viewer | null = null
+): Promise<string | null> {
+	const doc = await ForumThreadModel.findOne({
+		deleted: FORUM_DELETED.none,
+		...(await notBlockedBy(viewer)),
+	})
 		.sort({ _id: -1 })
 		.select({ _id: 1 })
 		.lean();
@@ -240,9 +261,12 @@ export async function latestThreads(limit = 5): Promise<ThreadListItem[]> {
 }
 
 /** Legacy load_pinned_threads.php: pinned, ordered by views. */
-export async function pinnedThreads(): Promise<ThreadListItem[]> {
+export async function pinnedThreads(
+	viewer: Viewer | null = null
+): Promise<ThreadListItem[]> {
 	const docs = await ForumThreadModel.find({
 		...NOT_ARCHIVED,
+		...(await notBlockedBy(viewer)),
 		deleted: FORUM_DELETED.none,
 		pinned: true,
 	})

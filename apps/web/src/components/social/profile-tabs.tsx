@@ -11,7 +11,9 @@ import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
 import type { FeedPage } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
+import { useBlockedProfile } from "./block-queries";
 import { ActivityFeedChunk } from "./feed-chunk";
+import { ProfileBlocked } from "./profile-blocked";
 import type { ProfileTab } from "./profile-tab";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
@@ -81,12 +83,17 @@ const TAB_TITLES: [ProfileTab, string][] = [
  */
 export function ProfileTabs({
 	steamId,
+	name,
+	initialBlocked,
 	achievements,
 	statistics,
 	initialTab,
 	initialFeed,
 }: {
 	steamId: string;
+	name: string;
+	/** The viewer blocked this player: a notice stands in for their posts. */
+	initialBlocked: boolean;
 	/** The Achievements tab: years of service and the coins. */
 	achievements: ReactNode;
 	statistics: ReactNode;
@@ -101,6 +108,10 @@ export function ProfileTabs({
 		setSeenInitial(initialTab);
 		setTab(initialTab);
 	}
+	const blocked = useBlockedProfile(steamId, initialBlocked);
+	const notice = blocked ? (
+		<ProfileBlocked name={name} steamId={steamId} />
+	) : null;
 	const staff = hasRole(me.data?.user.role, "mod");
 	const pathname = usePathname();
 	const select = (next: ProfileTab) => {
@@ -128,13 +139,19 @@ export function ProfileTabs({
 				scroll={false}
 			/>
 			<TabsContent value="activity">
-				<ActivityFeedChunk author={steamId} initial={initialFeed} />
+				{notice ?? (
+					<ActivityFeedChunk
+						author={steamId}
+						// Read while blocked, it is empty: after Unblock it loads.
+						initial={initialBlocked ? undefined : initialFeed}
+					/>
+				)}
 			</TabsContent>
 			<TabsContent value="replies">
-				<ProfileReplies steamId={steamId} />
+				{notice ?? <ProfileReplies steamId={steamId} />}
 			</TabsContent>
 			<TabsContent value="forum">
-				<ProfileThreads steamId={steamId} />
+				{notice ?? <ProfileThreads steamId={steamId} />}
 			</TabsContent>
 			<TabsContent value="achievements">{achievements}</TabsContent>
 			<TabsContent value="statistics">{statistics}</TabsContent>
