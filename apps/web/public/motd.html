@@ -4,28 +4,72 @@
      fonts, images or animation. The full welcome page (/welcome) opens after the
      first spawn (titan-server/join.sp). titantf/titan#1262 -->
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Titan</title>
-<style>
-html{background:#141619;color:#fbf6ea;font:16px/1.45 system-ui,"Segoe UI",Arial,sans-serif}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}
-main{max-width:34em;padding:2em}
-p{margin:0 0 .9em}
-.k{color:#3db4f2;font-weight:700;font-size:.8em;letter-spacing:.12em;text-transform:uppercase}
-h1{margin:.2em 0 .5em;font-size:2.6em;line-height:1;text-transform:uppercase;letter-spacing:-.01em}
-a{color:#3db4f2;font-weight:700}
-.m{opacity:.75;font-size:.9em}
-</style>
-</head>
-<body>
-<main>
-<p class="k">Titan / Team Fortress 2 / Since 2015</p>
-<h1>Welcome to Titan</h1>
-<p>Close this window, then pick a team and a class. Once you spawn, the welcome page opens with who is playing, the latest news and your way into the site.</p>
-<p class="m">Type <b>!help</b> in chat for a quick guide. Server rules: <a href="/rules">titan.tf/rules</a></p>
-</main>
-</body>
+	<head>
+		<meta charset="utf-8">
+		<meta content="noindex" name="robots">
+		<meta content="width=device-width, initial-scale=1" name="viewport">
+		<title>Titan</title>
+		<style>
+		html {
+			font:
+				16px / 1.45 system-ui,
+				"Segoe UI",
+				Arial,
+				sans-serif;
+			color: #fbf6ea;
+			background: #141619;
+		}
+		body {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+			margin: 0;
+		}
+		main {
+			max-width: 34em;
+			padding: 2em;
+		}
+		p {
+			margin: 0 0 0.9em;
+		}
+		.k {
+			font-size: 0.8em;
+			font-weight: 700;
+			color: #3db4f2;
+			text-transform: uppercase;
+			letter-spacing: 0.12em;
+		}
+		h1 {
+			margin: 0.2em 0 0.5em;
+			font-size: 2.6em;
+			line-height: 1;
+			text-transform: uppercase;
+			letter-spacing: -0.01em;
+		}
+		a {
+			font-weight: 700;
+			color: #3db4f2;
+		}
+		.m {
+			font-size: 0.9em;
+			opacity: 0.75;
+		}
+		</style>
+	</head>
+	<body>
+		<main>
+			<p class="k">Titan / Team Fortress 2 / Since 2015</p>
+			<h1>Welcome to Titan</h1>
+			<p>
+				Close this window, then pick a team and a class. Once you spawn, the
+				welcome page opens with who is playing, the latest news and your way
+				into the site.
+			</p>
+			<p class="m">
+				Type <b>!help</b> in chat for a quick guide. Server rules:
+				<a href="/rules">titan.tf/rules</a>
+			</p>
+		</main>
+	</body>
 </html>

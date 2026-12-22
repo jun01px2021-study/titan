@@ -69,10 +69,7 @@ describe("site navigation", () => {
 			.flatMap((item) => deep(item.children))
 			.filter((child) => child.paletteOnly)
 			.map((child) => child.href);
-		expect(paletteOnly).toEqual([
-			"/contracts/campaign/law-modules",
-			"/cart",
-		]);
+		expect(paletteOnly).toEqual(["/contracts/campaign/law-modules", "/cart"]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);

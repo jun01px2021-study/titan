@@ -12,8 +12,6 @@ import {
 	type SponsorshipStatus,
 } from "./creator-limits";
 
-export { SPONSORSHIP_STATUSES, type SponsorshipStatus };
-
 /** The ticket category of a sponsorship request (its conversation). */
 export const SPONSORSHIP_TICKET_CATEGORY = "Sponsorship Request";
 

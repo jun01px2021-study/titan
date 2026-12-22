@@ -100,7 +100,8 @@ describe("who may call it", () => {
 
 describe("threads", () => {
 	test("pin, lock and archive change every thread, and back", async () => {
-		const ids = [await makeThread(alice), await makeThread(bob)];
+		const first = await makeThread(alice);
+		const ids = [first, await makeThread(bob)];
 		for (const [on, off, read] of [
 			["pin", "unpin", "pinned"],
 			["lock", "unlock", "locked"],
@@ -120,7 +121,7 @@ describe("threads", () => {
 			expect(again.changed).toEqual([]);
 			expect(again.skipped).toHaveLength(2);
 			expect((await bulkOk(mod, threads(off, ids))).changed).toEqual(ids);
-			expect((await threadOf(ids[0] ?? ""))?.[read]).toBeFalsy();
+			expect((await threadOf(first))?.[read]).toBeFalsy();
 		}
 	});
 

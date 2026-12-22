@@ -52,6 +52,27 @@ export const POSTS_KEY = ["admin", "posts"] as const;
 const BASE = "/api/social/staff/content";
 const PAGE_SIZE = 25;
 
+/** A search without a player reads the last days only: says how many. */
+function SearchWindowNote({
+	days,
+	noun,
+	searching,
+}: {
+	days: number | null | undefined;
+	noun: string;
+	searching: boolean;
+}) {
+	if (!(searching && days)) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-sm">
+			Search reads the {noun} of the last {days} days. Open a player and choose
+			their {noun} to search all of them.
+		</p>
+	);
+}
+
 /**
  * Posts manager: activity posts, their comments and profile comments of all
  * players. Find, read, remove with a reason, restore what staff removed.
@@ -163,13 +184,11 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 				setText={setText}
 				text={text}
 			/>
-			{filters.q && data?.searchWindowDays ? (
-				<p className="text-muted-foreground text-sm">
-					Search reads the {KIND_PLURAL[kind]} of the last{" "}
-					{data.searchWindowDays} days. Open a player and choose their{" "}
-					{KIND_PLURAL[kind]} to search all of them.
-				</p>
-			) : null}
+			<SearchWindowNote
+				days={data?.searchWindowDays}
+				noun={KIND_PLURAL[kind]}
+				searching={Boolean(filters.q)}
+			/>
 			{isPending ? <ListSkeleton /> : null}
 			{error && !data ? (
 				<ListError
@@ -186,31 +205,31 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 				/>
 			) : null}
 			{data && items.length > 0 ? (
-				<SelectAllMatching
-					max={CONTENT_BULK_MAX}
-					noun={KIND_NOUN[kind]}
-					pageSize={PAGE_SIZE}
-					selection={selection}
-				/>
-			) : null}
-			{data && items.length > 0 ? (
-				<Panel
-					className="transition-opacity data-[stale=true]:opacity-60"
-					data-stale={isFetching}
-					flush
-				>
-					<PostsTable
-						busy={busy}
-						items={items}
-						kind={kind}
-						onAction={ask}
-						onOpen={(row) => {
-							setDetail(row);
-							setSheetOpen(true);
-						}}
+				<>
+					<SelectAllMatching
+						max={CONTENT_BULK_MAX}
+						noun={KIND_NOUN[kind]}
+						pageSize={PAGE_SIZE}
 						selection={selection}
 					/>
-				</Panel>
+					<Panel
+						className="transition-opacity data-[stale=true]:opacity-60"
+						data-stale={isFetching}
+						flush
+					>
+						<PostsTable
+							busy={busy}
+							items={items}
+							kind={kind}
+							onAction={ask}
+							onOpen={(row) => {
+								setDetail(row);
+								setSheetOpen(true);
+							}}
+							selection={selection}
+						/>
+					</Panel>
+				</>
 			) : null}
 			<BulkActionBar
 				actions={contentBulkActions(kind, state)}

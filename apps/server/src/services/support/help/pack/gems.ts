@@ -104,8 +104,7 @@ Related: [Bank order marked as failed](/help/article/9), [What are gems?](/help/
 		number: 10,
 		revised: "2026-12-12T15:30:00.000Z",
 		slug: "gems-exchange-order-delivered-not-received",
-		title:
-			"My Bank order is marked as delivered but I got nothing. What now?",
+		title: "My Bank order is marked as delivered but I got nothing. What now?",
 	},
 	{
 		category: "gems",
