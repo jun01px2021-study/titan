@@ -143,6 +143,7 @@ export * from "./tradebot";
 export * from "./two-step";
 export * from "./unreleased";
 export * from "./updates";
+export * from "./votes";
 export * from "./wardrobe";
 export * from "./workshop";
 export * from "./workshop-placements";

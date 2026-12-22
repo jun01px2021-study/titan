@@ -109,6 +109,16 @@ describe("title item description (#1281)", () => {
 		);
 	});
 
+	test("season titles name the season and the place", () => {
+		expect(titleItemDescription("season.2.top1")).toBe(
+			"Title of the champion of Season 2.\nHow to get it: finish Season 2 in first place by season XP; it is handed out once, when the season ends."
+		);
+		expect(titleItemDescription("season.2.top100")).toContain(
+			"places 11 to 100"
+		);
+		expect(titleItemDescription("season.2.level5")).toContain("Season title");
+	});
+
 	test("titles without a key: sold or handed out", () => {
 		expect(titleItemDescription(null, { forSale: true })).toContain(
 			"buy it in the store"

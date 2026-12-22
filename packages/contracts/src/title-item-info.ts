@@ -198,6 +198,29 @@ function contributorDescription(level: string): string {
 	);
 }
 
+/** Season-end places (#473): who the title is for, and the place to reach. */
+const SEASON_PLACES: Readonly<Record<string, { where: string; who: string }>> =
+	{
+		top1: { where: "in first place", who: "the champion" },
+		top10: { where: "in places 2 to 10", who: "the top 10" },
+		top100: { where: "in places 11 to 100", who: "the top 100" },
+	};
+
+function seasonDescription(key: string, rest: string): string {
+	const place = SEASON_PLACES[seasonPlace(key) ?? ""];
+	if (!place) {
+		return lines(
+			`Season title (${rest}).`,
+			"finish a season with this result."
+		);
+	}
+	const season = `Season ${key.split(".").slice(1, -1).join(" ")}`;
+	return lines(
+		`Title of ${place.who} of ${season}.`,
+		`finish ${season} ${place.where} by season XP; it is handed out once, when the season ends.`
+	);
+}
+
 function keyedDescription(key: string): string | null {
 	const family = titleKeyFamily(key);
 	if (family === null) {
@@ -227,10 +250,7 @@ function keyedDescription(key: string): string | null {
 		return contributorDescription(rest);
 	}
 	if (family === "season") {
-		return lines(
-			`Season title (${rest}).`,
-			"finish a season with this result."
-		);
+		return seasonDescription(key, rest);
 	}
 	if (family === "leaderboard") {
 		return lines(`Leaderboard title (${rest}).`, "top that leaderboard.");
