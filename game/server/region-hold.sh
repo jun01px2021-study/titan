@@ -52,9 +52,12 @@ selftest(){
 	map=$(sed -n 's/^TITAN_MAP=\(.*\)/\1/p' "$ENV" | tr -d '"' | head -n1); map=${map:-ctf_2fort}
 	[[ -s $TF/maps/$map.bsp ]] || map=ctf_2fort
 	rm -f "$D/synced-at"
-	say "srcds on $map, sv_lan 1, about 2 min"
-	{ sleep 90; echo "sm plugins list"; sleep 5; echo "quit"; sleep 5; } |
-		(cd /srv/tf2/server && sudo -u tf2 timeout 150 "$bin" -game tf -console -norestart -port 27015 +maxplayers 32 \
+	say "srcds on $map, sv_lan 1, 1 to 5 min"
+	: > "$log"
+	# The plugin list once the map has started (and SourceMod's plugins with it), then quit.
+	{ for _ in $(seq 240); do grep -qE 'Started map|map started:' "$log" && break; sleep 1; done
+		sleep 20; echo "sm plugins list"; sleep 10; echo "quit"; sleep 10; } |
+		(cd /srv/tf2/server && sudo -u tf2 timeout 300 "$bin" -game tf -console -norestart -port 27015 +maxplayers 32 \
 			+sv_lan 1 +ip 0.0.0.0 +servercfgfile server.cfg +mapcyclefile mapcycle.txt +map "$map") > "$log" 2>&1 || true
 	pkill -u tf2 -f 'srcds_linux' 2>/dev/null || true
 	local loaded errs
