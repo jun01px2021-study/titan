@@ -162,7 +162,7 @@ static bool Global_Seen(const char[] id)
 /**
  * Print a cross-server line to the players who read the global chat: a grey
  * "(server) " tag, then the line exactly as the sender's own server draws it
- * (Say_FormatStyled: prefix, name paint, title, divider, chat paint). The same
+ * (Say_FormatStyled: *DEAD* or *SPEC*, prefix, name paint, title, divider, chat paint). The same
  * filters as local chat: players with `globalChat` off and players with
  * `hideChat` on (other players' lines) do not receive it. `author` is the
  * sender when they are on this server, else 0.

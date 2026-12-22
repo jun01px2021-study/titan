@@ -30,6 +30,7 @@
 #include <titan/common/string>
 #include <titan/common/number>
 #include <titan/common/format>
+#include <titan/common/chat-state>
 #include <titan/site>
 #include <titan/common/wrap>
 #include <titan/common/loading>

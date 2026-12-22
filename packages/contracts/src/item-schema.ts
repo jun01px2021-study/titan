@@ -64,7 +64,7 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Spawn Music":
 		"Equip it to loop its music for you while you are in your team's spawn room in game. It stops when you leave.",
 	"Spectator Tag":
-		"Equip it to show its tag in front of your name in game chat while you spectate.",
+		"Equip it to show its tag instead of *SPEC* in front of your name in game chat while you spectate.",
 	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",
 	"Trading Card":
 		"Collect every card of a series to craft the series reward on the Trading Cards page.",

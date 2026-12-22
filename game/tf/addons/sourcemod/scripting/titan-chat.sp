@@ -32,6 +32,7 @@
 #include <titan/common/format>
 #include <titan/common/nametext>
 #include <titan/common/chatsplit>
+#include <titan/common/chat-state>
 #include <titan/common/shimmer>
 #include <titan/common/loading>
 #include <titan/common/zone>
