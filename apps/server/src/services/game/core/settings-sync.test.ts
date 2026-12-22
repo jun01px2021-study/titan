@@ -181,6 +181,38 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({ footprints: 9 });
 	});
 
+	test("the pet with its breed, dye and name follows the account (#419)", async () => {
+		const { profileId, settings, sim } = await connected();
+		const none = { petDye: 0, petName: "", petSkin: 0, petType: 0 };
+		// Always sent: the plugin only keeps pets when the API knows them.
+		expect(await settings()).toMatchObject(none);
+		const stored = await ProfileModel.findById(profileId).lean();
+		for (const key of Object.keys(none)) {
+			expect(stored?.gameSettings ?? {}).not.toHaveProperty(key);
+		}
+		const now = Math.floor(Date.now() / 1000);
+		const carry = async (petType: number, petSkin: number, at: number) => {
+			sim.emit("player.settings.set", A, { at, patch: { petSkin, petType } });
+			await sim.flush();
+		};
+		await carry(119, 39, now - 5000);
+		// Another server's older pet arrives later, then a newer one of no breed.
+		await carry(35, 2, now - 9000);
+		expect(await settings()).toMatchObject({ petSkin: 39, petType: 119 });
+		await carry(7, 0, now - 3000);
+		expect(await settings()).toMatchObject({ petSkin: 0, petType: 7 });
+		sim.emit("player.settings.set", A, {
+			patch: { petDye: 12, petName: "Pierożek", petType: 0 },
+		});
+		await sim.flush();
+		expect(await settings()).toMatchObject({
+			petDye: 12,
+			petName: "Pierożek",
+			petSkin: 0,
+			petType: 0,
+		});
+	});
+
 	test("the snapshot holds the newest chat prefix, None included", async () => {
 		const { profileId, settings, sim } = await connected();
 		expect(await settings()).toMatchObject({ chatPrefix: "1", levelTiers: 1 });

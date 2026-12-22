@@ -15,10 +15,10 @@
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_golden,
 // ragdolls, body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
-// speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak.
+// speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
-// Footprints, killstreaks, sheens, building hats, say sounds and the spray rules used to be
-// saved per server by third-party plugins; choices.sp keeps them on the account.
+// Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
+// to be saved per server by other plugins; choices.sp and pets.sp keep them on the account.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -34,6 +34,7 @@
 #include <titan/common/color>
 #include <titan/common/ragdoll>
 #include <titan/common/tag>
+#include <titan/common/utf8>
 #include <titan/hidden>
 #include <titan/settings>
 #include <titan/events/foundation>
@@ -80,6 +81,7 @@
 #include "titan-cosmetics/choices.sp"
 #include "titan-cosmetics/footprints.sp"
 #include "titan-cosmetics/killstreak.sp"
+#include "titan-cosmetics/pets.sp"
 
 public Plugin myinfo =
 {

@@ -51,6 +51,11 @@ export const gameSettingsSchema = new Schema(
 		mvmUpgradeOrder: { type: String }, // (new) what MvM auto-upgrade buys first, per class; its form: contracts/src/mvm-upgrade-order.ts (#1327)
 		panelInterval: { default: 8, type: Number }, // (new) seconds per page of the rotating side panel (#1413)
 		panelMode: { default: 0, type: Number }, // (new) side panel: 0 rotates its pages, 1 shows all at once (#1413)
+		// The pet picked with !pets (#419): no row in the list, no default, so only a choice is stored.
+		petDye: { max: 12, min: 0, type: Number }, // (new) dye, 0 none
+		petName: { maxlength: 32, type: String }, // (new) name of the pet
+		petSkin: { max: 49, min: 0, type: Number }, // (new) breed, 0 the pet's own
+		petType: { max: 256, min: 0, type: Number }, // (new) number of the pet in configs/pets.cfg, 0 no pet
 		pyroVision: { default: false, type: Boolean }, // pyrovision
 		questNotifications: { default: true, type: Boolean }, // questnotifications
 		radioVolume: { default: 100, max: 100, min: 10, type: Number }, // (new) `!radio` music volume in percent

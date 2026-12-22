@@ -791,6 +791,25 @@ Payload:
           "minimum": 0,
           "maximum": 1000
         },
+        "petDye": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "petName": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "petSkin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 49
+        },
+        "petType": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
         "pyroVision": {
           "anyOf": [
             {
@@ -1745,6 +1764,25 @@ Hot paths: none
       "minimum": 0,
       "maximum": 1000
     },
+    "petDye": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12
+    },
+    "petName": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "petSkin": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 49
+    },
+    "petType": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 256
+    },
     "pyroVision": {
       "type": "boolean"
     },
@@ -1877,6 +1915,10 @@ Hot paths: none
     "mvmUpgradeOrder",
     "panelInterval",
     "panelMode",
+    "petDye",
+    "petName",
+    "petSkin",
+    "petType",
     "pyroVision",
     "questNotifications",
     "radioVolume",

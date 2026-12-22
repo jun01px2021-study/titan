@@ -11,9 +11,10 @@
 //
 // The account wins when a player joins; a change made with the old plugin's command (such as
 // !buildinghats) goes to the account within CHOICES_POLL seconds. The footprints and killstreak
-// plugins are replaced by footprints.sp and killstreak.sp, which own their commands.
+// plugins are replaced by footprints.sp and killstreak.sp, which own their commands. The pet
+// of pets_tf2 is kept the same way by pets.sp (#419).
 //
-// Carry-over, once per player and server (cookie titan_choices): what a player had already
+// Carry-over, once per player and server (cookie titan_choices, see CARRIED_*): what a player had already
 // chosen here goes to the account with the time they chose it, so the newest choice of all
 // servers wins. Defaults are not sent. The old values are only read, never cleared.
 //
@@ -27,6 +28,9 @@
 #define FOOTPRINTS_KEY "footprints"
 #define KILLSTREAK_KEY "killstreakAmount"
 #define CHOICES_POLL 5.0
+// Values of the cookie titan_choices: what was carried over from this server so far.
+#define CARRIED_FIRST 1
+#define CARRIED_PETS 2
 
 enum OldChoice
 {
@@ -38,12 +42,17 @@ enum OldChoice
 	Old_FootprintsRandom,
 	Old_Killstreak,
 	Old_KillstreakAmount,
+	Old_PetType,
+	Old_PetSkin,
+	Old_PetDye,
+	Old_PetName,
 	OLD_CHOICES
 }
 
 static const char s_sOldCookies[OLD_CHOICES][] = {
 	"BuildingHats", "saysoundsplay", "saysoundschatmsg", "preventnsfw",
-	"footprints", "footprintsRandom", "killstreak_kstoggle", "killstreak_ksamount"
+	"footprints", "footprintsRandom", "killstreak_kstoggle", "killstreak_ksamount",
+	"sm_pets_type", "sm_pets_skin", "sm_pets_color", "sm_pets_name"
 };
 
 // The first four rows of OldChoice: kept the same as the account.
@@ -79,7 +88,7 @@ void Choices_Init()
 		AddCommandListener(Listener_OldTrail, s_sTrailCommands[i]);
 	}
 	CreateTimer(CHOICES_POLL, Choices_Poll, _, TIMER_REPEAT);
-	LogMessage("choices: titan-cosmetics %s keeps footprints, killstreaks, building hats, say sounds and spray rules on the account%s",
+	LogMessage("choices: titan-cosmetics %s keeps footprints, killstreaks, building hats, say sounds, spray rules and pets on the account%s",
 		TITAN_VERSION, s_bCookies ? "" : " (no clientprefs: nothing to carry over)");
 }
 
@@ -90,6 +99,7 @@ void Choices_Reset(int client)
 		s_iKnown[client][row] = -1;
 	}
 	s_iCarrying[client] = 0;
+	Pets_Reset(client);
 }
 
 /** The account's value of a setting. False while it is not known, or the API is older than the setting. */
@@ -118,6 +128,15 @@ bool Choices_GetOld(int client, OldChoice choice, char[] value, int maxlen)
 	return true;
 }
 
+/** Saves an old plugin's value. Only after Choices_GetOld answered for it. */
+void Choices_SetOld(int client, OldChoice choice, const char[] value)
+{
+	if (s_hOld[choice] != null)
+	{
+		s_hOld[choice].Set(client, value);
+	}
+}
+
 /** An old on/off value as 0 or 1, -1 when there is none to read. */
 static int Choices_OldFlag(int client, int row)
 {
@@ -138,11 +157,16 @@ static void Choices_SetOldFlag(int client, int row, bool on)
 {
 	bool rules = row == view_as<int>(Old_SprayRules);
 	s_hOld[row].Set(client, rules ? "true" : (on ? "1" : "0"));
-	if (s_sSyncPlugins[row][0] == '\0')
+	if (s_sSyncPlugins[row][0] != '\0')
 	{
-		return;
+		Choices_ReloadOld(client, s_sSyncPlugins[row]);
 	}
-	Handle plugin = FindPluginByFile(s_sSyncPlugins[row]);
+}
+
+/** Makes a plugin that keeps its choices in memory read the saved ones again. */
+void Choices_ReloadOld(int client, const char[] file)
+{
+	Handle plugin = FindPluginByFile(file);
 	if (plugin == null || GetPluginStatus(plugin) != Plugin_Running)
 	{
 		return;
@@ -180,6 +204,7 @@ void Choices_Update(int client)
 			{
 				Choices_Sync(client, row);
 			}
+			Pets_Sync(client);
 		}
 	}
 	Choices_LogLoaded(client);
@@ -228,16 +253,25 @@ public Action Choices_Poll(Handle timer)
 
 /* -------------------------------- carry-over ------------------------------- */
 
-static int Choices_OldTime(int client, OldChoice choice)
+/** When an old plugin's value was saved, 0 when it never was. */
+int Choices_OldTime(int client, OldChoice choice)
 {
 	return s_hOld[choice] != null ? s_hOld[choice].GetClientTime(client) : 0;
 }
 
 /** Sends one old choice with the time it was made, and uses it here at once. */
-static void Choices_Send(int client, const char[] key, int value, int at, char[] sent, int maxlen)
+void Choices_Send(int client, const char[] key, int value, int at, char[] sent, int maxlen)
 {
 	JSONObject patch = new JSONObject();
 	patch.SetInt(key, value);
+	char text[64];
+	FormatEx(text, sizeof(text), "%s=%d", key, value);
+	Choices_SendPatch(client, patch, at, text, sent, maxlen);
+}
+
+/** The same for a patch of any settings, which it deletes; `text` is for the log line. */
+void Choices_SendPatch(int client, JSONObject patch, int at, const char[] text, char[] sent, int maxlen)
+{
 	JSONObject payload = new JSONObject();
 	payload.Set("patch", patch);
 	if (at > 0)
@@ -248,7 +282,7 @@ static void Choices_Send(int client, const char[] key, int value, int at, char[]
 	{
 		s_iCarrying[client]++;
 		TitanAPI_PatchLocal(client, "settings", patch);
-		Format(sent, maxlen, "%s %s=%d", sent, key, value);
+		Format(sent, maxlen, "%s %s", sent, text);
 	}
 	delete patch;
 	delete payload;
@@ -273,34 +307,50 @@ static void Choices_Carry(int client)
 {
 	char value[16], sent[256];
 	s_hCarried.Get(client, value, sizeof(value));
-	if (value[0] != '\0')
+	int carried = StringToInt(value);
+	bool pets = Pets_Known(client);
+	if (carried >= (pets ? CARRIED_PETS : CARRIED_FIRST))
 	{
 		return;
 	}
-	s_hCarried.Set(client, "1");
+	IntToString(pets ? CARRIED_PETS : CARRIED_FIRST, value, sizeof(value));
+	s_hCarried.Set(client, value);
+	if (carried < CARRIED_FIRST)
+	{
+		Choices_CarryFirst(client, sent, sizeof(sent));
+	}
+	if (pets)
+	{
+		Pets_Carry(client, sent, sizeof(sent));
+	}
+	if (s_iCarrying[client] > 0)
+	{
+		LogMessage("choices: %L had %d choices saved on this server, sent to the account:%s", client, s_iCarrying[client], sent);
+	}
+}
+
+/** The choices of #1494 and #416. */
+static void Choices_CarryFirst(int client, char[] sent, int maxlen)
+{
 	for (int row = 0; row < CHOICES_SYNCED; row++)
 	{
 		int flag = Choices_OldFlag(client, row);
 		if (flag != -1 && flag == (row == view_as<int>(Old_SprayRules) ? 1 : 0))
 		{
-			Choices_Send(client, s_sSyncKeys[row], flag, Choices_OldTime(client, view_as<OldChoice>(row)), sent, sizeof(sent));
+			Choices_Send(client, s_sSyncKeys[row], flag, Choices_OldTime(client, view_as<OldChoice>(row)), sent, maxlen);
 		}
 	}
 	int footprints = Footprints_Old(client);
 	if (footprints > 0)
 	{
-		Choices_Send(client, FOOTPRINTS_KEY, footprints, Choices_OldTime(client, Old_Footprints), sent, sizeof(sent));
+		Choices_Send(client, FOOTPRINTS_KEY, footprints, Choices_OldTime(client, Old_Footprints), sent, maxlen);
 	}
 	int amount = Killstreak_Old(client);
 	if (amount > 0)
 	{
 		int toggled = Choices_OldTime(client, Old_Killstreak);
 		int set = Choices_OldTime(client, Old_KillstreakAmount);
-		Choices_Send(client, KILLSTREAK_KEY, amount, toggled > set ? toggled : set, sent, sizeof(sent));
-	}
-	if (s_iCarrying[client] > 0)
-	{
-		LogMessage("choices: %L had %d choices saved on this server, sent to the account:%s", client, s_iCarrying[client], sent);
+		Choices_Send(client, KILLSTREAK_KEY, amount, toggled > set ? toggled : set, sent, maxlen);
 	}
 }
 
@@ -333,7 +383,9 @@ static void Choices_LogLoaded(int client)
 	TitanAPI_GetSetting(client, "saySounds", sounds);
 	TitanAPI_GetSetting(client, "saySoundsChat", messages);
 	TitanAPI_GetSetting(client, "sprayRulesSeen", rules);
-	if (skins[0] == '\0' && !footprints && !amount && !sheen && !effect && hats && sounds && messages && !rules)
+	char pet[48];
+	bool hasPet = Pets_Describe(client, pet, sizeof(pet));
+	if (skins[0] == '\0' && !hasPet && !footprints && !amount && !sheen && !effect && hats && sounds && messages && !rules)
 	{
 		return;
 	}
@@ -341,8 +393,8 @@ static void Choices_LogLoaded(int client)
 	{
 		strcopy(skins, sizeof(skins), "none");
 	}
-	LogMessage("choices: %L loaded from the account: skins=%s footprints=%d killstreak=%d sheen=%d effect=%d buildinghats=%d saysounds=%d/%d sprayrules=%d",
-		client, skins, footprints, amount, sheen, effect, hats, sounds, messages, rules);
+	LogMessage("choices: %L loaded from the account: skins=%s footprints=%d killstreak=%d sheen=%d effect=%d buildinghats=%d saysounds=%d/%d sprayrules=%d %s",
+		client, skins, footprints, amount, sheen, effect, hats, sounds, messages, rules, pet);
 }
 
 /* ----------------------------------- menu ---------------------------------- */
