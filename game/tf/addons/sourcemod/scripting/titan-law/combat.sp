@@ -256,7 +256,8 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	{
 		return Plugin_Continue;
 	}
-	int type = Weapon_OnDamage(victim, attacker, inflictor, weapon, damagecustom);
+	// DMG_CRIT is set before the game multiplies the damage: `damage` is the base amount.
+	int type = Weapon_OnDamage(victim, attacker, inflictor, weapon, damagecustom, (damagetype & DMG_CRIT) != 0);
 	int amount = RoundFloat(damage);
 	if (amount <= 0)
 	{

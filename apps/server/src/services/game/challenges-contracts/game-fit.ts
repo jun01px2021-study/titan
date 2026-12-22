@@ -140,6 +140,7 @@ export function isNarrow(filter: LawFilter, onThisMap = false): boolean {
 		onThisMap ? undefined : filter.maps?.any,
 		filter.killTypes,
 		filter.damageTypes,
+		filter.crit,
 		filter.counts,
 		filter.placement,
 	].some(hasAny);

@@ -42,6 +42,12 @@ native bool Law_Progress(int client, int client2, const char[] code, int points 
  */
 native bool Law_GetEventWeapon(int client, int &index, char[] classname, int maxlen);
 
+/**
+ * Was the hit of this event a critical hit of `client`? Answers inside
+ * Titan_OnLaw for a damage or kill event; false in every other event.
+ */
+native bool Law_GetEventCrit(int client);
+
 // The interface, one concern per file under include/titan/law/:
 #include <titan/law/codes>      // LAW_* module codes
 #include <titan/law/filter>     // compiled filter types
@@ -63,5 +69,6 @@ public void __pl_titan_law_SetNTVOptional()
 {
 	MarkNativeAsOptional("Law_Progress");
 	MarkNativeAsOptional("Law_GetEventWeapon");
+	MarkNativeAsOptional("Law_GetEventCrit");
 }
 #endif

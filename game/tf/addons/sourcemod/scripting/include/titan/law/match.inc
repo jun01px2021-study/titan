@@ -31,6 +31,7 @@ enum LawMiss
 	LawMiss_Target,
 	LawMiss_KillType,
 	LawMiss_DamageType,
+	LawMiss_Crit,
 	LawMiss_Duration,
 	LawMiss_Gamemode,
 	LawMiss_Map,
@@ -38,7 +39,7 @@ enum LawMiss
 	LawMiss_Placement,
 };
 
-stock char g_sLawMiss[][] = { "counts", "rule can't be read", "done to yourself", "class", "team", "alive or dead", "condition", "weapon", "other player", "kill type", "damage type", "mission time", "game mode", "map", "players on the teams", "players alive" };
+stock char g_sLawMiss[][] = { "counts", "rule can't be read", "done to yourself", "class", "team", "alive or dead", "condition", "weapon", "other player", "kill type", "damage type", "not a critical hit", "mission time", "game mode", "map", "players on the teams", "players alive" };
 
 stock static bool Law_CompareValue(LawCompare op, float actual, float wanted)
 {
@@ -444,6 +445,11 @@ stock LawMiss Law_WhyNot(LawCompiledFilter f, int client, int client2 = 0, int e
 	if (f.damageTypes.anyCount + f.damageTypes.noneCount > 0 && !Law_IdSetMatches(f.damageTypes, extra))
 	{
 		return LawMiss_DamageType;
+	}
+	// The hit that did the damage or the kill; no other event has one.
+	if (f.crit && !(GetFeatureStatus(FeatureType_Native, "Law_GetEventCrit") == FeatureStatus_Available && Law_GetEventCrit(client)))
+	{
+		return LawMiss_Crit;
 	}
 	// On complete_mission `extra` is the mission's duration in seconds; an unknown one (-1) never matches.
 	if (f.maxDuration > 0 && (extra <= 0 || extra > f.maxDuration))

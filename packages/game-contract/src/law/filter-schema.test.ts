@@ -66,6 +66,21 @@ describe("LawFilterSchema is strict", () => {
 		}
 	});
 
+	it("reads critical hits only as true or not at all (#360)", () => {
+		const reads = (crit: unknown) =>
+			LawFilterSchema.safeParse({ crit, v: 1 }).success;
+		expect(reads(true)).toBe(true);
+		for (const bad of [false, 1, "true", null]) {
+			expect(reads(bad)).toBe(false);
+		}
+		expect(readLegacyLaw("alive,crit").filter).toEqual({
+			crit: true,
+			self: { state: "alive" },
+			v: 1,
+		});
+		expect(readLegacyLaw("crit!NOT").ok).toBe(false);
+	});
+
 	it("still reads what the legacy parser writes", () => {
 		const read = readLegacyLaw(
 			"alive,robot!ENEMY,soldier!SELF,cond;16!SELF,weaponclass;tf_weapon_rocketlauncher,cond;5!ENEMY!NOT",

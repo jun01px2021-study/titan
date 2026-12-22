@@ -143,6 +143,9 @@ function playerNotes(filter: LawFilter): string[] {
 	for (const id of self?.conditions?.none ?? []) {
 		notes.push(`While not ${CONDITIONS[id] ?? `in condition ${id}`}`);
 	}
+	if (filter.crit) {
+		notes.push("Critical hits only");
+	}
 	if (filter.killTypes?.any?.length) {
 		notes.push(
 			`Kill type: ${or(filter.killTypes.any.map((id) => KILL_TYPES[id] ?? `type ${id}`))}`

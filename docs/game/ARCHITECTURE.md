@@ -2580,7 +2580,7 @@ The generated `include/titan/events/<domain>.inc` defines, for each type:
 Frozen domain interfaces:
 - `include/titan/law.inc`: `Titan_OnLaw`, `Law_Progress`, `LAW_*` codes and the
   compiled-filter stocks `Law_CompileFilter`, `Law_CompiledMatches`, `Law_FilterMatches`
-  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes;
+  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes. `Law_GetEventCrit` says whether the hit of a damage or kill event was critical; the filter `{ "crit": true, "v": 1 }` (legacy `crit`) counts those hits only;
 - `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_AddLevelXp`, `TitanHud_OnPanelRefresh`;
 - `economy.inc`: `TitanEconomy_AwardXP`, `TitanEconomy_GetLevel`,
   `TitanEconomy_GetMultiplier`, `TitanEconomy_OnLevelUp`;

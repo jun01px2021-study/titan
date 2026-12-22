@@ -7,6 +7,7 @@ import {
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
 import { settleCommunityWeeks } from "../services/challenges/community-payout";
+import { ensureCommunityPool } from "../services/challenges/community-pool";
 import { ensureModeModules } from "../services/challenges/mode-modules";
 import { ensureSeasonContracts } from "../services/challenges/season-contracts";
 import {
@@ -65,6 +66,23 @@ const communityChallengePayout = defineJob({
 		}
 		return result;
 	},
+	schedule: "*/10 * * * *",
+});
+
+/**
+ * Puts the code-defined weekly goals (healing, critical damage: #360) in the
+ * pool the refresh job picks from, each one once. A no-op once they exist.
+ */
+const communityChallengePool = defineJob({
+	name: "community-challenge-pool",
+	async run(ctx) {
+		const result = await ensureCommunityPool();
+		if (result.created.length > 0) {
+			ctx.log("community pool", result);
+		}
+		return result;
+	},
+	runOnStart: true,
 	schedule: "*/10 * * * *",
 });
 
@@ -193,6 +211,7 @@ export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
 	communityChallengePayout,
+	communityChallengePool,
 	ensureSeasonPackJob,
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,

@@ -393,6 +393,20 @@ stock static void Law_ReadPlacement(JSONObject filter, LawCompiledFilter out)
 	delete obj;
 }
 
+/** `crit`: critical hits only. The server sends it as true or not at all. */
+stock static bool Law_ReadCrit(JSONObject filter)
+{
+	if (filter == null || !filter.HasKey("crit"))
+	{
+		return false;
+	}
+	if (!filter.GetBool("crit"))
+	{
+		Law_Unread("crit is not true");
+	}
+	return true;
+}
+
 /** `maxDuration` in seconds, 0 when the filter has none. */
 stock static int Law_ReadMaxDuration(JSONObject filter)
 {
@@ -415,7 +429,7 @@ stock static int Law_ReadMaxDuration(JSONObject filter)
  */
 stock bool Law_CompileFilter(JSONObject filter, LawCompiledFilter out)
 {
-	static const char known[][] = { "v", "counts", "damageTypes", "gamemodes", "killTypes", "maps", "maxDuration", "placement", "self", "startTimer", "streak", "target", "timer" };
+	static const char known[][] = { "v", "counts", "crit", "damageTypes", "gamemodes", "killTypes", "maps", "maxDuration", "placement", "self", "startTimer", "streak", "target", "timer" };
 	g_sLawUnread[0] = '\0';
 	out.valid = false;
 	if (filter == null)
@@ -431,6 +445,7 @@ stock bool Law_CompileFilter(JSONObject filter, LawCompiledFilter out)
 	Law_ReadIdSet(filter, "killTypes", out.killTypes);
 	Law_ReadIdSet(filter, "damageTypes", out.damageTypes);
 	Law_ReadNameSet(filter, "gamemodes", out.gamemodes);
+	out.crit = Law_ReadCrit(filter);
 	out.maxDuration = Law_ReadMaxDuration(filter);
 	Law_ReadPlacement(filter, out);
 	out.mapAnyCount = 0;

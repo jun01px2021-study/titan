@@ -96,6 +96,8 @@ export interface LawFilter {
 			Compare
 		>
 	>;
+	/** Critical hits only: the hit of a damage or kill event was critical. */
+	crit?: true;
 	damageTypes?: IdSet;
 	gamemodes?: NameSet;
 	killTypes?: IdSet;

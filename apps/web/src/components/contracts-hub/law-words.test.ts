@@ -132,6 +132,10 @@ describe("ruleNotes", () => {
 		]);
 	});
 
+	test("critical hits only", () => {
+		expect(ruleNotes({ crit: true })).toEqual(["Critical hits only"]);
+	});
+
 	test("player counts, kill types and conditions", () => {
 		expect(
 			ruleNotes({

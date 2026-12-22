@@ -666,6 +666,10 @@ Hot paths: `challenges.items.*.progress`
                 },
                 "additionalProperties": false
               },
+              "crit": {
+                "type": "boolean",
+                "const": true
+              },
               "damageTypes": {
                 "type": "object",
                 "properties": {
@@ -1668,6 +1672,10 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                         },
                         "additionalProperties": false
                       },
+                      "crit": {
+                        "type": "boolean",
+                        "const": true
+                      },
                       "damageTypes": {
                         "type": "object",
                         "properties": {
@@ -2617,6 +2625,10 @@ The current weekly community challenge (name, goal, progress at load time, law m
                     }
                   },
                   "additionalProperties": false
+                },
+                "crit": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "damageTypes": {
                   "type": "object",

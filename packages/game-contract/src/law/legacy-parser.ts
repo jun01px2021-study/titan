@@ -320,6 +320,10 @@ function parseParameterToken(token: string, state: ParseState): void {
 		state.self.state = token;
 		return;
 	}
+	if (token === "crit") {
+		state.filter.crit = true;
+		return;
+	}
 	if (parseClassOrTeam(token, state)) {
 		return;
 	}

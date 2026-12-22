@@ -1199,6 +1199,10 @@ Hot paths: `quests.items.*.progress`
                     },
                     "additionalProperties": false
                   },
+                  "crit": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "damageTypes": {
                     "type": "object",
                     "properties": {
