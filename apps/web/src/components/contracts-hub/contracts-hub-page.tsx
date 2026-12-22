@@ -7,6 +7,7 @@ import type {
 	HubResult,
 	HubTakeResult,
 } from "@hype/contracts/contracts-hub";
+import { UNTRACKED_NOTE } from "@hype/contracts/player-tracking";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -221,9 +222,15 @@ export function ContractsHubPage({
 			act(
 				[id],
 				// Daily contracts pin their own entry; market, side and class
-				// contracts their run (#979). Each lives in its own store.
+				// contracts their run (#979). Each lives in its own store, and
+				// pinned is tracked: the in-game side panel shows it (#748).
 				(one) => api.put<HubResult>(pinPath(hub, one), { pinned }),
-				() => undefined
+				() =>
+					pinned
+						? toast.success("Tracked", {
+								description: "It shows on your in-game side panel.",
+							})
+						: toast.success("Untracked", { description: UNTRACKED_NOTE })
 			),
 		onReport: (id, body) =>
 			act(

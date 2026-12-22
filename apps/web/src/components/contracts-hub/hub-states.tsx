@@ -56,7 +56,7 @@ function hint(view: HubView, hub: ContractsHub): string {
 		return "Claimed, dropped and timed-out contracts are listed here.";
 	}
 	if (same(view.track, ["tracked"])) {
-		return "Pin a contract from its card and it shows up here.";
+		return "Track a contract from its card and it shows up here and on your in-game side panel.";
 	}
 	return "Try fewer filters, or another status.";
 }

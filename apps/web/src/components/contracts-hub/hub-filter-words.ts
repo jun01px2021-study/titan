@@ -32,8 +32,8 @@ export const SORT_WORDS: Record<HubSort, string> = {
 };
 
 const TRACK_WORDS: Record<string, string> = {
-	tracked: "Pinned",
-	untracked: "Not pinned",
+	tracked: "Tracked",
+	untracked: "Not tracked",
 };
 
 const REWARD_WORDS: Record<string, string> = {
@@ -69,7 +69,7 @@ export const FACET_WORDS: Record<HubFacet, string> = {
 	status: "Status",
 	tier: "Tier",
 	time: "Time limit",
-	track: "Pinned",
+	track: "Tracked",
 };
 
 const tierName = (tier: string): string =>

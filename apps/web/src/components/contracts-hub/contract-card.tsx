@@ -60,7 +60,7 @@ function PinButton({
 }) {
 	return (
 		<Button
-			aria-label={`${contract.pinned ? "Unpin" : "Pin"} ${title}`}
+			aria-label={`${contract.pinned ? "Untrack" : "Track"} ${title}`}
 			aria-pressed={contract.pinned}
 			className={cn(
 				contract.pinned
@@ -69,7 +69,11 @@ function PinButton({
 			)}
 			onClick={() => onPin(contract.id, !contract.pinned)}
 			size="icon-sm"
-			title={contract.pinned ? "Pinned: shown first" : "Pin to show it first"}
+			title={
+				contract.pinned
+					? "Tracked: shown first and on your in-game side panel"
+					: "Track: show it first and on your in-game side panel"
+			}
 			variant="ghost"
 		>
 			<PinIcon className={cn(contract.pinned && "fill-current")} />
