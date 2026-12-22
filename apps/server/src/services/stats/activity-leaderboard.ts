@@ -44,6 +44,8 @@ export const POST_LIKES: LinkSpec = {
 	child: PostLikeModel,
 	link: "postId",
 	parent: PostModel,
+	// Not the replies in the same collection (#1416).
+	parentMatch: { postId: null },
 };
 export const COMMENT_LIKES: LinkSpec = {
 	child: CommentLikeModel,

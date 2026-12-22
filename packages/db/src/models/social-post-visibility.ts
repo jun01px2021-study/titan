@@ -1,0 +1,63 @@
+// Work package: social. Which rows of `social_posts` a read of PostModel
+// leaves out unless it asks for them. Moved out of ./social.
+import type { Aggregate, Query, Schema } from "mongoose";
+
+/**
+ * Query option of a read that may return guild-only posts. Whoever passes it
+ * must check the reader first (services/guilds/post-access), or be a staff or
+ * maintenance read.
+ */
+export const WITH_GUILD_ONLY = { withGuildOnly: true } as const;
+
+/**
+ * Query option of a read that may return replies (#1416). A reply is a row of
+ * `social_posts` with a `postId`: the feed post its conversation is under.
+ * Who may read a reply is up to that post, so check it first.
+ */
+export const WITH_REPLIES = { withReplies: true } as const;
+
+const NOT_GUILD_ONLY = { guildOnly: { $ne: true } };
+/** `null` also matches a row without the field. */
+const NOT_A_REPLY = { postId: null };
+
+interface ReadOptions {
+	withGuildOnly?: boolean;
+	withReplies?: boolean;
+}
+
+/** What a read with these options leaves out. */
+const hiddenBy = (options: ReadOptions): Record<string, unknown>[] => [
+	...(options.withGuildOnly === true ? [] : [NOT_GUILD_ONLY]),
+	...(options.withReplies === true ? [] : [NOT_A_REPLY]),
+];
+
+function hideRows(this: Query<unknown, unknown>) {
+	const hidden = hiddenBy(this.getOptions() as ReadOptions);
+	if (hidden.length > 0) {
+		this.and(hidden);
+	}
+}
+
+/**
+ * Guild-only posts and replies are left out of every read of the model by
+ * default: feeds, profiles, search, RSS, counts, populated refs and
+ * pipelines. A new read is safe without knowing about them. Writes are not
+ * filtered, so counters, staff removals and account deletion reach every
+ * row; pipelines of other models that `$lookup` this collection match on
+ * `guildOnly` and `postId` themselves.
+ */
+export function hideGuildOnlyAndReplies(schema: Schema): void {
+	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
+		schema.pre(op, hideRows);
+	}
+	schema.pre("aggregate", function hideAggregateRows(this: Aggregate<unknown>) {
+		const hidden = hiddenBy(this.options as ReadOptions);
+		if (hidden.length === 0) {
+			return;
+		}
+		const stages = this.pipeline();
+		// After a leading $match: a $text match has to stay the first stage.
+		const at = stages[0] && "$match" in stages[0] ? 1 : 0;
+		stages.splice(at, 0, { $match: Object.assign({}, ...hidden) });
+	});
+}

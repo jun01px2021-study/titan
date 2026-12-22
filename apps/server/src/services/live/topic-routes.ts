@@ -206,11 +206,13 @@ const publicRoutes: LiveRoute[] = [
 	{
 		collection: nameOf(PostModel),
 		fields: ["deleted", "editedAt", "message"],
-		// A guild-only post (the field never changes on a row) tells nobody.
+		// A guild-only post or a reply (neither field changes on a row) tells nobody.
 		hints: (doc) =>
-			idOf(doc, "guildOnly") === "true" ? [] : [{ topic: "social" }],
+			idOf(doc, "guildOnly") === "true" || idOf(doc, "postId")
+				? []
+				: [{ topic: "social" }],
 		name: "social",
-		needs: ["guildOnly"],
+		needs: ["guildOnly", "postId"],
 		operations: ANY_CHANGE,
 	},
 	{

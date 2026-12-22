@@ -10,15 +10,11 @@
 // Legacy unix timestamps become `Date`s. Like/comment counters are
 // denormalised on the parent and maintained transactionally by the social
 // services (legacy computed them with COUNT(*) subqueries).
-import {
-	type Aggregate,
-	type InferSchemaType,
-	type Query,
-	Schema,
-} from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { hideGuildOnlyAndReplies } from "./social-post-visibility";
 
 const { ObjectId, Mixed } = Schema.Types;
 
@@ -94,7 +90,7 @@ const postSchema = new Schema(
 		/**
 		 * (new) true: only members of `guildId` and staff may read it. Never
 		 * false (left out instead) and never changed. Every read leaves these
-		 * out unless it passes WITH_GUILD_ONLY (see hideGuildOnly).
+		 * out unless it passes WITH_GUILD_ONLY (./social-post-visibility).
 		 */
 		guildOnly: { type: Boolean },
 		/** (new) Pinned on the guild page since then; one post per guild. */
@@ -102,7 +98,11 @@ const postSchema = new Schema(
 		/** (new, #811) Pinned to the top of the home feed by staff since then. */
 		homePinnedAt: { type: Date },
 		homePinnedById: { ref: "User", type: ObjectId },
+		/** (new, #1416) A reply: the reply or comment it answers, at any depth. */
+		inReplyToId: { ref: "Post", type: ObjectId },
 		kind: { default: "user", enum: POST_KINDS, type: String }, // type
+		/** (new, #1416) A moved comment's legacy `comment.id` (`legacyId` is a post's). */
+		legacyCommentId: { type: Mixed },
 		/** (new) `message` holds clean text, not the raw legacy import (lib/legacy-content). */
 		legacyTextFixedAt: { type: Date },
 		likeCount: { default: 0, min: 0, type: Number }, // COUNT(post_likes)
@@ -114,6 +114,11 @@ const postSchema = new Schema(
 		message: { default: "", type: String }, // message
 		/** Structured payload for system posts (parsed legacy message or set by the emitting package). */
 		payload: { type: Mixed },
+		/**
+		 * (new, #1416) Set on a reply only: the feed post its conversation is
+		 * under. Every read leaves replies out unless it passes WITH_REPLIES.
+		 */
+		postId: { ref: "Post", type: ObjectId },
 		/** (new, #789) A quote post: the post shown as a card under its text. */
 		quotedPostId: { ref: "Post", type: ObjectId },
 		/** Referenced document for system posts, e.g. ("BlogPost", id). */
@@ -128,6 +133,8 @@ const postSchema = new Schema(
 			enum: ["followers", "following", "mentioned"],
 			type: String,
 		},
+		/** (new, #1416) A reply below a comment: the top-level comment above it. */
+		replyToId: { ref: "Post", type: ObjectId },
 		/** (new, #789) A repost: no text of its own, the feeds show this post. */
 		repostOfId: { ref: "Post", type: ObjectId },
 		updatedAt: { default: Date.now, type: Date },
@@ -160,6 +167,17 @@ postSchema.index(
 	{ partialFilterExpression: { refType: "Activity" }, unique: true }
 );
 
+/** A post's replies, oldest first (#1416). */
+postSchema.index(
+	{ postId: 1, deleted: 1, createdAt: 1, _id: 1 },
+	{ partialFilterExpression: { postId: { $exists: true } } }
+);
+/** The direct replies of a reply, oldest first (#1416). */
+postSchema.index(
+	{ inReplyToId: 1, deleted: 1, createdAt: 1, _id: 1 },
+	{ partialFilterExpression: { inReplyToId: { $exists: true } } }
+);
+
 /** Staff pins on the home feed (#811), newest pin first. */
 postSchema.index(
 	{ homePinnedAt: -1 },
@@ -180,44 +198,7 @@ postSchema.index(
 	{ partialFilterExpression: { guildId: { $exists: true } } }
 );
 
-/**
- * Query option of a read that may return guild-only posts. Whoever passes it
- * must check the reader first (services/guilds/post-access), or be a staff or
- * maintenance read.
- */
-export const WITH_GUILD_ONLY = { withGuildOnly: true } as const;
-
-const NOT_GUILD_ONLY = { guildOnly: { $ne: true } };
-
-/**
- * Guild-only posts are left out of every read of this model by default:
- * feeds, profiles, search, RSS, counts, populated refs and pipelines. A new
- * read is safe without knowing about them. Writes are not filtered, so
- * counters, staff removals and account deletion reach every post; pipelines
- * of other models that `$lookup` this collection match on `guildOnly`
- * themselves.
- */
-function hideGuildOnly(this: Query<unknown, unknown>) {
-	if (this.getOptions().withGuildOnly !== true) {
-		this.and([NOT_GUILD_ONLY]);
-	}
-}
-for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
-	postSchema.pre(op, hideGuildOnly);
-}
-postSchema.pre(
-	"aggregate",
-	function hideGuildOnlyRows(this: Aggregate<unknown>) {
-		const options = this.options as { withGuildOnly?: boolean };
-		if (options.withGuildOnly === true) {
-			return;
-		}
-		const stages = this.pipeline();
-		// After a leading $match: a $text match has to stay the first stage.
-		const at = stages[0] && "$match" in stages[0] ? 1 : 0;
-		stages.splice(at, 0, { $match: NOT_GUILD_ONLY });
-	}
-);
+hideGuildOnlyAndReplies(postSchema);
 
 export const PostModel = defineModel("Post", postSchema);
 export type Post = InferSchemaType<typeof postSchema>;

@@ -30,6 +30,8 @@ export interface LinkSpec {
 	/** Child field holding the parent's _id (e.g. `postId`). */
 	link: string;
 	parent: Aggregatable;
+	/** Which rows of the parent collection count (posts and replies share one). */
+	parentMatch?: Record<string, unknown>;
 }
 
 /** Child rows whose parent is still visible (lookup + NOT_DELETED on the parent). */
@@ -44,7 +46,9 @@ function joinVisibleParent(spec: LinkSpec): PipelineStage[] {
 			},
 		},
 		{ $unwind: "$_parent" },
-		{ $match: prefixed("_parent", NOT_DELETED) },
+		{
+			$match: prefixed("_parent", { ...NOT_DELETED, ...spec.parentMatch }),
+		},
 	];
 }
 

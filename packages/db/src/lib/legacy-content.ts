@@ -14,15 +14,17 @@ const SPOILER_RE = /\[spoiler\]([\s\S]+?)\[\/spoiler\]/giu;
 
 /** A document whose `message` may hold raw legacy text. */
 export interface LegacyTextDoc {
+	/** The same mark on a reply that was a legacy comment (#1416). */
+	legacyCommentId?: unknown;
 	legacyId?: unknown;
 	/** Set once the stored text was unescaped (fix script or an edit). */
 	legacyTextFixedAt?: Date | null;
 	message?: string | null;
 }
 
-/** Whether the row was imported from the legacy site (`legacyId` set). */
+/** Whether the row was imported from the legacy site (a legacy id is set). */
 export const isLegacyDoc = (doc: LegacyTextDoc): boolean =>
-	doc.legacyId !== undefined && doc.legacyId !== null;
+	(doc.legacyId ?? doc.legacyCommentId ?? null) !== null;
 
 /** Whether the stored `message` is still the raw, slash-escaped import. */
 export const hasRawLegacyText = (doc: LegacyTextDoc): boolean =>

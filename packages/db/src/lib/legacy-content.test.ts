@@ -72,6 +72,13 @@ describe("fixLegacyText (real titan.tf posts)", () => {
 });
 
 describe("legacyAwareText", () => {
+	test("a moved legacy comment reads like the comment it was", () => {
+		const doc = { legacyCommentId: 12, message: RAW.servers };
+		expect(legacyAwareText(doc)).toBe(
+			legacyAwareText({ legacyId: 12, message: RAW.servers })
+		);
+	});
+
 	test("raw imported text is fixed on the fly", () => {
 		const doc = { legacyId: 5170, message: RAW.servers };
 		expect(hasRawLegacyText(doc)).toBe(true);

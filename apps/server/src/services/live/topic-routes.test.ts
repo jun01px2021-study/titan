@@ -43,6 +43,8 @@ const FULL_DOC: LiveDoc = {
 	guildOnly: "false",
 	number: 77,
 	partnerId: oid(0xb0),
+	/** Only a reply has one, and replies give no hints. */
+	postId: null,
 	receiverId: oid(0xb0),
 	recipientId: oid(0xa1),
 	senderId: oid(0xa1),
@@ -161,8 +163,10 @@ describe("the table", () => {
 });
 
 describe("activity posts", () => {
-	test("a guild-only post tells nobody; every other post does", () => {
+	test("a guild-only post or a reply tells nobody; every other post does", () => {
 		const post = coll(PostModel);
+		expect(eventsFor(post, "insert", { postId: oid(0xd1) })).toEqual([]);
+		expect(eventsFor(post, "update", { postId: oid(0xd1) })).toEqual([]);
 		expect(eventsFor(post, "insert", { guildOnly: true })).toEqual([]);
 		expect(eventsFor(post, "update", { guildOnly: true })).toEqual([]);
 		expect(eventsFor(post, "insert", {}).map(hintOf)).toMatchObject([

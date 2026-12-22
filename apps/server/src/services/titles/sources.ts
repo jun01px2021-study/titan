@@ -310,7 +310,15 @@ const likesReceived = (
 			from,
 			localField,
 			pipeline: [
-				{ $project: { authorId: 1, deleted: 1, guildOnly: 1, kind: 1 } },
+				{
+					$project: {
+						authorId: 1,
+						deleted: 1,
+						guildOnly: 1,
+						kind: 1,
+						postId: 1,
+					},
+				},
 			],
 		},
 	},
@@ -329,6 +337,8 @@ const crowdPleaser: Source = {
 				// Likes inside a guild win no title: only its members can give them.
 				"target.guildOnly": { $ne: true },
 				"target.kind": "user",
+				// Posts only: a like on a reply never counted (#1416).
+				"target.postId": null,
 			}),
 		]),
 };

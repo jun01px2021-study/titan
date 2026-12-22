@@ -278,11 +278,15 @@ type Collection = mongoose.mongo.Collection;
 /** Content still removed by staff (deleted = 2), with who removed it. */
 const REMOVED_CONTENT: readonly {
 	collection: () => Collection;
+	/** Which rows of a shared collection are of this kind. */
+	filter?: Record<string, unknown>;
 	kind: RemovalKind;
 	steamField: string;
 }[] = [
 	{
 		collection: () => PostModel.collection,
+		// Replies are rows of the same collection (#1416).
+		filter: { postId: null },
 		kind: "post",
 		steamField: "authorSteamId",
 	},
@@ -311,10 +315,10 @@ const REMOVED_CONTENT: readonly {
 async function removedContentSteps(ctx: BackfillCtx): Promise<BackfillStep[]> {
 	const staff = staffOids(ctx);
 	const lists = await Promise.all(
-		REMOVED_CONTENT.map(async ({ collection, kind, steamField }) => {
+		REMOVED_CONTENT.map(async ({ collection, filter, kind, steamField }) => {
 			const rows = await collection()
 				.find(
-					{ deleted: 2, deletedById: { $in: staff } },
+					{ ...filter, deleted: 2, deletedById: { $in: staff } },
 					{
 						projection: {
 							authorId: 1,
