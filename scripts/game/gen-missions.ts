@@ -11,7 +11,8 @@
  * leaves them out (titantf/titan#708).
  *
  * It also writes ./mission-renames.json from game/custom/mvm/mission-renames.txt
- * (the old names of renamed missions, titantf/titan#1151).
+ * (the old names of renamed missions, titantf/titan#1151), and the list of the
+ * missions only the servers have (./archive-missions).
  *
  * Run it after adding, removing or renaming popfiles. `--check` writes nothing
  * and exits 1 when a committed file is out of date.
@@ -27,6 +28,11 @@ import {
 	MISSION_TIER_LABELS,
 	MISSION_TIERS,
 } from "../../packages/contracts/src/staff-map-pools";
+import {
+	ARCHIVE_JSON_PATH,
+	ARCHIVE_PATH,
+	buildArchive,
+} from "./archive-missions";
 import {
 	RENAMES_JSON_PATH,
 	RENAMES_PATH,
@@ -190,7 +196,7 @@ export function mapOfPopfile(
 	return best;
 }
 
-const byTierThenLabel = (a: PoolMission, b: PoolMission) =>
+export const byTierThenLabel = (a: PoolMission, b: PoolMission) =>
 	MISSION_TIERS.indexOf(a.tier) - MISSION_TIERS.indexOf(b.tier) ||
 	compare(a.label.toLowerCase(), b.label.toLowerCase()) ||
 	compare(a.name, b.name);
@@ -267,8 +273,15 @@ export function renderMissions(missions: Map<string, PoolMission[]>): string {
 if (import.meta.main) {
 	const renamesText = readFileSync(join(ROOT, RENAMES_PATH), "utf8");
 	const renameMaps = [...readMaps(), ...readRenameMaps(renamesText)];
+	const missions = buildMissions();
+	const archive = buildArchive(
+		readFileSync(join(ROOT, ARCHIVE_PATH), "utf8"),
+		missions,
+		readPulled(readFileSync(join(ROOT, PULLED_PATH), "utf8"))
+	);
 	const outputs = [
-		{ path: MISSIONS_PATH, text: renderMissions(buildMissions()) },
+		{ path: MISSIONS_PATH, text: renderMissions(missions) },
+		{ path: ARCHIVE_JSON_PATH, text: renderMissions(archive) },
 		{
 			path: RENAMES_JSON_PATH,
 			text: renderRenames(renameMaps, readRenames(renamesText)),
