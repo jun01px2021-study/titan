@@ -68792,7 +68792,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":81}
+						"schema": {"type":"integer","minimum":1,"maximum":83}
 					}
 				],
 				"security": [{"session":[]}],
@@ -68833,7 +68833,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":81}
+						"schema": {"type":"integer","minimum":1,"maximum":83}
 					}
 				],
 				"requestBody": {
