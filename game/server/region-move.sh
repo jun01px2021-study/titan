@@ -93,13 +93,15 @@ sync_(){
 	"${SSH[@]}" "$U@$sip" sudo -n bash -s -- "$cip" "$U" <<-'EOF'
 		set -euo pipefail; cip=$1; u=$2
 		R=(nice -n 19 ionice -c3 rsync -aHAX --numeric-ids --info=stats1 -e "ssh -i /root/.ssh/region-move -o StrictHostKeyChecking=accept-new -o BatchMode=yes -l $u" --rsync-path="sudo -n rsync")
-		X=(--exclude=/srv/titan/region-move --exclude='*.log.1' --exclude=/srv/tf2/server/tf/core)
-		"${R[@]}" --delete "${X[@]}" /srv/tf2 /srv/titan "$cip:/srv/" | tail -n 3
-		"${R[@]}" --delete /etc/titan "$cip:/etc/" | tail -n 1
-		for d in /etc/alchemy-agent /opt/alchemy-agent; do [[ ! -d $d ]] || "${R[@]}" --delete "$d" "$cip:$(dirname "$d")/" | tail -n 1; done
-		"${R[@]}" --include='titan*' --include='alchemy*' --include='weapon-config*' --include='sf2-*' --include='*/' \
-			--exclude='*' /etc/systemd/system/ "$cip:/etc/systemd/system/" | tail -n 1
-		"${R[@]}" /etc/cron.d/ "$cip:/etc/cron.d/" | tail -n 1
+		# Exit 24 (files vanished while copying: a live server's logs, a teammate's scratch folder) is fine.
+		rs(){ local s=0; "${R[@]}" "$@" > /tmp/region-move.out 2>&1 || s=$?; grep -v 'file has vanished' /tmp/region-move.out | tail -n 3; ((s == 0 || s == 24)); }
+		# Excludes are anchored at the transfer root: /srv/titan is sent as titan/.
+		rs --delete --exclude=/titan/region-move --exclude='*.log.1' --exclude=/tf2/server/tf/core /srv/tf2 /srv/titan "$cip:/srv/"
+		rs --delete /etc/titan "$cip:/etc/"
+		for d in /etc/alchemy-agent /opt/alchemy-agent; do [[ ! -d $d ]] || rs --delete "$d" "$cip:$(dirname "$d")/"; done
+		rs --include='titan*' --include='alchemy*' --include='weapon-config*' --include='sf2-*' --include='*/' \
+			--exclude='*' /etc/systemd/system/ "$cip:/etc/systemd/system/"
+		rs /etc/cron.d/ "$cip:/etc/cron.d/"
 	EOF
 	az_ network nsg rule delete -g "$RG" --nsg-name "$vm-nsg$SUF" -n sync-ssh-in
 	hold_cmd "$vm" hold

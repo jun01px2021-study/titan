@@ -12,7 +12,7 @@
 #   status    held units, last sync, what runs.
 set -euo pipefail
 D=/srv/titan/region-move; ENV=/etc/titan/server.env; TF=/srv/tf2/server/tf
-UNITS='^(titan-|alchemy-|weapon-config-pull)'
+UNITS='^(titan-|alchemy-|weapon-config-pull|sf2-)'   # every unit region-move.sh sync copies
 say(){ echo "region-hold: $*"; }
 [[ $(id -u) == 0 ]] || { say "run as root"; exit 2; }
 mkdir -p "$D"; chmod 700 "$D"
