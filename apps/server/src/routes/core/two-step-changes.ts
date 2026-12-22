@@ -10,7 +10,7 @@ import {
 } from "@hype/contracts/two-step";
 import { log } from "evlog";
 
-import { conflict, errorMessage, notFound } from "../../lib/errors";
+import { errorMessage, notFound } from "../../lib/errors";
 import { isFreshSignIn, requireFreshSignIn } from "../../lib/fresh-sign-in";
 import {
 	type AppContext,
@@ -251,7 +251,11 @@ export async function allowRemoval(
 /** Why a removal changed nothing. */
 export const notRemoved = (found: boolean, missing: string): HttpError =>
 	found
-		? conflict("Your two-step sign-in changed at the same time. Try again.")
+		? new HttpError(
+				409,
+				"TWO_STEP_CHANGED",
+				"Your two-step sign-in changed at the same time. Try again."
+			)
 		: notFound(missing);
 
 export async function removed(
