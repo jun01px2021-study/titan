@@ -16,6 +16,7 @@
 //   no-canteen           the player has no canteen in the action slot
 //   canteen-has-charges  a canteen is filled only when it is empty, so a canteen the player filled stays
 //   batch-limit          goes on the next second
+//   rest level<l>        a buy after the plan (autoupgrade-rest.sp)
 //   no-plan, no-list, no-upgrades-quest (that side quest runs): nothing is bought
 // A skip is logged when its reason for that step changed, so a player standing in a station does
 // not fill the log; every buy is logged. Steps the station's list lacks (Machine Attacks upgrades on
@@ -25,6 +26,7 @@
 #define AUTO_STEP_NONE -1
 #define AUTO_STEP_SAVING -2
 #define AUTO_STEP_COVER -3
+#define AUTO_STEP_REST 10000   // from here on: not of the plan (autoupgrade-rest.sp)
 #define AUTO_SOUND "MVM.PlayerUpgraded"
 
 // What is known of an upgrade for a class, slot and item (s_hAutoKnown).
@@ -35,12 +37,16 @@ static StringMap s_hAutoRefused[MAXPLAYERS + 1];
 static StringMap s_hAutoKnown[MAXPLAYERS + 1];
 static StringMap s_hAutoSaid[MAXPLAYERS + 1];
 static bool s_bAutoZone;
+static bool s_bAutoShort;   // this batch met an upgrade that costs more than the cash
+
+#include "autoupgrade-rest.sp"
 
 /** Another player, or another map: nothing is known. */
 void AutoUpgrade_ForgetAll(int client)
 {
 	AutoUpgrade_Forget(client);
 	delete s_hAutoKnown[client];
+	AutoRest_Forget(client);
 }
 
 /** Forgets what TF2 turned down and which skips were logged: everything is tried and logged again. */
@@ -57,7 +63,7 @@ void AutoUpgrade_ForgetRefused(int client)
 }
 
 /**
- * One batch: the plan in order, inside one MvM_UpgradesBegin/Done session like the station panel.
+ * One batch: the plan in order, then every other upgrade the player's items take, inside one MvM_UpgradesBegin/Done session like the station panel.
  * True when it stopped at the batch limit, so the caller runs it again next second.
  */
 bool AutoUpgrade_Spend(int client, int class)
@@ -81,6 +87,7 @@ bool AutoUpgrade_Spend(int client, int class)
 	bool saves = !StrEqual(kind, "MA");
 	int count = 0, waiting = -1;
 	bool begun = false, limited = false;
+	s_bAutoShort = false;
 	AutoStep step;
 	for (int s = 0; s < plan.Length && !limited; s++)
 	{
@@ -110,7 +117,14 @@ bool AutoUpgrade_Spend(int client, int class)
 		if (levels > 0)
 		{
 			AutoHint_Bought(client, step.slot, step.attr, levels);
+			AutoRest_Bought(client, step.slot);
 		}
+	}
+	// Nothing in the plan is saved for: the rest of the cash goes to every other upgrade.
+	bool done = !limited && waiting == -1;
+	if (done)
+	{
+		AutoRest_Spend(client, class, plan, kind, count, begun, limited);
 	}
 	if (begun)
 	{
@@ -121,6 +135,10 @@ bool AutoUpgrade_Spend(int client, int class)
 		EmitGameSoundToAll(AUTO_SOUND, client);
 	}
 	AutoHint_Batch(client, start - AutoUpgrade_Cash(client), limited);
+	if (done && !limited && !s_bAutoShort)
+	{
+		AutoRest_Maxed(client, class, kind);
+	}
 	return limited;
 }
 
@@ -129,7 +147,7 @@ bool AutoUpgrade_Spend(int client, int class)
  * entry for the Demoman, Firing Speed one for the minigun): each is tried, and TF2 sells the right one.
  * Returns the levels bought; `reason` is why it stopped, `price` what the next level costs.
  */
-static int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[] kind, int &count, bool &begun, bool &limited, int &price, char[] reason, int size)
+int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[] kind, int &count, bool &begun, bool &limited, int &price, char[] reason, int size)
 {
 	int group = AutoUpgrade_GroupOf(step.slot), levels = 0, known = 0;
 	bool wants = false;
@@ -148,6 +166,7 @@ static int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, cons
 			int cash = AutoUpgrade_Cash(client);
 			if (cash < cost)
 			{
+				s_bAutoShort = true;
 				// A capped upgrade is not worth saving for, even when the cash is too low to ask TF2 again.
 				if (!(AutoUpgrade_Known(client, step.slot, i) & AUTO_KNOWN_CAPPED))
 				{
@@ -175,7 +194,14 @@ static int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, cons
 			AutoUpgrade_SetKnown(client, step.slot, i, AUTO_KNOWN_BOUGHT);
 			levels++;
 			count++;
-			FormatEx(why, sizeof(why), "step%d level%d %s-list", s + 1, levels, kind);
+			if (s >= AUTO_STEP_REST)
+			{
+				FormatEx(why, sizeof(why), "rest level%d %s-list", levels, kind);
+			}
+			else
+			{
+				FormatEx(why, sizeof(why), "step%d level%d %s-list", s + 1, levels, kind);
+			}
 			AutoUpgrade_Decide(client, class, s, true, step.slot, entry.attr, cash - AutoUpgrade_Cash(client), cash, why);
 		}
 		known |= AutoUpgrade_Known(client, step.slot, i);
