@@ -130,6 +130,8 @@ const supplyOrderSchema = new Schema(
 		/** Snapshot of what was ordered: later offer edits never change it. */
 		items: { default: [], type: [supplyOrderLineSchema] },
 		offerId: { ref: "SupplyOffer", required: true, type: ObjectId },
+		/** The buyer keeps this gift off the drops feed (#1061). */
+		offFeed: { type: Boolean },
 		orderedAt: { default: Date.now, required: true, type: Date },
 		/** Charged amount in `currency` units; the exact refund. */
 		price: { min: 0, required: true, type: Number },

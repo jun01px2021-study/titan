@@ -18,6 +18,7 @@ import type { Recipient } from "@/components/commerce/types";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
+import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -138,11 +139,15 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 function WhoFor({
 	gift,
 	onGift,
+	offFeed,
+	onOffFeed,
 	recipient,
 	onRecipient,
 }: {
 	gift: boolean;
 	onGift: (gift: boolean) => void;
+	offFeed: boolean;
+	onOffFeed: (offFeed: boolean) => void;
 	recipient: Recipient | null;
 	onRecipient: (recipient: Recipient | null) => void;
 }) {
@@ -168,7 +173,10 @@ function WhoFor({
 				</Button>
 			</div>
 			{gift ? (
-				<RecipientPicker onChange={onRecipient} value={recipient} />
+				<>
+					<RecipientPicker onChange={onRecipient} value={recipient} />
+					<OffFeedSwitch checked={offFeed} onCheckedChange={onOffFeed} />
+				</>
 			) : null}
 		</fieldset>
 	);
@@ -258,10 +266,12 @@ export function BuyDialogView({
 }: BuyDialogProps) {
 	const { data: me } = useMe();
 	const [gift, setGift] = useState(false);
+	const [offFeed, setOffFeed] = useState(false);
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
 	const { buy, pay } = useSingleBuy(() => close());
 	function close() {
 		setGift(false);
+		setOffFeed(false);
 		setRecipient(null);
 		buy.reset();
 		onClose();
@@ -307,7 +317,9 @@ export function BuyDialogView({
 				{me ? (
 					<WhoFor
 						gift={gift}
+						offFeed={offFeed}
 						onGift={setGift}
+						onOffFeed={setOffFeed}
 						onRecipient={setRecipient}
 						recipient={recipient}
 					/>
@@ -343,7 +355,9 @@ export function BuyDialogView({
 								refusal.stopped ||
 								(gift && !recipient)
 							}
-							onClick={() => pay({ offer, recipient: to })}
+							onClick={() =>
+								pay({ offFeed: gift && offFeed, offer, recipient: to })
+							}
 						>
 							{affordable ? (
 								<>Pay {charge} and order</>
