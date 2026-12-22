@@ -73,13 +73,13 @@ export const insightRoutes = new Hono<AppEnv>()
 				counted: await recordProfileVisit(c.req.valid("param").id, readerOf(c)),
 			})
 	)
-	/** GET /posts/:id/insights?audience&range — the author's insights. */
+	/** GET /posts/:id/insights?audience&range — for its author and staff. */
 	.get(
 		"/posts/:id/insights",
 		describe({
 			errors: [{ code: "FORBIDDEN", status: 403 }],
 			response: postInsightsSchema,
-			summary: "Insights of your own post",
+			summary: "Insights of a post, for its author and staff",
 		}),
 		requireUser,
 		validate("param", idParam),

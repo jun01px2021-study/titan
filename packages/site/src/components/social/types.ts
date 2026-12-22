@@ -226,6 +226,8 @@ export interface CasinoStats {
 }
 
 export interface PostDetailResponse {
+	/** As whom the viewer reads its Insights (#1528): staff is mods and up. */
+	insights: "author" | "staff" | null;
 	post: FeedPost;
 }
 

@@ -16,9 +16,9 @@ export function postMode(
 	return query.source ? "source" : "view";
 }
 
-/** The author sees their post's Insights beside it (#790, #1156). */
+/** The author and staff see the post's Insights beside it (#790, #1528). */
 export const hasInsights = (data: PostDetailResponse, mode: PostMode) =>
-	data.post.canEdit && mode === "view";
+	Boolean(data.insights) && mode === "view";
 
 /**
  * One post with its replies and the floating reply bar, in a dialog over

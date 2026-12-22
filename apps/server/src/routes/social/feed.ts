@@ -69,6 +69,7 @@ import {
 	setPostOptions,
 } from "../../services/social/posts";
 import { resolveProfile } from "../../services/social/profiles";
+import { insightsRole } from "../../services/social/viewer";
 import { actorOf, viewerOf } from "./context";
 
 const idParam = z.object({ id: objectId });
@@ -157,7 +158,10 @@ export const feedRoutes = new Hono<AppEnv>()
 			return c.json({ post, reward: result.reward }, 201);
 		}
 	)
-	/** GET /posts/:id → { post }; who liked it is the likes dialog's own call. */
+	/**
+	 * GET /posts/:id → { post, insights }: as whom the viewer reads its Insights;
+	 * who liked it is the likes dialog's own call.
+	 */
 	.get("/posts/:id", validate("param", idParam), async (c) => {
 		const { id } = c.req.valid("param");
 		const viewer = viewerOf(c);
@@ -175,7 +179,10 @@ export const feedRoutes = new Hono<AppEnv>()
 			throw notFound("Post not found");
 		}
 		const [post] = await serializePosts([doc], viewer);
-		return c.json({ post });
+		return c.json({
+			insights: post?.deleted === 0 ? insightsRole(doc.authorId, viewer) : null,
+			post,
+		});
 	})
 	/** PATCH /posts/:id { content } — owner edit (posts.php submit_edits). */
 	.patch(

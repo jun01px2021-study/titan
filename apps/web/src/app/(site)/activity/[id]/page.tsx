@@ -7,6 +7,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PostDetail } from "@/components/social/post-detail";
+import { hasInsights } from "@/components/social/post-view";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
@@ -77,10 +78,10 @@ export default async function PostPage({ params, searchParams }: Props) {
 		{ name: "Activity", path: "/activity" },
 		{ name: postTitle(data.post), path },
 	]);
-	// The author's Insights column (#1156) needs the wide page; everyone else
-	// gets one centred reading column, not a post stuck to the left of a
+	// The Insights column (#1156) needs the wide page; readers without it
+	// get one centred reading column, not a post stuck to the left of a
 	// wide empty page (#1221).
-	const insights = data.post.canEdit && mode === "view";
+	const insights = hasInsights(data, mode);
 	return (
 		<PageContainer className={insights ? "max-w-5xl" : "max-w-3xl"}>
 			<JsonLd data={posting ? [posting, crumbs] : [crumbs]} />
@@ -90,7 +91,7 @@ export default async function PostPage({ params, searchParams }: Props) {
 					: "Post"}
 			</h1>
 			<ComposerRoot
-				// Wide screens: the author's post column, beside their Insights
+				// Wide screens: the post column, beside the Insights
 				// (post-detail.tsx). Below xl the page is one column.
 				className={insights ? "xl:mr-[calc(280px+1.5rem)]" : undefined}
 				replyable={

@@ -1,8 +1,9 @@
 "use client";
 
 import { htmlToPlainText } from "@hype/contracts/html-text";
-// All insights of one post (#790), its author only: the four numbers against
-// the typical post, views over time, and the activity (who liked it).
+// All insights of one post (#790): the four numbers against the typical post
+// and views over time, for its author and staff (#1528), and the activity
+// (who liked it), for its author only.
 import type {
 	InsightAudience,
 	InsightRange,
@@ -19,10 +20,18 @@ import {
 	InsightFilters,
 	InsightNumbers,
 	PrivateNote,
+	postLabels,
 } from "./post-insights-card";
 import { ageLabel, ViewsChart } from "./views-chart";
 
-export function PostInsightsPage({ post }: { post: FeedPost }) {
+export function PostInsightsPage({
+	own,
+	post,
+}: {
+	/** The viewer wrote the post (else: staff). */
+	own: boolean;
+	post: FeedPost;
+}) {
 	const [audience, setAudience] = useState<InsightAudience>("all");
 	const [range, setRange] = useState<InsightRange>("since");
 	const [activityOpen, setActivityOpen] = useState(false);
@@ -36,7 +45,7 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 				<p className="line-clamp-2 text-muted-foreground text-sm">
 					{text || "Photo post"} · <TimeAgo date={post.createdAt} />
 				</p>
-				<PrivateNote />
+				<PrivateNote own={own} />
 			</header>
 			<InsightFilters
 				audience={audience}
@@ -45,7 +54,7 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 				range={range}
 			/>
 			{data ? (
-				<InsightNumbers data={data} tiles />
+				<InsightNumbers data={data} own={own} tiles />
 			) : (
 				<Skeleton aria-label="Loading insights" className="h-24 w-full" />
 			)}
@@ -56,7 +65,7 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 				<h2 className="font-semibold">Views over time</h2>
 				{data ? (
 					<>
-						<ViewsChart series={data.series} />
+						<ViewsChart labels={postLabels(own)} series={data.series} />
 						<p className="text-muted-foreground text-xs">
 							Each point is views so far,{" "}
 							{data.bucketHours === 1
@@ -64,29 +73,33 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 								: `every ${ageLabel(data.bucketHours)}`}
 							.{" "}
 							{data.typicalOf > 0
-								? `Your typical post is the middle of your last ${data.typicalOf} posts at the same age.`
+								? `${postLabels(own).typical} is the middle of ${own ? "your" : "their"} last ${data.typicalOf} posts at the same age.`
 								: null}
 						</p>
 					</>
 				) : null}
 			</section>
-			<section className="flex items-center justify-between gap-3 rounded-2xl bg-tint p-4">
-				<div>
-					<h2 className="font-semibold">Activity</h2>
-					<p className="text-muted-foreground text-sm">
-						<Num value={post.likeCount} />{" "}
-						{post.likeCount === 1 ? "like" : "likes"}
-					</p>
-				</div>
-				<Button onClick={() => setActivityOpen(true)} variant="outline">
-					View activity
-				</Button>
-			</section>
-			<PostActivitySheet
-				onOpenChange={setActivityOpen}
-				open={activityOpen}
-				post={post}
-			/>
+			{own ? (
+				<>
+					<section className="flex items-center justify-between gap-3 rounded-2xl bg-tint p-4">
+						<div>
+							<h2 className="font-semibold">Activity</h2>
+							<p className="text-muted-foreground text-sm">
+								<Num value={post.likeCount} />{" "}
+								{post.likeCount === 1 ? "like" : "likes"}
+							</p>
+						</div>
+						<Button onClick={() => setActivityOpen(true)} variant="outline">
+							View activity
+						</Button>
+					</section>
+					<PostActivitySheet
+						onOpenChange={setActivityOpen}
+						open={activityOpen}
+						post={post}
+					/>
+				</>
+			) : null}
 		</div>
 	);
 }
