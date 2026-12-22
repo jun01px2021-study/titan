@@ -47,6 +47,9 @@ import { SAMPLE_FEED_COMMENTS } from "./social-samples";
 import type { AuthorSummary, DailyReward, FeedComment } from "./types";
 import { useLinkedComment } from "./use-linked-comment";
 
+/** The "Couldn't load comments" frame ends where the rows do in the phone's sheet. */
+const SHEET_ERROR_FRAME = "mx-4 w-auto border border-dashed";
+
 interface CommentBody {
 	content: string;
 	replyTo?: string;
@@ -348,6 +351,7 @@ export function Comments({
 			data={comments.data?.items}
 			empty={<NoComments layout={layout} />}
 			error={comments.error}
+			errorClassName={layout === "sheet" ? SHEET_ERROR_FRAME : undefined}
 			errorTitle="Couldn't load comments"
 			isEmpty={(rows) => rows.length === 0}
 			label="Loading comments"

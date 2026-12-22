@@ -110,6 +110,7 @@ export function QueryView<T>({
 	data,
 	empty,
 	error,
+	errorClassName,
 	errorTitle,
 	isEmpty,
 	label,
@@ -124,6 +125,8 @@ export function QueryView<T>({
 	/** Shown when the loaded data holds nothing (see `isEmpty`). */
 	empty?: ReactNode;
 	error?: unknown;
+	/** Replaces the error's frame (see `QueryError`). */
+	errorClassName?: string;
 	errorTitle?: string;
 	/** True when the loaded data holds nothing to show. */
 	isEmpty?: (value: T) => boolean;
@@ -137,7 +140,14 @@ export function QueryView<T>({
 }) {
 	const value = loading ? undefined : (data ?? undefined);
 	if (error && value === undefined) {
-		return <QueryError error={error} onRetry={onRetry} title={errorTitle} />;
+		return (
+			<QueryError
+				className={errorClassName}
+				error={error}
+				onRetry={onRetry}
+				title={errorTitle}
+			/>
+		);
 	}
 	if (value !== undefined && isEmpty?.(value)) {
 		return empty ?? null;
