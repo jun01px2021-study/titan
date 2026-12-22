@@ -105,7 +105,8 @@ function TreeItem({
  * A rail row's pages as a tree under it (titan#893), to any depth: a thin
  * guide line per level instead of dots, the open page marked on its line
  * and its parents open. In the closed rail the first level's line stays
- * under the section's icon and the mark slides onto it. `items` and their
+ * under the section's icon and the mark slides onto it (a touch screen drops
+ * the tree there, see `rail-tree` in rail.css). `items` and their
  * pages are the ones this viewer may see; `trail` is the open page's path
  * (nav-flyout-model.ts, openTrail).
  */
@@ -125,7 +126,7 @@ export function Children({
 	trail: string[];
 }) {
 	return (
-		<ul className={depth === 1 ? "pb-1.5" : undefined}>
+		<ul className={depth === 1 ? "rail-tree pb-1.5" : undefined}>
 			{items.map((child) => (
 				<TreeItem
 					child={child}
