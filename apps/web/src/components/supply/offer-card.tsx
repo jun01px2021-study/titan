@@ -5,7 +5,7 @@ import type { SupplyOffer } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
@@ -20,7 +20,6 @@ import {
 	linesLabel,
 	nextUtcMidnight,
 	percentOff,
-	priceLabel,
 	stockPercent,
 } from "./format";
 import { useMomentLabels } from "./moment-label";
@@ -309,7 +308,6 @@ function PriceTag({
 	compact: boolean;
 	quiet: boolean;
 }) {
-	const credits = offer.currency === "credits";
 	const off = percentOff(offer.price, offer.compareAtPrice);
 	const was = off === null ? null : offer.compareAtPrice;
 	return (
@@ -318,7 +316,11 @@ function PriceTag({
 				<p className="flex items-center gap-2 text-sm tabular-nums">
 					<s className="text-muted-foreground">
 						<span className="sr-only">Shop price </span>
-						{priceLabel(offer.currency, was)}
+						<CurrencyAmount
+							amount={was}
+							className="line-through"
+							currency={offer.currency}
+						/>
 					</s>
 					<span className="rounded-full bg-success/15 px-1.5 py-0.5 font-semibold text-success text-xs">
 						<span aria-hidden>-{off}%</span>
@@ -333,16 +335,8 @@ function PriceTag({
 					quiet && "text-muted-foreground"
 				)}
 			>
-				{credits ? (
-					<CreditsIcon className={compact ? "size-5" : "size-7"} />
-				) : (
-					<GemsIcon className={compact ? "size-5" : "size-7"} />
-				)}
 				{was === null ? null : <span className="sr-only">Now </span>}
-				{credits
-					? priceLabel(offer.currency, offer.price)
-					: formatNumber(offer.price)}
-				<span className="sr-only">{credits ? " credits" : " gems"}</span>
+				<CurrencyAmount amount={offer.price} currency={offer.currency} />
 			</p>
 		</div>
 	);

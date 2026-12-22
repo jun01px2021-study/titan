@@ -11,7 +11,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
@@ -26,12 +26,10 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import {
 	arrivalAt,
-	chargeLabel,
 	deliveryLabel,
 	limitLine,
 	orderBlock,
 	percentOff,
-	priceLabel,
 } from "./format";
 import { type BuyInput, useBuyOffer } from "./hooks";
 import { useMomentLabels } from "./moment-label";
@@ -48,7 +46,9 @@ function Terms({
 	serverNow: string;
 	balanceAfter: number | null;
 }) {
-	const charge = chargeLabel(offer.currency, offer.price);
+	const charge = (
+		<CurrencyAmount amount={offer.price} currency={offer.currency} />
+	);
 	const whose = recipient ? `${recipient.name}'s` : "your";
 	const { moment } = useMomentLabels();
 	const arrival = arrivalAt(serverNow, offer.deliveryHours);
@@ -58,19 +58,19 @@ function Terms({
 		<ul className="space-y-2 rounded-lg bg-tint p-3 text-sm">
 			<li>
 				<span className="font-medium">
-					You pay{" "}
-					{offer.currency === "gems" ? (
-						<CurrencyAmount amount={offer.price} currency="gems" />
-					) : (
-						charge
-					)}{" "}
-					now
+					You pay {charge} now
 					{off !== null && offer.compareAtPrice !== null ? (
 						<>
 							{" "}
 							instead of{" "}
-							<s>{priceLabel(offer.currency, offer.compareAtPrice)}</s>, {off}%
-							off
+							<s>
+								<CurrencyAmount
+									amount={offer.compareAtPrice}
+									className="line-through"
+									currency={offer.currency}
+								/>
+							</s>
+							, {off}% off
 						</>
 					) : null}
 					.
@@ -78,7 +78,8 @@ function Terms({
 				{balanceAfter !== null && balanceAfter >= 0 ? (
 					<span className="text-muted-foreground">
 						{" "}
-						{chargeLabel(offer.currency, balanceAfter)} stay in your balance.
+						<CurrencyAmount amount={balanceAfter} currency={offer.currency} />{" "}
+						stay in your balance.
 					</span>
 				) : null}
 			</li>
@@ -270,11 +271,19 @@ export function BuyDialogView({
 	const balance = balanceOf(me, offer.currency);
 	const affordable = balance !== null && balance >= offer.price;
 	const to = gift ? recipient : null;
-	const charge = chargeLabel(offer.currency, offer.price);
+	const charge = (
+		<CurrencyAmount amount={offer.price} currency={offer.currency} />
+	);
 	const refusal = refusalOf(offer, buy.error, buy.variables?.offer.id);
-	let notice: string | null = refusal.reason;
+	let notice: ReactNode = refusal.reason;
 	if (notice === null && me && !affordable) {
-		notice = `You have ${chargeLabel(offer.currency, balance ?? 0)}. This order costs ${charge}.`;
+		notice = (
+			<>
+				You have{" "}
+				<CurrencyAmount amount={balance ?? 0} currency={offer.currency} />. This
+				order costs {charge}.
+			</>
+		);
 	}
 	return (
 		<Dialog
@@ -326,9 +335,11 @@ export function BuyDialogView({
 							}
 							onClick={() => pay({ offer, recipient: to })}
 						>
-							{affordable
-								? `Pay ${charge} and order`
-								: `Not enough ${offer.currency}`}
+							{affordable ? (
+								<>Pay {charge} and order</>
+							) : (
+								`Not enough ${offer.currency}`
+							)}
 						</Button>
 					) : (
 						<Button

@@ -23,6 +23,7 @@ import { XIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { profileHref } from "@/components/site/user-chip";
@@ -233,7 +234,10 @@ export function OrdersQueue({
 										) : null}
 									</TableCell>
 									<TableCell className="text-right tabular-nums">
-										{chargeLabel(order.currency, order.price)}
+										<CurrencyAmount
+											amount={order.price}
+											currency={order.currency}
+										/>
 									</TableCell>
 									<TableCell>
 										<span

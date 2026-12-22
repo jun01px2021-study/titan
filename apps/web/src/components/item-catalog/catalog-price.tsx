@@ -30,7 +30,11 @@ export function CatalogPrice({
 				/>
 				{onSale ? (
 					<s className="text-muted-foreground text-xs">
-						<CurrencyAmount amount={item.price} currency={item.currency} />
+						<CurrencyAmount
+							amount={item.price}
+							className="line-through"
+							currency={item.currency}
+						/>
 					</s>
 				) : null}
 			</span>

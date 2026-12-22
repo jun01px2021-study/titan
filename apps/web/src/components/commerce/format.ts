@@ -1,4 +1,4 @@
-import { formatCredits, formatMoney, formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/lib/format";
 
 import type {
 	BillingHistory,
@@ -48,8 +48,6 @@ export function goalSummary(goal: MonthlyGoal) {
 export const formatRefined = (refined: number) =>
 	refined.toFixed(2).replace(TRAILING_ZERO_DECIMALS, "");
 
-export const formatGems = (gems: number) => `${formatNumber(gems)} gems`;
-
 export const STATUS_LABEL: Record<OrderStatus, string> = {
 	awaiting_payment: "Awaiting payment",
 	awaiting_trade: "Waiting for staff",
@@ -60,10 +58,11 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 	refunded: "Refunded",
 };
 
-export interface OrderLine {
-	label: string;
-	sign: "+" | "-";
-}
+/** Goods in words, or an amount of a site currency (credits in cents). */
+export type OrderLine = { sign: "+" | "-" } & (
+	| { label: string }
+	| { amount: number; currency: "credits" | "gems" }
+);
 
 /** "You get / you give" lines per order type (history.php display rules). */
 export function describeOrder(o: ExchangeOrder): {
@@ -76,14 +75,15 @@ export function describeOrder(o: ExchangeOrder): {
 			return {
 				get: { label: `${formatRefined(refined)} Refined Metal`, sign: "+" },
 				give: {
-					label: formatGems(o.gemsSpent || Math.round(refined * 1000)),
+					amount: o.gemsSpent || Math.round(refined * 1000),
+					currency: "gems",
 					sign: "-",
 				},
 			};
 		}
 		case "Buy Gems":
 			return {
-				get: { label: formatGems(o.amount), sign: "+" },
+				get: { amount: o.amount, currency: "gems", sign: "+" },
 				give: {
 					// A metal order states its metal; older rows only have the gems.
 					label: `${formatRefined(o.metalRefined || o.amount / 1000)} Refined Metal`,
@@ -92,12 +92,12 @@ export function describeOrder(o: ExchangeOrder): {
 			};
 		case "Sell Gems":
 			return {
-				get: { label: `${formatCredits(o.amount * 30)} credits`, sign: "+" },
-				give: { label: formatGems(o.amount), sign: "-" },
+				get: { amount: o.amount * 30, currency: "credits", sign: "+" },
+				give: { amount: o.amount, currency: "gems", sign: "-" },
 			};
 		case "Buy Credits":
 			return {
-				get: { label: `${formatCredits(o.amount)} credits`, sign: "+" },
+				get: { amount: o.amount, currency: "credits", sign: "+" },
 				give: o.metalRefined
 					? {
 							label: `${formatRefined(o.metalRefined)} Refined Metal`,

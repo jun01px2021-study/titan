@@ -29,9 +29,8 @@ import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
 import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
-import { Credits } from "@/components/core/num";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
@@ -41,17 +40,10 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
-import {
-	boughtWords,
-	buyGift,
-	buyLabel,
-	type Kind,
-	priceLabel,
-} from "./gift-purchase";
+import { boughtWords, buyGift, currencyOf, type Kind } from "./gift-purchase";
 import {
 	useAttemptKeys,
 	useCommerceMeta,
@@ -214,17 +206,10 @@ function Section({
 									variant="secondary"
 								>
 									{kind === "exppack" ? null : <GiftIcon />}
-									{kind === "giftcard" ? (
-										<CreditsIcon className="size-3.5" />
-									) : (
-										<GemsIcon className="size-3.5" />
-									)}
-									{kind === "giftcard"
-										? priceLabel(kind, item.price)
-										: formatNumber(item.price)}
-									<span className="sr-only">
-										{kind === "giftcard" ? " credits" : " gems"}
-									</span>
+									<CurrencyAmount
+										amount={item.price}
+										currency={currencyOf(kind)}
+									/>
 								</Button>
 							}
 							item={item}
@@ -414,14 +399,16 @@ function GiftDialog({
 									buy.mutate();
 								}}
 							>
-								{kind === "giftcard" && affordable ? (
+								{affordable ? (
 									<>
-										Send for
-										<CreditsIcon className="size-4 scale-100" />
-										<Credits cents={item.price} />
+										{kind === "exppack" ? "Buy" : "Send"} for
+										<CurrencyAmount
+											amount={item.price}
+											currency={currencyOf(kind)}
+										/>
 									</>
 								) : (
-									buyLabel(kind, item.price, affordable)
+									`Not enough ${currencyOf(kind)}`
 								)}
 							</Button>
 						) : (

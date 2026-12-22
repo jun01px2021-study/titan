@@ -7,10 +7,11 @@ import {
 } from "@hype/ui/components/tooltip";
 import { ArrowDownLeftIcon, ArrowUpRightIcon, HashIcon } from "lucide-react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Highlight } from "@/components/site/highlight";
 
 import { CancelWithdrawalButton } from "./cancel-withdrawal";
-import { describeOrder } from "./format";
+import { describeOrder, type OrderLine } from "./format";
 import { OrderStatusBadge } from "./item-visuals";
 import type { ExchangeOrder } from "./types";
 
@@ -50,6 +51,19 @@ export function OrderList({
 				</div>
 			))}
 		</div>
+	);
+}
+
+/** "+[gem] 1,000" for a site currency, "-2 Refined Metal" for goods. */
+function LineText({ line }: { line: OrderLine }) {
+	return "currency" in line ? (
+		<CurrencyAmount
+			amount={line.amount}
+			currency={line.currency}
+			sign={line.sign}
+		/>
+	) : (
+		`${line.sign}${line.label}`
 	);
 }
 
@@ -96,13 +110,11 @@ function OrderRow({
 			</div>
 			<div className="text-right">
 				<p className="font-medium text-sm tabular-nums">
-					{get.sign}
-					{get.label}
+					<LineText line={get} />
 				</p>
 				{give ? (
 					<p className="text-muted-foreground text-xs tabular-nums">
-						{give.sign}
-						{give.label}
+						<LineText line={give} />
 					</p>
 				) : null}
 				{order.cancellable ? (

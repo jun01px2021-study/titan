@@ -19,19 +19,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { CurrencyIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CardArt } from "@/components/site/card-art";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { itemArt } from "@/components/tradebot/panel/view";
 import { api } from "@/lib/api-client";
-import {
-	countLabel,
-	formatCredits,
-	formatDate,
-	formatNumber,
-} from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -51,10 +45,9 @@ const DESK_KEY = ["commerce", "metal"] as const;
 const GEM_PACKS = [1, 5, 10, 30];
 
 const refinedLabel = (n: number) => `${formatNumber(n)} Refined Metal`;
-const payout = (order: Pick<MetalOrder, "amount" | "want">) =>
-	order.want === "credits"
-		? formatCredits(order.amount, { unit: true })
-		: countLabel(order.amount, "gem");
+const payout = (order: Pick<MetalOrder, "amount" | "want">) => (
+	<CurrencyAmount amount={order.amount} currency={order.want} />
+);
 
 /** The player's metal order and the rates of the orders staff check. */
 export function useDesk() {
@@ -196,12 +189,18 @@ function BuyGemsCard({ desk, place }: { desk: MetalDesk; place: Place }) {
 			<CardHeader>
 				<CardTitle>Buy gems with Refined Metal</CardTitle>
 				<CardDescription>
-					1 Refined Metal = <Num value={gemsPerRefined} /> gems. {HOW}
+					1 Refined Metal ={" "}
+					<CurrencyAmount amount={gemsPerRefined} currency="gems" />. {HOW}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-2">
 				<ConvertRow
-					get={countLabel(amount.n * gemsPerRefined, "gem")}
+					get={
+						<CurrencyAmount
+							amount={amount.n * gemsPerRefined}
+							currency="gems"
+						/>
+					}
 					give={refinedLabel(amount.n)}
 					input={
 						<Input
@@ -246,17 +245,17 @@ function Packs({ desk, place }: { desk: MetalDesk; place: Place }) {
 	const { creditPackages, gemsPerRefined, maxRefined, order } = desk;
 	const packs = [
 		...GEM_PACKS.filter((refined) => refined <= maxRefined).map((refined) => ({
+			amount: refined * gemsPerRefined,
 			bonus: 0,
-			get: countLabel(refined * gemsPerRefined, "gem"),
 			refined,
 			want: "gems" as const,
 		})),
 		...creditPackages.map((p) => ({
+			amount: p.creditsCents,
 			// Against the same metal taken as gems and converted to credits.
 			bonus: gemCents
 				? p.creditsCents - p.refined * gemsPerRefined * gemCents
 				: 0,
-			get: formatCredits(p.creditsCents, { unit: true }),
 			refined: p.refined,
 			want: "credits" as const,
 		})),
@@ -277,16 +276,13 @@ function Packs({ desk, place }: { desk: MetalDesk; place: Place }) {
 								</span>
 								<ArrowRightIcon aria-hidden="true" className="size-3.5" />
 							</p>
-							<p className="flex items-center gap-1.5 font-display font-extrabold text-lg uppercase tabular-nums leading-tight">
-								<CurrencyIcon
-									className="size-5"
-									currency={pack.want === "gems" ? "gems" : "credits"}
-								/>
-								{pack.get}
+							<p className="font-display font-extrabold text-lg leading-tight">
+								<CurrencyAmount amount={pack.amount} currency={pack.want} />
 							</p>
 							{pack.bonus > 0 ? (
 								<p className="text-success text-xs">
-									<Credits cents={pack.bonus} /> more than converting the gems
+									<CurrencyAmount amount={pack.bonus} currency="credits" /> more
+									than converting the gems
 								</p>
 							) : null}
 						</div>

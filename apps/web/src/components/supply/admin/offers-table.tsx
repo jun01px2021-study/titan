@@ -27,7 +27,7 @@ import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { hoursLabel, linesLabel, priceLabel, utcLabel } from "../format";
+import { hoursLabel, linesLabel, utcLabel } from "../format";
 import { OfferForm } from "./offer-form";
 import { RestockDialog } from "./restock-dialog";
 import { offersQuery } from "./supply-filters";
@@ -146,11 +146,7 @@ function OfferRow({
 				</p>
 			</TableCell>
 			<TableCell className="text-right tabular-nums">
-				{offer.currency === "gems" ? (
-					<CurrencyAmount amount={offer.price} currency="gems" />
-				) : (
-					priceLabel(offer.currency, offer.price)
-				)}
+				<CurrencyAmount amount={offer.price} currency={offer.currency} />
 			</TableCell>
 			<TableCell className="tabular-nums">
 				{offer.stock

@@ -17,7 +17,6 @@ import {
 	orderBlock,
 	orderHours,
 	percentOff,
-	priceLabel,
 	stockPercent,
 	toUtcInput,
 	travelled,
@@ -30,8 +29,6 @@ const DAY = 24 * HOUR;
 
 describe("supply format", () => {
 	test("prices name their currency", () => {
-		expect(priceLabel("credits", 450)).toBe("$4.50");
-		expect(priceLabel("gems", 1250)).toBe("1,250 gems");
 		expect(chargeLabel("credits", 450)).toBe("$4.50 credits");
 		expect(chargeLabel("gems", 250)).toBe("250 gems");
 	});

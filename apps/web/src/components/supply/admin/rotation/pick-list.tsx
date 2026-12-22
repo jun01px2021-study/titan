@@ -5,7 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { formatNumber } from "@/lib/format";
 
-import { hoursLabel, priceLabel } from "../../format";
+import { hoursLabel } from "../../format";
 import type { OrdersOfferFilter } from "../orders-queue";
 import { ItemThumb, itemName } from "./item-thumb";
 
@@ -16,15 +16,15 @@ export function PickPrice({ pick }: { pick: SupplyDropPick }) {
 			{pick.compareAtPrice === null ? null : (
 				<s className="text-muted-foreground text-xs">
 					<span className="sr-only">Shop price </span>
-					{priceLabel(pick.currency, pick.compareAtPrice)}
+					<CurrencyAmount
+						amount={pick.compareAtPrice}
+						className="line-through"
+						currency={pick.currency}
+					/>
 				</s>
 			)}
 			<span className="font-medium">
-				{pick.currency === "gems" ? (
-					<CurrencyAmount amount={pick.price} currency="gems" />
-				) : (
-					priceLabel(pick.currency, pick.price)
-				)}
+				<CurrencyAmount amount={pick.price} currency={pick.currency} />
 			</span>
 			{pick.discount ? (
 				<span className="rounded-full bg-success/15 px-1.5 font-medium text-success text-xs">

@@ -11,6 +11,7 @@ import {
 	useState,
 } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
@@ -99,8 +100,7 @@ function Plot({
 			<p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
 				<span className="text-muted-foreground">{dayLabel(day.date)}</span>
 				<span className="font-semibold">
-					{formatAmount(currency, day.balance)}
-					{currency === "credits" ? null : ` ${label}`}
+					<CurrencyAmount amount={day.balance} currency={currency} />
 				</span>
 				<span className="text-success">
 					In {formatSigned(currency, day.in)}

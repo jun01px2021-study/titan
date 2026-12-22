@@ -2,14 +2,13 @@
 
 import type { SupplyOrder } from "@hype/contracts/supply";
 import { cn } from "@hype/ui/lib/utils";
-
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatDateTime } from "@/lib/format";
 
 import { DeliveryTrack } from "./delivery-track";
-import { chargeLabel, linesLabel, ORDER_STATUS_LABEL } from "./format";
+import { linesLabel, ORDER_STATUS_LABEL } from "./format";
 import { useMomentLabels } from "./moment-label";
 import { TimeLeft } from "./time-left";
 
@@ -23,7 +22,9 @@ const STATUS_TONE: Record<SupplyOrder["status"], string> = {
 
 /** What the closed states did with the money, in words. */
 function Outcome({ order }: { order: SupplyOrder }) {
-	const amount = chargeLabel(order.currency, order.price);
+	const amount = (
+		<CurrencyAmount amount={order.price} currency={order.currency} />
+	);
 	if (order.status === "cancelled") {
 		return (
 			<p className="text-muted-foreground text-sm">
@@ -67,7 +68,9 @@ export function OrderRow({
 }) {
 	const { moment } = useMomentLabels();
 	const travelling = order.status === "queued" || order.status === "delivered";
-	const amount = chargeLabel(order.currency, order.price);
+	const amount = (
+		<CurrencyAmount amount={order.price} currency={order.currency} />
+	);
 	return (
 		<li className="space-y-3 rounded-xl bg-card p-3 sm:p-4">
 			<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -78,12 +81,7 @@ export function OrderRow({
 					<p className="text-muted-foreground text-sm">
 						{linesLabel(order.items)}
 					</p>
-					<p className="flex items-center gap-1 text-muted-foreground text-sm">
-						{order.currency === "credits" ? (
-							<CreditsIcon className="size-3.5" />
-						) : (
-							<GemsIcon className="size-3.5" />
-						)}
+					<p className="text-muted-foreground text-sm">
 						{amount}
 						{order.recipient ? `, a gift for ${order.recipient.name}` : ""}
 					</p>
@@ -100,7 +98,12 @@ export function OrderRow({
 					{order.cancellable ? (
 						<ConfirmButton
 							confirmLabel="Cancel order"
-							description={`${amount} goes back to your balance at once. The order is removed from the delivery queue and nothing arrives.`}
+							description={
+								<>
+									{amount} goes back to your balance at once. The order is
+									removed from the delivery queue and nothing arrives.
+								</>
+							}
 							destructive
 							disabled={cancelling}
 							onConfirm={() => onCancel(order)}

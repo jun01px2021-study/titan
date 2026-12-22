@@ -13,11 +13,10 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** "$4.50" for credits (cents), "250 gems" for gems. */
-export const priceLabel = (currency: string, price: number): string =>
-	currency === "gems" ? `${formatNumber(price)} gems` : formatCredits(price);
-
-/** The same with the unit spelled out: "$4.50 credits", "250 gems". */
+/**
+ * "$4.50 credits" (cents) or "250 gems", for toasts and other plain text. On
+ * screen a price is a `CurrencyAmount`.
+ */
 export const chargeLabel = (currency: string, price: number): string =>
 	currency === "gems"
 		? `${formatNumber(price)} gems`

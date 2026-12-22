@@ -14,6 +14,7 @@ import {
 } from "@/components/admin/kit/controls";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
@@ -121,7 +122,7 @@ function QueueRow({
 				</p>
 			</div>
 			<p className="shrink-0 font-display font-extrabold text-lg uppercase tabular-nums">
-				{payout(order)}
+				<CurrencyAmount amount={order.amount} currency={order.want} />
 			</p>
 			<div className="flex shrink-0 flex-wrap items-center gap-1.5">
 				{order.user.tradeUrl ? (
