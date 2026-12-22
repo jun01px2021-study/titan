@@ -22,6 +22,7 @@ import { callback, fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { historyBriefs } from "../inventory/history-briefs";
 import { cached } from "../stats/cache";
+import { HAS_PRICE } from "./browse-index";
 import { topOrderByItem } from "./buy-order-views";
 import {
 	cursorFilterEffect,
@@ -158,7 +159,7 @@ const readListingOverview = Effect.gen(function* () {
 			forItems: number;
 			minPrice: number | null;
 		}>([
-			{ $match: { status: "active" } },
+			{ $match: { status: "active", ...HAS_PRICE } },
 			{
 				$group: {
 					_id: "$itemId",
@@ -266,6 +267,8 @@ export const listingsForItemEffect = Effect.fn("market.listingsForItem")(
 						forItems: kind === "items" ? true : { $ne: true },
 						itemId: toObjectId(itemId),
 						status: "active",
+						// Only the first page: a cursor's price range has no such rows.
+						...(cursor ? {} : HAS_PRICE),
 					},
 					after,
 				],
@@ -304,9 +307,17 @@ export const listingsOfUserEffect = Effect.fn("market.listingsOfUser")(
 		viewerId: Id | null = userId
 	) {
 		const after = yield* cursorFilterEffect(cursor, "createdAt", -1);
+		const own = String(viewerId) === String(userId);
 		const docs = yield* fromPromise(() =>
 			MarketListingModel.find({
-				$and: [{ sellerId: toObjectId(userId), status: "active" }, after],
+				$and: [
+					{
+						sellerId: toObjectId(userId),
+						status: "active",
+						...(own ? {} : HAS_PRICE),
+					},
+					after,
+				],
 			})
 				.sort([
 					["createdAt", -1],

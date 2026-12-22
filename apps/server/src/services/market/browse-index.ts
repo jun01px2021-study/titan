@@ -17,6 +17,14 @@ import { type ItemView, loadItemViews, type ObjectId } from "./common";
 export const BROWSE_INDEX_CACHE_KEY = "market:overview:browse";
 export const BROWSE_INDEX_TTL_MS = 15_000;
 
+/**
+ * Listings somebody can buy or trade for. Five listings of the old site have
+ * no price (packages/db models/market.ts): a buy of them is refused, so
+ * buyers do not see them ("$0.00"); their seller still does, to take the item
+ * back. A listing that asks for items always has a price, 0 or more on top.
+ */
+export const HAS_PRICE = { price: { $gte: 0 } };
+
 export interface BrowseEntry {
 	/** Active listings of the item, of both kinds. */
 	count: number;
@@ -39,7 +47,7 @@ interface GroupRow {
 
 async function readBrowseIndex(): Promise<BrowseEntry[]> {
 	const groups = await MarketListingModel.aggregate<GroupRow>([
-		{ $match: { status: "active" } },
+		{ $match: { status: "active", ...HAS_PRICE } },
 		{
 			$group: {
 				_id: "$itemId",

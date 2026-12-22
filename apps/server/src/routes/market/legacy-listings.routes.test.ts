@@ -126,4 +126,19 @@ describe("a legacy listing without a price", () => {
 			expect(l.forItems || Number.isFinite(l.price)).toBe(true);
 		}
 	});
+
+	test("buyers do not see it, its seller does", async () => {
+		const { beta, seller, viewer } = fx();
+		const page = await ok<ItemListings>(`/listings/item/${beta}`);
+		expect(page.listings.map((l) => l.price)).toEqual([1500, 1501, 2000]);
+
+		const more = await ok<{ items: Listing[] }>(
+			`/items/${beta}/listings`,
+			viewer
+		);
+		expect(more.items.map((l) => l.price)).toEqual([1500, 1501, 2000]);
+
+		const mine = await ok<{ items: Listing[] }>("/listings/mine", seller);
+		expect(mine.items.some((l) => l.price === undefined)).toBe(true);
+	});
 });
