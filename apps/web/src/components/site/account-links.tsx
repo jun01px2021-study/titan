@@ -54,7 +54,6 @@ import {
 	HistoryIcon,
 	InfoIcon,
 	LayersIcon,
-	LibraryIcon,
 	LifeBuoyIcon,
 	Link2Icon,
 	LockIcon,
@@ -199,7 +198,6 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/worldmap": GlobeIcon,
 	[DOCS_URL]: BookOpenIcon,
 	[RELEASES_URL]: SparklesIcon,
-	[EXTERNAL_LINKS.universe]: LibraryIcon,
 	[EXTERNAL_LINKS.discord]: MessageCircleIcon,
 	[EXTERNAL_LINKS.steamGroup]: UsersIcon,
 };

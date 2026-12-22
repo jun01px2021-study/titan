@@ -12,7 +12,6 @@ import {
 	ImagesIcon,
 	InfoIcon,
 	LibraryBigIcon,
-	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
 	MessageCircleIcon,
@@ -196,15 +195,6 @@ export const navGroups: NavGroup[] = [
 				icon: InfoIcon,
 				keywords: ["landing", "welcome", "what is titan", "front page"],
 				title: "About Titan",
-			},
-			{
-				// The Titan Universe guide on universe.titan.tf (GitBook): a row
-				// of More from Titan in the account menu ("Explore" signed out).
-				external: true,
-				href: EXTERNAL_LINKS.universe,
-				icon: LibraryIcon,
-				keywords: ["wiki", "guide", "game modes", "gamemodes", "lore"],
-				title: "Universe",
 			},
 			{
 				// Titan 3's release notes (#1421): the site's own patch notes are

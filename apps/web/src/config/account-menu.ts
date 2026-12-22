@@ -52,14 +52,12 @@ export const ACCOUNT_MENU_HREFS: {
 		// We are Titan and Sponsored servers are pages of the Community tab
 		// (Creator sponsorship is in Help and support, #1334), the HUD
 		// builder a tab of Studio (#742, 18 Dec).
-		// Universe is the old guide on universe.titan.tf (#479). Discord and
-		// the Steam group came from the menu's foot (#1054).
+		// Discord and the Steam group came from the menu's foot (#1054).
 		hrefs: [
 			"/about",
 			"/history",
 			// The release notes on GitHub (#1421).
 			RELEASES_URL,
-			EXTERNAL_LINKS.universe,
 			EXTERNAL_LINKS.discord,
 			EXTERNAL_LINKS.steamGroup,
 			"/apply",

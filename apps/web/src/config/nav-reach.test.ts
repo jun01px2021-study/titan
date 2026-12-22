@@ -176,7 +176,6 @@ describe("site navigation", () => {
 			"/about",
 			"/history",
 			"https://github.com/titantf/titan/releases",
-			"https://universe.titan.tf",
 			"https://discord.gg/VxPwYfXduh",
 			"https://steamcommunity.com/groups/titantf",
 			"/apply",
@@ -185,9 +184,8 @@ describe("site navigation", () => {
 		// The landing for signed-in players (#452); signed out, `/` is the landing.
 		const about = findNavLink("/about");
 		expect([about?.title, about?.auth]).toEqual(["About Titan", true]);
-		// Universe (#479) is our own host: it loads in this tab.
-		const universe = findNavLink("https://universe.titan.tf");
-		expect([universe?.title, universe?.external]).toEqual(["Universe", true]);
+		// The old Universe guide is part of the docs (#1508): no row, no search.
+		expect(findNavLink("https://universe.titan.tf")).toBeUndefined();
 		// GitHub (#1421), Discord and the Steam group (#1054) are third
 		// parties: a new tab.
 		for (const [href, title] of [

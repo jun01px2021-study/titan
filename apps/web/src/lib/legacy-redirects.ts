@@ -9,11 +9,6 @@ export const EXTERNAL_LINKS = {
 	discord: "https://discord.gg/VxPwYfXduh",
 	/** Steam group. */
 	steamGroup: "https://steamcommunity.com/groups/titantf",
-	/**
-	 * The Titan Universe guide (game modes, items, events and history; GitBook
-	 * on our own host, so it opens in the same tab).
-	 */
-	universe: "https://universe.titan.tf",
 } as const;
 
 /**
@@ -253,6 +248,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/ucp", "/downloads"],
 	// The word people type for it (#1441); the launcher is on /downloads.
 	["/launcher", "/downloads"],
+	// The old Titan Universe guide: the docs are the one guide (#1508).
+	["/universe", "/docs"],
 ];
 
 /**
@@ -272,7 +269,6 @@ export const EXTERNAL_REDIRECTS: [string, string][] = [
 	["/issue", SHORT_LINK_TARGETS.issues],
 	["/issues", SHORT_LINK_TARGETS.issues],
 	["/manual", SHORT_LINK_TARGETS.manual],
-	["/universe", EXTERNAL_LINKS.universe],
 	["/twt", SHORT_LINK_TARGETS.twitter],
 	["/twitter", SHORT_LINK_TARGETS.twitter],
 	["/yt", SHORT_LINK_TARGETS.youtube],

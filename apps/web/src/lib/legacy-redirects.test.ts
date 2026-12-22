@@ -207,10 +207,11 @@ describe("legacy redirects", () => {
 			// An external short link must not shadow a real page.
 			expect(segments.has(firstSegment(source)), source).toBe(false);
 		}
-		// The Titan Universe guide has no page here (#479).
-		expect(new Map(EXTERNAL_REDIRECTS).get("/universe")).toBe(
-			"https://universe.titan.tf"
-		);
+	});
+
+	test("the old Universe guide leads to the docs (#1508)", () => {
+		expect(new Map(LEGACY_REDIRECTS).get("/universe")).toBe("/docs");
+		expect(served("/docs")).toBe(true);
 	});
 
 	test("the old Jobs link leads to staff applications", () => {
