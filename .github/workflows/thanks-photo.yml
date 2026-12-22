@@ -1,0 +1,58 @@
+# The /thanks group photo (#1471, scripts/ci/thanks-photo.mjs), started by
+# hand: `shoot` takes the ready-made picture of everyone from the live page's
+# 3D view, `measure` logs the page's size and load time. Reads the public
+# site only: no secrets, never pushes. Download the artifact, look, commit.
+#   gh workflow run thanks-photo.yml -f mode=shoot
+#   gh run download <run id> -n thanks-photo-shoot-desktop
+name: Thanks photo
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "shoot (the picture) or measure (size and load time)"
+        required: true
+        default: "measure"
+        type: choice
+        options:
+          - measure
+          - shoot
+
+permissions:
+  contents: read
+
+jobs:
+  photo:
+    name: ${{ inputs.mode }} ${{ matrix.size }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        size:
+          - desktop
+          - phone
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci/thanks-photo.mjs
+          sparse-checkout-cone-mode: false
+      - name: Run
+        env:
+          PHOTO_MODE: ${{ inputs.mode }}
+          PHOTO_OUT: ${{ github.workspace }}/photo
+          PHOTO_SIZE: ${{ matrix.size }}
+        run: |
+          mkdir -p /tmp/photo-run && cd /tmp/photo-run
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright-core@1.65.2 sharp@0.35.6 > /dev/null
+          cp "$GITHUB_WORKSPACE/scripts/ci/thanks-photo.mjs" .
+          HOME=/root node thanks-photo.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: thanks-photo-${{ inputs.mode }}-${{ matrix.size }}
+          path: photo/
+          if-no-files-found: error
+          retention-days: 7
