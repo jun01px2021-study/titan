@@ -3,12 +3,14 @@
 // not a moderation tool — see docs/staff-roles.md. Staff whose grant is
 // limited to some servers see and reach only those (docs/game/STAFF-SYNC.md).
 
+import { heldMapInCommand, heldMapMessage } from "@hype/contracts/held-maps";
 import { redactRcon, redactRconOutput } from "@hype/contracts/staff-rcon";
 import { GameServerModel, ProfileModel, RconCommandModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
 	type AppEnv,
+	badRequest,
 	currentProfile,
 	currentUser,
 	notFound,
@@ -152,6 +154,10 @@ export const rconRoutes = new Hono<AppEnv>()
 				.lean();
 			if (!server) {
 				throw notFound("Server not found");
+			}
+			const held = heldMapInCommand(command);
+			if (held) {
+				throw badRequest(heldMapMessage(held));
 			}
 			const doc = await queueRconCommand({
 				command,
