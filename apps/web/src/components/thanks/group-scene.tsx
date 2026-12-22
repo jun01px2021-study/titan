@@ -60,6 +60,7 @@ async function fetchLooks(
 export function GroupScene({
 	cheerRef,
 	focus,
+	nameOf,
 	onDressed,
 	onFocus,
 }: {
@@ -67,6 +68,8 @@ export function GroupScene({
 	cheerRef: { current: ((key: string) => void) | null };
 	/** The guest picked in the name list: their name shows. */
 	focus: string | null;
+	/** The name over a guest's head, the same as in the list. */
+	nameOf: (guest: GatheringGuest) => string;
 	/** Told each guest's class once the looks are in. */
 	onDressed: (classes: ReadonlyMap<string, TfClass>) => void;
 	onFocus: (key: string | null) => void;
@@ -275,7 +278,7 @@ export function GroupScene({
 								}
 							}}
 						>
-							{guest.name}
+							{nameOf(guest)}
 						</span>
 					);
 				})}

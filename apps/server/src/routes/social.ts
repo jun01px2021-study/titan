@@ -14,6 +14,7 @@ import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
 import { linkCardRoutes } from "./social/link-cards";
 import { newsRoutes } from "./social/news";
+import { playerCardRoutes } from "./social/players";
 import { profileBanRoutes } from "./social/profile-bans";
 import { profileRoutes } from "./social/profiles";
 import { rssRoutes } from "./social/rss";
@@ -36,6 +37,7 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)
 	.route("/levels", levelRoutes)
+	.route("/players", playerCardRoutes)
 	.route("/streaks", streakRoutes)
 	// Staff console posts manager (mod and up).
 	.route("/staff", socialStaffRoutes)

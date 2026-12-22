@@ -109187,6 +109187,71 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/social/players": {
+			"get": {
+				"operationId": "get_api_social_players",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"players": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {
+												"type": "object",
+												"properties": {
+													"avatar": {"type":"string"},
+													"level": {"type":"number"},
+													"name": {"type":"string"},
+													"rebirths": {"type":"number"},
+													"steamId": {"type":"string"}
+												},
+												"required": ["avatar","level","name","steamId"],
+												"additionalProperties": {}
+											}
+										}
+									},
+									"required": ["players"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Name, picture, level, flair, role mark and guild tag by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "ids",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":1800}
+					}
+				]
+			}
+		},
 		"/api/social/posts": {
 			"post": {
 				"operationId": "post_api_social_posts",

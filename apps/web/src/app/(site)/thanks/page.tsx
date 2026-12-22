@@ -1,6 +1,9 @@
+import type { PlayerCards } from "@hype/contracts/social";
 import type { Metadata } from "next";
 
+import { GUEST_STEAM_IDS, guestPlayers } from "@/components/thanks/guests";
 import { ThanksPage } from "@/components/thanks/thanks-page";
+import { apiGetPublicOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -12,9 +15,13 @@ export const metadata: Metadata = pageMetadata({
 
 /**
  * /thanks (#1354): the thank-you page for the 2026 Gathering and the year.
- * The guest list is fixed (components/thanks/guests.ts); each player's look
- * is read in the browser when the photo nears the screen.
+ * The guest list is fixed (components/thanks/guests.ts). Their pictures,
+ * names, levels and marks are read here in one request (#1470); each player's
+ * look is read in the browser when the photo nears the screen.
  */
-export default function ThanksRoute() {
-	return <ThanksPage />;
+export default async function ThanksRoute() {
+	const cards = await apiGetPublicOrNull<PlayerCards>("/api/social/players", {
+		ids: GUEST_STEAM_IDS.join(","),
+	}).catch(() => null); // the list still stands with the names we have
+	return <ThanksPage players={guestPlayers(cards)} />;
 }

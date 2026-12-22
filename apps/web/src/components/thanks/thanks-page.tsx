@@ -6,6 +6,8 @@
 // photo in 3D (group-scene.tsx), every guest's name, a thank-you for the
 // year and what comes next on Titan 3. Site fonts only.
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
+import type { PlayerCard } from "@hype/contracts/social";
 import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
@@ -13,10 +15,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 
-import { classTitle } from "@/components/tf2/classes";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
 import { GroupScene } from "./group-scene";
+import { GuestCard } from "./guest-card";
 import { GATHERING, type GatheringGuest, GUESTS, guestKey } from "./guests";
 
 const DISPLAY = "font-display font-black uppercase";
@@ -25,21 +27,6 @@ const KICKER = "font-bold font-display text-sm uppercase tracking-[0.12em]";
 const inGame = GUESTS.filter((guest) => guest.steamId).length;
 const finished = GUESTS.filter((guest) => guest.finished).length;
 const host = GUESTS.find((guest) => guest.host);
-
-/** Under a name: host, finished the pack, and the class they stand as. */
-function metaOf(guest: GatheringGuest, cls: TfClass | undefined): string {
-	const parts: string[] = [];
-	if (guest.host) {
-		parts.push("Host");
-	}
-	if (guest.finished) {
-		parts.push("Finished the pack");
-	}
-	if (cls) {
-		parts.push(classTitle(cls));
-	}
-	return parts.join(" · ");
-}
 
 function Pill({
 	children,
@@ -74,12 +61,22 @@ function Pill({
 	);
 }
 
-export function ThanksPage() {
+export function ThanksPage({
+	players,
+}: {
+	/** Live player cards by SteamID64; a Discord-only guest has none. */
+	players: Record<string, PlayerCard>;
+}) {
 	const [focus, setFocus] = useState<string | null>(null);
 	const [classes, setClasses] = useState<ReadonlyMap<string, TfClass>>(
 		new Map()
 	);
 	const cheerRef = useRef<((key: string) => void) | null>(null);
+	const playerOf = (guest: GatheringGuest): PlayerCard | undefined =>
+		guest.steamId ? players[guest.steamId] : undefined;
+	/** Their name today, else the one they came with. */
+	const nameOf = (guest: GatheringGuest): string =>
+		plainPlayerName(playerOf(guest)?.name) || guest.name;
 
 	return (
 		<div className="thx">
@@ -107,7 +104,7 @@ export function ThanksPage() {
 					</li>
 					{host ? (
 						<li>
-							Hosted by <strong>{host.name}</strong>
+							Hosted by <strong>{nameOf(host)}</strong>
 						</li>
 					) : null}
 				</ul>
@@ -116,6 +113,7 @@ export function ThanksPage() {
 			<GroupScene
 				cheerRef={cheerRef}
 				focus={focus}
+				nameOf={nameOf}
 				onDressed={setClasses}
 				onFocus={setFocus}
 			/>
@@ -128,28 +126,27 @@ export function ThanksPage() {
 				<h2 className={cn(DISPLAY, "thx-h2")} id="thx-guests">
 					Everyone who came
 				</h2>
+				<p className="thx-hint">
+					Tap a card to make them cheer in the photo. Tap a picture to open
+					their profile.
+				</p>
 				<ul className="thx-names">
 					{GUESTS.map((guest) => {
 						const key = guestKey(guest);
 						return (
-							<li key={key}>
-								<button
-									aria-pressed={focus === key}
-									className="thx-name"
-									onClick={() => {
-										setFocus(key);
-										cheerRef.current?.(key);
-									}}
-									onFocus={() => setFocus(key)}
-									onMouseEnter={() => setFocus(key)}
-									type="button"
-								>
-									<span className="thx-name-text">{guest.name}</span>
-									<span className="thx-name-meta">
-										{metaOf(guest, classes.get(key))}
-									</span>
-								</button>
-							</li>
+							<GuestCard
+								cls={classes.get(key)}
+								guest={guest}
+								key={key}
+								name={nameOf(guest)}
+								on={focus === key}
+								onCheer={() => {
+									setFocus(key);
+									cheerRef.current?.(key);
+								}}
+								onPoint={() => setFocus(key)}
+								player={playerOf(guest)}
+							/>
 						);
 					})}
 				</ul>
