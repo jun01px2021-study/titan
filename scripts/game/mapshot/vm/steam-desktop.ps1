@@ -20,7 +20,7 @@ function ConvertTo-Keys([string]$Text) {
 	($Text.ToCharArray() | ForEach-Object { if ("+^%~(){}[]".Contains($_)) { "{$_}" } else { "$_" } }) -join ""
 }
 
-$server = New-Object IO.Pipes.NamedPipeServerStream("rig-steam", [IO.Pipes.PipeDirection]::In)
+$server = New-Object IO.Pipes.NamedPipeServerStream("rig-steam", [IO.Pipes.PipeDirection]::In, 1, [IO.Pipes.PipeTransmissionMode]::Byte, [IO.Pipes.PipeOptions]::Asynchronous)
 $wait = $server.BeginWaitForConnection($null, $null)
 if (-not $wait.AsyncWaitHandle.WaitOne(180000)) { Write-Step "no account handed over in 180 s"; exit 1 }
 $server.EndWaitForConnection($wait)
