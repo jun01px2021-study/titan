@@ -225,6 +225,34 @@ describe("listInventory matches the previous $lookup pipeline", () => {
 	}
 });
 
+describe("quick delete", () => {
+	test("leaves out badges and medals, which quick sell still lists", async () => {
+		const holder = new mongoose.Types.ObjectId();
+		const items = await StoreItemModel.create(
+			["Badge", "Medal", "Trail"].map((type) => ({
+				name: `Kept ${type}`,
+				price: 100,
+				quality: "Common",
+				type,
+			}))
+		);
+		await InventoryItemModel.insertMany(
+			items.map((item) => ({ itemId: item._id, userId: holder }))
+		);
+		const typesIn = async (mode: "delete" | "sell") => {
+			const page = await listInventory(holder, {
+				limit: 50,
+				mode,
+				order: 1,
+				page: 1,
+			});
+			return page.items.map((item) => item.type);
+		};
+		expect(await typesIn("delete")).toEqual(["Trail"]);
+		expect(await typesIn("sell")).toEqual(["Badge", "Medal", "Trail"]);
+	});
+});
+
 describe("listInventory reads only the requested page", () => {
 	test("documents examined stay bounded by the page size", async () => {
 		const big = new mongoose.Types.ObjectId();

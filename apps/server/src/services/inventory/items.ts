@@ -5,6 +5,7 @@
 // Rows are created and removed through the item gateway (./item-gateway.ts),
 // which writes the item history in the same transaction.
 import type { SellResult } from "@hype/contracts/inventory";
+import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import {
 	InventoryItemModel,
 	type mongoose,
@@ -245,13 +246,23 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 
 /* --------------------------------- delete --------------------------------- */
 
-/** delete_item.php: permanently trash an unfavourited item. */
+/**
+ * delete_item.php: permanently trash an unfavourited item. A badge or medal
+ * is never deleted, favourited or not (#1469): NOT_DELETABLE.
+ */
 export function deleteItem(
 	owner: Owner,
 	inventoryId: Id
 ): Promise<{ item: SellResult["item"] }> {
 	return withTransaction(async (session) => {
 		const { item, row } = await loadOwned(owner, inventoryId, session);
+		if (isKeepsakeItemType(item.type)) {
+			throw new InventoryError(
+				400,
+				"NOT_DELETABLE",
+				"Badges and medals can't be deleted."
+			);
+		}
 		if (row.favourite) {
 			throw new InventoryError(
 				400,

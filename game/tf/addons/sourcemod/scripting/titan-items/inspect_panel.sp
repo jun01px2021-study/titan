@@ -46,6 +46,15 @@ static void Inspect_Key(Panel panel, int client, int &key, const char[] label, I
 	}
 }
 
+/** The Delete key; a badge or a medal has none, it can never be deleted (#1469). */
+static void Inspect_DeleteKey(Panel panel, int client, int &key)
+{
+	if (!Inspect_TypeContains(client, "Badge") && !Inspect_TypeContains(client, "Medal"))
+	{
+		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+	}
+}
+
 void Inspect_Panel(int client)
 {
 	for (int i = 0; i < sizeof(g_InspectKeys[]); i++)
@@ -92,37 +101,37 @@ void Inspect_Panel(int client)
 	{
 		Inspect_Key(panel, client, key, "Use", Action_Paint);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (usable)
 	{
 		Inspect_Key(panel, client, key, "Use", use);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
 		Inspect_Key(panel, client, key, toggleLabel, toggle);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (equipped || Inspect_IsEquippableType(client) || g_Selected[client].equippable)
 	{
 		Inspect_Key(panel, client, key, toggleLabel, toggle);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (StrEqual(g_Selected[client].type, "Miscellaneous"))
 	{
 		Inspect_Key(panel, client, key, "Use", Action_Use);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (StrEqual(g_Selected[client].type, "Weapon"))
 	{
 		Inspect_Key(panel, client, key, "Draw", Action_Draw);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else
 	{
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	if (key < 6 && Contents_IsChest(client))
 	{

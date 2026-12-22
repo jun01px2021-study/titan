@@ -28,6 +28,10 @@ static void Actions_FailureText(const char[] type, const char[] code, char[] out
 	{
 		strcopy(out, maxlen, "The shop does not buy back this item.");
 	}
+	else if (StrEqual(code, "NOT_DELETABLE"))
+	{
+		strcopy(out, maxlen, "Badges and medals can't be deleted.");
+	}
 	else if (StrEqual(code, "PRICE_CHANGED"))
 	{
 		strcopy(out, maxlen, "The sell price has changed. Please try again.");

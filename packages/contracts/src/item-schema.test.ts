@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	ITEM_LEVEL_MAX,
 	ITEM_TYPE_EXPLANATIONS,
+	isKeepsakeItemType,
 	itemLevelLabel,
 	itemLevelRange,
 	itemLevelRangeLabel,
@@ -17,6 +18,20 @@ function entry(key: string): string {
 	}
 	return text;
 }
+
+describe("isKeepsakeItemType", () => {
+	test("badges and medals, new kinds of them too", () => {
+		for (const type of ["Badge", "Medal", " Medal ", "Limited Badge"]) {
+			expect(isKeepsakeItemType(type)).toBe(true);
+		}
+	});
+
+	test("no other type", () => {
+		for (const type of ["Emote", "Event Coin", "Trash", "", null, undefined]) {
+			expect(isKeepsakeItemType(type)).toBe(false);
+		}
+	});
+});
 
 describe("itemTypeExplanation", () => {
 	test("exact type", () => {

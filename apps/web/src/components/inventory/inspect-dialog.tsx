@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -438,7 +439,7 @@ function ActionBar({
 			>
 				{item.favourite ? <HeartOffIcon /> : <HeartIcon />}
 			</Button>
-			{protectedItem ? null : (
+			{protectedItem || isKeepsakeItemType(item.type) ? null : (
 				<Button
 					disabled={action.isPending}
 					onClick={() => setConfirmDelete(true)}

@@ -1,6 +1,7 @@
 // Read side of the inventory package (inventory grid, inspect).
 // Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
 // cards: ./card-list.ts.
+import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import {
 	itemTypeSearchTexts,
 	storedItemType,
@@ -384,6 +385,8 @@ export async function listInventory(
 		({ item }) =>
 			(!category || item.type === category) &&
 			(!sellOrDelete || item.price > 0) &&
+			// Badges and medals are never deleted (#1469).
+			!(input.mode === "delete" && isKeepsakeItemType(item.type)) &&
 			(!search || matchesSearch(item, search))
 	);
 	const q: PageQuery = {

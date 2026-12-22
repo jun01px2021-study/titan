@@ -94,6 +94,17 @@ export function itemTypeExplanation(
 	return key ? (ITEM_TYPE_EXPLANATIONS[key] ?? null) : null;
 }
 
+/* ------------------------------- keepsakes -------------------------------- */
+
+const KEEPSAKE_TYPE = /\b(badge|medal)s?\b/i;
+
+/**
+ * Badges and medals are keepsakes: their owner can never delete one (#1469).
+ * It goes by the item type, so every new badge and medal is covered.
+ */
+export const isKeepsakeItemType = (type: string | null | undefined): boolean =>
+	KEEPSAKE_TYPE.test(type ?? "");
+
 /* --------------------------------- levels --------------------------------- */
 
 /** TF2 item levels run 1 to 100; the same bounds apply here. */

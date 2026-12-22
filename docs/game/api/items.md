@@ -9,7 +9,7 @@ Owned by this domain. Contract source:
 
 ### `items.delete`
 
-Delete (trash) an owned, unfavourited inventory row (legacy `titan/item/inventory/delete.sp`). Ownership and the favourite guard are checked server-side (`deleteItem`).
+Delete (trash) an owned, unfavourited inventory row (legacy `titan/item/inventory/delete.sp`). Ownership, the favourite guard and the badge and medal rule (`NOT_DELETABLE`) are checked server-side (`deleteItem`).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

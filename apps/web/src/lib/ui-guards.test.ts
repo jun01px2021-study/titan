@@ -174,6 +174,7 @@ describe("accessible triggers", () => {
 		for (const file of [
 			...files,
 			join(SRC, "components/inventory/inventory-browser.tsx"),
+			join(SRC, "components/inventory/inventory-modes.tsx"),
 		]) {
 			for (const match of readFileSync(file, "utf8").matchAll(BUTTON)) {
 				const attrs = match[1] ?? "";

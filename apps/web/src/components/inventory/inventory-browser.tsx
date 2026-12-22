@@ -1,8 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -13,36 +11,19 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
-	useMutation,
 } from "@tanstack/react-query";
-import {
-	HeartIcon,
-	LockIcon,
-	PackageIcon,
-	SearchIcon,
-	ShoppingCartIcon,
-	Trash2Icon,
-	XIcon,
-	ZapIcon,
-} from "lucide-react";
-import type { Route } from "next";
+import { LockIcon, PackageIcon, SearchIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
-import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
 import { CategoryChips } from "@/components/site/category-chips";
@@ -51,8 +32,7 @@ import { QueryState } from "@/components/site/query-state";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
-import { toast } from "@/lib/toast";
+import { formatNumber } from "@/lib/format";
 import { CategorySheetButton } from "./category-filter";
 import {
 	CHESTS,
@@ -71,12 +51,8 @@ import {
 	nextPageOf,
 	pageParams,
 } from "./grid-view";
-import {
-	INVENTORY_KEY,
-	toastError,
-	useDebounced,
-	useInvalidateInventory,
-} from "./hooks";
+import { INVENTORY_KEY, useDebounced } from "./hooks";
+import { ModeAlert, ModeToggles, useQuickAction } from "./inventory-modes";
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
 import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";
@@ -93,98 +69,6 @@ const ChestOpener = dynamic(
 	() => import("./chest-opener").then((m) => m.ChestOpener),
 	{ loading: () => <ItemGridSkeleton /> }
 );
-
-const MODES: {
-	mode: InventoryMode;
-	label: string;
-	hint: string;
-	icon: typeof HeartIcon;
-}[] = [
-	{
-		hint: "Quicksell mode: click on an item to instantly sell it back to the shop",
-		icon: ShoppingCartIcon,
-		label: "Quicksell",
-		mode: "sell",
-	},
-	{
-		hint: "Quick delete mode: click on an item to instantly and permanently delete it",
-		icon: Trash2Icon,
-		label: "Quick delete",
-		mode: "delete",
-	},
-	{
-		hint: "Quick favourite mode: click on an item to instantly (un)favourite it",
-		icon: HeartIcon,
-		label: "Quick favourite",
-		mode: "favourite",
-	},
-	{
-		hint: "Speed favourite mode: similar items are grouped together; click to (un)favourite every copy",
-		icon: ZapIcon,
-		label: "Speed favourite",
-		mode: "group",
-	},
-];
-
-/** What a click on an item does in the quick modes. */
-function useQuickAction(mode: InventoryMode) {
-	const invalidate = useInvalidateInventory();
-	return useMutation({
-		mutationFn: async (row: InventoryRow) => {
-			if (mode === "sell") {
-				const res = await api.post<{ payout: number }>(
-					`/api/inventory/items/${row.id}/sell`
-				);
-				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout)}.`;
-			}
-			if (mode === "delete") {
-				await api.delete(`/api/inventory/items/${row.id}`);
-				return `${row.quality} ${plainText(row.name)} was deleted.`;
-			}
-			if (mode === "group") {
-				await api.post("/api/inventory/items/favourite", {
-					favourite: !row.favourite,
-					itemId: row.itemId,
-				});
-			} else {
-				await api.post(`/api/inventory/items/${row.id}/favourite`, {
-					favourite: !row.favourite,
-				});
-			}
-			return `${row.quality} ${plainText(row.name)} ${row.favourite ? "unfavourited" : "favourited"}.`;
-		},
-		onError: toastError,
-		onSuccess: async (message) => {
-			toast.success(message, {
-				icon: mode === "sell" ? creditsToastIcon : undefined,
-			});
-			await invalidate();
-		},
-	});
-}
-
-/** Says which quick mode is on, with the way out. */
-function ModeAlert({ mode }: { mode: InventoryMode }) {
-	const activeMode = MODES.find((m) => m.mode === mode);
-	return activeMode ? (
-		<Alert className="mb-4">
-			<activeMode.icon />
-			<AlertTitle>{activeMode.label}</AlertTitle>
-			<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-				{activeMode.hint}
-				<Button
-					nativeButton={false}
-					render={<Link href="/inventory" />}
-					size="sm"
-					variant="outline"
-				>
-					<XIcon />
-					Exit {activeMode.label.toLowerCase()}
-				</Button>
-			</AlertDescription>
-		</Alert>
-	) : null;
-}
 
 /** Search and sort are the grid's; the Chests view has neither. */
 function SearchAndSort({
@@ -464,39 +348,6 @@ function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
 		return "Inventory";
 	}
 	return owner.isOwner ? "My Inventory" : `${owner.name}'s Inventory`;
-}
-
-function ModeToggles({ mode }: { mode: InventoryMode }) {
-	return (
-		<div className="flex items-center gap-1">
-			{MODES.map((m) => (
-				<Tooltip key={m.mode}>
-					<TooltipTrigger
-						render={
-							<Button
-								aria-label={m.label}
-								nativeButton={false}
-								render={
-									<Link
-										href={
-											(mode === m.mode
-												? "/inventory"
-												: `/inventory?mode=${m.mode}`) as Route
-										}
-									/>
-								}
-								size="icon-sm"
-								variant={mode === m.mode ? "default" : "outline"}
-							/>
-						}
-					>
-						<m.icon />
-					</TooltipTrigger>
-					<TooltipContent>{m.hint}</TooltipContent>
-				</Tooltip>
-			))}
-		</div>
-	);
 }
 
 function InventoryUnavailable({ error }: { error: ApiError }) {
