@@ -13,6 +13,8 @@
 //   wait-for:<selector>  wait until it shows (30 s at most)
 //   scroll:<selector>    bring it to the top of the page
 //   shot:<name>          a shot now, as <prefix>-<width>-<theme>-<name>.png
+//   type:<text>          type into the field that was clicked last
+//   back                 the browser's Back, then log the address
 //   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
 //   wide                 log what sticks out past the screen's right edge
@@ -153,7 +155,7 @@ async function answerInBrowser(context, name) {
 	await context.route("**/*", async (route) => {
 		const request = route.request();
 		const method = request.method();
-		const { hostname, pathname } = new URL(request.url());
+		const { hostname, pathname, searchParams } = new URL(request.url());
 		const own = hostname === "titan.tf";
 		if (method === "GET" || method === "HEAD") {
 			const read =
@@ -169,7 +171,7 @@ async function answerInBrowser(context, name) {
 				return;
 			}
 			const live = await route.fetch();
-			await route.fulfill({ json: read(await live.json()) });
+			await route.fulfill({ json: read(await live.json(), searchParams) });
 			console.log(`${name}: ${method} ${pathname} answered with test data`);
 			return;
 		}
@@ -285,6 +287,11 @@ function findWide() {
 
 const STEPS = {
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
+	back: async (page, name) => {
+		await page.goBack({ timeout: 30_000, waitUntil: "domcontentloaded" });
+		await page.waitForTimeout(3000);
+		console.log(`${name}: back on ${page.url()}`);
+	},
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
 	measure,
@@ -308,6 +315,7 @@ const STEPS = {
 		page.screenshot({
 			path: join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
 		}),
+	type: (page, _name, text) => page.keyboard.type(text, { delay: 40 }),
 	wait: (page, _name, ms) => page.waitForTimeout(Number(ms)),
 	"wait-for": (page, _name, target) =>
 		page.locator(target).first().waitFor({ timeout: 30_000 }),
@@ -317,7 +325,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|click|measure|refetch|scroll|shot|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|measure|refetch|scroll|shot|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);

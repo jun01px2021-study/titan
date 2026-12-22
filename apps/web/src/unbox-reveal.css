@@ -122,7 +122,7 @@
 		position: relative;
 		z-index: 1;
 		margin-top: calc(var(--ir-w) * 0.03);
-		font-size: calc(var(--ir-w) * 0.058);
+		font-size: max(0.625rem, calc(var(--ir-w) * 0.058));
 		color: rgb(255 255 255 / 0.66);
 	}
 	.ir-level {
@@ -149,7 +149,7 @@
 		width: 100%;
 		padding: calc(var(--ir-w) * 0.035) 0;
 		margin-top: calc(var(--ir-w) * 0.065);
-		font-size: calc(var(--ir-w) * 0.052);
+		font-size: max(0.5625rem, calc(var(--ir-w) * 0.052));
 		font-weight: 800;
 		color: #fff;
 		/* biome-ignore lint/suspicious/noDuplicateProperties: black on light rarities where relative colour works, white otherwise */
@@ -224,6 +224,34 @@
 			),
 			var(--muted);
 		border-radius: 0.75rem;
+	}
+
+	/* The landed card and its words: one below the other, and side by side on
+	   a phone, where the card is as tall as the drawer (50dvh) leaves room for
+	   between the title and the buttons. */
+	.ir-landing {
+		display: flex;
+		flex-shrink: 0;
+		flex-direction: column;
+		gap: 1rem;
+		min-width: 0;
+	}
+	@media (max-width: 639.98px) {
+		.ir-landing[data-landed] {
+			--ir-widest: 10rem;
+			flex-direction: row;
+			align-items: center;
+		}
+		.ir-landing[data-landed][data-many] {
+			--ir-widest: 8.5rem;
+		}
+		.ir-landing .ir-inline {
+			flex: none;
+			padding: 0.5rem;
+		}
+		.ir-landing .ir-card {
+			--ir-w: clamp(7rem, calc((50dvh - 12rem) * 5 / 7), var(--ir-widest));
+		}
 	}
 
 	/* Calm: the face fades in, nothing flies, turns, glints or drifts. */

@@ -10,6 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpIcon, KeyRoundIcon, PackageOpenIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
@@ -37,6 +38,16 @@ export interface OpeningSession {
 
 const chestsLabel = (count: number) =>
 	count === 1 ? "your chest" : `${count} chests`;
+
+/** Under the title; the reel is only spoken of while it rolls. */
+function openingLine(many: boolean, landed: boolean): string {
+	if (!many) {
+		return "It is already in your inventory.";
+	}
+	return landed
+		? "Everything is already in your inventory."
+		: "The reel stops on your best pull. Everything is already in your inventory.";
+}
 
 /**
  * The opening itself: the reel rolls and lands on the won item (on the best
@@ -87,45 +98,53 @@ export function OpeningDialog({
 							? `You unboxed ${results.length} ${many ? "items" : "item"}`
 							: `Opening ${chestsLabel(results.length)}`}
 					</DialogTitle>
-					<DialogDescription>
-						{many
-							? "The reel stops on your best pull. Everything is already in your inventory."
-							: "It is already in your inventory."}
-					</DialogDescription>
+					<DialogDescription>{openingLine(many, landed)}</DialogDescription>
 				</DialogHeader>
 
-				{landed ? (
-					// After the spin the pull turns over on its own card (#852).
-					<div
-						className="ir-inline"
-						style={{ "--rar": color } as CSSProperties}
-					>
-						<ItemRevealCard
-							item={{ ...featured.item, level: featured.level ?? null }}
-							key={featured.inventoryId}
-							size="md"
+				{/* On a phone the landed card stands beside its words, so all of it
+				    fits the half-height drawer (unbox-reveal.css). */}
+				<div
+					className="ir-landing"
+					data-landed={landed ? "" : undefined}
+					data-many={many ? "" : undefined}
+				>
+					{landed ? (
+						// After the spin the pull turns over on its own card (#852).
+						<div
+							className="ir-inline"
+							style={{ "--rar": color } as CSSProperties}
+						>
+							<ItemRevealCard
+								item={{ ...featured.item, level: featured.level ?? null }}
+								key={featured.inventoryId}
+								size="md"
+							/>
+						</div>
+					) : (
+						<ChestReel
+							fillers={fillers}
+							onLanded={() => setLanded(true)}
+							seed={featured.inventoryId}
+							skip={skipped}
+							won={featured.item}
 						/>
-					</div>
-				) : (
-					<ChestReel
-						fillers={fillers}
-						onLanded={() => setLanded(true)}
-						seed={featured.inventoryId}
-						skip={skipped}
-						won={featured.item}
-					/>
-				)}
+					)}
 
-				<OpeningStatus
-					count={results.length}
-					featured={featured}
-					landed={landed}
-					rolled={rolled}
-				/>
+					<OpeningStatus
+						count={results.length}
+						featured={featured}
+						landed={landed}
+						rolled={rolled}
+					/>
+				</div>
 
 				{landed && many ? <HaulGrid results={results} /> : null}
 
-				<div className="flex flex-wrap items-center justify-between gap-3">
+				{/* The name pins it to the drawer's foot on a phone (drawer-phone.css). */}
+				<div
+					className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 max-sm:-mx-4 max-sm:bg-popover max-sm:px-4 max-sm:pt-2"
+					data-slot="opening-footer"
+				>
 					<div className="flex items-center gap-2 text-sm">
 						<Checkbox
 							checked={skipRoll}
@@ -133,7 +152,8 @@ export function OpeningDialog({
 							onCheckedChange={(checked) => onSkipRollChange(checked === true)}
 						/>
 						<label className="text-muted-foreground" htmlFor="chest-skip-roll">
-							Skip the roll next time
+							Skip the roll
+							<span className={cn(landed && "max-sm:sr-only")}> next time</span>
 						</label>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
@@ -170,14 +190,21 @@ function OpeningStatus({
 	rolled: string;
 }) {
 	return (
-		<div aria-live="polite" className="min-h-8 text-center" role="status">
+		<div
+			aria-live="polite"
+			className={cn(
+				"min-h-8 text-center",
+				landed && "max-sm:min-w-0 max-sm:flex-1 max-sm:text-left"
+			)}
+			role="status"
+		>
 			{landed ? (
 				<>
 					<p className="sr-only">
 						{featured.item.quality} {plainText(featured.item.name)},{" "}
 						{itemKindLabel({ ...featured.item, level: featured.level })}
 					</p>
-					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm">
+					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm max-sm:flex-col max-sm:items-start max-sm:gap-2">
 						{count > 1 ? <span>Best pull of {count}</span> : null}
 						{rolled ? <span>{rolled}</span> : null}
 						<ResultPills result={featured} />
@@ -193,7 +220,7 @@ function OpeningStatus({
 /** Every item from a multi-chest open; a tile copies its preview command. */
 function HaulGrid({ results }: { results: ChestResult[] }) {
 	return (
-		<ItemGrid className="max-h-[38vh] overflow-y-auto">
+		<ItemGrid className="shrink-0 sm:max-h-[38vh] sm:overflow-y-auto">
 			{results.map((r) => (
 				<ItemTile
 					badge={
@@ -230,8 +257,10 @@ function LandedActions({
 }) {
 	return (
 		<>
+			{/* For the game's console, so not on a phone. */}
 			{many ? null : (
 				<Button
+					className="max-sm:hidden"
 					onClick={() =>
 						copyToClipboard(previewCommand(featured.item), "Preview command")
 					}

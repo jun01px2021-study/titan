@@ -3,7 +3,7 @@
 // inside the CI browser. The player is made up: no real name, account id,
 // session or inventory. Each set is a function, so every size and theme
 // starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
-// answer; `writes` answers a write, given the path match and the body sent.
+// answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
 // Any other write is blocked by the script.
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
@@ -307,7 +307,7 @@ const CHEST_PULLS = [
 const TEST_CHEST = {
 	...chestItem("Test Chest", "Rare", "golden-key"),
 	function: "Chest",
-	image: "/arcade/fortune/crate.webp",
+	image: "https://titan.tf/arcade/fortune/crate.webp",
 	itemId: "test-chest",
 	levelRange: null,
 	type: "Chest",
@@ -364,6 +364,64 @@ function chestOpen() {
 	};
 }
 
+/** The test player's own backpack: single copies, each with a history page. */
+const OWNED = CHEST_PULLS.map((item, index) => ({
+	...item,
+	count: 1,
+	favourite: false,
+	id: `test-owned-${index}`,
+	level: 87 - index * 9,
+	serial: index + 1,
+}));
+const OWNER = {
+	avatar: "",
+	isOwner: true,
+	maxSlots: 1000,
+	name: "TEST DATA",
+	privateInventory: false,
+	steamId: "0",
+};
+
+/** Your own items (/inventory/me): the search works, each opens with every action. */
+const inventory = () => ({
+	reads: {
+		"/api/inventory/users/me/items": (_live, query) => {
+			const search = (query.get("search") ?? "").toLowerCase();
+			const items = OWNED.filter(({ name }) =>
+				name.toLowerCase().includes(search)
+			);
+			return {
+				items,
+				limit: 120,
+				mode: "inspect",
+				owner: OWNER,
+				page: 1,
+				pages: 1,
+				summary: { held: 0, total: OWNED.length },
+				total: items.length,
+			};
+		},
+		...Object.fromEntries(
+			OWNED.map((item) => [
+				`/api/inventory/items/${item.id}`,
+				() => ({
+					actions: {
+						equipSlots: [],
+						preview: true,
+						primary: "use",
+						sellable: true,
+						sellPrice: 5000,
+					},
+					item,
+					owner: OWNER,
+					serial: item.serial,
+				}),
+			])
+		),
+	},
+	writes: [],
+});
+
 /** A test wallet's closing balances for 30 days, ending on `balance`. */
 const walletSeries = (balance) =>
 	Array.from({ length: 30 }, (_, day) =>
@@ -411,6 +469,7 @@ export const FIXTURES = {
 	"advent-token": advent([{ amount: 25, kind: "gems" }]),
 	"advent-unusual": advent([adventItem("unusual")]),
 	"chest-open": chestOpen,
+	inventory,
 	"market-buy": marketBuy,
 	santa: santa(["unusual", "strange", "card"]),
 	"santa-opened": santa(["unusual", "strange", "card"], true),

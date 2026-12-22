@@ -119,7 +119,8 @@ export function ChestKinds({
 						</div>
 						<KindAmount
 							busy={busy}
-							className="max-sm:ml-auto"
+							// On a phone the amount gets its own line, the name the first.
+							className={kind.count > 1 ? "max-sm:w-full" : "max-sm:ml-auto"}
 							kind={kind}
 							onOpen={(count) => onOpen(kind, count)}
 						/>
