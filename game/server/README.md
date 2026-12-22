@@ -267,8 +267,8 @@ there once setup writes them.
   10 seconds (`sm_comcycle_time`).
 - The old titan MvM votes (titantf/titan#603), built from `plugins/` with the old sources ported to
   SourceMod 1.12: `mvm_restart_wave` (`/voterestart`, during a wave), `mvm_jumptowave` (`/wave <n>`)
-  and `mvm_speedmode` (`/ready`, `/votespeed`, `/voteskip`, `/voteready`: every player is readied
-  after each wave). They use NativeVotes: setup loads `nativevotes` from `plugins/disabled/hub/`
+  and `mvm_speedmode` (`/ready`, `/votespeed`, `/voteskip`, `/voteready`: a passed vote readies everyone up
+  at once, until that wave is won or, with `/ready map`, for the whole map). They use NativeVotes: setup loads `nativevotes` from `plugins/disabled/hub/`
   without it being in `TITAN_HUB_PLUGINS`, only when its sha256 matches `game/vendor/plugins.json`.
   `plugins/include/nativevotes.inc` is NativeVotes 1.1's include (Powerlord, GPL-3.0); two `return`s
   of void calls are dropped for the 1.12 compiler. A hub plugin of the same name as one built here

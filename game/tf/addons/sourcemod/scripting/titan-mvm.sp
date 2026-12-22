@@ -72,6 +72,7 @@
 #include <titan/spots>
 #include <entitylump>
 #include <titan/giant>
+#include <titan/readyvote>
 
 #include "titan-mvm/globals.sp"
 #include "titan-mvm/mission.sp"
@@ -269,6 +270,17 @@ public void OnClientDisconnect(int client)
 	Walls_OnDisconnect(client);
 	Mods_OnDisconnect(client);
 	Mvm_ResetClient(client);
+}
+
+/** Buying upgrades is being there: idlesystem sees no keys in that menu (#1154). */
+public Action OnClientCommandKeyValues(int client, KeyValues kv)
+{
+	char section[32];
+	if (kv.GetSectionName(section, sizeof(section)) && strncmp(section, "MVM_", 4, false) == 0)
+	{
+		TitanAfk_Touch(client);
+	}
+	return Plugin_Continue;
 }
 
 public void TitanAPI_OnBootstrap()

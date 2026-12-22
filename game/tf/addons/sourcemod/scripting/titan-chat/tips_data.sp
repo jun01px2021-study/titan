@@ -53,7 +53,7 @@ char g_sTips[][] =
 	"{{date:1201-1225}}Play 30 minutes today on any titan server, then open today's advent calendar door at `titan.tf/advent`. Door 25 holds a month of Titan+.",
 	"%MOTD%",
 	"Supply chests land every 25 to 30 minutes with 6 or more players. Look at one and hold [RELOAD] for 5 seconds to search it for a fragment, 20 XP and a rune.",
-	"{{MVM}}{{cmd:sm_ready}}Type `/ready` to vote for automatic readying and skip the setup time.",
+	"{{MVM}}{{cmd:sm_ready}}Type `/ready` to vote for readying everyone up, for one wave or for the whole map.",
 	"{{cmd:sm_legends}}Vote Bounty or Rally for each awake Legend at `titan.tf/return-of-the-legends` within 24 hours of it waking.",
 	"Breaking a supply faucet pays XP to your whole team. Hold [RELOAD] on it: the bigger it is, the longer it takes and the more it pays.",
 	"{{REG}}One hit on a supply drop counts for at most 100 damage, so get the whole server shooting.",
