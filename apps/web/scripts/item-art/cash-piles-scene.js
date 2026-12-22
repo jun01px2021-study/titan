@@ -57,6 +57,9 @@ export function baked(scene, width, flat = false) {
 		if (flat) {
 			geo.rotateX(-Math.PI / 2);
 		}
+		// The model's own normals are whole bytes: small triangles would round to
+		// none at all and come out black.
+		geo.deleteAttribute("normal");
 		geo.computeVertexNormals();
 		group.add(new Mesh(geo, o.material));
 	});

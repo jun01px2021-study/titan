@@ -70,7 +70,12 @@ function strip(group, keep) {
 
 /** The boombox, 1 wide. The straps are the only pieces deeper than the case. */
 async function boombox() {
-	const box = baked(await loadModel("player/items/scout/boombox"), 1);
+	// Settled twice: the first time still measures the box from the file, which
+	// is not the size of a skinned model.
+	const box = settle(
+		baked(await loadModel("player/items/scout/boombox"), 1),
+		1
+	);
 	const turn = upright();
 	for (const { geometry } of box.children) {
 		geometry.applyMatrix4(turn);
