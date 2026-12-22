@@ -56,7 +56,7 @@ export interface RoleLevels {
 
 export const ROLE_LEVELS: Record<LevelRole, RoleLevels> = {
 	contributor: {
-		about: "For work on titan: code, issues and other help.",
+		about: "For work on Titan: code, issues and other help.",
 		label: "Contributor",
 		steps: CONTRIBUTOR_LEVELS.map(({ level, name, points }) => ({
 			level,
@@ -65,7 +65,7 @@ export const ROLE_LEVELS: Record<LevelRole, RoleLevels> = {
 		})),
 	},
 	donor: {
-		about: "For everything given to titan, added up over the years.",
+		about: "For everything given to Titan, added up over the years.",
 		label: "Donor",
 		steps: DONOR_LEVELS.map(({ cents, level, name }) => ({
 			level,
@@ -85,7 +85,7 @@ export const ROLE_LEVELS: Record<LevelRole, RoleLevels> = {
 		],
 	},
 	twitch: {
-		about: "For streaming titan on Twitch.",
+		about: "For streaming Titan on Twitch.",
 		label: "Twitch",
 		steps: [
 			{ level: 1, name: "Streamer", need: 1 },
@@ -96,7 +96,7 @@ export const ROLE_LEVELS: Record<LevelRole, RoleLevels> = {
 		],
 	},
 	youtube: {
-		about: "For videos about titan on YouTube.",
+		about: "For videos about Titan on YouTube.",
 		label: "YouTube",
 		steps: [
 			{ level: 1, name: "YouTuber", need: 1 },
