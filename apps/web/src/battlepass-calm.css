@@ -8,6 +8,13 @@
 	/* ------------------------------------------------------------------ */
 	@media (prefers-reduced-motion: reduce) {
 		.bp-xp-fill,
+		.bp-buy,
+		.bp-stub,
+		.bp-stub-art,
+		.bp-stub-lock-word {
+			transition: none;
+		}
+		.bp-xp-fill,
 		.bp-seal[data-stamp],
 		.bp-tier[data-punch] .bp-hole,
 		.bp-stub-unlock,
@@ -20,13 +27,6 @@
 		}
 		.bp-stub-unlock {
 			display: none;
-		}
-		.bp-xp-fill,
-		.bp-buy,
-		.bp-stub,
-		.bp-stub-art,
-		.bp-stub-lock-word {
-			transition: none;
 		}
 	}
 	@keyframes bp-calm-in {

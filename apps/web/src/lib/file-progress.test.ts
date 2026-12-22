@@ -130,8 +130,8 @@ describe("readWithProgress", () => {
 			cancel() {
 				stopped = true;
 			},
-			start(controller) {
-				controller.enqueue(new Uint8Array(5));
+			start(source) {
+				source.enqueue(new Uint8Array(5));
 			},
 		});
 		const controller = new AbortController();
