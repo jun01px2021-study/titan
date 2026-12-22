@@ -1,41 +1,96 @@
 name: TF2 item data
 
-# Reads TF2's item files on a free GitHub-hosted runner (titantf/titan#1404). First step: how the files are built.
+# Keeps the site's TF2 item data up to date by itself (titantf/titan#1404). Every 30 minutes the first step asks
+# Steam which TF2 build is out and the site which build its data is from; the same build ends the run in seconds.
+# On a new build it downloads five text files of the free dedicated server (app 232250, anonymous, DepotDownloader),
+# turns them into the data files (tools/tf-assets/tf2_data.py) and sends them to the site, which checks them, keeps the
+# last good data when something is wrong and tells staff.
+# No password is stored: GitHub signs a token for this run (id-token) and the site accepts it only from this file on
+# main. Valve's files stay on the runner: never commit, cache, upload or print them.
+# By hand: gh workflow run tf2-data.yml --repo titantf/titan -f dry_run=true   (reads and counts, sends nothing)
+#          gh workflow run tf2-data.yml --repo titantf/titan -f force=true     (also when the site has this build)
 on:
+  schedule:
+    - cron: "13,43 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Read the game files and print counts only
+        description: Read the game files and print counts, send nothing
         type: boolean
-        default: true
+        default: false
+      force:
+        description: Run even when the site already has this build
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - tools/tf-assets/**
+      - .github/workflows/tf2-data.yml
 
 permissions:
   contents: read
 
-concurrency:
-  group: tf2-data
-  cancel-in-progress: false
-
 jobs:
-  data:
+  tests:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Fetch the item files
+      - run: python3 -m unittest discover -s tools/tf-assets/tests -t tools/tf-assets
+
+  data:
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency:
+      group: tf2-data
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TOOL: tools/tf-assets/tf2_data.py
+      FORCE: ${{ inputs.force && '--force' || '' }}
+      DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Is there a new TF2 build
+        id: check
+        run: python3 -I "$TOOL" check $FORCE $DRY_RUN
+      - name: Download the item files
+        id: download
+        if: steps.check.outputs.go == 'true'
         run: |
           set -eu
+          python3 -I "$TOOL" files > "$RUNNER_TEMP/files.txt"
           cd "$RUNNER_TEMP"
-          curl -fsSL -o dd.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip
+          curl -fsSL --retry 3 -o dd.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip
+          echo "a999dec66b4850fc961bd50366696d23c2d0fad7b18790e6a5647b2f19097a53  dd.zip" | sha256sum -c --quiet
           unzip -q dd.zip -d dd && chmod +x dd/DepotDownloader
-          fetch() { dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }; }
-          python3 -I "$GITHUB_WORKSPACE/tools/tf-assets/game_files.py" first > files.txt
-          fetch
-          python3 -I "$GITHUB_WORKSPACE/tools/tf-assets/game_files.py" rest tf2/tf > files.txt
-          cat files.txt
-          if [ -s files.txt ]; then fetch; fi
-          grep -i ServerVersion tf2/tf/steam.inf
-      - name: How the files are built
-        run: python3 -I tools/tf-assets/probe.py "$RUNNER_TEMP/tf2/tf"
+          dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }
+      - name: Make the data files
+        id: build
+        if: steps.check.outputs.go == 'true'
+        run: python3 -I "$TOOL" build --game "$RUNNER_TEMP/tf2/tf" --out "$RUNNER_TEMP/data"
+      - name: Pictures from the TF2 Wiki
+        id: pictures
+        if: steps.check.outputs.go == 'true'
+        run: |
+          set -eu
+          if [ -z "$DRY_RUN" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends webp > /dev/null; fi
+          python3 -I "$TOOL" pictures --out "$RUNNER_TEMP/data" $DRY_RUN
+      - name: Send the data to the site
+        id: publish
+        if: steps.check.outputs.go == 'true' && !inputs.dry_run
+        run: python3 -I "$TOOL" publish --out "$RUNNER_TEMP/data" $FORCE
+      - name: Tell staff what failed
+        if: failure() && !inputs.dry_run && steps.publish.outputs.refused != 'true'
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: python3 -I "$TOOL" failed

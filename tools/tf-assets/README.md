@@ -48,6 +48,28 @@ It is light (a few seconds, no Blender). Run it first, and again after every
 TF2 item update. It is a port of Renown's `tools/tf-items.ts` and writes the
 same files byte for byte.
 
+## The item data by itself, after every TF2 update
+
+`.github/workflows/tf2-data.yml` runs `tf2_data.py` on a GitHub runner every
+30 minutes. When Steam has a new TF2 build it downloads five text files of
+the free dedicated server, makes the item lists, `trade-goods.json`,
+`effects.json` and three more files, and sends them to the site, which checks
+them and keeps the last good ones when something is wrong:
+
+- `skins.json`: weapon skins and war paints, their grade, wears and weapons (`skin_data.py`, `proto_defs.py`)
+- `taunts.json`: taunts and the classes that can use them (`taunts_effects.py`)
+- `unusuals.json`: the unusual effects of hats, weapons and taunts, a team-coloured one under its first id
+
+`live_models.py` marks a new item whose model is not on the site yet (`nm`);
+models are still converted on a PC with the tools below. `wiki_pictures.py`
+takes pictures of skins, and icons the site does not have, from the TF2 Wiki,
+one request a second and only the missing ones. `site_client.py` talks to the
+site. To look at the counts without sending anything:
+
+```sh
+gh workflow run tf2-data.yml --repo titantf/titan -f dry_run=true
+```
+
 ## Item models and icons
 
 ```sh
