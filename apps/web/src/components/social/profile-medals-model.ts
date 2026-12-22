@@ -87,6 +87,24 @@ export function earnedShelves(sources: MedalSources): MedalShelf[] {
 		.filter((s) => s.medals.length > 0);
 }
 
+/** A medal the player has, with the whole family it is one of. */
+export interface EarnedMedal {
+	group: MedalGroup;
+	medal: Medal;
+}
+
+/**
+ * Every medal earned, the rebirth badges too, family by family, the highest
+ * first: what a player can feature in the header (#1430).
+ */
+export const earnedMedals = (sources: MedalSources): EarnedMedal[] =>
+	medalCollection(sources).flatMap((group) =>
+		group.medals
+			.filter((m) => m.earned)
+			.reverse()
+			.map((medal) => ({ group, medal }))
+	);
+
 /**
  * The badge family (#773) of a medal, whose steps it is one of, or null for a
  * medal that is not a level. The badge window (#1430) shows the player's

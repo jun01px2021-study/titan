@@ -361,7 +361,13 @@ export function ProfileHeader({
 						name={user.name}
 						steamId={user.steamId}
 					/>
-					{view ? <BadgeShelf profile={view} steamId={user.steamId} /> : null}
+					{view ? (
+						<BadgeShelf
+							levels={{ adminBadge, contributorLevel, donorLevel }}
+							profile={view}
+							steamId={user.steamId}
+						/>
+					) : null}
 				</div>
 			</div>
 		</header>

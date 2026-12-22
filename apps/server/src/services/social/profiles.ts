@@ -204,6 +204,8 @@ export interface ProfileView {
 	enlisted: { at: string | null; generation: 1 | 2 | 3 };
 	/** The player's faction tag chip (links to /factions/<tag>); null when in none. */
 	faction: { color: string; name: string; tag: string } | null;
+	/** The header's badges the player picked, in order (#1430); empty: automatic. */
+	featuredBadges: string[];
 	featuredItems: FeaturedItem[];
 	/** The player's guild tag chip (links to /guilds/<tag>); null when in none. */
 	guild: { color: string; name: string; tag: string } | null;
@@ -351,6 +353,7 @@ export async function getProfileView(
 		customUrl: profile.customUrl ?? null,
 		enlisted: enlisted(profile.joinedAt, profile.legacyId),
 		faction,
+		featuredBadges: profile.settings?.featuredBadges ?? [],
 		featuredItems: featured,
 		guild,
 		isOwner,

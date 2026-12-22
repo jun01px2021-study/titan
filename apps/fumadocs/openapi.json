@@ -81866,6 +81866,121 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/me/featured-badges": {
+			"put": {
+				"operationId": "put_api_me_featured_badges",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"badges": {
+											"type": "array",
+											"items": {"type":"string"},
+											"description": "Your choice in order; empty means the automatic row"
+										}
+									},
+									"required": ["badges"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`RATE_LIMITED`",
+						"x-error-codes": ["RATE_LIMITED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Save your featured badges",
+				"description": "Replaces the badges in your profile's header: at most 8 ids, each once, in the order they show. An id is coin:<achievement>, level:<team, contributor or donor> or medal:<medal>. None is the automatic row, your best achievement coins. The profile shows only the ones you have earned. A repeat is 400 VALIDATION_ERROR and saves nothing.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"badges": {
+										"maxItems": 8,
+										"type": "array",
+										"items": {"type":"string","pattern":"^(?:coin|level|medal):[a-z0-9][a-z0-9-]{0,62}$"}
+									}
+								},
+								"required": ["badges"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/me/featured-items": {
 			"get": {
 				"operationId": "get_api_me_featured_items",

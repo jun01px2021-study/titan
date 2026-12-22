@@ -1,5 +1,10 @@
 "use client";
 
+import type { AdminBadge } from "@hype/contracts/admin-xp";
+import type { ContributorLevel } from "@hype/contracts/contributor-levels";
+import type { DonorLevel } from "@hype/contracts/donor-levels";
+
+import { teamXpSources } from "@/components/admin-xp/profile-xp-sources";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import type { BadgeLadderRequest } from "@/components/badges/badge-window-store";
 import { staffLadder } from "@/components/badges/staff-levels-model";
@@ -13,6 +18,38 @@ const ART = 52;
 export interface StaffShelf {
 	extra?: BadgeLadderRequest["extra"];
 	source: Exclude<BadgeLadderRequest["source"], { kind: "pass" }>;
+}
+
+/** The levels a player has outside the game; null or absent for none. */
+export interface StaffLevels {
+	/** A staff member's Team level (rank, level, XP). */
+	adminBadge?: AdminBadge | null;
+	/** From GitHub work; null when hidden too. */
+	contributorLevel?: ContributorLevel | null;
+	/** The level only, never the total. */
+	donorLevel?: DonorLevel | null;
+}
+
+/** A shelf for each level the player has. */
+export function staffShelves({
+	adminBadge,
+	contributorLevel,
+	donorLevel,
+}: StaffLevels): StaffShelf[] {
+	const list: StaffShelf[] = [];
+	if (adminBadge) {
+		list.push({
+			extra: teamXpSources(adminBadge),
+			source: { badge: adminBadge, kind: "team" },
+		});
+	}
+	if (contributorLevel) {
+		list.push({ source: { kind: "contributor", level: contributorLevel } });
+	}
+	if (donorLevel) {
+		list.push({ source: { kind: "donor", level: donorLevel } });
+	}
+	return list;
 }
 
 /**

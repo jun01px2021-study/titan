@@ -3,12 +3,14 @@
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
+import { featuredBadgesRoutes } from "./me/featured-badges";
 import { featuredItemsRoutes } from "./me/featured-items";
 import { featuredStatsRoutes } from "./me/featured-stats";
 import { navLayoutRoutes } from "./me/nav-layout";
 import { rebirthRoutes } from "./me/rebirth";
 
 export const meRoutes = new Hono<AppEnv>()
+	.route("/featured-badges", featuredBadgesRoutes)
 	.route("/featured-items", featuredItemsRoutes)
 	.route("/featured-stats", featuredStatsRoutes)
 	.route("/nav-layout", navLayoutRoutes)

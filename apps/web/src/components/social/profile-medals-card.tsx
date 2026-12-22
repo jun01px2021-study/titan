@@ -3,12 +3,6 @@
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { ContributorLevel } from "@hype/contracts/contributor-levels";
 import type { DonorLevel } from "@hype/contracts/donor-levels";
-import type { PlayerMedals } from "@hype/contracts/medal-progress";
-import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
-import type {
-	PlayerSeasonsResponse,
-	SeasonsResponse,
-} from "@hype/contracts/progression";
 import {
 	Card,
 	CardAction,
@@ -17,58 +11,37 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import { teamXpSources } from "@/components/admin-xp/profile-xp-sources";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import {
 	type BadgeSheetRequest,
 	openBadgeWindow,
 } from "@/components/badges/badge-window-store";
-import type {
-	Medal,
-	MedalSources,
-} from "@/components/inventory/medals/medal-catalog";
+import type { Medal } from "@/components/inventory/medals/medal-catalog";
 import { MedalArt3D } from "@/components/inventory/medals/medal-model";
-import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 
 import { medalRequest } from "./profile-medal-sheet";
 import {
 	earnedShelves,
 	type MedalShelf,
-	profileMedalSources,
 	SHELF_SHOWN,
 } from "./profile-medals-model";
 import {
 	StaffLevelShelfView,
-	type StaffShelf,
 	shelfCount,
+	staffShelves,
 } from "./profile-medals-staff";
+import { useProfileMedals } from "./use-profile-medals";
 
 /** A medal's picture on the card (px). */
 const ART = 52;
-/** Medals and seasons change slowly: a profile opened again reuses them. */
-const STALE_MS = 5 * 60_000;
 /** A link to one medal (?medal=) opens the badge window on it. */
 const PARAM = "medal";
-
-const enc = encodeURIComponent;
-
-/** One read, shared by key with the other cards that make it. */
-function useRead<T>(key: readonly unknown[], path: string, enabled = true) {
-	return useQuery({
-		enabled,
-		queryFn: () => api.get<T>(path),
-		queryKey: key,
-		retry: false,
-		staleTime: STALE_MS,
-	});
-}
 
 /** Takes `?medal=` out of the address, the rest kept. */
 function clearParam() {
@@ -112,60 +85,15 @@ export function ProfileMedalsCard({
 	rebirths?: number;
 	steamId: string;
 }) {
-	const medals = useRead<PlayerMedals>(
-		["medals", "players", steamId],
-		`/api/medals/players/${enc(steamId)}`
-	);
-	const levels = useRead<PlayerLevelsResponse>(
-		["social", "profiles", steamId, "levels"],
-		`/api/social/profiles/${enc(steamId)}/levels`
-	);
-	const seasons = useRead<PlayerSeasonsResponse>(
-		["progression", "seasons", "players", steamId],
-		`/api/progression/seasons/players/${enc(steamId)}`
-	);
-	const overview = useRead<SeasonsResponse>(
-		["seasons", "overview"],
-		"/api/progression/seasons"
-	);
-	const ready =
-		medals.isSuccess &&
-		!levels.isPending &&
-		!seasons.isPending &&
-		!overview.isPending;
-	const sources = useMemo<MedalSources | null>(
-		() =>
-			ready
-				? profileMedalSources({
-						levels: levels.data ?? null,
-						medals: medals.data ?? null,
-						now: new Date(),
-						seasonList: overview.data?.items ?? [],
-						seasons: seasons.data ?? null,
-					})
-				: null,
-		[ready, levels.data, medals.data, overview.data, seasons.data]
-	);
+	const { sources } = useProfileMedals(steamId);
 	const shelves = useMemo(
 		() => (sources ? earnedShelves(sources) : []),
 		[sources]
 	);
-	const levelShelves = useMemo(() => {
-		const list: StaffShelf[] = [];
-		if (adminBadge) {
-			list.push({
-				extra: teamXpSources(adminBadge),
-				source: { badge: adminBadge, kind: "team" },
-			});
-		}
-		if (contributorLevel) {
-			list.push({ source: { kind: "contributor", level: contributorLevel } });
-		}
-		if (donorLevel) {
-			list.push({ source: { kind: "donor", level: donorLevel } });
-		}
-		return list;
-	}, [adminBadge, contributorLevel, donorLevel]);
+	const levelShelves = useMemo(
+		() => staffShelves({ adminBadge, contributorLevel, donorLevel }),
+		[adminBadge, contributorLevel, donorLevel]
+	);
 	const who = isOwner ? "You" : name;
 	const requests = useMemo(() => {
 		const map = new Map<string, BadgeSheetRequest>();
