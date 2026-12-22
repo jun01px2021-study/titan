@@ -102,6 +102,12 @@ export const wrapFill = (
 ) =>
 	`url(#${prefix}-wrap-${index % WRAPS.length}${face === "side" ? "-side" : ""})`;
 
+/**
+ * Diagonal stripes 12 units apart, drawn past the tile on every side: all
+ * four that cross it, so they run on without a gap from tile to tile.
+ */
+export const STRIPES = "M-20 26 L8 -2 M-8 26 L20 -2 M4 26 L32 -2 M16 26 L44 -2";
+
 /** One tile of a print, 24 units square, with its own ground. */
 function Print({ wrap }: { wrap: Wrap }) {
 	const { ink, paper } = wrap;
@@ -119,11 +125,7 @@ function Print({ wrap }: { wrap: Wrap }) {
 			return (
 				<>
 					<rect fill={paper} height="24" width="24" />
-					<path
-						d="M-6 24 L18 0 M6 24 L30 0 M-18 24 L6 0"
-						stroke={ink}
-						strokeWidth="5"
-					/>
+					<path d={STRIPES} stroke={ink} strokeWidth="5" />
 				</>
 			);
 		case "stars":

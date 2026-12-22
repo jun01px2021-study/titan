@@ -6,11 +6,18 @@
 import type { StageKit } from "@hype/tf-stage";
 import type * as Three from "three";
 
+import { STRIPES } from "../advent/present-wraps";
 import type { GiftWrap } from "./wraps";
 
 /** Tile units (the SVG pattern's) and the canvas pixels of one tile. */
 const TILE = 24;
 const PX = 192;
+
+/** The candy's thin second stripe, 4 units after each red one. */
+const CANDY_ACCENT = "M-16 26 L12 -2 M-4 26 L24 -2 M8 26 L36 -2 M20 26 L48 -2";
+/** Kraft fibres: 12 units apart, so they carry on across the tile's edges. */
+const FIBRES =
+	"M-2 2 L2 -2 M-2 14 L14 -2 M-2 26 L26 -2 M10 26 L26 10 M22 26 L26 22";
 
 /** Paints the print of `wrap` over one TILE square (already filled with paper). */
 function paintPrint(ctx: CanvasRenderingContext2D, wrap: GiftWrap) {
@@ -36,7 +43,7 @@ function paintPrint(ctx: CanvasRenderingContext2D, wrap: GiftWrap) {
 			dot(18, 5, 1.6, ink, 0.55);
 			return;
 		case "stripes":
-			stroke("M-6 24 L18 0 M6 24 L30 0 M-18 24 L6 0", 5);
+			stroke(STRIPES, 5);
 			return;
 		case "stars":
 			stroke(
@@ -68,11 +75,11 @@ function paintPrint(ctx: CanvasRenderingContext2D, wrap: GiftWrap) {
 			stroke("M3 5 l4 1 M15 13 l4 -1 M8 20 l3 -1 M18 4 l2 2 M5 14 l2 -1", 1.4);
 			return;
 		case "candy":
-			stroke("M-6 24 L18 0 M6 24 L30 0 M-18 24 L6 0", 4.2);
-			stroke("M-2 24 L22 0 M10 24 L34 0 M-14 24 L10 0", 1, accent);
+			stroke(STRIPES, 4.2);
+			stroke(CANDY_ACCENT, 1, accent);
 			return;
 		case "kraft":
-			stroke("M-4 20 L20 -4 M4 28 L28 4 M-12 12 L12 -12 M12 36 L36 12", 0.5);
+			stroke(FIBRES, 0.5);
 			return;
 		case "sprinkle":
 			dot(4, 4, 1.6, ink);

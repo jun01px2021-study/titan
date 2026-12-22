@@ -20,8 +20,8 @@ const ITEMS = {
 		quality: "Strange",
 	},
 	unusual: {
-		image: `${TF2_ICONS}/player/items/soldier/soldier_hat.webp`,
-		name: "Soldier's Stash",
+		image: `${TF2_ICONS}/player/items/soldier/soldier_pot.webp`,
+		name: "Stainless Pot",
 		quality: "Unusual",
 	},
 };

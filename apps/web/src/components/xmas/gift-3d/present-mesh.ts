@@ -15,6 +15,10 @@ import type { GiftWrap } from "./wraps";
 export const BOX = { d: 1, h: 0.8, w: 1.2 } as const;
 const LID = { h: 0.2, over: 0.06 } as const;
 const BAND = 0.16;
+/** The paper inside the box. */
+const LINING = "#efe1c2";
+/** How far the lining takes the glow's colour, so it reads and is not white. */
+const LINING_TINT = 0.75;
 /** Where the lid lands: leaning on the box's left side. */
 const LID_REST = {
 	tilt: 1.32,
@@ -100,7 +104,7 @@ export function buildPresent(
 	const hidden = keep(new THREE.MeshBasicMaterial({ visible: false }));
 	const inside = keep(
 		new THREE.MeshStandardMaterial({
-			color: "#efe1c2",
+			color: LINING,
 			emissive: TOKEN_GLOW,
 			emissiveIntensity: 0,
 			roughness: 0.9,
@@ -198,6 +202,8 @@ export function buildPresent(
 	group.add(shadow);
 
 	const bowHome = bow?.position.clone();
+	const lining = new THREE.Color(LINING);
+	const glowColour = new THREE.Color(TOKEN_GLOW);
 
 	function apply(pose: GiftPose) {
 		rig.rotation.set(0, pose.twist, pose.tilt);
@@ -237,6 +243,7 @@ export function buildPresent(
 		);
 		lid.rotation.set(-0.15 * up * (1 - swing), 0, LID_REST.tilt * swing);
 
+		inside.color.copy(lining).lerp(glowColour, LINING_TINT * pose.glow);
 		inside.emissiveIntensity = 0.55 * pose.glow;
 		light.intensity = 2.4 * pose.glow;
 	}
@@ -250,6 +257,7 @@ export function buildPresent(
 		},
 		group,
 		setGlow: (colour: string) => {
+			glowColour.set(colour);
 			inside.emissive.set(colour);
 			light.color.set(colour);
 		},

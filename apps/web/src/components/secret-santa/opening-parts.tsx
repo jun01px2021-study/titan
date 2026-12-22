@@ -15,7 +15,7 @@ import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { qualityColor } from "@/lib/items";
+import { rewardColour } from "@/components/xmas/gift-3d/reward-colour";
 import { steamIdOfHref } from "@/lib/profile-href";
 import { toast } from "@/lib/toast";
 
@@ -29,8 +29,9 @@ export interface OpenedGift {
 	santa: SantaPerson | null;
 }
 
+/** The same colour as the light in the box, TF2 qualities included. */
 const qualityStyle = (quality: string) =>
-	({ "--q": qualityColor(quality) }) as CSSProperties;
+	({ "--q": rewardColour(quality) }) as CSSProperties;
 
 /** The item's art in its quality frame. */
 export function ItemArt({
