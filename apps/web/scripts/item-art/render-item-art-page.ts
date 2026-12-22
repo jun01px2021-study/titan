@@ -6,6 +6,7 @@
 // made of finished 2D renders and goes through composeItem(); one with a glow
 // (the Legend Eggs) is drawn on its own stage by renderGlowItem().
 import { horsemannEgg } from "./boss-egg-scene.js";
+import { bountyBalloon } from "./bounty-balloon-scene.js";
 import {
 	bankNote,
 	mvmCashPackHuge,
@@ -13,6 +14,7 @@ import {
 	mvmCashPackLarge,
 } from "./cash-piles-scene.js";
 import { chatMegaphone } from "./chat-megaphone-scene.js";
+import { congaLine } from "./conga-line-scene.js";
 import { contractBooster } from "./contract-booster-scene.js";
 import { crumpkinPatch } from "./crumpkin-patch-scene.js";
 import { deflator } from "./deflator-scene.js";
@@ -71,6 +73,7 @@ import {
 	ragdollShatter,
 } from "./ragdoll-scene.js";
 import { redPacket } from "./red-packet-scene.js";
+import { simonSays } from "./simon-says-scene.js";
 import { slenderDisc } from "./slender-disc-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
 import {
@@ -80,6 +83,7 @@ import {
 	divider,
 	spectatorTag,
 } from "./text-prop-scenes.js";
+import { triviaBlitz } from "./trivia-blitz-scene.js";
 import { upgradeMusicLostTune } from "./upgrade-music-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
 import {
@@ -98,9 +102,11 @@ interface ItemArt {
 
 const items: Record<string, ItemArt> = {
 	"bank-note": bankNote,
+	"bounty-balloon": bountyBalloon,
 	"change-class": changeClass,
 	"chaos-rtd": chaosRtd,
 	"chat-megaphone": chatMegaphone,
+	"conga-line": congaLine,
 	"contract-booster": contractBooster,
 	"crumpkin-patch": crumpkinPatch,
 	deflator,
@@ -148,7 +154,9 @@ const items: Record<string, ItemArt> = {
 	"random-teleport": randomTeleport,
 	"red-packet": redPacket,
 	"same-rtd": sameRtd,
+	"simon-says": simonSays,
 	"slender-disc": slenderDisc,
+	"trivia-blitz": triviaBlitz,
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,
 };
