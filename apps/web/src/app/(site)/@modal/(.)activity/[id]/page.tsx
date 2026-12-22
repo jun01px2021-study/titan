@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { hasInsights, PostView, postMode } from "@/components/social/post-view";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	if (!data) {
 		return { title: "Post not found" };
 	}
-	const name = data.post.author?.name;
+	const name = plainPlayerName(data.post.author?.name);
 	return { title: name ? `${name}'s Post` : "Post" };
 }
 

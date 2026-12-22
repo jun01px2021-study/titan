@@ -7,6 +7,8 @@
  * "failed". Search is not here: it lives in the header (#487).
  */
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
+
 export type ReplyStatus = "idle" | "sending" | "error";
 
 export interface ComposerState {
@@ -103,6 +105,6 @@ export function replyCheck(
 
 /** The pill's words: "Reply to Name…", or "Reply…" without a name. */
 export const replyPrompt = (name: string | null | undefined): string => {
-	const who = name?.trim();
+	const who = plainPlayerName(name);
 	return who ? `Reply to ${who}…` : "Reply…";
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { EllipsisIcon, ReplyIcon } from "lucide-react";
@@ -152,7 +153,7 @@ function CommentActions({
 			/>
 			{canReply ? (
 				<Button
-					aria-label={`Reply to ${comment.author.name}`}
+					aria-label={`Reply to ${plainPlayerName(comment.author.name)}`}
 					data-tap=""
 					onClick={() => onReply(comment)}
 					size="xs"

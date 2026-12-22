@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
@@ -104,7 +105,9 @@ export function SheetComposer({
 				minimal
 				onChange={onChange}
 				placeholder={
-					reply ? `Reply to ${reply.comment.author.name}…` : "Add a comment…"
+					reply
+						? `Reply to ${plainPlayerName(reply.comment.author.name)}…`
+						: "Add a comment…"
 				}
 				trailing={
 					<CommentSendArrow
@@ -148,7 +151,7 @@ export function boxPlaceholder(
 	postAuthor: AuthorSummary | null
 ): string {
 	if (inBar && postAuthor) {
-		return `Reply to ${postAuthor.name}…`;
+		return `Reply to ${plainPlayerName(postAuthor.name)}…`;
 	}
 	return layout === "page" ? "Add a comment…" : "Write a comment…";
 }

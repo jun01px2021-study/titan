@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		return { title: "Post not found" };
 	}
 	const { post } = data;
-	const name = post.author?.name;
+	const name = plainPlayerName(post.author?.name);
 	const title = name ? `${name}'s Post` : "Post";
 	const text = describe(postText(post));
 	// The default share card: an avatar is too small for a large card.
@@ -82,7 +83,9 @@ export default async function PostPage({ params, searchParams }: Props) {
 		<PageContainer className={insights ? "max-w-5xl" : "max-w-3xl"}>
 			<JsonLd data={posting ? [posting, crumbs] : [crumbs]} />
 			<h1 className="sr-only">
-				{data.post.author ? `Post by ${data.post.author.name}` : "Post"}
+				{data.post.author
+					? `Post by ${plainPlayerName(data.post.author.name)}`
+					: "Post"}
 			</h1>
 			<ComposerRoot
 				// Wide screens: the author's post column, beside their Insights

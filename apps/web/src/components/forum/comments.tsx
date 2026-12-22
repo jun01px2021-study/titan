@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -141,7 +142,7 @@ function Composer({
 						<ReplyIcon className="size-3.5" />
 						Replying to{" "}
 						<span className="font-medium text-foreground">
-							{replyTo.author.name}
+							{plainPlayerName(replyTo.author.name)}
 						</span>
 						<Button
 							aria-label="Cancel reply"
@@ -174,7 +175,11 @@ function Composer({
 							submit
 						/>
 					}
-					aria-label={replyTo ? `Reply to ${replyTo.author.name}` : "Reply"}
+					aria-label={
+						replyTo
+							? `Reply to ${plainPlayerName(replyTo.author.name)}`
+							: "Reply"
+					}
 					describedBy={form.invalid(REPLY_INPUT_ID)["aria-describedby"]}
 					id={REPLY_INPUT_ID}
 					invalid={form.invalid(REPLY_INPUT_ID)["aria-invalid"]}

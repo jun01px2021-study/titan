@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { ReplyRules } from "@hype/contracts/social";
 import { SheetBody, SheetFooter } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
@@ -385,7 +386,7 @@ export function Comments({
 					)}
 					key={`${comment.id}-replies`}
 				>
-					<ul aria-label={`Replies to ${comment.author.name}`}>
+					<ul aria-label={`Replies to ${plainPlayerName(comment.author.name)}`}>
 						{shown.map((r) => item(r, true))}
 					</ul>
 					{fold}

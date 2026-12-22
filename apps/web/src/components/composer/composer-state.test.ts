@@ -32,6 +32,7 @@ describe("reply bar: the pill (#487)", () => {
 
 	test("the pill names who you answer", () => {
 		expect(replyPrompt("Jun")).toBe("Reply to Jun…");
+		expect(replyPrompt("<#ef8141>Poot Man")).toBe("Reply to Poot Man…");
 		expect(replyPrompt("  ")).toBe("Reply…");
 		expect(replyPrompt(null)).toBe("Reply…");
 	});

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { MessageCircleIcon, SendIcon } from "lucide-react";
@@ -42,7 +43,9 @@ async function sharePost(post: Pick<FeedPost, "id" | "author">) {
 	if (typeof navigator.share === "function") {
 		try {
 			await navigator.share({
-				title: post.author ? `${post.author.name}'s post` : "Post",
+				title: post.author
+					? `${plainPlayerName(post.author.name)}'s post`
+					: "Post",
 				url,
 			});
 			return;

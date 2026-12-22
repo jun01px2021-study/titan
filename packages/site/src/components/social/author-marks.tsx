@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Badge } from "@hype/ui/components/badge";
 import {
 	Tooltip,
@@ -39,7 +40,7 @@ export function AuthorLiked({
 	fresh?: boolean;
 	className?: string;
 }) {
-	const label = `Liked by the author, ${author.name}`;
+	const label = `Liked by the author, ${plainPlayerName(author.name)}`;
 	return (
 		<Tooltip>
 			<TooltipTrigger

@@ -2,6 +2,7 @@
 
 // A reply held for the post author's approval (#788): dimmed, "Waiting for
 // approval", with Approve and Decline for the author or Withdraw for its writer.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
@@ -55,7 +56,7 @@ function HeldActions({
 			{reviewsReplies ? (
 				<>
 					<Button
-						aria-label={`Approve ${comment.author.name}'s reply`}
+						aria-label={`Approve ${plainPlayerName(comment.author.name)}'s reply`}
 						disabled={busy}
 						onClick={() => approve.mutate()}
 						size="xs"
@@ -65,7 +66,7 @@ function HeldActions({
 						Approve
 					</Button>
 					<Button
-						aria-label={`Decline ${comment.author.name}'s reply`}
+						aria-label={`Decline ${plainPlayerName(comment.author.name)}'s reply`}
 						className="text-muted-foreground"
 						disabled={busy}
 						onClick={() => drop.mutate()}

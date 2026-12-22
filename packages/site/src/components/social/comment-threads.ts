@@ -4,6 +4,7 @@
  * more replies". A reply starts
  * with an @mention of who it answers. Plain functions (unit-tested).
  */
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { isSteamId64, mentionToken } from "@hype/contracts/mentions";
 
 import type { Me } from "@/lib/types";
@@ -62,7 +63,7 @@ export function mentionOf(author: AuthorSummary): string {
 
 /** Who a reply answers, for "Replying to …": @username, else the name. */
 export const replyLabel = (author: AuthorSummary) =>
-	author.username ? `@${author.username}` : author.name;
+	author.username ? `@${author.username}` : plainPlayerName(author.name);
 
 /**
  * The draft when a reply starts: the mention of who it answers first

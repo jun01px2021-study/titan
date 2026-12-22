@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -92,7 +93,10 @@ function PostAvatar({ post }: { post: FeedPost }) {
 		return null;
 	}
 	return (
-		<PlayerLink aria-label={author.name} steamId={author.steamId}>
+		<PlayerLink
+			aria-label={plainPlayerName(author.name)}
+			steamId={author.steamId}
+		>
 			<AuthorAvatar author={author} size="lg" />
 		</PlayerLink>
 	);
