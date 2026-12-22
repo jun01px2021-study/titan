@@ -1,6 +1,10 @@
 "use client";
 
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import {
+	COMMUNITY_GOAL_REWARD,
+	COMMUNITY_TOP_TEXT,
+} from "@hype/contracts/community-rewards";
 import { ClockIcon, UsersIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -18,18 +22,20 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { profileHref } from "@/components/site/user-chip";
 import { smallAvatar } from "@/lib/avatar";
 
+import { partText } from "./community-part";
+import { CommunityTiers } from "./community-tiers";
 import type { CommunityOverview, CommunityPart } from "./types";
 
 type Week = NonNullable<CommunityOverview["current"]>;
 
-/** The one reward the server gives: a Legendary chest at 100%. */
+/** What everyone who helped gets at 100%; more by place: CommunityTiers. */
 function chestMilestone(week: Week): CommunityMilestone {
 	return {
 		kind: "crate",
 		paidToYou: false,
 		percent: 100,
 		reached: week.status === "completed",
-		reward: "Legendary chest for everyone who helped",
+		reward: `${COMMUNITY_GOAL_REWARD} for everyone who helped`,
 	};
 }
 
@@ -69,17 +75,16 @@ function WeekPill({ week }: { week: Week }) {
 	);
 }
 
-function partText(you: CommunityPart, done: boolean): string {
-	if (done) {
-		return "Goal reached. Everyone who helped before it got a Legendary chest.";
-	}
-	return you.points > 0
-		? "You helped. Your Legendary chest comes when the goal reaches 100%."
-		: "Play on our servers this week to earn the Legendary chest.";
-}
-
 /** "Your part": the viewer's points this week, their place and a stamp. */
-function YourPart({ you, done }: { you: CommunityPart | null; done: boolean }) {
+function YourPart({
+	byPlace,
+	done,
+	you,
+}: {
+	byPlace: boolean;
+	done: boolean;
+	you: CommunityPart | null;
+}) {
 	if (!you) {
 		return (
 			<section className="cg-you" data-state="out">
@@ -112,7 +117,9 @@ function YourPart({ you, done }: { you: CommunityPart | null; done: boolean }) {
 					</span>
 				) : null}
 			</div>
-			<p className="mt-2 font-medium text-sm">{partText(you, done)}</p>
+			<p className="mt-2 font-medium text-sm">
+				{partText(you, { byPlace, done })}
+			</p>
 		</section>
 	);
 }
@@ -148,8 +155,8 @@ function PastWeeks({ data }: { data: CommunityOverview }) {
 
 /**
  * The weekly community goal: the challenge, the big meter with the Legendary
- * chest at 100%, the countdown, how many players helped and the top 10, then
- * the weeks before it. Styles: `.cg-weekly` in community.css.
+ * chest at 100%, the countdown, how many players helped and the top 10, what
+ * each place earns (#1406), then the weeks before it. Styles: `.cg-weekly` in community.css.
  */
 export function CommunityCard({ data }: { data: CommunityOverview }) {
 	const week = data.current;
@@ -170,6 +177,7 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 		);
 	}
 	const done = week.status === "completed";
+	const byPlace = week.rewardsByPlace === true;
 	return (
 		<section aria-labelledby={titleId} className="cg-weekly" data-tone="titan">
 			<header className="flex flex-wrap items-start justify-between gap-3">
@@ -185,6 +193,7 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 						{done
 							? "Goal reached. Everyone who helped got a Legendary chest."
 							: "Play on our servers to add to it. Everyone who helps gets a Legendary chest when it reaches 100%."}
+						{byPlace ? ` ${COMMUNITY_TOP_TEXT}` : null}
 					</p>
 				</div>
 				<WeekPill week={week} />
@@ -218,9 +227,11 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 			</p>
 
 			<div className="mt-5 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-				<YourPart done={done} you={data.you ?? null} />
+				<YourPart byPlace={byPlace} done={done} you={data.you ?? null} />
 				<TopContributors note="" top={topOf(week)} unit="points" />
 			</div>
+
+			<CommunityTiers byPlace={byPlace} rank={data.you?.rank ?? null} />
 
 			<PastWeeks data={data} />
 		</section>

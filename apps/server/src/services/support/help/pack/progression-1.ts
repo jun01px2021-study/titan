@@ -24,7 +24,7 @@ Moderators hand out event codes at events. Enter one in the **Events** tab: that
 
 ## Community challenge
 
-When a community challenge is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest**. The Challenges page shows the goal, the progress and the top contributors.
+When a community challenge is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest** right away. When the week ends, places 1 to 100 get more by their points, up to 3 Legendary chests and 1,000 gems (for weeks that start from 23 December 2026). Tied players share a place. The Challenges page shows the goal, the progress, your place and what each place earns.
 
 ## In game
 

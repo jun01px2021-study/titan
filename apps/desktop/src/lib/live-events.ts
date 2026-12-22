@@ -53,6 +53,8 @@ export interface LiveGoal {
 	reward: string | null;
 	/** That reward as the catalog item, for the item tile (#1113). */
 	rewardItem?: LiveRewardItem | null;
+	/** What the better places get on top when the week ends (#1406). */
+	rewardTop?: string | null;
 }
 
 /** The goal's reward item, as `live_events` reads it from the feed. */

@@ -6,6 +6,7 @@ import {
 	completeCommunityChallenge,
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
+import { settleCommunityWeeks } from "../services/challenges/community-payout";
 import { ensureModeModules } from "../services/challenges/mode-modules";
 import { ensureSeasonContracts } from "../services/challenges/season-contracts";
 import {
@@ -43,6 +44,23 @@ const communityChallengeComplete = defineJob({
 		const result = await completeCommunityChallenge();
 		if (result.completed) {
 			ctx.log("completed", result);
+		}
+		return result;
+	},
+	schedule: "*/10 * * * *",
+});
+
+/**
+ * Rewards by place (#1406): once a finished week's late points are in, its
+ * places are fixed and everyone is paid what their place still earns. A no-op
+ * when no finished week is waiting; a run that fails is taken up by the next.
+ */
+const communityChallengePayout = defineJob({
+	name: "community-challenge-payout",
+	async run(ctx) {
+		const result = await settleCommunityWeeks({ signal: ctx.signal });
+		for (const week of result) {
+			ctx.log("payout", { ...week });
 		}
 		return result;
 	},
@@ -154,6 +172,7 @@ const unlockPastPacksJob = defineJob({
 export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
+	communityChallengePayout,
 	ensureSeasonPackJob,
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,

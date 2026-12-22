@@ -2,6 +2,10 @@
 // communitychallenge_complete.php) + read models for the hub and the feed.
 import type { CommunityPart, CommunityWeek } from "@hype/contracts/challenges";
 import {
+	COMMUNITY_GOAL_REWARD,
+	COMMUNITY_TOP_TEXT,
+} from "@hype/contracts/community-rewards";
+import {
 	ActivityModel,
 	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
 	CommunityChallengeContributionModel,
@@ -16,6 +20,11 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { recordFound } from "../inventory/found";
 import { grantItemToMany } from "../inventory/items";
+import {
+	seasonExcludedIds,
+	withoutExcluded,
+} from "../progression/seasons/excluded";
+import { skipsOf } from "../progression/seasons/rewards";
 
 import { announce } from "./discord";
 import { nextWednesday, percent } from "./rules";
@@ -28,6 +37,8 @@ export type CommunityWeekView = CommunityWeek;
 const TOP_CONTRIBUTORS = 10;
 const REWARD_MESSAGE =
 	"You have received a legendary chest for participating and helping to complete this week's community challenge. Next week's reward may be different.";
+/** The same in a week that also pays by place when it ends (#1406). */
+const BY_PLACE_MESSAGE = `You helped to complete this week's community challenge: here is your ${COMMUNITY_GOAL_REWARD}. ${COMMUNITY_TOP_TEXT}`;
 
 /* ------------------------------- read side -------------------------------- */
 
@@ -44,16 +55,19 @@ async function toView(
 		| "expiresAt"
 		| "goal"
 		| "progress"
+		| "rewardsByPlace"
 		| "startedAt"
 		| "status"
 		| "week"
 	>
 ): Promise<CommunityWeekView> {
+	// Accounts staff left out of the seasons hold no place here either.
+	const ranked = withoutExcluded(await seasonExcludedIds());
 	const [challenge, participants, top] = await Promise.all([
 		CommunityChallengeModel.findById(week.challengeId, { name: 1 }).lean(),
 		CommunityChallengeContributionModel.countDocuments({ weekId: week._id }),
 		CommunityChallengeContributionModel.find(
-			{ weekId: week._id },
+			{ ...ranked, weekId: week._id },
 			{ points: 1, userId: 1 }
 		)
 			.sort({ points: -1, _id: 1 })
@@ -70,6 +84,7 @@ async function toView(
 		participants,
 		percent: percent(week.progress, week.goal),
 		progress: week.progress,
+		rewardsByPlace: week.rewardsByPlace === true,
 		startedAt: week.startedAt.toISOString(),
 		status: week.status as "active" | "completed",
 		topContributors: top.map((t) => ({
@@ -91,7 +106,8 @@ export async function currentCommunityWeek(now = new Date()) {
 }
 
 /**
- * The viewer's own part of a week: their points and place (null at 0 points).
+ * The viewer's own part of a week: their points and place (null at 0 points,
+ * and for an account staff left out of the seasons: it holds no place).
  * Every player with points gets the Legendary chest when the goal is met.
  */
 export async function communityPartOf(
@@ -100,13 +116,18 @@ export async function communityPartOf(
 ): Promise<CommunityPart> {
 	const row = await CommunityChallengeContributionModel.findOne(
 		{ steamId, weekId },
-		{ points: 1 }
+		{ points: 1, userId: 1 }
 	).lean();
 	const points = Math.max(0, Math.floor(row?.points ?? 0));
 	if (points <= 0) {
 		return { points: 0, rank: null };
 	}
+	const excluded = await seasonExcludedIds();
+	if (excluded.some((id) => String(id) === String(row?.userId))) {
+		return { points, rank: null };
+	}
 	const ahead = await CommunityChallengeContributionModel.countDocuments({
+		...withoutExcluded(excluded),
 		points: { $gt: row?.points ?? 0 },
 		weekId,
 	});
@@ -199,6 +220,7 @@ export async function refreshCommunityChallenge(
 						expiresAt: nextWednesday(now),
 						goal: picked.points,
 						progress: 0,
+						rewardsByPlace: true,
 						startedAt: now,
 						status: "active",
 						week: weekNumber,
@@ -215,6 +237,7 @@ export async function refreshCommunityChallenge(
 					{
 						createdAt: now,
 						payload: {
+							byPlace: true,
 							goal: picked.points,
 							name: picked.name,
 							week: weekNumber,
@@ -235,7 +258,7 @@ export async function refreshCommunityChallenge(
 		throw error;
 	}
 	await announce({
-		description: `**${picked.name} (${picked.points.toLocaleString("en-US")})**\nA new community challenge has started.`,
+		description: `**${picked.name} (${picked.points.toLocaleString("en-US")})**\nA new community challenge has started. Everyone who helps gets a ${COMMUNITY_GOAL_REWARD} when the goal is met. ${COMMUNITY_TOP_TEXT}`,
 		thumbnail: "https://media2.giphy.com/media/26DNj3iQi58mrvTDW/giphy.gif",
 		title: `Community Challenge — Week ${weekNumber}`,
 	});
@@ -247,22 +270,119 @@ export type CompleteResult =
 	| { completed: true; rewarded: number; week: number };
 
 /**
+ * The accounts of these helpers by steamid; one recorded by steamid only is
+ * looked up in the profiles. Without an account they are left out.
+ */
+export async function accountsOf(
+	helpers: readonly { steamId: string; userId?: unknown }[],
+	session: mongoose.ClientSession
+): Promise<Map<string, Id>> {
+	const missing = helpers.filter((c) => !c.userId).map((c) => c.steamId);
+	const profiles = missing.length
+		? await ProfileModel.find(
+				{ steamId: { $in: missing } },
+				{ steamId: 1, userId: 1 }
+			)
+				.session(session)
+				.lean()
+		: [];
+	const bySteam = new Map(profiles.map((p) => [p.steamId, p.userId]));
+	const out = new Map<string, Id>();
+	for (const c of helpers) {
+		const userId = (c.userId ?? bySteam.get(c.steamId)) as Id | undefined;
+		if (userId) {
+			out.set(c.steamId, userId);
+		}
+	}
+	return out;
+}
+
+/**
+ * Who gets the chest of the goal now, of the helpers without it. A week that
+ * pays by place follows the season payout: no points, a ban or a deleted or
+ * left out account gets nothing.
+ */
+async function chestRecipients(
+	week: Pick<WeekDoc, "_id" | "rewardsByPlace">,
+	session: mongoose.ClientSession,
+	now: Date
+): Promise<{ steamId: string; userId: Id }[]> {
+	const byPlace = week.rewardsByPlace === true;
+	const helpers = await CommunityChallengeContributionModel.find(
+		{
+			rewardedAt: null,
+			weekId: week._id,
+			...(byPlace ? { points: { $gt: 0 } } : {}),
+		},
+		{ steamId: 1, userId: 1 }
+	)
+		.session(session)
+		.lean();
+	const accounts = await accountsOf(helpers, session);
+	const recipients = new Map<string, { steamId: string; userId: Id }>();
+	for (const [steamId, userId] of accounts) {
+		recipients.set(String(userId), { steamId, userId });
+	}
+	const list = [...recipients.values()];
+	if (!byPlace) {
+		return list;
+	}
+	const skips = await skipsOf(
+		list.map((r) => ({ ...r, rank: 0 })),
+		now
+	);
+	return list.filter((r) => !skips.has(String(r.userId)));
+}
+
+/**
  * Complete the current week when its progress reached the goal: every
  * participant gets one Legendary chest (store item 2518) and a notification,
  * the week is marked completed and announced. One transaction; the week is
  * claimed with a conditional update so running twice rewards nobody twice.
+ * What the better places get on top is paid when the week ends
+ * (./community-payout.ts).
  */
 export async function completeCommunityChallenge(
 	now = new Date()
 ): Promise<CompleteResult> {
-	const current = await CommunityChallengeWeekModel.findOne({
-		expiresAt: { $gte: now },
-	})
-		.sort({ week: -1 })
-		.lean();
+	return await completeWeek(
+		await CommunityChallengeWeekModel.findOne({
+			expiresAt: { $gte: now },
+		})
+			.sort({ week: -1 })
+			.lean(),
+		now
+	);
+}
+
+/** The same for one week, also after its end: late points can meet the goal. */
+export async function completeCommunityWeek(
+	weekId: Id,
+	now = new Date()
+): Promise<CompleteResult> {
+	return await completeWeek(
+		await CommunityChallengeWeekModel.findById(weekId).lean(),
+		now
+	);
+}
+
+async function completeWeek(
+	current: Pick<
+		WeekDoc,
+		| "_id"
+		| "challengeId"
+		| "goal"
+		| "progress"
+		| "rewardsByPlace"
+		| "status"
+		| "week"
+	> | null,
+	now: Date
+): Promise<CompleteResult> {
 	if (!current) {
 		return { completed: false, reason: "no-week" };
 	}
+	const byPlace = current.rewardsByPlace === true;
 	if (current.status !== "active") {
 		return { completed: false, reason: "already" };
 	}
@@ -297,33 +417,7 @@ export async function completeCommunityChallenge(
 		if (!claimed) {
 			return null;
 		}
-		const contributions = await CommunityChallengeContributionModel.find(
-			{ rewardedAt: null, weekId: current._id },
-			{ steamId: 1, userId: 1 }
-		)
-			.session(session)
-			.lean();
-		// Resolve accounts for contributors recorded by steamid only.
-		const missing = contributions
-			.filter((c) => !c.userId)
-			.map((c) => c.steamId);
-		const profiles = missing.length
-			? await ProfileModel.find(
-					{ steamId: { $in: missing } },
-					{ steamId: 1, userId: 1 }
-				)
-					.session(session)
-					.lean()
-			: [];
-		const bySteam = new Map(profiles.map((p) => [p.steamId, p.userId]));
-		const recipients = new Map<string, { steamId: string; userId: Id }>();
-		for (const c of contributions) {
-			const userId = (c.userId ?? bySteam.get(c.steamId)) as Id | undefined;
-			if (userId) {
-				recipients.set(String(userId), { steamId: c.steamId, userId });
-			}
-		}
-		const list = [...recipients.values()];
+		const list = await chestRecipients(current, session, now);
 		if (list.length > 0) {
 			// Through the item gateway: serials, history and the drops feed, and
 			// each copy's level rolled by the server like grantItems.
@@ -337,7 +431,7 @@ export async function completeCommunityChallenge(
 				{
 					method: "reward",
 					notice: () => ({
-						message: REWARD_MESSAGE,
+						message: byPlace ? BY_PLACE_MESSAGE : REWARD_MESSAGE,
 						payload: { week: current.week, weekId: String(current._id) },
 						title,
 						type: "challenges.community.reward",
@@ -359,7 +453,12 @@ export async function completeCommunityChallenge(
 			);
 		}
 		await CommunityChallengeContributionModel.updateMany(
-			{ rewardedAt: null, weekId: current._id },
+			{
+				rewardedAt: null,
+				weekId: current._id,
+				// By place: who got no chest now is looked at again at the end.
+				...(byPlace ? { steamId: { $in: list.map((r) => r.steamId) } } : {}),
+			},
 			{ $set: { rewardedAt: now } },
 			{ session }
 		);
@@ -369,6 +468,7 @@ export async function completeCommunityChallenge(
 				{
 					createdAt: now,
 					payload: {
+						...(byPlace ? { byPlace: true } : {}),
 						goal: current.goal,
 						name: challenge?.name ?? "",
 						rewarded: list.length,
@@ -387,7 +487,7 @@ export async function completeCommunityChallenge(
 		return { completed: false, reason: "already" };
 	}
 	await announce({
-		description: `**${challenge?.name ?? "Community Challenge"} (${(challenge?.points ?? current.goal).toLocaleString("en-US")})**\nThe community challenge for this week has been completed. Everyone who contributed to the challenge has been rewarded.`,
+		description: `**${challenge?.name ?? "Community Challenge"} (${(challenge?.points ?? current.goal).toLocaleString("en-US")})**\nThe community challenge for this week has been completed. Everyone who contributed to the challenge has been rewarded.${byPlace ? ` ${COMMUNITY_TOP_TEXT}` : ""}`,
 		thumbnail: "https://emoji.gg/assets/emoji/8777_Approval.gif",
 		title: `Community Challenge Complete — Week ${current.week}`,
 	});

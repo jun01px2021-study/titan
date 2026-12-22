@@ -22,6 +22,8 @@ export {
 export interface SystemPayloads {
 	blog: { blogId?: string; legacyBlogId?: number };
 	community_challenge_completed: {
+		/** The week pays by place when it ends (#1406). */
+		byPlace?: boolean;
 		challengeId?: string;
 		/** Imported rows: legacy challenge_community_inventory.id. */
 		legacyWeekId?: number;
@@ -30,6 +32,8 @@ export interface SystemPayloads {
 		progress?: number;
 	};
 	community_challenge_started: {
+		/** The week pays by place when it ends (#1406). */
+		byPlace?: boolean;
 		challengeId?: string;
 		/** Imported rows: legacy challenge_community_inventory.id. */
 		legacyWeekId?: number;
