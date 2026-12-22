@@ -75,7 +75,6 @@ function BigBadge({
 	const phone = useIsMobile();
 	return (
 		<section
-			aria-live="polite"
 			className="flex flex-col items-center gap-3 rounded-2xl bg-muted px-4 py-4 sm:flex-row sm:gap-5"
 			data-badge-open={step.key}
 		>
@@ -89,7 +88,11 @@ function BigBadge({
 				{step.art(phone ? BIG.phone : BIG.wide, true)}
 			</span>
 			<div className="w-full min-w-0 flex-1 space-y-3">
-				<div className="space-y-0.5 max-sm:text-center">
+				<div
+					aria-live="polite"
+					className="space-y-0.5 max-sm:text-center"
+					role="status"
+				>
 					<h3 className="font-bold text-base">{step.name}</h3>
 					<EarnedLine step={step} />
 				</div>
