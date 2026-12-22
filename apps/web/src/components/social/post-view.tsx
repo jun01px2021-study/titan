@@ -40,7 +40,12 @@ export function PostView({
 			className={
 				hasInsights(data, mode) ? "lg:mr-[calc(280px+1.5rem)]" : undefined
 			}
-			replyable={data.post.deleted === 0 && mode === "view"}
+			replyable={
+				data.post.deleted === 0 &&
+				mode === "view" &&
+				// Patch notes are an archive: their comments are closed.
+				data.post.kind !== "patch"
+			}
 			replyTo={data.post.author?.name}
 		>
 			{children}

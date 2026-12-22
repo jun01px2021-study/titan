@@ -1,3 +1,5 @@
+import { RELEASES_URL } from "@hype/contracts/release-notes";
+
 import { DOCS_URL } from "@/components/core/docs-link";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
@@ -55,6 +57,8 @@ export const ACCOUNT_MENU_HREFS: {
 		hrefs: [
 			"/about",
 			"/history",
+			// The release notes on GitHub (#1421).
+			RELEASES_URL,
 			EXTERNAL_LINKS.universe,
 			EXTERNAL_LINKS.discord,
 			EXTERNAL_LINKS.steamGroup,

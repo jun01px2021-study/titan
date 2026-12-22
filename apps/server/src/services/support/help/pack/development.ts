@@ -19,7 +19,7 @@ export const developmentArticles: HelpPackArticle[] = [
 | [/api/commerce/shop/items](/api/commerce/shop/items) | Shop items |
 | [/api/forum/categories](/api/forum/categories) | Forum categories |
 | [/api/stats/leaderboards/overall](/api/stats/leaderboards/overall) | The overall leaderboard |
-| [/api/social/rss/patches](/api/social/rss/patches) | Patch notes as an RSS feed |
+| [/api/social/rss/patches](/api/social/rss/patches) | The patch notes archive as an RSS feed |
 
 Routes for your own account need you to be signed in with Steam on the website. Changes made with your session are only accepted from Titan's own apps.
 

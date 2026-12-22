@@ -1,4 +1,5 @@
-// Blog + patch notes endpoints (blog.php, patch.php).
+// Blog + patch notes endpoints (blog.php, patch.php). Patch notes are a
+// read-only archive: see ./patch-archive.ts.
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -19,13 +20,12 @@ import {
 	updateBlog,
 } from "../../services/social/blog";
 import {
-	createPatch,
 	getPatch,
 	listPatches,
 	recordPatchView,
-	updatePatch,
 } from "../../services/social/patches";
 import { actorOf, isEditor, trackedViewerOf } from "./context";
+import { describeArchived, refusePatchWrite } from "./patch-archive";
 
 const LEGACY_ID_RE = /^\d{1,9}$/;
 const HTTP_URL_RE = /^https?:\/\//i;
@@ -50,16 +50,6 @@ const blogBody = z.object({
 	patchNumber: patchNumber.nullish().or(z.literal("")),
 	pinned: z.boolean().default(false),
 	title: z.string().trim().min(1, "Title is required").max(200),
-	visible: z.boolean().default(false),
-});
-
-const patchBody = z.object({
-	banner: httpUrl.default(""),
-	blogId: objectId.nullish().or(z.literal("")),
-	content: z.string().trim().min(1, "Content is required").max(100_000),
-	number: patchNumber,
-	pinned: z.boolean().default(false),
-	title: z.string().trim().max(200).default(""),
 	visible: z.boolean().default(false),
 });
 
@@ -160,30 +150,20 @@ export const blogRoutes = new Hono<AppEnv>()
 				),
 			})
 	)
-	/** POST /patches (admin; legacy post_patch had no auth check). */
+	/** POST /patches (admin): refused, the archive takes no new notes. */
 	.post(
 		"/patches",
-		describe({ status: 201 }),
+		describeArchived("Create a patch note (refused)"),
 		requireRole("admin"),
 		idempotent(),
-		validate("json", patchBody),
-		async (c) => {
-			const number = await createPatch(actorOf(c), c.req.valid("json"));
-			return c.json({ number }, 201);
-		}
+		refusePatchWrite
 	)
-	/** PATCH /patches/:number (admin). */
+	/** PATCH /patches/:number (admin): refused. */
 	.patch(
 		"/patches/:number",
+		describeArchived("Edit a patch note (refused)"),
 		requireRole("admin"),
 		idempotent(),
 		validate("param", patchNumberParam),
-		validate("json", patchBody),
-		async (c) => {
-			const number = await updatePatch(
-				c.req.valid("param").number,
-				c.req.valid("json")
-			);
-			return c.json({ number });
-		}
+		refusePatchWrite
 	);

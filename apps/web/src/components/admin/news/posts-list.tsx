@@ -22,6 +22,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { ReleasesNotice } from "@/components/updates/releases-notice";
 import { api } from "@/lib/api-client";
 
 import {
@@ -56,12 +57,12 @@ const isState = (value: string): value is StaffPostFilter =>
 	STATES.some((s) => s.value === value);
 
 const EMPTY: Record<StaffPostFilter, (noun: string) => string> = {
-	all: (noun) => `No ${noun}s yet`,
+	all: (noun) => `No ${noun}s`,
 	draft: () => "No drafts",
 	published: () => "Nothing is published",
 };
 
-/** The loaded posts; the action column only for those who may manage. */
+/** The loaded posts; the action column only for those who may manage the blog. */
 function PostsTable({
 	canManage,
 	items,
@@ -87,7 +88,7 @@ function PostsTable({
 							Views
 						</TableHead>
 						<TableHead className="hidden lg:table-cell">Author</TableHead>
-						{canManage ? (
+						{canManage && kind === "blog" ? (
 							<TableHead className="pr-3">
 								<span className="sr-only">Actions</span>
 							</TableHead>
@@ -134,28 +135,34 @@ function NoMatchingPosts({
 	);
 }
 
-/** No post in this state at all; managers get the New link. */
+/** What an empty list says: nobody writes patch notes any more. */
+function emptyHint(kind: StaffPostKind, canManage: boolean): string {
+	if (kind === "patches") {
+		return "Patch notes are an archive. Nothing new is added here.";
+	}
+	return canManage
+		? "Write a blog post. It stays a draft until you publish it."
+		: "An admin writes and publishes blog posts. They show up here.";
+}
+
+/** No post in this state at all; managers of the blog get the New link. */
 function NoPosts({
 	canManage,
+	kind,
 	newAction,
-	noun,
 	state,
 }: {
 	canManage: boolean;
+	kind: StaffPostKind;
 	newAction: ReactNode;
-	noun: string;
 	state: StaffPostFilter;
 }) {
 	return (
 		<EmptyState
 			action={canManage ? newAction : null}
-			hint={
-				canManage
-					? `Write a ${noun}. It stays a draft until you publish it.`
-					: `An admin writes and publishes ${noun}s. They show up here.`
-			}
+			hint={emptyHint(kind, canManage)}
 			icon={FileTextIcon}
-			title={EMPTY[state](noun)}
+			title={EMPTY[state](postNoun(kind))}
 		/>
 	);
 }
@@ -163,8 +170,9 @@ function NoPosts({
 /**
  * Blog posts or patch notes for staff: published and drafts, searched by
  * title, sorted, optionally only the pinned ones. Mods and up may look;
- * publishing, pinning and editing need admin and up (`canManage`), so a
- * moderator gets no action column.
+ * publishing, pinning and editing a blog post need admin and up
+ * (`canManage`), so a moderator gets no action column. Patch notes are a
+ * read-only archive (#1421): nobody gets one.
  */
 export function PostsList({
 	canManage,
@@ -238,8 +246,8 @@ export function PostsList({
 		body = (
 			<NoPosts
 				canManage={canManage}
+				kind={kind}
 				newAction={newAction}
-				noun={noun}
 				state={state}
 			/>
 		);
@@ -254,11 +262,15 @@ export function PostsList({
 
 	return (
 		<>
-			<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
-				{canManage
-					? "There is no delete. Unpublish a post to take it down: the text is kept as a draft."
-					: "You can read this list. Publishing, pinning and editing need an admin."}
-			</p>
+			{kind === "patches" ? (
+				<ReleasesNotice />
+			) : (
+				<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
+					{canManage
+						? "There is no delete. Unpublish a post to take it down: the text is kept as a draft."
+						: "You can read this list. Publishing, pinning and editing need an admin."}
+				</p>
+			)}
 			<FilterBar>
 				<SearchField
 					label={`Search ${noun}s`}

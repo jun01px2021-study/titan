@@ -1,7 +1,8 @@
 // Staff console news manager: blog posts and patch notes. Mounted at
 // /api/social/staff, so the paths are /api/social/staff/blog and
 // /api/social/staff/patches. Mods and up read the lists; publishing and
-// pinning need admin and up (the same role as the editors in ./blog.ts).
+// pinning a blog post need admin and up (the same role as the editor in
+// ./blog.ts). Patch notes are a read-only archive: see ./patch-archive.ts.
 import { STAFF_POST_SORTS } from "@hype/contracts/staff-events-news";
 import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
@@ -11,11 +12,8 @@ import { type AppEnv, objectId, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
-import {
-	listStaffPosts,
-	setBlogState,
-	setPatchState,
-} from "../../services/social/staff-news";
+import { listStaffPosts, setBlogState } from "../../services/social/staff-news";
+import { describeArchived, refusePatchWrite } from "./patch-archive";
 
 const PATCH_NUMBER_RE = /^[\w.-]+$/;
 
@@ -143,14 +141,10 @@ export const staffNewsRoutes = new Hono<AppEnv>()
 			);
 		}
 	)
-	/** PATCH /patches/:number/state { visible?, pinned? } → { item, firstPublish }. */
+	/** PATCH /patches/:number/state (admin): refused. */
 	.patch(
 		"/patches/:number/state",
-		describe({
-			description: STATE_DESCRIPTION,
-			response: stateResponse,
-			summary: "Publish, unpublish, pin or unpin a patch note",
-		}),
+		describeArchived("Publish, unpublish, pin or unpin a patch note (refused)"),
 		requireRole("admin"),
 		idempotent(),
 		validate(
@@ -159,13 +153,5 @@ export const staffNewsRoutes = new Hono<AppEnv>()
 				number: z.string().trim().min(1).max(32).regex(PATCH_NUMBER_RE),
 			})
 		),
-		validate("json", stateBody),
-		async (c) =>
-			c.json(
-				await setPatchState(
-					staffActorOf(c),
-					c.req.valid("param").number,
-					c.req.valid("json")
-				)
-			)
+		refusePatchWrite
 	);

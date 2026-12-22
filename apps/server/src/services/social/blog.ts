@@ -192,7 +192,7 @@ export async function createBlog(
 			throw new Error("Blog not created");
 		}
 		if (input.visible) {
-			const feedPostId = await createFeedPost("blog", blog._id, session);
+			const feedPostId = await createFeedPost(blog._id, session);
 			await BlogPostModel.updateOne(
 				{ _id: blog._id },
 				{ $set: { feedPostId } },
@@ -202,7 +202,7 @@ export async function createBlog(
 		return String(blog._id);
 	});
 	if (input.visible) {
-		await announcePublished("blog", id);
+		await announcePublished(id);
 	}
 	return id;
 }
@@ -231,7 +231,7 @@ export async function updateBlog(id: string, input: BlogInput) {
 		if (publishing) {
 			set.publishedAt = new Date();
 			if (!blog.feedPostId) {
-				set.feedPostId = await createFeedPost("blog", blog._id, session);
+				set.feedPostId = await createFeedPost(blog._id, session);
 			}
 		}
 		await BlogPostModel.updateOne(
@@ -243,7 +243,7 @@ export async function updateBlog(id: string, input: BlogInput) {
 	});
 	if (published) {
 		// Draft → visible; no-op when it was announced before.
-		await announcePublished("blog", id);
+		await announcePublished(id);
 	}
 }
 

@@ -88,9 +88,12 @@ export function Comments({
 	onCountChange,
 	layout = "inline",
 	arrange = groupThreads,
+	closed = false,
 }: {
 	/** Threads in the order shown (a post page's sort and filter, #790). */
 	arrange?: (rows: FeedComment[]) => CommentThread[];
+	/** Nobody may comment any more: said at once, before the rules load. */
+	closed?: boolean;
 	postId: string;
 	/** Who wrote the post: their comments get a badge, their likes a mark. */
 	postAuthor?: AuthorSummary | null;
@@ -225,7 +228,7 @@ export function Comments({
 	const page = layout === "page";
 	const items = comments.data?.items ?? [];
 	const viewerId = me.data?.user.id;
-	const gate = replyGate(comments.data?.rules, Boolean(me.data));
+	const gate = replyGate(comments.data?.rules, Boolean(me.data), closed);
 	const hasDraft = holdsDraft(draft, pictures.has, reply);
 	useBarDraft(bar, hasDraft);
 
@@ -304,14 +307,19 @@ export function Comments({
 	) : (
 		<SignInPrompt action="comment" />
 	);
-	const composer = me.data ? (
-		<GatedComposer gate={gate} sheet={layout === "sheet"}>
-			{reply ? <ReplyingTo onCancel={cancelReply} target={reply} /> : null}
-			{box}
-		</GatedComposer>
-	) : (
-		signIn
-	);
+	// Closed: signed out too, and in line with the page's heading.
+	const composer =
+		me.data || gate.closed ? (
+			<GatedComposer
+				gate={gate}
+				sheet={layout === "sheet" || (page && gate.closed)}
+			>
+				{reply ? <ReplyingTo onCancel={cancelReply} target={reply} /> : null}
+				{box}
+			</GatedComposer>
+		) : (
+			signIn
+		);
 
 	const item = (c: FeedComment, nested: boolean, threaded = false) => (
 		<CommentItem
@@ -445,11 +453,12 @@ export function Comments({
 
 	if (page) {
 		const shownCount = items.filter((c) => !c.awaitingApproval).length;
-		const pageComposer = bar ? (
-			<ComposerReply>{composer}</ComposerReply>
-		) : (
-			composer
-		);
+		const pageComposer =
+			bar && !gate.closed ? (
+				<ComposerReply>{composer}</ComposerReply>
+			) : (
+				composer
+			);
 		// Its own section under the post, like replies under a post on X:
 		// a heading with the count, then the thread. The composer is the
 		// floating one at the bottom of the page (or here, without one).

@@ -85,7 +85,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// blogs/<n> is the blog post with legacy id n (legacy home page links).
 	["/blogs/:id", "/blog/:id"],
 	["/patch", "/updates?type=patch"],
-	["/patch/new", "/patches/new"],
+	// Patch notes are a read-only archive (#1421).
+	["/patch/new", "/updates?type=patch"],
 	// 97 and the dotted 2.1.97 are both patch numbers.
 	["/patch/:number(\\d[\\d.]*)", "/patches/:number"],
 	["/event/:id", "/events/:id"],

@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { Highlight } from "@/components/site/highlight";
-import type { BlogCard, PatchCard } from "@/components/social/types";
+import type { BlogCard } from "@/components/social/types";
 import { formatDayUtc } from "@/lib/format";
 
 /** Cards in the first grid row at the widest breakpoint (lg:grid-cols-3). */
@@ -124,34 +124,6 @@ export function BlogGrid({
 					priority={index < FIRST_ROW}
 					snippet={b.snippet}
 					title={b.title}
-					words={words}
-				/>
-			))}
-		</div>
-	);
-}
-
-export function PatchGrid({
-	items,
-	words = [],
-}: {
-	items: PatchCard[];
-	words?: readonly string[];
-}) {
-	return (
-		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{items.map((p, index) => (
-				<CardShell
-					banner={p.banner}
-					bannerLabel={`Patch ${p.number}`}
-					date={p.publishedAt}
-					draft={!p.visible}
-					href={patchHref(p.number)}
-					key={p.id}
-					pinned={p.pinned}
-					priority={index < FIRST_ROW}
-					snippet={p.snippet}
-					title={`Patch ${p.number}${p.title ? ` (${p.title})` : ""}`}
 					words={words}
 				/>
 			))}

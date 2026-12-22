@@ -118,6 +118,7 @@ describe("site navigation", () => {
 		expect(titan?.hrefs).toEqual([
 			"/about",
 			"/history",
+			"https://github.com/titantf/titan/releases",
 			"https://universe.titan.tf",
 			"https://discord.gg/VxPwYfXduh",
 			"https://steamcommunity.com/groups/titantf",
@@ -130,8 +131,10 @@ describe("site navigation", () => {
 		// Universe (#479) is our own host: it loads in this tab.
 		const universe = findNavLink("https://universe.titan.tf");
 		expect([universe?.title, universe?.external]).toEqual(["Universe", true]);
-		// Discord and the Steam group (#1054) are third parties: a new tab.
+		// GitHub (#1421), Discord and the Steam group (#1054) are third
+		// parties: a new tab.
 		for (const [href, title] of [
+			["https://github.com/titantf/titan/releases", "What's new"],
 			["https://discord.gg/VxPwYfXduh", "Discord"],
 			["https://steamcommunity.com/groups/titantf", "Steam group"],
 		] as const) {

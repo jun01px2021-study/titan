@@ -232,7 +232,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 		icon: MegaphoneIcon,
 		items: [
 			{
-				description: "In-game news, blog posts and patch notes",
+				description: "In-game news, blog posts and old patch notes",
 				href: "/admin/news",
 				icon: NewspaperIcon,
 				minRole: "mod",

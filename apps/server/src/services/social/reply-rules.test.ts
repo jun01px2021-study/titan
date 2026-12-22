@@ -98,6 +98,31 @@ describe("who can reply and quote", () => {
 	});
 });
 
+describe("the patch notes archive (#1421)", () => {
+	test("nobody comments on a patch note; a blog post takes comments", async () => {
+		const reader = await viewer("archive-reader");
+		const [patch, blog] = await PostModel.create([
+			{ kind: "patch" },
+			{ kind: "blog" },
+		]);
+		const patchPost = String(patch?._id);
+		const blogPost = String(blog?._id);
+		await expect(addComment(reader, patchPost, "hi")).rejects.toMatchObject({
+			code: "PATCH_NOTES_ARCHIVED",
+			status: 403,
+		});
+		expect(await rulesFor(patchPost, reader)).toMatchObject({
+			canReply: false,
+			closed: true,
+		});
+		await addComment(reader, blogPost, "hi");
+		expect(await rulesFor(blogPost, reader)).toMatchObject({
+			canReply: true,
+			closed: false,
+		});
+	});
+});
+
 describe("review and approve replies", () => {
 	test("a held reply shows to its writer and the author only, then comes in on approval", async () => {
 		const author = await viewer("held-op");

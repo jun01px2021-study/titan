@@ -91,7 +91,12 @@ export default async function PostPage({ params, searchParams }: Props) {
 				// Wide screens: the author's post column, beside their Insights
 				// (post-detail.tsx). Below xl the page is one column.
 				className={insights ? "xl:mr-[calc(280px+1.5rem)]" : undefined}
-				replyable={data.post.deleted === 0 && mode === "view"}
+				replyable={
+					data.post.deleted === 0 &&
+					mode === "view" &&
+					// Patch notes are an archive: their comments are closed.
+					data.post.kind !== "patch"
+				}
 				replyTo={data.post.author?.name}
 			>
 				<BackLink href="/activity">Feed</BackLink>

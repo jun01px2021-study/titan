@@ -42,7 +42,7 @@ actions.
 | Commands manager (`/admin/servers/commands`): add, edit, delete, paste many | master | **admin** | same reasoning as the maps library; moderators can look |
 | Events manager (`/admin/events`): approve, reject, restore | mod | mod | a staff rejection needs a reason (sent to the host) and is now in the audit log |
 | News manager (`/admin/news`): in-game news | mod | mod | unchanged |
-| News manager: publish, unpublish, pin blog posts and patch notes | admin | admin | moderators can look; there is no delete, unpublish takes a post down |
+| News manager: publish, unpublish, pin blog posts | admin | admin | moderators can look; there is no delete, unpublish takes a post down; patch notes are a read-only archive |
 | Subscribers (`/admin/subscribers`): who has Titan Plus, since when, until when | – | admin | no payment amounts in the list; ending a subscription early is root only and needs a reason |
 
 The player-facing comparison on `/apply` (moderator vs admin) is

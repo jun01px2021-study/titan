@@ -90,7 +90,6 @@ export const DEFAULT_BODY_LIMIT = 256 * 1024;
 /** Raised body limits by path prefix (quoted in the docs, api/index.mdx). */
 export const BODY_LIMITS: [prefix: string, bytes: number][] = [
 	["/api/social/blog", 1024 * 1024],
-	["/api/social/patches", 1024 * 1024],
 	["/api/servers/game", 1024 * 1024],
 	["/api/game", 1024 * 1024],
 ];

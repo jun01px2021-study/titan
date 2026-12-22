@@ -41,7 +41,7 @@ If you edit an approved event, it goes back to review. You can see and delete yo
 
 ## The calendar
 
-The [Calendar](/calendar) is where admins post longer announcements, such as patch notes for an update.
+The [Calendar](/calendar) is where admins post longer announcements.
 
 Related: [What are the types of events?](/help/article/17), [Events docs](https://titan.tf/docs/community/events). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,

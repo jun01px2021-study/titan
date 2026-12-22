@@ -206,6 +206,7 @@ function InlineComments({
 	return (
 		<div className="mt-2">
 			<Comments
+				closed={post.kind === "patch"}
 				onCountChange={(d) => onCountChange((n) => Math.max(0, n + d))}
 				postAuthor={post.author}
 				postId={post.id}

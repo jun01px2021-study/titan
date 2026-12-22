@@ -1,3 +1,4 @@
+import { RELEASES_URL } from "@hype/contracts/release-notes";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 
@@ -5,7 +6,6 @@ import { api } from "@/lib/api-client";
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const SOURCE_RE = /^[\w.-]+\/[\w.-]+$/;
-const RELEASES = "https://github.com/titantf/titan/releases/tag";
 const LINK =
 	"rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -53,7 +53,7 @@ function ReleaseVersion() {
 		<>
 			<a
 				className={LINK}
-				href={`${RELEASES}/${encodeURIComponent(data.buildName)}`}
+				href={`${RELEASES_URL}/tag/${encodeURIComponent(data.buildName)}`}
 				rel="noopener"
 				target="_blank"
 			>

@@ -1,6 +1,7 @@
 "use client";
 
 import { linkTargetProps, opensNewTab } from "@hype/contracts/own-site";
+import { RELEASES_URL } from "@hype/contracts/release-notes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Collapsible,
@@ -79,6 +80,7 @@ import {
 	ShoppingCartIcon,
 	SlidersHorizontalIcon,
 	SmileIcon,
+	SparklesIcon,
 	SproutIcon,
 	StoreIcon,
 	SwordsIcon,
@@ -197,6 +199,7 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/updates": NewspaperIcon,
 	"/worldmap": GlobeIcon,
 	[DOCS_URL]: BookOpenIcon,
+	[RELEASES_URL]: SparklesIcon,
 	[EXTERNAL_LINKS.universe]: LibraryIcon,
 	[EXTERNAL_LINKS.discord]: MessageCircleIcon,
 	[EXTERNAL_LINKS.steamGroup]: UsersIcon,

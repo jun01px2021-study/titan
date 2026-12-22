@@ -131,9 +131,8 @@ export async function likeState(
 	};
 }
 
-/** Create the feed announcement (kind blog/patch) for a newly published item. */
+/** Create the feed announcement of a newly published blog post. */
 export async function createFeedPost(
-	kind: "blog" | "patch",
 	refId: ObjectIdT,
 	session: mongoose.ClientSession
 ) {
@@ -141,13 +140,10 @@ export async function createFeedPost(
 	const [post] = await PostModel.create(
 		[
 			{
-				kind,
-				payload:
-					kind === "blog"
-						? { blogId: String(refId) }
-						: { patchId: String(refId) },
+				kind: "blog",
+				payload: { blogId: String(refId) },
 				refId: String(refId),
-				refType: kind === "blog" ? "BlogPost" : "Patch",
+				refType: "BlogPost",
 			},
 		],
 		{ session }

@@ -160,7 +160,12 @@ export function ContentDetail({
 			) : null}
 			{/* The comments of the feed post behind the like button (#250). */}
 			{feedPostId ? (
-				<Comments layout="page" postAuthor={author} postId={feedPostId} />
+				<Comments
+					closed={kind === "patch"}
+					layout="page"
+					postAuthor={author}
+					postId={feedPostId}
+				/>
 			) : null}
 		</article>
 	);

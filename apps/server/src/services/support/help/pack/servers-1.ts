@@ -215,17 +215,16 @@ Related: [How do I check which Titan version a server runs?](/help/article/3)
 	},
 	{
 		category: "servers",
-		content: `Open [Patch notes](/updates?type=patch) for the full list, or subscribe to its RSS feed so new patch notes come to you.
+		content: `Titan 3 updates are on [GitHub](https://github.com/titantf/titan/releases). Each release lists what changed on the servers and the site.
 
-## Subscribe with RSS
+## Follow new updates
 
-1. Open [Patch notes](/updates?type=patch).
-2. Press **RSS** at the top of the page.
-3. Copy the address of the page that opens and add it to your feed reader.
+- Open the [releases page](https://github.com/titantf/titan/releases) to read what's new. You do not need an account.
+- On GitHub, press **Watch**, then **Custom** and **Releases**, to be told about each new one. This needs a free GitHub account.
 
-Every new patch note then shows up in your reader as soon as it is published.
+## The patch notes archive
 
-## What a patch page shows
+Notes from before Titan 3 stay on the site under [Patch notes](/updates?type=patch). Their links, comments and RSS feed still work. No new notes are added there, and new comments are closed.
 
 | Part | What it is |
 | --- | --- |
@@ -236,18 +235,14 @@ Every new patch note then shows up in your reader as soon as it is published.
 | Like | Press the like button under the notes if you enjoyed the update. |
 | Previous and next | Step through older and newer patches without going back to the list. |
 
-## Before a patch note is out
-
-Patch notes are written once a set of changes is complete. For changes still on the way, follow the dev log on the [forum](/forum) and Discord.
-
 Related: [Where can I find the patch notes?](/help/article/5)
 `,
 		featured: false,
 		legacy: false,
 		number: 114,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "servers-patch-notes-page",
-		title: "How do I follow new patch notes?",
+		title: "How do I follow new updates?",
 	},
 	{
 		category: "servers",

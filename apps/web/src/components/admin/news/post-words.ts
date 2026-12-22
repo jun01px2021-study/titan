@@ -17,23 +17,13 @@ export const postName = (
 	row: Pick<StaffPostRow, "number" | "title">
 ): string => (row.number ? `Patch ${row.number}` : row.title || "Untitled");
 
-/** The editor page of a row (`/blog/:id/edit`, `/patches/:number/edit`). */
-export const postEditHref = (
-	kind: StaffPostKind,
-	row: Pick<StaffPostRow, "id" | "number">
-): string =>
-	kind === "blog"
-		? `/blog/${row.id}/edit`
-		: `/patches/${encodeURIComponent(row.number ?? "")}/edit`;
+/** The editor page of a blog post. */
+export const postEditHref = (row: Pick<StaffPostRow, "id">): string =>
+	`/blog/${row.id}/edit`;
 
-/** The `…/state` route of a row. */
-export const postStatePath = (
-	kind: StaffPostKind,
-	row: Pick<StaffPostRow, "id" | "number">
-): string =>
-	kind === "blog"
-		? `/api/social/staff/blog/${row.id}/state`
-		: `/api/social/staff/patches/${encodeURIComponent(row.number ?? "")}/state`;
+/** The `…/state` route of a blog post. */
+export const postStatePath = (row: Pick<StaffPostRow, "id">): string =>
+	`/api/social/staff/blog/${row.id}/state`;
 
 /** What players will see when a draft is published (said before the confirm). */
 export function publishEffect(

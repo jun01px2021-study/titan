@@ -76,8 +76,6 @@ export function patternOf(file: string): string {
 const EDITOR_PATTERNS = [
 	/^\/blog\/new$/,
 	/^\/blog\/\[id\]\/edit$/,
-	/^\/patches\/new$/,
-	/^\/patches\/\[number\]\/edit$/,
 	/^\/calendar\/new$/,
 	/^\/calendar\/\[id\]\/edit$/,
 	/^\/help\/article\/\[number\]\/edit$/,

@@ -1,3 +1,6 @@
+import { linkTargetProps } from "@hype/contracts/own-site";
+import { RELEASES_URL } from "@hype/contracts/release-notes";
+
 import { siteHref } from "@/lib/shared";
 
 /*
@@ -20,6 +23,7 @@ const COLUMNS: { links: { href: string; title: string }[]; title: string }[] = [
 	{
 		links: [
 			{ href: siteHref("/updates"), title: "Updates" },
+			{ href: RELEASES_URL, title: "What's new" },
 			{
 				href: siteHref("/return-of-the-legends"),
 				title: "Return of the Legends",
@@ -63,7 +67,11 @@ export function SiteFooter({ className }: { className?: string }) {
 						<ul className="space-y-1.5">
 							{column.links.map((link) => (
 								<li key={link.href}>
-									<a className={LINK} href={link.href}>
+									<a
+										className={LINK}
+										href={link.href}
+										{...linkTargetProps(link.href)}
+									>
 										{link.title}
 									</a>
 								</li>

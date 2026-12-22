@@ -1,3 +1,4 @@
+import { RELEASES_URL } from "@hype/contracts/release-notes";
 import {
 	BellIcon,
 	CalendarCheckIcon,
@@ -23,6 +24,7 @@ import {
 	SearchIcon,
 	ShoppingBagIcon,
 	SmileIcon,
+	SparklesIcon,
 	StoreIcon,
 	TrophyIcon,
 	UsersIcon,
@@ -84,8 +86,8 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/updates?type=patch",
-						keywords: ["patches", "changelog"],
-						title: "Patch notes",
+						keywords: ["patches", "old changelog"],
+						title: "Patch notes archive",
 					},
 					{
 						href: "/return-of-the-legends",
@@ -220,6 +222,15 @@ export const navGroups: NavGroup[] = [
 				icon: LibraryIcon,
 				keywords: ["wiki", "guide", "game modes", "gamemodes", "lore"],
 				title: "Universe",
+			},
+			{
+				// Titan 3's release notes (#1421): the site's own patch notes are
+				// an archive, under Updates.
+				external: true,
+				href: RELEASES_URL,
+				icon: SparklesIcon,
+				keywords: ["patch notes", "changelog", "releases", "updates", "github"],
+				title: "What's new",
 			},
 			{
 				// The community Discord and the Steam group: rows of More from

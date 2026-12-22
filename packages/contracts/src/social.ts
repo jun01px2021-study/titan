@@ -91,6 +91,8 @@ export interface ReplyRules {
 	approveReplies: boolean;
 	/** The viewer may reply (signed in, allowed by the post's setting). */
 	canReply: boolean;
+	/** Nobody may reply: the post is a patch note, and those are an archive. */
+	closed: boolean;
 	replyAudience: ReplyAudience;
 	/** The viewer wrote the post: they approve or decline held replies. */
 	reviewsReplies: boolean;

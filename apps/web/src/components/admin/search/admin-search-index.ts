@@ -216,10 +216,10 @@ const FORM_SETTINGS: AdminSetting[] = [
 	{
 		anchor: "cfg-patchWebhookUrl",
 		icon: ServerCogIcon,
-		keywords: "discord patch notes",
+		keywords: "discord server builds updates",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for patch notes",
+		sub: "Server config · Discord channel for new server builds",
 		title: "Patch announcement webhook",
 	},
 ];
