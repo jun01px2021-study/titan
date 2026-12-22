@@ -1,7 +1,7 @@
 // Admin XP backfill sources for moderation (#1202, ./backfill.ts): bans
 // (website, in game and imported, with the live take-back rules for lifted
-// ones; imported bans get their issuer from the in-game ban line), decided
-// ban appeals, and time on game servers (`admin.presence` since 21 Dec 2026,
+// ones; SourceBans bans get their issuer from its archive, other imported
+// ones from the in-game ban line), decided ban appeals, and time on game servers (`admin.presence` since 21 Dec 2026,
 // before that the daily playtime books). In-game kicks, mutes, gags and
 // warnings are read from the staff log (./backfill-ingame.ts). Every step
 // uses the live hook's ledger key (./hooks-bans.ts, ./hooks-presence.ts).
@@ -27,6 +27,12 @@ import {
 	takeBackStep,
 } from "./backfill";
 import { type StaffLine, staffLines } from "./backfill-ingame";
+import {
+	isBulkLift,
+	loadSourceBans,
+	type SourceBan,
+	sourceBanTally,
+} from "./backfill-sourcebans";
 import { liftTakesBack } from "./hooks-bans";
 import {
 	blockId,
@@ -126,6 +132,7 @@ interface BanRow {
 	createdAt: Date;
 	revokedAt?: Date | null;
 	revokedById?: ObjectId | null;
+	sbppId?: number | null;
 	steamId: string;
 	userId?: ObjectId | null;
 }
@@ -141,16 +148,90 @@ async function reviewLifts(): Promise<Set<string>> {
 	);
 }
 
+interface BanLift {
+	at: Date;
+	byId: string | null;
+	review: boolean;
+}
+
 /**
- * Bans: pay the issuer; take back the ones the live lift rules would. Bans
- * imported from the legacy site and SourceBans++ keep no issuer: theirs is
- * the staff member of the `admin.ban` event, else of the in-game ban line.
+ * When and by whom a ban was lifted, null when it was not. A SourceBans ban
+ * ignores the unsigned bulk lift of 14 Dec 2026 (#600) and otherwise also
+ * counts a removal recorded in SourceBans itself.
+ */
+function liftOf(
+	ctx: BackfillCtx,
+	ban: BanRow,
+	copy: SourceBan | undefined,
+	issuer: string,
+	lifts: ReadonlySet<string>
+): BanLift | null {
+	const old = copy?.lift ?? null;
+	const oldById = old?.bySteamId
+		? (ctx.staffBySteamId.get(old.bySteamId) ?? null)
+		: null;
+	if (ban.revokedAt && !isBulkLift(ban)) {
+		// An in-game unban lifts the actor's own bans and leaves revokedById unset.
+		const unsigned = copy ? oldById : issuer;
+		return {
+			at: ban.revokedAt,
+			byId: ban.revokedById ? String(ban.revokedById) : unsigned,
+			review:
+				old?.review === true ||
+				lifts.has(`${ban.steamId}|${ban.revokedAt.getTime()}`),
+		};
+	}
+	return old && { at: old.at, byId: oldById, review: old.review };
+}
+
+/** The grant of one ban, and its take-back where the live rules have one. */
+function banSteps(
+	ban: Pick<BanRow, "createdAt" | "steamId" | "userId">,
+	pay: { id: string; issuer: string; where: string | undefined },
+	lift: BanLift | null
+): BackfillStep[] {
+	const { id, issuer, where } = pay;
+	const steps = [
+		grantStep({
+			at: ban.createdAt,
+			reason: `banned "${ban.steamId}"`,
+			source: "ban",
+			sourceId: id,
+			target: { steamId: ban.steamId, userId: ban.userId ?? null },
+			userId: issuer,
+			where,
+		}),
+	];
+	const reason =
+		lift &&
+		liftTakesBack(
+			{ bannedById: issuer, createdAt: ban.createdAt, id },
+			lift,
+			lift.at
+		);
+	if (lift && reason) {
+		steps.push(
+			takeBackStep({ at: lift.at, reason, source: "ban", sourceId: id })
+		);
+	}
+	return steps;
+}
+
+/**
+ * Bans: pay the issuer; take back the ones the live lift rules would. A
+ * SourceBans ban was given by whoever its archive names. Other bans without
+ * a recorded issuer (legacy site) go to the staff member of the `admin.ban`
+ * event, else of the in-game ban line.
  */
 export const collectBans: BackfillCollector = async (ctx) => {
-	const [bans, lifts, names, lines] = await Promise.all([
+	const [bans, lifts, names, lines, archive] = await Promise.all([
 		BanModel.find(
 			{
-				$or: [{ bannedById: { $in: staffOids(ctx) } }, { bannedById: null }],
+				$or: [
+					{ bannedById: { $in: staffOids(ctx) } },
+					{ bannedById: null },
+					{ sbppId: { $exists: true } },
+				],
 				...sinceFilter(ctx, "createdAt"),
 			},
 			{
@@ -158,6 +239,7 @@ export const collectBans: BackfillCollector = async (ctx) => {
 				createdAt: 1,
 				revokedAt: 1,
 				revokedById: 1,
+				sbppId: 1,
 				steamId: 1,
 				userId: 1,
 			}
@@ -165,49 +247,77 @@ export const collectBans: BackfillCollector = async (ctx) => {
 		reviewLifts(),
 		serverNames(),
 		staffLines(ctx),
+		loadSourceBans(ctx),
 	]);
 	const origins = await banOrigins(ctx, names);
 	const lineIssuer = banLineIssuer(lines);
+	const tally = sourceBanTally(archive.unreadable);
+	const issuerOf = (ban: BanRow, copy: SourceBan | undefined) => {
+		if (copy?.issuerSteamId) {
+			return {
+				issuer: ctx.staffBySteamId.get(copy.issuerSteamId) ?? null,
+				where: "SourceBans",
+			};
+		}
+		const origin = origins.get(String(ban._id));
+		if (ban.bannedById) {
+			return { issuer: staffIdOf(ctx, ban.bannedById), where: origin?.where };
+		}
+		const line = lineIssuer(ban.steamId, ban.createdAt);
+		return {
+			issuer: origin?.staffId ?? line?.staffId ?? null,
+			where: origin?.where ?? line?.where,
+		};
+	};
 	const steps: BackfillStep[] = [];
+	const onSite = new Set<number>();
 	for (const ban of bans) {
-		const id = String(ban._id);
-		const origin = origins.get(id);
-		const line = ban.bannedById ? null : lineIssuer(ban.steamId, ban.createdAt);
-		const issuer = ban.bannedById
-			? String(ban.bannedById)
-			: (origin?.staffId ?? line?.staffId ?? null);
+		const imported = typeof ban.sbppId === "number";
+		const copy = imported ? archive.bans.get(Number(ban.sbppId)) : undefined;
+		if (imported) {
+			onSite.add(Number(ban.sbppId));
+		}
+		const { issuer, where } = issuerOf(ban, copy);
 		if (!issuer) {
+			if (imported) {
+				tally.skip(copy?.issuerSteamId ? "not site staff" : "no issuer");
+			}
 			continue;
 		}
-		steps.push(
-			grantStep({
-				at: ban.createdAt,
-				reason: `banned "${ban.steamId}"`,
-				source: "ban",
-				sourceId: id,
-				target: { steamId: ban.steamId, userId: ban.userId ?? null },
-				userId: issuer,
-				where: origin?.where ?? line?.where,
-			})
+		const made = banSteps(
+			ban,
+			{ id: String(ban._id), issuer, where },
+			liftOf(ctx, ban, copy, issuer, lifts)
 		);
-		if (!ban.revokedAt) {
-			continue;
-		}
-		// An in-game unban lifts the actor's own bans and leaves revokedById unset.
-		const reason = liftTakesBack(
-			{ bannedById: issuer, createdAt: ban.createdAt, id },
-			{
-				byId: ban.revokedById ?? issuer,
-				review: lifts.has(`${ban.steamId}|${ban.revokedAt.getTime()}`),
-			},
-			ban.revokedAt
-		);
-		if (reason) {
-			steps.push(
-				takeBackStep({ at: ban.revokedAt, reason, source: "ban", sourceId: id })
-			);
-		}
+		steps.push(...(imported ? tally.track(made) : made));
 	}
+	// Bans only the archive has: the import never made a row for them.
+	for (const [sbppId, copy] of archive.bans) {
+		if (onSite.has(sbppId)) {
+			continue;
+		}
+		const issuer =
+			copy.issuerSteamId && ctx.staffBySteamId.get(copy.issuerSteamId);
+		if (!(issuer && copy.steamId)) {
+			tally.skip(copy.issuerSteamId ? "not site staff" : "no issuer");
+			continue;
+		}
+		const ban: BanRow = {
+			_id: new mongoose.Types.ObjectId(),
+			createdAt: copy.createdAt,
+			steamId: copy.steamId,
+		};
+		steps.push(
+			...tally.track(
+				banSteps(
+					ban,
+					{ id: `sbpp:${sbppId}`, issuer, where: "SourceBans" },
+					liftOf(ctx, ban, copy, issuer, lifts)
+				)
+			)
+		);
+	}
+	ctx.lateNotes.push(tally.note);
 	return steps;
 };
 
