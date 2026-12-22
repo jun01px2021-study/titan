@@ -7,7 +7,10 @@ import { fixCashPackText } from "../services/inventory/cash-packs";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { ensureGravestoneItems } from "../services/inventory/gravestone-items";
-import { renameOldTypePrefixes } from "../services/inventory/item-name-prefixes";
+import {
+	renameOldTypePrefixes,
+	renameTitanChristmasItems,
+} from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { ensureMusicItems } from "../services/inventory/music-items";
@@ -19,6 +22,8 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
+import { ensureTextItemStock } from "../services/inventory/text-item-stock";
+import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -72,7 +77,7 @@ export const ensureCardSeriesJob = defineJob({
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
  * Messages (#255) and the Paint Cans (#1357) are added at once, and so are
- * the website looks (#933).
+ * the website looks (#933), the text items and the shop titles (#932).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -85,7 +90,9 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureBuildingTitleItems()) +
 			(await ensureGravestoneItems()) +
 			(await ensurePaintCanItems()) +
-			(await ensureSiteItems());
+			(await ensureSiteItems()) +
+			(await ensureTextItemStock()) +
+			(await ensureShopTitleItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}
@@ -101,7 +108,11 @@ export const ensureReleasedItemsJob = defineJob({
 		if (renamed > 0) {
 			ctx.log("renamed old type names in item names", { renamed });
 		}
-		return { added, cashPacks, durations, renamed };
+		const dated = await renameTitanChristmasItems();
+		if (dated > 0) {
+			ctx.log("added the year to the Titan Christmas items", { dated });
+		}
+		return { added, cashPacks, dated, durations, renamed };
 	},
 	schedule: "*/10 * * * *",
 });

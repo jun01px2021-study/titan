@@ -11,7 +11,7 @@ import { TITLE_ITEM_IMAGE } from "@hype/contracts/player-titles";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 
-/** Legacy ids 4070 on, clear of the sound and music items (4040-4059). */
+/** Legacy ids 4070 on, clear of the sound and music items (4040-4066). */
 export const BUILDING_TITLE_FIRST_ID = 4070;
 
 const buildingTitle = (
@@ -37,6 +37,11 @@ export const BUILDING_TITLE_ITEMS: readonly CatalogItemDef[] = [
 	buildingTitle(2, "Property of Texas", "E7B53B", 4999, "Uncommon"),
 	buildingTitle(3, "Gunslinger Works", "CF6A32", 9999, "Rare"),
 	buildingTitle(4, "Titan Engineering", "8650AC", 14_999, "Epic"),
+	buildingTitle(5, "Still Under Warranty", "FFA600", 2999, "Common"),
+	buildingTitle(6, "Spies Will Be Billed", "FF8FB1", 4999, "Uncommon"),
+	buildingTitle(7, "Free Hugs Inside", "64E765", 9999, "Rare"),
+	buildingTitle(8, "Grandma Built This", "EF4293", 9999, "Rare"),
+	buildingTitle(9, "Eighth Wonder", "FFD700", 49_999, "Legendary"),
 ];
 
 /** Adds the building title items the catalog is missing. */

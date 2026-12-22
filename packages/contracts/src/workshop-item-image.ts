@@ -24,6 +24,7 @@ export const DRAWN_ITEM_IMAGES: Readonly<Record<string, string>> = {
 	"Medic Cry": "images/items/medic_call.png",
 	"Name Dye": "images/items/name_paint.png",
 	"Name Tag": "images/items/name_tag.png",
+	"Player Title": "images/items/name_tag.png",
 	REM: "images/items/rem.png",
 	"Signature Name Tag": "images/items/name_tag.png",
 	"Spawn Music": "images/items/rem.png",

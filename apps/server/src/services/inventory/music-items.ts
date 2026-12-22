@@ -1,9 +1,10 @@
-// Music items (#305): the site's Christmas carol, rendered to a loop and sold
-// as Spawn Music (titan-effects spawnmusic.sp) and as a Dispenser Music
-// (dispenser.sp). The files and how they were made are in
-// game/custom/christmas-music/CREDITS.md; they live on FastDL (release
-// content-20261222-christmas-music), never in git. Like the meme sounds, an
-// item goes on sale only once its file answers on FastDL.
+// Music items (#305, #932): the site's Christmas carols, rendered to loops and
+// sold as Spawn Music (titan-effects spawnmusic.sp), Jingle Bells also as a
+// Dispenser Music (dispenser.sp). The files and how they were made are in
+// game/custom/christmas-music/CREDITS.md; they live on FastDL (releases
+// content-20261222-christmas-music and content-20261222-christmas-carols),
+// never in git. Like the meme sounds, an item goes on sale only once its file
+// answers on FastDL.
 //
 // The Upgrade Station Music (#1448, titan-effects upgrademusic.sp) is TF2's own
 // unused track: the game plays the copy every player already has, and the file
@@ -14,8 +15,10 @@ import {
 	type SoundItemDef,
 } from "./meme-sounds";
 
-/** Legacy ids 4050 on, clear of the meme sounds (4040-4045). */
+/** Legacy ids 4050-4052, between the meme sounds (4040-4049, 4056-4059). */
 export const MUSIC_ITEM_FIRST_ID = 4050;
+/** Legacy ids 4060 on: the carols of #932. */
+export const CAROL_FIRST_ID = 4060;
 
 /** "<sound>,<loop seconds>", as dispenser and spawn music read it. */
 export const JINGLE_BELLS_FUNCTION = "xmas_jingle_bells,77.14";
@@ -23,25 +26,42 @@ export const JINGLE_BELLS_FUNCTION = "xmas_jingle_bells,77.14";
 /** The stock TF2 track (UPGRADEMUSIC_STOCK in upgrademusic.sp), 60.432 s. */
 export const UPGRADE_MACHINE_FUNCTION = "tf_music_upgrade_machine,60.43";
 
+/** Spawn Music of one carol; `fn` is "<sound>,<loop seconds>". */
+const spawnCarol = (
+	legacyId: number,
+	carol: string,
+	fn: string
+): SoundItemDef => ({
+	description: `Loops ${carol}, played by the titan.tf Christmas band, for you while you are in your team's spawn room. It stops when you leave.`,
+	function: fn,
+	image: "images/items/rem.png",
+	legacyId,
+	name: `Spawn Music: ${carol} (Titan Christmas 2026)`,
+	price: 14_999,
+	quality: "Rare",
+	type: "Spawn Music",
+});
+
+/** [carol, function], in legacy id order from CAROL_FIRST_ID: add new ones at the end. */
+const CAROLS: readonly [carol: string, fn: string][] = [
+	["Deck the Halls", "xmas_deck_the_halls,80.00"],
+	["We Wish You a Merry Christmas", "xmas_we_wish_you,49.09"],
+	["Joy to the World", "xmas_joy_to_the_world,60.00"],
+	["Silent Night", "xmas_silent_night,60.00"],
+	["O Christmas Tree", "xmas_o_christmas_tree,67.50"],
+	["The First Noel", "xmas_first_noel,50.40"],
+	["God Rest Ye Merry, Gentlemen", "xmas_god_rest_ye,86.90"],
+];
+
 export const MUSIC_ITEMS: SoundItemDef[] = [
-	{
-		description:
-			"Loops Jingle Bells, played by the titan.tf Christmas band, for you while you are in your team's spawn room. It stops when you leave.",
-		function: JINGLE_BELLS_FUNCTION,
-		image: "images/items/rem.png",
-		legacyId: MUSIC_ITEM_FIRST_ID,
-		name: "Spawn Music: Jingle Bells (Titan Christmas)",
-		price: 14_999,
-		quality: "Rare",
-		type: "Spawn Music",
-	},
+	spawnCarol(MUSIC_ITEM_FIRST_ID, "Jingle Bells", JINGLE_BELLS_FUNCTION),
 	{
 		description:
 			"Your Dispensers loop Jingle Bells, played by the titan.tf Christmas band, until they are destroyed or carried.",
 		function: JINGLE_BELLS_FUNCTION,
 		image: "images/items/dispenser_music_2.png",
 		legacyId: MUSIC_ITEM_FIRST_ID + 1,
-		name: "Dispenser Music: Jingle Bells (Titan Christmas)",
+		name: "Dispenser Music: Jingle Bells (Titan Christmas 2026)",
 		price: 9999,
 		quality: "Uncommon",
 		type: "Dispenser Theme",
@@ -57,6 +77,7 @@ export const MUSIC_ITEMS: SoundItemDef[] = [
 		quality: "Uncommon",
 		type: "Upgrade Station Music",
 	},
+	...CAROLS.map(([carol, fn], i) => spawnCarol(CAROL_FIRST_ID + i, carol, fn)),
 ];
 
 /** Adds the music items whose files are on FastDL (ensureSoundItems). */
