@@ -30,8 +30,10 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   `mvm_traumatic_b2a` is now `mvm_thunderstorm_rc13`, `mvm_zythe72hr_b4` is now `mvm_goldbend_b12`), with copies
   of the old version's missions under the new map name. `mvm_calico_rc2b` renamed the first tank path, so its
   copies start tanks on `tank_path_a_0`. Not copied: Chemical Ladybug (`mvm_autumnull_rc2`) and Advanced
-  (`mvm_havana_b3`), which name a model or icon that only the old map file packs. The old versions stay until
-  the new ones have run; those the Memes vs Machines missions (`potato-memes/`) are made for stay for good.
+  (`mvm_havana_b3`), which name a model or icon that only the old map file packs. FastDL has every new map and
+  the 22 separate navigation meshes (the other 8 load the mesh packed in the map file), and all four MvM servers
+  have had them in their map list since 22 Dec. The old versions stay until the new ones have run; those the
+  Memes vs Machines missions (`potato-memes/`) are made for stay for good.
   All credit goes to the mappers and mission writers; the files are kept as released:
   - `mvm_bigsnow`: map by ALIEN31ITA ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1587002624)), 3 missions.
     The Workshop page links the missions as a mega.nz download; the 3 here are the copies packed

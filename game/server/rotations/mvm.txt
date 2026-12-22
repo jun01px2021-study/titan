@@ -11,9 +11,9 @@
 // server needs those three copied again (or <map>.nav.bz2 on FastDL). 2koth_abbey (two control points,
 // from FastDL) carries its mesh inside the BSP.
 // Newer versions of community maps (titantf/titan#703) follow their old version (mvm_akure_rc2a after
-// mvm_akure_rc1a), with the old version's missions. They are on the servers' disks (22 Dec) before FastDL
-// has them: copy this file to a server only after FastDL has them (mapguard.py would drop them again until
-// then). The old version leaves once the new one has run, unless a mission still needs it (the #962 Memes vs
+// mvm_akure_rc1a), with the old version's missions. FastDL has each one's .bsp.bz2 and the 22 separate
+// .nav.bz2 files (the other 8 load the mesh packed in the map), and all four MvM servers have had them in their map list since 22 Dec.
+// The old version leaves once the new one has run, unless a mission still needs it (the #962 Memes vs
 // Machines missions).
 mvm_decoy
 mvm_coaltown
