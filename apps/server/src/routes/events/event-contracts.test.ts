@@ -11,6 +11,7 @@ import {
 	test,
 } from "bun:test";
 import type { EventDetail, EventForEdit } from "@hype/contracts/events";
+import type { PlayerContractStatus } from "@hype/contracts/player-contract-rules";
 
 import {
 	call,
@@ -36,7 +37,7 @@ const body = (over: Record<string, unknown> = {}) => ({
 /** A contract of `author` straight in the database; returns its id. */
 async function contract(
 	author: TestUser,
-	status = "live",
+	status: PlayerContractStatus = "live",
 	name = "Rocket Practice"
 ): Promise<string> {
 	const doc = await PlayerContractModel.create({
@@ -110,7 +111,7 @@ describe("who may link a contract", () => {
 	});
 
 	test("another player's contract is refused, public or not", async () => {
-		for (const status of ["live", "pending", "cancelled"]) {
+		for (const status of ["live", "pending", "cancelled"] as const) {
 			// biome-ignore lint/performance/noAwaitInLoops: one case after another
 			const theirs = await contract(other, status);
 			const res = await create(host, { contractIds: [theirs] });
