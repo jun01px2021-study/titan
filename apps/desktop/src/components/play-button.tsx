@@ -49,7 +49,7 @@ function StopButton({
 				"ln-stop flex shrink-0 items-center justify-center rounded-full",
 				rail
 					? "size-9"
-					: "mr-4 h-9 @max-[14.5rem]:mr-3 @max-[14.5rem]:w-9 gap-1.5 @max-[14.5rem]:px-0 px-3 font-semibold text-[13px]"
+					: "@max-[14.5rem]:mr-3 mr-4 h-9 @max-[14.5rem]:w-9 gap-1.5 @max-[14.5rem]:px-0 px-3 font-semibold text-[13px]"
 			)}
 			data-hold-tip=""
 			data-tip-side={rail ? "right" : undefined}

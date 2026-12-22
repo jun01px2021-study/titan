@@ -585,7 +585,16 @@
 																		"have": {"type":"number"},
 																		"key": {
 																			"type": "string",
-																			"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
+																			"enum": [
+																				"moderatorDays",
+																				"staffCases",
+																				"hours",
+																				"activeDays",
+																				"level",
+																				"accountDays",
+																				"discord",
+																				"cleanRecord"
+																			]
 																		},
 																		"label": {"type":"string"},
 																		"met": {"type":"boolean"},
@@ -735,7 +744,16 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": [
+																	"moderatorDays",
+																	"staffCases",
+																	"hours",
+																	"activeDays",
+																	"level",
+																	"accountDays",
+																	"discord",
+																	"cleanRecord"
+																]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
@@ -1024,7 +1042,16 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": [
+																	"moderatorDays",
+																	"staffCases",
+																	"hours",
+																	"activeDays",
+																	"level",
+																	"accountDays",
+																	"discord",
+																	"cleanRecord"
+																]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
@@ -1207,7 +1234,16 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": [
+																	"moderatorDays",
+																	"staffCases",
+																	"hours",
+																	"activeDays",
+																	"level",
+																	"accountDays",
+																	"discord",
+																	"cleanRecord"
+																]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
@@ -57703,6 +57739,198 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/mvm/missions": {
+			"get": {
+				"operationId": "get_api_game_v1_mvm_missions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hash": {"type":"string","pattern":"^[0-9a-f]{16}$"},
+										"missions": {
+											"anyOf": [
+												{
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"label": {"type":["string","null"]},
+															"maker": {"type":["string","null"]},
+															"name": {"type":"string"},
+															"sha256": {"type":["string","null"]},
+															"weight": {"type":"integer","minimum":1,"maximum":9007199254740991}
+														},
+														"required": ["label","maker","name","sha256","weight"],
+														"additionalProperties": false
+													}
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["hash","missions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Mann vs. Machine missions the calling server may play",
+				"parameters": [{"in":"query","name":"have","required":false,"schema":{"type":"string","maxLength":64}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/mvm/missions/file": {
+			"get": {
+				"operationId": "get_api_game_v1_mvm_missions_file",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"bytes": {"type":"integer","minimum":1,"maximum":9007199254740991},
+										"name": {"type":"string"},
+										"part": {"type":"integer","minimum":1,"maximum":9007199254740991},
+										"parts": {"type":"integer","minimum":1,"maximum":9007199254740991},
+										"sha256": {"type":"string"},
+										"text": {"type":"string"}
+									},
+									"required": ["bytes","name","part","parts","sha256","text"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "One part of a mission file that titan keeps",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "name",
+						"required": true,
+						"schema": {"type":"string","minLength":1,"maxLength":63}
+					},
+					{
+						"in": "query",
+						"name": "part",
+						"required": false,
+						"schema": {"default":1,"type":"integer","minimum":1,"maximum":1000}
+					}
+				],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/mvm/missions/report": {
+			"post": {
+				"operationId": "post_api_game_v1_mvm_missions_report",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Report the missions the calling server plays on this map",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"hash": {"anyOf":[{"type":"string","pattern":"^[0-9a-f]{16}$"},{"type":"null"}]},
+									"installedOff": {"type":"integer","minimum":0,"maximum":10000},
+									"map": {"type":"string","minLength":1,"maxLength":63},
+									"missing": {"maxItems":20,"type":"array","items":{"type":"string","maxLength":252}},
+									"missingCount": {"type":"integer","minimum":0,"maximum":10000},
+									"nav": {"type":"boolean"},
+									"offered": {"type":"integer","minimum":0,"maximum":10000},
+									"playable": {"type":"integer","minimum":0,"maximum":10000},
+									"rafmod": {"type":"boolean"}
+								},
+								"required": ["hash","installedOff","map","missing","missingCount","nav","offered","playable","rafmod"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/news": {
 			"get": {
 				"operationId": "get_api_game_v1_news",
@@ -103486,6 +103714,102 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/servers/admin/mission-pools/check": {
+			"post": {
+				"operationId": "post_api_servers_admin_mission_pools_check",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"warnings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"kind": {"type":"string","enum":["map","nav","file","rafmod","gone","empty"]},
+													"map": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["kind","map","text"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["warnings"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "What a mission pool would do wrong, before it is saved",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"forAll": {"type":"boolean"},
+									"serverIds": {"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+									"templateIds": {"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+									"entries": {
+										"maxItems": 3000,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"map": {"type":"string","minLength":1,"maxLength":63},
+												"mission": {"type":"string","minLength":1,"maxLength":63},
+												"on": {"type":"boolean"},
+												"weight": {"default":1,"type":"integer","minimum":1,"maximum":10}
+											},
+											"required": ["map","mission","on"]
+										}
+									},
+									"poolId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+								},
+								"required": ["forAll","serverIds","templateIds","entries"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/servers/admin/mission-pools/final": {
 			"get": {
 				"operationId": "get_api_servers_admin_mission_pools_final",
@@ -103496,6 +103820,37 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"load": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"at": {"type":"string"},
+														"current": {"type":"boolean"},
+														"installedOff": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"map": {"type":"string"},
+														"missing": {"type":"array","items":{"type":"string"}},
+														"missingCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"offered": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"playable": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"rafmod": {"type":"boolean"}
+													},
+													"required": [
+														"at",
+														"current",
+														"installedOff",
+														"map",
+														"missing",
+														"missingCount",
+														"offered",
+														"playable",
+														"rafmod"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"maps": {"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]},
 										"missions": {
 											"type": "array",
@@ -103539,7 +103894,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"kind": {"type":"string","const":"map"},
+													"kind": {"type":"string","enum":["map","nav","file","rafmod","gone","empty"]},
 													"map": {"type":"string"},
 													"text": {"type":"string"}
 												},
@@ -103548,7 +103903,7 @@
 											}
 										}
 									},
-									"required": ["maps","missions","nothingOn","serverId","warnings"],
+									"required": ["load","maps","missions","nothingOn","serverId","warnings"],
 									"additionalProperties": false
 								}
 							}
@@ -103690,9 +104045,10 @@
 													"sha256": {"type":["string","null"]},
 													"source": {"type":"string","enum":["archive","maker","repo","stock","upload"]},
 													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
-													"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"maker": {"type":["string","null"]}
 												},
-												"required": ["label","makerId","map","name","needsRafmod","sha256","source","tier","waves"],
+												"required": ["label","makerId","map","name","needsRafmod","sha256","source","tier","waves","maker"],
 												"additionalProperties": false
 											}
 										}
@@ -119558,7 +119914,16 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": [
+																	"moderatorDays",
+																	"staffCases",
+																	"hours",
+																	"activeDays",
+																	"level",
+																	"accountDays",
+																	"discord",
+																	"cleanRecord"
+																]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
@@ -119653,7 +120018,16 @@
 													"have": {"type":"number"},
 													"key": {
 														"type": "string",
-														"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
+														"enum": [
+															"moderatorDays",
+															"staffCases",
+															"hours",
+															"activeDays",
+															"level",
+															"accountDays",
+															"discord",
+															"cleanRecord"
+														]
 													},
 													"label": {"type":"string"},
 													"met": {"type":"boolean"},
