@@ -3,8 +3,11 @@
 // trade, a buy order, a market listing, a game stake, a giveaway, a Secret
 // Santa parcel), so no path, old or new, can move one. The pickers and
 // policy checks (market/tradable.ts) refuse them earlier with the same
-// message; this is the floor under all of them.
+// message; this is the floor under all of them. Looks earned in a season
+// (#1506) are items that stay with their player too, by the same check.
 import { DomainError } from "@hype/contracts/errors";
+import { SEASON_FLAIR } from "@hype/contracts/flair-catalog";
+import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
@@ -18,42 +21,59 @@ export const MEDAL_LOCKED_MESSAGE =
 export const medalLockedError = (): DomainError =>
 	new DomainError(409, "MEDAL_LOCKED", MEDAL_LOCKED_MESSAGE);
 
+const EARNED_LOOK_MESSAGE =
+	"Flair you earned or got in a season cannot be listed, traded, staked or given.";
+
+/** Legacy ids of the looks earned in a season. */
+const EARNED_LOOKS = SEASON_FLAIR.map(({ id }) =>
+	siteItemLegacyId({ id, source: "flair" })
+).filter((id) => id !== null);
+
 /**
- * The store item ids of every medal (about 130 at most), cached a minute:
- * the stake pickers leave them out. A medal made within that minute is
- * still refused by `assertNoMedals` when staked.
+ * The store item ids of every medal (about 130 at most) and season look,
+ * cached a minute: the stake pickers leave them out. A medal made within
+ * that minute is still refused by `assertNoMedals` when staked.
  */
 export function medalItemIds(): Promise<mongoose.Types.ObjectId[]> {
 	return cached("medals:item-ids", 60_000, async () => {
 		const rows = await StoreItemModel.find(
-			{ medalKey: { $type: "string" } },
+			{
+				$or: [
+					{ medalKey: { $type: "string" } },
+					{ legacyId: { $in: EARNED_LOOKS } },
+				],
+			},
 			{ _id: 1 }
 		).lean<{ _id: mongoose.Types.ObjectId }[]>();
 		return rows.map((row) => row._id);
 	});
 }
 
-/** Whether any of the store items `itemIds` is a medal. */
-export async function anyMedal(
-	itemIds: readonly Id[],
-	session?: mongoose.ClientSession
-): Promise<boolean> {
-	if (itemIds.length === 0) {
-		return false;
-	}
-	const hit = await StoreItemModel.exists({
-		_id: { $in: [...itemIds] },
-		medalKey: { $type: "string" },
-	}).session(session ?? null);
-	return hit !== null;
-}
-
-/** Throw MEDAL_LOCKED when any of the store items `itemIds` is a medal. */
+/**
+ * Throw MEDAL_LOCKED when any of the store items `itemIds` is a medal, and
+ * NOT_TRADABLE when one is a look earned in a season.
+ */
 export async function assertNoMedals(
 	itemIds: readonly Id[],
 	session?: mongoose.ClientSession
 ): Promise<void> {
-	if (await anyMedal(itemIds, session)) {
-		throw medalLockedError();
+	if (itemIds.length === 0) {
+		return;
+	}
+	const hit = await StoreItemModel.findOne(
+		{
+			$or: [
+				{ medalKey: { $type: "string" } },
+				{ legacyId: { $in: EARNED_LOOKS } },
+			],
+			_id: { $in: [...itemIds] },
+		},
+		{ medalKey: 1 },
+		{ session }
+	).lean<{ medalKey?: string | null }>();
+	if (hit) {
+		throw typeof hit.medalKey === "string"
+			? medalLockedError()
+			: new DomainError(409, "NOT_TRADABLE", EARNED_LOOK_MESSAGE);
 	}
 }

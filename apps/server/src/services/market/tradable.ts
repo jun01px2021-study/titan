@@ -5,12 +5,11 @@
 // Flair (profile cosmetics, @hype/contracts/flair-catalog) is earned by play
 // or given in a season. It must never turn into credits (Security condition
 // of 30 Nov 2026): it could be farmed with idle time or a second account.
-// On this branch Flair lives in `flair_unlocks`, not in the inventory, so no
-// Flair item can reach a listing today. The gate below still refuses any
-// catalogue item marked as Flair, so the rule holds the day Flair gets an
-// inventory item. When `flairTradeable(item)` lands in the flair catalogue
-// (branch flair-sources), `isFlairLocked` is the one place to call it.
+// Looks sold for credits are ordinary items (#933); a season item is in the
+// inventory too (#1506) and is refused here, as `flairTradeable` says.
+import { findFlairItem, flairTradeable } from "@hype/contracts/flair-catalog";
 import { isMedalItemType } from "@hype/contracts/medal-items";
+import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 
 import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
@@ -36,12 +35,16 @@ export function flairIdOf(def: TradableDef): string | null {
 }
 
 /**
- * True for Flair that may not be traded. Today that is all of it: every
- * Flair item on this branch is earned (hours of play) or a season reward.
+ * True for Flair that may not be traded: anything marked as Flair itself,
+ * and a site item whose look is earned instead of sold.
  */
 export function isFlairLocked(def: TradableDef): boolean {
-	// Nothing in the catalogue is a shop item yet, so no id is looked up.
-	return flairIdOf(def) !== null;
+	if (flairIdOf(def) !== null) {
+		return true;
+	}
+	const look = siteItemOfFunction(def.function);
+	const item = look?.source === "flair" ? findFlairItem(look.id) : undefined;
+	return item !== undefined && !flairTradeable(item);
 }
 
 export const isCurrencyLike = (def: TradableDef): boolean =>
