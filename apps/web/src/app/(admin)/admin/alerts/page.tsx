@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { AlertForm } from "@/components/admin/alert-form";
 import { RenownPromoForm } from "@/components/admin/promo-form";
 import { requireAdminRole } from "@/components/admin/require-role";
-import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
@@ -19,19 +18,17 @@ export default async function AdminAlertsPage() {
 				description="Saving an alert shows it again to everyone who dismissed the previous one."
 				title="Alerts"
 			/>
-			<AdminSettingsSearch>
-				<AlertForm
-					description="Card at the top of the right column, and a corner pill on pages without one. Shown on every page."
-					initial={alerts.global}
-					title="Global alert"
-				/>
-				<AlertForm
-					description="Second card in the right column of the home page."
-					initial={alerts.home}
-					title="Home alert"
-				/>
-				<RenownPromoForm initial={alerts.promos.renown} />
-			</AdminSettingsSearch>
+			<AlertForm
+				description="Card at the top of the right column, and a corner pill on pages without one. Shown on every page."
+				initial={alerts.global}
+				title="Global alert"
+			/>
+			<AlertForm
+				description="Second card in the right column of the home page."
+				initial={alerts.home}
+				title="Home alert"
+			/>
+			<RenownPromoForm initial={alerts.promos.renown} />
 		</PageContainer>
 	);
 }

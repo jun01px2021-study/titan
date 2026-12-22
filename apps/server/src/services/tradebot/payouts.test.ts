@@ -187,6 +187,7 @@ describe("approve and claim", () => {
 				message: `titan.tf withdrawal ${w.id}`,
 				orderId: w.id,
 				refined: 4,
+				since: expect.any(String),
 				steamId: w.steamId,
 				token: "abcdEFGH",
 			},
@@ -411,7 +412,8 @@ describe("giving up", () => {
 		expect(await gemsOf(w)).toBe(0);
 		expect(await claimPayout(config, OPEN)).toBeNull();
 		expect(await countPayoutsForStaff(OPEN)).toBe(1);
-		await processOrders("refund", { orderId: w.id }, staff);
+		const looked = { checkedOnSteam: true, orderId: w.id };
+		await processOrders("refund", looked, staff);
 		expect(await gemsOf(w)).toBe(3000);
 		expect(await stateOf(w.id)).toBe("returned");
 		expect(await countPayoutsForStaff(OPEN)).toBe(0);

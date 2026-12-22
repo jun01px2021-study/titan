@@ -132,6 +132,9 @@ async function main() {
 				if (await payouts?.owns(event.offerId)) {
 					return; // a withdrawal this bot sent (never while the switch is off)
 				}
+				if (await payouts?.cancelling(event.offerId)) {
+					return; // the bot made it and is taking it back already
+				}
 				// Not ours: someone else controls the account.
 				alert("security.sent_offer", { ...event });
 				steam

@@ -11,6 +11,13 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import {
+	assertSteamChecked,
+	needsSteamCheck,
+	payoutOfferIds,
+	steamCheckNote,
+	steamChecksOf,
+} from "../tradebot/payout-review";
 import { CommerceError } from "./errors";
 import {
 	assertAmount,
@@ -140,7 +147,17 @@ export async function adminUserOrders(userId: Id) {
 		.limit(500)
 		.lean<ExchangeOrderLean[]>();
 	return {
-		orders: orders.map(serializeOrder),
+		orders: orders.map((o) => ({
+			...serializeOrder(o),
+			/** What the trade bot did for a withdrawal it was given. */
+			payout: o.payout
+				? {
+						offerIds: payoutOfferIds(o.payout),
+						reason: o.payout.reason ?? null,
+						state: o.payout.state,
+					}
+				: null,
+		})),
 		user: {
 			avatar: profile.avatar ?? "",
 			gems: profile.gems ?? 0,
@@ -171,6 +188,8 @@ const ACTION_TO: Record<AdminOrderAction, ExchangeOrderStatus> = {
  * refund: → refunded, gems returned (1,000 gems per refined) + stock released.
  */
 export interface OrderTarget {
+	/** Staff saw on Steam that no offer of the bot is open or accepted. */
+	checkedOnSteam?: boolean;
 	orderId?: string;
 	/** Only this queue type (the queue row's type); omit for every type. */
 	type?: ExchangeOrderType;
@@ -198,7 +217,7 @@ export function processOrders(
 			action === "refund" ? done.reduce((n, o) => n + refundGemsOf(o), 0) : 0;
 		await logStaffAction(
 			actor,
-			`${ACTION_TO[action]} ${done.length} exchange order(s) of ${[...byUser.keys()].map((u) => `"${u}"`).join(", ")}: ${done.map((o) => `${String(o._id)} (${o.type}, ${o.amount})`).join(", ")}${action === "refund" ? `; refunded ${refundedGems} gems` : ""}`,
+			`${ACTION_TO[action]} ${done.length} exchange order(s) of ${[...byUser.keys()].map((u) => `"${u}"`).join(", ")}: ${done.map((o) => `${String(o._id)} (${o.type}, ${o.amount})`).join(", ")}${action === "refund" ? `; refunded ${refundedGems} gems` : ""}${steamCheckNote(steamChecksOf(done))}`,
 			{ session }
 		);
 		return {
@@ -209,7 +228,10 @@ export function processOrders(
 	});
 }
 
-/** Count and gem refund of what an action would touch (confirm dialog). */
+/**
+ * Count and gem refund of what an action would touch, and the withdrawals to
+ * look up on Steam first (confirm dialog).
+ */
 export async function previewOrders(
 	action: AdminOrderAction,
 	target: OrderTarget
@@ -221,6 +243,7 @@ export async function previewOrders(
 		count: orders.length,
 		refundGems:
 			action === "refund" ? orders.reduce((n, o) => n + refundGemsOf(o), 0) : 0,
+		steamCheck: steamChecksOf(orders),
 		types: [...new Set(orders.map((o) => o.type))],
 	};
 }
@@ -258,6 +281,7 @@ async function transitionOrders(
 	const candidates = await ExchangeOrderModel.find(filter, null, {
 		session,
 	}).lean<ExchangeOrderLean[]>();
+	assertSteamChecked(steamChecksOf(candidates), target.checkedOnSteam);
 	const done: ExchangeOrderLean[] = [];
 	for (const o of candidates) {
 		// biome-ignore lint/performance/noAwaitInLoops: conditional per-order transition inside one transaction
@@ -271,6 +295,12 @@ async function transitionOrders(
 					// Staff close a withdrawal the bot gave up on.
 					...(o.payout && action !== "fail"
 						? { "payout.state": action === "deliver" ? "done" : "returned" }
+						: {}),
+					...(needsSteamCheck(o.payout)
+						? {
+								"payout.steamCheckedAt": new Date(),
+								"payout.steamCheckedById": adminId,
+							}
 						: {}),
 				},
 			},

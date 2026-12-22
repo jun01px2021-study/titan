@@ -1,15 +1,15 @@
 // Withdrawals by the bot, the staff's side: hand one over, take it back, and
 // the list in the admin.
 import type { BotPayoutList } from "@hype/contracts/bot-exchange";
-import { ExchangeOrderModel, ProfileModel } from "@hype/db";
+import { ExchangeOrderModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { SCRAP_PER_REFINED } from "../commerce/constants";
 import { orderDate } from "../commerce/exchange";
-import type { ObjectId } from "../commerce/types";
-import { PAYOUTS_NOT_BEFORE, payoutsOpen, type TradebotConfig } from "./config";
+import { PAYOUTS_NOT_BEFORE, type TradebotConfig } from "./config";
+import { TradebotError } from "./errors";
 import {
 	assertOpen,
 	conflict,
@@ -17,40 +17,58 @@ import {
 	PAYOUT_SENDING_MAX_MS,
 	type PayoutOrderLean,
 	payoutTarget,
+	sendingAllowed,
 	WITHDRAWAL,
 } from "./payout-order";
+import { payoutPlayers } from "./payout-players";
+import {
+	APPROVABLE,
+	isApprovable,
+	needsSteamCheck,
+	payoutOfferIds,
+} from "./payout-review";
 
-/** Staff hand one withdrawal to the bot. Also from review, when no offer was ever made. */
+const isOwn = (
+	order: Pick<PayoutOrderLean, "userId">,
+	staffId: StaffActor["id"] | undefined
+): boolean => String(order.userId) === String(staffId);
+
+/**
+ * Staff hand one withdrawal to the bot, never their own. Again from review only
+ * when the bot stopped before it made an offer (./payout-review); every other
+ * one is closed by hand.
+ */
 export async function approvePayout(
 	orderId: string,
 	actor: StaffActor,
 	config: TradebotConfig,
 	now = new Date()
 ): Promise<{ approved: boolean }> {
-	assertOpen(config, now);
+	await assertOpen(config, now);
 	return await withTransaction(async (session) => {
 		const order = await findOrder(orderId, session);
+		if (isOwn(order, actor.id)) {
+			throw new TradebotError(
+				403,
+				"PAYOUT_OWN",
+				"Another admin has to approve your own withdrawal"
+			);
+		}
 		if (order.payout?.state === "approved") {
 			return { approved: true };
 		}
 		const { refined, steamId } = await payoutTarget(order, config, session);
 		const { modifiedCount } = await ExchangeOrderModel.updateOne(
-			{
-				_id: order._id,
-				...WITHDRAWAL,
-				$or: [
-					{ payout: { $exists: false } },
-					{
-						"payout.state": "review",
-						"payout.tradeOfferId": { $exists: false },
-					},
-				],
-			},
+			{ _id: order._id, ...WITHDRAWAL, ...APPROVABLE },
 			{
 				$set: {
 					payout: {
 						approvedAt: now,
 						approvedById: actor.id,
+						// The daily limit keeps counting an earlier claim.
+						...(order.payout?.claimedAt
+							? { claimedAt: order.payout.claimedAt }
+							: {}),
 						state: "approved",
 					},
 				},
@@ -60,7 +78,7 @@ export async function approvePayout(
 		if (modifiedCount !== 1) {
 			throw conflict(
 				"PAYOUT_NOT_OPEN",
-				"This withdrawal is closed or the bot already made an offer for it"
+				"This withdrawal is closed, or the bot may have made an offer for it. Finish it by hand."
 			);
 		}
 		await logStaffAction(
@@ -123,6 +141,7 @@ export function takeBackPayout(
 export async function adminListPayouts(
 	config: TradebotConfig,
 	now = new Date(),
+	viewerId?: string,
 	limit = 100
 ): Promise<BotPayoutList> {
 	const rows = await ExchangeOrderModel.find({
@@ -132,21 +151,24 @@ export async function adminListPayouts(
 		.sort({ _id: -1 })
 		.limit(limit)
 		.lean<PayoutOrderLean[]>();
-	const profiles = await ProfileModel.find(
-		{ userId: { $in: rows.map((r) => r.userId) } },
-		"userId name"
-	).lean<{ name?: string; userId: ObjectId }[]>();
-	const names = new Map(profiles.map((p) => [String(p.userId), p.name ?? ""]));
+	const [enabled, playerOf] = await Promise.all([
+		sendingAllowed(config, now),
+		payoutPlayers(rows, now),
+	]);
 	return {
-		enabled: payoutsOpen(config, now),
+		enabled,
 		items: rows.map((r) => ({
+			...playerOf(r),
 			approvedAt: isoOrNull(r.payout?.approvedAt),
+			canApprove:
+				r.status === "pending" && isApprovable(r.payout) && !isOwn(r, viewerId),
 			date: orderDate(r).toISOString(),
 			id: String(r._id),
-			name: names.get(String(r.userId)) ?? "",
+			offerIds: payoutOfferIds(r.payout),
 			reason: r.payout?.reason ?? null,
 			refined: Math.floor(r.amount / SCRAP_PER_REFINED),
 			state: r.payout?.state ?? null,
+			steamCheck: r.payout?.state === "review" && needsSteamCheck(r.payout),
 			steamId: r.steamId ?? "",
 			tradeOfferId: r.payout?.tradeOfferId ?? null,
 		})),

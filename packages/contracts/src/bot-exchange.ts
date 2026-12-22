@@ -94,12 +94,21 @@ export const BOT_PAYOUT_STATES = [
 ] as const;
 export type BotPayoutState = (typeof BOT_PAYOUT_STATES)[number];
 
+/** The bot stopped before it made an offer: staff may hand the withdrawal over again. */
+export const BOT_PAYOUT_RETRY_REASONS = [
+	"BOT_ESCROW",
+	"NO_METAL",
+	"NOT_PREPARED",
+] as const;
+
 /** What the bot must send: this much Refined Metal, to this account, nothing else. */
 export const botPayoutOrderSchema = z.object({
 	/** Text of the Steam offer; also how the bot finds it again after a crash. */
 	message: z.string(),
 	orderId: z.string(),
 	refined: z.number().int().positive(),
+	/** When the player ordered it: no offer for it can be older. */
+	since: z.iso.datetime(),
 	steamId: z.string(),
 	/** The access token of the player's trade link. */
 	token: z.string(),
@@ -115,16 +124,36 @@ export const botPayoutOpenSchema = botPayoutOrderSchema.extend({
 });
 export type BotPayoutOpen = z.infer<typeof botPayoutOpenSchema>;
 
+/** An offer that must not stay open: it is not the one its withdrawal is paid with. */
+export const botPayoutLeftoverSchema = botPayoutOrderSchema
+	.pick({ message: true, orderId: true, refined: true, steamId: true })
+	.extend({ tradeOfferId: z.string() });
+export type BotPayoutLeftover = z.infer<typeof botPayoutLeftoverSchema>;
+
 /** A withdrawal in the staff list, with what the bot did for it. */
 export const botPayoutRowSchema = z.object({
 	approvedAt: z.iso.datetime().nullable(),
+	/** The player has an active ban. */
+	banned: z.boolean(),
+	/** The bot may still take it (while it sends), handed over by this viewer. */
+	canApprove: z.boolean(),
 	date: z.iso.datetime(),
 	id: z.string(),
 	name: z.string(),
+	/** Every Steam offer known for it. */
+	offerIds: z.array(z.string()),
+	/** What the player still owes from payments that were taken back. */
+	owed: z.object({
+		/** Cents. */
+		credits: z.number().int(),
+		gems: z.number().int(),
+	}),
 	reason: z.string().nullable(),
 	refined: z.number().int(),
 	/** null = not handed to the bot (staff deliver it by hand). */
 	state: z.enum(BOT_PAYOUT_STATES).nullable(),
+	/** Staff must look at the bot's offers on Steam before they close it. */
+	steamCheck: z.boolean(),
 	steamId: z.string(),
 	tradeOfferId: z.string().nullable(),
 });

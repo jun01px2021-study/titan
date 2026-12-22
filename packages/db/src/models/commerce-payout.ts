@@ -24,10 +24,15 @@ export const exchangePayoutSchema = new Schema(
 		/** The metal the bot put in the offer. */
 		assetIds: { default: undefined, type: [String] },
 		claimedAt: { type: Date },
+		/** Offers for this order that are not the recorded one. */
+		offerIds: { default: undefined, type: [String] },
 		/** Why it was returned or needs staff. */
 		reason: { type: String },
 		sentAt: { type: Date },
 		state: { enum: EXCHANGE_PAYOUT_STATES, required: true, type: String },
+		/** Staff looked at the bot's offers on Steam before they closed the order. */
+		steamCheckedAt: { type: Date },
+		steamCheckedById: { ref: "User", type: ObjectId },
 		tradeId: { type: String },
 		tradeOfferId: { type: String },
 		/** Last ETradeStatus seen for the trade (3 = Complete). */

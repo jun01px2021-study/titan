@@ -30,9 +30,7 @@ import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
-	BugIcon,
 	FileTextIcon,
-	FlagIcon,
 	HistoryIcon,
 	LifeBuoyIcon,
 	type LucideIcon,
@@ -60,11 +58,9 @@ import { useRecentSearches } from "./recent-searches";
 
 const KIND_ICONS: Record<AdminSearchKind, LucideIcon> = {
 	invoices: FileTextIcon,
-	issues: BugIcon,
 	items: PackageIcon,
 	orders: ReceiptIcon,
 	players: UserIcon,
-	reports: FlagIcon,
 	reviews: ScaleIcon,
 	servers: ServerIcon,
 	tickets: LifeBuoyIcon,
@@ -98,7 +94,7 @@ function HitIcon({
 
 /**
  * The staff console search (#1126): players, orders, items, servers,
- * tickets, reports, issues, ban reviews and invoices from `/api/admin/search` (each group
+ * tickets, ban reviews and invoices from `/api/admin/search` (each group
  * only for the roles that may open it), plus the console's pages and
  * settings found right here. Picking a setting opens its page and lights
  * up its row.
@@ -295,8 +291,8 @@ export function AdminSearchPalette({
 			<DialogHeader className="sr-only">
 				<DialogTitle>Search the console</DialogTitle>
 				<DialogDescription>
-					Find players, orders, items, servers, tickets, reports, issues and
-					settings, or jump to a staff page.
+					Find players, orders, items, servers, tickets and settings, or jump to
+					a staff page.
 				</DialogDescription>
 			</DialogHeader>
 			<DialogContent

@@ -174,7 +174,6 @@ export function EventDatesPanel() {
 	return (
 		<SettingsCard
 			description="Moving an end takes effect at once: countdowns, banners, the API and the game read these dates. Rewards settle at the new end."
-			id="event-dates"
 			title="Running now"
 		>
 			<QueryView

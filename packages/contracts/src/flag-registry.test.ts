@@ -16,6 +16,7 @@ describe("feature flag registry", () => {
 		expect(FEATURE_FLAGS.wardrobe.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
 			arcade: true,
+			botWithdrawals: true,
 			challenges: false,
 			crossServerChat: true,
 			exchangeWithdrawals: true,
@@ -49,6 +50,7 @@ describe("feature flag registry", () => {
 		expect(flagNeedsServer("wardrobe")).toBe(false);
 		expect(unansweredFeatureFlags()).toEqual({
 			arcade: true,
+			botWithdrawals: true,
 			challenges: false,
 			crossServerChat: true,
 			exchangeWithdrawals: true,

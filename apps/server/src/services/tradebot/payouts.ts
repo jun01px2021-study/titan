@@ -1,6 +1,7 @@
 // Gem withdrawals sent by the bot. Off until it is switched on and the start
-// date has passed (./config payoutsOpen); staff deliver by hand until then, and
-// any withdrawal they do not hand over stays in their queue.
+// date has passed (./config payoutsOpen), and stopped at once by the
+// `botWithdrawals` switch in /admin/flags; staff deliver by hand until then,
+// and any withdrawal they do not hand over stays in their queue.
 //
 //   approve (staff) → claim (bot, once) → sent (offer id) → active → settle
 //
@@ -10,6 +11,7 @@
 // gems. Nothing is sent a second time by itself: whatever is unclear ends in
 // "review" and waits for staff.
 import type {
+	BotPayoutLeftover,
 	BotPayoutOpen,
 	BotPayoutOrder,
 	BotPayoutState,
@@ -20,10 +22,11 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { SCRAP_PER_REFINED } from "../commerce/constants";
 import { isDuplicateKey } from "../commerce/errors";
+import { orderDate } from "../commerce/exchange";
 import { settleUser } from "../commerce/order-settle";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { notify } from "../commerce/users";
-import { payoutsOpen, type TradebotConfig } from "./config";
+import type { TradebotConfig } from "./config";
 import { TradebotError, wrapError } from "./errors";
 import {
 	conflict,
@@ -31,19 +34,30 @@ import {
 	type PayoutOrderLean,
 	payoutMessage,
 	payoutTarget,
+	sendingAllowed,
 	WITHDRAWAL,
 } from "./payout-order";
 import { TRADE_STATUS_COMPLETE } from "./records";
 
 const DAY_MS = 86_400_000;
 
-/** Refined already promised to offers in the last 24 hours (failed ones gave it back). */
-async function sentToday(now: Date, session: ClientSession): Promise<number> {
+/**
+ * Refined the bot took for other withdrawals in the last 24 hours (failed ones
+ * gave it back). One that was handed over again keeps its first claim.
+ */
+async function sentToday(
+	now: Date,
+	except: ObjectId,
+	session: ClientSession
+): Promise<number> {
 	const [row] = await ExchangeOrderModel.aggregate<{ scrap: number }>([
 		{
 			$match: {
+				_id: { $ne: except },
 				"payout.claimedAt": { $gt: new Date(now.getTime() - DAY_MS) },
-				"payout.state": { $in: ["sending", "sent", "done", "review"] },
+				"payout.state": {
+					$in: ["approved", "sending", "sent", "done", "review"],
+				},
 				type: WITHDRAWAL.type,
 			},
 		},
@@ -69,7 +83,7 @@ export async function claimPayout(
 	config: TradebotConfig,
 	now = new Date()
 ): Promise<BotPayoutOrder | null> {
-	if (!payoutsOpen(config, now)) {
+	if (!(await sendingAllowed(config, now))) {
 		return null;
 	}
 	try {
@@ -94,7 +108,7 @@ export async function claimPayout(
 				await toReview(order._id, error.code, session);
 				return null;
 			}
-			const today = await sentToday(now, session);
+			const today = await sentToday(now, order._id, session);
 			if (today + target.refined > config.payouts.dailyRefined) {
 				return null; // stays approved; taken once the day has room again
 			}
@@ -116,6 +130,27 @@ export async function claimPayout(
 		}
 		throw error;
 	}
+}
+
+/**
+ * The bot's last question before it makes the offer: still switched on, and
+ * still the bot's to send (staff may have taken it back since the claim)?
+ */
+export async function payoutReady(
+	orderId: string,
+	config: TradebotConfig,
+	now = new Date()
+): Promise<{ ready: boolean }> {
+	if (!(await sendingAllowed(config, now))) {
+		return { ready: false };
+	}
+	const claimed = await ExchangeOrderModel.exists({
+		_id: orderId,
+		...WITHDRAWAL,
+		"payout.state": "sending",
+		"payout.tradeOfferId": { $exists: false },
+	});
+	return { ready: claimed !== null };
 }
 
 /** The offer exists on Steam (not confirmed yet). 409 = the bot must cancel it. */
@@ -272,23 +307,62 @@ export function settlePayout(
 
 /** Reasons that prove no offer exists and the player has to fix something. */
 const PLAYER_REASONS = new Set(["ESCROW", "TRADE_URL", "CANNOT_TRADE"]);
+/** About one offer, not about the withdrawal: a recorded offer goes on. */
+const OFFER_REASONS = new Set(["OFFER_REFUSED"]);
+
+/** Keep the offers the bot reported on the order, whatever became of it. */
+async function keepOffers(
+	orderId: string,
+	offerIds: string[],
+	session: ClientSession
+): Promise<BotPayoutState | null> {
+	if (offerIds.length === 0) {
+		return null;
+	}
+	const order = await ExchangeOrderModel.findOneAndUpdate(
+		{ _id: orderId, payout: { $exists: true }, type: WITHDRAWAL.type },
+		{ $addToSet: { "payout.offerIds": { $each: offerIds } } },
+		{ returnDocument: "after", session }
+	).lean<PayoutOrderLean>();
+	return order?.payout?.state ?? null;
+}
+
+/** A release without an open claim: keeps its offers, or repeats the answer. */
+async function releaseClosed(
+	input: { orderId: string; reason: string },
+	offerIds: string[],
+	session: ClientSession
+): Promise<{ state: BotPayoutState }> {
+	const kept = await keepOffers(input.orderId, offerIds, session);
+	if (kept) {
+		return { state: kept };
+	}
+	const existing = await findOrder(input.orderId, session);
+	if (existing.payout?.reason === input.reason) {
+		return { state: existing.payout.state };
+	}
+	throw conflict("PAYOUT_NOT_OPEN", "This withdrawal has no open claim");
+}
 
 /**
  * The bot could not finish a withdrawal. Before an offer existed and because
  * of the player's account: gems and stock back. Everything else (no metal, an
- * unclear send, a trade Steam took back): staff decide.
+ * unclear send, a trade Steam took back): staff decide. `offerIds` are offers
+ * the bot found or made that do not pay it: kept for staff, never a refund.
  */
 export function releasePayout(
-	input: { orderId: string; reason: string },
+	input: { offerIds?: string[] | undefined; orderId: string; reason: string },
 	now = new Date()
 ): Promise<{ state: BotPayoutState }> {
+	const offerIds = input.offerIds ?? [];
 	return withTransaction(async (session) => {
-		const refund = PLAYER_REASONS.has(input.reason);
+		const refund = offerIds.length === 0 && PLAYER_REASONS.has(input.reason);
+		const unsent = refund || OFFER_REASONS.has(input.reason);
 		const order = await ExchangeOrderModel.findOneAndUpdate(
 			{
 				_id: input.orderId,
 				...WITHDRAWAL,
-				"payout.state": refund ? "sending" : { $in: ["sending", "sent"] },
+				"payout.state": unsent ? "sending" : { $in: ["sending", "sent"] },
 			},
 			{
 				$set: {
@@ -296,15 +370,14 @@ export function releasePayout(
 					"payout.state": refund ? "returned" : "review",
 					...(refund ? { handledAt: now, status: "refunded" } : {}),
 				},
+				...(offerIds.length > 0
+					? { $addToSet: { "payout.offerIds": { $each: offerIds } } }
+					: {}),
 			},
 			{ returnDocument: "after", session }
 		).lean<PayoutOrderLean>();
 		if (!order) {
-			const existing = await findOrder(input.orderId, session);
-			if (existing.payout?.reason === input.reason) {
-				return { state: existing.payout.state };
-			}
-			throw conflict("PAYOUT_NOT_OPEN", "This withdrawal has no open claim");
+			return await releaseClosed(input, offerIds, session);
 		}
 		if (refund) {
 			await settleUser("refund", String(order.userId), [order], session);
@@ -328,10 +401,43 @@ export async function listOpenPayouts(limit = 100): Promise<BotPayoutOpen[]> {
 		message: payoutMessage(String(r._id)),
 		orderId: String(r._id),
 		refined: r.amount / SCRAP_PER_REFINED,
+		since: orderDate(r).toISOString(),
 		state: r.payout?.state as "sending" | "sent",
 		steamId: r.steamId ?? "",
 		// The link's token is only handed out with a claim.
 		token: "",
 		tradeOfferId: r.payout?.tradeOfferId ?? null,
 	}));
+}
+
+/** Steam closes an offer by itself after two weeks. */
+const LEFTOVER_MS = 30 * DAY_MS;
+
+/**
+ * Offers that do not pay their withdrawal: the bot asks once after a start and
+ * cancels the ones that are still open.
+ */
+export async function listLeftoverOffers(
+	now = new Date(),
+	limit = 50
+): Promise<BotPayoutLeftover[]> {
+	const rows = await ExchangeOrderModel.find({
+		"payout.claimedAt": { $gt: new Date(now.getTime() - LEFTOVER_MS) },
+		"payout.offerIds.0": { $exists: true },
+		type: WITHDRAWAL.type,
+	})
+		.sort({ _id: -1 })
+		.limit(limit)
+		.lean<PayoutOrderLean[]>();
+	return rows.flatMap((r) =>
+		(r.payout?.offerIds ?? [])
+			.filter((id) => id !== r.payout?.tradeOfferId)
+			.map((tradeOfferId) => ({
+				message: payoutMessage(String(r._id)),
+				orderId: String(r._id),
+				refined: r.amount / SCRAP_PER_REFINED,
+				steamId: r.steamId ?? "",
+				tradeOfferId,
+			}))
+	);
 }

@@ -53,7 +53,12 @@ export interface ExchangeOrderLean {
 	/** TF2 card orders (./exchange-tf2): the PaymentOrder that paid it. */
 	paymentOrderId?: ObjectId | null;
 	/** Set once staff handed the withdrawal to the trade bot. */
-	payout?: { state: ExchangePayoutState } | null;
+	payout?: {
+		offerIds?: string[] | null;
+		reason?: string;
+		state: ExchangePayoutState;
+		tradeOfferId?: string;
+	} | null;
 	priceCents?: number;
 	status: ExchangeOrderStatus;
 	stockReserved?: number;

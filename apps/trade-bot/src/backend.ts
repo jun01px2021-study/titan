@@ -1,4 +1,10 @@
 // Signed client for the backend bot API (/api/tradebot/bot/*).
+import type {
+	LeftoverOffer,
+	OpenPayout,
+	PayoutBackend,
+	PayoutOrder,
+} from "./payout-backend";
 import { signedHeaders } from "./signing";
 import type { BotItem } from "./validator";
 
@@ -129,47 +135,6 @@ export interface DonationBackend {
 		reason: string;
 		tradeOfferId: string;
 	}) => Promise<{ released: boolean }>;
-}
-
-/** One approved gem withdrawal: this much Refined Metal, to this account. */
-export interface PayoutOrder {
-	/** Text of the offer; also how it is found again after a crash. */
-	message: string;
-	orderId: string;
-	refined: number;
-	steamId: string;
-	/** Access token of the player's trade link (empty for an open payout). */
-	token: string;
-}
-
-export interface OpenPayout extends PayoutOrder {
-	/** The player was told that the offer waits for them. */
-	active: boolean;
-	claimedAt: string | null;
-	state: "sending" | "sent";
-	tradeOfferId: string | null;
-}
-
-/** Withdrawals the bot sends (nothing is handed out while the server's switch is off). */
-export interface PayoutBackend {
-	claimPayout: () => Promise<PayoutOrder | null>;
-	openPayouts: () => Promise<OpenPayout[]>;
-	payoutActive: (input: {
-		orderId: string;
-		tradeOfferId: string;
-	}) => Promise<void>;
-	payoutSent: (input: {
-		assetIds: string[];
-		orderId: string;
-		tradeOfferId: string;
-	}) => Promise<void>;
-	releasePayout: (input: { orderId: string; reason: string }) => Promise<void>;
-	settlePayout: (
-		input: { orderId: string; tradeOfferId: string } & (
-			| { result: "delivered"; tradeId: string; tradeStatus: number }
-			| { reason: string; result: "failed" }
-		)
-	) => Promise<void>;
 }
 
 /** What the offer processor needs from the backend (faked in tests). */
@@ -442,6 +407,23 @@ export class BackendClient implements Backend, LeaseBackend, PayoutBackend {
 		return res.payouts;
 	}
 
+	async leftoverOffers(): Promise<LeftoverOffer[]> {
+		const res = await this.request<{ offers: LeftoverOffer[] }>(
+			"GET",
+			"/payouts/leftovers"
+		);
+		return res.offers;
+	}
+
+	async payoutReady(input: { orderId: string }): Promise<boolean> {
+		const res = await this.request<{ ready: boolean }>(
+			"POST",
+			"/payouts/ready",
+			input
+		);
+		return res.ready;
+	}
+
 	async claimPayout(): Promise<PayoutOrder | null> {
 		const res = await this.request<{ payout: PayoutOrder | null }>(
 			"POST",
@@ -471,10 +453,9 @@ export class BackendClient implements Backend, LeaseBackend, PayoutBackend {
 		await this.request("POST", "/payouts/settle", input);
 	}
 
-	async releasePayout(input: {
-		orderId: string;
-		reason: string;
-	}): Promise<void> {
+	async releasePayout(
+		input: Parameters<PayoutBackend["releasePayout"]>[0]
+	): Promise<void> {
 		await this.request("POST", "/payouts/release", input);
 	}
 }

@@ -278,15 +278,6 @@ describe("never sent twice", () => {
 		expect(steam.sends).toBe(1);
 	});
 
-	test("an offer the backend refuses is cancelled", async () => {
-		const { alerts, backend, only, sender } = setup();
-		backend.add();
-		backend.sentRefusal = new BackendError(409, "PAYOUT_NOT_SENDING", "no");
-		await sender.tick();
-		expect(only().state).toBe(OfferState.Canceled);
-		expect(alerts).toContain("payout.refused");
-	});
-
 	test("an offer with the same text but other items is never taken as paid", async () => {
 		const { alerts, backend, only, sender, steam } = setup();
 		const row = backend.add();
@@ -294,7 +285,12 @@ describe("never sent twice", () => {
 		await sender.tick();
 		only().itemsToGive = metals(9);
 		await sender.tick();
-		expect(row).toMatchObject({ reason: "OFFER_MISMATCH", state: "review" });
+		expect(row).toMatchObject({
+			offerIds: [only().id],
+			reason: "OFFER_MISMATCH",
+			state: "review",
+		});
+		expect(only().state).toBe(OfferState.Canceled);
 		expect(alerts).toContain("payout.offer_mismatch");
 	});
 

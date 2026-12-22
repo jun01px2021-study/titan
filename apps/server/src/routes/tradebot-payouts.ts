@@ -4,6 +4,7 @@
 // and the staff role.
 import {
 	BOT_PAYOUT_STATES,
+	botPayoutLeftoverSchema,
 	botPayoutListSchema,
 	botPayoutOpenSchema,
 	botPayoutOrderSchema,
@@ -11,14 +12,23 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, objectId, rateLimit, validate } from "../lib/http";
+import { requireFreshSignIn } from "../lib/fresh-sign-in";
+import {
+	type AppEnv,
+	currentUser,
+	objectId,
+	rateLimit,
+	validate,
+} from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import type { TradebotConfig } from "../services/tradebot/config";
 import {
 	claimPayout,
+	listLeftoverOffers,
 	listOpenPayouts,
+	payoutReady,
 	recordPayoutActive,
 	recordPayoutSent,
 	releasePayout,
@@ -53,6 +63,16 @@ export function botPayoutRoutes(config: TradebotConfig) {
 		async (c) => c.json({ payouts: await listOpenPayouts() })
 	);
 
+	routes.get(
+		"/leftovers",
+		describe({
+			response: z.object({ offers: z.array(botPayoutLeftoverSchema) }),
+			summary: "Offers that pay no withdrawal and must not stay open",
+			tags,
+		}),
+		async (c) => c.json({ offers: await listLeftoverOffers() })
+	);
+
 	routes.post(
 		"/claim",
 		describe({
@@ -80,6 +100,17 @@ export function botPayoutRoutes(config: TradebotConfig) {
 			}
 			return c.json({ payout });
 		}
+	);
+
+	routes.post(
+		"/ready",
+		describe({
+			response: z.object({ ready: z.boolean() }),
+			summary: "Whether the bot may make the offer of a claimed withdrawal now",
+			tags,
+		}),
+		validate("json", z.object({ orderId: objectId })),
+		async (c) => c.json(await payoutReady(c.req.valid("json").orderId, config))
 	);
 
 	routes.post(
@@ -176,7 +207,14 @@ export function botPayoutRoutes(config: TradebotConfig) {
 			summary: "Give up a withdrawal: refund it or leave it to staff",
 			tags,
 		}),
-		validate("json", z.object({ orderId: objectId, reason })),
+		validate(
+			"json",
+			z.object({
+				offerIds: z.array(offerId).max(50).optional(),
+				orderId: objectId,
+				reason,
+			})
+		),
 		async (c) => {
 			const input = c.req.valid("json");
 			const result = await releasePayout(input);
@@ -208,13 +246,26 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 			summary: "Gem withdrawals and what the bot did for them",
 			tags,
 		}),
-		async (c) => c.json(await adminListPayouts(config))
+		async (c) =>
+			c.json(
+				await adminListPayouts(config, new Date(), String(currentUser(c).id))
+			)
 	);
 
 	routes.post(
 		"/:id/approve",
 		describe({
 			errors: [
+				{
+					code: "PAYOUT_OWN",
+					description: "Another admin has to approve it",
+					status: 403,
+				},
+				{
+					code: "REAUTH_REQUIRED",
+					description: "Needs a Steam sign-in from the last 10 minutes",
+					status: 403,
+				},
 				{
 					code: "PAYOUTS_OFF",
 					description: "The bot does not send withdrawals yet",
@@ -225,6 +276,7 @@ export function adminPayoutRoutes(config: TradebotConfig) {
 			summary: "Let the bot send one withdrawal",
 			tags,
 		}),
+		requireFreshSignIn,
 		limit,
 		idempotent(),
 		validate("param", idParam),

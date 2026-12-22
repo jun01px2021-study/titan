@@ -1,7 +1,6 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import { adminServerAnchor } from "@hype/contracts/admin-search";
 import { PING_URL_HINT, pingTarget } from "@hype/contracts/servers-limits";
 import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
 import type { RegistrySponsor } from "@hype/contracts/staff-sponsored-servers";
@@ -258,11 +257,7 @@ export function RegistryPanel({ role }: { role: string }) {
 						</TableHeader>
 						<TableBody>
 							{registry.data?.items.map((s) => (
-								<TableRow
-									className={s.enabled ? "" : "opacity-50"}
-									id={adminServerAnchor(s.id)}
-									key={s.id}
-								>
+								<TableRow className={s.enabled ? "" : "opacity-50"} key={s.id}>
 									<TableCell className="pl-4 font-mono text-xs">
 										{s.label}
 									</TableCell>

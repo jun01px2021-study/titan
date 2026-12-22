@@ -8,28 +8,21 @@
 //
 // Nothing is sent twice. The backend hands a withdrawal out once. When a send
 // ends unclear, the bot looks for the offer by its text and otherwise leaves the
-// withdrawal to staff; it never tries a second send. Gems go back only when
-// Steam shows a final state in which the metal never left.
+// withdrawal to staff; it never tries a second send. It also looks for an offer
+// with the same text before it sends. Gems go back only when Steam shows a final
+// state in which the metal never left. Offers that pay no withdrawal are taken
+// back (./payout-leftovers).
 import type { Logger } from "pino";
 
-import {
-	BackendError,
-	isRetryable,
-	type OpenPayout,
-	type PayoutBackend,
-	type PayoutOrder,
-} from "./backend";
+import { BackendError, isRetryable } from "./backend";
 import { sleep as realSleep, retry } from "./backoff";
 import { audit } from "./logger";
+import type { OpenPayout, PayoutBackend, PayoutOrder } from "./payout-backend";
+import { isOfferOf, LeftoverOffers } from "./payout-leftovers";
 import type { AlertFn } from "./processor";
 import type { PayoutSteam, SentOffer } from "./steam-payouts";
 import { FAILED_STATES, stateName, tradeStatusName } from "./trade-wait";
-import {
-	isRefinedItem,
-	OfferState,
-	TRADE_ROLLED_BACK,
-	TradeStatus,
-} from "./validator";
+import { OfferState, TRADE_ROLLED_BACK, TradeStatus } from "./validator";
 
 /** An unrecorded offer not found on Steam after this long does not exist. */
 const UNCLEAR_AFTER_MS = 10 * 60_000;
@@ -69,6 +62,7 @@ export class PayoutSender {
 	private readonly backend: PayoutBackend;
 	/** Offers this bot sent for a withdrawal. */
 	private readonly known = new Set<string>();
+	private readonly leftovers: LeftoverOffers;
 	private running: Promise<void> | null = null;
 	private stopped = false;
 
@@ -78,6 +72,12 @@ export class PayoutSender {
 		this.now = options.now ?? Date.now;
 		this.steam = options.steam;
 		this.backend = options.backend;
+		this.leftovers = new LeftoverOffers({
+			alert: options.alert,
+			backend: options.backend,
+			logger: options.logger,
+			steam: options.steam,
+		});
 	}
 
 	private alarm(event: string, fields: Record<string, unknown>): void {
@@ -139,16 +139,24 @@ export class PayoutSender {
 			}
 			// Sent right before a crash, so never recorded: the offer says which one.
 			const offer = await this.steam.sentOffer(offerId);
-			return open.some(
-				(p) => p.state === "sending" && this.isOfferOf(offer, p)
-			);
+			return open.some((p) => p.state === "sending" && isOfferOf(offer, p));
 		} catch (error) {
 			this.log.error({ err: error, offerId }, "sent offer not verified");
 			return false;
 		}
 	}
 
+	/**
+	 * Whether the bot made this offer itself and is taking it back. Also while
+	 * the switch is off: an offer from before is still closed.
+	 */
+	async cancelling(offerId: string): Promise<boolean> {
+		await this.running;
+		return this.leftovers.ours(offerId);
+	}
+
 	private async run(): Promise<void> {
+		await this.leftovers.run();
 		const open = await this.backend.openPayouts();
 		for (const payout of open) {
 			if (this.isStopped()) {
@@ -187,9 +195,62 @@ export class PayoutSender {
 		this.alarm("payout.released", { orderId, reason });
 	}
 
+	/** Offers with the text of a withdrawal, from the day it was ordered. */
+	private findOffers(payout: PayoutOrder): Promise<SentOffer[]> {
+		const since = Date.parse(payout.since) || CLOCK_SLACK_MS;
+		return this.steam.findSent(payout.message, since - CLOCK_SLACK_MS);
+	}
+
+	/** Staff get the withdrawal with every offer found; the open ones are cancelled. */
+	private async releaseOffers(
+		payout: PayoutOrder,
+		offers: SentOffer[],
+		reason: string
+	): Promise<void> {
+		const { orderId } = payout;
+		const offerIds = offers.map((o) => o.id);
+		await this.withRetry(() =>
+			this.backend.releasePayout({ offerIds, orderId, reason })
+		);
+		this.alarm("payout.released", { offerIds, orderId, reason });
+		for (const offer of offers) {
+			this.known.delete(offer.id);
+			this.leftovers.add({
+				offerId: offer.id,
+				order: payout,
+				ours: isOfferOf(offer, payout),
+				reason,
+				reported: true,
+			});
+		}
+		await this.leftovers.run();
+	}
+
+	/** The server's last word before the offer; no answer counts as no. */
+	private async isReady(orderId: string): Promise<boolean> {
+		try {
+			return await this.withRetry(() => this.backend.payoutReady({ orderId }));
+		} catch (error) {
+			this.log.warn({ err: error, orderId }, "withdrawal not confirmed");
+			return false;
+		}
+	}
+
 	private async send(payout: PayoutOrder, free: string[]): Promise<void> {
 		const { orderId, refined, steamId, token } = payout;
 		this.options.onWork?.();
+		let earlier: SentOffer[];
+		try {
+			earlier = await this.findOffers(payout);
+		} catch (error) {
+			this.log.warn({ err: error, orderId }, "earlier offers not checked");
+			await this.release(orderId, "NOT_PREPARED");
+			return;
+		}
+		if (earlier.length > 0) {
+			await this.releaseOffers(payout, earlier, "OFFER_EXISTS");
+			return;
+		}
 		try {
 			const escrow = await this.steam.escrowDays({ steamId, token });
 			if (escrow.them > 0 || escrow.me > 0) {
@@ -206,6 +267,10 @@ export class PayoutSender {
 		const assetIds = free.slice(0, refined);
 		if (assetIds.length < refined) {
 			await this.release(orderId, "NO_METAL");
+			return;
+		}
+		if (!(await this.isReady(orderId))) {
+			await this.release(orderId, "NOT_PREPARED");
 			return;
 		}
 		let sent: { offerId: string; status: "pending" | "sent" };
@@ -230,8 +295,8 @@ export class PayoutSender {
 			status: sent.status,
 			tradeOfferId: sent.offerId,
 		});
-		await this.record(orderId, sent.offerId, assetIds);
-		if (sent.status === "pending") {
+		const recorded = await this.record(payout, sent.offerId, assetIds);
+		if (recorded && sent.status === "pending") {
 			this.alarm("payout.needs_confirmation", {
 				orderId,
 				refined,
@@ -240,17 +305,22 @@ export class PayoutSender {
 		}
 	}
 
-	/** Tell the backend which offer pays the withdrawal; an offer it refuses is cancelled. */
+	/**
+	 * Tell the backend which offer pays the withdrawal. One it refuses is no
+	 * withdrawal any more: it is reported and cancelled until it is closed.
+	 */
 	private async record(
-		orderId: string,
+		payout: PayoutOrder,
 		tradeOfferId: string,
 		assetIds: string[]
-	): Promise<void> {
+	): Promise<boolean> {
+		const { orderId } = payout;
 		this.known.add(tradeOfferId);
 		try {
 			await this.withRetry(() =>
 				this.backend.payoutSent({ assetIds, orderId, tradeOfferId })
 			);
+			return true;
 		} catch (error) {
 			if (isRetryable(error)) {
 				throw error; // recover() records it once the backend is back
@@ -260,34 +330,30 @@ export class PayoutSender {
 				orderId,
 				tradeOfferId,
 			});
-			await this.steam.cancelSentOffer(tradeOfferId);
+			this.known.delete(tradeOfferId);
+			this.leftovers.add({
+				offerId: tradeOfferId,
+				order: payout,
+				ours: true,
+				reason: "OFFER_REFUSED",
+				reported: false,
+			});
+			await this.leftovers.run();
+			return false;
 		}
 	}
 
 	/* -------------------------------- finish ------------------------------- */
 
-	private isOfferOf(offer: SentOffer, payout: PayoutOrder): boolean {
-		return (
-			offer.message === payout.message &&
-			offer.partner === payout.steamId &&
-			offer.itemsToReceive === 0 &&
-			offer.itemsToGive.length === payout.refined &&
-			offer.itemsToGive.every(isRefinedItem)
-		);
-	}
-
 	/** Claimed, but no offer id was recorded: did the send go through? */
 	private async recover(payout: OpenPayout): Promise<void> {
 		const { orderId } = payout;
 		const claimedAt = payout.claimedAt ? Date.parse(payout.claimedAt) : 0;
-		const found = await this.steam.findSent(
-			payout.message,
-			claimedAt - CLOCK_SLACK_MS
-		);
+		const found = await this.findOffers(payout);
 		const [offer] = found;
-		if (offer && found.length === 1 && this.isOfferOf(offer, payout)) {
+		if (offer && found.length === 1 && isOfferOf(offer, payout)) {
 			await this.record(
-				orderId,
+				payout,
 				offer.id,
 				offer.itemsToGive.map((i) => i.assetid)
 			);
@@ -298,7 +364,7 @@ export class PayoutSender {
 				offers: found.map((o) => o.id),
 				orderId,
 			});
-			await this.release(orderId, "OFFER_MISMATCH");
+			await this.releaseOffers(payout, found, "OFFER_MISMATCH");
 			return;
 		}
 		if (this.now() - claimedAt > UNCLEAR_AFTER_MS) {

@@ -8105,17 +8105,7 @@
 													},
 													"kind": {
 														"type": "string",
-														"enum": [
-															"players",
-															"orders",
-															"items",
-															"servers",
-															"tickets",
-															"reports",
-															"issues",
-															"reviews",
-															"invoices"
-														]
+														"enum": ["players","orders","items","servers","tickets","reviews","invoices"]
 													},
 													"title": {"type":"string"}
 												},
@@ -8153,7 +8143,7 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "Search the staff console (players, orders, items, servers, tickets, reports, issues)",
+				"summary": "Search the staff console (players, orders, items, servers, tickets)",
 				"parameters": [
 					{
 						"in": "query",

@@ -41,6 +41,7 @@ const admin = new mongoose.Types.ObjectId();
 // hudBuilder: on by default, off for clients until TF2_HUD_BASE_DIR is set.
 const DEFAULTS = {
 	arcade: true,
+	botWithdrawals: true,
 	challenges: false,
 	crossServerChat: true,
 	exchangeWithdrawals: true,
@@ -105,6 +106,7 @@ describe("flag reads", () => {
 			"hudBuilder",
 			"exchangeWithdrawals",
 			"crossServerChat",
+			"botWithdrawals",
 		]);
 	});
 });

@@ -6,6 +6,7 @@ import { withFlagDefaults } from "./use-flags";
 
 const OFF = {
 	arcade: true,
+	botWithdrawals: true,
 	challenges: false,
 	crossServerChat: true,
 	exchangeWithdrawals: true,
@@ -22,6 +23,7 @@ describe("feature flags on the web", () => {
 	test("the API answer overlays the registry defaults", () => {
 		expect(withFlagDefaults(undefined)).toEqual({
 			arcade: true,
+			botWithdrawals: true,
 			challenges: false,
 			crossServerChat: true,
 			exchangeWithdrawals: true,
@@ -34,6 +36,7 @@ describe("feature flags on the web", () => {
 			withFlagDefaults({ fortune: true, hudBuilder: false, wardrobe: false })
 		).toEqual({
 			arcade: true,
+			botWithdrawals: true,
 			challenges: false,
 			crossServerChat: true,
 			exchangeWithdrawals: true,
@@ -49,6 +52,7 @@ describe("feature flags on the web", () => {
 			})
 		).toEqual({
 			arcade: true,
+			botWithdrawals: true,
 			challenges: false,
 			crossServerChat: true,
 			exchangeWithdrawals: true,

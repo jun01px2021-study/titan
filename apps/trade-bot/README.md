@@ -48,24 +48,42 @@ order. Audit lines: `offer.donation_accepted`, `offer.donation_received`,
 ## Withdrawals
 
 Gem withdrawals as Refined Metal are delivered **by staff, by hand**. The bot
-can send them, but that is **off** and has three locks, all needed:
+can send them, but that is **off** and has four locks, all needed:
 
 | Lock | Where | Default |
 |---|---|---|
 | `PAYOUTS_ENABLED` | bot | `false` |
 | `TRADEBOT_PAYOUTS_ENABLED` | server | `false` |
 | start date, 23 Dec 2026 15:35 SGT | server code (`services/tradebot/config.ts`) | fixed |
+| `botWithdrawals` switch | `/admin/flags` | on |
 
 **Do not switch it on before the Security review.** While the bot's switch is
 off, `SteamPayouts.sendRefined` throws before it creates an offer, and any offer
 sent from the account is a compromise signal (see the runbook).
 
-With all three on: staff approve a withdrawal, the backend hands it out **once**,
+**To stop sending**, turn `botWithdrawals` off in `/admin/flags`. It works at
+once, without a restart: nothing is approved, handed out or sent any more, and
+offers that are already out are followed to their end. `TRADEBOT_ENABLED=false`
+stops that as well, so it is not the switch for this.
+
+With all four on: staff approve a withdrawal, the backend hands it out **once**,
 the bot sends exactly that much metal to the trade link of the order, and staff
 **confirm the offer in the Steam mobile app** (the bot has no `identity_secret`).
 Only then is the player told. The withdrawal is paid when the trade is Complete.
 Declined, expired, countered, cancelled or not confirmed (3 days) gives the gems
 back. Everything unclear goes to staff (`review`): the bot never sends twice.
+
+- **Approving** needs a Steam sign-in from the last 10 minutes, and nobody
+  approves their own withdrawal. The list shows a ban and what the player owes.
+- **From `review` back to the bot** only when it stopped before it made an offer
+  (`NOT_PREPARED`, `NO_METAL`, `BOT_ESCROW`). Staff finish every other one by
+  hand and first confirm that they looked on Steam: no offer of the bot for it
+  is open or accepted. That is logged with the offers known.
+- **Before each send** the bot looks for an offer with the same text since the
+  day of the order, and asks the backend once more. An offer that pays no
+  withdrawal is saved on the order and cancelled until Steam shows it closed
+  (`src/payout-leftovers.ts`; alerts `payout.leftover_accepted`,
+  `payout.leftover_in_escrow`).
 
 ### Tickets from Steam chat
 

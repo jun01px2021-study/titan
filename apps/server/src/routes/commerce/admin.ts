@@ -295,6 +295,8 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	 * POST /admin/orders/:action { userId, type? } | { orderId } — deliver /
 	 * fail / refund. A queue row sends its `type`, so only that row's orders
 	 * change (without it: every queued order of the user, legacy behaviour).
+	 * A withdrawal the bot may have made an offer for needs `checkedOnSteam`
+	 * (409 STEAM_CHECK_REQUIRED with the offers known).
 	 */
 	.post(
 		"/orders/:action",
@@ -307,8 +309,12 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 		validate(
 			"json",
 			z.union([
-				z.object({ orderId: objectIdStr }),
 				z.object({
+					checkedOnSteam: z.boolean().optional(),
+					orderId: objectIdStr,
+				}),
+				z.object({
+					checkedOnSteam: z.boolean().optional(),
 					type: z
 						.enum(QUEUE_TYPES as [ExchangeOrderType, ...ExchangeOrderType[]])
 						.optional(),

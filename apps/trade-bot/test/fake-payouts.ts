@@ -1,10 +1,10 @@
 // Fakes for withdrawals: the server's payout queue and the bot's Steam account.
-import {
-	BackendError,
-	type OpenPayout,
-	type PayoutBackend,
-	type PayoutOrder,
-} from "../src/backend";
+import { BackendError } from "../src/backend";
+import type {
+	OpenPayout,
+	PayoutBackend,
+	PayoutOrder,
+} from "../src/payout-backend";
 import type { PayoutSteam, SentOffer } from "../src/steam-payouts";
 import { OfferState, TradeStatus } from "../src/validator";
 import { metals, PARTNER } from "./fixtures";
@@ -13,6 +13,7 @@ type State = "approved" | "returned" | "review" | "sending" | "sent" | "done";
 interface Row extends PayoutOrder {
 	active: boolean;
 	claimedAt: string | null;
+	offerIds: string[];
 	reason: string;
 	state: State;
 	tradeOfferId: string | null;
@@ -26,6 +27,8 @@ export class FakePayoutBackend implements PayoutBackend {
 	outage: BackendError | null = null;
 	/** Set: the backend refuses the sent offer with it. */
 	sentRefusal: BackendError | null = null;
+	/** The server's switch, read right before an offer is made: empty is off. */
+	readyStates = new Set<State>(["sending"]);
 	now = () => Date.now();
 
 	add(over: Partial<Row> = {}): Row {
@@ -34,9 +37,11 @@ export class FakePayoutBackend implements PayoutBackend {
 			active: false,
 			claimedAt: null,
 			message: `titan.tf withdrawal ${n}`,
+			offerIds: [],
 			orderId: `order${n}`,
 			reason: "",
 			refined: 3,
+			since: new Date(this.now() - 3_600_000).toISOString(),
 			state: "approved",
 			steamId: PARTNER,
 			token: "tok_1234",
@@ -84,6 +89,26 @@ export class FakePayoutBackend implements PayoutBackend {
 			.map((r) => this.handOut(r));
 	}
 
+	async payoutReady(input: { orderId: string }) {
+		await this.call("ready");
+		return this.readyStates.has(this.find(input.orderId).state);
+	}
+
+	async leftoverOffers() {
+		await this.call("leftovers");
+		return this.rows.flatMap((r) =>
+			r.offerIds
+				.filter((id) => id !== r.tradeOfferId)
+				.map((tradeOfferId) => ({
+					message: r.message,
+					orderId: r.orderId,
+					refined: r.refined,
+					steamId: r.steamId,
+					tradeOfferId,
+				}))
+		);
+	}
+
 	async payoutSent(input: { orderId: string; tradeOfferId: string }) {
 		await this.call("sent");
 		const row = this.find(input.orderId);
@@ -110,9 +135,17 @@ export class FakePayoutBackend implements PayoutBackend {
 		row.reason = input.reason ?? "";
 	}
 
-	async releasePayout(input: { orderId: string; reason: string }) {
+	async releasePayout(input: {
+		offerIds?: string[];
+		orderId: string;
+		reason: string;
+	}) {
 		await this.call(`release:${input.reason}`);
 		const row = this.find(input.orderId);
+		row.offerIds = [...new Set([...row.offerIds, ...(input.offerIds ?? [])])];
+		if (row.state !== "sending" && row.state !== "sent") {
+			return; // closed or taken back: only the offers are kept
+		}
 		row.state = input.reason === "ESCROW" ? "returned" : "review";
 		row.reason = input.reason;
 	}
@@ -127,6 +160,9 @@ export class FakePayoutSteam implements PayoutSteam {
 	sendMode: "failed" | "lost" | "ok" = "ok";
 	tradeStatus: number = TradeStatus.Complete;
 	inventoryError: Error | null = null;
+	/** Set: Steam does not cancel anything. */
+	cancelError: Error | null = null;
+	cancels = 0;
 	now = () => Date.now();
 
 	private read(offerId: string): SentOffer {
@@ -139,6 +175,10 @@ export class FakePayoutSteam implements PayoutSteam {
 
 	async cancelSentOffer(offerId: string) {
 		await Promise.resolve();
+		this.cancels += 1;
+		if (this.cancelError) {
+			throw this.cancelError;
+		}
 		this.read(offerId).state = OfferState.Canceled;
 	}
 
@@ -146,9 +186,11 @@ export class FakePayoutSteam implements PayoutSteam {
 		return Promise.resolve(this.escrow);
 	}
 
-	findSent(message: string) {
+	findSent(message: string, since: number) {
 		return Promise.resolve(
-			[...this.offers.values()].filter((o) => o.message === message)
+			[...this.offers.values()].filter(
+				(o) => o.message === message && (o.createdAt ?? 0) >= since
+			)
 		);
 	}
 

@@ -10,8 +10,9 @@ import { ExchangeOrderModel, ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
 import { SCRAP_PER_REFINED } from "../commerce/constants";
-import type { ExchangeOrderLean } from "../commerce/exchange";
+import { type ExchangeOrderLean, orderDate } from "../commerce/exchange";
 import type { ClientSession, ObjectId } from "../commerce/types";
+import { isFlagEnabledFresh } from "../core/flags";
 import { payoutsOpen, type TradebotConfig } from "./config";
 import { TradebotError } from "./errors";
 
@@ -24,6 +25,7 @@ interface PayoutLean {
 	approvedById: ObjectId;
 	assetIds?: string[];
 	claimedAt?: Date;
+	offerIds?: string[];
 	reason?: string;
 	sentAt?: Date;
 	state: BotPayoutState;
@@ -46,8 +48,23 @@ export const conflict = (code: string, message: string) =>
 export const payoutMessage = (orderId: string): string =>
 	`titan.tf withdrawal ${orderId}`;
 
-export function assertOpen(config: TradebotConfig, now: Date): void {
-	if (!payoutsOpen(config, now)) {
+/**
+ * The bot may take and send withdrawals: the server is set up for it, the
+ * start date has passed, and staff left the `botWithdrawals` switch on
+ * (/admin/flags; read past the cache, so off works at once). Offers that were
+ * already sent are followed to their end whatever this says.
+ */
+export const sendingAllowed = async (
+	config: TradebotConfig,
+	now: Date
+): Promise<boolean> =>
+	payoutsOpen(config, now) && (await isFlagEnabledFresh("botWithdrawals"));
+
+export async function assertOpen(
+	config: TradebotConfig,
+	now: Date
+): Promise<void> {
+	if (!(await sendingAllowed(config, now))) {
 		throw new TradebotError(
 			503,
 			"PAYOUTS_OFF",
@@ -99,6 +116,7 @@ export async function payoutTarget(
 		message: payoutMessage(orderId),
 		orderId,
 		refined,
+		since: orderDate(order).toISOString(),
 		steamId,
 		token,
 	};

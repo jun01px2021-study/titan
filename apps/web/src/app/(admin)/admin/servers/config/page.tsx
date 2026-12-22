@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { AdminShell } from "@/components/servers/admin/admin-shell";
 import { ConfigPanel } from "@/components/servers/admin/config-panel";
 
@@ -13,9 +12,7 @@ export default async function Page() {
 			minRole="root"
 			title="Config"
 		>
-			<AdminSettingsSearch>
-				<ConfigPanel />
-			</AdminSettingsSearch>
+			<ConfigPanel />
 		</AdminShell>
 	);
 }

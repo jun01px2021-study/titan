@@ -1,6 +1,6 @@
 // The staff console's one search (#1126, GET /api/admin/search): one query
-// over players, their orders, items, game servers, support tickets, reports,
-// bug issues, ban reviews and invoices. The player lookup is the staff player search (names,
+// over players, their orders, items, game servers, support tickets, ban
+// reviews and invoices. The player lookup is the staff player search (names,
 // every SteamID format, Steam profile links), and its players also find
 // their own tickets, reviews and orders. Each group runs only for a role
 // that may open its pages, so a moderator never gets an admin's results.
@@ -32,7 +32,6 @@ import { escapeRegex } from "@hype/db/lib/text";
 import { SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { serverRegion } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
-import { groupMembers } from "../support/categories";
 import { searchUsers, type UserRow } from "./users";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -40,11 +39,9 @@ type ObjectId = mongoose.Types.ObjectId;
 /** The lowest role that sees each group (the role its pages need). */
 export const ADMIN_SEARCH_ROLES: Record<AdminSearchKind, Role> = {
 	invoices: "root",
-	issues: "mod",
 	items: "admin",
 	orders: "admin",
 	players: "mod",
-	reports: "mod",
 	reviews: "mod",
 	servers: "admin",
 	tickets: "mod",
@@ -134,69 +131,28 @@ async function searchServers(q: string): Promise<AdminSearchHit[]> {
 		}));
 }
 
-const REPORT_CATEGORIES = { $in: groupMembers("reports").names };
-const FILED = { $gt: 0 };
-
-/**
- * The three groups a support ticket can land in, never two at once: player
- * and content reports, bug tickets with a GitHub issue, and the rest.
- */
-const TICKET_SLICES = {
-	issues: { "github.issue": FILED },
-	reports: { category: REPORT_CATEGORIES, "github.issue": { $not: FILED } },
-	tickets: {
-		category: { $not: REPORT_CATEGORIES },
-		"github.issue": { $not: FILED },
-	},
-} as const;
-
-const ticketStatus = (status: number): string =>
-	TICKET_STATUS_LABELS[status as TicketStatus] ?? "Ticket";
-
-/** Tickets, reports or issues by number, by subject, or of the players found. */
+/** Tickets by number, by subject, or of the players found. */
 async function searchTickets(
-	slice: keyof typeof TICKET_SLICES,
 	q: string,
 	userIds: ObjectId[]
 ): Promise<AdminSearchHit[]> {
 	const n = recordNumberOf(q);
-	const numbers: Record<string, number>[] = [];
-	if (n !== null) {
-		numbers.push({ number: n });
-		if (slice === "issues") {
-			numbers.push({ "github.issue": n });
-		}
-	}
 	const tickets = await SupportTicketModel.find({
-		...TICKET_SLICES[slice],
 		$or: [
-			...numbers,
+			...(n === null ? [] : [{ number: n }]),
 			{ subject: contains(q) },
 			...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
 		],
 	})
 		.sort({ number: -1 })
-		.select({
-			category: 1,
-			"github.issue": 1,
-			number: 1,
-			status: 1,
-			subject: 1,
-		})
+		.select({ number: 1, status: 1, subject: 1 })
 		.limit(LIMIT)
 		.maxTimeMS(SEARCH_MAX_TIME_MS)
 		.lean();
 	return tickets.map((t) => ({
 		href: `/admin/support/tickets/${t.number}`,
 		id: String(t._id),
-		sub: [
-			slice === "issues" ? `GitHub #${t.github?.issue}` : null,
-			`${slice === "issues" ? "Ticket " : ""}#${t.number}`,
-			slice === "reports" ? t.category : null,
-			ticketStatus(t.status),
-		]
-			.filter(Boolean)
-			.join(" · "),
+		sub: `#${t.number} · ${TICKET_STATUS_LABELS[t.status as TicketStatus] ?? "Ticket"}`,
 		title: t.subject,
 	}));
 }
@@ -271,14 +227,12 @@ export async function adminSearch(
 	const userIds = players.map((p) => new mongoose.Types.ObjectId(p.id));
 	const runs: Record<AdminSearchKind, () => Promise<AdminSearchHit[]>> = {
 		invoices: () => searchInvoices(q, userIds),
-		issues: () => searchTickets("issues", q, userIds),
 		items: () => searchItems(q),
 		orders: async () => orderHits(players),
 		players: async () => playerHits(players),
-		reports: () => searchTickets("reports", q, userIds),
 		reviews: () => searchReviews(q, userIds),
 		servers: () => searchServers(q),
-		tickets: () => searchTickets("tickets", q, userIds),
+		tickets: () => searchTickets(q, userIds),
 	};
 	const kinds = ADMIN_SEARCH_KINDS.filter(may);
 	const settled = await Promise.allSettled(kinds.map((kind) => runs[kind]()));

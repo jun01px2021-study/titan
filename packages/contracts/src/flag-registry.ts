@@ -60,6 +60,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Cross-server chat: every public chat line in game goes to all titan servers and the website's Global channel, shown there after a grey (place - server) tag. Team chat and commands stay local, and bans, gags and mutes stop a player's lines on every server. Off keeps public lines on their own server; !gc still sends one line everywhere.",
 	},
+	botWithdrawals: {
+		default: true,
+		description:
+			"The trade bot sends the metal withdrawals staff approved for it, once the server is set up for that. Off stops the bot at once: nothing is approved, handed out or sent. Offers already sent are followed to their end, and staff still deliver by hand.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
