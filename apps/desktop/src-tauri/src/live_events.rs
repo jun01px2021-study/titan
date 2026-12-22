@@ -71,6 +71,8 @@ pub struct LiveGoal {
     pub reward: Option<String>,
     /// That reward as the catalog item, for the item tile (#1113).
     pub reward_item: Option<LiveRewardItem>,
+    /// What the better places get on top when the week ends (#1406).
+    pub reward_top: Option<String>,
     /// The top contributors' Steam pictures (https only), at most three.
     pub avatars: Vec<String>,
 }
@@ -154,6 +156,7 @@ struct GoalWire {
     expires_at: Option<String>,
     reward: Option<String>,
     reward_item: Option<Value>,
+    reward_top: Option<String>,
     status: Option<String>,
     top_contributors: Vec<ContributorWire>,
 }
@@ -277,6 +280,7 @@ fn goal_of(goal: GoalWire, origin: &str) -> Option<LiveGoal> {
         reward: filled(goal.reward),
         reward_item: part("reward item", goal.reward_item)
             .and_then(|item| reward_item_of(item, origin)),
+        reward_top: filled(goal.reward_top),
         avatars,
     })
 }
@@ -374,6 +378,7 @@ mod tests {
                 expires_at: Some("2026-12-23T00:00:00.000Z".into()),
                 reward: Some("Legendary chest".into()),
                 reward_item: None,
+                reward_top: None,
                 avatars: vec![
                     "https://avatars.steamstatic.com/a.jpg".into(),
                     "https://avatars.steamstatic.com/d.jpg".into(),

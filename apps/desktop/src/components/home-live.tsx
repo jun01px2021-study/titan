@@ -439,6 +439,9 @@ function GoalCard({
 			{reward ? (
 				<LiveReward className="mt-3" item={goal.rewardItem} name={reward} />
 			) : null}
+			{goal.rewardTop ? (
+				<p className="mt-2 text-muted-foreground text-xs">{goal.rewardTop}</p>
+			) : null}
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">
 					{goal.avatars.length > 0 ? (

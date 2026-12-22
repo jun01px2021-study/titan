@@ -133,6 +133,12 @@ describe("goalPart", () => {
 		});
 	});
 
+	test("a week that pays by place says what the better places get", () => {
+		const goal = goalPart(week({ rewardsByPlace: true }), NOW);
+		expect(goal?.reward).toBe(GOAL_REWARD);
+		expect(goal?.rewardTop).toStartWith("Places 1 to 100 get more");
+	});
+
 	test("a completed or ended week, or none: no goal card", () => {
 		expect(goalPart(week({ status: "completed" }), NOW)).toBeNull();
 		expect(
@@ -179,6 +185,23 @@ describe("mePart", () => {
 			legendDamage: 1234,
 			legendRank: 3,
 		});
+	});
+
+	test("a week that pays by place says what the viewer's place earns", () => {
+		const byPlace = {
+			goal: goalPart(week({ rewardsByPlace: true }), NOW),
+			legend: null,
+		};
+		expect(mePart(byPlace, null, { points: 77, rank: 4 })).toEqual({
+			goalPoints: 77,
+			goalRank: 4,
+			goalReward: "2 Legendary chests and 400 gems",
+			legendDamage: 0,
+			legendRank: null,
+		});
+		expect(
+			mePart(byPlace, null, { points: 0, rank: null }).goalReward
+		).toBeUndefined();
 	});
 
 	test("nothing running, or nothing done: zeros", () => {
