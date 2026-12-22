@@ -685,7 +685,7 @@ Result:
 
 ### `mvm.mission.complete`
 
-An MvM mission was completed: one `NovusMissionCompletion` row per present player (time = mission duration).
+An MvM mission was completed: one `NovusMissionCompletion` row per present player. `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -698,6 +698,9 @@ Payload:
   "type": "object",
   "properties": {
     "durationSec": {
+      "type": "number"
+    },
+    "fightSec": {
       "type": "number"
     },
     "map": {
@@ -720,10 +723,25 @@ Payload:
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{8,64}$"
     },
+    "unranked": {
+      "type": "string",
+      "enum": [
+        "",
+        "cheats",
+        "skipped",
+        "admin",
+        "cash",
+        "settings",
+        "late"
+      ]
+    },
     "waves": {
       "type": "integer",
       "minimum": 1,
       "maximum": 100
+    },
+    "x1000": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -742,6 +760,15 @@ Result:
 {
   "type": "object",
   "properties": {
+    "best": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "record": {
+      "type": "boolean"
+    },
     "rows": {
       "type": "integer",
       "minimum": -9007199254740991,
@@ -752,6 +779,8 @@ Result:
     }
   },
   "required": [
+    "best",
+    "record",
     "rows",
     "sessionId"
   ]
@@ -854,10 +883,25 @@ Payload:
     "success": {
       "type": "boolean"
     },
+    "unranked": {
+      "type": "string",
+      "enum": [
+        "",
+        "cheats",
+        "skipped",
+        "admin",
+        "cash",
+        "settings",
+        "late"
+      ]
+    },
     "wave": {
       "type": "integer",
       "minimum": 1,
       "maximum": 100
+    },
+    "x1000": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -877,11 +921,20 @@ Result:
 {
   "type": "object",
   "properties": {
+    "best": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "missionId": {
       "type": [
         "string",
         "null"
       ]
+    },
+    "record": {
+      "type": "boolean"
     },
     "rows": {
       "type": "integer",
@@ -893,7 +946,9 @@ Result:
     }
   },
   "required": [
+    "best",
     "missionId",
+    "record",
     "rows",
     "sessionId"
   ]

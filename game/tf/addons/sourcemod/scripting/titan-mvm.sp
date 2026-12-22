@@ -46,6 +46,8 @@
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
 // (robots stuck in a wall), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
 // !mvmmod).
+// times and times-pure: how long each wave and the mission took, the best ranked time and new
+// records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -119,6 +121,8 @@
 #include "titan-mvm/mods.sp"
 #include "titan-mvm/mods-respawn.sp"
 #include "titan-mvm/mods-menu.sp"
+#include "titan-mvm/times-pure.sp"
+#include "titan-mvm/times.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -167,6 +171,7 @@ public void OnPluginStart()
 	Last_Init();
 	Walls_Init();
 	Mods_Init();
+	Times_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -217,6 +222,7 @@ public void OnMapStart()
 	Walls_OnMapStart();
 	Mods_OnMapStart();
 	CashKeep_OnMapStart();
+	Times_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -252,6 +258,11 @@ public void OnClientDisconnect_Post(int client)
 	Scale_Update();
 }
 
+public void OnClientCookiesCached(int client)
+{
+	Times_OnCookies(client);
+}
+
 public void OnClientDisconnect(int client)
 {
 	Novus_OnDisconnect(client);
@@ -266,6 +277,7 @@ public void OnClientDisconnect(int client)
 	Walls_OnDisconnect(client);
 	Mods_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
+	Times_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 

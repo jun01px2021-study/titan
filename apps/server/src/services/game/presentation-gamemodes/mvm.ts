@@ -18,6 +18,7 @@ import type { z } from "zod";
 
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { bestMission, bestWave, isRecord, runShare } from "./mvm-times";
 
 type WavePayload = z.infer<(typeof mvmWave)["payload"]>;
 type MissionPayload = z.infer<(typeof mvmMissionComplete)["payload"]>;
@@ -78,40 +79,50 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 	const sessionId = await sessionFor(ctx, p.sessionKey);
 	const missionId = await resolveMission(ctx, p.map, p.popfile);
 	const seen = new Set<string>();
-	const rows = p.players
-		.filter((pl) => {
-			if (seen.has(pl.steamId)) {
-				return false;
-			}
-			seen.add(pl.steamId);
-			return true;
-		})
-		.map((pl) => ({
-			assists: pl.assists,
-			canteens: pl.canteens,
-			cash: pl.cash,
-			class: pl.class,
-			damage: pl.damage,
-			deaths: pl.deaths,
-			endTick: p.endTick,
-			giantDamage: pl.giantDamage,
-			giantKills: pl.giantKills,
-			kills: pl.kills,
-			missionId,
-			playedAt: ctx.occurredAt,
-			score: pl.score,
-			sessionId,
-			startTick: p.startTick,
-			steamId: pl.steamId,
-			success: p.success,
-			tankDamage: pl.tankDamage,
-			time: p.durationSec,
-			wave: p.wave,
-		}));
+	const players = p.players.filter((pl) => {
+		if (seen.has(pl.steamId)) {
+			return false;
+		}
+		seen.add(pl.steamId);
+		return true;
+	});
+	const field = {
+		map: p.map,
+		popfile: p.popfile,
+		teamSize: players.length,
+		x1000: p.x1000 ?? false,
+	};
+	const best = await bestWave(ctx, field, p.wave);
+	const rows = players.map((pl) => ({
+		...field,
+		assists: pl.assists,
+		canteens: pl.canteens,
+		cash: pl.cash,
+		class: pl.class,
+		damage: pl.damage,
+		deaths: pl.deaths,
+		endTick: p.endTick,
+		giantDamage: pl.giantDamage,
+		giantKills: pl.giantKills,
+		kills: pl.kills,
+		missionId,
+		playedAt: ctx.occurredAt,
+		score: pl.score,
+		sessionId,
+		startTick: p.startTick,
+		steamId: pl.steamId,
+		success: p.success,
+		tankDamage: pl.tankDamage,
+		time: p.durationSec,
+		unranked: p.unranked,
+		wave: p.wave,
+	}));
 	await NovusWaveModel.insertMany(rows, { session: ctx.session });
 	ctx.audit({ map: p.map, sessionKey: p.sessionKey, wave: p.wave });
 	return {
+		best,
 		missionId: missionId ? String(missionId) : null,
+		record: p.success && isRecord(p, best),
 		rows: rows.length,
 		sessionId: String(sessionId),
 	};
@@ -123,15 +134,33 @@ export async function applyMvmMissionComplete(
 ) {
 	const sessionId = await sessionFor(ctx, p.sessionKey);
 	const players = [...new Set(p.players)];
+	const share = await runShare(ctx, sessionId);
+	const field = {
+		map: p.map,
+		popfile: p.popfile,
+		teamSize: Math.max(share.teamSize, players.length),
+		x1000: p.x1000 ?? false,
+	};
+	const best = await bestMission(ctx, field);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
+			...field,
 			completedAt: ctx.occurredAt,
+			fightTime: p.fightSec,
 			sessionId,
 			steamId,
 			time: p.durationSec,
+			unranked: p.unranked,
+			waves: p.waves,
+			wavesPlayed: share.waves.get(steamId) ?? 0,
 		})),
 		{ session: ctx.session }
 	);
 	ctx.audit({ map: p.map, sessionKey: p.sessionKey, waves: p.waves });
-	return { rows: players.length, sessionId: String(sessionId) };
+	return {
+		best,
+		record: isRecord(p, best),
+		rows: players.length,
+		sessionId: String(sessionId),
+	};
 }

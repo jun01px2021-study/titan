@@ -186,5 +186,6 @@ public any Native_GiveCash(Handle plugin, int numParams)
 	int before = GetEntProp(client, Prop_Send, "m_nCurrency");
 	int given = CashKeep_Give(client, key, GetNativeCell(2));
 	LogMessage("cash: gave %d to %L, %d -> %d", given, client, before, before + given);
+	Times_Flaw(TIMES_CASH);
 	return true;
 }

@@ -78,6 +78,28 @@ const MapName = z
 	.pipe(z.string().min(1, "Invalid map"));
 const Popfile = z.string().max(1024).transform(normalizePopfile);
 
+/**
+ * Why a run is off the ranked boards (#1443), "" when it is ranked: cheats were
+ * on, waves were skipped, an admin helped, the settings were changed (Fast mode,
+ * Chaos, run modifiers), or the run did not start at wave 1. Plugins from before
+ * these rules send no value, and their rows stay off the ranked boards too.
+ */
+export const MVM_UNRANKED_REASONS = [
+	"cheats",
+	"skipped",
+	"admin",
+	"cash",
+	"settings",
+	"late",
+] as const;
+const Unranked = z.enum(["", ...MVM_UNRANKED_REASONS]).optional();
+
+/** The best ranked time before this one, and whether this one beats it. */
+const TimeResult = {
+	best: z.number().nullable(),
+	record: z.boolean(),
+};
+
 export const mvmWave = defineEvent({
 	class: "progress",
 	description:
@@ -94,10 +116,13 @@ export const mvmWave = defineEvent({
 		sessionKey: SessionKey,
 		startTick: z.number().int().min(0).default(0),
 		success: z.boolean(),
+		unranked: Unranked,
 		wave: z.number().int().min(1).max(100),
+		x1000: z.boolean().optional(),
 	}),
 	referencedPlayers: (p) => p.players.map((x) => x.steamId),
 	result: z.object({
+		...TimeResult,
 		missionId: z.string().nullable(),
 		rows: z.number().int(),
 		sessionId: z.string(),
@@ -109,20 +134,27 @@ export const mvmWave = defineEvent({
 export const mvmMissionComplete = defineEvent({
 	class: "progress",
 	description:
-		"An MvM mission was completed: one `NovusMissionCompletion` row per present player (time = mission duration).",
+		"An MvM mission was completed: one `NovusMissionCompletion` row per present player. `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 2 },
 	payload: z.object({
 		durationSec: Clamped(1, 43_200),
+		fightSec: Clamped(0, 43_200).optional(),
 		map: MapName,
 		players: z.array(SteamId64).min(1).max(MAX_PLAYERS),
 		popfile: Popfile.default(""),
 		sessionKey: SessionKey,
+		unranked: Unranked,
 		waves: z.number().int().min(1).max(100),
+		x1000: z.boolean().optional(),
 	}),
 	referencedPlayers: (p) => p.players,
-	result: z.object({ rows: z.number().int(), sessionId: z.string() }),
+	result: z.object({
+		...TimeResult,
+		rows: z.number().int(),
+		sessionId: z.string(),
+	}),
 	serverScoped: true,
 	type: "mvm.mission.complete",
 });

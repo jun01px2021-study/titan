@@ -26,7 +26,6 @@ char g_sSessionKey[40];
 int g_iWaveNumber;
 int g_iWaveStartTick;
 float g_flWaveStartTime;
-float g_flMissionStartTime;
 bool g_bWaveActive;
 
 void Novus_Init()
@@ -56,7 +55,6 @@ void Novus_OnDisconnect(int client)
 void Novus_NewSessionKey()
 {
 	Format(g_sSessionKey, sizeof(g_sSessionKey), "%08x%08x%08x%08x", GetURandomInt(), GetURandomInt(), GetURandomInt(), GetURandomInt());
-	g_flMissionStartTime = GetEngineTime();
 }
 
 int Novus_Score(int client)
@@ -76,15 +74,16 @@ void Novus_OnWaveStart()
 		return;
 	}
 	int wave = Mvm_CurrentWave();
-	// A new game: first wave seen on this map, or the mission restarted at wave 1.
-	if (g_sSessionKey[0] == '\0' || (wave <= 1 && g_iWaveNumber > 1))
+	g_bWaveActive = true;
+	// A new game: first wave seen on this map, another mission, or one restarted at wave 1.
+	bool fresh = Times_OnWaveStart(wave);
+	if (fresh || g_sSessionKey[0] == '\0')
 	{
 		Novus_NewSessionKey();
 	}
 	g_iWaveNumber = wave;
 	g_iWaveStartTick = GetGameTickCount();
 	g_flWaveStartTime = GetEngineTime();
-	g_bWaveActive = true;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		WaveStats fresh;
@@ -256,12 +255,19 @@ bool Novus_Participant(int client)
 
 void Novus_EndWave(bool success)
 {
-	if (!g_bWaveActive || !g_bApi || !Mvm_Playing())
+	if (!g_bWaveActive || !Mvm_Playing())
 	{
 		g_bWaveActive = false;
 		return;
 	}
+	int wave = g_iWaveNumber < 1 ? 1 : g_iWaveNumber;
+	int seconds = RoundFloat(GetEngineTime() - g_flWaveStartTime);
+	Times_OnWaveEnd(wave, success, seconds);
 	g_bWaveActive = false;
+	if (!g_bApi)
+	{
+		return;
+	}
 	JSONArray players = new JSONArray();
 	char steamId[24];
 	for (int client = 1; client <= MaxClients; client++)
@@ -296,13 +302,16 @@ void Novus_EndWave(bool success)
 		payload.SetString("sessionKey", g_sSessionKey);
 		payload.SetString("map", map);
 		payload.SetString("popfile", popfile);
-		payload.SetInt("wave", g_iWaveNumber < 1 ? 1 : g_iWaveNumber);
+		payload.SetInt("wave", wave);
 		payload.SetBool("success", success);
-		payload.SetInt("durationSec", RoundFloat(GetEngineTime() - g_flWaveStartTime));
+		payload.SetInt("durationSec", seconds);
 		payload.SetInt("startTick", g_iWaveStartTick);
 		payload.SetInt("endTick", GetGameTickCount());
 		payload.Set("players", players);
-		TitanAPI_Emit(0, TITAN_EV_MVM_WAVE, payload, TITAN_EV_MVM_WAVE_FLAGS);
+		Times_AddTo(payload);
+		// Sent at once: the players see the best time in the answer. The wave is over, so no deadline.
+		TitanAPI_EmitWithCallback(0, TITAN_EV_MVM_WAVE, payload, TITAN_EV_MVM_WAVE_FLAGS | TitanEmit_Immediate | TitanEmit_NoDeadline,
+			Times_OnAnswer, Times_Pack(wave, seconds));
 		delete payload;
 	}
 	delete players;
@@ -310,10 +319,24 @@ void Novus_EndWave(bool success)
 
 public void Event_MissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_bApi || !Mvm_Playing() || g_sSessionKey[0] == '\0')
+	if (!Mvm_Playing() || g_sSessionKey[0] == '\0')
 	{
 		return;
 	}
+	int waves = Mvm_TotalWaves();
+	Times_OnMissionEnd(waves);
+	if (g_bApi)
+	{
+		Novus_SendMission(waves);
+	}
+	// The next wave 1 starts a new game.
+	Times_Close();
+	g_sSessionKey[0] = '\0';
+	g_iWaveNumber = 0;
+}
+
+static void Novus_SendMission(int waves)
+{
 	JSONArray players = new JSONArray();
 	char steamId[24];
 	for (int client = 1; client <= MaxClients; client++)
@@ -332,16 +355,15 @@ public void Event_MissionComplete(Event event, const char[] name, bool dontBroad
 		payload.SetString("sessionKey", g_sSessionKey);
 		payload.SetString("map", map);
 		payload.SetString("popfile", popfile);
-		int duration = RoundFloat(GetEngineTime() - g_flMissionStartTime);
+		int duration = Times_RunSeconds();
 		payload.SetInt("durationSec", duration < 1 ? 1 : duration);
-		int waves = Mvm_TotalWaves();
+		payload.SetInt("fightSec", Times_FightSeconds());
 		payload.SetInt("waves", waves < 1 ? 1 : waves);
 		payload.Set("players", players);
-		TitanAPI_Emit(0, TITAN_EV_MVM_MISSION_COMPLETE, payload, TITAN_EV_MVM_MISSION_COMPLETE_FLAGS);
+		Times_AddTo(payload);
+		TitanAPI_EmitWithCallback(0, TITAN_EV_MVM_MISSION_COMPLETE, payload,
+			TITAN_EV_MVM_MISSION_COMPLETE_FLAGS | TitanEmit_Immediate | TitanEmit_NoDeadline, Times_OnAnswer, Times_Pack(0, duration));
 		delete payload;
 	}
 	delete players;
-	// The next wave 1 starts a new game.
-	g_sSessionKey[0] = '\0';
-	g_iWaveNumber = 0;
 }

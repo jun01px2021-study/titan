@@ -1314,6 +1314,12 @@
 		"description": "MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)"
 	},
 	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!times",
+		"description": "The times of this MvM run's waves, the best ones, and the run timer on your screen"
+	},
+	{
 		"alias": "!machallenges",
 		"category": "Mann vs. Machine",
 		"command": "!mvmc",

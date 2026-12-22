@@ -137,7 +137,9 @@ public void MvM_WaveComplete(Event event, const char[] name, bool dontBroadcast)
 
 public void MvM_MissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_FireAll(LAW_COMPLETE_MISSION, 0, 0, MvM_MissionSeconds());
+	int seconds = MvM_MissionSeconds();
+	LogMessage("titan-law: mission won, complete_mission time %d s%s", seconds, seconds < 0 ? " (start not seen)" : "");
+	Law_FireAll(LAW_COMPLETE_MISSION, 0, 0, seconds);
 	MvM_ClearMissionTime();
 }
 
