@@ -95,6 +95,19 @@ wait_running 240 ""
 OLD_V=$NOW_V
 expect "$OLD_SHA"
 
+say "what the updater needs to load an update on an empty server: a map start in the log, a player count of 0"
+grep -h 'Mapchange to' $SM/logs/L*.log || { ls -la $SM/logs; die "no map start in the SourceMod logs"; }
+count() { # seconds: waits until the server answers the player query
+	local end=$((SECONDS + $1)) n
+	while ((SECONDS < end)); do n=$(python3 "$ROOT/game/server/players.py") && { echo "$n players"; return 0; }; sleep 3; done
+	return 1
+}
+if ! count 60; then
+	echo "no answer with sv_lan 1, now sv_lan 0 as on the live servers"
+	send "sv_lan 0"; send heartbeat
+	count 60 || { send "changelevel $MAP"; count 120; } || { ss -lunp; send status; sleep 3; die "no answer to the player query"; }
+fi
+
 say "update: the sources line now follows stable ($NEW), the timer is on"
 sources stable
 T0=$(date '+%F %T')
