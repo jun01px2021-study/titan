@@ -72,7 +72,9 @@ import { announceNewEvent } from "../services/events/reports";
 import { setRsvp } from "../services/events/rsvp";
 import {
 	commentSchema,
+	discordEventValuesSchema,
 	eventInputSchema,
+	pastEventContractsSchema,
 	rangeQuerySchema,
 	reasonSchema,
 	rsvpSchema,
@@ -139,14 +141,23 @@ export const eventsRoutes = new Hono<AppEnv>()
 	)
 
 	/** GET /api/events/mine/contracts → { items }: my past events' contracts, to copy (≤ 20 events). */
-	.get("/mine/contracts", requireUser, async (c) =>
-		c.json(await pastEventContracts(mustActor(c)))
+	.get(
+		"/mine/contracts",
+		describe({
+			response: pastEventContractsSchema,
+			summary: "Contracts of your past events, to copy to a new one",
+		}),
+		requireUser,
+		async (c) => c.json(await pastEventContracts(mustActor(c)))
 	)
 
 	/** GET /api/events/discord?link= → a Discord event as form values, to fill in a new event. */
 	.get(
 		"/discord",
-		describe({ summary: "Read a Discord event to fill in the event form" }),
+		describe({
+			response: discordEventValuesSchema,
+			summary: "Read a Discord event to fill in the event form",
+		}),
 		requireUser,
 		rateLimit({ key: "events.discord", max: 10, windowMs: 60_000 }),
 		validate("query", discordQuery),

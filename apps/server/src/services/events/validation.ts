@@ -1,9 +1,12 @@
 // zod input schemas shared by the events routes and services.
 import { isoDateTimeSchema } from "@hype/contracts/dates";
 import {
+	type DiscordEventValues,
 	EVENT_CO_HOSTS_MAX,
 	EVENT_CONTRACTS_MAX,
+	type PastEventContractsResult,
 } from "@hype/contracts/events";
+import { playerContractSummarySchema } from "@hype/contracts/player-contracts";
 import { EVENT_REPEAT_INTERVALS, EVENT_RSVP_RESPONSES } from "@hype/db";
 import { z } from "zod";
 
@@ -117,6 +120,32 @@ export const rangeQuerySchema = z
 			v.to.getTime() - v.from.getTime() <= 100 * 86_400_000,
 		{ message: "Range must be positive and at most 100 days" }
 	);
+
+/* Answers, for the API description only. */
+
+export const pastEventContractsSchema: z.ZodType<PastEventContractsResult> =
+	z.object({
+		items: z.array(
+			z.object({
+				contracts: z.array(playerContractSummarySchema),
+				id: z.string(),
+				startAt: z.string(),
+				title: z.string(),
+			})
+		),
+	});
+
+export const discordEventValuesSchema: z.ZodType<DiscordEventValues> = z.object(
+	{
+		banner: z.string(),
+		description: z.string(),
+		endAt: z.string().nullable(),
+		link: z.string(),
+		serverIp: z.string(),
+		startAt: z.string(),
+		title: z.string(),
+	}
+);
 
 export const calendarInputSchema = z.object({
 	banner: httpUrl(["https:"]).default(""),

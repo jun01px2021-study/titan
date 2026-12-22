@@ -41519,7 +41519,27 @@
 			"get": {
 				"operationId": "get_api_events_discord",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"banner": {"type":"string"},
+										"description": {"type":"string"},
+										"endAt": {"type":["string","null"]},
+										"link": {"type":"string"},
+										"serverIp": {"type":"string"},
+										"startAt": {"type":"string"},
+										"title": {"type":"string"}
+									},
+									"required": ["banner","description","endAt","link","serverIp","startAt","title"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -41600,7 +41620,122 @@
 			"get": {
 				"operationId": "get_api_events_mine_contracts",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"contracts": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"author": {
+																	"type": "object",
+																	"properties": {"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},
+																	"required": ["avatar","name","steamId"],
+																	"additionalProperties": false
+																},
+																"completions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"createdAt": {"type":"string"},
+																"description": {"type":"string"},
+																"endsAt": {"type":["string","null"]},
+																"id": {"type":"string"},
+																"name": {"type":"string"},
+																"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"slotsLeft": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"status": {
+																	"type": "string",
+																	"enum": ["pending","live","ended","cancelled","rejected","taken_down"]
+																},
+																"tasks": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"classes": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+																				}
+																			},
+																			"code": {"type":"string"},
+																			"gamemodes": {"type":"array","items":{"type":"string"}},
+																			"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"killTypes": {"type":"array","items":{"type":"string"}},
+																			"label": {"type":"string"},
+																			"maps": {"type":"array","items":{"type":"string"}},
+																			"mapTypes": {"type":"array","items":{"type":"string"}},
+																			"name": {"type":"string"},
+																			"serverNames": {"type":"array","items":{"type":"string"}},
+																			"servers": {"type":"array","items":{"type":"string"}},
+																			"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+																			"weaponGroups": {"type":"array","items":{"type":"string"}},
+																			"weapons": {"type":"array","items":{"type":"string"}}
+																		},
+																		"required": [
+																			"classes",
+																			"code",
+																			"gamemodes",
+																			"goal",
+																			"killTypes",
+																			"label",
+																			"maps",
+																			"mapTypes",
+																			"name",
+																			"serverNames",
+																			"servers",
+																			"teams",
+																			"weaponGroups",
+																			"weapons"
+																		],
+																		"additionalProperties": false
+																	}
+																}
+															},
+															"required": [
+																"author",
+																"completions",
+																"createdAt",
+																"description",
+																"endsAt",
+																"id",
+																"name",
+																"rewardCents",
+																"runLimitHours",
+																"slots",
+																"slotsLeft",
+																"status",
+																"tasks"
+															],
+															"additionalProperties": false
+														}
+													},
+													"id": {"type":"string"},
+													"startAt": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": ["contracts","id","startAt","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -41621,6 +41756,7 @@
 					}
 				},
 				"tags": ["events"],
+				"summary": "Contracts of your past events, to copy to a new one",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -103958,9 +104094,7 @@
 				"tags": ["servers"],
 				"summary": "Join a server by its titan.tf name",
 				"description": "Redirects to steam://connect/<ip:port> of a titan.tf server name, because Steam can't join by name.",
-				"parameters": [
-					{"in":"query","name":"address","required":true,"schema":{"type":"string","maxLength":260}}
-				]
+				"parameters": [{"in":"query","name":"address","required":true,"schema":{"type":"string","maxLength":260}}]
 			}
 		},
 		"/api/servers/maps": {
@@ -131224,19 +131358,7 @@
 													"state": {"type":"string","enum":["held","resting","revoked","pending"]},
 													"tone": {
 														"type": "string",
-														"enum": [
-															"gold",
-															"red",
-															"blue",
-															"green",
-															"sea",
-															"eu",
-															"na",
-															"sa",
-															"oce",
-															"asia",
-															"mea"
-														]
+														"enum": ["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]
 													}
 												},
 												"required": [
@@ -131642,19 +131764,7 @@
 													"state": {"type":"string","enum":["held","resting","revoked","pending"]},
 													"tone": {
 														"type": "string",
-														"enum": [
-															"gold",
-															"red",
-															"blue",
-															"green",
-															"sea",
-															"eu",
-															"na",
-															"sa",
-															"oce",
-															"asia",
-															"mea"
-														]
+														"enum": ["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]
 													}
 												},
 												"required": [
@@ -132168,7 +132278,15 @@
 													"kind": {"type":"string","enum":["season","leaderboard","event","region","daily"]},
 													"name": {"type":"string"},
 													"since": {"type":"string"},
-													"tone": {"anyOf":[{"type":"string","enum": ["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]},{"type":"null"}]},
+													"tone": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": ["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]
+															},
+															{"type":"null"}
+														]
+													},
 													"until": {"type":["string","null"]}
 												},
 												"required": ["color","count","holders","icon","id","itemId","kind","name","since","tone","until"],
@@ -132264,19 +132382,7 @@
 													"text": {"type":"string"},
 													"tone": {
 														"type": "string",
-														"enum": [
-															"gold",
-															"red",
-															"blue",
-															"green",
-															"sea",
-															"eu",
-															"na",
-															"sa",
-															"oce",
-															"asia",
-															"mea"
-														]
+														"enum": ["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]
 													},
 													"until": {"type":"string"}
 												},
