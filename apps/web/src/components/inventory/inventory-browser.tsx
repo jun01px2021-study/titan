@@ -119,6 +119,66 @@ const MODES: {
 
 const PAGE_SIZE = INVENTORY_FIRST_PAGE.limit;
 
+/** What a click on an item does in the quick modes. */
+function useQuickAction(mode: InventoryMode) {
+	const invalidate = useInvalidateInventory();
+	return useMutation({
+		mutationFn: async (row: InventoryRow) => {
+			if (mode === "sell") {
+				const res = await api.post<{ payout: number }>(
+					`/api/inventory/items/${row.id}/sell`
+				);
+				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout)}.`;
+			}
+			if (mode === "delete") {
+				await api.delete(`/api/inventory/items/${row.id}`);
+				return `${row.quality} ${plainText(row.name)} was deleted.`;
+			}
+			if (mode === "group") {
+				await api.post("/api/inventory/items/favourite", {
+					favourite: !row.favourite,
+					itemId: row.itemId,
+				});
+			} else {
+				await api.post(`/api/inventory/items/${row.id}/favourite`, {
+					favourite: !row.favourite,
+				});
+			}
+			return `${row.quality} ${plainText(row.name)} ${row.favourite ? "unfavourited" : "favourited"}.`;
+		},
+		onError: toastError,
+		onSuccess: async (message) => {
+			toast.success(message, {
+				icon: mode === "sell" ? creditsToastIcon : undefined,
+			});
+			await invalidate();
+		},
+	});
+}
+
+/** Says which quick mode is on, with the way out. */
+function ModeAlert({ mode }: { mode: InventoryMode }) {
+	const activeMode = MODES.find((m) => m.mode === mode);
+	return activeMode ? (
+		<Alert className="mb-4">
+			<activeMode.icon />
+			<AlertTitle>{activeMode.label}</AlertTitle>
+			<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+				{activeMode.hint}
+				<Button
+					nativeButton={false}
+					render={<Link href="/inventory" />}
+					size="sm"
+					variant="outline"
+				>
+					<XIcon />
+					Exit {activeMode.label.toLowerCase()}
+				</Button>
+			</AlertDescription>
+		</Alert>
+	) : null;
+}
+
 /** inventory.php + load_inventory_items.php */
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
@@ -159,7 +219,6 @@ export function InventoryBrowser({
 	const [inspecting, setInspecting] = useState<string | null>(null);
 	const inspectMounted = useOpenedOnce(inspecting !== null);
 	const debouncedSearch = useDebounced(search, 400);
-	const invalidate = useInvalidateInventory();
 
 	const isDefaultView =
 		category === INVENTORY_FIRST_PAGE.category &&
@@ -197,38 +256,7 @@ export function InventoryBrowser({
 		// `initialData` is optional: the result can still be pending.
 	}) as UseInfiniteQueryResult<InfiniteData<InventoryPage>>;
 
-	const quick = useMutation({
-		mutationFn: async (row: InventoryRow) => {
-			if (mode === "sell") {
-				const res = await api.post<{ payout: number }>(
-					`/api/inventory/items/${row.id}/sell`
-				);
-				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout)}.`;
-			}
-			if (mode === "delete") {
-				await api.delete(`/api/inventory/items/${row.id}`);
-				return `${row.quality} ${plainText(row.name)} was deleted.`;
-			}
-			if (mode === "group") {
-				await api.post("/api/inventory/items/favourite", {
-					favourite: !row.favourite,
-					itemId: row.itemId,
-				});
-			} else {
-				await api.post(`/api/inventory/items/${row.id}/favourite`, {
-					favourite: !row.favourite,
-				});
-			}
-			return `${row.quality} ${plainText(row.name)} ${row.favourite ? "unfavourited" : "favourited"}.`;
-		},
-		onError: toastError,
-		onSuccess: async (message) => {
-			toast.success(message, {
-				icon: mode === "sell" ? creditsToastIcon : undefined,
-			});
-			await invalidate();
-		},
-	});
+	const quick = useQuickAction(mode);
 
 	const first = query.data?.pages[0];
 	// The views without this query still know whose inventory it is.
@@ -236,7 +264,6 @@ export function InventoryBrowser({
 	const owner = head?.owner;
 	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	const error = query.error instanceof ApiError ? query.error : null;
-	const activeMode = MODES.find((m) => m.mode === mode);
 	const categoryName = itemTypeName(category);
 	const resultLabel = `${
 		debouncedSearch
@@ -264,24 +291,7 @@ export function InventoryBrowser({
 				title={inventoryTitle(owner)}
 			/>
 
-			{activeMode && owner?.isOwner ? (
-				<Alert className="mb-4">
-					<activeMode.icon />
-					<AlertTitle>{activeMode.label}</AlertTitle>
-					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-						{activeMode.hint}
-						<Button
-							nativeButton={false}
-							render={<Link href="/inventory" />}
-							size="sm"
-							variant="outline"
-						>
-							<XIcon />
-							Exit {activeMode.label.toLowerCase()}
-						</Button>
-					</AlertDescription>
-				</Alert>
-			) : null}
+			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
 			<div className="mb-3 flex flex-wrap items-center gap-2">
 				{/* Search and sort are the grid's; the Chests view has neither. */}

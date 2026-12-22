@@ -17,6 +17,8 @@ const FIT = cn(
 	"@min-[11rem]:scale-[2.75] @min-[14rem]:scale-[3.5]"
 );
 
+const BOX = "@container relative block size-full overflow-hidden";
+
 /** The picture of a Flair item: the look itself, drawn, as it is worn. */
 export function SiteLookArt({ id, name }: { id: string; name: string }) {
 	const { data: me } = useMe();
@@ -24,25 +26,26 @@ export function SiteLookArt({ id, name }: { id: string; name: string }) {
 	if (!item) {
 		return null;
 	}
-	return (
+	const art = (
 		<span
-			aria-label={name || undefined}
-			className="@container relative block size-full overflow-hidden"
-			role={name ? "img" : undefined}
+			aria-hidden="true"
+			className={cn(
+				"absolute top-1/2 left-1/2 w-16 -translate-x-1/2 -translate-y-1/2",
+				FIT
+			)}
 		>
-			<span
-				aria-hidden="true"
-				className={cn(
-					"absolute top-1/2 left-1/2 w-16 -translate-x-1/2 -translate-y-1/2",
-					FIT
-				)}
-			>
-				<FlairPicture
-					item={item}
-					kind={item.kind}
-					owner={me?.user.steamId ?? ""}
-				/>
-			</span>
+			<FlairPicture
+				item={item}
+				kind={item.kind}
+				owner={me?.user.steamId ?? ""}
+			/>
 		</span>
+	);
+	return name ? (
+		<span aria-label={name} className={BOX} role="img">
+			{art}
+		</span>
+	) : (
+		<span className={BOX}>{art}</span>
 	);
 }

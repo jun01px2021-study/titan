@@ -103,7 +103,7 @@ export function useTitanAvatar({
 	});
 	const worn = looks.data?.looks;
 	const tfClass = wanted ?? worn?.[0]?.class ?? DEFAULT_CLASS;
-	const wornLook = worn?.find((look) => look.class === tfClass) ?? null;
+	const wornLook = worn?.find((one) => one.class === tfClass) ?? null;
 	const settled = open && !looks.isPending;
 	const look = useMemo(
 		() => (settled ? (wornLook ?? stockLook(tfClass)) : null),

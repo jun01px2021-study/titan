@@ -11,7 +11,7 @@ import {
 import { SearchIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import {
 	InfiniteEnd,
@@ -224,6 +224,49 @@ function useShopList({
 	};
 }
 
+/** The Titan+ perks that fit the view; nothing when none does. */
+function PerkShelf(props: ComponentProps<typeof SiteShopShelf>) {
+	return props.items.length === 0 ? null : <SiteShopShelf {...props} />;
+}
+
+/** The item or perk the player opened, from the grid or the URL. */
+function ShopDialogs({
+	inspect,
+	look,
+	onInspect,
+	onLook,
+}: {
+	inspect: string | null;
+	look: string | null;
+	onInspect: (id: string | null) => void;
+	onLook: (look: string | null) => void;
+}) {
+	// A look sold for credits is a shop item; a Titan+ perk has its own dialog.
+	const lookedItem = lookItemId(look);
+	const perk = lookedItem === null ? look : null;
+	const perkOpened = useOpenedOnce(perk !== null);
+	const inspected = useOpenedOnce(inspect !== null || lookedItem !== null);
+	return (
+		<>
+			{inspected ? (
+				<ItemDialog
+					itemId={inspect ?? lookedItem}
+					onOpenChange={(open) => {
+						if (!open) {
+							onInspect(null);
+							onLook(null);
+						}
+					}}
+					onSelect={onInspect}
+				/>
+			) : null}
+			{perkOpened ? (
+				<SiteShopDialog itemRef={perk} onClose={() => onLook(null)} />
+			) : null}
+		</>
+	);
+}
+
 /** shop.php + load_shop_items.php + load_categories.php. */
 export function ShopView({
 	initialFilters = DEFAULT_SHOP_FILTERS,
@@ -258,11 +301,6 @@ export function ShopView({
 	const [inspect, setInspect] = useState<string | null>(null);
 	const [look, setLook] = useState(initialLook);
 	const [kind, setKind] = useState(initialKind);
-	// A look sold for credits is a shop item; a Titan+ perk has its own dialog.
-	const lookedItem = lookItemId(look);
-	const perk = lookedItem === null ? look : null;
-	const perkOpened = useOpenedOnce(perk !== null);
-	const inspected = useOpenedOnce(inspect !== null || lookedItem !== null);
 	const [favouritesOnly, setFavouritesOnly] = useState(false);
 	const favourites = useShopFavourites();
 
@@ -311,10 +349,6 @@ export function ShopView({
 			});
 	// The Titan+ chip: perks only, which are not in the catalogue.
 	const perksOnly = siteLooks && shownKind === PLUS_KIND;
-	const shelf =
-		perks.length === 0 ? null : (
-			<SiteShopShelf items={perks} onOpen={setLook} />
-		);
 
 	const shownState = favouritesOnly
 		? {
@@ -412,7 +446,7 @@ export function ShopView({
 						}}
 					/>
 				) : null}
-				{siteLooks ? null : shelf}
+				{siteLooks ? null : <PerkShelf items={perks} onOpen={setLook} />}
 				{perksOnly ? null : (
 					<ShopGrid
 						faded={list.isPlaceholderData && !favouritesOnly}
@@ -434,23 +468,14 @@ export function ShopView({
 						skeletonClassName="h-48 rounded-xl"
 					/>
 				)}
-				{siteLooks ? shelf : null}
+				{siteLooks ? <PerkShelf items={perks} onOpen={setLook} /> : null}
 			</div>
-			{inspected ? (
-				<ItemDialog
-					itemId={inspect ?? lookedItem}
-					onOpenChange={(open) => {
-						if (!open) {
-							setInspect(null);
-							setLook(null);
-						}
-					}}
-					onSelect={setInspect}
-				/>
-			) : null}
-			{perkOpened ? (
-				<SiteShopDialog itemRef={perk} onClose={() => setLook(null)} />
-			) : null}
+			<ShopDialogs
+				inspect={inspect}
+				look={look}
+				onInspect={setInspect}
+				onLook={setLook}
+			/>
 		</PageContainer>
 	);
 }

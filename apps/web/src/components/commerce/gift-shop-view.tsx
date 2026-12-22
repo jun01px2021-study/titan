@@ -255,6 +255,37 @@ function GiftRecipient({
 	);
 }
 
+function GiftBuyButton({
+	affordable,
+	busy,
+	kind,
+	onBuy,
+	price,
+}: {
+	affordable: boolean;
+	/** Buying already, or no player picked yet. */
+	busy: boolean;
+	kind: Kind;
+	onBuy: (button: HTMLElement) => void;
+	price: number;
+}) {
+	return (
+		<Button
+			disabled={!affordable || busy}
+			onClick={(e) => onBuy(e.currentTarget)}
+		>
+			{affordable ? (
+				<>
+					{kind === "exppack" ? "Buy" : "Send"} for
+					<CurrencyAmount amount={price} currency={currencyOf(kind)} />
+				</>
+			) : (
+				`Not enough ${currencyOf(kind)}`
+			)}
+		</Button>
+	);
+}
+
 function GiftDialog({
 	selected,
 	onClose,
@@ -390,27 +421,16 @@ function GiftDialog({
 					) : null}
 					<DialogFooter>
 						{me ? (
-							<Button
-								disabled={
-									!affordable || buy.isPending || (needsRecipient && !recipient)
-								}
-								onClick={(e) => {
-									buyButton.current = e.currentTarget;
+							<GiftBuyButton
+								affordable={affordable}
+								busy={buy.isPending || (needsRecipient && !recipient)}
+								kind={kind}
+								onBuy={(button) => {
+									buyButton.current = button;
 									buy.mutate();
 								}}
-							>
-								{affordable ? (
-									<>
-										{kind === "exppack" ? "Buy" : "Send"} for
-										<CurrencyAmount
-											amount={item.price}
-											currency={currencyOf(kind)}
-										/>
-									</>
-								) : (
-									`Not enough ${currencyOf(kind)}`
-								)}
-							</Button>
+								price={item.price}
+							/>
 						) : (
 							<Button
 								nativeButton={false}

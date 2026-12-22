@@ -56,12 +56,12 @@ function Intro() {
 	);
 }
 
-type ShelfProps = {
+interface ShelfProps {
 	page: SupplyPage;
 	offers: SupplyOffer[];
 	onOrder: (offer: SupplyOffer) => void;
 	onExpire: () => void;
-};
+}
 
 /** The Exclusives tab. */
 function Exclusives({ page, offers, onOrder, onExpire }: ShelfProps) {
