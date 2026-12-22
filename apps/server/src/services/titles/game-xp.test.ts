@@ -15,14 +15,14 @@ const KILLS_MILLI = 20_000;
 const PACK_XP = 250;
 
 let app: App;
-let items: typeof import("../inventory/items");
+let items: typeof import("../inventory/testing");
 let use: typeof import("../inventory/use");
 let periods: typeof import("./periods");
 let scores: typeof import("./scores");
 
 beforeAll(async () => {
 	app = await setupGameTests(["XpDay"]);
-	items = await import("../inventory/items");
+	items = await import("../inventory/testing");
 	use = await import("../inventory/use");
 	periods = await import("./periods");
 	scores = await import("./scores");
