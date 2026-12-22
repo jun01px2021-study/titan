@@ -95,10 +95,10 @@ export function createSquad(
 	const meshes: Three.InstancedMesh[] = [];
 	const bounds = new THREE.Box3();
 	merc.traverse((child) => {
-		const mesh = child as Three.Mesh;
-		if (!(mesh.isMesh && mesh.visible)) {
+		if (!((child as Partial<Three.Mesh>).isMesh === true && child.visible)) {
 			return;
 		}
+		const mesh = child as Three.Mesh;
 		const still = isSkinned(mesh)
 			? caught(THREE, mesh)
 			: mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);

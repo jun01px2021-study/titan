@@ -1,9 +1,9 @@
 "use client";
 
-import {
-	CATALOG_OWNERS_PAGE,
-	type CatalogDetail,
-	type CatalogOwners,
+import { CATALOG_OWNERS_PAGE } from "@hype/contracts/item-catalog";
+import type {
+	CatalogDetail,
+	CatalogOwners,
 } from "@hype/contracts/item-catalog-schemas";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import {
 	CATALOG_ORDER_VALUES,
+	CATALOG_OWNERS_PAGE,
 	CATALOG_PAGE_MAX,
 	CATALOG_PAGE_SIZE,
 	CATALOG_SOURCE_IDS,
@@ -133,9 +134,6 @@ export type CatalogDetail = z.infer<typeof catalogDetailSchema>;
 /** GET /api/items/catalog/:ref/mine: the signed-in player's copies. */
 export const catalogMineSchema = z.object({ copies: z.number() });
 export type CatalogMine = z.infer<typeof catalogMineSchema>;
-
-/** Owners a page of the item page's list shows. */
-export const CATALOG_OWNERS_PAGE = 20;
 
 /** GET /api/items/catalog/:ref/owners query. */
 export const catalogOwnersQuerySchema = z.object({

@@ -126,7 +126,7 @@ export function GroupPhoto({
 		setAsked(true);
 		try {
 			const { GroupScene } = await import("./group-scene");
-			// Not when they went back to the photo meanwhile.
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: false once they went back to the photo while it loaded
 			setScene(() => (wanted.current ? GroupScene : null));
 		} catch {
 			if (wanted.current) {
