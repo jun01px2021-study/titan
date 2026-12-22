@@ -92,7 +92,14 @@ function heap(piece, { count, layers, rise, rx, rz, seed }) {
 }
 
 /** The cash inside a container, under the heap on top. */
-const FILLING = { count: 9, layers: 1, rise: 0, rx: 0.26, rz: 0.2, seed: 4021 };
+const FILLING = {
+	count: 9,
+	layers: 1,
+	rise: 0,
+	rx: 0.24,
+	rz: 0.17,
+	seed: 4021,
+};
 
 async function cash(name, width, flat) {
 	const scene = await loadModel(`items/currencypack_${name}`);
@@ -135,30 +142,29 @@ export const mvmCashPackLarge = pack(
 export const mvmCashPackHuge = pack(
 	async () => {
 		const [small, crateModel] = await Promise.all([
-			cash("small", 0.44, true),
+			cash("small", 0.32, true),
 			loadModel("props_forest/milk_crate"),
 		]);
 		const crate = baked(crateModel, 1);
 		const h = new Box3().setFromObject(crate).max.y;
 		const filling = heap(small, FILLING);
-		filling.position.y = h * 0.3;
+		filling.position.y = h * 0.6;
 		const pile = heap(small, {
-			count: 24,
+			count: 30,
 			layers: 4,
-			rise: 0.16,
-			rx: 0.3,
-			rz: 0.27,
+			rise: 0.13,
+			rx: 0.33,
+			rz: 0.28,
 			seed: 4022,
 		});
-		pile.position.y = h * 0.74;
+		pile.position.y = h * 0.86;
 		const group = new Group();
 		group.add(
 			crate,
 			filling,
 			pile,
-			put(small, [-0.5, 0, 0.72], [0, 0.35, 0]),
-			put(small, [0.08, 0, 0.8], [0, -0.2, 0]),
-			put(small, [-0.24, 0.2, 0.75], [0, 1.2, 0])
+			put(small, [-0.42, 0, 0.62], [0, 0.35, 0]),
+			put(small, [0, 0, 0.68], [0, -0.2, 0])
 		);
 		return group;
 	},
@@ -168,30 +174,30 @@ export const mvmCashPackHuge = pack(
 export const mvmCashPackJackpot = pack(
 	async () => {
 		const [small, barrowModel] = await Promise.all([
-			cash("small", 0.36, true),
+			cash("small", 0.3, true),
 			loadModel("props_forest/wheelbarrow"),
 		]);
 		const barrow = baked(barrowModel, 1.8);
 		const h = new Box3().setFromObject(barrow).max.y;
 		const filling = heap(small, FILLING);
-		filling.position.set(-0.32, h * 0.5, 0);
+		filling.position.set(0.1, h * 0.5, 0);
 		const pile = heap(small, {
-			count: 60,
+			count: 50,
 			layers: 6,
-			rise: 0.13,
+			rise: 0.12,
 			rx: 0.36,
-			rz: 0.27,
+			rz: 0.2,
 			seed: 4023,
 		});
-		pile.position.set(-0.32, h * 0.72, 0);
+		pile.position.set(0.08, h * 0.68, 0);
 		const group = new Group();
 		group.add(
 			barrow,
 			filling,
 			pile,
-			put(small, [0.3, 0, 0.62], [0, 0.3, 0]),
-			put(small, [0.72, 0, 0.5], [0, -0.35, 0]),
-			put(small, [0.5, 0.16, 0.55], [0, 0.9, 0])
+			put(small, [0.42, 0, 0.55], [0, 0.3, 0]),
+			put(small, [0.78, 0, 0.42], [0, -0.35, 0]),
+			put(small, [0.6, 0.13, 0.48], [0, 0.9, 0])
 		);
 		return group;
 	},
