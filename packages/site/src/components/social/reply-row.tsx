@@ -105,7 +105,10 @@ export function ReplyRow({
 						{badge}
 						<span className="flex shrink-0 items-center gap-1.5">
 							<span aria-hidden="true">·</span>
-							<TimeAgo className="shrink-0 whitespace-nowrap" date={createdAt} />
+							<TimeAgo
+								className="shrink-0 whitespace-nowrap"
+								date={createdAt}
+							/>
 							{edited ? <span>edited</span> : null}
 						</span>
 					</div>

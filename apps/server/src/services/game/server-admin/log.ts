@@ -114,6 +114,33 @@ export const flagBanCheckSkipped = (
 ): Promise<boolean> =>
 	flagCheckSkipped("banCheckSkipped", server, reason, at, session);
 
+/** What the staff log shows: the check that was skipped for a player, or `text`. */
+function logMessage(
+	skip: SkipKind | null,
+	who: { name: string; steamId: string },
+	text: string
+): string {
+	if (!skip) {
+		return text;
+	}
+	const reason = text ? `: ${text}` : "";
+	return `"${who.name} <${who.steamId}><>" ${SKIPS[skip].log}${reason}`;
+}
+
+/** Tell staff an alert opened. Best effort, outside the transaction's fate: never throws. */
+function announceSkip(kind: SkipKind, serverName: string, text: string): void {
+	logger.warn({
+		action: "game.alert.opened",
+		kind,
+		reason: text || "unknown",
+		server: serverName,
+	});
+	postAdminDiscord(
+		SKIPS[kind].title,
+		skipDiscordLine(kind, serverName, text)
+	).catch(() => undefined);
+}
+
 export function registerAdminLog(): void {
 	// The game events view keeps these 400 days: no address in a message.
 	storePayloadAs(adminLog, hidePayloadIps);
@@ -125,9 +152,7 @@ export function registerAdminLog(): void {
 		const skip = isSkipKind(p.kind) ? p.kind : null;
 		// Moderators read this log: no address, wherever the plugin left one (#673).
 		const text = hideIps(p.message);
-		const message = skip
-			? `"${name} <${ctx.steamId}><>" ${SKIPS[skip].log}${text ? `: ${text}` : ""}`
-			: text;
+		const message = logMessage(skip, { name, steamId: ctx.steamId }, text);
 		const [doc] = await ServerLogModel.create(
 			[
 				{
@@ -146,17 +171,7 @@ export function registerAdminLog(): void {
 			!!skip &&
 			(await flagCheckSkipped(skip, ctx.server, text, ctx.occurredAt, session));
 		if (skip && opened) {
-			logger.warn({
-				action: "game.alert.opened",
-				kind: skip,
-				reason: text || "unknown",
-				server: ctx.server.name,
-			});
-			// Best effort, outside the transaction's fate: never throws.
-			postAdminDiscord(
-				SKIPS[skip].title,
-				skipDiscordLine(skip, ctx.server.name, text)
-			).catch(() => undefined);
+			announceSkip(skip, ctx.server.name, text);
 		}
 		gameCommXp(ctx, p);
 		// A gag or mute here also keeps the player's lines off the other servers (#813).

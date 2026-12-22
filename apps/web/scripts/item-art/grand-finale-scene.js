@@ -100,6 +100,12 @@ function buildRocket() {
 	return rocket;
 }
 
+/** A burst's outer and inner streaks; the inner ones sit half a step round. */
+const BURST_RINGS = [
+	{ count: 20, reach: 0.88, turn: 0 },
+	{ count: 12, reach: 0.55, turn: 0.5 },
+];
+
 /** One firework burst: tapered streaks with a bright bead at the end of each. */
 function burst(ctx, x, y, r, color, seed) {
 	const rand = noise(seed);
@@ -111,11 +117,10 @@ function burst(ctx, x, y, r, color, seed) {
 	ctx.fillStyle = core;
 	ctx.fillRect(x - r, y - r, r * 2, r * 2);
 	ctx.lineCap = "round";
-	for (let ring = 0; ring < 2; ring += 1) {
-		const count = ring ? 12 : 20;
-		for (let i = 0; i < count; i += 1) {
-			const a = ((i + ring * 0.5) / count) * Math.PI * 2;
-			const reach = r * (ring ? 0.55 : 0.88) * (0.9 + rand() * 0.2);
+	for (const ring of BURST_RINGS) {
+		for (let i = 0; i < ring.count; i += 1) {
+			const a = ((i + ring.turn) / ring.count) * Math.PI * 2;
+			const reach = r * ring.reach * (0.9 + rand() * 0.2);
 			const [dx, dy] = [Math.cos(a), Math.sin(a)];
 			const line = ctx.createLinearGradient(
 				x,
