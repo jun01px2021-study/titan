@@ -21,10 +21,10 @@ on:
   workflow_dispatch:
 
 # main: a started run finishes and only the newest waiting push runs next (a run
-# per push filled the 20 runner slots, #991); a hand-started full run has its own
-# group, so pushes never replace it. Pull requests: a new push cancels the old run.
+# per push filled the 20 runner slots, #991); hand-started full runs take turns in
+# their own group (never replaced by a push). Pull requests: a push cancels the old run.
 concurrency:
-  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-dispatch-{0}', github.run_id) || '' }}
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-full' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
