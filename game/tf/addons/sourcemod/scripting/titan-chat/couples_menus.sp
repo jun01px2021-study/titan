@@ -395,8 +395,12 @@ void CouplesMenus_ShowCouple(int client)
 	char proposals[32];
 	if (g_Couple[client].married)
 	{
-		char since[32], score[16], hours[24];
-		Titan_FormatUtcDate(g_Couple[client].since, since, sizeof(since));
+		char since[32], score[16], hours[24], zone[16];
+		// The wedding day in the player's own time zone (#960).
+		int year, month, day, hour, minute, weekday;
+		int offset = Titan_PlayerZone(client, zone, sizeof(zone));
+		Titan_UtcParts(g_Couple[client].since + offset, year, month, day, hour, minute, weekday);
+		Format(since, sizeof(since), "%d %s %d", day, g_sTitanUtcMonths[month - 1], year);
 		Titan_FormatNumber(g_Couple[client].score + Couples_Pending(client, COUPLE_COUNTER_SCORE), score, sizeof(score));
 		Couples_Hours(g_Couple[client].seconds + Couples_Pending(client, COUPLE_COUNTER_SECONDS), hours, sizeof(hours));
 		Titan_MenuTitle(menu, "Your Couple\n \nPartner: %s\nMarried since: %s\nScore: %s\nTime together: %s\nRank: #%d\n \n",
