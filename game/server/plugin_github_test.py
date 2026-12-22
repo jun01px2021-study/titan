@@ -263,6 +263,8 @@ class GithubTest(unittest.TestCase):
         for new, old, want in (("v1.0.99", "v1.0.100", True), ("v1.0.100", "v1.0.99", False), ("v1.0.2", "v1.0.2", False),
                                ("plugins-v3.1.0.399", "plugins-v3.1.0.400", True), ("1.2", "v1.3.4", True),
                                ("v1.2", "v1.2.0", False), ("v1.2", "v1.2.1", True), ("v2", "v1.9.9", False),
+                               ("plugins-v3.2.0.410", "plugins-v3.1.0.409", False), ("plugins-v3.1.0.409", "plugins-v3.2.0.410", True),
+                               ("plugins-v3.10.0.500", "plugins-v3.9.0.499", False), ("plugins-v3.9.0.499", "plugins-v3.10.0.500", True),
                                ("nightly", "nightly", False)):
             self.assertEqual(github.older(new, old), want, (new, old))
         for new, old in (("nightly", "v1.0.2"), ("v1.0.2", "nightly"), ("plugins-v3.1.0.4", "v1.0.2"), ("v1.0.2-rc1", "v1.0.1")):
