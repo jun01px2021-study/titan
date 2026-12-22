@@ -135,7 +135,6 @@ int g_iAutoListGen;             // goes up whenever g_hAutoList is read again
 static char s_sAutoListPath[PLATFORM_MAX_PATH];
 static char s_sAutoListEvent[PLATFORM_MAX_PATH];
 static float s_fAutoListRetry;
-static char s_sAutoText[65536];
 
 /** Forgets the last map's list and reads the plans again. */
 void AutoUpgrade_DataOnMapStart()
@@ -163,9 +162,11 @@ void AutoUpgrade_OnFileChanged(Event event, const char[] name, bool dontBroadcas
 }
 
 /**
- * The list the station uses now (a custom one, else TF2's own), read when it changed. Read through
- * the game's file system, so TF2's list inside its VPK and lists in tf/custom are found too.
- * A list that could not be read is tried again every AUTO_LIST_RETRY seconds.
+ * The list the station uses now, read when it changed. KeyValues reads it through the game's file
+ * system, as upgrade-menu.sp does: most Machine Attacks maps carry their lists inside the map file, and
+ * reading those line by line gave nothing (#1327). TF2's own list is used only where the map names no
+ * other: with another map list the upgrade indexes differ, so a list that cannot be read buys nothing.
+ * It is tried again every AUTO_LIST_RETRY seconds.
  */
 bool AutoUpgrade_Refresh()
 {
@@ -191,7 +192,8 @@ bool AutoUpgrade_Refresh()
 	strcopy(s_sAutoListPath, sizeof(s_sAutoListPath), path);
 	g_hAutoList.Clear();
 	KeyValues kv = new KeyValues("upgrades");
-	if (AutoUpgrade_ReadText(path) && kv.ImportFromString(s_sAutoText, path))
+	bool parsed = kv.ImportFromFile(path);
+	if (parsed)
 	{
 		AutoUpgrade_ParseBlock(kv, "ItemUpgrades", AUTO_GROUP_ITEM);
 		AutoUpgrade_ParseBlock(kv, "PlayerUpgrades", AUTO_GROUP_PLAYER);
@@ -200,16 +202,39 @@ bool AutoUpgrade_Refresh()
 	if (!again || g_hAutoList.Length > 0)
 	{
 		g_iAutoListGen++;
-		LogMessage("autoupgrade: read %d upgrades from %s%s", g_hAutoList.Length, path,
-			g_hAutoList.Length > 0 ? "" : " (nothing is bought until it can be read; tried again every 10 s)");
+		AutoUpgrade_LogList(path, parsed);
 	}
 	return g_hAutoList.Length > 0;
 }
 
-/** For the log: "MA" for the Machine Attacks lists (scripts/ma_pu), "stock" for TF2's, else "custom". */
+/** Says which list is in use, or why it gave nothing. */
+static void AutoUpgrade_LogList(const char[] path, bool parsed)
+{
+	if (g_hAutoList.Length > 0)
+	{
+		LogMessage("autoupgrade: read %d upgrades from %s", g_hAutoList.Length, path);
+		return;
+	}
+	char why[96];
+	if (parsed)
+	{
+		strcopy(why, sizeof(why), "it has no ItemUpgrades or PlayerUpgrades entries");
+	}
+	else if (FileExists(path, true))
+	{
+		FormatEx(why, sizeof(why), "the file is there (%d bytes) but is not readable KeyValues", FileSize(path, true));
+	}
+	else
+	{
+		strcopy(why, sizeof(why), "no such file on the server, in its VPKs or in the map");
+	}
+	LogMessage("autoupgrade: read 0 upgrades from %s: %s (nothing is bought until it can be read; tried again every 10 s)", path, why);
+}
+
+/** For the log: "MA" for the Machine Attacks lists (mvm_pu*.txt, scripts/ma_pu), "stock" for TF2's, else "custom". */
 void AutoUpgrade_ListKind(char[] out, int size)
 {
-	if (StrContains(s_sAutoListPath, "ma_pu", false) != -1)
+	if (StrContains(s_sAutoListPath, "mvm_pu", false) != -1 || StrContains(s_sAutoListPath, "ma_pu", false) != -1)
 	{
 		strcopy(out, size, "MA");
 	}
@@ -237,35 +262,6 @@ bool AutoUpgrade_ListHas(AutoStep step)
 		}
 	}
 	return false;
-}
-
-static bool AutoUpgrade_ReadText(const char[] path)
-{
-	File file = OpenFile(path, "r", true);
-	if (file == null)
-	{
-		return false;
-	}
-	char line[512];
-	int pos = 0;
-	bool fits = true;
-	while (fits && !file.EndOfFile() && file.ReadLine(line, sizeof(line)))
-	{
-		int len = strlen(line);
-		if (len > 0 && len < sizeof(line) - 1 && line[len - 1] != '\n')
-		{
-			line[len++] = '\n';
-			line[len] = '\0';
-		}
-		fits = pos + len < sizeof(s_sAutoText);
-		if (fits)
-		{
-			pos += strcopy(s_sAutoText[pos], sizeof(s_sAutoText) - pos, line);
-		}
-	}
-	s_sAutoText[pos] = '\0';
-	delete file;
-	return fits && pos > 0;
 }
 
 /** As TF2 reads a block (and upgrade-menu.sp): an entry without all five keys ends the block. */
