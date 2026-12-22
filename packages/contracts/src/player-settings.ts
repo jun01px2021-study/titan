@@ -207,7 +207,7 @@ export const PLAYER_SETTINGS = [
 		pick("dropLucky", "Lucky Coins", 1, DROPS),
 		flag("questNotifications", "Contract Progress", true),
 		flag("challengeNotifications", "Challenge Progress", true),
-		flag("missionProgress", "Mission Progress", true),
+		flag("missionProgress", "Team Contract Progress", true),
 		flag("jobProgress", "ConTracker Progress", true),
 	]),
 	...rows("right", GAME, [
@@ -233,7 +233,7 @@ export const PLAYER_SETTINGS = [
 		pick("spectators", "Spectators", 1, ["Off", "List", "Count"]),
 		flag("supplyFaucets", "Supply Faucets", true),
 		pick("reanimators", "Reanimators", 1, ["Off", "Count", "List"]),
-		flag("missionStats", "Mission Progress", true),
+		flag("missionStats", "Team Contract Progress", true),
 		flag("jobStats", "ConTracker Progress", true),
 	]),
 	...rows("chat", GAME, [
@@ -269,7 +269,7 @@ export const PLAYER_SETTINGS = [
 			"Hud",
 		]),
 		flag("tankNotifications", "Tank Health", true),
-		flag("missions", "Missions", true),
+		flag("missions", "Team Contracts", true),
 	]),
 	...rows("items", GAME, [
 		pick("loadoutPreset", "Loadout Preset", 0, [..."ABCDEFGH"]),

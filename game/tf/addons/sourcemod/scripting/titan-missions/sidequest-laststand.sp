@@ -183,7 +183,7 @@ int SideQuestLastStand_Tick(bool timeUp, char[] status, int maxlen, char[] why, 
 			return -1;
 		}
 		SideQuestLastStand_Mark(client);
-		LogMessage("Side quest laststand: the marked player left, %N is marked now", client);
+		LogMessage("Team contract laststand: the marked player left, %N is marked now", client);
 	}
 	bool alive = client > 0 && IsPlayerAlive(client);
 	int result = SideQuest_LastStandResult(alive, s_bSqStandDied, timeUp);
@@ -235,7 +235,7 @@ void SideQuestLastStand_OnDeath(int victim, int attacker, int assister)
 	if (victim > 0 && victim == SideQuestLastStand_Marked())
 	{
 		s_bSqStandDied = true;
-		LogMessage("Side quest laststand: %N died (attacker %d, assister %d)", victim, attacker, assister);
+		LogMessage("Team contract laststand: %N died (attacker %d, assister %d)", victim, attacker, assister);
 	}
 }
 

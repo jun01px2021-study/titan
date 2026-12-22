@@ -127,8 +127,15 @@ describe("contract events are emitted by their declared emitters", () => {
 		"legend.loot titan-legends", // #863: the robot loot report comes next
 		"items.weapon.keep titan-legends", // #1348: the plugins send it next
 		"items.weapon.keep titan-robotweapons", // #1348
-		"teamcontracts.start titan-missions", // #1251: the plugin sends the old pair until its update
-		"teamcontracts.complete titan-missions", // #1251
+	]);
+	/**
+	 * Pairs the plugin no longer sends: the API still accepts them from a
+	 * server that runs an older plugin.
+	 */
+	const PLUGIN_RETIRED = new Set([
+		"missions.complete titan-missions", // #1251: teamcontracts.complete
+		"sidequests.start titan-missions", // #1251: teamcontracts.start
+		"sidequests.complete titan-missions", // #1251: teamcontracts.complete
 	]);
 
 	test("planned emitter plugins are not in the tree yet", () => {
@@ -151,7 +158,8 @@ describe("contract events are emitted by their declared emitters", () => {
 						source.includes(macro) ||
 						source.includes(`"${e.type}"`) ||
 						INDIRECT.has(`${e.type} ${plugin}`) ||
-						PLUGIN_PENDING.has(`${e.type} ${plugin}`)
+						PLUGIN_PENDING.has(`${e.type} ${plugin}`) ||
+						PLUGIN_RETIRED.has(`${e.type} ${plugin}`)
 					)
 				) {
 					missing.push(`${e.type} ${plugin}`);

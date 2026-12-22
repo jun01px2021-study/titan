@@ -75,7 +75,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		}
 		if (g_bProgress[client])
 		{
-			Format(line, sizeof(line), "Mission: %s +%s [%s/%s]", g_Objective[i].name, a, b, c);
+			Format(line, sizeof(line), "Team Contract: %s +%s [%s/%s]", g_Objective[i].name, a, b, c);
 			if (hint[0] != '\0')
 			{
 				StrCat(hint, sizeof(hint), "\n");

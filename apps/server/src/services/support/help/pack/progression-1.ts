@@ -418,43 +418,48 @@ Related: [Dailies docs](https://titan.tf/docs/progression/dailies), [What is the
 	},
 	{
 		category: "progression",
-		content: `Team missions are goals that start during a match on a Titan server: the first team to reach the goal wins, and every player on that team gets 3,500 XP (before boosts) and a random item.
+		content: `Team Contracts are short jobs for a whole team that start by themselves during a match on a Titan server. Win one and everyone who helped is paid. Losing one costs nothing.
 
-## When a mission starts
+## When one starts
 
-- At least **6 players** must be connected to the server.
-- A mission lasts at most **25 minutes**.
-- A server rewards at most **one mission every 30 minutes**.
+- One Team Contract runs at a time on a server. About every 10 minutes the server may start one.
+- Chat and the right panel of your screen show the contract, its goal, the clock and the reward.
+- The [Team tab](/contracts/team) of the contracts page shows what runs right now and on which server.
 
-While a mission runs, its goal and progress show in the right panel and the centre panel of your screen.
+## Kinds
 
-## Kinds of missions
+- **Short contracts:** for example escort the Civilian, hold the hot zone or defuse the bomb. They take from half a minute to 5 minutes. When both teams have players, most of them are a race.
+- **Goal contracts:** the first team to reach a goal wins, for example "Capture points". They need at least **6 players** and last at most **25 minutes**. Some have two or three objectives that add points to your team's score.
 
-- **Single objective:** one goal, for example "Get kills". The first team to reach it wins.
-- **Scoring:** two or three objectives. Each one you complete adds points to your team's score, and the first team to reach the target score wins.
+## What you get
 
-## How the goal is set
+- Easy: **500 XP** and a 10% chance of a random item.
+- Normal: **1,000 XP** and a 25% chance.
+- Hard: **2,000 XP** and a 50% chance.
+- Goal contract: **3,500 XP** and always a random item, for every player on the winning team.
+
+You are paid for at most 4 short contracts an hour, and a server pays at most one goal contract every 30 minutes.
+
+## How the goal of a goal contract is set
 
 Goals follow the number of players on RED and BLU. Bots, spectators and SourceTV do not count.
 
 - Each goal is tuned for **12 players**. With fewer players it gets smaller, down to half at 6 players. With more it gets bigger, up to double at 24 players.
-- A scoring mission plays to **10 points per player**, so 120 points with 12 players.
 - Every **30 seconds** the goal is checked again. If more players joined, the goal goes up. Players leaving never lower it.
-
-The mission panel always shows the goal and the player count it is based on, for example "Goal 75 (18 players)".
 
 ## Good to know
 
-- Mission XP gets your normal XP boosts, so twilight hours or a daily raid server make a win worth more.
-- Mission XP also counts toward your season XP.
+- The XP gets your normal XP boosts, so twilight hours or a daily raid server make a win worth more.
+- The XP also counts toward your season XP.
+- A contract you were paid for shows in your contract history with a Team badge.
 
-Related: [Missions docs](https://titan.tf/docs/progression/missions), [Boosts docs](https://titan.tf/docs/getting-started/levels). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Team Contracts docs](https://titan.tf/docs/progression/missions), [Boosts docs](https://titan.tf/docs/getting-started/levels). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 129,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-22T18:00:00.000Z",
 		slug: "progression-what-are-team-missions",
-		title: "What are team missions?",
+		title: "What are Team Contracts?",
 	},
 ];

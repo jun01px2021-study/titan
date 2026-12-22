@@ -22,7 +22,7 @@ void Hud_OnMapStart()
 	PrecacheSound(MISSION_SOUND_WIN, true);
 }
 
-/** Big centre text ("M I S S I O N   T I M E", …) for players with mission announcements on. */
+/** Big centre text ("T E A M   C O N T R A C T", …) for players with mission announcements on. */
 void Hud_Center(int client, const char[] text)
 {
 	if (!g_bMissions[client])
@@ -82,7 +82,10 @@ void Hud_ShowStartPanel()
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Team Contract\n \n");
 	panel.DrawText(text);
-	panel.DrawText("Rewards:\n + 3,500 XP\n + Random Consumables or Items\n \n");
+	char reward[48];
+	Contract_RewardText(CONTRACT_GOAL, reward, sizeof(reward));
+	Format(reward, sizeof(reward), "Reward: %s\n \n", reward);
+	panel.DrawText(reward);
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -98,18 +101,11 @@ void Hud_ShowStartPanel()
 static void Hud_PanelText(int client, char[] text, int maxlen)
 {
 	int left = MISSION_TIME - RoundToFloor(GetEngineTime() - g_flStartEngine);
-	if (left < 0)
-	{
-		left = 0;
-	}
-	if (left > 60)
-	{
-		Format(text, maxlen, TEAM_CONTRACTS_HEADER ... "Team mission  %02d:%02d\nReward: 3,500 XP + consumables or items\n \n", left / 60, left % 60);
-	}
-	else
-	{
-		Format(text, maxlen, TEAM_CONTRACTS_HEADER ... "Team mission  %ds\nReward: 3,500 XP + consumables or items\n \n", left);
-	}
+	char clock[16];
+	char reward[48];
+	SideQuest_FormatClock(left, clock, sizeof(clock));
+	Contract_RewardText(CONTRACT_GOAL, reward, sizeof(reward));
+	Format(text, maxlen, TEAM_CONTRACTS_HEADER ... "%s left\nReward: %s\n \n", clock, reward);
 	int team = GetClientTeam(client);
 	int singleTeam = QL_SingleTeam();
 	char a[16];

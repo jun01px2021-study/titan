@@ -56,7 +56,7 @@ static void SideQuestWanted_Set(int client, bool moved)
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		QL_FormatName(client, name, sizeof(name));
-		Titan_PrintNamed(0, "%sSIDE QUEST RACE\x01: the WANTED player left. The bounty moves on to %s\x01 (%s).", QL_COLOR_MYTHIC, name, label);
+		Titan_PrintNamed(0, "%sCONTRACT RACE\x01: the WANTED player left. The bounty moves on to %s\x01 (%s).", QL_COLOR_MYTHIC, name, label);
 	}
 }
 
