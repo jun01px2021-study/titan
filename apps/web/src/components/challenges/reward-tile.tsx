@@ -3,12 +3,12 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { qualityColor } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
-import { Num } from "@/components/core/num";
 
 import { ItemImg } from "@/components/items/item-image";
 import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 
+import { rewardBadge } from "./reward-badge";
 import type { RewardView } from "./types";
 
 export type RewardTileSize = 32 | 40 | 44 | 48 | 56;
@@ -16,7 +16,8 @@ export type RewardTileSize = 32 | 40 | 44 | 48 | 56;
 /**
  * A reward's tile; it opens the item preview card (with how many it gives).
  * `tint` draws the campaign tile: the item's quality colour at 15% behind
- * the picture, no frame rule (titan#1329). The ×N badge sits bottom right.
+ * the picture, no frame rule (titan#1329). The x200 badge sits bottom right
+ * (titan#1538); the exact number is in the tile's label.
  */
 export function RewardTile({
 	reward,
@@ -27,12 +28,14 @@ export function RewardTile({
 	size?: RewardTileSize;
 	tint?: boolean;
 }) {
-	const many = reward.quantity > 1 && reward.type !== "Display";
+	const badge = rewardBadge(reward.quantity);
+	// "3 copies" in the card is for items; Gems, XP and Credits are amounts.
+	const copies = badge !== null && reward.type !== "Display";
 	const padding = Math.round(size * (size < 48 ? 0.08 : 0.1));
 	return (
 		<ItemHover
 			item={{
-				count: many ? reward.quantity : null,
+				count: copies ? reward.quantity : null,
 				description: reward.description,
 				image: reward.image,
 				itemId: reward.itemId,
@@ -68,14 +71,15 @@ export function RewardTile({
 							size={size}
 						/>
 					)}
-					{many ? (
+					{badge ? (
 						<span
+							aria-hidden="true"
 							className={cn(
-								"absolute -right-1.5 -bottom-1.5 rounded-full bg-background px-1 text-[10px] tabular-nums",
+								"absolute -right-1 -bottom-1 whitespace-nowrap rounded-full bg-background px-1 font-semibold text-[10px] text-foreground tabular-nums leading-4",
 								!tint && "border"
 							)}
 						>
-							<Num value={reward.quantity} />
+							{badge}
 						</span>
 					) : null}
 				</span>
