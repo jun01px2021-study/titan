@@ -4,7 +4,7 @@
 // may use (the staff player picker asks a staff-only one), so with nothing
 // typed it offers the people they played or talked with lately.
 import { Input } from "@hype/ui/components/input";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
@@ -95,7 +95,7 @@ function PlayerSearch({
 	const q = useDebouncedValue(text.trim(), 300);
 	const { data, isError, refetch } = useQuery({
 		// The last list stays up while the next one loads: no flicker.
-		placeholderData: (previous: { items: PlayerHit[] } | undefined) => previous,
+		placeholderData: keepPreviousData,
 		queryFn: ({ signal }) =>
 			api.get<{ items: PlayerHit[] }>(
 				"/api/core/search/users",

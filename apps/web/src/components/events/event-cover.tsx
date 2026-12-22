@@ -13,7 +13,7 @@ import { EventBanner } from "./event-banner";
 import type { EventItem } from "./types";
 
 type CoverProps = Omit<ComponentProps<typeof EventBanner>, "event"> & {
-	event: Pick<EventItem, "banner" | "endsAt" | "id" | "serverIp">;
+	event: Pick<EventItem, "banner" | "id" | "live" | "serverIp" | "startAt">;
 	/** Darkens a map picture, for white text on it. */
 	scrim?: boolean;
 };
@@ -24,8 +24,8 @@ type CoverProps = Omit<ComponentProps<typeof EventBanner>, "event"> & {
  * keeps its colours: the map its server runs today says nothing about it.
  */
 export function EventCover({ scrim = false, ...props }: CoverProps) {
-	const { banner, endsAt, serverIp } = props.event;
-	const over = new Date(endsAt).getTime() < Date.now();
+	const { banner, live, serverIp, startAt } = props.event;
+	const over = !live && new Date(startAt).getTime() < Date.now();
 	return banner || !serverIp || over ? (
 		<EventBanner {...props} />
 	) : (
