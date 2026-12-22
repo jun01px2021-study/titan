@@ -111,8 +111,11 @@ describe("legacy redirects", () => {
 	test("a redirect to a docs page leads to one that exists", () => {
 		const pages = docsPages();
 		for (const [source, destination] of LEGACY_REDIRECTS) {
-			if (destination.startsWith("/docs/")) {
-				expect(pages.has(destination), source).toBe(true);
+			const [page = "", anchor] = destination.split("#");
+			if (page === "/docs" || page.startsWith("/docs/")) {
+				expect(pages.has(page), source).toBe(true);
+				// An anchor must be a heading of that page.
+				expect(!anchor || pages.get(page)?.has(anchor), source).toBe(true);
 			}
 			expect(pages.has(source), source).toBe(false);
 		}
@@ -210,7 +213,9 @@ describe("legacy redirects", () => {
 	});
 
 	test("the old Universe guide leads to the docs (#1508)", () => {
-		expect(new Map(LEGACY_REDIRECTS).get("/universe")).toBe("/docs");
+		// Every old page: legacy-redirects-universe.test.ts.
+		expect(new Map(LEGACY_REDIRECTS).get("/universe/:path*")).toBe("/docs");
+		expect(redirected("/universe")).toBe(true);
 		expect(served("/docs")).toBe(true);
 	});
 

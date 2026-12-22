@@ -23,6 +23,7 @@ import {
 } from "@/components/social/insights/reply-bar";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { PostCard, postHref } from "@/components/social/post-card";
+import { POST_BLEED } from "@/components/social/post-inset";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -110,7 +111,7 @@ function PagePost({
 	isAuthor: boolean;
 }) {
 	return (
-		<div>
+		<div className={POST_BLEED}>
 			<PostCard
 				className="hover:bg-transparent"
 				pageComments={{ count: commentCount }}
@@ -187,7 +188,7 @@ export function PostDetail({
 				</aside>
 			) : null}
 			{mode === "view" && canComment ? (
-				<div className="min-w-0 space-y-4">
+				<div className={cn(POST_BLEED, "min-w-0 space-y-4")}>
 					<ReplyBar
 						onActivity={isAuthor ? () => setActivityOpen(true) : undefined}
 						order={replyOrder}

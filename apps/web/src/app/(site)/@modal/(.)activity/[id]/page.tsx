@@ -41,7 +41,7 @@ export default async function PostModalPage({ params, searchParams }: Props) {
 	if (!data) {
 		await redirectReply(id);
 		return (
-			<p className="px-4 py-6 text-muted-foreground">
+			<p className="py-6 text-muted-foreground">
 				This post was deleted or never existed.
 			</p>
 		);

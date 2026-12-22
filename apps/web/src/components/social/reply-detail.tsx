@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,7 @@ import {
 	POST_COMMENTS_ID,
 	postHref,
 } from "@/components/social/post-href";
+import { POST_BLEED } from "@/components/social/post-inset";
 import { replyGate } from "@/components/social/reply-gate";
 import type { FeedComment, ReplyThread } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
@@ -61,7 +63,7 @@ export function ReplyDetail({ data }: { data: ReplyThread }) {
 	const removedAbove = (id: string) =>
 		setAbove((rows) => rows.map((a) => (a.id === id ? { id } : a)));
 	return (
-		<div className="space-y-4">
+		<div className={cn(POST_BLEED, "space-y-4")}>
 			<div>
 				<PostCard
 					className="hover:bg-transparent"

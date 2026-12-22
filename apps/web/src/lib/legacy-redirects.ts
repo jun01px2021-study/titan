@@ -2,6 +2,7 @@
 // `redirects()`); unit-tested in legacy-redirects.test.ts. The legacy
 // sources themselves are listed in legacy-sources.ts.
 import { CONTRACTS_PATH_REDIRECTS } from "./legacy-redirects-contracts";
+import { UNIVERSE_REDIRECTS } from "./legacy-redirects-universe";
 
 /** Off-site targets linked from the web app and the docs. */
 export const EXTERNAL_LINKS = {
@@ -249,7 +250,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// The word people type for it (#1441); the launcher is on /downloads.
 	["/launcher", "/downloads"],
 	// The old Titan Universe guide: the docs are the one guide (#1508).
-	["/universe", "/docs"],
+	...UNIVERSE_REDIRECTS,
 ];
 
 /**

@@ -121,7 +121,7 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 			}
 			else if (StrEqual(info, "FAQ"))
 			{
-				Motd_OpenUrl(client, "https://universe.titan.tf/faq");
+				Motd_OpenSite(client, "/docs/help/faq");
 				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Stuck"))

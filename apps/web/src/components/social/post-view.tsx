@@ -36,9 +36,10 @@ export function PostView({
 }) {
 	return (
 		<ComposerRoot
-			// Desktop: the author's post column, beside their Insights (#1156).
+			// Desktop: the author's post column, beside their Insights (#1156),
+			// from the width where PostDetail has two columns.
 			className={
-				hasInsights(data, mode) ? "lg:mr-[calc(280px+1.5rem)]" : undefined
+				hasInsights(data, mode) ? "xl:mr-[calc(280px+1.5rem)]" : undefined
 			}
 			replyable={
 				data.post.deleted === 0 &&
