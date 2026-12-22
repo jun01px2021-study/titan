@@ -224,6 +224,27 @@ html[data-season="christmas"].dark {
 	background-color: transparent;
 }
 
+/* The room beside the page on a phone and a tablet, as on every page of the
+ * site (`--page-side` in apps/web/src/app/(site)/layout.tsx): 24px from the
+ * screen edge on a phone, 40px on a tablet, where the left side has the docs
+ * menu beside it. The phone's top bar and "On this page" line up with it.
+ * Desktop keeps the docs' own padding. */
+@media (width < 80rem) {
+	#nd-page,
+	#nd-subnav,
+	[data-toc-popover-trigger],
+	[data-toc-popover-content] > div {
+		padding-inline: 1.5rem;
+	}
+}
+@media (48rem <= width < 80rem) {
+	#nd-page,
+	[data-toc-popover-trigger],
+	[data-toc-popover-content] > div {
+		padding-inline-end: 2.5rem;
+	}
+}
+
 /* The page you are on in the docs menu: the rail's grey pill and full ink,
  * not a blue tint. */
 #nd-sidebar a[data-active="true"],

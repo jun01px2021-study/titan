@@ -105,7 +105,7 @@ export function EventFilters({
 	return (
 		<div
 			aria-label="Filter events"
-			className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+			className="page-bleed flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
 			role="toolbar"
 		>
 			{signedIn ? (

@@ -49,7 +49,7 @@ export function Shelf({
 				{action}
 			</div>
 			{/* Bleeds to the page edge on a phone, so a half card shows there is more. */}
-			<ul className="market-shelf -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pt-1 pb-2 md:-mx-1 md:px-1">
+			<ul className="market-shelf page-bleed flex snap-x gap-2 overflow-x-auto pt-1 pb-2 md:-mx-1 md:px-1">
 				{children}
 			</ul>
 		</section>

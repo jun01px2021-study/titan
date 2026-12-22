@@ -54,6 +54,8 @@ const AnnouncementDeck = dynamic(
  * none (FULL_WINDOW): the pill would sit on chat's composer, the farm's toolbelt or Fort Fortune's SPIN button.
  * On phones a page with the floating reply bar (posts, forum threads) lifts the
  * pill above the bar, and hides it while the bar is open, so it never covers it.
+ * On Home it stands beside the side panel's round button (`--corner-shift`,
+ * components/site/side-panel-drawer.css).
  * The right column's own slot is SiteAlertRail (site-alert-rail.tsx).
  */
 export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
@@ -99,7 +101,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 	};
 	return (
 		<div
-			className="pointer-events-none fixed right-3 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:right-[max(1rem,var(--rail-pad))] md:bottom-4 xl:group-has-data-announcement-rail/shell:hidden print:hidden max-md:[:root:has([data-floating-composer])_&]:bottom-[calc(var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))+4rem)] max-md:[:root:has([data-floating-composer][data-open])_&]:hidden"
+			className="pointer-events-none fixed right-[calc(0.75rem+var(--corner-shift,0rem))] bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 flex max-w-[calc(100vw-1.5rem-var(--corner-shift,0rem))] flex-col items-end gap-2 md:right-[calc(max(1rem,var(--rail-pad))+var(--corner-shift,0rem))] md:bottom-4 xl:group-has-data-announcement-rail/shell:hidden print:hidden max-md:[:root:has([data-panel-button])_&]:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-md:[:root:has([data-floating-composer])_&]:bottom-[calc(var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))+4rem)] max-md:[:root:has([data-floating-composer][data-open])_&]:hidden"
 			data-announcement-float
 		>
 			{open ? (

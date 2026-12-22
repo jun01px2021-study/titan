@@ -12,11 +12,12 @@ export const KICKER =
 
 /**
  * The landing sits in the site's page column. Its colour bands (the hero, the
- * ticker) run edge to edge in a narrow column; from the `@2xl` column width
+ * ticker) run edge to edge in a narrow column, past the shell's side padding
+ * (`--page-side`); from the `@2xl` column width
  * (the same query as the chapters' 20px padding) they are inset blocks, so
  * their edges line up with the chapters at every width.
  */
-export const LANDING_INSET = "@2xl:mx-5";
+export const LANDING_INSET = "-mx-(--page-side) @2xl:mx-5";
 export const LANDING_BAND = `${LANDING_INSET} @2xl:rounded-[28px]`;
 
 /** Community art in a frame that sits a little crooked, like a pinned print. */

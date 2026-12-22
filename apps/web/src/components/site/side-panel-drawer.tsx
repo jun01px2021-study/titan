@@ -1,8 +1,10 @@
 "use client";
 
+import "./side-panel-drawer.css";
+
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { cn } from "@hype/ui/lib/utils";
-import { PanelRightOpenIcon } from "lucide-react";
+import { PanelBottomOpenIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
@@ -23,14 +25,18 @@ const isOurs = (state: unknown) =>
 	typeof state === "object" && state !== null && STATE_KEY in state;
 
 /**
- * A page's right panel where it has no column (#760): a Panel button for the
- * page header that opens the whole panel (`children`, the same blocks the
+ * A page's right panel where it has no column (#760, #1383): a round button
+ * that floats in the bottom right corner, just above the phone's bar, and
+ * opens the whole panel (`children`, the same blocks the
  * desktop column shows) in a bottom drawer: half the screen, the panel
  * scrolls inside, Back closes the drawer instead of leaving the page. A link
  * tapped in the drawer replaces the drawer's history entry, so Back from that
  * page comes straight back here. Hide the button where the column shows
  * (`className`, e.g. `xl:hidden`); the quiet look has no column, so the
- * button shows there on every width. `onClose`: the drawer closed.
+ * button shows there on every width. The other things that float in that
+ * corner (back to top, the announcement pill, the popped-out chat) make room
+ * for it by `--corner-shift` (side-panel-drawer.css). `onClose`: the drawer
+ * closed.
  */
 export function SidePanelDrawer({
 	children,
@@ -121,16 +127,18 @@ export function SidePanelDrawer({
 			<button
 				aria-expanded={open}
 				aria-haspopup="dialog"
+				aria-label="Open the side panel"
 				className={cn(
-					"inline-flex items-center gap-1.5 self-center rounded-full px-3 py-1 font-semibold text-muted-foreground text-sm outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+					"fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex size-12 items-center justify-center rounded-full bg-foreground text-background shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90 md:right-[max(1rem,var(--rail-pad))] md:bottom-4 print:hidden",
 					className
 				)}
+				data-panel-button=""
 				data-quiet-show=""
 				onClick={show}
+				title="Side panel"
 				type="button"
 			>
-				<PanelRightOpenIcon aria-hidden="true" className="size-4" />
-				Panel
+				<PanelBottomOpenIcon aria-hidden="true" className="size-6" />
 			</button>
 			<BottomSheet
 				onOpenChange={(next) => (next ? show() : hide())}

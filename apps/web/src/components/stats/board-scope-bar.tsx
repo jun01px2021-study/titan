@@ -125,7 +125,7 @@ export function ScopeBarView({
 				className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5"
 			>
 				{/* Phone: one row of chips that scrolls sideways inside itself. */}
-				<div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 sm:contents">
+				<div className="page-bleed flex gap-1.5 overflow-x-auto py-1 sm:contents">
 					<ScopeChip active={scope.kind === "global"} href={href({})}>
 						Global
 					</ScopeChip>

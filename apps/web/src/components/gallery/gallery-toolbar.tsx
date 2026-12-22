@@ -93,7 +93,7 @@ export function GalleryToolbar({
 }) {
 	const list = Object.entries(years).sort(([a], [b]) => b.localeCompare(a));
 	return (
-		<div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background px-4 py-2.5 md:-mx-6 md:px-6">
+		<div className="page-bleed sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background py-2.5 md:[--page-gutter:1.5rem]">
 			{list.length > 1 ? (
 				<>
 					<PhoneFilters

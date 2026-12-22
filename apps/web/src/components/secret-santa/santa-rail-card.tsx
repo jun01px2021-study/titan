@@ -66,16 +66,10 @@ function StepTrack({ steps }: { steps: SantaStep[] }) {
 /**
  * Home page card: this year's Secret Santa while it runs, with the viewer's
  * part and one action: join, see the gift, open it. It reads the page's
- * state (the same cache entry), so it moves on by itself. `compact` is the
- * phone's form in the page flow. Nothing renders when no event is running.
+ * state (the same cache entry), so it moves on by itself. Nothing renders
+ * when no event is running.
  */
-export function SantaRailCard({
-	className,
-	compact = false,
-}: {
-	className?: string;
-	compact?: boolean;
-}) {
+export function SantaRailCard() {
 	const headingId = useId();
 	const query = useSantaState(null);
 	const state = query.data;
@@ -89,26 +83,16 @@ export function SantaRailCard({
 	return (
 		<section
 			aria-labelledby={headingId}
-			className={cn("sd overflow-hidden rounded-2xl bg-muted/60", className)}
+			className="sd overflow-hidden rounded-2xl bg-muted/60"
 			style={SANTA_PALETTE}
 		>
-			<div
-				className={cn(
-					"sd-desk flex items-end gap-3",
-					compact ? "px-3 pt-3" : "px-4 pt-4"
-				)}
-			>
-				<div
-					className={cn("min-w-0 flex-1 space-y-2", compact ? "pb-9" : "pb-10")}
-				>
+			<div className="sd-desk flex items-end gap-3 px-4 pt-4">
+				<div className="min-w-0 flex-1 space-y-2 pb-10">
 					<p className="sd-desk-soft font-bold text-[11px] uppercase tracking-[0.18em]">
 						December {state.event.year}
 					</p>
 					<h2
-						className={cn(
-							"font-display font-extrabold uppercase leading-[0.9]",
-							compact ? "text-[22px]" : "text-[28px]"
-						)}
+						className="font-display font-extrabold text-[28px] uppercase leading-[0.9]"
 						id={headingId}
 					>
 						Secret Santa
@@ -122,16 +106,13 @@ export function SantaRailCard({
 					</p>
 				</div>
 				<SantaGift3D
-					className={cn(
-						"shrink-0 self-center",
-						compact ? "[--p3-size:4.5rem]" : "[--p3-size:6.5rem]"
-					)}
+					className="shrink-0 self-center [--p3-size:6.5rem]"
 					paper={paper}
 					phase={view.shake ? "waiting" : "still"}
 					sealed={view.sealed}
 				/>
 			</div>
-			<div className={cn("space-y-3", compact ? "p-3" : "p-4")}>
+			<div className="space-y-3 p-4">
 				{view.steps.length > 0 ? <StepTrack steps={view.steps} /> : null}
 				<p className="text-sm">{view.line}</p>
 				{view.action === "signin" ? (

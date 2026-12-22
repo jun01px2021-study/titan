@@ -40,7 +40,7 @@ function FilterChips({
 	return (
 		<ul
 			aria-label="Show actions of one kind"
-			className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+			className="page-bleed mt-3 flex gap-2 overflow-x-auto pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
 		>
 			{STAFF_ACTION_FILTERS.map((f) => {
 				const on = f === value;

@@ -200,7 +200,7 @@ export function CampaignStrip({
 	return (
 		<nav
 			aria-label="Campaigns"
-			className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2"
+			className="page-bleed flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-4 overflow-x-auto pb-2"
 			ref={strip}
 		>
 			{groups.map(({ category, sets }) => (

@@ -163,7 +163,7 @@ export function ProfileHeader({
 	);
 	return (
 		// Edge to edge on phones, like X; a rounded banner from md up.
-		<header className="-mx-4 md:mx-0">
+		<header className="-mx-[calc(1rem+var(--page-side,0rem))] md:mx-0">
 			<ProfileBanner
 				background={view?.background}
 				className="h-32 sm:h-44 md:h-56 md:rounded-xl"
@@ -174,7 +174,7 @@ export function ProfileHeader({
 			{/* From md up the banner has round corners: the header's content sits
 			    further in, so the avatar's ring cuts the banner's straight bottom
 			    edge and not its corner. */}
-			<div className="px-4 md:px-8">
+			<div className="px-[calc(1rem+var(--page-side,0rem))] md:px-8">
 				<div className="flex items-start justify-between gap-3">
 					<div
 						className={cn(

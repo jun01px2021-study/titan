@@ -77,6 +77,17 @@
 @source "../../../packages/site/src/**/*.{ts,tsx}";
 
 /*
+ * A row that runs to both screen edges from inside a page's own side padding
+ * (16px, or `--page-gutter`) and the shell's (`--page-side`, set once in
+ * app/(site)/layout.tsx), while what it holds still lines up with the page.
+ * In a dialog, outside the shell, only the 16px count.
+ */
+@utility page-bleed {
+	padding-inline: calc(var(--page-gutter, 1rem) + var(--page-side, 0rem));
+	margin-inline: calc(-1 * (var(--page-gutter, 1rem) + var(--page-side, 0rem)));
+}
+
+/*
  * Loading skeletons pulse instead of shimmer. The shimmer slides a gradient
  * across every bar, which the browser repaints on the main thread each frame:
  * on a phone that cost about a second on the market, contracts and leaderboard

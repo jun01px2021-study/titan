@@ -1,12 +1,7 @@
 "use client";
 
-import { createElement } from "react";
-
-import type { HomeWidgetId } from "@/lib/home-widgets";
-
 import { useHomeWidgets } from "./home-widgets-provider";
 import { EditWidgetsButton, WidgetEditor } from "./widget-editor";
-import { IfWidgetShown } from "./widget-gate";
 import { HOME_WIDGET_VIEWS } from "./widget-registry";
 import { WidgetRoomyProvider } from "./widget-roomy";
 import { type WidgetSeed, WidgetSeedProvider } from "./widget-seed";
@@ -41,25 +36,5 @@ export function WidgetList({
 				</div>
 			</WidgetRoomyProvider>
 		</WidgetSeedProvider>
-	);
-}
-
-/**
- * One widget in the page flow below `xl` (the home feed on phones and
- * tablets, #861), the same view as the panel's; gone when the player hid it.
- */
-export function WidgetInFlow({
-	id,
-	seed,
-}: {
-	id: HomeWidgetId;
-	seed: WidgetSeed;
-}) {
-	return (
-		<IfWidgetShown id={id}>
-			<WidgetSeedProvider seed={seed}>
-				{createElement(HOME_WIDGET_VIEWS[id])}
-			</WidgetSeedProvider>
-		</IfWidgetShown>
 	);
 }

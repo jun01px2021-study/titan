@@ -64,7 +64,7 @@ export function TodayBar({
 }) {
 	const canOpen = door.state === "ready" && viewer !== null && !viewer.banned;
 	return (
-		<div className="sticky top-[env(safe-area-inset-top)] z-20 -mx-4 mb-3 flex items-center justify-between gap-3 bg-background px-4 py-2 md:hidden">
+		<div className="page-bleed sticky top-[env(safe-area-inset-top)] z-20 mb-3 flex items-center justify-between gap-3 bg-background py-2 md:hidden">
 			<p className="min-w-0 truncate text-sm">
 				<span className="font-bold">Today: door {door.day}</span>{" "}
 				<span className="text-muted-foreground">

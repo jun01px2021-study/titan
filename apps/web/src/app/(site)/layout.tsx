@@ -55,6 +55,12 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * edge to edge opts out, with PAGE_FLUSH (components/site/page-header.tsx),
  * and keeps its own words clear of the top. A full-height page
  * subtracts `--page-top` as well as `--shell-chrome`.
+ * `--page-side` is the room <main> keeps on both sides of every page on a
+ * phone and a tablet, on top of the page's own 16px or 24px: 24px from the
+ * screen edge on a phone, 40px from `md` (#1384). None from `xl`, where the
+ * column is centred, and none for a PAGE_FLUSH scene, in Titan Desktop or in
+ * the game's panel. A row that must reach the screen edge takes it back with
+ * `page-bleed` (index.css).
  * No page ends with a footer (#759): its links are in the rail and the
  * account menu's submenus ("Explore" when signed out), and the menu's foot
  * shows the build and the owner line (menu-fine-print.tsx, #1054).
@@ -91,7 +97,10 @@ export default async function SiteLayout({
 						"[--page-max:72rem] [--page-top:1.5rem] [--rail-pad:1rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]",
 						launcher
 							? "[--composer-bottom:1rem] [--shell-chrome:0rem]"
-							: "[--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem]"
+							: "[--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem]",
+						launcher || ingame
+							? "[--page-side:0rem]"
+							: "[--page-side:0.5rem] md:[--page-side:1rem] xl:[--page-side:0rem]"
 					)}
 					keptOpen={railKeptOpen}
 				>
@@ -110,7 +119,7 @@ export default async function SiteLayout({
 						<div className="shell-column mx-auto flex w-full max-w-(--page-max) flex-1 flex-col has-data-shell-wide:max-w-none">
 							<SiteAlertFloat initial={alerts} />
 							<main
-								className="flex-1 pt-(--page-top) outline-none has-data-page-flush:pt-0"
+								className="flex-1 px-(--page-side) pt-(--page-top) outline-none has-data-page-flush:px-0 has-data-page-flush:pt-0"
 								id={MAIN_CONTENT_ID}
 								tabIndex={-1}
 							>
