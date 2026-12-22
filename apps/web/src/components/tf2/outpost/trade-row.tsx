@@ -53,6 +53,25 @@ function wantKey(want: Listing["wants"][number], index: number): string {
 		: `${want.kind}-${index}`;
 }
 
+/** Says that a trade is closed or hidden; nothing on an open one. */
+function StateChips({ listing }: { listing: Listing }) {
+	return (
+		<>
+			{listing.status === "closed" ? (
+				<span className={STATE_CHIP}>
+					{listing.closedReason === "items_gone" ? ITEMS_GONE_LABEL : "Closed"}
+				</span>
+			) : null}
+			{listing.hidden ? (
+				<span className={STATE_CHIP}>
+					Hidden by a moderator
+					{listing.hiddenReason ? `: ${listing.hiddenReason}` : ""}
+				</span>
+			) : null}
+		</>
+	);
+}
+
 export function TradeRow({
 	bookmarks,
 	listing,
@@ -91,19 +110,7 @@ export function TradeRow({
 					prefix="Bumped"
 					withTitle
 				/>
-				{live ? null : (
-					<span className={STATE_CHIP}>
-						{listing.closedReason === "items_gone"
-							? ITEMS_GONE_LABEL
-							: "Closed"}
-					</span>
-				)}
-				{listing.hidden ? (
-					<span className={STATE_CHIP}>
-						Hidden by a moderator
-						{listing.hiddenReason ? `: ${listing.hiddenReason}` : ""}
-					</span>
-				) : null}
+				<StateChips listing={listing} />
 				<span className="ml-auto flex items-center gap-1.5">
 					<Button
 						aria-label="Copy the link of this trade"

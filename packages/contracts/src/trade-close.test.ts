@@ -23,9 +23,9 @@ describe("closeAnswerFields", () => {
 		expect(
 			closeAnswerFields({ soldVia: "other", soldViaText: "  a friend " })
 		).toEqual({ soldVia: "other", soldViaText: "a friend" });
-		expect(closeAnswerFields({ soldVia: "other", soldViaText: " " })).toEqual(
-			{ soldVia: "other" }
-		);
+		expect(closeAnswerFields({ soldVia: "other", soldViaText: " " })).toEqual({
+			soldVia: "other",
+		});
 	});
 });
 

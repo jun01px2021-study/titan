@@ -152,13 +152,13 @@ describe("POST /:kind/:id/close", () => {
 				closedAt: expect.any(String),
 				status: "closed",
 			});
-			expect(
-				await db.Tf2TradePostModel.findById(post.id).lean()
-			).toMatchObject({
-				closedReason: "owner",
-				soldVia: "other",
-				soldViaText: "a friend",
-			});
+			expect(await db.Tf2TradePostModel.findById(post.id).lean()).toMatchObject(
+				{
+					closedReason: "owner",
+					soldVia: "other",
+					soldViaText: "a friend",
+				}
+			);
 		}
 	);
 

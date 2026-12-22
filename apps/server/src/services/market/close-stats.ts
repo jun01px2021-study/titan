@@ -39,12 +39,16 @@ export function weekStart(date: Date): Date {
 	return new Date(day - ((date.getUTCDay() + 6) % 7) * DAY_MS);
 }
 
-const COUNTED_REASONS = ["owner", "items_gone", "expired"];
+const COUNTED_REASONS: ("owner" | "items_gone" | "expired")[] = [
+	"owner",
+	"items_gone",
+	"expired",
+];
 
 const closedSince = (from: Date) => ({
 	closedAt: { $gte: from },
 	closedReason: { $in: COUNTED_REASONS },
-	status: "closed",
+	status: "closed" as const,
 });
 
 const countPipeline = (from: Date) => [
@@ -70,7 +74,7 @@ const countPipeline = (from: Date) => [
 
 const otherSince = (from: Date) => ({
 	...closedSince(from),
-	soldVia: "other",
+	soldVia: "other" as const,
 	soldViaText: { $gt: "" },
 });
 

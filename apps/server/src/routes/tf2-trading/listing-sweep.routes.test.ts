@@ -68,7 +68,10 @@ const assetsOf = (listing: Listing) =>
 /** A listing of two Scatterguns. */
 async function postPair(owner: SessionUser): Promise<Listing> {
 	const assetIds = [nextAssetId(), nextAssetId()];
-	board.setBackpack(owner.steamId, assetIds.map(scattergun));
+	board.setBackpack(
+		owner.steamId,
+		assetIds.map((id) => scattergun(id))
+	);
 	const res = await call("POST", "/listings", owner, {
 		body: listingInput(owner, assetIds),
 	});
