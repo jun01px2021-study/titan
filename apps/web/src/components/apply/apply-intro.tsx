@@ -15,7 +15,12 @@ import { ROLES, type RoleInfo } from "./staff-roles";
 
 type PositionState = Record<
 	StaffPosition,
-	{ canApply: boolean; reason: string | null }
+	{
+		canApply: boolean;
+		/** Requirements met (#500); absent from older servers. */
+		eligibility?: { eligible: boolean; met: number; total: number };
+		reason: string | null;
+	}
 > | null;
 
 /** Card picture per position (public/art, see CardArt). */
@@ -28,8 +33,48 @@ const ROLE_ART: Record<StaffPosition, string> = {
 
 type RoleState = NonNullable<PositionState>[StaffPosition] | undefined;
 
+/** "4 of 6 requirements met", under the apply button. */
+function RequirementsLine({ state }: { state: RoleState }) {
+	const e = state?.eligibility;
+	if (!e || e.total === 0) {
+		return null;
+	}
+	return (
+		<p
+			className={cn(
+				"text-xs",
+				e.eligible ? "text-success" : "text-muted-foreground"
+			)}
+		>
+			{e.eligible
+				? "You meet every requirement."
+				: `${e.met} of ${e.total} requirements met. Open the form to see what's left.`}
+		</p>
+	);
+}
+
+/** Staff can't apply for most roles, but can preview the form (#1360). */
+function PreviewLink({ role }: { role: RoleInfo }) {
+	return (
+		<Link
+			className={buttonVariants({ size: "sm", variant: "outline" })}
+			href={`/apply?position=${role.position}&preview=1` as Route}
+		>
+			Preview the form
+		</Link>
+	);
+}
+
 /** Apply button, the reason the viewer can't apply, or sign in. */
-function ApplyAction({ role, state }: { role: RoleInfo; state: RoleState }) {
+function ApplyAction({
+	role,
+	staff,
+	state,
+}: {
+	role: RoleInfo;
+	staff: boolean;
+	state: RoleState;
+}) {
 	if (!state) {
 		return (
 			<SteamSignInButton
@@ -41,18 +86,27 @@ function ApplyAction({ role, state }: { role: RoleInfo; state: RoleState }) {
 	}
 	if (!state.canApply) {
 		return (
-			<p className="rounded-xl bg-tint px-3 py-2 text-muted-foreground text-sm">
-				{state.reason}
-			</p>
+			<div className="space-y-2">
+				<p className="rounded-xl bg-tint px-3 py-2 text-muted-foreground text-sm">
+					{state.reason}
+				</p>
+				{staff ? <PreviewLink role={role} /> : null}
+			</div>
 		);
 	}
 	return (
-		<Link
-			className={buttonVariants()}
-			href={`/apply?position=${role.position}` as Route}
-		>
-			Apply for {role.title.toLowerCase()}
-		</Link>
+		<div className="space-y-2">
+			<div className="flex flex-wrap gap-2">
+				<Link
+					className={buttonVariants()}
+					href={`/apply?position=${role.position}` as Route}
+				>
+					Apply for {role.title.toLowerCase()}
+				</Link>
+				{staff ? <PreviewLink role={role} /> : null}
+			</div>
+			<RequirementsLine state={state} />
+		</div>
 	);
 }
 
@@ -62,10 +116,12 @@ function ApplyAction({ role, state }: { role: RoleInfo; state: RoleState }) {
  */
 function RoleCard({
 	role: r,
+	staff,
 	state,
 	wide = false,
 }: {
 	role: RoleInfo;
+	staff: boolean;
 	state: RoleState;
 	wide?: boolean;
 }) {
@@ -121,7 +177,7 @@ function RoleCard({
 					</ul>
 				</div>
 				<div className="mt-auto">
-					<ApplyAction role={r} state={state} />
+					<ApplyAction role={r} staff={staff} state={state} />
 				</div>
 			</div>
 		</section>
@@ -137,13 +193,21 @@ const SHOWN_ROLES = ROLES.filter(
  * The two staff roles side by side, and Hero (a community title, not staff)
  * and card designer across the full width under them.
  */
-export function RoleCards({ positions }: { positions: PositionState }) {
+export function RoleCards({
+	positions,
+	staff = false,
+}: {
+	positions: PositionState;
+	/** The viewer is staff: every card offers the preview (#1360). */
+	staff?: boolean;
+}) {
 	return (
 		<div className="grid gap-3 md:grid-cols-2">
 			{SHOWN_ROLES.map((r) => (
 				<RoleCard
 					key={r.position}
 					role={r}
+					staff={staff}
 					state={positions?.[r.position]}
 					wide={r.position === "hero" || r.position === "card-designer"}
 				/>

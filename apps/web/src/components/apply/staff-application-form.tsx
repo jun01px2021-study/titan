@@ -12,6 +12,11 @@ import {
 	type StaffPosition,
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
+import type {
+	DryRunResult,
+	Eligibility,
+	ViewAs,
+} from "@hype/contracts/staff-eligibility";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -32,6 +37,9 @@ import { useState } from "react";
 
 import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+
+import { useApplicationDraft } from "./use-application-draft";
 
 const INPUT_TYPE: Record<Question["kind"], string> = {
 	date: "date",
@@ -49,30 +57,72 @@ const AVAILABILITY_KEYS = [
 	"stopWeekends",
 ] as const;
 
+const submitLabel = (preview: boolean, pending: boolean) => {
+	if (preview) {
+		return pending ? "Checking…" : "Dry run (nothing is sent)";
+	}
+	return pending ? "Submitting…" : "Submit application";
+};
+
 const STARTS_WITH_VOWEL = /^[aeiou]/i;
 
 /** "a moderator", "an admin", "a hero". */
 const withArticle = (title: string) =>
 	`${STARTS_WITH_VOWEL.test(title) ? "an" : "a"} ${title.toLowerCase()}`;
 
+/** Questions the server can answer from the account (#500). */
+function knownAnswers(
+	position: StaffPosition,
+	known: Eligibility["known"] | undefined
+): Record<string, string> {
+	const asked = new Set(
+		APPLICATION_QUESTIONS[position].flatMap((s) =>
+			s.questions.map((q) => q.key)
+		)
+	);
+	const out: Record<string, string> = {};
+	for (const [k, v] of Object.entries(known ?? {})) {
+		if (v && asked.has(k)) {
+			out[k] = v;
+		}
+	}
+	return out;
+}
+
 export function StaffApplicationForm({
+	eligibility,
 	position,
+	preview,
 	steamId,
 	title,
 }: {
+	/** Null when the checklist could not load; the server still checks. */
+	eligibility: Eligibility | null;
 	position: StaffPosition;
+	/** Staff preview (#1360): submit is a dry run that stores nothing. */
+	preview: { view: ViewAs | null } | null;
 	steamId: string | null;
 	title: string;
 }) {
 	const router = useRouter();
-	const [values, setValues] = useState<Record<string, string>>({});
-	const [english, setEnglish] = useState(50);
+	const [values, setValues, clearDraft] = useApplicationDraft(
+		position,
+		knownAnswers(position, eligibility?.known)
+	);
 	const [reqs, setReqs] = useState<Record<string, boolean>>({});
-	const [listed, setListed] = useState(true);
-	const [pitch, setPitch] = useState("");
+	const english = Number(values.english ?? 50);
+	const setEnglish = (n: number) =>
+		setValues((s) => ({ ...s, english: String(n) }));
+	const listed = values.listed !== "no";
+	const setListed = (v: boolean) =>
+		setValues((s) => ({ ...s, listed: v ? "yes" : "no" }));
+	const pitch = values.pitch ?? "";
+	const setPitch = (v: string) => setValues((s) => ({ ...s, pitch: v }));
 	const requirements = APPLICATION_REQUIREMENTS[position];
 	const set = (k: string, v: string) => setValues((s) => ({ ...s, [k]: v }));
 	const allReqs = requirements.every(([k]) => reqs[k]);
+	/** Unknown (checklist failed to load) counts as eligible: the server decides. */
+	const eligible = eligibility?.eligible ?? true;
 	const availability = asksAvailability(position);
 	/** Card designers have no public pitch: staff judge the art. */
 	const candidacy = isCandidatePosition(position);
@@ -92,30 +142,50 @@ export function StaffApplicationForm({
 			Object.entries(values).filter(([k]) => keys.has(k))
 		);
 	};
+	const body = () => ({
+		...answers(),
+		...(availability ? { english } : {}),
+		listed: candidacy && listed,
+		pitch: candidacy ? pitch : "",
+		requirements: Object.fromEntries(requirements.map(([k]) => [k, true])),
+	});
 	const submit = useSubmit(
 		() =>
 			api.post<{ candidateId: string | null; number: number }>(
 				`/api/support/applications/${position}`,
-				{
-					...answers(),
-					...(availability ? { english } : {}),
-					listed: candidacy && listed,
-					pitch: candidacy ? pitch : "",
-					requirements: Object.fromEntries(
-						requirements.map(([k]) => [k, true])
-					),
-				}
+				body()
 			),
 		{
-			onSuccess: (r) =>
+			onSuccess: (r) => {
+				clearDraft();
 				router.push(
 					(r.candidateId
 						? `/apply/candidates/${r.candidateId}`
 						: "/apply") as Route
-				),
+				);
+			},
 			success: "Your application has been submitted. Good luck!",
 		}
 	);
+	const dryRun = useSubmit(
+		() =>
+			api.post<DryRunResult>(
+				`/api/support/applications/${position}/dry-run${preview?.view ? `?view=${preview.view}` : ""}`,
+				body()
+			),
+		{
+			onSuccess: (r) => {
+				if (r.block) {
+					toast.warning(`Dry run: the server would refuse this. ${r.block}`);
+					return;
+				}
+				toast.success(
+					"Dry run passed: the server would accept this application. Nothing was saved."
+				);
+			},
+		}
+	);
+	const pending = submit.isPending || dryRun.isPending;
 
 	const render = (q: Question) => {
 		const id = `app-${q.key}`;
@@ -177,7 +247,7 @@ export function StaffApplicationForm({
 			className="space-y-8"
 			onSubmit={(e) => {
 				e.preventDefault();
-				submit.mutate(undefined);
+				(preview ? dryRun : submit).mutate(undefined);
 			}}
 		>
 			{requirements.length > 0 ? (
@@ -315,9 +385,14 @@ export function StaffApplicationForm({
 					</strong>
 				</p>
 			</div>
-			<div className="flex justify-end">
-				<Button disabled={!allReqs || submit.isPending} type="submit">
-					{submit.isPending ? "Submitting…" : "Submit application"}
+			<div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
+				{eligible ? null : (
+					<p className="text-muted-foreground text-sm sm:mr-auto">
+						Meet every requirement at the top to submit.
+					</p>
+				)}
+				<Button disabled={!(allReqs && eligible) || pending} type="submit">
+					{submitLabel(Boolean(preview), pending)}
 				</Button>
 			</div>
 		</form>

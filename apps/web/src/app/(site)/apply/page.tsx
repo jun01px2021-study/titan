@@ -1,8 +1,14 @@
+import { hasRole } from "@hype/auth/role-rank";
 import {
 	type CandidateBoard,
 	STAFF_POSITIONS,
 	type StaffPosition,
 } from "@hype/contracts/staff-applications";
+import {
+	type Eligibility,
+	isViewAs,
+	type ViewAs,
+} from "@hype/contracts/staff-eligibility";
 import type { SubmissionRow } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { ArrowRightIcon } from "lucide-react";
@@ -15,6 +21,8 @@ import {
 	SupportRulesNote,
 } from "@/components/apply/apply-intro";
 import { CandidateCard } from "@/components/apply/candidate-card";
+import { EligibilityChecklist } from "@/components/apply/eligibility-checklist";
+import { PreviewBanner } from "@/components/apply/preview-banner";
 import { RoleCompare } from "@/components/apply/role-compare";
 import { StaffApplicationForm } from "@/components/apply/staff-application-form";
 import { ROLES } from "@/components/apply/staff-roles";
@@ -40,7 +48,11 @@ interface Overview {
 	items: SubmissionRow[];
 	positions?: Record<
 		StaffPosition,
-		{ canApply: boolean; reason: string | null }
+		{
+			canApply: boolean;
+			eligibility?: { eligible: boolean; met: number; total: number };
+			reason: string | null;
+		}
 	>;
 	reason: string | null;
 }
@@ -48,12 +60,67 @@ interface Overview {
 const isPosition = (p: string | undefined): p is StaffPosition =>
 	STAFF_POSITIONS.includes(p as StaffPosition);
 
+/**
+ * One position's form: the preview banner for staff (#1360), the requirement
+ * checklist (#500) and the questions. `viewAs` is set only in preview.
+ */
+async function ApplyForm({
+	position,
+	role,
+	steamId,
+	viewAs,
+}: {
+	position: StaffPosition;
+	role: (typeof ROLES)[number];
+	steamId: string | null;
+	viewAs: { view: ViewAs | null } | null;
+}) {
+	const view = viewAs?.view ?? null;
+	const checklist = await load<Eligibility>(
+		`/api/support/applications/${position}/eligibility`,
+		{ view }
+	);
+	const eligibility = checklist.ok ? checklist.data : null;
+	return (
+		<PageContainer className="max-w-3xl">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Support", path: "/support" },
+					{ name: "Join the staff team", path: "/apply" },
+				])}
+			/>
+			<SupportTabs />
+			<BackLink className="mb-3" href="/apply">
+				All positions
+			</BackLink>
+			<PageHeader
+				description={role.focus}
+				title={`${role.title} application`}
+			/>
+			{viewAs ? <PreviewBanner position={position} view={view} /> : null}
+			<div className="space-y-8">
+				{eligibility && eligibility.checks.length > 0 ? (
+					<EligibilityChecklist eligibility={eligibility} title={role.title} />
+				) : null}
+				<StaffApplicationForm
+					eligibility={eligibility}
+					key={`${position}-${view ?? "me"}`}
+					position={position}
+					preview={viewAs}
+					steamId={steamId}
+					title={role.title}
+				/>
+			</div>
+		</PageContainer>
+	);
+}
+
 export default async function ApplyPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ position?: string }>;
+	searchParams: Promise<{ position?: string; preview?: string; view?: string }>;
 }) {
-	const { position } = await searchParams;
+	const { position, preview, view } = await searchParams;
 	const [res, board, me] = await Promise.all([
 		load<Overview>("/api/support/applications"),
 		load<CandidateBoard>("/api/support/candidates"),
@@ -61,31 +128,24 @@ export default async function ApplyPage({
 	]);
 	const overview = res.ok ? res.data : null;
 	const positions = overview?.positions ?? null;
+	/** Staff may open any form in preview (#1360). */
+	const staff = Boolean(me && hasRole(me.user.role, "mod"));
+	const previewing = staff && preview === "1";
+	const viewAs: ViewAs | null = previewing && isViewAs(view) ? view : null;
 
 	const role = ROLES.find((r) => r.position === position);
-	if (isPosition(position) && role && positions?.[position].canApply) {
+	if (
+		isPosition(position) &&
+		role &&
+		(previewing || positions?.[position].canApply)
+	) {
 		return (
-			<PageContainer className="max-w-3xl">
-				<JsonLd
-					data={breadcrumbList([
-						{ name: "Support", path: "/support" },
-						{ name: "Join the staff team", path: "/apply" },
-					])}
-				/>
-				<SupportTabs />
-				<BackLink className="mb-3" href="/apply">
-					All positions
-				</BackLink>
-				<PageHeader
-					description={role.focus}
-					title={`${role.title} application`}
-				/>
-				<StaffApplicationForm
-					position={position}
-					steamId={me?.user.steamId ?? null}
-					title={role.title}
-				/>
-			</PageContainer>
+			<ApplyForm
+				position={position}
+				role={role}
+				steamId={me?.user.steamId ?? null}
+				viewAs={previewing ? { view: viewAs } : null}
+			/>
 		);
 	}
 
@@ -105,7 +165,7 @@ export default async function ApplyPage({
 				title="Join the staff team"
 			/>
 			<div className="space-y-12">
-				<RoleCards positions={positions} />
+				<RoleCards positions={positions} staff={staff} />
 				<RoleCompare />
 				<section aria-labelledby="how-title" className="space-y-3">
 					<h2 className={SECTION_TITLE} id="how-title">
