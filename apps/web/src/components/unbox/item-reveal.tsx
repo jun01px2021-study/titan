@@ -119,8 +119,9 @@ function RevealLayer({
 					<p className="bcr-title">{opts.title}</p>
 					{opts.line ? <p className="bcr-line">{opts.line}</p> : null}
 				</div>
+				{/* The backdrop is dark in both themes, so Done is always light. */}
 				<Button
-					className="bcr-words"
+					className="light bcr-words"
 					onClick={close}
 					ref={done}
 					size="lg"

@@ -123,6 +123,11 @@
 			rgb(4 7 10 / 0.96);
 		animation: bcr-fade 260ms ease-out both;
 	}
+	/* The page's scrollbar gutter is outside the fixed layer: dark with it, not
+	 * a white strip beside it in light mode. */
+	html:has(> body > .bcr) {
+		background: rgb(4 7 10);
+	}
 	.bcr[data-leaving] {
 		animation: bcr-fade 220ms ease-in reverse both;
 	}
