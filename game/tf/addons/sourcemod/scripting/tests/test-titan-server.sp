@@ -31,6 +31,7 @@ public void OnPluginStart()
 	Tests_Run("Fixes_IsOrphanWeapon left in the world", Test_OrphanWeapon);
 	Tests_Run("Fixes_IsOrphanWeapon held or a disguise", Test_OrphanWeaponNot);
 	Tests_Run("TeamGuard_NeedsRestore Gun Game kill flip and unknown lists", Test_TeamGuard);
+	Tests_Run("PackWarn_Names one pack, more packs", Test_PackWarnNames);
 	Tests_Run("Names_Format one format, the server's region", Test_NamesFormat);
 	Tests_Run("Names_Split region and mode", Test_NamesSplit);
 	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
@@ -93,6 +94,15 @@ void Test_WelcomeAfterClass()
 void Test_WelcomeOff()
 {
 	AssertFalse("titan_join_welcome 0", Join_ShouldWelcome(false, true, 42, 0, 2, 1, true));
+}
+
+void Test_PackWarnNames()
+{
+	char names[128];
+	PackWarn_Names("Titan Maps", 1, names, sizeof(names));
+	AssertStrEq("one pack", names, "Titan Maps");
+	PackWarn_Names("Titan Maps", 3, names, sizeof(names));
+	AssertStrEq("three packs", names, "Titan Maps and 2 more");
 }
 
 void Test_NamesFormat()

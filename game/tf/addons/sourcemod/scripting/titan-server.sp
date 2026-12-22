@@ -19,7 +19,8 @@
 // tf_bot_quota while every slot is taken (#824); setspawn.sp keeps the hub's
 // !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
 // lists free of dead entries that crash the server (#1124); launcherlog.sp logs
-// whether a joining player has the Titan launcher (#45).
+// whether a joining player has the Titan launcher (#45), and packwarn.sp tells
+// one with outdated content packs how to update them (#1442).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -74,6 +75,7 @@
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
 #include "titan-server/join.sp"
+#include "titan-server/packwarn.sp"
 #include "titan-server/launcherlog.sp"
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"
@@ -127,6 +129,7 @@ public void OnPluginStart()
 	Fixes_Init();
 	Broadcast_Init();
 	Join_Init();
+	PackWarn_Init();
 	LauncherLog_Init();
 	GameEvents_Init();
 	Edicts_Init();
@@ -180,6 +183,7 @@ public void OnMapStart()
 	Fixes_OnMapStart();
 	Sponsor_OnMapStart();
 	Join_OnMapStart();
+	PackWarn_OnMapStart();
 	GameEvents_OnMapStart();
 	MapPool_OnMapStart();
 	Plugins_OnMapStart();
@@ -226,6 +230,7 @@ public void OnClientPutInServer(int client)
 {
 	Join_OnClientPutInServer(client);
 	LauncherLog_OnClientPutInServer(client);
+	PackWarn_OnClientPutInServer(client);
 }
 
 public void OnClientPostAdminCheck(int client)

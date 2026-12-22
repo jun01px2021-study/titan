@@ -1,5 +1,5 @@
 // titan-server: pure decisions with no game state. Included by titan-server.sp
-// before join.sp and fixes.sp, and by tests/test-titan-server.sp, which runs these
+// before join.sp, packwarn.sp and fixes.sp, and by tests/test-titan-server.sp, which runs these
 // functions inside SourceMod (`bun run game:test:sm`). Needs <sourcemod> first.
 
 #define JOIN_TEAM_RED  2   // TFTeam_Red
@@ -58,4 +58,15 @@ bool TeamGuard_NeedsRestore(int number, int list)
 bool TeamGuard_OnNumberList(int claims, int listed)
 {
 	return listed >= claims;
+}
+
+/** What the outdated content line names (packwarn.sp, #1442): the first pack, and how many more there are. */
+void PackWarn_Names(const char[] first, int count, char[] buffer, int maxlen)
+{
+	if (count > 1)
+	{
+		FormatEx(buffer, maxlen, "%s and %d more", first, count - 1);
+		return;
+	}
+	strcopy(buffer, maxlen, first);
 }

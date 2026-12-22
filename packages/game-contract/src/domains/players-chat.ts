@@ -331,7 +331,14 @@ export const RankResponse = SocialSection.shape.rank;
  * `GET /players/:id/launcher` (#45): true when the account has a live Titan
  * launcher sign-in. False says nothing about a launcher that is signed out.
  */
-export const PlayerLauncherResponse = z.object({ launcher: z.boolean() });
+export const PlayerLauncherResponse = z.object({
+	launcher: z.boolean(),
+	/**
+	 * Names of the Titan content packs the player should update (#1442), []
+	 * when all are current. Null when the launcher has not reported any.
+	 */
+	outdatedPacks: z.array(z.string()).nullable(),
+});
 export type PlayerLauncherResponse = z.infer<typeof PlayerLauncherResponse>;
 
 export const LeaderboardPlayersQuery = z.object({
