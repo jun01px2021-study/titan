@@ -3,6 +3,9 @@
 # menu or drawer first. Started by hand
 # (gh workflow run web-shots.yml -f url=https://titan.tf/activity), so web
 # proof needs no build machine. Reads the public site only: no secrets.
+# `fixtures` puts a made-up player's test data in the CI browser for what a
+# signed-out visitor cannot see (web-shots-fixtures.mjs): the page is still
+# the live one, nobody is signed in and no write reaches titan.tf.
 name: Web shots
 
 on:
@@ -21,11 +24,19 @@ on:
         required: false
         default: "shot"
       click:
-        description: "Optional selectors to click first, in order, split by ;; (one not shown at a size is skipped)"
+        description: "Optional selectors to click first, in order, split by ;; (one not shown at a size is skipped), or steps such as wait:500 and shot:open (see web-shots.mjs)"
         required: false
         default: ""
       sizes:
         description: "Optional sizes, e.g. 1440x900,820x1180,390x844 (under 600 wide is a phone); empty is 1440 and 390"
+        required: false
+        default: ""
+      fixtures:
+        description: "Optional test data in the CI browser, e.g. advent-unusual or santa (names in web-shots-fixtures.mjs)"
+        required: false
+        default: ""
+      options:
+        description: "Optional, split by spaces: save-data reduced-motion no-webgl video requests"
         required: false
         default: ""
 
@@ -40,11 +51,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts/ci/web-shots.mjs
+          sparse-checkout: |
+            scripts/ci/web-shots.mjs
+            scripts/ci/web-shots-fixtures.mjs
           sparse-checkout-cone-mode: false
       - name: Take the shots
         env:
           SHOT_CLICK: ${{ inputs.click }}
+          SHOT_FIXTURES: ${{ inputs.fixtures }}
+          SHOT_OPTIONS: ${{ inputs.options }}
           SHOT_OUT: ${{ github.workspace }}/shots
           SHOT_PREFIX: ${{ inputs.prefix }}
           SHOT_SELECTOR: ${{ inputs.selector }}
@@ -54,7 +69,7 @@ jobs:
           mkdir -p /tmp/shots-run && cd /tmp/shots-run
           npm init -y > /dev/null
           npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
-          cp "$GITHUB_WORKSPACE/scripts/ci/web-shots.mjs" .
+          cp "$GITHUB_WORKSPACE"/scripts/ci/web-shots*.mjs .
           HOME=/root node web-shots.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

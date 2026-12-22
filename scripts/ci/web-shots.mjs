@@ -1,29 +1,78 @@
 // Proof shots of a live titan.tf page (the Web shots workflow,
 // .github/workflows/web-shots.yml): 1440 and 390 wide, light and dark,
 // signed out. Each shot is the top of the page; with `SHOT_SELECTOR`, also
-// the page scrolled to that element and the element alone. With `SHOT_CLICK`
-// (selectors split by ";;"), those are clicked in order first, so an open
-// menu or drawer can be shot; one not shown at a size is skipped. Writes
-// PNGs to `SHOT_OUT` (default ./shots). Runs in the Playwright image, no repo
-// install.
-import { mkdirSync } from "node:fs";
+// the page scrolled to that element and the element alone. Writes PNGs to
+// `SHOT_OUT` (default ./shots). Runs in the Playwright image, no repo
+// install. Everything below is optional and off by default.
+//
+// `SHOT_CLICK`: steps before the shot, split by ";;". A plain selector is
+// clicked, then 1.5 s pass, so an open menu or drawer can be shot; one not
+// shown at a size is skipped. The other steps:
+//   click:<selector>     click and go on at once (to shoot a moving scene)
+//   wait:<ms>            wait
+//   wait-for:<selector>  wait until it shows (30 s at most)
+//   scroll:<selector>    bring it to the top of the page
+//   shot:<name>          a shot now, as <prefix>-<width>-<theme>-<name>.png
+//   measure:<selector>   log its box in px and as a share of the screen
+//   refetch              ask the API again for what the server rendered (its
+//                        data goes stale after 30 s, then a reconnect), so
+//                        test data replaces it
+//
+// `SHOT_OPTIONS`, split by spaces: save-data (navigator.connection.saveData),
+// reduced-motion, no-webgl, video (a .webm per size and theme) and requests
+// (a .txt with every request; three.js and .glb files marked "3D").
+//
+// `SHOT_FIXTURES`: names from web-shots-fixtures.mjs, split by spaces. Those
+// API paths are answered with test data inside this browser. While it is on
+// no write leaves the browser: a POST, PUT, PATCH or DELETE is answered or
+// blocked, to any host, and sockets, beacons and service workers are cut.
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
+import { fixturesFor } from "./web-shots-fixtures.mjs";
+
+const WORDS = /[\s,]+/;
+const NOT_FILE_NAME = /[^\w-]/g;
+const ANY_SOCKET = /.*/;
+const listOf = (text, split) =>
+	(text ?? "")
+		.split(split)
+		.map((part) => part.trim())
+		.filter(Boolean);
+
 const url = process.env.SHOT_URL ?? "";
 const selector = process.env.SHOT_SELECTOR ?? "";
-const clicks = (process.env.SHOT_CLICK ?? "")
-	.split(";;")
-	.map((step) => step.trim())
-	.filter(Boolean);
-const prefix = (process.env.SHOT_PREFIX || "shot").replace(/[^\w-]/g, "-");
+const steps = listOf(process.env.SHOT_CLICK, ";;");
+const options = new Set(listOf(process.env.SHOT_OPTIONS, WORDS));
+const fixtureNames = listOf(process.env.SHOT_FIXTURES, WORDS);
+const prefix = (process.env.SHOT_PREFIX || "shot").replace(
+	NOT_FILE_NAME,
+	"-"
+);
 const out = process.env.SHOT_OUT || "shots";
+
+const OPTIONS = [
+	"no-webgl",
+	"reduced-motion",
+	"requests",
+	"save-data",
+	"video",
+];
 
 if (!/^https:\/\/([a-z0-9-]+\.)?titan\.tf(\/|$)/.test(url)) {
 	console.error(`SHOT_URL must be an https://titan.tf address, got "${url}"`);
 	process.exit(64);
 }
+for (const option of options) {
+	if (!OPTIONS.includes(option)) {
+		console.error(`no option "${option}" (${OPTIONS.join(", ")})`);
+		process.exit(64);
+	}
+}
+// A wrong name fails here, before any page loads.
+fixturesFor(fixtureNames);
 mkdirSync(out, { recursive: true });
 
 const DEFAULT_SIZES = [
@@ -51,54 +100,257 @@ function sizesOf(text) {
 
 const SIZES = sizesOf(process.env.SHOT_SIZES ?? "");
 const SETTLE_MS = 6000;
+/** Past the longest staleTime of the server-rendered queries (30 s). */
+const STALE_MS = 31_000;
 
-const browser = await chromium.launch();
 let missing = 0;
+let leaked = 0;
+
+/** In the page, before its own code: what the browser says about itself. */
+function setUpPage({ cutOff, saveData, theme }) {
+	// next-themes reads its choice from localStorage "theme".
+	localStorage.setItem("theme", theme);
+	if (saveData) {
+		const connection = navigator.connection ?? new EventTarget();
+		Object.defineProperty(connection, "saveData", { get: () => true });
+		Object.defineProperty(navigator, "connection", { get: () => connection });
+	}
+	if (cutOff) {
+		navigator.sendBeacon = () => true;
+	}
+}
+
+/** Answers with test data, blocks every other write, lets reads through. */
+async function answerInBrowser(context, name) {
+	const { reads, writes } = fixturesFor(fixtureNames);
+	await context.routeWebSocket(ANY_SOCKET, () => {
+		// Never connected: the page sees an open socket with nothing on it.
+	});
+	await context.route("**/*", async (route) => {
+		const request = route.request();
+		const method = request.method();
+		const { hostname, pathname } = new URL(request.url());
+		const own = hostname === "titan.tf";
+		if (method === "GET" || method === "HEAD") {
+			const read =
+				own && Object.hasOwn(reads, pathname) ? reads[pathname] : null;
+			if (!read) {
+				await route.continue();
+				return;
+			}
+			const live = await route.fetch();
+			await route.fulfill({ json: read(await live.json()) });
+			console.log(`${name}: ${method} ${pathname} answered with test data`);
+			return;
+		}
+		for (const write of own ? writes : []) {
+			const match = write.method === method && write.path.exec(pathname);
+			if (match) {
+				await route.fulfill({ json: write.answer(match) });
+				console.log(`${name}: ${method} ${pathname} answered with test data`);
+				return;
+			}
+		}
+		console.log(`${name}: ${method} ${hostname}${pathname} blocked`);
+		await route.abort("blockedbyclient");
+	});
+}
+
+const THREE_JS = /THREE\.WebGLRenderer/;
+const MODEL_FILE = /\.(glb|gltf)$/;
+
+/** "3D" for a model file or a script that holds three.js. */
+async function markOf(response, pathname) {
+	if (MODEL_FILE.test(pathname)) {
+		return "3D";
+	}
+	if (response.request().resourceType() !== "script") {
+		return "";
+	}
+	const text = await response.text().catch(() => "");
+	return THREE_JS.test(text) ? "3D" : "";
+}
+
+/** Notes every answer, and counts a write a server answered (never, with test data). */
+function watchRequests(context) {
+	const lines = [];
+	const pending = [];
+	const note = async (response) => {
+		const request = response.request();
+		const method = request.method();
+		const { hostname, pathname } = new URL(response.url());
+		const mark = await markOf(response, pathname);
+		lines.push(
+			`${mark.padEnd(3)}${method} ${response.status()} ${request.resourceType()} ${hostname}${pathname}`
+		);
+		if (fixtureNames.length > 0 && method !== "GET" && method !== "HEAD") {
+			const server = await response.serverAddr().catch(() => null);
+			if (server) {
+				leaked += 1;
+				console.error(`${method} ${hostname}${pathname} reached a server`);
+			}
+		}
+	};
+	context.on("response", (response) => {
+		pending.push(note(response).catch(() => undefined));
+	});
+	return async () => {
+		await Promise.all(pending);
+		return lines;
+	};
+}
+
+async function measure(page, name, target) {
+	const box = await page.locator(target).first().boundingBox();
+	const screen = page.viewportSize();
+	if (!(box && screen)) {
+		missing += 1;
+		console.error(`${name}: nothing to measure at "${target}"`);
+		return;
+	}
+	const share = Math.round((box.height / screen.height) * 1000) / 10;
+	console.log(
+		`${name}: "${target}" is ${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.x)},${Math.round(box.y)}, ${share}% of the screen's height`
+	);
+}
+
+const STEPS = {
+	click: (page, _name, target) =>
+		page.locator(target).first().click({ timeout: 10_000 }),
+	measure,
+	refetch: async (page, _name, _target, loadedAt) => {
+		const left = loadedAt + STALE_MS - Date.now();
+		await page.waitForTimeout(Math.max(0, left));
+		await page.evaluate(() => {
+			window.dispatchEvent(new Event("offline"));
+			window.dispatchEvent(new Event("online"));
+		});
+		await page.waitForTimeout(3000);
+	},
+	scroll: (page, _name, target) =>
+		page
+			.locator(target)
+			.first()
+			.evaluate((node) =>
+				node.scrollIntoView({ behavior: "instant", block: "start" })
+			),
+	shot: (page, name, label) =>
+		page.screenshot({
+			path: join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
+		}),
+	wait: (page, _name, ms) => page.waitForTimeout(Number(ms)),
+	"wait-for": (page, _name, target) =>
+		page.locator(target).first().waitFor({ timeout: 30_000 }),
+};
+const NAMED_STEP =
+	/^(click|measure|refetch|scroll|shot|wait|wait-for)(?::(.+))?$/;
+
+async function takeStep(page, name, step, loadedAt) {
+	const named = NAMED_STEP.exec(step);
+	if (named) {
+		try {
+			await STEPS[named[1]](page, name, named[2] ?? "", loadedAt);
+		} catch (error) {
+			missing += 1;
+			console.error(
+				`${name}: "${step}" failed (${String(error).slice(0, 160)})`
+			);
+		}
+		return;
+	}
+	const target = page.locator(step).first();
+	if (await target.isVisible()) {
+		await target.click({ timeout: 10_000 });
+		await page.waitForTimeout(1500);
+	} else {
+		console.log(`${name}: "${step}" not shown, skipped`);
+	}
+}
+
+async function shootElement(page, name) {
+	const target = page.locator(selector).first();
+	try {
+		await target.scrollIntoViewIfNeeded({ timeout: 10_000 });
+		await page.waitForTimeout(1500);
+		await page.screenshot({ path: join(out, `${name}-in-place.png`) });
+		await target.screenshot({ path: join(out, `${name}-element.png`) });
+	} catch (error) {
+		missing += 1;
+		console.error(`${name}: no "${selector}" (${String(error).slice(0, 160)})`);
+	}
+}
+
+/** What `SHOT_OPTIONS` and `SHOT_FIXTURES` change in the browser context. */
+function contextExtras(viewport) {
+	return {
+		...(options.has("reduced-motion") ? { reducedMotion: "reduce" } : {}),
+		...(options.has("video")
+			? { recordVideo: { dir: join("/tmp", "shots-video"), size: viewport } }
+			: {}),
+		...(fixtureNames.length > 0 ? { serviceWorkers: "block" } : {}),
+	};
+}
+
+async function shoot(browser, theme, size) {
+	const name = `${prefix}-${size.width}-${theme}`;
+	const viewport = { height: size.height, width: size.width };
+	const context = await browser.newContext({
+		colorScheme: theme,
+		deviceScaleFactor: size.phone ? 2 : 1,
+		hasTouch: size.phone,
+		isMobile: size.phone,
+		viewport,
+		...contextExtras(viewport),
+	});
+	await context.addInitScript(setUpPage, {
+		cutOff: fixtureNames.length > 0,
+		saveData: options.has("save-data"),
+		theme,
+	});
+	const watched = options.has("requests") || fixtureNames.length > 0;
+	const requests = watched ? watchRequests(context) : null;
+	if (fixtureNames.length > 0) {
+		await answerInBrowser(context, name);
+	}
+	const page = await context.newPage();
+	await page.goto(url, { timeout: 60_000, waitUntil: "domcontentloaded" });
+	const loadedAt = Date.now();
+	await page.waitForTimeout(SETTLE_MS);
+	for (const step of steps) {
+		await takeStep(page, name, step, loadedAt);
+	}
+	await page.screenshot({ path: join(out, `${name}.png`) });
+	if (selector) {
+		await shootElement(page, name);
+	}
+	if (requests && options.has("requests")) {
+		const lines = await requests();
+		const heavy = lines.filter((line) => line.startsWith("3D")).length;
+		const summary = `${lines.length} requests, ${heavy} of them 3D (three.js or a model)`;
+		console.log(`${name}: ${summary}`);
+		writeFileSync(
+			join(out, `${name}-requests.txt`),
+			`${[summary, ...lines].join("\n")}\n`
+		);
+	}
+	const video = page.video();
+	await context.close();
+	await video?.saveAs(join(out, `${name}.webm`));
+}
+
+const browser = await chromium.launch({
+	args: options.has("no-webgl") ? ["--disable-3d-apis"] : [],
+});
 for (const theme of ["light", "dark"]) {
 	for (const size of SIZES) {
-		const context = await browser.newContext({
-			colorScheme: theme,
-			deviceScaleFactor: size.phone ? 2 : 1,
-			hasTouch: size.phone,
-			isMobile: size.phone,
-			viewport: { height: size.height, width: size.width },
-		});
-		// next-themes reads its choice from localStorage "theme".
-		await context.addInitScript((t) => {
-			localStorage.setItem("theme", t);
-		}, theme);
-		const page = await context.newPage();
-		await page.goto(url, { timeout: 60_000, waitUntil: "domcontentloaded" });
-		await page.waitForTimeout(SETTLE_MS);
-		const name = `${prefix}-${size.width}-${theme}`;
-		for (const step of clicks) {
-			const target = page.locator(step).first();
-			if (await target.isVisible()) {
-				await target.click({ timeout: 10_000 });
-				await page.waitForTimeout(1500);
-			} else {
-				console.log(`${name}: "${step}" not shown, skipped`);
-			}
-		}
-		await page.screenshot({ path: join(out, `${name}.png`) });
-		if (selector) {
-			const target = page.locator(selector).first();
-			try {
-				await target.scrollIntoViewIfNeeded({ timeout: 10_000 });
-				await page.waitForTimeout(1500);
-				await page.screenshot({ path: join(out, `${name}-in-place.png`) });
-				await target.screenshot({ path: join(out, `${name}-element.png`) });
-			} catch (error) {
-				missing += 1;
-				console.error(
-					`${name}: no "${selector}" (${String(error).slice(0, 160)})`
-				);
-			}
-		}
-		await context.close();
+		await shoot(browser, theme, size);
 	}
 }
 await browser.close();
 console.log(
 	`shots in ${out}${missing ? `, ${missing} without the element` : ""}`
 );
+if (leaked > 0) {
+	console.error(`${leaked} writes reached a server while test data was on`);
+	process.exit(1);
+}
