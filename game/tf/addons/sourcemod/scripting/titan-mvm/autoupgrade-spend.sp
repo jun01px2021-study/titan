@@ -1,23 +1,49 @@
 // titan-mvm auto-upgrade: spending the cash on a class plan, and the log of each decision
 // (titantf/titan#817, #1327). Used by autoupgrade.sp.
 //
-// Log lines (grep "autoupgrade:"), one per decision:
+// Log lines (grep "autoupgrade:"):
+//   autoupgrade: <steamid> <class> plan: <n> of <m> steps are on this <stock|MA|custom> list
 //   autoupgrade: <steamid> <class> buy <slot> "<upgrade>" cost=<n> cash=<n> reason=step<k> level<l> <stock|MA|custom>-list
 //   autoupgrade: <steamid> <class> skip <slot> "<upgrade>" cost=<n> cash=<n> reason=<why>
-// <why>: cash (the step costs more than the cash: it is first in line at the next cash, and later steps
-// that fit the cash are bought meanwhile), refused (TF2 turned the buy down: maxed, or not for the item
-// in that slot), not-in-list (the station's list lacks it), no-item (nothing in that slot), batch-limit
-// (goes on the next second), no-plan, no-list, no-upgrades-quest (that side quest runs: nothing is bought).
+// <why>:
+//   cash                 costs more than the cash: first in line at the next cash. Later steps that fit are
+//                        bought meanwhile
+//   saving-for-step<k>   the extra steps from here on wait until step <k> is paid
+//   maxed                auto-upgrade bought it up to TF2's cap: done
+//   not-for-item         TF2 sold none: not for the item in that slot, or the player maxed it by hand
+//   no-item              nothing in that slot
+//   no-shield            a charge upgrade, and the Demoman wears no shield
+//   no-canteen           the player has no canteen in the action slot
+//   canteen-has-charges  a canteen is filled only when it is empty, so a canteen the player filled stays
+//   batch-limit          goes on the next second
+//   no-plan, no-list, no-upgrades-quest (that side quest runs): nothing is bought
 // A skip is logged when its reason for that step changed, so a player standing in a station does
-// not fill the log; every buy is logged.
+// not fill the log; every buy is logged. Steps the station's list lacks (Machine Attacks upgrades on
+// TF2's list) are only counted in the plan line.
 
 #define AUTO_SLOT_NONE -2
+#define AUTO_STEP_NONE -1
+#define AUTO_STEP_SAVING -2
+#define AUTO_STEP_COVER -3
+#define AUTO_CHAT_LEN 140
+
+// What is known of an upgrade for a class, slot and item (s_hAutoKnown).
+#define AUTO_KNOWN_BOUGHT 1
+#define AUTO_KNOWN_CAPPED 2
 
 static StringMap s_hAutoRefused[MAXPLAYERS + 1];
+static StringMap s_hAutoKnown[MAXPLAYERS + 1];
 static StringMap s_hAutoSaid[MAXPLAYERS + 1];
 static bool s_bAutoZone;
 
-/** Forgets what TF2 turned down and which skips were logged: everything is tried again. */
+/** Another player, or another map: nothing is known. */
+void AutoUpgrade_ForgetAll(int client)
+{
+	AutoUpgrade_Forget(client);
+	delete s_hAutoKnown[client];
+}
+
+/** Forgets what TF2 turned down and which skips were logged: everything is tried and logged again. */
 void AutoUpgrade_Forget(int client)
 {
 	delete s_hAutoRefused[client];
@@ -39,90 +65,51 @@ bool AutoUpgrade_Spend(int client, int class)
 	int start = AutoUpgrade_Cash(client);
 	if (class < 1 || class >= sizeof(g_hAutoPlans) || g_hAutoPlans[class].Length == 0)
 	{
-		AutoUpgrade_Decide(client, class, -1, false, AUTO_SLOT_NONE, "-", 0, start, "no-plan");
+		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, "no-plan");
 		return false;
 	}
 	if (!AutoUpgrade_Refresh())
 	{
-		AutoUpgrade_Decide(client, class, -1, false, AUTO_SLOT_NONE, "-", 0, start, "no-list");
+		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, "no-list");
 		return false;
 	}
-	int count = 0;
-	bool begun = false, limited = false;
-	char bought[256], part[AUTO_ATTR_LEN + 8], reason[32], kind[8];
+	ArrayList plan = g_hAutoPlans[class];
+	char kind[8], reason[32], bought[AUTO_CHAT_LEN];
 	AutoUpgrade_ListKind(kind, sizeof(kind));
+	AutoUpgrade_LogCover(client, class, plan, kind);
+	// Machine Attacks upgrades go on for up to 40 levels, so there the extra steps do not wait for them.
+	bool saves = !StrEqual(kind, "MA");
+	int count = 0, unnamed = 0, waiting = -1;
+	bool begun = false, limited = false;
 	AutoStep step;
-	AutoEntry entry;
-	for (int s = 0; s < g_hAutoPlans[class].Length && !limited; s++)
+	for (int s = 0; s < plan.Length && !limited; s++)
 	{
-		g_hAutoPlans[class].GetArray(s, step);
-		if (step.slot >= 0 && step.slot <= 2 && AutoUpgrade_ItemIn(client, step.slot) == -1)
-		{
-			AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), "no-item");
-			continue;
-		}
+		plan.GetArray(s, step);
 		if (!AutoUpgrade_ListHas(step))
 		{
-			AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), "not-in-list");
 			continue;
 		}
-		int group = step.slot == AUTO_SLOT_PLAYER ? AUTO_GROUP_PLAYER : AUTO_GROUP_ITEM;
-		for (int i = 0; i < g_hAutoList.Length && !limited; i++)
+		if (step.extra && saves && waiting != -1)
 		{
-			g_hAutoList.GetArray(i, entry);
-			if (entry.group != group || !StrEqual(entry.attr, step.attr, false))
-			{
-				continue;
-			}
-			if (AutoUpgrade_IsRefused(client, step.slot, i))
-			{
-				AutoUpgrade_Decide(client, class, s, false, step.slot, entry.attr, entry.cost, AutoUpgrade_Cash(client), "refused");
-				continue;
-			}
-			int levels = 0;
-			for (;;)
-			{
-				int cash = AutoUpgrade_Cash(client);
-				if (count >= AUTO_MAX_BUYS)
-				{
-					limited = true;
-					AutoUpgrade_Decide(client, class, s, false, step.slot, entry.attr, entry.cost, cash, "batch-limit");
-					break;
-				}
-				if (cash < entry.cost)
-				{
-					AutoUpgrade_Decide(client, class, s, false, step.slot, entry.attr, entry.cost, cash, "cash");
-					break;
-				}
-				if (!begun)
-				{
-					AutoUpgrade_Session(client, true);
-					begun = true;
-				}
-				if (!AutoUpgrade_BuyOne(client, step.slot, i, cash))
-				{
-					AutoUpgrade_SetRefused(client, step.slot, i);
-					AutoUpgrade_Decide(client, class, s, false, step.slot, entry.attr, entry.cost, cash, "refused");
-					break;
-				}
-				levels++;
-				count++;
-				FormatEx(reason, sizeof(reason), "step%d level%d %s-list", s + 1, levels, kind);
-				AutoUpgrade_Decide(client, class, s, true, step.slot, entry.attr, cash - AutoUpgrade_Cash(client), cash, reason);
-			}
-			if (levels > 0)
-			{
-				if (bought[0] != '\0')
-				{
-					StrCat(bought, sizeof(bought), ", ");
-				}
-				strcopy(part, sizeof(part), entry.attr);
-				if (levels > 1)
-				{
-					Format(part, sizeof(part), "%s x%d", part, levels);
-				}
-				StrCat(bought, sizeof(bought), part);
-			}
+			FormatEx(reason, sizeof(reason), "saving-for-step%d", waiting + 1);
+			AutoUpgrade_Decide(client, class, AUTO_STEP_SAVING, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), reason);
+			break;
+		}
+		if (!AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
+		{
+			AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), reason);
+			continue;
+		}
+		int price = 0;
+		int levels = AutoUpgrade_BuyStep(client, class, s, step, kind, count, begun, limited, price, reason, sizeof(reason));
+		if (StrEqual(reason, "cash") && waiting == -1)
+		{
+			waiting = s;
+		}
+		AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, price, AutoUpgrade_Cash(client), reason);
+		if (levels > 0 && !AutoUpgrade_NameBought(bought, sizeof(bought), step.attr, levels))
+		{
+			unnamed++;
 		}
 	}
 	if (begun)
@@ -132,9 +119,127 @@ bool AutoUpgrade_Spend(int client, int class)
 	if (count > 0)
 	{
 		int left = AutoUpgrade_Cash(client);
-		Titan_PrintToChat(client, "Auto-upgrade bought %s for $%d ($%d left).", bought, start - left, left);
+		char more[24];
+		if (unnamed > 0)
+		{
+			FormatEx(more, sizeof(more), " and %d more", unnamed);
+		}
+		Titan_PrintToChat(client, "Auto-upgrade bought %s%s for $%d ($%d left).", bought, more, start - left, left);
 	}
 	return limited;
+}
+
+/**
+ * Buys the levels of one step that the cash allows. TF2's list has some upgrades twice (Damage has an
+ * entry for the Demoman, Firing Speed one for the minigun): each is tried, and TF2 sells the right one.
+ * Returns the levels bought; `reason` is why it stopped, `price` what the next level costs.
+ */
+static int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[] kind, int &count, bool &begun, bool &limited, int &price, char[] reason, int size)
+{
+	int group = AutoUpgrade_GroupOf(step.slot), levels = 0, known = 0;
+	bool wants = false;
+	char why[32];
+	AutoEntry entry;
+	for (int i = 0; i < g_hAutoList.Length && !limited; i++)
+	{
+		g_hAutoList.GetArray(i, entry);
+		if (entry.group != group || !StrEqual(entry.attr, step.attr, false))
+		{
+			continue;
+		}
+		int cost = AutoUpgrade_Price(entry, step.slot, class);
+		while (!AutoUpgrade_IsRefused(client, step.slot, i))
+		{
+			int cash = AutoUpgrade_Cash(client);
+			if (cash < cost)
+			{
+				// A capped upgrade is not worth saving for, even when the cash is too low to ask TF2 again.
+				if (!(AutoUpgrade_Known(client, step.slot, i) & AUTO_KNOWN_CAPPED))
+				{
+					wants = true;
+					price = price == 0 || cost < price ? cost : price;
+				}
+				break;
+			}
+			if (count >= AUTO_MAX_BUYS)
+			{
+				limited = true;
+				price = cost;
+				break;
+			}
+			if (!begun)
+			{
+				AutoUpgrade_Session(client, true);
+				begun = true;
+			}
+			if (!AutoUpgrade_BuyOne(client, step.slot, i, cash))
+			{
+				AutoUpgrade_SetRefused(client, step.slot, i);
+				break;
+			}
+			AutoUpgrade_SetKnown(client, step.slot, i, AUTO_KNOWN_BOUGHT);
+			levels++;
+			count++;
+			FormatEx(why, sizeof(why), "step%d level%d %s-list", s + 1, levels, kind);
+			AutoUpgrade_Decide(client, class, s, true, step.slot, entry.attr, cash - AutoUpgrade_Cash(client), cash, why);
+		}
+		known |= AutoUpgrade_Known(client, step.slot, i);
+	}
+	if (limited)
+	{
+		strcopy(reason, size, "batch-limit");
+	}
+	else if (wants)
+	{
+		strcopy(reason, size, "cash");
+	}
+	else
+	{
+		strcopy(reason, size, known & AUTO_KNOWN_BOUGHT ? "maxed" : "not-for-item");
+	}
+	return levels;
+}
+
+/** Adds "<upgrade> x<levels>" to the chat line; false when it no longer fits (chat drops long lines). */
+static bool AutoUpgrade_NameBought(char[] bought, int size, const char[] attr, int levels)
+{
+	char part[AUTO_ATTR_LEN + 8];
+	strcopy(part, sizeof(part), attr);
+	if (levels > 1)
+	{
+		Format(part, sizeof(part), "%s x%d", part, levels);
+	}
+	if (strlen(bought) + strlen(part) + 3 > size)
+	{
+		return false;
+	}
+	if (bought[0] != '\0')
+	{
+		StrCat(bought, size, ", ");
+	}
+	StrCat(bought, size, part);
+	return true;
+}
+
+/** Once per class and list: how much of the plan the station sells. */
+static void AutoUpgrade_LogCover(int client, int class, ArrayList plan, const char[] kind)
+{
+	char key[16], list[24];
+	FormatEx(list, sizeof(list), "%d", g_iAutoListGen);
+	if (!AutoUpgrade_IsNews(client, class, AUTO_STEP_COVER, list, key, sizeof(key)))
+	{
+		return;
+	}
+	AutoStep step;
+	int has = 0;
+	for (int s = 0; s < plan.Length; s++)
+	{
+		plan.GetArray(s, step);
+		has += AutoUpgrade_ListHas(step) ? 1 : 0;
+	}
+	char steamid[32];
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
+	LogMessage("autoupgrade: %s %s plan: %d of %d steps are on this %s list", steamid, g_AutoClassNames[class], has, plan.Length, kind);
 }
 
 int AutoUpgrade_Cash(int client)
@@ -142,39 +247,44 @@ int AutoUpgrade_Cash(int client)
 	return GetEntProp(client, Prop_Send, "m_nCurrency");
 }
 
+void AutoUpgrade_SteamId(int client, char[] out, int size)
+{
+	if (!GetClientAuthId(client, AuthId_Steam3, out, size))
+	{
+		strcopy(out, size, "[U:1:?]");
+	}
+}
+
+/** True, and remembered, when `what` differs from the last thing logged for this step. */
+static bool AutoUpgrade_IsNews(int client, int class, int step, const char[] what, char[] key, int size)
+{
+	char said[24];
+	FormatEx(key, size, "%d:%d", class, step);
+	if (s_hAutoSaid[client] == null)
+	{
+		s_hAutoSaid[client] = new StringMap();
+	}
+	else if (s_hAutoSaid[client].GetString(key, said, sizeof(said)) && StrEqual(said, what))
+	{
+		return false;
+	}
+	s_hAutoSaid[client].SetString(key, what);
+	return true;
+}
+
 /**
- * Logs one decision. `step` is the plan step (from 0), -1 for none. A skip is only logged when its
- * reason for that step changed since the last one logged; buys are always logged.
+ * Logs one decision. `step` is the plan step (from 0), AUTO_STEP_NONE for none. A skip is only logged
+ * when its reason for that step changed since the last one logged; buys are always logged.
  */
 void AutoUpgrade_Decide(int client, int class, int step, bool buy, int slot, const char[] attr, int cost, int cash, const char[] reason)
 {
-	char key[16], said[24];
-	FormatEx(key, sizeof(key), "%d:%d", class, step);
-	if (buy)
+	char key[16];
+	if (!buy && !AutoUpgrade_IsNews(client, class, step, reason, key, sizeof(key)))
 	{
-		// After a buy, the next skip of this step is news again.
-		if (s_hAutoSaid[client] != null)
-		{
-			s_hAutoSaid[client].Remove(key);
-		}
-	}
-	else
-	{
-		if (s_hAutoSaid[client] == null)
-		{
-			s_hAutoSaid[client] = new StringMap();
-		}
-		else if (s_hAutoSaid[client].GetString(key, said, sizeof(said)) && StrEqual(said, reason))
-		{
-			return;
-		}
-		s_hAutoSaid[client].SetString(key, reason);
+		return;
 	}
 	char steamid[32], slotName[12], className[12] = "none";
-	if (!GetClientAuthId(client, AuthId_Steam3, steamid, sizeof(steamid)))
-	{
-		strcopy(steamid, sizeof(steamid), "[U:1:?]");
-	}
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	if (class > 0 && class < sizeof(g_AutoClassNames))
 	{
 		strcopy(className, sizeof(className), g_AutoClassNames[class]);
@@ -182,23 +292,6 @@ void AutoUpgrade_Decide(int client, int class, int step, bool buy, int slot, con
 	AutoUpgrade_SlotName(slot, slotName, sizeof(slotName));
 	LogMessage("autoupgrade: %s %s %s %s \"%s\" cost=%d cash=%d reason=%s", steamid, className,
 		buy ? "buy" : "skip", slotName, attr, cost, cash, reason);
-}
-
-static void AutoUpgrade_SlotName(int slot, char[] out, int size)
-{
-	static const char names[][] = { "primary", "secondary", "melee", "slot3", "sapper", "pda", "watch" };
-	if (slot == AUTO_SLOT_PLAYER)
-	{
-		strcopy(out, size, "player");
-	}
-	else if (slot >= 0 && slot < sizeof(names))
-	{
-		strcopy(out, size, names[slot]);
-	}
-	else
-	{
-		strcopy(out, size, "-");
-	}
 }
 
 /**
@@ -244,60 +337,8 @@ static bool AutoUpgrade_BuyOne(int client, int slot, int index, int cash)
 	return AutoUpgrade_Cash(client) < cash;
 }
 
-/**
- * The item definition in a weapon slot (0 to 2), -1 when it is empty. Worn items count: the shields,
- * boots and backpacks some classes have instead of a weapon take upgrades too.
- */
-int AutoUpgrade_ItemIn(int client, int slot)
-{
-	int weapon = GetPlayerWeaponSlot(client, slot);
-	if (weapon != -1)
-	{
-		return GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
-	}
-	int entity = -1;
-	while ((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
-	{
-		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client)
-		{
-			continue;
-		}
-		int item = GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex");
-		switch (item)
-		{
-			case 405, 608: // Ali Baba's Wee Booties, Bootlegger
-			{
-				if (slot == 0)
-				{
-					return item;
-				}
-			}
-			case 131, 406, 1099, 1144, 133, 444, 57, 231, 642: // shields; Gunboats, Mantreads; Sniper backpacks
-			{
-				if (slot == 1)
-				{
-					return item;
-				}
-			}
-		}
-	}
-	return -1;
-}
-
-/** Changes when a weapon of the player does (a loadout change in the spawn room is no respawn). */
-int AutoUpgrade_Items(int client)
-{
-	int items = 17;
-	for (int slot = 0; slot <= 6; slot++)
-	{
-		int weapon = GetPlayerWeaponSlot(client, slot);
-		items = items * 31 + (weapon == -1 ? -1 : GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
-	}
-	return items;
-}
-
 /** Per list, class, item slot, the item in it, and upgrade. */
-static void AutoUpgrade_RefusedKey(int client, int slot, int index, char[] key, int size)
+static void AutoUpgrade_Key(int client, int slot, int index, char[] key, int size)
 {
 	int item = slot >= 0 && slot <= 2 ? AutoUpgrade_ItemIn(client, slot) : -1;
 	FormatEx(key, size, "%d:%d:%d:%d:%d", g_iAutoListGen, view_as<int>(TF2_GetPlayerClass(client)), slot, item, index);
@@ -310,7 +351,7 @@ static bool AutoUpgrade_IsRefused(int client, int slot, int index)
 		return false;
 	}
 	char key[48];
-	AutoUpgrade_RefusedKey(client, slot, index, key, sizeof(key));
+	AutoUpgrade_Key(client, slot, index, key, sizeof(key));
 	return s_hAutoRefused[client].ContainsKey(key);
 }
 
@@ -321,6 +362,31 @@ static void AutoUpgrade_SetRefused(int client, int slot, int index)
 		s_hAutoRefused[client] = new StringMap();
 	}
 	char key[48];
-	AutoUpgrade_RefusedKey(client, slot, index, key, sizeof(key));
+	AutoUpgrade_Key(client, slot, index, key, sizeof(key));
 	s_hAutoRefused[client].SetValue(key, true);
+	AutoUpgrade_SetKnown(client, slot, index, AutoUpgrade_Known(client, slot, index) | AUTO_KNOWN_CAPPED);
+}
+
+/** What was seen of an upgrade on this map, AUTO_KNOWN_* bits: kept when TF2 is asked again. */
+static int AutoUpgrade_Known(int client, int slot, int index)
+{
+	int known = 0;
+	if (s_hAutoKnown[client] != null)
+	{
+		char key[48];
+		AutoUpgrade_Key(client, slot, index, key, sizeof(key));
+		s_hAutoKnown[client].GetValue(key, known);
+	}
+	return known;
+}
+
+static void AutoUpgrade_SetKnown(int client, int slot, int index, int known)
+{
+	if (s_hAutoKnown[client] == null)
+	{
+		s_hAutoKnown[client] = new StringMap();
+	}
+	char key[48];
+	AutoUpgrade_Key(client, slot, index, key, sizeof(key));
+	s_hAutoKnown[client].SetValue(key, known);
 }

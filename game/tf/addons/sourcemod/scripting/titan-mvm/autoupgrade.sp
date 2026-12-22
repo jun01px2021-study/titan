@@ -26,6 +26,9 @@
 // map switches the station to another list, and the next second after a batch that hit its limit. Each
 // of these also retries what TF2 turned down. While the no upgrades side quest runs, nothing is bought.
 //
+// The last steps of each plan are extras, the rest of what suits the class: on TF2's own list they wait
+// until the steps before them are maxed. The canteen is filled when it is empty, with one kind of charge.
+//
 // The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
 // is skipped, so the plans name the stock upgrades and, after them, the Machine Attacks class
@@ -34,8 +37,8 @@
 // change. Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
 //
 // Plans: configs/titan-mvm-autoupgrade.txt (setup.sh installs it), one step per line,
-// "<class> <slot> <upgrade attribute>", slot one of primary, secondary, melee, sapper, pda, watch or
-// player. A server without that file uses the same plans built into autoupgrade-data.sp.
+// "<class> [extra] <slot> <upgrade attribute>", slot one of primary, secondary, melee, sapper, pda, watch,
+// canteen or player. A server without that file uses the same plans built into autoupgrade-plans.sp.
 // Log lines (grep "autoupgrade:"); each buy or skip: autoupgrade-spend.sp.
 //   autoupgrade: loaded titan-mvm <version>, mode=opt-out (default on, only an explicit off keeps it off), stored in setting mvmAutoUpgrade, else cookie titan_mvm_autoupgrade
 //   autoupgrade: <steamid> turned it on|off with !autoupgrade (kept in setting|cookie|session)
@@ -49,6 +52,7 @@
 #define REQUIRE_EXTENSIONS
 
 #include "autoupgrade-data.sp"
+#include "autoupgrade-items.sp"
 #include "autoupgrade-spend.sp"
 
 #define AUTO_SETTING "mvmAutoUpgrade"
@@ -108,9 +112,10 @@ void AutoUpgrade_OnMapStart()
 			TITAN_VERSION, commit[0] != '\0' ? " " : "", commit, AUTO_SETTING, s_hAutoCookie == null ? " (no clientprefs: this session)" : "");
 	}
 	AutoUpgrade_DataOnMapStart();
-	AutoUpgrade_Retry();
 	for (int client = 1; client <= MaxClients; client++)
 	{
+		s_iAutoCash[client] = -1;
+		AutoUpgrade_ForgetAll(client);
 		s_fAutoSeen[client] = 0.0;
 		s_fAutoOpen[client] = 0.0;
 		s_sAutoMissionHint[client][0] = '\0';
@@ -178,7 +183,7 @@ static void AutoUpgrade_Retry()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iAutoCash[client] = -1;
-		AutoUpgrade_Forget(client);
+		AutoUpgrade_ForgetRefused(client);
 	}
 }
 
@@ -231,10 +236,7 @@ static void AutoUpgrade_Set(int client, bool on)
 	s_iAutoCash[client] = -1;
 	AutoUpgrade_Forget(client);
 	char steamid[32];
-	if (!GetClientAuthId(client, AuthId_Steam3, steamid, sizeof(steamid)))
-	{
-		strcopy(steamid, sizeof(steamid), "[U:1:?]");
-	}
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	LogMessage("autoupgrade: %s turned it %s with !autoupgrade (kept in %s)", steamid, on ? "on" : "off", kept);
 	if (on)
 	{
@@ -263,7 +265,7 @@ static void AutoUpgrade_Own(int client)
 	s_iAutoCash[client] = -1;
 	s_iAutoClass[client] = 0;
 	s_sAutoMissionHint[client][0] = '\0';
-	AutoUpgrade_Forget(client);
+	AutoUpgrade_ForgetAll(client);
 }
 
 /** The setting when titan-api has the player and its settings have the key; false otherwise. */
