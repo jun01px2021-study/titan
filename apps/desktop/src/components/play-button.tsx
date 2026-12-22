@@ -35,7 +35,10 @@ function words(play: ReturnType<typeof usePlay>, server: string | null) {
 	return { line: GAME, tip: status, title: running ? now : "Play" };
 }
 
-/** Closes TF2, beside the words; in the rail a square under the lightning. */
+/**
+ * Closes TF2, beside the words; in the rail a square under the lightning. In
+ * Idle mode it is its square alone, so the server's name has room.
+ */
 function StopButton({
 	play,
 	rail,
@@ -43,13 +46,15 @@ function StopButton({
 	play: ReturnType<typeof usePlay>;
 	rail: boolean;
 }) {
+	const square = rail || play.idle !== null;
 	return (
 		<button
 			className={cn(
 				"ln-stop flex shrink-0 items-center justify-center rounded-full",
-				rail
+				square
 					? "size-9"
-					: "@max-[14.5rem]:mr-3 mr-4 h-9 @max-[14.5rem]:w-9 gap-1.5 @max-[14.5rem]:px-0 px-3 font-semibold text-[13px]"
+					: "h-9 @max-[14.5rem]:w-9 gap-1.5 @max-[14.5rem]:px-0 px-3 font-semibold text-[13px]",
+				!rail && "@max-[14.5rem]:mr-3 mr-4"
 			)}
 			data-hold-tip=""
 			data-tip-side={rail ? "right" : undefined}
@@ -60,7 +65,9 @@ function StopButton({
 		>
 			<SquareIcon aria-hidden="true" className="size-3 fill-current" />
 			{/* At the narrow end Stop is its square alone, so PLAYING still fits. */}
-			<span className={rail ? "sr-only" : "@max-[14.5rem]:sr-only"}>Stop</span>
+			<span className={square ? "sr-only" : "@max-[14.5rem]:sr-only"}>
+				Stop
+			</span>
 		</button>
 	);
 }
@@ -101,13 +108,15 @@ function Lightning({
 	);
 }
 
-/** The wide button's two lines and its arrow. */
+/** The wide button's two lines, and its arrow while no Stop takes the room. */
 function Words({
+	arrow,
 	idle,
 	line,
 	quiet,
 	title,
 }: {
+	arrow: boolean;
 	idle: ReturnType<typeof usePlay>["idle"];
 	line: string;
 	quiet: boolean;
@@ -129,10 +138,12 @@ function Words({
 					<span className="truncate">{line}</span>
 				</span>
 			</span>
-			<ChevronUpIcon
-				aria-hidden="true"
-				className="@max-[14.5rem]:hidden size-4 shrink-0 opacity-70"
-			/>
+			{arrow ? (
+				<ChevronUpIcon
+					aria-hidden="true"
+					className="@max-[14.5rem]:hidden size-4 shrink-0 opacity-70"
+				/>
+			) : null}
 		</>
 	);
 }
@@ -161,6 +172,7 @@ export function PlayButton({
 	const { line, tip, title } = words(play, useIdleServerName(idle));
 	// TF2 runs or Idle mode starts: the same block, quiet.
 	const quiet = running || idle !== null;
+	const stoppable = running && play.canStop;
 
 	return (
 		<div
@@ -192,7 +204,13 @@ export function PlayButton({
 							{title} {line}
 						</span>
 					) : (
-						<Words idle={idle} line={line} quiet={quiet} title={title} />
+						<Words
+							arrow={!stoppable}
+							idle={idle}
+							line={line}
+							quiet={quiet}
+							title={title}
+						/>
 					)}
 				</PopoverTrigger>
 				<PopoverContent
@@ -210,7 +228,7 @@ export function PlayButton({
 					/>
 				</PopoverContent>
 			</Popover>
-			{running && play.canStop ? <StopButton play={play} rail={rail} /> : null}
+			{stoppable ? <StopButton play={play} rail={rail} /> : null}
 			<span className="sr-only" role="status">
 				{quiet ? title : ""}
 			</span>
