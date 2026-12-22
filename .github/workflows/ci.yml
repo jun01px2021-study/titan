@@ -64,7 +64,7 @@ jobs:
   lint-types:
     name: Lint & types
     runs-on: ${{ 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 12 # normally 5; a hung runner blocks every later push
     outputs: # the type check alone, for Ship OK
       types: ${{ steps.types.outcome }}
     steps:
@@ -84,15 +84,15 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # turbo's local cache: check-types of unchanged packages is a cache hit.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-types-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-types-${{ runner.os }}-
+      # turbo's cache, saved right after the check: actions/cache alone saves only on a green job.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ github.sha }}", restore-keys: "turbo-types-${{ runner.os }}-" }
       - name: Type check
         id: types
-        run: bun run check-types
+        run: bun run check-types --concurrency=4 # not turbo's ten: 4 cores, 16 GB
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() }}
+        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ github.sha }}" }
       - name: Ultracite (Biome)
         if: ${{ !cancelled() }}
         run: bun x ultracite check
