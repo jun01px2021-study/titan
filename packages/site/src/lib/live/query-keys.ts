@@ -141,3 +141,6 @@ export const adminGameSyncKey = (serverId: string) =>
 	[...ADMIN_GAME_SYNC_KEY, serverId] as const;
 export const ADMIN_SEEDS_KEY = ["servers", "admin", "seeds"] as const;
 export const ADMIN_RCON_KEY = ["servers", "admin", "rcon"] as const;
+/** Who is on a server and what was run before, for the console box. */
+export const adminRconContextKey = (serverId: string) =>
+	[...ADMIN_RCON_KEY, "context", serverId] as const;
