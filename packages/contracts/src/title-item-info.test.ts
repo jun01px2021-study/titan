@@ -40,6 +40,7 @@ describe("title item quality (#1281)", () => {
 		expect(titleItemQuality("event.legend-slayer")).toBe("Epic");
 		expect(titleItemQuality("sponsor")).toBe("Epic");
 		expect(titleItemQuality("contributor")).toBe("Rare");
+		expect(titleItemQuality("contributor.3")).toBe("Rare");
 		expect(titleItemQuality("donor.3")).toBe("Rare");
 		expect(titleItemQuality("plus")).toBe("Uncommon");
 		expect(titleItemQuality("season.2026-s1.top1")).toBe("Legendary");
@@ -73,6 +74,8 @@ describe("title item description (#1281)", () => {
 		...FIXED_TITLE_KEYS,
 		...dailyKeys,
 		...regionKeys,
+		"contributor.2",
+		"contributor.5",
 		"donor.3",
 		"season.2026-s1.top1",
 		"leaderboard.weekly.top1",
@@ -100,6 +103,7 @@ describe("title item description (#1281)", () => {
 	test("staff and region titles name what brings them", () => {
 		expect(titleItemDescription("role.admin")).toContain("Admin role");
 		expect(titleItemDescription("role.rank.warden")).toContain("Warden");
+		expect(titleItemDescription("contributor.3")).toContain("Builder");
 		expect(titleItemDescription("leaderboard.region.sea")).toContain(
 			"Southeast Asia"
 		);

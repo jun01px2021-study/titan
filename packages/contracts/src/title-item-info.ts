@@ -13,6 +13,7 @@
 //
 // Pure data and functions: web, native and the server import this file.
 import { ADMIN_RANK_NAMES, ADMIN_RANKS, type AdminRank } from "./admin-xp";
+import { CONTRIBUTOR_LEVELS, CONTRIBUTOR_POINTS } from "./contributor-levels";
 import type { ItemQuality } from "./items";
 import { isPlayerRegion, playerRegionName } from "./player-regions";
 import { type FixedTitleKey, titleKeyFamily } from "./title-keys";
@@ -92,7 +93,7 @@ export function titleItemQuality(
 	if (family === "leaderboard") {
 		return "Epic";
 	}
-	if (family === "donor") {
+	if (family === "donor" || family === "contributor") {
 		return "Rare";
 	}
 	return FIXED_QUALITY[key as FixedTitleKey] ?? "Common";
@@ -108,7 +109,7 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 	),
 	contributor: lines(
 		"Title of the players who helped build titan.",
-		"get a commit into a public titantf repository on GitHub and link your GitHub account."
+		"have a commit in a public titantf repository on GitHub, or an issue completed there, and link your GitHub account."
 	),
 	"event.host": lines(
 		"Title of community event hosts.",
@@ -173,6 +174,15 @@ function rankDescription(rank: string): string | null {
 	);
 }
 
+function contributorDescription(level: string): string {
+	const step = CONTRIBUTOR_LEVELS.find((s) => String(s.level) === level);
+	const name = step?.name ?? `contributor level ${level}`;
+	return lines(
+		`Title of the players at contributor level ${level}, ${name}.`,
+		`reach ${step?.points ?? "more"} contributor points: a merged pull request in a public titantf repository on GitHub is ${CONTRIBUTOR_POINTS.mergedPr}, a completed issue ${CONTRIBUTOR_POINTS.completedIssue}. A level-up swaps it for the next one.`
+	);
+}
+
 function keyedDescription(key: string): string | null {
 	const family = titleKeyFamily(key);
 	if (family === null) {
@@ -197,6 +207,9 @@ function keyedDescription(key: string): string | null {
 		.join(" ");
 	if (family === "donor") {
 		return lines(`Donor title of level ${rest}.`, `reach donor level ${rest}.`);
+	}
+	if (family === "contributor") {
+		return contributorDescription(rest);
 	}
 	if (family === "season") {
 		return lines(

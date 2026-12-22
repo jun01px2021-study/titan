@@ -61,8 +61,8 @@ export type EarnedTitleBoard = (typeof EARNED_TITLE_BOARDS)[number];
 
 /** One part of a built key: lower case letters and digits, "-" or ":" inside. */
 const PART = "[a-z0-9](?:[a-z0-9:-]{0,30}[a-z0-9])?";
-/** "donor.<level>", such as "donor.3" or "donor.gold". */
-const DONOR_KEY = new RegExp(`^donor\\.${PART}$`);
+/** "donor.<level>" or "contributor.<level>": "donor.3", "contributor.2". */
+const LEVEL_KEY = new RegExp(`^(?:donor|contributor)\\.${PART}$`);
 /** "season.<id>[.<place>]" or "leaderboard.<board>[.<period>][.<place>]". */
 const EARNED_KEY = new RegExp(`^(?:season|leaderboard)(?:\\.${PART}){1,3}$`);
 
@@ -74,7 +74,7 @@ export function isTitleKey(key: string): boolean {
 	if (key.length === 0 || key.length > TITLE_KEY_MAX_LENGTH) {
 		return false;
 	}
-	return FIXED.has(key) || DONOR_KEY.test(key) || EARNED_KEY.test(key);
+	return FIXED.has(key) || LEVEL_KEY.test(key) || EARNED_KEY.test(key);
 }
 
 /** The family of a registry key, or null when `key` is not one. */
@@ -117,6 +117,14 @@ export const titleShimmerOf = (
 /** The key of a donor level's title: `donorTitleKey(3)` is "donor.3". */
 export function donorTitleKey(level: number | string): string {
 	return assertTitleKey(`donor.${String(level).trim().toLowerCase()}`);
+}
+
+/**
+ * The key of a contributor level's title: `contributorTitleKey(3)` is
+ * "contributor.3". Level 1 has none: it is the Contributor title itself.
+ */
+export function contributorTitleKey(level: number): string {
+	return assertTitleKey(`contributor.${level}`);
 }
 
 /**
@@ -164,6 +172,9 @@ export function titleKeyLabel(key: string): string | null {
 		.join(" ");
 	if (family === "donor") {
 		return `Donor ${rest}`;
+	}
+	if (family === "contributor") {
+		return `Contributor level ${rest}`;
 	}
 	return family === "season" ? `Season ${rest}` : `Leaderboard ${rest}`;
 }
