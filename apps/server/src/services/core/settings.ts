@@ -127,6 +127,9 @@ export const gameSettingsSchema = z
 		mute: z.boolean(),
 		// MvM auto-upgrade in upgrade stations, on unless the player turns it off (#817, #1327)
 		mvmAutoUpgrade: z.boolean(),
+		// Side panel (#1413): seconds per page; 0 rotates, 1 shows all at once
+		panelInterval: z.number().int().min(5).max(30),
+		panelMode: zeroTo(1),
 		pyroVision: z.boolean(),
 		questNotifications: z.boolean(),
 		// `!radio` music volume in percent; never 0 (Stop does that)

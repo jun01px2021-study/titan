@@ -5,7 +5,7 @@
 //   with title.color for the text over the head (#945, overhead.sp);
 // - season: the season level after the level (#914), live on every XP grant;
 // - settings: levelHud, levelHudAnimation, levelHudPercent, levelHudTitle,
-//   targetHud, targetHudSpawn, spectators;
+//   targetHud, targetHudSpawn, spectators, panelMode, panelInterval;
 // - plus: targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
 //   titan/hud.sp:362);
 // - loadout: the badge slot shown on the target HUD, the Hud Title and the
@@ -153,6 +153,14 @@ void Cache_Settings(int client)
 	if (TitanAPI_GetSetting(client, "spectators", value))
 	{
 		g_Cache[client].spectators = value;
+	}
+	if (TitanAPI_GetSetting(client, "panelMode", value))
+	{
+		g_Cache[client].panelMode = value;
+	}
+	if (TitanAPI_GetSetting(client, "panelInterval", value) && value >= 5)
+	{
+		g_Cache[client].panelInterval = value;
 	}
 }
 

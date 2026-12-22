@@ -1,6 +1,6 @@
 /**
  * The shape of a player setting and the sections they are shown in, for the
- * list in `player-settings.ts` (which re-exports all of it).
+ * list in `player-settings.ts` (which re-exports them), and the chat prefixes.
  *
  * No imports: client code loads this file (zod-free.test.ts).
  */
@@ -38,6 +38,8 @@ interface Common {
 	description?: string;
 	label: string;
 	section: SettingSectionId;
+	/** Only offered while another setting of the list has this value. */
+	shownWhen?: { key: string; value: boolean | number | string };
 	usedBy: readonly SettingSurface[];
 }
 
@@ -110,4 +112,38 @@ export const PLAYER_SETTING_SECTIONS: readonly {
 	{ id: "privacy", title: "Privacy" },
 	{ id: "badges", title: "Badges" },
 	{ id: "launcher", title: "Launcher" },
+];
+
+/** What a player may show in front of their name in game chat, from -1. */
+export const CHAT_PREFIXES: readonly SettingOption<number>[] = [
+	{ label: "None", value: -1 },
+	{ label: "Random", value: 0 },
+	{ label: "Level Tier", value: 1 },
+	{ label: "Level", value: 2 },
+	{ label: "XP", value: 3 },
+	{ label: "Rank", value: 4 },
+	{ label: "National Rank", value: 5 },
+	{ label: "Credits", value: 6 },
+	{ label: "Gems", value: 7 },
+	{ label: "Kills", value: 8 },
+	{ label: "Assists", value: 9 },
+	{ label: "Deaths", value: 10 },
+	{ label: "Rounds Won", value: 11 },
+	{ label: "Kill-Death Ratio", value: 12 },
+	{ label: "Robot Kills", value: 13 },
+	{ label: "Robot Assists", value: 14 },
+	{ label: "Robot Deaths", value: 15 },
+	{ label: "Robot Kill-Death Ratio", value: 16 },
+	{ label: "2 Letter Country Code", value: 17 },
+	{ label: "3 Letter Country Code", value: 18 },
+	{ label: "YouTuber", value: 19 },
+	{ label: "Twitch Streamer", value: 20 },
+	{ access: "plus", label: "Titan+", value: 21 },
+	{ access: "mod", label: "Staff", value: 22 },
+	{ access: "mod", label: "Mod", value: 23 },
+	{ access: "admin", label: "Admin", value: 24 },
+	{ access: "root", label: "Developer", value: 25 },
+	// Everyone may pick it; the tag shows for a Contributor, "I ♥ Contributors"
+	// for the rest, like YouTuber (#814, #1342).
+	{ label: "Contributor", value: 26 },
 ];

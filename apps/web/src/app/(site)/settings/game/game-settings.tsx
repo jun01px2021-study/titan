@@ -13,7 +13,12 @@ import {
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
 import { QueryError } from "@/components/site/query-state";
-import { gameSections, patchOf, settingsIn } from "@/lib/player-settings";
+import {
+	gameSections,
+	isOffered,
+	patchOf,
+	settingsIn,
+} from "@/lib/player-settings";
 
 const CARDS = [
 	...gameSections(),
@@ -61,20 +66,22 @@ export function GameSettings() {
 					key={card.id}
 					title={card.title}
 				>
-					{card.settings.map((setting) => (
-						<PlayerSettingRow
-							key={setting.key}
-							locked={data.lockedSettings.includes(setting.key)}
-							lockedOptions={data.lockedOptions[setting.key]}
-							onChange={(value, onSaved) =>
-								save.mutate(patchOf(setting.key, value), {
-									onSuccess: onSaved,
-								})
-							}
-							setting={setting}
-							value={data.values[setting.key]}
-						/>
-					))}
+					{card.settings
+						.filter((setting) => isOffered(setting, data.values))
+						.map((setting) => (
+							<PlayerSettingRow
+								key={setting.key}
+								locked={data.lockedSettings.includes(setting.key)}
+								lockedOptions={data.lockedOptions[setting.key]}
+								onChange={(value, onSaved) =>
+									save.mutate(patchOf(setting.key, value), {
+										onSuccess: onSaved,
+									})
+								}
+								setting={setting}
+								value={data.values[setting.key]}
+							/>
+						))}
 				</SettingsCard>
 			))}
 		</>

@@ -1,8 +1,8 @@
 // biome-ignore-all lint/performance/useTopLevelRegex: each pattern is used once
 // The in-game side panel (titantf/titan#981, #889): a contract shows its
 // objective in the website's words and a real bar, and every block ends in one
-// blank line. Source pins: there is no SourcePawn VM in CI (the Panel_Clip
-// cases are in tests/test-titan-hud.sp).
+// blank line. Source pins: there is no SourcePawn VM in CI (the paging and
+// Panel_Clip cases are in tests/test-titan-hud.sp).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +14,8 @@ const format = read("titan-contracts/format.sp");
 const missions = read("titan-missions/hud.sp");
 const challenges = read("titan-challenges/panel.sp");
 const hud = read("titan-hud/panel.sp");
+const pages = read("titan-hud/pages.sp");
+const cache = read("titan-hud/cache.sp");
 const server = readFileSync(
 	join(
 		import.meta.dir,
@@ -61,5 +63,23 @@ describe("side panel spacing (#889)", () => {
 
 	test("a full panel is cut at a whole line", () => {
 		expect(hud).toContain("Panel_Clip(text, PANEL_HINT_LEN)");
+	});
+});
+
+describe("side panel pages (#1413)", () => {
+	test("the player's two settings pick what is drawn", () => {
+		expect(cache).toContain('TitanAPI_GetSetting(client, "panelMode", value)');
+		expect(cache).toContain(
+			'TitanAPI_GetSetting(client, "panelInterval", value)'
+		);
+		expect(hud).toContain("g_Cache[client].panelMode == PANEL_MODE_ALL");
+		expect(hud).toContain("g_Cache[client].panelInterval)");
+	});
+
+	test("the paging knows the owners it treats in a special way", () => {
+		expect(missions).toContain('#define MISSION_HUD_OWNER "missions"');
+		expect(challenges).toContain('#define PANEL_OWNER "challenges"');
+		expect(pages).toContain('StrEqual(line.owner, "missions")');
+		expect(pages).toContain('StrEqual(line.owner, "challenges")');
 	});
 });

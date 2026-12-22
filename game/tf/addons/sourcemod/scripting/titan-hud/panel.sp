@@ -9,18 +9,25 @@
 // (order, owner). Lines are refreshed by their owners from
 // TitanHud_OnPanelRefresh, fired right before each redraw.
 
-// PanelLine, Panel_Find, Panel_Compare and the composition are in pure.sp.
+// A panel that does not fit rotates through its pages or shows what fits, as
+// the player chose (settings `panelMode` and `panelInterval`, #1413).
+
+// PanelLine, Panel_Find and Panel_Compare are in pure.sp, the pages in pages.sp.
 #define PANEL_HINT_LEN   255     // KeyHintText user message limit
-#define ORDER_STUCK      0
 #define PANEL_PERF_EVERY 60.0    // seconds between "side" perf lines per player
 
 ArrayList g_hPanel[MAXPLAYERS + 1];
 bool g_bPanelShown[MAXPLAYERS + 1];
 float g_fPanelPerfAt[MAXPLAYERS + 1];
+PanelTurn g_PanelTurn[MAXPLAYERS + 1];
+ArrayList g_hPanelSeen[MAXPLAYERS + 1];   // PanelSeen: progress of the tracked blocks
 
 void Panel_ClearClient(int client)
 {
 	delete g_hPanel[client];
+	delete g_hPanelSeen[client];
+	PanelTurn turn;
+	g_PanelTurn[client] = turn;
 	g_bPanelShown[client] = false;
 	g_fPanelPerfAt[client] = 0.0;
 }
@@ -122,16 +129,33 @@ void Panel_Draw(int client)
 	Call_PushCell(client);
 	Call_Finish();
 
-	char text[PANEL_MAX_TEXT * 2];
-	text[0] = '\0';
-	if (GetClientTeam(client) <= 1 && GameRules_GetProp("m_bPlayingMannVsMachine") != 0)
-	{
-		StrCat(text, sizeof(text), "If you are unable to join RED (stuck),\ntype !red in chat.\n \n");
-	}
-
+	bool stuck = GetClientTeam(client) <= 1 && GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
 	char spectators[256];
 	Panel_Spectators(client, spectators, sizeof(spectators));
-	Panel_AppendLines(g_hPanel[client], spectators, text, sizeof(text));
+	ArrayList blocks = new ArrayList(sizeof(PanelBlock));
+	Panel_BuildBlocks(g_hPanel[client], spectators, blocks);
+
+	char text[PANEL_MAX_PAGE];
+	if (g_Cache[client].panelMode == PANEL_MODE_ALL)
+	{
+		Panel_ShowAll(blocks, stuck, text, sizeof(text));
+	}
+	else
+	{
+		ArrayList pages = new ArrayList(sizeof(PanelPage));
+		Panel_Layout(blocks, stuck, pages);
+		if (pages.Length > 0)
+		{
+			if (g_hPanelSeen[client] == null)
+			{
+				g_hPanelSeen[client] = new ArrayList(sizeof(PanelSeen));
+			}
+			int page = Panel_Turn(blocks, pages, g_PanelTurn[client], g_hPanelSeen[client], GetEngineTime(), g_Cache[client].panelInterval);
+			Panel_PageText(blocks, pages, page, text, sizeof(text));
+		}
+		delete pages;
+	}
+	delete blocks;
 
 	if (text[0] == '\0' && !g_bPanelShown[client])
 	{
@@ -140,7 +164,7 @@ void Panel_Draw(int client)
 	// The client reads %...% in a key hint as a key bind and prints
 	// "< NOT BOUND >" for anything else, so "40%" is spelt out (#1283); a
 	// "%" left over or half a UTF-8 character draws a stray glyph (#1307).
-	// Panel_Clip then cuts at a whole character and a whole line.
+	// The pages already are safe and short enough: this only guards the limit.
 	Titan_HintSafe(text, sizeof(text));
 	Panel_Clip(text, PANEL_HINT_LEN);
 	g_bPanelShown[client] = text[0] != '\0';

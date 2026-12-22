@@ -42,6 +42,8 @@ export const gameSettingsSchema = new Schema(
 		missions: { default: true, type: Boolean }, // missions
 		mute: { default: false, type: Boolean }, // mute
 		mvmAutoUpgrade: { type: Boolean }, // (new) MvM auto-upgrade, on unless turned off; no default here, so only a choice is stored (#1327)
+		panelInterval: { default: 8, type: Number }, // (new) seconds per page of the rotating side panel (#1413)
+		panelMode: { default: 0, type: Number }, // (new) side panel: 0 rotates its pages, 1 shows all at once (#1413)
 		pyroVision: { default: false, type: Boolean }, // pyrovision
 		questNotifications: { default: true, type: Boolean }, // questnotifications
 		radioVolume: { default: 100, max: 100, min: 10, type: Number }, // (new) `!radio` music volume in percent

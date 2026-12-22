@@ -734,6 +734,16 @@ Payload:
             }
           ]
         },
+        "panelInterval": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "panelMode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
         "pyroVision": {
           "anyOf": [
             {
@@ -1613,6 +1623,16 @@ Hot paths: none
     "mvmAutoUpgrade": {
       "type": "boolean"
     },
+    "panelInterval": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "panelMode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
     "pyroVision": {
       "type": "boolean"
     },
@@ -1726,6 +1746,8 @@ Hot paths: none
     "missions",
     "mute",
     "mvmAutoUpgrade",
+    "panelInterval",
+    "panelMode",
     "pyroVision",
     "questNotifications",
     "radioVolume",

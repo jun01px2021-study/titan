@@ -16,12 +16,13 @@
  * client code loads this file, so neither may import more (zod-free.test.ts).
  */
 
-import type {
-	PlayerSetting,
-	SettingAccess,
-	SettingOption,
-	SettingSectionId,
-	SettingSurface,
+import {
+	CHAT_PREFIXES,
+	type PlayerSetting,
+	type SettingAccess,
+	type SettingOption,
+	type SettingSectionId,
+	type SettingSurface,
 } from "./player-setting-types";
 
 export {
@@ -63,8 +64,10 @@ const pick = <K extends string>(
 	key: K,
 	label: string,
 	fallback: number,
-	labels: readonly string[]
+	labels: readonly string[],
+	extra: { description?: string } = {}
 ) => ({
+	...extra,
 	default: fallback,
 	key,
 	label,
@@ -98,40 +101,6 @@ const DROPS = ["Off", "All", "Summary", "Total"];
 
 /** The leathers of the site's wallet (#968), stored as 0 to 3. */
 export const WALLET_LEATHERS = ["Onyx", "Saddle", "Oxblood", "Sage"];
-
-/** What a player may show in front of their name in game chat, from -1. */
-const CHAT_PREFIXES: readonly SettingOption<number>[] = [
-	{ label: "None", value: -1 },
-	{ label: "Random", value: 0 },
-	{ label: "Level Tier", value: 1 },
-	{ label: "Level", value: 2 },
-	{ label: "XP", value: 3 },
-	{ label: "Rank", value: 4 },
-	{ label: "National Rank", value: 5 },
-	{ label: "Credits", value: 6 },
-	{ label: "Gems", value: 7 },
-	{ label: "Kills", value: 8 },
-	{ label: "Assists", value: 9 },
-	{ label: "Deaths", value: 10 },
-	{ label: "Rounds Won", value: 11 },
-	{ label: "Kill-Death Ratio", value: 12 },
-	{ label: "Robot Kills", value: 13 },
-	{ label: "Robot Assists", value: 14 },
-	{ label: "Robot Deaths", value: 15 },
-	{ label: "Robot Kill-Death Ratio", value: 16 },
-	{ label: "2 Letter Country Code", value: 17 },
-	{ label: "3 Letter Country Code", value: 18 },
-	{ label: "YouTuber", value: 19 },
-	{ label: "Twitch Streamer", value: 20 },
-	{ access: "plus", label: "Titan+", value: 21 },
-	{ access: "mod", label: "Staff", value: 22 },
-	{ access: "mod", label: "Mod", value: 23 },
-	{ access: "admin", label: "Admin", value: 24 },
-	{ access: "root", label: "Developer", value: 25 },
-	// Everyone may pick it; the tag shows for a Contributor, "I ♥ Contributors"
-	// for the rest, like YouTuber (#814, #1342).
-	{ label: "Contributor", value: 26 },
-];
 
 /** Colour names of the old site; `grey` is its word for "no colour". */
 const colourNames = (grey: string): readonly SettingOption<string>[] => [
@@ -242,6 +211,21 @@ export const PLAYER_SETTINGS = [
 		flag("jobProgress", "ConTracker Progress", true),
 	]),
 	...rows("right", GAME, [
+		pick("panelMode", "Side Panel", 0, ["Rotate", "Show All at Once"], {
+			description:
+				"When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit.",
+		}),
+		{
+			default: 8,
+			key: "panelInterval" as const,
+			label: "Rotate Every",
+			options: [5, 8, 10, 15, 30].map((value) => ({
+				label: `${value} seconds`,
+				value,
+			})),
+			shownWhen: { key: "panelMode", value: 0 },
+			type: "choice" as const,
+		},
 		pick("spectators", "Spectators", 1, ["Off", "List", "Count"]),
 		flag("supplyFaucets", "Supply Faucets", true),
 		pick("reanimators", "Reanimators", 1, ["Off", "Count", "List"]),

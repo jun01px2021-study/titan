@@ -171,6 +171,17 @@ static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 	Format(out, maxlen, "[%s] %s", shown, g_TitanSettings[def].label);
 }
 
+/** A setting of another one's choice is left out while it does nothing, as on the website. */
+static bool Settings_IsOffered(int client, int def)
+{
+	if (g_TitanSettings[def].shownKey[0] == '\0')
+	{
+		return true;
+	}
+	int other = TitanSettings_Find(g_TitanSettings[def].shownKey);
+	return other == -1 || Settings_Value(client, other) == g_TitanSettings[def].shownValue;
+}
+
 void Settings_ShowPage(int client, int page, int firstItem)
 {
 	Menu menu = new Menu(Menu_SettingsPage, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
@@ -192,7 +203,8 @@ void Settings_ShowPage(int client, int page, int firstItem)
 	{
 		for (int def = 0; def < sizeof(g_TitanSettings); def++)
 		{
-			if (g_TitanSettings[def].section == page && TitanSettings_MayUse(client, g_TitanSettings[def].access))
+			if (g_TitanSettings[def].section == page && TitanSettings_MayUse(client, g_TitanSettings[def].access)
+				&& Settings_IsOffered(client, def))
 			{
 				Settings_ItemText(client, def, text, sizeof(text));
 				menu.AddItem(g_TitanSettings[def].key, text);
