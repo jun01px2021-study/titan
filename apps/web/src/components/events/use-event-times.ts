@@ -21,6 +21,8 @@ export function useEventTimes(
 		setValues(next);
 	};
 	return {
+		/** Takes new values with their own times. */
+		replace: resize,
 		setAllDay: (allDay: boolean) => resize(withAllDay(values, allDay)),
 		setEnd: (endAt: string) => resize({ ...values, endAt }),
 		setStart: (startAt: string) => {

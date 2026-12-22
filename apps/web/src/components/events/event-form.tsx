@@ -26,6 +26,7 @@ import {
 	EventContractsField,
 	knownContracts,
 } from "./event-contracts-field";
+import { EventDiscordField } from "./event-discord-field";
 import {
 	DateTimeField,
 	FieldBox,
@@ -37,6 +38,7 @@ import {
 	isAllDay,
 	newEventValues,
 	REPEAT_OPTIONS,
+	withDiscordEvent,
 } from "./event-form-values";
 import { EventHostField, pickedFromProfile } from "./event-host-field";
 import { EventServerField } from "./event-server-field";
@@ -158,6 +160,16 @@ export function EventForm({
 				)}
 
 				<Section step={1} title="Event details">
+					{eventId ? null : (
+						<EventDiscordField
+							onFill={(event) => {
+								times.replace(withDiscordEvent(values, event));
+								for (const id of ["title", "banner", "link", "from", "to"]) {
+									form.clear(id);
+								}
+							}}
+						/>
+					)}
 					<FieldBox
 						error={form.error("title")}
 						htmlFor="title"

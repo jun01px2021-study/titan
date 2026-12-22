@@ -41515,6 +41515,44 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/events/discord": {
+			"get": {
+				"operationId": "get_api_events_discord",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["events"],
+				"summary": "Read a Discord event to fill in the event form",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "link",
+						"required": true,
+						"schema": {"type":"string","minLength":1,"maxLength":300}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/events/mine": {
 			"get": {
 				"operationId": "get_api_events_mine",

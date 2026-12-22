@@ -15,7 +15,7 @@
 //   calendar.php                                 → /calendar/**  (./events/calendar.ts)
 //   dailyraid.php                                → GET /raids    (./events/calendar.ts)
 //   (new, #144)                                  → GET /seasonal (./events/seasonal.ts)
-//   (new, #1148)                                 → GET /mine/contracts
+//   (new, #1148)                                 → GET /mine/contracts, GET /discord
 
 import type { EventDetail } from "@hype/contracts/events";
 import {
@@ -45,6 +45,7 @@ import {
 } from "../services/core/format";
 import { canEdit, canView, loadEvent } from "../services/events/access";
 import { pastEventContracts } from "../services/events/contracts";
+import { readDiscordEvent } from "../services/events/discord-event";
 import {
 	addComment,
 	deleteComment,
@@ -80,6 +81,9 @@ import { calendarRoutes, raidRoutes } from "./events/calendar";
 import { seasonalEventRoutes } from "./events/seasonal";
 import { actorOf, idParam, mustActor, viewSubject } from "./events/shared";
 import { staffEventRoutes } from "./events/staff";
+
+/** A pasted Discord event link. */
+const discordQuery = z.object({ link: z.string().trim().min(1).max(300) });
 
 const commentIdParam = z.object({ commentId: objectId });
 
@@ -137,6 +141,16 @@ export const eventsRoutes = new Hono<AppEnv>()
 	/** GET /api/events/mine/contracts → { items }: my past events' contracts, to copy (≤ 20 events). */
 	.get("/mine/contracts", requireUser, async (c) =>
 		c.json(await pastEventContracts(mustActor(c)))
+	)
+
+	/** GET /api/events/discord?link= → a Discord event as form values, to fill in a new event. */
+	.get(
+		"/discord",
+		describe({ summary: "Read a Discord event to fill in the event form" }),
+		requireUser,
+		rateLimit({ key: "events.discord", max: 10, windowMs: 60_000 }),
+		validate("query", discordQuery),
+		async (c) => c.json(await readDiscordEvent(c.req.valid("query").link))
 	)
 
 	/** GET /api/events/participated → events I responded to (paged). */

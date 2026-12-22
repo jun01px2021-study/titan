@@ -214,6 +214,21 @@ export interface PastEventContractsResult {
 	items: PastEventContracts[];
 }
 
+/** `GET /api/events/discord?link=`: a Discord event as values of the event form. */
+export interface DiscordEventValues {
+	/** "" when the Discord event has no picture. */
+	banner: string;
+	description: string;
+	/** null when Discord has no end time (voice and stage events). */
+	endAt: string | null;
+	/** Where the event is held when that is a page, else the Discord event. */
+	link: string;
+	/** "host:port" when the event is held on a game server, else "". */
+	serverIp: string;
+	startAt: string;
+	title: string;
+}
+
 // `GET /api/events/admin` (the staff list): `StaffEventList` in
 // `./staff-events-news`.
 

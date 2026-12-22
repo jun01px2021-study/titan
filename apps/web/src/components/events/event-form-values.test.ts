@@ -14,6 +14,7 @@ import {
 	newEventValues,
 	saveErrorMessage,
 	withAllDay,
+	withDiscordEvent,
 	withStart,
 	withTag,
 } from "./event-form-values";
@@ -177,6 +178,53 @@ describe("withTag", () => {
 	test("stops at the tag limit", () => {
 		const full = Array.from({ length: MAX_EVENT_TAGS }, (_, i) => `t${i}`);
 		expect(withTag(full, "one-more")).toBe(full);
+	});
+});
+
+describe("withDiscordEvent", () => {
+	const typed = {
+		...newEventValues(NOW),
+		banner: "https://example.org/old.png",
+		description: "Old details",
+		serverIp: "192.0.2.1:27015",
+		tags: ["mge"],
+		title: "Old",
+	};
+	const fromDiscord = {
+		banner: "https://example.org/new.png",
+		description: "New details",
+		endAt: new Date(2026, 0, 5, 21, 30).toISOString(),
+		link: "https://discord.gg/example?event=200000000000000002",
+		serverIp: "",
+		startAt: new Date(2026, 0, 5, 19, 0).toISOString(),
+		title: "Example Night",
+	};
+
+	test("fills in what Discord has and keeps the rest", () => {
+		expect(withDiscordEvent(typed, fromDiscord)).toEqual({
+			...typed,
+			banner: "https://example.org/new.png",
+			description: "New details",
+			endAt: "2026-01-05T21:30",
+			link: fromDiscord.link,
+			startAt: "2026-01-05T19:00",
+			title: "Example Night",
+		});
+		const bare = { ...fromDiscord, banner: "", description: "" };
+		expect(withDiscordEvent(typed, bare)).toMatchObject({
+			banner: typed.banner,
+			description: "Old details",
+		});
+	});
+
+	test("without an end it keeps the length, and is never all-day", () => {
+		const open = { ...fromDiscord, endAt: null };
+		const long = { ...typed, endAt: "2026-01-02T15:00" };
+		expect(withDiscordEvent(long, open).endAt).toBe("2026-01-05T22:00");
+		expect(withDiscordEvent(withAllDay(typed, true), open)).toMatchObject({
+			endAt: "2026-01-05T21:00",
+			startAt: "2026-01-05T19:00",
+		});
 	});
 });
 

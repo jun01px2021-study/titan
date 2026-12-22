@@ -23,10 +23,12 @@ export interface Actor {
 
 const EVENT_ERROR_STATUS = {
 	FORBIDDEN: 403,
+	INVALID_LINK: 400,
 	INVALID_STATE: 409,
 	NOT_FOUND: 404,
 	REASON_REQUIRED: 400,
 	REGISTRATION_CLOSED: 409,
+	UNAVAILABLE: 503,
 } as const;
 
 export class EventError extends DomainError {

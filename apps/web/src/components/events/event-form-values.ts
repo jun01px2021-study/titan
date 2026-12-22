@@ -1,4 +1,6 @@
 // Rules and wire conversion of the event form (pure, no React).
+import type { DiscordEventValues } from "@hype/contracts/events";
+
 import { ApiError } from "@/lib/api-client";
 
 import type { EventFormValues, RepeatInterval } from "./types";
@@ -16,6 +18,8 @@ export const REPEAT_OPTIONS: { label: string; value: RepeatInterval }[] = [
 ];
 
 const HOUR_MS = 3_600_000;
+/** How long an event lasts when nobody says. */
+const DEFAULT_LENGTH_MS = 2 * HOUR_MS;
 const TRAILING_COMMA_RE = /,$/;
 
 /**
@@ -33,7 +37,7 @@ export function newEventValues(now = new Date()): EventFormValues {
 		coHostIds: [],
 		contractIds: [],
 		description: "",
-		endAt: toLocalInput(new Date(start.getTime() + 2 * HOUR_MS)),
+		endAt: toLocalInput(new Date(start.getTime() + DEFAULT_LENGTH_MS)),
 		hostId: null,
 		link: "",
 		repeatEnd: null,
@@ -125,6 +129,31 @@ export function withStart(
 	return length === 0
 		? withAllDay(moved, true)
 		: { ...moved, endAt: toLocalInput(new Date(start.getTime() + length)) };
+}
+
+/**
+ * The form filled in from a Discord event. What Discord does not have (a
+ * banner, details, a server) stays as it is; without an end time the event
+ * keeps its length, and an all-day one gets the default length.
+ */
+export function withDiscordEvent(
+	values: EventFormValues,
+	event: DiscordEventValues
+): EventFormValues {
+	const moved = withStart(
+		values,
+		toLocalInput(event.startAt),
+		eventLength(values) || DEFAULT_LENGTH_MS
+	);
+	return {
+		...moved,
+		banner: event.banner || values.banner,
+		description: event.description || values.description,
+		endAt: event.endAt ? toLocalInput(event.endAt) : moved.endAt,
+		link: event.link || values.link,
+		serverIp: event.serverIp || values.serverIp,
+		title: event.title,
+	};
 }
 
 /**

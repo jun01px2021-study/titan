@@ -9,7 +9,7 @@ import { z } from "zod";
 
 const objectIdRe = /^[a-f0-9]{24}$/i;
 /** host:port or host — IPv4 / hostname, optional port. */
-const SERVER_ADDRESS_RE =
+export const SERVER_ADDRESS_RE =
 	/^(?:(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)(?::\d{1,5})?$/i;
 /** Legacy font-awesome / css class names, e.g. "fas fa-star", "bg-purple". */
 const CSS_CLASSES_RE = /^[a-z0-9 _-]{0,64}$/i;
