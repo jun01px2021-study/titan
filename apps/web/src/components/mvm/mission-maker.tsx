@@ -20,13 +20,12 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
-import { type Mission, newWave, withNewIds } from "@/lib/mvm/mission";
+import { type Mission, withNewIds } from "@/lib/mvm/mission";
 import { getMission } from "@/lib/tf2/missions";
 import { toast } from "@/lib/toast";
 
 import { AccountBar } from "./account-bar";
-import { ChecksPanel } from "./checks-panel";
-import { insertAfter, moveItem } from "./fields";
+import { TOUCH_ROW } from "./fields";
 import { ImportPanel } from "./import-panel";
 import {
 	detailMission,
@@ -43,69 +42,20 @@ import {
 	saveActiveId,
 	saveDrafts,
 } from "./mission-drafts";
+import { MissionEditor } from "./mission-editor";
 import { MissionsDialog } from "./missions-dialog";
-import { SettingsCard } from "./settings-card";
-import { SupportCard } from "./support-card";
-import { WaveCard } from "./wave-card";
-
-function MissionEditor({
-	mission,
-	onChange,
-}: {
-	mission: Mission;
-	onChange: (mission: Mission) => void;
-}) {
-	const { waves } = mission;
-	const setWaves = (next: Mission["waves"]) =>
-		onChange({ ...mission, waves: next });
-	return (
-		<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-			<div className="grid min-w-0 gap-6">
-				<SettingsCard mission={mission} onChange={onChange} />
-				<section aria-label="Waves" className="grid gap-4">
-					{waves.map((wave, i) => (
-						<WaveCard
-							count={waves.length}
-							index={i}
-							key={wave.id}
-							onChange={(next) =>
-								setWaves(waves.map((w) => (w.id === wave.id ? next : w)))
-							}
-							onDuplicate={() =>
-								setWaves(insertAfter(waves, i, withNewIds(wave)))
-							}
-							onMove={(to) => setWaves(moveItem(waves, i, to))}
-							onRemove={() => setWaves(waves.filter((w) => w.id !== wave.id))}
-							wave={wave}
-						/>
-					))}
-					<Button
-						className="justify-self-start"
-						onClick={() => setWaves([...waves, newWave()])}
-						variant="outline"
-					>
-						<PlusIcon data-icon="inline-start" />
-						Add wave
-					</Button>
-				</section>
-				<SupportCard
-					entries={mission.missions}
-					onChange={(missions) => onChange({ ...mission, missions })}
-				/>
-			</div>
-			<aside className="min-w-0 lg:sticky lg:top-20">
-				<ChecksPanel mission={mission} />
-			</aside>
-		</div>
-	);
-}
 
 /** Delete in two steps, so one stray click loses nothing. */
 function DeleteDraft({ onDelete }: { onDelete: () => void }) {
 	const [asking, setAsking] = useState(false);
 	if (!asking) {
 		return (
-			<Button onClick={() => setAsking(true)} size="sm" variant="ghost">
+			<Button
+				className={TOUCH_ROW}
+				onClick={() => setAsking(true)}
+				size="sm"
+				variant="ghost"
+			>
 				<Trash2Icon data-icon="inline-start" />
 				Delete
 			</Button>
@@ -113,10 +63,20 @@ function DeleteDraft({ onDelete }: { onDelete: () => void }) {
 	}
 	return (
 		<>
-			<Button onClick={onDelete} size="sm" variant="destructive">
+			<Button
+				className={TOUCH_ROW}
+				onClick={onDelete}
+				size="sm"
+				variant="destructive"
+			>
 				Delete this draft
 			</Button>
-			<Button onClick={() => setAsking(false)} size="sm" variant="ghost">
+			<Button
+				className={TOUCH_ROW}
+				onClick={() => setAsking(false)}
+				size="sm"
+				variant="ghost"
+			>
 				Keep it
 			</Button>
 		</>
@@ -292,16 +252,22 @@ export function MissionMaker() {
 				<div className="flex flex-wrap items-center gap-2">
 					<OptionSelect
 						aria-label="Draft"
-						className="w-full sm:w-72"
+						className="w-full max-sm:h-11! sm:w-72 pointer-coarse:h-11!"
 						onValueChange={select}
 						options={drafts.map((d) => ({ label: draftLabel(d), value: d.id }))}
 						value={active.id}
 					/>
-					<Button onClick={() => add()} size="sm" variant="outline">
+					<Button
+						className={TOUCH_ROW}
+						onClick={() => add()}
+						size="sm"
+						variant="outline"
+					>
 						<PlusIcon data-icon="inline-start" />
 						New
 					</Button>
 					<Button
+						className={TOUCH_ROW}
 						onClick={() =>
 							add({
 								...withNewIds(active.mission),
@@ -316,6 +282,7 @@ export function MissionMaker() {
 					</Button>
 					<Button
 						aria-expanded={importing}
+						className={TOUCH_ROW}
 						onClick={() => setImporting((open) => !open)}
 						size="sm"
 						variant={importing ? "secondary" : "outline"}
@@ -323,7 +290,12 @@ export function MissionMaker() {
 						<FileUpIcon data-icon="inline-start" />
 						Import .pop
 					</Button>
-					<Button onClick={() => setBrowsing(true)} size="sm" variant="outline">
+					<Button
+						className={TOUCH_ROW}
+						onClick={() => setBrowsing(true)}
+						size="sm"
+						variant="outline"
+					>
 						<FolderOpenIcon data-icon="inline-start" />
 						Missions
 					</Button>

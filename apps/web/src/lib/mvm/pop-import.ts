@@ -168,7 +168,7 @@ const TANK_READERS: Record<string, Reader<Tank>> = {
 const RAW_SPAWNERS = new Set(["squad", "randomchoice", "mob", "sentrygun"]);
 
 /** The spawner a node is, or null when it is not one. */
-function readSpawner(node: KvNode): Spawner | null {
+export function readSpawner(node: KvNode): Spawner | null {
 	const nodes = children(node);
 	const key = node.key.toLowerCase();
 	if (nodes && key === "tfbot") {

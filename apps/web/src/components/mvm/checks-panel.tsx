@@ -11,12 +11,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import {
-	CircleAlertIcon,
-	CircleCheckIcon,
-	DownloadIcon,
-	TriangleAlertIcon,
-} from "lucide-react";
+import { CircleCheckIcon, DownloadIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import {
@@ -24,8 +19,11 @@ import {
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
 import { type Mission, popFileName } from "@/lib/mvm/mission";
-import { checkMission, summarizeWave } from "@/lib/mvm/mission-checks";
+import { summarizeWave } from "@/lib/mvm/mission-checks";
 import { exportPop } from "@/lib/mvm/pop-export";
+
+import { CheckIcon } from "./check-notes";
+import { useMissionScene } from "./mission-scene";
 
 const toNumber = (text: string) => {
 	const value = Number(text);
@@ -59,28 +57,27 @@ function WaveTotals({ mission }: { mission: Mission }) {
 					<dd className="text-right tabular-nums">${wave.credits}</dd>
 				</div>
 			))}
-			<dt className="border-t pt-1 font-medium">Credits by the last wave</dt>
-			<dd className="border-t pt-1 text-right font-medium tabular-nums">
-				${total}
-			</dd>
+			<dt className="pt-1 font-semibold">Credits by the last wave</dt>
+			<dd className="pt-1 text-right font-semibold tabular-nums">${total}</dd>
 		</dl>
 	);
 }
 
-function CheckList({ mission }: { mission: Mission }) {
+function CheckList() {
+	const scene = useMissionScene();
 	// The same message can come up twice, so each row is keyed by its place.
 	const checks = useMemo(
 		() =>
-			checkMission(mission).map((check, place) => ({
+			scene.checks.map((check, place) => ({
 				...check,
 				key: `${place}:${check.message}`,
 			})),
-		[mission]
+		[scene.checks]
 	);
 	if (checks.length === 0) {
 		return (
 			<p className="flex items-center gap-2 text-sm">
-				<CircleCheckIcon className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+				<CircleCheckIcon className="size-4 shrink-0 text-success" />
 				No problems found.
 			</p>
 		);
@@ -89,11 +86,7 @@ function CheckList({ mission }: { mission: Mission }) {
 		<ul className="grid max-h-64 gap-1.5 overflow-y-auto text-sm">
 			{checks.map((check) => (
 				<li className="flex items-start gap-2" key={check.key}>
-					{check.level === "error" ? (
-						<CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
-					) : (
-						<TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-					)}
+					<CheckIcon className="mt-0.5" level={check.level} />
 					<span>{check.message}</span>
 				</li>
 			))}
@@ -115,8 +108,8 @@ export function ChecksPanel({ mission }: { mission: Mission }) {
 			</CardHeader>
 			<CardContent className="grid gap-4">
 				<WaveTotals mission={mission} />
-				<CheckList mission={mission} />
-				<p className="break-all font-mono text-muted-foreground text-xs">
+				<CheckList />
+				<p className="break-all text-muted-foreground text-xs">
 					{fileName}
 				</p>
 				<div className="-mt-2 flex flex-wrap gap-2">
@@ -129,7 +122,7 @@ export function ChecksPanel({ mission }: { mission: Mission }) {
 						{copied ? "Copied" : "Copy"}
 					</Button>
 				</div>
-				<pre className="max-h-80 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs leading-relaxed">
+				<pre className="max-h-80 overflow-auto rounded-lg bg-muted/50 p-3 font-sans text-xs leading-relaxed">
 					{text}
 				</pre>
 			</CardContent>

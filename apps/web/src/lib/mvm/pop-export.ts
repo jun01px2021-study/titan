@@ -76,7 +76,8 @@ function tankNodes(tank: Tank): KvNode[] {
 	];
 }
 
-function spawnerNodes(spawner: Spawner | null): KvNode[] {
+/** The block of a spawner; none for nothing to spawn. */
+export function spawnerNodes(spawner: Spawner | null): KvNode[] {
 	if (!spawner) {
 		return [];
 	}

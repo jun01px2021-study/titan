@@ -4,12 +4,63 @@
 // unless the mission is marked as needing rafmod, whose keys it adds.
 
 import type { KvNode } from "./keyvalues";
-import type { Mission, Spawner, Wave, WaveSpawn } from "./mission";
+import type {
+	Mission,
+	MissionEntry,
+	Spawner,
+	Wave,
+	WaveSpawn,
+} from "./mission";
 
-export interface Check {
+/** The wave, squad or support mission a check is about, by id. */
+interface Place {
+	entryId?: string;
+	spawnId?: string;
+	waveId?: string;
+}
+
+export interface Check extends Place {
+	/** The message without the place, for the card it is shown on. */
+	detail: string;
 	level: "error" | "warning";
+	/** The whole message, place first. */
 	message: string;
 }
+
+/** Where a block sits: its ids and what the message calls it. */
+interface Where extends Place {
+	name: string;
+}
+
+function checkAt(
+	{ name, ...place }: Where,
+	level: Check["level"],
+	detail: string
+): Check {
+	return { ...place, detail, level, message: `${name}: ${detail}` };
+}
+
+const missionError = (message: string): Check => ({
+	detail: message,
+	level: "error",
+	message,
+});
+
+const waveWhere = (w: number, wave: Wave): Where => ({
+	name: `Wave ${w + 1}`,
+	waveId: wave.id,
+});
+
+const spawnWhere = (w: number, wave: Wave, spawn: WaveSpawn): Where => ({
+	name: `Wave ${w + 1}, ${spawnLabel(wave, spawn)}`,
+	spawnId: spawn.id,
+	waveId: wave.id,
+});
+
+const entryWhere = (m: number, entry: MissionEntry): Where => ({
+	entryId: entry.id,
+	name: `Support mission ${m + 1}`,
+});
 
 const lowerSet = (keys: readonly string[]) =>
 	new Set(keys.map((key) => key.toLowerCase()));
@@ -129,11 +180,11 @@ const isNumberOrBlank = (value: string) =>
 /** Every `extra` list in the mission with the kind of block it sits in. */
 function extras(
 	mission: Mission
-): { extra: KvNode[]; kind: BlockKind; where: string }[] {
-	const out: { extra: KvNode[]; kind: BlockKind; where: string }[] = [
-		{ extra: mission.extra, kind: "schedule", where: "Mission settings" },
+): { extra: KvNode[]; kind: BlockKind; where: Where }[] {
+	const out: { extra: KvNode[]; kind: BlockKind; where: Where }[] = [
+		{ extra: mission.extra, kind: "schedule", where: { name: "Mission settings" } },
 	];
-	const spawner = (s: Spawner | null, where: string) => {
+	const spawner = (s: Spawner | null, where: Where) => {
 		if (s?.kind === "bot") {
 			out.push({ extra: s.extra, kind: "bot", where });
 		} else if (s?.kind === "tank") {
@@ -141,15 +192,15 @@ function extras(
 		}
 	};
 	for (const [w, wave] of mission.waves.entries()) {
-		out.push({ extra: wave.extra, kind: "wave", where: `Wave ${w + 1}` });
+		out.push({ extra: wave.extra, kind: "wave", where: waveWhere(w, wave) });
 		for (const spawn of wave.spawns) {
-			const where = `Wave ${w + 1}, ${spawnLabel(wave, spawn)}`;
+			const where = spawnWhere(w, wave, spawn);
 			out.push({ extra: spawn.extra, kind: "waveSpawn", where });
 			spawner(spawn.spawner, where);
 		}
 	}
 	for (const [m, entry] of mission.missions.entries()) {
-		const where = `Support mission ${m + 1}`;
+		const where = entryWhere(m, entry);
 		out.push({ extra: entry.extra, kind: "mission", where });
 		spawner(entry.spawner, where);
 	}
@@ -168,7 +219,7 @@ function templateNames(mission: Mission): Set<string> {
 
 function botChecks(
 	spawner: Spawner | null,
-	where: string,
+	where: Where,
 	mission: Mission
 ): Check[] {
 	if (spawner?.kind !== "bot") {
@@ -177,10 +228,7 @@ function botChecks(
 	const checks: Check[] = [];
 	const template = spawner.template.trim();
 	if (!(spawner.botClass || template)) {
-		checks.push({
-			level: "error",
-			message: `${where}: pick a class or a template`,
-		});
+		checks.push(checkAt(where, "error", "pick a class or a template"));
 	}
 	const known = templateNames(mission);
 	if (
@@ -188,49 +236,49 @@ function botChecks(
 		mission.bases.length === 0 &&
 		!known.has(template.toLowerCase())
 	) {
-		checks.push({
-			level: "error",
-			message: `${where}: template ${template} is not in this mission's templates`,
-		});
+		checks.push(
+			checkAt(
+				where,
+				"error",
+				`template ${template} is not in this mission's templates`
+			)
+		);
 	}
 	for (const [label, value] of [
 		["Health", spawner.health],
 		["Scale", spawner.scale],
 	] as const) {
 		if (!isNumberOrBlank(value)) {
-			checks.push({
-				level: "error",
-				message: `${where}: ${label} is not a number`,
-			});
+			checks.push(checkAt(where, "error", `${label} is not a number`));
 		}
 	}
 	return checks;
 }
 
 const SPAWN_NUMBERS = [
-	["TotalCount", "totalCount"],
-	["MaxActive", "maxActive"],
-	["SpawnCount", "spawnCount"],
-	["WaitBeforeStarting", "waitBeforeStarting"],
-	["WaitBetweenSpawns", "waitBetweenSpawns"],
-	["TotalCurrency", "totalCurrency"],
+	["How many", "totalCount"],
+	["Alive at once", "maxActive"],
+	["Arrive together", "spawnCount"],
+	["First wait", "waitBeforeStarting"],
+	["Wait between groups", "waitBetweenSpawns"],
+	["Credits", "totalCurrency"],
 ] as const;
 
 function spawnChecks(
 	spawn: WaveSpawn,
-	where: string,
+	where: Where,
 	mission: Mission
 ): Check[] {
 	const checks: Check[] = [];
 	const error = (message: string) => {
-		checks.push({ level: "error", message: `${where}: ${message}` });
+		checks.push(checkAt(where, "error", message));
 	};
 	if (!spawn.spawner) {
 		error("add a robot or a tank to spawn");
 	}
 	const needsWhere = spawn.spawner && spawn.spawner.kind !== "tank";
 	if (needsWhere && spawn.where.every((w) => !w.trim())) {
-		error("pick at least one spawn point (Where)");
+		error("pick at least one spawn point");
 	}
 	for (const [label, field] of SPAWN_NUMBERS) {
 		if (!isNumberOrBlank(spawn[field])) {
@@ -240,14 +288,17 @@ function spawnChecks(
 	const spawnCount = Number(spawn.spawnCount || 1);
 	const maxActive = Number(spawn.maxActive || 999);
 	if (spawnCount > maxActive) {
-		error("SpawnCount is above MaxActive, so nothing ever spawns");
+		error("more arrive together than may be alive at once, so nothing spawns");
 	}
 	const total = Number(spawn.totalCount || 0);
 	if (total > 0 && spawnCount > 0 && total % spawnCount !== 0) {
-		checks.push({
-			level: "warning",
-			message: `${where}: TotalCount is not a multiple of SpawnCount; the last group spawns short`,
-		});
+		checks.push(
+			checkAt(
+				where,
+				"warning",
+				"the total does not divide by how many arrive together, so the last group is smaller"
+			)
+		);
 	}
 	return [...checks, ...botChecks(spawn.spawner, where, mission)];
 }
@@ -256,39 +307,36 @@ function spawnChecks(
 export function checkMission(mission: Mission): Check[] {
 	const checks: Check[] = [];
 	if (!mission.map.trim()) {
-		checks.push({ level: "error", message: "Pick the map the mission is for" });
+		checks.push(missionError("Pick the map the mission is for"));
 	}
 	if (mission.waves.length === 0) {
-		checks.push({ level: "error", message: "Add at least one wave" });
+		checks.push(missionError("Add at least one wave"));
 	}
 	for (const [w, wave] of mission.waves.entries()) {
 		if (wave.spawns.length === 0) {
-			checks.push({ level: "error", message: `Wave ${w + 1} spawns nothing` });
+			checks.push(checkAt(waveWhere(w, wave), "error", "sends nothing yet"));
 		}
 		for (const spawn of wave.spawns) {
-			checks.push(
-				...spawnChecks(
-					spawn,
-					`Wave ${w + 1}, ${spawnLabel(wave, spawn)}`,
-					mission
-				)
-			);
+			checks.push(...spawnChecks(spawn, spawnWhere(w, wave, spawn), mission));
 		}
 	}
 	for (const [m, entry] of mission.missions.entries()) {
-		const where = `Support mission ${m + 1}`;
+		const where = entryWhere(m, entry);
 		if (!entry.spawner) {
-			checks.push({ level: "error", message: `${where}: add a robot to send` });
+			checks.push(checkAt(where, "error", "add a robot to send"));
 		}
 		checks.push(...botChecks(entry.spawner, where, mission));
 	}
 	if (!mission.needsRafmod) {
 		for (const { extra, kind, where } of extras(mission)) {
 			for (const key of nonStockKeys(kind, extra)) {
-				checks.push({
-					level: "warning",
-					message: `${where}: ${key} is not a stock key. Turn on Needs rafmod if it is a rafmod key.`,
-				});
+				checks.push(
+					checkAt(
+						where,
+						"warning",
+						`${key} is not a stock key. Turn on Needs rafmod if it is a rafmod key.`
+					)
+				);
 			}
 		}
 	}

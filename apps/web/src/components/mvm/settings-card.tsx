@@ -1,7 +1,7 @@
 "use client";
 
-// The mission's own settings (#919): name, map, money, respawn, the #base
-// template files, its own templates, and rafmod.
+// The mission's own settings (#919, #1303): name, map, money, respawn, and in
+// a fold the #base template files, its own templates and other keys.
 
 import {
 	Card,
@@ -10,27 +10,130 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import { cn } from "@hype/ui/lib/utils";
 
 import { type Mission, STOCK_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
 
-import {
-	KvField,
-	ListField,
-	PickField,
-	TextField,
-	ToggleField,
-} from "./fields";
-
-const OTHER_MAP = "other";
-const MAP_OPTIONS = [
-	...STOCK_MVM_MAPS.map((map) => ({ label: map, value: map })),
-	{ label: "Another map", value: OTHER_MAP },
-];
+import { ChipField, TypedName } from "./chip-field";
+import { Fold, Hint, KvField, TextField, ToggleField } from "./fields";
+import { NumberField } from "./number-field";
 
 const isStockMap = (map: string) =>
 	(STOCK_MVM_MAPS as readonly string[]).includes(map);
 const isStockBase = (base: string) =>
 	(STOCK_BASES as readonly string[]).includes(base);
+
+/** "mvm_ghost_town" to "Ghost Town". */
+const mapLabel = (map: string) =>
+	map
+		.replace("mvm_", "")
+		.split("_")
+		.map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+		.join(" ");
+
+/** Valve's maps as pictures; any other map by its name. */
+function MapField({
+	map,
+	onChange,
+}: {
+	map: string;
+	onChange: (map: string) => void;
+}) {
+	const other = map.trim() !== "" && !isStockMap(map);
+	return (
+		<fieldset className="grid min-w-0 gap-2" data-map-picker="">
+			<legend className="mb-2 font-medium text-sm leading-none">Map</legend>
+			<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+				{STOCK_MVM_MAPS.map((stock) => {
+					const on = map === stock;
+					return (
+						<button
+							aria-pressed={on}
+							className={cn(
+								"grid min-w-0 overflow-hidden rounded-xl text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
+								on
+									? "bg-brand/20 ring-2 ring-brand"
+									: "bg-tint hover:bg-tint-strong"
+							)}
+							key={stock}
+							onClick={() => onChange(stock)}
+							type="button"
+						>
+							{/* biome-ignore lint/performance/noImgElement: a small map picture from public/, served as it is */}
+							<img
+								alt=""
+								className="aspect-video w-full object-cover"
+								decoding="async"
+								height={180}
+								loading="lazy"
+								src={`/servers/stock/${stock}.webp`}
+								width={320}
+							/>
+							<span className="truncate px-2.5 py-2 font-medium text-sm">
+								{mapLabel(stock)}
+							</span>
+						</button>
+					);
+				})}
+			</div>
+			<div className="flex flex-wrap items-center gap-2">
+				{other ? (
+					<span className="rounded-lg bg-brand/20 px-2.5 py-1.5 font-medium text-sm ring-2 ring-brand">
+						{map}
+					</span>
+				) : null}
+				<TypedName label="Another map" onAdd={onChange} />
+			</div>
+		</fieldset>
+	);
+}
+
+/** The #base lines: TF2's own files as switches, others as chips. */
+function BasesField({
+	bases,
+	onChange,
+}: {
+	bases: readonly string[];
+	onChange: (bases: string[]) => void;
+}) {
+	const others = bases.filter((base) => !isStockBase(base));
+	const setBase = (base: string, on: boolean) =>
+		onChange(
+			on
+				? [
+						...STOCK_BASES.filter((b) => b === base || bases.includes(b)),
+						...others,
+					]
+				: bases.filter((b) => b !== base)
+		);
+	return (
+		<div className="grid gap-4">
+			<div className="grid gap-1">
+				<p className="font-medium text-sm">Robot files the server reads</p>
+				<Hint>TF2's ready robots come from the first two.</Hint>
+			</div>
+			<div className="grid gap-3 sm:grid-cols-2">
+				{STOCK_BASES.map((base) => (
+					<ToggleField
+						checked={bases.includes(base)}
+						key={base}
+						label={base}
+						onChange={(on) => setBase(base, on)}
+					/>
+				))}
+			</div>
+			<ChipField
+				addLabel="Another file"
+				label="Other files on the server"
+				onChange={(more) =>
+					onChange([...STOCK_BASES.filter((b) => bases.includes(b)), ...more])
+				}
+				options={[]}
+				value={others}
+			/>
+		</div>
+	);
+}
 
 export function SettingsCard({
 	mission,
@@ -40,19 +143,6 @@ export function SettingsCard({
 	onChange: (mission: Mission) => void;
 }) {
 	const set = (patch: Partial<Mission>) => onChange({ ...mission, ...patch });
-	const stockMap = isStockMap(mission.map);
-	const otherBases = mission.bases.filter((base) => !isStockBase(base));
-	const setBase = (base: string, on: boolean) =>
-		set({
-			bases: on
-				? [
-						...STOCK_BASES.filter(
-							(b) => b === base || mission.bases.includes(b)
-						),
-						...otherBases,
-					]
-				: mission.bases.filter((b) => b !== base),
-		});
 	const templateNames = mission.templates.map((node) => node.key);
 	return (
 		<Card>
@@ -62,37 +152,26 @@ export function SettingsCard({
 					The server loads it as a .pop file named after the map.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="grid gap-4">
-				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					<TextField
-						label="Mission name"
-						onChange={(name) => set({ name })}
-						value={mission.name}
-					/>
-					<PickField
-						label="Map"
-						onChange={(value) => set({ map: value === OTHER_MAP ? "" : value })}
-						options={MAP_OPTIONS}
-						value={stockMap ? mission.map : OTHER_MAP}
-					/>
-					{stockMap ? null : (
-						<TextField
-							label="Map name"
-							onChange={(map) => set({ map: map.trim() })}
-							placeholder="mvm_example_rc1"
-							value={mission.map}
-						/>
-					)}
-					<TextField
+			<CardContent className="grid min-w-0 gap-6">
+				<TextField
+					label="Mission name"
+					onChange={(name) => set({ name })}
+					value={mission.name}
+				/>
+				<MapField map={mission.map} onChange={(map) => set({ map })} />
+				<div className="grid gap-4 sm:grid-cols-2">
+					<NumberField
 						label="Starting credits"
-						numeric
 						onChange={(startingCurrency) => set({ startingCurrency })}
+						range={{ min: 0, step: 50 }}
+						slider={{ max: 5000, min: 0, step: 50 }}
 						value={mission.startingCurrency}
 					/>
-					<TextField
-						label="Respawn wave time (s)"
-						numeric
+					<NumberField
+						hint="Seconds."
+						label="Respawn time"
 						onChange={(respawnWaveTime) => set({ respawnWaveTime })}
+						slider={{ max: 30, min: 0, step: 1 }}
 						value={mission.respawnWaveTime}
 					/>
 				</div>
@@ -126,52 +205,32 @@ export function SettingsCard({
 						onChange={(needsRafmod) => set({ needsRafmod })}
 					/>
 				</div>
-				<fieldset className="grid gap-3">
-					<legend className="mb-1.5 font-medium text-sm">
-						Template files (#base)
-					</legend>
-					<div className="grid gap-3 sm:grid-cols-2">
-						{STOCK_BASES.map((base) => (
-							<ToggleField
-								checked={mission.bases.includes(base)}
-								key={base}
-								label={base}
-								onChange={(on) => setBase(base, on)}
-							/>
-						))}
-					</div>
-					<ListField
-						hint="Other files on the server, split by commas"
-						label="More #base files"
-						onChange={(more) =>
-							set({
-								bases: [
-									...STOCK_BASES.filter((b) => mission.bases.includes(b)),
-									...more,
-								],
-							})
-						}
-						placeholder="robot_gatebot.pop"
-						value={otherBases}
+				<Fold
+					count={mission.templates.length + mission.extra.length}
+					title="Templates, files and other keys"
+				>
+					<BasesField
+						bases={mission.bases}
+						onChange={(bases) => set({ bases })}
 					/>
-				</fieldset>
-				<KvField
-					hint={
-						templateNames.length > 0
-							? `Templates: ${templateNames.join(", ")}`
-							: "Your own robot templates, one block each, used by a robot's Template field."
-					}
-					label="Templates"
-					nodes={mission.templates}
-					onChange={(templates) => set({ templates })}
-					rows={6}
-				/>
-				<KvField
-					hint="AddSentryBusterWhenDamageDealtExceeds, PeriodicSpawn and rafmod's mission keys such as ExtraSpawnPoint or PointTemplates."
-					label="Other mission keys"
-					nodes={mission.extra}
-					onChange={(extra) => set({ extra })}
-				/>
+					<KvField
+						hint={
+							templateNames.length > 0
+								? `Templates: ${templateNames.join(", ")}`
+								: "Your own robot templates, one block each. They show in the robot grid."
+						}
+						label="Templates"
+						nodes={mission.templates}
+						onChange={(templates) => set({ templates })}
+						rows={6}
+					/>
+					<KvField
+						hint="AddSentryBusterWhenDamageDealtExceeds, PeriodicSpawn and rafmod's mission keys such as ExtraSpawnPoint or PointTemplates."
+						label="Other mission keys"
+						nodes={mission.extra}
+						onChange={(extra) => set({ extra })}
+					/>
+				</Fold>
 			</CardContent>
 		</Card>
 	);

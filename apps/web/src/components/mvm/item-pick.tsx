@@ -1,10 +1,10 @@
 "use client";
 
-// Robot items from the TF2 item list (#919) in the site's shared item picker
-// (#937): searched on the server by name and narrowed to the robot's class
-// when it has one. A pick writes the item's name, which is how a .pop file
-// names it. Stock weapons are listed but not picked: the item schema calls
-// them TF_WEAPON_ names, and every robot carries its class's stock already.
+// Robot items from the TF2 item list (#919, #1303) in the site's shared item
+// picker (#937): searched on the server by name and narrowed to the robot's
+// class when it has one. A pick writes the item's name, which is how a .pop
+// file names it. A robot carries its class's stock weapons already, so those
+// are picked only to put attributes on them, by their TF_WEAPON_ name.
 
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
 import {
@@ -13,27 +13,17 @@ import {
 } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { SearchIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import type { PickerItem } from "@/components/items/picker/model";
-import type { BotClass } from "@/lib/mvm/mission";
+import { stockWeaponName } from "@/lib/mvm/stock-weapons";
 import { searchCatalog } from "@/lib/tf2/trading";
 
-import { ListField, TextField } from "./fields";
-
-const CLASS_IDS: Readonly<Record<BotClass, TfClass>> = {
-	Demoman: "demoman",
-	Engineer: "engineer",
-	Heavyweapons: "heavy",
-	Medic: "medic",
-	Pyro: "pyro",
-	Scout: "scout",
-	Sniper: "sniper",
-	Soldier: "soldier",
-	Spy: "spy",
-};
+import { TypedName } from "./chip-field";
+import { TOUCH_ICON, TOUCH_ROW } from "./fields";
+import { ItemPicture, itemKey, useItemLook } from "./item-picture";
 
 /** The server's name search takes up to 60 characters. */
 const MAX_SEARCH = 60;
@@ -51,21 +41,33 @@ function isStock(defindex: number): boolean {
 	);
 }
 
+type Kind = "all" | "cosmetic" | "weapon";
+const KINDS: readonly { label: string; value: Kind }[] = [
+	{ label: "All", value: "all" },
+	{ label: "Weapons", value: "weapon" },
+	{ label: "Hats", value: "cosmetic" },
+];
+
 interface RobotPickerItem extends PickerItem {
-	catalog: CatalogItem;
+	/** The name the .pop file gets. */
+	written: string;
 }
 
-const pickerItem = (catalog: CatalogItem): RobotPickerItem => ({
-	blocked: isStock(catalog.defindex)
-		? "A stock weapon: every robot of the class carries it already."
-		: null,
-	catalog,
-	id: String(catalog.defindex),
-	image: catalog.iconUrl,
-	name: catalog.name,
-	quality: "",
-	type: catalog.kind === "weapon" ? "Weapon" : "Cosmetic",
-});
+function pickerItem(catalog: CatalogItem, stock: boolean): RobotPickerItem {
+	const schema = stock ? stockWeaponName(catalog.defindex) : null;
+	return {
+		blocked:
+			isStock(catalog.defindex) && !schema
+				? "A stock weapon: every robot of the class carries it already."
+				: null,
+		id: String(catalog.defindex),
+		image: catalog.iconUrl,
+		name: catalog.name,
+		quality: "",
+		type: catalog.kind === "weapon" ? "Weapon" : "Cosmetic",
+		written: schema ?? catalog.name,
+	};
+}
 
 const wearable = (item: CatalogItem) =>
 	item.kind === "weapon" || item.kind === "cosmetic";
@@ -80,47 +82,51 @@ function resultNote(q: string, count: number | undefined): string | null {
 }
 
 function RobotItemDialog({
-	botClass,
+	cls,
 	description,
 	names,
 	onOpenChange,
 	onToggle,
 	open,
+	stock = false,
 	title,
 }: {
-	botClass: BotClass | "";
+	cls: TfClass | null;
 	description: string;
-	/** The item names the robot has: their tiles show as picked. */
+	/** The item names picked so far: their tiles show as picked. */
 	names: readonly string[];
 	onOpenChange: (open: boolean) => void;
 	onToggle: (name: string) => void;
 	open: boolean;
+	/** Whether stock weapons can be picked. */
+	stock?: boolean;
 	title: string;
 }) {
 	const [q, setQ] = useState("");
-	const cls = botClass ? CLASS_IDS[botClass] : undefined;
+	const [kind, setKind] = useState<Kind>("all");
 	const found = useQuery({
 		enabled: open,
 		queryFn: () =>
 			searchCatalog({
-				class: cls,
+				class: cls ?? undefined,
+				kind: kind === "all" ? undefined : kind,
 				limit: MAX_CATALOG_RESULTS,
 				q: q || undefined,
 			}),
-		queryKey: ["tf2", "missions", "items", cls ?? "all", q],
+		queryKey: ["tf2", "missions", "items", cls ?? "all", kind, q],
 		staleTime: 5 * 60_000,
 	});
 	const items = useMemo(
-		() => found.data?.filter(wearable).map(pickerItem),
-		[found.data]
-	);
-	const picked = useMemo(
 		() =>
-			(items ?? [])
-				.filter((item) => names.includes(item.name))
-				.map((item) => item.id),
-		[items, names]
+			found.data?.filter(wearable).map((item) => pickerItem(item, stock)),
+		[found.data, stock]
 	);
+	const picked = useMemo(() => {
+		const keys = new Set(names.map(itemKey));
+		return (items ?? [])
+			.filter((item) => keys.has(itemKey(item.written)))
+			.map((item) => item.id);
+	}, [items, names]);
 	const note = resultNote(q, found.data?.length);
 	return (
 		<ItemPickerDialog
@@ -135,110 +141,162 @@ function RobotItemDialog({
 			onOpenChange={onOpenChange}
 			onRetry={() => found.refetch()}
 			onSearch={(search) => setQ(search.trim().slice(0, MAX_SEARCH))}
-			onToggle={(item) => onToggle(item.name)}
+			onToggle={(item) => onToggle(item.written)}
 			open={open}
 			picked={picked}
 			title={title}
 			toolbar={
-				note ? <p className="text-muted-foreground text-xs">{note}</p> : null
+				<div className="grid gap-2">
+					<div className="flex flex-wrap gap-1">
+						{KINDS.map((entry) => (
+							<Button
+								aria-pressed={entry.value === kind}
+								className={TOUCH_ROW}
+								key={entry.value}
+								onClick={() => setKind(entry.value)}
+								size="sm"
+								variant={entry.value === kind ? "default" : "outline"}
+							>
+								{entry.label}
+							</Button>
+						))}
+					</div>
+					{note ? (
+						<p className="text-muted-foreground text-xs">{note}</p>
+					) : null}
+				</div>
 			}
 		/>
 	);
 }
 
-/** The robot's items, typed or picked from the TF2 item list. */
+/** One thing the robot has, with its picture and a button that takes it off. */
+function ItemTile({
+	cls,
+	name,
+	onRemove,
+}: {
+	cls: TfClass | null;
+	name: string;
+	onRemove: () => void;
+}) {
+	const look = useItemLook(name, cls);
+	return (
+		<li className="flex min-w-0 items-center gap-2 rounded-lg bg-tint p-1">
+			<ItemPicture className="bg-transparent" cls={cls} name={name} />
+			<span className="min-w-0 truncate font-medium text-sm">{look.name}</span>
+			<Button
+				aria-label={`Take off ${look.name}`}
+				className={TOUCH_ICON}
+				onClick={onRemove}
+				size="icon-sm"
+				variant="ghost"
+			>
+				<XIcon />
+			</Button>
+		</li>
+	);
+}
+
+/** The robot's weapons and hats, picked from the TF2 item list. */
 export function ItemsField({
-	botClass,
+	cls,
 	items,
 	onChange,
 }: {
-	botClass: BotClass | "";
+	cls: TfClass | null;
 	items: readonly string[];
 	onChange: (items: string[]) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	const worn = items.filter((item) => item.trim());
+	const has = (name: string) =>
+		worn.some((item) => itemKey(item) === itemKey(name));
+	const remove = (name: string) =>
+		onChange(worn.filter((item) => itemKey(item) !== itemKey(name)));
 	const toggle = (name: string) =>
-		onChange(
-			items.includes(name)
-				? items.filter((item) => item !== name)
-				: [...items.filter(Boolean), name]
-		);
+		has(name) ? remove(name) : onChange([...worn, name]);
 	return (
-		<div className="grid gap-2">
-			<ListField
-				hint="Item names as the item schema writes them, split by commas"
-				label="Items"
-				onChange={onChange}
-				placeholder="The Black Box, Bonk Helm"
-				value={items}
-			/>
-			<Button
-				className="justify-self-start"
-				onClick={() => setOpen(true)}
-				size="sm"
-				variant="outline"
-			>
-				<SearchIcon data-icon="inline-start" />
-				Pick items
-			</Button>
+		<fieldset className="grid min-w-0 gap-2" data-item-picker="">
+			<legend className="mb-2 font-medium text-sm leading-none">
+				Weapons and hats
+			</legend>
+			{worn.length > 0 ? (
+				<ul className="flex flex-wrap gap-1.5">
+					{[...new Set(worn)].map((name) => (
+						<ItemTile
+							cls={cls}
+							key={name}
+							name={name}
+							onRemove={() => remove(name)}
+						/>
+					))}
+				</ul>
+			) : (
+				<p className="text-muted-foreground text-sm">
+					Stock weapons, or what its template gives it.
+				</p>
+			)}
+			<div className="flex flex-wrap items-center gap-1">
+				<Button
+					className={TOUCH_ROW}
+					onClick={() => setOpen(true)}
+					variant="outline"
+				>
+					<PlusIcon data-icon="inline-start" />
+					Pick items
+				</Button>
+				<TypedName
+					label="Add by name"
+					onAdd={(name) => {
+						if (!has(name)) {
+							onChange([...worn, name]);
+						}
+					}}
+				/>
+			</div>
 			<RobotItemDialog
-				botClass={botClass}
-				description={
-					botClass
-						? `${botClass === "Heavyweapons" ? "Heavy" : botClass} items. Tap one to give it to the robot, tap again to take it off.`
-						: "Every class's items, as the template sets the class. Tap one to give it to the robot, tap again to take it off."
-				}
-				names={items}
+				cls={cls}
+				description="Tap one to give it to the robot, tap again to take it off."
+				names={worn}
 				onOpenChange={setOpen}
 				onToggle={toggle}
 				open={open}
-				title="Robot items"
+				title="Weapons and hats"
 			/>
-		</div>
+		</fieldset>
 	);
 }
 
-/** The item a set of item attributes is for, typed or picked. */
-export function ItemNameField({
-	botClass,
-	onChange,
-	value,
+/** Picks the one item a set of attributes goes on, stock weapons too. */
+export function AttributeItemDialog({
+	cls,
+	names,
+	onOpenChange,
+	onPick,
+	open,
 }: {
-	botClass: BotClass | "";
-	onChange: (item: string) => void;
-	value: string;
+	cls: TfClass | null;
+	names: readonly string[];
+	onOpenChange: (open: boolean) => void;
+	onPick: (name: string) => void;
+	open: boolean;
 }) {
-	const [open, setOpen] = useState(false);
 	return (
-		<div className="flex min-w-0 flex-1 items-end gap-2">
-			<div className="min-w-0 flex-1">
-				<TextField
-					label="Item attributes for"
-					onChange={onChange}
-					placeholder="TF_WEAPON_ROCKETLAUNCHER"
-					value={value}
-				/>
-			</div>
-			<Button
-				aria-label="Pick the item"
-				onClick={() => setOpen(true)}
-				size="icon"
-				variant="outline"
-			>
-				<SearchIcon />
-			</Button>
-			<RobotItemDialog
-				botClass={botClass}
-				description="Tap the item these attributes go on. Stock weapons take their TF_WEAPON_ name, typed in the field."
-				names={value ? [value] : []}
-				onOpenChange={setOpen}
-				onToggle={(name) => {
-					onChange(name);
-					setOpen(false);
-				}}
-				open={open}
-				title="Item attributes for"
-			/>
-		</div>
+		<RobotItemDialog
+			cls={cls}
+			description="Tap the weapon or hat to change."
+			names={names}
+			onOpenChange={onOpenChange}
+			onToggle={(name) => {
+				onOpenChange(false);
+				if (!names.some((other) => itemKey(other) === itemKey(name))) {
+					onPick(name);
+				}
+			}}
+			open={open}
+			stock
+			title="Which item?"
+		/>
 	);
 }

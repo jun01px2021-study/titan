@@ -77,7 +77,7 @@ function MissionRow({
 		mine ? VISIBILITY_NAMES[mission.visibility] : null,
 	].filter(Boolean);
 	return (
-		<li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border p-3">
+		<li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-tint p-3">
 			<div className="grid min-w-0 flex-1 gap-1">
 				<p className="truncate font-medium text-sm">{mission.name}</p>
 				<p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
