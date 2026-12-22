@@ -7,13 +7,15 @@
 // answers on FastDL.
 //
 // The Upgrade Station Music (#1448, titan-effects upgrademusic.sp) is TF2's own
-// unused track: the game plays the copy every player already has, and the file
-// on FastDL (stock-sound-previews.yml) is only for the site's play button.
+// unused track. The game plays the copy every player already has, so it needs no
+// file on FastDL and the site has nothing to play (STOCK_SOUNDS in the web's
+// lib/item-sound-packs.ts).
 import {
 	ensureSoundItems,
 	type Fetcher,
 	type SoundItemDef,
 } from "./meme-sounds";
+import { ensureReleasedItems } from "./released-items";
 
 /** Legacy ids 4050-4052, between the meme sounds (4040-4049, 4056-4059). */
 export const MUSIC_ITEM_FIRST_ID = 4050;
@@ -80,8 +82,19 @@ export const MUSIC_ITEMS: SoundItemDef[] = [
 	...CAROLS.map(([carol, fn], i) => spawnCarol(CAROL_FIRST_ID + i, carol, fn)),
 ];
 
-/** Adds the music items whose files are on FastDL (ensureSoundItems). */
-export const ensureMusicItems = (
+/** Whether the game plays the item from TF2's own files. */
+const isStockTrack = (item: SoundItemDef): boolean =>
+	item.function === UPGRADE_MACHINE_FUNCTION;
+
+/**
+ * Adds the music items the catalog is missing: the stock track at once, the
+ * others when their files are on FastDL (ensureSoundItems).
+ */
+export async function ensureMusicItems(
 	items: readonly SoundItemDef[] = MUSIC_ITEMS,
 	fetcher: Fetcher = fetch
-): Promise<number> => ensureSoundItems(items, fetcher);
+): Promise<number> {
+	const stock = await ensureReleasedItems(items.filter(isStockTrack));
+	const custom = items.filter((item) => !isStockTrack(item));
+	return stock + (await ensureSoundItems(custom, fetcher));
+}

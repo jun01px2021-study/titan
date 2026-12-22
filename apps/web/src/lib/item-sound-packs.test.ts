@@ -108,6 +108,18 @@ describe("voice packs", () => {
 	});
 });
 
+describe("stock sounds", () => {
+	test("TF2's own upgrade station track has no player (#1448)", () => {
+		const fn = "tf_music_upgrade_machine";
+		expect(isStockSound(81, fn)).toBe(true);
+		expect(itemSound("Upgrade Station Music", `${fn},60.43`)).toBeNull();
+		// A custom track of the same type still plays.
+		expect(itemSound("Upgrade Station Music", "my_track,30")?.url).toBe(
+			"/item-sounds/81/my_track.mp3"
+		);
+	});
+});
+
 describe("sound routes", () => {
 	test("serve item sounds and pack lines", () => {
 		expect(servableSound("6", "748.mp3")).toEqual({

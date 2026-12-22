@@ -1,7 +1,7 @@
 // Music items (#305, #932): the Christmas carols as Spawn and Dispenser Music,
 // on sale only once its file is on FastDL, offered for download by the game
 // and credited next to the files. The Upgrade Station Music (#1448) is a stock
-// TF2 track: nothing to download, only its site preview is on FastDL.
+// TF2 track: nothing to download, so it goes on sale without that check.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -73,12 +73,13 @@ describe("music items (#305)", () => {
 	});
 
 	test("the FastDL file is the packed sound the game plays", () => {
-		const urls = FIRST_ITEMS.map((i) => fastDlUrl(i)).sort();
+		const urls = FIRST_ITEMS.filter((i) => CUSTOM.includes(i))
+			.map((i) => fastDlUrl(i))
+			.sort();
 		const base = "https://zeus.titan.tf/tf/sound/Titan2.1/Content/Items";
 		expect(urls).toEqual([
 			`${base}/22/xmas_jingle_bells.mp3.bz2`,
 			`${base}/78/xmas_jingle_bells.mp3.bz2`,
-			`${base}/81/tf_music_upgrade_machine.mp3.bz2`,
 		]);
 	});
 
@@ -103,10 +104,17 @@ describe("music items (#305)", () => {
 		expect(read(`${effects}/voice.sp`)).not.toContain(name);
 	});
 
-	test("ensure adds an item only once its file is on FastDL", async () => {
+	test("ensure adds the stock track at once, the others once their file is on FastDL", async () => {
 		const calls: string[] = [];
-		expect(await ensureMusicItems(FIRST_ITEMS, fakeFastDl([], calls))).toBe(0);
-		expect(calls).toHaveLength(3);
+		expect(await ensureMusicItems(FIRST_ITEMS, fakeFastDl([], calls))).toBe(1);
+		expect(
+			await StoreItemModel.countDocuments({
+				...shopCatalogFilter,
+				function: UPGRADE_MACHINE_FUNCTION,
+				type: "Upgrade Station Music",
+			})
+		).toBe(1);
+		expect(calls).toHaveLength(2);
 		const spawn = fakeFastDl(["78/xmas_jingle_bells"]);
 		expect(await ensureMusicItems(FIRST_ITEMS, spawn)).toBe(1);
 		const added = await StoreItemModel.findOne({
@@ -119,13 +127,9 @@ describe("music items (#305)", () => {
 				legacyId: MUSIC_ITEM_FIRST_ID,
 			})
 		).toBe(1);
-		const all = fakeFastDl([
-			"78/xmas_jingle_bells",
-			"22/xmas_jingle_bells",
-			"81/tf_music_upgrade_machine",
-		]);
+		const both = fakeFastDl(["78/xmas_jingle_bells", "22/xmas_jingle_bells"]);
 		calls.length = 0;
-		expect(await ensureMusicItems(FIRST_ITEMS, all)).toBe(2);
+		expect(await ensureMusicItems(FIRST_ITEMS, both)).toBe(1);
 		expect(await ensureMusicItems(FIRST_ITEMS, fakeFastDl([], calls))).toBe(0);
 		expect(calls).toHaveLength(0);
 	});
