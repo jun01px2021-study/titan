@@ -8,12 +8,14 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
 	LEGACY_BADGE_TITAN1,
 	LEGACY_BADGE_TITAN2,
+	LEGACY_BADGE_TITAN3,
 } from "@hype/contracts/flair-catalog";
 import {
 	FlairUnlockModel,
 	LegacyVeteranModel,
 	mongoose,
 	ProfileModel,
+	UserModel,
 } from "@hype/db";
 
 import { loadAuthors as loadChatAuthors } from "../chat/authors";
@@ -106,6 +108,32 @@ describe("ownership", () => {
 			{ id: LEGACY_BADGE_TITAN1, year: null },
 			{ id: LEGACY_BADGE_TITAN2, year: null },
 		]);
+	});
+
+	test("a Titan 3 number gives the Titan 3 medal, next to any older one (#1430)", async () => {
+		const [newcomer, veteran] = [await player(), await player(null)];
+		await UserModel.updateOne(
+			{ _id: newcomer.userId },
+			{ $set: { steamId: newcomer.steamId, titan3Number: 1 } }
+		);
+		await UserModel.updateOne(
+			{ _id: veteran.userId },
+			{ $set: { steamId: veteran.steamId, titan3Number: 2 } }
+		);
+		expect(await heldLegacyBadges(newcomer.steamId)).toEqual([
+			{ id: LEGACY_BADGE_TITAN3, year: null },
+		]);
+		expect(await ownsFlair(newcomer.steamId, LEGACY_BADGE_TITAN2)).toBe(false);
+		expect(
+			await equipFlair(newcomer.steamId, "badge", LEGACY_BADGE_TITAN3)
+		).toEqual({ equipped: { badge: LEGACY_BADGE_TITAN3 } });
+		const owned = await ownedFlairIds(veteran.steamId);
+		expect([...owned.ids].sort()).toEqual([
+			LEGACY_BADGE_TITAN1,
+			LEGACY_BADGE_TITAN2,
+			LEGACY_BADGE_TITAN3,
+		]);
+		expect(owned.badge?.id).toBe(LEGACY_BADGE_TITAN1);
 	});
 
 	test("a player who was not on Titan 2 owns none", async () => {

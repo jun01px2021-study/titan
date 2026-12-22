@@ -29,7 +29,7 @@ import { formatNumber } from "@/lib/format";
  *   career:<grade 0-5>:<tier 1-8>        prestige:<metal 0-4>:<stars 1-5>
  *   season:<rim>:<stars 0-5>             pass:<number|star>
  *   collector:<items|cards>:<rank 0-5>:<complete 0/1>
- *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2>
+ *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2|3>
  *   season-end:<kind>[:xmas]             season-rank:<metal>[:xmas]
  *   admin:<rank>[:<step>]                contributor-level:<1-5>
  *   donor-level:<1-5>
@@ -147,8 +147,8 @@ export const seasonRankMetal = (place: number): RankMetal =>
 export const seasonRankBadgeKey = (place: number, xmas = false): BadgeKey =>
 	`season-rank:${seasonRankMetal(place)}${xmas ? ":xmas" : ""}`;
 
-/** A legacy medal (legacy-medal.tsx): Titan 1 or Titan 2. */
-export const legacyBadgeKey = (generation: 1 | 2): BadgeKey =>
+/** A legacy medal (legacy-medal.tsx): Titan 1, 2 or 3. */
+export const legacyBadgeKey = (generation: 1 | 2 | 3): BadgeKey =>
 	`legacy:${generation}`;
 
 /**
@@ -228,7 +228,7 @@ const FAMILY_FILES: Record<string, (parts: Parts) => string | null> = {
 		return ok ? `collector-${a}-${rank}${complete ? "-complete" : ""}` : null;
 	},
 	legacy: ([a, b]) =>
-		(a === "1" || a === "2") && b === undefined ? `legacy-titan-${a}` : null,
+		int(a, 1, 3) && b === undefined ? `legacy-titan-${int(a, 1, 3)}` : null,
 	pass: ([a, b]) =>
 		(a === "number" || a === "star") && b === undefined ? `pass-${a}` : null,
 	prestige: ([a, b, c]) => {

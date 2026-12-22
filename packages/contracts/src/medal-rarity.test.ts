@@ -35,6 +35,7 @@ describe("medal rarity", () => {
 		["pass-number", "Rare"],
 		["legacy-1", "Mythic"],
 		["legacy-2", "Mythic"],
+		["legacy-3", "Uncommon"],
 	])("%s is %s", (id, quality) => {
 		expect(medalItemDef(id)?.quality as string).toBe(quality);
 	});

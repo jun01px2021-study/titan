@@ -82,6 +82,7 @@ describe("key builders", () => {
 			levelBadgeKey("pass", 12, { showNumber: false }),
 			legacyBadgeKey(1),
 			legacyBadgeKey(2),
+			legacyBadgeKey(3),
 			...KIT_MEDALS.map((m) => m.key),
 			...Array.from({ length: 30 }, (_, i) => yearsKey(i + 1)),
 		];

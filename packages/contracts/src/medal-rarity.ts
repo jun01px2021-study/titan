@@ -28,6 +28,7 @@ const TABLE: readonly (readonly [ItemQuality, readonly string[]])[] = [
 			"challenges-1",
 			"smissmas-1",
 			"secret-santa-joined",
+			"legacy-3",
 		],
 	],
 	[

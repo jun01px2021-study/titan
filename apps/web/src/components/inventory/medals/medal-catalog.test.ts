@@ -219,6 +219,17 @@ describe("medal collection", () => {
 		expect(byId(s, "legacy-2").detail).toBe("On Titan 2 from its start");
 	});
 
+	test("the Titan 3 medal is for players of Titan 3 (#1430)", () => {
+		const s: MedalSources = {
+			...none,
+			flair: { badgeYear: null, owned: ["badge-titan3"] },
+		};
+		expect(byId(s, "legacy-3").earned).toBe(true);
+		expect(byId(s, "legacy-3").model).toBe("legacy:3");
+		expect(byId(s, "legacy-2").earned).toBe(false);
+		expect(byId(none, "legacy-3").earned).toBe(false);
+	});
+
 	test("family medals follow their progress", () => {
 		const s: MedalSources = {
 			...none,

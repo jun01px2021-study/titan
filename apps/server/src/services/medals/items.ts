@@ -39,7 +39,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { heldLegacyBadge } from "../flair/legacy";
+import { heldLegacyBadges } from "../flair/legacy";
 import { createCopies } from "../inventory/item-gateway";
 import { invalidateItemCaches } from "../inventory/staff-items/audit";
 import { playerSeasons } from "../progression/seasons/standing";
@@ -127,7 +127,7 @@ export async function medalSourcesOf(
 		SeasonBadgeModel.distinct("kind", { steamId }).exec() as Promise<
 			SeasonBadgeKind[]
 		>,
-		heldLegacyBadge(steamId),
+		heldLegacyBadges(steamId),
 		medalProgress({
 			createdAt: user?.createdAt ? new Date(user.createdAt) : null,
 			steamId,
@@ -135,7 +135,7 @@ export async function medalSourcesOf(
 		}),
 	]);
 	const sources: MedalEarnSources = {
-		flair: { owned: legacy ? [legacy.id] : [] },
+		flair: { owned: legacy.map((badge) => badge.id) },
 		levels,
 		progress,
 		seasons: {

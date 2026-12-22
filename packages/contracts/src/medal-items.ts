@@ -13,7 +13,11 @@
 // Pure data and functions: web, native and the server import this file.
 import { COLLECTOR_RANKS } from "./collector-levels";
 import { CLASS_TIERS } from "./contract-time";
-import { LEGACY_BADGE_TITAN1, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
+import {
+	LEGACY_BADGE_TITAN1,
+	LEGACY_BADGE_TITAN2,
+	LEGACY_BADGE_TITAN3,
+} from "./flair-legacy";
 import type { ItemQuality } from "./items";
 import type { MedalProgress } from "./medal-progress";
 import { medalRarity } from "./medal-rarity";
@@ -60,7 +64,7 @@ export interface MedalSeasonFacts {
 
 /** What the earned rules read: the reads the collection page makes. */
 export interface MedalEarnSources {
-	/** Owned legacy flair ids (the Titan 1 and Titan 2 medals). */
+	/** Owned legacy flair ids (the Titan 1, 2 and 3 medals). */
 	flair: { owned: readonly string[] } | null;
 	levels: PlayerLevelsResponse | null;
 	progress: MedalProgress | null;
@@ -274,6 +278,9 @@ function seasonResultDefs(): MedalItemDef[] {
 		),
 		def("legacy", "legacy-2", "Titan 2 Legacy", (f) =>
 			f.legacy.has(LEGACY_BADGE_TITAN2)
+		),
+		def("legacy", "legacy-3", "Titan 3 medal", (f) =>
+			f.legacy.has(LEGACY_BADGE_TITAN3)
 		)
 	);
 	return out;

@@ -2118,6 +2118,24 @@
 		"bytes": 400968
 	},
 	{
+		"file": "legacy-titan-3.glb",
+		"badge": "legacy:3",
+		"clasp": {
+			"at": [
+				0,
+				1.24,
+				0.1132
+			],
+			"color": "oklch(0.34 0.08 292)",
+			"font": "Mona Sans 800, width 120%",
+			"size": 0.2545,
+			"text": "TITAN 3"
+		},
+		"family": "legacy",
+		"name": "Titan 3 Medal",
+		"bytes": 400116
+	},
+	{
 		"file": "pass-number.glb",
 		"badge": "pass:number",
 		"family": "pass",

@@ -24,6 +24,7 @@ import {
 	isSoldFlairKind,
 	LEGACY_BADGE_TITAN1,
 	LEGACY_BADGE_TITAN2,
+	LEGACY_BADGE_TITAN3,
 	SEASON_FLAIR,
 	SOLD_FLAIR_KINDS,
 	seasonOpen,
@@ -73,7 +74,7 @@ describe("flair catalogue", () => {
 			nameStyle: 6,
 			nameplate: 6,
 		});
-		expect(FLAIR).toHaveLength(117);
+		expect(FLAIR).toHaveLength(118);
 		expect(FLAIR.filter(regular)).toHaveLength(97);
 	});
 
@@ -219,6 +220,7 @@ describe("flair catalogue", () => {
 		expect(flairOfKind("badge").map((i) => i.id)).toEqual([
 			LEGACY_BADGE_TITAN1,
 			LEGACY_BADGE_TITAN2,
+			LEGACY_BADGE_TITAN3,
 		]);
 		expect(SOLD_FLAIR_KINDS).toEqual(FLAIR_KINDS.filter((k) => k !== "badge"));
 		expect(isSoldFlairKind("badge")).toBe(false);
