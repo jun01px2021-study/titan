@@ -4,6 +4,12 @@
 // was in flight, and the spread and safety-net refreshes. What a response
 // holds is applied by snapshot_cache.sp.
 
+/**
+ * The live sections in memory (g_Sections) are one complete answer that came
+ * with an ETag, so a 304 on it leaves nothing out (#1501).
+ */
+static bool s_bWhole[MAXPLAYERS + 1];
+
 /** The kv key of the player's snapshot ETag. */
 static void Players_EtagKey(const char[] steamid, char[] key, int maxlen)
 {
@@ -20,7 +26,12 @@ static void Players_AppendListItem(char[] list, int maxlen, const char[] item)
 	StrCat(list, maxlen, item);
 }
 
-/** GET /players/:id/snapshot (If-None-Match on full fetches). sections "" = all. */
+/**
+ * GET /players/:id/snapshot. sections "" = all, with If-None-Match only when
+ * the whole answer it names is still in memory: a 304 brings no live sections,
+ * so after a load from the SQLite cache (or stubs from before the session)
+ * nothing with a rule could count (#1501).
+ */
 void Players_FetchSnapshot(int client, const char[] sections)
 {
 	if (!Players_HasSession(client) || g_bSnapshotInFlight[client])
@@ -42,7 +53,7 @@ void Players_FetchSnapshot(int client, const char[] sections)
 	{
 		request.AppendQueryParam("sections", "%s", sections);
 	}
-	else
+	else if (s_bWhole[client] && g_Sections[client] != null)
 	{
 		char key[48], etag[128];
 		Players_EtagKey(g_sSteamId[client], key, sizeof(key));
@@ -113,7 +124,12 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 		return;
 	}
 	char etag[128];
-	if (full && response.GetHeader("ETag", etag, sizeof(etag)))
+	bool tagged = response.GetHeader("ETag", etag, sizeof(etag));
+	if (full || g_Sections[client] == null)
+	{
+		s_bWhole[client] = full && tagged;
+	}
+	if (full && tagged)
 	{
 		char key[48];
 		Players_EtagKey(steamid, key, sizeof(key));

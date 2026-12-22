@@ -151,7 +151,7 @@ public void TitanAPI_OnBootstrap()
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
-	Cache_Load(client);
+	Cache_OnPlayerLoaded(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)

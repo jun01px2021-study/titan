@@ -24,6 +24,7 @@ public void Progress_OnPlayerSpawn(Event event, const char[] name, bool dontBroa
 	{
 		Objective_OnSpawn(g_Tasks[client][i].st);
 	}
+	Cache_TellStuck(client);
 }
 
 public void Progress_OnRound(Event event, const char[] name, bool dontBroadcast)

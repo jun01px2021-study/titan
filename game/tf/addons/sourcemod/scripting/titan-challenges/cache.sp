@@ -106,6 +106,7 @@ void Cache_Load(int client)
 		Cache_Path(i, "filter", path, sizeof(path));
 		JSONObject filter = view_as<JSONObject>(TitanAPI_GetJSON(client, path));
 		// Loaded from cache (no live JSON): shown, but not progressed until the snapshot arrives.
+		slot.ruled = filter != null;
 		if (filter != null)
 		{
 			Objective_ReadState(filter, slot.st);
@@ -123,6 +124,28 @@ void Cache_Load(int client)
 		}
 		g_hSlots[client].PushArray(slot, sizeof(slot));
 	}
+}
+
+/**
+ * The live section now has the rule of a slot built without one: a load from
+ * the SQLite cache has no live JSON, and progress patches alone would leave
+ * the objective not counting (#1501, like #1097).
+ */
+static bool Cache_RuleArrived(int client, const ChallengeSlot slot)
+{
+	if (slot.ruled)
+	{
+		return false;
+	}
+	char path[64];
+	Cache_Path(slot.index, "filter", path, sizeof(path));
+	JSON filter = TitanAPI_GetJSON(client, path);
+	if (filter == null)
+	{
+		return false;
+	}
+	delete filter;
+	return true;
 }
 
 /** Same objectives in the same order: patch progress/pinned only (hot patches). */
@@ -145,7 +168,7 @@ void Cache_OnSectionUpdated(int client)
 		ChallengeSlot slot;
 		g_hSlots[client].GetArray(i, slot, sizeof(slot));
 		Cache_GetString(client, slot.index, "id", id, sizeof(id));
-		if (!StrEqual(id, slot.id))
+		if (!StrEqual(id, slot.id) || Cache_RuleArrived(client, slot))
 		{
 			Cache_Load(client);
 			return;

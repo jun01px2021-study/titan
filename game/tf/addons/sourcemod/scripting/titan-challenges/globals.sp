@@ -30,6 +30,7 @@ enum struct ChallengeSlot
 	int expiresAt;         // unix seconds, 0 = never
 	bool pinned;
 	bool local;            // can progress on this map / gamemode (legacy bLocal)
+	bool ruled;            // built with its rule (false: none in the live section yet, #1501)
 	bool completing;       // goal reached locally: waiting for the server
 	int filter;            // index into g_hFilters[client], -1 = none compiled
 	int classMask;         // classes it counts for (bit 1 << TFClassType), 0 = any

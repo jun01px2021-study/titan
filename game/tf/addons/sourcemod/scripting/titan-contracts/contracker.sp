@@ -174,7 +174,7 @@ void ConTracker_Main(int client, int market, bool quiet = false)
 		Format(line, sizeof(line), "%s: %s", ConTracker_IsSide(client) ? "Side contract" : "Your contract", g_Contract[client].name);
 		TitanMenu_Fit(fit, sizeof(fit), line);
 		ConTracker_State(client, state, sizeof(state));
-		Format(line, sizeof(line), "%s\n  %s", fit, state);
+		Format(line, sizeof(line), Cache_StuckHere(client) ? "%s\n  %s\n  Can't progress on this map" : "%s\n  %s", fit, state);
 		menu.AddItem("current", line);
 	}
 	if (CommandExists("sm_quest"))
@@ -295,6 +295,10 @@ void ConTracker_Active(int client)
 	Format_Expected(client, overdue, true, expected, sizeof(expected));
 	ConTracker_State(client, state, sizeof(state));
 	strcopy(details, sizeof(details), state);
+	if (Cache_StuckHere(client))
+	{
+		StrCat(details, sizeof(details), "\nCan't progress on this map"); // the panel leaves it out (#1419, #1501)
+	}
 	Contracts_AddWrapped(details, sizeof(details), "", expected);
 	StrCat(details, sizeof(details), "\n \nObjectives");
 	for (int i = 0; i < g_Contract[client].taskCount; i++)

@@ -378,14 +378,14 @@ connection ends. It survives map changes and plugin reloads. Its id is
   roles can be fetched before admin checks run):
   1. If `sessions` has a row for this SteamID64 with the same `userid` and `map_end_at` set,
      this is a **map-change reconnect**: clear `map_end_at`, keep the session id, emit
-     nothing, and refresh the snapshot with `If-None-Match`.
+     nothing, and refresh the snapshot.
   2. Otherwise emit `session.start` (immediate) with
      `{ sessionId, name, country (GeoIP), ip, map, team }`, and upsert the `sessions` row.
   3. Load `snapshot_cache` rows into memory, if any, and fire
      `TitanAPI_OnPlayerLoaded(client, fromCache=true)` so cosmetics and HUD appear instantly.
-  4. `GET /players/:id/snapshot` with `If-None-Match`. On a 200, store the snapshot and fire
-     `TitanAPI_OnPlayerLoaded(client, false)`, or `TitanAPI_OnPlayerSectionUpdated` per
-     section when it was already loaded from cache.
+  4. Full `GET /players/:id/snapshot`; `If-None-Match` only while the last whole answer is in
+     memory (a 304 has no live sections, #1501). On a 200, store it and fire
+     `TitanAPI_OnPlayerLoaded(client, false)`, or `TitanAPI_OnPlayerSectionUpdated` per section.
   `TitanAPI_OnPlayerLoaded` only ever fires for a client that is **in game**. Authorization
   (and so steps 3–4) usually completes during signon, before `OnClientPutInServer`, where
   dependents reset their per-player state; a load that completed earlier is parked and fired
