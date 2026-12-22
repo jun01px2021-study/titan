@@ -103,7 +103,24 @@ Unit=titan-tf2-restart.service
 [Install]
 WantedBy=multi-user.target
 UNIT
+# StAC watch (#995): staff Discord alert when the anti-cheat unloads and stays off while the server runs.
+unit titan-stac-watch.service <<UNIT
+[Unit]
+Description=titan: tell staff when StAC is really off (game/server/stac-watch.py, titantf/titan#995)
+After=titan-tf2.service
+[Service]
+ExecStart=/usr/bin/python3 -I $R/bin/stac-watch.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=100M
+[Install]
+WantedBy=multi-user.target
+UNIT
 systemctl daemon-reload
-systemctl enable -q titan-mapfetch.service titan-tf2.service titan-tf2-update.timer titan-tf2-restart.path
-systemctl restart titan-mapfetch.service
+systemctl enable -q titan-mapfetch.service titan-tf2.service titan-tf2-update.timer titan-tf2-restart.path titan-stac-watch.service
+systemctl restart titan-mapfetch.service titan-stac-watch.service
 systemctl start titan-tf2-update.timer titan-tf2-restart.path

@@ -26,7 +26,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (every flag but root, `a`-`t`, immunity 90; nobody gets `z`, #1312) |
 | MvM missions | `tf/scripts/population` | the Machine Attacks popfiles from `game/custom/mvm/population` ([MvM x1000 server](#mvm-x1000-server)) |
 | Map helper | `/srv/titan/bin/mapfetch.py`, `titan-mapfetch.service` | maps on demand, below |
-| systemd | `titan-tf2`, `titan-mapfetch`, `titan-tf2-update.timer` | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) |
+| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-tf2-update.timer` | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) |
 
 The firewall is the cloud's (Azure NSG): UDP only on the game port (never TCP: RCON listens on
 TCP there), and SSH only from admin addresses. The script opens no ports. Any daily on/off
@@ -199,7 +199,7 @@ plugins change fire rates, speed and view angles, which a strict setting would t
 StAC logs "unloaded" with a tamper alarm whenever SourceMod reloads it. Setup copies a file only when its
 content changed, so a setup run no longer reloads StAC at the next map change, and `titan-lock` loads it
 again when it stopped after `sv_cheats` was turned on, then logs "StAC is not running: loading it again"
-(titantf/titan#995).
+(titantf/titan#995). A real unload alerts staff on Discord (`stac-watch.py`, `titan-stac-watch.service`).
 
 If a limit in `stac.cfg` is turned on, StAC's bans go to the website through `titan-admin`, not to
 `banned_user.cfg` (titantf/titan#673): 7 days for the account and the player's IP address, with a reason that starts
