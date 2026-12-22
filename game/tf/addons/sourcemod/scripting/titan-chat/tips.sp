@@ -33,22 +33,6 @@ void Tips_OnPlayerLoaded(int client, bool fromCache)
 	}
 }
 
-/** At connect, before any download (#724): logs a game that cannot download a map it lacks, so
- *  a "missing map" drop right after it is known to come from the player's own settings. */
-void Tips_OnClientConnected(int client)
-{
-	if (IsFakeClient(client)) return;
-	QueryClientConVar(client, "cl_allowdownload", OnQuery_ConnectDownload);
-	QueryClientConVar(client, "cl_downloadfilter", OnQuery_ConnectDownload);
-}
-
-public void OnQuery_ConnectDownload(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue)
-{
-	if (result != ConVarQuery_Okay || !IsClientConnected(client)) return;
-	bool blocked = StrEqual(cvarName, "cl_allowdownload") ? StrEqual(cvarValue, "0") : StrEqual(cvarValue, "none", false);
-	if (blocked) LogMessage("%L joins with %s \"%s\": the game cannot download a custom map it lacks (#724)", client, cvarName, cvarValue);
-}
-
 public Action Command_NextTip(int client, int args)
 {
 	Tips_ShowNext();

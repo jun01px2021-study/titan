@@ -327,6 +327,13 @@ export const socialSection = defineSection({
 
 export const RankResponse = SocialSection.shape.rank;
 
+/**
+ * `GET /players/:id/launcher` (#45): true when the account has a live Titan
+ * launcher sign-in. False says nothing about a launcher that is signed out.
+ */
+export const PlayerLauncherResponse = z.object({ launcher: z.boolean() });
+export type PlayerLauncherResponse = z.infer<typeof PlayerLauncherResponse>;
+
 export const LeaderboardPlayersQuery = z.object({
 	/**
 	 * The ranks around this player (#156): up to 5 above, the player and the

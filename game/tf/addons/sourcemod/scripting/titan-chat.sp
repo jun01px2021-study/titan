@@ -181,7 +181,6 @@ public void OnMapStart()
 public void OnClientConnected(int client)
 {
 	Cache_OnConnected(client);
-	Tips_OnClientConnected(client);
 }
 
 public void OnClientPutInServer(int client)

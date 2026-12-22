@@ -12,6 +12,7 @@
 //   GET /leaderboards/nations
 //   GET /couples/top                 ?page&size: the `!couples` menu (#764, board order)
 //   GET /players/:id/couple          the player's couple and open proposals (#764)
+//   GET /players/:id/launcher        has a live Titan launcher sign-in (#45; private read)
 //   GET /events/upcoming
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
 //   GET /players/random-names        ?count
@@ -25,6 +26,7 @@ import {
 	LeaderboardPlaytimeQuery,
 	LeaderboardPlaytimeResponse,
 	PlayerCoupleResponse,
+	PlayerLauncherResponse,
 	RandomNamesQuery,
 	SteamId64,
 	TradePostBroadcastResponse,
@@ -44,6 +46,7 @@ import {
 	playerCouple,
 	topCouples,
 } from "../../../services/game/players-chat/couples";
+import { hasLauncher } from "../../../services/game/players-chat/launcher";
 import {
 	leaderboardNations,
 	leaderboardPlayers,
@@ -63,6 +66,7 @@ import {
 	perServerLimit,
 	requireCapability,
 } from "../auth";
+import { assertPrivateRead } from "../private-reads";
 
 /** Concurrent chat long-polls per server (the plugin keeps one open). */
 const CHAT_LONG_POLLS_PER_SERVER = 4;
@@ -150,6 +154,24 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 			const body: PlayerCoupleResponse = await playerCouple(
 				c.req.valid("param").steamId64
 			);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/players/:steamId64/launcher",
+		describe({
+			response: PlayerLauncherResponse,
+			summary: "Whether a player has a live Titan launcher sign-in",
+		}),
+		perServerLimit("game.launcher", 240),
+		playerParam,
+		async (c) => {
+			const { steamId64 } = c.req.valid("param");
+			await assertPrivateRead(c, steamId64);
+			c.header("cache-control", "no-store");
+			const body: PlayerLauncherResponse = {
+				launcher: await hasLauncher(steamId64),
+			};
 			return c.json(body);
 		}
 	)
