@@ -1,9 +1,9 @@
 // Outpost listings: close the ones whose items left the trader's backpack, and
 // turn prices from before wants had a quantity into items (#1367).
 // Registered in ./pkg-market.ts.
-import { tradingDeps } from "../services/tf2/trading/live-deps";
 import { carryOverCurrencyWants } from "../services/tf2/trading/listings/currency-wants";
 import { sweepGoneListings } from "../services/tf2/trading/listings/listing-sweep";
+import { tradingDeps } from "../services/tf2/trading/live-deps";
 import { defineJob } from "./types";
 
 /**

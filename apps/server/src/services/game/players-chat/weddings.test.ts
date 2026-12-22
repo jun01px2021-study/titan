@@ -49,7 +49,11 @@ describe("built-in weddings", () => {
 		const p = sim.emit("social.propose", A, { partnerSteamId: B });
 		const other = sim.emit("social.propose", C, { partnerSteamId: B });
 		let flush = await sim.flush();
-		expect(resultOf(sim, flush, p).result).toEqual({ outcome: "ok" });
+		// The whole answer, so a refusal shows its code.
+		expect(resultOf(sim, flush, p)).toMatchObject({
+			result: { outcome: "ok" },
+			status: "applied",
+		});
 		expect(resultOf(sim, flush, other).result).toEqual({ outcome: "ok" });
 		const view = await playerCouple(B);
 		expect(view.couple).toBeNull();

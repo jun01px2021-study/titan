@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { EXTERNAL_REDIRECTS, LEGACY_REDIRECTS } from "./legacy-redirects";
@@ -264,6 +264,8 @@ describe("legacy redirects", () => {
 					segment !== "" &&
 					segment !== "api" &&
 					!segments.has(segment) &&
+					// A file of its own, like the MOTD page the game opens.
+					!existsSync(join(WEB, "public", segment)) &&
 					!sources.has(segment)
 				) {
 					dead.push(`${file}: ${match[0]}`);

@@ -19,7 +19,7 @@ const captain: CatalogItem = {
 	iconUrl: "/captain.png",
 	kind: "cosmetic",
 	name: "The Team Captain",
-	slot: "hat",
+	slot: "cosmetic",
 };
 const refined: CatalogItem = {
 	classes: [],

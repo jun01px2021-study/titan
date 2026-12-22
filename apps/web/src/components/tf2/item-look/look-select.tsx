@@ -102,7 +102,7 @@ function LookList({
 			filter={matches}
 			label={label}
 		>
-			<CommandInput placeholder={search} />
+			<CommandInput aria-label={search} placeholder={search} />
 			<CommandList className={className} data-sheet-body="">
 				<CommandEmpty>Nothing by that name.</CommandEmpty>
 				<CommandGroup>
