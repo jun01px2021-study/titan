@@ -25,6 +25,7 @@ import { useState } from "react";
 
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { toast } from "@/lib/toast";
 import {
 	type Draft,
 	draftProblems,
@@ -39,6 +40,8 @@ import { DesignerFields } from "./fields";
 import { Preview } from "./preview";
 import { Receipt, ReceiptBar } from "./receipt";
 import { Submitted } from "./submitted";
+import { TemplatePicker } from "./template-picker";
+import type { ContractTemplate } from "./templates";
 
 /** Inside a dialog of another page: that page keeps the state and goes on. */
 export interface DesignerEmbed {
@@ -98,6 +101,19 @@ export function ContractDesigner({
 	const changeDraft = (next: Draft) => {
 		setDraft(next);
 		embed?.onDraftChange(next);
+	};
+	// A template brings its text and tasks; the money and the days stay.
+	const startFrom = ({ draft: start, name }: ContractTemplate) => {
+		const before = draft;
+		changeDraft({
+			...draft,
+			description: start.description,
+			name: start.name,
+			tasks: start.tasks,
+		});
+		toast.success(`Started from "${name}"`, {
+			action: { label: "Undo", onClick: () => changeDraft(before) },
+		});
 	};
 	const money = receipt(draft, options.balanceCents, options.todayFundedCents);
 	const problems = draftProblems(draft);
@@ -214,6 +230,10 @@ export function ContractDesigner({
 				<div
 					className={cn("space-y-4", view === "preview" && "hidden lg:block")}
 				>
+					<TemplatePicker
+						modules={options.modules}
+						onPick={startFrom}
+					/>
 					<DesignerFields
 						draft={draft}
 						onChange={changeDraft}
