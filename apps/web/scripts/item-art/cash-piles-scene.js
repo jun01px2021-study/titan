@@ -150,22 +150,16 @@ export const mvmCashPackHuge = pack(
 		const filling = heap(small, FILLING);
 		filling.position.y = h * 0.6;
 		const pile = heap(small, {
-			count: 30,
-			layers: 4,
-			rise: 0.13,
-			rx: 0.33,
-			rz: 0.28,
+			count: 34,
+			layers: 5,
+			rise: 0.12,
+			rx: 0.29,
+			rz: 0.24,
 			seed: 4022,
 		});
-		pile.position.y = h * 0.86;
+		pile.position.y = h * 0.93;
 		const group = new Group();
-		group.add(
-			crate,
-			filling,
-			pile,
-			put(small, [-0.42, 0, 0.62], [0, 0.35, 0]),
-			put(small, [0, 0, 0.68], [0, -0.2, 0])
-		);
+		group.add(crate, filling, pile);
 		return group;
 	},
 	{ fit: 0.86, pose: { x: 0.45, y: -0.5, z: 0 } }
@@ -180,7 +174,7 @@ export const mvmCashPackJackpot = pack(
 		const barrow = baked(barrowModel, 1.8);
 		const h = new Box3().setFromObject(barrow).max.y;
 		const filling = heap(small, FILLING);
-		filling.position.set(0.1, h * 0.5, 0);
+		filling.position.set(0.05, h * 0.5, 0);
 		const pile = heap(small, {
 			count: 50,
 			layers: 6,
@@ -189,15 +183,15 @@ export const mvmCashPackJackpot = pack(
 			rz: 0.2,
 			seed: 4023,
 		});
-		pile.position.set(0.08, h * 0.68, 0);
+		pile.position.set(0.03, h * 0.68, 0);
 		const group = new Group();
 		group.add(
 			barrow,
 			filling,
 			pile,
-			put(small, [0.42, 0, 0.55], [0, 0.3, 0]),
-			put(small, [0.78, 0, 0.42], [0, -0.35, 0]),
-			put(small, [0.6, 0.13, 0.48], [0, 0.9, 0])
+			put(small, [0.42, 0, 0.45], [0, 0.3, 0]),
+			put(small, [0.78, 0, 0.32], [0, -0.35, 0]),
+			put(small, [0.6, 0.13, 0.38], [0, 0.9, 0])
 		);
 		return group;
 	},
