@@ -138,28 +138,10 @@ static void Loot_FirstItem(JSONObject granted, char[] name, int nameLen, char[] 
 	TitanAPI_SanitizeRemoteText(quality, qualityLen);
 }
 
+/** Hex colour of a rarity: the shared table of all 14 qualities (#821). */
 static void Loot_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
-	if (StrEqual(rarity, "Uncommon"))
-	{
-		strcopy(out, maxlen, "00AA4C");
-	}
-	else if (StrEqual(rarity, "Rare"))
-	{
-		strcopy(out, maxlen, "008EC1");
-	}
-	else if (StrEqual(rarity, "Epic"))
-	{
-		strcopy(out, maxlen, "ac00e6");
-	}
-	else if (StrEqual(rarity, "Legendary"))
-	{
-		strcopy(out, maxlen, "DB9E1C");
-	}
-	else
-	{
-		strcopy(out, maxlen, "7E7E7E");
-	}
+	TitanItems_RarityColor(rarity, out, maxlen);
 }
 
 /** Rare or rarer (ITEM_RARITY_ORDER from Rare up); unknown rarities are not. */

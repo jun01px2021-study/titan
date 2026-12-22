@@ -160,7 +160,7 @@ static void Use_SpeakLoot(int client, const char[] rarity)
 	}
 	else if (StrEqual(rarity, "Mythic") || StrEqual(rarity, "Holy") || StrEqual(rarity, "Divine")
 		|| StrEqual(rarity, "Grand") || StrEqual(rarity, "Sacred") || StrEqual(rarity, "Exotic")
-		|| StrEqual(rarity, "Corrupted") || StrEqual(rarity, "Lost"))
+		|| StrEqual(rarity, "Corrupted") || StrEqual(rarity, "Lost") || StrEqual(rarity, "Titanium"))
 	{
 		Titan_SpeakConcept(client, "TLK_MVM_LOOT_ULTRARARE");
 	}
