@@ -52,6 +52,7 @@
 #include "titan-players/cache.sp"
 #include "titan-players/motd.sp"
 #include "titan-players/playtime.sp"
+#include "titan-players/name_pure.sp"
 #include "titan-players/idle.sp"
 #include "titan-players/arena_afk.sp"
 #include "titan-players/name.sp"
