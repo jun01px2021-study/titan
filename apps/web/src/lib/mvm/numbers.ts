@@ -22,7 +22,10 @@ export const numberText = (value: number): string =>
 
 /** Inside the range. */
 export const clamp = (value: number, { max, min }: NumberRange): number =>
-	Math.min(max ?? value, Math.max(min ?? value, value));
+	Math.min(
+		max ?? Number.POSITIVE_INFINITY,
+		Math.max(min ?? Number.NEGATIVE_INFINITY, value)
+	);
 
 /**
  * The text one step up or down. A blank field steps from `start`, what the

@@ -214,7 +214,7 @@ describe("squads", () => {
 
 	test("a change to one robot keeps the rest of the block", () => {
 		const squad = squadOf(read(POP));
-		const medic = membersOf(squad)[1];
+		const [, medic] = membersOf(squad);
 		if (medic?.robot.kind !== "bot") {
 			throw new Error("The second robot is not a bot");
 		}
@@ -288,7 +288,7 @@ describe("a wave's pictures", () => {
 	});
 
 	test("give no number for robots picked by chance", () => {
-		const wave = read(POP).waves[1];
+		const [, wave] = read(POP).waves;
 		expect(tallyFaces(wave?.spawns ?? []).map((entry) => entry.count)).toEqual([
 			null,
 			null,

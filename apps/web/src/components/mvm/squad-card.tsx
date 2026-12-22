@@ -174,6 +174,7 @@ export function SquadCard({
 			onRemove={onRemove}
 		/>
 	);
+	const below = open && !phone;
 	const fields = <SquadFields onChange={onChange} spawn={spawn} wave={wave} />;
 	return (
 		<div
@@ -199,7 +200,7 @@ export function SquadCard({
 				{phone ? null : actions}
 			</div>
 			<CheckNotes checks={own} />
-			{open && !phone ? <div className="px-2 pt-2 pb-3">{fields}</div> : null}
+			{below ? <div className="px-2 pt-2 pb-3">{fields}</div> : null}
 			{phone ? (
 				<Dialog onOpenChange={onOpenChange} open={open}>
 					<DialogContent className="sm:max-w-2xl">

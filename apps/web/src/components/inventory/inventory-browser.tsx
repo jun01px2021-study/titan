@@ -265,11 +265,10 @@ export function InventoryBrowser({
 	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	const error = query.error instanceof ApiError ? query.error : null;
 	const categoryName = itemTypeName(category);
-	const resultLabel = `${
-		debouncedSearch
-			? `Results: "${debouncedSearch}" in ${categoryName}`
-			: categoryName
-	}${first ? ` · ${formatNumber(first.total)}` : ""}`;
+	const resultLabel = resultText(categoryName, debouncedSearch, first?.total);
+	const inspects = mode === "inspect" || !owner?.isOwner;
+	const pick = (row: InventoryRow) =>
+		inspects ? setInspecting(row.id) : quick.mutate(row);
 
 	if (error?.status === 403 || error?.status === 404) {
 		return <InventoryUnavailable error={error} />;
@@ -279,15 +278,7 @@ export function InventoryBrowser({
 		<PageContainer>
 			<PageHeader
 				actions={owner?.isOwner ? <ModeToggles mode={mode} /> : null}
-				description={
-					head
-						? `${formatNumber(head.summary.total)} items${
-								owner?.isOwner
-									? ` · ${formatNumber(head.summary.held)} in games`
-									: ""
-							}`
-						: "Browse and manage your inventory."
-				}
+				description={inventoryCount(head)}
 				title={inventoryTitle(owner)}
 			/>
 
@@ -369,11 +360,7 @@ export function InventoryBrowser({
 									favourite={row.favourite}
 									item={row}
 									key={row.id}
-									onClick={() =>
-										mode === "inspect" || !owner?.isOwner
-											? setInspecting(row.id)
-											: quick.mutate(row)
-									}
+									onClick={() => pick(row)}
 									priority={index < PRIORITY_TILES}
 								/>
 							))}
@@ -394,6 +381,29 @@ export function InventoryBrowser({
 			{isMine ? <PlayRewardPop /> : null}
 		</PageContainer>
 	);
+}
+
+/** "120 items · 3 in games" under the title. */
+function inventoryCount(head: InventoryPage | undefined): string {
+	if (!head) {
+		return "Browse and manage your inventory.";
+	}
+	const total = `${formatNumber(head.summary.total)} items`;
+	return head.owner.isOwner
+		? `${total} · ${formatNumber(head.summary.held)} in games`
+		: total;
+}
+
+/** The line above the grid: the type or the search, and how many. */
+function resultText(
+	categoryName: string,
+	search: string,
+	total: number | undefined
+): string {
+	const label = search
+		? `Results: "${search}" in ${categoryName}`
+		: categoryName;
+	return total === undefined ? label : `${label} · ${formatNumber(total)}`;
 }
 
 function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {

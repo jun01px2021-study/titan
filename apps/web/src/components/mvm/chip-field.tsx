@@ -9,6 +9,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, PlusIcon } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 
+import { isSubmitEnter } from "@/lib/keys";
+
 import { Hint, TOUCH_ROW } from "./fields";
 
 /** A button that opens a box for one name the lists do not have. */
@@ -42,7 +44,7 @@ export function TypedName({
 		setText(null);
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
-		if (event.key === "Enter") {
+		if (isSubmitEnter(event)) {
 			event.preventDefault();
 			add();
 		} else if (event.key === "Escape") {

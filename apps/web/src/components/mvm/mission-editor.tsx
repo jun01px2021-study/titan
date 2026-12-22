@@ -26,7 +26,7 @@ export function MissionEditor({
 	onChange,
 }: {
 	mission: Mission;
-	onChange: (mission: Mission) => void;
+	onChange: (next: Mission) => void;
 }) {
 	const scene = useSceneOf(mission);
 	const [picked, setPicked] = useState<string | null>(null);
