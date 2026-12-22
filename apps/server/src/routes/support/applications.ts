@@ -18,9 +18,14 @@ import {
 	staffPositionSchema,
 	voteResultSchema,
 } from "@hype/contracts/staff-applications";
+import {
+	dryRunResultSchema,
+	eligibilitySchema,
+	VIEW_AS,
+} from "@hype/contracts/staff-eligibility";
 import { Hono } from "hono";
 import { type ZodType, z } from "zod";
-
+import { HttpError } from "../../lib/errors";
 import {
 	type AppEnv,
 	objectId,
@@ -33,6 +38,7 @@ import { describe } from "../../lib/route-meta";
 import { MAX_TEXT } from "../../services/support/constants";
 import {
 	applicationOverview,
+	dryRunApplication,
 	getCandidate,
 	listCandidates,
 	raiseConcern,
@@ -41,6 +47,7 @@ import {
 	supportCandidate,
 	withdrawVote,
 } from "../../services/support/submissions";
+import { eligibilityFor } from "../../services/support/submissions/eligibility";
 import { actorOf, line, maybeActor, optionalText, text } from "./shared";
 
 /* ---------------------------------- body ---------------------------------- */
@@ -130,10 +137,72 @@ const applyLimit = rateLimit({
 	windowMs: 24 * 60 * 60_000,
 });
 
+const positionParam = z.object({ position: staffPositionSchema });
+/** `view` is honoured for staff only (the preview, #1360). */
+const viewQuery = z.object({ view: z.enum(VIEW_AS).optional() });
+const dryRunLimit = rateLimit({
+	key: "support.application.dry-run",
+	max: 30,
+	windowMs: 10 * 60_000,
+});
+
 export const applicationRoutes = new Hono<AppEnv>()
 	.use(requireUser)
 	/** GET /applications → { positions, items, canApply, reason } */
 	.get("/", async (c) => c.json(await applicationOverview(actorOf(c))))
+	/** GET /applications/:position/eligibility?view → the requirement checklist (#500). */
+	.get(
+		"/:position/eligibility",
+		describe({
+			response: eligibilitySchema,
+			summary: "Requirement checklist for a staff application",
+		}),
+		validate("param", positionParam),
+		validate("query", viewQuery),
+		async (c) =>
+			c.json(
+				await eligibilityFor(
+					actorOf(c),
+					c.req.valid("param").position,
+					c.req.valid("query").view ?? null
+				)
+			)
+	)
+	/**
+	 * POST /applications/:position/dry-run?view { ...answers } (staff, #1360):
+	 * checks the answers like a real submit and stores nothing.
+	 */
+	.post(
+		"/:position/dry-run",
+		describe({
+			response: dryRunResultSchema,
+			summary: "Preview a staff application without submitting it (staff)",
+		}),
+		dryRunLimit,
+		validate("param", positionParam),
+		validate("query", viewQuery),
+		async (c) => {
+			const { position } = c.req.valid("param");
+			const body = applicationBody(position).safeParse(
+				await c.req.json().catch(() => null)
+			);
+			if (!body.success) {
+				throw new HttpError(
+					400,
+					"VALIDATION_ERROR",
+					"Invalid input",
+					z.flattenError(body.error as unknown as z.ZodError)
+				);
+			}
+			return c.json(
+				await dryRunApplication(
+					actorOf(c),
+					position,
+					c.req.valid("query").view ?? null
+				)
+			);
+		}
+	)
 	/** POST /applications/moderator { ...answers, pitch?, listed? } */
 	.post(
 		"/moderator",

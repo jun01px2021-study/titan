@@ -27,6 +27,7 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { categoryGroup } from "./categories";
+import { makeEligible } from "./eligibility-test-kit";
 import { SupportError } from "./errors";
 import {
 	applicationOverview,
@@ -57,6 +58,8 @@ async function player(role = "user"): Promise<Actor> {
 		userId,
 	});
 	await ServerPlaytimeModel.create({ steamId, total: 50 * 3600, userId });
+	// Playtime, days played, level and Discord as every position asks (#500).
+	await makeEligible(userId.toHexString(), steamId);
 	return { name: `H${seq}`, role, steamId, userId: userId.toHexString() };
 }
 
@@ -102,10 +105,9 @@ afterAll(async () => {
 
 describe("who may apply for Hero", () => {
 	test("players may; moderators, admins and root may not", async () => {
-		expect((await applicationOverview(await player())).positions.hero).toEqual({
-			canApply: true,
-			reason: null,
-		});
+		expect(
+			(await applicationOverview(await player())).positions.hero
+		).toMatchObject({ canApply: true, reason: null });
 		for (const role of ["mod", "admin", "root"]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one staff member at a time keeps the cases readable
 			const staff = await player(role);

@@ -25,6 +25,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { ELIGIBLE, makeEligible } from "./eligibility-test-kit";
 import { SupportError } from "./errors";
 import {
 	applicationOverview,
@@ -44,8 +45,15 @@ const DAY = 86_400_000;
 setDefaultTimeout(60_000);
 
 let seq = 0;
-/** A player with a profile `days` old and `hours` on titan servers. */
-async function player(role = "user", days = 365, hours = 50): Promise<Actor> {
+/**
+ * A player with a profile `days` old and `hours` on titan servers. With the
+ * default hours they meet every application requirement (#500).
+ */
+async function player(
+	role = "user",
+	days = 365,
+	hours: number = ELIGIBLE.hours
+): Promise<Actor> {
 	seq += 1;
 	const userId = new mongoose.Types.ObjectId();
 	const steamId = `7656119800000${String(seq).padStart(4, "0")}`;
@@ -56,6 +64,10 @@ async function player(role = "user", days = 365, hours = 50): Promise<Actor> {
 		userId,
 	});
 	await ServerPlaytimeModel.create({ steamId, total: hours * 3600, userId });
+	if (hours >= ELIGIBLE.hours) {
+		// Applicants: days played, level and Discord as every position asks (#500).
+		await makeEligible(userId.toHexString(), steamId);
+	}
 	return { name: `P${seq}`, role, steamId, userId: userId.toHexString() };
 }
 
