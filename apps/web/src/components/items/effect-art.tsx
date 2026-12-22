@@ -65,6 +65,10 @@ export function EffectItemArt({ item }: { item: EffectItem }) {
 			: Math.max(9, Math.min(17, 100 / (longest * 0.56)));
 	const height = lines.length * size * 1.15;
 	const top = 70 - height / 2;
+	const caption = effect.spec.label.toUpperCase();
+	// Capitals are about 0.72 of the font size wide, plus the letter spacing;
+	// 104 units leave a margin on both sides of the 116 unit panel.
+	const captionSize = Math.min(9, (104 / caption.length - 0.6) / 0.72);
 	return (
 		<svg
 			aria-label={blank ? `${effect.spec.label}, your own text` : effect.text}
@@ -77,14 +81,14 @@ export function EffectItemArt({ item }: { item: EffectItem }) {
 			<text
 				fill={CAPTION}
 				fontFamily="var(--font-mona-sans), ui-sans-serif, system-ui"
-				fontSize="9"
+				fontSize={captionSize}
 				fontWeight="600"
 				letterSpacing="0.6"
 				textAnchor="middle"
 				x="64"
 				y="30"
 			>
-				{effect.spec.label.toUpperCase()}
+				{caption}
 			</text>
 			<text
 				fill={blank ? BLANK : effect.color}
