@@ -172,6 +172,7 @@ export async function watchServers({
 	).lean<{ _id: Id; address: string; alias?: string | null }[]>();
 	const lives = await loadLive(rows.map((row) => row._id));
 	let entities: WatchSummary["entities"] = null;
+	let highest = -1;
 	let servers = 0;
 	const checks: ServerCheck[] = [];
 	for (const row of rows) {
@@ -181,11 +182,10 @@ export async function watchServers({
 		}
 		servers += 1;
 		const { name } = staffPlace(row, live.hostname);
-		checks.push(
-			...checksOf({ id: row._id, name }, live, settings, now, upMs)
-		);
+		checks.push(...checksOf({ id: row._id, name }, live, settings, now, upMs));
 		const used = live.plugin.entities;
-		if (used && used.peak > (entities?.peak ?? -1)) {
+		if (used && used.peak > highest) {
+			highest = used.peak;
 			entities = { limit: used.limit, peak: used.peak, server: name };
 		}
 	}
