@@ -3,6 +3,7 @@
 // when every attribute the requirement sets has the same value on the
 // candidate. spec-query.test.ts checks the two agree.
 
+import type { Wear } from "@hype/contracts/tf2-items/skin";
 import {
 	type ItemFilter,
 	itemFilterSchema,
@@ -29,7 +30,16 @@ export interface ItemSearch {
 	 */
 	effects?: readonly number[];
 	filter: ItemFilter;
+	/** The skins the search stands for; undefined when none was searched. */
+	skins?: readonly number[];
+	/** The wears the search stands for; undefined when none was searched. */
+	wears?: readonly Wear[];
 }
+
+/** Attributes a search can name several values of, by the list they are in. */
+const SEVERAL: Partial<
+	Record<SpecAttribute, "effects" | "skins" | "wears">
+> = { effect: "effects", skin: "skins", wear: "wears" };
 
 /** The item filter fields of a browse query, without paging and the like. */
 export function pickItemFilter(query: ItemFilter): ItemFilter {
@@ -47,6 +57,8 @@ export function isOpenSearch(search: ItemSearch): boolean {
 	return (
 		search.defindexes === undefined &&
 		search.effects === undefined &&
+		search.skins === undefined &&
+		search.wears === undefined &&
 		Object.keys(search.filter).length === 0
 	);
 }
@@ -63,8 +75,10 @@ function wantedValues(
 	search: ItemSearch,
 	field: SpecAttribute
 ): readonly unknown[] | undefined {
-	if (field === "effect" && search.effects) {
-		return search.effects;
+	const several = SEVERAL[field];
+	const values = several && search[several];
+	if (values) {
+		return values;
 	}
 	const value = search.filter[field];
 	return value === undefined ? undefined : [value];

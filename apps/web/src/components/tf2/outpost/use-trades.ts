@@ -4,6 +4,7 @@
 // trading module. Every list pages by cursor.
 
 import type { CursorPage } from "@hype/contracts/pagination";
+import type { Wear } from "@hype/contracts/tf2-items/skin";
 import type {
 	Listing,
 	ListingSide,
@@ -24,6 +25,8 @@ import {
 	myTrades,
 } from "@/lib/tf2/trading";
 
+import { hasLook } from "./outpost-address";
+
 export const OUTPOST_KEY = ["tf2", "outpost"] as const;
 export const TRADES_KEY = [...OUTPOST_KEY, "trades"] as const;
 
@@ -33,6 +36,9 @@ export interface TradeSearch {
 	q: string;
 	quality: Quality | "";
 	side: ListingSide;
+	/** A weapon skin by id; null for any. */
+	skin: number | null;
+	wear: Wear | null;
 }
 
 const nextCursor = <T>(page: CursorPage<T>) => page.nextCursor;
@@ -56,10 +62,10 @@ export function useEffects() {
 
 /** Open trades, last bumped first, searched by item on one side. */
 export function useOpenTrades(search: TradeSearch) {
-	const { effect, quality } = search;
+	const { effect, quality, skin, wear } = search;
 	const q = search.q.trim();
 	// The side only means something next to an item search.
-	const side = q || quality || effect !== null ? search.side : undefined;
+	const side = q || hasLook(search) ? search.side : undefined;
 	return useInfiniteQuery({
 		getNextPageParam: nextCursor<Listing>,
 		initialPageParam: undefined as string | undefined,
@@ -70,8 +76,14 @@ export function useOpenTrades(search: TradeSearch) {
 				q: q || undefined,
 				quality: quality || undefined,
 				side,
+				skin: skin ?? undefined,
+				wear: wear ?? undefined,
 			}),
-		queryKey: [...TRADES_KEY, "open", q, quality, effect, side ?? "any"],
+		queryKey: [
+			...TRADES_KEY,
+			"open",
+			{ effect, q, quality, side: side ?? "any", skin, wear },
+		],
 	});
 }
 

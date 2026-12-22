@@ -21,17 +21,19 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { Choice } from "../choice";
 import { BookmarksList } from "./bookmarks-list";
+import { LookChoice } from "./look-choice";
 import { OneTrade } from "./one-trade";
 import {
 	ANY_LOOK,
 	type GoTo,
+	hasLook,
 	MAX_ITEM_SEARCH,
 	type OutpostAddress,
 	type OutpostKind,
 	type OutpostShow,
 	useOutpostAddress,
 } from "./outpost-address";
-import { KindChoice, LookChoice, PICK, SideChoice } from "./outpost-choices";
+import { KindChoice, PICK, SideChoice } from "./outpost-choices";
 import {
 	BothTrades,
 	NEW_POST_HREF,
@@ -102,8 +104,7 @@ function OpenTrades({
 		);
 	};
 	const searching =
-		address.item !== "" ||
-		(kind === "tf2" && (address.quality !== "" || address.effect !== null));
+		address.item !== "" || (kind === "tf2" && hasLook(address));
 	const clear = (
 		<Button
 			onClick={() => {
@@ -136,7 +137,9 @@ function OpenTrades({
 						maxLength={MAX_ITEM_SEARCH}
 						onChange={(event) => type(event.target.value)}
 						placeholder={
-							kind === "tf2" ? "Search items and effects" : "Search items"
+							kind === "tf2"
+								? "Search items, skins and effects"
+								: "Search items"
 						}
 						type="search"
 						value={typed}
@@ -278,7 +281,7 @@ export function Outpost() {
 		goTo({
 			kind: next,
 			trade: "",
-			// The quality and effect filters are for TF2 trades alone.
+			// The quality, skin, wear and effect filters are for TF2 trades alone.
 			...(next === "tf2" ? {} : ANY_LOOK),
 			...(next === "titan" || kind === "titan"
 				? { item: "", side: "any" as const }

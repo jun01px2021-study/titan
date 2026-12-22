@@ -18,6 +18,7 @@ import { POSTS_KEY, type TradePost } from "@/components/market/posts/types";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 
+import { ANY_LOOK } from "./outpost-address";
 import { KIND_NAMES, KindBadge, type TradeKind } from "./trade-kind";
 import { TradeRow } from "./trade-row";
 import type { Bookmarks } from "./use-bookmarks";
@@ -117,7 +118,7 @@ export function BothTrades({
 	meId: string | null;
 	q: string;
 }) {
-	const trades = useOpenTrades({ effect: null, q, quality: "", side: "any" });
+	const trades = useOpenTrades({ ...ANY_LOOK, q, side: "any" });
 	const words = q.trim();
 	const params = words ? { q: words } : {};
 	const posts = useCursorList<TradePost>({

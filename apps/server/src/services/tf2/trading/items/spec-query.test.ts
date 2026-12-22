@@ -22,6 +22,8 @@ const CAPTAIN = 378;
 const SCATTERGUN = 200;
 const BURNING = 13;
 const SCORCHING = 14;
+const HOT = 701;
+const OWL = 14;
 
 describe("pickItemFilter", () => {
 	test("keeps the item filter fields that are set, drops the rest", () => {
@@ -63,6 +65,8 @@ describe("isOpenSearch", () => {
 		expect(isOpenSearch({ defindexes: [], filter: {} })).toBe(false);
 		expect(isOpenSearch({ defindexes: [CAPTAIN], filter: {} })).toBe(false);
 		expect(isOpenSearch({ effects: [BURNING], filter: {} })).toBe(false);
+		expect(isOpenSearch({ filter: {}, skins: [OWL] })).toBe(false);
+		expect(isOpenSearch({ filter: {}, wears: [1] })).toBe(false);
 	});
 });
 
@@ -98,6 +102,21 @@ describe("an effect the game has twice under one name", () => {
 		});
 		expect(acceptsFilter("item", nothing, "any")).toEqual({
 			"item.spec.effect": { $in: [] },
+		});
+	});
+});
+
+describe("skins and wears by name", () => {
+	const search = { filter: {}, skins: [OWL, 240], wears: [1] } as const;
+
+	test("a skin's name may stand for several skins", () => {
+		expect(satisfiesFilter("item", search)).toEqual({
+			"item.spec.skin": { $in: [OWL, 240] },
+			"item.spec.wear": 1,
+		});
+		expect(acceptsFilter("item", search, "any")).toEqual({
+			"item.spec.skin": { $in: [null, OWL, 240] },
+			"item.spec.wear": { $in: [null, 1] },
 		});
 	});
 });
@@ -192,6 +211,8 @@ describe("acceptsFilter", () => {
 			"item.spec.killstreak": null,
 			"item.spec.paint": null,
 			"item.spec.quality": { $in: [null, "unusual"] },
+			"item.spec.skin": null,
+			"item.spec.wear": null,
 		});
 	});
 
@@ -262,6 +283,19 @@ const CANDIDATES: readonly ItemSpec[] = [
 	concrete({ craftable: false, defindex: CAPTAIN }),
 	concrete({ defindex: SCATTERGUN, killstreak: 3, quality: "strange" }),
 	concrete({ craftNumber: 7, defindex: SCATTERGUN, festivized: true }),
+	concrete({
+		defindex: SCATTERGUN,
+		effect: HOT,
+		quality: "decorated",
+		skin: OWL,
+		wear: 1,
+	}),
+	concrete({
+		defindex: SCATTERGUN,
+		quality: "decorated",
+		skin: OWL,
+		wear: 5,
+	}),
 ];
 
 const REQUIREMENTS: readonly ItemSpec[] = [
@@ -278,6 +312,9 @@ const REQUIREMENTS: readonly ItemSpec[] = [
 	{ defindex: SCATTERGUN, killstreak: 0 },
 	{ craftNumber: 7, defindex: SCATTERGUN },
 	{ defindex: SCATTERGUN, festivized: false },
+	{ defindex: SCATTERGUN, skin: OWL },
+	{ defindex: SCATTERGUN, skin: OWL, wear: 1 },
+	{ defindex: SCATTERGUN, wear: 5 },
 	...CANDIDATES,
 ];
 

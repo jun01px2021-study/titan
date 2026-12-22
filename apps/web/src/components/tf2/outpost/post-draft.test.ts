@@ -10,6 +10,8 @@ import {
 	EMPTY_DRAFT,
 	oneOf,
 	shownWant,
+	withEffect,
+	withQuality,
 	withWant,
 } from "./post-draft";
 
@@ -29,6 +31,16 @@ const refined: CatalogItem = {
 	name: "Refined Metal",
 	slot: null,
 };
+const scattergun: CatalogItem = {
+	classes: ["scout"],
+	defindex: 200,
+	iconUrl: "/scattergun.png",
+	kind: "weapon",
+	name: "Scattergun",
+	slot: "primary",
+};
+const HOT = { id: 701, name: "Hot" };
+const FLAMES = { id: 13, name: "Burning Flames" };
 const OWNED = {
 	assetId: "1",
 	classes: [],
@@ -82,6 +94,39 @@ describe("wanted items", () => {
 			item: { name: "Burning Flames Team Captain" },
 			quantity: 2,
 		});
+	});
+
+	test("a skin and a wear, with the picture of the skin", () => {
+		const want = {
+			...oneOf(scattergun),
+			skin: { id: 14, name: "Night Owl", picture: "https://cdn/owl.png" },
+			wear: 1 as const,
+		};
+		expect(wantsOf([want])).toEqual([
+			{ kind: "item", quantity: 1, spec: { defindex: 200, skin: 14, wear: 1 } },
+		]);
+		expect(shownWant(want)).toMatchObject({
+			item: {
+				iconUrl: "https://cdn/owl.png",
+				name: "Night Owl Scattergun (Factory New)",
+			},
+		});
+	});
+
+	test("an effect makes a hat Unusual, a weapon keeps its quality", () => {
+		expect(withEffect(oneOf(captain), FLAMES).quality).toBe("unusual");
+		expect(withEffect(oneOf(scattergun), HOT).quality).toBeNull();
+		const strange = withQuality(oneOf(scattergun), "strange");
+		expect(withEffect(strange, HOT)).toMatchObject({
+			effect: HOT,
+			quality: "strange",
+		});
+	});
+
+	test("a quality without effects takes the effect off", () => {
+		const hat = withEffect(oneOf(captain), FLAMES);
+		expect(withQuality(hat, "strange").effect).toBeNull();
+		expect(withQuality(hat, null).effect).toEqual(FLAMES);
 	});
 
 	test("a changed want keeps its slot", () => {

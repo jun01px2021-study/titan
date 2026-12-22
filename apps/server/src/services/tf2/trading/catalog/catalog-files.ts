@@ -1,7 +1,8 @@
 // Reads the files the TF2 asset pipeline writes (items-<class>.json: weapons
 // and cosmetics per class; trade-goods.json: keys, metal, crates and tools;
 // effects.json: unusual effects) through the shared TF2 file source, and
-// checks each against its shape.
+// checks each against its shape. The skins, taunts and unusual effects of the
+// item data job are read when they are there (./look-files.ts).
 
 import type { EffectKind } from "@hype/contracts/tf2-items/skin";
 import {
@@ -9,7 +10,6 @@ import {
 	type Tf2Class,
 } from "@hype/contracts/tf2-trading/item-spec";
 import {
-	CATALOG_ICON_BASE,
 	CATALOG_SLOTS,
 	type CatalogItem,
 	TRADE_GOOD_KINDS,
@@ -20,6 +20,7 @@ import {
 	Tf2CatalogUnavailable,
 	type Tf2JsonSource,
 } from "../../catalog/json-source";
+import { iconUrl, LOOK_FILES } from "./look-files";
 
 const classFileSchema = z.object({
 	items: z.record(
@@ -48,7 +49,7 @@ export const EFFECTS_FILE = "effects.json";
 export const classFileName = (tf2Class: Tf2Class): string =>
 	`items-${tf2Class}.json`;
 
-/** Every file the catalog is built from, in a fixed order. */
+/** Every file the catalog cannot do without, in a fixed order. */
 export const CATALOG_FILES: readonly string[] = [
 	...TF2_CLASSES.map(classFileName),
 	TRADE_GOODS_FILE,
@@ -58,14 +59,36 @@ export const CATALOG_FILES: readonly string[] = [
 /** The raw files of one catalog build, by file name. */
 export type CatalogFiles = ReadonlyMap<string, unknown>;
 
-/** Loads every catalog file; a missing or unreadable one fails the load. */
+/** A file the catalog can do without; undefined when it cannot be read. */
+async function loadOptional(
+	source: Tf2JsonSource,
+	name: string
+): Promise<unknown> {
+	try {
+		return await source.load(name);
+	} catch (error) {
+		if (error instanceof Tf2CatalogUnavailable) {
+			return;
+		}
+		throw error;
+	}
+}
+
+/**
+ * Loads every catalog file; a missing or unreadable one fails the load, except
+ * for the skins, taunts and unusual effects.
+ */
 export async function loadCatalogFiles(
 	source: Tf2JsonSource
 ): Promise<CatalogFiles> {
-	const values = await Promise.all(
-		CATALOG_FILES.map((name) => source.load(name))
+	const load = async (name: string, value: Promise<unknown>) =>
+		[name, await value] as const;
+	return new Map(
+		await Promise.all([
+			...CATALOG_FILES.map((name) => load(name, source.load(name))),
+			...LOOK_FILES.map((name) => load(name, loadOptional(source, name))),
+		])
 	);
-	return new Map(CATALOG_FILES.map((name, index) => [name, values[index]]));
 }
 
 function parsed<T>(files: CatalogFiles, name: string, schema: z.ZodType<T>): T {
@@ -77,10 +100,6 @@ function parsed<T>(files: CatalogFiles, name: string, schema: z.ZodType<T>): T {
 		);
 	}
 	return result.data;
-}
-
-function iconUrl(icon: string | null): string {
-	return icon ? `${CATALOG_ICON_BASE}/${icon}.webp` : "";
 }
 
 function addClass(

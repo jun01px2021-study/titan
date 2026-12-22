@@ -4,9 +4,9 @@
 
 import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
 import type { OwnedItem } from "@hype/contracts/tf2-trading/items";
-import { specDisplayName } from "@hype/contracts/tf2-trading/naming";
 import { toAccountId } from "@hype/db/lib/steamid";
 
+import { itemFace } from "../../catalog/item-face";
 import type { TradingDeps } from "../deps";
 import { DEFINDEX, EFFECT, fixtureCatalog } from "./fixture-catalog";
 
@@ -79,14 +79,7 @@ export function ownedItem(
 	return {
 		assetId,
 		classes: [...item.classes],
-		iconUrl: item.iconUrl,
-		name: specDisplayName(
-			concrete,
-			item.name,
-			concrete.effect === undefined
-				? undefined
-				: catalog.effectName(concrete.effect)
-		),
+		...itemFace(catalog, item, concrete),
 		spec: concrete,
 		tradable,
 	};

@@ -10,17 +10,11 @@
 // from its zod schema without a type error here.
 
 import { INTENTS, type Intent } from "@hype/contracts/tf2-trading/classified";
-import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
-import {
-	KILLSTREAK_TIERS,
-	QUALITIES,
-	TF2_CLASSES,
-} from "@hype/contracts/tf2-trading/item-spec";
 import type {
 	DescribedItem,
 	OwnedItem,
 } from "@hype/contracts/tf2-trading/items";
-import { WANT_KINDS, type Want } from "@hype/contracts/tf2-trading/listing";
+import type { Want } from "@hype/contracts/tf2-trading/listing";
 import {
 	REPORT_REASONS,
 	REPORT_STATES,
@@ -39,69 +33,14 @@ import mongoose, { Schema, type Types } from "mongoose";
 
 import { defineModel } from "../lib/model";
 import { type PostCloseFields, withPostClose } from "./tf2-post-close";
+import {
+	describedItemSchema,
+	ownedItemSchema,
+	priceSchema,
+	wantSchema,
+} from "./tf2-trade-item";
 
 const { ObjectId } = Schema.Types;
-
-/* -------------------------------------------------------------------------- */
-/* Item sub-documents                                                          */
-/* -------------------------------------------------------------------------- */
-
-/** Attributes left out of a spec are left out of the document ("any"). */
-const itemSpecSchema = new Schema<ItemSpec>(
-	{
-		australium: { type: Boolean },
-		craftable: { type: Boolean },
-		craftNumber: { type: Number },
-		defindex: { required: true, type: Number },
-		effect: { type: Number },
-		elevatedStrange: { type: Boolean },
-		festivized: { type: Boolean },
-		killstreak: { enum: KILLSTREAK_TIERS, type: Number },
-		paint: { type: Number },
-		quality: { enum: QUALITIES, type: String },
-	},
-	{ _id: false }
-);
-
-const describedItemFields = {
-	classes: [{ enum: TF2_CLASSES, type: String }],
-	iconUrl: { required: true, type: String },
-	name: { required: true, type: String },
-	spec: { required: true, type: itemSpecSchema },
-};
-
-const describedItemSchema = new Schema<DescribedItem>(describedItemFields, {
-	_id: false,
-});
-
-const ownedItemSchema = new Schema<OwnedItem>(
-	{
-		...describedItemFields,
-		assetId: { required: true, type: String },
-		tradable: { required: true, type: Boolean },
-	},
-	{ _id: false }
-);
-
-/** Keys and metal in scrap, both whole numbers (see contracts price.ts). */
-const priceSchema = new Schema<Price>(
-	{
-		keys: { min: 0, required: true, type: Number, validate: Number.isInteger },
-		scrap: { min: 0, required: true, type: Number, validate: Number.isInteger },
-	},
-	{ _id: false }
-);
-
-/** One sub-document for both kinds of want; `kind` says which fields are set. */
-const wantSchema = new Schema<Want>(
-	{
-		item: { type: describedItemSchema },
-		kind: { enum: WANT_KINDS, required: true, type: String },
-		quantity: { min: 1, type: Number },
-		text: { type: String },
-	},
-	{ _id: false }
-);
 
 /* -------------------------------------------------------------------------- */
 /* Posts: one collection, listings and classifieds as discriminators           */

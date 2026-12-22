@@ -6,6 +6,7 @@
 // item or sends a trade offer.
 
 import type { CursorPage } from "@hype/contracts/pagination";
+import type { Wear } from "@hype/contracts/tf2-items/skin";
 import type {
 	Bookmark,
 	BookmarkIds,
@@ -50,8 +51,12 @@ export interface ListTradesQuery {
 	quality?: Quality;
 	/** Which side the search looks at: have (default), want or any. */
 	side?: ListingSide;
+	/** A weapon skin or war paint, by paint kit id. */
+	skin?: number;
 	/** live (default) or closed. */
 	state?: PostState;
+	/** 1 (Factory New) to 5 (Battle Scarred). */
+	wear?: Wear;
 }
 
 /** The board: live trades, latest bump first, searched by what they have or want. */
@@ -64,7 +69,9 @@ export function listTrades(
 		q: query.q,
 		quality: query.quality,
 		side: query.side,
+		skin: query.skin,
 		state: query.state,
+		wear: query.wear,
 	});
 }
 

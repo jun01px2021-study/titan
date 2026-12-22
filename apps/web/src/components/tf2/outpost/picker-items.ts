@@ -17,7 +17,9 @@ const KIND_NAMES: Readonly<Record<CatalogKind, string>> = {
 	crate: "Crate",
 	key: "Key",
 	metal: "Metal",
+	taunt: "Taunt",
 	tool: "Tool",
+	warpaint: "War Paint",
 	weapon: "Weapon",
 };
 

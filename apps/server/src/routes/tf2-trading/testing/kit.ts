@@ -48,7 +48,7 @@ export const {
 	scattergun,
 	unusualCaptain,
 } = await import("../../../services/tf2/trading/testing/board");
-export const { DEFINDEX, EFFECT } = await import(
+export const { DEFINDEX, EFFECT, SKIN } = await import(
 	"../../../services/tf2/trading/testing/fixture-catalog"
 );
 export const { TRADING_LIMITS } = await import("../shared");

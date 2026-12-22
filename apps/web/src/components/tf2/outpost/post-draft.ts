@@ -2,9 +2,13 @@
 // the trader's backpack, what they want for them, their notes and their Steam
 // trade offer link. No React here; the checks are the contract's own.
 
+import type { SkinChoice } from "@hype/contracts/tf2-items/look";
+import type { Wear } from "@hype/contracts/tf2-items/skin";
 import {
 	type CatalogItem,
+	canHaveEffect,
 	type DescribedItem,
+	effectKindOf,
 	type ItemSpec,
 	type ListingInput,
 	listingInputSchema,
@@ -16,14 +20,17 @@ import {
 	type Want,
 	type WantInput,
 } from "@hype/contracts/tf2-trading";
+import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 
-/** So many of a catalog item; no quality or effect means any. */
+/** So many of a catalog item; no quality, skin, wear or effect means any. */
 export interface DraftItemWant {
 	effect: { id: number; name: string } | null;
 	item: CatalogItem;
 	kind: "item";
 	quality: Quality | null;
 	quantity: number;
+	skin: Pick<SkinChoice, "id" | "name" | "picture"> | null;
+	wear: Wear | null;
 }
 export type DraftWant = DraftItemWant | { kind: "offers"; text: string };
 
@@ -34,7 +41,33 @@ export const oneOf = (item: CatalogItem): DraftItemWant => ({
 	kind: "item",
 	quality: null,
 	quantity: 1,
+	skin: null,
+	wear: null,
 });
+
+/** The want in another quality, without an effect it can't have in it. */
+export function withQuality(
+	want: DraftItemWant,
+	quality: Quality | null
+): DraftItemWant {
+	const keeps = canHaveEffect(want.item.kind, quality ?? undefined);
+	return { ...want, effect: keeps ? want.effect : null, quality };
+}
+
+/**
+ * The want with an unusual effect: a hat or a taunt with one is always
+ * Unusual, a skinned weapon can be Strange or Decorated too.
+ */
+export function withEffect(
+	want: DraftItemWant,
+	effect: DraftItemWant["effect"]
+): DraftItemWant {
+	const { item, quality } = want;
+	const open =
+		effectKindOf(item.kind) === "weapon" &&
+		canHaveEffect(item.kind, quality ?? undefined);
+	return { ...want, effect, quality: effect && !open ? "unusual" : quality };
+}
 
 export interface TradeDraft {
 	haves: readonly OwnedItem[];
@@ -68,11 +101,19 @@ export function slotCount(filled: number, max: number): number {
 	return Math.min(max, rows * SLOTS_PER_ROW);
 }
 
-function specOf({ effect, item, quality }: DraftItemWant): ItemSpec {
+function specOf({
+	effect,
+	item,
+	quality,
+	skin,
+	wear,
+}: DraftItemWant): ItemSpec {
 	return {
 		defindex: item.defindex,
 		...(effect ? { effect: effect.id } : {}),
 		...(quality ? { quality } : {}),
+		...(skin ? { skin: skin.id } : {}),
+		...(wear ? { wear } : {}),
 	};
 }
 
@@ -84,11 +125,16 @@ function wantInput(want: DraftWant): WantInput {
 
 /** A wanted item with the name and picture the board will give it. */
 export function wantedItem(want: DraftItemWant): DescribedItem {
+	const { effect, item, skin } = want;
 	const spec = specOf(want);
+	// A war paint's own name holds its skin.
+	const skinName = item.kind === "warpaint" ? undefined : skin?.name;
 	return {
-		classes: want.item.classes,
-		iconUrl: want.item.iconUrl,
-		name: specDisplayName(spec, want.item.name, want.effect?.name),
+		classes: item.classes,
+		iconUrl: skin?.picture
+			? iconUrl(DEFAULT_ASSET_BASE, skin.picture)
+			: item.iconUrl,
+		name: specDisplayName(spec, item.name, effect?.name, skinName),
 		spec,
 	};
 }

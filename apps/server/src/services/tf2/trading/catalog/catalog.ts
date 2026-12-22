@@ -1,7 +1,9 @@
 // The TF2 item catalog the board searches and validates against: weapons,
 // cosmetics and trade goods from the TF2 asset pipeline's files (read by
-// catalog-files.ts), indexed by defindex and name.
+// catalog-files.ts), and taunts, war paints, skins and unusual effects from
+// the item data job's (look-files.ts), indexed by defindex and name.
 
+import { type SkinChoice, sameWeapon } from "@hype/contracts/tf2-items/look";
 import type { EffectKind } from "@hype/contracts/tf2-items/skin";
 import {
 	KILLSTREAK_NAMES,
@@ -28,10 +30,19 @@ import {
 	readEquipment,
 	readTradeGoods,
 } from "./catalog-files";
+import {
+	type LookFiles,
+	readLookFiles,
+	readTaunts,
+	readUnusuals,
+	readWarPaints,
+} from "./look-files";
+import { searchText } from "./search-text";
+import { indexSkins, type LegacySkin, type SkinsInText } from "./skin-index";
 
 const DEFAULT_SEARCH_LIMIT = 20;
 /** Items one name search of the board may stand for (the browse `q`). */
-export const MAX_NAME_MATCHES = 100;
+export const MAX_NAME_MATCHES = 300;
 
 export interface Catalog {
 	attributes: () => CatalogAttributes;
@@ -52,25 +63,19 @@ export interface Catalog {
 		q: string
 	) => { effects: readonly number[]; rest: string } | undefined;
 	item: (defindex: number) => CatalogItem | undefined;
+	/** The weapon and skin of an older skin with a defindex of its own. */
+	legacySkin: (defindex: number) => LegacySkin | undefined;
 	/** Every effect with the same name and kind as this one, itself included. */
 	sameEffects: (id: number) => readonly number[];
 	search: (query: CatalogSearch) => CatalogItem[];
+	/** The skins an item can have; undefined while no skin data is published. */
+	skins: (defindex: number) => readonly SkinChoice[] | undefined;
+	/** The ways to read `q` as a skin and something else, best first. */
+	skinsInText: (q: string) => SkinsInText[];
 }
 
 /** Reads the catalog; the running server's reloads itself as the files change. */
 export type CatalogProvider = () => Promise<Catalog>;
-
-const PUNCTUATION = /[^a-z0-9 ]+/g;
-const SPACES = / +/g;
-
-/** Lower case without punctuation, so "bills hat" finds "Bill's Hat". */
-function searchText(text: string): string {
-	return text
-		.toLowerCase()
-		.replace(PUNCTUATION, "")
-		.replace(SPACES, " ")
-		.trim();
-}
 
 /** Orders search hits: exact name, then name prefix, then the rest; A to Z within each. */
 function rank(name: string, q: string): number {
@@ -109,13 +114,16 @@ interface NamedEffect {
 }
 
 /** The named effects, one entry per name and kind, longest name first. */
-function namedEffects(names: ReadonlyMap<number, string>): NamedEffect[] {
+function namedEffects(
+	names: ReadonlyMap<number, string>,
+	kindOf: (id: number) => EffectKind
+): NamedEffect[] {
 	const byName = new Map<string, NamedEffect>();
 	for (const [id, name] of names) {
 		if (UNNAMED_EFFECT.test(name)) {
 			continue;
 		}
-		const kind = effectKind(id);
+		const kind = kindOf(id);
 		const key = `${kind}:${name}`;
 		const known = byName.get(key);
 		if (known) {
@@ -148,11 +156,13 @@ function findEffect(
 	};
 }
 
-/** Builds the catalog from one read of its files. */
-export function buildCatalog(files: CatalogFiles): Catalog {
+/** Every item by defindex: equipment, trade goods, taunts and war paints. */
+function readItems(
+	files: CatalogFiles,
+	{ skins, taunts }: Pick<LookFiles, "skins" | "taunts">
+): Map<number, CatalogItem> {
 	const items = readEquipment(files);
-	const effectNames = readEffects(files);
-	const effects = namedEffects(effectNames);
+	const equipment = new Set(items.keys());
 	for (const good of readTradeGoods(files)) {
 		if (items.has(good.defindex)) {
 			throw new Tf2CatalogUnavailable(
@@ -161,9 +171,48 @@ export function buildCatalog(files: CatalogFiles): Catalog {
 		}
 		items.set(good.defindex, good);
 	}
+	// A war paint is also a tool of the trade goods; its own entry says more.
+	for (const item of [...readTaunts(taunts), ...readWarPaints(skins)]) {
+		if (!equipment.has(item.defindex)) {
+			items.set(item.defindex, item);
+		}
+	}
+	return items;
+}
+
+/** The effects by id and by name, with what each belongs to. */
+function readAllEffects(
+	files: CatalogFiles,
+	{ unusuals }: Pick<LookFiles, "unusuals">
+) {
+	const names = readEffects(files);
+	if (!unusuals) {
+		return { kindOf: effectKind, named: namedEffects(names, effectKind), names };
+	}
+	const real = readUnusuals(unusuals);
+	const kindOf = (id: number) => real.get(id)?.kind ?? effectKind(id);
+	const realNames = new Map([...real].map(([id, { name }]) => [id, name]));
+	return {
+		kindOf,
+		// Only effects an item can have are searched for and offered.
+		named: namedEffects(realNames, kindOf),
+		names: new Map([...names, ...realNames]),
+	};
+}
+
+/** Builds the catalog from one read of its files. */
+export function buildCatalog(files: CatalogFiles): Catalog {
+	const looks = readLookFiles(files);
+	const items = readItems(files, looks);
+	const { kindOf, named: effects, names } = readAllEffects(files, looks);
+	const skins = indexSkins(looks.skins);
 	const sorted: Indexed[] = [...items.values()]
 		.sort((a, b) => a.name.localeCompare(b.name))
 		.map((item) => ({ item, text: searchText(item.name) }));
+
+	// An older skin is picked as its weapon and a skin, not as a second weapon
+	// of the same name; listings from before that are still found by name.
+	const picked = sorted.filter(({ item }) => !skins.legacy(item.defindex));
 
 	const attributes: CatalogAttributes = {
 		effects: effects
@@ -176,27 +225,49 @@ export function buildCatalog(files: CatalogFiles): Catalog {
 		qualities: QUALITIES.map((name) => ({ id: QUALITY_IDS[name], name })),
 	};
 
-	function search(query: CatalogSearch, limit: number): CatalogItem[] {
+	function search(
+		query: CatalogSearch,
+		limit: number,
+		entries: readonly Indexed[]
+	): CatalogItem[] {
 		const q = query.q ? searchText(query.q) : "";
 		const words = q ? q.split(" ") : [];
-		const hits = sorted.filter((entry) => matches(entry, query, words));
+		const hits = entries.filter((entry) => matches(entry, query, words));
 		if (q) {
 			hits.sort((a, b) => rank(a.text, q) - rank(b.text, q));
 		}
 		return hits.slice(0, limit).map((hit) => hit.item);
 	}
 
+	/** The older skin on the copy of its weapon this catalog has. */
+	function legacySkin(defindex: number): LegacySkin | undefined {
+		const legacy = skins.legacy(defindex);
+		const weapon =
+			legacy &&
+			[legacy.weapon, ...sameWeapon(legacy.weapon)].find((known) =>
+				items.has(known)
+			);
+		return weapon === undefined ? undefined : { ...legacy, weapon };
+	}
+
 	return {
 		attributes: () => attributes,
 		defindexesByName: (q) =>
-			search({ q }, MAX_NAME_MATCHES).map((item) => item.defindex),
-		effectKind,
-		effectName: (id) => effectNames.get(id),
+			search({ q }, MAX_NAME_MATCHES, sorted).map((item) => item.defindex),
+		effectKind: kindOf,
+		effectName: (id) => names.get(id),
 		effectsInText: (q) => findEffect(effects, q),
 		item: (defindex) => items.get(defindex),
+		legacySkin,
 		sameEffects: (id) =>
 			effects.find((effect) => effect.ids.includes(id))?.ids ?? [id],
-		search: (query) => search(query, query.limit ?? DEFAULT_SEARCH_LIMIT),
+		search: (query) =>
+			search(query, query.limit ?? DEFAULT_SEARCH_LIMIT, picked),
+		skins: (defindex) => {
+			const item = items.get(defindex);
+			return item && skins.of(item);
+		},
+		skinsInText: skins.readings,
 	};
 }
 
