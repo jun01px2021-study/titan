@@ -284,9 +284,7 @@ export function InspectBody({
 				/>
 			) : null}
 			{!actions && previewToggle ? (
-				<DialogFooter className={ACTION_ROWS}>
-					{previewToggle}
-				</DialogFooter>
+				<DialogFooter className={ACTION_ROWS}>{previewToggle}</DialogFooter>
 			) : null}
 		</>
 	);
