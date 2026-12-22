@@ -13,6 +13,8 @@
 // off MvM (#1074, ./mvm-items). Every in-game effect is applied by
 // titan-consumables from the `applied` result; when it cannot be delivered the
 // plugin emits `store.consume.undelivered` and the unit is refunded once.
+import { plainText } from "@hype/contracts/colour-codes";
+import { pluralName } from "@hype/contracts/plural";
 import {
 	GameEventModel,
 	GameStoreRefundModel,
@@ -136,7 +138,10 @@ export async function applyConsume(
 		if (present) {
 			ctx.reject(ITEM_WRAPPED, wrappedMessage("used"));
 		}
-		ctx.reject("NOT_OWNED", `You do not have any ${item.name}s.`);
+		ctx.reject(
+			"NOT_OWNED",
+			`You do not have any ${pluralName(plainText(item.name))}.`
+		);
 	}
 	ctx.budget("itemsDestroyed", 1);
 	const remaining = await countOwned(ctx, owner.userId, item._id);

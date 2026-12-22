@@ -376,7 +376,9 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	}
 	else if (StrEqual(code, "NOT_OWNED"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040You do not have any %ss.", name[0] != '\0' ? name : "item");
+		char many[96];
+		Titan_Plural(name[0] != '\0' ? name : "item", many, sizeof(many));
+		Titan_PrintPlain(client, "\x07FF4040You do not have any %s.", many);
 		TitanAPI_RefreshPlayer(client, "inventory,loadout");
 	}
 	else if (StrEqual(code, "GOLDEN_KEY_ARMED"))

@@ -6,7 +6,7 @@
 import { type mongoose, StoreItemModel } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
-import { rewardLabel } from "../../challenges/rules";
+import { rewardLabel, rewardName } from "../../challenges/rules";
 import { GameRejection } from "../core/errors";
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
@@ -47,28 +47,53 @@ export interface ResolvedReward {
 	view: RewardView;
 }
 
+/** What the reward label rules read of a store item. */
+const labelInput = (item: ItemLean, quantity: number) => ({
+	legacyItemId: typeof item.legacyId === "number" ? item.legacyId : null,
+	name: item.name,
+	quality: item.quality ?? "",
+	quantity,
+	type: item.type ?? "",
+});
+
 function viewOf(item: ItemLean, quantity: number): RewardView {
-	const legacyId = typeof item.legacyId === "number" ? item.legacyId : null;
-	const type = item.type ?? "";
-	const display = type === "Display";
-	const kind: RewardView["kind"] = display
-		? (DISPLAY_KIND.get(legacyId ?? -1) ?? "display")
-		: "item";
+	const input = labelInput(item, quantity);
+	const kind: RewardView["kind"] =
+		input.type === "Display"
+			? (DISPLAY_KIND.get(input.legacyItemId ?? -1) ?? "display")
+			: "item";
 	return {
 		itemId: String(item._id),
 		kind,
-		label: rewardLabel({
-			legacyItemId: legacyId,
-			name: item.name,
-			quality: item.quality ?? "",
-			quantity,
-			type,
-		}),
+		label: rewardLabel(input),
 		name: item.name,
-		quality: item.quality ?? "",
+		quality: input.quality,
 		quantity,
 	};
 }
+
+/** A reward in the `challenges.completed` notice. */
+export interface NoticeReward {
+	/** Absent for a reward that is not an item (Titan+ months). */
+	itemId?: string;
+	label: string;
+	/** The label of several without a number, so the plugin can sum rewards. */
+	many?: string;
+	quality: string;
+	quantity?: number;
+}
+
+export const noticeReward = ({
+	item,
+	quantity,
+	view,
+}: ResolvedReward): NoticeReward => ({
+	itemId: view.itemId,
+	label: view.label,
+	many: rewardName(labelInput(item, 2)),
+	quality: view.quality,
+	quantity,
+});
 
 /** Resolve reward rows (missing store items are skipped), ordered by item name. */
 export async function resolveRewards(

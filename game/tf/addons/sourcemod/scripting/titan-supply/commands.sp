@@ -179,7 +179,9 @@ static void Commands_Destroy(int client, const char[] prefix, const char[] what)
 	}
 	if (StrContains(name, prefix) == -1)
 	{
-		Titan_PrintToChat(client, "No %ss found. Tip: Look at a %s while using this command.", what, what);
+		char many[64];
+		Titan_Plural(what, many, sizeof(many));
+		Titan_PrintToChat(client, "No %s found. Tip: Look at a %s while using this command.", many, what);
 		return;
 	}
 	SDKHooks_TakeDamage(target, client, client, 9999999.0);

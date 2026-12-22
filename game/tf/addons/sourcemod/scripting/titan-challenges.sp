@@ -13,7 +13,7 @@
 // (the server rolls and pays the prize).
 //
 // Modules (titan-challenges/*.sp): globals, cache (snapshot → objectives),
-// community, progress (Titan_OnLaw), notices, menus, panel (titan-hud lines),
+// community, progress (Titan_OnLaw), rewards (reward lines), notices, menus, panel (titan-hud lines),
 // quick_words, quick (quick challenge rounds), quick_types (kinds + memorise menus).
 #pragma semicolon 1
 #pragma newdecls required
@@ -49,6 +49,8 @@
 #include "titan-challenges/cache.sp"
 #include "titan-challenges/community.sp"
 #include "titan-challenges/progress.sp"
+#include "titan-challenges/rewards-pure.sp"
+#include "titan-challenges/rewards.sp"
 #include "titan-challenges/notices.sp"
 #include "titan-challenges/menus.sp"
 #include "titan-challenges/panel.sp"
@@ -98,6 +100,7 @@ public void OnPluginEnd()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
+		Rewards_Flush(client);
 		Cache_Clear(client);
 	}
 }
@@ -146,6 +149,7 @@ public void OnMapEnd()
 
 public void OnClientDisconnect(int client)
 {
+	Rewards_Flush(client);
 	Cache_Clear(client);
 	Globals_ResetClient(client);
 }

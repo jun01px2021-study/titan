@@ -140,6 +140,14 @@ describe("rules", () => {
 		).toBe("10 Rare Reanimators");
 		expect(
 			rewardLabel({
+				name: "Mystery Box",
+				quality: "Epic",
+				quantity: 2,
+				type: "Chest",
+			})
+		).toBe("2 Epic Mystery Boxes");
+		expect(
+			rewardLabel({
 				legacyItemId: 2302,
 				name: "XP",
 				quality: "Common",

@@ -35,7 +35,12 @@ import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import { type GameServerAt, keepForServer } from "./game-fit";
 import { filterOf } from "./law";
 import { setTracked } from "./player-tracking";
-import { grantResolved, resolveRewards } from "./rewards";
+import {
+	grantResolved,
+	type NoticeReward,
+	noticeReward,
+	resolveRewards,
+} from "./rewards";
 import { counterMap, snapshotMap } from "./session-map";
 
 type Id = mongoose.Types.ObjectId;
@@ -303,7 +308,7 @@ async function completeChallenge(
 	]);
 	let bonus: {
 		name: string;
-		rewards: { label: string; quality: string }[];
+		rewards: NoticeReward[];
 	} | null = null;
 	if (setBonusReached(setDoc?.rewardRequirement ?? -1, completed, total)) {
 		const setRows = await ChallengeSetRewardModel.find(
@@ -322,7 +327,7 @@ async function completeChallenge(
 			rewards: [
 				...setRewards
 					.filter((r) => !setGranted.skipped.includes(r.view.label))
-					.map((r) => ({ label: r.view.label, quality: r.view.quality })),
+					.map(noticeReward),
 				...(plus ? [plus] : []),
 			],
 		};
@@ -331,7 +336,7 @@ async function completeChallenge(
 		name: challenge.name,
 		rewards: rewards
 			.filter((r) => !granted.skipped.includes(r.view.label))
-			.map((r) => ({ label: r.view.label, quality: r.view.quality })),
+			.map(noticeReward),
 		set: bonus,
 		setName: set.name,
 		userChallengeId: String(row._id),

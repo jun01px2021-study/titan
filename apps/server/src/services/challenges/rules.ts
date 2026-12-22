@@ -3,10 +3,11 @@
 
 import type { SetBucket } from "@hype/contracts/challenges";
 import { plainText } from "@hype/contracts/colour-codes";
+import { pluralName } from "@hype/contracts/plural";
 import type { UserChallengeStatus } from "@hype/db";
 import { nextUtcWeekday, WEEKDAY } from "@hype/db/lib/utc-week";
 
-/** Item ids whose plural takes no trailing "s" (legacy special case). */
+/** Item ids whose name never becomes plural: XP and battle pass XP (legacy). */
 const NO_PLURAL_ITEM_IDS = new Set([2302, 3226]);
 
 /** Legacy item names may contain #RRGGBB colour codes and doubled quotes. */
@@ -16,35 +17,32 @@ export const cleanItemText = (text: string): string => plainText(text).trim();
 export const unescapeNewlines = (text: string): string =>
 	text.replaceAll("\\n", "\n");
 
-/**
- * Reward tooltip label: "25,000 Legendary Name Tags" — quantity when > 1,
- * quality unless the item is a Display, and a plural "s" except for items
- * 2302 / 3226 or names already ending in "s".
- */
-export function rewardLabel(input: {
+interface RewardInput {
 	legacyItemId?: number | null;
 	name: string;
 	quality: string;
 	quantity: number;
 	type: string;
-}): string {
-	const parts: string[] = [];
-	if (input.quantity > 1) {
-		parts.push(input.quantity.toLocaleString("en-US"));
-	}
-	if (input.type !== "Display") {
-		parts.push(input.quality);
-	}
-	let name = cleanItemText(input.name);
-	if (
-		input.quantity > 1 &&
-		!NO_PLURAL_ITEM_IDS.has(Number(input.legacyItemId)) &&
-		!name.endsWith("s")
-	) {
-		name = `${name}s`;
-	}
-	parts.push(name);
-	return parts.join(" ");
+}
+
+/**
+ * A reward without its number: "Epic Mystery Box", or "Epic Mystery Boxes"
+ * when the quantity is > 1. No quality for a Display item.
+ */
+export function rewardName(input: RewardInput): string {
+	const name = cleanItemText(input.name);
+	const many =
+		input.quantity > 1 && !NO_PLURAL_ITEM_IDS.has(Number(input.legacyItemId));
+	const shown = many ? pluralName(name) : name;
+	return input.type === "Display" ? shown : `${input.quality} ${shown}`;
+}
+
+/** Reward label: "25,000 Legendary Name Tags", the quantity when it is > 1. */
+export function rewardLabel(input: RewardInput): string {
+	const name = rewardName(input);
+	return input.quantity > 1
+		? `${input.quantity.toLocaleString("en-US")} ${name}`
+		: name;
 }
 
 /**

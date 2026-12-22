@@ -371,7 +371,9 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	}
 	if (Slots_Count(client, index) <= 0)
 	{
-		Cons_Refuse(client, g_sSlotFunction[client][index], false, "none_left", "You do not have any %ss.", g_sSlotName[client][index]);
+		char many[96];
+		Titan_Plural(g_sSlotName[client][index], many, sizeof(many));
+		Cons_Refuse(client, g_sSlotFunction[client][index], false, "none_left", "You do not have any %s.", many);
 		return;
 	}
 	if (StrEqual(g_sSlotFunction[client][index], "Item_EmoteSpray"))

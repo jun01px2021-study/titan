@@ -57,6 +57,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/stocks>
+#include <titan/common/plural>
 #include <titan/events/store>
 #include <titan/perf>
 #include <titan/item-effects>
