@@ -1,6 +1,9 @@
-# Looks at titan.tf from outside every 5 minutes, the way the game servers
-# reach it. The API posts its own alerts (apps/server/src/jobs/alert.ts), so it
-# cannot report that it is gone itself. Opens one issue when
+# Looks at titan.tf from outside, the way the game servers reach it: on every
+# push to main and on a timer. GitHub starts the timed runs of this repository
+# hours late (the hourly label job ran every 3 to 8 hours in December 2026), so
+# the pushes are what makes a problem show within minutes. The API posts its
+# own alerts (apps/server/src/jobs/alert.ts), so it cannot report that it is
+# gone itself. Opens one issue when
 #   - the API does not answer (/api/servers, which also needs the database), or
 #   - it answers, but no game server got a heartbeat through in 5 minutes.
 # Three looks 40 seconds apart must all fail, so a deploy does not count. When
@@ -8,6 +11,8 @@
 name: Site watch
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
