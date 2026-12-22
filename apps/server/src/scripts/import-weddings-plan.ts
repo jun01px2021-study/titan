@@ -159,11 +159,11 @@ export function dedupeMarriages(
 		const source = legacySteamId64(row.source);
 		const target = legacySteamId64(row.target);
 		if (!(source && target)) {
-			skipped.invalidId++;
+			skipped.invalidId += 1;
 			continue;
 		}
 		if (source === target) {
-			skipped.self++;
+			skipped.self += 1;
 			continue;
 		}
 		const next: Candidate = {
@@ -178,7 +178,7 @@ export function dedupeMarriages(
 			pairs.set(key, next);
 			continue;
 		}
-		skipped.duplicatePairRows++;
+		skipped.duplicatePairRows += 1;
 		const lead = better(prev, next) <= 0 ? prev : next;
 		pairs.set(key, {
 			score: Math.max(prev.score, next.score),
@@ -194,7 +194,7 @@ export function dedupeMarriages(
 		const legacyId = legacyPairId(c.source, c.target);
 		const kept = taken.get(c.source) ?? taken.get(c.target);
 		if (kept) {
-			skipped.playerInBetterMarriage++;
+			skipped.playerInBetterMarriage += 1;
 			if (dropped.length < 50) {
 				dropped.push({ keptLegacyId: kept, legacyId });
 			}
@@ -304,7 +304,7 @@ export function planMarriages<Id, U>(
 				since === a.since &&
 				!Object.keys(set).length
 			) {
-				plan.unchanged++;
+				plan.unchanged += 1;
 			} else {
 				plan.merges.push({ _id: a._id, score, set, since });
 			}
@@ -394,29 +394,29 @@ export function planProposals<U>(
 		const source = legacySteamId64(row.source);
 		const target = legacySteamId64(row.target);
 		if (!(source && target)) {
-			plan.skipped.invalidId++;
+			plan.skipped.invalidId += 1;
 			continue;
 		}
 		if (source === target) {
-			plan.skipped.self++;
+			plan.skipped.self += 1;
 			continue;
 		}
 		if (married.has(source) || married.has(target)) {
-			plan.skipped.married++;
+			plan.skipped.married += 1;
 			continue;
 		}
 		const mongo = existingBySource.get(source) ?? [];
 		if (mongo.includes(target)) {
-			plan.unchanged++;
+			plan.unchanged += 1;
 			continue;
 		}
 		const mine = planned.get(source);
 		if (mine === target) {
-			plan.skipped.duplicate++;
+			plan.skipped.duplicate += 1;
 			continue;
 		}
 		if (mongo.length > 0 || mine) {
-			plan.skipped.sourceHasProposal++;
+			plan.skipped.sourceHasProposal += 1;
 			continue;
 		}
 		planned.set(source, target);
