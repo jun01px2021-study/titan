@@ -23,6 +23,8 @@ export default defineConfig({
 	// backfill-item-levels rolls levels on copies older than item levels
 	// (#851, rerunnable, dry run by default); backfill-discord-bans runs the
 	// titan.tf <-> Discord ban sync once (#1361, dry run by default);
+	// backfill-medal-items marks held medals and board titles new once and gives
+	// every player the medals they earned (#226, rerunnable, dry run by default);
 	// collectable-usable-fix turns collectable copies of usable items back into
 	// the plain item (#821, dry run by default); restore-sourcebans-bans puts
 	// the SourceBans bans lifted on 14 Dec 2026 back (#600, dry run by default);
@@ -34,6 +36,7 @@ export default defineConfig({
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
 		"backfill-item-levels": "./src/scripts/backfill-item-levels.ts",
+		"backfill-medal-items": "./src/scripts/backfill-medal-items.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",

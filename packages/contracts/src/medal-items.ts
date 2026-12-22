@@ -393,3 +393,32 @@ export function earnedMedalIds(s: MedalEarnSources): string[] {
 	const facts = medalFacts(s);
 	return MEDAL_ITEMS.filter((m) => m.earned(facts)).map((m) => m.id);
 }
+
+const NO_FACTS = medalFacts({
+	flair: null,
+	levels: null,
+	progress: null,
+	seasons: null,
+	years: null,
+});
+
+/** Whether going from `before` to `after` in one number earns a medal. */
+const earnsMedal = (
+	key: "careerBest" | "seasonBest",
+	before: number,
+	after: number
+): boolean =>
+	after > before &&
+	MEDAL_ITEMS.some(
+		(m) =>
+			!m.earned({ ...NO_FACTS, [key]: before }) &&
+			m.earned({ ...NO_FACTS, [key]: after })
+	);
+
+/** Whether a career level-up (lifetime levels) reaches a new medal. */
+export const careerMedalReached = (before: number, after: number): boolean =>
+	earnsMedal("careerBest", before, after);
+
+/** Whether a season level-up reaches a new medal (0: no level yet). */
+export const seasonMedalReached = (before: number, after: number): boolean =>
+	earnsMedal("seasonBest", before, after);

@@ -15,6 +15,7 @@ import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
 import { syncContributorLevels } from "../services/github/contributor-levels";
 import { syncContributors } from "../services/github/contributors";
+import { catchUpMedals } from "../services/medals/catch-up";
 import { runTitleAwards } from "../services/titles/award";
 import { giveTitlesTheirPicture } from "../services/titles/item-art";
 import { backfillTitleItemInfo } from "../services/titles/item-info";
@@ -298,6 +299,22 @@ export const fillItemGapsJob = defineJob({
 	schedule: "*/15 * * * *",
 });
 
+/**
+ * Medals (#226, services/medals/catch-up.ts): every day at 04:40 UTC, gives
+ * the players of Titan 3 any medal they earned that did not arrive at once
+ * (a new year with Titan, a changed rule, a missed event). Idempotent.
+ */
+export const catchUpMedalsJob = defineJob({
+	name: "medals-catch-up",
+	async run(ctx) {
+		const result = await catchUpMedals(ctx.signal);
+		ctx.log("medals caught up", { ...result });
+		return result;
+	},
+	schedule: "40 4 * * *",
+	timeoutMs: 30 * 60_000,
+});
+
 export const coreJobs: Job[] = [
 	expireRoleGrants,
 	pruneDeviceSessions,
@@ -307,4 +324,5 @@ export const coreJobs: Job[] = [
 	numberMembersJob,
 	syncRoleTitles,
 	fillItemGapsJob,
+	catchUpMedalsJob,
 ];

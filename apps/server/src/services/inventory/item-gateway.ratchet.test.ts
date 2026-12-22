@@ -147,7 +147,7 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 	},
 	"services/inventory/new-copies.ts": {
 		reason:
-			'clears the owner\'s own "new" marker (#226): no owner, no create, no delete',
+			'clears the owner\'s own "new" marker, and sets it once on older copies (#226): no owner, no create, no delete',
 		writes: ["InventoryItemModel.updateMany"],
 	},
 	"services/inventory/loadout.ts": {

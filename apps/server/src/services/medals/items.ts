@@ -7,10 +7,14 @@
 //
 // When: the medals are earned in a dozen places (game levels, season ends,
 // collector levels, donations, GitHub commits, the advent calendar, Secret
-// Santa, challenges, contracts...), so instead of a hook in each, the
-// player's own inventory read syncs them (`refreshMedalItems`, at most every
-// few minutes per player), and scripts/backfill-medal-items.ts syncs every
-// player once. The rules are the collection's (@hype/contracts/medal-items).
+// Santa, challenges, contracts...), so the job change stream watches the rows
+// they come from (jobs/stream/medal-routes.ts) and the XP code reports a level
+// that reaches a medal; both sync the player at once (./sync-soon.ts, #226).
+// The daily catch-up (./catch-up.ts) and the player's own inventory read
+// (`refreshMedalItems`, at most every few minutes per player) cover the rest,
+// and scripts/backfill-medal-items.ts syncs every player once. A copy arrives
+// marked new, like any other (item-gateway.ts), without a notification.
+// The rules are the collection's (@hype/contracts/medal-items).
 import {
 	earnedMedalIds,
 	MEDAL_ITEM_TYPE,
@@ -40,6 +44,7 @@ import { createCopies } from "../inventory/item-gateway";
 import { invalidateItemCaches } from "../inventory/staff-items/audit";
 import { playerSeasons } from "../progression/seasons/standing";
 import { playerLevelsFor } from "../social/player-levels";
+import { clearCache } from "../stats/cache";
 import { medalProgress } from "./progress";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -113,6 +118,8 @@ export async function medalSourcesOf(
 		return null;
 	}
 	const owner = { id: String(id), name: "", role: null };
+	// As it is now: a medal earned a second ago must not wait for the cache.
+	clearCache(`seasons:player:${steamId}`);
 	const [levels, seasons, kinds, legacy, progress] = await Promise.all([
 		playerLevelsFor(steamId, owner, now).then((r) => r.body),
 		playerSeasons(steamId),
