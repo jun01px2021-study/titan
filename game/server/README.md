@@ -471,7 +471,7 @@ They need neither tf2attributes (the old Default Dance could not load on the 64-
 `plugins/dance/look.sp` puts the player's look back after the dance: an `!mm` skin shows the dance model while
 dancing and comes back after. Their files are in the Titan Core pack and on the FastDL, each plugin adds its own
 to the downloads list, and setup-addons.sh installs them into `tf/` from `dances.sha256`.
-And `specialragdolls` (`!ragdoll`, titantf/titan#50): the old build set `m_iPlayerIndex`, `m_hPlayer` in TF2 now.
+And `specialragdolls` (`!ragdoll`, titantf/titan#50): the old build set `m_iPlayerIndex`, `m_hPlayer` in TF2 now. And, on every server, `brofist` (#917): a high five plays the BROFIST sound, shakes the screen and explodes (`sm_brofist`, docs/game/CONVARS.md); its text sprite is off by default.
 
 Left out on purpose: `updater`, `UpdateCheck` and `auto_steam_update` (download and run code; setup.sh
 and tf2-update.sh do updates), `sbpp_*` (titan-admin owns bans), `discord*` and `calladmin` (webhook
