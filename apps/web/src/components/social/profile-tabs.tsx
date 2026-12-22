@@ -44,6 +44,10 @@ const ProfileThreads = dynamic(
 	() => import("./profile-threads").then((m) => m.ProfileThreads),
 	{ loading: TabLoading }
 );
+const ProfileTrades = dynamic(
+	() => import("./profile-trades").then((m) => m.ProfileTrades),
+	{ loading: TabLoading }
+);
 const ProfileWall = dynamic(
 	() => import("./profile-wall").then((m) => m.ProfileWall),
 	{ loading: TabLoading }
@@ -61,6 +65,7 @@ const TAB_TITLES: [ProfileTab, string][] = [
 	["statistics", "Statistics"],
 	["analysis", "Analysis"],
 	["sessions", "Sessions"],
+	["trades", "Trades"],
 	["comments", "Guestbook"],
 	["chat", "Chat"],
 ];
@@ -138,6 +143,9 @@ export function ProfileTabs({
 			</TabsContent>
 			<TabsContent value="sessions">
 				{tab === "sessions" ? <ProfileSessions steamId={steamId} /> : null}
+			</TabsContent>
+			<TabsContent value="trades">
+				{tab === "trades" ? <ProfileTrades steamId={steamId} /> : null}
 			</TabsContent>
 			<TabsContent value="comments">
 				<ProfileWall steamId={steamId} />

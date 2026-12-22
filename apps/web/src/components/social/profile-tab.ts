@@ -11,6 +11,7 @@ export const PROFILE_TABS = [
 	"statistics",
 	"analysis",
 	"sessions",
+	"trades",
 	"comments",
 	"chat",
 ] as const;
