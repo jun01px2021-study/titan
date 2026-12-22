@@ -19,6 +19,7 @@ import {
 	giveCopy,
 	makePlayer,
 	makeStoreItem,
+	type Player,
 	setupHistoryDb,
 } from "./history-test-helpers";
 import { deleteItem } from "./items";
@@ -40,7 +41,7 @@ const inputFor = (steamId: string, look: string) => ({
 	steamId,
 });
 
-const copiesOf = (player: { userId: unknown }) =>
+const copiesOf = (player: Player) =>
 	InventoryItemModel.countDocuments({ userId: player.userId });
 
 describe("an item given on the server", () => {

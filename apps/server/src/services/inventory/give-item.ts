@@ -122,7 +122,7 @@ export function giveItemOnServer(input: GiveItemInput): Promise<GiveItemPlan> {
 			throw new Error("giveItemOnServer: the grant created no row");
 		}
 		if (wear === "equip" && input.slot !== undefined) {
-			await equipItem(owner, inventoryId, preset, input.slot);
+			await equipItem(owner, inventoryId, preset, input.slot, { session });
 		}
 		await recordFound(
 			{
