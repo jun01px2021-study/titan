@@ -72,8 +72,10 @@ const countPipeline = (from: Date) => [
 	},
 ];
 
+/** Only an owner is asked where it sold. */
 const otherSince = (from: Date) => ({
 	...closedSince(from),
+	closedReason: "owner" as const,
 	soldVia: "other" as const,
 	soldViaText: { $gt: "" },
 });
