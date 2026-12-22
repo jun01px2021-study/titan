@@ -91,7 +91,7 @@ function heap(piece, { count, layers, rise, rx, rz, seed }) {
 	return pile;
 }
 
-/** The cash inside a container, under the heap on top. */
+/** The cash inside the wheelbarrow, under the heap on top. */
 const FILLING = {
 	count: 9,
 	layers: 1,
@@ -147,19 +147,17 @@ export const mvmCashPackHuge = pack(
 		]);
 		const crate = baked(crateModel, 1);
 		const h = new Box3().setFromObject(crate).max.y;
-		const filling = heap(small, FILLING);
-		filling.position.y = h * 0.6;
 		const pile = heap(small, {
 			count: 34,
 			layers: 5,
 			rise: 0.12,
-			rx: 0.29,
-			rz: 0.24,
+			rx: 0.28,
+			rz: 0.23,
 			seed: 4022,
 		});
-		pile.position.y = h * 0.93;
+		pile.position.y = h * 0.98;
 		const group = new Group();
-		group.add(crate, filling, pile);
+		group.add(crate, pile);
 		return group;
 	},
 	{ fit: 0.86, pose: { x: 0.45, y: -0.5, z: 0 } }
