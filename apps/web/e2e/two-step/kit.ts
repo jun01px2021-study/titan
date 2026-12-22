@@ -32,7 +32,7 @@ const END_SETUP_TIME = `
 	);
 	assertTestSessionsAllowed(ENV);
 	const { createDb, mongoose, TwoStepModel } = await import("@hype/db");
-	await createDb();
+	await createDb(ENV);
 	const { modifiedCount } = await TwoStepModel.updateMany(
 		{ setupAllowedUntil: { $gt: new Date() } },
 		{ $set: { setupAllowedUntil: new Date(Date.now() - 1000) } }
