@@ -53,6 +53,18 @@ const nextConfig: NextConfig = {
 				],
 				source: "/badges-3d/:path*",
 			},
+			// Country flags and the landing art (the join MOTD's hero, #1262): kept
+			// a day, then refreshed in the background, instead of a revalidation on
+			// every page load and every join.
+			...["/flags/:path*", "/landing/:path*"].map((source) => ({
+				headers: [
+					{
+						key: "Cache-Control",
+						value: "public, max-age=86400, stale-while-revalidate=604800",
+					},
+				],
+				source,
+			})),
 		]);
 	},
 	...(standalone
