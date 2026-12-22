@@ -92,10 +92,11 @@ sync_(){
 	# --delete only inside the trees that are the server's own; system folders get files added or updated.
 	"${SSH[@]}" "$U@$sip" sudo -n bash -s -- "$cip" "$U" <<-'EOF'
 		set -euo pipefail; cip=$1; u=$2
-		R=(nice -n 19 ionice -c3 rsync -aHAX --numeric-ids --info=stats1 -e "ssh -i /root/.ssh/region-move -o StrictHostKeyChecking=accept-new -o BatchMode=yes -l $u" --rsync-path="sudo -n rsync")
+		R=(nice -n 19 ionice -c3 rsync -aHAXx --numeric-ids --info=stats1 -e "ssh -i /root/.ssh/region-move -o StrictHostKeyChecking=accept-new -o BatchMode=yes -l $u" --rsync-path="sudo -n rsync")
 		# Exit 24 (files vanished while copying: a live server's logs, a teammate's scratch folder) is fine.
 		rs(){ local s=0; "${R[@]}" "$@" > /tmp/region-move.out 2>&1 || s=$?; grep -v 'file has vanished' /tmp/region-move.out | tail -n 3; ((s == 0 || s == 24)); }
-		# Excludes are anchored at the transfer root: /srv/titan is sent as titan/.
+		# Excludes are anchored at the transfer root: /srv/titan is sent as titan/. -x: a mount inside (an overlay
+		# a teammate left for a test) stays an empty folder on the copy.
 		rs --delete --exclude=/titan/region-move --exclude='*.log.1' --exclude=/tf2/server/tf/core /srv/tf2 /srv/titan "$cip:/srv/"
 		rs --delete /etc/titan "$cip:/etc/"
 		for d in /etc/alchemy-agent /opt/alchemy-agent; do [[ ! -d $d ]] || rs --delete "$d" "$cip:$(dirname "$d")/"; done
