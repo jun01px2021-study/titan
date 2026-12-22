@@ -82,12 +82,19 @@ async function shootWeb(path, theme, file, viewport) {
 		deviceScaleFactor: SCALE,
 		viewport,
 	});
-	await context.addCookies([
-		{ name: "titan_theme", url: "https://titan.tf", value: theme },
-	]);
+	// titan.tf keeps a visitor's theme in localStorage; the cookie is the launcher's.
+	await context.addInitScript((wanted) => {
+		localStorage.setItem("theme", wanted);
+	}, theme);
 	const page = await context.newPage();
 	await page.goto(`https://titan.tf/${path}`);
 	await sleep(SITE_SETTLE_MS);
+	const shows = await page.evaluate(() =>
+		document.documentElement.classList.contains("light") ? "light" : "dark"
+	);
+	if (shows !== theme) {
+		throw new Error(`titan.tf shows ${shows} instead of ${theme}`);
+	}
 	await page.screenshot({ path: `${OUT}/${file}.png` });
 	await edge.close();
 	console.log(file, viewport);

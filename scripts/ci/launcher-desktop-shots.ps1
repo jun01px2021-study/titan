@@ -17,7 +17,6 @@ public static class Desk {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
-  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int w, int h, uint flags);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr w, string l, uint flags, uint wait, out UIntPtr result);
   [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(long point, uint flags);
   [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
@@ -99,6 +98,7 @@ function Save-Part($screen, [Drawing.Rectangle]$part, [int]$zoom, [string]$name)
 
 Restart-Launcher
 Show-TrayIcon
+$cut = @()
 foreach ($scale in 100, 150) {
   Write-Host "$scale%: $([Desk]::Scale(($scale - 100) / 25))"
   Start-Sleep 5
@@ -111,7 +111,6 @@ foreach ($scale in 100, 150) {
     if ($LASTEXITCODE -ne 0) { throw "the launcher did not turn $theme" }
     $window = (Get-Process titan-desktop | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1).MainWindowHandle
     [void][Desk]::ShowWindow($window, 9)
-    [void][Desk]::SetWindowPos($window, [IntPtr]::Zero, 40, 20, 0, 0, 1)
     [void][Desk]::SetForegroundWindow($window)
     # The launcher looks at the taskbar's theme every few seconds.
     Start-Sleep 10
@@ -120,6 +119,12 @@ foreach ($scale in 100, 150) {
     $screen.Save("$out\desktop-$scale-$theme.png")
     $rect = [Desk+Rect]::new()
     [void][Desk]::GetWindowRect($window, [ref]$rect)
+    # Where the launcher opened by itself: all of it above the taskbar
+    # (Windows counts up to 10 px of unseen border at 100%).
+    $free = 1080 - 48 * $scale / 100
+    $border = $scale / 10
+    Write-Host "window $($rect.Left),$($rect.Top) to $($rect.Right),$($rect.Bottom), free down to $free"
+    if ($rect.Top -lt -$border -or $rect.Bottom -gt $free + $border) { $cut += "$scale% $theme" }
     Save-Part $screen ([Drawing.Rectangle]::FromLTRB($rect.Left, $rect.Top, $rect.Right, $rect.Bottom)) 1 "window-$scale-$theme"
     $wide = 3 * $scale
     $high = 48 * $scale / 100
@@ -127,3 +132,4 @@ foreach ($scale in 100, 150) {
     Write-Host "$scale% $theme at $dpi dpi"
   }
 }
+if ($cut) { throw "the window does not fit the screen: $($cut -join ', ')" }
