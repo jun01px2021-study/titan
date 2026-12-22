@@ -46,9 +46,17 @@ export const RED_PACKET_ITEM: CatalogItemDef = {
 	type: "Miscellaneous",
 };
 
-/** Adds the red packet to the catalogue when it is missing (1 or 0). */
-export const ensureRedPacketItem = (): Promise<number> =>
-	ensureReleasedItems([RED_PACKET_ITEM]);
+/**
+ * Adds the red packet to the catalogue when it is missing (1 or 0). A row from
+ * before its 3D picture (#1428) gets the new one; a picture staff set stays.
+ */
+export async function ensureRedPacketItem(): Promise<number> {
+	await StoreItemModel.updateOne(
+		{ image: "art/items/red-packet.svg", legacyId: RED_PACKET_LEGACY_ID },
+		{ $set: { image: RED_PACKET_IMAGE } }
+	);
+	return ensureReleasedItems([RED_PACKET_ITEM]);
+}
 
 /** One fair draw: credits in cents, from the published odds. */
 export const drawRedPacket = (): number =>
