@@ -3,12 +3,13 @@ name: Plugin release
 # Releases for game/server/plugin-pull.py (titantf/titan#60), on free GitHub-hosted runners (public repo).
 # Each push to main that changes the game builds every plugin of game/plugins.txt and the server's own plugins
 # (game/scripts/plugin-release.sh: the compiler pinned in game/vendor/lock.json, warnings are
-# errors), publishes the release plugins-v3.1.0.<run> (.smx files, a zip with configs,
+# errors), publishes the release plugins-v<version>.<run> (.smx files, a zip with configs,
 # translations and gamedata, manifest.json) and moves the stable channel (release
 # plugins-stable) that servers with GitHub updates on follow. GitHub "latest" stays with the desktop
 # releases. The steps live in titantf/.github .github/workflows/sourcemod-plugin.yml.
+# The version counts up by itself: game/scripts/release_version.py (titantf/titan#1414).
 # Rollback: set the repository variable PLUGINS_STABLE_HOLD=true, then
-#   gh workflow run plugin-release.yml -f promote=plugins-v3.1.0.<n>
+#   gh workflow run plugin-release.yml -f promote=plugins-v<version>.<n>
 # A server that already has a newer release refuses the older one: name the tag in its sources file
 # too (game/server/PLUGIN-UPDATES.md, "Roll back every server").
 on:
@@ -21,6 +22,7 @@ on:
       - game/vendor/**
       - game/scripts/compile.sh
       - game/scripts/plugin-release.sh
+      - game/scripts/release_version.py
       - game/scripts/vendor.sh
       - .github/workflows/plugin-release.yml
   workflow_dispatch:
@@ -34,14 +36,40 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    if: >-
+      github.repository_owner == 'titantf' && github.event.repository.visibility == 'public' && !github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # A promote builds nothing and needs no number: every step is skipped, the job still succeeds.
+      # The whole history without its files: the release tags and the commit subjects decide the number.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.promote == ''
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: game/scripts
+          persist-credentials: false
+      - run: python3 game/scripts/release_version_test.py
+        if: inputs.promote == ''
+      - id: version
+        if: inputs.promote == ''
+        run: |
+          version=$(python3 game/scripts/release_version.py "$GITHUB_RUN_NUMBER")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "::notice::titan $version.$GITHUB_RUN_NUMBER"
   plugins:
+    needs: version
     uses: titantf/.github/.github/workflows/sourcemod-plugin.yml@97a65f4506e4530a81f53ea6bc5b98afc51ccc1a # main
     permissions:
       contents: write
       id-token: write
       attestations: write
     with:
-      version: "3.1.0"
+      version: ${{ needs.version.outputs.version || '0' }}
       tag-prefix: plugins-v
       latest: false
       sourcemod: false

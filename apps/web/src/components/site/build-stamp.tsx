@@ -65,7 +65,7 @@ function ReleaseVersion() {
 }
 
 /**
- * "Version 3.1.0.377 · Build 357e37d · Built 2026-12-13 01:40 UTC": the short
+ * "Version 3.2.0.410 · Build 357e37d · Built 2026-12-13 01:40 UTC": the short
  * commit (as GET /api/version and /version.json give it) links to the commit
  * on GitHub. Shown at the foot of the account menu (menu-fine-print.tsx).
  */

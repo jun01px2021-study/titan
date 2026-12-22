@@ -8,7 +8,7 @@
 #define _titan_version_included
 
 #if !defined TITAN_VERSION
- #define TITAN_VERSION "3.1.0-dev"
+ #define TITAN_VERSION "0.0.0-dev"
 #endif
 
 #if !defined TITAN_COMMIT

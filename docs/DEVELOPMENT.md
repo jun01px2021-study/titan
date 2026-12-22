@@ -255,6 +255,17 @@ Shared shadcn/ui primitives live in `packages/ui` (style `base-nova`, Base UI
 `cd packages/ui && bunx shadcn@latest add <name>` and import them as
 `@hype/ui/components/<name>`.
 
+## Version numbers
+
+titan has one version, `major.minor.patch.release`, on the site, the plugins, `!version` and the admin Builds page. It is the newest plugin release (`plugins-v<version>`), numbered by `game/scripts/release_version.py`; nobody types it in.
+
+- **Minor** goes up on the first release with a new feature in a week (Monday to Sunday, UTC), and patch goes back to 0. A new feature is a commit that starts with "Add", "New" or "feat:", also after an area ("MvM: add ...").
+- **Patch** goes up on the first release of a day when minor did not.
+- **Release** counts every release and never resets.
+- **Major** is raised by hand: `START` in that script.
+
+The Titan Launcher, the phone app and the extension keep their own numbers (below).
+
 ## Native releases
 
 `apps/native` builds with EAS (`apps/native/eas.json`: `development`

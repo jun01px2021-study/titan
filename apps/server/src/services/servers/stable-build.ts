@@ -2,7 +2,8 @@
 // servers compare their own build with) follows the plugins-stable release on
 // GitHub (titantf/titan#952). plugin-release.yml moves plugins-stable to each
 // build it promotes and every server's plugin pull installs that release, so
-// its manifest.json names the build the servers run: 3.1.0.N and its commit.
+// its manifest.json names the build the servers run: its version (numbered by
+// game/scripts/release_version.py, #1414) and its commit.
 // A rollback (promote of an older release) is followed too. The repository is
 // public: no token. A failed read changes nothing; the next run tries again.
 // The job runs every 5 minutes and once when the API starts, so each plugin

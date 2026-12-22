@@ -7,7 +7,7 @@
 #   - the server's own plugins (game/server/plugins/*.sp), as setup.sh builds them.
 # The compiler is the one pinned in game/vendor/lock.json (artifact `compiler`).
 #
-#   DIST=<dir> VERSION=3.1.0.<n> game/scripts/plugin-release.sh
+#   DIST=<dir> VERSION=<major.minor.patch.n> game/scripts/plugin-release.sh
 set -euo pipefail
 
 G="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -38,7 +38,7 @@ jobs:
         run: >
           SPCOMP=$PWD/.sm/addons/sourcemod/scripting/spcomp64
           SM_INCLUDE=$PWD/.sm/addons/sourcemod/scripting/include
-          scripts/game/compile.sh --each-standalone --version "3.1.0.${{ github.run_number }}" --commit "${{ github.sha }}"
+          scripts/game/compile.sh --each-standalone --version "0.0.0-ci" --commit "${{ github.sha }}"
       # Slender Fortress (vendored upstream source, titantf/titan#43): its own
       # build, warnings printed but not errors.
       - name: Compile Slender Fortress (SM 1.12)
@@ -51,6 +51,8 @@ jobs:
         run: scripts/game/lint.sh
       - name: Plugin updater (plugin-pull.py --target github)
         run: python3 game/server/plugin_github_test.py
+      - name: Release numbers (release_version.py)
+        run: python3 game/scripts/release_version_test.py
       - name: Staged plugin updates (plugin_load.py, plugin-pull.py --say)
         run: python3 game/server/plugin_load_test.py
       - name: Old mission archive on the servers (mission_archive.py)
