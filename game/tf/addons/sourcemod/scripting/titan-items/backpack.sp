@@ -11,7 +11,7 @@ static const char g_TypeFilters[][][] =
 	{ "Chat Dye", "Chat Paints" }, { "Battle Call", "Battle Cries" }, { "Medic Cry", "Medic Calls" },
 	{ "Taunt Reaction", "Taunt Music" }, { "Ubercharge Reaction", "Ubercharge Music" },
 	{ "Death Cry", "Death Cries" }, { "Trail", "Trails" }, { "REM", "Round End Music" },
-	{ "Dispenser Theme", "Dispenser Music" }, { "Spawn Music", "Spawn Music" }, { "Charge Reaction", "Charge Reaction" },
+	{ "Dispenser Theme", "Dispenser Music" }, { "Spawn Music", "Spawn Music" }, { "Upgrade Station Music", "Upgrade Station Music" }, { "Charge Reaction", "Charge Reaction" },
 	{ "Weapon", "Weapon" }, { "Prefix Divider", "Prefix Dividers" }, { "Hud Title", "Hud Titles" }, { "Join Message", "Join Messages" },
 	{ "Join Team Message", "Join Team Messages" }, { "Leave Message", "Leave Messages" }, { "Death Card", "Death Cards" }, { "Gravestone Message", "Gravestone Messages" },
 	{ "Spectator Tag", "Spectator Tags" }, { "Dead Tag", "*DEAD* Tags" }, { "Chat Bubble", "Chat Bubbles" }, { "Building Title", "Building Titles" }

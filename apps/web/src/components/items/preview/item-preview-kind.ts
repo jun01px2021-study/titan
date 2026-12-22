@@ -15,7 +15,8 @@ import { isChatItem } from "./chat-lines";
 
 /**
  * - `sound`: the sound player (Battle Calls, cries, reactions, REM, Dispenser
- *   Themes, Spawn Music), with the line of when it plays.
+ *   Themes, Spawn Music, Upgrade Station Music), with the line of when it
+ *   plays.
  * - `chat`: the chat box (dyes, name tags, divider, Dead and Spectator tags,
  *   join, join team and leave messages).
  * - `effect`: the other text items in their game spot (HUD Title, Death
@@ -165,6 +166,10 @@ export const SOUND_WHEN: Readonly<
 	"Ubercharge Reaction": {
 		clause: "when you deploy an ÜberCharge in game",
 		lead: "Plays",
+	},
+	"Upgrade Station Music": {
+		clause: "while you are in an MvM upgrade station in game",
+		lead: "Loops for you",
 	},
 };
 

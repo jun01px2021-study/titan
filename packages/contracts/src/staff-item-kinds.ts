@@ -8,7 +8,7 @@
 // - sounds: a file name of letters, digits, "_" and "-", at most 64
 //   (titan-effects/voice.sp Voice_IsSafeName), played from
 //   Titan2.1/Content/Items/<folder>/<name>.mp3;
-// - dispenser theme and spawn music: "<sound>,<loop seconds>"
+// - dispenser theme, spawn and upgrade station music: "<sound>,<loop seconds>"
 //   (titan-effects/cache.sp);
 // - trail: a material path that ends in ".vmt" (titan-effects/trail.sp);
 // - emote and spray: a sprite name (titan-effects/emote.sp);
@@ -61,6 +61,7 @@ export const ITEM_KIND_IDS = [
 	"rem",
 	"dispenserTheme",
 	"spawnMusic",
+	"upgradeMusic",
 	"consumable",
 	"chest",
 	"giftCard",
@@ -215,6 +216,15 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Spawn music",
 		soundDir: 78,
 		types: ["Spawn Music"],
+	},
+	{
+		group: "sound",
+		hint: "Music looped for the player while they are in an MvM upgrade station. The length is how long one loop lasts.",
+		id: "upgradeMusic",
+		input: "soundSeconds",
+		label: "Upgrade station music",
+		soundDir: 81,
+		types: ["Upgrade Station Music"],
 	},
 	{
 		group: "consumable",
@@ -404,7 +414,7 @@ export interface ItemFunctionParts {
 	name?: string;
 	/** Name dye: RED colour, 6 hex digits. */
 	red?: string;
-	/** Dispenser theme and spawn music: length of one loop. */
+	/** Dispenser theme, spawn and upgrade station music: length of one loop. */
 	seconds?: number;
 }
 

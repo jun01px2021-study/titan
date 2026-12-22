@@ -1,7 +1,7 @@
 // titan-items: loadout slots (keys of the contract's LOADOUT_SLOTS) and the
 // per-player cache of the `loadout` snapshot section (legacy g_liItem).
 
-#define SLOT_COUNT 80
+#define SLOT_COUNT 81
 #define MENU_SLOTS 114
 
 /** Every slot key, the index used by the cache arrays. */
@@ -19,8 +19,9 @@ static const char g_SlotKeys[SLOT_COUNT][] =
 	"chatbubble1", "chatbubble2", "chatbubble3", "chatbubble4", "chatbubble5", "chatbubble6", "chatbubble7", "chatbubble8",
 	// the title shown in chat and the level HUD (#945, slot 77), spawn music (#305, slot 78),
 	// the title above the Engineer's buildings (#1346, slot 79, titan-hud),
-	// the message on the owner's gravestone (#255, slot 80, titan-hud)
-	"title", "spawnmusic", "buildingtitle", "gravestone"
+	// the message on the owner's gravestone (#255, slot 80, titan-hud),
+	// upgrade station music (#1448, slot 81)
+	"title", "spawnmusic", "buildingtitle", "gravestone", "upgrademusic"
 };
 
 /**
@@ -28,12 +29,13 @@ static const char g_SlotKeys[SLOT_COUNT][] =
  * "" = padding row): "<slot key>|<label>|<inventory type filter>". The name
  * tag after the name joined page 1, so Trail and Dispenser Music have their
  * own page, before the reactions and cries. The title (#945), Spawn Music
- * (#305) and the Building Title (#1346) share that page.
+ * (#305), the Building Title (#1346) and Upgrade Station Music (#1448) share
+ * that page.
  */
 static const char g_MenuSlots[MENU_SLOTS][] =
 {
 	"consumable1|Consumable 1|Consumable", "badge|Badge|Badge", "nametag|Name Tag|Name Tag", "nametagpost|Name Tag (after name)|Name Tag", "namedye|Name Paint|Name Dye", "chatdye|Chat Paint|Chat Dye",
-	"trail|Trail|Trail", "dispenser|Dispenser Music|Dispenser Theme", "title|Title|Player Title", "spawnmusic|Spawn Music|Spawn Music", "buildingtitle|Building Title|Building Title", "",
+	"trail|Trail|Trail", "dispenser|Dispenser Music|Dispenser Theme", "title|Title|Player Title", "spawnmusic|Spawn Music|Spawn Music", "buildingtitle|Building Title|Building Title", "upgrademusic|Upgrade Station Music|Upgrade Station Music",
 	"taunt|Taunt Music|Taunt Reaction", "ubercharge|Ubercharge Music|Ubercharge Reaction", "charge|Charge Reaction|Charge Reaction", "mediccry|Medic Call|Medic Cry", "deathcry|Death Cry|Death Cry", "",
 	"battlecall1|Battle Cry 1|Battle Call", "battlecall2|Battle Cry 2|Battle Call", "battlecall3|Battle Cry 3|Battle Call", "battlecall4|Battle Cry 4|Battle Call", "battlecall5|Battle Cry 5|Battle Call", "battlecall6|Battle Cry 6|Battle Call",
 	"battlecall7|Battle Cry 7|Battle Call", "battlecall8|Battle Cry 8|Battle Call", "", "", "", "",

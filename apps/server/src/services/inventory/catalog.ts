@@ -33,6 +33,7 @@ export const ITEM_CATEGORIES = [
 	"Trail",
 	"Dispenser Theme",
 	"Spawn Music",
+	"Upgrade Station Music",
 	"Weapon",
 	"Trading Card",
 	"Chest",

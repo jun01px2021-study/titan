@@ -33,6 +33,10 @@ void Cache_Reset(int client)
 	g_fSpawnMusicLength[client] = 0.0;
 	g_sSpawnMusicName[client][0] = '\0';
 	g_sSpawnMusicQuality[client][0] = '\0';
+	g_sUpgradeMusic[client][0] = '\0';
+	g_fUpgradeMusicLength[client] = 0.0;
+	g_sUpgradeMusicName[client][0] = '\0';
+	g_sUpgradeMusicQuality[client][0] = '\0';
 }
 
 /** A looping music function, "<sound>,<loop length in seconds>". */
@@ -131,4 +135,6 @@ void Cache_Load(int client)
 		g_sDispenserName[client], g_sDispenserQuality[client]);
 	Cache_Music(client, "spawnmusic", g_sSpawnMusic[client], g_fSpawnMusicLength[client],
 		g_sSpawnMusicName[client], g_sSpawnMusicQuality[client]);
+	Cache_Music(client, "upgrademusic", g_sUpgradeMusic[client], g_fUpgradeMusicLength[client],
+		g_sUpgradeMusicName[client], g_sUpgradeMusicQuality[client]);
 }

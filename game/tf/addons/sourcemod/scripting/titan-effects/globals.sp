@@ -59,6 +59,10 @@ char g_sSpawnMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fSpawnMusicLength[MAXPLAYERS + 1];
 char g_sSpawnMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
 char g_sSpawnMusicQuality[MAXPLAYERS + 1][32];
+char g_sUpgradeMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
+float g_fUpgradeMusicLength[MAXPLAYERS + 1];
+char g_sUpgradeMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
+char g_sUpgradeMusicQuality[MAXPLAYERS + 1][32];
 
 /** SF2 ghost check (optional native of the Slender Fortress plugin). */
 native bool SF2_IsClientInGhostMode(int client);

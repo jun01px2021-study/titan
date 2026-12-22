@@ -4,6 +4,10 @@
 // game/custom/christmas-music/CREDITS.md; they live on FastDL (release
 // content-20261222-christmas-music), never in git. Like the meme sounds, an
 // item goes on sale only once its file answers on FastDL.
+//
+// The Upgrade Station Music (#1448, titan-effects upgrademusic.sp) is TF2's own
+// unused track: the game plays the copy every player already has, and the file
+// on FastDL (stock-sound-previews.yml) is only for the site's play button.
 import {
 	ensureSoundItems,
 	type Fetcher,
@@ -15,6 +19,9 @@ export const MUSIC_ITEM_FIRST_ID = 4050;
 
 /** "<sound>,<loop seconds>", as dispenser and spawn music read it. */
 export const JINGLE_BELLS_FUNCTION = "xmas_jingle_bells,77.14";
+
+/** The stock TF2 track (UPGRADEMUSIC_STOCK in upgrademusic.sp), 60.432 s. */
+export const UPGRADE_MACHINE_FUNCTION = "tf_music_upgrade_machine,60.43";
 
 export const MUSIC_ITEMS: SoundItemDef[] = [
 	{
@@ -38,6 +45,17 @@ export const MUSIC_ITEMS: SoundItemDef[] = [
 		price: 9999,
 		quality: "Uncommon",
 		type: "Dispenser Theme",
+	},
+	{
+		description:
+			"Loops the Upgrade Station tune TF2 shipped but never played, for you while you are in an MvM upgrade station. It stops when you leave or the wave starts.",
+		function: UPGRADE_MACHINE_FUNCTION,
+		image: "images/items/rem.png",
+		legacyId: MUSIC_ITEM_FIRST_ID + 2,
+		name: "Upgrade Station Music: The Lost Tune",
+		price: 9999,
+		quality: "Uncommon",
+		type: "Upgrade Station Music",
 	},
 ];
 

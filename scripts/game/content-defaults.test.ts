@@ -135,7 +135,7 @@ describe("committed content-defaults.txt", () => {
 		expect(paths).toContain("materials/Titan2/Content/Misc/AFK.vmt");
 	});
 
-	test("covers the sounds titan-effects plays to other players, not the dispenser, round-end or spawn music", () => {
+	test("covers the sounds titan-effects plays to other players, not the dispenser, round-end, spawn or upgrade station music", () => {
 		const sources = readdirSync(join(ROOT, EFFECTS))
 			.filter((f) => f.endsWith(".sp"))
 			.map((f) => read(`${EFFECTS}/${f}`))
@@ -148,6 +148,7 @@ describe("committed content-defaults.txt", () => {
 			"sound/Titan2.1/Content/Items/22/",
 			"sound/Titan2.1/Content/Items/24/",
 			"sound/Titan2.1/Content/Items/78/", // spawn music: only its owner hears it
+			"sound/Titan2.1/Content/Items/81/", // upgrade station music: the same
 		];
 		for (const dir of optional) {
 			expect(dirs).toContain(dir);

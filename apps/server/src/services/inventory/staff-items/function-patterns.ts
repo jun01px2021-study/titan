@@ -84,6 +84,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 		source: "titan-effects/trail.sp",
 	},
 	uberchargeReaction: { example: "1701", source: "titan-effects/reactions.sp" },
+	upgradeMusic: {
+		example: "tf_music_upgrade_machine,60.43",
+		source: "titan-effects/upgrademusic.sp",
+	},
 };
 
 function valuesOf(kind: ItemKindId): readonly string[] | null {

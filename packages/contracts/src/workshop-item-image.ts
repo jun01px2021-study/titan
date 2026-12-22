@@ -27,6 +27,7 @@ export const DRAWN_ITEM_IMAGES: Readonly<Record<string, string>> = {
 	REM: "images/items/rem.png",
 	"Signature Name Tag": "images/items/name_tag.png",
 	"Spawn Music": "images/items/rem.png",
+	"Upgrade Station Music": "images/items/rem.png",
 };
 
 export type WorkshopItemImage =

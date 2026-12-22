@@ -16,7 +16,7 @@
 static const char g_EquippableTypes[][] =
 {
 	"Badge", "Name Tag", "Name Dye", "Chat Dye", "Battle Call", "Medic Cry", "Taunt Reaction",
-	"Trail", "REM", "Dispenser Theme", "Spawn Music", "Charge Reaction", "Ubercharge Reaction", "Death Cry"
+	"Trail", "REM", "Dispenser Theme", "Spawn Music", "Upgrade Station Music", "Charge Reaction", "Ubercharge Reaction", "Death Cry"
 };
 
 static bool Inspect_TypeContains(int client, const char[] needle)

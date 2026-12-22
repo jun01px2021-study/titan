@@ -1,6 +1,7 @@
 // Music items (#305): the Christmas carol as Spawn Music and Dispenser Music,
 // on sale only once its file is on FastDL, offered for download by the game
-// and credited next to the files.
+// and credited next to the files. The Upgrade Station Music (#1448) is a stock
+// TF2 track: nothing to download, only its site preview is on FastDL.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +16,7 @@ import {
 	ensureMusicItems,
 	MUSIC_ITEM_FIRST_ID,
 	MUSIC_ITEMS,
+	UPGRADE_MACHINE_FUNCTION,
 } from "./music-items";
 import { RELEASED_ITEMS } from "./released-items";
 
@@ -23,6 +25,10 @@ setupInventoryDatabase();
 const ROOT = join(import.meta.dir, "..", "..", "..", "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const DIR = { "Dispenser Theme": 22, "Spawn Music": 78 } as const;
+/** The items whose files players download (not the stock TF2 track). */
+const CUSTOM = MUSIC_ITEMS.filter(
+	(i) => i.function !== UPGRADE_MACHINE_FUNCTION
+);
 const filePath = (item: (typeof MUSIC_ITEMS)[number]) => {
 	const dir = DIR[item.type as keyof typeof DIR];
 	const [name] = item.function.split(",");
@@ -39,7 +45,7 @@ const fakeFastDl =
 	};
 
 describe("music items (#305)", () => {
-	test("one Spawn Music and one Dispenser Music, each with its own id", () => {
+	test("one Spawn, one Dispenser and one Upgrade Station Music, each with its own id", () => {
 		const ids = MUSIC_ITEMS.map((i) => i.legacyId);
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(Math.min(...ids)).toBe(MUSIC_ITEM_FIRST_ID);
@@ -57,6 +63,7 @@ describe("music items (#305)", () => {
 		expect(MUSIC_ITEMS.map((i) => i.type).sort()).toEqual([
 			"Dispenser Theme",
 			"Spawn Music",
+			"Upgrade Station Music",
 		]);
 	});
 
@@ -66,6 +73,7 @@ describe("music items (#305)", () => {
 		expect(urls).toEqual([
 			`${base}/22/xmas_jingle_bells.mp3.bz2`,
 			`${base}/78/xmas_jingle_bells.mp3.bz2`,
+			`${base}/81/tf_music_upgrade_machine.mp3.bz2`,
 		]);
 	});
 
@@ -74,17 +82,26 @@ describe("music items (#305)", () => {
 			"game/tf/addons/sourcemod/scripting/titan-effects/voice.sp"
 		);
 		const credits = read("game/custom/christmas-music/CREDITS.md");
-		for (const item of MUSIC_ITEMS) {
+		for (const item of CUSTOM) {
 			expect(voice).toContain(`"${filePath(item)}"`);
 			expect(credits).toContain(filePath(item));
 			expect(credits).toContain(item.name);
 		}
 	});
 
+	test("the stock track plays from the game's own files, with no download", () => {
+		const [name] = UPGRADE_MACHINE_FUNCTION.split(",");
+		const effects = "game/tf/addons/sourcemod/scripting/titan-effects";
+		expect(read(`${effects}/upgrademusic.sp`)).toContain(
+			`#define UPGRADEMUSIC_STOCK "${name}"`
+		);
+		expect(read(`${effects}/voice.sp`)).not.toContain(name);
+	});
+
 	test("ensure adds an item only once its file is on FastDL", async () => {
 		const calls: string[] = [];
 		expect(await ensureMusicItems(MUSIC_ITEMS, fakeFastDl([], calls))).toBe(0);
-		expect(calls).toHaveLength(2);
+		expect(calls).toHaveLength(3);
 		const spawn = fakeFastDl(["78/xmas_jingle_bells"]);
 		expect(await ensureMusicItems(MUSIC_ITEMS, spawn)).toBe(1);
 		const added = await StoreItemModel.findOne({
@@ -97,9 +114,13 @@ describe("music items (#305)", () => {
 				legacyId: MUSIC_ITEM_FIRST_ID,
 			})
 		).toBe(1);
-		const both = fakeFastDl(["78/xmas_jingle_bells", "22/xmas_jingle_bells"]);
+		const all = fakeFastDl([
+			"78/xmas_jingle_bells",
+			"22/xmas_jingle_bells",
+			"81/tf_music_upgrade_machine",
+		]);
 		calls.length = 0;
-		expect(await ensureMusicItems(MUSIC_ITEMS, both)).toBe(1);
+		expect(await ensureMusicItems(MUSIC_ITEMS, all)).toBe(2);
 		expect(await ensureMusicItems(MUSIC_ITEMS, fakeFastDl([], calls))).toBe(0);
 		expect(calls).toHaveLength(0);
 	});

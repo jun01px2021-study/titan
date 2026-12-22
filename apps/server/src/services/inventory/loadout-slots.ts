@@ -72,6 +72,12 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		slot: 78,
 	},
 	{
+		category: "Upgrade Station Music",
+		group: "Cosmetics",
+		label: "Upgrade Station Music",
+		slot: 81,
+	},
+	{
 		category: "Taunt Reaction",
 		group: "Reactions",
 		label: "Taunt Music",
@@ -162,6 +168,7 @@ const EQUIPPABLE_TYPES = new Set([
 	"REM",
 	"Dispenser Theme",
 	"Spawn Music",
+	"Upgrade Station Music",
 	"Charge Reaction",
 	"Badge",
 	TITLE_ITEM_TYPE,

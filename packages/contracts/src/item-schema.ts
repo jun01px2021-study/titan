@@ -70,6 +70,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	Trash: "This item has been burnt and has no use. You can delete it.",
 	"Ubercharge Reaction":
 		"Equip it to play its music clip when you deploy an ÜberCharge in game.",
+	"Upgrade Station Music":
+		"Equip it to loop its music for you while you are in an MvM upgrade station in game. It stops when you leave or the wave starts.",
 	Weapon: "Gives its weapon to the class it is made for in game.",
 };
 
