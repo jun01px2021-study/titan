@@ -36,6 +36,13 @@ export interface NameTag {
 	/** Hex without "#" (the item's `function`), "" for the default text colour. */
 	color: string;
 	/**
+	 * Set when a Paint Can gave the worn copy a gradient (#1357): the colour
+	 * spec "<mode> <period> <RRGGBB> <RRGGBB>..." (./title-gradient). `color`
+	 * then holds its first stop for surfaces that draw one colour, and `runs`
+	 * is never set.
+	 */
+	gradient?: string;
+	/**
 	 * Set when the item name carries `#rrggbb` codes that change the colour
 	 * mid-tag (Mythic Black Knight: "#5773f1Bl#6a74eea#7374ecck Knight"). The
 	 * legacy plugin turned every code into a colour switch (chat/stock.sp

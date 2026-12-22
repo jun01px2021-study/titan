@@ -88,13 +88,7 @@ void Inspect_Panel(int client)
 	char toggleLabel[16];
 	strcopy(toggleLabel, sizeof(toggleLabel), equipped ? "Unequip" : "Equip");
 
-	if (StrEqual(g_Selected[client].type, PAINT_CAN_TYPE))
-	{
-		Inspect_Key(panel, client, key, "Use", Action_Paint);
-		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
-	}
-	else if (usable)
+	if (usable)
 	{
 		Inspect_Key(panel, client, key, "Use", use);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
@@ -195,10 +189,6 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		case Action_Use:
 		{
 			Inspect_Use(client);
-		}
-		case Action_Paint:
-		{
-			Paint_Use(client);
 		}
 		case Action_Emote:
 		{

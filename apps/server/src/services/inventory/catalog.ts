@@ -53,6 +53,8 @@ export const ITEM_CATEGORIES = [
 	"Player Title",
 	// Titles above Engineer buildings (#1346, @hype/contracts/building-titles).
 	"Building Title",
+	// Used on a name tag or title to recolour it (#1357, @hype/contracts/item-paint).
+	"Paint Can",
 ] as const;
 
 /** Inventory sort orders (load_inventory_items.php `order`). */

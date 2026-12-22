@@ -129,8 +129,7 @@ enum InspectAction
 	Action_Back,
 	Action_Sell,
 	Action_Close,
-	Action_More,
-	Action_Paint // a Paint Can: pick the name tag or title to paint (paint.sp)
+	Action_More
 }
 
 InspectAction g_InspectKeys[MAXPLAYERS + 1][11];

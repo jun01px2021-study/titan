@@ -11,6 +11,8 @@
 //
 // Pure data and functions: web, native, the server and the game contract
 // import this file.
+import type { NameTag } from "./name-tags";
+import { isTitleItemType } from "./player-titles";
 import { PAINTS } from "./tf2-trading/paints";
 import {
 	formatTitleGradient,
@@ -182,3 +184,77 @@ export const shownColourSpec = (item: {
 
 /** The custom paint picker's starting value: a two-colour sweep. */
 export const DEFAULT_CUSTOM_SPEC = "sweep 7 4FE3D0 B48CFF";
+
+/* ------------------------------ stored items ------------------------------- */
+
+/** Item names of the preset cans: "Paint Can: Pink as Hell". */
+export const PAINT_CAN_NAME_PREFIX = "Paint Can: ";
+
+/** The item name of the Custom Paint Can. */
+export const CUSTOM_PAINT_CAN_NAME = "Custom Paint Can";
+
+/**
+ * Can a Paint Can be used on an item of this stored type? Every name tag type
+ * ("Name Tag", "Limited Name Tag", "Signature Name Tag") and the title type
+ * ("Player Title", ./player-titles), which players read as PAINTABLE_TYPES.
+ */
+export const isPaintableItemType = (type: string | null | undefined): boolean =>
+	(type ?? "").includes("Name Tag") || isTitleItemType(type);
+
+/**
+ * The paint key of a Paint Can item (its `function`), or null when the item
+ * is not a Paint Can or names no known paint.
+ */
+export function paintCanKeyOf(item: {
+	function?: string | null;
+	type?: string | null;
+}): string | null {
+	if ((item.type ?? "").trim() !== PAINT_CAN_TYPE) {
+		return null;
+	}
+	const key = (item.function ?? "").trim();
+	return key === CUSTOM_PAINT_KEY || paintCanByKey(key) ? key : null;
+}
+
+/** The paint of an inventory copy as the API sends it (`InventoryRow.paint`). */
+export interface ItemPaintView extends ItemPaint {
+	/** When it was painted, ISO 8601. */
+	at: string;
+}
+
+/**
+ * The one colour of a paint, "RRGGBB": the solid colour, or the first stop
+ * of a gradient (what a surface that cannot animate shows).
+ */
+export function paintColour(paint: ItemPaint): string {
+	const solid = paintSolid(paint);
+	if (solid) {
+		return solid;
+	}
+	return paintGradient(paint)?.stops[0]?.toUpperCase() ?? "";
+}
+
+/**
+ * A worn name tag as its painted copy shows it: the paint's colour over the
+ * whole tag (the coded runs of the item name give way, like TF2 paint over
+ * the item's own colours) and, for a gradient paint, its spec in `gradient`.
+ * An unpainted tag comes back as it was.
+ */
+export function paintedTag(
+	tag: NameTag,
+	paint: ItemPaint | null | undefined
+): NameTag {
+	if (!paint) {
+		return tag;
+	}
+	const colour = paintColour(paint);
+	if (!colour) {
+		return tag;
+	}
+	const gradient = paintGradient(paint);
+	return {
+		color: colour.toLowerCase(),
+		...(gradient ? { gradient: formatTitleGradient(gradient) } : {}),
+		text: tag.text,
+	};
+}

@@ -3,7 +3,9 @@
 // to the text and colour titan-chat prints (@hype/contracts/name-tags). A
 // "random" slot shows the tag its last in-game roll picked (GameLoadoutRoll).
 // One batched read per list of players; item names come from the in-memory
-// catalog.
+// catalog. A worn tag shows the paint of the copy it was rolled from, or of
+// the player's most recently painted copy of it (#1357, `paintedTag`).
+import { type ItemPaint, paintedTag } from "@hype/contracts/item-paint";
 import {
 	NAME_TAG_SLOT,
 	NAME_TAG_SLOT_KEY,
@@ -58,15 +60,29 @@ const rollId = (preset: number, side: NameSlot) =>
 
 type Worn = Map<string, Partial<Record<NameSlot, string>>>;
 
+/** `InventoryItem.paint` as read back. */
+interface PaintRead {
+	at?: Date | null;
+	key: string;
+	spec: string;
+}
+
+/** The paint a rolled side shows: its copy's, keyed "<user>:<side>". */
+type RolledPaint = Map<string, ItemPaint>;
+
+const paintOf = (paint: PaintRead | null | undefined): ItemPaint | null =>
+	paint?.key && paint.spec ? { key: paint.key, spec: paint.spec } : null;
+
 /**
  * What each player's two slots hold: an item id, per side. `rolled` holds
  * "<user>:<side>" for the sides a "random" slot filled from its last roll.
  */
 async function wornItems(
 	players: { preset: number; userId: mongoose.Types.ObjectId }[]
-): Promise<{ rolled: Set<string>; worn: Worn }> {
+): Promise<{ rolled: Set<string>; rolledPaint: RolledPaint; worn: Worn }> {
 	const worn: Worn = new Map();
 	const rolled = new Set<string>();
+	const rolledPaint: RolledPaint = new Map();
 	const slots = Object.values(NAME_TAG_SLOT);
 	const rows = await LoadoutSlotModel.find(
 		{
@@ -92,7 +108,7 @@ async function wornItems(
 		}
 	}
 	if (randoms.length === 0) {
-		return { rolled, worn };
+		return { rolled, rolledPaint, worn };
 	}
 	const rolls = await GameLoadoutRollModel.find(
 		{
@@ -107,8 +123,15 @@ async function wornItems(
 	// As the game's loadout section: a roll counts while its copy is a favourite.
 	const copies = await InventoryItemModel.find(
 		{ _id: { $in: rowIds }, favourite: true },
-		{ itemId: 1, userId: 1 }
-	).lean();
+		{ itemId: 1, paint: 1, userId: 1 }
+	).lean<
+		{
+			_id: mongoose.Types.ObjectId;
+			itemId: mongoose.Types.ObjectId;
+			paint?: PaintRead | null;
+			userId: mongoose.Types.ObjectId;
+		}[]
+	>();
 	const copyById = new Map(copies.map((c) => [String(c._id), c]));
 	for (const roll of rolls) {
 		const copy = roll.inventoryId
@@ -122,18 +145,26 @@ async function wornItems(
 		if (side && copy && String(copy.userId) === user) {
 			worn.set(user, { ...worn.get(user), [side]: String(copy.itemId) });
 			rolled.add(`${user}:${side}`);
+			const paint = paintOf(copy.paint);
+			if (paint) {
+				rolledPaint.set(`${user}:${side}`, paint);
+			}
 		}
 	}
-	return { rolled, worn };
+	return { rolled, rolledPaint, worn };
 }
 
-/** Pairs (user, item) the user still owns a copy of. */
-async function ownedPairs(worn: Worn): Promise<Set<string>> {
+/**
+ * Pairs "<user>:<item>" the user still owns a copy of, each with the paint
+ * of its most recently painted copy (null when no copy is painted).
+ */
+async function ownedPairs(worn: Worn): Promise<Map<string, ItemPaint | null>> {
+	const owned = new Map<string, ItemPaint | null>();
 	const pairs = [...worn].flatMap(([user, sides]) =>
 		[...new Set(Object.values(sides))].map((item) => ({ item, user }))
 	);
 	if (pairs.length === 0) {
-		return new Set();
+		return owned;
 	}
 	const rows = await InventoryItemModel.find(
 		{
@@ -142,9 +173,25 @@ async function ownedPairs(worn: Worn): Promise<Set<string>> {
 				userId: new mongoose.Types.ObjectId(p.user),
 			})),
 		},
-		{ _id: 0, itemId: 1, userId: 1 }
-	).lean();
-	return new Set(rows.map((r) => `${r.userId}:${r.itemId}`));
+		{ _id: 0, itemId: 1, paint: 1, userId: 1 }
+	).lean<
+		{
+			itemId: mongoose.Types.ObjectId;
+			paint?: PaintRead | null;
+			userId: mongoose.Types.ObjectId;
+		}[]
+	>();
+	const paintedAt = new Map<string, number>();
+	for (const row of rows) {
+		const pair = `${row.userId}:${row.itemId}`;
+		const paint = paintOf(row.paint);
+		const at = paint ? new Date(row.paint?.at ?? 0).getTime() : -1;
+		if (!owned.has(pair) || at > (paintedAt.get(pair) ?? -1)) {
+			owned.set(pair, paint);
+			paintedAt.set(pair, at);
+		}
+	}
+	return owned;
 }
 
 /**
@@ -167,7 +214,7 @@ export async function loadNameTags(
 	if (players.length === 0) {
 		return result;
 	}
-	const { rolled, worn } = await wornItems(players);
+	const { rolled, rolledPaint, worn } = await wornItems(players);
 	if (worn.size === 0) {
 		return result;
 	}
@@ -185,7 +232,10 @@ export async function loadNameTags(
 			if (!item.type.includes("Name Tag")) {
 				return null;
 			}
-			const shown = tagFromItem(item);
+			const paint = rolled.has(`${user}:${side}`)
+				? (rolledPaint.get(`${user}:${side}`) ?? null)
+				: (owned.get(`${user}:${id}`) ?? null);
+			const shown = paintedTag(tagFromItem(item), paint);
 			return shown.text ? shown : null;
 		};
 		let front = tag("front");

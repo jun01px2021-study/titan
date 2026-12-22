@@ -49,6 +49,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"A general item. Some can be used or opened from your inventory.",
 	"Name Dye": "Equip it to colour your name in chat in game.",
 	"Name Tag": "Equip it to show its tag in front of your name in chat in game.",
+	"Paint Can":
+		"Use it on a name tag or title you own to repaint it in its colour. Painting again replaces the colour, and you can remove the paint.",
 	Passive: "Works while it is in your backpack. There is nothing to equip.",
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",

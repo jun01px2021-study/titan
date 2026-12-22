@@ -3,6 +3,7 @@
 // the types from here (never from apps/server).
 import type { ItemWrapView } from "./gift-wrap";
 import type { ItemGiftView } from "./item-origin";
+import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
 import type { PageResult } from "./pagination";
 
@@ -37,6 +38,12 @@ export interface InventoryRow extends ItemDef {
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;
+	/**
+	 * Set when a Paint Can recoloured this name tag or title copy (#1357):
+	 * the can's key, the colour spec and when. Single copies only; grouped
+	 * rows leave it out. `paintLine` (./item-paint) words it.
+	 */
+	paint?: ItemPaintView | null;
 	/**
 	 * Serial of this copy (links to `/item/<serial>`). Absent or null on
 	 * grouped rows, until the history has seen the copy, and on a present

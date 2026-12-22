@@ -5,7 +5,12 @@
 // field travels with it (ITEM_COPY_FIELDS), so a copy comes out as it went in.
 import { Schema } from "mongoose";
 
-import { itemOriginSchema, itemWrapSchema, keptWeaponSchema } from "./items";
+import {
+	itemOriginSchema,
+	itemPaintSchema,
+	itemWrapSchema,
+	keptWeaponSchema,
+} from "./items";
 
 const { ObjectId } = Schema.Types;
 
@@ -22,6 +27,8 @@ export const parcelItemSchema = new Schema(
 		origin: { default: undefined, type: itemOriginSchema },
 		/** InventoryItem.paidPrice, carried through (caps the shop buy-back). */
 		paidPrice: { min: 0, type: Number },
+		/** InventoryItem.paint (a Paint Can's colour, #1357), carried through (ITEM_COPY_FIELDS). */
+		paint: { default: undefined, type: itemPaintSchema },
 		quantity: { default: 1, min: 0, type: Number },
 		/** InventoryItem.serial, carried through: the copy's item history goes on. */
 		serial: { min: 1, type: Number },

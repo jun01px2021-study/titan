@@ -229,6 +229,23 @@ export const itemWrapSchema = new Schema(
 	{ _id: false }
 );
 
+/**
+ * A name tag or title copy recoloured with a Paint Can (#1357): the can's
+ * key (`PAINT_CANS` key or "custom", @hype/contracts/item-paint) and the
+ * colour spec it painted ("RRGGBB" or a #1343 gradient spec). Set, replaced
+ * and cleared only by services/inventory/paint.ts and carried like the origin
+ * (ITEM_COPY_FIELDS, BANK_COPY_FIELDS), so a traded copy keeps its paint.
+ * Absent on every other copy.
+ */
+export const itemPaintSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		key: { required: true, type: String },
+		spec: { required: true, type: String },
+	},
+	{ _id: false }
+);
+
 /* store_inventory → InventoryItem ----------------------------------------- */
 const inventoryItemSchema = new Schema(
 	{
@@ -246,6 +263,8 @@ const inventoryItemSchema = new Schema(
 		origin: { default: undefined, type: itemOriginSchema },
 		/** Credits (cents) paid per unit when bought from the shop; caps the 60% buy-back. Absent for drops/legacy rows. */
 		paidPrice: { min: 0, type: Number },
+		/** A Paint Can's colour (itemPaintSchema, #1357); absent when unpainted. */
+		paint: { default: undefined, type: itemPaintSchema },
 		quantity: { default: 1, min: 0, type: Number }, // item_quantity
 		/**
 		 * Permanent running number of this copy, the key of its ItemHistory.
@@ -284,6 +303,8 @@ export const ITEM_COPY_FIELDS = [
 	// The shop price paid stays with the copy: listing and unlisting must not
 	// lift the 60% buy-back cap.
 	"paidPrice",
+	// A painted name tag or title keeps its colour (#1357).
+	"paint",
 	"quantity",
 	"serial",
 	// A kept MvM weapon keeps its exact stats (#1348).
@@ -296,6 +317,7 @@ export const BANK_COPY_FIELDS = [
 	"level",
 	"origin",
 	"paidPrice",
+	"paint",
 	"serial",
 	"weapon",
 	"wrap",
@@ -341,6 +363,8 @@ const bankItemSchema = new Schema(
 		origin: { default: undefined, type: itemOriginSchema },
 		/** InventoryItem.paidPrice, carried while the copy is held. */
 		paidPrice: { min: 0, type: Number },
+		/** InventoryItem.paint, carried while the copy is held (#1357). */
+		paint: { default: undefined, type: itemPaintSchema },
 		/** InventoryItem.serial, carried while the copy is held (closed rows keep it). */
 		serial: { min: 1, type: Number },
 		/** _id of the InventoryItem it was taken from; re-used when it goes back to its owner (legacy id_of_item semantics). */

@@ -46,6 +46,8 @@ export const SHOP_CATEGORIES = [
 	"Chat Bubble",
 	// Shown above the owner's Engineer buildings (./building-titles, #1346).
 	"Building Title",
+	// Used on a name tag or title to recolour it (./item-paint, #1357).
+	"Paint Can",
 ] as const;
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
