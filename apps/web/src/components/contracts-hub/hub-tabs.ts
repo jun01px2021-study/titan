@@ -38,10 +38,14 @@ export function isPoolView(params: QueryInput): boolean {
 
 export const LAW_MODULES_HREF = "/contracts/campaign/law-modules";
 
+/**
+ * The tabs' names, short because the page is already called Contracts; the
+ * sidebar and the phone menu use the same ones (config/nav-groups.ts, #1329).
+ */
 export const TAB_TITLE: Record<ContractsTab, string> = {
-	bounties: "Contract market",
-	campaign: "Campaign contracts",
-	daily: "Daily contracts",
+	bounties: "Market",
+	campaign: "Campaign",
+	daily: "Daily",
 };
 
 /** The one plain line under the tab bar: what the tab is, for a new player. */

@@ -418,18 +418,29 @@ export const navGroups: NavGroup[] = [
 				children: [
 					{
 						href: "/contracts/daily",
-						keywords: ["quests", "dailies", "drops"],
-						title: "Daily contracts",
+						keywords: ["daily contracts", "quests", "dailies", "drops"],
+						title: "Daily",
 					},
 					{
 						href: "/contracts/campaign",
-						keywords: ["challenges", "campaigns", "community goal"],
-						title: "Campaign contracts",
+						keywords: [
+							"campaign contracts",
+							"challenges",
+							"campaigns",
+							"community goal",
+						],
+						title: "Campaign",
 					},
 					{
 						href: "/contracts/bounties",
-						keywords: ["jobs", "job market", "bounties", "side contracts"],
-						title: "Contract market",
+						keywords: [
+							"contract market",
+							"jobs",
+							"job market",
+							"bounties",
+							"side contracts",
+						],
+						title: "Market",
 					},
 					{
 						// Campaign contracts' header links it; out of the rail (#1334).

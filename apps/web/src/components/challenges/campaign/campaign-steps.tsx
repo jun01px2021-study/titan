@@ -95,6 +95,7 @@ function Status({
 }
 
 function StepRow({
+	bonus,
 	step,
 	n,
 	total,
@@ -102,6 +103,8 @@ function StepRow({
 	nowMs,
 	onOpen,
 }: {
+	/** The campaign has a bonus. */
+	bonus: boolean;
 	step: CampaignStep;
 	n: number;
 	total: number;
@@ -172,7 +175,11 @@ function StepRow({
 						) : null}
 						<RuleChips rules={c.rules} />
 					</span>
-					<StepReward paid={step.state === "done"} rewards={c.rewards} />
+					<StepReward
+						bonus={bonus}
+						paid={step.state === "done"}
+						rewards={c.rewards}
+					/>
 				</button>
 			</div>
 		</li>
@@ -267,6 +274,7 @@ export function CampaignSteps({
 			<ol aria-label={`Steps of ${set.name}`}>
 				{steps.slice(from, to).map((step, i) => (
 					<StepRow
+						bonus={hasBonus(campaign)}
 						key={step.challenge.id}
 						link={ordered && from + i < to - 1}
 						n={from + i + 1}
