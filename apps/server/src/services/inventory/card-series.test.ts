@@ -10,6 +10,7 @@ import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { rollTradingCard } from "../game/economy/loot";
 import { ownCardFilter, resolveDrop } from "../legends/loot-items";
 import { rollDefeat, rollLife } from "../legends/loot-roll";
+import { listCardSeries } from "./card-list";
 import {
 	ensureCardSeries,
 	RELEASED_CARDS,
@@ -22,7 +23,6 @@ import {
 } from "./card-series";
 import { SERIES_4_CARDS, SERIES_4_RANGES } from "./card-series-4";
 import { SERIES_6_CARDS, SERIES_6_RANGE } from "./card-series-6";
-import { listCardSeries } from "./card-list";
 import { CARD_SERIES } from "./catalog";
 import { craftSet } from "./chests";
 import { collectionBook } from "./collection-book";
