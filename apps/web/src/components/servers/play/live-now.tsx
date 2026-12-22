@@ -48,7 +48,7 @@ const REFRESH_MS = 30_000;
 /** The viewer's own damage and points: once a minute. */
 const ME_REFRESH_MS = 60_000;
 /** Where the community week's contract opens (contracts/adapters/community.ts). */
-const GOAL_HREF = "/contracts/campaign";
+const GOAL_HREF = "/contracts/community";
 
 const shell = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
 const title =

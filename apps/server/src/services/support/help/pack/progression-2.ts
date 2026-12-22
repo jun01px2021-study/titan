@@ -96,7 +96,7 @@ Related: [Levels and XP table](/help/article/31), [What is the progression syste
 | --- | --- | --- |
 | Quests | Up to 5 in-game tasks at a time | [Contracts](/contracts), \`!quests\` |
 | Contracts | Job, side and ranked class contracts | [Contracts](/contracts), \`!contracts\` |
-| Challenges | Goal sets, plus a weekly community challenge | [Challenges](/challenges) |
+| Challenges | Goal sets, plus a weekly community challenge | [Campaign](/contracts/campaign), [Community](/contracts/community) |
 | Dailies | Small website tasks that pay gems | [Dailies](/dailies) |
 | Missions | Team goals during a match | In game |
 | Battle pass | A free reward track for each campaign | [Battle pass](/battlepass) |

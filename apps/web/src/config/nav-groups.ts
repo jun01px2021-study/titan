@@ -397,13 +397,18 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/contracts/campaign",
-						keywords: [
-							"campaign contracts",
-							"challenges",
-							"campaigns",
-							"community goal",
-						],
+						keywords: ["campaign contracts", "challenges", "campaigns"],
 						title: "Campaign",
+					},
+					{
+						href: "/contracts/community",
+						keywords: [
+							"community contract",
+							"community goal",
+							"community challenge",
+							"weekly goal",
+						],
+						title: "Community",
 					},
 					{
 						href: "/contracts/bounties",
@@ -415,13 +420,6 @@ export const navGroups: NavGroup[] = [
 							"side contracts",
 						],
 						title: "Market",
-					},
-					{
-						// Campaign contracts' header links it; out of the rail (#1334).
-						href: "/contracts/campaign/law-modules",
-						keywords: ["law"],
-						paletteOnly: true,
-						title: "LAW modules",
 					},
 				],
 				href: "/contracts",

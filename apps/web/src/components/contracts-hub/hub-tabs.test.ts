@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	CONTRACTS_TABS,
+	HEADER_TABS,
 	savedView,
 	scopeHub,
 	scopeView,
+	TAB_HREF,
 	TAB_LINE,
+	TAB_TITLE,
 	tabOfView,
 } from "./hub-tabs";
 import { viewOf } from "./hub-url";
@@ -15,10 +17,20 @@ const OLD_WORDS_RE = /\b(jobs?|quests?|challenges?)\b/i;
 
 describe("contracts tabs", () => {
 	test("each tab has one plain line in the new words", () => {
-		for (const tab of CONTRACTS_TABS) {
+		for (const tab of HEADER_TABS) {
 			expect(TAB_LINE[tab].length).toBeGreaterThan(10);
 			expect(TAB_LINE[tab]).not.toMatch(OLD_WORDS_RE);
 		}
+	});
+
+	test("the community contract has its own tab and address (#1504)", () => {
+		expect(HEADER_TABS.map((tab) => TAB_TITLE[tab])).toEqual([
+			"Daily",
+			"Campaign",
+			"Community",
+			"Market",
+		]);
+		expect(TAB_HREF.community).toBe("/contracts/community");
 	});
 
 	test("a saved view opens the tab it was saved on", () => {

@@ -53,13 +53,13 @@ const post = (
 
 export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 	post(1, "community_challenge_started", {
-		href: "/contracts/campaign",
+		href: "/contracts/community",
 		icon: "fist",
 		subtitle: "Destroy 1,000 tanks (312/1,000)",
 		title: "A new community goal has started.",
 	}),
 	post(2, "community_challenge_completed", {
-		href: "/contracts/campaign",
+		href: "/contracts/community",
 		icon: "check",
 		subtitle:
 			"Destroy 1,000 tanks 1,000/1,000 — Everyone who contributed has been rewarded.",

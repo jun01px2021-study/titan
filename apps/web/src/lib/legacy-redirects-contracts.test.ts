@@ -37,7 +37,7 @@ const queryTarget = (query: string) => {
 };
 
 describe("old contract addresses (#62)", () => {
-	test("every tab and LAW modules is a page the app serves", () => {
+	test("every tab is a page the app serves", () => {
 		for (const path of Object.values(CONTRACTS_TAB_PATHS)) {
 			expect(served(path), path).toBe(true);
 		}
@@ -45,7 +45,12 @@ describe("old contract addresses (#62)", () => {
 	});
 
 	test("the old pages are gone, so the redirects hide nothing", () => {
-		for (const path of ["/quests", "/challenges", "/challenges/law-modules"]) {
+		for (const path of [
+			"/quests",
+			"/challenges",
+			"/challenges/law-modules",
+			"/contracts/campaign/law-modules",
+		]) {
 			expect(served(path), path).toBe(false);
 		}
 	});
@@ -67,7 +72,6 @@ describe("old contract addresses (#62)", () => {
 			"/challenges",
 			"/challenge",
 			"/challengefactory",
-			"/challenges/community",
 			"/challenges/sets",
 		]) {
 			expect(pathTarget(path), path).toBe("/contracts/campaign");
@@ -87,11 +91,18 @@ describe("old contract addresses (#62)", () => {
 		}
 	});
 
-	test("LAW modules keep their own page under Campaign", () => {
-		expect(pathTarget("/challenges/law-modules")).toBe(
-			"/contracts/campaign/law-modules"
-		);
-		expect(pathTarget("/law/modules")).toBe("/contracts/campaign/law-modules");
+	test("the community contract opens its own tab (#1504)", () => {
+		expect(pathTarget("/challenges/community")).toBe("/contracts/community");
+	});
+
+	test("the LAW modules page is gone: its addresses open Contracts (#1504)", () => {
+		for (const path of [
+			"/contracts/campaign/law-modules",
+			"/challenges/law-modules",
+			"/law/modules",
+		]) {
+			expect(pathTarget(path), path).toBe("/contracts");
+		}
 	});
 
 	test("old /contracts filters open their tab", () => {

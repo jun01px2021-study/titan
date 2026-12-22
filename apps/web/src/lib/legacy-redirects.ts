@@ -54,7 +54,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/patches", "/updates?type=patch"],
 	["/home", "/activity"],
 	// The one Contracts page (#62, 21 Dec 2026): the old quests, challenges
-	// and LAW modules addresses lead to its Daily and Campaign tabs.
+	// and LAW modules addresses lead to it and its tabs.
 	...CONTRACTS_PATH_REDIRECTS,
 	// Parties are a tab of Servers (13 Dec 2026); /lfg was their old address.
 	["/lfg", "/servers/parties"],

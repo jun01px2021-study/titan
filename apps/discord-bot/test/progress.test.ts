@@ -91,7 +91,7 @@ describe("/challenge", () => {
 		expect(calls).toEqual([`challenge:${ID.alpha}`]);
 		expect(res.private).toBe(false);
 		expect(res.buttons.map(({ label, url }) => ({ label, url }))).toEqual([
-			{ label: "Challenges", url: `${SITE}/challenges` },
+			{ label: "Community contract", url: `${SITE}/contracts/community` },
 		]);
 		expect(res.card?.title).toBe("Damage Tanks");
 		expect(res.card?.right).toBe("5 days left");
@@ -166,7 +166,7 @@ describe("/challenge", () => {
 		});
 	});
 
-	test("no week runs: a notice and the challenges page", async () => {
+	test("no week runs: a notice and the community contract's page", async () => {
 		const { run } = bot({
 			challenge: () => Promise.resolve({ top: [], week: null, you: null }),
 		});
@@ -174,7 +174,7 @@ describe("/challenge", () => {
 		expect(res.card).toBeUndefined();
 		expect(res.content).toBe("No community challenge is running right now.");
 		expect(res.buttons.map(({ label, url }) => ({ label, url }))).toEqual([
-			{ label: "Challenges", url: `${SITE}/challenges` },
+			{ label: "Community contract", url: `${SITE}/contracts/community` },
 		]);
 	});
 });

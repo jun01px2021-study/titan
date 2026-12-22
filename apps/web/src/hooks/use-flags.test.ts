@@ -34,6 +34,7 @@ describe("feature flags on the web", () => {
 			expect.arrayContaining([
 				"/contracts/daily",
 				"/contracts/campaign",
+				"/contracts/community",
 				"/contracts/bounties",
 			])
 		);

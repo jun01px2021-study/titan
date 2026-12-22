@@ -130,14 +130,6 @@ export interface CommunityPart {
 	rank: number | null;
 }
 
-export interface LawModuleRow {
-	code: string;
-	description: string;
-	id: string;
-	legacyId: number | null;
-	special: string;
-}
-
 export interface FactoryLimits {
 	/** Most of one reward item per pack/challenge (5 for non-root staff). */
 	maxRewardQuantity: number;

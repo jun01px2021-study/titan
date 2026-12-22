@@ -24,11 +24,11 @@ Moderators hand out event codes at events. Enter one in the **Events** tab: that
 
 ## Community challenge
 
-When a community challenge is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest** right away. When the week ends, places 1 to 100 get more by their points, up to 3 Legendary chests and 1,000 gems (for weeks that start from 23 December 2026). Tied players share a place. The Challenges page shows the goal, the progress, your place and what each place earns.
+When a community challenge is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest** right away. When the week ends, places 1 to 100 get more by their points, up to 3 Legendary chests and 1,000 gems (for weeks that start from 23 December 2026). Tied players share a place. The [Community tab](/contracts/community) of Contracts shows the goal, the progress, your place and what each place earns.
 
 ## In game
 
-Type \`!challenges\` (or \`!challenge\`, \`!cha\`) to see your challenges and the community challenge, and to track them on the side panel. Progress updates on its own. If a challenge does not track, check that it is under On this map. The [LAW modules](/challenges/law-modules) page lists the trackers each challenge uses.
+Type \`!challenges\` (or \`!challenge\`, \`!cha\`) to see your challenges and the community challenge, and to track them on the side panel. Progress updates on its own. If a challenge does not track, check that it is under On this map.
 
 Related: [Challenges docs](https://titan.tf/docs/progression/challenges). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,

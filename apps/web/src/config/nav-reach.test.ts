@@ -82,12 +82,12 @@ describe("site navigation", () => {
 		const bank = shop?.children?.find((c) => c.href === "/bank");
 		expect(bank?.title).toBe("Bank");
 		expect(findNavLink("/gems")).toBeUndefined();
-		// Cart and LAW modules are in the command palette only (#1334).
+		// Cart is in the command palette only (#1334).
 		const paletteOnly = primaryNav
 			.flatMap((item) => deep(item.children))
 			.filter((child) => child.paletteOnly)
 			.map((child) => child.href);
-		expect(paletteOnly).toEqual(["/contracts/campaign/law-modules", "/cart"]);
+		expect(paletteOnly).toEqual(["/cart"]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);

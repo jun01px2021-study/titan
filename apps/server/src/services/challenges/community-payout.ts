@@ -258,7 +258,7 @@ async function payRow(
 			{
 				method: "reward",
 				notice: () => ({
-					href: "/contracts/campaign",
+					href: "/contracts/community",
 					message: rewardMessage(week.week, rank, row),
 					payload: { rank, week: week.week, weekId: String(week._id) },
 					title: `Community Challenge — Week ${week.week}`,
