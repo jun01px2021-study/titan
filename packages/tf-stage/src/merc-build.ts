@@ -13,6 +13,7 @@ import {
 	putOn,
 	type StageItem,
 } from "./dress";
+import { footBones } from "./feet";
 import { type GazeRig, measureGazeRig } from "./head-turn";
 import type { StageKit } from "./kit";
 import { tameMetal } from "./materials";
@@ -136,21 +137,15 @@ function posedBounds(THREE: typeof Three, root: Three.Object3D) {
 	};
 }
 
-const FOOT_BONE = /^bip_(foot|toe)_[lr]$/i;
-
 /** Where his foot and toe bones are, in root's own space (root has no
  * parent while he is measured). */
-function footBones(THREE: typeof Three, root: Three.Object3D): Vec3[] {
+function footSpots(THREE: typeof Three, root: Three.Object3D): Vec3[] {
 	root.updateMatrixWorld(true);
-	const feet: Vec3[] = [];
 	const at = new THREE.Vector3();
-	eachBone(root, (bone) => {
-		if (FOOT_BONE.test(bone.name)) {
-			bone.getWorldPosition(at);
-			feet.push([at.x, at.y, at.z]);
-		}
+	return footBones(root).map((bone): Vec3 => {
+		bone.getWorldPosition(at);
+		return [at.x, at.y, at.z];
 	});
-	return feet;
 }
 
 export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
@@ -248,7 +243,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		}
 		root.position.set(-center.x, -feet, -center.z);
 		const height = body.max.y - feet;
-		const bones = footBones(THREE, root);
+		const bones = footSpots(THREE, root);
 		merc.floor = floorSpot(bones, height);
 		merc.soles = soleReach(bones, height);
 		parent?.add(root);
