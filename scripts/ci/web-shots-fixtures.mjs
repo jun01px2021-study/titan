@@ -7,6 +7,7 @@
 // Any other write is blocked by the script.
 
 import { equip } from "./web-shots-equip.mjs";
+import { santaHat } from "./web-shots-santa-hat.mjs";
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
 
@@ -475,6 +476,7 @@ export const FIXTURES = {
 	inventory,
 	"market-buy": marketBuy,
 	santa: santa(["unusual", "strange", "card"]),
+	"santa-hat": santaHat(TEST_VIEWER),
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"shop-buy": shopBuy,
 	wallet,
