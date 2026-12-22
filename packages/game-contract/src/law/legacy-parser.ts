@@ -222,6 +222,15 @@ const ARG_PARSERS: Record<string, ArgParser> = {
 		return true;
 	},
 	killtype: filterIdSet("killTypes"),
+	/** `maxduration;<seconds>`: a mission won within that time (#357). */
+	maxduration: (ctx) => {
+		const seconds = countArg(ctx.args[0]);
+		if (!seconds || ctx.not) {
+			return false;
+		}
+		ctx.state.filter.maxDuration = seconds;
+		return true;
+	},
 	name: (ctx) => {
 		const { caseSensitive, match, text } = parseMatchMarkers(
 			stripSideSuffixes(ctx.args[0])

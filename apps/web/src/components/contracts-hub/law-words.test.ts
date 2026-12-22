@@ -112,6 +112,15 @@ describe("ruleNotes", () => {
 		]);
 	});
 
+	test("a mission time limit in minutes, or seconds when uneven", () => {
+		expect(ruleNotes({ maxDuration: 1200 })).toEqual([
+			"Within 20 min of the first wave starting",
+		]);
+		expect(ruleNotes({ maxDuration: 90 })).toEqual([
+			"Within 90 s of the first wave starting",
+		]);
+	});
+
 	test("player counts, kill types and conditions", () => {
 		expect(
 			ruleNotes({

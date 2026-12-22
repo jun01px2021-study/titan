@@ -113,6 +113,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Globals_OnMapStart();
+	MvM_OnMapStart();
 }
 
 public void OnMapEnd()

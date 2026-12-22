@@ -195,7 +195,8 @@ export interface HubStepRules {
 	modes: string[];
 	/**
 	 * The events have to fall within `seconds`: from the round start when
-	 * `fromStart`, else of each other. Null: no time limit.
+	 * `fromStart`, else of each other (a mission: from its first wave to the
+	 * win). Null: no time limit.
 	 */
 	timeLimit: { fromStart: boolean; seconds: number } | null;
 }

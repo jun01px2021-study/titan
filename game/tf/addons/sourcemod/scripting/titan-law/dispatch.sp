@@ -46,7 +46,8 @@ static bool Law_IsInternal(const char[] code)
 
 /**
  * Fire one law module for `client` (a human). `client2` is the other player
- * (victim, patient, …) or 0, `extra` the custom kill / damage type or -1.
+ * (victim, patient, …) or 0, `extra` the custom kill / damage type, the
+ * mission's seconds (complete_mission) or -1.
  * Returns true when it was dispatched. Nothing counts while the server plays
  * for the client (#1417).
  */
@@ -89,13 +90,13 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 }
 
 /** Fire `code` for every human (optionally of one team). */
-void Law_FireAll(const char[] code, int team = 0, int client2 = 0)
+void Law_FireAll(const char[] code, int team = 0, int client2 = 0, int extra = -1)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (QL_IsHuman(client) && (team == 0 || GetClientTeam(client) == team))
 		{
-			Law_Fire(client, client2, code);
+			Law_Fire(client, client2, code, 1, extra);
 		}
 	}
 }

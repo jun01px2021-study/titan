@@ -814,6 +814,11 @@ Hot paths: `challenges.items.*.progress`
                 },
                 "additionalProperties": false
               },
+              "maxDuration": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
               "placement": {
                 "type": "object",
                 "properties": {
@@ -1811,6 +1816,11 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                         },
                         "additionalProperties": false
                       },
+                      "maxDuration": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
                       "placement": {
                         "type": "object",
                         "properties": {
@@ -2755,6 +2765,11 @@ The current weekly community challenge (name, goal, progress at load time, law m
                     }
                   },
                   "additionalProperties": false
+                },
+                "maxDuration": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 },
                 "placement": {
                   "type": "object",

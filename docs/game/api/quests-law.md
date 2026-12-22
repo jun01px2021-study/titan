@@ -1347,6 +1347,11 @@ Hot paths: `quests.items.*.progress`
                     },
                     "additionalProperties": false
                   },
+                  "maxDuration": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
                   "placement": {
                     "type": "object",
                     "properties": {

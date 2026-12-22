@@ -100,6 +100,8 @@ export interface LawFilter {
 	gamemodes?: NameSet;
 	killTypes?: IdSet;
 	maps?: { any?: LawMapRule[]; none?: LawMapRule[] };
+	/** complete_mission: won within this many seconds of wave 1 starting. */
+	maxDuration?: number;
 	/** Exactly `alive` players alive: everyone, your team or the other team. */
 	placement?: { alive: number; scope: "all" | "my" | "other" };
 	self?: LawPlayerFilter;

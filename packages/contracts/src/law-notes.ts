@@ -120,6 +120,11 @@ function gateNotes(filter: LawFilter): string[] {
 			`Once a round: ${filter.startTimer.count + 1} in the first ${filter.startTimer.seconds} s`
 		);
 	}
+	if (filter.maxDuration) {
+		const seconds = filter.maxDuration;
+		const span = seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
+		notes.push(`Within ${span} of the first wave starting`);
+	}
 	return notes;
 }
 
