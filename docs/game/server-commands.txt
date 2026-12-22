@@ -22,6 +22,14 @@
 !gc|!irc, !global, !world|Send a message to every Titan server|Chat
 !report|!r, !rep, !reports|Report a bug|Chat
 !reportmsg||Explain the bug you reported|Chat
+!marry|!propose|Propose to a player|Chat
+!proposals||Your marriage proposals|Chat
+!accept||Accept a marriage proposal|Chat
+!decline||Decline a marriage proposal|Chat
+!revoke|!cancelproposal|Take back your marriage proposal|Chat
+!divorce||Divorce your partner|Chat
+!couple||Your couple: partner, score, time together, rank|Chat
+!couples|!topcouples|The top couples|Chat
 !wts||Show your trade post from the website to everyone on the server|Chat
 !boosts|!boost|Show the XP boosts in force for you|Credits, gems and boosts
 !rebirth||Rebirth: start your level over for a permanent career XP boost|Credits, gems and boosts
@@ -155,6 +163,8 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !autoupgrade||Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan|Mann vs. Machine
 !chaos||Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)|Mann vs. Machine
 !fastmode||Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own|Mann vs. Machine
+!spot||Mark the nearest robots of the wave for a few seconds (MvM)|Mann vs. Machine
+!mvmmod||MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)|Mann vs. Machine
 !mvmc|!machallenges|This map's MvM challenges and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events

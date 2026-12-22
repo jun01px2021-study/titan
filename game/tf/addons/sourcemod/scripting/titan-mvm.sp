@@ -41,6 +41,12 @@
 // stall: staff alert when robots stop spawning in an active wave or the wave
 // stays at 0 with humans on (admin.log mvmStalled, #411).
 // cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381).
+// Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
+// charge-pure, charge-boost, charge-chaos and charge-storm (Overcharged, gold Megacharged
+// and purple Chaos robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
+// bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
+// (robots stuck in a wall), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
+// !mvmmod).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -98,6 +104,21 @@
 #include "titan-mvm/ready.sp"
 #include "titan-mvm/stall.sp"
 #include "titan-mvm/cash.sp"
+#include "titan-mvm/charge-pure.sp"
+#include "titan-mvm/charge.sp"
+#include "titan-mvm/charge-boost.sp"
+#include "titan-mvm/charge-chaos.sp"
+#include "titan-mvm/charge-storm.sp"
+#include "titan-mvm/boss-pure.sp"
+#include "titan-mvm/boss.sp"
+#include "titan-mvm/boss-spawn.sp"
+#include "titan-mvm/last-pure.sp"
+#include "titan-mvm/last.sp"
+#include "titan-mvm/walls.sp"
+#include "titan-mvm/mods-pure.sp"
+#include "titan-mvm/mods.sp"
+#include "titan-mvm/mods-respawn.sp"
+#include "titan-mvm/mods-menu.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -138,6 +159,11 @@ public void OnPluginStart()
 	Ready_Init();
 	Stall_Init();
 	Cash_Init();
+	Charge_Init();
+	Boss_Init();
+	Last_Init();
+	Walls_Init();
+	Mods_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -184,6 +210,11 @@ public void OnMapStart()
 	Chaos_OnMapStart();
 	Ready_OnMapStart();
 	Stall_OnMapStart();
+	Charge_OnMapStart();
+	Boss_OnMapStart();
+	Last_OnMapStart();
+	Walls_OnMapStart();
+	Mods_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -198,6 +229,10 @@ public void OnMapEnd()
 	Run_OnMapEnd();
 	Chaos_OnMapEnd();
 	Fast_OnMapEnd();
+	Charge_OnMapEnd();
+	Boss_OnMapEnd();
+	Last_OnMapEnd();
+	Mods_OnMapEnd();
 	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
 	Scale_Reset();
 }
@@ -206,6 +241,9 @@ public void OnPluginEnd()
 {
 	Scale_Reset();
 	Run_OnPluginEnd();
+	Boss_OnPluginEnd();
+	Last_OnPluginEnd();
+	Mods_OnPluginEnd();
 }
 
 public void OnClientDisconnect_Post(int client)
@@ -222,6 +260,11 @@ public void OnClientDisconnect(int client)
 	Chaos_OnDisconnect(client);
 	Fast_OnDisconnect(client);
 	Ready_OnDisconnect(client);
+	Charge_OnDisconnect(client);
+	Boss_OnDisconnect(client);
+	Last_OnDisconnect(client);
+	Walls_OnDisconnect(client);
+	Mods_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 
@@ -247,6 +290,8 @@ public void OnEntityCreated(int entity, const char[] classname)
 {
 	Entities_OnCreated(entity, classname);
 	MaIntel_OnCreated(entity, classname);
+	Boss_OnEntityCreated(entity, classname);
+	Mods_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

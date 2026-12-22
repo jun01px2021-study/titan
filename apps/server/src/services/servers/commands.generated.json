@@ -180,6 +180,54 @@
 		"description": "Show the next chat tip now. Staff only (admin flag i)."
 	},
 	{
+		"alias": "!propose",
+		"category": "Chat",
+		"command": "!marry",
+		"description": "Propose to a player"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!proposals",
+		"description": "Your marriage proposals"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!accept",
+		"description": "Accept a marriage proposal"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!decline",
+		"description": "Decline a marriage proposal"
+	},
+	{
+		"alias": "!cancelproposal",
+		"category": "Chat",
+		"command": "!revoke",
+		"description": "Take back your marriage proposal"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!divorce",
+		"description": "Divorce your partner"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!couple",
+		"description": "Your couple: partner, score, time together, rank"
+	},
+	{
+		"alias": "!topcouples",
+		"category": "Chat",
+		"command": "!couples",
+		"description": "The top couples"
+	},
+	{
 		"alias": "",
 		"category": "Chat",
 		"command": "!wts",
@@ -1210,6 +1258,30 @@
 		"category": "Mann vs. Machine",
 		"command": "!fastmode",
 		"description": "Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_overchargestorm [seconds]",
+		"description": "sm_overchargestorm [seconds]: start an Overcharge Storm on this MvM map (3x charged robots, 1.5x their XP); 0 or off ends it. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_mvmboss [monoculus/merasmus/skeleton]",
+		"description": "Bring a Halloween boss into the running wave now: [monoculus/merasmus/skeleton]. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!spot",
+		"description": "Mark the nearest robots of the wave for a few seconds (MvM)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!mvmmod",
+		"description": "MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)"
 	},
 	{
 		"alias": "!machallenges",

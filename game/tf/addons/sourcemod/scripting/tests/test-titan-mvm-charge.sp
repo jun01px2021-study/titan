@@ -1,0 +1,182 @@
+// Tests of the pure rules of titan-mvm's charged robots (titan-mvm/charge-pure.sp, #883): the
+// chance per wave and per defender count, the Overcharge Storm, the tier of a roll, the health,
+// damage, size and fire rate factors, the exemptions, the Chaos traits and their heals, the
+// Volatile blast and the kill XP. Run by `bun run game:test:sm`.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+
+#include "harness.sp"
+#include "../titan-mvm/charge-pure.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan tests: titan-mvm charged robots",
+	author = "Titan",
+	description = "SourceMod tests of titan-mvm/charge-pure.sp",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	Tests_Begin("titan-mvm-charge");
+	Tests_Run("Charge_PerMille", Test_PerMille);
+	Tests_Run("Charge_ForDefenders", Test_ForDefenders);
+	Tests_Run("Charge_StormPerMille", Test_StormPerMille);
+	Tests_Run("Charge_ForRoll", Test_ForRoll);
+	Tests_Run("Charge_HealthFactor", Test_HealthFactor);
+	Tests_Run("Charge_MaxHealth", Test_MaxHealth);
+	Tests_Run("Charge_Scale", Test_Scale);
+	Tests_Run("Charge_FireRateValue", Test_FireRate);
+	Tests_Run("Charge_IsExemptRobot", Test_Exempt);
+	Tests_Run("Charge_TraitPair", Test_TraitPair);
+	Tests_Run("Charge_TraitLine", Test_TraitLine);
+	Tests_Run("Charge_Heals", Test_Heals);
+	Tests_Run("Charge_BlastDamage", Test_Blast);
+	Tests_Run("Charge_KillXp", Test_KillXp);
+	Tests_Run("Charge_NoticeDue", Test_NoticeDue);
+	Tests_End();
+}
+
+/** A float in thousandths, so AssertEq can compare it. */
+static int Milli(float value)
+{
+	return RoundToNearest(value * 1000.0);
+}
+
+void Test_PerMille()
+{
+	AssertEq("wave 1", Charge_PerMille(1, 15.0, 1.5, 30.0), 150);
+	AssertEq("wave 3", Charge_PerMille(3, 15.0, 1.5, 30.0), 180);
+	AssertEq("capped", Charge_PerMille(40, 15.0, 1.5, 30.0), 300);
+	AssertEq("wave 0 is wave 1", Charge_PerMille(0, 15.0, 1.5, 30.0), 150);
+	AssertEq("off", Charge_PerMille(5, 0.0, 0.0, 30.0), 0);
+	AssertEq("never over 1000", Charge_PerMille(1, 150.0, 0.0, 200.0), 1000);
+}
+
+void Test_ForDefenders()
+{
+	AssertEq("full team", Charge_ForDefenders(150, 1.0), 150);
+	AssertEq("half", Charge_ForDefenders(150, 0.5), 75);
+	AssertEq("quarter", Charge_ForDefenders(200, 0.25), 50);
+	AssertEq("no cut below 0", Charge_ForDefenders(200, -1.0), 0);
+}
+
+void Test_StormPerMille()
+{
+	AssertEq("3x", Charge_StormPerMille(150), 450);
+	AssertEq("capped at 600", Charge_StormPerMille(300), 600);
+	AssertEq("none stays none", Charge_StormPerMille(0), 0);
+}
+
+void Test_ForRoll()
+{
+	AssertEq("low roll Overcharged", Charge_ForRoll(1, false, true), CHARGE_OVER);
+	AssertEq("85 Overcharged", Charge_ForRoll(85, false, true), CHARGE_OVER);
+	AssertEq("86 Megacharged", Charge_ForRoll(86, false, true), CHARGE_MEGA);
+	AssertEq("97 Megacharged", Charge_ForRoll(97, false, true), CHARGE_MEGA);
+	AssertEq("98 Chaos", Charge_ForRoll(98, false, true), CHARGE_CHAOS);
+	AssertEq("Chaos off is Megacharged", Charge_ForRoll(100, false, false), CHARGE_MEGA);
+	AssertEq("storm 71 Megacharged", Charge_ForRoll(71, true, true), CHARGE_MEGA);
+	AssertEq("storm 93 Chaos", Charge_ForRoll(93, true, true), CHARGE_CHAOS);
+}
+
+void Test_HealthFactor()
+{
+	AssertEq("Overcharged 2x", Milli(Charge_HealthFactor(CHARGE_OVER, false)), 2000);
+	AssertEq("Megacharged 4.5x", Milli(Charge_HealthFactor(CHARGE_MEGA, false)), 4500);
+	AssertEq("giant capped 3x", Milli(Charge_HealthFactor(CHARGE_MEGA, true)), 3000);
+	AssertEq("giant damage capped", Milli(Charge_DamageFactor(CHARGE_MEGA, true)), 1500);
+	AssertEq("Overcharged damage", Milli(Charge_DamageFactor(CHARGE_OVER, false)), 1300);
+	AssertEq("no tier", Milli(Charge_HealthFactor(CHARGE_NONE, false)), 1000);
+}
+
+void Test_MaxHealth()
+{
+	AssertEq("x1000 heavy", Charge_MaxHealth(300000, CHARGE_OVER, false), 600000);
+	AssertEq("rounds up", Charge_MaxHealth(125, CHARGE_MEGA, false), 563);
+	AssertEq("at least 1", Charge_MaxHealth(0, CHARGE_OVER, false), 2);
+}
+
+void Test_Scale()
+{
+	AssertEq("Overcharged", Milli(Charge_Scale(1.0, CHARGE_OVER, false)), 1300);
+	AssertEq("Megacharged capped", Milli(Charge_Scale(1.2, CHARGE_MEGA, false)), 1900);
+	AssertEq("giant capped", Milli(Charge_Scale(1.75, CHARGE_MEGA, true)), 2200);
+	AssertEq("bigger than the cap keeps it", Milli(Charge_Scale(2.5, CHARGE_OVER, true)), 2500);
+	AssertEq("no scale is 1", Milli(Charge_Scale(0.0, CHARGE_NONE, false)), 1000);
+}
+
+void Test_FireRate()
+{
+	AssertEq("Megacharged on plain", Milli(Charge_FireRateValue(1.0, CHARGE_MEGA)), 769);
+	AssertEq("on top of the popfile", Milli(Charge_FireRateValue(0.5, CHARGE_OVER)), 455);
+	AssertEq("no tier", Milli(Charge_FireRateValue(0.8, CHARGE_NONE)), 800);
+}
+
+void Test_Exempt()
+{
+	AssertTrue("Sentry Buster", Charge_IsExemptRobot("sentry_buster", false, "Sentry Buster"));
+	AssertTrue("boss bar", Charge_IsExemptRobot("heavy", true, "Giant Heavy"));
+	AssertTrue("legend", Charge_IsExemptRobot("soldier", false, "Legend IV · Rocketman"));
+	AssertFalse("plain robot", Charge_IsExemptRobot("scout", false, "Scout"));
+	AssertFalse("named Legend only", Charge_IsExemptRobot("scout", false, "Legend Scout"));
+}
+
+void Test_TraitPair()
+{
+	int pair = Charge_TraitPair(TRAIT_HASTE, TRAIT_HASTE);
+	AssertTrue("first", Charge_HasTrait(pair, TRAIT_HASTE));
+	AssertTrue("second moves up", Charge_HasTrait(pair, TRAIT_UBER_PULSE));
+	AssertEq("two different", pair, (1 << TRAIT_HASTE) | (1 << TRAIT_UBER_PULSE));
+	AssertEq("last pair", Charge_TraitPair(TRAIT_TRAITS - 1, TRAIT_TRAITS - 2), (1 << (TRAIT_TRAITS - 1)) | (1 << (TRAIT_TRAITS - 2)));
+	AssertFalse("out of range", Charge_HasTrait(pair, TRAIT_TRAITS));
+}
+
+void Test_TraitLine()
+{
+	char line[96];
+	Charge_TraitLine((1 << TRAIT_VAMPIRIC) | (1 << TRAIT_IRONCLAD), line, sizeof(line));
+	AssertStrEq("two names", line, "Vampiric and Ironclad");
+	Charge_TraitLine(0, line, sizeof(line));
+	AssertStrEq("none", line, "");
+}
+
+void Test_Heals()
+{
+	AssertEq("Vampiric half", Charge_VampiricHeal(100.0, 100000), 50);
+	AssertEq("Vampiric capped at 5%", Charge_VampiricHeal(100000.0, 100000), 5000);
+	AssertEq("no damage", Charge_VampiricHeal(0.0, 1000), 0);
+	AssertEq("Regenerating 2%", Charge_RegenHeal(500000), 10000);
+	AssertEq("Regenerating at least 1", Charge_RegenHeal(10), 1);
+	AssertEq("healed to max", Charge_Healed(990, 50, 1000), 1000);
+	AssertEq("healed", Charge_Healed(500, 50, 1000), 550);
+	AssertEq("over max stays", Charge_Healed(1200, 50, 1000), 1200);
+}
+
+void Test_Blast()
+{
+	AssertEq("centre 25%", RoundToNearest(Charge_BlastDamage(400000, 25.0, 0.0, 200.0)), 100000);
+	AssertEq("edge half", RoundToNearest(Charge_BlastDamage(400000, 25.0, 200.0, 200.0)), 50000);
+	AssertEq("past the edge", RoundToNearest(Charge_BlastDamage(400000, 25.0, 201.0, 200.0)), 0);
+	AssertEq("capped at 75%", RoundToNearest(Charge_CapBlast(100000.0, 2000, 75.0)), 1500);
+	AssertEq("no cap", RoundToNearest(Charge_CapBlast(100000.0, 2000, 0.0)), 100000);
+}
+
+void Test_KillXp()
+{
+	AssertEq("Overcharged", Charge_KillXp(5, CHARGE_OVER, false), 5);
+	AssertEq("Megacharged 3x", Charge_KillXp(5, CHARGE_MEGA, false), 15);
+	AssertEq("Chaos 6x", Charge_KillXp(5, CHARGE_CHAOS, false), 30);
+	AssertEq("storm half again", Charge_KillXp(10, CHARGE_OVER, true), 15);
+	AssertEq("no tier", Charge_KillXp(5, CHARGE_NONE, false), 0);
+}
+
+void Test_NoticeDue()
+{
+	AssertTrue("first", Charge_NoticeDue(5.0, 0.0, 10.0));
+	AssertFalse("too soon", Charge_NoticeDue(5.0, 12.0, 10.0));
+	AssertTrue("left from the last map", Charge_NoticeDue(5.0, 400.0, 10.0));
+}
