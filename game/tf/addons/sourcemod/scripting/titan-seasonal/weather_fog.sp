@@ -33,7 +33,7 @@ enum WeatherType
 	Weather_TypeCount
 }
 
-const char g_sWeatherNames[][] = { "none", "rain", "snow", "ash", "fog", "storm" };
+stock const char g_sWeatherNames[][] = { "none", "rain", "snow", "ash", "fog", "storm" };
 
 // The fog of each look ("" = none). Snow's is the Christmas fog, only up at Christmas (Weather_FogWanted).
 static const char s_sFogName[][] = { "", "", "titan_snow_fog", "titan_ash_fog", "titan_weather_fog", "titan_storm_fog" };
