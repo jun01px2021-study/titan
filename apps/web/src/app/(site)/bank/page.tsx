@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ExchangeView } from "@/components/commerce/exchange-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
 import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
+import { listHref, type PageSearchParams, paramOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -12,10 +13,19 @@ export const metadata: Metadata = pageMetadata({
 	title: "Bank",
 });
 
-export default function BankPage() {
+/** `?tab=trade&want=plus` opens a tab; it survives the sign-in. */
+export default async function BankPage({
+	searchParams,
+}: {
+	searchParams: Promise<PageSearchParams>;
+}) {
+	const params = await searchParams;
 	return (
 		<RequireSignIn
-			callbackURL="/bank"
+			callbackURL={listHref("/bank", {
+				tab: paramOf(params, "tab"),
+				want: paramOf(params, "want"),
+			})}
 			preview={<CurrencyWallet className="mb-6 max-w-md" />}
 			title="Bank"
 		>

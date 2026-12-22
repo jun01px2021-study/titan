@@ -1,7 +1,10 @@
-// Pure rules of the key payments admin (unit-tested in admin-rules.test.ts).
+// Pure rules of the trade bot admin (unit-tested in admin-rules.test.ts).
+import type { BotPayoutRow } from "@hype/contracts/bot-exchange";
+
+import { productLabel } from "../panel/view";
 import type { AdminKeyPayment, KeyOrderStatus } from "../types";
 
-/** Every admin query of the trade bot; one invalidation refreshes both tabs. */
+/** Every admin query of the trade bot; one invalidation refreshes every tab. */
 export const ADMIN_KEY = ["tradebot", "admin"] as const;
 
 /** The status filters, in display order (after "All", before "stuck"). */
@@ -101,7 +104,7 @@ const FULFILLABLE: KeyOrderStatus[] = [
 	"expired",
 	"failed",
 ];
-/** Orders staff can close when the keys never arrived. */
+/** Orders staff can close when the items never arrived. */
 const FAILABLE: KeyOrderStatus[] = ["pending", "held", "accepted"];
 
 export const canFulfil = (status: KeyOrderStatus) =>
@@ -130,19 +133,43 @@ export const STATUS_VARIANT: Record<
 
 const DAY_MS = 86_400_000;
 
-/** Badge and Titan+ line of a flagged payment. */
-export function refundSummary(refund: NonNullable<AdminKeyPayment["refund"]>): {
+/** What a flagged payment lost again: Titan+ days, gems or credits. */
+function revokedLabel({ product, refund }: AdminKeyPayment): string {
+	if (refund?.revokedMs) {
+		return `Titan+ revoked (${Math.round(refund.revokedMs / DAY_MS)}d)`;
+	}
+	return refund?.revokedAmount
+		? `${productLabel(product, refund.revokedAmount, 0)} taken back`
+		: "nothing revoked";
+}
+
+/** Badge and "taken back" line of a flagged payment. */
+export function refundSummary(payment: AdminKeyPayment): {
 	badge: string;
 	revoked: string;
 } {
 	return {
-		badge: refund.reason === "STEAM_ROLLBACK" ? "reversed on Steam" : "flagged",
-		revoked: refund.revokedMs
-			? `Titan+ revoked (${Math.round(refund.revokedMs / DAY_MS)}d)`
-			: "nothing revoked",
+		badge:
+			payment.refund?.reason === "STEAM_ROLLBACK"
+				? "reversed on Steam"
+				: "flagged",
+		revoked: revokedLabel(payment),
 	};
 }
 
-/** Flagged without removing Titan+: revoking stays possible once. */
-export const canRevoke = (payment: AdminKeyPayment) =>
-	Boolean(payment.refund && !payment.refund.revokedMs && payment.grantedMs > 0);
+/** Flagged without taking back what it paid: that stays possible once. */
+export const canRevoke = ({ grantedMs, payout, refund }: AdminKeyPayment) =>
+	Boolean(
+		refund &&
+			!(refund.revokedMs || refund.revokedAmount) &&
+			(grantedMs > 0 || payout > 0)
+	);
+
+/** A withdrawal staff may hand to the bot (the server checks it again). */
+export const canApprove = (row: BotPayoutRow, enabled: boolean) =>
+	enabled &&
+	(row.state === null || (row.state === "review" && !row.tradeOfferId));
+
+/** The bot has it and has made no offer that is known. */
+export const canTakeBack = (row: BotPayoutRow) =>
+	row.state === "approved" || row.state === "sending";

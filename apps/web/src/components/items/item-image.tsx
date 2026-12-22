@@ -16,7 +16,6 @@ import {
 import { artSources } from "@/lib/art-src";
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 
-import { isPaintCanType } from "../paint/paint-look";
 import { BrandCard } from "./brand-cards/brand-card";
 import { brandCardOf } from "./brand-cards/spec";
 import { type EffectItem, EffectItemArt, effectItemOf } from "./effect-art";
@@ -25,7 +24,6 @@ import {
 	generatedArtKind,
 	paintedArt,
 } from "./generated-art";
-import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { PreviewItem } from "./preview/preview-data";
 
@@ -38,9 +36,7 @@ import type { PreviewItem } from "./preview/preview-data";
  * Text items (titles, tags, messages, Chat Bubbles) are drawn from their own
  * text when `effect` is passed (effect-art.tsx). titan.tf's own cards (the
  * Titan+ Access Pass and the gift cards) are drawn and tilt toward the
- * pointer (brand-cards/). A Paint Can shows its paint in the drawn cans,
- * and a painted name tag or title its paint (#1357: pass the paint's spec as
- * `effect.fn`).
+ * pointer (brand-cards/).
  * With `preview`, hovering, focusing or long-pressing the picture opens the
  * TF2 style item preview card (preview/item-hover.tsx).
  */
@@ -121,23 +117,6 @@ export function ItemImg({
 	);
 }
 
-/**
- * Art drawn from the item's own data: a Paint Can in its paint (#1357), a
- * text item's text. Null for every other item.
- */
-function ownArt(
-	effect: EffectItem | undefined,
-	alt: string
-): ReactElement | null {
-	if (!effect) {
-		return null;
-	}
-	if (isPaintCanType(effect.type)) {
-		return <PaintCanArt fn={effect.fn} name={alt} />;
-	}
-	return effectItemOf(effect) ? <EffectItemArt item={effect} /> : null;
-}
-
 /** The picture element itself (a hook: it remembers a failed load). */
 function useItemArt({
 	image,
@@ -197,9 +176,12 @@ function useItemArt({
 			</span>
 		);
 	}
-	const own = ownArt(effect, alt);
-	if (own) {
-		return <span className={cn("block size-full", className)}>{own}</span>;
+	if (effect && effectItemOf(effect)) {
+		return (
+			<span className={cn("block size-full", className)}>
+				<EffectItemArt item={effect} />
+			</span>
+		);
 	}
 	if (kind) {
 		return (

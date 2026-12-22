@@ -14,6 +14,7 @@ import { api } from "@/lib/api-client";
 import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
+import { orderGets, orderGives } from "../panel/view";
 import type { AdminKeyOrder, Paged } from "../types";
 import { OrderActions, OrderStatus, PlayerCell } from "./admin-cells";
 import { ordersQuery } from "./admin-rules";
@@ -26,14 +27,14 @@ const COLUMNS: AdminColumn[] = [
 	{ label: "Created" },
 	{ label: "Player" },
 	{ label: "Code" },
-	{ label: "Months", numeric: true },
-	{ label: "Keys", numeric: true },
+	{ label: "Gives" },
+	{ label: "Gets" },
 	{ label: "Status" },
 	{ label: "Trade offer" },
 	{ label: "" },
 ];
 
-/** Key payment orders: search, filter, order, manual fulfil and close. */
+/** Trade bot orders: search, filter, order, manual fulfil and close. */
 export function OrdersTab() {
 	const { set, view } = useOrdersView();
 	const actions = useOrderActions();
@@ -83,8 +84,8 @@ export function OrdersTab() {
 								<PlayerCell row={o} />
 							</TableCell>
 							<TableCell className="font-mono">{o.code}</TableCell>
-							<TableCell className="text-right">{o.months}</TableCell>
-							<TableCell className="text-right">{o.keysRequired}</TableCell>
+							<TableCell className="tabular-nums">{orderGives(o)}</TableCell>
+							<TableCell className="tabular-nums">{orderGets(o)}</TableCell>
 							<TableCell>
 								<OrderStatus order={o} />
 							</TableCell>

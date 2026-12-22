@@ -1,4 +1,10 @@
 // Response shapes of /api/tradebot/* (apps/server/src/routes/tradebot.ts).
+import type {
+	BotDonation,
+	BotItem,
+	BotProduct,
+	BotRates,
+} from "@hype/contracts/bot-exchange";
 
 export type KeyOrderStatus =
 	| "pending"
@@ -14,10 +20,12 @@ export interface TradebotConfig {
 	botOnline: boolean;
 	botSteamId: string;
 	enabled: boolean;
+	/** What the bot pays for keys and Refined Metal right now. */
+	exchange: BotRates;
 	keysPerMonth: number;
 	keysPerYear: number | null;
 	maxMonths: number;
-	/** bot = key flow; paused = operator switched it off; manual = legacy instructions. */
+	/** bot = the bot takes orders; paused = switched off; manual = never set up, staff check trades. */
 	mode: "bot" | "paused" | "manual";
 	orderTtlMinutes: number;
 	plans: { keys: number; months: number }[];
@@ -34,8 +42,10 @@ export interface KeyOrder {
 	expiresAt: string;
 	failureReason: string | null;
 	fulfilledAt: string | null;
+	/** The item to give, `itemCount` of them. */
+	give: BotItem;
 	id: string;
-	keysRequired: number;
+	itemCount: number;
 	lastDecline: {
 		at: string | null;
 		code: string;
@@ -44,7 +54,10 @@ export interface KeyOrder {
 		message: string;
 	} | null;
 	months: number;
+	/** Gems, or credits in cents; 0 for Titan+. */
+	payout: number;
 	plusUntil: string | null;
+	product: BotProduct;
 	refundedAt: string | null;
 	status: KeyOrderStatus;
 	/** Accepted for longer than expected (staff attention). */
@@ -69,8 +82,11 @@ export interface AdminKeyPayment {
 	months: number;
 	note: string;
 	orderId: string;
+	payout: number;
 	plusUntil: string | null;
+	product: BotProduct;
 	receivedAt: string;
+	refined: number;
 	refund: {
 		/** Flagged by the bot's trade verification (Steam rollback). */
 		automatic: boolean;
@@ -78,6 +94,8 @@ export interface AdminKeyPayment {
 		flaggedById: string | null;
 		note: string;
 		reason: "CHARGEBACK" | "STEAM_ROLLBACK" | string;
+		/** Gems or credits actually taken back. */
+		revokedAmount: number;
 		/** Titan+ actually removed (0 = nothing revoked). */
 		revokedMs: number;
 	} | null;
@@ -89,6 +107,11 @@ export interface AdminKeyPayment {
 	user: { avatar: string; name: string };
 	userId: string;
 	verifiedAt: string | null;
+}
+
+export interface AdminDonation extends BotDonation {
+	name: string;
+	steamId: string;
 }
 
 export interface Paged<T> {

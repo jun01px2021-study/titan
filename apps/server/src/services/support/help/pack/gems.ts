@@ -17,21 +17,21 @@ The rate is **1 gem = $0.30 credits**, with no fee. A conversion cannot be undon
 ## Other ways to get gems
 
 - **Play** on Titan servers. See [What are gems?](https://titan.tf/docs/economy/gems) for drop rates and bonuses.
-- **Buy gems with Refined Metal** on the **Buy gems** tab: 1 Refined Metal = 900 gems. Staff add the gems after they confirm your Steam trade.
+- **Buy gems with Refined Metal** on the [Pay by trade](/bank?tab=trade) tab: 1 Refined Metal = 900 gems. Staff add the gems after they confirm your Steam trade.
 - **Referrals**: you and a friend can both earn gems. See [Referrals](/referrals).
 - **Promo codes** on [Promotions](/promotions), when a code gives gems.
 - **Another player** can send you gems with **Send** on their **Overview** tab.
 
 ## Other ways to get credits
 
-Besides converting gems, credits come from selling items back to the [Shop](/shop), gift cards, promo codes and the credit packs on the **Store** tab of [Bank](/bank), paid with Refined Metal.
+Besides converting gems, credits come from selling items back to the [Shop](/shop), gift cards, promo codes and the credit packs on the [Pay by trade](/bank?tab=trade) tab of the Bank, paid with Refined Metal.
 
 Related: [Ledger](/bank/history), [Gems docs](https://titan.tf/docs/economy/gems). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: true,
 		number: 8,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-22T03:51:00.000Z",
 		slug: "gems-convert-credits-into-gems",
 		title: "How do I convert Titan credits into gems?",
 	},
@@ -81,7 +81,7 @@ Staff send TF2 keys and Refined Metal to you by Steam trade offer.
 3. If Steam put the trade on hold, the items arrive when the hold ends.
 4. Check that the **Steam trade URL** in [Settings](/settings/privacy), **Privacy**, belongs to the Steam account you checked.
 
-## Buy gems and Store orders
+## Orders paid with Refined Metal
 
 When you paid with Refined Metal, a delivered order adds gems or credits to your Titan account, not to Steam.
 
@@ -102,7 +102,7 @@ Related: [Bank order marked as failed](/help/article/9), [What are gems?](/help/
 		featured: false,
 		legacy: true,
 		number: 10,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-22T03:51:00.000Z",
 		slug: "gems-exchange-order-delivered-not-received",
 		title: "My Bank order is marked as delivered but I got nothing. What now?",
 	},
@@ -284,7 +284,7 @@ You can also get gems from [referrals](/referrals), [promo codes](/promotions) a
 | Option | Rate |
 | --- | --- |
 | **Convert gems** to credits | 1 gem = $0.30 credits, no fee |
-| **Buy gems** with metal | 1 Refined Metal = 900 gems |
+| [Pay by trade](/bank?tab=trade) with Refined Metal | 1 Refined Metal = 900 gems |
 | **EXP packs** | From 7,500 gems |
 
 You can also send gems to another player with **Send** on the **Overview** tab, or buy a Titan+ gift pass in the [Gifts](/gifts) shop.
@@ -296,7 +296,7 @@ Related: [Gems docs](https://titan.tf/docs/economy/gems), [Ledger](/bank/history
 		featured: true,
 		legacy: true,
 		number: 7,
-		revised: "2026-12-12T15:20:00.000Z",
+		revised: "2026-12-22T03:51:00.000Z",
 		slug: "gems-what-are-gems",
 		title: "What are gems?",
 	},

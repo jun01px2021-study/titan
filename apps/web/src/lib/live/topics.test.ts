@@ -51,7 +51,7 @@ const CONVERTED = [
 	"components/social/feed.tsx",
 	"components/tradebot/admin/orders-tab.tsx",
 	"components/tradebot/admin/trade-cases-tab.tsx",
-	"components/tradebot/key-payment/use-key-order.ts",
+	"components/tradebot/panel/use-bot-order.ts",
 	"hooks/use-me.ts",
 ];
 
@@ -80,7 +80,7 @@ const OWN_KEYS = new Set([
 	"components/admin/admin-sidebar.tsx",
 	"components/arcade/climb/use-climb-board.ts",
 	"components/commerce/admin-metal-orders.tsx",
-	"components/commerce/exchange/metal-cards.tsx",
+	"components/commerce/exchange/manual-trade.tsx",
 	"components/home-widgets/widgets/hunt.tsx",
 	"components/items/drops/drops-view.tsx",
 	"components/items/drops/use-drops-feed.ts",

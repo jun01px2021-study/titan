@@ -15,6 +15,7 @@ import {
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 
+import { itemsLabel, productLabel } from "../panel/view";
 import type { AdminKeyPayment, Paged } from "../types";
 import { PaymentActions, PlayerCell, RefundState } from "./admin-cells";
 import { ADMIN_KEY, paymentsQuery } from "./admin-rules";
@@ -26,15 +27,15 @@ import { useRefundAction } from "./use-admin-actions";
 const COLUMNS: AdminColumn[] = [
 	{ label: "Received" },
 	{ label: "Player" },
-	{ label: "Keys", numeric: true },
-	{ label: "Months", numeric: true },
+	{ label: "Gave" },
+	{ label: "Got" },
 	{ label: "Source" },
 	{ label: "Trade offer" },
 	{ label: "Refund" },
 	{ label: "" },
 ];
 
-/** Ledger of received keys: search, filters, order and the refund / dispute flag. */
+/** Ledger of received keys and refined: search, filters, order and the refund / dispute flag. */
 export function PaymentsTab() {
 	const { set, view } = usePaymentsView();
 	const { note, refund, refundFor, revoke, setNote, setRefundFor, setRevoke } =
@@ -71,7 +72,7 @@ export function PaymentsTab() {
 					empty={
 						filtered
 							? "No payment matches. Try another player, source or flag."
-							: "No key payments yet."
+							: "No payments yet."
 					}
 					end={
 						<InfiniteEnd
@@ -89,9 +90,13 @@ export function PaymentsTab() {
 							<TableCell>
 								<PlayerCell row={p} />
 							</TableCell>
-							<TableCell className="text-right">{p.keys}</TableCell>
-							<TableCell className="text-right">
-								{p.months}
+							<TableCell className="tabular-nums">
+								{p.refined
+									? itemsLabel("refined", p.refined)
+									: itemsLabel("keys", p.keys)}
+							</TableCell>
+							<TableCell className="tabular-nums">
+								{productLabel(p.product, p.payout, p.months)}
 								{p.bonusMonth ? " +1" : ""}
 							</TableCell>
 							<TableCell>
@@ -119,7 +124,7 @@ export function PaymentsTab() {
 			)}
 			<NoteDialog
 				confirmLabel="Flag payment"
-				description="Use when keys were returned to the player or the trade was reversed. Removes the payment from the donation ledger (monthly goal, top supporters, billing). This does not move any items."
+				description="Use when the items were returned to the player or the trade was reversed. Removes the payment from the donation ledger (monthly goal, top supporters, billing). This does not move any items."
 				destructive
 				disabled={refund.isPending}
 				note={note}
@@ -138,7 +143,7 @@ export function PaymentsTab() {
 						checked={revoke}
 						onCheckedChange={(v) => setRevoke(Boolean(v))}
 					/>
-					Also remove the Titan+ time this payment granted
+					Also take back what this payment added
 				</Label>
 			</NoteDialog>
 		</div>

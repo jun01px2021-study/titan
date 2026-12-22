@@ -1,74 +1,78 @@
 "use client";
 
+import type { BotOrderRequest } from "@hype/contracts/bot-exchange";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+
 import { useInvalidateMe } from "@/hooks/use-me";
-import { ApiError, api, newIdempotencyKey } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
 import { KEY_ORDER_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import type { KeyOrder } from "../types";
-import { orderPollInterval } from "./view";
+import { orderGets, orderPollInterval } from "./view";
 
-function errorMessage(error: unknown): string {
-	return error instanceof ApiError ? error.message : "Something went wrong";
+interface Current {
+	order: KeyOrder | null;
 }
 
+const errorMessage = (error: unknown) =>
+	error instanceof ApiError ? error.message : "Something went wrong";
+
 /**
- * The player's current key order: polled while it moves, created and
- * cancelled here. `dismissed` hides a finished (or cancelled) order card so
- * the plan picker shows again.
+ * The player's current trade bot order: followed live while it moves, started
+ * and cancelled here. `dismiss` hides a finished order so a new trade can be
+ * picked.
  */
-export function useKeyOrder() {
+export function useBotOrder() {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
+	const attempt = useAttemptKey();
 	const [dismissed, setDismissed] = useState<string | null>(null);
-	const idempotency = useRef(newIdempotencyKey());
 
 	const current = useQuery({
-		queryFn: () =>
-			api.get<{ order: KeyOrder | null }>("/api/tradebot/orders/current"),
+		queryFn: () => api.get<Current>("/api/tradebot/orders/current"),
 		queryKey: KEY_ORDER_KEY,
 		// Live hint `key-order`; polls only while the live stream is down, and
 		// stops once the order is closed.
-		refetchInterval: livePoll<{ order: KeyOrder | null }>((data) =>
+		refetchInterval: livePoll<Current>((data) =>
 			orderPollInterval(data?.order ?? null, Date.now())
 		),
 		refetchIntervalInBackground: false,
 	});
 	const order = current.data?.order ?? null;
 
-	// Titan+ granted: refresh status and balances everywhere.
+	// Paid out: refresh balances, Titan+ and histories everywhere.
 	const lastStatus = useRef<string | null>(null);
 	useEffect(() => {
-		if (order?.status === "fulfilled" && lastStatus.current !== "fulfilled") {
-			if (lastStatus.current) {
-				toast.success("Titan+ activated, thank you!");
-			}
-			queryClient.invalidateQueries({ queryKey: ["commerce"] });
-			invalidateMe();
-		}
+		const before = lastStatus.current;
 		lastStatus.current = order?.status ?? null;
-	}, [order?.status, queryClient, invalidateMe]);
+		if (order?.status !== "fulfilled" || !before || before === "fulfilled") {
+			return;
+		}
+		toast.success(`${orderGets(order)} added to your account. Thank you!`);
+		queryClient.invalidateQueries({ queryKey: ["commerce"] });
+		invalidateMe();
+	}, [order, queryClient, invalidateMe]);
 
 	const create = useMutation({
-		mutationFn: (months: number) =>
+		mutationFn: (request: BotOrderRequest) =>
 			api.post<{ created: boolean; order: KeyOrder }>(
 				"/api/tradebot/orders",
-				{ months },
-				// One key per attempt (a UUID, like every other mutation): a
-				// retry of the same click replays the stored order.
-				{ idempotencyKey: idempotency.current }
+				request,
+				{ idempotencyKey: attempt.keyFor(request) }
 			),
 		onError: (error) => {
+			attempt.settle(error);
 			if (error instanceof ApiError && error.code === "ORDER_OPEN") {
 				current.refetch();
 			}
 			toast.error(errorMessage(error));
 		},
 		onSuccess: (res) => {
-			idempotency.current = newIdempotencyKey();
+			attempt.reset();
 			setDismissed(null);
 			queryClient.setQueryData(KEY_ORDER_KEY, { order: res.order });
 		},
@@ -83,7 +87,6 @@ export function useKeyOrder() {
 		},
 		onSuccess: (res) => {
 			queryClient.setQueryData(KEY_ORDER_KEY, { order: res.order });
-			setDismissed(res.order.id);
 		},
 	});
 
@@ -91,8 +94,10 @@ export function useKeyOrder() {
 		cancel,
 		create,
 		dismiss: setDismissed,
+		error: current.data ? null : current.error,
 		isPending: current.isPending,
 		/** The order to show; null when there is none or it was dismissed. */
-		visible: order && order.id !== dismissed ? order : null,
+		order: order && order.id !== dismissed ? order : null,
+		refetch: current.refetch,
 	};
 }

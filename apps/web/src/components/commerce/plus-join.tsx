@@ -1,7 +1,7 @@
 "use client";
 
-// Ways to get Titan+ on the plus page: the Polar subscription, TF2 keys
-// through the trade bot, and the free trial.
+// Ways to get Titan+ on the plus page: the Polar subscription, TF2 keys (paid
+// in the Bank), and the free trial.
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -11,30 +11,24 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { CreditCardIcon, KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
-import { CopyButton } from "@/components/core/copy-button";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { CardArt } from "@/components/site/card-art";
+import { useBotConfig } from "@/components/tradebot/panel/use-bot-config";
+import { itemArt } from "@/components/tradebot/panel/view";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { useInvalidateCommerce } from "./hooks";
 import { KEY_PLANS } from "./plus-perks";
 import { startCheckout } from "./polar-checkout";
 import { toastError } from "./use-api-error";
-
-/** Mann Co. Supply Crate Keys, heaped by plan size (public/art/tf2). */
-const KEY_ART: Record<number, string> = {
-	1: "/art/tf2/crate-key.webp",
-	3: "/art/tf2/key-pile-3.webp",
-	10: "/art/tf2/key-pile-10.webp",
-};
 
 export function SubscribeCard({ available }: { available: boolean }) {
 	const { data: me } = useMe();
@@ -84,84 +78,62 @@ export function SubscribeCard({ available }: { available: boolean }) {
 }
 
 /**
- * Manual key payment through the site's Steam trade link. With no link
- * (SITE_TRADE_URL unset) keys are not taken by hand: the card says so and
- * points at the other tabs instead of showing a trade button.
+ * Keys tab of /plus: the prices, and the way to "Pay by trade" on /bank, the
+ * one place where the site takes items.
  */
 export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
-	const { data: me } = useMe();
-	const note = me ? `${me.user.steamId ?? ""} (${me.user.name})` : "";
-	if (!tradeUrl) {
+	const config = useBotConfig().data;
+	const bot = config?.mode === "bot";
+	// Paused: no keys at all. Not set up: staff credit them by hand.
+	if (!(bot || (tradeUrl && config?.mode !== "paused"))) {
 		return (
 			<Card size="sm">
 				<CardHeader>
 					<CardTitle>Pay with TF2 keys</CardTitle>
 					<CardDescription>
-						This site does not take TF2 keys by hand. Subscribe on the Subscribe
-						tab, or start a free trial.
+						This site does not take TF2 keys right now. The other tabs show the
+						ways to get Titan+.
 					</CardDescription>
 				</CardHeader>
 			</Card>
 		);
 	}
+	const plans = bot ? config.plans : KEY_PLANS;
 	return (
 		<Card size="sm">
 			<CardHeader>
 				<CardTitle>Pay with TF2 keys</CardTitle>
 				<CardDescription>
-					Send Mann Co. Supply Crate Keys through a Steam trade offer. Only TF2
-					keys are accepted; your subscription is credited manually.
+					Trade Mann Co. Supply Crate Keys for Titan+ in the Bank.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="space-y-3">
-				<div className="grid gap-2 sm:grid-cols-3">
-					{KEY_PLANS.map((p) => (
-						<div
-							className={cn(
-								"group flex items-center gap-3 rounded-lg bg-tint p-3 sm:flex-col sm:items-start",
-								p.note === "Most popular" && "bg-tint-strong"
-							)}
-							key={p.keys}
+			<CardContent>
+				<ul className="grid gap-2 sm:grid-cols-3">
+					{plans.map((plan) => (
+						<li
+							className="group flex items-center gap-3 rounded-lg bg-tint p-3 sm:flex-col sm:items-start"
+							key={plan.months}
 						>
-							<CardArt size="sm" src={KEY_ART[p.keys] ?? KEY_ART[1]} />
+							<CardArt size="sm" src={itemArt("keys", plan.keys)} />
 							<div>
 								<p className="font-semibold text-lg">
-									{p.months} month{p.months > 1 ? "s" : ""}
+									{countLabel(plan.months, "month")}
 								</p>
 								<p className="text-muted-foreground text-sm">
-									{p.keys} key{p.keys > 1 ? "s" : ""}
+									{countLabel(plan.keys, "key")}
 								</p>
-								{p.note ? (
-									<p className="mt-1 text-muted-foreground text-xs">{p.note}</p>
-								) : null}
 							</div>
-						</div>
+						</li>
 					))}
-				</div>
-				{me ? (
-					<div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
-						<span className="min-w-0 flex-1 truncate">{note}</span>
-						<CopyButton
-							label="Copy trade message"
-							size="icon-xs"
-							value={note}
-						/>
-					</div>
-				) : null}
-				<p className="text-muted-foreground text-xs">
-					Put your SteamID64 and name in the trade offer message so we can
-					credit your account.
-				</p>
+				</ul>
 			</CardContent>
 			<CardFooter>
 				<Button
 					nativeButton={false}
-					render={
-						<a href={tradeUrl} rel="noopener noreferrer" target="_blank" />
-					}
+					render={<Link href="/bank?tab=trade&want=plus" />}
 				>
 					<KeyRoundIcon />
-					Send trade offer
+					Pay with keys
 				</Button>
 			</CardFooter>
 		</Card>

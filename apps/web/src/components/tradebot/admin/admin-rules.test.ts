@@ -2,11 +2,15 @@
 
 import { describe, expect, test } from "bun:test";
 
+import type { BotPayoutRow } from "@hype/contracts/bot-exchange";
+
 import type { AdminKeyPayment } from "../types";
 import {
+	canApprove,
 	canClose,
 	canFulfil,
 	canRevoke,
+	canTakeBack,
 	isOfferIdValid,
 	LIST_SORTS,
 	ORDER_FILTERS,
@@ -29,8 +33,11 @@ const payment = (p: Partial<AdminKeyPayment> = {}): AdminKeyPayment => ({
 	months: 1,
 	note: "",
 	orderId: "o1",
+	payout: 0,
 	plusUntil: null,
+	product: "plus",
 	receivedAt: new Date(0).toISOString(),
+	refined: 0,
 	refund: null,
 	source: "bot",
 	steamId: "76561198000000001",
@@ -51,11 +58,12 @@ const refund = (
 	flaggedById: null,
 	note: "",
 	reason: "CHARGEBACK",
+	revokedAmount: 0,
 	revokedMs: 0,
 	...r,
 });
 
-describe("key payments admin rules", () => {
+describe("trade bot admin rules", () => {
 	test("held orders are never fulfilled by hand, finished ones never closed", () => {
 		expect(ORDER_STATUSES.filter(canFulfil)).toEqual([
 			"pending",
@@ -132,23 +140,63 @@ describe("key payments admin rules", () => {
 		expect(isOfferIdValid("1".repeat(21))).toBe(false);
 	});
 
-	test("refund summary names the reason and the revoked days", () => {
-		expect(refundSummary(refund({ reason: "STEAM_ROLLBACK" }))).toEqual({
+	test("refund summary names the reason and what was taken back", () => {
+		expect(
+			refundSummary(payment({ refund: refund({ reason: "STEAM_ROLLBACK" }) }))
+		).toEqual({
 			badge: "reversed on Steam",
 			revoked: "nothing revoked",
 		});
-		expect(refundSummary(refund({ revokedMs: 30 * DAY_MS }))).toEqual({
-			badge: "flagged",
-			revoked: "Titan+ revoked (30d)",
-		});
+		expect(
+			refundSummary(payment({ refund: refund({ revokedMs: 30 * DAY_MS }) }))
+		).toEqual({ badge: "flagged", revoked: "Titan+ revoked (30d)" });
+		expect(
+			refundSummary(
+				payment({
+					payout: 12_500,
+					product: "gems",
+					refund: refund({ revokedAmount: 12_500 }),
+				})
+			).revoked
+		).toBe("12,500 gems taken back");
 	});
 
-	test("Titan+ can be revoked once, only after a flag that revoked nothing", () => {
+	test("a payment is taken back once, only after a flag that took nothing", () => {
 		expect(canRevoke(payment())).toBe(false);
 		expect(canRevoke(payment({ refund: refund() }))).toBe(true);
 		expect(
 			canRevoke(payment({ refund: refund({ revokedMs: 30 * DAY_MS }) }))
 		).toBe(false);
 		expect(canRevoke(payment({ grantedMs: 0, refund: refund() }))).toBe(false);
+		const gems = payment({ grantedMs: 0, payout: 500, product: "gems" });
+		expect(canRevoke({ ...gems, refund: refund() })).toBe(true);
+		expect(canRevoke({ ...gems, refund: refund({ revokedAmount: 500 }) })).toBe(
+			false
+		);
+	});
+
+	test("while the bot does not send, no withdrawal can be handed to it", () => {
+		const row = (r: Partial<BotPayoutRow> = {}): BotPayoutRow => ({
+			approvedAt: null,
+			date: new Date(0).toISOString(),
+			id: "w1",
+			name: "Player",
+			reason: null,
+			refined: 5,
+			state: null,
+			steamId: "76561198000000001",
+			tradeOfferId: null,
+			...r,
+		});
+		expect(canApprove(row(), false)).toBe(false);
+		expect(canApprove(row(), true)).toBe(true);
+		expect(canApprove(row({ state: "review" }), true)).toBe(true);
+		expect(canApprove(row({ state: "review", tradeOfferId: "1" }), true)).toBe(
+			false
+		);
+		expect(canApprove(row({ state: "sent" }), true)).toBe(false);
+		expect(canTakeBack(row({ state: "approved" }))).toBe(true);
+		expect(canTakeBack(row({ state: "sent" }))).toBe(false);
+		expect(canTakeBack(row())).toBe(false);
 	});
 });

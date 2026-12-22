@@ -34,7 +34,6 @@ import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
-import { KeyPaymentFlow } from "@/components/tradebot/key-payment/key-payment-flow";
 import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
@@ -131,11 +130,7 @@ export function PlusView({
 						</TabsContent>
 					) : null}
 					<TabsContent className="pt-3" value="keys">
-						<KeyPaymentFlow
-							fallback={<KeysCard tradeUrl={data?.tradeUrl ?? null} />}
-							firstTimeOffer={Boolean(status?.firstTimeOffer)}
-							lifetime={Boolean(status?.lifetime)}
-						/>
+						<KeysCard tradeUrl={data?.tradeUrl ?? null} />
 					</TabsContent>
 					<TabsContent className="pt-3" value="trial">
 						<TrialCard

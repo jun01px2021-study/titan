@@ -2,25 +2,26 @@
 
 import { Input } from "@hype/ui/components/input";
 
+import { orderGets, orderGives } from "../panel/view";
 import { isOfferIdValid } from "./admin-rules";
 import { NoteDialog } from "./note-dialog";
 import type { useOrderActions } from "./use-admin-actions";
 
 type OrderActions = ReturnType<typeof useOrderActions>;
 
-/** Grants the order's Titan+ by hand after staff checked the Steam trade. */
+/** Pays the order out by hand after staff checked the Steam trade. */
 export function FulfilOrderDialog({ actions }: { actions: OrderActions }) {
 	const { fulfil, fulfilFor, note, offerId, setFulfilFor, setNote } = actions;
 	return (
 		<NoteDialog
-			confirmLabel="Fulfil and grant"
+			confirmLabel="Fulfil and add"
 			description={
 				<>
-					Grants {fulfilFor?.months} month(s) of Titan+ to{" "}
-					{fulfilFor?.user.name || fulfilFor?.steamId}. Only do this after
-					verifying in the bot's Steam trade history that the trade of{" "}
-					{fulfilFor?.keysRequired} key(s) is complete (never during a trade
-					hold).
+					Adds {fulfilFor ? orderGets(fulfilFor) : ""} to{" "}
+					{fulfilFor?.user.name || fulfilFor?.steamId}. Only do this after you
+					saw in the bot's Steam trade history that the trade of{" "}
+					{fulfilFor ? orderGives(fulfilFor) : ""} is complete (never during a
+					trade hold).
 				</>
 			}
 			disabled={fulfil.isPending || !isOfferIdValid(offerId)}
@@ -59,13 +60,13 @@ export function FulfilOrderDialog({ actions }: { actions: OrderActions }) {
 	);
 }
 
-/** Marks an order failed when the keys never arrived (no Titan+). */
+/** Marks an order failed when the items never arrived (nothing is added). */
 export function CloseOrderDialog({ actions }: { actions: OrderActions }) {
 	const { fail, failFor, note, setFailFor, setNote } = actions;
 	return (
 		<NoteDialog
 			confirmLabel="Close order"
-			description="Marks the order failed and frees the player's order slot. No Titan+ is granted; a still-open offer is declined by the bot. Use it when the keys never arrived."
+			description="Marks the order failed and frees the player's order slot. Nothing is added; the bot declines an offer that is still open. Use it when the items never arrived."
 			destructive
 			disabled={fail.isPending}
 			note={note}

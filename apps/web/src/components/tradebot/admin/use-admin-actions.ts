@@ -11,8 +11,8 @@ import { ADMIN_KEY } from "./admin-rules";
 const errorToast = (error: unknown) =>
 	toast.error(error instanceof ApiError ? error.message : "Request failed");
 
-/** Staff POST: toasts the outcome, runs `reset` and refreshes both tabs on success. */
-function useAdminMutation<TInput>(
+/** Staff POST: toasts the outcome, runs `reset` and refreshes every tab on success. */
+export function useAdminMutation<TInput>(
 	mutationFn: (input: TInput) => Promise<unknown>,
 	success: string,
 	reset: () => void
@@ -51,7 +51,7 @@ export function useOrderActions() {
 				note: input.note,
 				...(input.tradeOfferId ? { tradeOfferId: input.tradeOfferId } : {}),
 			}),
-		"Order fulfilled — Titan+ granted",
+		"Order fulfilled and added to the account",
 		reset
 	);
 
@@ -78,7 +78,7 @@ export function useOrderActions() {
 	};
 }
 
-/** Flagging a payment as refunded, optionally revoking the Titan+ it granted. */
+/** Flagging a payment as refunded, optionally taking back what it paid. */
 export function useRefundAction() {
 	const [refundFor, setRefundFor] = useState<AdminKeyPayment | null>(null);
 	const [note, setNote] = useState("");

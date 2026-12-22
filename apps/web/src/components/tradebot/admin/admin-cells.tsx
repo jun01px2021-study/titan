@@ -12,17 +12,27 @@ import {
 	STATUS_VARIANT,
 } from "./admin-rules";
 
-/** Name over SteamID64, the player column of both tabs. */
-export function PlayerCell({ row }: { row: AdminKeyOrder | AdminKeyPayment }) {
+/** Name over SteamID64. */
+export function PlayerName({
+	name,
+	steamId,
+}: {
+	name: string;
+	steamId: string;
+}) {
 	return (
 		<>
-			<div className="font-medium">{row.user.name || "—"}</div>
-			<div className="font-mono text-muted-foreground text-xs">
-				{row.steamId}
-			</div>
+			<div className="font-medium">{name || "No name"}</div>
+			<div className="font-mono text-muted-foreground text-xs">{steamId}</div>
 		</>
 	);
 }
+
+export const PlayerCell = ({
+	row,
+}: {
+	row: AdminKeyOrder | AdminKeyPayment;
+}) => <PlayerName name={row.user.name} steamId={row.steamId} />;
 
 /** Status badge plus the stuck and refunded flags and the last decline. */
 export function OrderStatus({ order }: { order: AdminKeyOrder }) {
@@ -70,7 +80,7 @@ export function RefundState({ payment }: { payment: AdminKeyPayment }) {
 	if (!refund) {
 		return <>—</>;
 	}
-	const { badge, revoked } = refundSummary(refund);
+	const { badge, revoked } = refundSummary(payment);
 	return (
 		<span title={refund.note}>
 			<Badge variant="destructive">{badge}</Badge> {revoked}
@@ -96,7 +106,7 @@ export function PaymentActions({
 	}
 	return canRevoke(payment) ? (
 		<Button onClick={onRevoke} size="sm" variant="ghost">
-			Revoke Titan+
+			Take back
 		</Button>
 	) : null;
 }

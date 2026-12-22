@@ -132,12 +132,12 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Inventory](/invento
 
 ## Refined Metal: gems and credits
 
-On the [Bank](/bank) page, the **Buy gems** and **Store** tabs take Refined Metal.
+The [Pay by trade](/bank?tab=trade) tab of the Bank takes Refined Metal.
 
 | You send | You get |
 | --- | --- |
-| 1 Refined Metal (Buy gems) | 900 gems |
-| 3 Refined Metal (Store) | $810 credits |
+| 1 Refined Metal | 900 gems |
+| 3 Refined Metal | $810 credits |
 | 8 Refined Metal | $2,160 credits |
 | 15 Refined Metal | $4,050 credits |
 | 24 Refined Metal | $6,480 credits |
@@ -151,7 +151,9 @@ Placing an order changes no balance. Up to 200 Refined Metal per order, one orde
 
 ## TF2 keys: Titan+
 
-On the [Titan+](/plus) page, the **Keys** tab takes Mann Co. Supply Crate Keys: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Staff credit your Titan+ by hand.
+The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank?tab=trade&want=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
+
+Put your SteamID64 and name in the trade offer message. Staff credit your Titan+ by hand after they check the trade.
 
 ## Card
 
@@ -164,7 +166,7 @@ Related: [Terms](/terms), [Bank](/bank), [Titan+](/plus). Problems with a paymen
 		featured: false,
 		legacy: false,
 		number: 140,
-		revised: "2026-12-12T14:40:00.000Z",
+		revised: "2026-12-22T03:51:00.000Z",
 		slug: "store-payment-methods",
 		title:
 			"How do I buy credits, gems or Titan+ and which payment methods are accepted?",
