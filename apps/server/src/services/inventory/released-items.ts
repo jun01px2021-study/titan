@@ -7,6 +7,12 @@
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
+import {
+	CHAOS_RTD,
+	GRAND_FINALE,
+	NECRO_SMASH_ALL,
+	SAME_RTD,
+} from "./rtd-items";
 
 export interface ReleasedItemDef {
 	description: string;
@@ -330,15 +336,11 @@ export const LEGEND_EGG_ITEMS: ReleasedItemDef[] = [
 
 /**
  * Consumables batch 4 (#271, #1340): Change Class and Random Teleport take the
- * legacy ids left free after the MvM items, then Chaos RTD (4008), the rest
- * come after the Legend Eggs (the Giftapult has 4009). The three server-wide RTD items are priced with the Nuke and the
- * Thanos Snap, and share one server cooldown (titan_consumables_rtdall_cooldown).
+ * legacy ids left free after the MvM items, Giant Yourself comes after the
+ * Legend Eggs. The server-wide RTD items of this batch are in rtd-items.ts.
  */
 export const CHANGE_CLASS_ID = 4006;
 export const RANDOM_TELEPORT_ID = 4007;
-export const CHAOS_RTD_ID = 4008;
-export const SAME_RTD_ID = 4017;
-export const NECRO_SMASH_ALL_ID = 4018;
 export const GIANT_YOURSELF_ID = 4019;
 
 /** Change Class (#271): mainly for MvM, a new class mid-wave without the respawn wait. */
@@ -364,45 +366,6 @@ export const RANDOM_TELEPORT: ReleasedItemDef = {
 	name: "Random Teleport",
 	price: 2999,
 	quality: "Uncommon",
-	type: "Consumable",
-};
-
-/** Chaos RTD (#1340): every player rolls a different RTD perk. */
-export const CHAOS_RTD: ReleasedItemDef = {
-	description:
-		"Every living player on the server rolls the dice at once, each with a different random RTD effect (someone already in a roll keeps theirs). Called out to the whole server, then a 30 minute wait on that server before anyone can use a Chaos RTD, Same RTD or Necro Smash Everyone again. Only on servers that run RTD (the x1000 servers); refused and not spent anywhere else, in boss modes or while that wait runs.",
-	function: "Item_ChaosRTD",
-	image: "art/items/chaos-rtd.webp",
-	legacyId: CHAOS_RTD_ID,
-	name: "Chaos RTD",
-	price: 9_999_900,
-	quality: "Corrupted",
-	type: "Consumable",
-};
-
-/** Same RTD (#1340): every player gets the same RTD perk. */
-export const SAME_RTD: ReleasedItemDef = {
-	description:
-		"Every living player on the server gets the same random RTD effect at once (someone already in a roll keeps theirs). Called out to the whole server, then a 30 minute wait on that server before anyone can use a Chaos RTD, Same RTD or Necro Smash Everyone again. Only on servers that run RTD (the x1000 servers); refused and not spent anywhere else, in boss modes or while that wait runs.",
-	function: "Item_SameRTD",
-	image: "art/items/same-rtd.webp",
-	legacyId: SAME_RTD_ID,
-	name: "Same RTD",
-	price: 9_999_900,
-	quality: "Corrupted",
-	type: "Consumable",
-};
-
-/** Necro Smash Everyone (#1340): RTD's Necro Mash on every player. */
-export const NECRO_SMASH_ALL: ReleasedItemDef = {
-	description:
-		"Brings RTD's Necro Mash down on every living player on the server at once: anyone caught in a smash dies, friend or foe, you included. Called out to the whole server, then a 30 minute wait on that server before anyone can use a Chaos RTD, Same RTD or Necro Smash Everyone again. Only on servers that run RTD (the x1000 servers); refused and not spent anywhere else, in boss modes or while that wait runs.",
-	function: "Item_NecroSmashAll",
-	image: "art/items/necro-smash-everyone.webp",
-	legacyId: NECRO_SMASH_ALL_ID,
-	name: "Necro Smash Everyone",
-	price: 9_999_900,
-	quality: "Corrupted",
 	type: "Consumable",
 };
 
@@ -443,6 +406,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	SAME_RTD,
 	NECRO_SMASH_ALL,
 	GIANT_YOURSELF,
+	GRAND_FINALE,
 	GIFTAPULT,
 ];
 

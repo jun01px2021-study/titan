@@ -2,7 +2,8 @@
 // once the game contract knows its function, adds it once, and leaves staff
 // edits alone. The listing is a normal shop consumable. The MvM-only items
 // (#1074, #295) match the shop's "MvM only" list. Batch 4 (#271, #1340) adds
-// Change Class, Random Teleport, the server-wide RTD items and Giant Yourself.
+// Change Class, Random Teleport, the server-wide RTD items and Giant Yourself;
+// the Grand Finale (#1382) joins the RTD items.
 import { describe, expect, test } from "bun:test";
 
 import { isMvmOnlyItem, MVM_ONLY_ITEMS } from "@hype/contracts/item-modes";
@@ -16,7 +17,6 @@ import { RELEASED_CARDS } from "./card-series";
 import { setupInventoryDatabase } from "./inventory.fixtures";
 import {
 	CHANGE_CLASS,
-	CHAOS_RTD,
 	CHAT_MEGAPHONE_ID,
 	CONTRACT_BOOSTER_ID,
 	DEFLATOR_ID,
@@ -40,19 +40,23 @@ import {
 	MVM_CASH_PACK_ID,
 	MVM_TOUR_TICKET,
 	MVM_TOUR_TICKET_ID,
-	NECRO_SMASH_ALL,
 	PARTY_PACK_ID,
 	PARTY_POPPER_ID,
 	PINATA_ID,
 	RANDOM_TELEPORT,
 	RELEASED_ITEMS,
-	SAME_RTD,
 	WEATHER_MACHINE_ID,
 } from "./released-items";
+import {
+	CHAOS_RTD,
+	GRAND_FINALE,
+	NECRO_SMASH_ALL,
+	SAME_RTD,
+} from "./rtd-items";
 
 setupInventoryDatabase();
 
-describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340)", () => {
+describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #1382)", () => {
 	test("each item is a priced consumable with its own legacy id", () => {
 		const ids = RELEASED_ITEMS.map((i) => i.legacyId);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -97,6 +101,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340)", (
 			"Item_SameRTD",
 			"Item_NecroSmashAll",
 			"Item_GiantYourself",
+			"Item_GrandFinale",
 			"Item_Giftapult",
 		]);
 		expect(
@@ -126,12 +131,13 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340)", (
 			[4017, "Corrupted", 9_999_900],
 			[4018, "Corrupted", 9_999_900],
 			[4019, "Epic", 7999],
+			[4020, "Corrupted", 9_999_900],
 			[GIFTAPULT_ID, "Rare", 3999],
 		]);
 		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
 			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005, 4010,
 			4011, 4012, 4013, 4014, 4015, 4016, 4006, 4007, 4008, 4017, 4018, 4019,
-			4009,
+			4020, 4009,
 		]);
 	});
 
@@ -160,6 +166,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340)", (
 			4017,
 			4018,
 			4019,
+			4020,
 			GIFTAPULT_ID,
 		]);
 	});
@@ -259,6 +266,16 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340)", (
 			expect(item.description).toContain("30 minute wait on that server");
 			expect(item.description).toContain("refused and not spent");
 		}
+	});
+
+	test("the Grand Finale (#1382) is an in-game effect, priced with the Nuke", () => {
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		expect(serverSide).not.toContain(GRAND_FINALE.function);
+		expect(GRAND_FINALE.price).toBe(CHAOS_RTD.price);
+		expect(GRAND_FINALE.quality).toBe(CHAOS_RTD.quality);
+		expect(GRAND_FINALE.image).toBe("art/items/grand-finale.webp");
+		expect(GRAND_FINALE.description).toContain("Once per map");
+		expect(GRAND_FINALE.description).toContain("refused and not spent");
 	});
 
 	test("the Giftapult (#276) is a server-side gift, priced with the Medal Shower", () => {
