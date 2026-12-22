@@ -292,7 +292,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 						)}
 					</Section>
 
-					{challenge ? <EventPack pack={challenge} /> : null}
+					{challenge ? <EventPack pack={challenge} times={event} /> : null}
 
 					{contracts.length > 0 ? (
 						<EventContracts contracts={contracts} />

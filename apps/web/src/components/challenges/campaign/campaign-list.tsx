@@ -7,12 +7,14 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 import { Highlight } from "@/components/site/highlight";
 import { scrollBehavior } from "@/lib/a11y";
 
+import { waitsForEvent } from "../hub-search";
 import type { HubCategory, HubSet } from "../types";
 import { artOf, CampaignArt, CampaignThumb } from "./campaign-art";
 import {
 	type CampaignGroup,
 	campaignOf,
 	endsSoon,
+	isWaiting,
 	type Show,
 	segmentsOf,
 	timeLeft,
@@ -71,7 +73,9 @@ function RowLine({
 	if (campaign.locked) {
 		return (
 			<span className="block truncate text-muted-foreground text-xs">
-				After {set.lockedBy.join(" and ")}
+				{waitsForEvent(set)
+					? "Join the event server"
+					: `After ${set.lockedBy.join(" and ")}`}
 			</span>
 		);
 	}
@@ -118,7 +122,7 @@ export function CampaignList({
 					<ul className="space-y-0.5">
 						{sets.map((set) => {
 							const active = set.id === selected;
-							const locked = show === "live" && set.lockedBy.length > 0;
+							const locked = show === "live" && isWaiting(set);
 							return (
 								<li key={set.id}>
 									<button
@@ -137,7 +141,7 @@ export function CampaignList({
 										<CampaignThumb
 											className="size-12"
 											locked={locked}
-											src={artOf(category)}
+											src={artOf(category, set)}
 										/>
 										<span className="min-w-0 flex-1 space-y-1.5">
 											<span className="flex items-baseline gap-2">
@@ -211,7 +215,7 @@ export function CampaignStrip({
 					<ul className="flex gap-2">
 						{sets.map((set) => {
 							const active = set.id === selected;
-							const locked = show === "live" && set.lockedBy.length > 0;
+							const locked = show === "live" && isWaiting(set);
 							return (
 								<li className="snap-start" key={set.id}>
 									<button
@@ -230,7 +234,7 @@ export function CampaignStrip({
 										<span className="relative block">
 											<CampaignArt
 												className="aspect-video w-full rounded-md"
-												src={artOf(category)}
+												src={artOf(category, set)}
 											/>
 											{locked ? (
 												<span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/55 font-medium text-white text-xs">

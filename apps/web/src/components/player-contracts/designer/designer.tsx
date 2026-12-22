@@ -5,8 +5,7 @@
 // and the in-game ConTracker text. Every gate is shown before sending (level
 // and account age with the player's own numbers, credits, limits); the
 // server checks all of it again. `from` starts the draft from an existing
-// contract (Duplicate, #1003). `embed` runs it inside another page's dialog
-// (the event form, #1148).
+// contract (Duplicate, #1003).
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	type PlayerContractLawCode,
@@ -43,19 +42,6 @@ import { Submitted } from "./submitted";
 import { TemplatePicker } from "./template-picker";
 import type { ContractTemplate } from "./templates";
 
-/** Inside a dialog of another page: that page keeps the state and goes on. */
-export interface DesignerEmbed {
-	/** Key of the payment, so paying again after reopening never pays twice. */
-	attempt: ReturnType<typeof useAttemptKey>;
-	/** The unfinished draft to go on with, or null for a blank one. */
-	draft: Draft | null;
-	/** Paid and posted; runs even when the dialog was closed meanwhile. */
-	onCreated: (result: PlayerContractCreateResult) => void;
-	onDraftChange: (draft: Draft) => void;
-	/** Not posted, and why (also shown in the designer while it is open). */
-	onFailed: (message: string) => void;
-}
-
 const failureText = (error: Error) =>
 	error instanceof ApiError
 		? error.message
@@ -63,20 +49,16 @@ const failureText = (error: Error) =>
 
 export function ContractDesigner({
 	author,
-	embed,
 	from,
 	options,
 }: {
 	author: { avatar: string; name: string; steamId: string };
-	embed?: DesignerEmbed;
+
 	/** The contract to duplicate, or null for a blank draft. */
 	from: PlayerContractDetail | null;
 	options: PlayerContractOptions;
 }) {
 	const [draft, setDraft] = useState<Draft>(() => {
-		if (embed?.draft) {
-			return embed.draft;
-		}
 		const copy = from ? fromContract(from, options) : null;
 		if (copy && copy.tasks.length > 0) {
 			return copy;
@@ -96,23 +78,18 @@ export function ContractDesigner({
 		};
 	});
 	const [view, setView] = useState<"design" | "preview">("design");
-	const ownAttempt = useAttemptKey();
-	const attempt = embed?.attempt ?? ownAttempt;
-	const changeDraft = (next: Draft) => {
-		setDraft(next);
-		embed?.onDraftChange(next);
-	};
+	const attempt = useAttemptKey();
 	// A template brings its text and tasks; the money and the days stay.
 	const startFrom = ({ draft: start, name }: ContractTemplate) => {
 		const before = draft;
-		changeDraft({
+		setDraft({
 			...draft,
 			description: start.description,
 			name: start.name,
 			tasks: start.tasks,
 		});
 		toast.success(`Started from "${name}"`, {
-			action: { label: "Undo", onClick: () => changeDraft(before) },
+			action: { label: "Undo", onClick: () => setDraft(before) },
 		});
 	};
 	const money = receipt(draft, options.balanceCents, options.todayFundedCents);
@@ -132,16 +109,10 @@ export function ContractDesigner({
 				}
 			);
 		},
-		onError: (error) => {
-			attempt.settle(error);
-			embed?.onFailed(failureText(error));
-		},
-		onSuccess: (result) => {
-			attempt.reset();
-			embed?.onCreated(result);
-		},
+		onError: (error) => attempt.settle(error),
+		onSuccess: () => attempt.reset(),
 	});
-	if (create.data && !embed) {
+	if (create.data) {
 		return <Submitted result={create.data} />;
 	}
 	const input = toInput(draft);
@@ -231,26 +202,15 @@ export function ContractDesigner({
 					className={cn("space-y-4", view === "preview" && "hidden lg:block")}
 				>
 					<TemplatePicker modules={options.modules} onPick={startFrom} />
-					<DesignerFields
-						draft={draft}
-						onChange={changeDraft}
-						options={options}
-					/>
+					<DesignerFields draft={draft} onChange={setDraft} options={options} />
 					<div className="space-y-4 lg:hidden">
 						<Receipt lines={money.lines} />
 						{submit}
 					</div>
-					<ReceiptBar className={embed && "bottom-0"} lines={money.lines} />
+					<ReceiptBar lines={money.lines} />
 				</div>
 				<aside className={cn(view === "design" && "hidden lg:block")}>
-					<div
-						className={cn(
-							"space-y-4 lg:sticky lg:overflow-y-auto",
-							embed
-								? "lg:top-0 lg:max-h-[calc(100dvh-8rem)]"
-								: "lg:top-20 lg:max-h-[calc(100vh-6rem)]"
-						)}
-					>
+					<div className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
 						<div className="hidden space-y-4 lg:block">
 							<Receipt lines={money.lines} />
 							{submit}

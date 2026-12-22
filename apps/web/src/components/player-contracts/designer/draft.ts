@@ -23,6 +23,7 @@ import type {
 	PlayerContractOptions,
 	PlayerContractSummary,
 	PlayerContractTask,
+	PlayerContractTaskInput,
 } from "@hype/contracts/player-contracts";
 
 import { formatCredits, formatNumber } from "@/lib/format";
@@ -130,7 +131,7 @@ export function goalProblem(
 		return `At least ${formatNumber(min)}`;
 	}
 	if (goal > max) {
-		return `At most ${formatNumber(max)} with a ${runLimitHours} hour limit`;
+		return `At most ${formatNumber(max)} with a ${formatNumber(Math.round(runLimitHours))} hour limit`;
 	}
 	return null;
 }
@@ -256,6 +257,21 @@ export function previewTasks(
 	return draft.tasks.map((t) => previewTask(t, (id) => names.get(id) ?? id));
 }
 
+/** A task of a draft as the API takes it. */
+export const taskInput = (t: TaskDraft): PlayerContractTaskInput => ({
+	classes: t.classes,
+	code: t.code,
+	gamemodes: t.gamemodes,
+	goal: int(t.goal) ?? 0,
+	killTypes: t.killTypes,
+	maps: t.maps,
+	mapTypes: t.mapTypes,
+	servers: t.servers,
+	teams: t.team ? [t.team] : [],
+	weaponGroups: t.weaponGroups,
+	weapons: t.weapons,
+});
+
 /** The request body of a draft. */
 export function toInput(draft: Draft): PlayerContractCreateInput {
 	return {
@@ -265,19 +281,54 @@ export function toInput(draft: Draft): PlayerContractCreateInput {
 		rewardCents: (int(draft.reward) ?? 0) * 100,
 		runLimitHours: draft.runLimitHours,
 		slots: int(draft.slots) ?? 0,
-		tasks: draft.tasks.map((t) => ({
-			classes: t.classes,
-			code: t.code,
-			gamemodes: t.gamemodes,
-			goal: int(t.goal) ?? 0,
-			killTypes: t.killTypes,
-			maps: t.maps,
-			mapTypes: t.mapTypes,
-			servers: t.servers,
-			teams: t.team ? [t.team] : [],
-			weaponGroups: t.weaponGroups,
-			weapons: t.weapons,
-		})),
+		tasks: draft.tasks.map(taskInput),
+	};
+}
+
+/** A saved task: one of a Workshop contract, or of an event campaign. */
+type SavedTask = Omit<PlayerContractTaskInput, "code" | "servers"> & {
+	code: string;
+	servers?: string[];
+};
+
+/** A saved task as the designer edits it; null when its objective is gone. */
+export function taskDraft(t: SavedTask): TaskDraft | null {
+	const { code } = t;
+	if (!isPlayerContractLawCode(code)) {
+		return null;
+	}
+	return fitTargets({
+		classes: t.classes,
+		code,
+		gamemodes: t.gamemodes,
+		goal: String(t.goal),
+		killTypes: t.killTypes,
+		maps: t.maps,
+		mapTypes: t.mapTypes,
+		servers: t.servers ?? [],
+		team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
+		weaponGroups: t.weaponGroups,
+		weapons: t.weapons,
+	});
+}
+
+type Offered = Pick<
+	PlayerContractOptions,
+	"gamemodes" | "maps" | "modules" | "servers"
+>;
+
+/** A copy of a saved task with only what the designer still offers. */
+export function offeredTask(t: SavedTask, options: Offered): TaskDraft | null {
+	const has = (list: readonly string[]) => (v: string) => list.includes(v);
+	const draft = taskDraft(t);
+	if (!(draft && options.modules.some((m) => m.code === draft.code))) {
+		return null;
+	}
+	return {
+		...draft,
+		gamemodes: draft.gamemodes.filter(has(options.gamemodes)),
+		maps: draft.maps.filter(has(options.maps)),
+		servers: draft.servers.filter(has(options.servers.map((s) => s.id))),
 	};
 }
 
@@ -287,39 +338,9 @@ export function toInput(draft: Draft): PlayerContractCreateInput {
  */
 export function fromContract(
 	pc: PlayerContractSummary,
-	options: Pick<
-		PlayerContractOptions,
-		"gamemodes" | "maps" | "modules" | "servers"
-	>
+	options: Offered
 ): Draft {
-	const has = (list: readonly string[]) => (v: string) => list.includes(v);
-	const servers = options.servers.map((s) => s.id);
-	const tasks = pc.tasks.flatMap((t): TaskDraft[] => {
-		const { code } = t;
-		if (
-			!(
-				isPlayerContractLawCode(code) &&
-				options.modules.some((m) => m.code === code)
-			)
-		) {
-			return [];
-		}
-		return [
-			fitTargets({
-				classes: t.classes,
-				code,
-				gamemodes: t.gamemodes.filter(has(options.gamemodes)),
-				goal: String(t.goal),
-				killTypes: t.killTypes,
-				maps: t.maps.filter(has(options.maps)),
-				mapTypes: t.mapTypes,
-				servers: t.servers.filter(has(servers)),
-				team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
-				weaponGroups: t.weaponGroups,
-				weapons: t.weapons,
-			}),
-		];
-	});
+	const tasks = pc.tasks.flatMap((t) => offeredTask(t, options) ?? []);
 	return {
 		description: pc.description,
 		durationDays: EMPTY_DRAFT.durationDays,

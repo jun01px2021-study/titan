@@ -64,11 +64,13 @@ export function newEventValues(
  * time zone.
  */
 export function editEventValues(
-	initial: EventFormValues,
+	initial: Omit<EventFormValues, "campaign">,
 	zone = viewerZone()
 ): EventFormValues {
 	return {
 		...initial,
+		// The form keeps the campaign on its own (event-campaign-draft.ts).
+		campaign: undefined,
 		hostId: initial.hostId ?? null,
 		endAt: toViewerInput(initial.endAt, zone),
 		repeatEnd: initial.repeatEnd

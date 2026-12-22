@@ -61,23 +61,28 @@ function Status({
 	step,
 	n,
 	nowMs,
+	waiting,
 }: {
 	step: CampaignStep;
 	n: number;
 	nowMs: number;
+	waiting: boolean;
 }) {
 	if (step.state === "done") {
 		return <span className="font-medium text-success">Done</span>;
 	}
 	if (step.state === "locked") {
 		const at = step.challenge.locked ? step.challenge.unlockAt : null;
-		return at ? (
-			<span className="text-destructive">
-				Opens <LocalTime date={at} nowMs={nowMs} />
-			</span>
-		) : (
+		if (at) {
+			return (
+				<span className="text-destructive">
+					Opens <LocalTime date={at} nowMs={nowMs} />
+				</span>
+			);
+		}
+		return (
 			<span className="text-muted-foreground">
-				{afterWords(n) || "Opens later"}
+				{waiting ? "Locked" : afterWords(n) || "Opens later"}
 			</span>
 		);
 	}
@@ -102,6 +107,7 @@ function StepRow({
 	link,
 	nowMs,
 	onOpen,
+	waiting,
 }: {
 	/** The campaign has a bonus. */
 	bonus: boolean;
@@ -112,6 +118,8 @@ function StepRow({
 	link: boolean;
 	nowMs: number;
 	onOpen: () => void;
+	/** The whole campaign is locked, and its head says why. */
+	waiting: boolean;
 }) {
 	const c = step.challenge;
 	const current = step.state === "current";
@@ -154,7 +162,7 @@ function StepRow({
 								{c.name ?? "Hidden step"}
 							</span>
 							<span className="hidden shrink-0 text-sm sm:inline">
-								<Status n={n} nowMs={nowMs} step={step} />
+								<Status n={n} nowMs={nowMs} step={step} waiting={waiting} />
 							</span>
 						</span>
 						{c.description?.trim() ? (
@@ -163,7 +171,7 @@ function StepRow({
 							</span>
 						) : null}
 						<span className="block text-[13px] sm:hidden">
-							<Status n={n} nowMs={nowMs} step={step} />
+							<Status n={n} nowMs={nowMs} step={step} waiting={waiting} />
 						</span>
 						{current && step.goal > 1 ? (
 							<span className="block h-1 overflow-hidden rounded-full bg-tint-strong">
@@ -282,6 +290,7 @@ export function CampaignSteps({
 						onOpen={() => setOpenAt(from + i)}
 						step={step}
 						total={steps.length}
+						waiting={campaign.locked}
 					/>
 				))}
 			</ol>

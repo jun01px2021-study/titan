@@ -59,13 +59,7 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 }
 
 /** Phone: the total and balance after, kept in view at the bottom. */
-export function ReceiptBar({
-	className,
-	lines,
-}: {
-	className?: string;
-	lines: ReceiptLine[];
-}) {
+export function ReceiptBar({ lines }: { lines: ReceiptLine[] }) {
 	const total = lines.find((l) => l.label === "Total");
 	const after = lines.find((l) => l.label === "Balance after");
 	const problem = lines.find((l) => l.problem)?.problem ?? null;
@@ -73,8 +67,7 @@ export function ReceiptBar({
 		<div
 			className={cn(
 				"sticky bottom-20 z-10 rounded-xl px-4 py-2.5 text-sm shadow-lg lg:hidden",
-				problem ? "bg-warning/90 text-background" : "bg-card",
-				className
+				problem ? "bg-warning/90 text-background" : "bg-card"
 			)}
 		>
 			<div className="flex items-center justify-between gap-3">
