@@ -128,7 +128,7 @@ const get = async (path: string, headers: Record<string, string> = {}) =>
 async function send(
 	method: string,
 	path: string,
-	body: BodyInit,
+	body: RequestInit["body"],
 	headers: Record<string, string> = {}
 ): Promise<Response> {
 	return await app.request(`${TF2_DATA_PATH}${path}`, {

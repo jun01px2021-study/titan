@@ -21,6 +21,7 @@ const { CONTRIBUTOR_LEVEL_TITLE_KEYS } = await import(
 );
 const {
 	contributorLevelTitlesBackfilled,
+	ensureRoleTitleDefinitions,
 	ROLE_TITLE_BACKFILL_ID,
 	runRoleTitleSync,
 	syncRoleTitlesOf,
@@ -87,6 +88,7 @@ test("past contributors get theirs silently, once", async () => {
 	await mongoose.connection
 		.collection<{ _id: string; at: Date; changed: number }>("data_migrations")
 		.insertOne({ _id: ROLE_TITLE_BACKFILL_ID, at: new Date(), changed: 0 });
+	await ensureRoleTitleDefinitions();
 	const builder = await makePlayer();
 	await link(builder, 5);
 	const beginner = await makePlayer();
