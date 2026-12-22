@@ -1,7 +1,8 @@
 // titan-challenges: server notices (legacy Client_CheckChallenge announcements,
 // T_ChallengeRewards / T_CheckChallengeSet / T_ChallengeSetRewards messages).
 // The server completed the challenge and granted the rewards; this only tells
-// the players.
+// the players. They heard the sound when they reached the goal (#1516,
+// titan/common/complete.inc), so it only plays here when that did not happen.
 //
 // notice `challenges.completed`:
 //   { userChallengeId, name, setName, rewards[{label, quality, itemId?, many?, quantity?}],
@@ -21,7 +22,12 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	TitanAPI_SanitizeRemoteText(setName, sizeof(setName));
 	Objective_ChatName(client, who, sizeof(who));
 
-	EmitSoundToClient(client, SND_CHALLENGE_COMPLETE);
+	char id[32];
+	data.GetString("userChallengeId", id, sizeof(id));
+	if (!Titan_GoalConfirmed(client, id))
+	{
+		EmitSoundToClient(client, SND_CHALLENGE_COMPLETE);
+	}
 	Titan_PrintNamed(0, "%s completed the campaign contract '%s' from '%s'", who, name, setName);
 	Rewards_Add(client, data, "rewards", false);
 
@@ -40,8 +46,6 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	}
 
 	// The completed challenge leaves the list: drop it locally until the section refetch.
-	char id[32];
-	data.GetString("userChallengeId", id, sizeof(id));
 	ChallengeSlot slot;
 	int pos = Cache_Find(client, id, slot);
 	if (pos != -1)

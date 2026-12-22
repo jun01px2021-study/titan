@@ -99,6 +99,7 @@ void Cache_Load(int client)
 		slot.progress = Cache_GetInt(client, i, "progress");
 		slot.expiresAt = Cache_GetInt(client, i, "expiresAt");
 		slot.pinned = Cache_Tracked(client, i, slot.id);
+		slot.completing = Titan_GoalWaiting(client, slot.id);
 		slot.filter = -1;
 		slot.local = false;
 
@@ -175,7 +176,7 @@ void Cache_OnSectionUpdated(int client)
 		}
 		slot.progress = Cache_GetInt(client, slot.index, "progress");
 		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
-		if (slot.progress < slot.goal)
+		if (slot.progress < slot.goal && !Titan_GoalWaiting(client, slot.id))
 		{
 			slot.completing = false;
 		}

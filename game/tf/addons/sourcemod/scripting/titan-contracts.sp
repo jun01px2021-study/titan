@@ -36,11 +36,13 @@
 #include <titan/common/format>
 #include <titan/common/entity>
 #include <titan/common/chat>
+#include <titan/common/complete>
 #include <titan/common/loading>
 #include <titan/common/zone>
 #include <titan/perf>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
+#include <titan/events/foundation>
 #include <titan/tracking>
 
 #undef REQUIRE_PLUGIN
@@ -139,6 +141,7 @@ public void OnClientDisconnect(int client)
 {
 	Cache_Clear(client);
 	Globals_ResetClient(client);
+	Titan_GoalReset(client);
 }
 
 /* ------------------------------- titan-api -------------------------------- */
@@ -159,6 +162,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	if (StrEqual(section, "contracts"))
 	{
 		Cache_OnSectionUpdated(client);
+		Progress_CheckGoalSoon(client);
 	}
 	else if (StrEqual(section, "tracking"))
 	{
@@ -197,6 +201,12 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(type, TITAN_EV_TRACKING_SET))
 	{
 		ConTracker_OnTrackResult(steamId64, status, code);
+	}
+	else if (StrEqual(type, TITAN_EV_COUNTERS_DELTA) && status != TitanEvent_Retry
+		&& status != TitanEvent_Applied && status != TitanEvent_Duplicate)
+	{
+		// Points that did count come as a new `contracts` section.
+		Progress_CheckGoalSoon(TitanAPI_FindClientBySteamId64(steamId64));
 	}
 }
 

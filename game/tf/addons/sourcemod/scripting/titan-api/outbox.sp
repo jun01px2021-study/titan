@@ -36,7 +36,8 @@ bool Types_Lookup(const char[] type, char[] cls, int clsLen, bool &immediate, bo
 
 /**
  * Insert one row and advance its chain. Call inside Store_Begin/Commit. Returns seq (0 on error).
- * An immediate row that never left is given up after `deadlineSeconds` (Outbox_ExpireUnsent).
+ * An immediate row that never left is given up after `deadlineSeconds` (Outbox_ExpireUnsent);
+ * 0: never, it only goes first (the progress that finishes a goal, #1516).
  */
 int Outbox_Insert(const char[] steamid, const char[] sessionId, const char[] type, const char[] cls,
 	const char[] payload, int v, int occurredAt, bool immediate,
@@ -61,7 +62,7 @@ int Outbox_Insert(const char[] steamid, const char[] sessionId, const char[] typ
 	SQL_BindParamString(stmt, 5, payload, false);
 	SQL_BindParamInt(stmt, 6, v);
 	SQL_BindParamInt(stmt, 7, occurredAt);
-	SQL_BindParamInt(stmt, 8, immediate ? occurredAt + deadlineSeconds : 0);
+	SQL_BindParamInt(stmt, 8, immediate && deadlineSeconds > 0 ? occurredAt + deadlineSeconds : 0);
 	SQL_BindParamInt(stmt, 9, immediate ? 1 : 0);
 	SQL_BindParamString(stmt, 10, chain, false);
 	int seq = 0;

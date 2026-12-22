@@ -58,6 +58,49 @@ static bool Progress_GoalReached(int client)
 	return g_Contract[client].taskCount > 0;
 }
 
+/** New values of the contract, or points the server refused: look again once all of it is in. */
+void Progress_CheckGoalSoon(int client)
+{
+	if (client > 0 && g_Contract[client].active && Titan_GoalWaiting(client, g_Contract[client].runId))
+	{
+		RequestFrame(Progress_CheckGoal, GetClientUserId(client));
+	}
+}
+
+/** Points of this contract the server has not answered yet. */
+static bool Progress_Pending(int client)
+{
+	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	{
+		if (TitanAPI_GetPendingCounter(client, g_Tasks[client][i].key) != 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+public void Progress_CheckGoal(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (!Contracts_IsHuman(client) || !g_Contract[client].active || !Titan_GoalWaiting(client, g_Contract[client].runId))
+	{
+		return;
+	}
+	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
+	{
+		// A contract made by a player has no notice: its status is the answer.
+		Titan_GoalConfirmed(client, g_Contract[client].runId);
+		Titan_PrintToChat(client, "Your contract '%s' is ready to turn in.", g_Contract[client].name);
+	}
+	else if (g_Contract[client].status == CONTRACT_STATUS_ACTIVE && !Progress_Pending(client) && !Progress_GoalReached(client))
+	{
+		Titan_GoalRefused(client, g_Contract[client].runId);
+		g_Contract[client].completing = false;
+		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", g_Contract[client].name);
+	}
+}
+
 void Progress_OnLaw(int client, const char[] code, int amount, int client2, int extra)
 {
 	if (!g_bApi || amount <= 0 || !Contracts_IsHuman(client) || !g_Contract[client].active
@@ -105,14 +148,24 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	if (Progress_GoalReached(client))
+	bool reached = Progress_GoalReached(client);
+	if (reached)
 	{
+		// Told at once (#1516); the server's answer makes it ready to turn in (Actions_OnCompleted).
 		g_Contract[client].completing = true;
 		TitanAPI_FlushCounters(client, true);
+		if (Titan_GoalReached(client, g_Contract[client].runId, g_Contract[client].name, "",
+			"Contract complete: '%s'. You can turn it in for the rewards in a moment.", g_Contract[client].name))
+		{
+			Contracts_PlayComplete(client, g_Contract[client].level);
+		}
 	}
 	if (Contracts_Setting(client, "jobProgress"))
 	{
 		PrintHintText(client, "%s", hint);
-		EmitSoundToClient(client, SND_TICK);
+		if (!reached)
+		{
+			EmitSoundToClient(client, SND_TICK);
+		}
 	}
 }

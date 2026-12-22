@@ -35,9 +35,11 @@
 #include <titan/common/tf2>
 #include <titan/common/particle>
 #include <titan/common/chat>
+#include <titan/common/complete>
 #include <titan/site>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
+#include <titan/events/foundation>
 #include <titan/tracking>
 #include <titan/perf>
 #include <titan/menu>
@@ -154,6 +156,7 @@ public void OnClientDisconnect(int client)
 	Rewards_Flush(client);
 	Cache_Clear(client);
 	Globals_ResetClient(client);
+	Titan_GoalReset(client);
 }
 
 /* ------------------------------- titan-api -------------------------------- */
@@ -215,6 +218,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 			TitanAPI_RefreshPlayer(client, "challenges,tracking");
 			TitanTracking_Refused(client, code);
 		}
+	}
+	else if (StrEqual(type, TITAN_EV_COUNTERS_DELTA) && status != TitanEvent_Retry)
+	{
+		Progress_CheckGoalsSoon(TitanAPI_FindClientBySteamId64(steamId64));
 	}
 }
 

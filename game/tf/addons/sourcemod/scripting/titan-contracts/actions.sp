@@ -307,7 +307,7 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 
 /**
  * notice `contracts.completed` { runId, name, author, level, kind, taskCount, onTime, late }:
- * sounds, law codes for other objectives (finish_job*), announcement.
+ * sound (when the goal did not play it), law codes for other objectives (finish_job*), announcement.
  */
 void Actions_OnCompleted(int client, JSONObject data)
 {
@@ -316,13 +316,11 @@ void Actions_OnCompleted(int client, JSONObject data)
 		return;
 	}
 	int level = data.GetInt("level");
-	if (Objective_IsHalloween())
+	char runId[32];
+	data.GetString("runId", runId, sizeof(runId));
+	if (!Titan_GoalConfirmed(client, runId))
 	{
-		EmitSoundToClient(client, SND_COMPLETE_HALLOWEEN);
-	}
-	else if (level >= 1 && level <= 5)
-	{
-		EmitSoundToClient(client, level <= 2 ? SND_COMPLETE_NOVICE : (level <= 4 ? SND_COMPLETE_ADVANCED : SND_COMPLETE_EXPERT));
+		Contracts_PlayComplete(client, level); // not heard at the goal (#1516)
 	}
 	char name[96], author[64], kind[16], who[TITAN_CHAT_NAME_BYTES];
 	data.GetString("name", name, sizeof(name));

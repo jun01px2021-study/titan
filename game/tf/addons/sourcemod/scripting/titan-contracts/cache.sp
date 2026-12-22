@@ -76,6 +76,7 @@ void Cache_Load(int client)
 	c.timeLimit = Cache_Int(client, "contracts.active.timeLimit");
 	g_Contract[client] = c;
 	Cache_Status(client);
+	g_Contract[client].completing = g_Contract[client].status == CONTRACT_STATUS_ACTIVE && Titan_GoalWaiting(client, c.runId);
 
 	g_hFilters[client] = new ArrayList(sizeof(LawCompiledFilter));
 	int count = TitanAPI_GetArrayLength(client, "contracts.active.tasks");

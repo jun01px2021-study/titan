@@ -321,6 +321,19 @@ int Contracts_Now()
 	return g_bApi ? TitanAPI_Now() : GetTime();
 }
 
+/** The completion sound of a contract of `level`. */
+void Contracts_PlayComplete(int client, int level)
+{
+	if (Objective_IsHalloween())
+	{
+		EmitSoundToClient(client, SND_COMPLETE_HALLOWEEN);
+	}
+	else if (level >= 1 && level <= 5)
+	{
+		EmitSoundToClient(client, level <= 2 ? SND_COMPLETE_NOVICE : (level <= 4 ? SND_COMPLETE_ADVANCED : SND_COMPLETE_EXPERT));
+	}
+}
+
 /** Contract multiplier (1 + 0.1 × level). */
 float Contracts_LevelScale(int level)
 {

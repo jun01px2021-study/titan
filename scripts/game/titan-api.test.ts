@@ -32,6 +32,7 @@ const API_FILES = [
 	"titan-api/load_state.sp",
 	"titan-api/natives.sp",
 	"titan-api/natives_outbox.sp",
+	"titan-api/notices.sp",
 	"titan-api/outbox.sp",
 	"titan-api/players.sp",
 	"titan-api/pure.sp",
@@ -383,10 +384,14 @@ describe("titan-api r4 fixes (source pins)", () => {
 	});
 
 	test("replayed notices are shown once (soak-notices-not-replayed)", () => {
-		expect(body("Sync_HandleBatch")).toContain(
-			"Sync_FirstNotice(noticeId, kind, steamid)"
+		expect(body("Sync_HandleBatch")).toContain("Notices_Dispatch(");
+		expect(body("OnRevsResponse")).toContain("Notices_Dispatch(");
+		expect(body("Notices_Dispatch")).toContain(
+			"Notices_First(eventId, kind, steamid, about)"
 		);
-		expect(body("Sync_FirstNotice")).toContain('"%s|%s|%s"');
+		// Two challenges finished by one event are two notices (#1516).
+		expect(body("Notices_First")).toContain('"%s|%s|%s|%s"');
+		expect(body("Notices_About")).toContain('"userChallengeId"');
 	});
 
 	test("the heartbeat reports the outbox health the contract expects (observability)", async () => {

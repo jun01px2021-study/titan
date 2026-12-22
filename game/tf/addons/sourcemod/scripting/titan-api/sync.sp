@@ -616,44 +616,7 @@ static void Sync_HandleBatch(JSONObject data)
 		Revs_ApplyObject(revs);
 		delete revs;
 	}
-	JSONArray notices = view_as<JSONArray>(data.Get("notices"));
-	if (notices != null)
-	{
-		char kind[64];
-		for (int i = 0; i < notices.Length; i++)
-		{
-			JSONObject n = view_as<JSONObject>(notices.Get(i));
-			if (n == null)
-			{
-				continue;
-			}
-			steamid[0] = '\0';
-			if (!n.IsNull("steamId"))
-			{
-				n.GetString("steamId", steamid, sizeof(steamid));
-			}
-			n.GetString("kind", kind, sizeof(kind));
-			char noticeId[EVENT_ID_LEN];
-			noticeId[0] = '\0';
-			if (n.HasKey("eventId"))
-			{
-				n.GetString("eventId", noticeId, sizeof(noticeId));
-			}
-			int client = Players_FindBySteamId(steamid);
-			if ((steamid[0] == '\0' || client > 0) && Sync_FirstNotice(noticeId, kind, steamid))
-			{
-				JSONObject payload = view_as<JSONObject>(n.Get("data"));
-				Call_StartForward(g_fwdNotice);
-				Call_PushCell(client);
-				Call_PushString(kind);
-				Call_PushCell(payload);
-				Call_Finish();
-				delete payload;
-			}
-			delete n;
-		}
-		delete notices;
-	}
+	Notices_Dispatch(view_as<JSONArray>(data.Get("notices")));
 	JSONObject config = view_as<JSONObject>(data.Get("config"));
 	if (config != null)
 	{
@@ -669,31 +632,6 @@ static void Sync_HandleBatch(JSONObject data)
 	{
 		RequestFrame(Frame_Flush); // an immediate row queued while this batch flew: no 1 s tick wait
 	}
-}
-
-/**
- * A `duplicate` answer replays the notices of its first processing (the
- * response may have been lost): show each (eventId, kind, player) once.
- * Notices without an eventId (older servers) always pass. Revs answers too.
- */
-bool Sync_FirstNotice(const char[] eventId, const char[] kind, const char[] steamid)
-{
-	static StringMap s_Seen;
-	if (eventId[0] == '\0')
-	{
-		return true;
-	}
-	if (s_Seen == null)
-	{
-		s_Seen = new StringMap();
-	}
-	if (s_Seen.Size > 2048)
-	{
-		s_Seen.Clear(); // replays come within minutes; an old id never returns
-	}
-	char key[EVENT_ID_LEN + 96];
-	Format(key, sizeof(key), "%s|%s|%s", eventId, kind, steamid);
-	return s_Seen.SetValue(key, true, false);
 }
 
 static void Sync_ApplyTuning(JSONObject config)

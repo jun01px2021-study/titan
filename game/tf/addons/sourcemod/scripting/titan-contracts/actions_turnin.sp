@@ -15,7 +15,7 @@ void Actions_TurnIn(int client)
 	{
 		g_Contract[client].status = CONTRACT_STATUS_TURNING_IN;
 		g_fActionAt[client] = GetEngineTime();
-		EmitSoundToClient(client, SND_DECODE);
+		EmitSoundToClient(client, SND_DECODE, _, SNDCHAN_STATIC);
 	}
 	else
 	{
@@ -32,19 +32,13 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 	{
 		return;
 	}
-	// The decode sound started at the press: the round trip is part of its 4.2 s.
-	float decode = 4.2;
-	if (g_fActionAt[client] > 0.0)
-	{
-		decode -= GetEngineTime() - g_fActionAt[client];
-	}
-	if (decode < 0.1)
-	{
-		decode = 0.1;
-	}
 	bool late = Actions_IsLate(client);
 	Contracts_ActionDone(client, "turnin");
 	Titan_HideLoading(client);
+	if (IsClientInGame(client))
+	{
+		StopSound(client, SNDCHAN_STATIC, SND_DECODE);
+	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		if (g_Contract[client].status == CONTRACT_STATUS_TURNING_IN)
@@ -59,80 +53,32 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 		Actions_Refresh(client);
 		return;
 	}
-	// Legacy pacing: decode (4.2 s from the press) → accepted sound → rewards 2 s later.
-	DataPack pack = new DataPack();
-	pack.WriteCell(GetClientUserId(client));
+	if (!IsClientInGame(client))
+	{
+		return; // on the way to the next map: titan-api tells them there
+	}
+	// The rewards show with the answer: the old 4.2 s + 2 s of pacing made players
+	// wait for something they already had (#1516).
+	EmitSoundToClient(client, Objective_IsHalloween() ? SND_ACCEPTED_HALLOWEEN : SND_ACCEPTED);
 	JSONArray rewards = result != null && result.HasKey("rewards") ? view_as<JSONArray>(result.Get("rewards")) : null;
-	int count = rewards != null ? rewards.Length : 0;
-	pack.WriteCell(count);
 	char label[128], quality[32];
-	for (int i = 0; i < count; i++)
+	for (int i = 0; rewards != null && i < rewards.Length; i++)
 	{
 		JSONObject reward = view_as<JSONObject>(rewards.Get(i));
-		label[0] = '\0';
-		quality[0] = '\0';
-		if (reward != null)
+		if (reward == null)
 		{
-			reward.GetString("label", label, sizeof(label));
-			reward.GetString("quality", quality, sizeof(quality));
-			delete reward;
+			continue;
 		}
-		pack.WriteString(label);
-		pack.WriteString(quality);
-	}
-	pack.WriteCell(late);
-	delete rewards;
-	CreateTimer(decode, Actions_Timer_Accepted, pack, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
-}
-
-public Action Actions_Timer_Accepted(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	if (client <= 0)
-	{
-		return Plugin_Stop;
-	}
-	EmitSoundToClient(client, Objective_IsHalloween() ? SND_ACCEPTED_HALLOWEEN : SND_ACCEPTED);
-	// Clone for the second stage (this pack is closed with this timer).
-	DataPack next = new DataPack();
-	next.WriteCell(GetClientUserId(client));
-	int count = pack.ReadCell();
-	next.WriteCell(count);
-	char label[128], quality[32];
-	for (int i = 0; i < count; i++)
-	{
-		pack.ReadString(label, sizeof(label));
-		pack.ReadString(quality, sizeof(quality));
-		next.WriteString(label);
-		next.WriteString(quality);
-	}
-	next.WriteCell(pack.ReadCell());
-	CreateTimer(2.0, Actions_Timer_Rewards, next, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
-	return Plugin_Stop;
-}
-
-public Action Actions_Timer_Rewards(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	if (client <= 0)
-	{
-		return Plugin_Stop;
-	}
-	int count = pack.ReadCell();
-	char label[128], quality[32];
-	for (int i = 0; i < count; i++)
-	{
-		pack.ReadString(label, sizeof(label));
-		pack.ReadString(quality, sizeof(quality));
+		reward.GetString("label", label, sizeof(label));
+		reward.GetString("quality", quality, sizeof(quality));
+		delete reward;
 		Objective_PrintRewardAll(client, "earned from a contract", quality, label);
 	}
+	delete rewards;
 	Cache_Clear(client);
 	Actions_Refresh(client);
-	if (!pack.ReadCell())
+	if (!late)
 	{
 		ConTracker_Open(client);
 	}
-	return Plugin_Stop;
 }

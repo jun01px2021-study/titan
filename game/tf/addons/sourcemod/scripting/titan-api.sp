@@ -13,6 +13,7 @@
 // - the sync worker: one lane, batching, per-player backoff with full jitter,
 //   circuit breaker, flush triggers (titan-api/sync.sp);
 // - what a player sees while an action waits for its result (titan-api/wait.sp);
+// - the server's notices, each once, kept for a player who left (titan-api/notices.sp);
 // - the players:revs long-poll and the published build it carries (titan-api/revs.sp);
 // - generic reads (titan-api/http.sp) and the natives/forwards of include/titan/api.inc.
 #pragma semicolon 1
@@ -49,6 +50,7 @@
 #include "titan-api/load_state.sp"
 #include "titan-api/settings.sp"
 #include "titan-api/breaker.sp"
+#include "titan-api/notices.sp"
 #include "titan-api/sync.sp"
 #include "titan-api/revs.sp"
 #include "titan-api/http.sp"
