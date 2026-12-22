@@ -42,7 +42,7 @@ export default async function ReplyPage({ params }: Props) {
 	const { comment, post } = data;
 	const name = plainPlayerName(comment.author.name);
 	return (
-		<PageContainer className="max-w-3xl">
+		<PageContainer className="max-w-3xl [--post-bleed:1rem]">
 			<JsonLd
 				data={[
 					breadcrumbList([

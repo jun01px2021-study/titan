@@ -167,43 +167,37 @@ export default async function ThreadPage({
 			{thread.deleted === 0 ? (
 				<JsonLd data={threadJsonLd(thread, comments)} />
 			) : null}
-			<ComposerRoot
-				// Desktop: the width of the thread column, beside the related list.
-				className={aside ? "lg:mr-[calc(280px+2rem)]" : undefined}
-				replyable={replyable}
-				replyTo={thread.author.name}
-			>
-				<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-					<div className="min-w-0">
+			<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+				<div className="min-w-0">
+					{/* The reply bar ends this column: right under the replies, however
+					    long the list beside them is (#1221). */}
+					<ComposerRoot replyable={replyable} replyTo={thread.author.name}>
 						<ThreadView
 							initial={detail}
 							initialComments={comments}
 							initialSource={"source" in query}
 							replySort={sort}
 						/>
-					</div>
-					{aside ? (
-						<aside
-							// Only the card in it: that shows in the thread column on a phone.
-							// The card scrolls away; the related list below it stays put
-							// (sticky, and it scrolls inside itself).
-							className={cn("space-y-4", !related && "max-lg:hidden")}
-						>
-							{insights ? (
-								<ThreadInsightsSlot
-									className="hidden lg:flex"
-									detail={detail}
-								/>
-							) : null}
-							{related ? (
-								<div className="lg:sticky lg:top-16">
-									<RelatedThreads related={related} />
-								</div>
-							) : null}
-						</aside>
-					) : null}
+					</ComposerRoot>
 				</div>
-			</ComposerRoot>
+				{aside ? (
+					<aside
+						// Only the card in it: that shows in the thread column on a phone.
+						// The card scrolls away; the related list below it stays put
+						// (sticky, and it scrolls inside itself).
+						className={cn("space-y-4", !related && "max-lg:hidden")}
+					>
+						{insights ? (
+							<ThreadInsightsSlot className="hidden lg:flex" detail={detail} />
+						) : null}
+						{related ? (
+							<div className="lg:sticky lg:top-16">
+								<RelatedThreads related={related} />
+							</div>
+						) : null}
+					</aside>
+				) : null}
+			</div>
 		</PageContainer>
 	);
 }

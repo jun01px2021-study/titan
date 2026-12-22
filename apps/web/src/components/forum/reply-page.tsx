@@ -1,6 +1,7 @@
 "use client";
 
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import { CommentItem } from "@/components/social/comment-item";
 import { ROW_LOOK } from "@/components/social/comment-layout";
 import { RemovedRow } from "@/components/social/comment-rows";
 import { countReplies } from "@/components/social/comment-threads";
+import { POST_BLEED } from "@/components/social/post-inset";
 import { PostRow } from "@/components/social/post-row";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { TimeAgo } from "@/components/social/time-ago";
@@ -127,7 +129,7 @@ export function ForumReplyPage({
 		router.replace(threadPath(threadId));
 	};
 	return (
-		<div className="space-y-4">
+		<div className={cn(POST_BLEED, "space-y-4")}>
 			<div>
 				<ThreadRow thread={thread} />
 				<ul>
@@ -165,7 +167,7 @@ export function ForumReplyPage({
 			</div>
 			<section aria-labelledby="replies-title">
 				<h2
-					className="flex items-baseline gap-2 px-4 pb-3 font-bold text-lg"
+					className="flex items-baseline gap-2 px-4 pb-1 font-bold text-lg"
 					id="replies-title"
 				>
 					Replies
@@ -184,17 +186,20 @@ export function ForumReplyPage({
 					threadId={threadId}
 				/>
 			</section>
-			<ReplyComposer
-				archived={thread.archived}
-				canComment={viewer.canComment}
-				focusId={id}
-				locked={thread.locked}
-				onCancelReply={replies.cancelReply}
-				onPosted={replies.onPosted}
-				replyTo={replies.replyTo}
-				signedIn={viewer.signedIn}
-				threadId={threadId}
-			/>
+			{/* Only why it takes no replies shows here: the box is in the bar. */}
+			<div className="px-4 empty:hidden">
+				<ReplyComposer
+					archived={thread.archived}
+					canComment={viewer.canComment}
+					focusId={id}
+					locked={thread.locked}
+					onCancelReply={replies.cancelReply}
+					onPosted={replies.onPosted}
+					replyTo={replies.replyTo}
+					signedIn={viewer.signedIn}
+					threadId={threadId}
+				/>
+			</div>
 		</div>
 	);
 }

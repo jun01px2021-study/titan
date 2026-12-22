@@ -55,7 +55,12 @@ export function CommentsFrame({
 			</div>
 		);
 	}
-	const placed = floats ? <ComposerReply>{composer}</ComposerReply> : composer;
+	// Without the bar the box is under the heading, on the same side edges.
+	const placed = floats ? (
+		<ComposerReply>{composer}</ComposerReply>
+	) : (
+		<div className="px-4 pt-3 pb-1">{composer}</div>
+	);
 	// Its own section under the post, like replies under a post on X: a
 	// heading with the count, then the thread.
 	return (
@@ -65,7 +70,7 @@ export function CommentsFrame({
 			id={POST_COMMENTS_ID}
 		>
 			<h2
-				className="flex items-baseline gap-2 px-4 pb-3 font-bold text-lg"
+				className="flex items-baseline gap-2 px-4 font-bold text-lg"
 				id={`${POST_COMMENTS_ID}-title`}
 			>
 				{title}
@@ -76,7 +81,8 @@ export function CommentsFrame({
 				) : null}
 			</h2>
 			{placed}
-			<div className="mt-2">{list}</div>
+			{/* No comments: no room for them above the reply box either. */}
+			<div className="mt-1 empty:hidden">{list}</div>
 		</section>
 	);
 }

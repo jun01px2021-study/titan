@@ -1,8 +1,8 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ComposerRoot } from "@/components/composer/composer-root";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
@@ -83,28 +83,22 @@ export default async function PostPage({ params, searchParams }: Props) {
 	// wide empty page (#1221).
 	const insights = hasInsights(data, mode);
 	return (
-		<PageContainer className={insights ? "max-w-5xl" : "max-w-3xl"}>
+		<PageContainer
+			// Its rows reach out by their own side padding: the post, the comments
+			// and the reply box share one edge (post-inset.ts).
+			className={cn(
+				"[--post-bleed:1rem]",
+				insights ? "max-w-5xl" : "max-w-3xl"
+			)}
+		>
 			<JsonLd data={posting ? [posting, crumbs] : [crumbs]} />
 			<h1 className="sr-only">
 				{data.post.author
 					? `Post by ${plainPlayerName(data.post.author.name)}`
 					: "Post"}
 			</h1>
-			<ComposerRoot
-				// Wide screens: the post column, beside the Insights
-				// (post-detail.tsx). Below xl the page is one column.
-				className={insights ? "xl:mr-[calc(280px+1.5rem)]" : undefined}
-				replyable={
-					data.post.deleted === 0 &&
-					mode === "view" &&
-					// Patch notes are an archive: their comments are closed.
-					data.post.kind !== "patch"
-				}
-				replyTo={data.post.author?.name}
-			>
-				<BackLink href="/activity">Feed</BackLink>
-				<PostDetail data={data} mode={mode} />
-			</ComposerRoot>
+			<BackLink href="/activity">Feed</BackLink>
+			<PostDetail data={data} mode={mode} />
 		</PageContainer>
 	);
 }

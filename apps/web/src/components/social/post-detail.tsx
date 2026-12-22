@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ComposerRoot } from "@/components/composer/composer-root";
 import { Comments } from "@/components/social/comments";
 import { POST_MAX_LENGTH } from "@/components/social/composer";
 import { errorToast } from "@/components/social/feedback";
@@ -143,69 +144,88 @@ export function PostDetail({
 	// Who did what stays the author's own (#790).
 	const isAuthor = data.insights === "author" && mode === "view";
 	return (
-		// One spacing scale (#1221): 16px between the post, the Insights and
-		// the comments, 24px between columns. The author and staff see the
-		// Insights in a right column on wide screens and right under the post, before the
-		// comments, on iPad and phones (#1156). The second row takes what the
-		// Insights need past the post, so no gap opens under the post.
+		// One spacing scale (#1221): 16px between the post, the Insights, the
+		// comments and the reply box, 24px between columns. The author and
+		// staff see the Insights in a right column on wide screens and right
+		// under the post, before the comments, on iPad and phones (#1156). The
+		// reply box ends the post's column, not the page: beside long Insights it stays
+		// right under the comments.
 		<div
 			className={cn(
-				"grid gap-x-6 gap-y-4",
-				insights && "xl:grid-cols-[minmax(0,1fr)_280px] xl:grid-rows-[auto_1fr]"
+				insights && "xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:gap-x-6"
 			)}
 		>
-			<div className="min-w-0 space-y-3">
-				{mode === "source" ? (
-					<Alert>
-						<AlertDescription>
-							Viewing the source of this post.{" "}
-							<Link className="underline" href={postHref(post.id)}>
-								Back to post
-							</Link>
-						</AlertDescription>
-					</Alert>
-				) : null}
-				{mode === "edit" ? <EditPost post={post} /> : null}
-				{mode === "source" ? (
-					<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-muted p-3 font-mono text-xs">
-						{post.message}
-					</pre>
-				) : null}
-				{mode === "view" ? (
-					<PagePost
-						commentCount={commentCount}
-						insights={insights}
-						post={post}
-					/>
-				) : null}
+			<div className="min-w-0">
+				<ComposerRoot
+					// Patch notes are an archive: their comments are closed.
+					replyable={mode === "view" && canComment && post.kind !== "patch"}
+					replyTo={post.author?.name}
+				>
+					<div className="space-y-4">
+						<div className="space-y-3">
+							{mode === "source" ? (
+								<Alert>
+									<AlertDescription>
+										Viewing the source of this post.{" "}
+										<Link className="underline" href={postHref(post.id)}>
+											Back to post
+										</Link>
+									</AlertDescription>
+								</Alert>
+							) : null}
+							{mode === "edit" ? <EditPost post={post} /> : null}
+							{mode === "source" ? (
+								<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-muted p-3 font-mono text-xs">
+									{post.message}
+								</pre>
+							) : null}
+							{mode === "view" ? (
+								<PagePost
+									commentCount={commentCount}
+									insights={insights}
+									post={post}
+								/>
+							) : null}
+						</div>
+						{insights ? (
+							<div className="xl:hidden">
+								<PostInsightsCard own={isAuthor} postId={post.id} />
+							</div>
+						) : null}
+						{mode === "view" && canComment ? (
+							<div className={cn(POST_BLEED, "space-y-4")}>
+								<ReplyBar
+									onActivity={
+										isAuthor ? () => setActivityOpen(true) : undefined
+									}
+									order={replyOrder}
+								/>
+								<Comments
+									arrange={replyOrder.arrange}
+									closed={post.kind === "patch"}
+									layout="page"
+									onCountChange={(d) =>
+										setCommentCount((n) => Math.max(0, n + d))
+									}
+									postAuthor={post.author}
+									postId={post.id}
+								/>
+							</div>
+						) : null}
+					</div>
+				</ComposerRoot>
 			</div>
 			{insights ? (
-				<aside className="min-w-0 space-y-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+				<aside className="hidden min-w-0 xl:block">
 					<PostInsightsCard own={isAuthor} postId={post.id} />
-					{isAuthor ? (
-						<PostActivitySheet
-							onOpenChange={setActivityOpen}
-							open={activityOpen}
-							post={post}
-						/>
-					) : null}
 				</aside>
 			) : null}
-			{mode === "view" && canComment ? (
-				<div className={cn(POST_BLEED, "min-w-0 space-y-4")}>
-					<ReplyBar
-						onActivity={isAuthor ? () => setActivityOpen(true) : undefined}
-						order={replyOrder}
-					/>
-					<Comments
-						arrange={replyOrder.arrange}
-						closed={post.kind === "patch"}
-						layout="page"
-						onCountChange={(d) => setCommentCount((n) => Math.max(0, n + d))}
-						postAuthor={post.author}
-						postId={post.id}
-					/>
-				</div>
+			{isAuthor ? (
+				<PostActivitySheet
+					onOpenChange={setActivityOpen}
+					open={activityOpen}
+					post={post}
+				/>
 			) : null}
 		</div>
 	);

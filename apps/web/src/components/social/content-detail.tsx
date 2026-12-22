@@ -1,5 +1,6 @@
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -16,6 +17,7 @@ import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
 import { LikeButton } from "@/components/social/like-button";
+import { POST_BLEED } from "@/components/social/post-inset";
 import type { AuthorSummary } from "@/components/social/types";
 import { kindClass, TypeChip } from "@/components/updates/update-card";
 import { formatNumber } from "@/lib/format";
@@ -168,12 +170,14 @@ export function ContentDetail({
 			) : null}
 			{/* The comments of the feed post behind the like button (#250). */}
 			{feedPostId ? (
-				<Comments
-					closed={kind === "patch"}
-					layout="page"
-					postAuthor={author}
-					postId={feedPostId}
-				/>
+				<div className={cn(POST_BLEED, "[--post-bleed:1rem]")}>
+					<Comments
+						closed={kind === "patch"}
+						layout="page"
+						postAuthor={author}
+						postId={feedPostId}
+					/>
+				</div>
 			) : null}
 		</article>
 	);

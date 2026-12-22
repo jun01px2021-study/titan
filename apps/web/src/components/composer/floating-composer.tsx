@@ -42,10 +42,8 @@ function focusIn(root: HTMLElement | null, selector: string) {
  * typing. Desktop and the launcher: the width of the content column.
  */
 export function FloatingComposer({
-	className,
 	replyTo,
 }: {
-	className?: string;
 	/** Who a reply answers: the post's or the thread's author. */
 	replyTo?: string | null;
 }) {
@@ -134,8 +132,7 @@ export function FloatingComposer({
 			className={cn(
 				BAR_POSITION,
 				// Typing on a phone: on top of the keyboard instead.
-				"data-keyboard:bottom-[calc(var(--composer-kb)+0.5rem)]",
-				className
+				"data-keyboard:bottom-[calc(var(--composer-kb)+0.5rem)]"
 			)}
 			data-floating-composer=""
 			data-keyboard={keyboardUp ? "" : undefined}

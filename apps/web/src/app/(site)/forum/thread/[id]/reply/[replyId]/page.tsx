@@ -56,7 +56,7 @@ export default async function ForumReply(props: Props) {
 	const { comments, main } = reply;
 	const name = plainPlayerName(main.author.name);
 	return (
-		<PageContainer className="max-w-3xl">
+		<PageContainer className="max-w-3xl [--post-bleed:1rem]">
 			<JsonLd
 				data={[
 					breadcrumbList([

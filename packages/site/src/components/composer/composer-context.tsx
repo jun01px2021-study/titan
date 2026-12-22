@@ -45,9 +45,9 @@ export function ComposerReply({ children }: { children: ReactNode }) {
 	return createPortal(children, composer.replySlot);
 }
 
-/** Where the bar sits: sticky at the end of the page column. */
+/** Where the bar sits: sticky at the end of its column, 16px under it. */
 export const BAR_POSITION = [
-	"sticky z-10 mt-6",
+	"sticky z-10 mt-4",
 	// Phone: clear of the bottom bar and its raised Play button (the
 	// launcher, without that bar, sets --composer-bottom).
 	"bottom-[var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))] md:bottom-4",

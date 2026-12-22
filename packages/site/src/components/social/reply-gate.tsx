@@ -76,8 +76,8 @@ export function gatePlace(
 	return {
 		/** In the page's floating bar; a closed thread has no bar. */
 		floats: hasBar && !gate.closed,
-		/** Padded like the page's heading and the comments sheet. */
-		padded: layout === "sheet" || (layout === "page" && gate.closed),
+		/** The sheet pads its own text; a page's frame has the padding. */
+		padded: layout === "sheet",
 		/** The gate has the say; if not, the sign-in prompt shows. */
 		shown: signedIn || gate.closed,
 	};
