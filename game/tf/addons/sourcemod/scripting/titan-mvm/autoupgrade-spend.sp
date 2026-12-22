@@ -78,7 +78,7 @@ bool AutoUpgrade_Spend(int client, int class)
 				continue;
 			}
 			int levels = 0;
-			while (true)
+			for (;;)
 			{
 				int cash = AutoUpgrade_Cash(client);
 				if (count >= AUTO_MAX_BUYS)
