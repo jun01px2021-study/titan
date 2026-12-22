@@ -116,7 +116,8 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   500 cash to every human every 10 seconds through the `cash` and `comcycle` hub plugins.
 - `maps_translation/` (with `TITAN_GAMEMODES=mvm`): the English subtitles, shown by
   `game/server/plugins/translationhook.sp`. One file per map; each line is
-  `"<targetname>_<hammer id>" "<text>"`, at most 255 bytes of text. The ids are those of hamn's
+  `"<targetname>_<hammer id>" "<text>"`, at most 220 bytes of text (what one HUD message holds);
+  `\n` is a line break on screen and a space in chat. The ids are those of hamn's
   maps. The source is https://github.com/titantf/Machine-Attacks-Subtitles.
 - `ma-talk/` (with `TITAN_GAMEMODES=mvm`): shorter waits between the story lines, applied by
   `game/server/plugins/titan-matalk.sp` when a map loads (titantf/titan#715). See

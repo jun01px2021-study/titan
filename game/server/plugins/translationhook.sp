@@ -113,6 +113,8 @@ void Translate(int ref)
 	g_hLines.GetString(key, text, sizeof(text));
 	if (text[0] != '\0')
 	{
+		// KeyValues hands over a \n of the file as two characters; the HUD only breaks at a real one.
+		ReplaceString(text, sizeof(text), "\\n", "\n");
 		SetEntPropString(entity, Prop_Data, "m_iszMessage", text);
 		g_hAcceptInput.HookEntity(Hook_Pre, entity, OnAcceptInput);
 	}
@@ -132,7 +134,7 @@ public MRESReturn OnAcceptInput(int entity, DHookReturn hReturn, DHookParam hPar
 	}
 
 	GetEntPropString(entity, Prop_Data, "m_iszMessage", text, sizeof(text));
-	ReplaceString(text, sizeof(text), "\\n", " ");
+	ReplaceString(text, sizeof(text), "\n", " ");
 	if (strlen(text) >= CHAT_MIN_LENGTH)
 	{
 		PrintToChatAll("\x01\x07%06X%s", TextColor(entity), text);
