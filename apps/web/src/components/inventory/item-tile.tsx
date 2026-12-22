@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
+import type { ItemPaint } from "@hype/contracts/item-paint";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -27,6 +28,8 @@ export interface TileItem {
 	levelRange?: PreviewItem["levelRange"];
 	limited?: boolean;
 	name: string;
+	/** A painted name tag or title copy (#1357): drawn in its paint. */
+	paint?: ItemPaint | null;
 	quality: string;
 	/** Serial of this copy: the preview card links to its history (#1402). */
 	serial?: number | null;
@@ -52,9 +55,13 @@ export function ItemImage({
 	priority?: boolean;
 	/** The item behind the picture: opens its preview card (see ItemImg). */
 	preview?: PreviewItem | false | null;
-	/** Type and function: text items draw their own text (effect-art.tsx). */
+	/**
+	 * Type and function: text items draw their own text (effect-art.tsx), a
+	 * painted name tag or title its paint (#1357).
+	 */
 	item?: {
 		function?: string | null;
+		paint?: ItemPaint | null;
 		type?: string | null;
 	} | null;
 }) {
@@ -62,7 +69,11 @@ export function ItemImage({
 		<ItemImg
 			alt={alt}
 			className={className}
-			effect={item ? { fn: item.function, type: item.type } : undefined}
+			effect={
+				item
+					? { fn: item.paint?.spec ?? item.function, type: item.type }
+					: undefined
+			}
 			image={src}
 			preview={preview}
 			priority={priority}
@@ -82,6 +93,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	levelRange: item.levelRange ?? null,
 	limited: item.limited ?? null,
 	name: item.name,
+	paint: item.paint ?? null,
 	quality: item.quality,
 	serial: item.serial ?? null,
 	type: item.type ?? null,

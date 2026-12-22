@@ -4,6 +4,7 @@
 // field is missing the line is left out.
 
 import type { ItemGiftView } from "@hype/contracts/item-origin";
+import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
@@ -11,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { itemDescriptionText } from "@/lib/item-description";
 
+import { canLookOf, paintBackground } from "../../paint/paint-look";
 import { giftLine } from "../gift-line";
 import { itemKindLabel } from "../item-type-info";
 
@@ -37,6 +39,8 @@ export interface PreviewItem {
 	levelRange?: ItemLevelRange | null;
 	limited?: boolean | null;
 	name: string;
+	/** A painted name tag or title copy (#1357): "Paint Color: ..." line. */
+	paint?: ItemPaint | null;
 	quality?: string | null;
 	/** Serial of this copy, when the place shows one: links to its history. */
 	serial?: number | null;
@@ -60,7 +64,10 @@ export type LineTone = "positive" | "negative" | "neutral";
 export interface PreviewLine {
 	/** A glyph shown before the text: the gift badge's. */
 	icon?: "gift";
-	/** A colour sample shown before the text (paints, dyes, tags). */
+	/**
+	 * A colour sample shown before the text (paints, dyes, tags), as a CSS
+	 * background: a colour, or a gradient paint's stops (#1357).
+	 */
 	swatch?: string;
 	text: string;
 	tone: LineTone;
@@ -188,7 +195,8 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 			});
 		}
 	}
-	if (type.includes("Name Tag") && HEX6.test(fn)) {
+	lines.push(...paintLines(item, type));
+	if (type.includes("Name Tag") && HEX6.test(fn) && !item.paint) {
 		lines.push({
 			swatch: hex(fn.replace("#", "")),
 			text: `Tag colour: ${hex(fn.replace("#", ""))}`,
@@ -203,6 +211,35 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	}
 	lines.push(...giftLines(item));
 	return lines;
+}
+
+/**
+ * Paint (#1357): a painted copy's "Paint Color: Aurora", like TF2, and a
+ * Paint Can's paint (the Custom Paint Can's is the owner's pick).
+ */
+function paintLines(item: PreviewItem, type: string): PreviewLine[] {
+	if (item.paint) {
+		return [
+			{
+				swatch: paintBackground(item.paint.spec),
+				text: paintLine(item.paint),
+				tone: "neutral",
+			},
+		];
+	}
+	const look = canLookOf({ function: item.function, name: item.name, type });
+	if (!look) {
+		return [];
+	}
+	return [
+		{
+			swatch: paintBackground(look.spec),
+			text: look.can
+				? paintLine({ key: look.key, spec: look.spec })
+				: "Paint Color: any colour or gradient you pick",
+			tone: "neutral",
+		},
+	];
 }
 
 /** The gift badge's line (#1053), last: who gave the copy and when. */

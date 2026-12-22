@@ -63,6 +63,8 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { isPaintCanType } from "@/components/paint/paint-look";
+import { PaintPanel } from "@/components/paint/paint-panel";
 import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
@@ -76,11 +78,7 @@ import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookLink } from "./site-look-link";
-import type {
-	FragmentOpenResult,
-	InspectResult,
-	InventoryRow,
-} from "./types";
+import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
 import { useKindOpening } from "./use-kind-opening";
 
 type ActionKind = "sell" | "delete" | "use" | "open-fragment" | "favourite";
@@ -249,6 +247,9 @@ export function InspectBody({
 			<ItemHistoryLink className="w-fit" serial={item.serial} />
 			{actions ? <ChemistryInventoryLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
+			{item.wrap ? null : (
+				<PaintPanel item={item} onDone={onDone} owned={Boolean(actions)} />
+			)}
 			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}
 			{actions && equipping ? (
 				<EquipPanel
@@ -405,7 +406,8 @@ function ActionBar({
 			<PrimaryAction
 				onOpenChest={chests && (() => chests.open(item, 1))}
 				pending={action.isPending || Boolean(chests?.busy)}
-				primary={actions.primary}
+				// A Paint Can is used from its card above (PaintPanel).
+				primary={isPaintCanType(item.type) ? null : actions.primary}
 				run={(kind) => action.mutate(kind)}
 			/>
 			{actions.equipSlots.length ? (
