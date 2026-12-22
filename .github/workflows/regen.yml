@@ -69,6 +69,10 @@ jobs:
       - name: Biome safe fixes
         if: ${{ !cancelled() }}
         run: bun x ultracite fix || true
+      # CI prints only the first 20 problems; this lists every one left to fix by hand.
+      - name: Biome problems left
+        if: ${{ !cancelled() }}
+        run: bun x biome check --diagnostic-level=error --max-diagnostics=500 || true
       - name: Patch
         if: ${{ !cancelled() }}
         run: |

@@ -148,7 +148,7 @@ describe("ownership", () => {
 		expect(mine.badgeYear).toBe(2020);
 	});
 
-	test("the owned list costs the same two queries with or without a medal", async () => {
+	test("the owned list costs the same queries with or without a medal", async () => {
 		const veteran = await player(JOINED_2020);
 		const newcomer = await player();
 		const queries: string[] = [];
@@ -161,7 +161,12 @@ describe("ownership", () => {
 		const without = queries.splice(0);
 		mongoose.set("debug", false);
 		expect(withMedal.sort()).toEqual(
-			["flair_unlocks.find", "legacy_veterans.findOne"].sort()
+			[
+				"flair_unlocks.find",
+				"legacy_veterans.findOne",
+				"profiles.findOne",
+				"store_items.find",
+			].sort()
 		);
 		expect(without.sort()).toEqual(withMedal);
 	});

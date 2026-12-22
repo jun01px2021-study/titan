@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
 	useInfiniteQuery,

@@ -41,7 +41,8 @@ const OPEN_RUNS = ["active", "complete"] as const;
 const opt = (session: Session) => (session ? { session } : {});
 const same = (a: TrackedRef, b: TrackedRef) =>
 	a.kind === b.kind && a.id === b.id;
-const isId = (id: string) => /^[0-9a-f]{24}$/i.test(id);
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+const isId = (id: string) => OBJECT_ID.test(id);
 
 interface Tracking {
 	autoTrack: boolean;
@@ -164,7 +165,7 @@ async function mirrorPin(
 	if (!isId(ref.id)) {
 		return;
 	}
-	const steamId = ctx.steamId;
+	const { steamId } = ctx;
 	const set = { $set: { pinned } };
 	const session = { session: ctx.session };
 	if (ref.kind === "contract") {
@@ -203,7 +204,7 @@ export async function setTracked(
 		return ctx.reject("NOT_FOUND", NOT_OPEN_MESSAGE);
 	}
 	const has = t.items.some((i) => same(i, ref));
-	let items = t.items;
+	let { items } = t;
 	if (tracked && !has) {
 		if (items.length >= TRACK_MAX) {
 			return ctx.reject("TRACK_LIMIT", TRACK_LIMIT_MESSAGE);

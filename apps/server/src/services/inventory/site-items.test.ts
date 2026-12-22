@@ -17,7 +17,12 @@ import {
 } from "@hype/db";
 
 import { listCatalog } from "../commerce/catalog";
-import { makeUser, profileOf, race, setupTestDb } from "../commerce/test-helpers";
+import {
+	makeUser,
+	profileOf,
+	race,
+	setupTestDb,
+} from "../commerce/test-helpers";
 import { buyFlair } from "../flair/buy";
 import { equipFlair, getMyFlair } from "../flair/flair";
 import { ownsFlair } from "../flair/ownership";
@@ -123,6 +128,8 @@ describe("owning a look", () => {
 
 describe("looks bought before", () => {
 	test("wait, still owned, until the catalogue has the item", async () => {
+		// The tests above listed the items; here the ensure job has not run yet.
+		await StoreItemModel.deleteMany({ type: SITE_ITEM_TYPE });
 		const p = await player(HAT_PRICE);
 		await buyFlair(p.steamId, HAT, "req-wait-0001");
 		expect(await itemiseFlairUnlocks()).toBe(0);

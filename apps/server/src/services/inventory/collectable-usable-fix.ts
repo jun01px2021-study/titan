@@ -372,6 +372,7 @@ export async function fixCollectableUsable(
 	let fixableCopies = 0;
 	let unfixableCopies = 0;
 	for (const def of defs) {
+		// biome-ignore lint/performance/noAwaitInLoops: one definition at a time keeps the load on the live database low
 		const [{ base, problem }, counts] = await Promise.all([
 			baseOf(def),
 			countsOf(def._id),
@@ -458,6 +459,7 @@ export async function revertCollectableFix(): Promise<number> {
 			}
 		}
 		const model = MODELS[backup.coll] as typeof StoreItemModel;
+		// biome-ignore lint/performance/noAwaitInLoops: restores run in order, so a failure leaves a clear stopping point
 		const res = await model.updateOne(
 			{ _id: backup.docId },
 			{

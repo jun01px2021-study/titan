@@ -32,11 +32,9 @@ type UserId = mongoose.Types.ObjectId | string;
 
 const userIdOf = async (steamId: string, session?: Session) =>
 	(
-		await ProfileModel.findOne(
-			{ steamId },
-			{ userId: 1 },
-			{ session }
-		).lean<{ userId?: mongoose.Types.ObjectId }>()
+		await ProfileModel.findOne({ steamId }, { userId: 1 }, { session }).lean<{
+			userId?: mongoose.Types.ObjectId;
+		}>()
 	)?.userId;
 
 /** Those of `ids`, items sold for credits, that the player owns. */
@@ -96,10 +94,9 @@ export async function ownedFlairIds(
 		return { badge: null, ids: new Set() };
 	}
 	const [rows, badges, held] = await Promise.all([
-		FlairUnlockModel.find(
-			{ itemisedAt: null, steamId },
-			{ itemId: 1 }
-		).lean<{ itemId: string }[]>(),
+		FlairUnlockModel.find({ itemisedAt: null, steamId }, { itemId: 1 }).lean<
+			{ itemId: string }[]
+		>(),
 		heldLegacyBadges(steamId),
 		userIdOf(steamId).then((userId) =>
 			userId ? heldSiteItems(userId, "flair") : new Set<string>()

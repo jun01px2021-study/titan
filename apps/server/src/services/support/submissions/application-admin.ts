@@ -36,6 +36,9 @@ import {
 	positionOf,
 } from "./application-list";
 
+/** The role at the start of an application ticket's subject. */
+const SUBJECT_ROLE = /^.*? Application \(/;
+
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	month: "long",
 	timeZone: "UTC",
@@ -186,7 +189,7 @@ export async function updateApplication(
 							...(ticket?.subject
 								? {
 										subject: ticket.subject.replace(
-											/^.*? Application \(/,
+											SUBJECT_ROLE,
 											`${title} Application (`
 										),
 									}

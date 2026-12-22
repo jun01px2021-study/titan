@@ -144,6 +144,10 @@ async function loadItem(
 				}
 			: null;
 	}
+	return loadReply(id);
+}
+
+async function loadReply(id: string): Promise<Item | null> {
 	const reply = await ForumCommentModel.findById(
 		id,
 		"authorId createdAt deleted message threadId"

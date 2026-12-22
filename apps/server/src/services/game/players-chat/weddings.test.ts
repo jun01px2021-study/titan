@@ -39,6 +39,8 @@ async function threePlayers() {
 	sim.connect(A, "Alice");
 	sim.connect(B, "Bob");
 	sim.connect(C, "Cara");
+	// Corroborates the third session.start (presence, §5.4).
+	await sim.heartbeat();
 	await sim.flush();
 	return sim;
 }
@@ -77,9 +79,9 @@ describe("built-in weddings", () => {
 			targetSteamId: B,
 		});
 		expect(await MarriageProposalModel.countDocuments({})).toBe(0);
-		expect(
-			await ActivityModel.countDocuments({ type: "social.wedding" })
-		).toBe(1);
+		expect(await ActivityModel.countDocuments({ type: "social.wedding" })).toBe(
+			1
+		);
 
 		// Married players can neither propose nor be proposed to.
 		const busy = sim.emit("social.propose", C, { partnerSteamId: A });
@@ -103,10 +105,7 @@ describe("built-in weddings", () => {
 		const back = sim.emit("social.propose", B, { partnerSteamId: A });
 		let flush = await sim.flush();
 		expect(resultOf(sim, flush, back).result).toEqual({ outcome: "accepted" });
-		expect((await coupleOf(A))?.partners.map((p) => p.steamId)).toEqual([
-			A,
-			B,
-		]);
+		expect((await coupleOf(A))?.partners.map((p) => p.steamId)).toEqual([A, B]);
 
 		const toB = sim.emit("social.propose", C, { partnerSteamId: B });
 		flush = await sim.flush();

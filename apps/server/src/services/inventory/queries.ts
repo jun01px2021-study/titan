@@ -312,7 +312,15 @@ async function copiesPage(
 	if (whole.length > 0) {
 		reads.push(classCopies(q.match, whole, dir, 0, end - q.skip));
 	}
-	const copies = (await Promise.all(reads)).flat();
+	const rows = copyRows((await Promise.all(reads)).flat(), defs);
+	rows.sort(
+		(a, b) => compareDefs(q.order, a.item, b.item) || cmpId(a.id, b.id) * dir
+	);
+	return { rows, total: offset };
+}
+
+/** The copies as page rows, each with its definition. */
+function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 	const catalog = new Map(defs.map((d) => [d.item.id, d.item]));
 	const rows: PageRow[] = [];
 	for (const copy of copies) {
@@ -331,10 +339,7 @@ async function copiesPage(
 			});
 		}
 	}
-	rows.sort(
-		(a, b) => compareDefs(q.order, a.item, b.item) || cmpId(a.id, b.id) * dir
-	);
-	return { rows, total: offset };
+	return rows;
 }
 
 /** load_inventory_items.php as a paginated JSON list (`viewer`: gift givers). */

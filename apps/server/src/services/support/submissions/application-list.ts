@@ -120,6 +120,35 @@ export function applicationStatus(
 const INLINE = /^\*\*([^*\n]+)\*\*: ?([\s\S]*)$/;
 const BLOCK = /^\*\*([^*\n]+)\*\*$/;
 const HEADING = /^#{1,6} +(.+)(\n|$)/;
+const CRLF = /\r\n/g;
+const RULE = /\n+---\n+/;
+const PARAGRAPHS = /\n{2,}/;
+
+/** The answers in one section's text. */
+function sectionAnswers(body: string): ApplicationSection["answers"] {
+	const answers: ApplicationSection["answers"] = [];
+	let open: { label: string; value: string } | null = null;
+	for (const paragraph of body.split(PARAGRAPHS)) {
+		const p = paragraph.trim();
+		if (!p) {
+			continue;
+		}
+		const block = BLOCK.exec(p);
+		const inline = block ? null : INLINE.exec(p);
+		if (block?.[1]) {
+			open = { label: block[1], value: "" };
+			answers.push(open);
+		} else if (inline?.[1]) {
+			answers.push({ label: inline[1], value: (inline[2] ?? "").trim() });
+			open = null;
+		} else if (open) {
+			open.value = open.value ? `${open.value}\n\n${p}` : p;
+		} else {
+			answers.push({ label: "", value: p });
+		}
+	}
+	return answers;
+}
 
 /**
  * The answers of an application's ticket message, by form section: the
@@ -129,37 +158,18 @@ const HEADING = /^#{1,6} +(.+)(\n|$)/;
  * (older applications) comes back as answers without a label.
  */
 export function parseApplicationAnswers(message: string): ApplicationSection[] {
-	const text = message.replace(/\r\n/g, "\n").trim();
+	const text = message.replace(CRLF, "\n").trim();
 	const sections: ApplicationSection[] = [];
-	for (const chunk of text.split(/\n+---\n+/)) {
+	for (const chunk of text.split(RULE)) {
 		const part = chunk.trim();
 		const heading = HEADING.exec(part);
 		const title = heading?.[1]?.trim() ?? "";
 		if (title === "Public pitch") {
 			continue;
 		}
-		const body = heading ? part.slice(heading[0].length) : part;
-		const answers: ApplicationSection["answers"] = [];
-		let open: { label: string; value: string } | null = null;
-		for (const paragraph of body.split(/\n{2,}/)) {
-			const p = paragraph.trim();
-			if (!p) {
-				continue;
-			}
-			const block = BLOCK.exec(p);
-			const inline = block ? null : INLINE.exec(p);
-			if (block?.[1]) {
-				open = { label: block[1], value: "" };
-				answers.push(open);
-			} else if (inline?.[1]) {
-				answers.push({ label: inline[1], value: (inline[2] ?? "").trim() });
-				open = null;
-			} else if (open) {
-				open.value = open.value ? `${open.value}\n\n${p}` : p;
-			} else {
-				answers.push({ label: "", value: p });
-			}
-		}
+		const answers = sectionAnswers(
+			heading ? part.slice(heading[0].length) : part
+		);
 		if (answers.length > 0) {
 			sections.push({ answers, title });
 		}
