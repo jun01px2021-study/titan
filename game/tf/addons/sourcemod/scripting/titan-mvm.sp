@@ -54,7 +54,7 @@
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
 #include <titan/economy>
-#include <idlesystem>
+#define TITAN_AFK_WATCH
 #include <titan/afk>
 #define REQUIRE_PLUGIN
 #include <sdktools>
@@ -187,7 +187,6 @@ public void OnLibraryAdded(const char[] name)
 		g_bApi = true;
 		Holiday_Load();
 	}
-	Ready_OnLibrary(name, true);
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -196,7 +195,6 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bApi = false;
 	}
-	Ready_OnLibrary(name, false);
 }
 
 public void OnMapStart()

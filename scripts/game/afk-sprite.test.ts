@@ -26,6 +26,7 @@ const body = (src: string, signature: string) => {
 
 describe("AFK sprite in titan-effects", () => {
 	const emote = read("titan-effects/emote.sp");
+	const sprite = read("titan-effects/afk_sprite.sp");
 	const main = read("titan-effects.sp");
 
 	test("the sprite entity is only made in Emote_Create, which asks the rule first", () => {
@@ -45,14 +46,14 @@ describe("AFK sprite in titan-effects", () => {
 	});
 
 	test("the rule is EmotePure_MayDraw with the idle state and the last seen action", () => {
-		expect(body(emote, "static bool Emote_MayDraw(int client")).toContain(
+		expect(body(emote, "bool Emote_MayDraw(int client")).toContain(
 			"EmotePure_MayDraw(Emote_IsAfkSprite(sprite), Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE)"
 		);
 	});
 
-	test("the idle forward and the spawn check ask the rule", () => {
+	test("the shared AFK state and the spawn check ask the rule", () => {
 		expect(
-			body(emote, "public void IdleSys_OnClientIdle(int client)")
+			body(sprite, "void TitanAfk_OnChanged(int client, bool afk)")
 		).toContain("Emote_MayDraw(client, EMOTE_AFK_SPRITE)");
 		expect(body(emote, "public Action Timer_EmoteCheckAfk(")).toContain(
 			"Emote_MayDraw(client, EMOTE_AFK_SPRITE)"
@@ -71,9 +72,34 @@ describe("AFK sprite in titan-effects", () => {
 	});
 
 	test("the return path clears the sprite", () => {
-		expect(body(emote, "public void IdleSys_OnClientReturn(")).toContain(
+		const back = body(sprite, "void TitanAfk_OnChanged(");
+		expect(back.slice(back.indexOf("if (!afk)"))).toContain(
 			"Emote_Remove(client, true);"
 		);
+	});
+
+	test("`!afk` reaches every plugin through titan/afk.inc (#1418)", () => {
+		expect(main).toContain("#define TITAN_AFK_WATCH\n#include <titan/afk>");
+		expect(body(emote, "static bool Emote_IsIdle(")).toContain(
+			"TitanAfk_ManualFor(client) >= 0.0, TitanAfk_Is(client)"
+		);
+		const command = body(
+			read("titan-players/idle.sp"),
+			"public Action Command_Afk("
+		);
+		expect(command.indexOf("g_bManualAfk[client] = true;")).toBeLessThan(
+			command.lastIndexOf("Idle_SetAway(client);")
+		);
+		for (const file of [
+			"titan-admin/presence.sp",
+			"titan-consumables/potato.sp",
+			"titan-economy/gamemode.sp",
+			"titan-hud/globals.sp",
+			"titan-mvm/ready.sp",
+		]) {
+			expect(read(file)).not.toContain("IdleSys_IsClientIdle");
+			expect(read(file)).toContain("TitanAfk_Is(client)");
+		}
 	});
 
 	test("a safety sweep runs every second and clears it from anyone not AFK", () => {

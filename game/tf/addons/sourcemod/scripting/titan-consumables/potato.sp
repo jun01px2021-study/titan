@@ -1,7 +1,7 @@
 // titan-consumables: the Hot Potato (titantf/titan#935, #1320). A ticking
 // potato (a stock burning particle on the head, a beep every second and a
 // "Hot Potato N s" label over the holder that everyone sees) lands on a random
-// active human on RED or BLU: alive, not AFK (idlesystem), never a spectator
+// active human on RED or BLU: alive, not AFK (titan/afk.inc), never a spectator
 // or a bot, never the user unless nobody else may hold it. Hitting another
 // active human passes it on (POTATO_PASS_GRACE seconds after the last pass,
 // so it cannot bounce back at once); AFK players never catch it. Every pass
@@ -45,14 +45,10 @@ void Potato_Precache()
 	Titan_PrecacheParticle(POTATO_MARKER);
 }
 
-/** AFK by idlesystem's flag or POTATO_AFK_SECONDS without input. False without idlesystem. */
+/** AFK (`!afk` or the idle detector), or POTATO_AFK_SECONDS without input. */
 static bool Potato_IsAfk(int client)
 {
-	if (GetFeatureStatus(FeatureType_Native, "IdleSys_IsClientIdle") != FeatureStatus_Available)
-	{
-		return false;
-	}
-	if (IdleSys_IsClientIdle(client))
+	if (TitanAfk_Is(client))
 	{
 		return true;
 	}

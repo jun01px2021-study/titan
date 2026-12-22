@@ -1,17 +1,15 @@
-// titan-mvm: readying up for players between waves. A defender the idle
-// system counts as AFK (the same rule as the AFK sprite, #918) is readied up
+// titan-mvm: readying up for players between waves. A defender who is AFK, by
+// `!afk` or the idle system (include/titan/afk.inc, #1418), is readied up
 // so the wave waits only on the active players, and gets their own ready state
 // back when they return (#1154). In Fast mode (fast.sp, #1150) everyone is
 // readied up a short while after the setup starts. Nothing happens while every
 // defender is AFK, so no empty wave starts.
 
-#define READY_LIBRARY_IDLE "idlesystem"
 /** Seconds of setup before Fast mode readies everyone: the first wave, then the others. */
 #define READY_FAST_FIRST 30.0
 #define READY_FAST_NEXT 10.0
 
 static ConVar g_cvReadyAfk;
-bool g_bReadyIdle;                           // idlesystem is loaded
 static bool g_bReadyAuto[MAXPLAYERS + 1];   // readied up here while AFK
 static float g_fReadySetupAt;                // game time the setup was first seen; 0: a wave runs
 static bool g_bReadyFastDone;                // Fast mode readied this setup
@@ -20,17 +18,8 @@ void Ready_Init()
 {
 	g_cvReadyAfk = CreateConVar("titan_mvm_afk_ready", "1",
 		"Ready up AFK defenders between waves so the wave waits only on active players", _, true, 0.0, true, 1.0);
-	g_bReadyIdle = LibraryExists(READY_LIBRARY_IDLE);
 	HookEvent("mvm_begin_wave", Event_ReadyWaveStart, EventHookMode_PostNoCopy);
 	CreateTimer(1.0, Timer_Ready, _, TIMER_REPEAT);
-}
-
-void Ready_OnLibrary(const char[] name, bool added)
-{
-	if (StrEqual(name, READY_LIBRARY_IDLE))
-	{
-		g_bReadyIdle = added;
-	}
 }
 
 void Ready_OnDisconnect(int client)
@@ -51,11 +40,6 @@ void Ready_OnMapStart()
 public void Event_ReadyWaveStart(Event event, const char[] name, bool dontBroadcast)
 {
 	Ready_OnMapStart();
-}
-
-static bool Ready_IsIdle(int client)
-{
-	return g_bReadyIdle && IdleSys_IsClientIdle(client);
 }
 
 static bool Ready_IsDefender(int client)
@@ -110,7 +94,7 @@ public Action Timer_Ready(Handle timer)
 	int active;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Ready_IsDefender(client) && !Ready_IsIdle(client))
+		if (Ready_IsDefender(client) && !TitanAfk_Is(client))
 		{
 			active++;
 		}
@@ -155,7 +139,7 @@ static void Ready_Afk()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Ready_IsDefender(client) || !Ready_IsIdle(client) || Ready_IsReady(client))
+		if (!Ready_IsDefender(client) || !TitanAfk_Is(client) || Ready_IsReady(client))
 		{
 			continue;
 		}
@@ -173,9 +157,9 @@ static void Ready_Afk()
 }
 
 /** Back from AFK: the ready state readied up here is undone while the wave still waits. */
-public void IdleSys_OnClientReturn(int client, int time)
+void TitanAfk_OnChanged(int client, bool afk)
 {
-	if (!g_bReadyAuto[client])
+	if (afk || !g_bReadyAuto[client])
 	{
 		return;
 	}

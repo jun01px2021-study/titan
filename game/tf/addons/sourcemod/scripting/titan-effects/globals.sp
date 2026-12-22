@@ -22,7 +22,7 @@
 #define MSG_CONTENT_MISSING "You can't hear %s because Custom Item Sounds are off. Turn them on at titan.tf/settings/game."
 
 bool g_bApi;
-bool g_bIdleSystem;
+bool g_bIdleSystem;         // idlesystem is loaded
 
 /** Sound/visibility settings of a viewer (`settings` section, cached; read in hooks). */
 enum struct ViewerSettings

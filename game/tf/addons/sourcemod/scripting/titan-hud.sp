@@ -43,7 +43,7 @@
 #include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
 #undef REQUIRE_PLUGIN
-#include <idlesystem>
+#include <titan/afk>
 #include <titan/chat>
 #define REQUIRE_PLUGIN
 

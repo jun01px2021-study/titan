@@ -136,20 +136,23 @@ bool Hud_IsBotMode()
 		|| Hud_MapContains("td_") || Hud_MapContains("bowl_");
 }
 
-bool Hud_IsIdle(int client)
-{
-	return g_bIdle && IdleSys_IsClientIdle(client);
-}
-
-/** Legacy Client_TargetHud_FormatAFK. */
+/** Legacy Client_TargetHud_FormatAFK: AFK by `!afk` counts from the command. */
 void Hud_FormatAfk(int client, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	if (!Hud_IsIdle(client))
+	if (!TitanAfk_Is(client))
 	{
 		return;
 	}
-	Hud_FormatIdle(IdleSys_GetIdleTime(client), out, maxlen);
+	float manual = TitanAfk_ManualFor(client);
+	if (manual >= 0.0)
+	{
+		Hud_FormatIdle(RoundToFloor(manual), out, maxlen);
+	}
+	else if (g_bIdle)
+	{
+		Hud_FormatIdle(IdleSys_GetIdleTime(client), out, maxlen);
+	}
 }
 
 /**

@@ -8,7 +8,6 @@
 bool g_bApi;
 bool g_bLaw;
 bool g_bHud;
-bool g_bIdle;
 
 ConVar g_cvServerType;
 

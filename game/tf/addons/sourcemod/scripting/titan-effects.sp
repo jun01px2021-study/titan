@@ -32,7 +32,8 @@
 #include <titan/effects>
 
 #undef REQUIRE_PLUGIN
-#include <idlesystem>
+#define TITAN_AFK_WATCH
+#include <titan/afk>
 #include <titan/items>
 #define REQUIRE_PLUGIN
 
@@ -208,7 +209,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 {
 	if (condition == TFCond_Disguising || condition == TFCond_Taunting)
 	{
-		Emote_OnAction(client);
+		Emote_OnAction(client, true);
 	}
 	if (Effects_IsCloakCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
 	{

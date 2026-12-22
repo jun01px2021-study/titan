@@ -72,7 +72,7 @@
 #include <titan/items>
 #include <basecomm>
 #include <tf2attributes>
-#include <idlesystem>
+#include <titan/afk>
 
 #include "titan-consumables/globals.sp"
 #include "titan-consumables/gamemode.sp"

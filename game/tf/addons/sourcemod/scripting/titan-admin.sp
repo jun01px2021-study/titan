@@ -45,7 +45,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <sourcebanspp>
-#include <idlesystem>
+#include <titan/afk>
 #define REQUIRE_PLUGIN
 
 #include "titan-api/sha256.sp"

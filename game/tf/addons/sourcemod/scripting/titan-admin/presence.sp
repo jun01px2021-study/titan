@@ -1,6 +1,6 @@
 // titan-admin: staff presence for admin XP (#1164). Every 30 s the players
 // in game with admin flag `b` (generic) or `z` (root) are sampled: in game,
-// and active when not idle (idlesystem; every sample counts without it) with
+// and active when not idle (include/titan/afk.inc; every sample counts without it) with
 // at least one other human on. Every 5 minutes the window goes out as one
 // server-scoped `admin.presence` (official servers): per staff member flags,
 // team, idle state, seconds in game and active seconds, plus the humans now.
@@ -36,7 +36,7 @@ static bool Presence_IsStaff(int client)
 
 static bool Presence_IsIdle(int client)
 {
-	return g_bIdle && IdleSys_IsClientIdle(client);
+	return TitanAfk_Is(client);
 }
 
 static int Presence_Humans()
@@ -104,9 +104,9 @@ static JSONObject Presence_Entry(int client)
 	JSONObject entry = new JSONObject();
 	entry.SetInt("activeSeconds", g_iPresenceActive[client]);
 	entry.SetString("flags", flags);
-	if (g_bIdle)
+	if (g_bIdle || TitanAfk_HasPlayers())
 	{
-		entry.SetBool("idle", IdleSys_IsClientIdle(client));
+		entry.SetBool("idle", Presence_IsIdle(client));
 	}
 	else
 	{

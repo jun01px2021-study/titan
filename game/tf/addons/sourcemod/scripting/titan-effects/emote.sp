@@ -246,36 +246,50 @@ public void Event_EmoteDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
+/** AFK by `!afk` or by the idle detector (include/titan/afk.inc). */
 static bool Emote_IsIdle(int client)
 {
-	return g_bIdleSystem && IdleSys_IsClientIdle(client);
+	return EmotePure_IsAfk(TitanAfk_ManualFor(client) >= 0.0, TitanAfk_Is(client),
+		!g_bIdleSystem || IdleSys_IsClientIdle(client));
 }
 
 /** The AFK sprite is drawn on the player, or remembered for the next spawn or uncloak. */
-static bool Emote_HasAfk(int client)
+bool Emote_HasAfk(int client)
 {
 	return g_bEmoteAfkDrawn[client] || Emote_IsAfkSprite(g_sCurrentEmote[client]);
 }
 
 static float Emote_SinceAction(int client)
 {
-	return g_fEmoteActionAt[client] < 0.0 ? -1.0 : GetGameTime() - g_fEmoteActionAt[client];
+	float since = g_fEmoteActionAt[client] < 0.0 ? -1.0 : GetGameTime() - g_fEmoteActionAt[client];
+	return EmotePure_SinceAction(TitanAfk_ManualFor(client) >= 0.0, since);
 }
 
 /** The rule every AFK sprite draw goes through (EmotePure_MayDraw). */
-static bool Emote_MayDraw(int client, const char[] sprite)
+bool Emote_MayDraw(int client, const char[] sprite)
 {
 	return EmotePure_MayDraw(Emote_IsAfkSprite(sprite), Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE);
 }
 
-/** A seen action: the player is not AFK, whatever the idle detector says. */
-void Emote_OnAction(int client)
+/**
+ * A seen action: the player is not AFK, whatever the idle detector says. After
+ * `!afk` only a taunt or disguise (`present`) counts, and ends it for everyone.
+ */
+void Emote_OnAction(int client, bool present = false)
 {
 	if (!Effects_IsHuman(client))
 	{
 		return;
 	}
 	g_fEmoteActionAt[client] = GetGameTime();
+	if (TitanAfk_ManualFor(client) >= 0.0)
+	{
+		if (present)
+		{
+			TitanAfk_Touch(client);
+		}
+		return;
+	}
 	if (Emote_HasAfk(client))
 	{
 		Emote_Remove(client, true);
@@ -467,24 +481,5 @@ void Emote_Show(int client)
 		char sprite[PLATFORM_MAX_PATH];
 		strcopy(sprite, sizeof(sprite), g_sCurrentEmote[client]);
 		Emote_Create(client, sprite);
-	}
-}
-
-/* AFK sprite (legacy titan/external/idle.sp; the AFK name tag itself is titan-players'). */
-
-public void IdleSys_OnClientIdle(int client)
-{
-	if (Effects_IsHuman(client) && Emote_MayDraw(client, EMOTE_AFK_SPRITE))
-	{
-		Emote_Remove(client, true);
-		Emote_Create(client, EMOTE_AFK_SPRITE);
-	}
-}
-
-public void IdleSys_OnClientReturn(int client, int time)
-{
-	if (Effects_IsHuman(client))
-	{
-		Emote_Remove(client, true);
 	}
 }
