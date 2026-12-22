@@ -42,6 +42,7 @@
 #include "titan-effects/voice.sp"
 #include "titan-effects/visibility.sp"
 #include "titan-effects/emote_pure.sp"
+#include "titan-effects/afk_sprite.sp"
 #include "titan-effects/emote.sp"
 #include "titan-effects/spray.sp"
 #include "titan-effects/battlecall.sp"
@@ -145,7 +146,7 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	PrecacheModel(EMOTE_DUMMY_MODEL, true);
-	PrecacheModel(EMOTE_AFK_SPRITE, true);
+	AfkSprite_OnMapStart();
 	PrecacheSound(SOUND_SPRAY, true);
 	Dispenser_OnMapStart();
 	SpawnMusic_OnMapStart();

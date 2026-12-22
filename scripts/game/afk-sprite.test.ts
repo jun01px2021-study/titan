@@ -99,6 +99,19 @@ describe("AFK sprite in titan-effects", () => {
 		);
 	});
 
+	test("the sprite art is precached and both its files are offered for download", () => {
+		const start = body(
+			read("titan-effects/afk_sprite.sp"),
+			"void AfkSprite_OnMapStart()"
+		);
+		expect(start).toContain("PrecacheModel(EMOTE_AFK_SPRITE, true);");
+		expect(start).toContain("AddFileToDownloadsTable(EMOTE_AFK_SPRITE);");
+		expect(start).toContain("AddFileToDownloadsTable(EMOTE_AFK_TEXTURE);");
+		expect(body(main, "public void OnMapStart()")).toContain(
+			"AfkSprite_OnMapStart();"
+		);
+	});
+
 	test("the plugin and the SourceMod tests share emote_pure.sp", () => {
 		expect(main.indexOf('#include "titan-effects/emote_pure.sp"')).toBeLessThan(
 			main.indexOf('#include "titan-effects/emote.sp"')

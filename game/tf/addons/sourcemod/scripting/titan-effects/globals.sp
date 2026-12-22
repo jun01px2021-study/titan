@@ -10,7 +10,6 @@
 #define EFFECT_NAME_LEN 128
 
 #define EMOTE_DUMMY_MODEL "models/empty.mdl"
-#define EMOTE_AFK_SPRITE "materials/Titan2/Content/Misc/AFK.vmt"
 #define EMOTE_SPRITE_DIR "materials/Titan2/Content/Items/emote/"
 #define SOUND_SPRAY "misc/hologram_start.wav"
 

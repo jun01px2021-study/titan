@@ -251,11 +251,6 @@ static bool Emote_IsIdle(int client)
 	return g_bIdleSystem && IdleSys_IsClientIdle(client);
 }
 
-static bool Emote_IsAfkSprite(const char[] sprite)
-{
-	return StrEqual(sprite, EMOTE_AFK_SPRITE, false);
-}
-
 /** The AFK sprite is drawn on the player, or remembered for the next spawn or uncloak. */
 static bool Emote_HasAfk(int client)
 {
@@ -390,7 +385,7 @@ void Emote_Create(int client, const char[] sprite)
 	DispatchKeyValue(spriteEnt, "model", sprite);
 	DispatchKeyValue(spriteEnt, "framerate", "30");
 	DispatchKeyValue(spriteEnt, "spawnflags", "1");
-	DispatchKeyValue(spriteEnt, "scale", "0.1");
+	DispatchKeyValueFloat(spriteEnt, "scale", Emote_Scale(sprite));
 	DispatchKeyValue(spriteEnt, "rendermode", "1");
 	DispatchKeyValue(spriteEnt, "rendercolor", "255 255 255");
 	DispatchSpawn(spriteEnt);
