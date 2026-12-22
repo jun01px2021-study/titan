@@ -1,8 +1,8 @@
 # Map stills backfill (titantf/titan#969): a sharp picture for every map from
 # its Steam Workshop screenshots or the TF2 Wiki, stored on the media bucket as
 # a `scraped` MapShot (apps/server/src/scripts/map-stills.ts). Started by hand
-# only; Steam and the Wiki are asked one request a second, so a full run takes
-# an hour or more. A dry run (write off) reads the database, fetches and
+# only; the Wiki is asked one request a second and Steam one Workshop page a
+# minute, so a full run takes hours. A dry run (write off) reads the database, fetches and
 # measures, and lists what it would save; it writes nothing.
 #   gh workflow run map-stills.yml                          dry run, every map
 #   gh workflow run map-stills.yml -f write=true            save every map

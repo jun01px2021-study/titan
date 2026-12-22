@@ -1,11 +1,15 @@
 // Map stills (titantf/titan#969): what the backfill reads from Steam and the
 // TF2 Wiki. Each site is asked one page or picture a second, like Renown's
 // tools/map-stills.ts, and a busy answer (429, 5xx) is tried again later.
+// Workshop pages are the exception: steamcommunity.com also serves the Steam
+// sign-in of the same server and answers 429 after about 25 pages at that
+// speed. They go one a minute, and its first 429 ends them for this run; the
+// next run goes on from there.
 
 /** A plain client name: no contact details of anyone. */
 const USER_AGENT = "titan-map-stills/1.0 (+https://titan.tf)";
-/** One request a second per site. */
-const GAP_MS = 1000;
+/** The wait between two requests to a site. */
+const GAP_MS = { community: 60_000, steam: 1000, wiki: 1000 } as const;
 const RETRY_WAIT_MS = 15_000;
 const RETRIES = 2;
 const TIMEOUT_MS = 60_000;
@@ -14,22 +18,34 @@ const HTTP_SERVER_ERROR = 500;
 export const MAX_PAGE_BYTES = 5_000_000;
 export const MAX_PICTURE_BYTES = 20_000_000;
 
-export type Site = "steam" | "wiki";
+/** `community` is steamcommunity.com, `steam` is Steam's API and pictures. */
+export type Site = keyof typeof GAP_MS;
 
 const lastAt = new Map<Site, number>();
+/** steamcommunity.com said 429: nothing more is asked of it in this run. */
+let communityClosed = false;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** Waits until a second has passed since this site's last request. */
-async function politely(site: Site): Promise<void> {
+/** Waits until the site's gap has passed; throws when Steam closed its pages. */
+async function politely(site: Site, url: string): Promise<void> {
+	if (site === "community" && communityClosed) {
+		throw new Error(`${url}: not asked, Steam answered 429 before`);
+	}
 	const since = Date.now() - (lastAt.get(site) ?? 0);
-	if (since < GAP_MS) {
-		await wait(GAP_MS - since);
+	if (since < GAP_MS[site]) {
+		await wait(GAP_MS[site] - since);
 	}
 	lastAt.set(site, Date.now());
 }
 
-const busy = (status: number) =>
-	status === HTTP_TOO_MANY || status >= HTTP_SERVER_ERROR;
+/** Worth another try: a 5xx, or a 429 from anyone but steamcommunity.com. */
+function busy(site: Site, status: number): boolean {
+	if (site === "community" && status === HTTP_TOO_MANY) {
+		communityClosed = true;
+		return false;
+	}
+	return status === HTTP_TOO_MANY || status >= HTTP_SERVER_ERROR;
+}
 
 /** The body of a GET (or a form POST), refused above `maxBytes`. */
 export async function fetchBytes(
@@ -39,8 +55,8 @@ export async function fetchBytes(
 	form?: URLSearchParams
 ): Promise<Uint8Array> {
 	for (let attempt = 0; ; attempt += 1) {
-		// biome-ignore lint/performance/noAwaitInLoops: one request a second, tried again in turn.
-		await politely(site);
+		// biome-ignore lint/performance/noAwaitInLoops: one request at a time, tried again in turn.
+		await politely(site, url);
 		const response = await fetch(url, {
 			body: form,
 			headers: { "user-agent": USER_AGENT },
@@ -59,8 +75,8 @@ export async function fetchBytes(
 				? `HTTP ${response.status}`
 				: response.message;
 		const again =
-			attempt < RETRIES &&
-			!(response instanceof Response && !busy(response.status));
+			!(response instanceof Response && !busy(site, response.status)) &&
+			attempt < RETRIES;
 		if (!again) {
 			throw new Error(`${url}: ${why}`);
 		}
@@ -141,7 +157,7 @@ const SCREENSHOT =
 /** The full-size screenshots on a Workshop page, in the page's order. */
 export async function workshopScreenshots(id: string): Promise<string[]> {
 	const page = new TextDecoder().decode(
-		await fetchBytes("steam", workshopPageUrl(id), MAX_PAGE_BYTES)
+		await fetchBytes("community", workshopPageUrl(id), MAX_PAGE_BYTES)
 	);
 	return [...new Set([...page.matchAll(SCREENSHOT)].map((m) => m[1] ?? ""))];
 }
@@ -189,16 +205,14 @@ export async function wikiMapPages(): Promise<string[]> {
 	return titles;
 }
 
+/** The wiki runs MediaWiki 1.31: no `rvslots`, the text is on the revision. */
 interface ContentReply {
 	query?: {
-		pages?: {
-			revisions?: { slots?: { main?: { content?: string } } }[];
-			title: string;
-		}[];
+		pages?: { revisions?: { content?: string }[]; title: string }[];
 	};
 }
 
-/** The wikitext of these pages, 50 a request. */
+/** The wikitext of these pages, 50 a request; throws when no page has any. */
 export async function wikiContents(
 	titles: readonly string[]
 ): Promise<Map<string, string>> {
@@ -211,16 +225,20 @@ export async function wikiContents(
 				action: "query",
 				prop: "revisions",
 				rvprop: "content",
-				rvslots: "main",
 				titles: titles.slice(at, at + WIKI_BATCH).join("|"),
 			})
 		);
 		for (const page of reply.query?.pages ?? []) {
-			const content = page.revisions?.[0]?.slots?.main?.content;
+			const content = page.revisions?.[0]?.content;
 			if (content) {
 				out.set(page.title, content);
 			}
 		}
+	}
+	if (titles.length > 0 && out.size === 0) {
+		throw new Error(
+			`TF2 Wiki: no text for any of ${titles.length} pages, its answer may have changed`
+		);
 	}
 	return out;
 }
