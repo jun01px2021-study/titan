@@ -12,6 +12,7 @@ import {
 	playerLevelsResponseSchema,
 } from "@hype/contracts/player-levels";
 import { profileRepliesPageSchema } from "@hype/contracts/profile-replies";
+import { profileTradesSchema } from "@hype/contracts/profile-trades";
 import {
 	analysisQuerySchema,
 	contentBodySchema,
@@ -50,6 +51,10 @@ import {
 	recentChat,
 } from "../../services/social/profile-extras";
 import { listProfileReplies } from "../../services/social/profile-replies";
+import {
+	canViewTrades,
+	profileTrades,
+} from "../../services/social/profile-trades";
 import {
 	canViewProfile,
 	getProfileView,
@@ -258,6 +263,27 @@ export const profileRoutes = new Hono<AppEnv>()
 			return c.json(
 				await listProfileReplies(profile.userId, viewer, cursor, limit)
 			);
+		}
+	)
+	/** GET /profiles/:steamId/trades: the Trades tab's Market part (#1374). */
+	.get(
+		"/:steamId/trades",
+		describe({
+			response: profileTradesSchema,
+			summary:
+				"A player's active Market listings and latest Market trades, with the id the Outpost lists take; hidden with a private inventory",
+		}),
+		validate("param", steamIdParam),
+		async (c) => {
+			const viewer = viewerOf(c);
+			const profile = await assertViewable(
+				c.req.valid("param").steamId,
+				viewer
+			);
+			if (!canViewTrades(profile, viewer)) {
+				throw forbidden("This player keeps their trades private.");
+			}
+			return c.json(await profileTrades(profile, viewer));
 		}
 	)
 	/** GET /profiles/:steamId/threads?page&limit&category (load_user_threads.php). */

@@ -295,8 +295,14 @@ export const listingsForItem = (
 	runPromise(listingsForItemEffect(itemId, cursor, limit, options));
 
 /** load_user_listings.php: the caller's active listings, newest first. */
+/** A player's active listings; `viewerId` (default: the player) as in toListingViews. */
 export const listingsOfUserEffect = Effect.fn("market.listingsOfUser")(
-	function* (userId: Id, cursor?: string, limit = 50) {
+	function* (
+		userId: Id,
+		cursor?: string,
+		limit = 50,
+		viewerId: Id | null = userId
+	) {
 		const after = yield* cursorFilterEffect(cursor, "createdAt", -1);
 		const docs = yield* fromPromise(() =>
 			MarketListingModel.find({
@@ -314,7 +320,7 @@ export const listingsOfUserEffect = Effect.fn("market.listingsOfUser")(
 			v: createdAtOf(d),
 		}));
 		const listings: CursorPage<ListingView> = {
-			items: yield* toListingViewsEffect(page.items, userId),
+			items: yield* toListingViewsEffect(page.items, viewerId),
 			nextCursor: page.nextCursor,
 		};
 		return listings;
@@ -324,6 +330,7 @@ export const listingsOfUserEffect = Effect.fn("market.listingsOfUser")(
 export const listingsOfUser = (
 	userId: Id,
 	cursor?: string,
-	limit = 50
+	limit = 50,
+	viewerId: Id | null = userId
 ): Promise<CursorPage<ListingView>> =>
-	runPromise(listingsOfUserEffect(userId, cursor, limit));
+	runPromise(listingsOfUserEffect(userId, cursor, limit, viewerId));
