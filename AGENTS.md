@@ -7,6 +7,9 @@ its Next.js version).
 Pushing to main: `bun install` once so the Husky hooks run. The pre-push hook
 (`bun run check:push`) catches Biome, file-length and type errors in seconds;
 never skip it with `--no-verify`. A red main blocks every deploy.
+It also refuses a push that puts files back to how they were before a recent
+commit on main: build your commit again on the new `origin/main`, or add
+`Reverts: <sha>` to its message when you mean it.
 
 ## Browser support
 

@@ -1,0 +1,32 @@
+# Backstop for the pre-push check (scripts/ci/undo.ts, #1412): a push to main
+# that silently undoes a recent commit turns red here, also when it skipped the
+# Husky hook (the GitHub API, HUSKY=0). ci.yml drops the runs of older pushes;
+# this one looks at every push.
+name: Undone work
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  undo:
+    name: Undoes no recent work
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The last commits without old file contents: only file ids are compared.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 150
+          filter: blob:none
+          sparse-checkout: scripts/ci
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Compare with the last commits on main
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: bun scripts/ci/undo.ts "$BEFORE" "$GITHUB_SHA"

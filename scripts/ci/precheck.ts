@@ -6,6 +6,8 @@
 //
 //   - Biome on the pushed files whose disk copy matches the pushed commit
 //     (a file someone edited since is skipped; CI checks it).
+//   - No file goes back to how it was before a recent commit on main, unless the
+//     message says so (undo.ts).
 //   - File length on the pushed files as committed (pure git).
 //   - Type check of the touched packages, only with PRECHECK_TYPES=1 (off by
 //     default: never on the shared PC; CI type checks every push).
@@ -19,6 +21,7 @@ import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
 import { text as readAll } from "node:stream/consumers";
 import { spawnSync } from "bun";
+import { undoMessage, undoneByPush } from "./undo";
 import { workspacesWith } from "./workspaces";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -98,6 +101,15 @@ function repoPath(pkg: string, file: string, dirs: Map<string, string>) {
 		: file;
 }
 
+async function undoCheck(span: { from: string; to: string }) {
+	const started = performance.now();
+	const undone = await undoneByPush(span.from, span.to);
+	if (undone.length > 0) {
+		console.error(undoMessage(undone));
+	}
+	return done("Undoes no recent work", undone.length === 0, started);
+}
+
 function typeCheck(span: { from: string; to: string }, files: Set<string>) {
 	const started = performance.now();
 	const label = "Type check of the touched packages";
@@ -161,6 +173,8 @@ const range = await pushedRange();
 if (range === null) {
 	process.exit(0);
 }
+// Beside the next git calls: starting git is the slow part on Windows.
+const undoes = undoCheck(range);
 const changed = lines(
 	git(["diff", "--name-only", "--diff-filter=d", range.from, range.to])
 );
@@ -171,6 +185,9 @@ const linted = changed.filter(
 		LINTED.test(path) && !edited.has(path) && existsSync(join(ROOT, path))
 );
 const skipped = changed.filter((path) => LINTED.test(path) && edited.has(path));
+if (!(await undoes)) {
+	process.exit(1); // built on an older tree: the other checks would be wasted
+}
 const results: boolean[] = [];
 
 if (skipped.length > 0) {
