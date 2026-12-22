@@ -66617,7 +66617,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":79}
+						"schema": {"type":"integer","minimum":1,"maximum":80}
 					}
 				],
 				"security": [{"session":[]}],
@@ -66658,7 +66658,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":79}
+						"schema": {"type":"integer","minimum":1,"maximum":80}
 					}
 				],
 				"requestBody": {
@@ -104024,7 +104024,26 @@
 			"post": {
 				"operationId": "post_api_social_patches",
 				"responses": {
-					"201": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"not":{}}}},"description":"Success"},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PATCH_NOTES_ARCHIVED`",
+						"x-error-codes": ["PATCH_NOTES_ARCHIVED"]
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -104045,6 +104064,9 @@
 					}
 				},
 				"tags": ["social"],
+				"summary": "Create a patch note (refused)",
+				"description": "Always refused: patch notes are a read-only archive, and new updates are GitHub releases.",
+				"deprecated": true,
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -104054,31 +104076,6 @@
 						"schema": {"format":"uuid","type":"string"}
 					}
 				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"banner": {"default":"","type":"string","maxLength":2048},
-									"blogId": {
-										"anyOf": [
-											{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},
-											{"type":"string","const":""}
-										]
-									},
-									"content": {"type":"string","minLength":1,"maxLength":100000},
-									"number": {"type":"string","minLength":1,"maxLength":32,"pattern":"^[\\w.-]+$"},
-									"pinned": {"default":false,"type":"boolean"},
-									"title": {"default":"","type":"string","maxLength":200},
-									"visible": {"default":false,"type":"boolean"}
-								},
-								"required": ["content","number"]
-							}
-						}
-					},
-					"required": true
-				},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -104120,7 +104117,26 @@
 			"patch": {
 				"operationId": "patch_api_social_patches_number",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"not":{}}}},"description":"Success"},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PATCH_NOTES_ARCHIVED`",
+						"x-error-codes": ["PATCH_NOTES_ARCHIVED"]
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -104141,6 +104157,9 @@
 					}
 				},
 				"tags": ["social"],
+				"summary": "Edit a patch note (refused)",
+				"description": "Always refused: patch notes are a read-only archive, and new updates are GitHub releases.",
+				"deprecated": true,
 				"parameters": [
 					{
 						"in": "path",
@@ -104156,31 +104175,6 @@
 						"schema": {"format":"uuid","type":"string"}
 					}
 				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"banner": {"default":"","type":"string","maxLength":2048},
-									"blogId": {
-										"anyOf": [
-											{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},
-											{"type":"string","const":""}
-										]
-									},
-									"content": {"type":"string","minLength":1,"maxLength":100000},
-									"number": {"type":"string","minLength":1,"maxLength":32,"pattern":"^[\\w.-]+$"},
-									"pinned": {"default":false,"type":"boolean"},
-									"title": {"default":"","type":"string","maxLength":200},
-									"visible": {"default":false,"type":"boolean"}
-								},
-								"required": ["content","number"]
-							}
-						}
-					},
-					"required": true
-				},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -107680,61 +107674,25 @@
 			"patch": {
 				"operationId": "patch_api_social_staff_patches_number_state",
 				"responses": {
-					"200": {
+					"200": {"content":{"application/json":{"schema":{"not":{}}}},"description":"Success"},
+					"403": {
 						"content": {
 							"application/json": {
 								"schema": {
-									"type": "object",
 									"properties": {
-										"firstPublish": {"type":"boolean"},
-										"item": {
-											"type": "object",
-											"properties": {
-												"announced": {"type":"boolean"},
-												"author": {
-													"anyOf": [
-														{
-															"type": "object",
-															"properties": {"id":{"type":"string"},"name":{"type":"string"}},
-															"required": ["id","name"],
-															"additionalProperties": false
-														},
-														{"type":"null"}
-													]
-												},
-												"href": {"type":"string"},
-												"id": {"type":"string"},
-												"number": {"type":"string"},
-												"pinned": {"type":"boolean"},
-												"publishedAt": {"type":["string","null"]},
-												"publishedBefore": {"type":"boolean"},
-												"state": {"type":"string","enum":["published","draft"]},
-												"title": {"type":"string"},
-												"updatedAt": {"type":["string","null"]},
-												"viewCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
-											},
-											"required": [
-												"announced",
-												"author",
-												"href",
-												"id",
-												"pinned",
-												"publishedAt",
-												"publishedBefore",
-												"state",
-												"title",
-												"updatedAt",
-												"viewCount"
-											],
-											"additionalProperties": false
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
 										}
 									},
-									"required": ["firstPublish","item"],
-									"additionalProperties": false
+									"required": ["error"],
+									"type": "object"
 								}
 							}
 						},
-						"description": "Success"
+						"description": "`PATCH_NOTES_ARCHIVED`",
+						"x-error-codes": ["PATCH_NOTES_ARCHIVED"]
 					},
 					"default": {
 						"content": {
@@ -107756,8 +107714,9 @@
 					}
 				},
 				"tags": ["social"],
-				"summary": "Publish, unpublish, pin or unpin a patch note",
-				"description": "Changes only `visible` and `pinned`; the text is kept. Publishing a draft does what the full edit does on publish: the publish date becomes now, the activity feed post is created when there is none yet, and the Discord announcement goes out once. Unpublishing is how a post is taken down (there is no delete).",
+				"summary": "Publish, unpublish, pin or unpin a patch note (refused)",
+				"description": "Always refused: patch notes are a read-only archive, and new updates are GitHub releases.",
+				"deprecated": true,
 				"parameters": [
 					{
 						"in": "path",
@@ -107773,18 +107732,6 @@
 						"schema": {"format":"uuid","type":"string"}
 					}
 				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {"pinned":{"type":"boolean"},"visible":{"type":"boolean"}},
-								"additionalProperties": false
-							}
-						}
-					},
-					"required": true
-				},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -134621,6 +134568,141 @@
 				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/workshop/submissions/{id}/publish": {
+			"get": {
+				"operationId": "get_api_workshop_submissions_id_publish",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"canRetry": {"type":"boolean"},
+										"exists": {"type":"boolean"},
+										"removing": {"type":"boolean"},
+										"running": {"type":"boolean"},
+										"steps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":["string","null"]},
+													"id": {"type":"string","enum":["check","fastdl","servers","launcher","shop"]},
+													"message": {"type":"string"},
+													"state": {"type":"string","enum":["pending","waiting","done","failed","skipped"]}
+												},
+												"required": ["at","id","message","state"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["canRetry","exists","removing","running","steps"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["workshop"],
+				"summary": "Publishing steps of an accepted item (moderators)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/workshop/submissions/{id}/publish/retry": {
+			"post": {
+				"operationId": "post_api_workshop_submissions_id_publish_retry",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"canRetry": {"type":"boolean"},
+										"exists": {"type":"boolean"},
+										"removing": {"type":"boolean"},
+										"running": {"type":"boolean"},
+										"steps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":["string","null"]},
+													"id": {"type":"string","enum":["check","fastdl","servers","launcher","shop"]},
+													"message": {"type":"string"},
+													"state": {"type":"string","enum":["pending","waiting","done","failed","skipped"]}
+												},
+												"required": ["at","id","message","state"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["canRetry","exists","removing","running","steps"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["workshop"],
+				"summary": "Run the failed publishing steps again (moderators)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/workshop/submissions/{id}/rating": {
