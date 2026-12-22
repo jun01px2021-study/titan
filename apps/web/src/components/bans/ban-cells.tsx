@@ -1,13 +1,14 @@
 import type { PublicBan } from "@hype/contracts/public-bans";
 import { cn } from "@hype/ui/lib/utils";
 
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { banDurationLabel, banHasEnded } from "@/lib/ban-board";
 import { formatDayUtc } from "@/lib/format";
 
-/** The banned player: picture and name, linking to their profile. */
+/** The banned player: picture, name and career level, linking to their profile. */
 export function BanPlayer({
 	ban,
 	words = [],
@@ -31,6 +32,7 @@ export function BanPlayer({
 			<span className="truncate">
 				<Highlight text={player.name || player.steamId} words={words} />
 			</span>
+			<PlayerLevel steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

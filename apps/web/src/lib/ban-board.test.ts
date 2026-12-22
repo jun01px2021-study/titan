@@ -57,28 +57,30 @@ describe("board links and API query", () => {
 	test("defaults stay out of the address", () => {
 		expect(banBoardHref()).toBe("/bans");
 		expect(banBoardHref({ q: "", status: "all" })).toBe("/bans");
-		expect(banBoardHref({ q: "pyro", status: "active" })).toBe(
+		expect<string>(banBoardHref({ q: "pyro", status: "active" })).toBe(
 			"/bans?q=pyro&status=active"
 		);
-		expect(playerBansHref(STEAM_ID)).toBe(`/bans?steamId=${STEAM_ID}`);
+		expect<string>(playerBansHref(STEAM_ID)).toBe(`/bans?steamId=${STEAM_ID}`);
 	});
 
 	test("a filter link starts on the first page", () => {
-		expect(banBoardHref({ page: 4, status: "expired" })).toBe(
+		expect<string>(banBoardHref({ page: 4, status: "expired" })).toBe(
 			"/bans?status=expired"
 		);
 	});
 
 	test("a page link keeps the search and the filters", () => {
 		const view = banBoardView({ q: "pyro", status: "expired" });
-		expect(banBoardPageHref(view, 2)).toBe(
+		expect<string>(banBoardPageHref(view, 2)).toBe(
 			"/bans?page=2&q=pyro&status=expired"
 		);
-		expect(banBoardPageHref(view, 1)).toBe("/bans?q=pyro&status=expired");
+		expect<string>(banBoardPageHref(view, 1)).toBe(
+			"/bans?q=pyro&status=expired"
+		);
 	});
 
 	test("the API query keeps page and limit, drops the defaults", () => {
-		expect(
+		expect<Record<string, unknown>>(
 			banBoardQuery({ page: 2, q: "", status: "all", steamId: STEAM_ID })
 		).toEqual({
 			limit: 25,

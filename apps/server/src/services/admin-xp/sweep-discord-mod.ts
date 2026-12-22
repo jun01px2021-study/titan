@@ -33,10 +33,10 @@ export interface DiscordModSweepOptions {
 }
 
 export interface DiscordModSweepResult {
-	/** Entries whose row was there already. */
-	skipped: number;
 	/** Why nothing was read (status "off" or "unavailable"). */
 	reason?: string;
+	/** Entries whose row was there already. */
+	skipped: number;
 	status: "off" | "ok" | "unavailable";
 	written: number;
 }

@@ -47,7 +47,7 @@ export function useBanWatch(): AccountBan | null {
 	}, [activity, banned, client]);
 
 	// Lifted: everything titan.tf refused meanwhile is asked again.
-	const was = useRef(false);
+	const was = useRef(banned);
 	useEffect(() => {
 		if (was.current && !banned && signedIn) {
 			client.invalidateQueries().catch(() => undefined);

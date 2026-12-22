@@ -35,9 +35,7 @@ const say = (line: string) => console.log(`restore-sourcebans-bans: ${line}`);
 const reachLine = (r: Reach) =>
 	`${r.players} players, ${r.discord} with a linked Discord account, ${r.signedIn} signed in since the lift`;
 
-say(
-	`target ${describeMongoUrl(ENV.DATABASE_URL)}${write ? "" : " (dry run)"}`
-);
+say(`target ${describeMongoUrl(ENV.DATABASE_URL)}${write ? "" : " (dry run)"}`);
 await createDb(ENV, {
 	appName: "hype-restore-sourcebans-bans",
 	autoCreate: false,

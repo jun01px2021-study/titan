@@ -7,8 +7,7 @@ import { open, seriousViolations, watch } from "./helpers";
 
 const screen = (page: Page) =>
 	page.getByRole("heading", { level: 1, name: "You are banned from Titan" });
-const pages = (page: Page) =>
-	page.getByRole("navigation", { name: "Pages" });
+const pages = (page: Page) => page.getByRole("navigation", { name: "Pages" });
 
 for (const theme of ["light", "dark"] as const) {
 	test(`a banned account sees its ban on every page (${theme})`, async ({
