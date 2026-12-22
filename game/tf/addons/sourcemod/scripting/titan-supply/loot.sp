@@ -110,7 +110,8 @@ public void Loot_FrameMedalXp(any userid)
 	}
 	LogMessage("Medal XP: %L +%d XP (%d medals, %d in a row, +%d), score %d, level %d",
 		client, xp, medals, g_iLootMedalCount[client], g_iLootMedalXp[client], score, level);
-	if (mode <= 0)
+	// An answer can come while the player loads the next map: no panel to write to then.
+	if (mode <= 0 || !IsClientInGame(client))
 	{
 		return;
 	}
