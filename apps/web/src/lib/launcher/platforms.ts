@@ -61,7 +61,7 @@ export interface LauncherRelease {
 	version: string;
 }
 
-const OS_LABELS: Record<LauncherOs, string> = {
+export const OS_LABELS: Record<LauncherOs, string> = {
 	darwin: "macOS",
 	linux: "Linux",
 	windows: "Windows",

@@ -1,15 +1,17 @@
 /**
- * The picture of the app in the banner on /downloads: a capture of the
- * installed Titan Desktop window (never a browser preview or drawn art),
- * saved under apps/web/public/launcher and listed here with its pixel size.
- * While it is null the banner shows the Titan mark in its place, so the
- * banner is complete either way.
+ * The picture of the launcher in its banners: a capture of the installed
+ * Titan Launcher's real window, signed out (never a mock-up). It comes from
+ * .github/workflows/launcher-shots.yml (home-dark.png); run it again after the
+ * launcher's look changes and save the new files under the same names in
+ * apps/web/public/launcher.
  */
-export interface LauncherShot {
-	alt: string;
-	height: number;
-	src: string;
-	width: number;
-}
+export const LAUNCHER_SHOT = {
+	height: 760,
+	sizes: "(min-width: 1024px) 850px, 610px",
+	width: 1180,
+	widths: [900, 1700],
+} as const;
 
-export const LAUNCHER_SHOT: LauncherShot | null = null;
+export const launcherShotSrc = (
+	width: (typeof LAUNCHER_SHOT.widths)[number]
+) => `/launcher/home-${width}.webp`;

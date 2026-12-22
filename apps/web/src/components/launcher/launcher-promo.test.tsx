@@ -7,7 +7,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { LauncherBuild, LauncherRelease } from "@/lib/launcher/platforms";
 
 import { LAUNCHER_COPY } from "./launcher-copy";
-import { MainDownload, OtherPlatforms } from "./launcher-download";
+import {
+	LAUNCHER_FILES_ID,
+	LauncherFiles,
+	MainDownload,
+} from "./launcher-download";
 import { LauncherPromoView } from "./launcher-promo-view";
 
 const FILES = "https://downloads.titan.tf/launcher/releases/0.1.0";
@@ -53,13 +57,7 @@ const RELEASE: LauncherRelease = {
 
 /** A disabled control, as an attribute (the button's classes name the state). */
 const DISABLED = /\sdisabled(?:=|\s|>)|aria-disabled="true"/;
-
-/** The list is named by its "Other platforms" label. */
-const LABELLED_LIST =
-	/<span[^>]* id="([^"]+)"[^>]*>Other platforms<\/span><ul aria-labelledby="\1"/;
 const HREF = /<a [^>]*href="([^"]+)"/g;
-/** The main slot with nothing inside. */
-const EMPTY_MAIN = /^<div [^>]*data-launcher-main="none"[^>]*><\/div>$/;
 const UNSIGNED = LAUNCHER_COPY.unsignedWindows.replace("'", "&#x27;");
 const UNNOTARIZED = LAUNCHER_COPY.unnotarizedMac
 	.replace("&", "&amp;")
@@ -69,135 +67,106 @@ const links = (html: string) => [...html.matchAll(HREF)].map((m) => m[1]);
 const count = (html: string, text: string) => html.split(text).length - 1;
 
 describe("LauncherPromoView before hydration (server markup)", () => {
-	test("copy, version, every build in the list with its checks, no main button", () => {
-		const html = renderToStaticMarkup(<LauncherPromoView release={RELEASE} />);
+	const html = renderToStaticMarkup(<LauncherPromoView release={RELEASE} />);
+
+	test("the banner: headline, one line, one button to the Windows installer", () => {
 		expect(html).toContain('data-promo="launcher"');
 		expect(html).toContain(`>${LAUNCHER_COPY.title}</h2>`);
-		expect(html).toContain(">v0.1.0</span>");
 		expect(html).toContain(LAUNCHER_COPY.body.replace("'", "&#x27;"));
-		// The visitor's system is not known yet: the main slot is empty.
-		expect(html).toContain('data-launcher-main="none"');
-		expect(html).not.toContain(LAUNCHER_COPY.button);
-		expect(html).toContain(LAUNCHER_COPY.others);
+		expect(count(html, "data-launcher-main=")).toBe(1);
+		expect(html).toContain('data-launcher-main="file"');
+		expect(html).toContain("Windows installer · v0.1.0 · 8.4 MiB");
+		expect(html).not.toMatch(DISABLED);
+		expect(html.toLowerCase()).not.toContain("coming soon");
+	});
+
+	test("under it every file with its SHA-256, the Windows note once, the docs", () => {
 		// The docs link goes to a page the docs app has (help/downloads.mdx).
 		expect(links(html)).toEqual([
-			"/docs/help/downloads#titan-content",
+			EXE.url,
 			EXE.url,
 			APPIMAGE.url,
 			DEB.url,
+			"/docs/help/downloads#titan-content",
 		]);
 		for (const build of RELEASE.builds) {
 			expect(html).toContain(`title="${build.sha256}"`);
 		}
 		expect(count(html, UNSIGNED)).toBe(1);
-		expect(html).not.toMatch(DISABLED);
-		expect(html.toLowerCase()).not.toContain("coming soon");
 		expect(html).not.toContain("macOS");
+	});
+
+	test("the window is one sized picture, for no screen reader", () => {
+		expect(html).toContain(
+			'srcSet="/launcher/home-900.webp 900w, /launcher/home-1700.webp 1700w"'
+		);
+		expect(count(html, 'alt=""')).toBe(1);
+		expect(html).toContain('width="1180"');
+		expect(html).toContain('height="760"');
+	});
+
+	test("no release yet: the same banner, nothing to click but the folded list", () => {
+		const waiting = renderToStaticMarkup(<LauncherPromoView release={null} />);
+		expect(waiting).toContain(`>${LAUNCHER_COPY.title}</h2>`);
+		expect(waiting).not.toContain("data-launcher-main");
+		expect(waiting).toContain("invisible");
 	});
 });
 
 describe("MainDownload", () => {
-	test("Windows: the button, its build, version, size, SHA-256 and the unsigned line", () => {
+	test("a Mac: the Apple Silicon disk image", () => {
 		const html = renderToStaticMarkup(
 			<MainDownload
-				choice={{
-					others: [APPIMAGE, DEB],
-					picked: EXE,
-					visitor: { arm: false, os: "windows" },
-				}}
-				release={RELEASE}
-			/>
-		);
-		expect(html).toContain('data-launcher-main="button"');
-		expect(html).toContain(`href="${EXE.url}"`);
-		expect(html).toContain(LAUNCHER_COPY.button);
-		expect(html).toContain("Windows installer · v0.1.0 · 8.4 MiB");
-		expect(html).toContain("SHA-256 1a2b3c4d…9f0e");
-		expect(html).toContain(`title="${SHA_EXE}"`);
-		expect(html).toContain(
-			'aria-label="Copy the SHA-256 of the Windows installer"'
-		);
-		expect(html).toContain(UNSIGNED);
-		expect(html).not.toMatch(DISABLED);
-	});
-
-	test("Linux, a build without a size: version only, SHA-256, no Windows line", () => {
-		const html = renderToStaticMarkup(
-			<MainDownload
-				choice={{
-					others: [],
-					picked: DEB,
-					visitor: { arm: false, os: "linux" },
-				}}
-				release={RELEASE}
-			/>
-		);
-		expect(html).toContain("Linux .deb package · v0.1.0<");
-		expect(html).toContain("SHA-256 fedcba98…3210");
-		expect(html).not.toContain(UNSIGNED);
-	});
-
-	test("macOS: the Apple Silicon disk image with the first-open line", () => {
-		const html = renderToStaticMarkup(
-			<MainDownload
-				choice={{
-					others: RELEASE.builds,
-					picked: DMG,
-					visitor: { arm: false, os: "darwin" },
-				}}
+				picked={DMG}
 				release={{ ...RELEASE, builds: [...RELEASE.builds, DMG] }}
 			/>
 		);
-		expect(html).toContain('data-launcher-main="button"');
-		expect(html).toContain(`href="${DMG.url}"`);
+		expect(links(html)).toEqual([DMG.url]);
 		expect(html).toContain("macOS Apple Silicon disk image · v0.1.0 · ");
-		expect(html).toContain(UNNOTARIZED);
-		expect(html).not.toContain(UNSIGNED);
+		expect(html).toContain(LAUNCHER_COPY.button);
 		expect(html).not.toMatch(DISABLED);
 	});
 
-	test.each([
-		["macOS", { arm: false, os: "darwin" as const }],
-		["a phone", { arm: true, os: null }],
-		["ARM Linux", { arm: true, os: "linux" as const }],
-	])("no build for %s: the slot is empty, no sentence", (_label, visitor) => {
+	test("a build without a size: the version only", () => {
 		const html = renderToStaticMarkup(
-			<MainDownload
-				choice={{ others: RELEASE.builds, picked: null, visitor }}
-				release={RELEASE}
-			/>
+			<MainDownload picked={DEB} release={RELEASE} />
 		);
-		expect(html).toMatch(EMPTY_MAIN);
-		expect(html).toContain("max-sm:hidden");
+		expect(html).toContain("Linux .deb package · v0.1.0<");
+	});
+
+	test("no build for this system (a phone): the same button goes to the list", () => {
+		const html = renderToStaticMarkup(
+			<MainDownload picked={null} release={RELEASE} />
+		);
+		expect(html).toContain('data-launcher-main="list"');
+		expect(links(html)).toEqual([`#${LAUNCHER_FILES_ID}`]);
+		expect(html).toContain("Windows, Linux · v0.1.0<");
 	});
 });
 
-describe("OtherPlatforms", () => {
-	test("a labelled list of chips with sizes and SHA-256, in this tab", () => {
-		const html = renderToStaticMarkup(
-			<OtherPlatforms builds={[APPIMAGE, DEB]} />
-		);
+describe("LauncherFiles", () => {
+	const html = renderToStaticMarkup(
+		<LauncherFiles builds={[APPIMAGE, DMG, EXE, DEB]} />
+	);
+
+	test("a list per system, Windows first, chips with sizes, in this tab", () => {
+		expect(links(html)).toEqual([EXE.url, APPIMAGE.url, DEB.url, DMG.url]);
 		expect(html).toContain("Linux AppImage · 88 MiB");
-		expect(html).toContain("Linux .deb package<");
 		expect(html).toContain("SHA-256 01234567…cdef");
-		expect(html).toContain(`title="${DEB.sha256}"`);
-		expect(html).not.toContain(UNSIGNED);
-		expect(html).toMatch(LABELLED_LIST);
+		expect(html).toContain(
+			'aria-label="Copy the SHA-256 of the Windows installer"'
+		);
+		expect(html).toContain(`id="${LAUNCHER_FILES_ID}"`);
 		expect(html).not.toContain('target="_blank"');
 	});
 
-	test("the unsigned line sits with the Windows entry only", () => {
-		const html = renderToStaticMarkup(
-			<OtherPlatforms builds={[EXE, APPIMAGE]} />
+	test("each system's note once, and not again when it stands above", () => {
+		expect(count(html, UNSIGNED)).toBe(1);
+		expect(count(html, UNNOTARIZED)).toBe(1);
+		const noted = renderToStaticMarkup(
+			<LauncherFiles builds={[EXE, DMG]} noted="windows" />
 		);
-		const items = html.split("<li").slice(1);
-		expect(items).toHaveLength(2);
-		expect(items[0]).toContain("Windows installer");
-		expect(items[0]).toContain(UNSIGNED);
-		expect(items[1]).not.toContain(UNSIGNED);
-	});
-
-	test("nothing left: no list", () => {
-		expect(renderToStaticMarkup(<OtherPlatforms builds={[]} />)).toBe("");
+		expect(noted).not.toContain(UNSIGNED);
+		expect(noted).toContain(UNNOTARIZED);
 	});
 });
