@@ -301,11 +301,12 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	menu.AddItem("", text, ITEMDRAW_DISABLED);
 
 	int timeLimit = detail.GetInt("timeLimit");
-	char end[32], due[32], line[256];
-	FormatTime(end, sizeof(end), "%a %I:%M %p", GetTime() + timeLimit);
+	char end[32], due[32], zone[16], line[256];
+	int zoneOffset = Titan_PlayerZone(client, zone, sizeof(zone));
+	Titan_FormatZoneWeekdayTime(GetTime() + timeLimit, zoneOffset, end, sizeof(end));
 	Objective_TimeToString(timeLimit, due, sizeof(due));
 	bool busy = g_Contract[client].active;
-	Format(line, sizeof(line), "Activate Contract%s\n   Due %s if taken now\n   (%s to finish)\n \n   *based on the server local time", busy ? " (already on a contract!)" : "", end, due);
+	Format(line, sizeof(line), "Activate Contract%s\n   Due %s %s if taken now\n   (%s to finish)", busy ? " (already on a contract!)" : "", end, zone, due);
 	char info[72];
 	Format(info, sizeof(info), "%s|%s", g_sDetailContract[client], offerId);
 	menu.AddItem(info, line, busy ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);

@@ -327,8 +327,8 @@ static void Today_Render(int client, JSONObject feed)
 	JSONObject events = feed != null ? view_as<JSONObject>(feed.Get("events")) : null;
 	if (events != null)
 	{
-		Today_EventLines(events, "active", websiteNow, sizeof(websiteNow));
-		Today_EventLines(events, "upcoming", websiteSoon, sizeof(websiteSoon));
+		Today_EventLines(client, events, "active", websiteNow, sizeof(websiteNow));
+		Today_EventLines(client, events, "upcoming", websiteSoon, sizeof(websiteSoon));
 		delete events;
 	}
 	Events_BuildText(client, Category_HappeningNow, boosts, sizeof(boosts));
@@ -420,23 +420,24 @@ static int Today_NextWeekly(JSONObject feed, char[] out, int maxlen)
 	return hours;
 }
 
-/** "\n  Title (start - end)" lines of the today feed's events. */
-static void Today_EventLines(JSONObject events, const char[] key, char[] out, int maxlen)
+/** "\n  Title (1 Dec - 3 Dec SGT)" lines of the today feed's events. */
+static void Today_EventLines(int client, JSONObject events, const char[] key, char[] out, int maxlen)
 {
 	JSONArray list = view_as<JSONArray>(events.Get(key));
 	if (list == null)
 	{
 		return;
 	}
-	char title[96], start[24], end[24];
+	char title[96], start[24], end[24], zone[16];
+	int offset = Titan_PlayerZone(client, zone, sizeof(zone));
 	for (int i = 0; i < list.Length && i < 5; i++)
 	{
 		JSONObject e = view_as<JSONObject>(list.Get(i));
 		e.GetString("title", title, sizeof(title));
 		TitanAPI_SanitizeRemoteText(title, sizeof(title));
-		Titan_FormatUtcDay(e.GetInt("startAt"), start, sizeof(start));
-		Titan_FormatUtcDay(e.GetInt("endAt"), end, sizeof(end));
-		Format(out, maxlen, "%s\n  %s (%s - %s)", out, title, start, end);
+		Titan_FormatZoneDay(e.GetInt("startAt"), offset, start, sizeof(start));
+		Titan_FormatZoneDay(e.GetInt("endAt"), offset, end, sizeof(end));
+		Format(out, maxlen, "%s\n  %s (%s - %s %s)", out, title, start, end, zone);
 		delete e;
 	}
 	delete list;

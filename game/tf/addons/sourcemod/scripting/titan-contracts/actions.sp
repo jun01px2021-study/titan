@@ -59,9 +59,12 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 /** Why `contracts.accept` refused (codes: packages/game-contract contractsAccept, player-contracts gates). */
 static void Actions_AcceptRefused(int client, const char[] code)
 {
+	char zone[16], reset[48];
+	int zoneOffset = Titan_PlayerZone(client, zone, sizeof(zone));
+	Titan_FormatZoneReset(GetTime(), zoneOffset, zone, reset, sizeof(reset));
 	if (StrEqual(code, "OFFER_GONE"))
 	{
-		Titan_PrintToChat(client, "Every copy of this contract has been taken. The board restocks at 00:00 UTC.");
+		Titan_PrintToChat(client, "Every copy of this contract has been taken. The board restocks at %s.", reset);
 	}
 	else if (StrEqual(code, "CONTRACT_DISABLED"))
 	{
@@ -73,7 +76,7 @@ static void Actions_AcceptRefused(int client, const char[] code)
 	}
 	else if (StrEqual(code, "SIDE_LIMIT"))
 	{
-		Titan_PrintToChat(client, "You have used all of today's side contracts. The count starts again at 00:00 UTC.");
+		Titan_PrintToChat(client, "You have used all of today's side contracts. The count starts again at %s.", reset);
 	}
 	else if (StrEqual(code, "OWN_CONTRACT"))
 	{

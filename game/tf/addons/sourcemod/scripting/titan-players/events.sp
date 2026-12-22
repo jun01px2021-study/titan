@@ -111,9 +111,10 @@ public void OnEventsList(int status, JSON body, const char[] error, any userid)
 }
 
 /** The website events of the category (live for Happening Now, not started for Upcoming), "web:<id>" items. */
-static void Events_AddWebsiteItems(Menu menu, EventCategory category, JSONArray website)
+static void Events_AddWebsiteItems(int client, Menu menu, EventCategory category, JSONArray website)
 {
-	char title[128], id[48], start[32], end[32], line[192];
+	char title[128], id[48], start[32], end[32], line[224], zone[16];
+	int offset = Titan_PlayerZone(client, zone, sizeof(zone));
 	int now = GetTime();
 	for (int i = 0; i < website.Length; i++)
 	{
@@ -125,8 +126,8 @@ static void Events_AddWebsiteItems(Menu menu, EventCategory category, JSONArray 
 			e.GetString("title", title, sizeof(title));
 			e.GetString("id", id, sizeof(id));
 			TitanAPI_SanitizeRemoteText(title, sizeof(title));
-			Titan_FormatUtcShort(startAt, start, sizeof(start));
-			Titan_FormatUtcShort(e.GetInt("endAt"), end, sizeof(end));
+			Titan_FormatZoneShort(startAt, offset, zone, start, sizeof(start));
+			Titan_FormatZoneShort(e.GetInt("endAt"), offset, zone, end, sizeof(end));
 			Format(line, sizeof(line), "%s (%s - %s)", title, start, end);
 			Format(id, sizeof(id), "web:%s", id);
 			menu.AddItem(id, line);
@@ -142,7 +143,7 @@ static void Events_ShowList(int client, JSONArray website)
 	Titan_MenuTitle(menu, "%s\n \n", g_sCategoryTitles[view_as<int>(category)]);
 	if (website != null)
 	{
-		Events_AddWebsiteItems(menu, category, website);
+		Events_AddWebsiteItems(client, menu, category, website);
 	}
 	ArrayList labels = new ArrayList(ByteCountToCells(128));
 	ArrayList keys = new ArrayList(ByteCountToCells(48));

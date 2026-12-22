@@ -124,9 +124,9 @@ static bool Bans_KickIfActive(int client)
 	}
 	else
 	{
-		// Worked out from the timestamp: FormatTime() prints the game box's own zone.
-		char when[48];
-		Titan_FormatUtcDateTime(expiresAt, when, sizeof(when));
+		char when[48], zone[16];
+		int offset = Titan_PlayerZone(client, zone, sizeof(zone));
+		Titan_FormatZoneDateTime(expiresAt, offset, zone, when, sizeof(when));
 		Format(until, sizeof(until), "until %s", when);
 	}
 	KickClient(client, "You are banned from Titan%s (%s): %s. Appeal at titan.tf/support", scope, until, reason[0] != '\0' ? reason : "no reason given");

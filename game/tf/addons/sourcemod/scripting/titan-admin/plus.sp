@@ -34,10 +34,11 @@ static void Plus_Remind(int client)
 	}
 	int expiresAt;
 	bool hasExpiry = TitanAPI_GetInt(client, "profile.plus.expiresAt", expiresAt) && expiresAt > 0;
-	char date[32];
+	char date[48], zone[16];
 	if (hasExpiry)
 	{
-		Titan_FormatUtcDate(expiresAt, date, sizeof(date));
+		int offset = Titan_PlayerZone(client, zone, sizeof(zone));
+		Titan_FormatZoneDateTime(expiresAt, offset, zone, date, sizeof(date));
 	}
 	if (active && !hasExpiry)
 	{

@@ -36,6 +36,7 @@
 #include <titan/common/entity>
 #include <titan/common/chat>
 #include <titan/common/loading>
+#include <titan/common/zone>
 #include <titan/perf>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>

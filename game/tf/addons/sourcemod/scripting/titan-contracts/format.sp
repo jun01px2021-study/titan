@@ -82,17 +82,19 @@ int Format_SecondsToFinish(int client)
 }
 
 /**
- * "Expected Mon 01:00 PM (due Tue 03:00 AM)", "Behind pace (due ...)" when
+ * "Expected Mon 1:00 PM (due Tue 3:00 AM SGT)", "Behind pace (due ...)" when
  * the pace would miss the deadline, "Due ..." before there is a pace, or the
- * due time alone once overdue. Times are the game server's local time.
+ * due time alone once overdue. Times are in the player's own zone (#960).
  */
 void Format_Expected(int client, bool overdue, bool withPrefix, char[] out, int maxlen)
 {
-	char finish[32], due[32];
+	char finish[32], due[32], zone[16];
+	int zoneOffset = Titan_PlayerZone(client, zone, sizeof(zone));
 	int now = GetTime();
 	int offset = Contracts_Now() - now; // API clock vs server clock
 	int deadline = g_Contract[client].deadline - offset;
-	FormatTime(due, sizeof(due), "%a %I:%M %p", deadline);
+	Titan_FormatZoneWeekdayTime(deadline, zoneOffset, due, sizeof(due));
+	Format(due, sizeof(due), "%s %s", due, zone);
 	if (overdue)
 	{
 		strcopy(out, maxlen, due);
@@ -109,7 +111,7 @@ void Format_Expected(int client, bool overdue, bool withPrefix, char[] out, int 
 	}
 	else
 	{
-		FormatTime(finish, sizeof(finish), "%a %I:%M %p", now + toFinish);
+		Titan_FormatZoneWeekdayTime(now + toFinish, zoneOffset, finish, sizeof(finish));
 		Format(out, maxlen, withPrefix ? "Expected %s (due %s)" : "%s (due %s)", finish, due);
 	}
 }
