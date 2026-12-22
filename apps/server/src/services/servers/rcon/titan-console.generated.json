@@ -265,6 +265,12 @@
 			"plugin": "titan-admin"
 		},
 		{
+			"args": "[minutes]",
+			"description": "sm_extendvote [minutes] - start a vote to extend the current map",
+			"name": "sm_extendvote",
+			"plugin": "titan-admin"
+		},
+		{
 			"args": "",
 			"description": "Print a fake item found message",
 			"name": "sm_fakeitem",
@@ -507,6 +513,30 @@
 			"min": "0",
 			"name": "titan_content_distributor",
 			"plugin": "titan-content"
+		},
+		{
+			"default": "255 215 0 255",
+			"description": "Glow colour of supply drops, chests, faucets, vaults, fragments, item drops and oddities (red green blue alpha, 0 to 255 each)",
+			"max": null,
+			"min": null,
+			"name": "titan_supply_glow_color",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "1500",
+			"description": "Distance in units from which a player sees the glow of loot on the ground, also through walls; 0 shows it only while they aim at it",
+			"max": null,
+			"min": "0",
+			"name": "titan_supply_glow_distance",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "5.0",
+			"description": "Seconds a player waits after picking up a supply drop fragment before they can pick up another one; 0 turns the wait off",
+			"max": "60",
+			"min": "0",
+			"name": "titan_supply_fragment_cooldown",
+			"plugin": "titan-supply"
 		},
 		{
 			"default": "https://titan.tf",
@@ -1674,6 +1704,22 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_anticheat_ban_ip",
+			"plugin": "titan-admin"
+		},
+		{
+			"default": "15",
+			"description": "Minutes that a passed sm_extendvote adds to the map's time limit, when staff name no other number",
+			"max": "120",
+			"min": "1",
+			"name": "titan_extend_vote_minutes",
+			"plugin": "titan-admin"
+		},
+		{
+			"default": "0.6",
+			"description": "Share of yes votes, of those who voted, that sm_extendvote needs to pass",
+			"max": "1",
+			"min": "0",
+			"name": "titan_extend_vote_percent",
 			"plugin": "titan-admin"
 		},
 		{

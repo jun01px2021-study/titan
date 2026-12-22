@@ -1116,6 +1116,12 @@
 		"description": "sm_warn <target> <reason> - warn a player. Staff only (admin flag b)."
 	},
 	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_extendvote [minutes]",
+		"description": "sm_extendvote [minutes] - start a vote to extend the current map. Staff only (admin flag b)."
+	},
+	{
 		"alias": "!tag",
 		"category": "Titan+",
 		"command": "!t",

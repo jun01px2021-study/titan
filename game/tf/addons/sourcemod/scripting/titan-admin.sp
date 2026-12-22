@@ -20,6 +20,7 @@
 //   seconds, for admin XP (#1164, presence.sp);
 // - Titan+ expiry reminder at round end (legacy role.sp);
 // - admin commands of legacy titan/admin/* and sm_hiddenurl;
+// - `sm_extendvote` starts a vote to extend the map (#176, extend.sp);
 // - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
 //   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135).
 //
@@ -59,6 +60,7 @@
 #include "titan-admin/plus.sp"
 #include "titan-admin/commands.sp"
 #include "titan-admin/warn.sp"
+#include "titan-admin/extend.sp"
 #include "titan-admin/presence.sp"
 #include "titan-admin/rtdguard.sp"
 #if defined TITAN_LIVETEST
@@ -78,6 +80,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	RtdGuard_AskPluginLoad();
+	Extend_AskPluginLoad();
 	return APLRes_Success;
 }
 
@@ -90,6 +93,7 @@ public void OnPluginStart()
 	Plus_Init();
 	AdminCommands_Init();
 	Warn_Init();
+	Extend_Init();
 	Presence_Init();
 	RtdGuard_Init();
 #if defined TITAN_LIVETEST
