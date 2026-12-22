@@ -5,6 +5,7 @@
 export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-admin": "Administration",
 	"titan-api": "Game API",
+	"titan-autoplay": "AFK autoplay",
 	"titan-battlepass": "Battle pass",
 	"titan-bounty": "Bounties",
 	"titan-casino": "In-game casino",

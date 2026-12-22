@@ -42,6 +42,7 @@
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
 #include <titan/afk>
+#include <titan/autoplay>
 #include <tf2attributes>
 #include <titan/items>
 #define REQUIRE_PLUGIN

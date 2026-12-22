@@ -5,7 +5,9 @@
 // the same state by hand; moving, shooting or `!afk` again clears it.
 // The AFK emote sprite of the legacy code belonged to the cosmetic effects
 // (Store_CreateEmote, items domain) and is not drawn here. In arena modes an AFK
-// player also sits out in spectator (arena_afk.sp, #1210).
+// player also sits out in spectator (arena_afk.sp, #1210). While the server
+// plays for an AFK player (titan-autoplay, #1417) the keys are the bot's: they
+// never count as being back, and titan-autoplay reports the real return.
 
 #define AFK_PREFIX "AFK | "
 /** Input ignored this long after `!afk` (keys still held while typing it). */
@@ -164,7 +166,7 @@ public void Hook_SpawnRoomLeave(int entity, int other)
 public void Event_IdleSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && g_bIdle[client] && g_bInSpawn[client] && Players_IsNormalMode())
+	if (client > 0 && g_bIdle[client] && g_bInSpawn[client] && Players_IsNormalMode() && !TitanAutoplay_Is(client))
 	{
 		SetEntProp(client, Prop_Data, "m_takedamage", 0, 1);
 	}
@@ -181,7 +183,8 @@ public void IdleSys_OnClientIdle(int client)
 
 public void IdleSys_OnClientReturn(int client, int time)
 {
-	if (Players_IsHuman(client))
+	// the bot's own keys look like a return to the idle system
+	if (Players_IsHuman(client) && !TitanAutoplay_Is(client))
 	{
 		Idle_SetBack(client);
 	}
@@ -210,7 +213,8 @@ public Action Command_Afk(int client, int args)
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if (g_bManualAfk[client] && (buttons & AFK_MOVE_BUTTONS) != 0
-		&& GetEngineTime() - g_flManualAfkAt[client] > AFK_MANUAL_GRACE)
+		&& GetEngineTime() - g_flManualAfkAt[client] > AFK_MANUAL_GRACE
+		&& !TitanAutoplay_Is(client))
 	{
 		Idle_SetBack(client);
 		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
@@ -229,7 +233,7 @@ static void Idle_SetAway(int client)
 		Format(name, sizeof(name), "%s%s", AFK_PREFIX, name);
 		SetClientName(client, name);
 	}
-	if (g_bInSpawn[client] && Players_IsNormalMode() && IsPlayerAlive(client))
+	if (g_bInSpawn[client] && Players_IsNormalMode() && IsPlayerAlive(client) && !TitanAutoplay_Is(client))
 	{
 		SetEntProp(client, Prop_Data, "m_takedamage", 0, 1);
 	}

@@ -1,0 +1,290 @@
+// titan-autoplay: turns goal, route and class work into the keys of one tick.
+
+#define DRIVE_TURN 9.0        // most degrees of turn per tick
+#define DRIVE_SPEED 450.0
+
+enum struct Walk
+{
+	float aim[3];       // view angles the bot has now
+	float checkAt;      // when progress is measured next
+	float checkPos[3];
+	int stuck;          // measurements in a row without progress
+	float dodgeUntil;   // walks sideways until then
+	float dodgeDir;
+	float jumpUntil;
+	float strafeAt;
+	float strafeDir;
+}
+
+Walk g_Walk[MAXPLAYERS + 1];
+
+// Trial numbers.
+int g_iStuckCount;
+
+void Drive_Reset(int client)
+{
+	float angles[3];
+	if (IsClientInGame(client))
+	{
+		GetClientEyeAngles(client, angles);
+	}
+	g_Walk[client].aim = angles;
+	g_Walk[client].checkAt = GetGameTime() + 0.6;
+	g_Walk[client].stuck = 0;
+	g_Walk[client].dodgeUntil = 0.0;
+	g_Walk[client].jumpUntil = 0.0;
+	g_Walk[client].strafeAt = 0.0;
+	g_Walk[client].strafeDir = 1.0;
+	Nav_Forget(client);
+	g_Route[client].nextAsk = 0.0;
+	Sense_Reset(client);
+	Goal_Reset(client);
+	Class_Reset(client);
+}
+
+/** Turns part of the way to `want`; returns how many degrees are left. */
+static float Drive_Turn(int client, const float want[3])
+{
+	float left = 0.0;
+	for (int k = 0; k < 2; k++)
+	{
+		float diff = AngleDiff(want[k], g_Walk[client].aim[k]);
+		float step = diff * 0.3;
+		if (step > DRIVE_TURN)
+		{
+			step = DRIVE_TURN;
+		}
+		else if (step < -DRIVE_TURN)
+		{
+			step = -DRIVE_TURN;
+		}
+		g_Walk[client].aim[k] = AngleDiff(g_Walk[client].aim[k] + step, 0.0);
+		diff = FloatAbs(diff - step);
+		left = diff > left ? diff : left;
+	}
+	if (g_Walk[client].aim[0] > 89.0)
+	{
+		g_Walk[client].aim[0] = 89.0;
+	}
+	else if (g_Walk[client].aim[0] < -89.0)
+	{
+		g_Walk[client].aim[0] = -89.0;
+	}
+	return left;
+}
+
+/** `a` minus `b` in degrees, -180 to 180. */
+static float AngleDiff(float a, float b)
+{
+	float diff = a - b;
+	while (diff > 180.0)
+	{
+		diff -= 360.0;
+	}
+	while (diff < -180.0)
+	{
+		diff += 360.0;
+	}
+	return diff;
+}
+
+/** Where to step now: along the route, or straight ahead when that is all there is. */
+static bool Drive_Step(int client, const float origin[3], float step[3], int &how)
+{
+	how = 0;
+	if (g_Goal[client].kind == Goal_None)
+	{
+		return false;
+	}
+	float goal[3];
+	goal = g_Goal[client].pos;
+	float dist = GetVectorDistance(origin, goal);
+	if (dist <= g_Goal[client].radius || (dist < g_Goal[client].radius + 40.0 && FloatAbs(goal[2] - origin[2]) < 40.0
+		&& SquareRoot(Pow(goal[0] - origin[0], 2.0) + Pow(goal[1] - origin[1], 2.0)) <= g_Goal[client].radius))
+	{
+		return false;
+	}
+	bool moved = GetVectorDistance(g_Route[client].goal, goal) > (dist > 1500.0 ? 400.0 : 120.0);
+	if (g_Route[client].len == 0 || moved)
+	{
+		Nav_Ask(client, origin, goal);
+	}
+	if (Nav_Next(client, origin, step, how))
+	{
+		return true;
+	}
+	// No route: near the goal walk straight at it.
+	if (dist < 300.0 || Nav_Areas() == 0)
+	{
+		step = goal;
+		return true;
+	}
+	return false;
+}
+
+/** Standing still while it wants to walk: jump, then sidestep, then a new route, then a new goal. */
+static void Drive_Unstick(int client, const float origin[3], bool walking)
+{
+	float now = GetGameTime();
+	if (now < g_Walk[client].checkAt)
+	{
+		return;
+	}
+	bool still = walking && GetVectorDistance(origin, g_Walk[client].checkPos) < 35.0;
+	g_Walk[client].checkAt = now + 0.5;
+	g_Walk[client].checkPos = origin;
+	if (!still)
+	{
+		g_Walk[client].stuck = 0;
+		return;
+	}
+	g_iStuckCount++;
+	g_Walk[client].stuck++;
+	g_Walk[client].jumpUntil = now + 0.1;
+	if (g_Walk[client].stuck >= 2)
+	{
+		g_Walk[client].dodgeUntil = now + 0.4;
+		g_Walk[client].dodgeDir = GetURandomFloat() < 0.5 ? -1.0 : 1.0;
+	}
+	if (g_Walk[client].stuck == 4)
+	{
+		Nav_Forget(client);
+		g_Route[client].nextAsk = 0.0;
+	}
+	else if (g_Walk[client].stuck >= 10)
+	{
+		g_Walk[client].stuck = 0;
+		Goal_Shun(client);
+		Nav_Forget(client);
+	}
+}
+
+/** One tick of play: overwrites the keys, the view and the movement of the command. */
+void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int mouse[2])
+{
+	float now = GetGameTime();
+	float origin[3], eye[3];
+	GetClientAbsOrigin(client, origin);
+	GetClientEyePosition(client, eye);
+
+	Sense_Look(client, eye, g_Walk[client].aim);
+	Goal_Pick(client, origin);
+
+	Act act;
+	Class_Act(client, origin, eye, act);
+
+	float step[3], dir[3];
+	int how;
+	bool walking = Drive_Step(client, origin, step, how);
+	bool fighting = g_Sight[client].visible;
+	int enemy = EntRefToEntIndex(g_Sight[client].enemy);
+	if (fighting && act.near > 0.0 && enemy > 0 && g_Goal[client].kind != Goal_Health && g_Goal[client].kind != Goal_Cart
+		&& g_Goal[client].kind != Goal_Flag && g_Sight[client].dist > act.near && g_Sight[client].dist < 700.0)
+	{
+		GetEntPropVector(enemy, Prop_Data, "m_vecAbsOrigin", step); // in sight, so straight at it
+		walking = true;
+		how = 0;
+	}
+	if (walking)
+	{
+		MakeVectorFromPoints(origin, step, dir);
+	}
+
+	// View: the enemy or the job, else along the way.
+	float want[3];
+	if (act.look && act.useAngles)
+	{
+		want = act.angles;
+	}
+	else if (act.look)
+	{
+		float to[3];
+		MakeVectorFromPoints(eye, act.at, to);
+		GetVectorAngles(to, want);
+	}
+	else if (walking)
+	{
+		GetVectorAngles(dir, want);
+		want[0] = how == NAV_HOW_LADDER_UP ? -40.0 : 0.0;
+	}
+	else
+	{
+		want = g_Walk[client].aim;
+		want[0] = 0.0;
+	}
+	float left = Drive_Turn(client, want);
+
+	int keys = act.buttons;
+	if (act.fire != 0 && left <= act.cone)
+	{
+		keys |= act.fire;
+	}
+
+	// Movement in the world, then turned into forward and side for this view.
+	float move[3];
+	if (walking)
+	{
+		dir[2] = 0.0;
+		NormalizeVector(dir, move);
+	}
+	if (fighting && !(act.useAngles && act.look))
+	{
+		// Sidestep in a fight, slower to follow and harder to hit.
+		if (now >= g_Walk[client].strafeAt)
+		{
+			g_Walk[client].strafeAt = now + 0.5 + GetURandomFloat() * 0.9;
+			g_Walk[client].strafeDir = GetURandomFloat() < 0.5 ? -1.0 : 1.0;
+		}
+		float yaw = DegToRad(g_Walk[client].aim[1]);
+		float share = walking ? 0.5 : 0.8;
+		move[0] += Sine(yaw) * g_Walk[client].strafeDir * share;
+		move[1] -= Cosine(yaw) * g_Walk[client].strafeDir * share;
+	}
+	if (now < g_Walk[client].dodgeUntil)
+	{
+		float x = move[0];
+		move[0] = move[0] * 0.3 - move[1] * g_Walk[client].dodgeDir;
+		move[1] = move[1] * 0.3 + x * g_Walk[client].dodgeDir;
+	}
+	NormalizeVector(move, move);
+	float yawNow = DegToRad(g_Walk[client].aim[1]);
+	vel[0] = (move[0] * Cosine(yawNow) + move[1] * Sine(yawNow)) * DRIVE_SPEED;
+	vel[1] = (move[0] * Sine(yawNow) - move[1] * Cosine(yawNow)) * DRIVE_SPEED;
+	vel[2] = 0.0;
+	if (vel[0] > 50.0)
+	{
+		keys |= IN_FORWARD;
+	}
+	else if (vel[0] < -50.0)
+	{
+		keys |= IN_BACK;
+	}
+
+	Drive_Unstick(client, origin, walking);
+	bool ground = (GetEntityFlags(client) & FL_ONGROUND) != 0;
+	if (walking && (how & 15) == NAV_HOW_JUMP && ground)
+	{
+		float dx = step[0] - origin[0], dy = step[1] - origin[1];
+		if (dx * dx + dy * dy < 90.0 * 90.0 && step[2] - origin[2] > 18.0)
+		{
+			g_Walk[client].jumpUntil = now + 0.05;
+		}
+	}
+	if (now < g_Walk[client].jumpUntil && ground)
+	{
+		keys |= IN_JUMP;
+	}
+	if ((how & NAV_HOW_CROUCH) != 0 || (!ground && now < g_Walk[client].jumpUntil + 0.5 && g_Walk[client].jumpUntil > 0.0))
+	{
+		keys |= IN_DUCK; // crouch areas, and the legs up in a jump
+	}
+
+	buttons = keys;
+	impulse = 0;
+	mouse[0] = 0;
+	mouse[1] = 0;
+	angles[0] = g_Walk[client].aim[0];
+	angles[1] = g_Walk[client].aim[1];
+	angles[2] = 0.0;
+	weapon = act.weapon > MaxClients && act.weapon != GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") ? act.weapon : 0;
+}
