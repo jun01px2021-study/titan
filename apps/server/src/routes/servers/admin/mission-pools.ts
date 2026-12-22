@@ -9,6 +9,7 @@ import {
 	MISSION_POOL_ENTRIES_MAX,
 	MISSION_POOL_NAME_MAX,
 	MISSION_SOURCES,
+	MISSION_WARNING_KINDS,
 	MISSION_WEIGHT_MAX,
 } from "@hype/contracts/staff-mission-pools";
 import { type Context, Hono } from "hono";
@@ -34,8 +35,9 @@ import {
 	restoreMissionPool,
 	saveMissionPool,
 } from "../../../services/servers/mission-pools";
+import { checkMissionPool } from "../../../services/servers/mission-pools/check";
 import { serverMissionList } from "../../../services/servers/mission-pools/final";
-import { allMissions } from "../../../services/servers/mission-pools/lookup";
+import { listedMissions } from "../../../services/servers/mission-pools/lookup";
 import {
 	MISSION_POOL_CHANGED,
 	MISSION_POOL_IN_USE,
@@ -79,6 +81,17 @@ const missionShape = {
 	tier: z.enum(MISSION_TIERS),
 	waves: z.number().int(),
 };
+const listedMission = z.object({
+	...missionShape,
+	maker: z.string().nullable(),
+});
+const warnings = z.array(
+	z.object({
+		kind: z.enum(MISSION_WARNING_KINDS),
+		map: z.string(),
+		text: z.string(),
+	})
+);
 const summaryResponse = z.object({
 	description: z.string(),
 	entryCount: z.number().int(),
@@ -117,6 +130,19 @@ const targetsResponse = z.object({
 	),
 });
 const finalResponse = z.object({
+	load: z
+		.object({
+			at: z.string(),
+			current: z.boolean(),
+			installedOff: z.number().int(),
+			map: z.string(),
+			missing: z.array(z.string()),
+			missingCount: z.number().int(),
+			offered: z.number().int(),
+			playable: z.number().int(),
+			rafmod: z.boolean(),
+		})
+		.nullable(),
 	maps: z.array(z.string()).nullable(),
 	missions: z.array(
 		z.object({
@@ -128,9 +154,7 @@ const finalResponse = z.object({
 	),
 	nothingOn: z.array(z.string()),
 	serverId: z.string(),
-	warnings: z.array(
-		z.object({ kind: z.literal("map"), map: z.string(), text: z.string() })
-	),
+	warnings,
 });
 const versionsResponse = z.object({
 	items: z.array(
@@ -142,6 +166,13 @@ const versionsResponse = z.object({
 		})
 	),
 });
+
+/** Where a pool plays. */
+const placesShape = {
+	forAll: z.boolean(),
+	serverIds: z.array(objectId).max(200),
+	templateIds: z.array(objectId).max(100),
+};
 
 /** The staff log row of a save, written in its transaction. */
 const logAs =
@@ -159,11 +190,11 @@ export const missionPoolRoutes = new Hono<AppEnv>()
 	.get(
 		"/missions",
 		describe({
-			response: z.object({ items: z.array(z.object(missionShape)) }),
+			response: z.object({ items: z.array(listedMission) }),
 			summary: "Every Mann vs. Machine mission the game servers can play",
 		}),
 		requireRole("mod"),
-		async (c) => c.json({ items: await allMissions() })
+		async (c) => c.json({ items: await listedMissions() })
 	)
 	.get(
 		"/mission-pools",
@@ -213,6 +244,21 @@ export const missionPoolRoutes = new Hono<AppEnv>()
 		),
 		async (c) =>
 			c.json(await createMissionPool(c.req.valid("json"), logAs(c)), 201)
+	)
+	.post(
+		"/mission-pools/check",
+		describe({
+			response: z.object({ warnings }),
+			summary: "What a mission pool would do wrong, before it is saved",
+		}),
+		requireRole("admin"),
+		idempotent(),
+		validate(
+			"json",
+			z.object({ ...placesShape, entries, poolId: objectId.optional() })
+		),
+		// Changes nothing, so it writes no staff log row (lib/staff-audit.ts).
+		async (c) => c.json(await checkMissionPool(c.req.valid("json")))
 	)
 	.get(
 		"/mission-pools/:id",
@@ -276,14 +322,7 @@ export const missionPoolRoutes = new Hono<AppEnv>()
 		requireRole("admin"),
 		idempotent(),
 		validate("param", idParam),
-		validate(
-			"json",
-			z.object({
-				forAll: z.boolean(),
-				serverIds: z.array(objectId).max(200),
-				templateIds: z.array(objectId).max(100),
-			})
-		),
+		validate("json", z.object(placesShape)),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			await setMissionPoolTargets(

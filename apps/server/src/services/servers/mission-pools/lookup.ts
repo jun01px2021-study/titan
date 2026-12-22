@@ -7,6 +7,7 @@ import {
 	type PoolMission,
 } from "@hype/contracts/staff-map-pools";
 import type {
+	ListedMission,
 	MissionPoolContent,
 	MissionPoolEntry,
 	MissionSource,
@@ -21,6 +22,7 @@ import {
 	ServerTemplateModel,
 } from "@hype/db";
 
+import { loadProfileCards } from "../../core/user-cards";
 import { POOL_MISSIONS, parseMissions } from "../map-pools/catalog";
 import archive from "./missions-archive.json";
 import type { MissionLayer } from "./resolve";
@@ -109,6 +111,34 @@ export async function allMissions(session?: Session): Promise<ServerMission[]> {
 		.session(session ?? null)
 		.lean<ServerMissionDoc[]>();
 	return [...SHIPPED_MISSIONS, ...docs.map(toServerMission)];
+}
+
+/**
+ * Names of the players who made these missions, by user id. A player without a
+ * profile or a name is not in it.
+ */
+export async function makerNames(
+	missions: readonly ServerMission[]
+): Promise<Map<string, string>> {
+	const cards = await loadProfileCards(
+		missions.map((mission) => mission.makerId),
+		{ by: "userId" }
+	);
+	return new Map(
+		[...cards]
+			.map(([id, card]): [string, string] => [id, card.name.trim()])
+			.filter(([, name]) => name !== "")
+	);
+}
+
+/** The global mission list for staff, with who made each mission. */
+export async function listedMissions(): Promise<ListedMission[]> {
+	const missions = await allMissions();
+	const makers = await makerNames(missions);
+	return missions.map((mission) => ({
+		...mission,
+		maker: makers.get(mission.makerId ?? "") ?? null,
+	}));
 }
 
 export const allMissionPools = (session?: Session): Promise<MissionPoolDoc[]> =>

@@ -7,15 +7,20 @@
 // really is "Wave n/41" in game. A survival or endless mission is one long
 // wave, so the menu says "Survival" or "Endless" there instead of "1 wave"
 // (#1310). A popfile with no wave at all (a templates file) is no mission.
+// A mission made on titan.tf shows the name staff gave it and its maker (#1488).
 
 #define MISSION_WAVES    0 // a mission of `waves` waves
 #define MISSION_SURVIVAL 1 // one long wave of robots until it's beaten ("survival" in the name)
 #define MISSION_ENDLESS  2 // TF2's endless mode (IsEndless 1), or "endless" in the name
 
+/** Bytes of a mission's name in menus, votes and chat, with or without its maker. */
+#define MISSION_LABEL_LEN 96
+
 enum struct MissionEntry
 {
 	char name[PLATFORM_MAX_PATH]; // popfile without ".pop", in its own spelling
-	char label[64];
+	char label[MISSION_LABEL_LEN];
+	char maker[POOL_MAKER_LEN];   // player who made it, empty: not known
 	int tier;                     // index in g_sTierNames
 	int waves;                    // 0: not known
 	int kind;                     // MISSION_*
@@ -79,6 +84,7 @@ ArrayList Catalog_Get()
 		{
 			Catalog_Describe(map, entry);
 		}
+		Pool_Names(entry.name, entry.label, sizeof(entry.label), entry.maker, sizeof(entry.maker));
 		entry.kind = Catalog_KindOf(entry.name, entry.waves, endless);
 		g_hCatalog.PushArray(entry);
 	}
@@ -142,6 +148,19 @@ void Catalog_Label(const char[] popfile, char[] out, int maxlen)
 {
 	MissionEntry entry;
 	strcopy(out, maxlen, Catalog_Find(popfile, entry) ? entry.label : popfile);
+}
+
+/** "Label by Maker", or the label alone when the maker is not known or does not fit. */
+void Catalog_Title(MissionEntry entry, char[] out, int maxlen)
+{
+	if (entry.maker[0] != '\0' && strlen(entry.label) + strlen(entry.maker) + strlen(" by ") < maxlen)
+	{
+		FormatEx(out, maxlen, "%s by %s", entry.label, entry.maker);
+	}
+	else
+	{
+		strcopy(out, maxlen, entry.label);
+	}
 }
 
 int Catalog_Compare(int a, int b, Handle array, Handle data)

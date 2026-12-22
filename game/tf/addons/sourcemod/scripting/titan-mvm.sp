@@ -19,10 +19,12 @@
 // Demolition, Civilian and Defend the Fort are team contracts of titan-missions
 // (sidequest-kinds.sp, #1290, #1503), not missions of this menu.
 //
-// Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
-// entities, novus, upgrade-files, mission-files, mission-files-assets,
-// scale-pure, scale, scale-wave, ma-intel. mission-files puts the custom files of the map's
-// missions in the download list and precaches them (#890).
+// Modules (titan-mvm/*.sp): globals, mission, mission-pool, mission-pool-list,
+// mission-pool-files, catalog, menu, vote, wave, entities, novus, upgrade-files,
+// mission-files, mission-files-assets, scale-pure, scale, scale-wave, ma-intel.
+// mission-files puts the custom files of the map's missions in the download list and precaches them (#890).
+// mission-pool, mission-pool-list and mission-pool-files: the missions staff switched on for
+// this server in the admin panel, and the files of those that do not ship with the servers (#1488).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
 // chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
@@ -73,6 +75,9 @@
 
 #include "titan-mvm/globals.sp"
 #include "titan-mvm/mission.sp"
+#include "titan-mvm/mission-pool.sp"
+#include "titan-mvm/mission-pool-list.sp"
+#include "titan-mvm/mission-pool-files.sp"
 #include "titan-mvm/catalog.sp"
 #include "titan-mvm/vote.sp"
 #include "titan-mvm/menu.sp"
@@ -131,6 +136,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Vote_MarkOptional();
+	Pool_MarkOptional();
 	AutoUpgrade_MarkOptional();
 	CashKeep_CreateNative();
 	return APLRes_Success;
@@ -196,6 +202,7 @@ public void OnMapStart()
 {
 	Novus_OnMapStart();
 	UpgradeFiles_OnMapStart();
+	Pool_OnMapStart(); // before anything reads the map's missions
 	Mission_LoadRandom();
 	MissionFiles_OnMapStart();
 	Scale_Reset();

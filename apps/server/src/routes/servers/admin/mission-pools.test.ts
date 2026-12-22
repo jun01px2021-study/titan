@@ -110,6 +110,7 @@ describe("roles", () => {
 		["DELETE", `${BASE}/${someId}`],
 		["PUT", `${BASE}/${someId}/targets`, places()],
 		["POST", `${BASE}/${someId}/restore`, { revision: 2, version: 1 }],
+		["POST", `${BASE}/check`, { ...places(), entries: [] }],
 	];
 	const READS = [
 		"/admin/missions",

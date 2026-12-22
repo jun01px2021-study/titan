@@ -100,6 +100,8 @@ export * from "./secret-santa";
 export * from "./server-costs";
 export * from "./server-live";
 export * from "./servers";
+// What each server said about its MvM missions (#1488).
+export * from "./servers/mission-loads";
 export * from "./servers/server-plugins";
 // Server templates: pool, plugin pack and settings for many servers (#690).
 export * from "./servers/server-templates";

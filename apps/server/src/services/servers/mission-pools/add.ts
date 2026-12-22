@@ -5,8 +5,8 @@
 // with only this mission; a new pool for all starts with every installed one.
 import { createHash } from "node:crypto";
 import {
+	MISSION_POOL_DESCRIPTION_MAX,
 	MISSION_POOL_ENTRIES_MAX,
-	MISSION_POOL_NAME_MAX,
 	type MissionPoolEntry,
 	type MissionTarget,
 	missionKey,
@@ -40,6 +40,7 @@ import {
 } from "./lookup";
 import { playsMission } from "./resolve";
 import { keepMissionPoolVersion, MISSION_NAME_TAKEN } from "./shared";
+import { ALL_SERVERS, freeName, insertPool, startPool } from "./start";
 
 type Session = mongoose.ClientSession;
 
@@ -185,45 +186,22 @@ function newPool(
 	mission: NewServerMission,
 	pools: readonly MissionPoolDoc[]
 ): MissionPoolDoc {
-	const global = target.scope === "global";
-	const start: MissionPoolEntry[] = global
-		? SHIPPED_MISSIONS.map(({ map, name }) => ({
-				map,
-				mission: name,
-				on: true,
-				weight: 1,
-			}))
-		: [];
+	const start = startPool(pools);
+	if (target.scope === "global") {
+		return { ...start, entries: withMission(start.entries, mission) };
+	}
 	const { ObjectId } = mongoose.Types;
+	const description = `Plays on ${place}, on top of the other missions.`;
 	return {
-		_id: new ObjectId(),
-		description: global
-			? "Plays on every server. Started with every installed mission."
-			: `Plays on ${place}, on top of the other missions.`.slice(0, 300),
-		entries: withMission(start, mission),
-		forAll: global,
-		name: freeName(
-			place,
-			pools.map((pool) => pool.name)
-		),
-		revision: 1,
+		...start,
+		description: description.slice(0, MISSION_POOL_DESCRIPTION_MAX),
+		entries: withMission([], mission),
+		forAll: false,
+		name: freeName(place, pools),
 		serverIds: target.scope === "server" ? [new ObjectId(target.serverId)] : [],
 		templateIds:
 			target.scope === "template" ? [new ObjectId(target.templateId)] : [],
-		updatedAt: new Date(),
 	};
-}
-
-/** `name`, or `name 2`, `name 3` when a pool has it, whatever the case. */
-function freeName(name: string, taken: readonly string[]): string {
-	const used = new Set(taken.map((other) => other.toLowerCase()));
-	const base = name.trim().slice(0, MISSION_POOL_NAME_MAX).trim();
-	let out = base;
-	for (let n = 2; used.has(out.toLowerCase()); n += 1) {
-		const end = ` ${n}`;
-		out = `${base.slice(0, MISSION_POOL_NAME_MAX - end.length).trim()}${end}`;
-	}
-	return out;
 }
 
 async function savePool(
@@ -232,8 +210,7 @@ async function savePool(
 	session: Session
 ): Promise<void> {
 	if (isNew) {
-		const { updatedAt: _updatedAt, ...row } = pool;
-		await MissionPoolModel.create([row], { session });
+		await insertPool(pool, session);
 		return;
 	}
 	await MissionPoolModel.updateOne(
@@ -276,7 +253,7 @@ async function targetNames(
 		.session(session)
 		.lean();
 	const names = new Map<string, string>([
-		["global", "All servers"],
+		["global", ALL_SERVERS],
 		...templates.map((t): [string, string] => [
 			missionTargetKey({ scope: "template", templateId: String(t._id) }),
 			t.name,

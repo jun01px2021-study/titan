@@ -47,6 +47,12 @@ export interface ServerMission extends PoolMission {
 	source: MissionSource;
 }
 
+/** One mission as `GET /api/servers/admin/missions` lists it. */
+export interface ListedMission extends ServerMission {
+	/** Name of the player who made it; null for the others. */
+	maker: string | null;
+}
+
 export interface MissionPoolEntry {
 	map: string;
 	/** Popfile without `.pop`. */
@@ -127,17 +133,73 @@ export interface MissionTargetRow {
 	target: MissionTarget;
 }
 
-/** What staff should know about a server's final list. */
+/**
+ * What can be wrong with missions that are on, by map:
+ * - `map`: the server does not play the map;
+ * - `nav`: the map has no nav file there, so robots cannot walk;
+ * - `file`: the server does not have the mission file;
+ * - `rafmod`: the mission needs rafmod, which does not run there;
+ * - `gone`: the mission left the global list (pulled or deleted);
+ * - `empty`: nothing is on, so the map plays every installed mission.
+ */
+export const MISSION_WARNING_KINDS = [
+	"map",
+	"nav",
+	"file",
+	"rafmod",
+	"gone",
+	"empty",
+] as const;
+export type MissionWarningKind = (typeof MISSION_WARNING_KINDS)[number];
+
+/** What staff should know about a server's final list, or about a draft. */
 export interface MissionWarning {
-	/** `map`: a map this server does not play. */
-	kind: "map";
+	kind: MissionWarningKind;
+	/** Lower case. */
 	map: string;
 	/** In words for staff. */
 	text: string;
 }
 
+/**
+ * `POST /api/servers/admin/mission-pools/check`: a draft as it is on the
+ * screen, before it is saved. It stores nothing.
+ */
+export interface MissionPoolCheckBody extends MissionPoolPlaces {
+	entries: MissionPoolEntry[];
+	/** Left out for a pool that is not saved yet. */
+	poolId?: string;
+}
+
+/** What the draft would do wrong that the saved pools do not. */
+export interface MissionPoolCheck {
+	warnings: MissionWarning[];
+}
+
+/** What a server last said about its missions, once per mvm_ map. */
+export interface ServerMissionLoad {
+	at: string;
+	/** It uses the list as it is now; false: a change waits for the next map. */
+	current: boolean;
+	/** Installed missions that are switched off. */
+	installedOff: number;
+	map: string;
+	/** Missions that are on but whose file it lacks: the first ones. */
+	missing: string[];
+	/** All of those. */
+	missingCount: number;
+	/** Missions of `map` that it plays. */
+	offered: number;
+	/** Missions of all its maps that it plays. */
+	playable: number;
+	/** The rafmod server extension runs there. */
+	rafmod: boolean;
+}
+
 /** The missions one server plays, worked out from every pool that reaches it. */
 export interface ServerMissionList {
+	/** Null until the server says something. */
+	load: ServerMissionLoad | null;
 	/** The maps of its map pool, lower case; null when it has no pool. */
 	maps: string[] | null;
 	missions: FinalMission[];

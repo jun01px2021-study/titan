@@ -1831,7 +1831,7 @@ is in brackets where it is not obvious.
     `maps.rate.prompt` [settings]
   - endpoints: `GET /maps/rating?map=&steamId=` (may the rating menu open for this player:
     `canRate` once they have `MAP_RATING_MIN_MINUTES` on the map, their stars and prompt
-    choice, the map's average and count), `GET /maps/pool` (the server's rotation from the admin panel, read by titan-server: maps in play order, missions that are off, vote groups for UMC; `null` = its own files; docs/game/MAP-POOL-AND-PLUGINS.md)
+    choice, the map's average and count), `GET /maps/pool` (the server's rotation from the admin panel, read by titan-server: maps in play order, vote groups for UMC; the missions of a server are `GET /mvm/missions`, #1488; `null` = its own files; docs/game/MAP-POOL-AND-PLUGINS.md)
 
 **Cross-domain emitters (allowed):**
 - `titan-store` emits `items.equip` (offer to equip after a purchase).
