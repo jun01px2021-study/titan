@@ -20,7 +20,7 @@ import {
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
-import { AuthorChip } from "./author-chip";
+import { AuthorRow } from "./author-chip";
 import { CommentEditButton } from "./comment-edit";
 import { ForumMarkdown } from "./forum-markdown";
 import { AuthorBadge, AuthorLikedMark } from "./reply-marks";
@@ -112,23 +112,27 @@ export function CommentCard({
 			id={`comment-${comment.id}`}
 		>
 			<header className="flex items-center gap-2 text-xs">
-				<AuthorChip author={comment.author} />
-				<AuthorBadge comment={comment} />
-				<span className="text-muted-foreground">
-					<RelativeTime date={comment.createdAt} withTitle />
-					{comment.editedAt ? (
+				<AuthorRow
+					author={comment.author}
+					mark={<AuthorBadge comment={comment} />}
+					time={
 						<>
-							{" · "}
-							<EditedLabel
-								date={comment.editedAt}
-								id={comment.id}
-								type="reply"
-							/>
+							<RelativeTime date={comment.createdAt} withTitle />
+							{comment.editedAt ? (
+								<>
+									{" · "}
+									<EditedLabel
+										date={comment.editedAt}
+										id={comment.id}
+										type="reply"
+									/>
+								</>
+							) : null}
 						</>
-					) : null}
-				</span>
+					}
+				/>
 				{/* Finger-sized (40px) on phones. */}
-				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
+				<div className="ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
 					{fold.canHide ? <HideAgainButton onHide={fold.hide} /> : null}
 					{signedIn && !comment.canDelete ? (
 						<ReportContentDialog

@@ -10,8 +10,13 @@ import type { CSSProperties } from "react";
 import { ColouredRuns } from "./coloured-text";
 import { TAG_FILL_DARK, themed } from "./tag-style";
 
-/** Some name rows have no gap: keep the title off the last letter. */
-const BASE = "ms-[0.3em] shrink-0 whitespace-nowrap font-normal text-[0.9em]";
+/**
+ * Some name rows have no gap: keep the title off the last letter. One block, so
+ * a row that cuts its line with "…" leaves out the whole title, never half of
+ * its dark fill (#1415).
+ */
+const BASE =
+	"ms-[0.3em] inline-block shrink-0 whitespace-nowrap font-normal text-[0.9em]";
 
 /**
  * The title a player wears (#945), right after their name: its words in its
