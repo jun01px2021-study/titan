@@ -238,9 +238,7 @@ export function defineEvent<P extends z.ZodType, R extends z.ZodType>(
 		immediate,
 		limits: input.limits ?? {},
 		maxAttempts: input.maxAttempts ?? LIMITS.defaultMaxAttempts,
-		maxLatencyMs: immediate
-			? (input.maxLatencyMs ?? defaultLatencyMs)
-			: null,
+		maxLatencyMs: immediate ? (input.maxLatencyMs ?? defaultLatencyMs) : null,
 		minV: input.minV ?? v,
 		payload: input.payload,
 		referencedPlayers: input.referencedPlayers ?? null,

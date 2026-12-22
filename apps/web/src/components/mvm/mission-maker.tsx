@@ -44,6 +44,8 @@ import {
 } from "./mission-drafts";
 import { MissionEditor } from "./mission-editor";
 import { MissionsDialog } from "./missions-dialog";
+import { NewMissionDialog } from "./preset-missions";
+import { PresetTargetProvider } from "./preset-source";
 
 /** Delete in two steps, so one stray click loses nothing. */
 function DeleteDraft({ onDelete }: { onDelete: () => void }) {
@@ -123,6 +125,7 @@ export function MissionMaker() {
 	const [activeId, setActiveId] = useState("");
 	const [importing, setImporting] = useState(false);
 	const [browsing, setBrowsing] = useState(false);
+	const [starting, setStarting] = useState(false);
 	const [saved, setSaved] = useState(true);
 	// The latest list and pick, for answers that arrive after a fetch.
 	const latest = useRef({ activeId: "", drafts: [] as Draft[] });
@@ -216,7 +219,7 @@ export function MissionMaker() {
 	const add = (mission?: Mission) => {
 		const draft = newDraft(mission);
 		setImporting(false);
-		commit([draft, ...drafts], draft.id);
+		commit([draft, ...latest.current.drafts], draft.id);
 	};
 	const update = (mission: Mission) =>
 		commit(
@@ -259,7 +262,7 @@ export function MissionMaker() {
 					/>
 					<Button
 						className={TOUCH_ROW}
-						onClick={() => add()}
+						onClick={() => setStarting(true)}
 						size="sm"
 						variant="outline"
 					>
@@ -311,15 +314,24 @@ export function MissionMaker() {
 					<ImportPanel map={active.mission.map} onImport={add} />
 				) : null}
 			</div>
-			<MissionEditor
-				key={active.id}
-				mission={active.mission}
-				onChange={update}
+			<PresetTargetProvider mission={active.mission} onChange={update}>
+				<MissionEditor
+					key={active.id}
+					mission={active.mission}
+					onChange={update}
+				/>
+			</PresetTargetProvider>
+			<NewMissionDialog
+				onBlank={() => add()}
+				onOpen={add}
+				onOpenChange={setStarting}
+				open={starting}
 			/>
 			<MissionsDialog
 				onDeleted={onDeleted}
 				onOpen={openSaved}
 				onOpenChange={setBrowsing}
+				onPreset={add}
 				open={browsing}
 				signedIn={Boolean(me)}
 			/>

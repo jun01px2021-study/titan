@@ -48,6 +48,12 @@ function oneOf<T extends string>(list: readonly T[], value: string): T | null {
 	return list.find((entry) => entry.toLowerCase() === lower) ?? null;
 }
 
+/** A class by its name in any case; Valve writes the Heavy both ways. */
+const classNamed = (value: string) =>
+	value.trim().toLowerCase() === "heavy"
+		? "Heavyweapons"
+		: oneOf(BOT_CLASSES, value);
+
 const isOn = (value: string) =>
 	!["", "0", "no", "false"].includes(value.trim().toLowerCase());
 
@@ -71,6 +77,7 @@ function fields<T extends object>() {
 	return {
 		list: (key: TextKey<T>, list: readonly string[]) =>
 			set(key, (value) => oneOf(list, value)),
+		picked: set,
 		text: (key: TextKey<T>) => set(key, (value) => value),
 	};
 }
@@ -129,7 +136,7 @@ const BOT_READERS: Record<string, Reader<Bot>> = {
 		bot.characterAttributes.push(...read);
 		return true;
 	},
-	class: botField.list("botClass", BOT_CLASSES),
+	class: botField.picked("botClass", classNamed),
 	classicon: botField.text("classIcon"),
 	health: botField.text("health"),
 	item: (bot, node) => {

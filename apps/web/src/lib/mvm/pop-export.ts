@@ -25,8 +25,9 @@ function optional(key: string, value: string): KvNode[] {
 	return text ? [pair(key, text)] : [];
 }
 
-const flag = (key: string, on: boolean): KvNode[] =>
-	on ? [pair(key, "1")] : [];
+/** A key that is on, in the word Valve's missions use for it. */
+const flag = (key: string, on: boolean, word = "Yes"): KvNode[] =>
+	on ? [pair(key, word)] : [];
 
 function attributeRows(rows: readonly AttributeRow[]): KvNode[] {
 	return rows
@@ -158,7 +159,7 @@ export function scheduleNodes(mission: Mission): KvNode[] {
 		...(mission.canBotsAttackInSpawn
 			? []
 			: [pair("CanBotsAttackWhileInSpawnRoom", "no")]),
-		...flag("Advanced", mission.advanced),
+		...flag("Advanced", mission.advanced, "1"),
 		...(mission.eventHalloween ? [pair("EventPopfile", "Halloween")] : []),
 		...mission.extra,
 		...(mission.templates.length > 0

@@ -173,7 +173,8 @@ export function nonStockKeys(kind: BlockKind, extra: readonly KvNode[]) {
 		.filter((key) => !STOCK_KEYS[kind].has(key.toLowerCase()));
 }
 
-const NUMBER = /^-?\d+(?:\.\d+)?$/;
+// The game reads a wait of "10s" as 10, as one of Valve's missions has it.
+const NUMBER = /^-?\d+(?:\.\d+)?s?$/;
 const isNumberOrBlank = (value: string) =>
 	value.trim() === "" || NUMBER.test(value.trim());
 

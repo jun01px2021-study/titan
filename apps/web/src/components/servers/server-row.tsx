@@ -253,7 +253,7 @@ export function ServerRow({
 			<div className="@3xl:order-1 flex min-w-0 items-center gap-3">
 				{favorites ? (
 					<FavoriteStar
-						className="-my-1.5 -mr-1.5 -ml-3 @3xl:-mr-1 @3xl:-ml-2"
+						className="-my-1.5 -mr-1.5 @3xl:-mr-1 -ml-3 @3xl:-ml-2"
 						on={favorites.ids.has(server.serverId)}
 						seed={{ address: server.address, name: serverName(server) }}
 						serverId={server.serverId}
@@ -332,18 +332,18 @@ export function ServerRow({
 			<div className="@3xl:order-4">
 				{dead ? null : (
 					<PingMeter
-						className="justify-end @3xl:justify-start"
+						className="@3xl:justify-start justify-end"
 						ping={row.ping}
 						quiet={quietPing}
 					/>
 				)}
 			</div>
 
-			<div className="min-w-0 @3xl:order-3">
+			<div className="@3xl:order-3 min-w-0">
 				{dead ? null : <Seats row={row} />}
 			</div>
 
-			<div className="flex items-center justify-end gap-1 @3xl:order-5">
+			<div className="@3xl:order-5 flex items-center justify-end gap-1">
 				<ConnectButton
 					href={server.connectUrl}
 					label={server.alias || server.address}
@@ -375,7 +375,7 @@ export function ServerListHeader() {
 		<div
 			aria-hidden="true"
 			className={cn(
-				"hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs @3xl:grid",
+				"@3xl:grid hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs",
 				ROW_GRID
 			)}
 		>

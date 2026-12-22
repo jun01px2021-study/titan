@@ -169,8 +169,7 @@ function Row({
 		item.children ?? [],
 		(child) => !child.paletteOnly && isNavVisible(child, viewer, flags)
 	);
-	const inSection =
-		!onFestiveRow && isInSection(item, pathname, viewer, flags);
+	const inSection = !onFestiveRow && isInSection(item, pathname, viewer, flags);
 	const exact = pathname === item.href;
 	// A row with pages under it (#893): in the rail a tree under it, open on
 	// the open page's trail, and flyouts while it is shut; in the phone
