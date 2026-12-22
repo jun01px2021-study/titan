@@ -14,8 +14,8 @@ import {
 } from "three";
 import { canvas2d, colorTexture } from "./item-art-stage.js";
 
-const TUBE = { length: 1.05, radius: 0.27 };
-const NOSE = 0.52;
+const TUBE = { length: 1, radius: 0.36 };
+const NOSE = 0.6;
 
 const paint = (color, extra = {}) =>
 	new MeshPhysicalMaterial({
@@ -80,16 +80,16 @@ function buildRocket() {
 	);
 	nozzle.position.y = -half - 0.07;
 	const stick = new Mesh(
-		new CylinderGeometry(0.035, 0.035, 1.75, 20),
+		new CylinderGeometry(0.045, 0.045, 1.3, 20),
 		paint(0xb0_7a_44, { clearcoat: 0.1, roughness: 0.8 })
 	);
-	stick.position.set(TUBE.radius + 0.045, -0.72, 0);
+	stick.position.set(TUBE.radius + 0.045, -0.56, 0);
 	rocket.add(nose, tip, nozzle, stick);
 	return rocket;
 }
 
 export const grandFinale = {
 	build: buildRocket,
-	fit: 0.74,
+	fit: 0.84,
 	pose: { x: 0.28, y: -0.35, z: -0.5 },
 };

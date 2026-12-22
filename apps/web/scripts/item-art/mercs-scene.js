@@ -27,6 +27,6 @@ export const changeClass = group([
 ]);
 
 export const giantYourself = group([
-	{ box: { h: 0.9, w: 0.74, x: 0.24, y: 0.04 }, file: "7/7b/Soldier.png" },
-	{ box: { h: 0.45, w: 0.4, x: 0.02, y: 0.51 }, file: "7/7b/Soldier.png" },
+	{ box: { h: 0.94, w: 0.7, x: 0.28, y: 0.03 }, file: "7/7b/Soldier.png" },
+	{ box: { h: 0.47, w: 0.4, x: 0.05, y: 0.5 }, file: "7/7b/Soldier.png" },
 ]);

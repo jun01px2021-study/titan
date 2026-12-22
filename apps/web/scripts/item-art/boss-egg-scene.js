@@ -9,64 +9,83 @@
 //              VI Engineer, VII Spy
 //
 // The figures are TF2 Wiki renders (merc-render.js).
-import {
-	Group,
-	LatheGeometry,
-	Mesh,
-	MeshPhysicalMaterial,
-	Vector2,
-} from "three";
+import { Group, LatheGeometry, Mesh, MeshBasicMaterial, Vector2 } from "three";
 import { canvas2d, colorTexture } from "./item-art-stage.js";
-import { blu, place, wikiRender } from "./merc-render.js";
+import { blu, bluSuit, daylight, place, wikiRender } from "./merc-render.js";
 
 /** Egg half height and widest radius, measured on the older eggs. */
 const EGG = { h: 1, r: 0.833 };
-/** Tints as [r, g, b]: the spots, and the shade the shell falls off to. */
-const ORANGE = [176, 98, 44];
-const RED = [158, 74, 72];
-const BLU = [84, 116, 152];
+/** Tints as [r, g, b]: the shade the shell falls off to, and its spots. */
+const ORANGE = [186, 104, 46];
+const RED = [152, 84, 86];
+const BLU = [84, 118, 156];
 /**
  * The spots as shares of the egg's box: centre, radii, turn, and how far
  * each is darkened, copied from the older eggs.
  */
 const SPOTS = [
 	{ dark: 1, rx: 0.243, ry: 0.186, turn: 0.2, x: 0.61, y: 0.293 },
-	{ dark: 0.66, rx: 0.13, ry: 0.153, turn: 0, x: 0.18, y: 0.59 },
+	{ dark: 0.68, rx: 0.13, ry: 0.153, turn: 0, x: 0.17, y: 0.59 },
 	{ dark: 0.72, rx: 0.17, ry: 0.225, turn: 0.75, x: 0.8, y: 0.79 },
 ];
 
-const rgb = (c, k = 1) => `rgb(${c.map((v) => Math.round(v * k)).join()})`;
+const rgba = (c, k, alpha = 1) =>
+	`rgba(${c.map((v) => Math.min(255, Math.round(v * k))).join()}, ${alpha})`;
 
-/** The painted shell seen from the front. */
+/** Lays a gradient of `tint` over the whole canvas: [stop, alpha] pairs. */
+function wash(c, s, gradient, tint, stops) {
+	for (const [at, alpha] of stops) {
+		gradient.addColorStop(at, rgba(tint, 1.12, alpha));
+	}
+	c.fillStyle = gradient;
+	c.fillRect(0, 0, s, s);
+}
+
+/**
+ * The painted shell seen from the front, shading included as on the older
+ * eggs: white at the upper right, the tint round the edge and lower left.
+ */
 function shellTexture(tint) {
 	const s = 1024;
 	const [canvas, c] = canvas2d(s, s);
-	const shade = c.createRadialGradient(
-		s * 0.62,
-		s * 0.3,
-		s * 0.2,
-		s * 0.62,
-		s * 0.3,
-		s * 0.86
-	);
-	const pale = tint.map((v) => v + (255 - v) * 0.42);
-	shade.addColorStop(0, "#fbfaf8");
-	shade.addColorStop(0.3, rgb(tint.map((v) => v + (250 - v) * 0.88)));
-	shade.addColorStop(1, rgb(pale));
-	c.fillStyle = shade;
+	c.fillStyle = "#ffffff";
 	c.fillRect(0, 0, s, s);
-	for (const spot of SPOTS) {
-		c.fillStyle = rgb(tint, spot.dark);
+	wash(
+		c,
+		s,
+		c.createLinearGradient(s * 0.68, s * 0.22, s * 0.2, s * 1.02),
+		tint,
+		[
+			[0, 0],
+			[0.3, 0.06],
+			[1, 0.72],
+		]
+	);
+	wash(
+		c,
+		s,
+		c.createRadialGradient(
+			s * 0.54,
+			s * 0.48,
+			s * 0.24,
+			s * 0.5,
+			s * 0.5,
+			s * 0.51
+		),
+		tint,
+		[
+			[0, 0],
+			[0.55, 0.1],
+			[1, 0.62],
+		]
+	);
+	for (const { dark, rx, ry, turn, x, y } of SPOTS) {
+		const paint = c.createLinearGradient(0, (y - ry) * s, 0, (y + ry) * s);
+		paint.addColorStop(0, rgba(tint, dark * 1.14));
+		paint.addColorStop(1, rgba(tint, dark * 0.9));
+		c.fillStyle = paint;
 		c.beginPath();
-		c.ellipse(
-			spot.x * s,
-			spot.y * s,
-			spot.rx * s,
-			spot.ry * s,
-			spot.turn,
-			0,
-			Math.PI * 2
-		);
+		c.ellipse(x * s, y * s, rx * s, ry * s, turn, 0, Math.PI * 2);
 		c.fill();
 	}
 	return colorTexture(canvas);
@@ -94,41 +113,41 @@ function buildEgg(tint) {
 	egg.add(
 		new Mesh(
 			geo,
-			new MeshPhysicalMaterial({ map: shellTexture(tint), roughness: 0.8 })
+			new MeshBasicMaterial({ map: shellTexture(tint), toneMapped: false })
 		)
 	);
 	return egg;
 }
 
-/** An egg in `tint` with a wiki render of what hatches from it. */
-function bossEgg(file, tint) {
+/** An egg in `tint` with a wiki render (through `repaint`) of what hatches. */
+function bossEgg(file, tint, repaint = (render) => render) {
 	let figure = null;
 	return {
 		build: () => buildEgg(tint),
 		fit: 0.9,
 		async load() {
-			const render = await wikiRender(file);
-			figure = tint === BLU ? blu(render) : render;
+			figure = repaint(await wikiRender(file));
 		},
 		overlay(ctx, size) {
 			place(
 				ctx,
 				size,
 				figure,
-				{ h: 0.56, w: 0.5, x: 0.48, y: 0.42 },
-				{ side: 1 }
+				{ h: 0.56, w: 0.44, x: 0.54, y: 0.41 },
+				{ side: 0.6 }
 			);
 		},
 		pose: { x: 0, y: 0, z: 0 },
-		shift: [-0.05, -0.01],
+		real: true,
+		shift: [-0.03, -0.01],
 	};
 }
 
-export const horsemannEgg = bossEgg("c/cd/HHH.png", ORANGE);
+export const horsemannEgg = bossEgg("c/cd/HHH.png", ORANGE, daylight);
 export const legendEgg1 = bossEgg("2/26/Medic.png", RED);
-export const legendEgg2 = bossEgg("0/08/Heavy.png", BLU);
+export const legendEgg2 = bossEgg("0/08/Heavy.png", BLU, blu);
 export const legendEgg3 = bossEgg("7/7b/Soldier.png", RED);
 export const legendEgg4 = bossEgg("c/c8/Pyro.png", RED);
-export const legendEgg5 = bossEgg("8/8f/Sniper.png", BLU);
+export const legendEgg5 = bossEgg("8/8f/Sniper.png", BLU, blu);
 export const legendEgg6 = bossEgg("d/d8/Engineer.png", RED);
-export const legendEgg7 = bossEgg("3/36/Spy.png", BLU);
+export const legendEgg7 = bossEgg("3/36/Spy.png", BLU, bluSuit);

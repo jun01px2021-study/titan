@@ -15,6 +15,7 @@ import {
 	legendEgg7,
 } from "./boss-egg-scene.js";
 import {
+	bankNote,
 	mvmCashPackHuge,
 	mvmCashPackJackpot,
 	mvmCashPackLarge,
@@ -25,6 +26,7 @@ import { crumpkinPatch } from "./crumpkin-patch-scene.js";
 import { deflator } from "./deflator-scene.js";
 import { chaosRtd, sameRtd } from "./dice-scene.js";
 import { dudNuke } from "./dud-nuke-scene.js";
+import { emoteSpray } from "./emote-spray-scene.js";
 import { encoreTicket } from "./encore-ticket-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { grandFinale } from "./grand-finale-scene.js";
@@ -40,11 +42,13 @@ import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
 import { pinata } from "./pinata-scene.js";
 import { redPacket } from "./red-packet-scene.js";
+import { slenderDisc } from "./slender-disc-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
 import {
 	giftapult,
 	giftWrap,
+	kickYourself,
 	mvmTourTicket,
 	necroSmashEveryone,
 } from "./wiki-icon-scene.js";
@@ -56,6 +60,7 @@ interface ItemArt {
 }
 
 const items: Record<string, ItemArt> = {
+	"bank-note": bankNote,
 	"change-class": changeClass,
 	"chaos-rtd": chaosRtd,
 	"chat-megaphone": chatMegaphone,
@@ -63,6 +68,7 @@ const items: Record<string, ItemArt> = {
 	"crumpkin-patch": crumpkinPatch,
 	deflator,
 	"dud-nuke": dudNuke,
+	"emote-spray": emoteSpray,
 	"encore-ticket": encoreTicket,
 	"giant-yourself": giantYourself,
 	"gift-wrap": giftWrap,
@@ -72,6 +78,7 @@ const items: Record<string, ItemArt> = {
 	"horsemann-egg": horsemannEgg,
 	"hot-potato": hotPotato,
 	"juggernaut-disc": juggernautDisc,
+	"kick-yourself": kickYourself,
 	"legend-egg-1": legendEgg1,
 	"legend-egg-2": legendEgg2,
 	"legend-egg-3": legendEgg3,
@@ -93,6 +100,7 @@ const items: Record<string, ItemArt> = {
 	"random-teleport": randomTeleport,
 	"red-packet": redPacket,
 	"same-rtd": sameRtd,
+	"slender-disc": slenderDisc,
 	"weather-machine": weatherMachine,
 };
 const result = window as unknown as {

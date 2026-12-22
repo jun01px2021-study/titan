@@ -1,7 +1,8 @@
-// The bigger MvM Cash Packs (titan#1437), each clearly more money than the
-// last, all from TF2's own models as titan.tf serves them (tools/tf-assets),
+// The Bank Note and the bigger MvM Cash Packs (titan#1437), each clearly more
+// money than the last, all from TF2's own models as titan.tf serves them (tools/tf-assets),
 // with the same cash as the MvM Cash Pack (mvm-cash-pack-scene.js):
 //
+//   note     one small cash pickup: the Bank Note
 //   large    three of the big Mann vs. Machine cash pickups stacked together
 //   huge     a milk crate filled to the top with cash
 //   jackpot  a wheelbarrow heaped with cash
@@ -21,8 +22,9 @@ async function loadModel(path) {
 /**
  * A pickup as plain meshes standing on y = 0 and centred, `width` wide along
  * its longer floor side, so it can be copied (the model itself is skinned).
+ * `flat` lays it on its back first.
  */
-function baked(scene, width) {
+function baked(scene, width, flat = false) {
 	const group = new Group();
 	scene.updateMatrixWorld(true);
 	const v = new Vector3();
@@ -38,6 +40,9 @@ function baked(scene, width) {
 			to.setXYZ(i, v.x, v.y, v.z);
 		}
 		geo.setAttribute("position", to);
+		if (flat) {
+			geo.rotateX(-Math.PI / 2);
+		}
 		geo.computeVertexNormals();
 		group.add(new Mesh(geo, o.material));
 	});
@@ -78,7 +83,7 @@ function heap(piece, { count, layers, rise, rx, rz, seed }) {
 				put(
 					piece,
 					[Math.cos(a) * r * rx, layer * rise, Math.sin(a) * r * rz],
-					[(rand() - 0.5) * 0.5, rand() * Math.PI * 2, (rand() - 0.5) * 0.5]
+					[(rand() - 0.5) * 0.4, rand() * Math.PI * 2, (rand() - 0.5) * 0.4]
 				)
 			);
 		}
@@ -86,10 +91,13 @@ function heap(piece, { count, layers, rise, rx, rz, seed }) {
 	return pile;
 }
 
-async function cash(name, width) {
+/** The cash inside a container, under the heap on top. */
+const FILLING = { count: 9, layers: 1, rise: 0, rx: 0.26, rz: 0.2, seed: 4021 };
+
+async function cash(name, width, flat) {
 	const scene = await loadModel(`items/currencypack_${name}`);
 	cleanModel(scene);
-	return baked(scene, width);
+	return baked(scene, width, flat);
 }
 
 /** An item whose model is made once its parts are fetched. */
@@ -104,6 +112,11 @@ function pack(make, look) {
 		...look,
 	};
 }
+
+export const bankNote = pack(() => cash("small", 1, true), {
+	fit: 0.84,
+	pose: { x: 0.5, y: -0.5, z: 0.08 },
+});
 
 export const mvmCashPackLarge = pack(
 	async () => {
@@ -122,22 +135,31 @@ export const mvmCashPackLarge = pack(
 export const mvmCashPackHuge = pack(
 	async () => {
 		const [small, crateModel] = await Promise.all([
-			cash("small", 0.5),
+			cash("small", 0.44, true),
 			loadModel("props_forest/milk_crate"),
 		]);
 		const crate = baked(crateModel, 1);
 		const h = new Box3().setFromObject(crate).max.y;
+		const filling = heap(small, FILLING);
+		filling.position.y = h * 0.3;
 		const pile = heap(small, {
-			count: 46,
-			layers: 5,
-			rise: 0.1,
-			rx: 0.34,
-			rz: 0.3,
+			count: 24,
+			layers: 4,
+			rise: 0.16,
+			rx: 0.3,
+			rz: 0.27,
 			seed: 4022,
 		});
-		pile.position.y = h * 0.6;
+		pile.position.y = h * 0.74;
 		const group = new Group();
-		group.add(crate, pile);
+		group.add(
+			crate,
+			filling,
+			pile,
+			put(small, [-0.5, 0, 0.72], [0, 0.35, 0]),
+			put(small, [0.08, 0, 0.8], [0, -0.2, 0]),
+			put(small, [-0.24, 0.2, 0.75], [0, 1.2, 0])
+		);
 		return group;
 	},
 	{ fit: 0.86, pose: { x: 0.45, y: -0.5, z: 0 } }
@@ -146,22 +168,31 @@ export const mvmCashPackHuge = pack(
 export const mvmCashPackJackpot = pack(
 	async () => {
 		const [small, barrowModel] = await Promise.all([
-			cash("small", 0.42),
+			cash("small", 0.36, true),
 			loadModel("props_forest/wheelbarrow"),
 		]);
 		const barrow = baked(barrowModel, 1.8);
 		const h = new Box3().setFromObject(barrow).max.y;
+		const filling = heap(small, FILLING);
+		filling.position.set(-0.32, h * 0.5, 0);
 		const pile = heap(small, {
-			count: 90,
-			layers: 7,
-			rise: 0.1,
-			rx: 0.46,
-			rz: 0.32,
+			count: 60,
+			layers: 6,
+			rise: 0.13,
+			rx: 0.36,
+			rz: 0.27,
 			seed: 4023,
 		});
-		pile.position.set(0.2, h * 0.62, 0);
+		pile.position.set(-0.32, h * 0.72, 0);
 		const group = new Group();
-		group.add(barrow, pile);
+		group.add(
+			barrow,
+			filling,
+			pile,
+			put(small, [0.3, 0, 0.62], [0, 0.3, 0]),
+			put(small, [0.72, 0, 0.5], [0, -0.35, 0]),
+			put(small, [0.5, 0.16, 0.55], [0, 0.9, 0])
+		);
 		return group;
 	},
 	{ fit: 0.9, pose: { x: 0.4, y: -0.55, z: 0 } }

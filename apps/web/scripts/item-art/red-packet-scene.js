@@ -17,7 +17,7 @@ import {
 import { canvas2d, colorTexture, noise } from "./item-art-stage.js";
 
 /** Envelope half width, half height, thickness and corner radius. */
-const PACK = { d: 0.16, hh: 1, hw: 0.72, r: 0.09 };
+const PACK = { d: 0.08, hh: 1, hw: 0.72, r: 0.09 };
 /** Where the flap's straight sides end and its tip. */
 const FLAP = { side: 0.5, tip: -0.02 };
 const COIN = { hole: 0.085, r: 0.25, y: 0.02 };
@@ -61,7 +61,7 @@ function paper(base, seed, print) {
 	const rand = noise(seed);
 	c.filter = "blur(14px)";
 	for (let i = 0; i < 46; i += 1) {
-		c.fillStyle = i % 2 ? "rgba(255, 190, 160, 0.09)" : "rgba(50, 4, 4, 0.13)";
+		c.fillStyle = i % 2 ? "rgba(255, 190, 160, 0.04)" : "rgba(50, 4, 4, 0.05)";
 		c.beginPath();
 		c.ellipse(
 			rand() * w,
