@@ -35,7 +35,29 @@ public void OnPluginStart()
 	Tests_Run("Names_Format one format, the server's region", Test_NamesFormat);
 	Tests_Run("Names_Split region and mode", Test_NamesSplit);
 	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
+	Tests_Run("Staged_StepAt wait, round end, now", Test_StagedStep);
+	Tests_Run("Staged_WarnMark 10, 5 and 1 min once each", Test_StagedWarn);
 	Tests_End();
+}
+
+void Test_StagedStep()
+{
+	AssertTrue("just staged", Staged_StepAt(0, 10800) == StagedStep_Wait);
+	AssertTrue("a second short", Staged_StepAt(10799, 10800) == StagedStep_Wait);
+	AssertTrue("3 h", Staged_StepAt(10800, 10800) == StagedStep_RoundEnd);
+	AssertTrue("just under 6 h", Staged_StepAt(21599, 10800) == StagedStep_RoundEnd);
+	AssertTrue("6 h", Staged_StepAt(21600, 10800) == StagedStep_Now);
+}
+
+void Test_StagedWarn()
+{
+	AssertTrue("3 h: nothing yet", Staged_WarnMark(10800, 10800, 0) == 0);
+	AssertTrue("10 min left", Staged_WarnMark(21000, 10800, 0) == 10);
+	AssertTrue("not twice", Staged_WarnMark(21030, 10800, 10) == 0);
+	AssertTrue("5 min left", Staged_WarnMark(21300, 10800, 10) == 5);
+	AssertTrue("1 min left", Staged_WarnMark(21540, 10800, 5) == 1);
+	AssertTrue("last mark only once", Staged_WarnMark(21570, 10800, 1) == 0);
+	AssertTrue("first check is late: still starts at 10", Staged_WarnMark(30000, 10800, 0) == 10);
 }
 
 void Test_OrphanWeapon()

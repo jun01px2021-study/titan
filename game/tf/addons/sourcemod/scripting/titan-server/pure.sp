@@ -70,3 +70,39 @@ void PackWarn_Names(const char[] first, int count, char[] buffer, int maxlen)
 	}
 	strcopy(buffer, maxlen, first);
 }
+
+/** What a plugin update on disk may do now (staged.sp, #1527). */
+enum StagedStep
+{
+	StagedStep_Wait,      // long maps stay
+	StagedStep_RoundEnd,  // the map changes when a round ends
+	StagedStep_Now        // no round ended in twice the time: the map changes
+};
+
+StagedStep Staged_StepAt(int waited, int limit)
+{
+	if (waited < limit)
+	{
+		return StagedStep_Wait;
+	}
+	return waited < 2 * limit ? StagedStep_RoundEnd : StagedStep_Now;
+}
+
+/**
+ * The minute mark (10, 5 or 1) to announce before the change without a round
+ * end, 0 for none. `warned` is the lowest mark already announced (0 = none).
+ * Marks come in order, so a late check still warns before the change.
+ */
+int Staged_WarnMark(int waited, int limit, int warned)
+{
+	int left = 2 * limit - waited;
+	if (warned == 0)
+	{
+		return left <= 600 ? 10 : 0;
+	}
+	if (warned == 10)
+	{
+		return left <= 300 ? 5 : 0;
+	}
+	return warned == 5 && left <= 60 ? 1 : 0;
+}

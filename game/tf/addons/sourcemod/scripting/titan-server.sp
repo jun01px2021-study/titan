@@ -15,7 +15,8 @@
 // stock broadcast suppression / custom broadcasts of titan/function/block.sp
 // and broadcast.sp (gameevents.sp). The edict watchdog (edicts.sp) keeps the
 // engine from running out of edicts on busy x1000 servers. tf2update.sp warns players and
-// restarts the server for a TF2 update (titantf/titan#940). botquota.sp holds
+// restarts the server for a TF2 update (titantf/titan#940). staged.sp changes the map when a plugin
+// update waited too long (#1527). botquota.sp holds
 // tf_bot_quota while every slot is taken (#824); setspawn.sp keeps the hub's
 // !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
 // lists free of dead entries that crash the server (#1124); launcherlog.sp logs
@@ -71,6 +72,7 @@
 #include "titan-server/content.sp"
 #include "titan-server/restart.sp"
 #include "titan-server/tf2update.sp"
+#include "titan-server/staged.sp"
 #include "titan-server/fixes.sp"
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
@@ -139,6 +141,7 @@ public void OnPluginStart()
 	Setspawn_Init();
 	TeamGuard_Init();
 	AfkVotes_Init();
+	Staged_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -180,6 +183,7 @@ public void OnMapStart()
 	Version_OnMapStart();
 	Restart_OnMapStart();
 	Tf2Update_OnMapStart();
+	Staged_OnMapStart();
 	Fixes_OnMapStart();
 	Sponsor_OnMapStart();
 	Join_OnMapStart();

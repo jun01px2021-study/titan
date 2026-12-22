@@ -63,6 +63,10 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
   no answer from the server) nothing reloads: `sm_say Plugin update <newest tag> is ready: it installs at the next map
   change.` goes out once per map; later releases on the same map log `chat warning already given on this map`. No map
   start in the SourceMod logs: no reload, one warning per pull as before. State in `/var/lib/plugin-pull`.
+- With players on, an update waits at most a few hours (#1527, `titan-server/staged.sp`): after 3 hours chat says that
+  the map changes when this round ends, and it goes to the next map then. No round end in 6 hours: the map changes with
+  a warning 10, 5 and 1 minute before. Not on Mann vs. Machine (its maps change with the missions) and not on `gm_`
+  sandbox maps (a map change removes what players built). The SourceMod log says `Plugin update waited <n> min`.
 - `--status` also says `staged, not loaded yet: ...` or `loaded: no pull since the map <map> started at <time>`.
 - Speed: the timer runs every minute and production uses `delay 0`; the release is up about a minute after a push to
   main, so a push is staged on the servers within about 3 minutes and loads at the next map change.
