@@ -593,7 +593,7 @@ Result:
 
 ### `mvm.challenge.complete`
 
-An MvM mission challenge (#934, #950) was completed: every listed RED player gets it on their checklist and the challenge XP through the reward kernel (win conditions pay more), capped per player and hour. Unknown pack / mission / challenge ids are rejected.
+An MvM mission challenge (#934, #950) was completed: it is the step of a campaign pack (#1482), completed and paid once for every listed RED player. `first` lists the players it was new for. Unknown pack / mission / challenge ids are rejected.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -650,35 +650,15 @@ Result:
 {
   "type": "object",
   "properties": {
-    "capped": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
     "first": {
       "type": "array",
       "items": {
         "type": "string"
       }
-    },
-    "rewarded": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "xp": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991
     }
   },
   "required": [
-    "capped",
-    "first",
-    "rewarded",
-    "xp"
+    "first"
   ]
 }
 ```

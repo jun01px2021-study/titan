@@ -3,6 +3,7 @@
 // buckets each set belongs to.
 
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
+import { compareStepNames } from "@hype/contracts/step-order";
 import {
 	ACTIVE_CHALLENGES_WARNING,
 	ChallengeCategoryModel,
@@ -351,7 +352,10 @@ export async function buildHub(
 		setRewardMap,
 	};
 	const setsByCategory = groupBy(
-		[...sets].sort(compareName).map((set) => setView(set, ctx)),
+		// In reading order: "Ep 2" before "Ep 10".
+		[...sets]
+			.sort((a, b) => compareStepNames(a.name, b.name) || compareName(a, b))
+			.map((set) => setView(set, ctx)),
 		(s) => s.categoryId
 	);
 

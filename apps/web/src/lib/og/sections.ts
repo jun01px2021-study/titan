@@ -88,20 +88,6 @@ export const SECTION_CARDS = {
 		picture: `${SCENES}/winter-trio.webp`,
 		title: "Calendar",
 	},
-	"challenges/30-waves": {
-		alt: "30 Waves challenges on Titan's MvM servers",
-		kind: "MvM",
-		line: "Bonus goals for every 30 Waves mission, with XP for each and more for the win condition.",
-		picture: "/servers/covers/mvm.webp",
-		title: "30 Waves challenges",
-	},
-	"challenges/machine-attacks": {
-		alt: "Machine Attacks challenges on Titan's MvM servers",
-		kind: "Machine Attacks",
-		line: "Bonus goals for every Machine Attacks episode: bosses, puzzles, secrets and one win condition each.",
-		picture: "/servers/covers/machineattacks.webp",
-		title: "Machine Attacks challenges",
-	},
 	commands: {
 		alt: "Every command on Titan's TF2 servers",
 		kind: "Commands",

@@ -87,6 +87,12 @@ const challengeSetSchema = new Schema(
 		image: { default: "", type: String },
 		name: { required: true, trim: true, type: String }, // set_name
 		/**
+		 * Switched off by the server because its MvM mission is out of play
+		 * (services/challenges/mvm-packs.ts): it comes back with the mission.
+		 * null: a set that is off was switched off by staff.
+		 */
+		parkedAt: { default: null, type: Date },
+		/**
 		 * Months of Titan Plus (31 days each) paid with the set bonus, on top
 		 * of its item rewards. 0: none.
 		 */
@@ -157,6 +163,12 @@ const challengeSchema = new Schema(
 		position: { type: Number },
 		publishedAt: { default: Date.now, type: Date }, // challenge_date
 		setId: { ref: "ChallengeSet", required: true, type: ObjectId }, // challenge_set
+		/**
+		 * The MvM mission goal this step is, as `mvm.challenge.complete` names it
+		 * (e.g. "ma/ep1/finish"): services/challenges/mvm-packs.ts. Unset: any
+		 * other challenge.
+		 */
+		stepKey: { type: String },
 		/** What the contract designer made it from, to edit it again (#1495). */
 		task: { type: Mixed },
 		unlockAt: { default: Date.now, type: Date }, // challenge_date + challenge_unlock
@@ -165,6 +177,13 @@ const challengeSchema = new Schema(
 );
 challengeSchema.plugin(legacyPlugin);
 challengeSchema.index({ setId: 1, name: 1 });
+challengeSchema.index(
+	{ stepKey: 1 },
+	{
+		partialFilterExpression: { stepKey: { $gt: "" } },
+		unique: true,
+	}
+);
 
 export const ChallengeModel = defineModel("Challenge", challengeSchema);
 export type Challenge = InferSchemaType<typeof challengeSchema>;
@@ -429,57 +448,10 @@ export type CommunityChallengeContribution = InferSchemaType<
 	typeof communityChallengeContributionSchema
 >;
 
-/* -------------------------------------------------------------------------- */
-/* CommunityReward: what a player is owed when a week ends, by place (#1406)   */
-/* -------------------------------------------------------------------------- */
-export const COMMUNITY_REWARD_STATUSES = [
-	"pending",
-	"paid",
-	"skipped",
-] as const;
-export const COMMUNITY_REWARD_SKIPS = [
-	"banned",
-	"deleted",
-	"excluded",
-] as const;
-
-const communityRewardChestSchema = new Schema(
-	{
-		count: { min: 1, required: true, type: Number },
-		tier: { required: true, type: String },
-	},
-	{ _id: false }
-);
-
-const communityRewardSchema = new Schema(
-	{
-		/** Still owed at the end: without the chest paid when the goal was met. */
-		chests: { default: [], type: [communityRewardChestSchema] },
-		gems: { default: 0, min: 0, type: Number },
-		paidAt: { default: null, type: Date },
-		points: { default: 0, min: 0, type: Number },
-		/** Final place; tied players share it. */
-		rank: { min: 1, required: true, type: Number },
-		skip: { enum: COMMUNITY_REWARD_SKIPS, type: String },
-		status: { enum: COMMUNITY_REWARD_STATUSES, required: true, type: String },
-		steamId: { required: true, type: String },
-		/** Missing for a helper without an account ("deleted"). */
-		userId: { ref: "User", type: ObjectId },
-		weekId: {
-			ref: "CommunityChallengeWeek",
-			required: true,
-			type: ObjectId,
-		},
-	},
-	{ collection: "community_rewards", timestamps: true }
-);
-communityRewardSchema.index({ weekId: 1, steamId: 1 }, { unique: true });
-communityRewardSchema.index({ weekId: 1, status: 1, rank: 1 });
-
-export const CommunityRewardModel = defineModel(
-	"CommunityReward",
-	communityRewardSchema
-);
-export type CommunityRewardDoc = InferSchemaType<typeof communityRewardSchema>;
-
 export { challengesLegacyTableMap } from "./challenges-legacy-map";
+export {
+	COMMUNITY_REWARD_SKIPS,
+	COMMUNITY_REWARD_STATUSES,
+	type CommunityRewardDoc,
+	CommunityRewardModel,
+} from "./community-rewards";

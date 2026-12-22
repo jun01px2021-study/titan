@@ -55,7 +55,6 @@ import {
 } from "../services/stats/statistics";
 import { disconnectClusters } from "../services/stats/statistics-servers";
 import { worldMap } from "../services/stats/worldmap";
-import { mvmChallengeRoutes } from "./stats/mvm-challenges";
 import {
 	activityResponse,
 	bountiesResponse,
@@ -370,7 +369,6 @@ const itemCountView = z.object({
 export const statsRoutes = new Hono<AppEnv>()
 	.route("/leaderboards", leaderboardRoutes)
 	.route("/statistics", statisticsRoutes)
-	.route("/mvm-challenges", mvmChallengeRoutes)
 	/** GET /items is the live item counter, items in existence and the newest item number. */
 	.get(
 		"/items",

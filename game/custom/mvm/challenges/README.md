@@ -26,6 +26,7 @@ Every other block is a challenge.
 | Key | Meaning |
 | --- | --- |
 | `name`, `desc`, `win` | As in the catalogue. `win 1` marks the W challenge |
+| `normal 1` | An ordinary step of the mission: a step of the normal pack, reported without a chat line. The rest are the hard pack |
 | `start` | Signal that arms (or re-arms) the window. Empty: armed when the map loads |
 | `once 1` | `start` arms the window only the first time |
 | `goal` | Signal that counts. Empty with a robot filter: the kill itself |

@@ -1,6 +1,6 @@
-// A completed challenge: chat + hint banner for the RED team and one
-// `mvm.challenge.complete` for the RED players present (the server keeps the
-// checklist and pays the XP). `!mvmc` lists this map's challenges.
+// A completed challenge: chat + hint banner for the RED team (not for `normal`
+// steps) and one `mvm.challenge.complete` for the RED players present (the
+// website counts the campaign step and pays it). `!mvmc` lists the map's goals.
 
 void Report_Init()
 {
@@ -41,8 +41,12 @@ void Report_Complete(Challenge c)
 		{
 			continue;
 		}
-		Titan_PrintPlain(client, "\x07FFD700%s\x01 %s: \x07A6E22E%s", c.win ? "Bonus win!" : "Challenge complete!", c.name, c.desc);
-		PrintHintText(client, "%s\n%s", c.win ? "Bonus win!" : "Challenge complete!", c.name);
+		// A normal step shows as every campaign step does, to the players it is new for.
+		if (!c.normal)
+		{
+			Titan_PrintPlain(client, "\x07FFD700%s\x01 %s: \x07A6E22E%s", c.win ? "Bonus win!" : "Challenge complete!", c.name, c.desc);
+			PrintHintText(client, "%s\n%s", c.win ? "Bonus win!" : "Challenge complete!", c.name);
+		}
 		if (g_bApi && TitanAPI_IsPlayerLoaded(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 		{
 			players.PushString(steamId);

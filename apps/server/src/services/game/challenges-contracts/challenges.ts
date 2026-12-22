@@ -2,10 +2,9 @@
 // - `challenges` snapshot section (≤ 60 active challenges of live sets);
 // - `challenges.pin`;
 // - `challenge:<userChallengeId>` counters: progress capped at the goal,
-//   completion + rewards + set bonus in the event transaction;
-// - `GET /challenges/catalog` (enabled categories and sets).
+//   completion + rewards + set bonus in the event transaction.
+// `GET /challenges/catalog` is in ./challenge-catalog.ts.
 import {
-	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeRewardModel,
 	ChallengeSetModel,
@@ -16,7 +15,6 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 import {
-	type ChallengeCatalog,
 	type ChallengesSection,
 	type challengesPin,
 	MAX_GAME_CHALLENGES,
@@ -266,10 +264,23 @@ async function payPlusBonus(
 	return { label, quality: "Unique" };
 }
 
-async function completeChallenge(
+/** What a completion needs of the player's active row. */
+export interface CompletableRow {
+	challenge: { _id: Id; name: string; points: number };
+	row: { _id: Id };
+	set: { _id: Id; name: string };
+}
+
+/**
+ * Completes an active challenge: its rewards, the set bonus when it was the
+ * last one, and the notice to the player (`steamId`: the acting player unless
+ * a server event completes it for others, like an MvM mission goal).
+ */
+export async function completeChallenge(
 	ctx: EventCtx,
 	userId: Id,
-	entry: ActiveRow
+	entry: CompletableRow,
+	steamId = ctx.steamId
 ): Promise<void> {
 	const { challenge, row, set } = entry;
 	// Serialise completions of one user (set-bonus counts must see each other).
@@ -343,7 +354,7 @@ async function completeChallenge(
 			],
 		};
 	}
-	ctx.notice(ctx.steamId, "challenges.completed", {
+	ctx.notice(steamId, "challenges.completed", {
 		name: challenge.name,
 		rewards: rewards
 			.filter((r) => !granted.skipped.includes(r.view.label))
@@ -440,47 +451,4 @@ export async function applyChallengeCounters(
 		}
 	}
 	return { ignored };
-}
-
-/* ---------------------------------- reads ---------------------------------- */
-
-let catalogCache: { at: number; body: ChallengeCatalog } | null = null;
-const CATALOG_TTL_MS = 60_000;
-
-export function clearCatalogCache(): void {
-	catalogCache = null;
-}
-
-/** Enabled categories and sets (legacy menu.sp category/set queries). */
-export async function challengeCatalog(): Promise<ChallengeCatalog> {
-	if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) {
-		return catalogCache.body;
-	}
-	const [categories, sets] = await Promise.all([
-		ChallengeCategoryModel.find(
-			{ enabled: true },
-			{ description: 1, name: 1 }
-		).lean(),
-		ChallengeSetModel.find(
-			{ enabled: true },
-			{ categoryId: 1, description: 1, name: 1 }
-		).lean(),
-	]);
-	const byName = <T extends { _id: unknown; name: string }>(a: T, b: T) =>
-		a.name.localeCompare(b.name) || String(a._id).localeCompare(String(b._id));
-	const body: ChallengeCatalog = {
-		categories: categories.sort(byName).map((c) => ({
-			description: c.description ?? "",
-			id: String(c._id),
-			name: c.name,
-		})),
-		sets: sets.sort(byName).map((s) => ({
-			categoryId: String(s.categoryId),
-			description: s.description ?? "",
-			id: String(s._id),
-			name: s.name,
-		})),
-	};
-	catalogCache = { at: Date.now(), body };
-	return body;
 }
