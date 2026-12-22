@@ -214,6 +214,10 @@ void ConTracker_Active(int client)
 	{
 		menu.AddItem("Cancel", "Cancel Contract");
 	}
+	// Track / Untrack: an untracked contract still counts, it is only hidden
+	// from the side panel (#748).
+	menu.AddItem("Track", TitanTracking_Is(client, "contract", g_Contract[client].runId)
+		? "Untrack (hide from the side panel)" : "Track (show on the side panel)");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -232,6 +236,10 @@ public int ConTracker_ActiveHandler(Menu menu, MenuAction action, int client, in
 		{
 			Actions_CancelMenu(client);
 		}
+		else if (StrEqual(item, "Track"))
+		{
+			ConTracker_ToggleTrack(client);
+		}
 		else
 		{
 			ConTracker_Active(client);
@@ -246,4 +254,40 @@ public int ConTracker_ActiveHandler(Menu menu, MenuAction action, int client, in
 		delete menu;
 	}
 	return 0;
+}
+
+/** Track or untrack the open contract (`tracking.set`), shown at once, then the view again. */
+static void ConTracker_ToggleTrack(int client)
+{
+	if (!g_Contract[client].active || !g_bApi)
+	{
+		return;
+	}
+	bool tracked = !TitanTracking_Is(client, "contract", g_Contract[client].runId);
+	if (!TitanTracking_Set(client, "contract", g_Contract[client].runId, tracked))
+	{
+		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
+	}
+	else
+	{
+		TitanTracking_PatchLocal(client, "contract", g_Contract[client].runId, tracked);
+		PrintHintText(client, tracked ? "Contract tracked.\nIt shows on the side panel." : "Contract untracked.\nIt still counts, hidden from the side panel.");
+		Panel_Refresh(client);
+	}
+	ConTracker_Active(client);
+}
+
+/** A refused Track / Untrack: the server's list comes back, with the reason. */
+void ConTracker_OnTrackResult(const char[] steamId64, TitanEventStatus status, const char[] code)
+{
+	if (status != TitanEvent_Rejected && status != TitanEvent_Expired)
+	{
+		return;
+	}
+	int client = TitanAPI_FindClientBySteamId64(steamId64);
+	if (client > 0)
+	{
+		TitanAPI_RefreshPlayer(client, "tracking");
+		TitanTracking_Refused(client, code);
+	}
 }

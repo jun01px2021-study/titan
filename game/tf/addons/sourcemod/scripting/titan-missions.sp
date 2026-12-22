@@ -57,6 +57,7 @@
 #include <titan/common/particle>
 #include <sdkhooks>
 #include <titan/events/quests-law>
+#include <titan/tracking>
 #include <titan/lawextra>
 #include <titan/modes>
 #include <titan/spots>

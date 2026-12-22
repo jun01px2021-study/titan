@@ -94,8 +94,9 @@ void Panel_FormatSpectators(int count, const char[] names, bool alive, int mode,
 
 /**
  * Cut the panel text to the KeyHintText limit (`limit` bytes with the end
- * mark) after its last whole line, so a full panel drops whole lines instead
- * of ending in half a line or half a UTF-8 character (#889).
+ * mark) after its last whole block (or line), so a full panel drops whole
+ * blocks instead of ending in half a block or half a UTF-8 character (#889,
+ * #748).
  */
 void Panel_Clip(char[] text, int limit)
 {
@@ -109,6 +110,17 @@ void Panel_Clip(char[] text, int limit)
 		cut--;
 	}
 	text[cut] = '\0';
+	// Every block (a contract, a challenge) ends in a blank " \n" line: keep
+	// whole blocks, so a block that does not fit is left out instead of cut in
+	// half (#748). Text without blocks keeps its whole lines.
+	for (int i = cut - 3; i >= 0; i--)
+	{
+		if (text[i] == '\n' && text[i + 1] == ' ' && text[i + 2] == '\n')
+		{
+			text[i + 3] = '\0';
+			return;
+		}
+	}
 	int newline = FindCharInString(text, '\n', true);
 	if (newline > 0)
 	{

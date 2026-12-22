@@ -1,8 +1,8 @@
 // titan-contracts: side panel block (legacy titan/panel.sp job stats block,
 // setting `jobStats`), drawn by titan-hud (optional) through TitanHud_SetPanelLine.
+// Only a tracked contract shows, at its place in the player's tracked list (#748).
 
 #define PANEL_OWNER "contracts"
-#define PANEL_ORDER 100
 
 void Panel_Refresh(int client)
 {
@@ -10,7 +10,12 @@ void Panel_Refresh(int client)
 	{
 		return;
 	}
-	if (!g_Contract[client].active || !Contracts_Setting(client, "jobStats"))
+	int rank = -1;
+	if (g_Contract[client].active)
+	{
+		rank = g_bApi ? TitanTracking_Rank(client, "contract", g_Contract[client].runId) : 0;
+	}
+	if (rank < 0 || !Contracts_Setting(client, "jobStats"))
 	{
 		TitanHud_ClearPanel(client, PANEL_OWNER);
 		return;
@@ -43,5 +48,7 @@ void Panel_Refresh(int client)
 		Format(text, sizeof(text), "%s %s\n%s\n%s \n%s%s\n%s\n \n%s%s\n \n", g_Contract[client].name, stars, g_Contract[client].author,
 			objective, overdue ? "Overdue " : "", time, expected, progress, bar);
 	}
-	TitanHud_SetPanelLine(client, PANEL_OWNER, PANEL_ORDER, text);
+	// A changed place leaves the old line behind: clear first.
+	TitanHud_ClearPanel(client, PANEL_OWNER);
+	TitanHud_SetPanelLine(client, PANEL_OWNER, TITAN_TRACK_ORDER(rank), text);
 }

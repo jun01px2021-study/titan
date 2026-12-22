@@ -184,6 +184,9 @@ void Test_PanelClip()
 	strcopy(text, sizeof(text), "aaaaaaaa★★★★");
 	Panel_Clip(text, 12);
 	AssertStrEq("one long line keeps whole characters", text, "aaaaaaaa★");
+	strcopy(text, sizeof(text), "Job\n1/5\n \nChallenge\n2/9\n(1h)\n \n");
+	Panel_Clip(text, 30);
+	AssertStrEq("a block that does not fit is left out whole", text, "Job\n1/5\n \n");
 }
 
 void Test_HintSafe()

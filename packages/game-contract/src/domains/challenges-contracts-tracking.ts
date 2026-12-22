@@ -36,7 +36,8 @@ export const trackingSet = defineEvent({
 	class: "progress",
 	description: `Track (\`tracked: true\`) or untrack one of the player's open contracts, active quests or challenges, or the Team Contract (\`kind: "team"\`, \`id: "team"\`), from an in-game menu. Tracked items show on the side panel in the player's order (\`tracking\` section); untracked ones still count progress. \`TRACK_LIMIT\` when ${TRACK_MAX} are already tracked; \`NOT_FOUND\` when the item is not the player's or no longer open.`,
 	domain: "challenges-contracts",
-	emitters: ["titan-contracts", "titan-challenges"],
+	// titan-challenges keeps `challenges.pin`, which lands in the same list.
+	emitters: ["titan-contracts"],
 	limits: { perPlayerPerMinute: 60 },
 	payload: TrackedRefSchema.extend({ tracked: z.boolean() }),
 	result: TrackedRefSchema.extend({ tracked: z.boolean() }),

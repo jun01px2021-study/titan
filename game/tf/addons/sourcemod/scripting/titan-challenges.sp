@@ -38,6 +38,7 @@
 #include <titan/common/motd>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
+#include <titan/tracking>
 #include <titan/perf>
 
 #undef REQUIRE_PLUGIN
@@ -172,6 +173,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		Community_OnPlayerUpdated(client);
 	}
+	else if (StrEqual(section, "tracking"))
+	{
+		Panel_Refresh(client);
+	}
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
@@ -199,7 +204,9 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		int client = TitanAPI_FindClientBySteamId64(steamId64);
 		if (client > 0)
 		{
-			TitanAPI_RefreshPlayer(client, "challenges");
+			// Track / Untrack refused (#748): the list is full, or the challenge ended.
+			TitanAPI_RefreshPlayer(client, "challenges,tracking");
+			TitanTracking_Refused(client, code);
 		}
 	}
 }

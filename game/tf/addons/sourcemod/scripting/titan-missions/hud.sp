@@ -1,9 +1,9 @@
 // Mission display (legacy g_hMissionHUD centre texts, the start panel of
 // T_GetMissions and the "Team Contract" block of titan/panel.sp, now a
-// titan-hud side-panel line).
+// titan-hud side-panel line). The block shows only while the player tracks
+// the Team Contract, at its place in their tracked list (#748).
 
 #define MISSION_HUD_OWNER "missions"
-#define MISSION_HUD_ORDER 10
 
 Handle g_hMissionHud;
 
@@ -171,10 +171,13 @@ void Hud_Tick()
 		{
 			continue;
 		}
-		if (Mission_IsActive() && g_bStats[client])
+		int rank = Mission_IsActive() && g_bStats[client] ? TitanTracking_Rank(client, "team", "team") : -1;
+		if (rank >= 0)
 		{
 			Hud_PanelText(client, text, sizeof(text));
-			TitanHud_SetPanelLine(client, MISSION_HUD_OWNER, MISSION_HUD_ORDER, text);
+			// A changed place leaves the old line behind: clear first.
+			TitanHud_ClearPanel(client, MISSION_HUD_OWNER);
+			TitanHud_SetPanelLine(client, MISSION_HUD_OWNER, TITAN_TRACK_ORDER(rank), text);
 		}
 		else
 		{

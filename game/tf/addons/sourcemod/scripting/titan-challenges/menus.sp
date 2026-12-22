@@ -47,7 +47,7 @@ void Menus_Main(int client)
 		pinned += slot.pinned ? 1 : 0;
 		local += slot.local ? 1 : 0;
 	}
-	Format(line, sizeof(line), "Pinned (★%d)", pinned);
+	Format(line, sizeof(line), "Tracked (★%d)", pinned);
 	menu.AddItem("Pinned", line);
 	Format(line, sizeof(line), "Local (%d/%d)", local, total);
 	menu.AddItem("Local", line);
@@ -115,7 +115,7 @@ static void Menus_List(int client, int view, int first)
 	Menu menu = new Menu(Menus_ListHandler);
 	if (view == CHALLENGES_VIEW_PINNED)
 	{
-		Titan_MenuTitle(menu, "Challenges -> Pinned\n(select to unpin)\n \n");
+		Titan_MenuTitle(menu, "Challenges -> Tracked\n(select to untrack: it still counts, hidden from the side panel)\n \n");
 	}
 	else
 	{
@@ -135,7 +135,7 @@ static void Menus_List(int client, int view, int first)
 	}
 	if (menu.ItemCount == 0)
 	{
-		menu.AddItem("", view == CHALLENGES_VIEW_PINNED ? "You have no pinned challenges." : "There are no local challenges.", ITEMDRAW_DISABLED);
+		menu.AddItem("", view == CHALLENGES_VIEW_PINNED ? "You track no challenges." : "There are no local challenges.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
@@ -324,7 +324,7 @@ void Menus_Actions(int client, const char[] id)
 	}
 	Menu menu = new Menu(Menus_ActionsHandler);
 	Titan_MenuTitle(menu, "What do you want to do with this challenge?");
-	menu.AddItem(id, slot.pinned ? "Unpin Challenge" : "Pin Challenge");
+	menu.AddItem(id, slot.pinned ? "Untrack (hide from the side panel)" : "Track (show on the side panel)");
 	menu.AddItem("Cancel", "Cancel");
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -352,7 +352,11 @@ public int Menus_ActionsHandler(Menu menu, MenuAction action, int client, int pa
 	return 0;
 }
 
-/** Legacy Confirm_PinChallenge: toggle locally, emit `challenges.pin`, reopen the view. */
+/**
+ * Legacy Confirm_PinChallenge, now Track / Untrack (#748): toggle locally, emit
+ * `challenges.pin` (the server keeps the tracked list and `pinned` together),
+ * reopen the view.
+ */
 void Menus_TogglePin(int client, const char[] id, int first)
 {
 	float started = GetEngineTime();
@@ -379,14 +383,15 @@ void Menus_TogglePin(int client, const char[] id, int first)
 	patch.SetBool("pinned", slot.pinned);
 	TitanAPI_PatchLocal(client, path, patch);
 	delete patch;
+	TitanTracking_PatchLocal(client, "challenge", slot.id, slot.pinned);
 
 	if (slot.pinned)
 	{
-		PrintHintText(client, "Challenge pinned.\nOnly local challenges will appear in the pinned list on the right.");
+		PrintHintText(client, "Challenge tracked.\nIt shows on the side panel on maps where it can progress.");
 	}
 	else
 	{
-		PrintHintText(client, "Challenge unpinned.");
+		PrintHintText(client, "Challenge untracked.\nIt still counts, hidden from the side panel.");
 	}
 	Panel_Refresh(client);
 

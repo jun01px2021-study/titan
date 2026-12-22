@@ -17,7 +17,8 @@
 // Modules (titan-contracts/*.sp): globals, cache (snapshot → tasks), format
 // (time estimate, progress bar), progress (Titan_OnLaw), contracker (main and
 // active views), offers (limited timed contracts, tutorial), actions (accept,
-// cancel, turn in, results, completion notice), panel (titan-hud lines).
+// cancel, turn in, results, completion notice), panel (titan-hud lines, only
+// a tracked contract: the `tracking` section, include/titan/tracking.inc, #748).
 #pragma semicolon 1
 #pragma newdecls required
 #pragma dynamic 65536
@@ -40,6 +41,7 @@
 #include <titan/perf>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
+#include <titan/tracking>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
@@ -157,6 +159,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		Cache_OnSectionUpdated(client);
 	}
+	else if (StrEqual(section, "tracking"))
+	{
+		Panel_Refresh(client);
+	}
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
@@ -186,6 +192,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(type, TITAN_EV_CONTRACTS_TURN_IN))
 	{
 		Actions_OnTurnInResult(steamId64, status, code, result);
+	}
+	else if (StrEqual(type, TITAN_EV_TRACKING_SET))
+	{
+		ConTracker_OnTrackResult(steamId64, status, code);
 	}
 }
 
