@@ -69,6 +69,7 @@ import type {
 	InspectResult,
 	LoadoutResponse,
 	LoadoutSlotResponse,
+	OwnedWearablesResponse,
 } from "@hype/contracts/inventory";
 import type { MapDetail, MapList } from "@hype/contracts/maps";
 import type {
@@ -221,6 +222,9 @@ export type ContractConformance = [
 	Expect<Check<Json<"/inventory/chests", "$get">, ChestList>>,
 	Expect<Check<Json<"/inventory/chests/:id/reel", "$get">, ChestReel>>,
 	Expect<Check<Json<"/inventory/loadout", "$get">, LoadoutResponse>>,
+	Expect<
+		Check<Json<"/inventory/loadout/owned", "$get">, OwnedWearablesResponse>
+	>,
 	Expect<
 		Check<Json<"/inventory/loadout/:preset/:slot", "$put">, LoadoutSlotResponse>
 	>,

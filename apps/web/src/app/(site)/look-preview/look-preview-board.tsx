@@ -11,10 +11,8 @@ import { useState } from "react";
 
 import { BackpackCosmeticsView } from "@/components/flair/backpack-cosmetics";
 import { ProfileLookView } from "@/components/flair/profile-look";
-import {
-	LOADOUT_KEY,
-	LoadoutManager,
-} from "@/components/inventory/loadout-manager";
+import { LoadoutManager } from "@/components/inventory/loadout-manager";
+import { LOADOUT_KEY } from "@/components/inventory/use-loadout";
 import { SeasonRewardsView } from "@/components/progression/season-reward";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 

@@ -23,6 +23,10 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import {
+	EquipButton,
+	useEquipDialog,
+} from "@/components/inventory/equip-button";
 import { ItemName } from "@/components/items/item-name";
 import {
 	itemKindLabel,
@@ -48,6 +52,7 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 
 import { SAMPLE_ITEM_DETAIL } from "./commerce-sample";
+import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { ItemImage, QualityTag } from "./item-visuals";
@@ -71,6 +76,7 @@ export function ItemDialog({
 	const invalidate = useInvalidateCommerce();
 	const addToCart = useAddToCart();
 	const itemReveal = useItemReveal();
+	const equipDialog = useEquipDialog();
 	const { data: loaded, isPending } = useQuery({
 		enabled: Boolean(itemId),
 		queryFn: () =>
@@ -102,6 +108,14 @@ export function ItemDialog({
 				const level = bought.level ?? null;
 				const rolled = rolledLine(level, loaded.levelRange);
 				itemReveal.reveal({
+					action: (
+						<EquipButton
+							item={toEquipItem(loaded)}
+							onEquip={equipDialog.equip}
+							size="lg"
+							variant="default"
+						/>
+					),
 					item: {
 						function: loaded.effect,
 						image: loaded.image,
@@ -135,6 +149,7 @@ export function ItemDialog({
 	return (
 		<>
 			{itemReveal.layer}
+			{equipDialog.layer}
 			<Dialog onOpenChange={onOpenChange} open={Boolean(itemId)}>
 				<DialogContent className="sm:max-w-lg">
 					<SkeletonOf
@@ -153,6 +168,18 @@ export function ItemDialog({
 										onAdd={() => addToCart.mutate(item.id)}
 										onBuy={() => buy.mutate()}
 										signedIn={Boolean(me)}
+									/>
+								}
+								equip={
+									<EquipButton
+										className="w-full"
+										item={toEquipItem(item)}
+										onEquip={(picked) => {
+											// One window at a time: Esc would close both.
+											onOpenChange(false);
+											equipDialog.equip(picked);
+										}}
+										size="default"
 									/>
 								}
 								item={item}
@@ -176,10 +203,13 @@ export function ItemDialog({
 function ItemBody({
 	item,
 	actions,
+	equip,
 	onSelect,
 }: {
 	item: ShopItemDetail;
 	actions: ReactNode;
+	/** Equip, for an item the player owns. */
+	equip: ReactNode;
 	onSelect?: (itemId: string) => void;
 }) {
 	const preview = useItemPreview(fromMarketItem(item));
@@ -220,6 +250,7 @@ function ItemBody({
 					/>
 				</PictureOrBlock>
 			)}
+			{equip}
 			<Variants onSelect={onSelect} variants={item.variants} />
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">

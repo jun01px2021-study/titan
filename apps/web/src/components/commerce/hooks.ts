@@ -35,6 +35,8 @@ export function useInvalidateCommerce() {
 		Promise.all([
 			invalidateMe(),
 			queryClient.invalidateQueries({ queryKey: ["commerce"] }),
+			// What was bought can be equipped at once (#1498).
+			queryClient.invalidateQueries({ queryKey: ["inventory"] }),
 			// A bought site look (#933) shows as owned in the Loadout.
 			queryClient.invalidateQueries({ queryKey: ["flair"] }),
 			queryClient.invalidateQueries({ queryKey: ["wardrobe"] }),

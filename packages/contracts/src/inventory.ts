@@ -130,6 +130,31 @@ export interface LoadoutResponse {
 	presets: { preset: number; slots: LoadoutSlotView[] }[];
 }
 
+/** One loadout slot an item is worn in. */
+export interface WornSlot {
+	/** The slot's name ("Emote 3"). */
+	label: string;
+	/** 0 is Loadout A. */
+	preset: number;
+	slot: number;
+}
+
+/** An item the player owns and can put on (#1498). */
+export interface OwnedWearable {
+	/** The copy to equip (an inventory item id, never a wrapped present). */
+	id: string;
+	itemId: string;
+	/** Loadout slots it fits. None: a site look, worn on the website. */
+	slots: number[];
+	worn: WornSlot[];
+}
+
+/** `GET /api/inventory/loadout/owned`. */
+export interface OwnedWearablesResponse {
+	activePreset: number;
+	items: OwnedWearable[];
+}
+
 export interface CollectionItem {
 	available: boolean;
 	image: string;

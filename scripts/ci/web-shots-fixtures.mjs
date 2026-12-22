@@ -6,6 +6,8 @@
 // answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
 // Any other write is blocked by the script.
 
+import { equip } from "./web-shots-equip.mjs";
+
 const TF2_ICONS = "/assets/tf/icons/backpack";
 
 /** Items by look: two TF2 models in non-gold qualities, one titan card. */
@@ -469,6 +471,7 @@ export const FIXTURES = {
 	"advent-token": advent([{ amount: 25, kind: "gems" }]),
 	"advent-unusual": advent([adventItem("unusual")]),
 	"chest-open": chestOpen,
+	equip: equip(TEST_VIEWER),
 	inventory,
 	"market-buy": marketBuy,
 	santa: santa(["unusual", "strange", "card"]),

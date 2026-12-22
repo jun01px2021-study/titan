@@ -278,7 +278,9 @@ export function InspectBody({
 			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}
 			{actions && equipping ? (
 				<EquipPanel
-					itemId={item.id}
+					copyId={item.id}
+					framed
+					itemId={item.itemId}
 					onDone={onDone}
 					slots={actions.equipSlots}
 				/>
