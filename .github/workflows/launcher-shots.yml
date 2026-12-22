@@ -1,0 +1,79 @@
+# Pictures of the released Titan Launcher, for the website and the README
+# (#1433): installs the version players get on a clean Windows machine, signed
+# out, and shoots its real window with live servers, light and dark, at twice
+# the size (scripts/ci/launcher-shots.mjs). The game folder it finds is empty.
+#
+#   gh workflow run launcher-shots.yml -f pages="home site/servers downloads"
+name: Launcher shots
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Launcher pages, split by spaces, e.g. home site/servers downloads huds"
+        default: "home site/servers downloads huds"
+      size:
+        description: "Window size"
+        default: "1180x760"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci/launcher-shots.mjs
+          sparse-checkout-cone-mode: false
+      - name: Released launcher and an empty game folder
+        shell: pwsh
+        run: |
+          $feed = Invoke-RestMethod https://downloads.titan.tf/launcher/latest.json
+          $url = $feed.platforms.'windows-x86_64'.url
+          if ($url -notlike 'https://downloads.titan.tf/*') { throw "unexpected address $url" }
+          Write-Host "::notice::Titan Launcher $($feed.version)"
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\setup.exe"
+          Start-Process "$env:RUNNER_TEMP\setup.exe" -ArgumentList '/S' -Wait
+          $steam = 'C:\Steam'
+          $game = "$steam\steamapps\common\Team Fortress 2"
+          New-Item -ItemType Directory -Force "$game\tf\custom" | Out-Null
+          '"GameInfo" { game "Team Fortress 2" FileSystem { SteamAppId 440 } }' | Set-Content "$game\tf\gameinfo.txt"
+          '"AppState" { "appid" "440" "name" "Team Fortress 2" "StateFlags" "4" "installdir" "Team Fortress 2" }' | Set-Content "$steam\steamapps\appmanifest_440.acf"
+          '"libraryfolders" { "0" { "path" "C:\\Steam" "apps" { "440" "1" } } }' | Set-Content "$steam\steamapps\libraryfolders.vdf"
+          New-Item -Force HKCU:\Software\Valve\Steam | Out-Null
+          Set-ItemProperty HKCU:\Software\Valve\Steam SteamPath 'c:/steam'
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Take the shots
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+          SHOT_PAGES: ${{ inputs.pages }}
+          SHOT_SIZE: ${{ inputs.size }}
+        run: |
+          $run = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots-run"
+          Set-Location $run
+          npm init -y | Out-Null
+          npm install --no-audit --no-fund playwright-core@1.65.2 | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-shots.mjs" .
+          $app = Get-ChildItem "$env:LOCALAPPDATA\Titan*\titan-desktop.exe" | Select-Object -First 1
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          Start-Process $app.FullName
+          New-Item -ItemType Directory -Force $env:SHOT_OUT | Out-Null
+          node launcher-shots.mjs
+          $code = $LASTEXITCODE
+          # The whole screen too, to check the pictures against.
+          Add-Type -AssemblyName System.Drawing
+          $image = [Drawing.Bitmap]::new(1920, 1080)
+          [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+          $image.Save("$env:SHOT_OUT\screen.png")
+          exit $code
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: launcher-shots
+          path: shots
+          if-no-files-found: error
