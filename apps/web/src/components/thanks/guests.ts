@@ -4,6 +4,7 @@
 // x1000 server during it, then the Discord event's interested list. A Discord
 // name counts once when its titan account links to a player here (or the
 // names match). Colour tags are taken out of names; the titan bot is left out.
+// Two crude or political Steam names read "Guest" (their merc still stands).
 // Pulled on 21 Dec by Engineer 10 (challenge leaderboard, Discord event:
 // Shared/design/titan-1354-attendees-discord.json) and Infra 3 (prod sessions
 // and account links: Shared/design/titan-1354-prod.json).
@@ -90,7 +91,7 @@ export const GUESTS: readonly GatheringGuest[] = [
 	{ discord: true, name: "Cat drugs", steamId: "76561199177318547" },
 	{ discord: true, name: "SFD... ⇄ Assists", steamId: "76561199484813677" },
 	{ name: "Jun", steamId: "76561198150168925" },
-	{ name: "CHARLIE KIRK IS A HERO", steamId: "76561199120169067" },
+	{ name: "Guest", steamId: "76561199120169067" },
 	{ discord: true, name: "Taxi Driver", steamId: "76561198118055592" },
 	{ name: "супер солдат", steamId: "76561199643182749" },
 	{ name: "noki", steamId: "76561198988076380" },
@@ -119,7 +120,7 @@ export const GUESTS: readonly GatheringGuest[] = [
 	{ name: "claira 🔪", steamId: "76561198241032966" },
 	{ name: "Sib3lius", steamId: "76561198987746141" },
 	{ name: "filippchik1002001", steamId: "76561198699738991" },
-	{ name: "Erectile disfunction simulator", steamId: "76561199040348289" },
+	{ name: "Guest", steamId: "76561199040348289" },
 	{ name: "jycjyc0519", steamId: "76561198739651243" },
 	{ name: "unknown", steamId: "76561199780785340" },
 	{ name: "Toaster man", steamId: "76561199183229667" },
