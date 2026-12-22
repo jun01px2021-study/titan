@@ -175,7 +175,10 @@ function Results<T extends PickerItem>({
 
 const NONE: readonly never[] = [];
 
-/** The picker in the page: toolbar on top, the grid scrolls in `className`'s height. */
+/**
+ * The picker in the page: toolbar on top, the grid scrolls in `className`'s
+ * height, which a phone's bottom drawer around it must not squeeze.
+ */
 export function ItemPicker<T extends PickerItem>({
 	className,
 	...props
@@ -185,7 +188,7 @@ export function ItemPicker<T extends PickerItem>({
 		onSearch: props.onSearch,
 	});
 	return (
-		<div className={cn("flex min-h-0 flex-col gap-2", className)}>
+		<div className={cn("flex shrink-0 flex-col gap-2", className)}>
 			<PickerToolbar picker={picker} />
 			{props.toolbar}
 			<ResultLine

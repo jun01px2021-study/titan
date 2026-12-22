@@ -217,7 +217,7 @@ export function CreateMysteryboxDialog({
 							ref={picker}
 						>
 							<ItemPicker
-								className="h-[min(50dvh,26rem)]"
+								className="h-[min(50dvh,26rem)] max-sm:h-[18rem]"
 								error={stake.error}
 								items={items}
 								loading={stake.isPending}
