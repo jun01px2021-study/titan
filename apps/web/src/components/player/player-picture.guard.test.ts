@@ -42,6 +42,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/challenges/past-weeks.tsx":
+		"a past week's top players: a row of small faces with no names beside them",
 	"apps/web/src/components/events/event-co-hosts-field.tsx":
 		"the host's name beside it (HostName) already shows the level",
 	"apps/web/src/components/events/event-people.tsx":
