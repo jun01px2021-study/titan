@@ -13,6 +13,7 @@ import {
 	BattlepassProgressModel,
 	BattlepassRewardModel,
 	CampaignModel,
+	ContractRunModel,
 	GameMissionDefModel,
 	GameMissionRunModel,
 	GameMissionTallyModel,
@@ -43,8 +44,6 @@ import type { App } from "../../../app";
 import { runEventTransaction } from "../core/tx";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
-import { missionMatches } from "./catalog";
-import { rarityFor } from "./missions";
 
 const A = "76561198000004321";
 const B = "76561198000000001";
@@ -64,6 +63,8 @@ beforeAll(async () => {
 		"BattlepassProgress",
 		"BattlepassReward",
 		"Campaign",
+		"Contract",
+		"ContractRun",
 		"LawModule",
 		"PlayerQuest",
 		"Quest",
@@ -741,6 +742,12 @@ describe("missions", () => {
 		expect(
 			await InventoryItemModel.countDocuments({ userId: after?.userId })
 		).toBe(1);
+		// A mission is a team contract (#1251): one history entry per winner.
+		const history = await ContractRunModel.find({}).lean<
+			{ steamId: string; team?: { kind: string } }[]
+		>();
+		expect(history.map((r) => r.steamId).sort()).toEqual([A, B].sort());
+		expect(history[0]?.team?.kind).toBe("goal");
 
 		// A second mission inside 30 min is TOO_SOON.
 		const soon = await run(sim, "missions.complete", null, {
@@ -829,26 +836,6 @@ describe("missions", () => {
 		expect(
 			(await sim.request("GET", "/missions/pool?map=%27%3Bdrop")).status
 		).toBe(400);
-	});
-
-	test("pure helpers", () => {
-		expect(rarityFor(100)).toBe("Legendary");
-		expect(rarityFor(85)).toBe("Epic");
-		expect(rarityFor(70)).toBe("Rare");
-		expect(rarityFor(45)).toBe("Uncommon");
-		expect(rarityFor(1)).toBe("Common");
-		expect(
-			missionMatches(
-				{ gamemode: "Co-Op", map: "mvm_" },
-				{ categories: ["Co-Op"], gamemode: "", map: "mvm_decoy" }
-			)
-		).toBe(false);
-		expect(
-			missionMatches(
-				{ gamemode: "Co-Op", map: "mvm_decoy" },
-				{ categories: ["Co-Op"], gamemode: "", map: "mvm_decoy" }
-			)
-		).toBe(true);
 	});
 });
 

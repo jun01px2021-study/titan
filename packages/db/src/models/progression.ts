@@ -188,8 +188,10 @@ const contractRunSchema = new Schema(
 		steamId: { type: String },
 		/**
 		 * A team contract this player helped win (#1251): written `rewarded` by
-		 * `sidequests.complete` when it paid them. `runId` is the quest run (one
-		 * entry per player and run), `xp` the XP actually paid.
+		 * the event that paid them, `teamcontracts.complete` (old plugins:
+		 * `sidequests.complete` or `missions.complete`, whose `runId` is a
+		 * `GameMissionRun`). `runId` is the run (one entry per player and run),
+		 * `xp` the XP actually paid.
 		 */
 		team: {
 			type: new Schema(

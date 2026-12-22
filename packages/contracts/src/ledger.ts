@@ -146,20 +146,27 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "casino",
 		text: "Target minigame win",
 	},
-	"game:missions.complete": { group: "rewards", text: "Mission completed" },
+	"game:missions.complete": {
+		group: "rewards",
+		text: "Team Contract completed",
+	},
 	"game:mvmChallenge": { group: "rewards", text: "MvM challenge completed" },
 	"game:playtime": { group: "rewards", text: "Play time reward" },
 	"game:quests.completed": { group: "rewards", text: "Quest completed" },
 	"game:roundWon": { group: "rewards", text: "Round won" },
 	"game:sidequests.complete": {
 		group: "rewards",
-		text: "Side quest completed",
+		text: "Team Contract completed",
 	},
 	"game:store.purchase": {
 		group: "shop",
 		text: "Bought from the in-game store",
 	},
 	"game:store.use.expPack": { group: "rewards", text: "Used an EXP pack" },
+	"game:teamcontracts.complete": {
+		group: "rewards",
+		text: "Team Contract completed",
+	},
 	"game:xp": { group: "rewards", text: "Earned while playing" },
 	"giftcard.refund-clawback": {
 		group: "shop",

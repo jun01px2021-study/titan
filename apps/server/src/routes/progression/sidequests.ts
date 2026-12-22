@@ -8,6 +8,7 @@ import {
 	runningSideQuestsSchema,
 } from "@hype/contracts/sidequests";
 import { GameServerModel, GameSideQuestRunModel } from "@hype/db";
+import { TEAM_CONTRACT_GOAL } from "@hype/game-contract";
 import { Hono } from "hono";
 
 import { type AppEnv, cacheFor } from "../../lib/http";
@@ -39,7 +40,12 @@ interface ServerRow {
 /** Side quests not ended yet, soonest to end first, on listed servers. */
 export async function runningSideQuests(now: Date): Promise<RunningSideQuests> {
 	const runs = await GameSideQuestRunModel.find(
-		{ completedAt: null, endsAt: { $gt: now } },
+		// This list has no place for a contract with law objectives (#1251).
+		{
+			completedAt: null,
+			endsAt: { $gt: now },
+			kind: { $ne: TEAM_CONTRACT_GOAL },
+		},
 		{ endsAt: 1, goal: 1, kind: 1, serverId: 1, startedAt: 1, team: 1 }
 	)
 		.sort({ endsAt: 1 })

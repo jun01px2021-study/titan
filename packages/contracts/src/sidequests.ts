@@ -93,3 +93,12 @@ export const SIDE_QUEST_NAMES: Record<SideQuestKindName, string> = {
 	wager: "Merasmus' wager",
 	wanted: "Wanted",
 };
+
+/**
+ * Player-facing name of every entry of the team contract pool (#1251): the
+ * kinds above and `goal`, the one with law objectives.
+ */
+export const TEAM_CONTRACT_NAMES: Record<SideQuestKindName | "goal", string> = {
+	...SIDE_QUEST_NAMES,
+	goal: "Team objectives",
+};
