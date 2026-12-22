@@ -35,6 +35,8 @@ import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
+import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
+import { giftOf } from "@/components/items/share/shared-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
@@ -73,10 +75,13 @@ function usePresetRecipient(steamId: string | undefined) {
 /** gifts.php: Titan+ gifts (gems), gift cards (credits), EXP packs (gems). */
 export function GiftShopView({
 	initial,
+	item = null,
 	to,
 	occasion,
 }: {
 	initial?: GiftShop;
+	/** The gift a shared link opens (`?item=`, #1429). */
+	item?: string | null;
 	/** SteamID64 from a "Send a gift" link: the recipient to start with. */
 	to?: string;
 	occasion?: "birthday";
@@ -93,7 +98,7 @@ export function GiftShopView({
 	const [selected, setSelected] = useState<{
 		item: ShopItem;
 		kind: Kind;
-	} | null>(null);
+	} | null>(() => giftOf(initial, item));
 
 	return (
 		<PageContainer className="max-w-7xl">
@@ -420,6 +425,12 @@ function GiftDialog({
 						<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
 					) : null}
 					<DialogFooter>
+						<ShareToFeedButton
+							name={item.name}
+							size="default"
+							target={{ place: "gifts", ref: item.id }}
+							variant="ghost"
+						/>
 						{me ? (
 							<GiftBuyButton
 								affordable={affordable}

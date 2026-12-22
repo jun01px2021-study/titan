@@ -137,6 +137,7 @@ async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
 	return {
 		commenters,
 		html: renderForumMarkdown(thread.message, ctx, {
+			authorId: thread.authorId,
 			legacy: isLegacyThread(thread),
 		}),
 		poll,

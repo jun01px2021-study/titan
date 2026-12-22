@@ -63,6 +63,7 @@ import {
 import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
+import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isPaintCanType } from "@/components/paint/paint-look";
 import { PaintPanel } from "@/components/paint/paint-panel";
@@ -252,6 +253,17 @@ export function InspectBody({
 			<SoundPackNote item={preview.item} />
 			<TypeExplanation text={item.typeExplanation} />
 			<ItemHistoryLink className="w-fit" serial={item.serial} />
+			{item.wrap ? null : (
+				<ShareToFeedButton
+					className="w-fit"
+					name={item.name}
+					target={
+						item.serial
+							? { place: "copy", ref: String(item.serial) }
+							: { place: "catalog", ref: item.itemId }
+					}
+				/>
+			)}
 			{actions ? <ChemistryInventoryLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			{item.wrap ? null : (

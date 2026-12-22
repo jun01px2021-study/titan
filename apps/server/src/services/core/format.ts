@@ -20,6 +20,13 @@ import {
 } from "../../lib/sanitize";
 import { SITE_ORIGIN } from "../../lib/site";
 import { emoteImageMap } from "./emote-image";
+import {
+	ITEM_DATA_ATTRIBUTES,
+	itemAttributes,
+	linkItems,
+	lookupItems,
+	NO_ITEMS,
+} from "./item-links";
 import { contentSanitize, renderCentered } from "./legacy-center";
 import {
 	linkMentions,
@@ -222,7 +229,15 @@ const marked = new Marked(
 const SANITIZE: sanitizeHtml.IOptions = {
 	...BASE_SANITIZE_POLICY,
 	allowedAttributes: {
-		a: ["href", "title", "rel", "target", "class", ...MENTION_DATA_ATTRIBUTES],
+		a: [
+			"href",
+			"title",
+			"rel",
+			"target",
+			"class",
+			...ITEM_DATA_ATTRIBUTES,
+			...MENTION_DATA_ATTRIBUTES,
+		],
 		code: ["class"],
 		div: SPOILER_ATTRIBUTES,
 		iframe: ["src", "allowfullscreen", "loading"],
@@ -232,7 +247,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
 		th: ["align"],
 	},
 	allowedClasses: {
-		a: ["mention"],
+		a: ["item-card", "mention"],
 		code: [/^language-[\w-]+$/],
 		div: ["text-center", "embed", "spoiler"],
 		img: ["emote"],
@@ -249,7 +264,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
 	allowedTags: [...BASE_ALLOWED_TAGS, "span", "div", "iframe"],
 	transformTags: {
 		a: (tagName, attribs) => ({
-			attribs: mentionAttributes(linkAttributes(attribs)),
+			attribs: itemAttributes(mentionAttributes(linkAttributes(attribs))),
 			tagName,
 		}),
 		img: (tagName, attribs) => ({
@@ -309,10 +324,11 @@ async function resolveEmotes(markdown: string): Promise<Map<string, string>> {
 /**
  * Expand `:emote:`, `!thread <id>` and `!item <id>` into plain Markdown
  * (images / internal links) before rendering. Unknown emotes stay as text.
+ * Items that no caller looked up (#1429, `linkItems`) become plain links.
  */
 export async function expandLegacyTokens(markdown: string): Promise<string> {
 	const emotes = await resolveEmotes(markdown);
-	return mapOutsideCode(markdown, (text) =>
+	return mapOutsideCode(linkItems(markdown, NO_ITEMS), (text) =>
 		text
 			.replace(
 				THREAD_EMBED_RE,
@@ -348,8 +364,9 @@ export function renderRichTextSync(markdown: string): string {
 /** Full formatter: mentions, emotes, embeds + Markdown + legacy tags → sanitized HTML. */
 export async function renderRichText(markdown: string): Promise<string> {
 	const source = markdown.replace(/\r/g, "").slice(0, 20_000);
+	const items = linkItems(source, await lookupItems([source]));
 	return renderRichTextSync(
-		await expandLegacyTokens(await resolveMentions(source))
+		await expandLegacyTokens(await resolveMentions(items))
 	);
 }
 
@@ -408,7 +425,7 @@ function cachedEmotes(markdown: string): Map<string, string> {
 /** `expandLegacyTokens` with the cached emote table (no query per render). */
 export function expandLegacyTokensSync(markdown: string): string {
 	const emotes = cachedEmotes(markdown);
-	return mapOutsideCode(markdown, (text) =>
+	return mapOutsideCode(linkItems(markdown, NO_ITEMS), (text) =>
 		text
 			.replace(
 				THREAD_EMBED_RE,
@@ -443,10 +460,17 @@ export async function ensureEmoteCache(): Promise<void> {
 	}
 }
 
-/** Preview of `renderContentMarkdown` (waits for the emote cache once). */
+/**
+ * Preview of `renderContentMarkdown`, item cards too (waits for the emotes
+ * once). `authorId` is who writes it: their own private items show as cards.
+ */
 export async function renderMarkdownWithTokens(
-	markdown: string
+	markdown: string,
+	authorId?: string
 ): Promise<string> {
-	await ensureEmoteCache();
-	return renderContentMarkdown(markdown);
+	const [items] = await Promise.all([
+		lookupItems([markdown]),
+		ensureEmoteCache(),
+	]);
+	return renderContentMarkdown(linkItems(markdown, items, authorId));
 }

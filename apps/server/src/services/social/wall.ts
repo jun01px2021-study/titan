@@ -2,6 +2,7 @@
 // is new).
 
 import { hasRole } from "@hype/auth";
+import { plainItemMentions } from "@hype/contracts/item-mentions";
 import { PROFILE_COMMENT_MAX_LENGTH } from "@hype/contracts/social";
 import { DELETED, mongoose, ProfileCommentModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
@@ -14,6 +15,7 @@ import { assertNotBlocked, blockedIdsOf, notByBlocked } from "./block-checks";
 import { loadContentRenderContext, renderContentHtml } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
+import { assertItemsShareable } from "./item-share";
 import { notify } from "./notify";
 import { canViewProfile, loadProfileDoc } from "./profiles";
 import {
@@ -120,6 +122,7 @@ export async function addWallComment(
 	if (String(profile.userId) !== viewer.id) {
 		await assertNotBlocked(viewer.id, profile.userId);
 	}
+	await assertItemsShareable(viewer.id, content);
 	const authorId = new ObjectId(viewer.id);
 	const created = await ProfileCommentModel.create({
 		authorId,
@@ -131,7 +134,7 @@ export async function addWallComment(
 	if (String(profile.userId) !== viewer.id) {
 		await notify([
 			{
-				message: `${viewer.name} posted a comment on your profile: "${content.slice(0, 200)}"`,
+				message: `${viewer.name} posted a comment on your profile: "${plainItemMentions(content).slice(0, 200)}"`,
 				payload: {
 					commentId: String(created._id),
 					href: `/u/${profile.steamId}?tab=comments`,

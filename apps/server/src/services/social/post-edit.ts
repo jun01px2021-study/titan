@@ -14,6 +14,7 @@ import {
 import { contentText } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
+import { assertItemsShareable } from "./item-share";
 import { notifyMentions } from "./notify";
 import { getVisiblePost } from "./posts";
 import { recordRevision } from "./revisions";
@@ -53,6 +54,7 @@ export async function editPost(
 	if (contentText(before) === content) {
 		return;
 	}
+	await assertItemsShareable(viewer.id, content, contentText(before));
 	await withTransaction(async (session) => {
 		const { quick } = await recordRevision({
 			authorId: viewer.id,
@@ -119,6 +121,7 @@ export async function editComment(
 	}
 	const post = await getVisiblePost(String(before.postId), viewer, "write");
 	if (contentText(before) !== content) {
+		await assertItemsShareable(viewer.id, content, contentText(before));
 		await withTransaction(async (session) => {
 			const { quick } = await recordRevision({
 				authorId: before.authorId,

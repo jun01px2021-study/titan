@@ -9,6 +9,8 @@ const TOKENS: readonly RegExp[] = [
 	/\[\/?(?:color|center|video|spoiler)\b/iu,
 	// Thread and item embeds.
 	/!(?:thread|item) \S/iu,
+	// Mentioned items (#1429): their card is drawn by the server.
+	/#\[[^\]\n]+\]\(\/(?:gifts|items?|market|shop|supply)[/?]/u,
 	// Emotes (:name:).
 	/:[A-Za-z0-9_]+:/u,
 ];

@@ -18,12 +18,14 @@
  *
  * New posts mention players by account (`@[Name](/u/<SteamID64>)`, see
  * @hype/contracts/mentions) or by typed handle; they link to the player under
- * the name they have now.
+ * the name they have now. An item in a post, old or new, is a card of the item
+ * as it is now (#1429, core/item-links.ts).
  *
- * Mentions need a lookup: callers load a `ContentRenderContext` for a page of
+ * Mentions and items need a lookup: callers load a `ContentRenderContext` for a page of
  * documents once (`loadContentRenderContext`) and pass it to each render.
  */
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { plainItemMentions } from "@hype/contracts/item-mentions";
 import { plainMentions } from "@hype/contracts/mentions";
 import {
 	isLegacyDoc,
@@ -39,6 +41,13 @@ import {
 	renderContentMarkdown,
 	renderRichTextSync,
 } from "../core/format";
+import {
+	type ItemDirectory,
+	linkItems,
+	lookupItems,
+	mayNameItems,
+	NO_ITEMS,
+} from "../core/item-links";
 import { replaceGoneEmotes } from "../core/legacy-emotes";
 import { normalizeLegacyMarkup } from "../core/legacy-markup";
 import {
@@ -54,8 +63,13 @@ import {
 	NO_MENTIONS,
 } from "../core/mention-links";
 
+/** A text and who wrote it (only its owner's texts show a private item). */
+type ContentDoc = LegacyTextDoc & { authorId?: unknown };
+
 /** Lookups a page of documents shares while rendering. */
 export interface ContentRenderContext {
+	/** The items the texts name (#1429). */
+	items?: ItemDirectory;
 	mentions: LegacyMentions;
 	/** The players new posts mention (#770), under their current names. */
 	players?: MentionDirectory;
@@ -67,7 +81,7 @@ export const EMPTY_CONTENT_CONTEXT: ContentRenderContext = {
 
 /**
  * Load what rendering these documents needs: the players their @mentions
- * name (old and new) and, for old posts, the emote table.
+ * name (old and new), the items they show and, for old posts, the emote table.
  */
 export async function loadContentRenderContext(
 	docs: readonly LegacyTextDoc[]
@@ -77,15 +91,17 @@ export async function loadContentRenderContext(
 		.filter((doc) => !isLegacyDoc(doc))
 		.map(legacyAwareText)
 		.filter((text) => text.includes("@"));
-	if (texts.length === 0 && fresh.length === 0) {
+	const withItems = docs.map(legacyAwareText).filter(mayNameItems);
+	if (texts.length + fresh.length + withItems.length === 0) {
 		return EMPTY_CONTENT_CONTEXT;
 	}
-	const [mentions, players] = await Promise.all([
+	const [mentions, players, items] = await Promise.all([
 		texts.length > 0 ? resolveLegacyMentions(texts) : NO_LEGACY_MENTIONS,
 		fresh.length > 0 ? lookupMentions(fresh) : NO_MENTIONS,
+		lookupItems(withItems),
 		texts.length > 0 ? ensureEmoteCache() : undefined,
 	]);
-	return { mentions, players };
+	return { items, mentions, players };
 }
 
 const profileHref = (steamId: string) => `/u/${steamId}`;
@@ -118,16 +134,24 @@ export const contentPlainSource = (doc: LegacyTextDoc): string =>
 		: plainMentions(legacyAwareText(doc));
 
 /** A legacy post's Markdown: tags and emotes repaired, mentions linked. */
-const legacySource = (text: string, context: ContentRenderContext): string =>
+const legacySource = (
+	text: string,
+	context: ContentRenderContext,
+	authorId: unknown
+): string =>
 	linkLegacyMentions(
-		replaceGoneEmotes(normalizeLegacyMarkup(text, "rich"), hasEmoteImage),
+		linkItems(
+			replaceGoneEmotes(normalizeLegacyMarkup(text, "rich"), hasEmoteImage),
+			context.items ?? NO_ITEMS,
+			authorId
+		),
 		context.mentions,
 		profileHref
 	);
 
 /** Sanitized HTML of the document's text. */
 export function renderContentHtml(
-	doc: LegacyTextDoc,
+	doc: ContentDoc,
 	context: ContentRenderContext = EMPTY_CONTENT_CONTEXT
 ): string {
 	const text = legacyAwareText(doc);
@@ -135,15 +159,18 @@ export function renderContentHtml(
 		return "";
 	}
 	if (!isLegacyDoc(doc)) {
+		const shown = linkItems(text, context.items ?? NO_ITEMS, doc.authorId);
 		// A picked player shows their current name (#770).
 		return renderContentMarkdown(
-			text.includes("@")
-				? linkMentions(text, context.players ?? NO_MENTIONS)
-				: text
+			shown.includes("@")
+				? linkMentions(shown, context.players ?? NO_MENTIONS)
+				: shown
 		);
 	}
 	return demoteLoneHeading(
-		renderRichTextSync(expandLegacyTokensSync(legacySource(text, context)))
+		renderRichTextSync(
+			expandLegacyTokensSync(legacySource(text, context, doc.authorId))
+		)
 	);
 }
 
@@ -152,16 +179,18 @@ export function renderContentHtml(
  * `>` and `&` stay escaped.
  */
 export function contentExcerpt(
-	doc: LegacyTextDoc,
+	doc: ContentDoc,
 	maxLength: number,
 	context: ContentRenderContext = EMPTY_CONTENT_CONTEXT
 ): string {
 	const text = legacyAwareText(doc);
 	if (!isLegacyDoc(doc)) {
-		return excerpt(text, maxLength);
+		return excerpt(plainItemMentions(text), maxLength);
 	}
 	const html = renderRichTextSync(
-		expandLegacyTokensSync(maskSpoilers(legacySource(text, context)))
+		expandLegacyTokensSync(
+			maskSpoilers(legacySource(text, context, doc.authorId))
+		)
 	).replace(BREAK_RE, " ");
 	return htmlExcerpt(html, maxLength);
 }
@@ -171,7 +200,7 @@ export function contentExcerpt(
  * result's title): no markup, no entities, spoilers hidden.
  */
 export function contentPreview(
-	doc: LegacyTextDoc,
+	doc: ContentDoc,
 	maxLength: number,
 	context: ContentRenderContext = EMPTY_CONTENT_CONTEXT
 ): string {

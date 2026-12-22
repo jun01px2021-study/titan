@@ -15,9 +15,10 @@ import {
 	useSelected,
 } from "platejs/react";
 
+import { ITEM_KEY, type ItemElement as ItemNode } from "./item-node";
 import {
 	hasMention,
-	linkMention,
+	linkPiece,
 	MENTION_KEY,
 	type MentionElement as MentionNode,
 	plainWithTokens,
@@ -48,12 +49,41 @@ export function MentionElement(props: PlateElementProps<MentionNode>) {
 	);
 }
 
+/** An item while writing: its name as one piece; the preview shows its card. */
+export function ItemElement(props: PlateElementProps<ItemNode>) {
+	const selected = useSelected();
+	return (
+		<PlateElement {...props} as="span">
+			<span
+				className="item-chip"
+				contentEditable={false}
+				data-selected={selected ? "" : undefined}
+			>
+				{props.element.name}
+			</span>
+			{props.children}
+		</PlateElement>
+	);
+}
+
+/** Items in the rich editor (#1429). MentionPlugin reads and copies them. */
+export const ItemPlugin = createPlatePlugin({
+	key: ITEM_KEY,
+	node: {
+		component: ItemElement,
+		isElement: true,
+		isInline: true,
+		isVoid: true,
+	},
+});
+
 /**
  * Mentions in the rich editor (#1224), as Ryu's editor keeps them: one
  * piece, stored as the token. A profile link that comes in after an `@` or
  * written `@Name` (a pasted token, a copied post) becomes a mention, and
  * copying writes the token into the plain text, so a paste anywhere on the
- * site keeps who it was.
+ * site keeps who it was. Items (#1429) come in and go out the same way, from
+ * a `#` and a link to an item's page.
  */
 export const MentionPlugin = createPlatePlugin({
 	key: MENTION_KEY,
@@ -70,14 +100,14 @@ export const MentionPlugin = createPlatePlugin({
 			const isLink = ElementApi.isElement(node) && node.type === KEYS.link;
 			const previous = isLink ? PathApi.previous(path) : undefined;
 			const [lead, leadPath] = previous ? textAt(editor, previous) : ["", path];
-			const found = isLink ? linkMention(node, lead) : null;
+			const found = isLink ? linkPiece(node, lead) : null;
 			if (!found) {
 				normalizeNode(entry);
 				return;
 			}
 			editor.tf.withoutNormalizing(() => {
 				editor.tf.removeNodes({ at: path });
-				editor.tf.insertNodes(found.mention, { at: path });
+				editor.tf.insertNodes(found.piece, { at: path });
 				if (found.atBefore) {
 					editor.tf.delete({
 						at: {

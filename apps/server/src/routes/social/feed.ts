@@ -409,7 +409,10 @@ export const feedRoutes = new Hono<AppEnv>()
 		validate("json", z.object({ content: z.string().max(50_000) })),
 		async (c) =>
 			c.json({
-				html: await renderMarkdownWithTokens(c.req.valid("json").content),
+				html: await renderMarkdownWithTokens(
+					c.req.valid("json").content,
+					viewerOf(c)?.id
+				),
 			})
 	)
 	/** GET /home → news, online web users, community stats (load_home.php parts in scope; cached 60 s). */

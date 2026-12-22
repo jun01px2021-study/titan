@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -59,12 +60,24 @@ const PictureStrip = dynamic(
  * a post goes out: one "Agree and post" button, remembered in this browser.
  * A member of a guild may post to it instead (the guild page's endpoint).
  * Pictures upload while the player writes and go out below the text; one
- * alone is a post too.
+ * alone is a post too. `initialText` is what a "Share to feed" starts with
+ * (#1429); nothing goes out before the player presses Post.
  */
-export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
+export function Composer({
+	className,
+	initialText = "",
+	onCancel,
+	onPosted,
+}: {
+	className?: string;
+	initialText?: string;
+	/** The player dropped the draft. */
+	onCancel?: () => void;
+	onPosted: (post: FeedPost) => void;
+}) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
-	const [text, setText] = useState("");
+	const [text, setText] = useState(initialText);
 	const pictures = usePictureAttachments();
 	const content = withPictures(text, pictures.urls);
 	// The card of the draft's first link (#237), which the author may remove.
@@ -181,9 +194,12 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 		<div
 			// One seamless card: the text sits straight on the card colour with no
 			// box of its own, and the toolbar fades in only while it has focus.
-			className="mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20"
+			className={cn(
+				"mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20",
+				className
+			)}
 			data-quiet-flat=""
-			id={COMPOSER_ID}
+			id={initialText ? undefined : COMPOSER_ID}
 			{...pictures.dropZone}
 		>
 			<AuthorAvatar
@@ -211,6 +227,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 										setText("");
 										linkCard.reset();
 										setEditorKey((k) => k + 1);
+										onCancel?.();
 									}}
 									size="sm"
 									variant="ghost"
@@ -229,6 +246,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 							</Button>
 						</>
 					}
+					items
 					keepOpen={optionsOpen}
 					key={editorKey}
 					maxLength={POST_MAX_LENGTH - pictures.length}

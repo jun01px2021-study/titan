@@ -25,6 +25,14 @@ import {
 	renderMarkdown,
 } from "../../lib/sanitize";
 import { usableEmoteImage } from "../core/emote-image";
+import {
+	ITEM_DATA_ATTRIBUTES,
+	type ItemDirectory,
+	itemAttributes,
+	linkItems,
+	lookupItems,
+	NO_ITEMS,
+} from "../core/item-links";
 import { replaceGoneEmotes } from "../core/legacy-emotes";
 import { normalizeLegacyMarkup } from "../core/legacy-markup";
 import {
@@ -45,6 +53,8 @@ import { type EmoteLite, findEmotesByNames } from "./emotes";
 
 export interface RenderContext {
 	emotes: Map<string, EmoteLite>;
+	/** The items the texts name, drawn as cards (#1429). */
+	items?: ItemDirectory;
 	/** @mentions in legacy text, by mention text (names may hold spaces). */
 	legacyMentions?: LegacyMentions;
 	/** The players new text mentions (#770), under their current names. */
@@ -52,6 +62,8 @@ export interface RenderContext {
 }
 
 export interface RenderOptions {
+	/** Who wrote it: a private item shows as a card in its owner's text. */
+	authorId?: unknown;
 	/** Text imported from the old site (a `legacyId` row). */
 	legacy?: boolean;
 }
@@ -123,7 +135,7 @@ function emoteNames(md: string): string[] {
 }
 
 /**
- * Batch-resolve emotes + mentions used by a set of messages (one query each).
+ * Batch-resolve emotes + mentions + items of a set of messages (one query each).
  * `legacySources` are the messages among them imported from the old site,
  * whose mentions may name players with spaces.
  */
@@ -135,24 +147,29 @@ export async function buildRenderContext(
 	// Legacy text links its mentions from `legacyMentions` alone.
 	const old = new Set(legacySources);
 	const current = sources.filter((s) => !old.has(s) && s.includes("@"));
-	const [emotes, mentions, legacyMentions] = await Promise.all([
+	const [emotes, mentions, legacyMentions, items] = await Promise.all([
 		findEmotesByNames(emoteNames(joined)),
 		current.length > 0 ? lookupMentions(current) : NO_MENTIONS,
 		legacySources.length > 0
 			? resolveLegacyMentions(legacySources.map(cleanLegacyText))
 			: NO_LEGACY_MENTIONS,
+		lookupItems(sources),
 	]);
-	return { emotes, legacyMentions, mentions };
+	return { emotes, items, legacyMentions, mentions };
 }
 
 /** Legacy text in this renderer's dialect, its mentions linked. */
-function legacyMarkup(md: string, ctx: RenderContext): string {
+function legacyMarkup(
+	md: string,
+	ctx: RenderContext,
+	authorId: unknown
+): string {
 	const text = replaceGoneEmotes(
 		normalizeLegacyMarkup(cleanLegacyText(md.replace(/\r/g, "")), "forum"),
 		(name) => usableEmoteImage(ctx.emotes.get(name)?.image) !== null
 	);
 	return linkLegacyMentions(
-		text,
+		linkItems(text, ctx.items ?? NO_ITEMS, authorId),
 		ctx.legacyMentions ?? NO_LEGACY_MENTIONS,
 		(steamId) => `/profiles/${steamId}`
 	);
@@ -160,11 +177,19 @@ function legacyMarkup(md: string, ctx: RenderContext): string {
 
 const forumProfileHref = (steamId: string) => `/profiles/${steamId}`;
 
-function preprocess(md: string, ctx: RenderContext, legacy: boolean): string {
+function preprocess(
+	md: string,
+	ctx: RenderContext,
+	{ authorId, legacy }: RenderOptions
+): string {
 	// Legacy mentions were linked by legacyMarkup.
 	const linked = legacy
 		? md
-		: linkMentions(md, ctx.mentions ?? NO_MENTIONS, forumProfileHref);
+		: linkMentions(
+				linkItems(md, ctx.items ?? NO_ITEMS, authorId),
+				ctx.mentions ?? NO_MENTIONS,
+				forumProfileHref
+			);
 	return mapOutsideCode(linked.replace(/\r/g, ""), (text) =>
 		text
 			.replace(VIDEO_SOURCE_RE, (_m, url: string) => `[video]<${url}>[/video]`)
@@ -213,7 +238,15 @@ function postprocess(html: string): string {
 const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 	...BASE_SANITIZE_POLICY,
 	allowedAttributes: {
-		a: ["href", "title", "rel", "target", "class", ...MENTION_DATA_ATTRIBUTES],
+		a: [
+			"href",
+			"title",
+			"rel",
+			"target",
+			"class",
+			...ITEM_DATA_ATTRIBUTES,
+			...MENTION_DATA_ATTRIBUTES,
+		],
 		code: ["class"],
 		iframe: ["src", "title", "allow", "allowfullscreen", "loading"],
 		img: ["src", "alt", "title", "width", "height", "loading", "class"],
@@ -223,7 +256,7 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 		th: ["align"],
 	},
 	allowedClasses: {
-		a: ["mention"],
+		a: ["item-card", "mention"],
 		code: [/^language-[\w-]+$/],
 		img: ["fm-emote"],
 		span: [
@@ -236,7 +269,7 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 	allowIframeRelativeUrls: false,
 	transformTags: {
 		a: (tagName, attribs) => ({
-			attribs: mentionAttributes(linkAttributes(attribs)),
+			attribs: itemAttributes(mentionAttributes(linkAttributes(attribs))),
 			tagName,
 		}),
 	},
@@ -249,9 +282,9 @@ export function renderForumMarkdown(
 	options: RenderOptions = {}
 ): string {
 	const legacy = options.legacy === true;
-	const source = legacy ? legacyMarkup(md, ctx) : md;
+	const source = legacy ? legacyMarkup(md, ctx, options.authorId) : md;
 	return sanitizeHtml(
-		postprocess(renderMarkdown(preprocess(source, ctx, legacy))),
+		postprocess(renderMarkdown(preprocess(source, ctx, options))),
 		FORUM_SANITIZE
 	);
 }

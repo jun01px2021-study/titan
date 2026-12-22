@@ -16,6 +16,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { mentionedUserIds } from "../core/mention-links";
 import { blockedIdsOf, blockersAmong } from "../social/block-checks";
+import { assertItemsShareable } from "../social/item-share";
 import { withFolds } from "../support/reported-comments";
 import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
@@ -233,6 +234,7 @@ export async function createComment(
 		);
 	}
 	const parent = replyTo ? await findReplyParent(thread._id, replyTo) : null;
+	await assertItemsShareable(viewer.id, content);
 	const userId = new Types.ObjectId(viewer.id);
 	const [authors, mentions] = await Promise.all([
 		loadAuthors([userId]),

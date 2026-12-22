@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
+import { offerOf } from "@/components/items/share/shared-item";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 
@@ -210,11 +211,20 @@ function SupplyTabs({
 }
 
 /** /supply: Titan's own store of limited goods that arrive by delivery. */
-export function SupplyView({ initial }: { initial?: SupplyPage }) {
+export function SupplyView({
+	initial,
+	item = null,
+}: {
+	initial?: SupplyPage;
+	/** The item a shared link opens (`?item=`, #1429). */
+	item?: string | null;
+}) {
 	const { data: page, error, refetch } = useSupplyPage(initial);
 	// From the server's answer, so the first render matches on both sides.
 	const signedIn = Boolean(page?.waiting);
-	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const [selectedId, setSelectedId] = useState<string | null>(
+		() => offerOf(initial?.offers, item)?.id ?? null
+	);
 	const reload = () => {
 		refetch();
 	};

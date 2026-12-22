@@ -28,6 +28,7 @@ import {
 	previewKindLine,
 	previewLines,
 } from "@/components/items/preview/preview-data";
+import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { BackLink } from "@/components/site/back-link";
 import { normalizeQuality } from "@/lib/items";
 
@@ -174,6 +175,10 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 				<BookOpenIcon />
 				Collection book
 			</Link>
+			<ShareToFeedButton
+				name={item.name}
+				target={{ place: "catalog", ref: item.id }}
+			/>
 		</div>
 	);
 }

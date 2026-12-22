@@ -6,6 +6,7 @@
  * a pasted token, profile link or posted mention turns back into one piece.
  */
 
+import { itemToken } from "@hype/contracts/item-mentions";
 import { mentionName, mentionToken } from "@hype/contracts/mentions";
 import {
 	createSlatePlugin,
@@ -16,6 +17,15 @@ import {
 	type TText,
 	type Value,
 } from "platejs";
+
+import {
+	ITEM_KEY,
+	type ItemElement,
+	isItemNode,
+	itemAsLink,
+	linkItem,
+	textOf,
+} from "./item-node";
 
 export const MENTION_KEY = "mention";
 
@@ -48,11 +58,6 @@ export const mentionNode = (steamId: string, name: string): MentionElement => ({
 export const isMention = (node: unknown): node is MentionElement =>
 	ElementApi.isElement(node) && node.type === MENTION_KEY;
 
-const textOf = (node: TElement): string =>
-	node.children
-		.map((child) => (TextApi.isText(child) ? child.text : ""))
-		.join("");
-
 /**
  * The player a link mentions, when it is one: a profile link written `@Name`,
  * or one right after an `@` (`lead`: the text before it).
@@ -78,20 +83,36 @@ export function linkMention(
 	return null;
 }
 
+/**
+ * The piece a link stands for: a player mention, or an item (#1429).
+ * `atBefore`: the `@` or `#` before the link is part of it.
+ */
+export function linkPiece(
+	node: unknown,
+	lead: string
+): { atBefore: boolean; piece: ItemElement | MentionElement } | null {
+	const found = linkMention(node, lead);
+	if (found) {
+		return { atBefore: found.atBefore, piece: found.mention };
+	}
+	const item = linkItem(node, lead);
+	return item ? { atBefore: true, piece: item } : null;
+}
+
 type Child = TElement | TText;
 
-/** Each block's `@` + profile links as mentions, all the way down. */
+/** Each block's stored mentions and items as pieces, all the way down. */
 function childrenToMentions(children: Child[]): Child[] {
 	const out: Child[] = [];
 	for (const child of children) {
 		const last = out.at(-1);
 		const lead = last && TextApi.isText(last) ? last.text : "";
-		const found = linkMention(child, lead);
+		const found = linkPiece(child, lead);
 		if (found) {
 			if (found.atBefore && last && TextApi.isText(last)) {
 				out[out.length - 1] = { ...last, text: last.text.slice(0, -1) };
 			}
-			out.push(found.mention, { text: "" });
+			out.push(found.piece, { text: "" });
 		} else if (ElementApi.isElement(child)) {
 			out.push({ ...child, children: childrenToMentions(child.children) });
 		} else {
@@ -101,7 +122,7 @@ function childrenToMentions(children: Child[]): Child[] {
 	return out;
 }
 
-/** Editor content with stored mentions as mention pieces. */
+/** Editor content with stored mentions and items as pieces. */
 export const linksToMentions = (value: Value): Value =>
 	childrenToMentions(value) as Value;
 
@@ -117,33 +138,40 @@ function childrenToLinks(children: Child[]): Child[] {
 				},
 			];
 		}
+		if (isItemNode(child)) {
+			return itemAsLink(child);
+		}
 		return ElementApi.isElement(child)
 			? [{ ...child, children: childrenToLinks(child.children) }]
 			: [child];
 	});
 }
 
-/** Editor content with mention pieces as `@` + link, as Markdown writes them. */
+/** Editor content with the pieces as `@` or `#` + link, as Markdown has them. */
 export const mentionsToLinks = (value: Value): Value =>
 	childrenToLinks(value) as Value;
 
-/** Whether copied content holds a mention anywhere. */
+/** Whether copied content holds a mention or an item anywhere. */
 export const hasMention = (nodes: Child[]): boolean =>
 	nodes.some(
 		(node) =>
 			isMention(node) ||
+			isItemNode(node) ||
 			(ElementApi.isElement(node) && hasMention(node.children))
 	);
 
 /** Inline pieces stay on their line; every block ends one. */
-const INLINE_TYPES = new Set<string>([KEYS.link, MENTION_KEY]);
+const INLINE_TYPES = new Set<string>([KEYS.link, ITEM_KEY, MENTION_KEY]);
 
-/** Plain text of copied content, mentions as their stored token. */
+/** Plain text of copied content, mentions and items as their stored token. */
 export function plainWithTokens(nodes: Child[]): string {
 	return nodes
 		.map((node) => {
 			if (isMention(node)) {
 				return mentionToken(node.name, node.steamId);
+			}
+			if (isItemNode(node)) {
+				return itemToken(node.name, node);
 			}
 			if (TextApi.isText(node)) {
 				return node.text;

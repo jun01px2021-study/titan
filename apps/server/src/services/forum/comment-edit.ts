@@ -7,6 +7,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { newlyMentionedUserIds } from "../core/mention-links";
 import { blockersAmong } from "../social/block-checks";
+import { assertItemsShareable } from "../social/item-share";
 import { recordRevision } from "../social/revisions";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
@@ -70,6 +71,7 @@ export async function editComment(
 		);
 	}
 	if (message !== before.message) {
+		await assertItemsShareable(viewer.id, message, before.message);
 		await withTransaction(async (session) => {
 			const { quick } = await recordRevision({
 				authorId: before.authorId,

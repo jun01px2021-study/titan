@@ -37,6 +37,7 @@ import {
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
+import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { PaintShopNote } from "@/components/paint/paint-shop-note";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useItemReveal } from "@/components/unbox/item-reveal";
@@ -259,6 +260,11 @@ function ItemBody({
 							command={`/preview ${item.legacyId ?? item.id}`}
 						/>
 					) : null}
+					<ShareToFeedButton
+						name={item.name}
+						target={{ place: "shop", ref: item.id }}
+						variant="ghost"
+					/>
 				</div>
 				{actions}
 			</DialogFooter>

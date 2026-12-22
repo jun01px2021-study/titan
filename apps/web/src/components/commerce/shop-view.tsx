@@ -271,10 +271,13 @@ function ShopDialogs({
 export function ShopView({
 	initialFilters = DEFAULT_SHOP_FILTERS,
 	initialData,
+	initialItem = null,
 	initialKind = null,
 	initialLook = null,
 }: {
 	initialFilters?: ShopFilters;
+	/** The item a shared link opens (`?item=`, #1429). */
+	initialItem?: string | null;
 	/** The kind of Site Look the URL opens (`?kind=hat`). */
 	initialKind?: string | null;
 	/** The site look item the URL opens (`?look=flair:hat-party`). */
@@ -298,7 +301,7 @@ export function ShopView({
 	const [debounced, setDebounced] = useState(initialFilters.search);
 	const [order, setOrder] = useState(initialFilters.order);
 	const [page, setPage] = useState(initialFilters.page);
-	const [inspect, setInspect] = useState<string | null>(null);
+	const [inspect, setInspect] = useState(initialItem);
 	const [look, setLook] = useState(initialLook);
 	const [kind, setKind] = useState(initialKind);
 	const [favouritesOnly, setFavouritesOnly] = useState(false);

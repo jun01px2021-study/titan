@@ -58,13 +58,14 @@ import {
 	ListWrapper,
 	RuleElement,
 } from "./elements";
+import { itemNode } from "./item-node";
 import {
 	LIST_TARGETS,
 	markdownOptions,
 	markdownToValue,
 	valueToMarkdown,
 } from "./markdown";
-import { MentionPlugin } from "./mention-element";
+import { ItemPlugin, MentionPlugin } from "./mention-element";
 import { startMention, useEditorMentions } from "./mentions";
 import { emptyEchoes, isBlank, received, sent } from "./sync";
 import type { RichEditorHandle, RichEditorProps } from "./types";
@@ -111,6 +112,7 @@ const plugins = [
 	}).withComponent(LinkElement),
 	ImagePlugin,
 	MentionPlugin,
+	ItemPlugin,
 	IndentPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	ListPlugin.configure({
 		inject: { targetPlugins: LIST_TARGETS },
@@ -194,6 +196,12 @@ function createHandle(editor: PlateEditor): RichEditorHandle {
 				// behind as a gap.
 				{ removeEmpty: true, select: true }
 			);
+		},
+		insertItem: (name, target) => {
+			focus();
+			editor.tf.insertNodes([itemNode(name, target), { text: " " }], {
+				select: true,
+			});
 		},
 		insertLink: (url) => {
 			focus();

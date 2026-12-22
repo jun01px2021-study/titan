@@ -11,11 +11,12 @@ import {
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import { lazy, type ReactNode, useRef, useState } from "react";
 
 import { FEATURE_SWITCHES_QUERY_KEY } from "@/hooks/use-feature-switches";
 import { errorMessage, isUnauthorized } from "@/lib/api-client";
 import { leaveForBanned } from "@/lib/ban-lockout";
+import { setItemSlots } from "@/lib/item-slots";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import {
 	type ErrorEffects,
@@ -83,6 +84,23 @@ const PlayerMenu = dynamic(
 	() => import("./social/player-menu").then((m) => m.PlayerMenu),
 	{ ssr: false }
 );
+
+/*
+ * The item card of post text and the composers' item picker (#1429): shared
+ * code draws them where they are needed, and only then do they load.
+ */
+setItemSlots({
+	Card: lazy(() =>
+		import("./items/share/text-item-card").then((m) => ({
+			default: m.TextItemCard,
+		}))
+	),
+	Picker: lazy(() =>
+		import("./items/share/text-item-picker").then((m) => ({
+			default: m.TextItemPicker,
+		}))
+	),
+});
 
 /** Page-level side effects the query client triggers (router refresh). */
 export interface QueryClientHooks {

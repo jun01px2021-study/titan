@@ -75,6 +75,7 @@ export function CommentComposerCard({
 					/>
 				}
 				autoFocus={autoFocus}
+				items
 				key={editorKey}
 				minimal
 				onChange={onChange}

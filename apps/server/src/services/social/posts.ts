@@ -39,6 +39,7 @@ import {
 	socialNotFound,
 } from "./errors";
 import { isObjectIdString } from "./ids";
+import { assertItemsShareable } from "./item-share";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
@@ -308,6 +309,7 @@ export async function createPost(
 	if (!content) {
 		throw emptyContent();
 	}
+	await assertItemsShareable(viewer.id, content);
 	const authorId = new ObjectId(viewer.id);
 	const duplicate = await PostModel.exists({
 		authorId,

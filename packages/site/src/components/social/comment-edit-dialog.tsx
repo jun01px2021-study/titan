@@ -52,6 +52,7 @@ function EditForm({
 			<MarkdownEditor
 				aria-label="Comment"
 				autoFocus
+				items
 				maxLength={COMMENT_MAX_LENGTH}
 				onChange={setContent}
 				rows={3}

@@ -9,6 +9,7 @@ import {
 } from "@/components/commerce/shop-filters";
 import { ShopView } from "@/components/commerce/shop-view";
 import type { Paged, ShopItem } from "@/components/commerce/types";
+import { itemParam } from "@/components/items/share/shared-item";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetPublic } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -44,6 +45,7 @@ export default async function ShopPage({
 			<ShopView
 				initialData={initialData}
 				initialFilters={filters}
+				initialItem={itemParam(params)}
 				initialKind={kind}
 				initialLook={lookParam(params)}
 			/>

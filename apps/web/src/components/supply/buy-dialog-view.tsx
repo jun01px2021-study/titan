@@ -19,6 +19,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
+import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useMe } from "@/hooks/use-me";
 import { ApiError } from "@/lib/api-client";
@@ -271,6 +272,7 @@ export function BuyDialogView({
 	const balance = balanceOf(me, offer.currency);
 	const affordable = balance !== null && balance >= offer.price;
 	const to = gift ? recipient : null;
+	const [first] = offer.items;
 	const charge = (
 		<CurrencyAmount amount={offer.price} currency={offer.currency} />
 	);
@@ -322,6 +324,14 @@ export function BuyDialogView({
 					</p>
 				) : null}
 				<DialogFooter>
+					{first ? (
+						<ShareToFeedButton
+							name={first.name}
+							size="default"
+							target={{ place: "supply", ref: first.id }}
+							variant="ghost"
+						/>
+					) : null}
 					<Button onClick={close} variant="outline">
 						Not now
 					</Button>

@@ -48,3 +48,75 @@ a.mention:focus-visible {
 .mention-chip[data-selected] {
 	box-shadow: 0 0 0 2px var(--ring);
 }
+
+/*
+ * An item in posts, comments, replies and the forum (#1429): a small card with
+ * its picture, name and kind that opens the item. The server sends the link
+ * with this class; the site draws the picture into the same card.
+ */
+a.item-card,
+.item-chip {
+	font-weight: 600;
+	color: var(--foreground);
+	text-decoration: none;
+	background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+a.item-card {
+	display: inline-flex;
+	gap: 0.5rem;
+	align-items: center;
+	max-width: 100%;
+	min-height: 2.75rem;
+	padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+	margin: 0.125rem 0;
+	font-size: 0.875rem;
+	line-height: 1.25;
+	white-space: normal;
+	vertical-align: middle;
+	border-radius: 0.625rem;
+	transition: background-color 150ms ease;
+}
+
+/* The bare link keeps the picture's place, so nothing moves when it comes. */
+a.item-card:not(:has(*)) {
+	padding-left: 3rem;
+}
+
+a.item-card:hover,
+a.item-card:focus-visible {
+	background: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+
+/* The rules for pictures in a text are not for the item's own. */
+a.item-card img {
+	margin: 0;
+}
+
+.item-card-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.item-card-name {
+	overflow-wrap: anywhere;
+}
+
+.item-card-kind {
+	font-size: 0.75rem;
+	font-weight: 400;
+	color: var(--muted-foreground);
+}
+
+/* An item in the editor: one piece, picked or deleted whole. */
+.item-chip {
+	padding: 0.0625em 0.375em;
+	cursor: default;
+	user-select: all;
+	border-radius: 0.3em;
+}
+
+.item-chip[data-selected] {
+	box-shadow: 0 0 0 2px var(--ring);
+}

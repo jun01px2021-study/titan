@@ -461,7 +461,8 @@ export const forumRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { content } = c.req.valid("json");
 			const ctx = await buildRenderContext([content]);
-			return c.json({ html: renderForumMarkdown(content, ctx) });
+			const authorId = viewerOf(c)?.id;
+			return c.json({ html: renderForumMarkdown(content, ctx, { authorId }) });
 		}
 	)
 

@@ -7,6 +7,7 @@ import type { ObjectId } from "./mongo";
 
 type CommentSource = Pick<ForumComment, "message"> & {
 	_id: ObjectId;
+	authorId?: unknown;
 	/** Set on comments imported from the old site. */
 	legacyId?: number | null;
 };
@@ -66,6 +67,7 @@ export function renderCommentHtml(
 		return hit.html;
 	}
 	const html = renderForumMarkdown(c.message, ctx, {
+		authorId: c.authorId,
 		legacy: isLegacyComment(c),
 	});
 	forgetRendered(key);

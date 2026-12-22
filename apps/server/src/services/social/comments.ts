@@ -38,6 +38,7 @@ import {
 	socialNotFound,
 } from "./errors";
 import { isObjectIdString } from "./ids";
+import { assertItemsShareable } from "./item-share";
 import { notify, notifyMentions, snippet } from "./notify";
 import {
 	recentlyNotified,
@@ -107,6 +108,7 @@ export async function addComment(
 	const post = await getVisiblePost(postId, viewer, "write");
 	// The post's reply setting (#788): refused, or held for its author.
 	const { awaitsApproval } = await checkReply(post, viewer.id);
+	await assertItemsShareable(viewer.id, content);
 	const target = replyTo ? await targetOf(post._id, replyTo, viewer.id) : null;
 	if (awaitsApproval) {
 		return {

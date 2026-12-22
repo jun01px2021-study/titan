@@ -25,7 +25,7 @@ export default function FormattingPage() {
 				},
 				{
 					anchor: "embedded-content",
-					summary: "Links, images, [video] embeds and !item cards.",
+					summary: "Links, images, [video] embeds and item cards.",
 					title: "Embedded content",
 				},
 				{

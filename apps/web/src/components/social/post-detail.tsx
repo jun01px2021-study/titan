@@ -70,6 +70,7 @@ function EditPost({ post }: { post: FeedPost }) {
 			<CardContent className="space-y-3">
 				<MarkdownEditor
 					autoFocus
+					items
 					maxLength={POST_MAX_LENGTH}
 					onChange={setContent}
 					rows={6}

@@ -101,6 +101,7 @@ export function SheetComposer({
 		<CommentBox sheet>
 			<MarkdownEditor
 				autoFocus={autoFocus}
+				items
 				key={editorKey}
 				minimal
 				onChange={onChange}
