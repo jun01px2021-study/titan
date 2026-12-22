@@ -3,6 +3,7 @@
 // to an in-memory mock. A production build (`vite build`, the installer) has
 // no mock at all: `import.meta.env.DEV` is false there, so the mock chunk is
 // never emitted and a missing Tauri bridge is an error, not fake data.
+import { isBannedError, noteBanned } from "./ban";
 import type { CommandName, Commands, Events } from "./types";
 
 /** The browser mock backend; only a dev server has it. */
@@ -23,7 +24,7 @@ export function isTauri(): boolean {
 	);
 }
 
-export async function call<K extends CommandName>(
+async function send<K extends CommandName>(
 	command: K,
 	...args: Args<K> extends undefined ? [] : [Args<K>]
 ): Promise<Result<K>> {
@@ -33,6 +34,20 @@ export async function call<K extends CommandName>(
 	}
 	const { mockCall } = await mockBackend();
 	return mockCall(command, args[0]) as Promise<Result<K>>;
+}
+
+export async function call<K extends CommandName>(
+	command: K,
+	...args: Args<K> extends undefined ? [] : [Args<K>]
+): Promise<Result<K>> {
+	try {
+		return await send(command, ...args);
+	} catch (error) {
+		if (isBannedError(error)) {
+			noteBanned();
+		}
+		throw error;
+	}
 }
 
 export type Unlisten = () => void;

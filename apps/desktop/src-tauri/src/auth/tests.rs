@@ -107,3 +107,23 @@ fn pkce_challenge_matches_rfc7636() {
     let verifier = b64(&random_bytes::<32>().expect("random"));
     assert_eq!(verifier.len(), 43);
 }
+
+#[test]
+fn the_account_carries_its_ban() {
+    let me = |ban: &str| -> Account {
+        let body = format!(r#"{{"user":{{"id":"u1","name":"Scout","image":null,"role":"user","steamId":null}}{ban}}}"#);
+        serde_json::from_str(&body).expect("API body parses")
+    };
+    let banned = me(
+        r#","ban":{"createdAt":"2026-12-01T00:00:00.000Z","expiresAt":null,"id":"20417","permanent":true,"reason":"Cheating"}"#,
+    );
+    // The UI receives it as the API sent it.
+    let ui = serde_json::to_value(&banned).expect("serialize");
+    assert_eq!(ui["ban"]["reason"], "Cheating");
+    assert_eq!(ui["ban"]["permanent"], true);
+    assert_eq!(ui["ban"]["createdAt"], "2026-12-01T00:00:00.000Z");
+    assert!(ui["ban"]["expiresAt"].is_null());
+
+    assert!(me(r#","ban":null"#).ban.is_none());
+    assert!(me("").ban.is_none(), "an older server");
+}

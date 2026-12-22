@@ -333,6 +333,21 @@ pub struct Account {
     /// game or from an older server.
     #[serde(default)]
     pub playing: Option<AccountPlaying>,
+    /// The ban that locks the account out of titan.tf (#835); none without one.
+    #[serde(default)]
+    pub ban: Option<AccountBan>,
+}
+
+/// `Account.ban`, as titan.tf sends it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AccountBan {
+    pub created_at: String,
+    /// None while permanent.
+    pub expires_at: Option<String>,
+    pub id: String,
+    pub permanent: bool,
+    pub reason: String,
 }
 
 /// `Account.playing`: the server's address, region prefix and name.

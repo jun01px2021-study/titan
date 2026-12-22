@@ -9,7 +9,7 @@ import type {
 	OpenChannelResponse,
 	PostMessageResponse,
 } from "@hype/contracts/chat";
-import type { SessionItem } from "@hype/contracts/core";
+import type { MeBan, SessionItem } from "@hype/contracts/core";
 
 import type { ConnectionCommands, ConnectionEvents } from "./connection";
 import type { PackFile } from "./files-tree";
@@ -239,6 +239,8 @@ export interface Account {
 	/** The 16+ question: no `bracket` before an answer; null from an older server. */
 	age?: Pick<AgeStatus, "bracket"> | null;
 	balances: Record<string, number>;
+	/** The ban that locks the account out (#835); null or absent without one. */
+	ban?: MeBan | null;
 	level: number;
 	/** 0 to 1 inside the level; null from an older server. */
 	levelProgress?: number | null;

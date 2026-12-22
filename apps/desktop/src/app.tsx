@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AgeQuestion } from "./components/age-question";
+import { BanScreen } from "./components/ban-screen";
 import { ConnectionBanner } from "./components/connection-banner";
 import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
@@ -15,6 +16,8 @@ import { UpdatePrompt } from "./components/update-prompt";
 import { useAccountSettings } from "./lib/account-settings";
 import { useQuietPage } from "./lib/activity";
 import { needsAge } from "./lib/age";
+import { banOf } from "./lib/ban";
+import { useBanWatch } from "./lib/ban-watch";
 import { useConnectionWatch } from "./lib/connection";
 import { useFavoritesListener } from "./lib/favorites";
 import { useGameRunWatch } from "./lib/game-run";
@@ -29,6 +32,7 @@ import { keys, useContentProgressListener, useEvent } from "./lib/queries";
 import { signInErrorText } from "./lib/sign-in-error";
 import { dismissSplash } from "./lib/splash";
 import { call, errorMessage } from "./lib/tauri";
+import type { CaptionMode } from "./lib/types";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
 import { AccountPage } from "./pages/account";
 import { ChatPage } from "./pages/chat";
@@ -72,6 +76,44 @@ const HOME: Place = { item: null, page: "home" };
 const currentPlace = () => placeOf(window.location.hash.slice(1)) ?? HOME;
 const hashOf = ({ item, page }: Place) => (item ? `${page}/${item}` : page);
 
+/** The page the address names. */
+function Page({
+	caption,
+	go,
+	place,
+}: {
+	caption: CaptionMode;
+	go: (id: string) => void;
+	place: Place;
+}) {
+	const { item, page } = place;
+	return (
+		<>
+			<LegacyDlc />
+			{page === "home" && <HomePage onGo={go} />}
+			{page === "downloads" && <ContentPage item={item} onGo={go} />}
+			{page === "huds" && <HudsPage onGo={go} />}
+			{page === "custom" && <CustomPage />}
+			{page === "chat" && <ChatPage />}
+			{page === "account" && <AccountPage />}
+			{page === "settings" && <SettingsPage />}
+			{page === "feed" && (
+				<Suspense fallback={null}>
+					<FeedPage />
+				</Suspense>
+			)}
+			{page === "site" && (
+				<SitePage
+					feed={false}
+					inset={caption === "custom"}
+					path={`/${item ?? ""}`}
+					visit={place}
+				/>
+			)}
+		</>
+	);
+}
+
 export function App() {
 	const [place, setPlace] = useState<Place>(currentPlace);
 	const { item, page } = place;
@@ -85,7 +127,8 @@ export function App() {
 	useGameRunWatch();
 	useQuietPage();
 	useNavLayoutSync();
-	const customising = useCustomising();
+	const ban = useBanWatch();
+	const customising = useCustomising() && !ban;
 
 	// Each page change is a history entry, so Back and Forward work.
 	const go = useCallback((id: string) => {
@@ -127,8 +170,9 @@ export function App() {
 					staleTime: 0,
 				})
 				.then((account) => {
-					// A new account is welcomed once it confirmed its age.
-					if (signedIn && account && !needsAge(account)) {
+					// A new account is welcomed once it confirmed its age; a banned
+					// one sees its ban instead.
+					if (signedIn && account && !(needsAge(account) || banOf(account))) {
 						toast.success(`Signed in as ${account.user.name}`);
 					}
 				})
@@ -153,7 +197,14 @@ export function App() {
 				data-caption={caption}
 			>
 				<div className="flex min-h-0 flex-1">
-					<Sidebar caption={caption} item={item} onNavigate={go} page={page} />
+					{ban ? null : (
+						<Sidebar
+							caption={caption}
+							item={item}
+							onNavigate={go}
+							page={page}
+						/>
+					)}
 					<div
 						className={cn(
 							"relative flex min-w-0 flex-1 flex-col",
@@ -177,26 +228,10 @@ export function App() {
 								inert={customising}
 							>
 								<ConnectionBanner />
-								<LegacyDlc />
-								{page === "home" && <HomePage onGo={go} />}
-								{page === "downloads" && <ContentPage item={item} onGo={go} />}
-								{page === "huds" && <HudsPage onGo={go} />}
-								{page === "custom" && <CustomPage />}
-								{page === "chat" && <ChatPage />}
-								{page === "account" && <AccountPage />}
-								{page === "settings" && <SettingsPage />}
-								{page === "feed" && (
-									<Suspense fallback={null}>
-										<FeedPage />
-									</Suspense>
-								)}
-								{page === "site" && (
-									<SitePage
-										feed={false}
-										inset={caption === "custom"}
-										path={`/${item ?? ""}`}
-										visit={place}
-									/>
+								{ban ? (
+									<BanScreen ban={ban} />
+								) : (
+									<Page caption={caption} go={go} place={place} />
 								)}
 							</main>
 							{customising ? (
@@ -213,8 +248,12 @@ export function App() {
 						</div>
 					</div>
 				</div>
-				<AgeQuestion page={page} />
-				<SiteConnect />
+				{ban ? null : (
+					<>
+						<AgeQuestion page={page} />
+						<SiteConnect />
+					</>
+				)}
 				<UpdatePrompt />
 			</div>
 		</InstallProvider>

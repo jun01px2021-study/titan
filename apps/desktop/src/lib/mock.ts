@@ -3,6 +3,7 @@
 // exercised and screenshotted with `vite dev`.
 
 import { createAccountMock } from "./mock-account";
+import { createBanMock } from "./mock-ban";
 import { createConnectionMock } from "./mock-connection";
 import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
@@ -58,6 +59,7 @@ export function mockListen<E extends keyof Events>(
  * - `signed-in`: start with a session;
  * - `age-unanswered`, `age-under16`: see mock-me.ts; `age-fails`: the first
  *   answer isn't saved;
+ * - `banned`, `ban-permanent`, `ban-lifts`, `ban-lands`: see mock-ban.ts;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `account-offline`: a session exists but the API is unreachable;
  * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
@@ -260,6 +262,7 @@ type Impl = {
 const updater = createUpdaterMock(scenarios, emit, mockError);
 const shell = createShellMock(scenarios);
 const connection = createConnectionMock(scenarios, emit, mockError);
+const bans = createBanMock(scenarios, mockError);
 const onDisk = {
 	custom: {
 		get: () => custom,
@@ -375,7 +378,7 @@ const impl: Impl = {
 				"Couldn't connect. Check your internet and try again."
 			);
 		}
-		return account;
+		return account && { ...account, ban: bans.current() };
 	},
 	install_content_pack: ({ key, mode }) => {
 		if (!hasTf2(scenarios) && needsTf2(packs, key)) {
@@ -481,6 +484,7 @@ export async function mockCall<K extends CommandName>(
 ): Promise<Commands[K]["result"]> {
 	await sleep(120);
 	connection.guard(command);
+	bans.guard(command);
 	const result = await (
 		impl[command] as (
 			a: Commands[K]["args"]
