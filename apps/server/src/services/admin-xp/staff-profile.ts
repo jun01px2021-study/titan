@@ -27,6 +27,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { chartZone, dayIn, dayKey, dayOf, dayStart } from "../core/zone-days";
 import { utcDayStart } from "./rules";
 import { sourceRows, summarize } from "./summary";
 
@@ -71,14 +72,9 @@ export async function findStaffMember(
 	return user && hasRole(user.role, "mod") ? user : null;
 }
 
-const dayKey = (at: Date | number) => new Date(at).toISOString().slice(0, 10);
-
-/** Monday 00:00 UTC of `at`'s week. */
-export function weekStart(at: Date): Date {
-	const day = utcDayStart(at);
-	const sinceMonday = (day.getUTCDay() + 6) % 7;
-	return new Date(day.getTime() - sinceMonday * DAY_MS);
-}
+/** The Monday of a day's week (days as ../core/zone-days.ts writes them). */
+const mondayOf = (day: number): number =>
+	day - ((new Date(day).getUTCDay() + 6) % 7) * DAY_MS;
 
 const emptySeries = (): Record<StaffXpSeries, number> =>
 	Object.fromEntries(STAFF_XP_SERIES.map((s) => [s, 0])) as Record<
@@ -87,25 +83,27 @@ const emptySeries = (): Record<StaffXpSeries, number> =>
 	>;
 
 /** Team XP per week and series, the last STAFF_XP_WEEKS weeks, oldest first. */
-async function weeklyXp(userId: ObjectId, now: Date): Promise<StaffXpWeek[]> {
-	const first = new Date(
-		weekStart(now).getTime() - (STAFF_XP_WEEKS - 1) * 7 * DAY_MS
-	);
+async function weeklyXp(
+	userId: ObjectId,
+	now: Date,
+	zone: string
+): Promise<StaffXpWeek[]> {
+	const first =
+		mondayOf(dayIn(now.getTime(), zone)) - (STAFF_XP_WEEKS - 1) * 7 * DAY_MS;
 	const rows = await AdminXpEventModel.aggregate<{
 		_id: { day: string; source: AdminXpSource };
 		xp: number;
 	}>([
-		{ $match: { createdAt: { $gte: first, $lte: now }, userId } },
+		{
+			$match: {
+				createdAt: { $gte: new Date(dayStart(first, zone)), $lte: now },
+				userId,
+			},
+		},
 		{
 			$group: {
 				_id: {
-					day: {
-						$dateToString: {
-							date: "$createdAt",
-							format: "%Y-%m-%d",
-							timezone: "UTC",
-						},
-					},
+					day: dayOf("$createdAt", zone),
 					source: "$source",
 				},
 				xp: { $sum: "$xp" },
@@ -113,12 +111,12 @@ async function weeklyXp(userId: ObjectId, now: Date): Promise<StaffXpWeek[]> {
 		},
 	]);
 	const weeks = Array.from({ length: STAFF_XP_WEEKS }, (_, i) => ({
-		week: dayKey(first.getTime() + i * 7 * DAY_MS),
+		week: dayKey(first + i * 7 * DAY_MS),
 		xp: emptySeries(),
 	}));
 	for (const row of rows) {
 		const at = Date.parse(`${row._id.day}T00:00:00Z`);
-		const index = Math.floor((at - first.getTime()) / (7 * DAY_MS));
+		const index = Math.floor((at - first) / (7 * DAY_MS));
 		const week = weeks[index];
 		if (week) {
 			week.xp[staffXpSeriesOf(row._id.source)] += row.xp;
@@ -172,11 +170,15 @@ const hoursOf = (seconds: number) => Math.round((seconds / 3600) * 10) / 10;
 
 /**
  * Time on game servers from the session log (the same rows as the profile's
- * year of play): hours per UTC day for the last 30 days, the 30 before as a
- * total, and the top servers of the last 30 days.
+ * year of play): hours per day in `zone` for the last 30 days, the 30 before
+ * as a total, and the top servers of the last 30 days.
  */
-async function serverTime(steamId: string | null | undefined, now: Date) {
-	const today = utcDayStart(now).getTime();
+async function serverTime(
+	steamId: string | null | undefined,
+	now: Date,
+	zone: string
+) {
+	const today = dayIn(now.getTime(), zone);
 	const first = today - (STAFF_PERIOD_DAYS - 1) * DAY_MS;
 	const before = first - STAFF_PERIOD_DAYS * DAY_MS;
 	const days: StaffServerHoursDay[] = Array.from(
@@ -186,24 +188,19 @@ async function serverTime(steamId: string | null | undefined, now: Date) {
 	if (!steamId) {
 		return { days, hours: period(0, 0), top: [] as StaffTopServer[] };
 	}
+	const since = (day: number) => ({ $gte: new Date(dayStart(day, zone)) });
 	const [perDay, perServer] = await Promise.all([
 		ServerDisconnectModel.aggregate<{ _id: string; seconds: number }>([
-			{ $match: { createdAt: { $gte: new Date(before) }, steamId } },
+			{ $match: { createdAt: since(before), steamId } },
 			{
 				$group: {
-					_id: {
-						$dateToString: {
-							date: "$createdAt",
-							format: "%Y-%m-%d",
-							timezone: "UTC",
-						},
-					},
+					_id: dayOf("$createdAt", zone),
 					seconds: { $sum: "$sessionTime" },
 				},
 			},
 		]),
 		ServerDisconnectModel.aggregate<{ _id: string; seconds: number }>([
-			{ $match: { createdAt: { $gte: new Date(first) }, steamId } },
+			{ $match: { createdAt: since(first), steamId } },
 			{
 				$group: {
 					_id: {
@@ -352,22 +349,28 @@ async function followupsOf(userId: ObjectId): Promise<StaffFollowups> {
 
 /**
  * The Staff view of a current staff member's profile; null when the user
- * does not exist or is not staff. `root` adds the follow ups.
+ * does not exist or is not staff. `root` adds the follow ups; the charts' days
+ * and weeks are those of `timezone` (UTC without one).
  */
 export async function staffProfileOf(
 	userId: string,
-	{ now = new Date(), root = false }: { now?: Date; root?: boolean } = {}
+	{
+		now = new Date(),
+		root = false,
+		timezone,
+	}: { now?: Date; root?: boolean; timezone?: string } = {}
 ): Promise<StaffProfileView | null> {
 	const user = await findStaffMember(userId);
 	if (!user) {
 		return null;
 	}
+	const zone = chartZone(timezone);
 	const [rows, weekly, counts, time, since, last, followups] =
 		await Promise.all([
 			sourceRows([user._id], now),
-			weeklyXp(user._id, now),
+			weeklyXp(user._id, now, zone),
 			actionCounts(user._id, now),
-			serverTime(user.steamId, now),
+			serverTime(user.steamId, now, zone),
 			staffSince(user),
 			lastActionAt(user._id),
 			root ? followupsOf(user._id) : Promise.resolve(undefined),

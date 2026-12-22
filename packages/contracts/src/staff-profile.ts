@@ -101,7 +101,7 @@ export interface StaffPeriodCount {
 }
 
 export interface StaffXpWeek {
-	/** Monday of the week (UTC), "YYYY-MM-DD". */
+	/** Monday of the week (in the `timezone` asked for, else UTC), "YYYY-MM-DD". */
 	week: string;
 	xp: Record<StaffXpSeries, number>;
 }
@@ -151,7 +151,7 @@ export interface StaffProfileView {
 	lastActionAt: string | null;
 	/** "mod", "admin" or "root". */
 	role: string;
-	/** Hours on game servers per UTC day, the last 30 days, oldest first. */
+	/** Hours on game servers per day, the last 30 days, oldest first. */
 	serverHoursDaily: StaffServerHoursDay[];
 	/** All-time XP per source (the Team levels member view). */
 	sources: AdminXpSourceTotal[];

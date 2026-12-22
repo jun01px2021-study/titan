@@ -407,7 +407,7 @@ export interface LedgerCheckRun {
 	ranAt: string | null;
 }
 
-/** One UTC day of GET /api/commerce/ledger/chart. */
+/** One day of GET /api/commerce/ledger/chart, in its `timezone` (else UTC). */
 export interface LedgerChartDay {
 	/** Balance at the end of the day. */
 	balance: number;
@@ -422,7 +422,7 @@ export interface LedgerChartDay {
 /** GET /api/commerce/ledger/chart: one currency's balance and daily change. */
 export interface LedgerChart {
 	currency: LedgerCurrency;
-	/** Every UTC day of the range, oldest first. */
+	/** Every day of the range, oldest first. */
 	days: LedgerChartDay[];
 }
 

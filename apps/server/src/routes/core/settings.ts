@@ -151,6 +151,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				contactEmail: p.contactEmail,
 				statusText: p.statusText,
 				timezone: p.settings?.timezone ?? "",
+				timezoneAuto: p.settings?.timezoneFixed !== true,
 				username: p.username ?? "",
 			},
 			identity: {
@@ -185,7 +186,11 @@ export const settingsRoutes = new Hono<AppEnv>()
 			role: user.role ?? "user",
 		});
 	})
-	/** PATCH /api/core/settings/general { username?, contactEmail?, statusText?, bio?, timezone? } */
+	/**
+	 * PATCH /api/core/settings/general { username?, contactEmail?, statusText?,
+	 * bio?, timezone?, timezoneFixed?, detectedTimezone? }. The site sends
+	 * `detectedTimezone` by itself; it never replaces a zone picked by hand.
+	 */
 	.patch(
 		"/general",
 		requireUser,
@@ -213,6 +218,18 @@ export const settingsRoutes = new Hono<AppEnv>()
 			}
 			if (body.timezone !== undefined) {
 				$set["settings.timezone"] = body.timezone;
+			}
+			if (body.timezoneFixed !== undefined) {
+				$set["settings.timezoneFixed"] = body.timezoneFixed;
+			}
+			if (body.detectedTimezone && body.timezoneFixed === false) {
+				// Back to Auto: the browser's zone replaces the picked one.
+				$set["settings.timezone"] = body.detectedTimezone;
+			} else if (body.detectedTimezone) {
+				await ProfileModel.updateOne(
+					{ _id: profile._id, "settings.timezoneFixed": { $ne: true } },
+					{ $set: { "settings.timezone": body.detectedTimezone } }
+				);
 			}
 			await updateProfileUnique(
 				profile._id,

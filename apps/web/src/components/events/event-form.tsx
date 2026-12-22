@@ -17,6 +17,8 @@ import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
+import { toViewerInput } from "@/lib/utc";
+import { viewerZone, zonePlace } from "@/lib/zone";
 import { EventBoostsEditor } from "./event-boosts-editor";
 import { EventChallengeField } from "./event-challenge-field";
 import { EventCoHostsField } from "./event-co-hosts-field";
@@ -46,7 +48,6 @@ import { EventTagsInput } from "./event-tags-input";
 import type { EventForEdit, EventFormValues, RepeatInterval } from "./types";
 import { useEventTimes } from "./use-event-times";
 import { useSaveEvent } from "./use-save-event";
-import { toLocalInput } from "./utils";
 
 /** The form fields that hold any string (not null, not a fixed set), so an <Input> can edit them. */
 type TextKey = {
@@ -71,13 +72,14 @@ export function EventForm({
 	const admin = hasRole(me?.user.role, "admin");
 	// The main host, or whoever creates the event: not one of its co-hosts.
 	const mainHost = !initial || (!!me && initial.hostId === me.user.id);
-	// The times are read on this device's clock. The server renders the form
-	// in its own time zone, so the time inputs show only once hydrated; until
-	// then they are empty and locked, and the state (set up again in the
-	// browser) holds the saved times.
+	// The times are typed in the viewer's time zone, the same one for as long
+	// as the form is open. The server doesn't know it, so the time inputs show
+	// only once hydrated; until then they are empty and locked, and the state
+	// (set up again in the browser) holds the saved times.
 	const hydrated = useHydrated();
+	const [zone] = useState(viewerZone);
 	const [values, setValues] = useState<EventFormValues>(() =>
-		initial ? editEventValues(initial) : newEventValues()
+		initial ? editEventValues(initial, zone) : newEventValues(new Date(), zone)
 	);
 	const [hostPick, setHostPick] = useState<PickedPlayer | null>(() =>
 		pickedFromProfile(initial?.host)
@@ -98,7 +100,7 @@ export function EventForm({
 		value: EventFormValues[K]
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
-	const times = useEventTimes(values, setValues);
+	const times = useEventTimes(values, setValues, zone);
 	// A scheduled raid on the event's server (#383): the `raid` tag.
 	const isRaidTag = (tag: string) => tag.toLowerCase() === "raid";
 	const raid = values.tags.some(isRaidTag);
@@ -109,7 +111,7 @@ export function EventForm({
 		);
 
 	const form = useFormErrors();
-	const save = useSaveEvent(eventId, initial?.coHostIds);
+	const save = useSaveEvent(eventId, zone, initial?.coHostIds);
 
 	/** A validated text input: edits `key`, clears its error, marks it invalid. */
 	const textInput = (key: TextKey, id: string = key) => ({
@@ -131,13 +133,10 @@ export function EventForm({
 				setTime(e.target.value);
 				form.clear(id);
 			},
-			onNow: () => setTime(toLocalInput(new Date())),
+			onNow: () => setTime(toViewerInput(Date.now(), zone)),
 			value: hydrated ? values[key] : "",
 		};
 	};
-	const timeZone = hydrated
-		? Intl.DateTimeFormat().resolvedOptions().timeZone
-		: null;
 
 	return (
 		<>
@@ -163,7 +162,7 @@ export function EventForm({
 					{eventId ? null : (
 						<EventDiscordField
 							onFill={(event) => {
-								times.replace(withDiscordEvent(values, event));
+								times.replace(withDiscordEvent(values, event, zone));
 								for (const id of ["title", "banner", "link", "from", "to"]) {
 									form.clear(id);
 								}
@@ -314,8 +313,8 @@ export function EventForm({
 						error={form.error("from")}
 						label="From *"
 						note={
-							timeZone
-								? `In your time zone (${timeZone}). Everyone sees it in theirs.`
+							hydrated
+								? `In your time zone (${zonePlace(zone)}). Everyone sees it in theirs.`
 								: undefined
 						}
 						{...timeInput("startAt", "from")}

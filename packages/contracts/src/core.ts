@@ -118,8 +118,13 @@ export interface Me {
 	rebirths?: number;
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
 	seenBadges: string[];
-	/** The zone picked in settings ("Asia/Singapore"), null when unset (#960). */
+	/**
+	 * The account's zone ("Asia/Singapore"), null when unset (#960): picked in
+	 * settings, or on Auto the last one a browser of theirs reported.
+	 */
 	timezone?: string | null;
+	/** Auto (#1476): the site follows the browser's zone. False: picked by hand. */
+	timezoneAuto?: boolean;
 	/**
 	 * Two-step sign-in, staff accounts only (#484). While staff tools are
 	 * closed `user.role` is "user"; the real role is in here.
@@ -216,6 +221,8 @@ export interface SettingsResponse {
 		contactEmail: string;
 		statusText: string;
 		timezone: string;
+		/** Auto: the zone follows the browser (#1476). False: picked by hand. */
+		timezoneAuto: boolean;
 		username: string;
 	};
 	identity: {

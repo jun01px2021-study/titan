@@ -211,7 +211,7 @@ function build(): SettingsEntry[] {
 			{
 				anchor: "setting-timezone",
 				description:
-					"Used for your birthday and the quiet hours of app notifications.",
+					"Auto follows your browser. Every time on the site shows in this zone.",
 				label: "Timezone",
 			},
 		]),

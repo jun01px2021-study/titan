@@ -6,6 +6,7 @@ import type { SeriesPoint } from "@hype/contracts/stats";
 import type { ServerView } from "@/components/servers/types";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 import { percentShares } from "@/lib/format";
+import { zoneLabel, zoneOffset } from "@/lib/zone";
 
 import { kdRatio } from "./format";
 
@@ -74,18 +75,42 @@ export function classRows(byClass: MapDetail["byClass"]): ClassRow[] {
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** Mean players by UTC hour as chart points ("00:00" to "23:00"). */
-export function hourSeries(byHour: readonly number[]): SeriesPoint[] {
-	return Array.from({ length: 24 }, (_, h) => ({
-		key: `h${h}`,
-		label: `${pad2(h)}:00 UTC`,
-		values: { players: Math.round((byHour[h] ?? 0) * 10) / 10 },
-	}));
+const DAY_MINUTES = 1440;
+
+/** Minutes after midnight in a zone `offset` minutes ahead when UTC hour `h` begins. */
+const minuteOf = (h: number, offset: number) =>
+	(((h * 60 + offset) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+
+/** "08:00 SGT": the clock in `zone` when UTC hour `h` begins. */
+function hourLabel(h: number, zone: string, now: number): string {
+	const minute = minuteOf(h, zoneOffset(now, zone));
+	return `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)} ${zoneLabel(now, zone)}`;
 }
 
-/** The busiest UTC hour, or null when nobody played. */
+/**
+ * Mean players by hour of the day in `zone`, from midnight on. `byHour` is
+ * stored by UTC hour; the zone's offset today moves it (#1476).
+ */
+export function hourSeries(
+	byHour: readonly number[],
+	zone = "UTC",
+	now = Date.now()
+): SeriesPoint[] {
+	const offset = zoneOffset(now, zone);
+	return Array.from({ length: 24 }, (_, h) => h)
+		.sort((a, b) => minuteOf(a, offset) - minuteOf(b, offset))
+		.map((h) => ({
+			key: `h${h}`,
+			label: hourLabel(h, zone, now),
+			values: { players: Math.round((byHour[h] ?? 0) * 10) / 10 },
+		}));
+}
+
+/** The busiest hour on the clock of `zone`, or null when nobody played. */
 export function busiestHour(
-	byHour: readonly number[]
+	byHour: readonly number[],
+	zone = "UTC",
+	now = Date.now()
 ): { hour: string; players: number } | null {
 	let best = -1;
 	let players = 0;
@@ -95,7 +120,7 @@ export function busiestHour(
 			best = h;
 		}
 	}
-	return best < 0 ? null : { hour: `${pad2(best)}:00 UTC`, players };
+	return best < 0 ? null : { hour: hourLabel(best, zone, now), players };
 }
 
 /** Days as chart points: hours played and the peak player count. */

@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
+import { ResetClock } from "@/components/core/reset-clock";
 import { QueryView } from "@/components/site/query-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
@@ -103,7 +104,7 @@ function Weekly({ onDue, page }: { onDue?: () => void; page: TitlesPage }) {
 						title. The owner's bonus XP does not count toward keeping the title.
 					</p>
 					<MovesIn at={page.weekMovesAt} onDue={onDue}>
-						Region owners move on Monday at 00:00 UTC
+						Region owners move on <ResetClock weekday={1} />
 					</MovesIn>
 					{page.viewer && !page.viewer.region ? (
 						<p className="text-[13px] text-muted-foreground">
@@ -137,7 +138,7 @@ function Daily({ onDue, page }: { onDue?: () => void; page: TitlesPage }) {
 						Then it moves to whoever topped that day.
 					</p>
 					<MovesIn at={page.movesAt} onDue={onDue}>
-						Titles move at 00:00 UTC
+						Titles move at <ResetClock />
 					</MovesIn>
 				</>
 			}

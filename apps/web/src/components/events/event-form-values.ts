@@ -2,9 +2,10 @@
 import type { DiscordEventValues } from "@hype/contracts/events";
 
 import { ApiError } from "@/lib/api-client";
+import { fromViewerInput, toViewerInput } from "@/lib/utc";
+import { viewerZone } from "@/lib/zone";
 
 import type { EventFormValues, RepeatInterval } from "./types";
-import { toDateInput, toLocalInput } from "./utils";
 
 export const MAX_EVENT_TAGS = 10;
 export const MAX_EVENT_BOOSTS = 8;
@@ -22,13 +23,20 @@ const HOUR_MS = 3_600_000;
 const DEFAULT_LENGTH_MS = 2 * HOUR_MS;
 const TRAILING_COMMA_RE = /,$/;
 
+/** The instant typed in `zone`, in ms; NaN when it is no date. */
+const instant = (value: string, zone: string): number =>
+	Date.parse(fromViewerInput(value, zone) ?? "");
+
 /**
  * A new event: starts at a full hour, one to two hours from now (time to have
  * it approved and to tell people), lasts two hours, nothing else set.
  */
-export function newEventValues(now = new Date()): EventFormValues {
-	const start = new Date(now.getTime() + 2 * HOUR_MS);
-	start.setMinutes(0, 0, 0);
+export function newEventValues(
+	now = new Date(),
+	zone = viewerZone()
+): EventFormValues {
+	const inTwoHours = toViewerInput(now.getTime() + 2 * HOUR_MS, zone);
+	const startAt = `${inTwoHours.slice(0, 13)}:00`;
 	return {
 		banner: "",
 		boosts: [],
@@ -37,13 +45,13 @@ export function newEventValues(now = new Date()): EventFormValues {
 		coHostIds: [],
 		contractIds: [],
 		description: "",
-		endAt: toLocalInput(new Date(start.getTime() + DEFAULT_LENGTH_MS)),
+		endAt: toViewerInput(instant(startAt, zone) + DEFAULT_LENGTH_MS, zone),
 		hostId: null,
 		link: "",
 		repeatEnd: null,
 		repeatInterval: "none",
 		serverIp: "",
-		startAt: toLocalInput(start),
+		startAt,
 		system: false,
 		tags: [],
 		title: "",
@@ -51,33 +59,42 @@ export function newEventValues(now = new Date()): EventFormValues {
 }
 
 /**
- * The saved event as input values (`datetime-local` and `date` on this
- * device's clock). Run it in the browser: on the server it would read the
- * server's time zone.
+ * The saved event as input values (`datetime-local` and `date` in `zone`,
+ * the viewer's). Run it in the browser: the server doesn't know the viewer's
+ * time zone.
  */
-export function editEventValues(initial: EventFormValues): EventFormValues {
+export function editEventValues(
+	initial: EventFormValues,
+	zone = viewerZone()
+): EventFormValues {
 	return {
 		...initial,
 		hostId: initial.hostId ?? null,
-		endAt: toLocalInput(initial.endAt),
-		repeatEnd: initial.repeatEnd ? toDateInput(initial.repeatEnd) : null,
-		startAt: toLocalInput(initial.startAt),
+		endAt: toViewerInput(initial.endAt, zone),
+		repeatEnd: initial.repeatEnd
+			? toViewerInput(initial.repeatEnd, zone).slice(0, 10)
+			: null,
+		startAt: toViewerInput(initial.startAt, zone),
 	};
 }
 
 /**
- * The request body: times as ISO strings, the repeat end as the last second
- * of its day, and no repeat end when the event does not repeat.
+ * The request body: times typed in `zone` as ISO strings, the repeat end as
+ * the last second of its day, and no repeat end when the event does not
+ * repeat. A start or end that is no date is sent empty, and the API refuses it.
  */
-export function eventRequestBody(values: EventFormValues): EventFormValues {
+export function eventRequestBody(
+	values: EventFormValues,
+	zone = viewerZone()
+): EventFormValues {
 	return {
 		...values,
-		endAt: new Date(values.endAt).toISOString(),
+		endAt: fromViewerInput(values.endAt, zone) ?? "",
 		repeatEnd:
 			values.repeatInterval !== "none" && values.repeatEnd
-				? new Date(`${values.repeatEnd}T23:59:59`).toISOString()
+				? fromViewerInput(`${values.repeatEnd}T23:59:59`, zone)
 				: null,
-		startAt: new Date(values.startAt).toISOString(),
+		startAt: fromViewerInput(values.startAt, zone) ?? "",
 	};
 }
 
@@ -104,10 +121,10 @@ export function withAllDay(
  * or the end is before the start.
  */
 export function eventLength(
-	values: Pick<EventFormValues, "endAt" | "startAt">
+	values: Pick<EventFormValues, "endAt" | "startAt">,
+	zone = viewerZone()
 ): number | null {
-	const ms =
-		new Date(values.endAt).getTime() - new Date(values.startAt).getTime();
+	const ms = instant(values.endAt, zone) - instant(values.startAt, zone);
 	return ms >= 0 ? ms : null;
 }
 
@@ -119,16 +136,17 @@ export function eventLength(
 export function withStart(
 	values: EventFormValues,
 	startAt: string,
-	length: number | null
+	length: number | null,
+	zone = viewerZone()
 ): EventFormValues {
 	const moved = { ...values, startAt };
-	const start = new Date(startAt);
-	if (length === null || !(start.getFullYear() >= 1000)) {
+	const start = instant(startAt, zone);
+	if (length === null || Number.isNaN(start) || startAt.startsWith("0")) {
 		return moved;
 	}
 	return length === 0
 		? withAllDay(moved, true)
-		: { ...moved, endAt: toLocalInput(new Date(start.getTime() + length)) };
+		: { ...moved, endAt: toViewerInput(start + length, zone) };
 }
 
 /**
@@ -138,18 +156,20 @@ export function withStart(
  */
 export function withDiscordEvent(
 	values: EventFormValues,
-	event: DiscordEventValues
+	event: DiscordEventValues,
+	zone = viewerZone()
 ): EventFormValues {
 	const moved = withStart(
 		values,
-		toLocalInput(event.startAt),
-		eventLength(values) || DEFAULT_LENGTH_MS
+		toViewerInput(event.startAt, zone),
+		eventLength(values, zone) || DEFAULT_LENGTH_MS,
+		zone
 	);
 	return {
 		...moved,
 		banner: event.banner || values.banner,
 		description: event.description || values.description,
-		endAt: event.endAt ? toLocalInput(event.endAt) : moved.endAt,
+		endAt: event.endAt ? toViewerInput(event.endAt, zone) : moved.endAt,
 		link: event.link || values.link,
 		serverIp: event.serverIp || values.serverIp,
 		title: event.title,

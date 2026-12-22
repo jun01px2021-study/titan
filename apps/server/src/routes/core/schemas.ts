@@ -81,7 +81,13 @@ export const meResponse = z.object({
 		.string()
 		.nullable()
 		.optional()
-		.describe('Zone picked in settings ("Asia/Singapore"); null when unset'),
+		.describe(
+			'Zone in use ("Asia/Singapore"): picked in settings, or on Auto the last one the browser reported; null when unset'
+		),
+	timezoneAuto: z
+		.boolean()
+		.optional()
+		.describe("Follows the browser; false when picked by hand"),
 	twoStep: z
 		.object({
 			enforceAt: z.string().nullable(),

@@ -42,7 +42,7 @@ function weeklySummary(weeks: StaffXpWeek[]) {
 }
 
 /**
- * "Team XP by week": 12 weeks (Monday to Sunday, UTC) stacked by where the
+ * "Team XP by week": 12 weeks (Monday to Sunday) stacked by where the
  * XP came from, take-backs below the line.
  */
 export function WeeklyXpChart({ weeks }: { weeks: StaffXpWeek[] }) {
@@ -51,7 +51,7 @@ export function WeeklyXpChart({ weeks }: { weeks: StaffXpWeek[] }) {
 	const data = weeks.map((w) => ({ week: w.week, ...w.xp }));
 	return (
 		<Panel className="lg:col-span-2">
-			<PanelTitle hint="Last 12 weeks, UTC" title="Team XP by week" />
+			<PanelTitle hint="Last 12 weeks" title="Team XP by week" />
 			{shown.length === 0 ? (
 				<p className="mt-3 text-muted-foreground text-sm">
 					No Team XP in the last 12 weeks.

@@ -127,6 +127,17 @@ describe("hours and days", () => {
 		expect(points[23]?.values.players).toBe(0);
 	});
 
+	test("hourSeries and busiestHour follow the viewer's zone", () => {
+		const hours = Array.from({ length: 24 }, (_, h) => (h === 20 ? 18.5 : 2));
+		const now = Date.UTC(2026, 11, 22);
+		const points = hourSeries(hours, "Asia/Singapore", now);
+		expect(points[0]).toMatchObject({ key: "h16", label: "00:00 SGT" });
+		expect(points[4]).toMatchObject({ key: "h20", values: { players: 18.5 } });
+		expect(busiestHour(hours, "Asia/Singapore", now)?.hour).toBe("04:00 SGT");
+		expect(busiestHour(hours, "Asia/Kolkata", now)?.hour).toBe("01:30 IST");
+		expect(busiestHour(hours, "America/New_York", now)?.hour).toBe("15:00 EST");
+	});
+
 	test("busiestHour", () => {
 		const hours = Array.from({ length: 24 }, (_, h) => (h === 20 ? 18.5 : 2));
 		expect(busiestHour(hours)).toEqual({ hour: "20:00 UTC", players: 18.5 });

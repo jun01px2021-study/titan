@@ -27,7 +27,7 @@ import {
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
-import { setViewerZone } from "@/lib/zone";
+import { pickedZone, setViewerZone } from "@/lib/zone";
 
 import { AgeGate } from "./age/age-gate";
 import { BanGate } from "./core/ban-gate";
@@ -199,7 +199,7 @@ export function createQueryClient(
 		client.setQueryData(ME_QUERY_KEY, seed.me);
 		// Times in the first client render use the account's zone (#960); on
 		// the server this does nothing.
-		setViewerZone(seed.me?.timezone);
+		setViewerZone(pickedZone(seed.me));
 	}
 	if (seed.switches !== undefined) {
 		client.setQueryData(FEATURE_SWITCHES_QUERY_KEY, seed.switches);

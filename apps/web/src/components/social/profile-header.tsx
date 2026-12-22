@@ -18,6 +18,7 @@ import { BadgeShelf } from "@/components/achievements/shelf";
 import { ProfileAdminXpChip } from "@/components/admin-xp/profile-xp-sources";
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { ProfilePictureChange } from "@/components/flair/avatar-change";
 import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
@@ -46,7 +47,6 @@ import type {
 	ProfileView,
 } from "@/components/social/types";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
-import { fmtDate } from "./content-cards";
 import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
 import { ProfileFollow } from "./profile-follow";
@@ -72,10 +72,15 @@ function presenceLabel(presence: Presence): string {
 		: PRESENCE[presence.state].label;
 }
 
-function enlistedText(view: ProfileView): string {
-	return view.enlisted.at
-		? `Enlisted on ${fmtDate(view.enlisted.at)} (2nd Gen)`
-		: "Enlisted sometime very long ago (1st Gen)";
+/** One element: the row around it spaces its children apart. */
+function Enlisted({ at }: { at: ProfileView["enlisted"]["at"] }) {
+	return at ? (
+		<span>
+			Enlisted on <ViewerDate at={at} /> (2nd Gen)
+		</span>
+	) : (
+		<span>Enlisted sometime very long ago (1st Gen)</span>
+	);
 }
 
 function Meta({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -321,7 +326,9 @@ export function ProfileHeader({
 							</Meta>
 						) : null}
 						{view ? (
-							<Meta icon={<CalendarDaysIcon />}>{enlistedText(view)}</Meta>
+							<Meta icon={<CalendarDaysIcon />}>
+								<Enlisted at={view.enlisted.at} />
+							</Meta>
 						) : null}
 						{view?.customUrl ? (
 							<Meta icon={<LinkIcon />}>

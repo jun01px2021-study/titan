@@ -9,10 +9,10 @@ import { BanAppealThreadView } from "@/components/core/ban-appeal-thread";
 import { BanSignOut } from "@/components/core/ban-sign-out";
 import { StatusScreen } from "@/components/core/status-screen";
 import type { BanStatus } from "@/components/core/types";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { apiGetOrNull } from "@/lib/api";
 import { BANNED_PATH, readBanToken } from "@/lib/ban-lockout";
-import { formatDateTime } from "@/lib/format";
 import { getMe } from "@/lib/session";
 
 const STEAM_ID64_RE = /^\d{17}$/;
@@ -95,9 +95,13 @@ function BanDetails({
 				<span className="font-mono text-xs">(ID {ban.id})</span>
 			</p>
 			<p className="font-medium text-destructive">
-				{ban.permanent || !ban.expiresAt
-					? "Permanent Ban"
-					: `Expires ${formatDateTime(ban.expiresAt)}`}
+				{ban.permanent || !ban.expiresAt ? (
+					"Permanent Ban"
+				) : (
+					<>
+						Expires <ViewerDate at={ban.expiresAt} format="time" />
+					</>
+				)}
 			</p>
 			{locked ? (
 				<p>

@@ -19,7 +19,8 @@ import {
 	withTag,
 } from "./event-form-values";
 
-// Local times throughout: the form edits `datetime-local` values.
+// Local times throughout: the form edits `datetime-local` values, and without
+// a zone the helpers use this machine's.
 const NOW = new Date(2026, 0, 2, 10, 30, 45);
 
 describe("newEventValues", () => {
@@ -73,6 +74,28 @@ describe("editEventValues", () => {
 		});
 	});
 
+	test("a hand-picked zone fills the inputs on its own clock and saves the same instants", () => {
+		const zone = "Asia/Singapore";
+		const saved = {
+			...newEventValues(NOW),
+			endAt: "2026-01-03T18:00:00.000Z",
+			repeatEnd: "2026-06-01T15:59:59.000Z",
+			repeatInterval: "week" as const,
+			startAt: "2026-01-03T15:30:00.000Z",
+		};
+		const values = editEventValues(saved, zone);
+		expect(values).toMatchObject({
+			endAt: "2026-01-04T02:00",
+			repeatEnd: "2026-06-01",
+			startAt: "2026-01-03T23:30",
+		});
+		expect(eventRequestBody(values, zone)).toMatchObject({
+			endAt: saved.endAt,
+			repeatEnd: saved.repeatEnd,
+			startAt: saved.startAt,
+		});
+	});
+
 	test("keeps an empty repeat end empty", () => {
 		expect(editEventValues(newEventValues(NOW)).repeatEnd).toBeNull();
 	});
@@ -90,6 +113,10 @@ describe("eventRequestBody", () => {
 		expect(body.startAt).toBe(new Date("2026-01-02T12:00").toISOString());
 		expect(body.endAt).toBe(new Date("2026-01-02T14:00").toISOString());
 		expect(body.repeatEnd).toBe(new Date("2026-03-01T23:59:59").toISOString());
+	});
+
+	test("sends a time that is no date empty, for the API to refuse", () => {
+		expect(eventRequestBody({ ...values, startAt: "" }).startAt).toBe("");
 	});
 
 	test("drops the repeat end when the event does not repeat", () => {

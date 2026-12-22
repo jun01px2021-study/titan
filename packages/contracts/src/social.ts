@@ -132,6 +132,8 @@ export type AnalysisRange = (typeof ANALYSIS_RANGES)[number];
 
 export const analysisQuerySchema = z.object({
 	range: z.enum(ANALYSIS_RANGES).default("week"),
+	/** The zone hours and days are grouped in; UTC without one. */
+	timezone: z.string().max(64).optional(),
 });
 
 export interface AnalysisBucket {

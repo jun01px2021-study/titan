@@ -77,7 +77,8 @@ export const siteSettingsSchema = new Schema(
 		privateProfile: { default: false, type: Boolean }, // private
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
 		theme: { default: "grey", type: String }, // theme (colour name)
-		timezone: { default: "", type: String }, // timezone
+		timezone: { default: "", type: String }, // timezone: the zone in use; on Auto the last one a browser reported
+		timezoneFixed: { default: false, type: Boolean }, // (new) the zone was picked by hand; off is Auto (#1476)
 		undercover: { default: false, type: Boolean }, // (new) staff: hide staff tags, admin rank and chat icons from other players (#1242)
 		walletLeather: { default: 0, type: Number }, // (new) wallet leather, 0 Onyx 1 Saddle 2 Oxblood 3 Sage (#968)
 	},

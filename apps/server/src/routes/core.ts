@@ -82,6 +82,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		seenBadges: seenBadgesOf(profile),
 		// The launcher shows every time in this zone (#960); unset is null.
 		timezone: profile?.settings?.timezone || null,
+		timezoneAuto: profile?.settings?.timezoneFixed !== true,
 		// Staff only (#484): `user.role` below is "user" while the gate is closed.
 		...(gate
 			? {

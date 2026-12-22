@@ -10,6 +10,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { DetailHero } from "@/components/site/detail-hero";
 import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
@@ -73,12 +74,19 @@ export function ContentDetail({
 				chips={<TypeChip type={kind} />}
 				meta={
 					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-						<time
-							className="upd-hero-date font-semibold"
-							dateTime={publishedAt}
-						>
-							{fmtDate(publishedAt)}
-						</time>
+						{kind === "blog" ? (
+							<ViewerDate
+								at={publishedAt}
+								className="upd-hero-date font-semibold"
+							/>
+						) : (
+							<time
+								className="upd-hero-date font-semibold"
+								dateTime={publishedAt}
+							>
+								{fmtDate(publishedAt)}
+							</time>
+						)}
 						{author ? (
 							<>
 								<span aria-hidden className="text-muted-foreground">

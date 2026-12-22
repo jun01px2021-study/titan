@@ -20,17 +20,19 @@ interface SaveResult {
 /**
  * Creates the event (no `eventId`) or saves the edit, then opens it. A player's
  * event waits for a moderator, and the toast says so. The co-hosts are sent
- * only when they are not `savedCoHosts` any more.
+ * only when they are not `savedCoHosts` any more. `zone` is the time zone the
+ * form's times were typed in.
  */
 export function useSaveEvent(
 	eventId: string | undefined,
+	zone: string,
 	savedCoHosts?: string[]
 ) {
 	const router = useRouter();
 	return useMutation({
 		mutationFn: (values: EventFormValues) => {
 			const body = {
-				...eventRequestBody(values),
+				...eventRequestBody(values, zone),
 				coHostIds: changedCoHosts(values.coHostIds, savedCoHosts),
 			};
 			return eventId

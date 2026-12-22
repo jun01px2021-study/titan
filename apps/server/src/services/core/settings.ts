@@ -19,18 +19,38 @@ export function isTimezone(value: string): boolean {
 		timezones = new Set(Intl.supportedValuesOf("timeZone"));
 		timezones.add("UTC");
 	}
-	return timezones.has(value);
+	return timezones.has(value) || isZoneAlias(value);
 }
+
+const ZONE_NAME = /^[A-Za-z_]+(?:\/[\w+-]+)+$/;
+
+/** Another name of a zone: some browsers say "Asia/Kolkata", others "Asia/Calcutta". */
+function isZoneAlias(value: string): boolean {
+	if (!ZONE_NAME.test(value)) {
+		return false;
+	}
+	try {
+		return Boolean(new Intl.DateTimeFormat("en-US", { timeZone: value }));
+	} catch {
+		return false;
+	}
+}
+
+const zoneSchema = z
+	.string()
+	.max(64)
+	.refine((v) => v === "" || isTimezone(v), "Unknown timezone");
 
 export const generalSettingsSchema = z
 	.object({
 		bio: z.string().max(5000),
 		contactEmail: z.union([z.literal(""), z.email().max(254)]),
+		/** The browser's zone, saved only while the account is on Auto (#1476). */
+		detectedTimezone: zoneSchema,
 		statusText: z.string().max(140),
-		timezone: z
-			.string()
-			.max(64)
-			.refine((v) => v === "" || isTimezone(v), "Unknown timezone"),
+		timezone: zoneSchema,
+		/** Picked by hand (true) or Auto (false). */
+		timezoneFixed: z.boolean(),
 		username: usernameSchema,
 	})
 	.partial();

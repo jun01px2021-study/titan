@@ -27,7 +27,7 @@ import { api } from "@/lib/api-client";
 import { avatarAt, smallAvatar } from "@/lib/avatar";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { formatUtcDate, formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDate, formatViewerDateTime } from "@/lib/utc";
 import {
 	ActionButtons,
 	amountLabel,
@@ -141,7 +141,7 @@ export function AdminOrdersQueue() {
 													</Button>
 												</div>
 											</TableCell>
-											<TableCell>{formatUtcDate(r.date)}</TableCell>
+											<TableCell>{formatViewerDate(r.date)}</TableCell>
 											<TableCell>
 												<a
 													className="flex items-center gap-2 hover:underline"
@@ -283,7 +283,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 									) : null}
 									{rows.map((o) => (
 										<TableRow key={o.id}>
-											<TableCell>{formatUtcDateTime(o.date)}</TableCell>
+											<TableCell>{formatViewerDateTime(o.date)}</TableCell>
 											<TableCell>{o.type}</TableCell>
 											<TableCell className="font-mono text-xs">
 												{amountLabel(o.type, o.amount)}

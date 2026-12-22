@@ -29,13 +29,14 @@ import { QueryView } from "@/components/site/query-state";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe } from "@/hooks/use-me";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import {
 	deviceZone,
 	setViewerZone,
-	zoneName,
 	zoneOffsetName,
+	zonePlace,
 } from "@/lib/zone";
 
 import { BirthdayCard } from "./birthday-card";
@@ -199,6 +200,10 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 	);
 }
 
+/** The timezone choice that follows the browser (#1476). */
+const AUTO_ZONE = "auto";
+const AUTO_LABEL = "Auto (from your browser)";
+
 /** The picture next to your name: press it, or the button, to change it. */
 function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
 	return (
@@ -225,16 +230,18 @@ function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
 
 function PreferencesCard({ data }: { data: SettingsResponse }) {
 	const save = useSaveSettings("general");
-	const saved = data.general.timezone;
+	useViewerZone(); // the detected zone in the list changes after a flight
+	const device = deviceZone();
+	const picked = data.general.timezoneAuto ? "" : data.general.timezone;
 	// The server renders this card too, and neither its time zone nor its list
 	// of zones is the browser's: until the page has hydrated the list holds
 	// only the current choice, named the same on both sides (#1132).
 	const hydrated = useHydrated();
 	const options = useMemo(() => {
 		if (!hydrated) {
-			return saved
-				? [{ label: zoneOffsetName(saved), value: saved }]
-				: [{ label: "This browser", value: "" }];
+			return picked
+				? [{ label: zoneOffsetName(picked), value: picked }]
+				: [{ label: AUTO_LABEL, value: AUTO_ZONE }];
 		}
 		const zones =
 			typeof Intl.supportedValuesOf === "function"
@@ -242,19 +249,16 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 				: ["UTC"];
 		// A zone saved from another device that this browser does not list
 		// stays choosable.
-		const all = saved && !zones.includes(saved) ? [saved, ...zones] : zones;
+		const all = picked && !zones.includes(picked) ? [picked, ...zones] : zones;
 		return [
-			// Only until the site saves this browser's zone (ViewerZoneSync).
-			...(saved
-				? []
-				: [{ label: `This browser (${zoneName(deviceZone())})`, value: "" }]),
+			{ label: `${AUTO_LABEL}: ${zonePlace(device)}`, value: AUTO_ZONE },
 			...all.map((z) => ({ label: zoneOffsetName(z), value: z })),
 		];
-	}, [hydrated, saved]);
+	}, [device, hydrated, picked]);
 	return (
 		<SettingsCard id="preferences" title="Preferences">
 			<SettingRow
-				description="Every time on titan.tf, in the launcher and on our game servers shows in this zone. Your birthday and the quiet hours of app notifications use it too. Set from your browser on your first visit."
+				description="Every time on titan.tf, in the launcher and on our game servers shows in this zone. Your birthday and the quiet hours of app notifications use it too. Auto follows your browser, also when you travel."
 				id="setting-timezone"
 				label="Timezone"
 			>
@@ -263,15 +267,17 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 					className="min-w-56"
 					disabled={save.isPending}
 					onChange={(value) => {
-						const timezone = typeof value === "string" ? value : "";
+						const zone = value === AUTO_ZONE ? null : String(value);
 						save.mutate(
-							{ timezone },
+							zone
+								? { timezone: zone, timezoneFixed: true }
+								: { detectedTimezone: deviceZone(), timezoneFixed: false },
 							// The site's clock follows at once, before /viewer refetches.
-							{ onSuccess: () => setViewerZone(timezone || null) }
+							{ onSuccess: () => setViewerZone(zone) }
 						);
 					}}
 					options={options}
-					value={data.general.timezone}
+					value={picked || AUTO_ZONE}
 				/>
 			</SettingRow>
 		</SettingsCard>

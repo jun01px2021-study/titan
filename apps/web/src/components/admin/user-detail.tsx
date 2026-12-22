@@ -25,7 +25,7 @@ import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { api, errorMessage } from "@/lib/api-client";
 import { avatarAt } from "@/lib/avatar";
 import { toast } from "@/lib/toast";
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { BanDialog } from "./ban-dialog";
 import { CreatorTagCard } from "./creator-tag-card";
@@ -300,7 +300,7 @@ function BanNotice({ data }: { data: Detail }) {
 				reason={user.banReason}
 				title={
 					user.banExpires
-						? `Banned until ${formatUtcDateTime(user.banExpires)}`
+						? `Banned until ${formatViewerDateTime(user.banExpires)}`
 						: "Banned for good"
 				}
 			/>
@@ -315,7 +315,7 @@ function BanNotice({ data }: { data: Detail }) {
 			reason={serverBan.reason}
 			title={
 				serverBan.expiresAt
-					? `Banned on ${where} until ${formatUtcDateTime(serverBan.expiresAt)}`
+					? `Banned on ${where} until ${formatViewerDateTime(serverBan.expiresAt)}`
 					: `Banned on ${where} for good`
 			}
 		/>

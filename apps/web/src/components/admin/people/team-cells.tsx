@@ -34,7 +34,7 @@ export function TeamLevel({ member }: { member: TeamMember }) {
 	);
 }
 
-/** When the role ends: "Permanent", or the UTC date with the days left. */
+/** When the role ends: "Permanent", or the date with the days left. */
 export function RoleEnds({ expiresAt }: { expiresAt: string | null }) {
 	const end = roleEnd(expiresAt);
 	if (end.kind === "permanent") {

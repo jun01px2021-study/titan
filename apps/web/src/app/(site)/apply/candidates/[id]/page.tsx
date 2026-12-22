@@ -15,6 +15,7 @@ import {
 	SupportMeter,
 } from "@/components/apply/candidate-card";
 import { SupportActions } from "@/components/apply/support-actions";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PlayerName } from "@/components/flair/player-name";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { BackLink } from "@/components/site/back-link";
@@ -25,12 +26,6 @@ import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	timeZone: "UTC",
-});
 
 export const metadata: Metadata = { ...NOINDEX, title: "Staff candidate" };
 
@@ -146,7 +141,7 @@ export default async function CandidatePage({
 											<p className="font-medium text-sm">
 												{k.person.name}{" "}
 												<span className="font-normal text-muted-foreground text-xs">
-													{WHEN.format(new Date(k.createdAt))}
+													<ViewerDate at={k.createdAt} format="day" />
 												</span>
 											</p>
 											<p className="whitespace-pre-line text-sm">{k.reason}</p>
@@ -180,7 +175,7 @@ export default async function CandidatePage({
 												<p className="text-sm">{s.note}</p>
 											) : (
 												<p className="text-muted-foreground text-xs">
-													Backed on {WHEN.format(new Date(s.createdAt))}
+													Backed on <ViewerDate at={s.createdAt} format="day" />
 												</p>
 											)}
 										</div>

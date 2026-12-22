@@ -10,10 +10,11 @@ import { PencilIcon, PlayIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { formatDate, usd } from "@/components/support/format";
+import { usd } from "@/components/support/format";
 import { InvoiceTable } from "@/components/support/invoice-table";
 import { PayWith } from "@/components/support/pay-options";
 import { PersonChip } from "@/components/support/person-chip";
@@ -144,7 +145,9 @@ function ServerInfoCard({ detail }: { detail: ServerDetail }) {
 					<dt className="text-muted-foreground">Region</dt>
 					<dd>{s.region}</dd>
 					<dt className="text-muted-foreground">Started</dt>
-					<dd>{formatDate(s.startedAt)}</dd>
+					<dd>
+						<ViewerDate at={s.startedAt} />
+					</dd>
 					<dt className="text-muted-foreground">Plan</dt>
 					<dd>
 						{s.plan} ({usd(s.amountCents)})
@@ -173,15 +176,18 @@ function BillingColumn({ detail }: { detail: ServerDetail }) {
 						{billing.dueSoon ? (
 							<>
 								<p>
-									Due on <strong>{formatDate(billing.nextPaymentAt)}</strong> ·{" "}
-									{usd(s.amountCents)}
+									Due on{" "}
+									<strong>
+										<ViewerDate at={billing.nextPaymentAt} />
+									</strong>{" "}
+									· {usd(s.amountCents)}
 								</p>
 								<PayWith pay={billing.pay} />
 							</>
 						) : (
 							<p className="text-muted-foreground">
-								Next billing {formatDate(billing.nextPaymentAt)}. An invoice
-								will be issued on {formatDate(billing.invoiceOn)}.
+								Next billing <ViewerDate at={billing.nextPaymentAt} />. An
+								invoice will be issued on <ViewerDate at={billing.invoiceOn} />.
 							</p>
 						)}
 					</CardContent>
@@ -193,7 +199,8 @@ function BillingColumn({ detail }: { detail: ServerDetail }) {
 						<CardTitle>Last payment</CardTitle>
 					</CardHeader>
 					<CardContent className="text-sm">
-						{usd(lastPayment.priceCents)} on {formatDate(lastPayment.paidAt)}
+						{usd(lastPayment.priceCents)} on{" "}
+						{lastPayment.paidAt ? <ViewerDate at={lastPayment.paidAt} /> : "—"}
 						{lastPayment.txGateway === "-"
 							? ""
 							: ` via ${lastPayment.txGateway}`}

@@ -3113,6 +3113,12 @@
 					},
 					{
 						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
+					},
+					{
+						"in": "query",
 						"name": "to",
 						"required": false,
 						"schema": {
@@ -3391,6 +3397,12 @@
 								}
 							]
 						}
+					},
+					{
+						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
 					},
 					{
 						"in": "query",
@@ -7616,6 +7628,12 @@
 					},
 					{
 						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
+					},
+					{
+						"in": "query",
 						"name": "to",
 						"required": false,
 						"schema": {
@@ -8308,6 +8326,12 @@
 						"name": "range",
 						"required": false,
 						"schema": {"default":"30d","type":"string","enum":["7d","30d","90d"]}
+					},
+					{
+						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
 					}
 				],
 				"security": [{"session":[]}],
@@ -10717,6 +10741,12 @@
 						"name": "userId",
 						"required": true,
 						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+					},
+					{
+						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
 					}
 				],
 				"security": [{"session":[]}],
@@ -28939,6 +28969,12 @@
 					},
 					{
 						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
+					},
+					{
+						"in": "query",
 						"name": "to",
 						"required": false,
 						"schema": {
@@ -33308,9 +33344,10 @@
 											"description": "\"New\" badge ids this account has opened"
 										},
 										"timezone": {
-											"description": "Zone picked in settings (\"Asia/Singapore\"); null when unset",
+											"description": "Zone in use (\"Asia/Singapore\"): picked in settings, or on Auto the last one the browser reported; null when unset",
 											"type": ["string","null"]
 										},
+										"timezoneAuto": {"description":"Follows the browser; false when picked by hand","type":"boolean"},
 										"twoStep": {
 											"description": "Two-step sign-in; staff accounts only",
 											"type": "object",
@@ -36445,8 +36482,10 @@
 											}
 										]
 									},
+									"detectedTimezone": {"type":"string","maxLength":64},
 									"statusText": {"type":"string","maxLength":140},
 									"timezone": {"type":"string","maxLength":64},
+									"timezoneFixed": {"type":"boolean"},
 									"username": {"type":"string","maxLength":32,"pattern":"^[a-z0-9]*$"}
 								}
 							}
@@ -38194,9 +38233,10 @@
 													"description": "\"New\" badge ids this account has opened"
 												},
 												"timezone": {
-													"description": "Zone picked in settings (\"Asia/Singapore\"); null when unset",
+													"description": "Zone in use (\"Asia/Singapore\"): picked in settings, or on Auto the last one the browser reported; null when unset",
 													"type": ["string","null"]
 												},
+												"timezoneAuto": {"description":"Follows the browser; false when picked by hand","type":"boolean"},
 												"twoStep": {
 													"description": "Two-step sign-in; staff accounts only",
 													"type": "object",
@@ -107952,6 +107992,12 @@
 						"name": "range",
 						"required": false,
 						"schema": {"default":"week","type":"string","enum":["day","week","month","all"]}
+					},
+					{
+						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
 					}
 				]
 			}
@@ -109508,6 +109554,12 @@
 					},
 					{
 						"in": "query",
+						"name": "timezone",
+						"required": false,
+						"schema": {"type":"string","maxLength":64}
+					},
+					{
+						"in": "query",
 						"name": "to",
 						"required": false,
 						"schema": {
@@ -110035,6 +110087,7 @@
 											},
 											"q": {"type":"string","maxLength":100},
 											"state": {"type":"string","enum":["visible","removed","all"]},
+											"timezone": {"type":"string","maxLength":64},
 											"to": {
 												"anyOf": [
 													{

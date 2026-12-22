@@ -13,7 +13,7 @@ import { shareOf } from "@/components/admin-xp/level-bar";
 import { Num } from "@/components/core/num";
 import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDayUtc } from "@/lib/format";
+import { formatViewerDate } from "@/lib/utc";
 import { chartTint, chartVar } from "./source-style";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -69,7 +69,7 @@ export function TeamLevelCard({ data }: { data: StaffProfileView }) {
 				<p className="text-muted-foreground text-xs">
 					Role {roleLabel(data.role)}
 					{data.staffSince
-						? ` · on the team since ${formatDayUtc(data.staffSince)}`
+						? ` · on the team since ${formatViewerDate(data.staffSince)}`
 						: null}
 					{data.lastActionAt ? (
 						<>

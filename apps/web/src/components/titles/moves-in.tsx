@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -49,9 +49,9 @@ export function ChangesHands({ at }: { at: string }) {
 }
 
 /**
- * The schedule line of a section: the fixed time in UTC as written, and how
- * long that is from now. `onDue` runs once when the moment has passed, so the
- * page can load the new holders.
+ * The schedule line of a section: the fixed time as written (UTC, with the
+ * viewer's own from `ResetClock`), and how long that is from now. `onDue` runs
+ * once when the moment has passed, so the page can load the new holders.
  */
 export function MovesIn({
 	at,
@@ -60,8 +60,8 @@ export function MovesIn({
 }: {
 	/** ISO time of the move. */
 	at: string;
-	/** The fixed schedule, e.g. "Titles move at 00:00 UTC". */
-	children: string;
+	/** The fixed schedule: "Titles move at" and a `ResetClock`. */
+	children: ReactNode;
 	onDue?: () => void;
 }) {
 	const left = useTimeLeft(at);

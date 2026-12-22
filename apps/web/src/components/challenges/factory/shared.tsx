@@ -3,14 +3,10 @@
 import { Label } from "@hype/ui/components/label";
 import type { ReactNode } from "react";
 
-import { fromUtcInputValue } from "@/lib/utc";
-
 import type { PickedReward } from "./reward-items";
 
 export const OPTIONS_KEY = ["challenges", "factory"] as const;
 
-/** A `datetime-local` value entered on the UTC clock, as an ISO instant (null when empty). */
-export const toIso = (utc: string) => (utc ? fromUtcInputValue(utc) : null);
 export const toRewards = (rewards: PickedReward[]) =>
 	rewards.map((r) => ({ itemId: r.item.id, quantity: r.quantity }));
 
