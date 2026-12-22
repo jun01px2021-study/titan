@@ -5,6 +5,7 @@ import { DROP_FEED_DAYS } from "@hype/contracts/item-history-limits";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
+import { MarketTabs } from "@/components/market/browse/market-tabs";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
@@ -60,6 +61,7 @@ export function DropsView({
 
 	return (
 		<PageContainer className="space-y-5">
+			<MarketTabs />
 			<PageHeader
 				className="pb-0"
 				description={`Items players found by luck or play, and what they were given: drops on the servers, unboxes, crafts, rewards, gifts, giveaway prizes and staff grants. Rows stay for ${DROP_FEED_DAYS} days.`}

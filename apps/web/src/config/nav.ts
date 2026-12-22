@@ -10,6 +10,7 @@ export {
 	isChildOpen,
 	isInSection,
 	isNavVisible,
+	isOpenHref,
 } from "./nav-rules";
 export type {
 	ExternalNavItem,

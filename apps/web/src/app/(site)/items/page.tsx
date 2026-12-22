@@ -9,6 +9,7 @@ import {
 	catalogQuery,
 	parseCatalogState,
 } from "@/components/item-catalog/url-state";
+import { MarketTabs } from "@/components/market/browse/market-tabs";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { pageMetadata } from "@/lib/seo";
@@ -52,6 +53,7 @@ export default async function ItemCatalogPage({
 			<JsonLd
 				data={breadcrumbList([{ name: "Item Catalog", path: "/items" }])}
 			/>
+			<MarketTabs />
 			<PageHeader
 				description="Every item on titan.tf, whether you own it or not: what it is, how to get it and what it is worth."
 				title="Item Catalog"

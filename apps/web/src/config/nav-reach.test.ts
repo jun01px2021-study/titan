@@ -6,6 +6,7 @@ import {
 	STUDIO_HREF,
 } from "./account-menu";
 import { MAIN_TAB_HREFS, MAIN_TABS } from "./main-tabs";
+import { MARKET_PAGES } from "./market-pages";
 import {
 	isNavVisible,
 	moreNavGroups,
@@ -57,6 +58,22 @@ describe("site navigation", () => {
 		const market = MAIN_TABS.find((tab) => tab.href === "/market");
 		const trade = market?.children?.find((c) => c.href === "/trading");
 		expect(trade?.title).toBe("Trade");
+		// The sidebar and the tabs on those pages share one list (#1334); Trade
+		// is in the command palette and on Your orders.
+		expect(MARKET_PAGES.map((page) => page.title)).toEqual([
+			"Listings",
+			"Your orders",
+			"Mystery boxes",
+			"The Outpost",
+			"Drops",
+			"Item Catalog",
+			"My market",
+		]);
+		expect(
+			market?.children
+				?.filter((c) => !c.paletteOnly)
+				.map((c) => [c.title, c.href, c.auth])
+		).toEqual(MARKET_PAGES.map((page) => [page.title, page.href, page.auth]));
 		// The Gems exchange is the Bank (#1335).
 		const shop = primaryNav.find((item) => item.href === "/shop");
 		const bank = shop?.children?.find((c) => c.href === "/bank");

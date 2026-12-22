@@ -26,6 +26,7 @@ import {
 	isActivePath,
 	isInSection,
 	isNavVisible,
+	isOpenHref,
 	moreNavGroups,
 	type NavEntry,
 } from "@/config/nav";
@@ -42,6 +43,7 @@ import { DrillButton, type DrillLevel, DrillStep } from "./nav-drill";
 import { NavFlyout } from "./nav-flyout";
 import { openTrail, pruneTree } from "./nav-flyout-model";
 import { NewBadge } from "./new-badge";
+import { OpenQueryWatch, useOpenQuery } from "./open-query";
 
 /**
  * The closed rail has no room for the word "New": a dot on the row's icon,
@@ -116,6 +118,7 @@ function Row({
 }) {
 	const flags = useFlags();
 	const group = useGroup(pathname);
+	const search = useOpenQuery();
 	const rail = mode === "rail";
 	const rowClass = rowClassFor(mode, small);
 	const icon = (active: boolean) => {
@@ -212,7 +215,9 @@ function Row({
 					items={children}
 					onNavigate={onNavigate}
 					pathname={pathname}
-					trail={openTrail(children, (href) => isActivePath(pathname, href))}
+					trail={openTrail(children, (href) =>
+						isOpenHref(pathname, search, href)
+					)}
 				/>
 			) : null}
 		</li>
@@ -279,6 +284,7 @@ export function NavList({
 	if (drill && step) {
 		return (
 			<nav aria-label="Main" className="flex flex-col">
+				<OpenQueryWatch />
 				<DrillStep
 					level={step}
 					onBack={() => setSteps((open) => open.slice(0, -1))}
@@ -322,6 +328,7 @@ export function NavList({
 
 	return (
 		<nav aria-label="Main" className="flex flex-col">
+			<OpenQueryWatch />
 			<ul className="space-y-0.5">
 				{/* Secret Santa and the Advent calendar lead in season (#1334). */}
 				<FestiveNav mode={mode} onNavigate={onNavigate} pathname={pathname} />

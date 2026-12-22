@@ -1,6 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import { isOpenHref } from "@/config/nav-rules";
+
 import {
 	flyoutLeft,
 	flyoutStep,
@@ -64,6 +66,20 @@ describe("menu tree at any depth (#893)", () => {
 	test("the parent itself, and nothing when no page is open", () => {
 		expect(openTrail(TREE, opens("/leaderboards"))).toEqual(["/leaderboards"]);
 		expect(openTrail(TREE, opens("/shop"))).toEqual([]);
+	});
+
+	test("side by side, the closer address wins (#1334)", () => {
+		const market: Page[] = [
+			{ href: "/market", title: "Listings" },
+			{ href: "/market/orders", title: "Your orders" },
+			{ href: "/market?tab=tf2", title: "The Outpost" },
+		];
+		const at = (pathname: string, search = "") =>
+			openTrail(market, (href) => isOpenHref(pathname, search, href));
+		expect(at("/market")).toEqual(["/market"]);
+		expect(at("/market/orders")).toEqual(["/market/orders"]);
+		expect(at("/market", "tab=tf2&kind=titan")).toEqual(["/market?tab=tf2"]);
+		expect(at("/market", "tab=mine")).toEqual(["/market"]);
 	});
 
 	test("hidden entries go at every depth", () => {

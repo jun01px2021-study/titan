@@ -1,6 +1,7 @@
 import { MessageSquareIcon, MessagesSquareIcon, StoreIcon } from "lucide-react";
 import type { Route } from "next";
 
+import { MARKET_PAGES } from "./market-pages";
 import { navGroups } from "./nav-groups";
 import type { NavChild, NavItem } from "./nav-types";
 
@@ -80,8 +81,9 @@ const MAIN_TAB_PAGES: {
 		href: "/market",
 		icon: StoreIcon,
 		keywords: ["market", "trade posts"],
-		// The Item Catalog (#1078): every item, owned or not.
-		pages: ["/market/orders", "/trading", "/drops", "/items"],
+		// The same list as the tabs on those pages (#1334); Trade is in the
+		// command palette and on Your orders.
+		pages: [...MARKET_PAGES.map((page) => page.href), "/trading"],
 		title: "Market",
 	},
 ];
@@ -92,6 +94,7 @@ const TAB_TITLES: Record<string, string> = {
 	"/leaderboards": "Stats",
 	"/leaderboards/titles": "Most titles",
 	"/titles": "Title races",
+	...Object.fromEntries(MARKET_PAGES.map((page) => [page.href, page.title])),
 };
 
 const CATALOG = navGroups.flatMap((group) => group.items);
@@ -105,6 +108,7 @@ function catalogPage(href: string): NavChild | undefined {
 		href: page.href,
 		keywords: page.keywords,
 		minRole: page.minRole,
+		paletteOnly: "paletteOnly" in page ? page.paletteOnly : undefined,
 		signedOut: page.signedOut,
 		title: TAB_TITLES[page.href] ?? page.title,
 	});

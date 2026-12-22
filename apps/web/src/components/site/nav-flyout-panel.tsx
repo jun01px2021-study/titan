@@ -17,7 +17,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { isActivePath, type NavChild } from "@/config/nav";
+import { isOpenHref, type NavChild } from "@/config/nav";
 
 import { IntentLink } from "./intent-link";
 import {
@@ -32,6 +32,7 @@ import {
 	type Point,
 	subFlyoutLeft,
 } from "./nav-flyout-model";
+import { useOpenQuery } from "./open-query";
 
 /** What every flyout of one sidebar row shares (nav-flyout.tsx). */
 export interface FlyoutRoot {
@@ -130,7 +131,7 @@ export function FlyoutPanel({
 	/** The section's own page, first and bold (the first flyout only). */
 	head?: { href: Route; title: string };
 	id: string;
-	/** Whether a page is open; the site's own rule (isActivePath) by default. */
+	/** Whether a page is open; the site's own rule (isOpenHref) by default. */
 	isOpen?: (href: string) => boolean;
 	items: NavChild[];
 	label: string;
@@ -142,6 +143,7 @@ export function FlyoutPanel({
 	root: FlyoutRoot;
 }) {
 	const pathname = usePathname();
+	const search = useOpenQuery();
 	const box = useRef<HTMLDivElement>(null);
 	const [sub, setSub] = useState<Sub | null>(null);
 	const timer = useRef<number | undefined>(undefined);
@@ -152,7 +154,7 @@ export function FlyoutPanel({
 	const subId = useId();
 	const trail = openTrail(
 		items,
-		isOpen ?? ((href) => isActivePath(pathname, href))
+		isOpen ?? ((href) => isOpenHref(pathname, search, href))
 	);
 
 	useLayoutEffect(() => {
@@ -317,7 +319,7 @@ export function FlyoutPanel({
 							<li key={item.href}>
 								<IntentLink
 									aria-controls={showing ? subId : undefined}
-									aria-current={pathname === item.href ? "page" : undefined}
+									aria-current={trail.at(-1) === item.href ? "page" : undefined}
 									aria-expanded={pages ? showing : undefined}
 									className={cn(
 										ITEM,

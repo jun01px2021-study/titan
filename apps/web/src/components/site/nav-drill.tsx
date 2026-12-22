@@ -6,10 +6,11 @@ import type { Route } from "next";
 import { useEffect, useRef } from "react";
 
 import { FOCUS } from "@/components/site/nav-row";
-import { isActivePath, type NavChild } from "@/config/nav";
+import { isOpenHref, type NavChild } from "@/config/nav";
 
 import { IntentLink } from "./intent-link";
 import { openTrail } from "./nav-flyout-model";
+import { useOpenQuery } from "./open-query";
 
 /** One step into the phone drawer's menu: a page and the pages under it. */
 export interface DrillLevel {
@@ -65,7 +66,10 @@ export function DrillStep({
 	pathname: string;
 }) {
 	const back = useRef<HTMLButtonElement>(null);
-	const trail = openTrail(level.items, (href) => isActivePath(pathname, href));
+	const search = useOpenQuery();
+	const trail = openTrail(level.items, (href) =>
+		isOpenHref(pathname, search, href)
+	);
 
 	// Each step starts at its top, with the focus on Back.
 	useEffect(() => {
@@ -113,7 +117,7 @@ export function DrillStep({
 					return (
 						<li className="relative" key={item.href}>
 							<IntentLink
-								aria-current={pathname === item.href ? "page" : undefined}
+								aria-current={trail.at(-1) === item.href ? "page" : undefined}
 								className={cn(
 									"flex items-center rounded-full px-3 py-2.5 text-[17px] leading-6 transition-colors hover:bg-muted",
 									FOCUS,

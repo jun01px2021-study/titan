@@ -32,6 +32,7 @@ import {
 
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
+import { MARKET_CHILDREN } from "./market-pages";
 import { eventsNavItem } from "./nav-events";
 import { siteNavGroups } from "./nav-groups-site";
 import type { NavGroup } from "./nav-types";
@@ -291,19 +292,9 @@ export const navGroups: NavGroup[] = [
 			},
 			{
 				children: [
-					{
-						href: "/market?tab=tf2",
-						keywords: ["trade posts", "trading", "tf2 items", "wanted", "have"],
-						title: "The Outpost",
-					},
-					{
-						auth: true,
-						href: "/market/orders",
-						keywords: ["buy orders", "sales"],
-						title: "Your orders",
-					},
-					// Trades between players sit with the Market (#1335; until then a
-					// page of Inventory).
+					...MARKET_CHILDREN,
+					// Trades between players sit with the Market (#1335), but are not
+					// one of its tabs (#1334): Your orders links to them.
 					{
 						auth: true,
 						href: "/trading",
@@ -318,6 +309,7 @@ export const navGroups: NavGroup[] = [
 								title: "New trade",
 							},
 						],
+						paletteOnly: true,
 						title: "Trade",
 					},
 				],

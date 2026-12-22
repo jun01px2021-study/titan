@@ -86,3 +86,26 @@ export const isActivePath = (pathname: string, href: string): boolean =>
 	href === "/"
 		? pathname === "/"
 		: pathname === href || pathname.startsWith(`${href}/`);
+
+/**
+ * isActivePath for a menu entry that may be a tab inside a page
+ * (`/market?tab=tf2`): that one is open while the address (`search`, its
+ * query) has the same params.
+ */
+export const isOpenHref = (
+	pathname: string,
+	search: string,
+	href: string
+): boolean => {
+	const at = href.indexOf("?");
+	if (at < 0) {
+		return isActivePath(pathname, href);
+	}
+	const params = new URLSearchParams(search);
+	return (
+		pathname === href.slice(0, at) &&
+		[...new URLSearchParams(href.slice(at + 1))].every(
+			([key, value]) => params.get(key) === value
+		)
+	);
+};
