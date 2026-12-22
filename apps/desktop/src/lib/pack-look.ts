@@ -15,6 +15,7 @@ const TEAMS: Record<string, Team> = {
 	"maps-ma": "red",
 	"maps-mvm": "blu",
 	"maps-payload": "blu",
+	"maps-slender": "red",
 	"maps-winter": "blu",
 	"mode-deathrun": "red",
 	"mode-dodgeball": "blu",

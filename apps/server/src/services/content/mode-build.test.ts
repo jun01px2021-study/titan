@@ -45,7 +45,7 @@ const entry = (path: string) => ({
 });
 
 describe("MODE_PACKS", () => {
-	test("has the ten modes, each with sources that exist", async () => {
+	test("has the packs of every mode, each with sources that exist", async () => {
 		expect(MODE_PACKS.map((mode) => mode.key)).toEqual([
 			"mode-mvm",
 			"mode-vsh",
@@ -55,6 +55,7 @@ describe("MODE_PACKS", () => {
 			"mode-prophunt",
 			"mode-szf",
 			"mode-sf2",
+			"maps-slender",
 			"mode-zombie",
 			"mode-dodgeball",
 		]);
@@ -71,7 +72,8 @@ describe("MODE_PACKS", () => {
 					? ["core", "mode-mvm", FF2_PACK.key]
 					: ["core", "mode-mvm"]
 			);
-			expect(mode.mapPrefixes.length).toBeGreaterThan(0);
+			// Slender Fortress has its maps in maps-slender.
+			expect(mode.mapPrefixes.length > 0).toBe(mode.key !== "mode-sf2");
 			for (const path of mode.mapConfigs) {
 				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 				await access(join(MAP_CONFIGS, path));
@@ -82,6 +84,11 @@ describe("MODE_PACKS", () => {
 			await access(join(PLUGIN_SOURCES, path));
 		}
 		expect(selectModePacks("mode-sf2")[0]?.sources).toEqual(["slender/"]);
+		expect(selectModePacks("maps-slender")[0]).toMatchObject({
+			configs: [],
+			mapPrefixes: ["slender_"],
+			plugins: [],
+		});
 	});
 	test("MvM takes the files its lists and the Amplifier's source name", async () => {
 		const { missingSources, refs } = await readModeReferences(MVM_PACK, {

@@ -145,18 +145,29 @@ export const MODE_PACKS: readonly ModePack[] = [
 	{
 		// Every boss profile of every pack, so a boss pack vote never leaves
 		// a player without the boss (titantf/titan#43). The plugin source names
-		// the mode's own pages, traps, music and ambience (#554). Credits:
-		// docs/game/SLENDER.md.
+		// the mode's own pages, traps, music and ambience (#554). The maps are
+		// maps-slender (#1541). Credits: docs/game/SLENDER.md.
 		configs: ["configs/sf2/"],
 		description:
-			"Slender Fortress maps, the mode's pages, traps, music and sounds, and the models, materials and sounds of every boss in every boss pack.",
+			"Boss models, materials, sounds and particles for Slender Fortress, with the mode's pages, traps and music.",
 		excludePacks: SHARED_PACKS,
 		key: "mode-sf2",
 		mapConfigs: ["slender/slender_.cfg"],
-		mapPrefixes: ["slender_"],
+		mapPrefixes: [],
 		name: "Slender Fortress",
 		plugins: [],
 		sources: ["slender/"],
+	},
+	{
+		// The maps of mode-sf2, a pack of their own (#1541).
+		configs: [],
+		description: "The Slender Fortress maps played on Titan servers.",
+		excludePacks: SHARED_PACKS,
+		key: "maps-slender",
+		mapConfigs: [],
+		mapPrefixes: ["slender_"],
+		name: "Slender Fortress Maps",
+		plugins: [],
 	},
 	{
 		// No map config yet: the mode is not in the rotation (#110).
