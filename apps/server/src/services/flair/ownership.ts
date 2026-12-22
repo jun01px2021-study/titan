@@ -2,8 +2,12 @@
 // equip goes through `ownsFlair`; nothing else in the flair service reads
 // ownership.
 //
+// An item sold for credits is an inventory item (#933, ../inventory/
+// site-items.ts): it is owned while the player holds a copy. A purchase not
+// turned into a copy yet (`itemisedAt` unset on its row) counts as well.
+//
 // Ownership of any other item is a stored `FlairUnlock` row
-// (packages/db/src/models/flair.ts), written by a purchase (./buy.ts), the
+// (packages/db/src/models/flair.ts), written by the
 // season contract turn-in (./season.ts), the birthday hat (./birthday.ts) or
 // an earned goal (./earn.ts).
 //
@@ -11,8 +15,10 @@
 // Titan 2 roster says so (./legacy.ts). A `FlairUnlock` row naming a medal is
 // ignored, so nothing but the roster can make a player hold one.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
-import { FlairUnlockModel } from "@hype/db";
+import { siteItemLegacyId } from "@hype/contracts/site-items";
+import { FlairUnlockModel, type mongoose, ProfileModel } from "@hype/db";
 
+import { heldSiteItems } from "../inventory/site-items";
 import { heldLegacyBadges, type LegacyBadge } from "./legacy";
 
 /** True for an id that a stored unlock may grant (known, and not a medal). */
@@ -21,10 +27,43 @@ const unlockable = (itemId: string): boolean => {
 	return kind !== undefined && kind !== "badge";
 };
 
+type Session = mongoose.ClientSession;
+type UserId = mongoose.Types.ObjectId | string;
+
+const userIdOf = async (steamId: string, session?: Session) =>
+	(
+		await ProfileModel.findOne(
+			{ steamId },
+			{ userId: 1 },
+			{ session }
+		).lean<{ userId?: mongoose.Types.ObjectId }>()
+	)?.userId;
+
+/** Those of `ids`, items sold for credits, that the player owns. */
+export async function ownedSoldFlair(
+	{ steamId, userId }: { steamId: string; userId: UserId | undefined },
+	ids: readonly string[],
+	session?: Session
+): Promise<Set<string>> {
+	const owned = userId
+		? await heldSiteItems(userId, "flair", { ids, session })
+		: new Set<string>();
+	const rows = await FlairUnlockModel.find(
+		{ itemId: { $in: ids }, itemisedAt: null, steamId },
+		{ itemId: 1 },
+		{ session }
+	).lean<{ itemId: string }[]>();
+	for (const row of rows) {
+		owned.add(row.itemId);
+	}
+	return owned;
+}
+
 /** True when the player owns `itemId` (unknown ids are never owned). */
 export async function ownsFlair(
 	steamId: string,
-	itemId: string
+	itemId: string,
+	session?: Session
 ): Promise<boolean> {
 	const item = steamId ? findFlairItem(itemId) : undefined;
 	if (!item) {
@@ -35,13 +74,20 @@ export async function ownsFlair(
 			(badge) => badge.id === item.id
 		);
 	}
-	return Boolean(await FlairUnlockModel.exists({ itemId, steamId }));
+	if (siteItemLegacyId({ id: item.id, source: "flair" }) !== null) {
+		const userId = await userIdOf(steamId, session);
+		const owned = await ownedSoldFlair({ steamId, userId }, [item.id], session);
+		return owned.has(item.id);
+	}
+	return Boolean(
+		await FlairUnlockModel.exists({ itemId, steamId }).session(session ?? null)
+	);
 }
 
 /**
  * Every flair item id the player owns, and their medal with its year: the
- * stored unlocks and the roster entry, two queries in parallel whatever the
- * count (unknown ids dropped).
+ * stored unlocks, the copies in their inventory and the roster entry, a fixed
+ * number of queries whatever the count (unknown ids dropped).
  */
 export async function ownedFlairIds(
 	steamId: string
@@ -49,15 +95,22 @@ export async function ownedFlairIds(
 	if (!steamId) {
 		return { badge: null, ids: new Set() };
 	}
-	const [rows, badges] = await Promise.all([
-		FlairUnlockModel.find({ steamId }, { itemId: 1 }).lean<
-			{ itemId: string }[]
-		>(),
+	const [rows, badges, held] = await Promise.all([
+		FlairUnlockModel.find(
+			{ itemisedAt: null, steamId },
+			{ itemId: 1 }
+		).lean<{ itemId: string }[]>(),
 		heldLegacyBadges(steamId),
+		userIdOf(steamId).then((userId) =>
+			userId ? heldSiteItems(userId, "flair") : new Set<string>()
+		),
 	]);
 	const ids = new Set(rows.map((r) => r.itemId).filter(unlockable));
-	for (const held of badges) {
-		ids.add(held.id);
+	for (const id of held) {
+		ids.add(id);
+	}
+	for (const badge of badges) {
+		ids.add(badge.id);
 	}
 	// `badge` is the roster entry's own medal (the first one held).
 	return { badge: badges[0] ?? null, ids };

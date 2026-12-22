@@ -15,6 +15,12 @@ export function useInvalidateInventory() {
 	const invalidateMe = useInvalidateMe();
 	return () => {
 		invalidateMe();
+		// A site look that left the inventory (#933) can no longer be worn.
+		for (const key of ["flair", "wardrobe"]) {
+			queryClient
+				.invalidateQueries({ queryKey: [key] })
+				.catch(() => undefined);
+		}
 		return queryClient.invalidateQueries({ queryKey: INVENTORY_KEY });
 	};
 }

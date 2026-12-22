@@ -62,14 +62,14 @@ Locked items say how to get them when you pick them in the Loadout. An item sold
 
 | Way | How it works |
 | --- | --- |
-| **Shop** | Buy it with credits on the [Shop's Site look shelf](/shop?category=Site+look), where you can also search for it by name. Prices follow the quality, for example $30.00, $60.00 or $150.00 |
+| **Shop** | Buy it with credits on the [Shop's Site Look items](/shop?category=Site+Look), where you can also search for it by name. It arrives in your Inventory as an item. Prices follow the quality, for example $30.00, $60.00 or $150.00 |
 | **Play time** | Free after enough hours on Titan servers, in total |
 | **Achievements** | Reach a lifetime goal, such as a level or a number of kills or assists |
 | **Contracts** | Finish a number of [contracts](/contracts) in total |
 | **Battle pass** | Reach a level in the [battle pass](/battlepass) while it runs |
 | **Birthday** | A free birthday hat on your birthday, if you set your birthday in Settings |
 
-Flair is not part of Titan+. What you get stays yours, and it cannot be listed, traded or sold on the market.
+Flair is not part of Titan+. A look you bought is an item: you can trade it, give it away or sell it, and you can wear it for as long as you hold a copy. Flair you earned stays yours and cannot be traded or sold.
 
 ## Seeing less flair
 

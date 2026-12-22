@@ -55,6 +55,8 @@ export const ITEM_CATEGORIES = [
 	"Building Title",
 	// Used on a name tag or title to recolour it (#1357, @hype/contracts/item-paint).
 	"Paint Can",
+	// Looks worn on the website (#933, @hype/contracts/site-items).
+	"Site Look",
 ] as const;
 
 /** Inventory sort orders (load_inventory_items.php `order`). */
@@ -263,8 +265,12 @@ export const inLegacySet = (id: unknown, set: LegacyIdSet): boolean => {
 	);
 };
 
-/** Base exclusion for chest drops: no gift cards, EXP packs, cheat codes, fragments or Titanium. */
-export const DROP_EXCLUDED_FUNCTION_RE = /gift|exppack|cheatcode|fragment/i;
+/**
+ * Base exclusion for chest drops: no gift cards, EXP packs, cheat codes,
+ * fragments, website looks (sold in the shop only, #933) or Titanium.
+ */
+export const DROP_EXCLUDED_FUNCTION_RE =
+	/gift|exppack|cheatcode|fragment|^site_/i;
 
 /* ------------------------------ trading cards ----------------------------- */
 

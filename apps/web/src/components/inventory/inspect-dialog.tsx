@@ -75,6 +75,7 @@ import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
 import { redeemReveal } from "./redeem-reveal";
+import { SiteLookLink } from "./site-look-link";
 import type {
 	FragmentOpenResult,
 	InspectResult,
@@ -417,6 +418,7 @@ function ActionBar({
 					Equip
 				</Button>
 			) : null}
+			<SiteLookLink fn={item.function} />
 			{previewToggle}
 			{actions.preview ? (
 				<CopyCommandButton command={previewCommand(item)} />

@@ -43,7 +43,7 @@ export type FlairStat = (typeof FLAIR_STATS)[number];
  * by the server when the player opens their flair (or equips the item) and
  * meets the goal. Earned items are kept for good.
  *
- * - `shop`: bought in the Shop with credits (its Site look shelf).
+ * - `shop`: bought in the Shop with credits (a Site Look item, ./site-items).
  * - `playtime`: free after `hours` hours played on titan servers, in total.
  * - `battlepass`: reach `level` in a battle pass that is running.
  * - `achievement`: reach `goal` in a lifetime number (kills, level, ...).

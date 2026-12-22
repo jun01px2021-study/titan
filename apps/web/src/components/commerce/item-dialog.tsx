@@ -79,7 +79,8 @@ export function ItemDialog({
 		mutationFn: () =>
 			api.post<PurchaseResult>(
 				"/api/commerce/shop/buy",
-				{ itemId },
+				// The dialog may be open by legacy id (a site look's link).
+				{ itemId: loaded?.id ?? itemId },
 				{ idempotencyKey: attempts.keyFor(`buy:${itemId}`) }
 			),
 		onError: (e) => {

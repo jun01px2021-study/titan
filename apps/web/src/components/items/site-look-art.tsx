@@ -1,0 +1,48 @@
+"use client";
+
+import { findFlairItem } from "@hype/contracts/flair-catalog";
+import { cn } from "@hype/ui/lib/utils";
+
+import { FlairPicture } from "@/components/flair/flair-preview";
+import { useMe } from "@/hooks/use-me";
+
+/**
+ * The Flair swatch is drawn for a tile of 80 px; these steps grow or shrink
+ * it with the box it sits in, from a 24 px list icon to the item page.
+ */
+const FIT = cn(
+	"scale-[0.4] @min-[2rem]:scale-50 @min-[2.5rem]:scale-[0.62]",
+	"@min-[3rem]:scale-75 @min-[4rem]:scale-100 @min-[5rem]:scale-125",
+	"@min-[7rem]:scale-[1.75] @min-[9rem]:scale-[2.25]",
+	"@min-[11rem]:scale-[2.75] @min-[14rem]:scale-[3.5]"
+);
+
+/** The picture of a Flair item: the look itself, drawn, as it is worn. */
+export function SiteLookArt({ id, name }: { id: string; name: string }) {
+	const { data: me } = useMe();
+	const item = findFlairItem(id);
+	if (!item) {
+		return null;
+	}
+	return (
+		<span
+			aria-label={name || undefined}
+			className="@container relative block size-full overflow-hidden"
+			role={name ? "img" : undefined}
+		>
+			<span
+				aria-hidden="true"
+				className={cn(
+					"-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 w-16",
+					FIT
+				)}
+			>
+				<FlairPicture
+					item={item}
+					kind={item.kind}
+					owner={me?.user.steamId ?? ""}
+				/>
+			</span>
+		</span>
+	);
+}

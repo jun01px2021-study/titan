@@ -35,6 +35,9 @@ export function useInvalidateCommerce() {
 		Promise.all([
 			invalidateMe(),
 			queryClient.invalidateQueries({ queryKey: ["commerce"] }),
+			// A bought site look (#933) shows as owned in the Loadout.
+			queryClient.invalidateQueries({ queryKey: ["flair"] }),
+			queryClient.invalidateQueries({ queryKey: ["wardrobe"] }),
 		]);
 }
 

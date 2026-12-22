@@ -87,7 +87,7 @@ export const wardrobeNote = (item: WardrobeItem, owned: boolean): LockedNote =>
 /** The Wardrobe picker's note before a tile is pressed. */
 const WARDROBE_HINT: LockedNote = {
 	href: SITE_SHELF_HREF,
-	label: "Browse the Site look shelf",
+	label: "Browse Site Look items",
 	text: "Wardrobe cosmetics are sold in the Shop for credits.",
 };
 

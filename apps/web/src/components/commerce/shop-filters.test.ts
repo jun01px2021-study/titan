@@ -5,11 +5,13 @@ import {
 	DEFAULT_SHOP_FILTERS,
 	kindParam,
 	listsCatalogue,
+	lookItemId,
 	lookParam,
 	parseShopFilters,
 	SITE_LOOK_CATEGORY,
 	SITE_SHELF_HREF,
 	shopFiltersQuery,
+	shopItemsQuery,
 	siteShopHref,
 } from "./shop-filters";
 
@@ -37,13 +39,38 @@ describe("shop search without a category (#646)", () => {
 	});
 });
 
-describe("the Site look shelf (#1140)", () => {
-	test("is a category of its own that never asks the catalogue API", () => {
+describe("the Site Look category (#1140, #1335)", () => {
+	test("is a catalogue category; only its Titan+ perks are not", () => {
 		const filters = parseShopFilters({ category: SITE_LOOK_CATEGORY });
 		expect(filters.category).toBe(SITE_LOOK_CATEGORY);
-		expect(listsCatalogue(filters)).toBe(false);
+		expect(listsCatalogue(filters)).toBe(true);
+		expect(listsCatalogue(filters, "hat")).toBe(true);
+		expect(listsCatalogue(filters, "plus")).toBe(false);
+		expect(listsCatalogue(DEFAULT_SHOP_FILTERS, "plus")).toBe(true);
 		expect(listsCatalogue(DEFAULT_SHOP_FILTERS)).toBe(true);
 		expect(listsCatalogue({ category: "Any" })).toBe(true);
+	});
+	test("the category's old name still opens it", () => {
+		expect(parseShopFilters({ category: "Site look" }).category).toBe(
+			SITE_LOOK_CATEGORY
+		);
+	});
+	test("the kind goes to the API, in this category only", () => {
+		const filters = parseShopFilters({ category: SITE_LOOK_CATEGORY });
+		expect(shopItemsQuery(filters, "hat")).toMatchObject({ kind: "hat" });
+		expect(shopItemsQuery(filters)).not.toHaveProperty("kind");
+		expect(shopItemsQuery(DEFAULT_SHOP_FILTERS, "hat")).not.toHaveProperty(
+			"kind"
+		);
+		expect(kindParam({ kind: "no-such-kind" })).toBeNull();
+		expect(kindParam({ kind: "plus" })).toBe("plus");
+	});
+	test("a look names its shop item; a perk has none", () => {
+		expect(lookItemId("flair:hat-party")).toBe("4300");
+		expect(lookItemId("wardrobe:stance-1")).toBe("4500");
+		expect(lookItemId("plus:trails")).toBeNull();
+		expect(lookItemId("flair:hat-crown")).toBeNull();
+		expect(lookItemId(null)).toBeNull();
 	});
 	test("an item's link opens the shelf with that item, and round-trips", () => {
 		const href = siteShopHref("wardrobe:taunt-kazotsky");
@@ -58,7 +85,7 @@ describe("the Site look shelf (#1140)", () => {
 		const back = Object.fromEntries(new URLSearchParams(qs));
 		expect(back).toEqual(params);
 	});
-	test("the shelf's kind round-trips, and only on the shelf (#933)", () => {
+	test("the kind round-trips, and only in this category (#933)", () => {
 		const params = { category: SITE_LOOK_CATEGORY, kind: "hat" };
 		const filters = parseShopFilters(params);
 		expect(kindParam(params)).toBe("hat");
@@ -69,14 +96,14 @@ describe("the Site look shelf (#1140)", () => {
 		expect(shopFiltersQuery(DEFAULT_SHOP_FILTERS, null, "hat")).toBe("");
 		expect(kindParam({})).toBeNull();
 	});
-	test("a look param without a category still opens the shelf", () => {
+	test("a look param without a category still opens it", () => {
 		expect(parseShopFilters({ look: "flair:hat-party" }).category).toBe(
 			SITE_LOOK_CATEGORY
 		);
 		expect(lookParam({})).toBeNull();
 		expect(lookParam({ look: "" })).toBeNull();
 	});
-	test("the shelf link opens the shelf", () => {
+	test("the category link opens it", () => {
 		const params = Object.fromEntries(
 			new URL(SITE_SHELF_HREF, "https://titan.tf").searchParams
 		);

@@ -13,6 +13,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { takeOffLostLook } from "../flair/lost-look";
 import { forgetEquippedTitle } from "../titles/equipped";
 import {
 	canRandomizeSlot,
@@ -44,12 +45,14 @@ type Id = string | ObjectId;
  * consumed, deposited, listed, traded or refunded). Call it inside the same
  * transaction as the removal. With `itemIds` only those definitions are
  * checked; without, every equipped slot of the user is re-validated.
- * Returns the number of slots cleared.
+ * Returns the number of slots cleared. A look worn on the website whose last
+ * copy left comes off as well (../flair/lost-look.ts).
  */
 export async function pruneLoadout(
 	userId: Id,
 	{ itemIds, session }: { itemIds?: Id[]; session?: ClientSession } = {}
 ): Promise<number> {
+	await takeOffLostLook(userId, session);
 	const candidates = itemIds
 		? [...new Set(itemIds.map(String))]
 		: (

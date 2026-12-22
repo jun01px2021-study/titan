@@ -2,6 +2,12 @@
 // the client view, so filtered views can be shared and survive Back).
 import { storedItemType } from "@hype/contracts/item-type-names";
 import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
+import {
+	SITE_ITEM_KINDS,
+	SITE_ITEM_TYPE,
+	type SiteItemKind,
+	siteItemLegacyId,
+} from "@hype/contracts/site-items";
 
 export const SHOP_ORDERS = [
 	{ label: "Name (A–Z)", value: "1" },
@@ -15,28 +21,45 @@ export const SHOP_ORDERS = [
 ] as const;
 
 /**
- * The shop's shelf of site look items (./site-shop): Flair and Wardrobe
- * items, sold from their own code catalogues, not a database item type. The
- * catalogue API never sees it.
+ * The shop's category of site looks (#933): the Flair and Wardrobe items a
+ * player wears on the website, ordinary shop items since #1335.
  */
-export const SITE_LOOK_CATEGORY = "Site look";
+export const SITE_LOOK_CATEGORY: string = SITE_ITEM_TYPE;
+
+/** The kind chip of the Titan+ perks, which are not sold one by one. */
+export const PLUS_KIND = "plus";
 
 const isCategory = (c: string | undefined): c is string =>
-	c === SITE_LOOK_CATEGORY || SHOP_CATEGORIES.some((s) => s === c);
+	SHOP_CATEGORIES.some((s) => s === c);
 
-/** True when `filters` list database items (`GET /api/commerce/shop/items`). */
-export const listsCatalogue = (filters: Pick<ShopFilters, "category">) =>
-	filters.category !== SITE_LOOK_CATEGORY;
+/** The shop category a URL names; "Site look" is the name before #1335. */
+function categoryParam(raw: string | undefined): string | undefined {
+	if (raw === undefined) {
+		return raw;
+	}
+	return raw.toLowerCase() === SITE_LOOK_CATEGORY.toLowerCase()
+		? SITE_LOOK_CATEGORY
+		: storedItemType(raw);
+}
+
+/**
+ * True when the view lists database items (`GET /api/commerce/shop/items`):
+ * always, except for the Titan+ perks of the Site Look category.
+ */
+export const listsCatalogue = (
+	filters: Pick<ShopFilters, "category">,
+	kind: string | null = null
+) => !(filters.category === SITE_LOOK_CATEGORY && kind === PLUS_KIND);
 
 /**
  * The shop entry of one site look item (`flair:hat-party`,
- * `wardrobe:taunt-kazotsky`): the Site look shelf with that item open. The
+ * `wardrobe:taunt-kazotsky`): the Site Look items with that one open. The
  * Loadout's locked tiles link here.
  */
 export const siteShopHref = (ref: string): string =>
 	`/shop?${new URLSearchParams({ category: SITE_LOOK_CATEGORY, look: ref })}`;
 
-/** The Site look shelf itself. */
+/** The Site Look category itself. */
 const SHELF_QUERY = new URLSearchParams({ category: SITE_LOOK_CATEGORY });
 export const SITE_SHELF_HREF = `/shop?${SHELF_QUERY}`;
 
@@ -63,15 +86,31 @@ const first = (v: string | string[] | undefined) =>
 export const lookParam = (params: SearchParams): string | null =>
 	first(params.look)?.slice(0, 80) || null;
 
-/** The kind the Site look shelf shows (`?kind=hat`, #933), or null for all. */
-export const kindParam = (params: SearchParams): string | null =>
-	first(params.kind)?.slice(0, 40) || null;
+/**
+ * The shop item a `look` names, as the item dialog and its API take it (the
+ * legacy item id), or null: a Titan+ perk, or nothing sold.
+ */
+export function lookItemId(look: string | null): string | null {
+	const [source, id = ""] = look?.split(":") ?? [];
+	const legacyId =
+		source === "flair" || source === "wardrobe"
+			? siteItemLegacyId({ id, source })
+			: null;
+	return legacyId === null ? null : String(legacyId);
+}
+
+/** The kind of Site Look shown (`?kind=hat`, #933), or null for all. */
+export function kindParam(params: SearchParams): string | null {
+	const kind = first(params.kind);
+	const known = kind === PLUS_KIND || SITE_ITEM_KINDS.some((k) => k === kind);
+	return kind && known ? kind : null;
+}
 
 /** Read filters from the page's search params (invalid values → defaults). */
 export function parseShopFilters(params: SearchParams): ShopFilters {
 	// "?category=Battle Cry" (the name players see) means "Battle Call".
 	const raw = first(params.category);
-	const category = raw === undefined ? raw : storedItemType(raw);
+	const category = categoryParam(raw);
 	const order = first(params.order);
 	const page = Number(first(params.page));
 	const search = (first(params.q) ?? "").slice(0, 100);
@@ -103,8 +142,8 @@ export function impliedCategory(search: string): string {
 
 /**
  * Query string for `filters`, leaving defaults out ("" when all default),
- * the open site look item (`look`) when there is one, and the kind the Site
- * look shelf shows (`kind`, only on the shelf).
+ * the open site look item (`look`) when there is one, and the kind of Site
+ * Look shown (`kind`, only in that category).
  */
 export function shopFiltersQuery(
 	filters: ShopFilters,
@@ -127,7 +166,7 @@ export function shopFiltersQuery(
 	if (look) {
 		qs.set("look", look);
 	}
-	if (kind && !listsCatalogue(filters)) {
+	if (kind && filters.category === SITE_LOOK_CATEGORY) {
 		qs.set("kind", kind);
 	}
 	return qs.toString();
@@ -141,8 +180,14 @@ export const SHOP_PAGE_SIZE = 48;
  * (first page) and in the client view, so the server's response is the
  * client query's initial data.
  */
-export const shopItemsQuery = (filters: ShopFilters) => ({
+export const shopItemsQuery = (
+	filters: ShopFilters,
+	kind: string | null = null
+) => ({
 	category: filters.category,
+	...(kind && filters.category === SITE_LOOK_CATEGORY
+		? { kind: kind as SiteItemKind }
+		: {}),
 	limit: SHOP_PAGE_SIZE,
 	order: filters.order,
 	page: filters.page,

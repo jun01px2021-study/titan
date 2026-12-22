@@ -7,6 +7,7 @@ import {
 	itemRefSchema,
 	purchaseResultSchema,
 } from "@hype/contracts/commerce";
+import { SITE_ITEM_KINDS } from "@hype/contracts/site-items";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -59,13 +60,14 @@ const purchased = (summary: string) =>
 	describe({ response: purchaseResultSchema, summary, tags: ["commerce"] });
 
 export const shopRoutes = new Hono<AppEnv>()
-	/** GET /shop/items?category&search&order=1..8&page&limit (load_shop_items.php). */
+	/** GET /shop/items?category&kind&search&order=1..8&page&limit (load_shop_items.php). */
 	.get(
 		"/shop/items",
 		validate(
 			"query",
 			z.object({
 				category: z.enum(SHOP_CATEGORIES).default("Any"),
+				kind: z.enum(SITE_ITEM_KINDS).optional(),
 				limit: z.coerce.number().int().min(1).max(100).default(60),
 				order: z.coerce.number().int().min(1).max(8).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),

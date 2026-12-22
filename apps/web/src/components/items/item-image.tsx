@@ -2,8 +2,10 @@
 
 import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
 import { isTitleItemType } from "@hype/contracts/player-titles";
+import { siteFlairOfImage } from "@hype/contracts/site-items";
 import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import {
 	type CSSProperties,
 	type ReactElement,
@@ -29,6 +31,11 @@ import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { PreviewItem } from "./preview/preview-data";
 
+// A site look (#933) is drawn by the Flair parts, loaded with the first one.
+const SiteLookArt = dynamic(() =>
+	import("./site-look-art").then((m) => m.SiteLookArt)
+);
+
 /**
  * Item art with a placeholder icon when the image is missing or fails to
  * load. `image` may be a raw legacy path or an already-resolved URL.
@@ -40,7 +47,7 @@ import type { PreviewItem } from "./preview/preview-data";
  * Titan+ Access Pass and the gift cards) are drawn and tilt toward the
  * pointer (brand-cards/). A Paint Can shows its paint in the drawn cans,
  * and a painted name tag or title its paint (#1357: pass the paint's spec as
- * `effect.fn`).
+ * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx).
  * With `preview`, hovering, focusing or long-pressing the picture opens the
  * TF2 style item preview card (preview/item-hover.tsx).
  */
@@ -123,12 +130,17 @@ export function ItemImg({
 
 /**
  * Art drawn from the item's own data: a Paint Can in its paint (#1357), a
- * text item's text. Null for every other item.
+ * text item's text, a site look as worn. Null for every other item.
  */
 function ownArt(
 	effect: EffectItem | undefined,
-	alt: string
+	alt: string,
+	image: string | null | undefined
 ): ReactElement | null {
+	const look = siteFlairOfImage(image);
+	if (look) {
+		return <SiteLookArt id={look} name={alt} />;
+	}
 	if (!effect) {
 		return null;
 	}
@@ -197,7 +209,7 @@ function useItemArt({
 			</span>
 		);
 	}
-	const own = ownArt(effect, alt);
+	const own = ownArt(effect, alt, image);
 	if (own) {
 		return <span className={cn("block size-full", className)}>{own}</span>;
 	}

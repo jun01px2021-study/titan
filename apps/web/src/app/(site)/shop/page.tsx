@@ -28,12 +28,13 @@ export default async function ShopPage({
 	const params = await searchParams;
 	const filters = parseShopFilters(params);
 	// Viewer-independent catalogue (the API marks it cacheFor 30 s): shared
-	// through Next's data cache and rendered into the first HTML. The Site
-	// look shelf lists code catalogues instead, so it fetches nothing.
-	const initialData = listsCatalogue(filters)
+	// through Next's data cache and rendered into the first HTML. The Titan+
+	// perks are no shop items, so their chip fetches nothing.
+	const kind = kindParam(params);
+	const initialData = listsCatalogue(filters, kind)
 		? await apiGetPublic<Paged<ShopItem>>(
 				"/api/commerce/shop/items",
-				shopItemsQuery(filters),
+				shopItemsQuery(filters, kind),
 				{ revalidate: 30 }
 			).catch(() => undefined)
 		: undefined;
@@ -43,7 +44,7 @@ export default async function ShopPage({
 			<ShopView
 				initialData={initialData}
 				initialFilters={filters}
-				initialKind={kindParam(params)}
+				initialKind={kind}
 				initialLook={lookParam(params)}
 			/>
 		</>

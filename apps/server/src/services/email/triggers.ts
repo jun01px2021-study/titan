@@ -4,6 +4,7 @@
 // decides whether the player gets mail (address, preferences, suppression).
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemImageUrl } from "@hype/contracts/items";
+import { siteFlairOfImage } from "@hype/contracts/site-items";
 import {
 	PaymentOrderModel,
 	ProfileModel,
@@ -34,7 +35,10 @@ export async function settleEmailTriggers(): Promise<void> {
 
 const send = (input: EnqueueEmailInput) => fire(() => queueEmail(input));
 
-/** A store item as the mail shows it: clean name, icon path (none when unset), quality. */
+/**
+ * A store item as the mail shows it: clean name, icon path (none when unset,
+ * or for a look only the website can draw), quality.
+ */
 interface StoreItemLike {
 	readonly image?: string | null;
 	readonly name: string;
@@ -42,8 +46,9 @@ interface StoreItemLike {
 }
 
 export function mailItem(item: StoreItemLike) {
+	const drawn = siteFlairOfImage(item.image) !== null;
 	return {
-		imageUrl: item.image ? itemImageUrl(item.image) : null,
+		imageUrl: item.image && !drawn ? itemImageUrl(item.image) : null,
 		name: (plainText(item.name).trim() || "Item").slice(0, 200),
 		quality: item.quality ? item.quality.slice(0, 40) : null,
 	};

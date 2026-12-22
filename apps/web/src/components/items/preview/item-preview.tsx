@@ -7,6 +7,7 @@
 // no preview render nothing, and their places show the normal picture and no
 // Preview button.
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 
 import { plainText } from "@/components/name-tags/coloured-text";
 import { itemSound } from "@/lib/item-sounds";
@@ -18,6 +19,10 @@ import { itemPreviewKind, soundWhen } from "./item-preview-kind";
 import { type PreviewItem, previewNameColor } from "./preview-data";
 import { SoundPreview } from "./sound-preview";
 import { SpritePreview } from "./sprite-preview";
+
+const SiteLookPreview = dynamic(() =>
+	import("./site-look-preview").then((m) => m.SiteLookPreview)
+);
 
 /** The game's dark panel the full previews sit on, in both site themes. */
 const PANEL = "rounded-lg bg-[#2a241e] p-3 text-[#fbeccb]";
@@ -82,6 +87,9 @@ export function ItemPreview({
 				sprite={itemImageUrl(item.image)}
 			/>
 		);
+	}
+	if (kind === "site") {
+		return <SiteLookPreview className={className} fn={item.function} />;
 	}
 	if (kind === "effect") {
 		const effect = (

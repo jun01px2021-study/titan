@@ -1,9 +1,11 @@
 // Shop catalogue (load_shop_items.php / load_shop_item.php) and the gift shop
 // listing (gifts.php). Read-only.
 import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
+import { SITE_ITEM_TYPE, type SiteItemKind } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
+import { siteItemFunctionsOfKind } from "../inventory/site-items";
 import { cached } from "../stats/cache";
 import { QUALITY_ORDER_DESC } from "./constants";
 import {
@@ -61,6 +63,8 @@ function sortStage(order: number): FacetStage[] {
 
 export interface CatalogQuery {
 	category: string;
+	/** One kind of the Site Look category (hats, taunts…), ignored elsewhere. */
+	kind?: SiteItemKind;
 	limit: number;
 	order: number;
 	page: number;
@@ -79,7 +83,7 @@ export function listCatalog(q: CatalogQuery) {
 		return loadCatalog(q, search);
 	}
 	return cached(
-		`${CATALOG_CACHE_PREFIX}${q.category}:${q.order}:${q.page}:${q.limit}`,
+		`${CATALOG_CACHE_PREFIX}${q.category}:${q.kind ?? ""}:${q.order}:${q.page}:${q.limit}`,
 		CATALOG_CACHE_TTL_MS,
 		() => loadCatalog(q, "")
 	);
@@ -89,6 +93,9 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 	const match: Record<string, unknown> = { ...shopCatalogFilter };
 	if (q.category !== "Any") {
 		match.type = q.category;
+	}
+	if (q.kind && q.category === SITE_ITEM_TYPE) {
+		match.function = { $in: siteItemFunctionsOfKind(q.kind) };
 	}
 	const pipeline: PipelineStage[] = [{ $match: match }];
 	if (search) {

@@ -1,4 +1,5 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
+import { isFlagEnabled } from "../services/core/flags";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
@@ -12,6 +13,11 @@ import { ensureMusicItems } from "../services/inventory/music-items";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
+import { ensureSiteItems } from "../services/inventory/site-items";
+import {
+	itemiseFlairUnlocks,
+	itemiseWardrobeUnlocks,
+} from "../services/inventory/site-unlocks";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -64,7 +70,8 @@ export const ensureCardSeriesJob = defineJob({
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346) and the Paint Cans
- * (#1357) are added at once.
+ * (#1357) are added at once, and so are the website looks (#933; the
+ * Wardrobe's once its flag is on).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -75,7 +82,8 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureMusicItems()) +
 			(await ensureRedPacketItem()) +
 			(await ensureBuildingTitleItems()) +
-			(await ensurePaintCanItems());
+			(await ensurePaintCanItems()) +
+			(await ensureSiteItems(await isFlagEnabled("wardrobe")));
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}
@@ -149,10 +157,29 @@ export const backfillBasketGiftsJob = defineJob({
 	schedule: "53 * * * *",
 });
 
+/**
+ * Looks bought before they were items (#933) become inventory items, up to
+ * 500 of each kind per run, each once. Nothing is left to do after that but
+ * the odd purchase whose own conversion failed.
+ */
+export const itemiseSiteUnlocksJob = defineJob({
+	name: "itemise-site-unlocks",
+	async run(ctx) {
+		const flair = await itemiseFlairUnlocks();
+		const wardrobe = await itemiseWardrobeUnlocks();
+		if (flair + wardrobe > 0) {
+			ctx.log("turned bought looks into inventory items", { flair, wardrobe });
+		}
+		return { flair, wardrobe };
+	},
+	schedule: "*/5 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
 	ensureReleasedItemsJob,
+	itemiseSiteUnlocksJob,
 	backfillItemOriginsJob,
 	backfillGiftDropsJob,
 	backfillBasketGiftsJob,

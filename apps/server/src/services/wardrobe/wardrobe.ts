@@ -7,7 +7,9 @@
 // op, the same one the shop uses, ledger ref = the unlock id) and the
 // `wardrobe_unlocks` row, unique on (userId, itemId). An owned item is never
 // charged again; a retry with the request's Idempotency-Key replays the
-// stored unlock instead of failing.
+// stored unlock instead of failing. The unlock then becomes an inventory item
+// (#933, ../inventory/site-unlocks.ts): from then on, holding a copy is what
+// owning the cosmetic means.
 import {
 	CREDIT_CENTS_PER_HOUR,
 	findWardrobeItem,
@@ -29,6 +31,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit } from "@hype/db/lib/wallet";
 
+import { heldSiteItems } from "../inventory/site-items";
 import { alreadyOwned, itemNotFound, WardrobeError } from "./errors";
 
 export type Id = string | mongoose.Types.ObjectId;
@@ -57,12 +60,23 @@ function requireItem(itemId: string): WardrobeItem {
 	return item;
 }
 
-/** Owned item ids of a player, in catalogue order. */
-export async function ownedItemIds(userId: Id): Promise<string[]> {
-	const rows = await WardrobeUnlockModel.find({ userId }, { itemId: 1 }).lean<
-		{ itemId: string }[]
-	>();
-	const owned = new Set(rows.map((r) => r.itemId));
+/**
+ * Owned item ids of a player, in catalogue order: the copies they hold, and
+ * unlocks not turned into a copy yet.
+ */
+export async function ownedItemIds(
+	userId: Id,
+	session?: mongoose.ClientSession
+): Promise<string[]> {
+	const owned = await heldSiteItems(userId, "wardrobe", { session });
+	const rows = await WardrobeUnlockModel.find(
+		{ itemisedAt: null, userId },
+		{ itemId: 1 },
+		{ session }
+	).lean<{ itemId: string }[]>();
+	for (const row of rows) {
+		owned.add(row.itemId);
+	}
 	return WARDROBE.filter((i) => owned.has(i.id)).map((i) => i.id);
 }
 
@@ -122,7 +136,7 @@ async function replayOf(
 	};
 }
 
-/** An existing unlock: a replay of this request, or 409 ALREADY_OWNED. */
+/** A replay of this request, 409 ALREADY_OWNED, or null: not owned. */
 async function settleExisting(
 	userId: Id,
 	itemId: string,
@@ -132,13 +146,13 @@ async function settleExisting(
 		itemId,
 		userId,
 	}).lean<UnlockDoc>();
-	if (!existing) {
-		return null;
-	}
-	if (existing.requestId && existing.requestId === requestId) {
+	if (existing?.requestId && existing.requestId === requestId) {
 		return replayOf(userId, existing);
 	}
-	throw alreadyOwned();
+	if ((await ownedItemIds(userId)).includes(itemId)) {
+		throw alreadyOwned();
+	}
+	return null;
 }
 
 /**
@@ -160,13 +174,14 @@ export async function unlockItem(
 	}
 	try {
 		return await withTransaction(async (session) => {
-			const owned = await WardrobeUnlockModel.exists({
-				itemId: item.id,
-				userId,
-			}).session(session);
-			if (owned) {
+			if ((await ownedItemIds(userId, session)).includes(item.id)) {
 				throw alreadyOwned();
 			}
+			// The unlock of a copy since sold or traded makes room for this one.
+			await WardrobeUnlockModel.deleteOne(
+				{ itemId: item.id, itemisedAt: { $ne: null }, userId },
+				{ session }
+			);
 			const unlockId = new mongoose.Types.ObjectId();
 			const credits = await debit(userId, "credits", price, {
 				meta: { itemId: item.id, name: item.name, requestId },

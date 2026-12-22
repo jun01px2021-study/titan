@@ -24,6 +24,7 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
+import { itemiseWardrobeUnlocks } from "../services/inventory/site-unlocks";
 import {
 	getWardrobe,
 	setGoal,
@@ -87,12 +88,12 @@ export const wardrobeRoutes = new Hono<AppEnv>()
 		unlockLimit,
 		idempotent(),
 		validate("param", z.object({ itemId: wardrobeItemIdSchema })),
-		async (c) =>
-			c.json(
-				await unlockItem(
-					currentUser(c).id,
-					c.req.valid("param").itemId,
-					requestKey(c)
-				)
-			)
+		async (c) => {
+			const { id } = currentUser(c);
+			const { itemId } = c.req.valid("param");
+			const unlocked = await unlockItem(id, itemId, requestKey(c));
+			// Into the inventory at once; the itemise job retries a failure.
+			await itemiseWardrobeUnlocks(id).catch(() => 0);
+			return c.json(unlocked);
+		}
 	);

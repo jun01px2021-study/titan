@@ -5,9 +5,11 @@ import { describe, expect, test } from "bun:test";
 import { FLAIR, flairPriceCents } from "@hype/contracts/flair-catalog";
 import { priceCents, WARDROBE } from "@hype/contracts/wardrobe-catalog";
 
+import { lookItemId } from "./shop-filters";
 import {
 	findSiteShopItem,
 	pickSiteShopGroup,
+	SITE_PERK_ITEMS,
 	SITE_PERK_TITLES,
 	SITE_SHOP_ITEMS,
 	searchSiteShop,
@@ -23,6 +25,8 @@ describe("site look items in the shop", () => {
 		for (const item of priced) {
 			const entry = findSiteShopItem(siteShopRef("flair", item.id));
 			expect(entry?.priceCents).toBe(flairPriceCents(item) ?? -1);
+			// Its link opens the shop item of that look (#1335).
+			expect(lookItemId(entry?.ref ?? null)).not.toBeNull();
 		}
 	});
 	test("every Wardrobe item has an entry at its catalogue price", () => {
@@ -63,9 +67,10 @@ describe("site look items in the shop", () => {
 		);
 		expect(perks).toHaveLength(SITE_PERK_TITLES.length);
 		expect(findSiteShopItem("plus:name-color")?.name).toBe("Name color");
-		expect(searchSiteShop("trails").map((i) => i.ref)).toContain("plus:trails");
+		const found = searchSiteShop("trails", SITE_PERK_ITEMS);
+		expect(found.map((i) => i.ref)).toEqual(["plus:trails"]);
 	});
-	test("the shelf has a chip per kind and a chip shows only its kind", () => {
+	test("there is a chip per kind and a chip shows only its kind", () => {
 		const groups = siteShopGroups(SITE_SHOP_ITEMS);
 		const ids = groups.map((g) => g.id);
 		expect(new Set(ids).size).toBe(ids.length);

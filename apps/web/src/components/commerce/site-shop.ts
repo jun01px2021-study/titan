@@ -1,12 +1,9 @@
-// Site look items in the shop (#1140): the Flair items sold for credits
-// (@hype/contracts/flair-catalog: hats, frames, backdrops, nameplates, name
-// styles, banners, profile effects) and the Wardrobe's cosmetics
-// (@hype/contracts/wardrobe-catalog: stances, taunts, animated avatars,
-// unusual effects). Both catalogues are code and keep their own prices,
-// purchase routes and ownership (POST /api/flair/:id/buy and FlairUnlock,
-// POST /api/wardrobe/:id/unlock and WardrobeUnlock); the shop only lists them
-// on its Site look shelf and in its search, and the Loadout's locked tiles
-// link to each entry (siteShopHref in ./shop-filters).
+// The site looks as the shop lists them (#1140): the Flair items sold for
+// credits (@hype/contracts/flair-catalog) and the Wardrobe's cosmetics
+// (@hype/contracts/wardrobe-catalog). Each is an ordinary shop item of the
+// type "Site Look" since #1335 (@hype/contracts/site-items): the catalogue
+// API lists and sells them. This list gives the category its kind chips and
+// the Loadout's locked tiles their links (siteShopHref in ./shop-filters).
 //
 // Only items with a price are here. Earned Flair (play time, battle pass,
 // achievements, contracts), season rewards, event rewards, birthday hats and
@@ -35,6 +32,7 @@ import {
 } from "@hype/contracts/wardrobe-catalog";
 
 import { GAME_PERKS, type Perk, WEBSITE_PERKS } from "./plus-perks";
+import { PLUS_KIND } from "./shop-filters";
 
 interface SiteShopBase {
 	blurb: string;
@@ -62,11 +60,8 @@ export type SiteShopItem =
 	  })
 	| (SiteShopBase & { perk: Perk; priceCents?: undefined; source: "plus" });
 
-/** An item bought here for credits: Flair or a Wardrobe cosmetic. */
-export type BuyableSiteItem = Extract<
-	SiteShopItem,
-	{ source: "flair" | "wardrobe" }
->;
+/** A Titan+ perk of the Loadout's Site part. */
+export type SitePerkItem = Extract<SiteShopItem, { source: "plus" }>;
 
 export const siteShopRef = (source: SiteShopItem["source"], id: string) =>
 	`${source}:${id}`;
@@ -113,15 +108,14 @@ export const SITE_PERK_TITLES = [
 	"Trails+",
 ] as const;
 
-const PLUS_GROUP = "plus";
 const SLUG_JUNK = /[^a-z0-9]+/g;
 const EDGE_DASHES = /^-|-$/g;
 const slug = (title: string) =>
 	title.toLowerCase().replace(SLUG_JUNK, "-").replace(EDGE_DASHES, "");
 
-const fromPerk = (perk: Perk): SiteShopItem => ({
+const fromPerk = (perk: Perk): SitePerkItem => ({
 	blurb: perk.description,
-	group: PLUS_GROUP,
+	group: PLUS_KIND,
 	id: slug(perk.title),
 	kindLabel: "Titan+ perk",
 	name: perk.title,
@@ -134,6 +128,10 @@ const SITE_PERKS = [...WEBSITE_PERKS, ...GAME_PERKS].filter((perk) =>
 	SITE_PERK_TITLES.some((title) => title === perk.title)
 );
 
+/** The Titan+ perks, in the order of the Titan+ page. */
+export const SITE_PERK_ITEMS: readonly SitePerkItem[] =
+	SITE_PERKS.map(fromPerk);
+
 /**
  * Every site look item in the shop: Flair, then the Wardrobe, then the
  * Titan+ perks, each in catalogue order.
@@ -141,7 +139,7 @@ const SITE_PERKS = [...WEBSITE_PERKS, ...GAME_PERKS].filter((perk) =>
 export const SITE_SHOP_ITEMS: readonly SiteShopItem[] = [
 	...FLAIR.flatMap(fromFlair),
 	...WARDROBE.map(fromWardrobe),
-	...SITE_PERKS.map(fromPerk),
+	...SITE_PERK_ITEMS,
 ];
 
 const WARDROBE_PLURAL: Record<WardrobeKind, string> = {
@@ -151,7 +149,7 @@ const WARDROBE_PLURAL: Record<WardrobeKind, string> = {
 	unusual: "Unusual effects",
 };
 
-/** A chip on the shelf: one kind of item. */
+/** A kind chip of the Site Look category. */
 export interface SiteShopGroup {
 	id: string;
 	label: string;
@@ -164,7 +162,7 @@ const groupOf = (item: SiteShopItem): SiteShopGroup => {
 	if (item.source === "wardrobe") {
 		return { id: item.group, label: WARDROBE_PLURAL[item.wardrobe.kind] };
 	}
-	return { id: PLUS_GROUP, label: "Titan+" };
+	return { id: PLUS_KIND, label: "Titan+" };
 };
 
 /** The kinds among `items`, in the order they first appear. */
@@ -181,15 +179,19 @@ export function siteShopGroups(
 }
 
 /**
- * The shelf's chips for `items` and the items of the kind chosen: all of
+ * The kind chips for `items` and the items of the kind chosen: all of
  * them when none is, or the kind is not among them. With `chips` off (a
- * search outside the shelf) there are no chips and every item shows.
+ * search in another category) there are no chips and every item shows.
  */
 export function pickSiteShopGroup(
-	items: SiteShopItem[],
+	items: readonly SiteShopItem[],
 	group: string | null,
 	chips = true
-): { group: string | null; groups: SiteShopGroup[]; items: SiteShopItem[] } {
+): {
+	group: string | null;
+	groups: SiteShopGroup[];
+	items: readonly SiteShopItem[];
+} {
 	const groups = chips ? siteShopGroups(items) : [];
 	const shown = groups.some((g) => g.id === group) ? group : null;
 	return {
@@ -221,10 +223,10 @@ const WORDS = /\s+/;
  * Items whose name or kind holds every word of `search` (any case), in
  * `items` order. An empty search keeps them all.
  */
-export function searchSiteShop(
+export function searchSiteShop<T extends SiteShopItem = SiteShopItem>(
 	search: string,
-	items: readonly SiteShopItem[] = SITE_SHOP_ITEMS
-): SiteShopItem[] {
+	items: readonly T[] = SITE_SHOP_ITEMS as readonly T[]
+): T[] {
 	const words = search.toLowerCase().split(WORDS).filter(Boolean);
 	return items.filter((item) => {
 		const text = `${item.name} ${item.kindLabel}`.toLowerCase();

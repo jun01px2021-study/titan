@@ -1,11 +1,5 @@
 "use client";
 
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import {
@@ -36,13 +30,21 @@ import {
 	DEFAULT_SHOP_FILTERS,
 	impliedCategory,
 	listsCatalogue,
+	lookItemId,
+	PLUS_KIND,
 	SHOP_ORDERS,
+	SITE_LOOK_CATEGORY,
 	type ShopFilters,
 	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";
 import { CartButton, ShopGrid } from "./shop-grid";
-import { pickSiteShopGroup, searchSiteShop, siteShopItems } from "./site-shop";
+import {
+	pickSiteShopGroup,
+	SITE_PERK_ITEMS,
+	searchSiteShop,
+	siteShopItems,
+} from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
 // The item dialog is a chunk of its own, mounted at the first inspect.
@@ -50,9 +52,11 @@ const ItemDialog = dynamic(
 	() => import("./item-dialog").then((m) => m.ItemDialog),
 	{ ssr: false }
 );
-// Site look items (Flair and Wardrobe, #1140): their tiles and dialog are
-// chunks of their own, loaded on the Site look shelf or a search that finds
-// one.
+// The Site Look category's kind chips, and the Titan+ perks listed with it:
+// chunks of their own, loaded there or by a search that finds a perk.
+const SiteKindChips = dynamic(() =>
+	import("./site-shop-shelf").then((m) => m.SiteKindChips)
+);
 const SiteShopShelf = dynamic(
 	() => import("./site-shop-shelf").then((m) => m.SiteShopShelf),
 	{ ssr: false }
@@ -143,19 +147,26 @@ function sameFilters(a: ShopFilters, b: ShopFilters) {
 }
 
 /**
- * The site look items to show: all that match on the Site look shelf, and
- * the ones a search in "Any" finds.
+ * The Titan+ perks to show: those of the Site Look category (its Titan+
+ * chip, or the end of the whole list), and the ones a search in "Any" finds.
  */
-function shownSiteMatches(
-	{
-		category,
-		onShelf,
-		search,
-	}: { category: string; onShelf: boolean; search: string },
-	wardrobe: boolean
-) {
-	if (onShelf || (search && category === "Any")) {
-		return searchSiteShop(search, siteShopItems(wardrobe));
+function shownPerks({
+	category,
+	ended,
+	kind,
+	search,
+}: {
+	category: string;
+	/** The catalogue's own list is all shown. */
+	ended: boolean;
+	kind: string | null;
+	search: string;
+}) {
+	const listed =
+		category === SITE_LOOK_CATEGORY &&
+		(kind === PLUS_KIND || (kind === null && ended));
+	if (listed || (search && category === "Any")) {
+		return searchSiteShop(search, SITE_PERK_ITEMS);
 	}
 	return [];
 }
@@ -168,20 +179,21 @@ function shownSiteMatches(
 function useShopList({
 	category,
 	initialData,
-	onShelf,
+	kind,
 	order,
 	page,
 	search,
 }: {
 	category: string;
 	initialData: Paged<ShopItem> | undefined;
-	onShelf: boolean;
+	/** The kind of Site Look shown, null for all. */
+	kind: string | null;
 	order: ShopFilters["order"];
 	page: number;
 	search: string;
 }) {
 	const list = useInfiniteQuery({
-		enabled: !onShelf,
+		enabled: listsCatalogue({ category }, kind),
 		getNextPageParam: nextPageParam,
 		initialData: initialData
 			? { pageParams: [page], pages: [initialData] }
@@ -191,9 +203,12 @@ function useShopList({
 		queryFn: ({ pageParam }) =>
 			api.get<Paged<ShopItem>>(
 				"/api/commerce/shop/items",
-				shopItemsQuery({ category, order, page: Number(pageParam), search })
+				shopItemsQuery(
+					{ category, order, page: Number(pageParam), search },
+					kind
+				)
 			),
-		queryKey: ["commerce", "shop", "list", category, search, order, page],
+		queryKey: ["commerce", "shop", "list", category, kind, search, order, page],
 		// `initialData` is optional: the result can still be pending.
 	}) as UseInfiniteQueryResult<InfiniteData<Paged<ShopItem>>>;
 	const pages = list.data?.pages;
@@ -218,7 +233,7 @@ export function ShopView({
 	initialLook = null,
 }: {
 	initialFilters?: ShopFilters;
-	/** The kind the Site look shelf opens on (`?kind=hat`). */
+	/** The kind of Site Look the URL opens (`?kind=hat`). */
 	initialKind?: string | null;
 	/** The site look item the URL opens (`?look=flair:hat-party`). */
 	initialLook?: string | null;
@@ -244,9 +259,12 @@ export function ShopView({
 	const [inspect, setInspect] = useState<string | null>(null);
 	const [look, setLook] = useState(initialLook);
 	const [kind, setKind] = useState(initialKind);
-	const looked = useOpenedOnce(look !== null);
+	// A look sold for credits is a shop item; a Titan+ perk has its own dialog.
+	const lookedItem = lookItemId(look);
+	const perk = lookedItem === null ? look : null;
+	const perkOpened = useOpenedOnce(perk !== null);
 	const flags = useFlags();
-	const inspected = useOpenedOnce(inspect !== null);
+	const inspected = useOpenedOnce(inspect !== null || lookedItem !== null);
 	const [favouritesOnly, setFavouritesOnly] = useState(false);
 	const favourites = useShopFavourites();
 
@@ -260,32 +278,45 @@ export function ShopView({
 	});
 	useShopUrl({ category, debounced, kind, look, order, page });
 
-	// The Site look shelf lists the site's own items, not the catalogue's; a
-	// search in "Any" shows the site look items it finds above the rest.
-	const onShelf = !listsCatalogue({ category });
-	const siteFound = favouritesOnly
-		? []
-		: shownSiteMatches(
-				{ category, onShelf, search: debounced },
-				flags.wardrobe
-			);
-	// The shelf's kind chips (#933), on the Site look shelf only.
-	const shelf = pickSiteShopGroup(siteFound, kind, onShelf);
-	const siteMatches = shelf.items;
-	const isInitialView = sameFilters(initialFilters, {
-		category,
-		order,
-		page,
-		search: debounced,
-	});
+	// The kind chips (#933), in the Site Look category only.
+	const siteLooks = category === SITE_LOOK_CATEGORY && !favouritesOnly;
+	const shownKind = category === SITE_LOOK_CATEGORY ? kind : null;
+	const { group, groups } = pickSiteShopGroup(
+		siteShopItems(flags.wardrobe),
+		shownKind,
+		siteLooks
+	);
+	const isInitialView =
+		shownKind === initialKind &&
+		sameFilters(initialFilters, {
+			category,
+			order,
+			page,
+			search: debounced,
+		});
 	const { data, lastPage, list } = useShopList({
 		category,
 		initialData: isInitialView ? initialData : undefined,
-		onShelf,
+		kind: shownKind,
 		order,
 		page,
 		search: debounced,
 	});
+
+	const perks = favouritesOnly
+		? []
+		: shownPerks({
+				category,
+				ended: Boolean(data) && !list.hasNextPage,
+				kind: shownKind,
+				search: debounced,
+			});
+	// The Titan+ chip: perks only, which are not in the catalogue.
+	const perksOnly = siteLooks && shownKind === PLUS_KIND;
+	const shelf =
+		perks.length === 0 ? null : (
+			<SiteShopShelf items={perks} onOpen={setLook} />
+		);
 
 	const shownState = favouritesOnly
 		? {
@@ -301,7 +332,6 @@ export function ShopView({
 				retry: () => list.refetch(),
 			};
 
-	const shelfOnly = onShelf && !favouritesOnly;
 	const chipProps = {
 		category,
 		favouriteCount: favourites.data?.itemIds.length ?? null,
@@ -358,10 +388,10 @@ export function ShopView({
 							category,
 							favouritesOnly,
 							search: debounced,
-							total: shelfOnly ? siteMatches.length : (data?.total ?? null),
+							total: perksOnly ? perks.length : (data?.total ?? null),
 						})}
 					</p>
-					{onShelf ? null : (
+					{perksOnly ? null : (
 						<OptionSelect
 							aria-label="Sort items"
 							className="h-7 w-44"
@@ -374,62 +404,54 @@ export function ShopView({
 						/>
 					)}
 				</div>
-				{siteMatches.length > 0 ? (
-					<SiteShopShelf
-						group={shelf.group}
-						groups={shelf.groups}
-						heading={onShelf ? undefined : "Site look"}
-						items={siteMatches}
-						onGroup={setKind}
-						onOpen={setLook}
+				{groups.length > 1 ? (
+					<SiteKindChips
+						group={group}
+						groups={groups}
+						onGroup={(next) => {
+							setKind(next);
+							setPage(1);
+						}}
 					/>
 				) : null}
-				{shelfOnly && siteMatches.length === 0 ? (
-					<Empty className="border border-dashed">
-						<EmptyHeader>
-							<EmptyTitle>No items found</EmptyTitle>
-							<EmptyDescription>
-								No site look item matches “{debounced}”.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
-				) : null}
-				{shelfOnly ? null : (
+				{siteLooks ? null : shelf}
+				{perksOnly ? null : (
 					<ShopGrid
 						faded={list.isPlaceholderData && !favouritesOnly}
 						favouritesOnly={favouritesOnly}
 						onInspect={setInspect}
-						siteMatches={siteMatches.length > 0}
+						siteMatches={perks.length > 0}
 						state={shownState}
 					/>
 				)}
-				{favouritesOnly || onShelf || !data ? null : (
+				{favouritesOnly || perksOnly || !data ? null : (
 					<InfiniteEnd
 						count={data.items.length}
-						nextHref={`${pathname}?${shopFiltersQuery({
-							category,
-							order,
-							page: lastPage + 1,
-							search: debounced,
-						})}`}
+						nextHref={`${pathname}?${shopFiltersQuery(
+							{ category, order, page: lastPage + 1, search: debounced },
+							null,
+							kind
+						)}`}
 						query={list}
 						skeletonClassName="h-48 rounded-xl"
 					/>
 				)}
+				{siteLooks ? shelf : null}
 			</div>
 			{inspected ? (
 				<ItemDialog
-					itemId={inspect}
+					itemId={inspect ?? lookedItem}
 					onOpenChange={(open) => {
 						if (!open) {
 							setInspect(null);
+							setLook(null);
 						}
 					}}
 					onSelect={setInspect}
 				/>
 			) : null}
-			{looked ? (
-				<SiteShopDialog itemRef={look} onClose={() => setLook(null)} />
+			{perkOpened ? (
+				<SiteShopDialog itemRef={perk} onClose={() => setLook(null)} />
 			) : null}
 		</PageContainer>
 	);

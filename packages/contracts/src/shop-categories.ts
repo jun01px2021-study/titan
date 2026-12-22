@@ -48,6 +48,8 @@ export const SHOP_CATEGORIES = [
 	"Building Title",
 	// Used on a name tag or title to recolour it (./item-paint, #1357).
 	"Paint Can",
+	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).
+	"Site Look",
 ] as const;
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
