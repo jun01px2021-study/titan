@@ -1741,7 +1741,8 @@ is in brackets where it is not obvious.
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
     `GET /players/:id/inventory/:inventoryId` (private visibility),
-    `GET /items/:itemRef` (public item definition, `/preview <id>`)
+    `GET /items/:itemRef` (public item definition, `/preview <id>`),
+    `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title)
 - **store**
   - events: `store.purchase {itemRef, quantity: 1|5|10, expectedUnitPriceCents?}` (imm),
     `store.cart.add`, `store.use {inventoryId}` (imm; chests, fragments, gifts, EXP packs,

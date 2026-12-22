@@ -66,9 +66,10 @@ describe("built-in weddings", () => {
 		});
 
 		const dup = sim.emit("social.propose", A, { partnerSteamId: B });
-		const accept = sim.emit("social.accept", B, { partnerSteamId: A });
 		flush = await sim.flush();
 		expect(resultOf(sim, flush, dup).result).toEqual({ outcome: "duplicate" });
+		const accept = sim.emit("social.accept", B, { partnerSteamId: A });
+		flush = await sim.flush();
 		expect(resultOf(sim, flush, accept).result).toEqual({ outcome: "ok" });
 		const rows = await MarriageModel.find({}).lean();
 		expect(rows).toHaveLength(1);
@@ -136,6 +137,8 @@ describe("built-in weddings", () => {
 	test("counters add score and seconds; divorce removes the couple and posts one entry", async () => {
 		const sim = await threePlayers();
 		sim.emit("social.propose", A, { partnerSteamId: B });
+		// Players of one batch run side by side, so the answer goes in the next.
+		await sim.flush();
 		sim.emit("social.accept", B, { partnerSteamId: A });
 		await sim.flush();
 		sim.counter(A, "couple:score", 3);
