@@ -361,7 +361,7 @@ export default function TermsPage() {
 				current="/terms"
 				intro={
 					<p>
-						The deal between you and titan: your account, what you may and may
+						The deal between you and Titan: your account, what you may and may
 						not do, what you can buy, how refunds and bans work, and the limits
 						of our liability.
 					</p>
