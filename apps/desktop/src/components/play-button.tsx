@@ -68,7 +68,8 @@ function RailPlay({ play }: { play: ReturnType<typeof usePlay> }) {
 
 /**
  * The game's name, short until the sidebar is wide enough for all of it.
- * Screen readers always get the full name, so it matches the button's label.
+ * Screen readers always get the full name. The button has no label of its own:
+ * a label that is not the visible text fails the accessibility check.
  */
 const GameName = () => (
 	<>
@@ -93,7 +94,6 @@ export function PlayButton({ rail = false }: { rail?: boolean }) {
 	if (!running) {
 		return (
 			<button
-				aria-label="Play Team Fortress 2"
 				className={`ln-play ${BLOCK}`}
 				data-hold-tip=""
 				disabled={launching}
