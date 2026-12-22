@@ -8,10 +8,10 @@
 /**
  * Bytes the panel needs besides its title and text: the spacers, the line end
  * of the text, the longest set of action keys ("Use", "Unfavourite",
- * "Unequip", "Delete"), "[More text n/n]", "[< Inventory]", "[> Sell]" and
+ * "Delete", "Possible contents"), "[More text n/n]", "[< Inventory]", "[> Sell]" and
  * "[Close]" (SourceMod draws a key as "->N. label\n").
  */
-#define INSPECT_TAIL_BYTES 128
+#define INSPECT_TAIL_BYTES 140
 
 static const char g_EquippableTypes[][] =
 {
@@ -124,6 +124,10 @@ void Inspect_Panel(int client)
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
 		Inspect_Key(panel, client, key, "Delete", Action_Delete);
 	}
+	if (key < 6 && Contents_IsChest(client))
+	{
+		Inspect_Key(panel, client, key, "Possible contents", Action_Contents);
+	}
 	panel.DrawText(" ");
 	while (key < 6)
 	{
@@ -199,6 +203,10 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		case Action_Paint:
 		{
 			Paint_Use(client);
+		}
+		case Action_Contents:
+		{
+			Contents_Open(client, 0);
 		}
 		case Action_Emote:
 		{

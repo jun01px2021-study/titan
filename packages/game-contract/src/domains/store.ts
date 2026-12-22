@@ -324,6 +324,32 @@ export const CatalogItemDetail = z.object({
 	typeExplanation: z.string().optional(),
 });
 
+export const ChestContentsQuery = z.object({
+	limit: z.coerce.number().int().min(1).max(60).default(40),
+	page: z.coerce.number().int().min(0).max(10_000).default(0),
+});
+
+/** What a chest can give (`GET /catalog/chests/:itemRef/contents`, #125), in pages. */
+export const ChestContentsPage = z.object({
+	items: z.array(
+		z.object({
+			/** Chance of this item in one opening, ready to show ("0.32%"). */
+			c: z.string(),
+			/** Name (hex colour codes kept; the plugin strips them). */
+			n: z.string(),
+			/** Quality / rarity. */
+			q: z.string(),
+		})
+	),
+	/** Items on all pages together (a very large pool is listed in part). */
+	listed: z.number().int(),
+	page: z.number().int(),
+	pages: z.number().int(),
+	/** Items the chest can give. */
+	total: z.number().int(),
+});
+export type ChestContentsPage = z.infer<typeof ChestContentsPage>;
+
 /** Server section `catalog`: the plugin refetches `GET /catalog?since=` when `rev` moves. */
 export const CatalogSectionSchema = z.object({
 	count: z.number().int(),

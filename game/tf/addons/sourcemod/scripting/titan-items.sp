@@ -1,7 +1,7 @@
 // titan-items — inventory and loadout of the items domain (docs/game/ARCHITECTURE.md §10.1).
 //
 // Backpack (all / type / rarity / search / chests), the item inspect panel
-// (use, equip, favourite, delete, sell), the loadout panel with presets A–H,
+// (use, equip, favourite, delete, sell, what a chest can give), the loadout panel with presets A–H,
 // random-from-favourites slots, `/refresh`, `/preview`, the store hub,
 // in-game trade requests and Paint Cans on name tags and titles (#1357).
 // Replaces titan/item/inventory/*, titan/item/loadout/*,
@@ -53,6 +53,7 @@
 #include "titan-items/invcache_details.sp"
 #include "titan-items/inspect.sp"
 #include "titan-items/inspect_panel.sp"
+#include "titan-items/chestcontents.sp"
 #include "titan-items/sell.sp"
 #include "titan-items/loadout.sp"
 #include "titan-items/preview.sp"

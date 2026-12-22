@@ -1757,7 +1757,7 @@ is in brackets where it is not obvious.
     not be delivered: same player, within 120 s of the consume's `appliedAt`, idempotent per
     consume) — all [value]
   - endpoints: `GET /catalog?since=` (ETag), `GET /catalog/items/:itemRef` (one item with its
-    description, inspect panel)
+    description, inspect panel), `GET /catalog/chests/:itemRef/contents` (chest odds)
 - **quests-law**
   - events: `quests.pin`, `quests.replace` (imm), `quests.report`,
     `missions.complete {missionKey, objectives[], winners[steamId]}` [value] (server-scoped;
