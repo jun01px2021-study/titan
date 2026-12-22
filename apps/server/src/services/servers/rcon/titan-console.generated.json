@@ -134,19 +134,19 @@
 		},
 		{
 			"args": "",
-			"description": "Start a team mission (any argument forces the scoring mode).",
+			"description": "Start a goal team contract (any argument forces the scoring mode).",
 			"name": "sm_startmission",
 			"plugin": "titan-missions"
 		},
 		{
 			"args": "<key>",
-			"description": "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console.",
+			"description": "Switch the goal team contract to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console.",
 			"name": "sm_setmission",
 			"plugin": "titan-missions"
 		},
 		{
-			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]",
-			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.",
+			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]",
+			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.",
 			"name": "sm_forcecontract",
 			"plugin": "titan-missions"
 		},
@@ -796,7 +796,7 @@
 		},
 		{
 			"default": "2400",
-			"description": "Seconds between two team mission draws.",
+			"description": "Seconds from the end of a goal team contract until the next one may be drawn.",
 			"max": null,
 			"min": "60",
 			"name": "titan_missions_interval",
@@ -804,7 +804,7 @@
 		},
 		{
 			"default": "40",
-			"description": "Percent chance that a draw starts a mission.",
+			"description": "Percent chance that a team contract draw takes a goal contract once one is due.",
 			"max": "100",
 			"min": "0",
 			"name": "titan_missions_chance",
@@ -812,7 +812,7 @@
 		},
 		{
 			"default": "6",
-			"description": "Humans needed for a team mission draw.",
+			"description": "Humans on the server needed for a goal team contract.",
 			"max": null,
 			"min": "1",
 			"name": "titan_missions_min_players",
@@ -820,7 +820,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Side quests on this server (0 turns them off, also for sm_sidequest).",
+			"description": "Team contracts on this server (0 turns the draws and sm_forcecontract off).",
 			"max": "1",
 			"min": "0",
 			"name": "titan_sidequests",
@@ -828,7 +828,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Start side quests at random during a match (1 on, 0 only by sm_sidequest).",
+			"description": "Start team contracts, goal contracts too, at random during a match (1 on, 0 only by staff command).",
 			"max": "1",
 			"min": "0",
 			"name": "titan_sidequests_random",
@@ -836,7 +836,7 @@
 		},
 		{
 			"default": "600",
-			"description": "Seconds between two random side quest draws.",
+			"description": "Seconds between two random team contract draws, and from the end of one to the next draw.",
 			"max": null,
 			"min": "60",
 			"name": "titan_sidequests_interval",
@@ -844,7 +844,7 @@
 		},
 		{
 			"default": "50",
-			"description": "Percent chance that a random draw starts a side quest.",
+			"description": "Percent chance that a random draw starts a team contract.",
 			"max": "100",
 			"min": "0",
 			"name": "titan_sidequests_chance",
@@ -852,7 +852,7 @@
 		},
 		{
 			"default": "2",
-			"description": "Humans on RED or BLU needed for a random side quest.",
+			"description": "Humans on RED or BLU needed for a random team contract.",
 			"max": null,
 			"min": "1",
 			"name": "titan_sidequests_min_players",
@@ -860,7 +860,7 @@
 		},
 		{
 			"default": "escort,protect,defend,destroy,capture,extract,line,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort",
-			"description": "Side quest kinds the random draws pick from (comma-separated; fort starts at setup).",
+			"description": "Team contract kinds the random draws pick from (comma-separated; fort starts at setup).",
 			"max": null,
 			"min": null,
 			"name": "titan_sidequests_kinds",
@@ -868,7 +868,7 @@
 		},
 		{
 			"default": "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_",
-			"description": "Game modes (part of the mode name) and map prefixes (ending in _) where side quests never run.",
+			"description": "Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run.",
 			"max": null,
 			"min": null,
 			"name": "titan_sidequests_blocked",
@@ -876,18 +876,10 @@
 		},
 		{
 			"default": "240",
-			"description": "Seconds on a side quest's clock (a kind's own titan_sidequests_<kind>_seconds wins).",
+			"description": "Seconds on a team contract's clock (a kind's own titan_sidequests_<kind>_seconds wins).",
 			"max": "1800",
 			"min": "30",
 			"name": "titan_sidequests_seconds",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "500",
-			"description": "Base XP every contributor gets for a won side quest (the API caps it at 2000; a kind's own titan_sidequests_<kind>_xp wins).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_xp",
 			"plugin": "titan-missions"
 		},
 		{
@@ -900,7 +892,7 @@
 		},
 		{
 			"default": "0",
-			"description": "Seconds on the escort side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the escort team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_escort_seconds",
@@ -908,7 +900,7 @@
 		},
 		{
 			"default": "0",
-			"description": "Seconds on the protect side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the protect team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_protect_seconds",
@@ -916,7 +908,7 @@
 		},
 		{
 			"default": "0",
-			"description": "Seconds on the defend side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the defend team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_defend_seconds",
@@ -924,7 +916,7 @@
 		},
 		{
 			"default": "0",
-			"description": "Seconds on the destroy side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the destroy team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_destroy_seconds",
@@ -932,7 +924,7 @@
 		},
 		{
 			"default": "0",
-			"description": "Seconds on the capture side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the capture team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_capture_seconds",
@@ -940,7 +932,7 @@
 		},
 		{
 			"default": "90",
-			"description": "Seconds on the extract side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the extract team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_extract_seconds",
@@ -948,7 +940,7 @@
 		},
 		{
 			"default": "60",
-			"description": "Seconds on the hold the line side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the hold the line team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_line_seconds",
@@ -956,7 +948,7 @@
 		},
 		{
 			"default": "30",
-			"description": "Seconds of the crit window side quest (0: titan_sidequests_seconds).",
+			"description": "Seconds of the crit window team contract (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_crits_seconds",
@@ -972,7 +964,7 @@
 		},
 		{
 			"default": "120",
-			"description": "Seconds on the giant hunt side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the giant hunt team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_giant_seconds",
@@ -980,7 +972,7 @@
 		},
 		{
 			"default": "90",
-			"description": "Seconds on the money magnet side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the money magnet team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_money_seconds",
@@ -988,7 +980,7 @@
 		},
 		{
 			"default": "45",
-			"description": "Seconds on the Sentry Buster side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the Sentry Buster team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_buster_seconds",
@@ -1076,7 +1068,7 @@
 		},
 		{
 			"default": "60",
-			"description": "Seconds on the defuse the bomb side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the defuse the bomb team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_defuse_seconds",
@@ -1084,7 +1076,7 @@
 		},
 		{
 			"default": "90",
-			"description": "Seconds on the rogue Tank side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the rogue Tank team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_tank_seconds",
@@ -1092,7 +1084,7 @@
 		},
 		{
 			"default": "60",
-			"description": "Seconds on the sniper nest side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the sniper nest team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_sniper_seconds",
@@ -1100,7 +1092,7 @@
 		},
 		{
 			"default": "90",
-			"description": "Seconds on the supply run side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the supply run team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_supply_seconds",
@@ -1108,7 +1100,7 @@
 		},
 		{
 			"default": "60",
-			"description": "Seconds on the last stand side quest's clock (0: titan_sidequests_seconds).",
+			"description": "Seconds on the last stand team contract's clock (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_laststand_seconds",
@@ -1116,234 +1108,10 @@
 		},
 		{
 			"default": "300",
-			"description": "Seconds on the Defend the Fort side quest's clock, counted from the end of setup (0: titan_sidequests_seconds).",
+			"description": "Seconds on the Defend the Fort team contract's clock, counted from the end of setup (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_fort_seconds",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won escort side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_escort_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won protect side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_protect_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won defend side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_defend_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won destroy side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_destroy_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won capture side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_capture_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won extract side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_extract_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won hold the line side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_line_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won crit window side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_crits_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "1000",
-			"description": "Base XP a contributor gets for a won no upgrades round (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_noupgrades_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won giant hunt side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_giant_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won money magnet side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_money_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won Sentry Buster side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_buster_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the hot zone race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_hotzone_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the crate drop race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_crate_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the wanted race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_wanted_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the King's guard race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_king_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for Merasmus' wager race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_wager_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the pumpkin harvest race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_pumpkin_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the gold rush race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_goldrush_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the duck hunt race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_ducks_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the intel heist race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_heist_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor of the winning team gets for the cart race (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_cart_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won defuse the bomb side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_defuse_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won rogue Tank side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_tank_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won sniper nest side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_sniper_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won supply run side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_supply_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won last stand side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_laststand_xp",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won Defend the Fort side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_fort_xp",
 			"plugin": "titan-missions"
 		},
 		{
@@ -1380,7 +1148,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Side quest markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay).",
+			"description": "Team contract markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay).",
 			"max": "1",
 			"min": "0",
 			"name": "titan_sidequests_markers",
@@ -1420,18 +1188,10 @@
 		},
 		{
 			"default": "90",
-			"description": "Seconds to revive the Medic in the revive the Medic side quest; the 45 s hold after the revive comes on top (0: titan_sidequests_seconds).",
+			"description": "Seconds to revive the Medic in the revive the Medic team contract; the 45 s hold after the revive comes on top (0: titan_sidequests_seconds).",
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_medic_seconds",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won revive the Medic side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_medic_xp",
 			"plugin": "titan-missions"
 		},
 		{
@@ -1440,14 +1200,6 @@
 			"max": "1800",
 			"min": "0",
 			"name": "titan_sidequests_nest_seconds",
-			"plugin": "titan-missions"
-		},
-		{
-			"default": "0",
-			"description": "Base XP a contributor gets for a won destroy the nest side quest (0: titan_sidequests_xp).",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_sidequests_nest_xp",
 			"plugin": "titan-missions"
 		},
 		{

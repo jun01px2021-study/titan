@@ -50,13 +50,13 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (64 commands). Run them
 | --- | --- | --- | --- |
 | `sm_lawdebug` |  | `b` | Toggle printing of law events to your console. |
 
-## titan-missions (Team missions)
+## titan-missions (Team Contracts)
 
 | Command | Aliases | Flag | Description |
 | --- | --- | --- | --- |
-| `sm_startmission` |  | `i` | Start a team mission (any argument forces the scoring mode). |
-| `sm_setmission <key>` |  | `i` | Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. |
-| `sm_forcecontract <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|random\|stop> [red\|blue]` | `sm_sidequest` | `b` | Force-start a team contract on this server now: <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|random\|stop> [red\|blue]. Staff tests: goto moves you or the named players to the objective. |
+| `sm_startmission` |  | `i` | Start a goal team contract (any argument forces the scoring mode). |
+| `sm_setmission <key>` |  | `i` | Switch the goal team contract to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. |
+| `sm_forcecontract <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|goal\|random\|stop> [red\|blue]` | `sm_sidequest` | `b` | Force-start a team contract on this server now: <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|goal\|random\|stop> [red\|blue]. Staff tests: goto moves you or the named players to the objective. |
 
 ## titan-modes (Game modes)
 

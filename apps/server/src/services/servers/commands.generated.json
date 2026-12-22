@@ -681,19 +681,19 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_startmission",
-		"description": "Start a team mission (any argument forces the scoring mode). Staff only (admin flag i)."
+		"description": "Start a goal team contract (any argument forces the scoring mode). Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_setmission <key>",
-		"description": "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag i)."
+		"description": "Switch the goal team contract to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag i)."
 	},
 	{
 		"alias": "sm_sidequest",
 		"category": "Staff",
 		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
-		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
+		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/goal/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
 	},
 	{
 		"alias": "",

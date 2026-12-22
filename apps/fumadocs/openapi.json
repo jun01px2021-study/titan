@@ -104569,12 +104569,7 @@
 				"tags": ["servers"],
 				"summary": "What players wrote about a map with !feedback, newest first",
 				"parameters": [
-					{
-						"in": "query",
-						"name": "cursor",
-						"required": false,
-						"schema": {"type":"string","maxLength":512}
-					},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{
 						"in": "query",
 						"name": "limit",
