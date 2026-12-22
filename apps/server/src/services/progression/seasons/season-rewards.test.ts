@@ -15,6 +15,7 @@ import {
 	SeasonRewardModel,
 	StoreItemModel,
 	UserModel,
+	XpDayModel,
 	XpEntryModel,
 } from "@hype/db";
 
@@ -223,6 +224,11 @@ describe("season rewards", () => {
 				userId: eleventh.userId,
 			})
 		).toBe(1);
+		// On the day row as XP, but not as XP earned in game.
+		const days = await XpDayModel.find({ steamId: eleventh.steamId }).lean();
+		expect(days.map((d) => [d.xp, d.gameXp])).toEqual([
+			[tier(11)?.xp ?? -1, 0],
+		]);
 		const seasonXp = await SeasonPlayerModel.find({
 			userId: eleventh.userId,
 		}).lean();

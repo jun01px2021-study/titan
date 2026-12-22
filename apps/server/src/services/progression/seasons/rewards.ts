@@ -196,7 +196,7 @@ async function payPlace(
 					session,
 					userId,
 				});
-				await recordXpDay(steamId, career?.xp ?? 0, session);
+				await recordXpDay(steamId, career?.xp ?? 0, "other", session);
 			}
 			const chestId = chests.get(tier.chests.tier);
 			if (chestId && tier.chests.count > 0) {

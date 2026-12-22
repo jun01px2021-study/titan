@@ -227,10 +227,11 @@ describe("use item", () => {
 		const score = async () =>
 			(await ProfileModel.findOne({ userId: owner.userId }).lean())?.score ?? 0;
 		expect(await score()).toBe(250);
-		// The profile graph's day row got the same XP, once.
+		// The profile graph's day row got the same XP, once, none of it as XP
+		// earned in game.
 		const days = await XpDayModel.find({ steamId: owner.steamId }).lean();
-		expect(days.map((d) => [d.date, d.xp])).toEqual([
-			[new Date().toISOString().slice(0, 10), 250],
+		expect(days.map((d) => [d.date, d.xp, d.gameXp])).toEqual([
+			[new Date().toISOString().slice(0, 10), 250, 0],
 		]);
 		const broken = await makeItem({ function: "Item_EXPPack0" });
 		const [bad] = await grantItems(owner, broken._id);
@@ -384,7 +385,8 @@ describe("collection + cards", () => {
 		const profile = await ProfileModel.findOne({ userId: owner.userId }).lean();
 		expect(profile?.score).toBe(500);
 		const days = await XpDayModel.find({ steamId: owner.steamId }).lean();
-		expect(days.map((d) => d.xp)).toEqual([500]);
+		// The book's XP is not XP earned in game.
+		expect(days.map((d) => [d.xp, d.gameXp])).toEqual([[500, 0]]);
 		const book = await collectionBook(owner.userId, "book", true);
 		const emotes = book.sections.find((s) => s.title === "Emotes");
 		expect(emotes?.count).toBe(1);

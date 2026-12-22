@@ -66,10 +66,10 @@ describe("xp counters", () => {
 		expect(replay.body?.results[0]?.status).toBe("duplicate");
 		expect((await profileOf(A))?.score).toBe(score);
 		// The profile graph's day row carries the same XP, counted once, on
-		// the UTC day the server received it.
+		// the UTC day the server received it, all of it as XP earned in game.
 		const days = await XpDayModel.find({ steamId: A }).lean();
-		expect(days.map((d) => [d.date, d.xp])).toEqual([
-			[utcDayKey(new Date()), score],
+		expect(days.map((d) => [d.date, d.xp, d.gameXp])).toEqual([
+			[utcDayKey(new Date()), score, score],
 		]);
 	});
 

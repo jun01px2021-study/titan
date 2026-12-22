@@ -87,14 +87,15 @@ export const gameEconomyLegacyTableMap = {
 /* -------------------------------------------------------------------------- */
 /* XpDay: XP earned per player per UTC day (the profile activity graph).       */
 /* Written by `recordXpDay` (services/core/xp-day.ts) in the same transaction  */
-/* as every `Profile.score` increase: the game reward kernel, EXP packs and    */
-/* the collection book. There is no history from before it shipped.            */
+/* as every `Profile.score` increase: the game reward kernel (`xp` and         */
+/* `gameXp`), and EXP packs, the collection book and season rewards (`xp`      */
+/* only). There is no history from before it shipped.                          */
 /* -------------------------------------------------------------------------- */
 const xpDaySchema = new Schema(
 	{
 		/** "YYYY-MM-DD" (UTC). */
 		date: { required: true, type: String },
-		/** The part of `xp` earned in game (reward kernel only): what title races rank by, since packs and the book can be bought. */
+		/** The part of `xp` earned in game (reward kernel only): what title races rank by, since packs, the book and season rewards are not earned by playing. */
 		gameXp: { default: 0, min: 0, type: Number },
 		steamId: { required: true, type: String },
 		xp: { default: 0, min: 0, type: Number },

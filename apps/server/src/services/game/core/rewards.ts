@@ -266,8 +266,8 @@ async function grantXp(
 		throw new GameRejection("PROFILE_NOT_FOUND", "No profile");
 	}
 	const { from, level, xp } = career;
-	// The profile activity graph: XP per UTC day, on the server's own clock.
-	await recordXpDay(user.steamId, xp, ctx.session, ctx.receivedAt);
+	// Profile graph and title races: XP per UTC day, on the server's own clock.
+	await recordXpDay(user.steamId, xp, "game", ctx.session, ctx.receivedAt);
 	summary.xp += xp;
 	ctx.budget("xpOut", xp);
 	for (const [path, value] of careerHotValues(career)) {

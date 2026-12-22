@@ -240,7 +240,7 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 		userId: ctx.owner.userId,
 	});
 	const xp = career?.xp ?? exp;
-	await recordXpDay(ctx.owner.steamId, xp, ctx.session);
+	await recordXpDay(ctx.owner.steamId, xp, "other", ctx.session);
 	await addSeasonXp({
 		now: new Date(),
 		session: ctx.session,

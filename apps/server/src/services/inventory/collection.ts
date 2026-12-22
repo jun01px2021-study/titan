@@ -55,7 +55,7 @@ export function slotIntoCollection(
 				userId: owner.userId,
 			});
 			xp = career?.xp ?? reward;
-			await recordXpDay(owner.steamId, xp, session);
+			await recordXpDay(owner.steamId, xp, "other", session);
 			await addSeasonXp({
 				now: new Date(),
 				session,
