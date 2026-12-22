@@ -79,14 +79,22 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
   that line is refused, the other lines go on. A repo that renames its default branch needs a change in `MAIN`.
 - Roll back one server: `sudo plugin-pull-rollback <instance>`, then change the map (or wait for the next one).
   It undoes the last pull (all repos in it). Those releases are not pulled again (`held.json` in the backup folder).
+- Never back by itself: right after a release GitHub can serve the previous `plugins-stable` manifest again for a minute
+  or two. A line with `stable` takes nothing when the offered release is older than the one last installed from that
+  repo (`installed.json` in the backup folder, compared as numbers: .99 is older than .100). The journal says `older
+  than <tag> installed here, not taken`. A tag that cannot be compared is not taken either and the run fails. A server
+  without a record takes what is offered, as before, and has one from then on. `plugin-pull-rollback` and a line with a
+  release tag still go back.
 - Roll back every server: in the repo set the variable `PLUGINS_STABLE_HOLD=true` and run its release workflow
-  by hand with `promote` set to the older tag.
+  by hand with `promote` set to the older tag (new servers and the published build follow that). Servers that already
+  have a newer release refuse it: also put that tag in place of `stable` in `/etc/plugin-pull/<instance>.sources` on
+  each server (`titan plugins-v3.1.0.<n>`), and `stable` again once a fixed release is out.
 - With `titan` in the file, the stable release also replaces plugins that `setup.sh` built from another commit.
   Set `updates off` before testing such a build.
 
 The sha256 shows that a download is whole. The attestation shows that the shared workflow built it from the default
-branch, so a release made or edited by hand is refused. It does not stop somebody who can push to that branch, and it
-does not stop an older attested release being put back. A plugin can do anything the game server's user can. So
+branch, so a release made or edited by hand is refused. It does not stop somebody who can push to that branch. An older
+attested release is refused only by a server that recorded a newer one. A plugin can do anything the game server's user can. So
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
 Tests: `python3 game/server/plugin_github_test.py` and `python3 game/server/plugin_load_test.py`.
 

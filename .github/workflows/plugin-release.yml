@@ -9,6 +9,8 @@ name: Plugin release
 # releases. The steps live in titantf/.github .github/workflows/sourcemod-plugin.yml.
 # Rollback: set the repository variable PLUGINS_STABLE_HOLD=true, then
 #   gh workflow run plugin-release.yml -f promote=plugins-v3.1.0.<n>
+# A server that already has a newer release refuses the older one: name the tag in its sources file
+# too (game/server/PLUGIN-UPDATES.md, "Roll back every server").
 on:
   push:
     branches: [main]

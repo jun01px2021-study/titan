@@ -256,6 +256,111 @@ class GithubTest(unittest.TestCase):
         self.run_pull()
         self.assertEqual(self.read(), b"fixed")
 
+    def installed(self):
+        return pull.read_json(os.path.join(self.root, "sourcemod", "plugin-pull-backup", "installed.json"))
+
+    def test_older_compares_numbers(self):
+        for new, old, want in (("v1.0.99", "v1.0.100", True), ("v1.0.100", "v1.0.99", False), ("v1.0.2", "v1.0.2", False),
+                               ("plugins-v3.1.0.399", "plugins-v3.1.0.400", True), ("1.2", "v1.3.4", True),
+                               ("v1.2", "v1.2.0", False), ("v1.2", "v1.2.1", True), ("v2", "v1.9.9", False),
+                               ("nightly", "nightly", False)):
+            self.assertEqual(github.older(new, old), want, (new, old))
+        for new, old in (("nightly", "v1.0.2"), ("v1.0.2", "nightly"), ("plugins-v3.1.0.4", "v1.0.2"), ("v1.0.2-rc1", "v1.0.1")):
+            with self.assertRaises(ValueError, msg=(new, old)):
+                github.older(new, old)
+
+    def test_stable_never_goes_back_by_itself(self):
+        self.release(REPO, "v1.0.99", {NAME: b"99"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"99"))  # no record yet: taken as it is
+        self.release(REPO, "v1.0.100", {NAME: b"100"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"100"))  # newer
+        self.assertEqual(self.installed(), {f"github/{REPO}": "v1.0.100"})
+        runs = sorted(os.listdir(os.path.join(self.root, "sourcemod", "plugin-pull-backup")))
+        self.assertIn("0 changed", self.run_pull()[1])  # the same one
+        self.release(REPO, "v1.0.99", {NAME: b"99"})
+        code, out = self.run_pull()  # GitHub serves the old copy
+        self.assertEqual((code, self.read()), (0, b"100"), out)
+        self.assertIn("v1.0.99: older than v1.0.100 installed here, not taken", out)
+        self.assertEqual(sorted(os.listdir(os.path.join(self.root, "sourcemod", "plugin-pull-backup"))), runs, "no new pull")
+        self.release(REPO, "v1.0.101", {NAME: b"101"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"101"))
+
+    def test_an_older_release_of_one_source_does_not_stop_the_others(self):
+        self.write("titan-api.smx", b"old api")
+        both = f"updates on\ntitan stable\n{REPO} stable\n"
+        self.release("titan", "plugins-v3.1.0.400", {"titan-api.smx": b"400"})
+        self.release(REPO, "v1.0.2", {NAME: b"two"})
+        self.run_pull(both)
+        self.release("titan", "plugins-v3.1.0.399", {"titan-api.smx": b"399"})
+        self.release(REPO, "v1.0.3", {NAME: b"three"})
+        self.assertEqual((self.run_pull(both)[0], self.read("titan-api.smx"), self.read()), (0, b"400", b"three"))
+
+    def test_a_server_without_a_record_gets_one_from_the_files_it_has(self):
+        self.release(REPO, "v1.0.3", {NAME: b"old teleport"})
+        self.assertIn("0 changed", self.run_pull(f"updates on\n{REPO} stable\n", "--dry-run")[1])
+        self.assertEqual(self.installed(), {})
+        self.assertIn("0 changed", self.run_pull()[1])
+        self.assertEqual(self.installed(), {f"github/{REPO}": "v1.0.3"})
+        self.release(REPO, "v1.0.2", {NAME: b"two"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"old teleport"))
+        path = os.path.join(self.root, "sourcemod", "plugin-pull-backup", "installed.json")
+        for broken in ("", "[1]", '{"github/%s": 5}' % REPO):  # a broken record is no record
+            with open(path, "w") as f:
+                f.write(broken)
+            self.write(NAME, b"by hand")
+            self.assertEqual((self.run_pull()[0], self.read()), (0, b"two"), broken)
+
+    def test_a_release_without_a_good_attestation_is_not_recorded(self):
+        self.release(REPO, "v9.0.0", {NAME: b"old teleport"}, signed=False)
+        self.assertEqual((self.run_pull()[0], self.installed()), (1, {}))
+
+    def test_a_version_that_cannot_be_compared_is_not_taken(self):
+        self.release(REPO, "v1.0.2", {NAME: b"two"})
+        self.run_pull()
+        self.release(REPO, "nightly", {NAME: b"nightly"})
+        code, out = self.run_pull()
+        self.assertEqual((code, self.read()), (1, b"two"), out)
+        self.assertIn("cannot tell if nightly is older than v1.0.2", out)
+        self.assertEqual((self.run_pull(f"updates on\n{REPO} nightly\n")[0], self.read()), (0, b"nightly"))
+
+    def test_a_pinned_older_release_is_taken(self):
+        for pinned in (False, True):
+            with self.subTest(sha256=pinned):
+                self.release(REPO, "v1.0.3", {NAME: b"three"})
+                self.run_pull()
+                self.assertEqual(self.read(), b"three")
+                good = self.release(REPO, "v1.0.2", {NAME: b"two"}, stable=False)
+                line = f"{REPO} v1.0.2" + (f" sha256={good}" if pinned else "")
+                self.assertEqual((self.run_pull(f"updates on\n{line}\n")[0], self.read()), (0, b"two"))
+                self.assertEqual(self.installed(), {f"github/{REPO}": "v1.0.2"})
+                self.assertIn("0 changed", self.run_pull(f"updates on\n{line}\n")[1])
+        self.run_pull()  # back to stable: forward again
+        self.assertEqual(self.read(), b"three")
+
+    def test_rollback_goes_back_and_so_does_the_record(self):
+        for tag, data in (("v1.0.2", b"two"), ("v1.0.3", b"three")):
+            self.release(REPO, tag, {NAME: data})
+            self.run_pull()
+            time.sleep(1.1)  # a pull is named by its second
+        self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--rollback")[0], 0)
+        self.assertEqual((self.read(), self.installed()), (b"two", {f"github/{REPO}": "v1.0.2"}))
+        self.assertIn("rolled back here before", self.run_pull()[1])
+        self.release(REPO, "v1.0.1", {NAME: b"one"})
+        self.assertIn("older than v1.0.2", self.run_pull()[1])
+        self.release(REPO, "v1.0.4", {NAME: b"four"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"four"))
+
+    def test_rollback_of_a_pull_from_before_the_record(self):
+        self.release(REPO, "v1.0.3", {NAME: b"three"})
+        self.run_pull()
+        backup = os.path.join(self.root, "sourcemod", "plugin-pull-backup")
+        path = os.path.join(pull.last_run(backup), "pull.json")
+        info = pull.read_json(path)
+        del info["previous"]
+        pull.write_json(path, info)
+        self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--rollback")[0], 0)
+        self.assertEqual((self.read(), self.installed()), (b"old teleport", {}))
+
     def test_attestation(self):
         files = {NAME: b"new"}
         other = "titantf/.github/.github/workflows/other.yml"
