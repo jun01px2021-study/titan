@@ -145,6 +145,11 @@ describe("legacy redirects", () => {
 		expect(external.has("/ucp")).toBe(false);
 	});
 
+	test("the launcher's short link goes to the downloads page", () => {
+		expect(new Map(LEGACY_REDIRECTS).get("/launcher")).toBe("/downloads");
+		expect(served("/launcher")).toBe(false);
+	});
+
 	test("the Gems exchange pages lead to the same pages of the Bank", () => {
 		// #1335: the game's menus and old notifications still open /gems.
 		const map = new Map(LEGACY_REDIRECTS);

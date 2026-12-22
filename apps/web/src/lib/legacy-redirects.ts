@@ -251,6 +251,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Desktop, both explained on /downloads.
 	["/dlc", "/downloads"],
 	["/ucp", "/downloads"],
+	// The word people type for it (#1441); the launcher is on /downloads.
+	["/launcher", "/downloads"],
 ];
 
 /**
