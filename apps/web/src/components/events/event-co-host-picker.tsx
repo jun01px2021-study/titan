@@ -48,7 +48,7 @@ function PlayerRow({
 			onClick={() => onPick(toProfile(hit))}
 			type="button"
 		>
-			<PlayerPicture hat={false} player={hit} />
+			<PlayerPicture player={hit} />
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="flex min-w-0 items-center gap-1.5">
 					<PlayerName

@@ -27,10 +27,7 @@ export function FaceStack({
 						className="block rounded-full"
 						steamId={p.steamId}
 					>
-						<PlayerPicture
-							hat={false}
-							player={{ ...p, avatar: avatarUrl(p.avatar) }}
-						/>
+						<PlayerPicture player={{ ...p, avatar: avatarUrl(p.avatar) }} />
 					</PlayerLink>
 				</li>
 			))}

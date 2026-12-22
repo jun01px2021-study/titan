@@ -47,7 +47,7 @@ export function CommandRecentPlayers({
 					onSelect={() => onPick(`/u/${p.steamId}` as Route)}
 					value={`recent ${p.steamId}`}
 				>
-					<PlayerPicture className="size-6" hat={false} player={p} />
+					<PlayerPicture className="size-6" player={p} />
 					<span className="flex min-w-0 flex-1 flex-col">
 						<span className="flex min-w-0 items-center gap-1.5">
 							<PlayerName

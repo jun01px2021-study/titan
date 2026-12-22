@@ -1,11 +1,11 @@
 /// <reference types="bun" />
 
-// The one picture of a player and the level beside the name (#432): hat, fire
-// and flair come from here, and the levels of a page are read in one request.
+// The one picture of a player and the level beside the name (#432): fire and
+// flair come from here, and the levels of a page are read in one request.
 
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
-import { AvatarImage } from "@hype/ui/components/avatar";
+import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
@@ -13,7 +13,6 @@ import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerLevel } from "@/components/player/player-level";
 import { levelSoFar, watchLevel } from "@/components/player/player-levels";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { PostRow } from "@/components/social/post-row";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
@@ -48,11 +47,10 @@ const part = (elements: Element[], type: unknown) =>
 	elements.find((e) => e.type === type);
 
 describe("PlayerPicture", () => {
-	test("draws the picture, the silhouette, the hat, the fire and the flair", () => {
+	test("draws the picture, the silhouette, the fire and the flair", () => {
 		const drawn = parts(PlayerPicture({ player: PLAYER, size: "sm" }));
 		expect(part(drawn, AvatarImage)?.props.alt).toBe("");
 		expect(part(drawn, ClassAvatarFallback)?.props.seed).toBe(PLAYER.name);
-		expect(part(drawn, SantaHat)).toBeDefined();
 		expect(part(drawn, AvatarFire)?.props.steamId).toBe(PLAYER.steamId);
 		expect(part(drawn, PlayerAvatar)?.props).toMatchObject({
 			flair: PLAYER.flair,
@@ -68,10 +66,14 @@ describe("PlayerPicture", () => {
 		expect(src("size-32")).toBe(AVATAR);
 	});
 
-	test("overlapping faces go without the hat, never without the fire", () => {
-		const drawn = parts(PlayerPicture({ hat: false, player: PLAYER }));
-		expect(part(drawn, SantaHat)).toBeUndefined();
-		expect(part(drawn, AvatarFire)).toBeDefined();
+	test("nobody gets a hat for free, in December too (#1506)", () => {
+		const drawn = parts(PlayerPicture({ player: PLAYER }));
+		const inside = parts(part(drawn, Avatar)?.props.children as ReactNode);
+		expect(inside.map((e) => e.type)).toEqual([
+			AvatarImage,
+			ClassAvatarFallback,
+			AvatarFire,
+		]);
 	});
 
 	test("a player without a picture or an id still has a face", () => {

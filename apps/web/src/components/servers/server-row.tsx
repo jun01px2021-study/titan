@@ -67,7 +67,7 @@ function Face({ player }: { player: LivePlayer }) {
 			className="list-face"
 			steamId={player.steamId}
 		>
-			<PlayerFace hat={false} player={player} size="sm" />
+			<PlayerFace player={player} size="sm" />
 		</PlayerLink>
 	);
 }

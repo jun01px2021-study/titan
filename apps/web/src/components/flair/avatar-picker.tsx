@@ -232,7 +232,6 @@ export function AvatarPicker({
 				>
 					<PlayerPicture
 						className="size-28 md:size-40"
-						hat={false}
 						player={{ avatar: saved?.steamAvatar ?? null, name }}
 					/>
 				</AvatarTile>

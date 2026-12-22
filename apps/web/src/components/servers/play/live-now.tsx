@@ -365,7 +365,6 @@ function GoalCard({
 							{faces.map((user) => (
 								<PlayerPicture
 									className="-ml-1.5 size-5 bg-foreground/10 ring-2 ring-card first:ml-0"
-									hat={false}
 									key={user.steamId}
 									player={user}
 								/>

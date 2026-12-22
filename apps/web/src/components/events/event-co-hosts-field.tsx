@@ -40,7 +40,6 @@ function CoHostRow({
 				{profile ? (
 					<>
 						<PlayerPicture
-							hat={false}
 							player={{ ...profile, avatar: avatarUrl(profile.avatar) }}
 						/>
 						<HostName profile={profile} />

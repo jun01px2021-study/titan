@@ -27,11 +27,7 @@ export function AvatarSlot({
 					quality="Common"
 					tip="Your Steam avatar or your Titan 3D avatar."
 				>
-					<PlayerPicture
-						className="size-16"
-						hat={false}
-						player={{ avatar, name }}
-					/>
+					<PlayerPicture className="size-16" player={{ avatar, name }} />
 				</SlotTile>
 			)}
 		</AvatarChange>

@@ -59,7 +59,7 @@ export function PlayerFace({
 	player: Pick<LivePlayer, "avatar" | "name" | "steamId" | "team">;
 } & Pick<
 	ComponentProps<typeof PlayerPicture>,
-	"className" | "hat" | "size" | "title"
+	"className" | "size" | "title"
 >) {
 	return (
 		<PlayerPicture
@@ -99,7 +99,6 @@ export function FaceStack({
 		<span aria-label={label} className={cn("face-stack", className)} role="img">
 			{shown.map((p) => (
 				<PlayerFace
-					hat={false}
 					key={p.steamId}
 					player={p}
 					title={`${p.name}, level ${p.level}`}
