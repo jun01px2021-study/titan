@@ -173,4 +173,6 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !farm||Open your Titan Farm: water, harvest and plant|Titan Farm
 !rate||Rate the current map (1 to 5 stars)|Maps
 !rating||Show the current map's rating|Maps
+!dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|Defeat the 7 Legends
 !raids||List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect|Defeat the 7 Legends
+!dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|titan-robotweapons

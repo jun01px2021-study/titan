@@ -158,7 +158,9 @@ describe("team contracts, one system (#1251)", () => {
 		expect(res?.status).toBe("applied");
 		const { rewards, runId } = paidOf(res);
 		expect(rewards.map((r) => r.steamId)).toEqual([A, B]);
-		expect(runId).toBe((started?.result as { runId: string }).runId);
+		expect(runId).toBe(
+			(started?.result as { runId: string } | undefined)?.runId
+		);
 		expect(rewards[0]?.xp).toBeGreaterThanOrEqual(
 			TEAM_CONTRACT_REWARDS.normalXp
 		);
@@ -305,7 +307,7 @@ describe("team contracts, one system (#1251)", () => {
 			team: "red",
 			xp: 100,
 		});
-		for (let i = 1; i < SIDEQUESTS.perPlayerPerHour; i++) {
+		for (let i = 1; i < SIDEQUESTS.perPlayerPerHour; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one win after the other
 			const res = await complete(sim, {
 				contributors: [A],

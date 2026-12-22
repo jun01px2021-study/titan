@@ -26,7 +26,7 @@ import {
 	staffIdOf,
 	takeBackStep,
 } from "./backfill";
-import { type StaffLine, staffLines } from "./backfill-ingame";
+import { banLineIssuer, staffLines } from "./backfill-ingame";
 import {
 	isBulkLift,
 	loadSourceBans,
@@ -94,36 +94,6 @@ async function banOrigins(
 		}
 	}
 	return out;
-}
-
-/** Bans without a recorded issuer are matched to a ban line this close. */
-const BAN_LINE_MS = 15 * 60_000;
-
-/**
- * The staff member whose in-game ban line banned `steamId` closest to `at`
- * (within BAN_LINE_MS): the issuer of imported bans, which keep none.
- */
-function banLineIssuer(lines: StaffLine[]) {
-	const byTarget = new Map<string, StaffLine[]>();
-	for (const line of lines) {
-		if (line.action.kind === "ban" && line.staffId && line.targetSteamId) {
-			const list = byTarget.get(line.targetSteamId) ?? [];
-			list.push(line);
-			byTarget.set(line.targetSteamId, list);
-		}
-	}
-	return (steamId: string, at: Date): StaffLine | null => {
-		let best: StaffLine | null = null;
-		let gap = BAN_LINE_MS;
-		for (const line of byTarget.get(steamId) ?? []) {
-			const d = Math.abs(line.at.getTime() - at.getTime());
-			if (d <= gap) {
-				best = line;
-				gap = d;
-			}
-		}
-		return best;
-	};
 }
 
 interface BanRow {
@@ -217,6 +187,43 @@ function banSteps(
 	return steps;
 }
 
+/** Bans only the archive has: the import never made a row for them. */
+function archiveOnlySteps(
+	ctx: BackfillCtx,
+	bans: ReadonlyMap<number, SourceBan>,
+	onSite: ReadonlySet<number>,
+	lifts: ReadonlySet<string>,
+	tally: ReturnType<typeof sourceBanTally>
+): BackfillStep[] {
+	const steps: BackfillStep[] = [];
+	for (const [sbppId, copy] of bans) {
+		if (onSite.has(sbppId)) {
+			continue;
+		}
+		const issuer =
+			copy.issuerSteamId && ctx.staffBySteamId.get(copy.issuerSteamId);
+		if (!(issuer && copy.steamId)) {
+			tally.skip(copy.issuerSteamId ? "not site staff" : "no issuer");
+			continue;
+		}
+		const ban: BanRow = {
+			_id: new mongoose.Types.ObjectId(),
+			createdAt: copy.createdAt,
+			steamId: copy.steamId,
+		};
+		steps.push(
+			...tally.track(
+				banSteps(
+					ban,
+					{ id: `sbpp:${sbppId}`, issuer, where: "SourceBans" },
+					liftOf(ctx, ban, copy, issuer, lifts)
+				)
+			)
+		);
+	}
+	return steps;
+}
+
 /**
  * Bans: pay the issuer; take back the ones the live lift rules would. A
  * SourceBans ban was given by whoever its archive names. Other bans without
@@ -291,32 +298,7 @@ export const collectBans: BackfillCollector = async (ctx) => {
 		);
 		steps.push(...(imported ? tally.track(made) : made));
 	}
-	// Bans only the archive has: the import never made a row for them.
-	for (const [sbppId, copy] of archive.bans) {
-		if (onSite.has(sbppId)) {
-			continue;
-		}
-		const issuer =
-			copy.issuerSteamId && ctx.staffBySteamId.get(copy.issuerSteamId);
-		if (!(issuer && copy.steamId)) {
-			tally.skip(copy.issuerSteamId ? "not site staff" : "no issuer");
-			continue;
-		}
-		const ban: BanRow = {
-			_id: new mongoose.Types.ObjectId(),
-			createdAt: copy.createdAt,
-			steamId: copy.steamId,
-		};
-		steps.push(
-			...tally.track(
-				banSteps(
-					ban,
-					{ id: `sbpp:${sbppId}`, issuer, where: "SourceBans" },
-					liftOf(ctx, ban, copy, issuer, lifts)
-				)
-			)
-		);
-	}
+	steps.push(...archiveOnlySteps(ctx, archive.bans, onSite, lifts, tally));
 	ctx.lateNotes.push(tally.note);
 	return steps;
 };

@@ -87,7 +87,8 @@ describe("generated references", () => {
 	});
 
 	test("every command name has one owner (sm_bp, sm_nt, sm_mc regressions)", () => {
-		expect([...sharedNames(commands).keys()]).toEqual([]);
+		// Two plugins answer !dropweapon, each for its own weapons (collisions.allow.json).
+		expect([...sharedNames(commands).keys()]).toEqual(["sm_dropweapon"]);
 		// The aliases that used to open two menus keep exactly one owner.
 		const owner = (name: string) =>
 			commands.filter((c) => c.names.includes(name)).map((c) => c.plugin);

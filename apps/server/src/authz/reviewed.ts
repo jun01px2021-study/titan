@@ -17,6 +17,7 @@ export const KNOWN: Record<string, string> = {
 			"inventory/:inventoryId",
 			"networth",
 			"farm",
+			"launcher",
 			"favorite-servers",
 		].map((p) => [
 			`game GET /api/game/v1/players/:steamId64/${p}`,

@@ -1393,6 +1393,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Defeat the 7 Legends",
+		"command": "!dropweapon",
+		"description": "Drop the robot or Legend weapon in your hands and get your own weapon back"
+	},
+	{
+		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]",
 		"description": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool). Staff only (admin flag n)."
@@ -1420,6 +1426,12 @@
 		"category": "Staff",
 		"command": "sm_robotweapon <player> [giant]",
 		"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test). Staff only (admin flag n)."
+	},
+	{
+		"alias": "",
+		"category": "titan-robotweapons",
+		"command": "!dropweapon",
+		"description": "Drop the robot or Legend weapon in your hands and get your own weapon back"
 	},
 	{
 		"alias": "",

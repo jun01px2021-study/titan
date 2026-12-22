@@ -32,7 +32,7 @@ async function signIn(
 		{ upsert: true }
 	);
 	const user = await UserModel.findOne({ steamId: A }).lean();
-	if (!user) {
+	if (!user?._id) {
 		throw new Error("the test user is missing");
 	}
 	await SessionModel.create({

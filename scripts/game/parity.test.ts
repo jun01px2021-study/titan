@@ -127,6 +127,8 @@ describe("contract events are emitted by their declared emitters", () => {
 		"legend.loot titan-legends", // #863: the robot loot report comes next
 		"items.weapon.keep titan-legends", // #1348: the plugins send it next
 		"items.weapon.keep titan-robotweapons", // #1348
+		"teamcontracts.start titan-missions", // #1251: the plugin sends the old pair until its update
+		"teamcontracts.complete titan-missions", // #1251
 	]);
 
 	test("planned emitter plugins are not in the tree yet", () => {
