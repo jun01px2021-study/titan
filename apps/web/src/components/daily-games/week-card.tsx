@@ -4,7 +4,7 @@ import { countLabel } from "@/lib/format";
 
 import { BRASS, DailyCoin } from "./art/coin";
 import { Crate } from "./art/crate";
-import { describeRewards } from "./rules/rewards";
+import { RewardWords } from "./reward-words";
 import { weekdayOf } from "./status";
 import type { DailyWeek } from "./types";
 
@@ -175,8 +175,9 @@ export function WeekCard({
 			</div>
 			<p className="mt-4 text-sm">{note}</p>
 			<p className="mt-1 text-muted-foreground text-sm">
-				The 7th stamp opens the bonus crate: {describeRewards(week.bonus)}. One
-				week in {week.bonusCosmeticOneIn} it also holds a cosmetic.
+				The 7th stamp opens the bonus crate:{" "}
+				<RewardWords rewards={week.bonus} />. One week in{" "}
+				{week.bonusCosmeticOneIn} it also holds a cosmetic.
 			</p>
 		</section>
 	);

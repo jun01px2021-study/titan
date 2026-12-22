@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
+import { CreditWords } from "./credit-words";
 import type { DisplayState } from "./hub-model";
 import { holdingWords, takeWords } from "./take-words";
 import type { HubActions, HubContract } from "./types";
@@ -82,7 +83,16 @@ export function TakeAction({
 			{refusal}
 			<ConfirmDialog
 				confirmLabel={words.button}
-				description={words.description}
+				description={
+					<CreditWords
+						amounts={[
+							contract.lateFeeCents,
+							contract.dropFees?.startCents ?? 0,
+							contract.dropFees?.overdueCents ?? 0,
+						]}
+						text={words.description}
+					/>
+				}
 				onConfirm={take}
 				onOpenChange={setOpen}
 				open={open}

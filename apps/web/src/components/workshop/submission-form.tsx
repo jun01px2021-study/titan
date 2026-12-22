@@ -23,12 +23,12 @@ import { GemIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { errorMessage, TagsInput } from "./client";
 import {
@@ -440,7 +440,8 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 					<GemIcon className="mx-auto size-8 text-muted-foreground" />
 					<EmptyTitle>No Gems</EmptyTitle>
 					<EmptyDescription>
-						You need {GEMS_REQUIRED} gems to submit a workshop item.
+						You need <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" />{" "}
+						to submit a workshop item.
 					</EmptyDescription>
 				</EmptyHeader>
 			</Empty>
@@ -465,9 +466,14 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 			<div className="flex flex-col items-end gap-2 pt-4">
 				{errors.summary()}
 				<Button disabled={save.isPending} type="submit">
-					{editId
-						? "Save changes"
-						: `Submit (${formatNumber(GEMS_REQUIRED)} / ${formatNumber(gems)} gems)`}
+					{editId ? (
+						"Save changes"
+					) : (
+						<>
+							Submit <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" /> /{" "}
+							<CurrencyAmount amount={gems} currency="gems" />
+						</>
+					)}
 				</Button>
 			</div>
 		</form>

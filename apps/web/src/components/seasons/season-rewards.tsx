@@ -6,7 +6,6 @@ import {
 	SEASON_REWARD_TOP,
 	type SeasonRankDto,
 	type SeasonRewardTier,
-	seasonRewardText,
 	seasonRewardTier,
 } from "@hype/contracts/season-rewards";
 import { cn } from "@hype/ui/lib/utils";
@@ -26,7 +25,7 @@ function money(t: SeasonRewardTier): ReactNode {
 	return t.gems > 0 ? (
 		<CurrencyAmount amount={t.gems} currency="gems" />
 	) : (
-		`$${formatNumberFull(t.creditsCents / 100)}`
+		<CurrencyAmount amount={t.creditsCents} currency="credits" />
 	);
 }
 
@@ -43,7 +42,47 @@ function totals() {
 		xp += t.xp * n;
 		chests += t.chests.count * n;
 	}
-	return `${formatNumberFull(gems)} gems, $${formatNumberFull(cents / 100)}, ${formatNumberFull(xp)} XP and ${formatNumberFull(chests)} chests`;
+	return (
+		<>
+			<CurrencyAmount amount={gems} currency="gems" />,{" "}
+			<CurrencyAmount amount={cents} currency="credits" />,{" "}
+			{formatNumberFull(xp)} XP and {formatNumberFull(chests)} chests
+		</>
+	);
+}
+
+/** `seasonRewardText` to look at: gems and credits as icon and number. */
+function rewardWords(
+	reward: Pick<SeasonRewardTier, "chests" | "creditsCents" | "gems" | "xp">
+): ReactNode {
+	const parts: ReactNode[] = [];
+	if (reward.gems > 0) {
+		parts.push(<CurrencyAmount amount={reward.gems} currency="gems" />);
+	}
+	if (reward.creditsCents > 0) {
+		parts.push(
+			<CurrencyAmount amount={reward.creditsCents} currency="credits" />
+		);
+	}
+	if (reward.xp > 0) {
+		parts.push(`${formatNumberFull(reward.xp)} XP`);
+	}
+	if (reward.chests.count > 0) {
+		parts.push(chestText(reward.chests));
+	}
+	return parts.reduce<ReactNode>(
+		(line, part, i) =>
+			i === 0 ? (
+				part
+			) : (
+				<>
+					{line}
+					{i === parts.length - 1 ? " and " : ", "}
+					{part}
+				</>
+			),
+		null
+	);
 }
 
 /** The viewer's place for the card, and what it earns (or earned). */
@@ -51,11 +90,16 @@ function placeLine(
 	mine: SeasonStandingDto | null,
 	paid: SeasonRankDto | null,
 	season: SeasonDto
-): { rank: number | null; text: string } {
+): { rank: number | null; text: ReactNode } {
 	if (paid) {
 		return {
 			rank: paid.rank,
-			text: `You finished ${placeText(paid.rank)} and were paid ${seasonRewardText(paid.reward)}.`,
+			text: (
+				<>
+					You finished {placeText(paid.rank)} and were paid{" "}
+					{rewardWords(paid.reward)}.
+				</>
+			),
 		};
 	}
 	if (mine && mine.rank < 1) {
@@ -84,7 +128,12 @@ function placeLine(
 	return tier
 		? {
 				rank: mine.rank,
-				text: `You are ${placeText(mine.rank)} right now. If the season ended now, you would get ${seasonRewardText(tier)}.`,
+				text: (
+					<>
+						You are {placeText(mine.rank)} right now. If the season ended now,
+						you would get {rewardWords(tier)}.
+					</>
+				),
 			}
 		: {
 				rank: null,

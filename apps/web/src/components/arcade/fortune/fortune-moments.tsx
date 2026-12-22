@@ -23,6 +23,7 @@ import type {
 import { fortuneMapById } from "@hype/contracts/fortune-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { playTf2Sound } from "@/lib/tf2-sound-player";
@@ -420,8 +421,8 @@ export function FortuneMapDone({
 				{reward && reward.cappedCents > 0 ? (
 					<p className="ff-done-capped">
 						This week's credit limit held back{" "}
-						<Credits cents={reward.cappedCents} unit />. Your XP is paid in
-						full.
+						<CurrencyAmount amount={reward.cappedCents} currency="credits" />.
+						Your XP is paid in full.
 					</p>
 				) : null}
 				<p className="ff-card-detail">

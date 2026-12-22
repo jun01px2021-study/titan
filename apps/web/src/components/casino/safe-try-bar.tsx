@@ -1,21 +1,23 @@
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
-import { CreditsIcon, LuckyCoinsIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-import { countLabel } from "./format";
 import type { TryButtonView } from "./safe-code-entry";
 
 const SHAPE = "h-16 min-w-0 flex-col gap-0.5 rounded-xl px-3 text-base";
 
 function Cost({ coins }: { coins: number }) {
 	return (
-		<span className="flex items-center gap-1 text-sm">
-			<LuckyCoinsIcon className="size-4" />
-			{countLabel(coins, "lucky coin", "lucky coins")}
-		</span>
+		<CurrencyAmount
+			amount={coins}
+			className="text-sm"
+			currency="luckycoins"
+			iconClassName="size-4"
+		/>
 	);
 }
 
@@ -74,8 +76,7 @@ export function TryBar({
 			</div>
 			{signedIn ? (
 				<p className="text-muted-foreground text-sm tabular-nums">
-					You have <Num value={luckycoins} />{" "}
-					{luckycoins === 1 ? "lucky coin" : "lucky coins"}.
+					You have <CurrencyAmount amount={luckycoins} currency="luckycoins" />.
 				</p>
 			) : null}
 		</div>

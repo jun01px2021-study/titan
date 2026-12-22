@@ -3,7 +3,7 @@
 import type { SafeBatchResult } from "@hype/contracts/casino";
 import { BombIcon, CheckIcon, XIcon } from "lucide-react";
 import { BatchSummary } from "@/components/core/batch-result";
-import { formatCredits } from "@/lib/format";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { countLabel } from "./format";
 import { CodeDigits } from "./safe-code-digits";
 
@@ -18,7 +18,8 @@ function headline(result: SafeBatchResult) {
 					size="sm"
 					tone="success"
 				/>{" "}
-				opened the safe! You won {formatCredits(result.pot)}.
+				opened the safe! You won{" "}
+				<CurrencyAmount amount={result.pot} currency="credits" />.
 			</>
 		);
 	}
@@ -58,8 +59,13 @@ export function SafeBatchSummary({ result }: { result: SafeBatchResult }) {
 			note={stopNote(result)}
 			stats={[
 				`${countLabel(result.codes.length, "code", "codes")} tried`,
-				`${countLabel(result.spent, "lucky coin", "lucky coins")} spent`,
-				`${countLabel(result.luckycoins, "lucky coin", "lucky coins")} left`,
+				<span key="spent">
+					<CurrencyAmount amount={result.spent} currency="luckycoins" /> spent
+				</span>,
+				<span key="left">
+					<CurrencyAmount amount={result.luckycoins} currency="luckycoins" />{" "}
+					left
+				</span>,
 			]}
 			success={won}
 		>

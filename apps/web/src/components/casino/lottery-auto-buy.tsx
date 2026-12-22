@@ -24,6 +24,7 @@ import {
 	LastResultButton,
 	useBatchResult,
 } from "@/components/core/batch-result";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -144,9 +145,14 @@ export function AutoBuyDialog({
 							random ? onRandom(amountValue) : onBuy(startValue, amountValue)
 						}
 					>
-						{valid
-							? `Buy ${countLabel(amountValue, random ? "random ticket" : "ticket", random ? "random tickets" : "tickets")} for ${countLabel(amountValue, "lucky coin", "lucky coins")}`
-							: "Buy"}
+						{valid ? (
+							<>
+								{`Buy ${countLabel(amountValue, random ? "random ticket" : "ticket", random ? "random tickets" : "tickets")} for `}
+								<CurrencyAmount amount={amountValue} currency="luckycoins" />
+							</>
+						) : (
+							"Buy"
+						)}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -202,8 +208,13 @@ export function LotteryBatchSummary({
 			note={result.stop ? STOP_NOTE[result.stop] : undefined}
 			stats={[
 				`${countLabel(result.tickets.length, "ticket", "tickets")} of ${formatNumber(result.requested)} asked`,
-				`${countLabel(result.spent, "lucky coin", "lucky coins")} spent`,
-				`${countLabel(result.luckycoins, "lucky coin", "lucky coins")} left`,
+				<span key="spent">
+					<CurrencyAmount amount={result.spent} currency="luckycoins" /> spent
+				</span>,
+				<span key="left">
+					<CurrencyAmount amount={result.luckycoins} currency="luckycoins" />{" "}
+					left
+				</span>,
 				`${chance.toFixed(2)}% chance now`,
 			]}
 			success={result.tickets.length > 0}

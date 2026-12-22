@@ -8,8 +8,8 @@ import {
 
 import type { Route } from "next";
 import Link from "next/link";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { docsUrl } from "@/components/core/docs-link";
-import { Credits } from "@/components/core/num";
 
 import { Countdown } from "../shared/countdown";
 import { utcDayLabel, utcDayRange } from "../shared/season";
@@ -96,8 +96,11 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 				<li>
 					Under {ADVENT_TOTAL_PLAY_SECONDS / 3600} hours of total play, a door
 					pays its credits plus{" "}
-					<Credits cents={ADVENT_CONSOLATION_CENTS} unit /> in place of anything
-					else.
+					<CurrencyAmount
+						amount={ADVENT_CONSOLATION_CENTS}
+						currency="credits"
+					/>{" "}
+					in place of anything else.
 				</li>
 			</ol>
 			{calendar.lastDoorPlusMonths > 0 ? (

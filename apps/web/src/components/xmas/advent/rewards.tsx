@@ -11,6 +11,7 @@ import { ItemImg, itemFrame } from "@/components/items/item-image";
 
 import { utcDayLabel } from "../shared/season";
 import { rewardHelp, rewardListText, rewardText } from "./copy";
+import { RewardWords } from "./reward-words";
 
 const SIZES = { lg: "size-20", md: "size-14", sm: "size-11" } as const;
 
@@ -86,7 +87,7 @@ export function RewardList({
 					<RewardArt part={part} size={size} />
 					<span className="min-w-0">
 						<span className="block font-semibold text-[15px] leading-tight">
-							{rewardText(part)}
+							<RewardWords part={part} />
 						</span>
 						<span className="mt-0.5 block text-muted-foreground text-sm leading-snug">
 							{rewardHelp(part)}
@@ -167,7 +168,7 @@ export function CollectedStrip({
 								Door {door.day}
 							</span>
 							<span className="line-clamp-2 text-center text-muted-foreground text-xs leading-tight">
-								{first ? rewardText(first) : ""}
+								{first ? <RewardWords part={first} /> : null}
 							</span>
 						</button>
 					</li>

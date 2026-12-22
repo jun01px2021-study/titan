@@ -13,14 +13,14 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { formatPlayTime } from "@/components/commerce/exchange/ledger-format";
 import { Coin3D } from "@/components/core/coin/coin-3d";
-import { GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatDate, formatNumber, formatNumberFull } from "@/lib/format";
+import { formatDate, formatNumberFull } from "@/lib/format";
 import { ReferralLink } from "./referral-link";
 import { UserChip } from "./user-chip";
 
@@ -138,8 +138,12 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 			) : null}
 			{item.state === "paid" ? (
 				<p className="flex items-center gap-1 text-sm tabular-nums">
-					<GemsIcon className="size-4" />
-					<Num value={item.rewardGems} /> gems each
+					<CurrencyAmount
+						amount={item.rewardGems}
+						currency="gems"
+						iconClassName="size-4"
+					/>
+					each
 					{item.paidAt ? (
 						<span className="text-muted-foreground">
 							, paid {formatDate(item.paidAt)}
@@ -166,7 +170,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 }
 
 function Steps({ rules }: { rules: ReferralRules }) {
-	const steps = [
+	const steps: { art: string; text: ReactNode; title: string }[] = [
 		{
 			art: "/art/drawn/horn.webp",
 			text: "They have to open it before they sign in for the first time. It only works for new accounts.",
@@ -179,7 +183,13 @@ function Steps({ rules }: { rules: ReferralRules }) {
 		},
 		{
 			art: "/art/currency/gems.webp",
-			text: `${formatNumber(rules.rewardGems)} gems for you and ${formatNumber(rules.rewardGems)} for them, added by themselves.`,
+			text: (
+				<>
+					<CurrencyAmount amount={rules.rewardGems} currency="gems" /> for you
+					and <CurrencyAmount amount={rules.rewardGems} currency="gems" /> for
+					them, added by themselves.
+				</>
+			),
 			title: "You both get gems",
 		},
 	];
@@ -241,7 +251,12 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 	return (
 		<PageContainer className="space-y-5">
 			<PageHeader
-				description={`Bring a friend to Titan. When they reach ${barText(rules)}, you both get ${formatNumber(rules.rewardGems)} gems.`}
+				description={
+					<>
+						Bring a friend to Titan. When they reach {barText(rules)}, you both
+						get <CurrencyAmount amount={rules.rewardGems} currency="gems" />.
+					</>
+				}
 				title="Referrals"
 			/>
 			<section
@@ -285,7 +300,10 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 				<Stat label="Paid" value={<Num value={totals.paid} />} />
 				<Stat label="Waiting" value={<Num value={totals.waiting} />} />
 				<Stat label="Not counted" value={<Num value={totals.notCounted} />} />
-				<Stat label="Gems earned" value={<Num value={totals.gemsEarned} />} />
+				<Stat
+					label="Gems earned"
+					value={<CurrencyAmount amount={totals.gemsEarned} currency="gems" />}
+				/>
 			</div>
 			<section aria-labelledby="referrals-heading" className="space-y-2">
 				<h2
