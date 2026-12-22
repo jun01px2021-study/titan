@@ -6,7 +6,7 @@ import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { toast } from "@/lib/toast";
-import type { CommentsLayout } from "./comment-item";
+import type { CommentsLayout } from "./comment-layout";
 import type { FeedComment } from "./types";
 
 /** Said in place of the reply box under a patch note (a read-only archive). */

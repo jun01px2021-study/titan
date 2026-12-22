@@ -15,6 +15,7 @@ import { Num } from "@/components/core/num";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { RelativeTime } from "@/components/site/relative-time";
 import { AuthorChip } from "./author-chip";
+import { replyHref } from "./reply-href";
 import { TagPill } from "./tag-pill";
 import type { ThreadListItem } from "./types";
 
@@ -80,10 +81,6 @@ export function PinnedThreadCard({ thread }: { thread: ThreadListItem }) {
 		</Link>
 	);
 }
-
-/** A link to one reply in its thread (as notifications link to it). */
-export const replyHref = (threadId: string, commentId: string) =>
-	`/forum/thread/${threadId}#comment-${commentId}` as Route;
 
 /** The reply a search found in this thread, linking to it (#1234). */
 function ReplyMatch({

@@ -10,6 +10,7 @@ import { PostDetail } from "@/components/social/post-detail";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
+import { redirectReply } from "@/lib/reply-page";
 import { describe, pageMetadata } from "@/lib/seo";
 import { postTitle, socialPostingNode } from "@/lib/seo-schema-social";
 
@@ -58,6 +59,7 @@ export default async function PostPage({ params, searchParams }: Props) {
 	const { edit, source } = await searchParams;
 	const data = await load(id);
 	if (!data) {
+		await redirectReply(id);
 		notFound();
 	}
 	let mode: "view" | "edit" | "source" = "view";

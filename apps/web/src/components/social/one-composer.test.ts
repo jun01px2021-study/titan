@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 const COMPONENTS = new URL("../", import.meta.url);
 
 /** The forum's replies: the same card around the forum's own editor. */
-const OWN_EDITOR = ["forum/comments.tsx"];
+const OWN_EDITOR = ["forum/reply-composer.tsx"];
 
 const read = (path: string) => readFileSync(new URL(path, COMPONENTS), "utf8");
 

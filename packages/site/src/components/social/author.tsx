@@ -5,9 +5,9 @@ import type { Route } from "next";
 import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AuthorLevel, type ShowLevel } from "./author-level";
 import { PlayerMarks } from "./player-marks";
 import { RoleMark } from "./role-mark";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
@@ -61,7 +61,7 @@ export function AuthorLine({
 	className?: string;
 	/** For the level, e.g. to hide it where the row shows it elsewhere. */
 	levelClassName?: string;
-	showLevel?: boolean;
+	showLevel?: ShowLevel;
 }) {
 	return (
 		// max-w-full: without it a long name (or a name with tags) pushes the
@@ -93,15 +93,11 @@ export function AuthorLine({
 			)}
 			<RoleBadge badge={author.badge} />
 			<PlayerMarks player={author} />
-			{showLevel ? (
-				<CareerLevelChip
-					className={levelClassName}
-					level={author.level}
-					name={author.name}
-					rebirths={author.rebirths}
-					steamId={author.steamId}
-				/>
-			) : null}
+			<AuthorLevel
+				author={author}
+				className={levelClassName}
+				show={showLevel}
+			/>
 		</span>
 	);
 }

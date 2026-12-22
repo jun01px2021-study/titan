@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { MediaUpload } from "@hype/contracts/media-uploads";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { PendingMessage } from "@/components/social/comment-item";
+import { PendingMessage } from "@/components/social/comment-rows";
 import { PictureStrip, uploadLabel } from "@/components/social/picture-strip";
 import type { PictureAttachments } from "@/hooks/use-picture-attachments";
 import type { AttachedPicture } from "@/lib/picture-attachments";

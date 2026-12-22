@@ -1,0 +1,84 @@
+"use client";
+
+import { CommentItem } from "@/components/social/comment-item";
+import { CommentThreads } from "@/components/social/comment-list";
+import { keepPlace } from "@/components/social/comment-place";
+import {
+	countReplies,
+	groupThreads,
+} from "@/components/social/comment-threads";
+import type { FeedComment } from "@/components/social/types";
+import { useLinkedComment } from "@/components/social/use-linked-comment";
+import { replyAuthor, replySource } from "./reply-source";
+import type { ForumAuthor } from "./types";
+import type { ThreadReplies } from "./use-thread-replies";
+
+/** The thread's author, for the marks on its replies (#529). */
+export interface ReplyMarks {
+	author: ForumAuthor;
+	/** The viewer wrote the thread: their own like shows at once. */
+	viewerIsAuthor: boolean;
+}
+
+/** What every reply of a thread is drawn with, as a comment of a post. */
+export const replyRow = (
+	threadId: string,
+	marks: ReplyMarks,
+	canReply: boolean
+) =>
+	({
+		canReply,
+		layout: "page",
+		postAuthor: replyAuthor(marks.author),
+		showLevel: "read",
+		source: replySource(threadId),
+		viewerIsPostAuthor: marks.viewerIsAuthor,
+	}) as const;
+
+/** A thread's replies, or the ones under one reply: drawn as comments (#224). */
+export function ReplyList({
+	canReply,
+	items,
+	listId,
+	marks,
+	replies,
+	threadId,
+}: {
+	canReply: boolean;
+	items: FeedComment[];
+	/** The thread, or the reply whose page this is. */
+	listId: string;
+	marks: ReplyMarks;
+	replies: ThreadReplies;
+	threadId: string;
+}) {
+	const { linked, marked } = useLinkedComment(listId, "page", true);
+	const shared = replyRow(threadId, marks, canReply);
+	const counts = countReplies(items);
+	const keep = (c: FeedComment) =>
+		keepPlace({ commentId: c.id, postId: listId });
+	return (
+		<CommentThreads
+			authorId={marks.author.id}
+			layout="page"
+			linked={linked}
+			mine={replies.mine}
+			onOpen={keep}
+			row={(c, threaded) => (
+				<CommentItem
+					{...shared}
+					comment={{ ...c, commentCount: counts.get(c.id) ?? 0 }}
+					key={c.id}
+					marked={marked === `comment-${c.id}`}
+					onDeleted={() => replies.onDeleted(c.id)}
+					onEdited={replies.onEdited}
+					onOpen={keep}
+					onReply={replies.startReply}
+					threaded={threaded}
+				/>
+			)}
+			source={shared.source}
+			threads={groupThreads(items)}
+		/>
+	);
+}
