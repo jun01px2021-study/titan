@@ -91,8 +91,9 @@ const TwoStepHost = dynamic(
 );
 
 /*
- * The item card of post text and the composers' item picker (#1429): shared
- * code draws them where they are needed, and only then do they load.
+ * The item card of post text and the composers' item picker (#1429), and the
+ * item tiles under a feed post (#840): shared code draws them where they are
+ * needed, and only then do they load.
  */
 setItemSlots({
 	Card: lazy(() =>
@@ -103,6 +104,11 @@ setItemSlots({
 	Picker: lazy(() =>
 		import("./items/share/text-item-picker").then((m) => ({
 			default: m.TextItemPicker,
+		}))
+	),
+	Tile: lazy(() =>
+		import("./items/share/post-item-tile").then((m) => ({
+			default: m.PostItemTile,
 		}))
 	),
 });

@@ -8,6 +8,8 @@
 // turns a post into a display headline.
 import { type mongoose, type PostKind, PostModel } from "@hype/db";
 
+import type { PostItemsPayload } from "./post-items";
+
 export { parseLegacyPostPayload } from "@hype/db/lib/legacy-post";
 export {
 	type DescribeContext,
@@ -18,7 +20,10 @@ export {
 	type SystemIcon,
 } from "./system-post-describe";
 
-/** Typed payloads per kind (money in integer credit cents; real money as SGD decimals). */
+/**
+ * Typed payloads per kind (money in integer credit cents; real money as SGD decimals).
+ * `PostItemsPayload` is the items the activity bridge adds (#840).
+ */
 export interface SystemPayloads {
 	blog: { blogId?: string; legacyBlogId?: number };
 	community_challenge_completed: {
@@ -42,7 +47,11 @@ export interface SystemPayloads {
 		progress?: number;
 	};
 	daily_raid: { gamemode: string };
-	giveaway: { giveawayId?: string; hostName?: string; title?: string };
+	giveaway: {
+		giveawayId?: string;
+		hostName?: string;
+		title?: string;
+	} & Partial<PostItemsPayload>;
 	/** One per guild (services/guilds/founding-post): its name and tag now. */
 	guild_founded: { name: string; tag: string };
 	lfg: {
@@ -58,7 +67,7 @@ export interface SystemPayloads {
 		items: number;
 		valueCents?: number;
 		valueSgd?: number;
-	};
+	} & Partial<PostItemsPayload>;
 	lottery_status: { lotteryId: string; sumCents: number; tickets: number };
 	lottery_winner: {
 		lotteryId: string;
@@ -68,7 +77,7 @@ export interface SystemPayloads {
 		winnerSteamId?: string | null;
 		/** Set by the activity bridge when the draw had a winner. */
 		won?: boolean;
-	};
+	} & Partial<PostItemsPayload>;
 	marriage: {
 		accepterName?: string;
 		accepterSteamId?: string;

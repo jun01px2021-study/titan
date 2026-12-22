@@ -1,7 +1,8 @@
 /**
- * The website's item card and item picker, for the shared composers and post
- * text (#1429). Both need the site's item pictures and catalog, which Titan
- * Desktop does not have: without them an item in a text is a plain link card,
+ * The website's item card, tile and item picker, for the shared composers,
+ * post text (#1429) and the items of a feed post (#840). They need the site's
+ * item pictures and catalog, which Titan Desktop does not have: without them
+ * an item in a text is a plain link card, a post's items are plain pictures,
  * and the composers have no item tool.
  */
 
@@ -36,6 +37,8 @@ export interface TextItemPickerProps {
 export interface ItemSlots {
 	Card: ComponentType<ItemCardProps>;
 	Picker: ComponentType<TextItemPickerProps>;
+	/** The item's picture in the item frame, for a link around it. */
+	Tile: ComponentType<ItemCardProps>;
 }
 
 let current: ItemSlots | null = null;

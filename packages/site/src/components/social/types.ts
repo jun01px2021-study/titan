@@ -11,6 +11,7 @@ import type { CommentFold } from "@hype/contracts/support";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
+import type { ItemCardProps } from "@/lib/item-slots";
 
 import type { NewsItem } from "./news/types";
 
@@ -69,6 +70,8 @@ export interface SystemEvent {
 	banner?: string;
 	href: string;
 	icon: SystemIcon;
+	/** The items it is about, and how many more there are (#840). */
+	items?: { list: ItemCardProps[]; more: number };
 	subtitle: string;
 	title: string;
 }

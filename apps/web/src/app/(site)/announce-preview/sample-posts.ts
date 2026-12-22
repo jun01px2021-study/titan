@@ -20,6 +20,22 @@ const author = (name: string, n: number): AuthorSummary => ({
 	username: null,
 });
 
+/** A post's items: one of each quality, and past six only counted. */
+const items = (count: number): SystemEvent["items"] => ({
+	list: ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+		.slice(0, count)
+		.map((quality) => ({
+			fn: "",
+			href: "/items",
+			id: "",
+			image: "/art/items/juggernaut-disc.webp",
+			name: `${quality} Juggernaut Disc`,
+			quality,
+			type: "Consumable",
+		})),
+	more: Math.max(0, count - 6),
+});
+
 const MINUTE = 60_000;
 const START = Date.UTC(2026, 10, 29, 12);
 
@@ -91,6 +107,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/giveaways",
 			icon: "gift",
+			items: items(3),
 			subtitle: "New player starter pack",
 			title: "Payload Pat is hosting a new giveaway",
 		},
@@ -117,6 +134,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 	post(10, "lottery_winner", {
 		href: "/casino/lottery",
 		icon: "ticket",
+		items: items(43),
 		subtitle: "with ticket number 102!",
 		title: "Ubersaw Uli has won $27 from Lottery #1",
 	}),
@@ -144,6 +162,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/lottery",
 			icon: "donate",
+			items: items(1),
 			subtitle: "worth $4.5 to this week's lottery.",
 			title: "Hale Yeah has contributed 1 items",
 		},

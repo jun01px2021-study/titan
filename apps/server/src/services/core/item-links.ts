@@ -132,7 +132,8 @@ export async function copyStates(
 	return states;
 }
 
-const PRESENT: LinkedItem = {
+/** What anybody but its opener sees of a Gift Wrap present. */
+export const PRESENT: LinkedItem = {
 	fn: "",
 	id: "",
 	image: itemImageUrl(PRESENT_IMAGE),
@@ -142,7 +143,7 @@ const PRESENT: LinkedItem = {
 };
 
 /** The definitions by id and by legacy number. */
-async function loadDefinitions(
+export async function loadDefinitions(
 	refs: ReadonlySet<string>
 ): Promise<Map<string, LinkedItem>> {
 	const found = new Map<string, LinkedItem>();

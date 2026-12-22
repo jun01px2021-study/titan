@@ -23,6 +23,7 @@ import { goToPageComments } from "./page-comments";
 import { PostBody } from "./photo-stack/post-body";
 import { PostActionRow } from "./post-action-row";
 import { PostAvatar, PostHeading, PostWhen } from "./post-head";
+import { PostItems } from "./post-items";
 import { FeedPostBody } from "./post-photos";
 import { PostRow } from "./post-row";
 import type { FeedPost } from "./types";
@@ -240,7 +241,8 @@ function PostCommentsSheet({
 
 /**
  * A system post (safe, lottery, raid, patch...) as an announcement: its
- * themed banner, then the same likes, replies, time and menu as a post.
+ * themed banner, the items it is about, then the same likes, replies, time and
+ * menu as a post.
  */
 function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 	const { post, style, onDeleted, pageComments, className } = props;
@@ -254,6 +256,7 @@ function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 			id={`post-${post.id}`}
 		>
 			<AnnouncementBanner post={post} style={style} />
+			{post.event ? <PostItems event={post.event} /> : null}
 			{post.html ? (
 				<PostBody
 					className="mt-2 px-1"

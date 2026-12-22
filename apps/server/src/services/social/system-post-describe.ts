@@ -7,6 +7,8 @@
 // no "0th" safe, no "$0" pot, no blank game mode and no "#" without a number.
 import type { PostKind } from "@hype/db";
 
+import type { PostItems } from "./post-items";
+
 /** Ordinal suffix (legacy `ordinal()`): 1st, 2nd, 3rd, 11th... */
 export function ordinal(n: number): string {
 	const mod100 = n % 100;
@@ -69,6 +71,8 @@ export interface SystemDescription {
 	banner?: string;
 	href: string;
 	icon: SystemIcon;
+	/** The items the post is about, drawn as tiles under it (#840). */
+	items?: PostItems;
 	subtitle: string;
 	title: string;
 }
@@ -76,6 +80,8 @@ export interface SystemDescription {
 export interface DescribeContext {
 	actorName?: string;
 	blog?: { id: string; title: string; banner: string } | null;
+	/** The post's item tiles (./post-items.ts); none for a post without items. */
+	items?: PostItems | null;
 	patch?: { number: string; banner: string } | null;
 	postId: string;
 }
@@ -370,5 +376,9 @@ export function describeSystemPost(
 	ctx: DescribeContext
 ): SystemDescription | null {
 	const describe = DESCRIBE[kind];
-	return describe ? describe(reader(payloadRaw), ctx) : null;
+	if (!describe) {
+		return null;
+	}
+	const description = describe(reader(payloadRaw), ctx);
+	return ctx.items ? { ...description, items: ctx.items } : description;
 }
