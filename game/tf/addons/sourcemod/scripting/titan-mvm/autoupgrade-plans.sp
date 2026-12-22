@@ -2,7 +2,7 @@
 // (titantf/titan#817, #1327). Used by autoupgrade-data.sp. Keep in step with that file: how a plan
 // works and the reasons for each are there.
 
-static const char s_AutoDefaultPlans[][] =
+const char s_AutoDefaultPlans[][] =
 {
 	"scout secondary effect bar recharge rate increased",
 	"scout player health regen",
