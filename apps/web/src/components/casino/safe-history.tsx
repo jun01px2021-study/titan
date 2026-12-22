@@ -4,7 +4,6 @@ import {
 	SAFE_OUTCOMES,
 	type SafeOutcome,
 } from "@hype/contracts/casino-history";
-import { Badge } from "@hype/ui/components/badge";
 import { useQuery } from "@tanstack/react-query";
 import { BombIcon, ChevronRightIcon, LockKeyholeOpenIcon } from "lucide-react";
 import Link from "next/link";
@@ -15,13 +14,14 @@ import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { CursorList, useCursorList } from "./cursor-list";
-import { formatDateTime, formatDuration, padCode } from "./format";
+import { formatDateTime, formatDuration } from "./format";
 import {
 	HistoryControls,
 	type HistoryFilter,
 	historyNoMatches,
 	useHistoryView,
 } from "./history-controls";
+import { CodeDigits } from "./safe-code-digits";
 import { SAMPLE_DATE, sampleHex, sampleUser } from "./samples";
 import type { SafeAttempt, SafeHistoryItem } from "./types";
 import { UserChip } from "./user-chip";
@@ -73,19 +73,16 @@ function Attempts({ safeId }: { safeId: string }) {
 			sample={SAMPLE_ATTEMPTS}
 		>
 			{(items) => (
-				<div className="divide-y text-sm">
+				<div className="space-y-2 text-sm">
 					{items.map((a) => (
-						<div
-							className="flex items-center justify-between gap-2 py-1.5"
-							key={a.id}
-						>
-							<UserChip user={a.user} />
-							<div className="flex items-center gap-3">
-								<span className="tabular-nums">{padCode(a.code)}</span>
-								<span className="w-24 text-right text-muted-foreground text-xs">
-									<RelativeTime date={a.createdAt} />
-								</span>
-							</div>
+						<div className="flex items-center gap-3" key={a.id}>
+							<CodeDigits code={a.code} />
+							<span className="min-w-0 flex-1">
+								<UserChip user={a.user} />
+							</span>
+							<span className="shrink-0 text-muted-foreground text-xs">
+								<RelativeTime date={a.createdAt} />
+							</span>
 						</div>
 					))}
 					{items.length === 100 ? (
@@ -103,9 +100,10 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 	const [open, setOpen] = useState(false);
 	const unlocked = safe.status === "unlocked";
 	return (
-		<div className="rounded-lg border">
+		<div className="rounded-xl bg-card">
 			<button
-				className="flex w-full flex-wrap items-center gap-3 p-3 text-left hover:bg-accent/40"
+				aria-expanded={open}
+				className="flex w-full flex-wrap items-center gap-3 rounded-xl p-3 text-left outline-none hover:bg-tint focus-visible:ring-3 focus-visible:ring-ring"
 				onClick={() => setOpen((o) => !o)}
 				type="button"
 			>
@@ -122,9 +120,14 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 					<CreditsIcon className="size-4" />
 					<Credits cents={safe.pot} />
 				</span>
-				<Badge className="tabular-nums" variant="outline">
-					PIN {padCode(safe.code)}
-				</Badge>
+				<span className="flex items-center gap-1.5">
+					<span className="text-muted-foreground text-xs">Code</span>
+					<CodeDigits
+						code={safe.code}
+						size="sm"
+						tone={unlocked ? "success" : "wrong"}
+					/>
+				</span>
 				<span className="text-muted-foreground text-xs">
 					{formatDuration(safe.durationSec ?? 0)} ·{" "}
 					<Num value={safe.attemptCount} /> attempts
@@ -141,7 +144,7 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 				</span>
 			</button>
 			{open ? (
-				<div className="space-y-3 border-t p-3">
+				<div className="space-y-3 p-3">
 					<dl className="grid gap-1 text-xs">
 						<div className="flex flex-wrap gap-2">
 							<dt className="text-muted-foreground">Hash</dt>
@@ -164,7 +167,9 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 						</div>
 						<div className="flex flex-wrap gap-2">
 							<dt className="text-muted-foreground">Ended</dt>
-							<dd>{safe.endedAt ? formatDateTime(safe.endedAt) : "—"}</dd>
+							<dd>
+								{safe.endedAt ? formatDateTime(safe.endedAt) : "Not known"}
+							</dd>
 						</div>
 					</dl>
 					<Attempts safeId={safe.id} />

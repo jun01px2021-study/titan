@@ -1,7 +1,9 @@
 /**
  * Draws the safe into a canvas and plays its choreography. The page calls
- * `spin` when a code goes out and `react` when the answer comes back; the
- * stage queues the answer until the dial has finished turning.
+ * `turn` for each digit entered, `spin` when a code goes out and `react` when
+ * the answer comes back; the stage queues the answer until the dial has
+ * finished turning. An answer nobody can see (the canvas is scrolled away, the
+ * tab is hidden) does not wait for the dial.
  *
  * It only draws while the canvas is on screen and the tab is visible, and
  * never more than twice the screen's pixel density.
@@ -25,8 +27,8 @@ import {
 	respawnClips,
 	spinClips,
 	Timeline,
-	turnTo,
 	unlockedClips,
+	wheelClip,
 } from "./motion";
 
 export type SafeOutcome = "locked" | "unlocked" | "exploded" | "error";
@@ -38,6 +40,8 @@ export interface SafeStage {
 	/** The answer to the last spin. Resolves when it is worth announcing. */
 	react: (outcome: SafeOutcome) => Promise<void>;
 	spin: (code: number) => void;
+	/** A wheel (0 to 3) got a new digit. Left out while a try is playing. */
+	turn: (digit: number, wheel: number) => void;
 }
 
 const BASE_YAW = -0.42;
@@ -115,10 +119,7 @@ export function createStage(
 			timeline.add(explodedClips(at));
 			return at + 0.5;
 		}
-		// The request failed: the dial goes back to zero.
-		timeline.add([
-			{ at, dur: 0.5, key: "dial", to: turnTo(timeline.pose.dial, 0, 1) },
-		]);
+		// The request failed: the code stays entered, so the dial stays on it.
 		return at;
 	};
 
@@ -192,7 +193,15 @@ export function createStage(
 		frame = requestAnimationFrame(loop);
 	};
 	const wake = () => {
-		if (!frame && onScreen && !document.hidden) {
+		if (!onScreen || document.hidden) {
+			// No frames are drawn, so the spin would never end: skip it.
+			if (pending) {
+				now = Math.max(now, spinEnd);
+				flush();
+			}
+			return;
+		}
+		if (!frame) {
 			clock.getDelta();
 			frame = requestAnimationFrame(loop);
 		}
@@ -267,8 +276,17 @@ export function createStage(
 		},
 		spin(code) {
 			const { clips, end } = spinClips(code, timeline.pose.dial, now);
+			timeline.drop("dial");
 			timeline.add(clips);
 			spinEnd = reduced ? now : end;
+			wake();
+		},
+		turn(digit, wheel) {
+			if (pending || now < spinEnd) {
+				return;
+			}
+			timeline.drop("dial");
+			timeline.add([wheelClip(digit, wheel, timeline.pose.dial, now)]);
 			wake();
 		},
 	};
