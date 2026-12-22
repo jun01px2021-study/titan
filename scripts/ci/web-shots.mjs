@@ -13,6 +13,7 @@
 //   wait-for:<selector>  wait until it shows (30 s at most)
 //   scroll:<selector>    bring it to the top of the page
 //   shot:<name>          a shot now, as <prefix>-<width>-<theme>-<name>.png
+//   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
 //   refetch              ask the API again for what the server rendered (its
 //                        data goes stale after 30 s, then a reconnect), so
@@ -117,9 +118,34 @@ function setUpPage({ cutOff, saveData, theme }) {
 	}
 }
 
+/** Who is signed in; a set that answers it brings its own test player. */
+const VIEWER = "/api/core/viewer";
+
+/**
+ * A live read for the test player. The API does not know them, and one "sign
+ * in first" (401) makes the page sign them out, so that becomes "not found".
+ */
+async function readAsPlayer(route, name, pathname) {
+	const live = await route.fetch().catch(() => null);
+	if (!live) {
+		await route.abort().catch(() => undefined);
+		return;
+	}
+	if (live.status() !== 401) {
+		await route.fulfill({ response: live });
+		return;
+	}
+	await route.fulfill({
+		json: { error: { code: "NOT_FOUND", message: "Not in the test data." } },
+		status: 404,
+	});
+	console.log(`${name}: GET ${pathname} needs a real player, answered 404`);
+}
+
 /** Answers with test data, blocks every other write, lets reads through. */
 async function answerInBrowser(context, name) {
 	const { reads, writes } = fixturesFor(fixtureNames);
+	const signedIn = Object.hasOwn(reads, VIEWER);
 	await context.routeWebSocket(ANY_SOCKET, () => {
 		// Never connected: the page sees an open socket with nothing on it.
 	});
@@ -132,7 +158,13 @@ async function answerInBrowser(context, name) {
 			const read =
 				own && Object.hasOwn(reads, pathname) ? reads[pathname] : null;
 			if (!read) {
-				await route.continue();
+				// A live stream (EventSource) never ends, so it goes straight on.
+				const stream = request.resourceType() === "eventsource";
+				if (own && signedIn && !stream && pathname.startsWith("/api/")) {
+					await readAsPlayer(route, name, pathname);
+				} else {
+					await route.continue();
+				}
 				return;
 			}
 			const live = await route.fetch();
@@ -214,6 +246,7 @@ async function measure(page, name, target) {
 }
 
 const STEPS = {
+	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
 	measure,
@@ -242,7 +275,7 @@ const STEPS = {
 		page.locator(target).first().waitFor({ timeout: 30_000 }),
 };
 const NAMED_STEP =
-	/^(click|measure|refetch|scroll|shot|wait|wait-for)(?::(.+))?$/;
+	/^(away|click|measure|refetch|scroll|shot|wait|wait-for)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
