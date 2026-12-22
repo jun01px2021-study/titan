@@ -1,0 +1,116 @@
+# Looks at titan.tf from outside every 5 minutes, the way the game servers
+# reach it. The API posts its own alerts (apps/server/src/jobs/alert.ts), so it
+# cannot report that it is gone itself. Opens one issue when
+#   - the API does not answer (/api/servers, which also needs the database), or
+#   - it answers, but no game server got a heartbeat through in 5 minutes.
+# Three looks 40 seconds apart must all fail, so a deploy does not count. When
+# it works again the issue gets a comment and stays open for the cause.
+name: Site watch
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Address to look at instead of the live API (a try-out writes no issue)
+        default: ""
+
+permissions:
+  issues: write
+
+concurrency:
+  group: site-watch
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TRY_URL: ${{ inputs.url }}
+        with:
+          script: |
+            const LIVE = "https://titan.tf/api/servers";
+            const TITLE = "titan.tf is unreachable for the game servers";
+            const MARK = "<!-- site-watch -->";
+            const SILENT_MS = 5 * 60 * 1000;
+            const LOOKS = 3;
+            const tryOut = Boolean(process.env.TRY_URL);
+            const url = process.env.TRY_URL || LIVE;
+            const { owner, repo } = context.repo;
+
+            // null when all is well, else one sentence with the problem.
+            const look = async () => {
+              let body;
+              try {
+                const res = await fetch(url, {
+                  headers: { "cache-control": "no-cache", "user-agent": "titan-site-watch" },
+                  signal: AbortSignal.timeout(15_000),
+                });
+                if (!res.ok) return `The API answered with status ${res.status}.`;
+                body = await res.json();
+              } catch (err) {
+                return `The API did not answer (${err.name}).`;
+              }
+              const beats = (body.servers ?? [])
+                .map((s) => Date.parse(s.lastHeartbeatAt ?? ""))
+                .filter((ms) => !Number.isNaN(ms));
+              if (beats.length === 0) return "The API answers, but lists no game server heartbeat.";
+              const age = Date.now() - Math.max(...beats);
+              if (age > SILENT_MS) {
+                return `The API answers, but none of the ${beats.length} game servers got a heartbeat through in ${Math.round(age / 60_000)} minutes.`;
+              }
+              core.info(`fine: ${beats.length} game servers, newest heartbeat ${Math.round(age / 1000)} s ago`);
+              return null;
+            };
+
+            let problem = null;
+            for (let i = 1; i <= LOOKS; i++) {
+              problem = await look();
+              if (!problem) break;
+              core.warning(`look ${i} of ${LOOKS}: ${problem}`);
+              if (i < LOOKS) await new Promise((done) => setTimeout(done, 40_000));
+            }
+            if (tryOut) {
+              core.notice(problem ? `Would open an issue: ${problem}` : "Would do nothing: all is well.");
+              return;
+            }
+
+            const open = (await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "open", creator: "github-actions[bot]", per_page: 100,
+            })).find((i) => !i.pull_request && i.body?.includes(MARK));
+            const now = new Date().toISOString().slice(0, 16).replace("T", " ");
+            const say = (body) =>
+              github.rest.issues.createComment({ owner, repo, issue_number: open.number, body });
+            // The body keeps whether it is down now, so each change is told once.
+            const setState = (state) =>
+              github.rest.issues.update({
+                owner, repo, issue_number: open.number,
+                body: open.body.replace(/<!-- state:\w+ -->/, `<!-- state:${state} -->`),
+              });
+            const isDown = open?.body.includes("<!-- state:down -->");
+
+            if (problem && !open) {
+              const issue = await github.rest.issues.create({
+                owner, repo, title: TITLE,
+                labels: ["type:bug", "priority:critical", "area:api", "area:infra"],
+                body: [
+                  MARK, "<!-- state:down -->",
+                  `**Problem.** ${problem} Seen from outside at ${now} UTC, three times in a row.`,
+                  "",
+                  "**Effect.** In-game actions that need titan.tf wait or fail on every server.",
+                  "",
+                  "**Done when.** The API answers again and the cause is written here.",
+                ].join("\n"),
+              });
+              core.error(`opened #${issue.data.number}: ${problem}`);
+            } else if (problem && !isDown) {
+              await say(`Down again at ${now} UTC. ${problem}`);
+              await setState("down");
+            } else if (!problem && isDown) {
+              await say(`Working again at ${now} UTC. Write the cause here, then close this by hand.`);
+              await setState("up");
+            }
