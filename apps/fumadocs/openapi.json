@@ -95549,9 +95549,9 @@
 				]
 			}
 		},
-		"/api/progression/sidequests": {
+		"/api/progression/team-contracts": {
 			"get": {
-				"operationId": "get_api_progression_sidequests",
+				"operationId": "get_api_progression_team_contracts",
 				"responses": {
 					"200": {
 						"content": {
@@ -95559,8 +95559,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"now": {"type":"string"},
-										"quests": {
+										"contracts": {
 											"type": "array",
 											"items": {
 												"type": "object",
@@ -95571,6 +95570,7 @@
 													"kind": {
 														"type": "string",
 														"enum": [
+															"goal",
 															"escort",
 															"protect",
 															"defend",
@@ -95603,16 +95603,27 @@
 															"fort"
 														]
 													},
+													"reward": {
+														"type": "object",
+														"properties": {
+															"difficulty": {"type":"string","enum":["easy","normal","hard","epic"]},
+															"itemPercent": {"type":"number"},
+															"xp": {"type":"number"}
+														},
+														"required": ["difficulty","itemPercent","xp"],
+														"additionalProperties": false
+													},
 													"server": {"type":"string"},
 													"startedAt": {"type":"string"},
 													"team": {"type":"string","enum":["red","blue","both"]}
 												},
-												"required": ["connect","endsAt","goal","kind","server","startedAt","team"],
+												"required": ["connect","endsAt","goal","kind","reward","server","startedAt","team"],
 												"additionalProperties": false
 											}
-										}
+										},
+										"now": {"type":"string"}
 									},
-									"required": ["now","quests"],
+									"required": ["contracts","now"],
 									"additionalProperties": false
 								}
 							}
@@ -95639,7 +95650,7 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "Side quests running on the game servers right now"
+				"summary": "Team contracts running on the game servers right now"
 			}
 		},
 		"/api/progression/tracking": {

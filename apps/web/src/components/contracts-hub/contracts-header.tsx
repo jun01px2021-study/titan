@@ -1,6 +1,6 @@
 // The header of the one Contracts page (#62): the Daily contracts, Campaign
-// contracts, community contract and Contract market tabs, the page title and
-// one plain line on what the open tab is.
+// contracts, community contract, team contracts and Contract market tabs, the
+// page title and one plain line on what the open tab is.
 // Only the market keeps quiet links beside the title (two), so nothing else
 // competes with the contracts above the fold.
 import { buttonVariants } from "@hype/ui/components/button";

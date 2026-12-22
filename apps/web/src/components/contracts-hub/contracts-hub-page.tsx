@@ -11,7 +11,7 @@ import { UNTRACKED_NOTE } from "@hype/contracts/player-tracking";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api, errorMessage } from "@/lib/api-client";
@@ -48,14 +48,11 @@ function pinPath(hub: ContractsHub, id: string): string {
  * tab's kinds, so a bare `/contracts` opens the last tab and view.
  */
 export function ContractsHubPage({
-	banner,
 	initial,
 	initialView,
 	saved,
 	tab,
 }: {
-	/** A strip under the header (side objectives running, on the market). */
-	banner?: ReactNode;
 	initial: ContractsHub;
 	/** The view the page opened with (from the URL, else the saved one). */
 	initialView: HubView;
@@ -249,7 +246,6 @@ export function ContractsHubPage({
 	return (
 		<ContractsHubView
 			actions={actions}
-			banner={banner}
 			hub={hub}
 			onViewChange={changeView}
 			tab={tab}

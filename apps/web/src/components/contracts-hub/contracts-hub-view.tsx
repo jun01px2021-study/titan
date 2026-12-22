@@ -185,7 +185,6 @@ function Visitor({
  * actions.
  */
 export function ContractsHubView({
-	banner,
 	hub: fullHub,
 	tab,
 	view,
@@ -193,8 +192,6 @@ export function ContractsHubView({
 	actions,
 	loading = false,
 }: {
-	/** A strip under the header (side objectives running, on the market). */
-	banner?: ReactNode;
 	/** The whole hub: the tab picks its own kinds out of it. */
 	hub: ContractsHub;
 	tab: ContractsTab;
@@ -249,7 +246,6 @@ export function ContractsHubView({
 	return (
 		<PageContainer>
 			<ContractsHeader tab={tab} />
-			{banner}
 			{body}
 		</PageContainer>
 	);

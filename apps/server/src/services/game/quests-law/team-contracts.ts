@@ -12,7 +12,7 @@
 // created on first use. It is never offered: disabled, no tasks, no offers,
 // and kept out of restock, the purge and the staff editor by
 // `STAFF_CONTRACT_FILTER`.
-import { TEAM_CONTRACT_NAMES } from "@hype/contracts/sidequests";
+import { TEAM_CONTRACT_NAMES } from "@hype/contracts/team-contracts";
 import { ContractModel, ContractRunModel } from "@hype/db";
 import type { TeamContractEntry } from "@hype/game-contract";
 

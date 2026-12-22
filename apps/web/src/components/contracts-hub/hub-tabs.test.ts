@@ -23,14 +23,16 @@ describe("contracts tabs", () => {
 		}
 	});
 
-	test("the community contract has its own tab and address (#1504)", () => {
+	test("community (#1504) and team contracts (#1251) have their own tabs", () => {
 		expect(HEADER_TABS.map((tab) => TAB_TITLE[tab])).toEqual([
 			"Daily",
 			"Campaign",
 			"Community",
+			"Team",
 			"Market",
 		]);
 		expect(TAB_HREF.community).toBe("/contracts/community");
+		expect(TAB_HREF.team).toBe("/contracts/team");
 	});
 
 	test("a saved view opens the tab it was saved on", () => {

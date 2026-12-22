@@ -411,6 +411,11 @@ export const navGroups: NavGroup[] = [
 						title: "Community",
 					},
 					{
+						href: "/contracts/team",
+						keywords: ["team contracts", "red vs blu", "running now"],
+						title: "Team",
+					},
+					{
 						href: "/contracts/bounties",
 						keywords: [
 							"contract market",

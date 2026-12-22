@@ -1,9 +1,10 @@
 // The tabs of the one Contracts page (titantf/titan#62): Daily contracts (the
 // ones that drop while you play), Campaign contracts (long-running sets), the
-// community contract (one goal for everyone, #1504) and the Contract market
+// community contract (one goal for everyone, #1504), the team contracts the
+// servers run (#1251) and the Contract market
 // (board, side and class contracts; it keeps its first address,
-// /contracts/bounties). The community tab lists no contracts of the player's
-// own, so it is a header tab only and has no contract kinds. Each tab is
+// /contracts/bounties). The community and team tabs list no contracts of the
+// player's own, so they are header tabs only and have no contract kinds. Each tab is
 // its own address under /contracts. The hub API answers with every
 // contract at once; a tab shows only its kinds, so its filters, counts and
 // empty states are about that tab alone. The enum values ("quest",
@@ -26,6 +27,7 @@ export const HEADER_TABS = [
 	"daily",
 	"campaign",
 	"community",
+	"team",
 	"bounties",
 ] as const;
 export type HeaderTab = (typeof HEADER_TABS)[number];
@@ -36,6 +38,7 @@ export const TAB_HREF = {
 	campaign: "/contracts/campaign",
 	community: "/contracts/community",
 	daily: "/contracts/daily",
+	team: "/contracts/team",
 } as const satisfies Record<HeaderTab, string>;
 
 /**
@@ -57,6 +60,7 @@ export const TAB_TITLE: Record<HeaderTab, string> = {
 	campaign: "Campaign",
 	community: "Community",
 	daily: "Daily",
+	team: "Team",
 };
 
 /** The one plain line under the tab bar: what the tab is, for a new player. */
@@ -67,6 +71,7 @@ export const TAB_LINE: Record<HeaderTab, string> = {
 	community:
 		"One goal for everyone on our servers, new every week. Help and get paid.",
 	daily: "Drops while you play. Finish them for credits and XP.",
+	team: "Team Contracts start on a server during the match. Help your team win one and get paid.",
 };
 
 /** The contract kinds each tab shows (the API's enum values). */
