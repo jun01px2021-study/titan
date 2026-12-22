@@ -415,12 +415,12 @@ tf_tauntem default-dance smugdance idlesystem gamevoting nativevotes supersprayh
 trailgun GiveBotsMoreWeapons TF2_DrivableVehicles tfforceholidays destroybuildings necromash balls
 BeMerasmus wheelofdoom dynamictargeting pose rainbowglow noisemaker specialragdolls buildinghats
 win-panel tradechat bot_crash_fix csrd_bot_swap SendFileExploitFixV2 tf2-comp-fixes voiceannounce_ex
-voice_amount downloadtable_statistics listcmd nuke addcond tf2_modelmanager
+voice_amount downloadtable_statistics listcmd nuke addcond
 ```
 
 and `clientprefs adminhelp` in `TITAN_SM_STOCK`. setup.sh looks for a name in `plugins/disabled/hub/`,
-then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/aot/` and
-`archive/freak-fortress/` (`tf2_modelmanager`, `!mm`, reads `configs/tf2modelmanager/`), `archive/hub-aot/`, `archive/hub-dev/`. `trailgun` needs
+then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/aot/`,
+`archive/hub-aot/` and `archive/hub-dev/`. `!mm` and `!skin` belong to titan-cosmetics (#1486). `trailgun` needs
 the VPhysics extension: setup-addons.sh installs the pinned build (gaejuck/vphysics v1.0.0-r100) when the
 list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs unload it for their map.
 

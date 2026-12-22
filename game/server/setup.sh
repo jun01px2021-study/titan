@@ -142,7 +142,7 @@ TITAN_MODE=
 # (/voterestart, /wave, /ready) with nativevotes from plugins/disabled/hub.
 TITAN_GAMEMODES=0
 # The old Hub's always-on plugins (fov, map vote, killstreaks...): names from plugins/disabled/hub/, plugins/disabled/
-# or plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/ (server archive, not this repo), loaded with their configs from
+# or plugins/disabled/archive/{multi-mod,aot,hub-aot,hub-dev}/ (server archive, not this repo), loaded with their configs from
 # game/custom/hub/cfg. umc-core (Ultimate Mapchooser, game mode nominate) replaces mapchooser, nominations and rockthevote.
 TITAN_HUB_PLUGINS=
 # MvM: most human defenders (RED) on MvM maps, 6 to 10 (TF2's tf_mvm_defenders_team_size, in
@@ -333,7 +333,7 @@ hub=" $TITAN_HUB_PLUGINS "
 for p in $hub; do
 	# built from this repo above (titan-mapconfigs, the MvM votes): the archive's older build stays out
 	[[ $want == *" $p.smx "* ]] && { say "hub plugin $p: built from this repo, archive copy not used"; continue; }
-	s=; for d in hub . archive/multi-mod archive/aot archive/freak-fortress archive/hub-aot archive/hub-dev; do [[ -f $SM/plugins/disabled/$d/$p.smx ]] && { s=$SM/plugins/disabled/$d/$p.smx; break; }; done # old Hub first, then old Multi-Mod (#593); hub-aot/hub-dev: the MvM set on the DE/VA boxes (#1193)
+	s=; for d in hub . archive/multi-mod archive/aot archive/hub-aot archive/hub-dev; do [[ -f $SM/plugins/disabled/$d/$p.smx ]] && { s=$SM/plugins/disabled/$d/$p.smx; break; }; done # old Hub first, then old Multi-Mod (#593); hub-aot/hub-dev: the MvM set on the DE/VA boxes (#1193)
 	if [[ $p == nativevotes && -f $s ]]; then
 		pin=$(jq -r '.plugins[] | select(.path == "nativevotes.smx") | .sha256' "$G/vendor/plugins.json")
 		[[ $(as_tf2 sha256sum "$s" | cut -d' ' -f1) == "$pin" ]] \
