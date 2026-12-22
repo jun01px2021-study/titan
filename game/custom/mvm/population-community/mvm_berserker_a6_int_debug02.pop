@@ -194,7 +194,7 @@ WaveSchedule
 			{
 				Class Heavyweapons
 				Skill Expert
-				ClassIcon NOTHING
+				ClassIcon heavy
 				Attributes SuppressFire
 				Attributes IgnoreEnemies
 				CharacterAttributes

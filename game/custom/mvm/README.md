@@ -70,10 +70,19 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   `tf/custom/potato-memes`, which the game reads before `tf/custom/titan-mvm-archive`, so these copies win.
 - `mission-assets.txt`: every wave bar icon, warning sound and model the played missions name (with the
   templates they use and the files they `#base`), and where players get it: TF2, the `core` or `mode-mvm`
-  pack, `potato-memes/content.txt`, the map's own bsp, or `mode-mvm-additions.txt` (files from known sources
-  on FastDL since content-20261221-mvm-icons, and in the `mode-mvm` pack from its next build).
+  pack, `potato-memes/content.txt`, the map's own bsp, or `mode-mvm-additions.txt` (files on
+  FastDL from known sources, and in the `mode-mvm` pack from its next build).
   `bun run game:test` fails when a mission names a file the list lacks (titantf/titan#805); rewrite it with
   `scripts/game/mvm-assets-gen.ts`, which also fetches the additions for a pack build (`--fetch`).
+- `mission-fixes.txt`: text fixes for the missions that only the old servers' archive has
+  (`tf/custom/titan-mvm-archive`), such as a misspelt icon or a sound that no longer exists. `mission_archive.py`
+  applies them when `setup.sh` runs, and moves the archive's copies of files this repo has to
+  `scripts/population.replaced`, so the repo's own play (titantf/titan#805).
+- Robot templates that missions `#base` and the old servers never had: `robot_randomguy.pop`,
+  `robot_gatebot_randomguy.pop`, `robot_hole.pop` and `Lamiipop.pop` from
+  [LazyPurple-MvM-Repository](https://github.com/keimer9778/LazyPurple-MvM-Repository), and `robots_chaos.pop` from
+  [DuckyServersAssets](https://github.com/pongo1231/DuckyServersAssets) (MIT), cut down to the templates that
+  missions here use. A few templates that exist nowhere were written for titan.tf; the files say which.
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps
   name them (`SetCustomUpgradesFile`), so the server needs them in `tf/scripts/ma_pu/`. TF2 does not
   send that file to players and the maps do not pack it, so titan-mvm puts every file of

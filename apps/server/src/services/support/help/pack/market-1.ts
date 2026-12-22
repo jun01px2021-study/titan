@@ -153,7 +153,7 @@ The main way is to level up by earning XP. Each new level gives you a chest:
 | Any other even level | Uncommon |
 | Any other odd level | Common |
 
-When a community challenge is completed, every player who contributed gets a **Legendary** chest, and the top 100 get more when the week ends.
+When a community challenge is completed, every player who contributed gets a **Legendary** chest.
 
 ## How to open them
 

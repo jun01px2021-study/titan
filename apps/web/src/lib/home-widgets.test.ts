@@ -38,14 +38,8 @@ describe("arrangeWidgets", () => {
 		expect(hidden).toEqual([]);
 		expect(shown).toEqual([...HOME_WIDGET_IDS]);
 		expect(shown[0]).toBe("chat");
-		expect(shown.slice(1, 6)).toEqual([
-			"hunt",
-			"santa",
-			"season",
-			"advent",
-			"community",
-		]);
-		expect(shown.slice(1, 6)).toEqual([...HOME_EVENT_WIDGETS]);
+		expect(shown.slice(1, 5)).toEqual(["hunt", "santa", "season", "advent"]);
+		expect(shown.slice(1, 5)).toEqual([...HOME_EVENT_WIDGETS]);
 		expect(shown as string[]).not.toContain("boss");
 	});
 
@@ -103,9 +97,7 @@ describe("arrangeWidgets", () => {
 			"chat",
 			...before
 				.filter((id) => id !== "countdown" && id !== "hunt")
-				.map((id) => (id === "boss" ? "hunt" : id))
-				// New since that save (#1407): after the advent calendar.
-				.flatMap((id) => (id === "advent" ? [id, "community"] : [id])),
+				.map((id) => (id === "boss" ? "hunt" : id)),
 		]);
 		expect(all.indexOf("hunt")).toBe(all.indexOf("farm") + 1);
 		expect(hidden).toEqual(["farm"]);
@@ -182,14 +174,6 @@ describe("arrangeWidgets", () => {
 		expect(hidden).toEqual(["news"]);
 	});
 
-	test("a save from before the community contract gains it, shown (#1407)", () => {
-		const older = HOME_WIDGET_IDS.filter((id) => id !== "community").reverse();
-		const { all, hidden, shown } = arrangeWidgets(saved(older, ["advent"]));
-		expect(all.indexOf("community")).toBe(all.indexOf("advent") + 1);
-		expect(shown).toContain("community");
-		expect(hidden).toEqual(["advent"]);
-	});
-
 	test("an id this client does not know is kept but not shown", () => {
 		const layout = saved(["from-the-future", ...HOME_WIDGET_IDS]);
 		expect(arrangeWidgets(layout).all).not.toContain("from-the-future");
@@ -257,7 +241,7 @@ describe("edits", () => {
 
 	test("toggling from the default keeps the chat and the Legend Hunt first", () => {
 		const off = toggleWidget(null, "farm", T0);
-		expect(arrangeWidgets(off).all.slice(0, 6)).toEqual([
+		expect(arrangeWidgets(off).all.slice(0, 5)).toEqual([
 			"chat",
 			...HOME_EVENT_WIDGETS,
 		]);

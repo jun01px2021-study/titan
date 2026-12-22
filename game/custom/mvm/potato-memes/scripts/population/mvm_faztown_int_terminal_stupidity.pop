@@ -1424,7 +1424,7 @@ WaveSchedule
 			ambient_generic
             {
                 "targetname" "freddy_jumpscare"
-                "message" "#fatty_freddy.mp3"
+                "message" "#fatty_freddyfazbear.mp3"
 				"health" "10"
                 "spawnflags" "17"
                 "origin" "0 0 0"
@@ -3110,7 +3110,7 @@ WaveSchedule
 
 			UseHumanModel 1
 
-			ClassIcon if_u_see_this_u_stupid
+			ClassIcon soldier
 
 			Attributes SuppressFire
 
@@ -3318,7 +3318,7 @@ WaveSchedule
 
 			UseHumanModel 1
 
-			ClassIcon if_u_see_this_u_stupid
+			ClassIcon soldier
 
 			Attributes SuppressFire
 
@@ -3550,7 +3550,7 @@ WaveSchedule
 			Class Soldier
 			Action Mobber
 
-			ClassIcon if_u_see_this_u_stupid
+			ClassIcon soldier
 
 			AddCond [$SIGSEGV]
 			{

@@ -242,9 +242,14 @@ void MissionFiles_ReadPopfile(const char[] path)
 /** Every file name in a line, also inside outputs ("!activator,$SetModel,models/x.mdl"). */
 void MissionFiles_ScanLine(const char[] line)
 {
-	char raw[PLATFORM_MAX_PATH];
+	char raw[PLATFORM_MAX_PATH], quoted[PLATFORM_MAX_PATH];
+	bool inQuotes = false;
 	for (int i = 0; line[i] != '\0'; i++)
 	{
+		if (line[i] == '"')
+		{
+			inQuotes = !inQuotes;
+		}
 		if (line[i] != '.' || !MissionFiles_IsType(line[i]) || MissionFiles_PathChar(line[i + 4]))
 		{
 			continue;
@@ -258,7 +263,10 @@ void MissionFiles_ScanLine(const char[] line)
 		if (len <= sizeof(raw))
 		{
 			strcopy(raw, len, line[start]);
-			MissionFiles_AddRaw(raw);
+			if (!inQuotes || !MissionFiles_Quoted(line, start, i + 4, quoted) || !MissionFiles_AddRaw(quoted, true))
+			{
+				MissionFiles_AddRaw(raw);
+			}
 		}
 	}
 }
@@ -280,8 +288,38 @@ bool MissionFiles_PathChar(int c)
 	return IsCharAlpha(c) || IsCharNumeric(c) || c == '_' || c == '-' || c == '.' || c == '/' || c == '\\';
 }
 
-/** Queues a file as a mission names it; models, materials, sounds and particles have their folder. */
-void MissionFiles_AddRaw(const char[] raw)
+/** A character file names have only inside quotes: "models/my robot (red).mdl". */
+bool MissionFiles_QuotedChar(int c)
+{
+	return MissionFiles_PathChar(c) || (c != '\0' && FindCharInString(" ()[]&'+!", c) != -1);
+}
+
+/** The longer name of a file name in quotes, back over spaces and brackets; false when there is none. */
+bool MissionFiles_Quoted(const char[] line, int start, int end, char[] quoted, int size = PLATFORM_MAX_PATH)
+{
+	int from = start;
+	while (from > 0 && MissionFiles_QuotedChar(line[from - 1]))
+	{
+		from--;
+	}
+	// A leading mark is not part of the name: ")mvm/alarm.wav" plays mvm/alarm.wav.
+	while (from < start && !MissionFiles_PathChar(line[from]))
+	{
+		from++;
+	}
+	if (from == start || end - from + 1 > size)
+	{
+		return false;
+	}
+	strcopy(quoted, end - from + 1, line[from]);
+	return true;
+}
+
+/**
+ * Queues a file as a mission names it; models, materials, sounds and particles have their folder.
+ * With `mustExist`, only when the game can find it; false when it was not queued.
+ */
+bool MissionFiles_AddRaw(const char[] raw, bool mustExist = false)
 {
 	char name[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
 	strcopy(name, sizeof(name), raw);
@@ -310,7 +348,11 @@ void MissionFiles_AddRaw(const char[] raw)
 	}
 	else
 	{
-		return;
+		return false;
+	}
+	if (StrContains(name, "..") != -1)
+	{
+		return true;	// "../hud/x.vtf" leaves the folder: the game cannot send it
 	}
 	if (StrContains(name[start], folder, false) == 0)
 	{
@@ -320,7 +362,16 @@ void MissionFiles_AddRaw(const char[] raw)
 	{
 		FormatEx(path, sizeof(path), "%s%s", folder, name[start]);
 	}
+	if (mustExist)
+	{
+		char disk[PLATFORM_MAX_PATH], found[PLATFORM_MAX_PATH];
+		if (MissionFiles_Find(path, disk, found) == -1)
+		{
+			return false;
+		}
+	}
 	MissionFiles_Queue(path, false);
+	return true;
 }
 
 void MissionFiles_Uncomment(char[] line)

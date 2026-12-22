@@ -1,0 +1,197 @@
+// robot_hole: the robot templates its missions use
+// From github.com/keimer9778/LazyPurple-MvM-Repository, templates/robot_hole.pop (titantf/titan#708).
+WaveSchedule
+{
+	Templates
+	{
+		T_TFBot_Soldier_EMP
+		{
+			ClassIcon	soldier_atomic
+			Health	200
+			Name	"EMP Soldier"
+			Class	Soldier
+			Skill	Normal
+			Attributes	"SpawnWithFullCharge"
+			ItemAttributes
+			{
+				ItemName	"the cow mangler 5000"
+				"damage bonus"	0.33
+				"Blast radius increased"	3
+				"Projectile speed increased"	0.5
+				"subtract victim medigun charge on hit" 50
+				"subtract victim cloak on hit"	25
+			}
+			CharacterAttributes
+			{
+				"increase buff duration"	9.0
+				"SET BONUS: dmg from sentry reduced"	0.3  [$SIGSEGV]
+			}
+			Item	"the cow mangler 5000"
+			Item	"the battalion's backup"
+			Item	"lord cockswain's pith helmet"
+			Item	"lord cockswain's novelty mutton chops and pipe"
+		}
+		T_TFBot_Engineer_Sentry_Tele_Battle_FastBuild
+		{
+			ClassIcon	engineer_jag_lite
+			Name "Fast Build Engineer"
+			Class Engineer
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 275
+			Attributes IgnoreFlag
+			ItemAttributes
+			{
+				ItemName	"the jag"
+				"fire rate bonus" 0.6
+				//"build rate bonus"	0.25
+				"engineer sentry build rate multiplier" 5.0
+			}
+			Item	"the jag"
+		}
+		T_TFBot_Engineer_Sentry_Teleporter_Armored
+		{
+			Class Engineer
+			ClassIcon	engineer_armored
+			Name "Armored Engineer"
+			Skill Expert
+			TeleportWhere spawnbot
+			Attributes TeleportToHint
+			Attributes IgnoreFlag
+			Scale	1.5
+			Health 900
+			ItemAttributes
+			{
+				ItemName	TF_WEAPON_WRENCH
+				"build rate bonus"	0.75
+				"engy building health bonus" 3
+			}
+		}
+		T_TFBot_Engineer_Sentry_Tele_Battle_Armored
+		{
+			Class Engineer
+			ClassIcon	engineer_armored
+			Name "Armored Engineer"
+			Skill Expert
+			TeleportWhere spawnbot
+			Attributes IgnoreFlag
+			Scale	1.5
+			Health 900
+			ItemAttributes
+			{
+				ItemName	TF_WEAPON_WRENCH
+				"build rate bonus"	0.75
+				"engy building health bonus" 3
+			}
+		}
+		T_TFBot_Engineer_Sentry_Teleporter_Hyper
+		{
+			Class Engineer
+			ClassIcon	engineer_hyper
+			Name "Hyper Engineer"
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 500
+			Attributes TeleportToHint
+			Attributes AlwaysCrit
+			Attributes IgnoreFlag
+			ItemAttributes
+			{
+				ItemName	"blood botkiller wrench mk.i"
+				"fire rate bonus" 0.6
+				"engy building health bonus" 1.5
+				//"build rate bonus"	0.25
+				"engineer sentry build rate multiplier" 15.0
+				"engineer teleporter build rate multiplier" 3.0
+				//"engy sentry radius increased" 1.3
+				"engy sentry damage bonus"  2
+				"dmg bonus vs buildings" 4
+				"Repair rate increased" 2
+				
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	2.0
+			}
+			Item	"blood botkiller wrench mk.i"
+			Item	"clockwerk's helm"
+		}
+		T_TFBot_Engineer_Sentry_Battle_TeleIn_Hyper
+		{
+			Class Engineer
+			ClassIcon	engineer_hyper
+			Name "Hyper Engineer"
+			Skill Expert
+			Health 275
+			Attributes TeleportToHint
+			Attributes	AlwaysCrit
+			Attributes IgnoreFlag
+			ItemAttributes
+			{
+				ItemName	"blood botkiller wrench mk.i"
+				"fire rate bonus" 0.6
+				"engy building health bonus" 2
+				//"build rate bonus"	0.25
+				"engineer sentry build rate multiplier" 15.0
+				"engineer teleporter build rate multiplier" 3.0
+				//"engy sentry radius increased" 1.3
+				"engy sentry damage bonus"  2
+				"dmg bonus vs buildings" 4
+				"Repair rate increased" 2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	2.0
+			}
+			Item	"blood botkiller wrench mk.i"
+			Item	"clockwerk's helm"
+		}
+		T_TFBot_Engineer_Sentry_Battle_Hyper
+		{
+			Class Engineer
+			ClassIcon	engineer_hyper
+			Name "Hyper Engineer"
+			Skill Expert
+			Health 275
+			Attributes	AlwaysCrit
+			Attributes IgnoreFlag
+			ItemAttributes
+			{
+				ItemName	"blood botkiller wrench mk.i"
+				"fire rate bonus" 0.6
+				"engy building health bonus" 2
+				//"build rate bonus"	0.25
+				"engineer sentry build rate multiplier" 15.0
+				"engineer teleporter build rate multiplier" 3.0
+				//"engy sentry radius increased" 1.3
+				"engy sentry damage bonus"  2
+				"dmg bonus vs buildings" 4
+				"Repair rate increased" 2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	2.0
+			}
+			Item	"blood botkiller wrench mk.i"
+			Item	"clockwerk's helm"
+		}
+		T_TFBot_Sniper_Anti_Gravity
+		{
+			ClassIcon	sniper_blast
+			Health	125
+			Name	"Anti-Gravity Sniper"
+			Class	Sniper
+			Skill	Expert
+			MaxVisionRange	3000
+			ItemAttributes
+			{
+				ItemName	"shooting star"
+				"apply z velocity on damage"	2000
+				"apply look velocity on damage" 2000
+				"damage causes airblast"	1
+			}
+			Item	"shooting star"
+			Item	"the mk 50"
+		}
+	}
+}

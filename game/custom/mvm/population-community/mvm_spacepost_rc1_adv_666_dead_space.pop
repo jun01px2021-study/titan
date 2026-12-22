@@ -1948,7 +1948,7 @@ population
 			WaitBeforeStarting	20
 			WaitBetweenSpawns	0
 			Where	spawnbot_boss
-			FirstSpawnWarningSound	"thanos_spawn.mp3"
+			FirstSpawnWarningSound	"mvm/mvm_tank_horn.wav"
 			RandomChoice
 			{
 				Squad

@@ -930,7 +930,7 @@ Templates
             Class Pyro
             Name "Grapple Minelayer"
             Skill Expert
-            ClassIcon heavy_spirit
+            ClassIcon pyro_manmelter
             Health 500
 
             Item "The Third Degree"
@@ -2850,7 +2850,7 @@ Templates
 			MaxActive 8										// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
 			SpawnCount 1										// Defines the number of bots to spawn at a time as a group. 
 	
-			FirstSpawnWarningSound "idg/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
+			FirstSpawnWarningSound "IDG/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
 	
 			WaitBeforeStarting 0								// Amount of time to wait before spawning the first bot.
 			WaitBetweenSpawns 1									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
@@ -3189,7 +3189,7 @@ Templates
 			MaxActive 2										// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
 			SpawnCount 1										// Defines the number of bots to spawn at a time as a group. 
 
-			FirstSpawnWarningSound "idg/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
+			FirstSpawnWarningSound "IDG/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
 	
 			WaitBeforeStarting 0								// Amount of time to wait before spawning the first bot.
 			WaitBetweenSpawns 8									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
@@ -3466,7 +3466,7 @@ Templates
 			MaxActive 5										// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
 			SpawnCount 5										// Defines the number of bots to spawn at a time as a group. 
 	
-			FirstSpawnWarningSound "idg/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
+			FirstSpawnWarningSound "IDG/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
 	
 			WaitBeforeStarting 0								// Amount of time to wait before spawning the first bot.
 			WaitBetweenSpawns 1									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
@@ -3709,7 +3709,7 @@ Templates
 			MaxActive 15										// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
 			SpawnCount 2										// Defines the number of bots to spawn at a time as a group. 
 	
-			FirstSpawnWarningSound "idg/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
+			FirstSpawnWarningSound "IDG/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
 
 			WaitBeforeStarting 0								// Amount of time to wait before spawning the first bot.
 			WaitBetweenSpawns 1									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
@@ -3918,7 +3918,7 @@ Templates
 			MaxActive 3										// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
 			SpawnCount 2										// Defines the number of bots to spawn at a time as a group. 
 	
-			FirstSpawnWarningSound "idg/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
+			FirstSpawnWarningSound "IDG/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
 
 			WaitBeforeStarting 0								// Amount of time to wait before spawning the first bot.
 			WaitBetweenSpawns 1									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
@@ -4173,7 +4173,7 @@ Templates
 			MaxActive 12										// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
 			SpawnCount 3										// Defines the number of bots to spawn at a time as a group. 
 	
-			FirstSpawnWarningSound "idg/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
+			FirstSpawnWarningSound "IDG/Dungeon Defenders - Crystalline Dimension Battle Soundtrack.mp3"
 
 			Support LIMITED
 

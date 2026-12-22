@@ -2247,7 +2247,7 @@ WaveSchedule
 			WaitBetweenSpawns 5
 			TotalCurrency 1
 			
-			FirstSpawnWarningSound "vo/mvm/mght/pryo_mvm_m_laugh_addl04.mp3"
+			FirstSpawnWarningSound "vo/mvm/mght/pyro_mvm_m_laugh_addl04.mp3"
 			
 			Squad
 			{

@@ -345,9 +345,6 @@ describe("community challenge jobs", () => {
 		if (!week) {
 			throw new Error("no week");
 		}
-		// New weeks pay by place (community-payout.test.ts); this one is run as
-		// a week from before that: one chest each, whatever the account.
-		expect(week.rewardsByPlace).toBe(true);
 		const a = newUser(1);
 		const b = newUser(2);
 		await CommunityChallengeContributionModel.insertMany([
@@ -357,7 +354,7 @@ describe("community challenge jobs", () => {
 		expect((await completeCommunityChallenge()).completed).toBe(false);
 		await CommunityChallengeWeekModel.updateOne(
 			{ _id: week._id },
-			{ $set: { progress: week.goal, rewardsByPlace: false } }
+			{ $set: { progress: week.goal } }
 		);
 
 		const runs = await Promise.allSettled([

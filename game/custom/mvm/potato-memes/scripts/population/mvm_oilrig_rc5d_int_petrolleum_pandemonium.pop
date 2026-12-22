@@ -1767,7 +1767,7 @@ COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVE
 			SpawnCount	0
 			WaitBetweenSpawns	0.33
 			Where	spawnbot
-			FirstSpawnWarningSound	"crin_ss_wave3_intro_asscancer.mp3"
+			FirstSpawnWarningSound	"mvm/mvm_tank_horn.wav"
 			TFBot
 			{
 				Class	Pyro
@@ -1990,7 +1990,7 @@ COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVE
 			SpawnCount	0
 			WaitBeforeStarting	10
 			WaitBetweenSpawns	0.01
-			FirstSpawnWarningSound	"crin_ss_wave3_airpodshotty.mp3"
+			FirstSpawnWarningSound	"mvm/mvm_tank_horn.wav"
 			Where	spawnbot
 			Where	spawnbot_red_vented
 			Where	spawnbot_reprogrammed_1
@@ -2068,7 +2068,7 @@ COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVE
 			MaxActive	1
 			SpawnCount	0
 			WaitBeforeStarting	10
-			FirstSpawnWarningSound	"crin_ss_wave3_amogus.mp3"
+			FirstSpawnWarningSound	"mvm/mvm_tank_horn.wav"
 			Where	spawnbot_red_vented
 			TFBot
 			{

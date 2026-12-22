@@ -403,7 +403,7 @@ WaveSchedule
 			{
 				TFBot
 				{
-					Template T_TFBot_Giant_Heavy			
+					Template T_TFBot_Giant_Heavyweapons			
 				}
 				TFBot
 				{

@@ -70,3 +70,14 @@ mvm_estate_rc3_adv_silicon_society // the map packs an empty navigation mesh (0 
 mvm_estate_rc3_exp_peaceful_paradise // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_int_purple_flurp // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_int_tectonic_factory // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
+
+// Most of its robots use templates from a file that was never published, so they would join with no class and no weapons.
+mvm_trainnco_final_exp_expert // 123 of its 143 robots
+mvm_trainnco_final_nor_normal // 30 of its 53 robots
+mvm_repel_a2_adv_manner_of_compete // robot_mvm_repel.pop, 22 of 60 robots
+mvm_repel_a2_int_unchecked_traceback // robot_mvm_repel.pop, 8 of 39 robots
+mvm_repel_a2_nor_aatest // robot_mvm_repel.pop, 2 of 6 robots; the maker's test
+
+// Not missions: files for people who make missions.
+mvm_steep_templates // a list of robot templates
+mvm_bigrock_nor_sigdemo // shows what the server extension can do; names files that do not exist

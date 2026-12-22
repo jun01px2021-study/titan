@@ -54,7 +54,6 @@ export const SAMPLE_COMMUNITY: CommunityOverview = {
 		participants: 120,
 		percent: 40,
 		progress: 40_000,
-		rewardsByPlace: true,
 		startedAt: AT,
 		status: "active",
 		topContributors: [],

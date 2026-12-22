@@ -1021,7 +1021,7 @@ population
 			MaxActive	6
 			SpawnCount	3
 			Where	spawnbot
-			FirstSpawnWarningSound "vo\mvm\mght\soldier_mvm_m_taunts18.mp3"
+			FirstSpawnWarningSound "vo\mvm\mght\taunts\soldier_mvm_m_taunts18.mp3"
 			WaitBeforeStarting	5
 			WaitBetweenSpawns	15
 			Squad

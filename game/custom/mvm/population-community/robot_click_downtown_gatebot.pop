@@ -3956,7 +3956,7 @@ WaveSchedule
 		}
 		T_TFGateBot_Giant_Soldier_Scatter_Expert
 		{
-		 	ClassIcon	soldier_scatter_hyper_giant
+		 	ClassIcon	soldier_scatter_giant
 			Health	4200
 			Name	"Giant Hyper Scatter Soldier"
 			Class	Soldier

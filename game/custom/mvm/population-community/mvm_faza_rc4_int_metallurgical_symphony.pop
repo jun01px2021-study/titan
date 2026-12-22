@@ -883,7 +883,7 @@ population
 					Health	175
 					Name	"Phlog Pyro"
 					Class	Pyro
-					Classicon pyro_science
+					Classicon pyro_phlog
 					Skill	Expert
 					WeaponRestrictions	PrimaryOnly
 					Attributes	"SpawnWithFullCharge"

@@ -29,8 +29,7 @@ export const HOME_WIDGETS_SECTION = "widgets";
 /**
  * The event cards, the top group of the default panel (#996): the Legend
  * Hunt (the hunt and its boss fight's live health bar, #1198), Secret Santa,
- * the season, the advent calendar and the week's community contract (#1407).
- * A new event card goes in this list, so
+ * the season and the advent calendar. A new event card goes in this list, so
  * it lands in the top group.
  */
 export const HOME_EVENT_WIDGETS = [
@@ -38,7 +37,6 @@ export const HOME_EVENT_WIDGETS = [
 	"santa",
 	"season",
 	"advent",
-	"community",
 ] as const;
 
 /** The mini chat (or its sign-in card), first by default (#1334). */
@@ -73,7 +71,6 @@ const SAVED_SLOT_ORDER: readonly HomeWidgetId[] = [
 	"season",
 	"hunt",
 	"advent",
-	"community",
 	"events",
 	"servers",
 	"supply",
@@ -93,7 +90,6 @@ export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	advent: "Advent calendar",
 	chat: "Chat",
-	community: "Community contract",
 	drops: "Recent drops",
 	events: "Live and upcoming events",
 	farm: "Farm",

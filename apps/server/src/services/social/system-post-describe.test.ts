@@ -241,15 +241,6 @@ describe("describeSystemPost on legacy posts", () => {
 		expect(card("community_challenge_completed", "194").subtitle).toBe(
 			"Everyone who contributed has been rewarded."
 		);
-		// A week that also pays by place when it ends (#1406).
-		expect(
-			card("community_challenge_completed", "326", {
-				byPlace: true,
-				name: "Win",
-			}).subtitle
-		).toBe(
-			"Win. Everyone who contributed has been rewarded. Places 1 to 100 get more when the week ends."
-		);
 	});
 
 	test("every kind reads whole with an empty or a zero payload", () => {

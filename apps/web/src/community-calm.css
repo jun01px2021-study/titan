@@ -1,5 +1,5 @@
 /*
- * Community goals, part 5 of 5 (imported in order by community.css): the
+ * Community goals, part 6 of 6 (imported in order by community.css): the
  * still versions for reduced motion, and the Quiet look outside the layer.
  */
 @layer components {
@@ -58,6 +58,7 @@ html[data-quiet] .cg-stamp {
 	box-shadow: none;
 	transform: none;
 }
-html[data-quiet] .cg-weekly {
+html[data-quiet] .cg-weekly,
+html[data-quiet] .cg-widget {
 	background: var(--card);
 }

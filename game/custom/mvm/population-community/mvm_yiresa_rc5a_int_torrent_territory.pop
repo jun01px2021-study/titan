@@ -1269,7 +1269,7 @@ WaveSchedule
 			MaxActive	5
 			SpawnCount	1
 			WaitBeforeStarting	30
-			FirstSpawnWarningSound	"weapons/breadmonster/gloves/bm_gloves_scream01.wav"
+			FirstSpawnWarningSound	"weapons/breadmonster/gloves/bm_gloves_scream_01.wav"
 			WaitBetweenSpawns	2
 			Support	1
 			Where	spawnbot

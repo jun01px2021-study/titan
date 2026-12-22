@@ -110,7 +110,7 @@ population
 		}	
 		T_TFBot_Pyro_Boss_Titanium
 		{
-			ClassIcon	boss_death
+			ClassIcon	pyro_giant
 			WeaponRestrictions	PrimaryOnly
 			Scale	2.44
 			Health	128000

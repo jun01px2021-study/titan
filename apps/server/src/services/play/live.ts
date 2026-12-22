@@ -4,11 +4,6 @@
 // is null while its event is not running; a feature behind a flag that is
 // off counts as not running.
 import type { CommunityWeek } from "@hype/contracts/challenges";
-import {
-	COMMUNITY_GOAL_REWARD,
-	COMMUNITY_TOP_TEXT,
-	communityPlaceReward,
-} from "@hype/contracts/community-rewards";
 import type { RaidItem } from "@hype/contracts/events";
 import {
 	type LegendsHunt,
@@ -44,7 +39,7 @@ const RAID_START_MS = 60_000;
 /** Raid servers pay double gems and XP. */
 export const RAID_MULTIPLIER = 2;
 /** The goal's reward (store item 2518, services/challenges/community.ts). */
-export const GOAL_REWARD = COMMUNITY_GOAL_REWARD;
+export const GOAL_REWARD = "Legendary chest";
 /** One build of the public feed serves every reader for this long. */
 const MEMO_MS = 10_000;
 
@@ -119,7 +114,6 @@ export function goalPart(
 		...week,
 		reward: GOAL_REWARD,
 		...(rewardItem ? { rewardItem } : {}),
-		...(week.rewardsByPlace ? { rewardTop: COMMUNITY_TOP_TEXT } : {}),
 	};
 }
 
@@ -216,14 +210,9 @@ export function mePart(
 		slot === undefined
 			? undefined
 			: legends?.legends.find((row) => row.slot === slot);
-	const goalRank = feed.goal ? (goal?.rank ?? null) : null;
-	const goalReward = feed.goal?.rewardsByPlace
-		? communityPlaceReward(goalRank)
-		: null;
 	return {
 		goalPoints: feed.goal ? Math.max(0, goal?.points ?? 0) : 0,
-		goalRank,
-		...(goalReward ? { goalReward } : {}),
+		goalRank: feed.goal ? (goal?.rank ?? null) : null,
 		legendDamage: Math.max(0, mine?.damage ?? 0),
 		legendRank: mine?.rank ?? null,
 	};

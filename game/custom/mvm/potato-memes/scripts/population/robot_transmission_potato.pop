@@ -225,7 +225,7 @@ WaveSchedule
 		}
 		T_TFBot_Heavyweapons_Rifle
 		{
-			ClassIcon	heavy_rifle
+			ClassIcon	heavy
 			Health	300
 			Name	"Heavy Rifle"
 			Class	HeavyWeapons
@@ -282,7 +282,7 @@ WaveSchedule
 		}
 		T_TFBot_Heavyweapons_Herp_KritOnKill
 		{
-			ClassIcon	heavy_deflector_kritonkill
+			ClassIcon	heavy_deflector
 			Health	300
 			Name	"Kritz-on-Kill Heavy"
 			Class	HeavyWeapons
@@ -1047,7 +1047,7 @@ WaveSchedule
 		}
 		T_TFBot_Giant_Demo_Herp_SteelBomber_Crit //Boss from Ruins Rumble now as a big boy
 		{
-			ClassIcon	demo_scatter_giant_crit
+			ClassIcon	demo_scatter_giant
 			Health	4200
 			Name	"Corporal Bomber Crits"
 			Class	Demoman
@@ -1114,7 +1114,7 @@ WaveSchedule
 		}
 		T_TFBot_Giant_Heavyweapons_Rifle
 		{
-			ClassIcon	heavy_rifle_giant
+			ClassIcon	heavy_giant
 			Health	5000
 			Name	"Giant Rifle Heavy"
 			Class	HeavyWeapons
@@ -1292,7 +1292,7 @@ WaveSchedule
 		}
 		T_TFBot_Giant_Heavyweapons_Herp_KritOnKill
 		{
-			ClassIcon	heavy_deflector_kritonkill
+			ClassIcon	heavy_deflector
 			Health	5500
 			Name	"Giant Kritz-on-Kill Heavy"
 			Class	HeavyWeapons

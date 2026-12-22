@@ -1569,7 +1569,7 @@ population
 			WaitBetweenSpawns	10
 			WaitForAllSpawned	finalbossC
 			Support	Limited
-			FirstSpawnWarningSound "vo/mvm/norm/spy_mvm_taunts07.mp3"
+			FirstSpawnWarningSound "vo/mvm/norm/taunts/spy_mvm_taunts07.mp3"
 			Where	spawnbot
 			Squad
 			{
@@ -1592,7 +1592,7 @@ population
 			Support	Limited
 			Where	spawnbot
 			Where   spawnbot_flank
-			FirstSpawnWarningSound "vo/mvm/norm/medic_mvm_taunts07.mp3"
+			FirstSpawnWarningSound "vo/mvm/norm/taunts/medic_mvm_taunts07.mp3"
 			RandomChoice
 			{
 				TFBot

@@ -1521,7 +1521,7 @@ WaveSchedule
 						Name	"Those damn tree bots!"
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -1553,7 +1553,7 @@ WaveSchedule
 						Name	"They took the server boxes."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -1585,7 +1585,7 @@ WaveSchedule
 						Name	"Now everything is fucked."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -1617,7 +1617,7 @@ WaveSchedule
 						Name	"So enjoy the error show."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -1642,7 +1642,7 @@ WaveSchedule
 			{
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	scout
 					Class	Scout
 					WeaponRestrictions	MeleeOnly
 					CharacterAttributes
@@ -1654,7 +1654,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	medic
 					Class	Medic
 					WeaponRestrictions	MeleeOnly
 					Item	"Dr's Dapper Topper"
@@ -1668,7 +1668,7 @@ WaveSchedule
 				TFBot
 				{
 					Class	Heavyweapons
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	heavy
 					WeaponRestrictions	MeleeOnly
 					Item	"Dr's Dapper Topper"
 					Scale	0.5
@@ -1681,7 +1681,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	pyro
 					Class	Pyro
 					WeaponRestrictions	MeleeOnly
 					Item	"Dr's Dapper Topper"
@@ -1695,7 +1695,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	sniper
 					Class	Sniper
 					WeaponRestrictions	MeleeOnly
 					Item	"Dr's Dapper Topper"
@@ -1710,7 +1710,7 @@ WaveSchedule
 
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	soldier
 					Class	Soldier
 					WeaponRestrictions	MeleeOnly
 					Item	"Dr's Dapper Topper"
@@ -1765,7 +1765,7 @@ WaveSchedule
 						Name	"You're getting closer."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -1797,7 +1797,7 @@ WaveSchedule
 						Name	"To w- oh no they got guns now."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -1847,7 +1847,7 @@ WaveSchedule
 			{
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	scout
 					Class	Scout
 					WeaponRestrictions	MeleeOnly
 					CharacterAttributes
@@ -1859,7 +1859,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	medic
 					Class	Medic
 					WeaponRestrictions	SecondaryOnly
 					Item	"Dr's Dapper Topper"
@@ -1873,7 +1873,7 @@ WaveSchedule
 				TFBot
 				{
 					Class	Heavyweapons
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	heavy
 					WeaponRestrictions	SecondaryOnly
 					Item	"Dr's Dapper Topper"
 					Scale	0.5
@@ -1887,7 +1887,7 @@ WaveSchedule
 				TFBot
 				{
 					Class	Heavyweapons
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	heavy
 					WeaponRestrictions	PrimaryOnly
 					Item	"Dr's Dapper Topper"
 					Scale	0.5
@@ -1900,7 +1900,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	pyro
 					Class	Pyro
 					WeaponRestrictions	PrimaryOnly
 					Item	"Dr's Dapper Topper"
@@ -1914,7 +1914,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	sniper
 					Class	Sniper
 					WeaponRestrictions	SecondaryOnly
 					Item	"Dr's Dapper Topper"
@@ -1928,7 +1928,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					ClassIcon	ERROR_TREE_CRASH
+					ClassIcon	soldier
 					Class	Soldier
 					WeaponRestrictions	PrimaryOnly
 					Item	"Dr's Dapper Topper"
@@ -1977,7 +1977,7 @@ WaveSchedule
 						Name	"Alright, this looks sketchy."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2009,7 +2009,7 @@ WaveSchedule
 						Name	"But trust me on this one."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2041,7 +2041,7 @@ WaveSchedule
 						Name	"Just bare with it."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2073,7 +2073,7 @@ WaveSchedule
 						Name	"'Cause you're about to meet..."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2105,7 +2105,7 @@ WaveSchedule
 						Name	"THE TRUE TELETANKERPILLAR(tm)!"
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2409,7 +2409,7 @@ WaveSchedule
 						Name	"So, the madman himself."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2441,7 +2441,7 @@ WaveSchedule
 						Name	"The one behind all of this."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2473,7 +2473,7 @@ WaveSchedule
 						Name	"The menace known as..."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2505,7 +2505,7 @@ WaveSchedule
 						Name	"...Oh, it's just Major Crits."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2537,7 +2537,7 @@ WaveSchedule
 						Name	"It's not so bad."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2569,7 +2569,7 @@ WaveSchedule
 						Name	"...or is it?"
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2624,7 +2624,7 @@ WaveSchedule
 						Name	"jk it's not Major Clits"
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1
@@ -2656,7 +2656,7 @@ WaveSchedule
 						Name	"Get fucking gnomed."
 						Scale	1
 						BehaviorModifiers	Push
-						ClassIcon	scout_ERROR_CRINITUS
+						ClassIcon	scout
 						CharacterAttributes
 						{
 							"health regen"	-1

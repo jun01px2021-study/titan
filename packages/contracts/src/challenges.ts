@@ -91,11 +91,6 @@ export interface CommunityWeek {
 	participants: number;
 	percent: number;
 	progress: number;
-	/**
-	 * This week pays by place when it ends (#1406, ./community-rewards).
-	 * Missing or false: a week from before that, everyone gets the same chest.
-	 */
-	rewardsByPlace?: boolean;
 	startedAt: string;
 	status: "active" | "completed";
 	topContributors: { points: number; user: UserView | null }[];
@@ -121,10 +116,7 @@ export interface CommunityOverview {
 	you?: CommunityPart | null;
 }
 
-/**
- * A player's points this week and place among contributors (null at 0, and
- * for an account staff left out of the seasons).
- */
+/** A player's points this week and place among contributors (null at 0). */
 export interface CommunityPart {
 	points: number;
 	rank: number | null;

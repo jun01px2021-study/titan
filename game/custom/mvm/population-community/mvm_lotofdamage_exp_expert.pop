@@ -15,7 +15,7 @@ population
 	{
 		Scout_Racer
 		{
-			ClassIcon	scout_racer
+			ClassIcon	scout_giant_fast
 			Health	700
 			Name	"Scout Racer"
 			Scale	1.5

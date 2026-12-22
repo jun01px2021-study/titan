@@ -1,0 +1,78 @@
+// Text fixes for missions that only the old archive on the servers has (tf/custom/titan-mvm-archive), so the
+// repo cannot carry the popfile itself (titantf/titan#805, #708). game/server/mission_archive.py applies them
+// when setup runs. A popfile that the repo ships is fixed in the repo, not here.
+//
+// <popfile without .pop, * = every one><tab><old text><tab><new text, - = switch the whole line off>
+// The old text matches in any case and only as a whole name; spaces match any run of spaces or tabs.
+
+// Files that no archive on the internet has any more, named in many missions
+*	models/bots/boss_bot/boss_blimp_damage_explode.mdl	-
+*	models/bots/merasmus/merasmussmall_animations.mdl	-
+
+// Sounds: the lost file gives way to one the game has
+*	empty.wav	misc/null.wav
+*	nosound.wav	misc/null.wav
+mvm_null_b9a_adv_distorted_reality	perfect.mp3	-
+mvm_nightsky_rc4d_adv_nightsky_nightmare	fall_damage_indicator.wav	player/pl_fallpain.wav
+mvm_ghost_town_int_cpu_spookies	mvm_siren.wav	ambient/alarms/doomsday_lift_alarm.wav
+mvm_ghost_town_int_true_terror_in_ghost_town	Steelpound_Spawn.mp3	mvmthemes/Steelpound_Spawn.mp3
+mvm_ghost_town_int_true_terror_in_ghost_town	wtf.mp3	mvm/mvm_tank_horn.wav
+mvm_coaltown_adv_operation_doomsday	mvmthemes/KingSteelpound_Spawn.mp3	mvmthemes/Steelpound_Spawn.mp3
+mvm_coaltown_adv_operation_doomsday	mvmthemes/kingpoundtheme.mp3	music/mvm_start_last_wave.wav
+mvm_bigrock_adv_pressure_point	music/SergeantHardHitTheme.mp3	music/mvm_start_last_wave.wav
+mvm_rottenburg_adv_the_machine_complex	music/deathmachinextheme.mp3	music/mvm_start_last_wave.wav
+mvm_kelly_rc1b_adv_awakening	music/hl2_song9.mp3	music/mvm_start_last_wave.wav
+mvm_decoy_adv_the_shredders_wrath	music/mannshreddertheme.mp3	music/mvm_start_last_wave.wav
+mvm_mannhattan_adv_deity_dance	mvmthemes/NukerKingTheme.mp3	music/mvm_start_last_wave.wav
+mvm_mannhattan_adv_deity_dance	mvmthemes/DeityDanceFinalWaveTheme.mp3	music/mvm_start_last_wave.wav
+mvm_underworld_rc2_adv_demonic_dominance	demonicdominancehel_soulofcindercompressed3.mp3	music/mvm_start_last_wave.wav
+
+// Names with a typing mistake: the file is there under the right name
+mvm_bigrock_exp_scrap_metal	vo/mvm/mght/pyro_mvm_m_paincrticaldeath03.mp3	vo/mvm/mght/pyro_mvm_m_paincrticialdeath03.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_activatecharge03.wav	vo/heavy_activatecharge03.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_award08.wav	vo/heavy_award08.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_cartstaycloseoffense06.wav	vo/heavy_cartstaycloseoffense06.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_fairyprincess12.wav	vo/heavy_fairyprincess12.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_mvm_loot_godlike03.wav	vo/heavy_mvm_loot_godlike03.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_sandwichtaunt13.wav	vo/heavy_sandwichtaunt13.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_scram2012_falling01.wav	vo/heavy_scram2012_falling01.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_sf12_seeking02.wav	vo/heavy_sf12_seeking02.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_sf12_seeking03.wav	vo/heavy_sf12_seeking03.mp3
+mvm_decay_rc1_int_skull_scamper	vo/heavy_specialcompleted01.wav	vo/heavy_specialcompleted01.mp3
+pea_point_templates	vo/demoman_laughshort05.wav	vo/demoman_laughshort05.mp3
+pea_point_templates	vo/demoman_mvm_resurrect01.wav	vo/demoman_mvm_resurrect01.mp3
+pea_point_templates	vo/soldier_battlecry05.wav	vo/soldier_battlecry05.mp3
+pea_point_templates	vo/soldier_mvm_resurrect05.wav	vo/soldier_mvm_resurrect05.mp3
+pea_point_templates	vo/soldier_painsharp01.wav	vo/soldier_painsharp01.mp3
+pea_point_templates	vo/soldier_painsharp02.wav	vo/soldier_painsharp02.mp3
+pea_point_templates	vo/soldier_painsharp03.wav	vo/soldier_painsharp03.mp3
+pea_point_templates	vo/soldier_sf13_round_start02.wav	vo/soldier_sf13_round_start02.mp3
+mvm_ghost_town_adv_horrorsome_happenings	tf\models\props_coalmines\wood_fence_short_64.mdl	models\props_coalmines\wood_fence_short_64.mdl
+mvm_kelly_rc1b_adv_crop_circles	models/props_invasion/skybox/mothership_probed.mdl	models/props_teaser/saucer.mdl
+
+// Robot lists: files that never came with the mission and that it does not use, or that have another name
+mvm_bigrock_int_data_flow	robots_custom.pop	-
+mvm_decoy_int_download	robot_chaos.pop	-
+mvm_decoy_exp_slaughterhouse	racer_scout.pop	-
+mvm_snowbite_a4_adv_10daymission	robot_snowbite.pop	-
+mvm_rocketfactory_a1_int_rocketdefence	rocketfactory_giants_gatebot_Template.pop	-
+mvm_legerdemain_a6e_adv_midnight_patrol	robot_tank_ghost_move.pop	-
+mvm_legerdemain_a6e_adv_midnight_patrol	TankGhostMove	-
+mvm_coaltown_adv_metalslug	robot_standard	robot_standard.pop
+mvm_canyonpush_b1b_adv_advanced2	robot_canyonpush.pop	robot_derelict.pop
+mvm_canyonpush_b1b_adv_advanced2	T_TFBot_Chief_Soldier_noHUD	T_TFBot_Chief_Soldier
+
+// Robots whose template no file defines: they joined with no class and no weapons
+mvm_mannworks_adv_meltdown	T_TFBot_Hookshot	T_TFBot_Hooskshot
+mvm_mannworks_adv_meltdown	T_TFBot_Soldier_Extended_Conch	T_TFBot_Soldier_Extended_Concheror
+mvm_rottenburg_adv_financial_ruin	Template T_TFBot_Demo_Detonate	Class Demoman
+mvm_itemtest_v1_adv_anxiety	Template Template	Template
+mvm_rottenburg_adv_the_swarm	T_TFBot_D_I_L_1	T_TFBot_Giant_Soldier
+mvm_rottenburg_adv_the_swarm	T_TFBot_D_I_L_2	T_TFBot_Giant_Demoman
+mvm_rottenburg_adv_the_swarm	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
+mvm_rottenburg_int_robot_horde	T_TFBot_D_I_L_1	T_TFBot_Giant_Soldier
+mvm_rottenburg_int_robot_horde	T_TFBot_D_I_L_2	T_TFBot_Giant_Demoman
+mvm_rottenburg_int_robot_horde	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
+mvm_rottenburg_int_giant_grinder_redux	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
+mvm_rottenburg_adv_robot_attack_movement	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
+mvm_mannworks_nor_mecha_duel	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons

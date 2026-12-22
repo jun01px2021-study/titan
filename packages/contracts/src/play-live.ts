@@ -53,8 +53,6 @@ export interface PlayLiveGoal extends CommunityWeek {
 	reward: string;
 	/** That reward as an item; left out when the catalog lacks it. */
 	rewardItem?: PlayLiveRewardItem | null;
-	/** What the better places get on top; only in a week that pays by place. */
-	rewardTop?: string | null;
 }
 
 /** `GET /api/play/live`. */
@@ -73,8 +71,6 @@ export interface PlayLiveMe {
 	goalPoints: number;
 	/** Place among the goal's contributors, null at 0 points. */
 	goalRank: number | null;
-	/** What that place earns; only in a week that pays by place (#1406). */
-	goalReward?: string | null;
 	/** Damage on the awake legend (0 without any, or with no legend awake). */
 	legendDamage: number;
 	/** Place on that legend's damage board, null without damage. */
@@ -128,8 +124,6 @@ const playLiveGoalSchema = z.object({
 		})
 		.nullable()
 		.optional(),
-	rewardsByPlace: z.boolean().optional(),
-	rewardTop: z.string().nullable().optional(),
 	startedAt: z.string(),
 	status: z.enum(["active", "completed"]),
 	topContributors: z.array(
@@ -150,7 +144,6 @@ export const playLiveSchema: z.ZodType<PlayLive> = z.object({
 export const playLiveMeSchema: z.ZodType<PlayLiveMe> = z.object({
 	goalPoints: z.number(),
 	goalRank: z.number().nullable(),
-	goalReward: z.string().nullable().optional(),
 	legendDamage: z.number(),
 	legendRank: z.number().nullable(),
 });

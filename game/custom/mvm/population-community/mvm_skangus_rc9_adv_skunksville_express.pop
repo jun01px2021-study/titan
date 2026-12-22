@@ -241,7 +241,7 @@ WaveSchedule
 			Class Demoman
 			Skill Expert
 			Health 1350
-			ClassIcon demo_skullcutter_lite
+			ClassIcon demoknight_skullcutter_lite
 			Name "Heavy Axe Knight"
 			Item "The Scotsman's Skullcutter"
 			Item "The Pure Tin Capotain"

@@ -178,7 +178,7 @@ Templates
             Class Pyro
             Name "Grapple Minelayer"
             Skill Expert
-            ClassIcon heavy_spirit
+            ClassIcon pyro_manmelter
             Health 500
 
             Item "The Third Degree"

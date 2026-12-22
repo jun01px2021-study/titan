@@ -4,21 +4,16 @@
 #   core, mode-mvm the published launcher packs (and their FastDL copies)
 #   potato-memes   potato-memes/content.txt, on FastDL for the maps that use it
 #   map            packed inside the bsp of every map whose missions name it
-#   fastdl         mode-mvm-additions.txt: on FastDL (content-20261221-mvm-icons), in mode-mvm from its next build
+#   fastdl         mode-mvm-additions.txt: on FastDL, in mode-mvm from its next build
 #   missing: <why> no known source; the mission shows a blank icon or plays no sound there
 # Written by scripts/game/mvm-assets-gen.ts; scripts/game/mvm-assets.test.ts fails when a mission names a file
 # this list lacks.
 materials/hud/leaderboard_class_2c_idiot_1.vmt	core
 materials/hud/leaderboard_class_2c_idiot_2.vmt	core
-materials/hud/leaderboard_class__*^^@_-(87^=_.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_a_major_crits.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_aaaaaaaaaaaaaaaaaaaaaaa.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_abcdefghijklmnopqrstuvwxyz.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_aeon_bomb_extra.vmt	map
 materials/hud/leaderboard_class_aeon_oceanlevel_height_1.vmt	map
 materials/hud/leaderboard_class_aeon_oceanlevel_height_2.vmt	map
 materials/hud/leaderboard_class_aeon_oceanlevel_height_3.vmt	map
-materials/hud/leaderboard_class_aeon_oceanlevel_lower.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_airpodshotty.vmt	potato-memes
 materials/hud/leaderboard_class_amogus.vmt	potato-memes
 materials/hud/leaderboard_class_among_wedding.vmt	potato-memes
@@ -89,11 +84,9 @@ materials/hud/leaderboard_class_boss_yetimachine.vmt	core
 materials/hud/leaderboard_class_brickhead.vmt	core
 materials/hud/leaderboard_class_buckethead.vmt	core
 materials/hud/leaderboard_class_buckethead_zombie.vmt	mode-mvm
-materials/hud/leaderboard_class_buff_cdirk.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_burger.vmt	potato-memes
 materials/hud/leaderboard_class_burger_king.vmt	potato-memes
 materials/hud/leaderboard_class_bus_lite.vmt	potato-memes
-materials/hud/leaderboard_class_cant_tell_who_i_am_haha.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_canyonpushlogic.vmt	map
 materials/hud/leaderboard_class_captainsanta.vmt	map
 materials/hud/leaderboard_class_cash.vmt	core
@@ -114,16 +107,13 @@ materials/hud/leaderboard_class_civilian.vmt	mode-mvm
 materials/hud/leaderboard_class_conch.vmt	core
 materials/hud/leaderboard_class_conehead.vmt	core
 materials/hud/leaderboard_class_conehead_zombie.vmt	mode-mvm
-materials/hud/leaderboard_class_counter_strike_source_dumbass.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_coveryourselfinoil.vmt	potato-memes
 materials/hud/leaderboard_class_crazyd.vmt	core
-materials/hud/leaderboard_class_creativity_has_its_limits.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_creeper.vmt	core
 materials/hud/leaderboard_class_creeper_charged.vmt	map
 materials/hud/leaderboard_class_crewmate_blue.vmt	potato-memes
 materials/hud/leaderboard_class_crystal.vmt	map
 materials/hud/leaderboard_class_dababy_car.vmt	potato-memes
-materials/hud/leaderboard_class_daddy.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_dangerous_robot.vmt	core
 materials/hud/leaderboard_class_dante.vmt	potato-memes
 materials/hud/leaderboard_class_demo.vmt	stock
@@ -236,7 +226,6 @@ materials/hud/leaderboard_class_demo_scotch.vmt	mode-mvm
 materials/hud/leaderboard_class_demo_single.vmt	core
 materials/hud/leaderboard_class_demo_skullcutter.vmt	core
 materials/hud/leaderboard_class_demo_skullcutter_giant.vmt	core
-materials/hud/leaderboard_class_demo_skullcutter_lite.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_demo_spammer.vmt	core
 materials/hud/leaderboard_class_demo_spammer_giant.vmt	core
 materials/hud/leaderboard_class_demo_spammer_hyper.vmt	fastdl
@@ -291,7 +280,6 @@ materials/hud/leaderboard_class_demoknight_throw.vmt	core
 materials/hud/leaderboard_class_demoknight_two.vmt	core
 materials/hud/leaderboard_class_demoknight_yaki_darknut.vmt	map
 materials/hud/leaderboard_class_demoknight_yaki_darknut_giant.vmt	map
-materials/hud/leaderboard_class_demoman.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_demoman_black_knight.vmt	potato-memes
 materials/hud/leaderboard_class_demoman_boss_infinite_burst.vmt	core
 materials/hud/leaderboard_class_demoman_charger_giant.vmt	core
@@ -343,9 +331,7 @@ materials/hud/leaderboard_class_engineer_shortcircuit.vmt	core
 materials/hud/leaderboard_class_engineer_shortcircuit_lite.vmt	core
 materials/hud/leaderboard_class_engineer_telein.vmt	mode-mvm
 materials/hud/leaderboard_class_engineer_widowmaker_nys.vmt	mode-mvm
-materials/hud/leaderboard_class_error_tree_crash.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_faceit.vmt	potato-memes
-materials/hud/leaderboard_class_fak_u.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_fatman.vmt	potato-memes
 materials/hud/leaderboard_class_flag_zombie.vmt	mode-mvm
 materials/hud/leaderboard_class_flare_heal_loss.vmt	core
@@ -358,7 +344,6 @@ materials/hud/leaderboard_class_fortnitecard.vmt	potato-memes
 materials/hud/leaderboard_class_gaben.vmt	map
 materials/hud/leaderboard_class_garg.vmt	core
 materials/hud/leaderboard_class_gargantuar.vmt	mode-mvm
-materials/hud/leaderboard_class_get_rekt.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_ghast.vmt	map
 materials/hud/leaderboard_class_giftbot_generic.vmt	map
 materials/hud/leaderboard_class_glitch_engineer.vmt	potato-memes
@@ -449,7 +434,6 @@ materials/hud/leaderboard_class_heavy_deflector_healonkill_hyper.vmt	fastdl
 materials/hud/leaderboard_class_heavy_deflector_healonkill_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_heavy_deflector_healonkill_normal.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_heater.vmt	core
-materials/hud/leaderboard_class_heavy_deflector_kritonkill.vmt	map
 materials/hud/leaderboard_class_heavy_deflector_normal.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_push.vmt	stock
 materials/hud/leaderboard_class_heavy_deflector_push_giant.vmt	core
@@ -483,7 +467,6 @@ materials/hud/leaderboard_class_heavy_gengar.vmt	potato-memes
 materials/hud/leaderboard_class_heavy_giant.vmt	stock
 materials/hud/leaderboard_class_heavy_giant_accurate.vmt	core
 materials/hud/leaderboard_class_heavy_giant_firesprayer.vmt	core
-materials/hud/leaderboard_class_heavy_giant_scallops_mix.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_heavy_goliath.vmt	core
 materials/hud/leaderboard_class_heavy_grapple.vmt	core
 materials/hud/leaderboard_class_heavy_grapple_giant.vmt	core
@@ -539,7 +522,6 @@ materials/hud/leaderboard_class_heavy_pierce_giant.vmt	map
 materials/hud/leaderboard_class_heavy_posh.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_psychic_giant.vmt	core
 materials/hud/leaderboard_class_heavy_rainy.vmt	core
-materials/hud/leaderboard_class_heavy_rifle.vmt	map
 materials/hud/leaderboard_class_heavy_robosandvich_nys.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_rocket.vmt	core
 materials/hud/leaderboard_class_heavy_rocket_giant.vmt	core
@@ -571,7 +553,6 @@ materials/hud/leaderboard_class_heavy_shotgun_scatterblast.vmt	core
 materials/hud/leaderboard_class_heavy_shotgun_tank.vmt	core
 materials/hud/leaderboard_class_heavy_shotgun_tree.vmt	core
 materials/hud/leaderboard_class_heavy_spammer.vmt	core
-materials/hud/leaderboard_class_heavy_spirit.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_heavy_stat_clock.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_steelfist.vmt	stock
 materials/hud/leaderboard_class_heavy_steelfist_armored.vmt	core
@@ -627,10 +608,7 @@ materials/hud/leaderboard_class_hellmet_nail.vmt	core
 materials/hud/leaderboard_class_hellmet_nail_crit.vmt	core
 materials/hud/leaderboard_class_hellmet_nail_giant.vmt	core
 materials/hud/leaderboard_class_hellmet_zap.vmt	core
-materials/hud/leaderboard_class_herple_is_cute.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_hhhhhhhhhhhhhhhhhh.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_hydrogen.vmt	core
-materials/hud/leaderboard_class_i_swear_if_you_have_the_gas_passer_i'm_gonna_murder_you.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_idg_bomb_sentry.vmt	core
 materials/hud/leaderboard_class_idg_bomb_shield.vmt	core
 materials/hud/leaderboard_class_idg_bomb_temp.vmt	core
@@ -660,7 +638,6 @@ materials/hud/leaderboard_class_idg_zed_patriarchrocket.vmt	core
 materials/hud/leaderboard_class_idg_zed_rioter.vmt	core
 materials/hud/leaderboard_class_idg_zed_siren.vmt	core
 materials/hud/leaderboard_class_idg_zed_teslahusk.vmt	core
-materials/hud/leaderboard_class_if_u_see_this_u_stupid.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_igniterpyro.vmt	core
 materials/hud/leaderboard_class_imp.vmt	mode-mvm
 materials/hud/leaderboard_class_impostor_ace.vmt	core
@@ -673,11 +650,9 @@ materials/hud/leaderboard_class_impostor_sevie.vmt	core
 materials/hud/leaderboard_class_impostor_thunder.vmt	core
 materials/hud/leaderboard_class_impostor_warboss.vmt	core
 materials/hud/leaderboard_class_impostor_werbad.vmt	core
-materials/hud/leaderboard_class_intentional_error.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_iron_golem.vmt	map
 materials/hud/leaderboard_class_itsgettinglouder.vmt	potato-memes
 materials/hud/leaderboard_class_ittoem.vmt	core
-materials/hud/leaderboard_class_ive_run_out_of_ideas.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_jackinbox.vmt	core
 materials/hud/leaderboard_class_jaka_peppered.vmt	core
 materials/hud/leaderboard_class_jerma_thick.vmt	potato-memes
@@ -688,7 +663,6 @@ materials/hud/leaderboard_class_jesteracle.vmt	core
 materials/hud/leaderboard_class_joker.vmt	core
 materials/hud/leaderboard_class_joker_g.vmt	core
 materials/hud/leaderboard_class_jontron.vmt	potato-memes
-materials/hud/leaderboard_class_kawaii_buster.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_kfc.vmt	potato-memes
 materials/hud/leaderboard_class_killachine_rampage.vmt	core
 materials/hud/leaderboard_class_king_buster.vmt	core
@@ -701,14 +675,11 @@ materials/hud/leaderboard_class_lego4.vmt	core
 materials/hud/leaderboard_class_lego_giant.vmt	core
 materials/hud/leaderboard_class_legs.vmt	potato-memes
 materials/hud/leaderboard_class_lochdemo.vmt	core
-materials/hud/leaderboard_class_lol.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_machete_lite.vmt	potato-memes
 materials/hud/leaderboard_class_magma_cube.vmt	map
 materials/hud/leaderboard_class_magma_cube_giant.vmt	map
 materials/hud/leaderboard_class_magma_cube_support.vmt	map
 materials/hud/leaderboard_class_max_stirner.vmt	potato-memes
-materials/hud/leaderboard_class_maybe.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_maybe_install_css.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_mcalex.vmt	potato-memes
 materials/hud/leaderboard_class_mcaxe.vmt	core
 materials/hud/leaderboard_class_mcblaze.vmt	core
@@ -763,7 +734,6 @@ materials/hud/leaderboard_class_medic_infpop.vmt	core
 materials/hud/leaderboard_class_medic_infpop_scallops_blue.vmt	map
 materials/hud/leaderboard_class_medic_jug_amputator.vmt	core
 materials/hud/leaderboard_class_medic_jug_ubersaw_bleed.vmt	core
-materials/hud/leaderboard_class_medic_krits.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_medic_kritz.vmt	core
 materials/hud/leaderboard_class_medic_kritz2.vmt	core
 materials/hud/leaderboard_class_medic_kritz_armored.vmt	core
@@ -840,7 +810,6 @@ materials/hud/leaderboard_class_medic_vac_trio_nys.vmt	core
 materials/hud/leaderboard_class_medic_vac_trio_nys_giant.vmt	core
 materials/hud/leaderboard_class_medic_vac_trio_nys_scallops_blue.vmt	map
 materials/hud/leaderboard_class_medshield.vmt	core
-materials/hud/leaderboard_class_memorial_for_the_removed_jk_lol_squadrons.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_menacing_ap2.vmt	core
 materials/hud/leaderboard_class_menacing_ap2_giant.vmt	core
 materials/hud/leaderboard_class_merasmus.vmt	map
@@ -854,14 +823,7 @@ materials/hud/leaderboard_class_muddy_boss.vmt	map
 materials/hud/leaderboard_class_multiplebombs.vmt	core
 materials/hud/leaderboard_class_newbe_reaper.vmt	fastdl
 materials/hud/leaderboard_class_newspaper.vmt	core
-materials/hud/leaderboard_class_no.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_not_to_worry.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_nothing.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_nuke_animate.vmt	core
-materials/hud/leaderboard_class_nuts.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_o_hell_nah.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_o_hell_yea.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_obamacare.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_orb.vmt	potato-memes
 materials/hud/leaderboard_class_paintrain_lite.vmt	potato-memes
 materials/hud/leaderboard_class_pan_lite.vmt	fastdl
@@ -877,7 +839,6 @@ materials/hud/leaderboard_class_pda_sniper6.vmt	potato-memes
 materials/hud/leaderboard_class_pillager.vmt	map
 materials/hud/leaderboard_class_pogo.vmt	core
 materials/hud/leaderboard_class_ponderer.vmt	potato-memes
-materials/hud/leaderboard_class_possibly.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_potion_trap_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_poweredshaggy.vmt	core
 materials/hud/leaderboard_class_puff_demoman.vmt	core
@@ -972,7 +933,6 @@ materials/hud/leaderboard_class_pyro_gaspasser_tind_giant.vmt	map
 materials/hud/leaderboard_class_pyro_gastog_blu.vmt	core
 materials/hud/leaderboard_class_pyro_gastog_slow.vmt	fastdl
 materials/hud/leaderboard_class_pyro_giant.vmt	stock
-materials/hud/leaderboard_class_pyro_giant_crit.vmt	map
 materials/hud/leaderboard_class_pyro_hammer_bro.vmt	potato-memes
 materials/hud/leaderboard_class_pyro_hat.vmt	core
 materials/hud/leaderboard_class_pyro_heal.vmt	core
@@ -1024,7 +984,6 @@ materials/hud/leaderboard_class_pyro_riseupbro_giant.vmt	core
 materials/hud/leaderboard_class_pyro_scallops_blue.vmt	map
 materials/hud/leaderboard_class_pyro_scallops_mix.vmt	map
 materials/hud/leaderboard_class_pyro_scallops_red.vmt	map
-materials/hud/leaderboard_class_pyro_science.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_pyro_scorch.vmt	core
 materials/hud/leaderboard_class_pyro_scorch_giant.vmt	core
 materials/hud/leaderboard_class_pyro_scorch_nuke.vmt	core
@@ -1051,7 +1010,6 @@ materials/hud/leaderboard_class_red2_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_red_lite.vmt	potato-memes
 materials/hud/leaderboard_class_retinazer.vmt	potato-memes
 materials/hud/leaderboard_class_retinazer2.vmt	potato-memes
-materials/hud/leaderboard_class_right_now_i_cant_think_of_anything_but_the_huge_w2_spies.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_robo_special_highthreat.vmt	core
 materials/hud/leaderboard_class_sage.vmt	potato-memes
 materials/hud/leaderboard_class_sage_pyro.vmt	potato-memes
@@ -1122,7 +1080,6 @@ materials/hud/leaderboard_class_scout_cola_nys.vmt	core
 materials/hud/leaderboard_class_scout_colafueled_giant.vmt	core
 materials/hud/leaderboard_class_scout_crit.vmt	core
 materials/hud/leaderboard_class_scout_d.vmt	stock
-materials/hud/leaderboard_class_scout_error_crinitus.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_scout_executioner.vmt	core
 materials/hud/leaderboard_class_scout_fan.vmt	stock
 materials/hud/leaderboard_class_scout_fan_armored.vmt	core
@@ -1223,14 +1180,12 @@ materials/hud/leaderboard_class_scout_publicenemy_hyper.vmt	fastdl
 materials/hud/leaderboard_class_scout_publicenemy_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_scout_publicenemy_push.vmt	core
 materials/hud/leaderboard_class_scout_publicenemy_push_giant.vmt	core
-materials/hud/leaderboard_class_scout_racer.vmt	map
 materials/hud/leaderboard_class_scout_rapidfire.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_rocket.vmt	core
 materials/hud/leaderboard_class_scout_rosalina.vmt	potato-memes
 materials/hud/leaderboard_class_scout_scallops_blue.vmt	map
 materials/hud/leaderboard_class_scout_scallops_mix.vmt	map
 materials/hud/leaderboard_class_scout_scallops_red.vmt	map
-materials/hud/leaderboard_class_scout_scattershot.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_scout_shortstop.vmt	stock
 materials/hud/leaderboard_class_scout_shortstop_crit.vmt	core
 materials/hud/leaderboard_class_scout_shortstop_giant.vmt	core
@@ -1375,6 +1330,7 @@ materials/hud/leaderboard_class_sniper_bow_giant.vmt	core
 materials/hud/leaderboard_class_sniper_bow_hat.vmt	core
 materials/hud/leaderboard_class_sniper_bow_hyper.vmt	fastdl
 materials/hud/leaderboard_class_sniper_bow_ignite.vmt	core
+materials/hud/leaderboard_class_sniper_bow_ignite_giant.vmt	core
 materials/hud/leaderboard_class_sniper_bow_multi.vmt	stock
 materials/hud/leaderboard_class_sniper_bow_multi_crit.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_bow_multi_fire_yoovy.vmt	mode-mvm
@@ -1438,7 +1394,6 @@ materials/hud/leaderboard_class_sniper_smg_stun.vmt	core
 materials/hud/leaderboard_class_sniper_smg_tind.vmt	core
 materials/hud/leaderboard_class_sniper_smg_tind_giant.vmt	core
 materials/hud/leaderboard_class_sniper_stop.vmt	map
-materials/hud/leaderboard_class_sniper_sydney_sleeper.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_sniper_sydneysleeper.vmt	stock
 materials/hud/leaderboard_class_sniper_sydneysleeper_bleed.vmt	fastdl
 materials/hud/leaderboard_class_sniper_sydneysleeper_headshot.vmt	fastdl
@@ -1447,7 +1402,6 @@ materials/hud/leaderboard_class_sniper_terrorist.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_titanium.vmt	core
 materials/hud/leaderboard_class_sniper_tree.vmt	core
 materials/hud/leaderboard_class_sniper_upgraded.vmt	mode-mvm
-materials/hud/leaderboard_class_so_how_are_you_today.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_soldier.vmt	stock
 materials/hud/leaderboard_class_soldier_abomination_peppered.vmt	core
 materials/hud/leaderboard_class_soldier_airstrike.vmt	core
@@ -1460,7 +1414,6 @@ materials/hud/leaderboard_class_soldier_airstrike_para_hyper.vmt	fastdl
 materials/hud/leaderboard_class_soldier_ambush.vmt	core
 materials/hud/leaderboard_class_soldier_ambush_giant.vmt	core
 materials/hud/leaderboard_class_soldier_and_demo.vmt	mode-mvm
-materials/hud/leaderboard_class_soldier_ares.vmt	core
 materials/hud/leaderboard_class_soldier_armored_backup_scallops_blue.vmt	map
 materials/hud/leaderboard_class_soldier_armored_conch.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_armored_conch_scallops_blue.vmt	map
@@ -1586,9 +1539,7 @@ materials/hud/leaderboard_class_soldier_cockswain.vmt	core
 materials/hud/leaderboard_class_soldier_conch.vmt	stock
 materials/hud/leaderboard_class_soldier_conch_blackbox.vmt	core
 materials/hud/leaderboard_class_soldier_conch_burstfire.vmt	core
-materials/hud/leaderboard_class_soldier_conch_crit.vmt	map
 materials/hud/leaderboard_class_soldier_conch_giant.vmt	stock
-materials/hud/leaderboard_class_soldier_conch_giant_crit.vmt	map
 materials/hud/leaderboard_class_soldier_conch_hat.vmt	core
 materials/hud/leaderboard_class_soldier_conch_only.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_conch_scallops_blue.vmt	map
@@ -1765,7 +1716,6 @@ materials/hud/leaderboard_class_soldier_titanium_conch.vmt	core
 materials/hud/leaderboard_class_soldier_touhou_hijack.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_turborocket.vmt	core
 materials/hud/leaderboard_class_soldier_upgraded.vmt	core
-materials/hud/leaderboard_class_soldier_warlord.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_sonic_logo_blue.vmt	potato-memes
 materials/hud/leaderboard_class_spacesoldier.vmt	core
 materials/hud/leaderboard_class_spammer.vmt	mode-mvm
@@ -1807,7 +1757,6 @@ materials/hud/leaderboard_class_spy_tree.vmt	core
 materials/hud/leaderboard_class_spy_yer_tind.vmt	map
 materials/hud/leaderboard_class_spycrab_seel.vmt	potato-memes
 materials/hud/leaderboard_class_stonksguy.vmt	potato-memes
-materials/hud/leaderboard_class_stop_looking_at_the_console.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_sun.vmt	map
 materials/hud/leaderboard_class_supersticky.vmt	core
 materials/hud/leaderboard_class_sussy_ass.vmt	potato-memes
@@ -1827,12 +1776,7 @@ materials/hud/leaderboard_class_tf2.vmt	core
 materials/hud/leaderboard_class_tf2_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_thanos_heavy_thanos_heavy.vmt	core
 materials/hud/leaderboard_class_the_rlgl_girl.vmt	potato-memes
-materials/hud/leaderboard_class_the_shrek_rap_was_made_by_dreamworks_and_its_sad.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_there_may_be_1337_bosses_;).vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_this_is_a_waste_of_my_time.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_this_is_literally_ninjas_face.vmt	potato-memes
-materials/hud/leaderboard_class_this_is_on_purpose.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_this_may_be_just_a_randomchoice_army.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_timer_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_trans_flag.vmt	potato-memes
 materials/hud/leaderboard_class_trash_meme.vmt	core
@@ -1887,9 +1831,6 @@ materials/hud/leaderboard_class_wheelofdoom_jarate.vmt	core
 materials/hud/leaderboard_class_wheelofdoom_superspeed.vmt	core
 materials/hud/leaderboard_class_wheelofdoom_uber.vmt	core
 materials/hud/leaderboard_class_wheelofdoom_whammy.vmt	core
-materials/hud/leaderboard_class_when_do_i_get_to_die.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_why.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_why_did_i_spend_time_on_this.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_witch.vmt	map
 materials/hud/leaderboard_class_witch_giant.vmt	map
 materials/hud/leaderboard_class_wither_skeleton.vmt	core
@@ -1897,11 +1838,6 @@ materials/hud/leaderboard_class_wither_skeleton_giant.vmt	core
 materials/hud/leaderboard_class_wolf.vmt	map
 materials/hud/leaderboard_class_wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.vmt	mode-mvm
 materials/hud/leaderboard_class_xxxspyxxx.vmt	core
-materials/hud/leaderboard_class_yeetum.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_yes.vmt	missing: a joke icon of What Have I Done, never released as a file
-materials/hud/leaderboard_class_you_are_not_missing_files.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_you_can_start_already.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_you_will_always_win_this_wave.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_youknowi.vmt	core
 materials/hud/leaderboard_class_zombie.vmt	core
 materials/hud/leaderboard_class_zombie_giant.vmt	core
@@ -1914,7 +1850,6 @@ models/bots/boss_bot/boss_blimp.mdl	mode-mvm
 models/bots/boss_bot/boss_blimp_damage1.mdl	mode-mvm
 models/bots/boss_bot/boss_blimp_damage2.mdl	mode-mvm
 models/bots/boss_bot/boss_blimp_damage3.mdl	mode-mvm
-models/bots/boss_bot/boss_blimp_damage_explode.mdl	missing: not in TF2, a pack, the map or a known source
 models/bots/boss_bot/boss_blimp_explode.mdl	mode-mvm
 models/bots/boss_bot/boss_tank.mdl	stock
 models/bots/boss_bot/boss_tank_color.mdl	mode-mvm
@@ -2186,7 +2121,6 @@ sound/ambient/spacebase/spacebase_rumble_03.wav	stock
 sound/ambient_mp3/medieval_thunder4.mp3	stock
 sound/beautiful_one_day.wav	potato-memes
 sound/big_arms_boss_v2.wav	potato-memes
-sound/blitzkrieg_upgrade.mp3	missing: not in TF2, a pack, the map or a known source
 sound/bogos_big_shot.mp3	potato-memes
 sound/bogos_binted2.mp3	potato-memes
 sound/bogos_juggernaut_outro.mp3	potato-memes
@@ -2202,9 +2136,6 @@ sound/crin_ss_fortnitecard2.mp3	potato-memes
 sound/crin_ss_wave1_cyberpunk2077_spoiler.mp3	potato-memes
 sound/crin_ss_wave1_trollsong.mp3	potato-memes
 sound/crin_ss_wave2_stonks.mp3	potato-memes
-sound/crin_ss_wave3_airpodshotty.mp3	missing: not in TF2, a pack, the map or a known source
-sound/crin_ss_wave3_amogus.mp3	missing: not in TF2, a pack, the map or a known source
-sound/crin_ss_wave3_intro_asscancer.mp3	missing: not in TF2, a pack, the map or a known source
 sound/crin_ss_wave3_real_grubhub.mp3	potato-memes
 sound/crin_ss_wave3_real_kroger.mp3	potato-memes
 sound/crin_ss_wave3_we_are_tired_of_among_us.mp3	potato-memes
@@ -2277,7 +2208,7 @@ sound/items/taunts/badpipes/badpipes4.mp3	stock
 sound/items/taunts/badpipes/badpipes5.mp3	stock
 sound/killachinerampagetheme.mp3	core
 sound/love-colored_master_spark.wav	potato-memes
-sound/madness/rocketrain.mp3	missing: not in TF2, a pack, the map or a known source
+sound/madness/rocketrain.mp3	fastdl
 sound/mashed/brainiacmaniac.mp3	core
 sound/mashed/cbt_auegh.mp3	core
 sound/mashed/cbt_battlefield.mp3	core
@@ -2462,9 +2393,7 @@ sound/music/mvm_start_mid_wave.wav	stock
 sound/music/mvm_start_tank_wave.wav	stock
 sound/music/stingers/hl1_stinger_song7.mp3	stock
 sound/mvm/ambient_mp3/mvm_siren.mp3	stock
-sound/mvm/boss_dead.mp3	missing: not in TF2, a pack, the map or a known source
 sound/mvm/giant_common/giant_common_explodes_02.wav	stock
-sound/mvm/giant_heavy/giant_heavy_entrance.mp3	missing: not in TF2, a pack, the map or a known source
 sound/mvm/giant_heavy/giant_heavy_entrance.wav	stock
 sound/mvm/giant_soldier/giant_soldier_explode.wav	stock
 sound/mvm/giant_soldier/giant_soldier_step01.wav	stock
@@ -2479,6 +2408,7 @@ sound/mvm/mvm_tank_horn.wav	stock
 sound/mvm/mvm_tank_start.wav	stock
 sound/mvm/mvm_tele_activate.wav	stock
 sound/mvm/mvm_tele_deliver.wav	stock
+sound/mvm/mvm_used_powerup.wav	stock
 sound/mvm/mvm_warning.wav	stock
 sound/mvm_defuck/ballwave/end_6.wav	potato-memes
 sound/mvm_defuck/ballwave/scout_1.wav	potato-memes
@@ -2489,7 +2419,6 @@ sound/mvm_defuck/ballwave/scout_5.wav	potato-memes
 sound/mvm_defuck/memes/eas-alarm.wav	potato-memes
 sound/mvm_radio/jakamoan.mp3	map
 sound/mvm_radio/pufferfish.mp3	core
-sound/mvm_tank_start.wav	missing: not in TF2, a pack, the map or a known source
 sound/mvmthemes/annihilator_summon.wav	core
 sound/mvmthemes/annihilatorfight.mp3	core
 sound/mvmthemes/beast_summon.wav	core
@@ -2559,7 +2488,6 @@ sound/soda_w5end.mp3	potato-memes
 sound/speen.wav	mode-mvm
 sound/syrup_sounds/military_is_crab.wav	potato-memes
 sound/taank.wav	core
-sound/thanos_spawn.mp3	missing: not in TF2, a pack, the map or a known source
 sound/ui/gamestartup15.mp3	stock
 sound/ui/gamestartup16.mp3	stock
 sound/ui/gamestartup18.mp3	stock
@@ -2653,8 +2581,6 @@ sound/vo/mvm/mght/demoman_mvm_m_specialcompleted07.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_specialcompleted09.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_specialcompleted11.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_specialcompleted12.mp3	stock
-sound/vo/mvm/mght/demoman_mvm_m_taunts04.mp3	missing: not in TF2, a pack, the map or a known source
-sound/vo/mvm/mght/demoman_mvm_m_taunts05.mp3	missing: not in TF2, a pack, the map or a known source
 sound/vo/mvm/mght/heavy_mvm_m_autocappedintelligence02.mp3	stock
 sound/vo/mvm/mght/heavy_mvm_m_autocappedintelligence03.mp3	stock
 sound/vo/mvm/mght/heavy_mvm_m_award03.mp3	stock
@@ -2681,7 +2607,6 @@ sound/vo/mvm/mght/heavy_mvm_m_revenge14.mp3	stock
 sound/vo/mvm/mght/heavy_mvm_m_specialcompleted03.mp3	stock
 sound/vo/mvm/mght/heavy_mvm_m_specialcompleted11.mp3	stock
 sound/vo/mvm/mght/heavy_mvm_m_specialweapon05.mp3	stock
-sound/vo/mvm/mght/pryo_mvm_m_laugh_addl04.mp3	missing: not in TF2, a pack, the map or a known source
 sound/vo/mvm/mght/pyro_mvm_m_autocappedintelligence01.mp3	stock
 sound/vo/mvm/mght/pyro_mvm_m_autodejectedtie01.mp3	stock
 sound/vo/mvm/mght/pyro_mvm_m_battlecry01.mp3	stock
@@ -2721,8 +2646,9 @@ sound/vo/mvm/mght/soldier_mvm_m_paincrticialdeath04.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_pickaxetaunt01.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_specialcompleted01.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_specialcompleted04.mp3	stock
-sound/vo/mvm/mght/soldier_mvm_m_taunts18.mp3	missing: not in TF2, a pack, the map or a known source
 sound/vo/mvm/mght/taunts/demoman_mvm_m_taunts03.mp3	stock
+sound/vo/mvm/mght/taunts/demoman_mvm_m_taunts04.mp3	stock
+sound/vo/mvm/mght/taunts/demoman_mvm_m_taunts05.mp3	stock
 sound/vo/mvm/mght/taunts/demoman_mvm_m_taunts06.mp3	stock
 sound/vo/mvm/mght/taunts/demoman_mvm_m_taunts07.mp3	stock
 sound/vo/mvm/mght/taunts/demoman_mvm_m_taunts09.mp3	stock
@@ -2789,12 +2715,11 @@ sound/vo/mvm/norm/medic_mvm_jeers03.mp3	stock
 sound/vo/mvm/norm/medic_mvm_paincrticialdeath02.mp3	stock
 sound/vo/mvm/norm/medic_mvm_paincrticialdeath04.mp3	stock
 sound/vo/mvm/norm/medic_mvm_specialcompleted10.mp3	stock
-sound/vo/mvm/norm/medic_mvm_taunts07.mp3	missing: not in TF2, a pack, the map or a known source
 sound/vo/mvm/norm/pyro_mvm_autodejectedtie01.mp3	stock
 sound/vo/mvm/norm/pyro_mvm_battlecry02.mp3	stock
 sound/vo/mvm/norm/pyro_mvm_go01.mp3	stock
 sound/vo/mvm/norm/pyro_mvm_laughevil01.mp3	stock
-sound/vo/mvm/norm/pyro_mvm_negativevocalization02.mp3	missing: not in TF2, a pack, the map or a known source
+sound/vo/mvm/norm/pyro_mvm_negativevocalization01.mp3	stock
 sound/vo/mvm/norm/scout_mvm_meleedare01.mp3	stock
 sound/vo/mvm/norm/scout_mvm_meleedare02.mp3	stock
 sound/vo/mvm/norm/scout_mvm_meleedare03.mp3	stock
@@ -2826,7 +2751,6 @@ sound/vo/mvm/norm/soldier_mvm_robot14.mp3	stock
 sound/vo/mvm/norm/soldier_mvm_robot16.mp3	stock
 sound/vo/mvm/norm/spy_mvm_battlecry01.mp3	stock
 sound/vo/mvm/norm/spy_mvm_jeers03.mp3	stock
-sound/vo/mvm/norm/spy_mvm_taunts07.mp3	missing: not in TF2, a pack, the map or a known source
 sound/vo/mvm/norm/taunts/demoman_mvm_taunts05.mp3	stock
 sound/vo/mvm/norm/taunts/demoman_mvm_taunts13.mp3	stock
 sound/vo/mvm/norm/taunts/heavy_mvm_taunts02.mp3	stock
@@ -2839,6 +2763,7 @@ sound/vo/mvm/norm/taunts/heavy_mvm_taunts15.mp3	stock
 sound/vo/mvm/norm/taunts/heavy_mvm_taunts18.mp3	stock
 sound/vo/mvm/norm/taunts/heavy_mvm_taunts19.mp3	stock
 sound/vo/mvm/norm/taunts/medic_mvm_taunts06.mp3	stock
+sound/vo/mvm/norm/taunts/medic_mvm_taunts07.mp3	stock
 sound/vo/mvm/norm/taunts/medic_mvm_taunts13.mp3	stock
 sound/vo/mvm/norm/taunts/scout_mvm_taunts10.mp3	stock
 sound/vo/mvm/norm/taunts/sniper_mvm_taunts01.mp3	stock
@@ -2865,6 +2790,7 @@ sound/vo/mvm/norm/taunts/soldier_mvm_taunts03.mp3	stock
 sound/vo/mvm/norm/taunts/soldier_mvm_taunts04.mp3	stock
 sound/vo/mvm/norm/taunts/soldier_mvm_taunts15.mp3	stock
 sound/vo/mvm/norm/taunts/soldier_mvm_taunts17.mp3	stock
+sound/vo/mvm/norm/taunts/spy_mvm_taunts07.mp3	stock
 sound/vo/mvm_another_bomb02.mp3	stock
 sound/vo/mvm_another_bomb03.mp3	stock
 sound/vo/mvm_another_bomb07.mp3	stock
@@ -2885,7 +2811,7 @@ sound/vo/mvm_get_to_upgrade02.mp3	stock
 sound/vo/mvm_get_to_upgrade07.mp3	stock
 sound/vo/mvm_get_to_upgrade08.mp3	stock
 sound/vo/mvm_get_to_upgrade11.mp3	stock
-sound/vo/mvm_mann_up_mode01.wav	missing: not in TF2, a pack, the map or a known source
+sound/vo/mvm_mann_up_mode01.mp3	stock
 sound/vo/mvm_tank_alerts01.mp3	stock
 sound/vo/mvm_tank_alerts02.mp3	stock
 sound/vo/mvm_tank_alerts03.mp3	stock
@@ -2903,7 +2829,7 @@ sound/vo/soldier_item_birdhead_uber01.mp3	stock
 sound/vo/taunts/engineer_taunts05.mp3	stock
 sound/vo/taunts/medic_taunts07.mp3	stock
 sound/weapons/battalions_backup_blue.wav	stock
-sound/weapons/breadmonster/gloves/bm_gloves_scream01.wav	missing: not in TF2, a pack, the map or a known source
+sound/weapons/breadmonster/gloves/bm_gloves_scream_01.wav	stock
 sound/weapons/demo_charge_hit_flesh_range2.wav	stock
 sound/weapons/demo_charge_windup1.wav	stock
 sound/weapons/demo_charge_windup2.wav	stock

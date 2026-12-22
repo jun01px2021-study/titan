@@ -1,7 +1,59 @@
 population
 {
 	Templates
-	{      
+	{
+		// Used by missions, missing here before (titantf/titan#708)
+		T_TFGateBot_Giant_Sniper_Huntsman_Crit
+		{
+			ClassIcon	sniper_bow_ignite_giant
+			Health	3000
+			Name	"Giant Flame Bowman"
+			Class	Sniper
+			Skill	Expert
+			Attributes	AlwaysCrit
+			Attributes	MiniBoss
+			Item	"The Huntsman"
+			Item	"Spine-Chilling Skull"
+			ItemAttributes
+			{
+				ItemName	"The Huntsman"
+				"fire rate bonus" 0.5
+				"faster reload rate" 0.2
+				"attach particle effect" 13
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.6
+				"damage force reduction" 0.6
+				"airblast vulnerability multiplier" 0.6
+				"override footstep sound set" 7
+				"head scale" 0.8
+			}
+		}
+		T_TFBot_Giant_Demoman_Rapid
+		{
+			ClassIcon	demo_spammer_giant
+			Health	3800
+			Name	"Giant Rapid Fire Demoman"
+			Class	Demoman
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			Attributes	MiniBoss
+			ItemAttributes
+			{
+				ItemName	TF_WEAPON_GRENADELAUNCHER
+				"faster reload rate" -0.8
+				"fire rate bonus" 0.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.5
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier"	0.5
+				"override footstep sound set" 4
+			}
+		}
+      
 		// Scout
 
        	T_TFBot_Giant_Scout_Fast_Expert

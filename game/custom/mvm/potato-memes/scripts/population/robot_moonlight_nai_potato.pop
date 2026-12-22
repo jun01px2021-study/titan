@@ -930,7 +930,7 @@ WaveSchedule
         T_TFBot_Medic_Shield_Uber
 		{
 			Class Medic
-			ClassIcon medic_shield_uber_lite
+			ClassIcon medic_shield
 			Name "Shield Medic"
 			Skill Expert
 			Attributes IgnoreEnemies
@@ -1081,7 +1081,7 @@ WaveSchedule
         T_TFBot_Sniper_Huntsman_Spammer_Bleed
 		{
 			Class Sniper
-            ClassIcon sniper_bow_bleed_multi
+            ClassIcon sniper_bow_multi
             Name "Rapid Fire Bleeding Bowman"
             Health 1200
             Skill Hard
@@ -1191,7 +1191,7 @@ WaveSchedule
         T_TFBot_Spy_Dead_Ringer
         {
             Class Spy
-            ClassIcon spy_deadringer
+            ClassIcon spy
             Name "Dead Ringer Spy"
             Skill Easy
             Item "The Dead Ringer"
@@ -1450,7 +1450,7 @@ WaveSchedule
         T_TFBot_Giant_Soldier_Laser_Spammer
 		{
 			Class Soldier
-            ClassIcon soldier_bison_rapidfire_giant
+            ClassIcon soldier_bison_rapidfire
 			Name "Giant Laser Soldier"
             Health 4000
 			Skill Expert

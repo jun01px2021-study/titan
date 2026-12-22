@@ -295,12 +295,12 @@ function RaidCard({
  * the viewer's points, Open goal.
  */
 function GoalCard({
-	mine,
 	now,
+	points,
 	week,
 }: {
-	mine: PlayLiveMe | null | undefined;
 	now: number | null;
+	points: number | undefined;
 	week: PlayLiveGoal;
 }) {
 	const percent = Math.min(100, Math.max(0, week.percent));
@@ -312,11 +312,6 @@ function GoalCard({
 	// Open goal at 390 or in the narrow third column at 1440.
 	const players = countLabel(week.participants, "player");
 	const ends = endsLine(now, Date.parse(week.expiresAt));
-	// The viewer's place and what it earns, or what the top places get.
-	const place =
-		mine?.goalRank && mine.goalReward
-			? `You are #${fullNumber(mine.goalRank)}. If the goal is met, that place earns ${mine.goalReward}.`
-			: week.rewardTop;
 	return (
 		<article
 			aria-label={`Community goal: ${week.challengeName}`}
@@ -352,11 +347,8 @@ function GoalCard({
 				className="mt-3"
 				item={week.rewardItem}
 				name={week.reward}
-				points={mine?.goalPoints}
+				points={points}
 			/>
-			{place ? (
-				<p className="mt-2 text-muted-foreground text-xs">{place}</p>
-			) : null}
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">
 					{faces.length > 0 ? (
@@ -436,7 +428,7 @@ export function LiveNow({
 				/>
 			) : null}
 			{cards.goal ? (
-				<GoalCard mine={mine} now={now} week={cards.goal} />
+				<GoalCard now={now} points={mine?.goalPoints} week={cards.goal} />
 			) : null}
 		</section>
 	);

@@ -875,7 +875,7 @@ population
 			Health	50
 			Name	"Artificial Wanker"
 			Scale	0.5
-			ClassIcon sniper_sydney_sleeper
+			ClassIcon sniper_sydneysleeper
 			Template	T_TFBot_Sniper
 			ItemAttributes
 			{
@@ -4619,24 +4619,24 @@ population
 						Skill	Normal
 						
 						WeaponRestrictions	PrimaryOnly
-						ClassIcon the_shrek_rap_was_made_by_dreamworks_and_its_sad
+						ClassIcon scout
 					}
 					TFBot
 					{
 						Template T_TFBot_Sniper_Bushwacka
-						ClassIcon aaaaaaaaaaaaaaaaaaaaaaa
+						ClassIcon sniper_bushwacka
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Demoman_Caber_megablast
-						ClassIcon ive_run_out_of_ideas
+						ClassIcon demo_caber_mega_blast
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Scout_FANoWAR
-						ClassIcon obamacare
+						ClassIcon scout_fanowar
 						
 					}
 					TFBot
@@ -4647,7 +4647,7 @@ population
 						Skill	Normal
 						WeaponRestrictions	PrimaryOnly
 						
-						ClassIcon _*^^@_-(87^=_
+						ClassIcon soldier
 					}
 					TFBot
 					{
@@ -4657,7 +4657,7 @@ population
 						Skill	Normal
 						
 						WeaponRestrictions	PrimaryOnly
-						ClassIcon abcdefghijklmnopqrstuvwxyz
+						ClassIcon pyro
 					}
 					TFBot
 					{
@@ -4667,7 +4667,7 @@ population
 						Skill	Normal
 						
 						WeaponRestrictions	PrimaryOnly
-						ClassIcon why
+						ClassIcon demo
 					}
 					TFBot
 					{
@@ -4677,7 +4677,7 @@ population
 						Skill	Normal
 						
 						WeaponRestrictions	PrimaryOnly
-						ClassIcon o_hell_yea
+						ClassIcon heavy
 					}
 					TFBot
 					{
@@ -4687,13 +4687,13 @@ population
 						Skill	Normal
 						
 						WeaponRestrictions	PrimaryOnly
-						ClassIcon o_hell_nah
+						ClassIcon medic
 					}
 					TFBot
 					{
 						Template T_TFBot_Medic_Bigheal
 						
-						ClassIcon I_swear_if_you_have_the_gas_passer_I'm_gonna_murder_you
+						ClassIcon medic
 					}
 					TFBot
 					{
@@ -4703,127 +4703,127 @@ population
 						
 						Skill	Normal
 						WeaponRestrictions	SecondaryOnly
-						ClassIcon possibly
+						ClassIcon sniper
 					}
 					TFBot
 					{
 						Template T_TFBot_Spy
 						
-						ClassIcon right_now_i_cant_think_of_anything_but_the_huge_w2_spies
+						ClassIcon spy
 					}
 					TFBot
 					{
 						Template T_TFBot_Scout_Sandman
 						
-						ClassIcon creativity_has_its_limits
+						ClassIcon scout_stun
 					}
 					TFBot
 					{
 						Template T_TFBot_Heavyweapons_Shotgun
 						
-						ClassIcon this_is_a_waste_of_my_time
+						ClassIcon heavy_shotgun
 					}
 					TFBot
 					{
 						Template T_TFBot_Scout_Jumping_Sandman
-						ClassIcon why_did_i_spend_time_on_this
+						ClassIcon scout_jumping
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Sniper_Huntsman
 						
-						ClassIcon a_major_crits
+						ClassIcon sniper_bow
 					}
 					TFBot
 					{
 						Template T_TFBot_Scout_Bonk
-						ClassIcon cant_tell_who_i_am_haha
+						ClassIcon scout_bonk
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Soldier_Rocketshotgun
 						
-						ClassIcon when_do_i_get_to_die
+						ClassIcon soldier
 					}
 					TFBot
 					{
 						Template	T_TFBot_Demoman_Knight
 						
-						ClassIcon maybe
+						ClassIcon demoknight
 					}
 					TFBot
 					{
 						Template T_TFBot_Pyro_Flaregun
 						
-						ClassIcon no
+						ClassIcon pyro_flare
 					}
 					TFBot
 					{
 						Template T_TFBot_Scout_FAN
-						ClassIcon yes
+						ClassIcon scout_fan
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Demo_Burst
 						
-						ClassIcon there_may_be_1337_bosses_;)
+						ClassIcon demo_burst
 					}
 					TFBot
 					{
 						Template T_TFBot_Pyro_Dragons_Fury
-						ClassIcon so_how_are_you_today
+						ClassIcon pyro_dragon_fury_swordstone
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Soldier_Burstfire_Normal
-						ClassIcon lol
+						ClassIcon soldier_burstfire
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Pyro_Gas_Slow
-						ClassIcon get_rekt
+						ClassIcon pyro_gastog_slow
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Scout_Milk
-						ClassIcon this_may_be_just_a_randomchoice_army
+						ClassIcon scout_milk
 						
 					}
 					TFBot
 					{
 						Template T_TFBot_Sniper_SMG_Carbine
 						
-						ClassIcon memorial_for_the_removed_jk_lol_squadrons
+						ClassIcon sniper_carbine
 					}
 					TFBot
 					{
 						Template T_TFBot_Scout_Cola
 						
-						ClassIcon nuts
+						ClassIcon scout_cola
 					}
 					TFBot
 					{
 						Template T_TFBot_Heavy_Heater
 						
-						ClassIcon fak_u
+						ClassIcon heavy_heater
 					}
 					TFBot
 					{
 						Template T_TFBot_Demoknight_Charge
 						
-						ClassIcon yeetum
+						ClassIcon demoknight_charge
 					}
 					TFBot
 					{
 						Template T_TFBot_Demo_Spammer
 						
-						ClassIcon daddy
+						ClassIcon demo_spammer
 					}
 			}
 		}

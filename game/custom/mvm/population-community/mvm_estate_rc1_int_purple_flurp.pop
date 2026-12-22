@@ -1851,7 +1851,7 @@ population
 			WaitBetweenSpawns	0
 			Where	spawnbot_chief
 			FirstSpawnWarningSound "vo/mvm/mght/pyro_mvm_m_autocappedintelligence01.mp3"
-			DoneWarningSound "mvm/boss_dead.mp3"
+			DoneWarningSound "mvm/mvm_tank_explode.wav"
 			TFBot
 			{
 				Template	T_TFBot_Chief_Not_Meme
@@ -1868,7 +1868,7 @@ population
 			WaitBetweenSpawns	0
 			Where	spawnbot_chief
 			FirstSpawnWarningSound "vo/mvm/mght/pyro_mvm_m_autodejectedtie01.mp3"
-			DoneWarningSound "mvm/boss_dead.mp3"
+			DoneWarningSound "mvm/mvm_tank_explode.wav"
 			TFBot
 			{
 				Template	T_TFBot_Chief_Not_Meme

@@ -72,7 +72,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	demoman
+					ClassIcon	demo_loosecannon
 					Health	175
 					Name	Demoman
 					Class	Demoman
@@ -159,7 +159,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	demoman
+					ClassIcon	demo_loosecannon
 					Health	175
 					Name	"Loose Demoman"
 					Class	Demoman
@@ -414,7 +414,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	demoman
+					ClassIcon	demoknight
 					Health	175
 					Name	Demoman
 					Class	Demoman
@@ -614,7 +614,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	demoman
+					ClassIcon	demoknight
 					Health	150
 					Name	Demoknight
 					Class	Demoman
@@ -647,7 +647,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	demoman
+					ClassIcon	demo_giant
 					Health	1750
 					Name	"Giant Demoman"
 					Scale	2
@@ -715,7 +715,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	demoman
+					ClassIcon	demo_caber
 					Health	75
 					Name	Bomber
 					Class	Demoman

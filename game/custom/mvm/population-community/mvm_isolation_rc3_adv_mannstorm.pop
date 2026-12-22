@@ -87,7 +87,7 @@ WaveSchedule
 		T_TFBot_Scout_Grenade_Pusher
 		{
 			Class Scout
-			ClassIcon scout_grenade_blast
+			ClassIcon scout
 			Name "Pusher Grenade Scout"
 			Skill Hard
 			WeaponRestrictions SecondaryOnly

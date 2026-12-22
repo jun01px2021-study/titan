@@ -1740,7 +1740,7 @@ population
 			TotalCount	1
 			MaxActive	1
 			SpawnCount	1
-			FirstSpawnWarningSound "vo/mvm/mght/demoman_mvm_m_taunts05.mp3"
+			FirstSpawnWarningSound "vo/mvm/mght/taunts/demoman_mvm_m_taunts05.mp3"
 			Where	spawnbot
 			WaitBeforeStarting	20
 			WaitBetweenSpawns	0

@@ -339,7 +339,7 @@ WaveSchedule
 			{
 				Target "tf_gamerules"
 				Action PlayVO
-				Param "vo\mvm\norm\soldier_item_birdhead_on_fire01.mp3"
+				Param "vo\soldier_item_birdhead_on_fire01.mp3"
 			}
             OnParentKilledOutput
 			{
@@ -418,7 +418,7 @@ WaveSchedule
                 "OnTrigger" "finalrumble,StartShake,,3.75,-1"
                 "OnTrigger" "shockwave,Start,,3.75,-1"
                 "OnTrigger" "player,$PlaySoundToSelf,shred_alert.wav,0,-1"
-				"OnTrigger" "player,$PlaySoundToSelf,vo\mvm\norm\Soldier_sf12_taunts06.wav,3.75,-1"
+				"OnTrigger" "player,$PlaySoundToSelf,vo\soldier_sf12_taunts06.mp3,3.75,-1"
                 "OnTrigger" "player,$playsoundtoself,mvm\mvm_tank_end.wav,3.75,-1"
 				"OnTrigger" "player,$playsoundtoself,mvm\mvm_tank_explode.wav,3.75,-1"
             }
@@ -2067,7 +2067,7 @@ WaveSchedule
             Spawncount 1
             WaitForAllDead "BigBot3Ac"
             Waitbeforestarting 1
-            StartWaveWarningSound "mvm_tank_start.wav"
+            StartWaveWarningSound "mvm/mvm_tank_start.wav"
             FirstSpawnOutPut
 			{
 				Target wave_start_relay

@@ -87,7 +87,7 @@ WaveSchedule
 		{
 			Class Scout
 			Name "Major League Scout"
-			ClassIcon scout_stun_hyper_giant
+			ClassIcon scout_stun_giant
 			Skill Expert
 			Health 1600
 			Item "Batter's Helmet"

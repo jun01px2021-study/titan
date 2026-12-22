@@ -347,7 +347,7 @@ WaveSchedule
 		{
 			Class Heavyweapons
 			Name "Giant Natascha Heavy"
-			ClassIcon heavy_slowonhit_giant
+			ClassIcon heavy_giant
 			Item "Natascha"
 			Skill Expert
 			Health 5000

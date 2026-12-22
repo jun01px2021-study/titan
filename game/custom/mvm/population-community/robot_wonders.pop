@@ -251,7 +251,7 @@ WaveSchedule
 		}
 		T_TFBot_Heavy_Brawler_Rage
 		{
-			ClassIcon	heavy_champ_bezerker
+			ClassIcon	heavy_champ
 			WeaponRestrictions	MeleeOnly
 			Health	325
 			Skill	Expert
@@ -423,7 +423,7 @@ WaveSchedule
 		}
 		T_TFBot_Soldier_Katana_Insane //New
 		{
-			ClassIcon	soldier_samurai_maniac
+			ClassIcon	soldier_samurai
 			WeaponRestrictions	MeleeOnly
 			Health	750
 			Skill	Expert

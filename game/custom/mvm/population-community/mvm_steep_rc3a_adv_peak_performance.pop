@@ -2287,7 +2287,7 @@ WaveSchedule
 			Where	spawnbot_low
 			
 			FirstSpawnWarningSound	"vo\mvm\norm\pyro_mvm_laughevil01.mp3"
-			DoneWarningSound		"vo\mvm\norm\pyro_mvm_negativevocalization02.mp3"
+			DoneWarningSound		"vo\mvm\norm\pyro_mvm_negativevocalization01.mp3"
 			
 			TFBot
 			{

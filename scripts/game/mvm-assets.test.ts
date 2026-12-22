@@ -21,7 +21,9 @@ import {
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 const BLOB_SHA = /^[0-9a-f]{40}$/u;
-const ICON_FILE = /^materials\/hud\/leaderboard_class_[^/]+\.(vmt|vtf)$/u;
+/** What setup-mvm-additions.sh installs; other lines it skips. */
+const ADDED_FILE =
+	/^(materials|models|particles|sound)\/[a-z0-9_./-]+\.[a-z0-9]+$/u;
 const SOURCE = /^(release:content-[\w.-]+|[\w.-]+\/[\w.-]+@[0-9a-f]{40})$/u;
 
 const BASE = `WaveSchedule
@@ -119,7 +121,7 @@ describe("mission-assets.txt: every file a mission names ships (#805)", () => {
 			expect(add.sha).toMatch(BLOB_SHA);
 			expect(add.source).toMatch(SOURCE);
 			expect(add.bytes).toBeGreaterThan(0);
-			expect(add.path).toMatch(ICON_FILE);
+			expect(add.path).toMatch(ADDED_FILE);
 		}
 	});
 

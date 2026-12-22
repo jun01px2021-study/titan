@@ -23,15 +23,12 @@ import { ServersWidget } from "./widgets/servers";
  * Secret Santa draws nothing until its round is in (as before), so no bars.
  */
 
-/** As tall as the community contract card, so nothing moves when it is in. */
-const COMMUNITY_LOADING_ROWS = 4;
-
 /** The widget's frame with grey bars while its chunk and data load. */
-const loadingOf = (id: HomeWidgetId, rows?: number) =>
+const loadingOf = (id: HomeWidgetId) =>
 	function WidgetChunkLoading() {
 		return (
 			<WidgetCard title={HOME_WIDGET_TITLES[id]}>
-				<WidgetLoading rows={rows} />
+				<WidgetLoading />
 			</WidgetCard>
 		);
 	};
@@ -39,13 +36,6 @@ const loadingOf = (id: HomeWidgetId, rows?: number) =>
 export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 	advent: AdventWidget,
 	chat: ChatWidget,
-	community: dynamic(
-		() => import("./widgets/community").then((m) => m.CommunityContractWidget),
-		{
-			loading: loadingOf("community", COMMUNITY_LOADING_ROWS),
-			ssr: false,
-		}
-	),
 	drops: dynamic(() => import("./widgets/drops").then((m) => m.DropsWidget), {
 		loading: loadingOf("drops"),
 		ssr: false,

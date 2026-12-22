@@ -559,7 +559,7 @@ population
 				{
 					TFBot
 					{
-						ClassIcon	demoman
+						ClassIcon	demo
 						Health	175
 						Name	Demoman
 						Class	Demoman
@@ -570,7 +570,7 @@ population
 				{
 					TFBot
 					{
-						ClassIcon	demoman
+						ClassIcon	demo
 						Health	175
 						Name	Demoman
 						Class	Demoman
@@ -581,7 +581,7 @@ population
 				{
 					TFBot
 					{
-						ClassIcon	demoman
+						ClassIcon	demo
 						Health	175
 						Name	Demoman
 						Class	Demoman
@@ -833,7 +833,7 @@ population
 				{
 					TFBot
 					{
-						ClassIcon	demoman
+						ClassIcon	demo
 						Health	175
 						Name	Demoman
 						Class	Demoman

@@ -2,6 +2,18 @@ WaveSchedule
 {
 	Templates
 	{
+		// Used by missions, missing here before (titantf/titan#708)
+		T_TFBot_Soldier_Samurai
+		{
+			Class Soldier
+			Classicon demoknight_samurai
+			Name "Samurai Soldier"
+			Health 200
+			WeaponRestrictions MeleeOnly
+			Item "Soldier Samurai Hat"
+			Item "The Half-Zatoichi"
+		}
+
 		// Special
 		
 		T_TFBot_Boss_Ignus

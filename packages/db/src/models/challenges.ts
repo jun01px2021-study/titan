@@ -348,13 +348,7 @@ const communityChallengeWeekSchema = new Schema(
 		expiresAt: { required: true, type: Date }, // challenge_expire (next Wednesday 00:00)
 		/** Goal snapshot taken when the week started. */
 		goal: { min: 1, required: true, type: Number }, // challenge_points_cache
-		/** When the final places were fixed for the payout by place (#1406). */
-		placesFixedAt: { default: null, type: Date },
 		progress: { default: 0, min: 0, type: Number }, // challenge_progress (written by game servers)
-		/** Pays by place when it ends (#1406); false for the weeks before that. */
-		rewardsByPlace: { default: false, type: Boolean },
-		/** When its payout by place was done, or its goal was missed. */
-		settledAt: { default: null, type: Date },
 		startedAt: { default: Date.now, type: Date }, // challenge_started
 		status: {
 			default: "active",
@@ -412,54 +406,5 @@ export const CommunityChallengeContributionModel = defineModel(
 export type CommunityChallengeContribution = InferSchemaType<
 	typeof communityChallengeContributionSchema
 >;
-
-/* -------------------------------------------------------------------------- */
-/* CommunityReward: what a player is owed when a week ends, by place (#1406)   */
-/* -------------------------------------------------------------------------- */
-export const COMMUNITY_REWARD_STATUSES = ["pending", "paid", "skipped"] as const;
-export const COMMUNITY_REWARD_SKIPS = [
-	"banned",
-	"deleted",
-	"excluded",
-] as const;
-
-const communityRewardChestSchema = new Schema(
-	{
-		count: { min: 1, required: true, type: Number },
-		tier: { required: true, type: String },
-	},
-	{ _id: false }
-);
-
-const communityRewardSchema = new Schema(
-	{
-		/** Still owed at the end: without the chest paid when the goal was met. */
-		chests: { default: [], type: [communityRewardChestSchema] },
-		gems: { default: 0, min: 0, type: Number },
-		paidAt: { default: null, type: Date },
-		points: { default: 0, min: 0, type: Number },
-		/** Final place; tied players share it. */
-		rank: { min: 1, required: true, type: Number },
-		skip: { enum: COMMUNITY_REWARD_SKIPS, type: String },
-		status: { enum: COMMUNITY_REWARD_STATUSES, required: true, type: String },
-		steamId: { required: true, type: String },
-		/** Missing for a helper without an account ("deleted"). */
-		userId: { ref: "User", type: ObjectId },
-		weekId: {
-			ref: "CommunityChallengeWeek",
-			required: true,
-			type: ObjectId,
-		},
-	},
-	{ collection: "community_rewards", timestamps: true }
-);
-communityRewardSchema.index({ weekId: 1, steamId: 1 }, { unique: true });
-communityRewardSchema.index({ weekId: 1, status: 1, rank: 1 });
-
-export const CommunityRewardModel = defineModel(
-	"CommunityReward",
-	communityRewardSchema
-);
-export type CommunityRewardDoc = InferSchemaType<typeof communityRewardSchema>;
 
 export { challengesLegacyTableMap } from "./challenges-legacy-map";

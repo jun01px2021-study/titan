@@ -3679,7 +3679,7 @@ WaveSchedule
 						Tag	bot_error
 						Attributes	UseBossHealthBar
 						Name	"Chief Syntax Error"
-						ClassIcon	counter_strike_source_dumbass
+						ClassIcon	soldier_giant
 						Health	20000
 					}
 				}
@@ -3769,21 +3769,21 @@ WaveSchedule
 				TFBot
 				{
 					Class	Scout
-					ClassIcon	intentional_error
+					ClassIcon	scout
 					Tag	bot_error
 					Name	"Dummy Quicc Error"
 				}
 				TFBot
 				{
 					Class	Heavyweapons
-					ClassIcon	intentional_error
+					ClassIcon	heavy
 					Tag	bot_error
 					Name	"Dummy Thicc Error"
 				}
 				TFBot
 				{
 					Class	Pyro
-					ClassIcon	intentional_error
+					ClassIcon	pyro
 					Skill	Expert
 					Tag	bot_error
 					Name	"Toasted Error"
@@ -3791,7 +3791,7 @@ WaveSchedule
 				TFBot
 				{
 					Class	Soldier
-					ClassIcon	intentional_error
+					ClassIcon	soldier
 					Skill	Expert
 					Tag	bot_error
 					Name	"Patriotic Error"

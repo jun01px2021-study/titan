@@ -317,7 +317,7 @@ population
 		}
 		Super_FaN_Scout
 		{
-			ClassIcon	scout_scattershot
+			ClassIcon	scout_fan_giant
 			Health	6000
 			Name	"Super FaN Scout"
 			Class	Scout
