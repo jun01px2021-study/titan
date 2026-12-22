@@ -80,7 +80,7 @@ test("team page for staff without role rights: the team, and nothing to manage",
 			await expect(list.getByRole("columnheader")).toHaveText(COLUMNS);
 		}
 		const main = page.getByRole("main");
-		await expect(main.getByRole("link", { name: "Your XP" })).toBeVisible();
+		await expect(main.getByRole("button", { name: "Your XP" })).toBeVisible();
 		await expect(main.getByRole("button", { name: "Add member" })).toHaveCount(
 			0
 		);

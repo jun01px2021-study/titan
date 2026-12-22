@@ -62,6 +62,7 @@ import {
 	scopeAllowsAuth,
 	sessionMiddleware,
 	trustedOrigins,
+	withPlayerRights,
 } from "./lib/http";
 import { reportLinkFailure } from "./lib/link-failure";
 import { withLinkResume } from "./lib/link-resume";
@@ -335,8 +336,9 @@ export function createApp() {
 					return c.json(null);
 				}
 				if (c.req.path === "/api/auth/get-session") {
-					// Answered here without Better Auth's sliding refresh.
-					return c.json(result);
+					// Answered here without Better Auth's sliding refresh, and never
+					// with the staff role of the account (#1507).
+					return c.json({ ...result, user: withPlayerRights(result.user) });
 				}
 			}
 			const refusal = await authRefusal(c.req.path, result?.user, scope);

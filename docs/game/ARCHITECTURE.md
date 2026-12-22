@@ -1294,7 +1294,7 @@ implements the UI):
 - capability `sso` (official servers only);
 - the steamId must have an open session on the **calling** server whose `lastSeenAt` is
   < 2 min old;
-- **never** minted for a user with `role ≥ mod` (the plugin then opens the MOTD signed out);
+- a user with `role ≥ mod` gets a player's session: staff routes refuse it on every request (#1507);
 - at most one token per steamId per 30 s; TTL 60 s; single use; bound to the steamId;
 - the minted Better Auth session is **scoped**: `session.scope = "game-motd"`, lifetime 2 h,
   not refreshable: the exchange also sets Better Auth's signed `dont_remember` cookie, a
@@ -1893,7 +1893,7 @@ with:
 12. Trust and budgets: community server emitting `casino.*` → `FORBIDDEN_TYPE`; the bounty
     drain scenario (place as V on alt A1, claim as A2) is stopped by the budget while the
     token stays live; `debug.echo` only on dev; dev server rejects non-allow-listed SteamIDs.
-13. MOTD: token refused without fresh presence, for `role ≥ mod`, more than once per 30 s,
+13. MOTD: token refused without fresh presence, for a banned account, more than once per 30 s,
     and from community servers; a scoped session gets 403 `SCOPE` on admin, wallet,
     market, settings and `/api/auth/*` linking routes.
 14. Install identity: re-registered server re-bound → duplicates detected; clone with an

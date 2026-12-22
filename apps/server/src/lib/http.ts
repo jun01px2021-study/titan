@@ -138,6 +138,15 @@ export function motdSessionExpired(
 	);
 }
 
+/**
+ * The user of a scoped session: the account itself with player rights only,
+ * whatever its real role is (#1507). Nothing the session may call can change
+ * that; staff work needs the normal Steam sign-in.
+ */
+export const withPlayerRights = <T extends { role?: string | null }>(
+	user: T
+): T => ({ ...user, role: "user" });
+
 /** Better Auth would refresh this session now (`expiresAt - expiresIn + updateAge <= now`). */
 async function refreshDue(expiresAt: Date | string): Promise<boolean> {
 	const { sessionConfig } = await auth.$context;
@@ -237,11 +246,12 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 				await revokeSession(result.session.token);
 				return next();
 			}
+			// A scoped session never carries staff privileges.
+			result.user = withPlayerRights(result.user);
 			if (!scopeAllows(c.req.method, c.req.path)) {
+				identifyOnEvent(c, result, scope);
 				throw new HttpError(403, "SCOPE", "Sign in with Steam for full access");
 			}
-			// A scoped session never carries staff privileges.
-			result.user = { ...result.user, role: "user" };
 		}
 		const { session } = result;
 		const user = await actingUser(c, result.user, session.id);
