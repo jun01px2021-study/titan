@@ -17,15 +17,22 @@ import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useId, useState } from "react";
 
 import { MapField } from "@/components/gallery/submit/map-field";
+import { YearField } from "@/components/gallery/submit/year-field";
 
 import type { Decision } from "./queries";
 
 const TYPING = /^(INPUT|TEXTAREA|SELECT)$/;
-/** Typing somewhere, or a dialog or the picture viewer is open. */
-const busy = (target: EventTarget | null) =>
+const LETTER = /^[a-z]$/;
+/** Typing or picking somewhere, or a dialog, list or the viewer is open. */
+const busy = ({ key, target }: KeyboardEvent) =>
 	(target instanceof HTMLElement &&
-		(target.isContentEditable || TYPING.test(target.tagName))) ||
-	document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
+		(target.isContentEditable ||
+			TYPING.test(target.tagName) ||
+			// Digits and arrows change the year while its field has the focus.
+			(target.role === "combobox" && !LETTER.test(key.toLowerCase())))) ||
+	document.querySelector(
+		'[role="dialog"], [role="alertdialog"], [role="listbox"]'
+	) !== null;
 
 /** Single keys for the queue, off while typing. */
 export function useQueueKeys(keys: Record<string, (() => void) | undefined>) {
@@ -33,7 +40,7 @@ export function useQueueKeys(keys: Record<string, (() => void) | undefined>) {
 		const onKey = (event: KeyboardEvent) => {
 			const run = keys[event.key.toLowerCase()];
 			const modified = event.metaKey || event.ctrlKey || event.altKey;
-			if (!run || modified || event.repeat || busy(event.target)) {
+			if (!run || modified || event.repeat || busy(event)) {
 				return;
 			}
 			event.preventDefault();
@@ -45,8 +52,8 @@ export function useQueueKeys(keys: Record<string, (() => void) | undefined>) {
 }
 
 /**
- * The answer to one screenshot: its caption and map as the wall will show
- * them, then Accept, or a reason and Reject. Keys: A accepts, 1 to 7 pick a
+ * The answer to one screenshot: its year, caption and map as the wall will
+ * show them, then Accept, or a reason and Reject. Keys: A accepts, 1 to 7 pick a
  * reason, R rejects with it. Give it the submission's id as `key`.
  */
 export function DecisionForm({
@@ -63,6 +70,7 @@ export function DecisionForm({
 	const [caption, setCaption] = useState(submission.caption ?? "");
 	const [map, setMap] = useState(submission.map);
 	const [showName, setShowName] = useState(submission.showName);
+	const [year, setYear] = useState(submission.year);
 	const [reason, setReason] = useState<GalleryRejectReason | null>(null);
 	const [note, setNote] = useState("");
 	const [missing, setMissing] = useState<"note" | "reason" | null>(null);
@@ -75,6 +83,7 @@ export function DecisionForm({
 					map,
 					// Left out keeps the player's choice.
 					...(showName ? {} : { showName: false }),
+					year,
 				},
 				id: submission.id,
 			});
@@ -116,6 +125,7 @@ export function DecisionForm({
 	return (
 		<div className="space-y-5">
 			<fieldset className="min-w-0 space-y-4" disabled={pending}>
+				<YearField disabled={pending} onChange={setYear} value={year} />
 				<Field>
 					<FieldLabel htmlFor={`${id}-caption`}>Caption</FieldLabel>
 					<Input

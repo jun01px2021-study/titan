@@ -86,7 +86,7 @@ export function useDecide() {
 			await refresh();
 			toast.success(
 				"accept" in decision
-					? "Accepted. It shows on the wall within minutes."
+					? "Accepted. It is on the wall now."
 					: "Not accepted. The player is told why."
 			);
 		},

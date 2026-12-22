@@ -174,11 +174,19 @@ const MONTH_ONLY = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC",
 });
 
+/** What a picture is called: the caption it was accepted with, else its name. */
+export const captionOf = (image: GalleryImage): string | null =>
+	image.caption ?? titleOf(image.name);
+
 /**
  * "Taken Jan 21, 2021, 7:34 PM" for a Steam screenshot (the player's own
- * clock). Other pictures only have the date they were added to the old site.
+ * clock), "From 2019" when only the year is known. Other pictures only have
+ * the date they were added.
  */
 export function whenLabel(image: GalleryImage): string {
+	if (image.year !== undefined) {
+		return `From ${image.year}`;
+	}
 	const taken = steamTakenAt(image.name);
 	return taken
 		? `Taken ${DATE_TIME.format(taken)}`
@@ -187,7 +195,7 @@ export function whenLabel(image: GalleryImage): string {
 
 /** Accessible name of a tile: the title if it has one, and when. */
 export function describe(image: GalleryImage): string {
-	const title = titleOf(image.name);
+	const title = captionOf(image);
 	return title ? `${title}. ${whenLabel(image)}` : whenLabel(image);
 }
 
@@ -272,9 +280,21 @@ export const MIN_GROUP = 12;
 const monthOf = (image: GalleryImage) =>
 	new Date(sortTime(image)).toISOString().slice(0, 7);
 
-/** "January 2021", "February to April 2022", "November 2021 to January 2022". */
+/**
+ * "January 2021", "February to April 2022", "November 2021 to January 2022".
+ * A picture of which only the year is known has no part in the months; a
+ * section with a year of only those says years: "2019", "2019 to 2021".
+ */
 function spanLabel(images: GalleryImage[]): string {
-	const times = images.map(sortTime);
+	const dated = images.filter((image) => image.year === undefined);
+	const datedYears = new Set(dated.map(yearOf));
+	if (images.some((image) => !datedYears.has(yearOf(image)))) {
+		const years = images.map((image) => Number(yearOf(image)));
+		const from = Math.min(...years);
+		const until = Math.max(...years);
+		return from === until ? String(until) : `${from} to ${until}`;
+	}
+	const times = dated.map(sortTime);
 	const first = new Date(Math.min(...times));
 	const last = new Date(Math.max(...times));
 	const to = MONTH_LABEL.format(last);

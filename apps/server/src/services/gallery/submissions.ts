@@ -28,12 +28,14 @@ import {
 } from "@hype/db";
 
 import { galleryObjectKeys } from "./images";
+import { alertNewSubmission } from "./submissions-alert";
 import {
 	GallerySubmissionError,
 	prepareScreenshot,
 	steamShotTime,
 } from "./submissions-picture";
 import { pendingKey, submissionStores } from "./submissions-storage";
+import { yearOfRow } from "./submissions-year";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -59,6 +61,7 @@ export interface SubmissionRow {
 	takenAt: Date;
 	userId: ObjectId;
 	width: number;
+	year?: number | null;
 }
 
 export const closed = () =>
@@ -114,6 +117,7 @@ export function toSubmissionDto(row: SubmissionRow): GallerySubmission {
 		showName: row.showName !== false,
 		status: publicStatus(row.status),
 		width: row.width,
+		year: yearOfRow(row),
 	};
 }
 
@@ -149,6 +153,8 @@ export interface SubmitInput {
 	map?: string;
 	/** False leaves the player's name off the wall. */
 	showName?: boolean;
+	/** The year the player tagged it with. */
+	year: number;
 }
 
 export interface Submitter {
@@ -214,6 +220,7 @@ export async function submitScreenshot(
 		takenAt: steamShotTime(fileName, now) ?? now,
 		userId: user.id,
 		width: prepared.width,
+		year: input.year,
 	});
 	const id = doc._id.toString();
 	// Counted again with this row in: of parallel uploads past the limit,
@@ -238,7 +245,9 @@ export async function submitScreenshot(
 	if (!stored) {
 		throw submissionNotFound();
 	}
-	return toSubmissionDto(stored);
+	const submission = toSubmissionDto(stored);
+	await alertNewSubmission(submission, user.id);
+	return submission;
 }
 
 const limits = {

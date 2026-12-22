@@ -49,6 +49,7 @@ export const addGalleryImageSchema = z.object({
 	source: z.enum(["archive", "submission"]),
 	takenAt: z.coerce.date(),
 	width: z.number().int().min(1).max(20_000),
+	year: z.number().int().min(2000).max(2100).optional(),
 });
 export type AddGalleryImageInput = z.input<typeof addGalleryImageSchema>;
 
@@ -177,13 +178,15 @@ const yearRange = (year: number) => ({
 
 /**
  * One page of a wall, newest first, with the set's totals. Hidden pictures
- * are left out. `cursor` continues after the last row of the page before.
+ * are left out. `cursor` continues after the last row of the page before;
+ * `order: "added"` is one page of what was put on the wall last.
  */
 export async function listGallery(
 	set: GallerySetId,
 	query: GalleryQuery
 ): Promise<GalleryPage> {
-	const after = decodeCursor(query.cursor);
+	const byAdded = query.order === "added";
+	const after = byAdded ? null : decodeCursor(query.cursor);
 	const filter: Record<string, unknown> = { hidden: false, set };
 	const and: Record<string, unknown>[] = [];
 	if (query.year) {
@@ -203,7 +206,7 @@ export async function listGallery(
 	}
 	const [rows, summary] = await Promise.all([
 		GalleryImageModel.find(filter)
-			.sort({ takenAt: -1, _id: -1 })
+			.sort(byAdded ? { _id: -1 } : { takenAt: -1, _id: -1 })
 			.limit(query.limit + 1)
 			.lean(),
 		summarize(set),
@@ -231,9 +234,10 @@ export async function listGallery(
 			...(row.map ? { map: row.map } : {}),
 			name: row.name,
 			width: row.width,
+			...(row.year ? { year: row.year } : {}),
 		})),
 		nextCursor:
-			rows.length > query.limit && last
+			!byAdded && rows.length > query.limit && last
 				? encodeCursor({
 						id: last._id.toString(),
 						time: last.takenAt.getTime(),

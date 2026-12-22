@@ -1,6 +1,7 @@
 // Work package: gallery (the picture walls titan.tf/weare and /history).
 // Mounted at /api/gallery.
-//   GET /api/gallery/:set   one page of a wall, newest first (?cursor&year&limit)
+//   GET /api/gallery/:set   one page of a wall, newest first (?cursor&year&limit),
+//                           or what was added last (?order=added&limit, not cached)
 // Public and the same for everybody: rows are written by the archive import
 // (scripts/gallery-import.ts) and accepted screenshot submissions.
 import {
@@ -31,19 +32,25 @@ export const galleryRoutes = new Hono<AppEnv>().get(
 	describe({
 		response: galleryPageSchema,
 		summary:
-			"One page of a picture wall (weare or history), newest first, with the totals per year",
+			"One page of a picture wall (weare or history), newest first (or last added first with order=added), with the totals per year",
 	}),
 	galleryReadLimit,
 	validate("param", galleryParamSchema),
 	validate("query", galleryQuerySchema),
 	async (c) => {
+		const query = c.req.valid("query");
 		const body: GalleryPage = await listGallery(
 			c.req.valid("param").set,
-			c.req.valid("query")
+			query
 		);
-		cacheFor(c, GALLERY_CACHE_SECONDS, {
-			staleWhileRevalidate: GALLERY_CACHE_SECONDS * 2,
-		});
+		if (query.order === "added") {
+			// What staff accepted a moment ago has to be in it.
+			c.header("Cache-Control", "no-store");
+		} else {
+			cacheFor(c, GALLERY_CACHE_SECONDS, {
+				staleWhileRevalidate: GALLERY_CACHE_SECONDS * 2,
+			});
+		}
 		return c.json(body);
 	}
 );

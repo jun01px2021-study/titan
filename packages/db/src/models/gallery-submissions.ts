@@ -57,6 +57,8 @@ const gallerySubmissionSchema = new Schema(
 		takenAt: { required: true, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId },
 		width: { min: 1, required: true, type: Number },
+		/** The year it was taken; rows from before the tag: that of `takenAt`. */
+		year: { type: Number },
 	},
 	{
 		collection: "gallery_submissions",

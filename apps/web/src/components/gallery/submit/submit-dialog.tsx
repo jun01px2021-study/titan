@@ -33,6 +33,7 @@ import {
 } from "./submissions";
 import { SUBMIT_HASH, signInReturn } from "./use-page-hash";
 import type { useScreenshotDraft } from "./use-screenshot-draft";
+import { YearField } from "./year-field";
 
 /** A sentence in place of the form: signed out, stopped, or enough for today. */
 function Notice({ children }: { children: ReactNode }) {
@@ -42,8 +43,8 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 /**
- * "Send a screenshot": the picture on the left, caption, map and name on
- * the right. On a phone it is a drawer of half the screen: the picture first,
+ * "Send a screenshot": the picture on the left, year, caption, map and name
+ * on the right. On a phone it is a drawer of half the screen: the picture first,
  * with the send button always in reach.
  */
 export function SubmitDialog({
@@ -71,7 +72,13 @@ export function SubmitDialog({
 			if (!draft.picture) {
 				throw new Error("Choose a screenshot first.");
 			}
-			return sendScreenshot({ ...draft, file: draft.picture.file }, draft.key);
+			if (draft.year === null) {
+				throw new Error("Pick the year it was taken first.");
+			}
+			return sendScreenshot(
+				{ ...draft, file: draft.picture.file, year: draft.year },
+				draft.key
+			);
 		},
 		onSettled: () =>
 			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey }),
@@ -87,7 +94,11 @@ export function SubmitDialog({
 	const left = mine.data ? leftToday(mine.data) : null;
 	const perDay = mine.data?.limits.perDay ?? limits.perDay;
 	const ready =
-		!!draft.picture?.size && !draft.problem && !!left && !send.isPending;
+		!!draft.picture?.size &&
+		!draft.problem &&
+		draft.year !== null &&
+		!!left &&
+		!send.isPending;
 	const change = (patch: Parameters<typeof form.edit>[0]) => {
 		send.reset();
 		form.edit(patch);
@@ -153,6 +164,11 @@ export function SubmitDialog({
 					rules={screenshotRules(mine.data?.limits ?? limits)}
 				/>
 				<fieldset className="min-w-0 space-y-4" disabled={send.isPending}>
+					<YearField
+						disabled={send.isPending}
+						onChange={(year) => change({ year })}
+						value={draft.year}
+					/>
 					<Field>
 						<FieldLabel className="justify-between" htmlFor={`${id}-caption`}>
 							Caption

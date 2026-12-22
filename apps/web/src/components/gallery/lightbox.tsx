@@ -14,7 +14,7 @@ import {
 import { toast } from "@/lib/toast";
 
 import type { GalleryImage, GallerySetId } from "./types";
-import { imageSrc, titleOf, whenLabel } from "./wall-layout";
+import { captionOf, imageSrc, whenLabel } from "./wall-layout";
 
 async function copyLink() {
 	try {
@@ -26,15 +26,17 @@ async function copyLink() {
 }
 
 /**
- * A gallery picture as a viewer item: the 1600 px file, its title and date.
- * A date alone is not a caption: it shows only after a title.
+ * A gallery picture as a viewer item: the 1600 px file, its title, who sent
+ * it in and its date. A date alone is not a caption: it only follows those.
  */
 export function galleryItem(
 	image: GalleryImage,
 	base: string,
 	set: GallerySetId
 ): ViewerItem {
-	const title = titleOf(image.name);
+	const title = captionOf(image);
+	const by = image.credit ? `By ${image.credit.name}` : null;
+	const facts = [by, title || by ? whenLabel(image) : null].filter(Boolean);
 	return {
 		id: image.id,
 		src: imageSrc(base, set, image.id, 1600),
@@ -43,7 +45,7 @@ export function galleryItem(
 		height: image.height,
 		alt: title ?? whenLabel(image),
 		caption: title ?? undefined,
-		meta: title ? whenLabel(image) : undefined,
+		meta: facts.join(" · ") || undefined,
 	};
 }
 

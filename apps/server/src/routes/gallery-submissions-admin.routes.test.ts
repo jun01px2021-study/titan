@@ -44,10 +44,11 @@ interface WallImage {
 	id: string;
 	map?: string;
 	name: string;
+	year?: number;
 }
 
-const wall = async (): Promise<WallImage[]> => {
-	const res = await call("GET", "/api/gallery/weare?limit=60");
+const wall = async (query = ""): Promise<WallImage[]> => {
+	const res = await call("GET", `/api/gallery/weare?limit=60${query}`);
 	expect(res.status).toBe(200);
 	return ((await res.json()) as { images: WallImage[] }).images;
 };
@@ -177,6 +178,51 @@ describe("accept", () => {
 		// Decided is decided.
 		await expectError(await accept(mod, sent.id), 409, CODES.alreadyDecided);
 		await expectError(await reject(mod, sent.id), 409, CODES.alreadyDecided);
+	});
+
+	test("the wall files it under the player's year; staff can change the year", async () => {
+		const [owner, mod] = await Promise.all([makeUser(), makeUser("mod")]);
+		const steam = "20190504120000_1.jpg";
+		const kept = await submitted(owner, { name: steam, years: [2019] });
+		const tagged = await submitted(owner, { years: [2015] });
+		const fixed = await submitted(owner, { name: steam, years: [2019] });
+		const put = async (id: string, json?: object) => {
+			const res = await accept(mod, id, json);
+			expect(res.status).toBe(200);
+			return galleryDecisionSchema.parse(await res.json()).submission;
+		};
+		const changed = await put(fixed.id, { year: 2012 });
+		expect(changed.year).toBe(2012);
+		const { galleryKey: keptKey } = await put(kept.id);
+		const { galleryKey: taggedKey } = await put(tagged.id);
+		// Steam's name has the day; it stays while it is in the tagged year.
+		const [first] = await wall("&year=2019");
+		expect(first).toMatchObject({ id: keptKey, name: steam });
+		expect(first?.year).toBeUndefined();
+		expect(await wall("&year=2015")).toEqual([
+			expect.objectContaining({ id: taggedKey, year: 2015 }),
+		]);
+		expect(await wall("&year=2012")).toEqual([
+			expect.objectContaining({
+				id: changed.galleryKey,
+				name: `${changed.galleryKey}.webp`,
+				year: 2012,
+			}),
+		]);
+		// What was added last comes first, whatever its year, and is not cached.
+		const added = await call("GET", "/api/gallery/weare?order=added&limit=1");
+		expect(added.headers.get("cache-control")).toContain("no-store");
+		expect(await added.json()).toMatchObject({
+			images: [{ id: taggedKey }],
+			nextCursor: null,
+		});
+		const next = new Date().getUTCFullYear() + 1;
+		const late = await submitted(owner);
+		await expectError(
+			await accept(mod, late.id, { year: next }),
+			400,
+			"VALIDATION_ERROR"
+		);
 	});
 
 	test("a player who keeps their name off the wall is not named", async () => {

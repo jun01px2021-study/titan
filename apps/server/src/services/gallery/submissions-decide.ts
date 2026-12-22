@@ -28,10 +28,10 @@ import { closed, type SubmissionRow, submissionNotFound } from "./submissions";
 import {
 	averageColor,
 	GallerySubmissionError,
-	steamShotTime,
 	wallWidths,
 } from "./submissions-picture";
 import { pendingKey, submissionStores } from "./submissions-storage";
+import { wallDate, wallFileName, yearOfRow } from "./submissions-year";
 
 /** How long an accept may run before another staff member may retake it. */
 export const ACCEPT_LEASE_MS = 5 * 60_000;
@@ -87,20 +87,12 @@ export interface AcceptEdits {
 	map?: string | null;
 	/** undefined keeps the player's choice. */
 	showName?: boolean;
+	/** undefined keeps the player's year. */
+	year?: number;
 }
 
 const pick = (edit: string | null | undefined, kept?: string | null) =>
 	(edit === undefined ? kept : edit) || undefined;
-
-/**
- * The file name the wall shows to everyone: Steam's own name (it carries the
- * time it was taken), else the picture's key. Any other name a player gave
- * the file stays with staff.
- */
-const wallFileName = (row: SubmissionRow) =>
-	row.fileName && steamShotTime(row.fileName)
-		? row.fileName
-		: `${row.galleryKey}.webp`;
 
 /** Puts a pending screenshot on the weare wall. */
 export async function acceptSubmission(
@@ -163,6 +155,7 @@ export async function acceptSubmission(
 		const caption = pick(edits.caption, claimed.caption);
 		const map = pick(edits.map, claimed.map);
 		const showName = edits.showName ?? claimed.showName !== false;
+		const year = edits.year ?? yearOfRow(claimed);
 		const image = await addGalleryImage({
 			caption,
 			color: await averageColor(webp),
@@ -177,12 +170,12 @@ export async function acceptSubmission(
 			height: claimed.height,
 			key: claimed.galleryKey,
 			map,
-			name: wallFileName(claimed),
+			name: wallFileName(claimed, year),
 			set: "weare",
 			size: webp.length,
 			source: "submission",
-			takenAt: claimed.takenAt,
 			width: claimed.width,
+			...wallDate(claimed, year, now),
 		});
 		added = image.created ? image.id : null;
 		const row = await withTransaction(async (session) => {
@@ -197,6 +190,7 @@ export async function acceptSubmission(
 						map: map ?? null,
 						showName,
 						status: "accepted",
+						year,
 					},
 					$unset: { claimedAt: 1 },
 				},

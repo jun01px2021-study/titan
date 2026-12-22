@@ -10,6 +10,7 @@ import {
 	pixelProblem,
 	screenshotRules,
 	sendErrorText,
+	yearFromName,
 } from "./submissions";
 
 /** What GET /status gives, from the same limits the server checks. */
@@ -48,6 +49,14 @@ describe("a screenshot before it is sent", () => {
 		expect(
 			screenshotRules({ ...limits, minHeight: 1080, minWidth: 1920 })[0]
 		).toBe("JPG, PNG or WebP, up to 8 MB and at least 1920 × 1080");
+	});
+
+	test("the year comes from Steam's own file name only", () => {
+		const now = new Date("2026-06-01T00:00:00Z");
+		expect(yearFromName("20190412183000_1.jpg", now)).toBe(2019);
+		expect(yearFromName("best of 2019.png", now)).toBeNull();
+		// A wrong clock: the form offers no year after this one.
+		expect(yearFromName("20310412183000_1.jpg", now)).toBeNull();
 	});
 
 	test("what is left today never goes under zero", () => {

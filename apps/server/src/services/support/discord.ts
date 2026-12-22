@@ -20,6 +20,8 @@ export interface StaffAlert {
 	color: number;
 	/** Plain text / markdown, stripped and cut to 250 characters. Not posted for a ticket. */
 	description?: string;
+	/** Page of the site the alert links to when it is not about a ticket. */
+	path?: string;
 	/** Ticket number the alert links to (admin ticket view). */
 	ticketNumber?: number;
 	title: string;
@@ -36,7 +38,7 @@ export function alertStaff(alert: StaffAlert): void {
 	if (ENV.NODE_ENV === "test") {
 		return;
 	}
-	const { ticketNumber } = alert;
+	const { path, ticketNumber } = alert;
 	postInBackground(
 		"tickets",
 		// Every call is one new thing that happened.
@@ -51,7 +53,7 @@ export function alertStaff(alert: StaffAlert): void {
 			title: discordText(alert.title, 256),
 			url:
 				ticketNumber === undefined
-					? undefined
+					? path
 					: `/admin/support/tickets/${ticketNumber}`,
 		})
 	);

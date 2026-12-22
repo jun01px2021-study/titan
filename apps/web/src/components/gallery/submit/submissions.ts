@@ -8,6 +8,7 @@ import {
 	GALLERY_SUBMISSION_FIELDS as FIELDS,
 	GALLERY_SUBMISSION_TYPES,
 	GALLERY_SUBMISSIONS_PATH,
+	galleryYears,
 	GALLERY_SUBMISSION_LIMITS as LIMITS,
 } from "@hype/contracts/gallery-submissions";
 import type {
@@ -28,6 +29,8 @@ import {
 	newIdempotencyKey,
 	parseApiResponse,
 } from "@/lib/api-client";
+
+import { steamTakenAt } from "../wall-layout";
 
 /** 8 MB on a slow connection needs longer than a normal request. */
 const UPLOAD_TIMEOUT_MS = 180_000;
@@ -107,6 +110,12 @@ export function pixelProblem(
 	return null;
 }
 
+/** The year in a Steam screenshot's file name (`20210121193411_1.jpg`). */
+export function yearFromName(name: string, now?: Date): number | null {
+	const year = steamTakenAt(name)?.getUTCFullYear();
+	return year && galleryYears(now).includes(year) ? year : null;
+}
+
 /** How many screenshots the player may still send today (UTC). */
 export const leftToday = (
 	mine: Pick<GalleryMySubmissions, "limits" | "usedToday">
@@ -118,6 +127,8 @@ export interface ScreenshotToSend {
 	/** BSP name, or null when the player named no map. */
 	map: string | null;
 	showName: boolean;
+	/** The one year it is from (`galleryYears`). */
+	year: number;
 }
 
 /**
@@ -125,13 +136,14 @@ export interface ScreenshotToSend {
  * is sent again after a failure, so a lost answer never makes two of it.
  */
 export async function sendScreenshot(
-	{ caption, file, map, showName }: ScreenshotToSend,
+	{ caption, file, map, showName, year }: ScreenshotToSend,
 	key: string = newIdempotencyKey()
 ): Promise<GallerySubmission> {
 	const body = new FormData();
 	body.set(FIELDS.file, file);
 	body.set(FIELDS.own, "true");
 	body.set(FIELDS.showName, String(showName));
+	body.set(FIELDS.year, String(year));
 	if (caption.trim()) {
 		body.set(FIELDS.caption, caption.trim());
 	}

@@ -32,9 +32,10 @@ function DecidedRow({ shot }: { shot: GalleryAdminSubmission }) {
 							{shot.rejectReason}
 						</p>
 					) : null}
-					{shot.map ? (
-						<p className="text-muted-foreground text-xs">{shot.map}</p>
-					) : null}
+					<p className="text-muted-foreground text-xs">
+						From {shot.year}
+						{shot.map ? ` on ${shot.map}` : null}
+					</p>
 					{shot.galleryKey ? (
 						<a
 							className="inline-block rounded-md font-medium text-brand-text text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
