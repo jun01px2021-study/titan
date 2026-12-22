@@ -84,6 +84,8 @@ back. Everything unclear goes to staff (`review`): the bot never sends twice.
   withdrawal is saved on the order and cancelled until Steam shows it closed
   (`src/payout-leftovers.ts`; alerts `payout.leftover_accepted`,
   `payout.leftover_in_escrow`).
+- **After a send** the bot keeps the offer id until the backend has it. Until
+  then it sends nothing else.
 
 ### Tickets from Steam chat
 

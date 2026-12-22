@@ -16,12 +16,16 @@ function setup() {
 	const steam = new FakePayoutSteam();
 	const { logger } = captureLogger();
 	const alerts: string[] = [];
+	let now = Date.now();
+	backend.now = () => now;
+	steam.now = () => now;
 	const start = (enabled = true) =>
 		new PayoutSender({
 			alert: (event) => alerts.push(event),
 			backend,
 			enabled,
 			logger,
+			now: () => now,
 			retryBaseMs: 1,
 			sleep: () => Promise.resolve(),
 			steam,
@@ -40,7 +44,10 @@ function setup() {
 		steam.offers.set(offer.id, offer);
 		return offer;
 	};
-	return { alerts, backend, earlier, sender: start(), start, steam };
+	const advance = (ms: number) => {
+		now += ms;
+	};
+	return { advance, alerts, backend, earlier, sender: start(), start, steam };
 }
 
 const onlyOffer = (steam: FakePayoutSteam) => {
@@ -149,6 +156,79 @@ describe("an offer the backend refuses", () => {
 			offerIds: [onlyOffer(steam).id],
 			state: "returned",
 		});
+	});
+});
+
+describe("an offer the backend does not answer for", () => {
+	/** One withdrawal sent, while the backend takes no offer ids. */
+	const unanswered = async () => {
+		const all = setup();
+		const row = all.backend.add();
+		const payoutSent = all.backend.payoutSent.bind(all.backend);
+		all.backend.payoutSent = () => Promise.reject(DOWN);
+		await all.sender.tick();
+		const answer = () => {
+			all.backend.payoutSent = payoutSent;
+		};
+		return { ...all, answer, offer: onlyOffer(all.steam), row };
+	};
+
+	test("taken back by staff meanwhile: cancelled, and its id is on the order", async () => {
+		const { advance, alerts, answer, backend, offer, row, sender, steam } =
+			await unanswered();
+		const next = backend.add();
+		advance(11 * 60_000);
+		row.state = "review";
+		row.reason = "STAFF";
+		await sender.tick();
+		// Still no answer: nothing new is sent next to it.
+		expect(next.state).toBe("approved");
+		expect(steam.sends).toBe(1);
+		answer();
+		await sender.tick();
+		expect(offer.state).toBe(OfferState.Canceled);
+		expect(row).toMatchObject({
+			offerIds: [offer.id],
+			reason: "STAFF",
+			state: "review",
+			tradeOfferId: null,
+		});
+		expect(alerts).toEqual(["payout.refused", "payout.needs_confirmation"]);
+		expect(next.state).toBe("sent"); // the one staff have to confirm
+		expect(await sender.owns(offer.id)).toBe(false);
+		expect(await sender.cancelling(offer.id)).toBe(true);
+	});
+
+	test("not in Steam's list for over ten minutes: recorded by its id, never unclear", async () => {
+		const { advance, alerts, answer, backend, offer, row, sender, steam } =
+			await unanswered();
+		steam.findSent = () => Promise.resolve([]);
+		advance(11 * 60_000);
+		await sender.tick();
+		expect(row.state).toBe("sending");
+		answer();
+		await sender.tick();
+		expect(row).toMatchObject({ state: "sent", tradeOfferId: offer.id });
+		expect(backend.calls).not.toContain("release:SEND_UNCLEAR");
+		expect(alerts).toEqual(["payout.needs_confirmation"]);
+		expect(steam.sends).toBe(1);
+	});
+
+	test("only the answer was lost: followed as recorded, staff are told once", async () => {
+		const { alerts, backend, sender, steam } = setup();
+		const row = backend.add();
+		const payoutSent = backend.payoutSent.bind(backend);
+		backend.payoutSent = async (input) => {
+			await payoutSent(input);
+			throw DOWN;
+		};
+		await sender.tick();
+		await sender.tick();
+		onlyOffer(steam).state = OfferState.Declined;
+		await sender.tick();
+		await sender.tick();
+		expect(row).toMatchObject({ reason: "DECLINED", state: "returned" });
+		expect(alerts).toEqual(["payout.needs_confirmation"]);
 	});
 });
 
