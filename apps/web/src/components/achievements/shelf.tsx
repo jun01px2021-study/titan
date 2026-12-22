@@ -64,7 +64,7 @@ export function BadgeShelf({
 	profile,
 	steamId,
 }: {
-	/** The player's team, contributor and donor levels. */
+	/** The player's team and role levels. */
 	levels?: StaffLevels;
 	profile: ProfileView;
 	steamId: string;

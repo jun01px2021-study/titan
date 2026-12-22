@@ -26,6 +26,7 @@ import { DonorLevelChip, donorLevelOf } from "./donor-level-chip";
 import { FeaturedStatsShort } from "./featured-stats";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
+import { RoleLevelChips, roleLevelsOf } from "./role-level-chip";
 import { RoleMark } from "./role-mark";
 import type {
 	AuthorSummary,
@@ -155,6 +156,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const adminBadge = adminBadgeOf(data);
 	const contributorLevel = contributorLevelOf(view);
 	const donorLevel = donorLevelOf(view);
+	const roleLevels = roleLevelsOf(view);
 	return (
 		<div className="text-sm">
 			<div className="flex items-start justify-between gap-3">
@@ -180,13 +182,16 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 					This profile is private.
 				</p>
 			)}
-			{/* Admin, contributor and donor levels with their badges (#1240,
-			    #676), as on the profile header. */}
+			{/* Admin and role levels with their badges (#1240, #676,
+			    #1431), as on the profile header. */}
 			<PlayerLevels
 				career={user.level}
 				className="mt-3"
 				extra={
-					adminBadge || contributorLevel || donorLevel ? (
+					adminBadge ||
+					contributorLevel ||
+					donorLevel ||
+					roleLevels.length > 0 ? (
 						<span className="flex max-w-full flex-wrap gap-1.5">
 							{adminBadge ? (
 								<BadgeTrigger
@@ -201,6 +206,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 							) : null}
 							<ContributorLevelChip level={contributorLevel} who={user.name} />
 							<DonorLevelChip level={donorLevel} who={user.name} />
+							<RoleLevelChips levels={roleLevels} who={user.name} />
 						</span>
 					) : null
 				}

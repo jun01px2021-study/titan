@@ -4,8 +4,10 @@ import { donorLevelFor } from "@hype/contracts/donor-levels";
 
 import { type BadgeSheet, openStep } from "@/components/badges/badge-sheet";
 import {
+	communityLevels,
 	contributorLevels,
 	donorLevels,
+	staffLadder,
 	teamLevels,
 } from "@/components/badges/staff-levels-model";
 
@@ -123,6 +125,32 @@ describe("donor levels", () => {
 		expect(ladder.next).toBe("Benefactor from US$200 given in total.");
 		expect(ladder.percent).toBeNull();
 		expect(JSON.stringify(ladder)).not.toContain("81");
+	});
+});
+
+describe("Hero, YouTube and Twitch levels", () => {
+	test("every level is listed with how it is earned", () => {
+		const ladder = communityLevels("youtube", 2);
+		expect(ladder.current).toBe(1);
+		expect(ladder.steps.map((s) => s.caption)).toEqual([
+			"YouTuber Lv 1",
+			"Creator Lv 2",
+			"Showrunner Lv 3",
+			"Director Lv 4",
+			"Star Lv 5",
+		]);
+		expect(ladder.steps[2]?.how).toBe("8 approved videos.");
+		expect(ladder.steps[2]?.target).toEqual({ kind: "youtube", level: 3 });
+		expect(ladder.next).toBe("Showrunner: 8 approved videos.");
+		expect(ladder.standing).toBe("Creator, YouTube level 2");
+		expect(ladder.percent).toBeNull();
+	});
+
+	test("a level only staff give says so, and the top one has no next", () => {
+		expect(communityLevels("hero", 1).next).toBe("Defender: Given by staff.");
+		expect(staffLadder({ kind: "twitch", level: 5 }).next).toBe(
+			"The top Twitch level."
+		);
 	});
 });
 

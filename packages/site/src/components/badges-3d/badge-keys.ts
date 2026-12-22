@@ -2,6 +2,7 @@ import type { AdminRank } from "@hype/contracts/admin-xp";
 import { COLLECTOR_RANKS } from "@hype/contracts/collector-levels";
 import { donorStep } from "@hype/contracts/donor-levels";
 import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
+import { type CommunityRole, roleLevelStep } from "@hype/contracts/role-levels";
 
 import { kitMedal } from "@/components/badges-3d/medal-kit";
 import {
@@ -32,9 +33,9 @@ import { formatNumber } from "@/lib/format";
  *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2|3>
  *   season-end:<kind>[:xmas]             season-rank:<metal>[:xmas]
  *   admin:<rank>[:<step>]                contributor-level:<1-5>
- *   donor-level:<1-5>
+ *   donor-level:<1-5>                    <hero|youtube|twitch>-level:<1-5>
  *
- * The admin, contributor and donor level badges (#1240, #676) have no models
+ * The admin and role level badges (#1240, #676, #1431) have no models
  * yet: their keys also pick the designer's art (staff-badge-art.ts).
  *
  * The family medals of titan#769 (contributor, donor, years, smissmas,
@@ -169,6 +170,12 @@ export const contributorLevelBadgeKey = (level: number): BadgeKey =>
 /** A donor level badge (1 to 5). Not `donor:`, the #769 medals. */
 export const donorLevelBadgeKey = (level: number): BadgeKey =>
 	`donor-level:${donorStep(level)}`;
+
+/** A Hero, YouTube or Twitch level badge (1 to 5). */
+export const communityLevelBadgeKey = (
+	role: CommunityRole,
+	level: number
+): BadgeKey => `${role}-level:${Math.max(1, roleLevelStep(level))}`;
 
 /* ------------------------------ key -> model ------------------------------ */
 

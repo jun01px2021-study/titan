@@ -21,6 +21,7 @@ import { FeaturedItemsCard } from "@/components/social/featured-items-card";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
 import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
+import { roleLevelsOf } from "@/components/social/role-level-chip";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
 import { WornCardSlot } from "@/components/worn-look/worn-card-slot";
@@ -196,6 +197,7 @@ export function ProfileSidebar({
 				isOwner={profile.isOwner}
 				name={user.name}
 				rebirths={user.rebirths}
+				roleLevels={roleLevelsOf(profile)}
 				steamId={user.steamId}
 			/>
 			<Card size="sm">

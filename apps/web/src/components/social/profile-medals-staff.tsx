@@ -3,6 +3,7 @@
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { ContributorLevel } from "@hype/contracts/contributor-levels";
 import type { DonorLevel } from "@hype/contracts/donor-levels";
+import type { CommunityLevel } from "@hype/contracts/role-levels";
 
 import { teamXpSources } from "@/components/admin-xp/profile-xp-sources";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
@@ -28,6 +29,8 @@ export interface StaffLevels {
 	contributorLevel?: ContributorLevel | null;
 	/** The level only, never the total. */
 	donorLevel?: DonorLevel | null;
+	/** Hero, YouTube and Twitch levels (#1431). */
+	roleLevels?: readonly CommunityLevel[];
 }
 
 /** A shelf for each level the player has. */
@@ -35,6 +38,7 @@ export function staffShelves({
 	adminBadge,
 	contributorLevel,
 	donorLevel,
+	roleLevels = [],
 }: StaffLevels): StaffShelf[] {
 	const list: StaffShelf[] = [];
 	if (adminBadge) {
@@ -49,14 +53,17 @@ export function staffShelves({
 	if (donorLevel) {
 		list.push({ source: { kind: "donor", level: donorLevel } });
 	}
+	for (const { level, role } of roleLevels) {
+		list.push({ source: { kind: role, level } });
+	}
 	return list;
 }
 
 /**
  * One shelf of level badges (#1333) on the profile's Medals card: the Team
- * levels of a staff member, the contributor levels or the donor levels, every
- * one reached, the current one first. Each opens the badge window (#1430) on
- * it, with the full list of levels.
+ * levels of a staff member or the levels of a role (contributor, donor, Hero,
+ * YouTube, Twitch), every one reached, the current one first. Each opens the
+ * badge window (#1430) on it, with the full list of levels.
  */
 export function StaffLevelShelfView({
 	shelf,

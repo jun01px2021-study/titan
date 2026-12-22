@@ -69,13 +69,13 @@ export function ShelfMedal({
 	);
 }
 
-/** A team, contributor or donor level; nothing when the player has none. */
+/** A team or role level; nothing when the player has none. */
 export function ShelfLevel({
 	kind,
 	levels,
 	who,
 }: {
-	/** "team", "contributor" or "donor". */
+	/** "team", "contributor", "donor", "hero", "youtube" or "twitch". */
 	kind: string;
 	levels: StaffLevels;
 	who: string;

@@ -37,6 +37,16 @@ export type LevelRole = (typeof LEVEL_ROLES)[number];
 
 export const ROLE_LEVEL_MAX = 5;
 
+/** The roles whose level is only its number: no points and no total. */
+export type CommunityRole = Exclude<LevelRole, "contributor" | "donor">;
+
+/** A Hero, YouTube or Twitch level as a profile carries it. */
+export interface CommunityLevel {
+	/** 1 to 5. */
+	level: number;
+	role: CommunityRole;
+}
+
 export interface RoleLevelStep {
 	/** 1 to 5. */
 	level: number;

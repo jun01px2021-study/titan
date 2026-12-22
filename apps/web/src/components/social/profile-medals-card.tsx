@@ -3,6 +3,7 @@
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { ContributorLevel } from "@hype/contracts/contributor-levels";
 import type { DonorLevel } from "@hype/contracts/donor-levels";
+import type { CommunityLevel } from "@hype/contracts/role-levels";
 import {
 	Card,
 	CardAction,
@@ -57,7 +58,7 @@ function clearParam() {
 /**
  * Profile column: every medal the player has earned, family by family (#769),
  * for any visitor. The level badges of a staff member's Team level and the
- * contributor and donor levels (#1240) lead the card, every one reached. Any
+ * role levels (#1240, #1431) lead the card, every one reached. Any
  * of them opens the badge window (#1430): the medal large, how to earn it,
  * the progress and every medal of its family. The owner gets a link to every
  * medal, earned or not. Draws nothing until the medals are read, or when they
@@ -71,6 +72,7 @@ export function ProfileMedalsCard({
 	isOwner,
 	name,
 	rebirths,
+	roleLevels,
 	steamId,
 }: {
 	/** A staff member's Team level (rank, level, XP), null for players. */
@@ -83,6 +85,8 @@ export function ProfileMedalsCard({
 	isOwner: boolean;
 	name: string;
 	rebirths?: number;
+	/** Hero, YouTube and Twitch levels (#1431). */
+	roleLevels?: readonly CommunityLevel[];
 	steamId: string;
 }) {
 	const { sources } = useProfileMedals(steamId);
@@ -91,8 +95,9 @@ export function ProfileMedalsCard({
 		[sources]
 	);
 	const levelShelves = useMemo(
-		() => staffShelves({ adminBadge, contributorLevel, donorLevel }),
-		[adminBadge, contributorLevel, donorLevel]
+		() =>
+			staffShelves({ adminBadge, contributorLevel, donorLevel, roleLevels }),
+		[adminBadge, contributorLevel, donorLevel, roleLevels]
 	);
 	const who = isOwner ? "You" : name;
 	const requests = useMemo(() => {

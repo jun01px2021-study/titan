@@ -44,6 +44,7 @@ import {
 	StaffActivityPanel,
 } from "./people/user-detail-sections";
 import { UserTicketsPanel } from "./people/user-tickets-panel";
+import { RoleLevelsPanel } from "./role-levels-panel";
 import { StaffRoleDialog } from "./staff-role-dialog";
 import { BalanceDialog } from "./user-actions";
 
@@ -415,6 +416,11 @@ export function UserDetail({
 			<CreatorTagCard
 				canEdit={canEditCreator(data, viewerRole, viewerId)}
 				userId={id}
+			/>
+			<RoleLevelsPanel
+				canEdit={hasRole(viewerRole, "root") && viewerId !== id}
+				userId={id}
+				userName={profile?.name || user.name}
 			/>
 			<LedgerPanel
 				data={data}

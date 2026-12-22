@@ -17,6 +17,13 @@ import {
 	donorLevelLabel,
 	donorStep,
 } from "@hype/contracts/donor-levels";
+import {
+	type CommunityRole,
+	ROLE_LEVELS,
+	roleLevelLabel,
+	roleLevelNeed,
+	roleLevelStep,
+} from "@hype/contracts/role-levels";
 
 import { contributorStep } from "@/components/progression/level-badge-model";
 import type { StaffLevelBadgeTarget } from "@/components/progression/staff-level-badge";
@@ -26,7 +33,8 @@ import { percentBetween } from "./badge-sheet";
 import type { LadderSource } from "./badge-window-store";
 
 /*
- * The team, contributor and donor levels (#1240) as full ladders (#1430):
+ * The team, contributor and donor levels (#1240) and the Hero, YouTube and
+ * Twitch levels (#1431) as full ladders (#1430):
  * every rank or level there is, how each is reached, and where the holder
  * stands. Pure; staff-sheets.tsx puts them in the badge window, and the
  * profile's Medals card shows the ones reached.
@@ -49,7 +57,7 @@ export interface StaffLadderStep {
 export interface StaffLadder {
 	/** Index of the holder's step. */
 	current: number;
-	id: "contributor" | "donor" | "team";
+	id: CommunityRole | "contributor" | "donor" | "team";
 	/** The way on: "675 team XP to team level 10." */
 	next: string;
 	/** What earns these levels. */
@@ -214,14 +222,50 @@ export function donorLevels(level: DonorLevel): StaffLadder {
 	};
 }
 
-/** The ladder of a team, contributor or donor level. */
+/** Every Hero, YouTube or Twitch level. */
+export function communityLevels(
+	role: CommunityRole,
+	level: number
+): StaffLadder {
+	const { about, label, steps } = ROLE_LEVELS[role];
+	const current = Math.max(1, roleLevelStep(level)) - 1;
+	const after = steps[current + 1];
+	return {
+		current,
+		id: role,
+		next: after
+			? `${after.name}: ${roleLevelNeed(role, after.level)}.`
+			: `The top ${label} level.`,
+		note: `${about} Staff can give a higher level by hand.`,
+		percent: null,
+		standing: roleLevelLabel(role, current + 1) ?? label,
+		steps: steps.map((step): StaffLadderStep => {
+			const need = roleLevelNeed(role, step.level);
+			return {
+				caption: `${step.name} Lv ${fmt(step.level)}`,
+				how: `${need}.`,
+				key: `${role}:${step.level}`,
+				name: step.name,
+				range: need,
+				target: { kind: role, level: step.level },
+				tier: `${label} level ${fmt(step.level)} of ${fmt(steps.length)}`,
+			};
+		}),
+		title: `${label} levels`,
+	};
+}
+
+/** The ladder of a team or role level. */
 export function staffLadder(
 	source: Exclude<LadderSource, { kind: "pass" }>
 ): StaffLadder {
 	if (source.kind === "team") {
 		return teamLevels(source.badge);
 	}
-	return source.kind === "donor"
-		? donorLevels(source.level)
-		: contributorLevels(source.level);
+	if (source.kind === "donor") {
+		return donorLevels(source.level);
+	}
+	return source.kind === "contributor"
+		? contributorLevels(source.level)
+		: communityLevels(source.kind, source.level);
 }

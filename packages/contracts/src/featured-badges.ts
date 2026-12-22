@@ -16,8 +16,9 @@ export const FEATURED_BADGES_PATH = "/api/me/featured-badges";
 export const FEATURED_BADGES_MAX = 8;
 
 /**
- * `coin`: an achievement by its id. `level`: "team", "contributor" or
- * "donor". `medal`: a medal of the collection by its id.
+ * `coin`: an achievement by its id. `level`: "team", "contributor",
+ * "donor", "hero", "youtube" or "twitch". `medal`: a medal of the collection
+ * by its id.
  */
 export type FeaturedBadgeKind = "coin" | "level" | "medal";
 

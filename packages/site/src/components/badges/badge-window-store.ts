@@ -5,6 +5,7 @@
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { ContributorLevel } from "@hype/contracts/contributor-levels";
 import type { DonorLevel } from "@hype/contracts/donor-levels";
+import type { CommunityRole } from "@hype/contracts/role-levels";
 import type { ReactNode } from "react";
 
 import type { BadgeSheet } from "./badge-sheet";
@@ -28,9 +29,10 @@ export type LadderSource =
 	| { badge: AdminBadge; kind: "team" }
 	| { kind: "contributor"; level: ContributorLevel }
 	| { kind: "donor"; level: DonorLevel }
+	| { kind: CommunityRole; level: number }
 	| { kind: "pass"; level: number };
 
-/** A team, contributor, donor or battle pass level (#1430). */
+/** A team, role (contributor, donor, Hero...) or battle pass level (#1430). */
 export interface BadgeLadderRequest {
 	/** One more section under the list (where the team XP came from). */
 	extra?: ReactNode;

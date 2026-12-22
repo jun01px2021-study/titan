@@ -11,7 +11,8 @@ import type { BadgeLadderRequest } from "./badge-window-store";
 import { staffLadder } from "./staff-levels-model";
 
 // The badge window's sheets for the levels that are not a game level (#1430):
-// team rank, contributor, donor, and the battle pass ticket. Loaded with the
+// team rank, contributor, donor, Hero, YouTube, Twitch, and the battle pass
+// ticket. Loaded with the
 // window, so the chips that open it stay light.
 
 /** The battle pass: one ticket, with the level in the running pass on it. */
@@ -54,7 +55,7 @@ function stepArt(target: StaffLevelBadgeTarget): BadgeSheetStep["art"] {
 		);
 }
 
-/** What the window shows of a team, contributor, donor or pass level. */
+/** What the window shows of a team, role or pass level. */
 export function ladderSheet(request: BadgeLadderRequest): BadgeSheet {
 	const { extra, selected, source, who } = request;
 	if (source.kind === "pass") {
