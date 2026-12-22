@@ -31,7 +31,9 @@ export default defineConfig({
 	// settle-full-quests completes and pays daily contracts stuck at their goal
 	// (#1434, rerunnable, dry run by default);
 	// two-step switches staff two-step sign-in on or off and resets a lost
-	// device, the owner's too (#484, dry run by default).
+	// device, the owner's too (#484, dry run by default);
+	// give-item gives one player one free copy of an item, once (#1485, dry run
+	// by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
@@ -40,6 +42,7 @@ export default defineConfig({
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",
+		"give-item": "./src/scripts/give-item.ts",
 		index: "./src/index.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
