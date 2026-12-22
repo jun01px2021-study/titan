@@ -10,7 +10,9 @@
 		.bp-xp-fill,
 		.bp-seal[data-stamp],
 		.bp-tier[data-punch] .bp-hole,
-		.bp-stub-unlock {
+		.bp-stub-unlock,
+		.bp-stub-body::after,
+		:is(.bp-tier, .bpc-tier)[data-final] .bp-stub {
 			animation: none !important;
 		}
 		.bp-stub[data-unlocking] {
@@ -20,7 +22,10 @@
 			display: none;
 		}
 		.bp-xp-fill,
-		.bp-buy {
+		.bp-buy,
+		.bp-stub,
+		.bp-stub-art,
+		.bp-stub-lock-word {
 			transition: none;
 		}
 	}
@@ -44,7 +49,11 @@
 			.bp-seal[data-stamp],
 			.bp-tier[data-punch] .bp-hole,
 			.bp-stub-unlock
-		) {
+		),
+	html[data-quiet] .bp-stub-body::after,
+	html[data-quiet]
+		:is(.bp-tier, .bpc-tier)[data-final]
+		.bp-stub:not([data-empty]) {
 		animation: none;
 	}
 	html[data-quiet] .bp-stub[data-unlocking] {

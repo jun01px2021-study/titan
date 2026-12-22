@@ -1,133 +1,123 @@
 /*
  * Battle pass, part 3 of 5 (imported in order by battlepass.css): the
- * reward stub of each tier and the premium unlock ripple.
+ * reward card of each tier (components/battlepass/reward-card.tsx) and the
+ * premium unlock ripple. A frame in the item's rarity, a lit stage for the
+ * art, a solid name plate; everything is fills, no lines between them.
  */
 @layer components {
 	/* ------------------------------------------------------------------ */
-	/* A reward stub.                                                      */
+	/* The card.                                                           */
 	/* ------------------------------------------------------------------ */
 	.bp-stub {
-		--bp-rim: transparent;
-		--bp-edge: inset 0 0 0 1.5px
-			color-mix(in oklab, var(--bp-ink) 13%, transparent);
-		--bp-lit: 0 0 #0000;
-		--n: 7px;
+		--bp-fill: color-mix(in oklab, var(--bp-ink) 4%, var(--bp-paper));
+		--bp-frame: var(--bp-fill);
+		--bp-glow: color-mix(in oklab, var(--bp-ink) 30%, var(--bp-fill));
+		--bp-plate: color-mix(in oklab, var(--bp-ink) 6%, var(--bp-fill));
+		--bp-name: var(--bp-ink);
+		--bp-word: var(--muted-foreground);
+		--bp-inner: 0.75rem;
+		--bp-art: 3.5rem;
 		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
+		display: block;
 		width: 100%;
 		min-width: 0;
 		height: 100%;
-		padding: 0.6rem 0.45rem 0.45rem;
-		color: var(--bp-ink);
-		background-color: var(--bp-paper);
-		background-image: linear-gradient(var(--bp-rim), var(--bp-rim));
-		background-repeat: no-repeat;
-		background-size: 100% 5px;
-		box-shadow: var(--bp-edge), var(--bp-lit);
-		mask:
-			radial-gradient(
-				circle var(--n) at 0 0,
-				#0000 calc(var(--n) - 0.5px),
-				#000 var(--n)
-			)
-			top left / 51% 51% no-repeat,
-			radial-gradient(
-				circle var(--n) at 100% 0,
-				#0000 calc(var(--n) - 0.5px),
-				#000 var(--n)
-			)
-			top right / 51% 51% no-repeat,
-			radial-gradient(
-				circle var(--n) at 0 100%,
-				#0000 calc(var(--n) - 0.5px),
-				#000 var(--n)
-			)
-			bottom left / 51% 51% no-repeat,
-			radial-gradient(
-				circle var(--n) at 100% 100%,
-				#0000 calc(var(--n) - 0.5px),
-				#000 var(--n)
-			)
-			bottom right / 51% 51% no-repeat;
+		color: var(--bp-name);
+		background: var(--bp-frame);
+		border-radius: 0.75rem;
+		transition:
+			translate 200ms var(--micro-spring),
+			box-shadow 200ms var(--micro-out);
+	}
+	.bp-stub[data-size="lg"] {
+		--bp-art: 4.75rem;
 	}
 	.bp-stub[data-quality] {
-		--bp-edge: inset 0 0 0 2px var(--bp-rim);
+		--bp-frame: var(--bp-rim);
+		--bp-glow: var(--bp-rim);
+		--bp-plate: color-mix(in oklab, var(--bp-rim) 13%, var(--bp-fill));
+		--bp-word: color-mix(in oklab, var(--bp-rim) 72%, #000);
+		--bp-inner: 0.625rem;
+		padding: 4px 2px 2px;
 	}
-	.bp-cell[data-lane="premium"] .bp-stub {
-		background-color: color-mix(
-			in oklab,
-			var(--bp-accent) 20%,
-			var(--bp-paper)
-		);
+	.dark .bp-stub[data-quality] {
+		--bp-word: color-mix(in oklab, var(--bp-rim) 70%, #fff);
 	}
-	.bp-stub:is([data-state="claimed"], [data-state="claimable"]) {
-		--bp-lit: inset 0 -4px 0 var(--bp-accent);
+	.bp-stub-body {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		background: var(--bp-fill);
+		border-radius: var(--bp-inner);
 	}
-	.bp-stub[data-state="upcoming"] {
-		background-color: var(--bp-paper-dim);
-	}
-	.bp-stub-art {
+
+	/* The stage: light in the card's colour, and a pedestal under the art. */
+	.bp-stub-stage {
+		position: relative;
 		display: grid;
 		flex: 1;
 		place-items: center;
 		width: 100%;
 		min-height: 0;
+		isolation: isolate;
 	}
-	.bp-stub-name {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		width: 100%;
-		padding-top: 0.4rem;
-		margin-top: 0.35rem;
-		overflow: hidden;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		font-size: 0.72rem;
-		font-weight: 700;
-		line-height: 1.15;
-		text-align: center;
-		border-top: 2px dashed color-mix(in oklab, var(--bp-ink) 22%, transparent);
+	.bp-stub-stage::before {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		content: "";
+		background: radial-gradient(
+			62% 42% at 50% 52%,
+			color-mix(in oklab, var(--bp-glow) 62%, transparent),
+			transparent
+		);
+		opacity: 0.68;
+		transition: opacity 200ms var(--micro-out);
 	}
-	.bp-stub[data-state="upcoming"] .bp-stub-art {
-		opacity: 0.8;
+	/* Milestones: rays behind the art. */
+	.bp-stub[data-size="lg"] .bp-stub-stage::after {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		content: "";
+		background: repeating-conic-gradient(
+			from 0deg at 50% 52%,
+			color-mix(in oklab, var(--bp-glow) var(--bp-ray, 15%), transparent) 0deg
+				8deg,
+			transparent 8deg 20deg
+		);
+		mask-image: radial-gradient(closest-side, #000 40%, transparent);
 	}
-	.bp-cell[data-lane="premium"] .bp-stub[data-state="locked"] {
-		background-color: var(--bp-paper-dim);
-		background-image:
-			linear-gradient(var(--bp-rim), var(--bp-rim)),
-			repeating-linear-gradient(
-				135deg,
-				transparent 0 7px,
-				color-mix(in oklab, var(--bp-ink) 6%, transparent) 7px 9px
-			);
-		background-repeat: no-repeat, repeat;
-		background-size:
-			100% 5px,
-			auto;
+	.bp-stub-art {
+		position: relative;
+		display: grid;
+		place-items: center;
+		isolation: isolate;
+		transition:
+			scale 200ms var(--micro-out),
+			opacity 200ms var(--micro-out),
+			filter 200ms var(--micro-out);
 	}
-	.bp-stub[data-state="locked"] .bp-stub-art {
-		opacity: 0.5;
-		filter: grayscale(1) contrast(0.9);
-	}
-	.bp-stub[data-state="locked"] .bp-stub-name {
-		color: color-mix(in oklab, var(--bp-ink) 60%, transparent);
-	}
-	.bp-stub[data-empty] {
-		background: none;
-		border: 2px dashed color-mix(in oklab, var(--foreground) 12%, transparent);
-		border-radius: 0.6rem;
-		box-shadow: none;
-		mask: none;
-	}
-	.bp-cell[data-lane="premium"] .bp-stub[data-empty] {
-		background: none;
+	.bp-stub-art::before {
+		position: absolute;
+		bottom: -3px;
+		left: 7%;
+		z-index: -1;
+		width: 86%;
+		height: 9px;
+		content: "";
+		background: color-mix(in oklab, var(--bp-glow) 34%, var(--bp-fill));
+		border-radius: 50%;
 	}
 	.bp-art-svg,
 	.bp-art-img {
-		width: 3.25rem;
-		height: 3.25rem;
+		width: var(--bp-art, 3.5rem);
+		height: var(--bp-art, 3.5rem);
 		object-fit: contain;
 	}
 	.bp-art-svg {
@@ -135,44 +125,266 @@
 		overflow: visible;
 		filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.18));
 	}
-	.bp-stub[data-size="lg"] :is(.bp-art-svg, .bp-art-img) {
-		width: 4.5rem;
-		height: 4.5rem;
-	}
 	.bp-art-badge {
 		display: inline-flex;
 	}
-	.bp-stub[data-size="lg"] .bp-stub-name {
-		font-size: 0.8rem;
+
+	/* The plate: the rarity's word over the name, or an amount over its unit. */
+	.bp-stub-plate {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 0;
+		gap: 0.1rem;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 2.625rem;
+		padding-inline: 0.3rem;
+		overflow: hidden;
+		text-align: center;
+		background: var(--bp-plate);
 	}
+	.bp-stub[data-size="lg"] .bp-stub-plate {
+		height: 2.875rem;
+	}
+	.bp-stub-word {
+		font-size: 0.5rem;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--bp-word);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+	.bp-stub-name {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		width: 100%;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		font-size: 0.7rem;
+		font-weight: 700;
+		line-height: 1.1;
+	}
+	.bp-stub-amount {
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		font-stretch: 125%;
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.1;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Premium: tinted in the season's colour, with a deep plate.          */
+	/* ------------------------------------------------------------------ */
+	.bp-cell[data-lane="premium"] .bp-stub {
+		--bp-fill: color-mix(in oklab, var(--bp-accent) 24%, var(--bp-paper));
+		--bp-plate: var(--bp-accent-ink);
+		--bp-name: #fff7ea;
+		--bp-word: color-mix(in oklab, var(--bp-accent) 60%, #fff);
+	}
+	.dark .bp-cell[data-lane="premium"] .bp-stub {
+		--bp-fill: color-mix(in oklab, var(--bp-accent) 20%, var(--bp-paper));
+		--bp-plate: color-mix(in oklab, var(--bp-accent) 42%, #000);
+	}
+	.bp-cell[data-lane="premium"] .bp-stub[data-quality] {
+		--bp-word: color-mix(in oklab, var(--bp-rim) 55%, #fff);
+	}
+	.bp-cell[data-lane="premium"] .bp-stub:not([data-quality]) {
+		--bp-rim: var(--bp-accent);
+		--bp-frame: var(--bp-accent);
+		--bp-glow: var(--bp-accent);
+		--bp-inner: 0.625rem;
+		padding: 4px 2px 2px;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* The last tier: the 2026 gradient round a night stage. Four times    */
+	/* wider than the card, so only two of its colours show at once.       */
+	/* ------------------------------------------------------------------ */
+	:is(.bp-tier, .bpc-tier)[data-final] .bp-stub:not([data-empty]) {
+		--bp-art: 5.25rem;
+		--bp-fill: #1b1722;
+		--bp-glow: var(--bp-accent);
+		--bp-ray: 28%;
+		--bp-plate: color-mix(in oklab, var(--bp-accent) 40%, #000);
+		--bp-name: #fff7ea;
+		--bp-word: color-mix(in oklab, var(--bp-accent) 60%, #fff);
+		padding: 5px 3px 3px;
+		background-color: var(--bp-accent);
+		background-image: var(--titan-accent);
+		background-size: 400% 100%;
+		animation: bp-drift 24s linear infinite alternate;
+	}
+	@keyframes bp-drift {
+		from {
+			background-position: 0% 50%;
+		}
+		to {
+			background-position: 100% 50%;
+		}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* States.                                                             */
+	/* ------------------------------------------------------------------ */
+	.bp-stub[data-state="upcoming"] .bp-stub-art {
+		opacity: 0.92;
+	}
+	/* Just reached: one sweep of light. */
+	.bp-stub[data-state="claimable"] .bp-stub-body::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		background: linear-gradient(
+			115deg,
+			transparent 40%,
+			rgb(255 255 255 / 0.35) 40% 60%,
+			transparent 60%
+		);
+		translate: -100% 0;
+		animation: bp-shine 900ms var(--micro-out) 200ms 1 both;
+	}
+	@keyframes bp-shine {
+		from {
+			translate: -100% 0;
+		}
+		to {
+			translate: 100% 0;
+		}
+	}
+	.bp-cell .bp-stub.bp-stub[data-state="locked"] {
+		--bp-fill: var(--bp-paper-dim);
+		--bp-frame: color-mix(in oklab, var(--bp-rim) 45%, var(--bp-paper-dim));
+		--bp-plate: color-mix(in oklab, var(--bp-ink) 8%, var(--bp-paper-dim));
+		--bp-name: color-mix(in oklab, var(--bp-ink) 60%, transparent);
+		--bp-word: color-mix(in oklab, var(--bp-ink) 60%, transparent);
+	}
+	.bp-stub[data-state="locked"] .bp-stub-body {
+		background-image: repeating-linear-gradient(
+			135deg,
+			transparent 0 7px,
+			color-mix(in oklab, var(--bp-ink) 6%, transparent) 7px 9px
+		);
+	}
+	.bp-stub[data-state="locked"] .bp-stub-stage::before {
+		opacity: 0;
+	}
+	.bp-stub[data-state="locked"] .bp-stub-art {
+		opacity: 0.55;
+		filter: grayscale(1) brightness(0.85);
+	}
+	.bp-stub[data-empty],
+	.bp-cell[data-lane="premium"] .bp-stub[data-empty] {
+		padding: 0;
+		background: color-mix(in oklab, var(--foreground) 6%, var(--card));
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Chips: a tick once paid, New when just reached, a lock.             */
+	/* ------------------------------------------------------------------ */
 	.bp-stub-tick,
+	.bp-stub-new,
 	.bp-stub-lock,
 	.bp-stub-unlock {
 		position: absolute;
 		top: 0.5rem;
-		display: grid;
-		place-items: center;
-		width: 1.35rem;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		height: 1.35rem;
 		border-radius: 9999px;
+	}
+	.bp-stub-tick,
+	.bp-stub-unlock {
+		width: 1.35rem;
 	}
 	.bp-stub-tick {
 		left: 0.45rem;
 		color: #fff;
 		background: oklch(0.56 0.14 152);
 	}
+	.bp-stub-new {
+		left: 0.45rem;
+		padding-inline: 0.5rem;
+		font-size: 0.5rem;
+		font-weight: 800;
+		color: var(--bp-on-accent);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		background: var(--bp-accent);
+	}
 	.bp-stub-lock,
 	.bp-stub-unlock {
 		right: 0.45rem;
-		color: var(--bp-paper);
+		color: var(--bp-paper-dim);
 		background: var(--bp-ink);
 	}
+	.bp-stub-lock {
+		padding-inline: 0.3rem;
+	}
+	.bp-stub-lock-word {
+		max-width: 0;
+		overflow: hidden;
+		font-size: 0.5rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		white-space: nowrap;
+		opacity: 0;
+		transition:
+			max-width 200ms var(--micro-out),
+			margin 200ms var(--micro-out),
+			opacity 200ms var(--micro-out);
+	}
 	:is(.bp-stub-tick, .bp-stub-lock, .bp-stub-unlock) svg {
+		flex-shrink: 0;
 		width: 0.75rem;
 		height: 0.75rem;
 	}
 
-	/* Premium bought: reached premium stubs open in a ripple along the track. */
+	/* ------------------------------------------------------------------ */
+	/* Hover and focus: the card lifts and the stage lights up. A locked   */
+	/* card shows its real colours and says what opens it.                 */
+	/* ------------------------------------------------------------------ */
+	@media (hover: hover) and (min-width: 40rem) {
+		.bp-stub:not([data-empty]):hover {
+			box-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.35);
+			translate: 0 -4px;
+		}
+		.dark .bp-stub:not([data-empty]):hover {
+			box-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.6);
+		}
+		.bp-stub:hover .bp-stub-art {
+			scale: 1.06;
+		}
+		.bp-stub:hover .bp-stub-stage::before {
+			opacity: 1;
+		}
+		.bp-stub[data-state="locked"]:hover .bp-stub-art {
+			opacity: 1;
+			filter: none;
+		}
+		.bp-stub[data-state="locked"]:hover .bp-stub-lock-word {
+			max-width: 4rem;
+			margin-inline: 0.25rem 0.15rem;
+			opacity: 1;
+		}
+	}
+	:is(.bp-cell, .bpc-item-btn):focus-visible .bp-stub {
+		outline: 2px solid var(--bp-accent);
+		outline-offset: 2px;
+		box-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.35);
+		translate: 0 -4px;
+	}
+	:is(.bp-cell, .bpc-item-btn):focus-visible .bp-stub-stage::before {
+		opacity: 1;
+	}
+
+	/* Premium bought: reached premium cards open in a ripple along the track. */
 	.bp-stub[data-unlocking] {
 		animation: bp-unlock 720ms var(--micro-spring) var(--bp-delay, 0ms) both;
 	}

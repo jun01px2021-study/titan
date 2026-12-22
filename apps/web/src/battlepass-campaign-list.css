@@ -1,6 +1,6 @@
 /*
  * Campaign battle pass, part 3 of 3: /battlepass, a poster per pass with its
- * rarest rewards fanned out as ticket stubs.
+ * rarest rewards fanned out as reward cards.
  */
 @layer components {
 	/* ------------------------------------------------------------------ */
@@ -117,9 +117,7 @@
 		width: 7.5rem;
 		height: 9.75rem;
 		margin-inline: -0.9rem;
-		box-shadow:
-			var(--bp-edge),
-			0 10px 24px rgb(0 0 0 / 0.4);
+		box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
 		transition:
 			rotate 260ms var(--micro-out),
 			translate 260ms var(--micro-out);

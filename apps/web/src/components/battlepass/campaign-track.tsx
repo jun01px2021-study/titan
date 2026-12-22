@@ -2,7 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
 	type CSSProperties,
 	type KeyboardEvent,
@@ -10,7 +10,6 @@ import {
 	useRef,
 } from "react";
 import { brandCardStill } from "@/components/items/brand-cards/spec";
-import { itemFrame } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type { BattlepassLevel } from "@/components/progression/types";
 import {
@@ -19,6 +18,8 @@ import {
 	tierState,
 	tierWords,
 } from "./campaign-look";
+import type { RewardState } from "./pass-look";
+import { RewardCard } from "./reward-card";
 
 /** How far a key moves the picked reward along the track, null for others. */
 function keyStep(key: string, count: number): number | null {
@@ -46,9 +47,8 @@ const pickId = (level: number, index: number) => `${level}:${index}`;
 
 /**
  * Every tier of a campaign pass in a row that scrolls sideways (on a phone
- * too): a ticket stub per tier holding every reward of the tier, each in the
- * site's item frame (item-frame.css) with its name, and under it the rail,
- * lit up to the player's tier, with the tier's number punched through. A
+ * too): every reward of a tier as a card (reward-card.tsx), and under it the
+ * rail, lit up to the player's tier, with the tier's number punched through. A
  * tier is as wide as its rewards need; rare tiers get bigger tiles. Picking
  * a reward shows it in the showcase; the arrow keys step reward by reward,
  * the arrow buttons tier by tier. Styles: `.bpc-track` in
@@ -184,6 +184,7 @@ export function CampaignTrack({
 							big={isBigTier(level, maxLevel)}
 							current={current?.level === level.level ? current.key : null}
 							key={level.level}
+							last={level.level === maxLevel}
 							level={level}
 							onKeyDown={onKeyDown}
 							onSelect={onSelect}
@@ -197,8 +198,8 @@ export function CampaignTrack({
 	);
 }
 
-/** The stub picture for each state; signed out, every stub is plain paper. */
-const STUB_STATE: Record<TierState, string | undefined> = {
+/** The cards' state for each tier's; signed out, every card is plain. */
+const CARD_STATE: Record<TierState, RewardState | undefined> = {
 	ahead: "upcoming",
 	earned: "claimed",
 	next: "upcoming",
@@ -206,13 +207,14 @@ const STUB_STATE: Record<TierState, string | undefined> = {
 };
 
 /**
- * One tier on the track: its stub with a framed tile per reward (each a
- * button), over its stop on the rail.
+ * One tier on the track: a card per reward (each a button), over its stop on
+ * the rail. The last tier's cards wear the 2026 gradient.
  */
 function TierStop({
 	level,
 	reached,
 	big,
+	last,
 	selected,
 	current,
 	onSelect,
@@ -221,6 +223,8 @@ function TierStop({
 	level: BattlepassLevel;
 	reached: number | null;
 	big: boolean;
+	/** The pass's last tier. */
+	last: boolean;
 	selected: boolean;
 	/** Key of the picked reward when this is the picked tier. */
 	current: string | null;
@@ -236,6 +240,7 @@ function TierStop({
 			className="bpc-tier"
 			data-big={big ? "" : undefined}
 			data-current={here ? "" : undefined}
+			data-final={last ? "" : undefined}
 			data-level={level.level}
 			data-lit={state === "earned" ? "" : undefined}
 			data-selected={selected ? "" : undefined}
@@ -246,30 +251,23 @@ function TierStop({
 				{here ? "You are here" : null}
 			</span>
 			<div className="bpc-card">
-				<div
-					className="bp-stub bpc-stub"
-					data-size={big ? "lg" : "md"}
-					data-state={STUB_STATE[state]}
-				>
-					<ul className="bpc-items">
-						{level.items.map((item, i) => (
-							<li className="bpc-item" key={item.key}>
-								<button
-									aria-label={`Tier ${level.level}: ${item.quality} ${plainText(item.name)}`}
-									aria-pressed={item.key === current}
-									className="bpc-item-btn"
-									data-pick={pickId(level.level, i)}
-									onClick={() => onSelect(level.level, item.key)}
-									onKeyDown={onKeyDown}
-									tabIndex={item.key === current ? 0 : -1}
-									title={plainText(item.name)}
-									type="button"
-								>
-									<span
-										className="bp-stub-art item-frame bpc-item-tile"
-										{...itemFrame(item.quality)}
-									>
-										{/* biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes. */}
+				<ul className="bpc-items">
+					{level.items.map((item, i) => (
+						<li className="bpc-item" key={item.key}>
+							<button
+								aria-label={`Tier ${level.level}: ${item.quality} ${plainText(item.name)}`}
+								aria-pressed={item.key === current}
+								className="bpc-item-btn"
+								data-pick={pickId(level.level, i)}
+								onClick={() => onSelect(level.level, item.key)}
+								onKeyDown={onKeyDown}
+								tabIndex={item.key === current ? 0 : -1}
+								title={plainText(item.name)}
+								type="button"
+							>
+								<RewardCard
+									art={
+										// biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes.
 										<img
 											alt=""
 											className="bp-art-img"
@@ -280,20 +278,16 @@ function TierStop({
 											src={brandCardStill(item.image, item.name) ?? item.image}
 											width={64}
 										/>
-									</span>
-									<span className="bp-stub-name">
-										<ColouredText text={item.name} />
-									</span>
-								</button>
-							</li>
-						))}
-					</ul>
-					{state === "earned" ? (
-						<span aria-hidden="true" className="bp-stub-tick">
-							<CheckIcon strokeWidth={3.5} />
-						</span>
-					) : null}
-				</div>
+									}
+									name={<ColouredText text={item.name} />}
+									quality={item.quality}
+									size={big ? "lg" : "md"}
+									state={CARD_STATE[state]}
+								/>
+							</button>
+						</li>
+					))}
+				</ul>
 			</div>
 			<span aria-hidden="true" className="bpc-rail">
 				<span className="bpc-hole">{level.level}</span>

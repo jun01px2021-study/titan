@@ -16,6 +16,7 @@ import {
 	shortDate,
 	topRewards,
 } from "@/components/battlepass/campaign-look";
+import { RewardCard } from "@/components/battlepass/reward-card";
 import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type {
@@ -27,7 +28,6 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { artSources, artSrc } from "@/lib/art-src";
-import { normalizeQuality, qualityColor } from "@/lib/items";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -40,7 +40,7 @@ export const metadata: Metadata = pageMetadata({
 /** The banner art's width (the poster draws it on about half its width). */
 const BANNER_WIDTH = 1024;
 
-/** A reward stub's picture, in CSS pixels. */
+/** A reward card's picture, in CSS pixels. */
 const STUB_SIZE = 80;
 
 /** Poster cards fetch each pass's track; more passes than this list plain. */
@@ -153,16 +153,9 @@ function PassPoster({
 			{rewards.length > 0 ? (
 				<span aria-hidden="true" className="bpc-fan">
 					{rewards.map((item) => (
-						<span className="bp-stub bpc-fan-stub" key={item.key}>
-							{/* The site's item frame (item-frame.css), as itemFrame() sets it. */}
-							<span
-								className="bp-stub-art item-frame"
-								data-quality={(
-									normalizeQuality(item.quality) ?? "Common"
-								).toLowerCase()}
-								style={{ "--q": qualityColor(item.quality) } as CSSProperties}
-							>
-								{/* biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes. */}
+						<RewardCard
+							art={
+								// biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes.
 								<img
 									alt=""
 									className="bp-art-img"
@@ -174,11 +167,12 @@ function PassPoster({
 									)}
 									width={80}
 								/>
-							</span>
-							<span className="bp-stub-name">
-								<ColouredText text={item.name} />
-							</span>
-						</span>
+							}
+							className="bpc-fan-stub"
+							key={item.key}
+							name={<ColouredText text={item.name} />}
+							quality={item.quality}
+						/>
 					))}
 				</span>
 			) : null}
@@ -186,7 +180,7 @@ function PassPoster({
 	);
 }
 
-/** A reward stub's picture: legacy art resized (lib/art-src), else as is. */
+/** A reward card's picture: legacy art resized (lib/art-src), else as is. */
 function stubArt(src: string) {
 	return artSources(src, STUB_SIZE) ?? { src };
 }

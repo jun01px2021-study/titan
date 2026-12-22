@@ -9,6 +9,7 @@ import {
 	isMilestone,
 	lockedTiers,
 	railFill,
+	rewardAmount,
 	rewardState,
 	rippleDelays,
 	tierLabel,
@@ -177,5 +178,23 @@ describe("labels", () => {
 		expect(tierLabel(makePass({ premium: true }), row(pass, 20))).toBe(
 			"Tier 20, not reached, milestone, free reward 500 credits, premium reward Party Hat"
 		);
+	});
+});
+
+describe("the amount on a currency reward's card", () => {
+	test("credits and XP boosts show their amount over the unit", () => {
+		expect(rewardAmount({ amount: 500, kind: "credits" })).toEqual({
+			unit: "Credits",
+			value: "500",
+		});
+		expect(rewardAmount({ amount: 10, kind: "xpBoost" })).toEqual({
+			unit: "XP boost",
+			value: "+10%",
+		});
+	});
+
+	test("items, and currency without an amount, show their name", () => {
+		expect(rewardAmount({ amount: 1, kind: "crate" })).toBeNull();
+		expect(rewardAmount({ kind: "credits" })).toBeNull();
 	});
 });

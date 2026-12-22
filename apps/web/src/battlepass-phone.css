@@ -90,14 +90,27 @@
 		.bp-rail::after {
 			height: var(--fill);
 		}
-		.bp-art-svg,
-		.bp-art-img {
-			width: 2.6rem;
-			height: 2.6rem;
+		/* The reward cards: smaller art, one line of name. */
+		.bp-stub {
+			--bp-art: 2.6rem;
 		}
-		.bp-stub[data-size="lg"] :is(.bp-art-svg, .bp-art-img) {
-			width: 3.5rem;
-			height: 3.5rem;
+		.bp-stub[data-size="lg"] {
+			--bp-art: 3.5rem;
+		}
+		:is(.bp-tier, .bpc-tier)[data-final] .bp-stub:not([data-empty]) {
+			--bp-art: 3.75rem;
+		}
+		.bp-stub-plate,
+		.bp-stub[data-size="lg"] .bp-stub-plate {
+			height: 2.25rem;
+		}
+		.bp-stub-name {
+			display: block;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.bp-stub-amount {
+			font-size: 0.8rem;
 		}
 		/* The current tier stays pinned at the edge while scrolling past. */
 		.bp-tier[data-current] {
@@ -111,6 +124,9 @@
 			inset: 0 -0.4rem;
 		}
 		.bp-tier[data-current] .bp-here {
+			/* Over the rail, which starts behind it. */
+			position: relative;
+			z-index: 2;
 			justify-self: start;
 			margin: 0.45rem 0 0.1rem 0.15rem;
 			border-radius: 0.4rem;

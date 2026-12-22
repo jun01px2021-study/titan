@@ -165,6 +165,25 @@ export function formatCountdown(iso: string, now = Date.now()): string | null {
 export const formatNumber = (n: number): string =>
 	compactNumber(Math.floor(Number.isFinite(n) ? n : 0));
 
+/**
+ * What a currency reward's card shows large, and its unit under it: "500"
+ * over "Credits". Null for the rest, which show their name.
+ */
+export function rewardAmount(
+	reward: Pick<PassReward, "amount" | "kind">
+): { unit: string; value: string } | null {
+	const { amount, kind } = reward;
+	if (!amount || amount <= 0) {
+		return null;
+	}
+	if (kind === "credits") {
+		return { unit: "Credits", value: formatNumber(amount) };
+	}
+	return kind === "xpBoost"
+		? { unit: "XP boost", value: `+${amount}%` }
+		: null;
+}
+
 /** The words for one reward state, for labels. */
 const STATE_WORDS: Record<RewardState, string> = {
 	claimable: "unlocked",

@@ -1,6 +1,4 @@
-import { qualityColor } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, LockIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { brandCardStill } from "@/components/items/brand-cards/spec";
@@ -9,18 +7,15 @@ import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SeasonBadgeArt } from "@/components/seasons/season-badge-art";
 import type { SeasonLook } from "@/components/seasons/season-look";
-import type { RewardState } from "./pass-look";
+import { type RewardState, rewardAmount } from "./pass-look";
+import { RewardCard } from "./reward-card";
 import type { PassReward, PassRewardKind } from "./types";
 
 const ITEM_KINDS = new Set<PassRewardKind>(["crate", "flair", "wardrobe"]);
 
 /**
- * One reward on the pass: a ticket stub with the reward's art above a
- * perforation and its name below. Art is the picture when there is one, else
- * drawn per kind. A rarity rim when the reward has a quality, a punched tick
- * once paid, a padlock when it waits for premium. Styles: `.bp-stub` in
- * battlepass.css. Decorative: the tier row carries the words for screen
- * readers, so the stub is hidden from them.
+ * One reward on the season pass: a reward card with the reward's picture when
+ * it has one, else art drawn per kind. An empty slot when the tier has none.
  */
 export function PassRewardTile({
 	reward,
@@ -47,49 +42,21 @@ export function PassRewardTile({
 				aria-hidden="true"
 				className={cn("bp-stub", className)}
 				data-empty=""
-			>
-				<span className="bp-stub-blank" />
-			</span>
+			/>
 		);
 	}
 	return (
-		<span
-			aria-hidden="true"
-			className={cn("bp-stub", className)}
-			data-kind={reward.kind}
-			data-quality={reward.quality ? "" : undefined}
-			data-size={size}
-			data-state={state}
-			data-unlocking={unlocking ? "" : undefined}
-			style={
-				{
-					"--bp-rim": reward.quality ? qualityColor(reward.quality) : undefined,
-					"--bp-delay": `${delayMs}ms`,
-				} as CSSProperties
-			}
-		>
-			<span className="bp-stub-art">
-				<RewardArt reward={reward} season={season} size={size} />
-			</span>
-			<span className="bp-stub-name">
-				<ColouredText text={reward.name} />
-			</span>
-			{state === "claimed" ? (
-				<span className="bp-stub-tick">
-					<CheckIcon strokeWidth={3.5} />
-				</span>
-			) : null}
-			{state === "locked" ? (
-				<span className="bp-stub-lock">
-					<LockIcon strokeWidth={2.5} />
-				</span>
-			) : null}
-			{unlocking ? (
-				<span className="bp-stub-unlock">
-					<LockIcon strokeWidth={2.5} />
-				</span>
-			) : null}
-		</span>
+		<RewardCard
+			amount={rewardAmount(reward)}
+			art={<RewardArt reward={reward} season={season} size={size} />}
+			className={className}
+			delayMs={delayMs}
+			name={<ColouredText text={reward.name} />}
+			quality={reward.quality}
+			size={size}
+			state={state}
+			unlocking={unlocking}
+		/>
 	);
 }
 
