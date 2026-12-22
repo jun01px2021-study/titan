@@ -43,6 +43,19 @@ import { mvmCashPack } from "./mvm-cash-pack-scene.js";
 import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
 import { pinata } from "./pinata-scene.js";
+import {
+	ragdollAsh,
+	ragdollBurning,
+	ragdollDecapitated,
+	ragdollDissolve,
+	ragdollElectrocuted,
+	ragdollGibs,
+	ragdollGold,
+	ragdollIce,
+	ragdollLaunch,
+	ragdollRandom,
+	ragdollShatter,
+} from "./ragdoll-scene.js";
 import { redPacket } from "./red-packet-scene.js";
 import { slenderDisc } from "./slender-disc-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
@@ -101,6 +114,17 @@ const items: Record<string, ItemArt> = {
 	"party-pack": partyPack,
 	"party-popper": partyPopper,
 	pinata,
+	"ragdoll-ash": ragdollAsh,
+	"ragdoll-burning": ragdollBurning,
+	"ragdoll-decapitated": ragdollDecapitated,
+	"ragdoll-dissolve": ragdollDissolve,
+	"ragdoll-electrocuted": ragdollElectrocuted,
+	"ragdoll-gibs": ragdollGibs,
+	"ragdoll-gold": ragdollGold,
+	"ragdoll-ice": ragdollIce,
+	"ragdoll-launch": ragdollLaunch,
+	"ragdoll-random": ragdollRandom,
+	"ragdoll-shatter": ragdollShatter,
 	"random-teleport": randomTeleport,
 	"red-packet": redPacket,
 	"same-rtd": sameRtd,
