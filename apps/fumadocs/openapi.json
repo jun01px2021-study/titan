@@ -12201,6 +12201,297 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/admin/users/{id}/levels": {
+			"get": {
+				"operationId": "get_api_admin_users_id_levels",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"roles": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"byHand": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"reason": {"type":"string"},
+																	"setAt": {"type":"string"},
+																	"setBy": {
+																		"type": "object",
+																		"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	}
+																},
+																"required": ["level","reason","setAt","setBy"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"counted": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"role": {"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}
+												},
+												"required": ["byHand","counted","level","role"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["roles"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Role levels of a user: counted, set by hand and shown",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/users/{id}/levels/{role}": {
+			"delete": {
+				"operationId": "delete_api_admin_users_id_levels_role",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"roles": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"byHand": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"reason": {"type":"string"},
+																	"setAt": {"type":"string"},
+																	"setBy": {
+																		"type": "object",
+																		"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	}
+																},
+																"required": ["level","reason","setAt","setBy"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"counted": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"role": {"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}
+												},
+												"required": ["byHand","counted","level","role"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["roles"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Take away a role level set by hand (root)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"in": "path",
+						"name": "role",
+						"required": true,
+						"schema": {"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"reason":{"type":"string","minLength":3,"maxLength":500}},
+								"required": ["reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			},
+			"put": {
+				"operationId": "put_api_admin_users_id_levels_role",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"roles": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"byHand": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"reason": {"type":"string"},
+																	"setAt": {"type":"string"},
+																	"setBy": {
+																		"type": "object",
+																		"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	}
+																},
+																"required": ["level","reason","setAt","setBy"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"counted": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"role": {"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}
+												},
+												"required": ["byHand","counted","level","role"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["roles"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Set the least level a user has in a role (root)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"in": "path",
+						"name": "role",
+						"required": true,
+						"schema": {"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"reason": {"type":"string","minLength":3,"maxLength":500},
+									"level": {"type":"integer","minimum":1,"maximum":5}
+								},
+								"required": ["reason","level"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
 		"/api/admin/users/{id}/revoke-sessions": {
 			"post": {
 				"operationId": "post_api_admin_users_id_revoke_sessions",
@@ -33874,6 +34165,16 @@
 													"type": "boolean",
 													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
+												"mvmUpgradeOrder": {
+													"type": "string",
+													"maxLength": 480,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+												},
+												"buildingHats": {
+													"type": "boolean",
+													"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -33952,6 +34253,24 @@
 													"type": "boolean",
 													"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
 												},
+												"footprints": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
+													"description": "Footprints. The footprints you leave behind. In game: !footprints. Used by: game."
+												},
+												"killstreakAmount": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"multipleOf": 5,
+													"description": "Killstreak on Spawn. The killstreak you spawn with, 0 for none. In game: !ks <number>. Used by: game."
+												},
+												"killstreakSheen": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7],
+													"description": "Killstreak Sheen. Used by: game."
+												},
+												"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
 												"mute": {
 													"type": "boolean",
 													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -33978,6 +34297,11 @@
 													"type": "boolean",
 													"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
 												},
+												"saySounds": {
+													"type": "boolean",
+													"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
+												},
+												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -34101,6 +34425,8 @@
 												"bunnyHop",
 												"respawnEffectUntilDeath",
 												"mvmAutoUpgrade",
+												"mvmUpgradeOrder",
+												"buildingHats",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -34142,11 +34468,17 @@
 												"loadoutPreset",
 												"autoConvert",
 												"reloadConsumable",
+												"footprints",
+												"killstreakAmount",
+												"killstreakSheen",
+												"killstreakEffect",
 												"mute",
 												"volume",
 												"radioVolume",
 												"levelUpSounds",
 												"lootSounds",
+												"saySounds",
+												"saySoundsChat",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -34302,6 +34634,16 @@
 													"type": "boolean",
 													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
+												"mvmUpgradeOrder": {
+													"type": "string",
+													"maxLength": 480,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+												},
+												"buildingHats": {
+													"type": "boolean",
+													"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -34380,6 +34722,24 @@
 													"type": "boolean",
 													"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
 												},
+												"footprints": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
+													"description": "Footprints. The footprints you leave behind. In game: !footprints. Used by: game."
+												},
+												"killstreakAmount": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"multipleOf": 5,
+													"description": "Killstreak on Spawn. The killstreak you spawn with, 0 for none. In game: !ks <number>. Used by: game."
+												},
+												"killstreakSheen": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7],
+													"description": "Killstreak Sheen. Used by: game."
+												},
+												"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
 												"mute": {
 													"type": "boolean",
 													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -34406,6 +34766,11 @@
 													"type": "boolean",
 													"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
 												},
+												"saySounds": {
+													"type": "boolean",
+													"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
+												},
+												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -34529,6 +34894,8 @@
 												"bunnyHop",
 												"respawnEffectUntilDeath",
 												"mvmAutoUpgrade",
+												"mvmUpgradeOrder",
+												"buildingHats",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -34570,11 +34937,17 @@
 												"loadoutPreset",
 												"autoConvert",
 												"reloadConsumable",
+												"footprints",
+												"killstreakAmount",
+												"killstreakSheen",
+												"killstreakEffect",
 												"mute",
 												"volume",
 												"radioVolume",
 												"levelUpSounds",
 												"lootSounds",
+												"saySounds",
+												"saySoundsChat",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -34714,6 +35087,16 @@
 										"type": "boolean",
 										"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 									},
+									"mvmUpgradeOrder": {
+										"type": "string",
+										"maxLength": 480,
+										"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+										"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+									},
+									"buildingHats": {
+										"type": "boolean",
+										"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
+									},
 									"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 									"targetHudSpawn": {
 										"type": "boolean",
@@ -34788,6 +35171,20 @@
 										"type": "boolean",
 										"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
 									},
+									"footprints": {
+										"type": "number",
+										"enum": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
+										"description": "Footprints. The footprints you leave behind. In game: !footprints. Used by: game."
+									},
+									"killstreakAmount": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100,
+										"multipleOf": 5,
+										"description": "Killstreak on Spawn. The killstreak you spawn with, 0 for none. In game: !ks <number>. Used by: game."
+									},
+									"killstreakSheen": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreak Sheen. Used by: game."},
+									"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
 									"mute": {
 										"type": "boolean",
 										"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -34814,6 +35211,11 @@
 										"type": "boolean",
 										"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
 									},
+									"saySounds": {
+										"type": "boolean",
+										"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
+									},
+									"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 									"customTitle": {
 										"type": "string",
 										"maxLength": 32,
@@ -36434,12 +36836,14 @@
 									"botChat": {"type":"boolean"},
 									"chatBubbles": {"type":"boolean"},
 									"bunnyHop": {"type":"boolean"},
+									"buildingHats": {"type":"boolean"},
 									"voiceChat": {"type":"boolean"},
 									"challengeNotifications": {"type":"boolean"},
 									"connectNotifications": {"type":"boolean"},
 									"dropGems": {"type":"integer","minimum":0,"maximum":3},
 									"dropLucky": {"type":"integer","minimum":0,"maximum":3},
 									"dropXp": {"type":"integer","minimum":0,"maximum":3},
+									"footprints": {"type":"integer","minimum":0,"maximum":18},
 									"fov": {"type":"integer","minimum":0,"maximum":130},
 									"globalChat": {"type":"boolean"},
 									"gravestones": {"type":"boolean"},
@@ -36450,6 +36854,9 @@
 									"itemNotifications": {"type":"boolean"},
 									"jobProgress": {"type":"boolean"},
 									"jobStats": {"type":"boolean"},
+									"killstreakAmount": {"type":"integer","minimum":0,"maximum":100},
+									"killstreakEffect": {"type":"integer","minimum":0,"maximum":7},
+									"killstreakSheen": {"type":"integer","minimum":0,"maximum":7},
 									"levelHud": {"type":"integer","minimum":0,"maximum":5},
 									"levelHudAnimation": {"type":"integer","minimum":0,"maximum":3},
 									"levelHudPercent": {"type":"boolean"},
@@ -36465,6 +36872,7 @@
 									"missions": {"type":"boolean"},
 									"mute": {"type":"boolean"},
 									"mvmAutoUpgrade": {"type":"boolean"},
+									"mvmUpgradeOrder": {"type":"string","maxLength":480},
 									"panelInterval": {"type":"integer","minimum":5,"maximum":30},
 									"panelMode": {"type":"integer","minimum":0,"maximum":1},
 									"pyroVision": {"type":"boolean"},
@@ -36474,6 +36882,8 @@
 									"reloadConsumable": {"type":"boolean"},
 									"respawnEffectUntilDeath": {"type":"boolean"},
 									"roundNotifications": {"type":"boolean"},
+									"saySounds": {"type":"boolean"},
+									"saySoundsChat": {"type":"boolean"},
 									"shortChatPrefix": {"type":"boolean"},
 									"sidePanel": {"type":"integer","minimum":0,"maximum":1},
 									"snow": {"type":"boolean"},
@@ -109196,6 +109606,71 @@
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/social/players": {
+			"get": {
+				"operationId": "get_api_social_players",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"players": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {
+												"type": "object",
+												"properties": {
+													"avatar": {"type":"string"},
+													"level": {"type":"number"},
+													"name": {"type":"string"},
+													"rebirths": {"type":"number"},
+													"steamId": {"type":"string"}
+												},
+												"required": ["avatar","level","name","steamId"],
+												"additionalProperties": {}
+											}
+										}
+									},
+									"required": ["players"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Name, picture, level, flair, role mark and guild tag by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "ids",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":1800}
+					}
+				]
 			}
 		},
 		"/api/social/posts": {
