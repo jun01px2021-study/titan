@@ -104,7 +104,9 @@
     "cheerio": "1.2.0",
     "cross-spawn": "7.1.2",
     "dompurify": "3.5.0",
+    "parse5": "8.1.1",
     "playwright-core": "1.65.2",
+    "plist": "5.1.2",
     "request": "npm:@cypress/request@4.0.1",
     "steam-appticket": "2.0.1"
   },

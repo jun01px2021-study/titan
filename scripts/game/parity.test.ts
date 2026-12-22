@@ -125,6 +125,8 @@ describe("contract events are emitted by their declared emitters", () => {
 	 */
 	const PLUGIN_PENDING = new Set([
 		"legend.loot titan-legends", // #863: the robot loot report comes next
+		"items.weapon.keep titan-legends", // #1348: the plugins send it next
+		"items.weapon.keep titan-robotweapons", // #1348
 	]);
 
 	test("planned emitter plugins are not in the tree yet", () => {

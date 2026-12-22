@@ -16,6 +16,8 @@ const NAME_RE = /"(?<name>[^"]+)"/gu;
 const ROW_RE = /^\| `!(?<name>\w+)` \| (?<text>[^|]+) \|$/u;
 const MENU_ROWS = 7;
 const CLOSING_PERIOD_RE = /\.$/u;
+/** MDX needs `<words>` written as `\<words\>`. */
+const MDX_ESCAPE_RE = /\\(?=[<>])/gu;
 
 function menuKeys(): string[] {
 	const list = readFileSync(join(ROOT, PURE), "utf8").match(KEYS_RE)?.groups
@@ -38,7 +40,7 @@ function docsRows(): [string, string][] {
 		.split("\n")
 		.map((line) => line.match(ROW_RE)?.groups)
 		.filter((g) => g !== undefined)
-		.map((g) => [`sm_${g.name}`, g.text.trim()]);
+		.map((g) => [`sm_${g.name}`, g.text.trim().replace(MDX_ESCAPE_RE, "")]);
 }
 
 describe("!help key commands", () => {
