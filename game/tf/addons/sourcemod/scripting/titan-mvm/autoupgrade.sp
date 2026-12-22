@@ -33,8 +33,9 @@
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
 // is skipped, so the plans name the stock upgrades and, after them, the Machine Attacks class
 // upgrades. Buys go through TF2's own upgrade command, as !upgrades does (upgrade-menu.sp), so TF2
-// keeps the prices, the caps, the checkpoint of a lost wave and its own full refund on a class
-// change. Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
+// keeps the prices, the caps and the checkpoint of a lost wave. A class change in the class menu gives
+// nothing back in TF2; the Change Class item refunds the upgrades first (autoupgrade-refund.sp).
+// Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
 //
 // Plans: configs/titan-mvm-autoupgrade.txt (setup.sh installs it), one step per line,
 // "<class> [extra] <slot> <upgrade attribute>", slot one of primary, secondary, melee, sapper, pda, watch,
@@ -44,6 +45,7 @@
 //   autoupgrade: <steamid> turned it on|off with !autoupgrade (kept in setting|cookie|session)
 //   autoupgrade: <player> had it off|on in game: turned off|on in !settings too
 //
+// What was bought shows in a centre hint (autoupgrade-hint.sp), with one upgrade sound per batch.
 // Each player who has it on gets one chat line about it when a mission starts (their first spawn on
 // RED with that mission). Who turned it off is left alone.
 
@@ -53,7 +55,9 @@
 
 #include "autoupgrade-data.sp"
 #include "autoupgrade-items.sp"
+#include "autoupgrade-hint.sp"
 #include "autoupgrade-spend.sp"
+#include "autoupgrade-refund.sp"
 
 #define AUTO_SETTING "mvmAutoUpgrade"
 #define AUTO_LOAD_WAIT 20.0
@@ -88,6 +92,7 @@ static char s_sAutoMissionHint[MAXPLAYERS + 1][64];
 void AutoUpgrade_MarkOptional()
 {
 	MarkNativeAsOptional("TitanMissions_NoUpgradesRunning");
+	AutoRefund_CreateNative();
 }
 
 /** From UpgradeFiles_OnMapStart: registers once, reloads the plans, forgets the last map's list. */
@@ -112,10 +117,12 @@ void AutoUpgrade_OnMapStart()
 			TITAN_VERSION, commit[0] != '\0' ? " " : "", commit, AUTO_SETTING, s_hAutoCookie == null ? " (no clientprefs: this session)" : "");
 	}
 	AutoUpgrade_DataOnMapStart();
+	PrecacheScriptSound(AUTO_SOUND);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iAutoCash[client] = -1;
 		AutoUpgrade_ForgetAll(client);
+		AutoHint_Forget(client);
 		s_fAutoSeen[client] = 0.0;
 		s_fAutoOpen[client] = 0.0;
 		s_sAutoMissionHint[client][0] = '\0';
@@ -266,6 +273,7 @@ static void AutoUpgrade_Own(int client)
 	s_iAutoClass[client] = 0;
 	s_sAutoMissionHint[client][0] = '\0';
 	AutoUpgrade_ForgetAll(client);
+	AutoHint_Forget(client);
 }
 
 /** The setting when titan-api has the player and its settings have the key; false otherwise. */
@@ -366,6 +374,14 @@ static bool AutoUpgrade_QuestBlocks()
 
 Action AutoUpgrade_Tick(Handle timer)
 {
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client))
+		{
+			AutoUpgrade_Own(client);
+			AutoHint_Tick(client);
+		}
+	}
 	bool checked = false, between = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -373,7 +389,6 @@ Action AutoUpgrade_Tick(Handle timer)
 		{
 			continue;
 		}
-		AutoUpgrade_Own(client);
 		if (AutoUpgrade_Choice(client) != AutoChoice_On)
 		{
 			// Turned on again later (!settings, the website): try at once, not at the next cash change.

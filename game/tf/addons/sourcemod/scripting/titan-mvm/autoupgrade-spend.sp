@@ -25,7 +25,7 @@
 #define AUTO_STEP_NONE -1
 #define AUTO_STEP_SAVING -2
 #define AUTO_STEP_COVER -3
-#define AUTO_CHAT_LEN 140
+#define AUTO_SOUND "MVM.PlayerUpgraded"
 
 // What is known of an upgrade for a class, slot and item (s_hAutoKnown).
 #define AUTO_KNOWN_BOUGHT 1
@@ -74,12 +74,12 @@ bool AutoUpgrade_Spend(int client, int class)
 		return false;
 	}
 	ArrayList plan = g_hAutoPlans[class];
-	char kind[8], reason[32], bought[AUTO_CHAT_LEN];
+	char kind[8], reason[32];
 	AutoUpgrade_ListKind(kind, sizeof(kind));
 	AutoUpgrade_LogCover(client, class, plan, kind);
 	// Machine Attacks upgrades go on for up to 40 levels, so there the extra steps do not wait for them.
 	bool saves = !StrEqual(kind, "MA");
-	int count = 0, unnamed = 0, waiting = -1;
+	int count = 0, waiting = -1;
 	bool begun = false, limited = false;
 	AutoStep step;
 	for (int s = 0; s < plan.Length && !limited; s++)
@@ -107,9 +107,9 @@ bool AutoUpgrade_Spend(int client, int class)
 			waiting = s;
 		}
 		AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, price, AutoUpgrade_Cash(client), reason);
-		if (levels > 0 && !AutoUpgrade_NameBought(bought, sizeof(bought), step.attr, levels))
+		if (levels > 0)
 		{
-			unnamed++;
+			AutoHint_Bought(client, step.slot, step.attr, levels);
 		}
 	}
 	if (begun)
@@ -118,14 +118,9 @@ bool AutoUpgrade_Spend(int client, int class)
 	}
 	if (count > 0)
 	{
-		int left = AutoUpgrade_Cash(client);
-		char more[24];
-		if (unnamed > 0)
-		{
-			FormatEx(more, sizeof(more), " and %d more", unnamed);
-		}
-		Titan_PrintToChat(client, "Auto-upgrade bought %s%s for $%d ($%d left).", bought, more, start - left, left);
+		EmitGameSoundToAll(AUTO_SOUND, client);
 	}
+	AutoHint_Batch(client, start - AutoUpgrade_Cash(client), limited);
 	return limited;
 }
 
@@ -198,27 +193,6 @@ static int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, cons
 		strcopy(reason, size, known & AUTO_KNOWN_BOUGHT ? "maxed" : "not-for-item");
 	}
 	return levels;
-}
-
-/** Adds "<upgrade> x<levels>" to the chat line; false when it no longer fits (chat drops long lines). */
-static bool AutoUpgrade_NameBought(char[] bought, int size, const char[] attr, int levels)
-{
-	char part[AUTO_ATTR_LEN + 8];
-	strcopy(part, sizeof(part), attr);
-	if (levels > 1)
-	{
-		Format(part, sizeof(part), "%s x%d", part, levels);
-	}
-	if (strlen(bought) + strlen(part) + 3 > size)
-	{
-		return false;
-	}
-	if (bought[0] != '\0')
-	{
-		StrCat(bought, size, ", ");
-	}
-	StrCat(bought, size, part);
-	return true;
 }
 
 /** Once per class and list: how much of the plan the station sells. */
@@ -297,12 +271,16 @@ void AutoUpgrade_Decide(int client, int class, int step, bool buy, int slot, con
 /**
  * TF2 sells to players in an upgrade zone. Away from one (AutoUpgrade_MayBuy allows it between waves,
  * at a wave start and after a spawn) the zone flag is set for the batch and put back in the same frame.
+ *
+ * TF2 plays the upgrade sound for each level, and also for one it then turns down as maxed. Those sounds
+ * are held back for the batch, and AutoUpgrade_Spend plays it once when something was bought (#1327).
  */
 static void AutoUpgrade_Session(int client, bool begin)
 {
 	KeyValues kv;
 	if (begin)
 	{
+		AddNormalSoundHook(AutoUpgrade_HoldSound);
 		s_bAutoZone = GetEntProp(client, Prop_Send, "m_bInUpgradeZone") != 0;
 		if (!s_bAutoZone)
 		{
@@ -317,10 +295,22 @@ static void AutoUpgrade_Session(int client, bool begin)
 	}
 	FakeClientCommandKeyValues(client, kv);
 	delete kv;
-	if (!begin && !s_bAutoZone)
+	if (!begin)
 	{
-		SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
+		RemoveNormalSoundHook(AutoUpgrade_HoldSound);
+		if (!s_bAutoZone)
+		{
+			SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
+		}
 	}
+}
+
+/** Only hooked inside a batch: the upgrade sound of each level (mvm/mvm_bought_upgrade.wav). */
+public Action AutoUpgrade_HoldSound(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH],
+	int &entity, int &channel, float &volume, int &level, int &pitch, int &flags,
+	char soundEntry[PLATFORM_MAX_PATH], int &seed)
+{
+	return StrContains(sample, "bought_upgrade", false) != -1 ? Plugin_Stop : Plugin_Continue;
 }
 
 /** True when TF2 took the cash: a buy it turns down leaves the cash where it was. */
