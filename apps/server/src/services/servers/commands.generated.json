@@ -1245,7 +1245,7 @@
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!autoupgrade",
-		"description": "Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan"
+		"description": "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan"
 	},
 	{
 		"alias": "",

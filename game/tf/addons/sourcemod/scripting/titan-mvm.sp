@@ -137,6 +137,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Vote_MarkOptional();
+	AutoUpgrade_MarkOptional();
 	return APLRes_Success;
 }
 

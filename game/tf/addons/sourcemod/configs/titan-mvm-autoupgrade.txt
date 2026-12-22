@@ -8,8 +8,8 @@
 //   scripts/items/mvm_upgrades.txt, or the map's custom list such as Machine Attacks'
 //   scripts/ma_pu lists), any case
 // A class's steps run in order. A step buys its upgrade one level at a time until it is maxed or the
-// item in that slot cannot take it, then the next step follows. When the next step costs more than
-// the cash left, the plan waits for more cash. A step the list does not have is skipped: each class's
+// item in that slot cannot take it, then the next step follows. A step that costs more than the cash
+// left is first in line at the next cash; later steps that fit are bought meanwhile. A step the list does not have is skipped: each class's
 // stock steps come first, then the upgrades only the Machine Attacks class lists have (#1327), which
 // the stock list skips.
 // setup.sh installs this file; a server without it uses the same plans built into the plugin

@@ -8,6 +8,10 @@
 // clock: titan_sidequests_noupgrades_seconds (30 minutes) is only the
 // longest a run may last. PvP has no upgrade station: the kind is skipped.
 
+// titan-mvm's auto-upgrade is on for everyone, so it asks the native
+// TitanMissions_NoUpgradesRunning (titantf/titan#1327) and buys nothing
+// while the round runs; only a player's own purchase loses it.
+
 static int s_iSqCredits[MAXPLAYERS + 1] = { -1, ... };
 
 void SideQuestNoUpgrades_Init()
@@ -71,6 +75,12 @@ int SideQuestNoUpgrades_Tick(bool timeUp, char[] status, int maxlen, char[] why,
 		return -1;
 	}
 	return 0;
+}
+
+/** bool TitanMissions_NoUpgradesRunning(): declared by its caller, titan-mvm/autoupgrade.sp. */
+any Native_NoUpgradesRunning(Handle plugin, int params)
+{
+	return g_iSqKind == SQ_KIND_NOUPGRADES;
 }
 
 /** Before the game runs a defender's key values command: their credits now. */

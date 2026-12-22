@@ -4,9 +4,10 @@
 // Log lines (grep "autoupgrade:"), one per decision:
 //   autoupgrade: <steamid> <class> buy <slot> "<upgrade>" cost=<n> cash=<n> reason=step<k> level<l> <stock|MA|custom>-list
 //   autoupgrade: <steamid> <class> skip <slot> "<upgrade>" cost=<n> cash=<n> reason=<why>
-// <why>: cash (the step costs more than the cash: the plan waits for more), refused (TF2 turned the
-// buy down: maxed, or not for the item in that slot), not-in-list (the station's list lacks it),
-// no-item (nothing in that slot), batch-limit (goes on the next second), no-plan, no-list.
+// <why>: cash (the step costs more than the cash: it is first in line at the next cash, and later steps
+// that fit the cash are bought meanwhile), refused (TF2 turned the buy down: maxed, or not for the item
+// in that slot), not-in-list (the station's list lacks it), no-item (nothing in that slot), batch-limit
+// (goes on the next second), no-plan, no-list, no-upgrades-quest (that side quest runs: nothing is bought).
 // A skip is logged when its reason for that step changed, so a player standing in a station does
 // not fill the log; every buy is logged.
 
@@ -14,6 +15,7 @@
 
 static StringMap s_hAutoRefused[MAXPLAYERS + 1];
 static StringMap s_hAutoSaid[MAXPLAYERS + 1];
+static bool s_bAutoZone;
 
 /** Forgets what TF2 turned down and which skips were logged: everything is tried again. */
 void AutoUpgrade_Forget(int client)
@@ -46,15 +48,15 @@ bool AutoUpgrade_Spend(int client, int class)
 		return false;
 	}
 	int count = 0;
-	bool begun = false, waiting = false, limited = false;
+	bool begun = false, limited = false;
 	char bought[256], part[AUTO_ATTR_LEN + 8], reason[32], kind[8];
 	AutoUpgrade_ListKind(kind, sizeof(kind));
 	AutoStep step;
 	AutoEntry entry;
-	for (int s = 0; s < g_hAutoPlans[class].Length && !waiting && !limited; s++)
+	for (int s = 0; s < g_hAutoPlans[class].Length && !limited; s++)
 	{
 		g_hAutoPlans[class].GetArray(s, step);
-		if (step.slot >= 0 && step.slot <= 2 && GetPlayerWeaponSlot(client, step.slot) == -1)
+		if (step.slot >= 0 && step.slot <= 2 && AutoUpgrade_ItemIn(client, step.slot) == -1)
 		{
 			AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), "no-item");
 			continue;
@@ -65,7 +67,7 @@ bool AutoUpgrade_Spend(int client, int class)
 			continue;
 		}
 		int group = step.slot == AUTO_SLOT_PLAYER ? AUTO_GROUP_PLAYER : AUTO_GROUP_ITEM;
-		for (int i = 0; i < g_hAutoList.Length && !waiting && !limited; i++)
+		for (int i = 0; i < g_hAutoList.Length && !limited; i++)
 		{
 			g_hAutoList.GetArray(i, entry);
 			if (entry.group != group || !StrEqual(entry.attr, step.attr, false))
@@ -89,7 +91,6 @@ bool AutoUpgrade_Spend(int client, int class)
 				}
 				if (cash < entry.cost)
 				{
-					waiting = true;
 					AutoUpgrade_Decide(client, class, s, false, step.slot, entry.attr, entry.cost, cash, "cash");
 					break;
 				}
@@ -200,11 +201,20 @@ static void AutoUpgrade_SlotName(int slot, char[] out, int size)
 	}
 }
 
+/**
+ * TF2 sells to players in an upgrade zone. Away from one (AutoUpgrade_MayBuy allows it between waves,
+ * at a wave start and after a spawn) the zone flag is set for the batch and put back in the same frame.
+ */
 static void AutoUpgrade_Session(int client, bool begin)
 {
 	KeyValues kv;
 	if (begin)
 	{
+		s_bAutoZone = GetEntProp(client, Prop_Send, "m_bInUpgradeZone") != 0;
+		if (!s_bAutoZone)
+		{
+			SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 1);
+		}
 		kv = new KeyValues("MvM_UpgradesBegin");
 	}
 	else
@@ -214,6 +224,10 @@ static void AutoUpgrade_Session(int client, bool begin)
 	}
 	FakeClientCommandKeyValues(client, kv);
 	delete kv;
+	if (!begin && !s_bAutoZone)
+	{
+		SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
+	}
 }
 
 /** True when TF2 took the cash: a buy it turns down leaves the cash where it was. */
@@ -230,18 +244,62 @@ static bool AutoUpgrade_BuyOne(int client, int slot, int index, int cash)
 	return AutoUpgrade_Cash(client) < cash;
 }
 
-/** Per list, class, item slot, the weapon in it, and upgrade. */
-static void AutoUpgrade_RefusedKey(int client, int slot, int index, char[] key, int size)
+/**
+ * The item definition in a weapon slot (0 to 2), -1 when it is empty. Worn items count: the shields,
+ * boots and backpacks some classes have instead of a weapon take upgrades too.
+ */
+int AutoUpgrade_ItemIn(int client, int slot)
 {
-	int item = -1;
-	if (slot >= 0 && slot <= 2)
+	int weapon = GetPlayerWeaponSlot(client, slot);
+	if (weapon != -1)
 	{
-		int weapon = GetPlayerWeaponSlot(client, slot);
-		if (weapon != -1)
+		return GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+	}
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
+	{
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client)
 		{
-			item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+			continue;
+		}
+		int item = GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex");
+		switch (item)
+		{
+			case 405, 608: // Ali Baba's Wee Booties, Bootlegger
+			{
+				if (slot == 0)
+				{
+					return item;
+				}
+			}
+			case 131, 406, 1099, 1144, 133, 444, 57, 231, 642: // shields; Gunboats, Mantreads; Sniper backpacks
+			{
+				if (slot == 1)
+				{
+					return item;
+				}
+			}
 		}
 	}
+	return -1;
+}
+
+/** Changes when a weapon of the player does (a loadout change in the spawn room is no respawn). */
+int AutoUpgrade_Items(int client)
+{
+	int items = 17;
+	for (int slot = 0; slot <= 6; slot++)
+	{
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		items = items * 31 + (weapon == -1 ? -1 : GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
+	}
+	return items;
+}
+
+/** Per list, class, item slot, the item in it, and upgrade. */
+static void AutoUpgrade_RefusedKey(int client, int slot, int index, char[] key, int size)
+{
+	int item = slot >= 0 && slot <= 2 ? AutoUpgrade_ItemIn(client, slot) : -1;
 	FormatEx(key, size, "%d:%d:%d:%d:%d", g_iAutoListGen, view_as<int>(TF2_GetPlayerClass(client)), slot, item, index);
 }
 

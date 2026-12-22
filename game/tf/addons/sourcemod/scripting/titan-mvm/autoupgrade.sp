@@ -16,13 +16,15 @@
 // The first time a player is seen with the key in titan-api's settings, a cookie "0" turns the
 // setting off (once) and the cookie is cleared, so a later "on" in !settings stays on.
 //
-// While a player who has it on stands in an upgrade station, alive on RED, their cash goes to
-// their class's plan, in order: a step buys its upgrade one level at a time until TF2 turns it down
-// (capped, or not for the item in that slot), then the plan goes on with the next step. When the
-// next step costs more than the cash left, it waits for more cash instead of buying something further
-// down. It runs again whenever the cash changes (pickups, wave bonus, a refund), at each wave start,
-// after a lost wave, when the map switches the station to another list, and the next second after
-// a batch that hit its limit. More cash also retries what TF2 turned down (a refund frees a cap).
+// A player who has it on, alive on RED, buys without walking to a station (#1327): between waves, for
+// AUTO_OPEN seconds after a wave starts and after each of their spawns, and in a station at any time.
+// Their cash goes to their class's plan, in order: a step buys its upgrade one level at a time until TF2
+// turns it down (capped, or not for the item in that slot), then the plan goes on with the next step. A
+// step that costs more than the cash left does not stop the plan: later steps that fit are bought, and
+// it is first in line again at the next cash. The plan runs again whenever the cash changes (pickups,
+// wave bonus, a refund), at a spawn, a class or weapon change, a wave start, after a lost wave, when the
+// map switches the station to another list, and the next second after a batch that hit its limit. Each
+// of these also retries what TF2 turned down. While the no upgrades side quest runs, nothing is bought.
 //
 // The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
@@ -51,6 +53,10 @@
 
 #define AUTO_SETTING "mvmAutoUpgrade"
 #define AUTO_LOAD_WAIT 20.0
+#define AUTO_OPEN 5.0
+
+// Of titan-missions (sidequest-noupgrades.sp), optional.
+native bool TitanMissions_NoUpgradesRunning();
 
 enum AutoChoice
 {
@@ -68,8 +74,17 @@ static bool s_bAutoMoved[MAXPLAYERS + 1];
 static bool s_bAutoPending[MAXPLAYERS + 1];
 static int s_iAutoCash[MAXPLAYERS + 1];
 static int s_iAutoClass[MAXPLAYERS + 1];
+static int s_iAutoItems[MAXPLAYERS + 1];
+static int s_iAutoGen;
 static float s_fAutoSeen[MAXPLAYERS + 1];
+static float s_fAutoOpen[MAXPLAYERS + 1];
 static char s_sAutoMissionHint[MAXPLAYERS + 1][64];
+
+/** From AskPluginLoad2. */
+void AutoUpgrade_MarkOptional()
+{
+	MarkNativeAsOptional("TitanMissions_NoUpgradesRunning");
+}
 
 /** From UpgradeFiles_OnMapStart: registers once, reloads the plans, forgets the last map's list. */
 void AutoUpgrade_OnMapStart()
@@ -82,8 +97,8 @@ void AutoUpgrade_OnMapStart()
 			// The choice while titan-api lacks the setting.
 			s_hAutoCookie = new Cookie("titan_mvm_autoupgrade", "MvM auto-upgrade while the setting mvmAutoUpgrade is not stored (1 on, 0 off)", CookieAccess_Private);
 		}
-		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan");
-		HookEventEx("mvm_begin_wave", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
+		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan");
+		HookEventEx("mvm_begin_wave", AutoUpgrade_OnWaveStart, EventHookMode_PostNoCopy);
 		HookEventEx("mvm_wave_failed", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
 		HookEventEx("upgrades_file_changed", AutoUpgrade_OnRetry);
 		HookEventEx("player_spawn", AutoUpgrade_OnSpawn);
@@ -97,6 +112,7 @@ void AutoUpgrade_OnMapStart()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_fAutoSeen[client] = 0.0;
+		s_fAutoOpen[client] = 0.0;
 		s_sAutoMissionHint[client][0] = '\0';
 	}
 	CreateTimer(1.0, AutoUpgrade_Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -112,8 +128,10 @@ void AutoUpgrade_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	AutoUpgrade_Own(client);
-	// A respawn (or a class or loadout change, which respawns) tries the plan again at once.
+	// A respawn (or a class or loadout change, which respawns) tries the whole plan again at once.
 	s_iAutoCash[client] = -1;
+	s_fAutoOpen[client] = GetGameTime() + AUTO_OPEN;
+	AutoUpgrade_ForgetRefused(client);
 	char popfile[64];
 	Mvm_Popfile(popfile, sizeof(popfile));
 	if (popfile[0] == '\0' || StrEqual(popfile, s_sAutoMissionHint[client], false))
@@ -138,7 +156,17 @@ Action AutoUpgrade_MissionHint(Handle timer, int user)
 	return Plugin_Stop;
 }
 
-/** Wave start, lost wave, or the map switched the station's list (Machine Attacks). */
+/** The cash still in hand is spent as the wave starts, wherever the player stands. */
+void AutoUpgrade_OnWaveStart(Event event, const char[] name, bool dontBroadcast)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		s_fAutoOpen[client] = GetGameTime() + AUTO_OPEN;
+	}
+	AutoUpgrade_Retry();
+}
+
+/** Lost wave, or the map switched the station's list (Machine Attacks). */
 void AutoUpgrade_OnRetry(Event event, const char[] name, bool dontBroadcast)
 {
 	AutoUpgrade_Retry();
@@ -328,9 +356,15 @@ static void AutoUpgrade_Move(int client)
 	}
 }
 
+static bool AutoUpgrade_QuestBlocks()
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanMissions_NoUpgradesRunning") == FeatureStatus_Available
+		&& TitanMissions_NoUpgradesRunning();
+}
+
 Action AutoUpgrade_Tick(Handle timer)
 {
-	bool checked = false;
+	bool checked = false, between = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!IsClientInGame(client) || IsFakeClient(client))
@@ -344,7 +378,7 @@ Action AutoUpgrade_Tick(Handle timer)
 			s_iAutoCash[client] = -1;
 			continue;
 		}
-		if (!IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red || !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
+		if (!IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
 		{
 			continue;
 		}
@@ -355,17 +389,36 @@ Action AutoUpgrade_Tick(Handle timer)
 				return Plugin_Continue;
 			}
 			checked = true;
+			between = Mission_BetweenWaves();
+			// A list the map switched without the event counts too.
+			AutoUpgrade_Refresh();
+			if (g_iAutoListGen != s_iAutoGen)
+			{
+				s_iAutoGen = g_iAutoListGen;
+				AutoUpgrade_Retry();
+			}
+		}
+		if (!between && GetGameTime() >= s_fAutoOpen[client] && !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
+		{
+			continue;
 		}
 		int class = view_as<int>(TF2_GetPlayerClass(client));
-		if (class != s_iAutoClass[client])
+		int items = AutoUpgrade_Items(client);
+		if (class != s_iAutoClass[client] || items != s_iAutoItems[client])
 		{
 			s_iAutoClass[client] = class;
+			s_iAutoItems[client] = items;
 			s_iAutoCash[client] = -1;
 			AutoUpgrade_Forget(client);
 		}
 		int cash = AutoUpgrade_Cash(client);
 		if (cash == s_iAutoCash[client])
 		{
+			continue;
+		}
+		if (AutoUpgrade_QuestBlocks())
+		{
+			AutoUpgrade_Decide(client, class, -1, false, AUTO_SLOT_NONE, "-", 0, cash, "no-upgrades-quest");
 			continue;
 		}
 		if (s_iAutoCash[client] != -1 && cash > s_iAutoCash[client])

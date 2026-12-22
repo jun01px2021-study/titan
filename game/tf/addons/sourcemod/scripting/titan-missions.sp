@@ -140,6 +140,12 @@ public Plugin myinfo =
 	url = "https://titan.tf"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	CreateNative("TitanMissions_NoUpgradesRunning", Native_NoUpgradesRunning);
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
 	Globals_Init();

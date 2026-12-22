@@ -8,6 +8,7 @@
 #define AUTO_GROUP_ITEM 0
 #define AUTO_GROUP_PLAYER 1
 #define AUTO_MAX_BUYS 40
+#define AUTO_LIST_RETRY 10.0
 
 enum struct AutoEntry
 {
@@ -133,6 +134,7 @@ ArrayList g_hAutoPlans[10];     // per TFClassType: AutoStep
 int g_iAutoListGen;             // goes up whenever g_hAutoList is read again
 static char s_sAutoListPath[PLATFORM_MAX_PATH];
 static char s_sAutoListEvent[PLATFORM_MAX_PATH];
+static float s_fAutoListRetry;
 static char s_sAutoText[65536];
 
 /** Forgets the last map's list and reads the plans again. */
@@ -149,6 +151,7 @@ void AutoUpgrade_DataOnMapStart()
 	}
 	s_sAutoListPath[0] = '\0';
 	s_sAutoListEvent[0] = '\0';
+	s_fAutoListRetry = 0.0;
 	g_hAutoList.Clear();
 	g_iAutoListGen++;
 	AutoUpgrade_LoadPlans();
@@ -162,6 +165,7 @@ void AutoUpgrade_OnFileChanged(Event event, const char[] name, bool dontBroadcas
 /**
  * The list the station uses now (a custom one, else TF2's own), read when it changed. Read through
  * the game's file system, so TF2's list inside its VPK and lists in tf/custom are found too.
+ * A list that could not be read is tried again every AUTO_LIST_RETRY seconds.
  */
 bool AutoUpgrade_Refresh()
 {
@@ -178,13 +182,14 @@ bool AutoUpgrade_Refresh()
 	{
 		strcopy(path, sizeof(path), AUTO_STOCK_LIST);
 	}
-	if (StrEqual(path, s_sAutoListPath))
+	bool again = StrEqual(path, s_sAutoListPath);
+	if (again && (g_hAutoList.Length > 0 || GetGameTime() < s_fAutoListRetry))
 	{
 		return g_hAutoList.Length > 0;
 	}
+	s_fAutoListRetry = GetGameTime() + AUTO_LIST_RETRY;
 	strcopy(s_sAutoListPath, sizeof(s_sAutoListPath), path);
 	g_hAutoList.Clear();
-	g_iAutoListGen++;
 	KeyValues kv = new KeyValues("upgrades");
 	if (AutoUpgrade_ReadText(path) && kv.ImportFromString(s_sAutoText, path))
 	{
@@ -192,7 +197,12 @@ bool AutoUpgrade_Refresh()
 		AutoUpgrade_ParseBlock(kv, "PlayerUpgrades", AUTO_GROUP_PLAYER);
 	}
 	delete kv;
-	LogMessage("titan-mvm: auto-upgrade read %d upgrades from %s", g_hAutoList.Length, path);
+	if (!again || g_hAutoList.Length > 0)
+	{
+		g_iAutoListGen++;
+		LogMessage("autoupgrade: read %d upgrades from %s%s", g_hAutoList.Length, path,
+			g_hAutoList.Length > 0 ? "" : " (nothing is bought until it can be read; tried again every 10 s)");
+	}
 	return g_hAutoList.Length > 0;
 }
 
@@ -319,7 +329,7 @@ static void AutoUpgrade_LoadPlans()
 			steps += AutoUpgrade_AddStep(s_AutoDefaultPlans[i]) ? 1 : 0;
 		}
 	}
-	LogMessage("titan-mvm: auto-upgrade has %d plan steps from %s", steps, path);
+	LogMessage("autoupgrade: has %d plan steps from %s", steps, path);
 }
 
 /** "<class> <slot> <attribute>"; blank lines and // comments are skipped. */
@@ -343,7 +353,7 @@ static bool AutoUpgrade_AddStep(const char[] text)
 	int slot;
 	if (class == 0 || next == -1 || !AutoUpgrade_SlotOf(word, slot))
 	{
-		LogError("titan-mvm: auto-upgrade plan line skipped (want \"<class> <slot> <attribute>\"): %s", line);
+		LogError("autoupgrade: plan line skipped (want \"<class> <slot> <attribute>\"): %s", line);
 		return false;
 	}
 	AutoStep step;
