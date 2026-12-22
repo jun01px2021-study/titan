@@ -66,11 +66,16 @@ function RailPlay({ play }: { play: ReturnType<typeof usePlay> }) {
 	);
 }
 
-/** The game's name, short until the sidebar is wide enough for all of it. */
+/**
+ * The game's name, short until the sidebar is wide enough for all of it.
+ * Screen readers always get the full name, so it matches the button's label.
+ */
 const GameName = () => (
 	<>
-		<span className="@max-[19rem]:hidden">Team Fortress 2</span>
-		<span className="@max-[19rem]:inline hidden">TF2</span>
+		<span className="@max-[19rem]:sr-only">Team Fortress 2</span>
+		<span aria-hidden="true" className="@max-[19rem]:inline hidden">
+			TF2
+		</span>
 	</>
 );
 

@@ -132,16 +132,20 @@ export function LightboxViewer({
 	// The Root binds `handle.lightbox` in a layout effect, before this effect
 	// runs: the picture asked for while this module loaded opens now, and
 	// grows out of its Trigger like every later open.
+	// It waits a tick: StrictMode runs every effect twice in development, and
+	// ramka's second run would cancel an open started in the first.
 	const started = useRef<boolean>(false);
 	useEffect(() => {
 		handle.ready = true;
-		if (!started.current) {
-			started.current = true;
-			if (openAt) {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		if (openAt && !started.current) {
+			timer = setTimeout(() => {
+				started.current = true;
 				handle.lightbox.open(openAt);
-			}
+			}, 0);
 		}
 		return () => {
+			clearTimeout(timer);
 			handle.ready = false;
 		};
 	}, [handle, openAt]);
