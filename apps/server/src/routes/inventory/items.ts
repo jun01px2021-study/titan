@@ -291,6 +291,8 @@ export const itemRoutes = new Hono<AppEnv>()
 				z.object({ ids: z.array(objectId).min(1).max(CHESTS_PER_OPEN) }),
 				z.object({
 					count: z.number().int().min(1).max(CHESTS_PER_OPEN),
+					// One kind only: "open N of this chest" (#1077).
+					itemId: objectId.optional(),
 					skip: z.number().int().min(0).default(0),
 				}),
 			])
@@ -301,7 +303,12 @@ export const itemRoutes = new Hono<AppEnv>()
 			const ids =
 				"ids" in body
 					? [...new Set(body.ids)]
-					: await nextChestIds(owner.userId, body.count, body.skip);
+					: await nextChestIds(
+							owner.userId,
+							body.count,
+							body.skip,
+							body.itemId
+						);
 			if (ids.length === 0) {
 				throw new HttpError(400, "NO_CHESTS", "You do not have any chests.");
 			}

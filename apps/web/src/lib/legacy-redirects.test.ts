@@ -156,6 +156,15 @@ describe("legacy redirects", () => {
 		}
 	});
 
+	test("the chests pages lead to the inventory's Chests view", () => {
+		// #1335: chests open in the inventory, there is no Arcade page.
+		const map = new Map(LEGACY_REDIRECTS);
+		for (const old of ["/arcade/chests", "/chests"]) {
+			expect(map.get(old), old).toBe("/inventory?category=Chest");
+			expect(served(old), old).toBe(false);
+		}
+	});
+
 	test("the HUD builder's old address leads to its Studio tab", () => {
 		// LEGACY_REDIRECTS are permanent (next.config.ts) and Next keeps the
 		// query string (e2e: flows/shell.spec.ts).

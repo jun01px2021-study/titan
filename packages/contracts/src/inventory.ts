@@ -233,20 +233,36 @@ export interface ChestReel {
 
 /**
  * Chests drawn per page of `GET /api/inventory/chests?limit=` and added by each
- * "Show more" on /arcade/chests. One account can hold thousands of chests.
+ * "Show more" on the inventory's Chests view. One account can hold thousands
+ * of chests.
  */
 export const CHEST_PAGE_SIZE = 120;
 
-/** `GET /api/inventory/chests`: one page of the caller's unopened chests. */
-export type ChestList = PageResult<InventoryRow>;
+/** One kind of chest the caller holds, and how many of it (#1077). */
+export interface ChestKind {
+	count: number;
+	function: string;
+	image: string;
+	itemId: string;
+	name: string;
+	quality: string;
+}
+
+/**
+ * `GET /api/inventory/chests`: one page of the caller's unopened chests, plus
+ * every kind they hold with its count (so "open N of this kind" knows the
+ * totals before every page is drawn).
+ */
+export type ChestList = PageResult<InventoryRow> & { kinds: ChestKind[] };
 
 /**
  * `POST /api/inventory/chests/open`: the chests to open, either by id or as
- * "the next `count` in list order after the first `skip`" (bulk Unbox).
+ * "the next `count` in list order after the first `skip`" (bulk Unbox), of
+ * one kind only when `itemId` is given (#1077).
  */
 export type ChestOpenRequest =
 	| { ids: string[] }
-	| { count: number; skip?: number };
+	| { count: number; itemId?: string; skip?: number };
 
 export interface SellResult {
 	balance: number;

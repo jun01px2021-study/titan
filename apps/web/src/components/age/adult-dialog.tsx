@@ -10,11 +10,13 @@ import {
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import { AdultGateBody } from "./adult-gate";
+import { AdultGateBody, type AdultGateFor } from "./adult-gate";
 
 function AdultDialog({
+	what,
 	onClose,
 }: {
+	what: AdultGateFor;
 	onClose: (age: AgeStatus | null) => void;
 }) {
 	const [open, setOpen] = useState(true);
@@ -35,18 +37,18 @@ function AdultDialog({
 				<DialogHeader>
 					<DialogTitle>Confirm you are 18 or older</DialogTitle>
 				</DialogHeader>
-				<AdultGateBody for="checkout" onAnswered={close} />
+				<AdultGateBody for={what} onAnswered={close} />
 			</DialogContent>
 		</Dialog>
 	);
 }
 
 /**
- * The 18+ question before a card payment, as a dialog of its own (a drawer
- * on phones), mounted only when a checkout needs it (adult-check.ts).
+ * The 18+ question before a card payment or a chest, as a dialog of its own (a
+ * drawer on phones), mounted only when one needs it (adult-check.ts).
  * Resolves with the stored answer, or null when closed without one.
  */
-export function askAdult(): Promise<AgeStatus | null> {
+export function askAdult(what: AdultGateFor): Promise<AgeStatus | null> {
 	return new Promise((resolve) => {
 		const host = document.createElement("div");
 		document.body.append(host);
@@ -66,6 +68,7 @@ export function askAdult(): Promise<AgeStatus | null> {
 						host.remove();
 					}, 400);
 				}}
+				what={what}
 			/>
 		);
 	});

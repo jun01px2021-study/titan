@@ -100,7 +100,7 @@ Related: [Lottery](/arcade/lottery), [Break the Safe](/arcade/breakthesafe), [Ec
 | [Coinflips](/arcade/coinflips) | Items | 1v1 flips within ±3% of the host's wager |
 | [Super Jackpot](/arcade/jackpot) | Items | Pool items. Your share of the pot is your chance |
 | [Giveaways](/arcade/giveaways) | Free to join | Host or join item giveaways |
-| [Chests](/arcade/chests) | Your chests | Open chests from your inventory |
+| [Chests](/inventory?category=Chest) | Your chests | Open chests in your inventory |
 | [Titan Farm](/arcade/farm) | Drips from playing | Grow crops and harvest them for credits and XP |
 | [The Climb](/arcade/climb) | Nothing | A daily tower to climb for a high score |
 

@@ -102,7 +102,9 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/giveaways", "/arcade/giveaways"],
 	["/giveaway/:id", "/arcade/giveaways/:id"],
 	["/giveaways/:id", "/arcade/giveaways/:id"],
-	["/chests", "/arcade/chests"],
+	// Chests open in the inventory (#1335, 22 Dec 2026).
+	["/chests", "/inventory?category=Chest"],
+	["/arcade/chests", "/inventory?category=Chest"],
 	["/cards", "/inventory/cards"],
 	["/loadouts", "/loadout"],
 	// The Gems exchange is the Bank (#1335, 22 Dec 2026). The game's menus and

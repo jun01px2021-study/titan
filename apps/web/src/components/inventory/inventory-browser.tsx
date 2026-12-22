@@ -18,6 +18,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
 	type UseInfiniteQueryResult,
@@ -37,23 +38,30 @@ import {
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
+import { PlayRewardPop } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
 import { CategoryChips } from "@/components/site/category-chips";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
+import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { CategorySheetButton } from "./category-filter";
 import {
-	INVENTORY_FIRST_PAGE,
-	INVENTORY_ORDERS,
-	ITEM_CATEGORIES,
-} from "./constants";
+	CHESTS,
+	COSMETICS,
+	categoryFromParam,
+	inventoryCategories,
+	withCategory,
+} from "./category-url";
+import { INVENTORY_FIRST_PAGE, INVENTORY_ORDERS } from "./constants";
 import {
 	INVENTORY_KEY,
 	toastError,
@@ -69,6 +77,12 @@ import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
 const InspectDialog = dynamic(
 	() => import("./inspect-dialog").then((m) => m.InspectDialog),
 	{ ssr: false }
+);
+
+/* So does opening chests: only the Chests view of your own backpack. */
+const ChestOpener = dynamic(
+	() => import("./chest-opener").then((m) => m.ChestOpener),
+	{ loading: () => <ItemGridSkeleton /> }
 );
 
 const MODES: {
@@ -103,9 +117,6 @@ const MODES: {
 	},
 ];
 
-/** The category of profile cosmetics (Flair and the Wardrobe kinds). */
-export const COSMETICS = "Cosmetics";
-
 const PAGE_SIZE = INVENTORY_FIRST_PAGE.limit;
 
 /** inventory.php + load_inventory_items.php */
@@ -116,7 +127,6 @@ export function InventoryBrowser({
 	user,
 	mode = "inspect",
 	initialPage,
-	initialCategory = "Any",
 }: {
 	user: string;
 	mode?: InventoryMode;
@@ -125,22 +135,26 @@ export function InventoryBrowser({
 	 * fetched by the server page so the grid is in the first HTML.
 	 */
 	initialPage?: InventoryPage;
-	/** "Cosmetics" opens on the profile cosmetics (own backpack only). */
-	initialCategory?: string;
 }) {
 	const isMine = user === "me";
 	const { data: me } = useMe();
 	const [search, setSearch] = useState("");
-	const [category, setCategory] = useState(() =>
-		openingCategory(isMine, initialCategory)
-	);
+	const { arcade } = useFlags();
+	// The address holds the category (?category=Chest): linkable, and it
+	// survives a reload. Next passes replaceState on to useSearchParams.
+	const pathname = usePathname();
+	const params = useSearchParams();
+	const category = categoryFromParam(params.get("category"), isMine);
+	const setCategory = (name: string) =>
+		window.history.replaceState(
+			null,
+			"",
+			`${pathname}${withCategory(params.toString(), name)}`
+		);
 	const cosmetics = category === COSMETICS;
-	// The Cosmetics chip shows on your own backpack only.
-	const categories = [
-		"Any",
-		...(isMine ? [COSMETICS] : []),
-		...ITEM_CATEGORIES,
-	];
+	// Your own chests open right here (18+, and while the arcade is on).
+	const chests = isMine && mode === "inspect" && arcade && category === CHESTS;
+	const categories = inventoryCategories(isMine);
 	const [order, setOrder] = useState(1);
 	const [inspecting, setInspecting] = useState<string | null>(null);
 	const inspectMounted = useOpenedOnce(inspecting !== null);
@@ -153,7 +167,8 @@ export function InventoryBrowser({
 		!debouncedSearch;
 	const query = useInfiniteQuery({
 		// Cosmetics are not backpack rows: they come from the Flair API.
-		enabled: !cosmetics,
+		// The Chests view reads its own list.
+		enabled: !(cosmetics || chests),
 		getNextPageParam: (last: InventoryPage) =>
 			last.page < last.pages ? last.page + 1 : undefined,
 		initialData:
@@ -216,7 +231,9 @@ export function InventoryBrowser({
 	});
 
 	const first = query.data?.pages[0];
-	const owner = first?.owner;
+	// The views without this query still know whose inventory it is.
+	const head = first ?? initialPage;
+	const owner = head?.owner;
 	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	const error = query.error instanceof ApiError ? query.error : null;
 	const activeMode = MODES.find((m) => m.mode === mode);
@@ -236,10 +253,10 @@ export function InventoryBrowser({
 			<PageHeader
 				actions={owner?.isOwner ? <ModeToggles mode={mode} /> : null}
 				description={
-					first
-						? `${formatNumber(first.summary.total)} items${
+					head
+						? `${formatNumber(head.summary.total)} items${
 								owner?.isOwner
-									? ` · ${formatNumber(first.summary.held)} in games`
+									? ` · ${formatNumber(head.summary.held)} in games`
 									: ""
 							}`
 						: "Browse and manage your inventory."
@@ -267,7 +284,8 @@ export function InventoryBrowser({
 			) : null}
 
 			<div className="mb-3 flex flex-wrap items-center gap-2">
-				<div className="relative min-w-56 flex-1">
+				{/* Search and sort are the grid's; the Chests view has neither. */}
+				<div className={cn("relative min-w-56 flex-1", chests && "hidden")}>
 					<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
 					<Input
 						aria-label="Search items"
@@ -279,7 +297,7 @@ export function InventoryBrowser({
 				</div>
 				<OptionSelect
 					aria-label="Sort items"
-					className="w-48"
+					className={cn("w-48", chests && "hidden")}
 					onValueChange={(v) => setOrder(Number(v))}
 					options={INVENTORY_ORDERS.map(([value, label]) => ({
 						label,
@@ -307,7 +325,13 @@ export function InventoryBrowser({
 					owner={me?.profile?.steamId ?? ""}
 					search={debouncedSearch}
 				/>
-			) : (
+			) : null}
+			{chests ? (
+				<ArcadeAgeGate stay>
+					<ChestOpener onInspect={setInspecting} />
+				</ArcadeAgeGate>
+			) : null}
+			{cosmetics || chests ? null : (
 				<>
 					<div className="mb-2 text-muted-foreground text-xs">
 						{resultLabel}
@@ -356,13 +380,11 @@ export function InventoryBrowser({
 					onOpenChange={(open) => (open ? null : setInspecting(null))}
 				/>
 			) : null}
+			{/* The XP an opened chest paid (#989). */}
+			{isMine ? <PlayRewardPop /> : null}
 		</PageContainer>
 	);
 }
-
-/** Cosmetics opens only on your own backpack; anyone else's shows Any. */
-const openingCategory = (isMine: boolean, wanted: string): string =>
-	isMine || wanted !== COSMETICS ? wanted : "Any";
 
 function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
 	if (!owner) {

@@ -464,6 +464,31 @@ describe("chests over HTTP", () => {
 		expect(left.map((i) => i.id)).toEqual([alphas[0], ...betas].map(String));
 	});
 
+	test("open N of one kind leaves the other kinds alone (#1077)", async () => {
+		const player = await makeUser("user");
+		const alpha = await makeChest("Rare");
+		const beta = await makeChest("Rare");
+		const alphas = await grantItems(owner(player), alpha._id, 2);
+		const betas = await grantItems(owner(player), beta._id, 3);
+		const res = await call("POST", "/chests/open", player, {
+			body: { count: 2, itemId: String(beta._id) },
+			key: randomUUID(),
+		});
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { results: { chestId: string }[] };
+		expect(body.results.map((r) => r.chestId)).toEqual(
+			betas.slice(0, 2).map(String)
+		);
+		expect(
+			await InventoryItemModel.countDocuments({ _id: { $in: alphas } })
+		).toBe(2);
+		const wrong = await call("POST", "/chests/open", player, {
+			body: { count: 1, itemId: "nonsense" },
+			key: randomUUID(),
+		});
+		expect(wrong.status).toBe(400);
+	});
+
 	test("count past the last chest opens what is there, none is an error", async () => {
 		const player = await makeUser("user");
 		const chest = await makeChest("Rare");

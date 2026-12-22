@@ -128,7 +128,7 @@ Poured copies are destroyed and can never come back out. If you press **Abandon*
 - Crafted items can be traded and listed on the Marketplace. Their price is capped at 2x the base item's shop price.
 - They can't be sold back to the shop.
 
-Related: [Chests](/arcade/chests), [Chemistry Sets docs](https://titan.tf/docs/economy/chemistry-sets). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Chests](/inventory?category=Chest), [Chemistry Sets docs](https://titan.tf/docs/economy/chemistry-sets). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
@@ -158,7 +158,8 @@ When a community challenge is completed, every player who contributed gets a **L
 ## How to open them
 
 - **One chest:** open its inspect window in your [inventory](/inventory) and press **Open chest**.
-- **Many chests:** go to the [chests](/arcade/chests) page. Click a chest to open it, or enter how many to unbox (or press **Select all**) and press **Unbox**.
+- **Many of one kind:** open the [Chest category](/inventory?category=Chest) of your inventory. Enter how many to open next to a kind (or press **All**) and press **Open**.
+- **Any kind:** on the same page, enter how many to unbox (or press **Select all**) and press **Unbox**.
 
 A reel of items rolls and stops on your item. The reel is only a show: the server picks your item and puts it in your inventory before the reel starts, so closing the window changes nothing. Tick **Skip the roll next time** to see results at once. This choice is saved in your browser.
 

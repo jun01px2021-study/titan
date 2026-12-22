@@ -386,6 +386,7 @@ export const navGroups: NavGroup[] = [
 				],
 				href: "/inventory",
 				icon: PackageIcon,
+				keywords: ["chests", "unbox", "mystery boxes"],
 				title: "Inventory",
 			},
 			{
@@ -410,11 +411,6 @@ export const navGroups: NavGroup[] = [
 					{ href: "/arcade/lottery", title: "Lottery" },
 					{ href: "/arcade/breakthesafe", title: "Break the Safe" },
 					{ href: "/arcade/giveaways", title: "Giveaways" },
-					{
-						href: "/arcade/chests",
-						keywords: ["mystery boxes"],
-						title: "Chests",
-					},
 				],
 				// The casino, crates and arcade kill switch (off for under-18 players).
 				flag: "arcade",

@@ -20,7 +20,8 @@ const ArcadeAdultCard = dynamic(() =>
 );
 
 /**
- * The 18+ gate in front of every page under /arcade, shown once: a signed-in
+ * The 18+ gate in front of every page under /arcade and the inventory's
+ * Chests view, shown once: a signed-in
  * player without the 18+ answer sees the question instead of the page. The
  * provably fair pages stay readable (the gate links to them for the odds).
  * Signed out, the pages show as before (every play needs sign-in and the
@@ -28,7 +29,14 @@ const ArcadeAdultCard = dynamic(() =>
  * sends players to titan.tf/arcade to confirm. The layout already answers 404
  * for under-18 players and while the `arcade` kill switch is off.
  */
-export function ArcadeAgeGate({ children }: { children: ReactNode }) {
+export function ArcadeAgeGate({
+	children,
+	stay = false,
+}: {
+	children: ReactNode;
+	/** "I'm under 18" stays on the page (the inventory) instead of going home. */
+	stay?: boolean;
+}) {
 	const { data: me } = useMe();
 	const pathname = usePathname();
 	const queryClient = useQueryClient();
@@ -52,7 +60,7 @@ export function ArcadeAgeGate({ children }: { children: ReactNode }) {
 		queryClient.setQueryData<Me | null>(ME_QUERY_KEY, (m) =>
 			m ? { ...m, age } : m
 		);
-		if (isMinor(age.bracket)) {
+		if (isMinor(age.bracket) && !stay) {
 			router.replace("/");
 		}
 		router.refresh();

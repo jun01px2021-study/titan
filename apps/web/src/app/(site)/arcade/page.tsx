@@ -159,12 +159,6 @@ export default async function ArcadePage() {
 					title="Super Jackpot"
 				/>
 				<GameCard
-					art="/art/tf2/supply-crate-key.webp"
-					description="Open crates and chests."
-					href="/arcade/chests"
-					title="Chests"
-				/>
-				<GameCard
 					art="/arcade/farm/tf2/fruit/pumpkin.webp"
 					description="Grow crops with drips and harvest them for credits and XP. No stakes."
 					href="/arcade/farm"

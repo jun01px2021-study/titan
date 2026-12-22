@@ -1,0 +1,158 @@
+"use client";
+
+// "Open N of this chest" (#1077): one row per kind the player holds, with
+// its count from the server (every kind, not only the drawn page), and the
+// same amount field in a chest's inspect window.
+import { plainText } from "@hype/contracts/colour-codes";
+import type { ChestKind } from "@hype/contracts/inventory";
+import { Button } from "@hype/ui/components/button";
+import { Input } from "@hype/ui/components/input";
+import { cn } from "@hype/ui/lib/utils";
+import { PackageOpenIcon } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Num } from "@/components/core/num";
+import { ColouredText } from "@/components/name-tags/coloured-text";
+import { formatNumber } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import { qualityColor } from "./constants";
+import { ItemImage } from "./item-tile";
+import { kindAmount } from "./open-chests";
+import { useChestList } from "./use-chest-list";
+
+/** How many of one kind to open: a number (one when left empty), or all. */
+function KindAmount({
+	kind,
+	busy,
+	className,
+	onOpen,
+}: {
+	kind: Pick<ChestKind, "count" | "name">;
+	busy: boolean;
+	className?: string;
+	onOpen: (count: number) => void;
+}) {
+	const [amount, setAmount] = useState("");
+
+	function submit(event: FormEvent) {
+		event.preventDefault();
+		const n = kindAmount(amount, kind);
+		if (typeof n === "string") {
+			toast.error(n);
+			return;
+		}
+		onOpen(n);
+		setAmount("");
+	}
+
+	return (
+		<form
+			className={cn("flex items-center gap-2", className)}
+			onSubmit={submit}
+		>
+			{kind.count > 1 ? (
+				<>
+					<Input
+						aria-label={`How many ${plainText(kind.name)} to open`}
+						className="w-20 flex-1 sm:flex-none"
+						inputMode="numeric"
+						onChange={(e) => setAmount(e.target.value)}
+						placeholder="1"
+						value={amount}
+					/>
+					<Button
+						onClick={() => setAmount(String(kind.count))}
+						size="sm"
+						type="button"
+						variant="ghost"
+					>
+						All {formatNumber(kind.count)}
+					</Button>
+				</>
+			) : null}
+			<Button disabled={busy} size="sm" type="submit" variant="secondary">
+				<PackageOpenIcon />
+				Open
+			</Button>
+		</form>
+	);
+}
+
+/** Every kind of chest the player holds, each openable N at a time. */
+export function ChestKinds({
+	kinds,
+	busy,
+	onOpen,
+}: {
+	kinds: ChestKind[];
+	busy: boolean;
+	onOpen: (kind: ChestKind, count: number) => void;
+}) {
+	if (kinds.length === 0) {
+		return null;
+	}
+	return (
+		<section aria-label="Open by kind">
+			<ul className="divide-y rounded-xl bg-card">
+				{kinds.map((kind) => (
+					<li
+						className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2"
+						key={kind.itemId}
+					>
+						<div className="size-10 shrink-0">
+							<ItemImage
+								alt={plainText(kind.name)}
+								item={kind}
+								preview={null}
+								src={kind.image}
+							/>
+						</div>
+						<div className="min-w-0 flex-1">
+							<p
+								className="truncate font-medium text-sm"
+								style={{ color: qualityColor(kind.quality) }}
+							>
+								<ColouredText text={kind.name} />
+							</p>
+							<p className="text-muted-foreground text-xs">
+								<Num value={kind.count} /> owned
+							</p>
+						</div>
+						<KindAmount
+							busy={busy}
+							className="max-sm:ml-auto"
+							kind={kind}
+							onOpen={(count) => onOpen(kind, count)}
+						/>
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+/**
+ * In a chest's inspect window, for a player who holds more of the same kind:
+ * open several of them at once.
+ */
+export function OpenManyPanel({
+	itemId,
+	busy,
+	onOpen,
+}: {
+	itemId: string;
+	busy: boolean;
+	onOpen: (count: number) => void;
+}) {
+	const kind = useChestList().kinds.find((k) => k.itemId === itemId);
+	if (!kind || kind.count < 2) {
+		return null;
+	}
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+			<p className="text-sm">
+				You have <Num value={kind.count} /> of this chest
+			</p>
+			<KindAmount busy={busy} kind={kind} onOpen={onOpen} />
+		</div>
+	);
+}

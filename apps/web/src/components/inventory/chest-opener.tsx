@@ -1,6 +1,5 @@
 "use client";
 
-import { CHEST_PAGE_SIZE } from "@hype/contracts/inventory";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -11,71 +10,35 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { PackageOpenIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { showPlayReward } from "@/components/arcade/play-reward";
 import { Num } from "@/components/core/num";
 import { QueryState } from "@/components/site/query-state";
-import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { ChestKindsBar } from "./chest-contents";
-import {
-	OpeningDialog,
-	type OpeningSession,
-} from "./chest-reel/opening-dialog";
-import { readSkipRoll, writeSkipRoll } from "./chest-reel/skip-roll";
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { ChestKinds } from "./chest-kinds";
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
-import { type ChestPick, openChests } from "./open-chests";
-import type { ChestList, InventoryRow } from "./types";
+import { useChestList } from "./use-chest-list";
+import { useChestOpening } from "./use-chest-opening";
 
-/** chests.php + load_chests.php + use_chest.php, with the rolling reel. */
-export function ChestOpener() {
-	const invalidate = useInvalidateInventory();
+/**
+ * chests.php + load_chests.php + use_chest.php, with the rolling reel: the
+ * inventory's Chests view (#1335, was /arcade/chests). Open N of one kind
+ * (#1077) or N of any kind; a chest's own window opens that one.
+ */
+export function ChestOpener({
+	onInspect,
+}: {
+	/** A click on a chest: the item's inspect window. */
+	onInspect: (id: string) => void;
+}) {
 	const [amount, setAmount] = useState("");
-	const [session, setSession] = useState<OpeningSession | null>(null);
-	const [skipRoll, setSkipRoll] = useState(readSkipRoll);
-
-	// One page of CHEST_PAGE_SIZE at first, one more per "Show more": one
-	// account can hold thousands of chests, and the whole list froze the page.
-	const chests = useInfiniteQuery({
-		getNextPageParam: (last: ChestList) =>
-			last.page < last.pages ? last.page + 1 : undefined,
-		initialPageParam: 1,
-		queryFn: ({ pageParam }) =>
-			api.get<ChestList>("/api/inventory/chests", {
-				limit: CHEST_PAGE_SIZE,
-				page: pageParam,
-			}),
-		queryKey: [...INVENTORY_KEY, "chests"],
-	});
-	const pages = chests.data?.pages ?? [];
-	const items = uniqueChests(pages.flatMap((p) => p.items));
-	// Unbox and "Select all" count every chest, drawn or not.
-	const total = pages.at(-1)?.total ?? 0;
-
-	const open = useMutation({
-		mutationFn: (pick: ChestPick) => {
-			if (skipRoll) {
-				return openChests(pick, undefined);
-			}
-			return openChests(pick, "ids" in pick ? pick.ids[0] : items[0]?.id);
-		},
-		onError: toastError,
-		onSuccess: async ({ all, errors, fillers, play }) => {
-			if (all.length > 0) {
-				setSession({ fillers, results: all });
-			}
-			showPlayReward(play);
-			if (errors.length) {
-				toast.error(
-					`${errors.length} ${errors.length === 1 ? "chest" : "chests"} could not be opened`,
-					{ description: errors[0] }
-				);
-			}
-			await invalidate();
+	const { items, kinds, query: chests, total } = useChestList();
+	const { busy, layer, open } = useChestOpening({
+		next: (opened) => {
+			const chest = items.find((row) => !opened.has(row.id));
+			return chest && { pick: { ids: [chest.id] }, reelChestId: chest.id };
 		},
 	});
 
@@ -90,43 +53,50 @@ export function ChestOpener() {
 			toast.error(`You only have ${formatNumber(total)} chests.`);
 			return;
 		}
-		open.mutate({ count: n });
+		open({ pick: { count: n }, reelChestId: items[0]?.id });
 	}
-
-	// The next chest for "Open another": never one that was just opened (the
-	// list may still be refreshing behind the dialog).
-	const opened = new Set(session?.results.map((r) => r.chestId));
-	const next = items.find((chest) => !opened.has(chest.id));
 
 	return (
 		<div className="space-y-4">
-			<form className="flex flex-wrap items-center gap-2" onSubmit={unbox}>
-				<Input
-					aria-label="Number of chests to unbox"
-					className="w-28"
-					inputMode="numeric"
-					onChange={(e) => setAmount(e.target.value)}
-					placeholder="Amount"
-					value={amount}
-				/>
-				<Button disabled={open.isPending || total === 0} type="submit">
-					<PackageOpenIcon />
-					Unbox
-				</Button>
-				<Button
-					disabled={total === 0}
-					onClick={() => setAmount(String(total))}
-					type="button"
-					variant="outline"
-				>
-					Select all
-				</Button>
-				{chests.data ? (
+			{/* One kind: its own row below already opens any number of it. */}
+			{kinds.length > 1 ? (
+				<form className="flex flex-wrap items-center gap-2" onSubmit={unbox}>
+					<Input
+						aria-label="Number of chests to unbox"
+						className="w-28"
+						inputMode="numeric"
+						onChange={(e) => setAmount(e.target.value)}
+						placeholder="Amount"
+						value={amount}
+					/>
+					<Button disabled={busy || total === 0} type="submit">
+						<PackageOpenIcon />
+						Unbox
+					</Button>
+					<Button
+						disabled={total === 0}
+						onClick={() => setAmount(String(total))}
+						type="button"
+						variant="outline"
+					>
+						Select all
+					</Button>
 					<Badge className="ml-auto" variant="outline">
-						<Num value={total} /> {total === 1 ? "chest" : "chests"}
+						<Num value={total} /> chests
 					</Badge>
-				) : null}
-			</form>
+				</form>
+			) : null}
+
+			<ChestKinds
+				busy={busy}
+				kinds={kinds}
+				onOpen={({ itemId }, count) =>
+					open({
+						pick: { count, itemId },
+						reelChestId: items.find((row) => row.itemId === itemId)?.id,
+					})
+				}
+			/>
 
 			<ChestKindsBar chests={items} />
 
@@ -154,10 +124,11 @@ export function ChestOpener() {
 				<ItemGrid>
 					{items.map((chest) => (
 						<ItemTile
-							disabled={open.isPending}
+							disabled={busy}
+							favourite={chest.favourite}
 							item={chest}
 							key={chest.id}
-							onClick={() => open.mutate({ ids: [chest.id] })}
+							onClick={() => onInspect(chest.id)}
 						/>
 					))}
 				</ItemGrid>
@@ -180,34 +151,7 @@ export function ChestOpener() {
 				</div>
 			) : null}
 
-			{session ? (
-				<OpeningDialog
-					busy={open.isPending}
-					key={session.results[0]?.inventoryId}
-					onClose={() => setSession(null)}
-					onOpenAnother={
-						next ? () => open.mutate({ ids: [next.id] }) : undefined
-					}
-					onSkipRollChange={(value) => {
-						setSkipRoll(value);
-						writeSkipRoll(value);
-					}}
-					session={session}
-					skipRoll={skipRoll}
-				/>
-			) : null}
+			{layer}
 		</div>
 	);
-}
-
-/** Pages fetched while the list changed can repeat a chest; draw it once. */
-function uniqueChests(rows: InventoryRow[]): InventoryRow[] {
-	const seen = new Set<string>();
-	return rows.filter((row) => {
-		if (seen.has(row.id)) {
-			return false;
-		}
-		seen.add(row.id);
-		return true;
-	});
 }

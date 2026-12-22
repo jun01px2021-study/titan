@@ -2,7 +2,7 @@
 // account can hold thousands of chests, so the list is ordered on the small
 // inventory rows (id, item, favourite) and only the asked page is turned into
 // full item views.
-import type { ChestList } from "@hype/contracts/inventory";
+import type { ChestKind, ChestList } from "@hype/contracts/inventory";
 import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
@@ -12,12 +12,13 @@ import {
 	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
+import { NOT_WRAPPED } from "./wrapped";
 
 type Id = string | mongoose.Types.ObjectId;
 
 const CHEST_FN_RE = /chest/i;
 
-interface OwnedChest {
+export interface OwnedChest {
 	def: ItemDefView;
 	favourite: boolean;
 	id: string;
@@ -37,7 +38,8 @@ async function ownedChests(userId: Id): Promise<OwnedChest[]> {
 		chests.map((i) => [String(i._id), toItemDefView(i as StoreItemLike)])
 	);
 	const rows = await InventoryItemModel.find(
-		{ itemId: { $in: chests.map((i) => i._id) }, userId },
+		// Not the wrapped presents (#1351): they open only after unwrapping.
+		{ itemId: { $in: chests.map((i) => i._id) }, userId, ...NOT_WRAPPED },
 		{ _id: 1, favourite: 1, itemId: 1 }
 	)
 		.sort({ _id: 1 })
@@ -55,10 +57,31 @@ async function ownedChests(userId: Id): Promise<OwnedChest[]> {
 		);
 }
 
+/** Every kind of chest in `all` with its count, in list order (#1077). */
+export function chestKinds(all: readonly OwnedChest[]): ChestKind[] {
+	const kinds = new Map<string, ChestKind>();
+	for (const { def } of all) {
+		const kind = kinds.get(def.itemId);
+		if (kind) {
+			kind.count += 1;
+			continue;
+		}
+		kinds.set(def.itemId, {
+			count: 1,
+			function: def.function,
+			image: def.image,
+			itemId: def.itemId,
+			name: def.name,
+			quality: def.quality,
+		});
+	}
+	return [...kinds.values()];
+}
+
 /**
- * One page of the caller's chests and how many there are in all. Without a
- * `limit` the whole list comes back as one page (web bundles from before the
- * paging still ask that way).
+ * One page of the caller's chests, how many there are in all and every kind
+ * with its count. Without a `limit` the whole list comes back as one page
+ * (web bundles from before the paging still ask that way).
  */
 export async function listChests(
 	userId: Id,
@@ -70,19 +93,27 @@ export async function listChests(
 	const items = all
 		.slice(start, start + size)
 		.map(({ def, favourite, id }) => ({ ...def, count: 1, favourite, id }));
-	return pageResult(items, all.length, { limit: size, page });
+	return {
+		...pageResult(items, all.length, { limit: size, page }),
+		kinds: chestKinds(all),
+	};
 }
 
 /**
  * Ids of the chests "Unbox N" opens next: the first `count` in list order
  * after the first `skip` (chests that failed earlier in the same run stay at
- * the front of the list, so the caller skips them).
+ * the front of the list, so the caller skips them). With `itemId`, only
+ * chests of that kind count ("open N of this kind", #1077).
  */
 export async function nextChestIds(
 	userId: Id,
 	count: number,
-	skip = 0
+	skip = 0,
+	itemId?: string
 ): Promise<string[]> {
 	const all = await ownedChests(userId);
-	return all.slice(skip, skip + count).map((chest) => chest.id);
+	const pool = itemId
+		? all.filter((chest) => chest.def.itemId === itemId)
+		: all;
+	return pool.slice(skip, skip + count).map((chest) => chest.id);
 }

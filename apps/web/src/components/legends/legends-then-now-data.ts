@@ -99,7 +99,7 @@ export const BRAND_NEW: readonly BrandNew[] = [
 	{
 		href: "/arcade",
 		id: "arcade",
-		line: "Lottery, Break the Safe, Giveaways, Coinflips, Super Jackpot and Chests on one page.",
+		line: "Lottery, Break the Safe, Giveaways, Coinflips and Super Jackpot on one page.",
 		name: "The Arcade",
 	},
 	{

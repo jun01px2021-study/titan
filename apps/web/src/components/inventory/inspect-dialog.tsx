@@ -63,10 +63,11 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { unboxedReveal, useItemReveal } from "@/components/unbox/item-reveal";
+import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { OpenManyPanel } from "./chest-kinds";
 import { previewCommand, qualityColor } from "./constants";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
@@ -75,26 +76,23 @@ import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
 import { redeemReveal } from "./redeem-reveal";
 import type {
-	ChestResult,
 	FragmentOpenResult,
 	InspectResult,
 	InventoryRow,
 } from "./types";
+import { useKindOpening } from "./use-kind-opening";
 
-type ActionKind =
-	| "sell"
-	| "delete"
-	| "use"
-	| "open"
-	| "open-fragment"
-	| "favourite";
+type ActionKind = "sell" | "delete" | "use" | "open-fragment" | "favourite";
 type Actions = NonNullable<InspectResult["actions"]>;
+
+/** Opening the chest in the window, or several of its kind. */
+type ChestActions = Pick<ReturnType<typeof useKindOpening>, "busy" | "open">;
 
 /** Run an owner action and return the toast message. */
 async function runAction(
 	kind: ActionKind,
 	item: InventoryRow
-): Promise<{ message: string; chest?: ChestResult; credits?: boolean }> {
+): Promise<{ message: string; credits?: boolean }> {
 	const name = `${item.quality} ${plainText(item.name)}`;
 	const base = `/api/inventory/items/${item.id}`;
 	if (kind === "sell") {
@@ -120,19 +118,6 @@ async function runAction(
 		);
 		return { message };
 	}
-	if (kind === "open") {
-		const { results } = await api.post<{ results: ChestResult[] }>(
-			"/api/inventory/chests/open",
-			{ ids: [item.id] }
-		);
-		const [chest] = results;
-		return {
-			chest,
-			message: chest
-				? `You unboxed ${chest.item.quality} ${plainText(chest.item.name)}!`
-				: "Chest opened.",
-		};
-	}
 	await api.post(`${base}/favourite`, { favourite: !item.favourite });
 	return { message: item.favourite ? "Unfavourited" : "Favourited" };
 }
@@ -141,11 +126,9 @@ async function runAction(
 export function InspectDialog({
 	id,
 	onOpenChange,
-	onChestOpened,
 }: {
 	id: string | null;
 	onOpenChange: (open: boolean) => void;
-	onChestOpened?: (result: ChestResult) => void;
 }) {
 	const query = useQuery({
 		enabled: Boolean(id),
@@ -154,14 +137,14 @@ export function InspectDialog({
 	});
 	const { data } = query;
 	const close = () => onOpenChange(false);
-	// Lives here, not in the dialog body, so it outlasts the dialog closing.
+	// Both live here, not in the dialog body, so they outlast it closing.
 	const brandReveal = useBrandReveal();
-	const itemReveal = useItemReveal();
+	const chests = useKindOpening(close);
 
 	return (
 		<>
 			{brandReveal.layer}
-			{itemReveal.layer}
+			{chests.layer}
 			<Dialog
 				onOpenChange={(open) => (open ? null : close())}
 				open={Boolean(id)}
@@ -170,11 +153,8 @@ export function InspectDialog({
 					{data ? (
 						<InspectBody
 							actions={data.actions}
+							chests={chests}
 							item={asPresent(data.item)}
-							onChestOpened={
-								onChestOpened ??
-								((chest) => itemReveal.reveal(unboxedReveal(chest)))
-							}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
 						/>
@@ -196,17 +176,21 @@ export function InspectDialog({
 export function InspectBody({
 	item,
 	actions,
+	chests,
 	onDone,
-	onChestOpened,
 	onRedeemed,
 }: {
 	item: InventoryRow;
 	actions: InspectResult["actions"];
+	/** Opens the chest, or several of its kind. */
+	chests?: ChestActions;
 	onDone: () => void;
-	onChestOpened?: (result: ChestResult) => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
 }) {
 	const [equipping, setEquipping] = useState(false);
+	// Off for a player under 18 too (useFlags): no opening for them.
+	const { arcade } = useFlags();
+	const openable = arcade && actions?.primary === "open" ? chests : undefined;
 	// Preview shows the item's in-game preview in place of its picture; an
 	// owned blank text item previews its owner's own text.
 	const [previewing, setPreviewing] = useState(false);
@@ -272,12 +256,19 @@ export function InspectBody({
 					slots={actions.equipSlots}
 				/>
 			) : null}
+			{openable && !item.wrap ? (
+				<OpenManyPanel
+					busy={openable.busy}
+					itemId={item.itemId}
+					onOpen={(count) => openable.open(item, count)}
+				/>
+			) : null}
 			{actions && !item.wrap ? (
 				<ActionBar
 					actions={actions}
+					chests={openable}
 					equipping={equipping}
 					item={item}
-					onChestOpened={onChestOpened}
 					onDone={onDone}
 					onRedeemed={onRedeemed}
 					onToggleEquip={() => setEquipping((v) => !v)}
@@ -296,19 +287,22 @@ export function InspectBody({
 function PrimaryAction({
 	primary,
 	pending,
+	onOpenChest,
 	run,
 }: {
 	primary: Actions["primary"];
 	pending: boolean;
+	/** Absent when chests cannot be opened (the arcade is off or not for them). */
+	onOpenChest?: () => void;
 	run: (kind: ActionKind) => void;
 }) {
 	if (primary === "open") {
-		return (
-			<Button disabled={pending} onClick={() => run("open")} size="sm">
+		return onOpenChest ? (
+			<Button disabled={pending} onClick={onOpenChest} size="sm">
 				<PackageOpenIcon />
 				Open chest
 			</Button>
-		);
+		) : null;
 	}
 	if (primary === "open-fragment") {
 		return (
@@ -339,19 +333,19 @@ function PrimaryAction({
 function ActionBar({
 	item,
 	actions,
+	chests,
 	equipping,
 	onToggleEquip,
 	onDone,
-	onChestOpened,
 	onRedeemed,
 	previewToggle,
 }: {
 	item: InventoryRow;
 	actions: Actions;
+	chests?: ChestActions;
 	equipping: boolean;
 	onToggleEquip: () => void;
 	onDone: () => void;
-	onChestOpened?: (result: ChestResult) => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
 	/** The Preview button, when the item gets a preview. */
 	previewToggle: ReactNode;
@@ -361,19 +355,15 @@ function ActionBar({
 	const action = useMutation({
 		mutationFn: (kind: ActionKind) => runAction(kind, item),
 		onError: toastError,
-		onSuccess: async ({ chest, credits, message }, kind) => {
+		onSuccess: async ({ credits, message }, kind) => {
 			const reveal = kind === "use" ? redeemReveal(item, message) : null;
 			if (reveal && onRedeemed) {
 				onRedeemed(reveal);
-			} else if (!(chest && onChestOpened)) {
-				// An opened chest is revealed by onChestOpened instead (#852).
+			} else {
 				toast.success(
 					message,
 					credits ? { icon: creditsToastIcon } : undefined
 				);
-			}
-			if (chest) {
-				onChestOpened?.(chest);
 			}
 			await invalidate();
 			onDone();
@@ -412,7 +402,8 @@ function ActionBar({
 				</>
 			)}
 			<PrimaryAction
-				pending={action.isPending}
+				onOpenChest={chests && (() => chests.open(item, 1))}
+				pending={action.isPending || Boolean(chests?.busy)}
 				primary={actions.primary}
 				run={(kind) => action.mutate(kind)}
 			/>

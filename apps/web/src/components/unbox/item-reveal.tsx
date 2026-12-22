@@ -17,7 +17,6 @@ import { qualityColor } from "@/lib/items";
 import {
 	ItemRevealCard,
 	type RevealItem,
-	rolledLine,
 	wantsCalmMotion,
 } from "./item-reveal-card";
 
@@ -25,24 +24,8 @@ export interface ItemRevealOptions {
 	item: RevealItem;
 	/** One line under the title, e.g. the rolled level and where it went. */
 	line?: string;
-	/** The big word under the card, e.g. "Bought" or "Unboxed". */
+	/** The big word under the card, e.g. "Bought". */
 	title: string;
-}
-
-/** The reveal of one opened chest's pull (the inventory's Open chest). */
-export function unboxedReveal(chest: {
-	item: RevealItem;
-	level?: number | null;
-}): ItemRevealOptions {
-	const level = chest.level ?? null;
-	const rolled = rolledLine(level, chest.item.levelRange);
-	return {
-		item: { ...chest.item, level },
-		line: rolled
-			? `${rolled} It is in your inventory.`
-			: "It is in your inventory.",
-		title: "Unboxed",
-	};
 }
 
 const noopSubscribe = () => () => undefined;
@@ -56,10 +39,11 @@ function useIsClient(): boolean {
 }
 
 /**
- * The moment an item is bought in the shop or the market, or pulled from a
- * chest (#852): the gift card reveal's stage (brand-cards.css `.bcr`) lit in
- * the item's rarity, with the item card turning over on it
- * (ItemRevealCard) and the words coming in under it. Click, Esc or Done
+ * The moment an item is bought in the shop or the market (#852; a chest's
+ * pull is shown by the inventory's chest-reel/opening-dialog.tsx): the gift
+ * card reveal's stage (brand-cards.css `.bcr`) lit in the item's rarity, with
+ * the item card turning over on it (ItemRevealCard) and the words coming in
+ * under it. Click, Esc or Done
  * closes it. Call `reveal` from a mutation's onSuccess and render `layer`
  * once, outside any dialog (it is portaled to the body).
  */

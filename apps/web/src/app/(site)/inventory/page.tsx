@@ -37,7 +37,11 @@ export default async function InventoryPage({
 				<div className="space-y-6">
 					<UserSearch basePath="/inventory" />
 					<SignInRequired
-						callbackURL="/inventory"
+						callbackURL={
+							category
+								? `/inventory?category=${encodeURIComponent(category)}`
+								: "/inventory"
+						}
 						description="Sign in to manage your own inventory."
 					/>
 				</div>
@@ -58,7 +62,6 @@ export default async function InventoryPage({
 	).catch(() => undefined);
 	return (
 		<InventoryBrowser
-			initialCategory={category === "cosmetics" ? "Cosmetics" : undefined}
 			initialPage={initialPage}
 			mode={quickMode}
 			user="me"

@@ -93,7 +93,6 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
  * crawlers may fetch them, but the sitemap must not ask for them to be indexed.
  */
 export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
-	"/arcade/chests",
 	"/chat",
 	"/chemistry",
 	"/collection",
