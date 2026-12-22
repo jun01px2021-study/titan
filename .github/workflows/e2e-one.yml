@@ -5,6 +5,7 @@ name: E2E one suite
 # counts. GitHub-hosted, read-only token, no secrets.
 #   gh workflow run e2e-one.yml --ref main -f suite=native
 #   gh workflow run e2e-one.yml --ref main -f suite=docs -f grep="search ranks"
+#   gh workflow run e2e-one.yml --ref main -f suite=two-step   (with screenshots)
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +13,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys]
+        options: [native, docs, journeys, two-step]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -84,6 +85,8 @@ jobs:
               bun run test:e2e -- --project flows --project a11y --project webperf \
                 --project crawl-signed-out-light-1440 --project crawl-user-dark-390 \
                 --project crawl-admin-light-1440 "${args[@]}" ;;
+            two-step)
+              E2E_TWO_STEP=1 bun run test:e2e -- --project two-step "${args[@]}" ;;
           esac
       - name: Upload results
         if: ${{ !cancelled() }}
@@ -95,5 +98,6 @@ jobs:
             ${{ runner.temp }}/native-probe
             apps/web/e2e/.report
             apps/web/e2e/.report-docs
+            apps/web/e2e/__screenshots__/two-step
             apps/web/e2e/.results/crawl-results.json
           retention-days: 5
