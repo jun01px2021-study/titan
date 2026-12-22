@@ -4,9 +4,11 @@ import { searchWords } from "@hype/contracts/search-words";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { api } from "@/lib/api-client";
 import { CHALLENGES_HUB_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -14,15 +16,21 @@ import { toast } from "@/lib/toast";
 
 import { groupsOf, pickCampaign, showOf } from "./campaign/campaign-model";
 import { CampaignView, ShowSwitch } from "./campaign/campaign-view";
-import { EventCodeDialog } from "./event-code-dialog";
 import { ChallengesFaq } from "./faq";
 import { searchHub } from "./hub-search";
-import {
-	LeaderboardDialog,
-	type LeaderboardTarget,
-} from "./leaderboard-dialog";
+import type { LeaderboardTarget } from "./leaderboard-dialog";
 import type { ActivationResult, Hub } from "./types";
 import { errorMessage } from "./utils";
+
+/* Both dialogs are chunks of their own, loaded on first open. */
+const EventCodeDialog = dynamic(
+	() => import("./event-code-dialog").then((m) => m.EventCodeDialog),
+	{ ssr: false }
+);
+const LeaderboardDialog = dynamic(
+	() => import("./leaderboard-dialog").then((m) => m.LeaderboardDialog),
+	{ ssr: false }
+);
 
 /** Changes some params of the address bar in place (no server round trip). */
 function replaceParams(changes: Readonly<Record<string, string | null>>) {
@@ -72,6 +80,8 @@ export function ChallengesHub({
 		null
 	);
 	const [codeOpen, setCodeOpen] = useState(false);
+	const boardOpened = useOpenedOnce(leaderboard !== null);
+	const codeOpened = useOpenedOnce(codeOpen);
 
 	const refresh = () =>
 		queryClient.invalidateQueries({ queryKey: CHALLENGES_HUB_KEY });
@@ -142,16 +152,20 @@ export function ChallengesHub({
 				/>
 			</div>
 
-			<LeaderboardDialog
-				onClose={() => setLeaderboard(null)}
-				target={leaderboard}
-			/>
-			<EventCodeDialog
-				onOpenChange={setCodeOpen}
-				onRedeem={(code) => redeem.mutate(code)}
-				open={codeOpen}
-				pending={redeem.isPending}
-			/>
+			{boardOpened ? (
+				<LeaderboardDialog
+					onClose={() => setLeaderboard(null)}
+					target={leaderboard}
+				/>
+			) : null}
+			{codeOpened ? (
+				<EventCodeDialog
+					onOpenChange={setCodeOpen}
+					onRedeem={(code) => redeem.mutate(code)}
+					open={codeOpen}
+					pending={redeem.isPending}
+				/>
+			) : null}
 		</>
 	);
 }
