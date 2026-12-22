@@ -1,8 +1,7 @@
 // The Play page's live feed (#892): the awake legend, today's daily raid and
 // the community goal in one read, for the "Live now" cards on titan.tf and
 // in the launcher (contract: packages/contracts/src/play-live.ts). Each part
-// is null while its event is not running; a feature behind a flag that is
-// off counts as not running.
+// is null while its event is not running.
 import type { CommunityWeek } from "@hype/contracts/challenges";
 import {
 	COMMUNITY_GOAL_REWARD,
@@ -31,7 +30,6 @@ import {
 } from "@hype/db";
 
 import { communityPartOf, currentCommunityWeek } from "../challenges/community";
-import { isFlagEnabled } from "../core/flags";
 import { currentRaid } from "../events/reports";
 import { daySlot } from "../events/schedule";
 import { toItemDefView } from "../inventory/catalog";
@@ -170,15 +168,11 @@ async function readRaid(): Promise<{
 }
 
 async function buildPlayLive(now: Date): Promise<PlayLive> {
-	const [huntOn, goalsOn] = await Promise.all([
-		isFlagEnabled("legendsHunt"),
-		isFlagEnabled("challenges"),
-	]);
 	const [hunt, raid, week, rewardItem] = await Promise.all([
-		huntOn ? publicHunt(now) : null,
+		publicHunt(now),
 		readRaid(),
-		goalsOn ? currentCommunityWeek(now) : null,
-		goalsOn ? readRewardItem() : null,
+		currentCommunityWeek(now),
+		readRewardItem(),
 	]);
 	return {
 		...legendPart(hunt, now),

@@ -211,11 +211,9 @@ export const hubRoutes = new Hono<AppEnv>()
 		readLimit,
 		validate("query", itemLedgerQuerySchema),
 		async (c) => {
-			// Not behind ITEMS_HISTORY_ENABLED: that switch holds the public
-			// look-up of any copy by serial (/api/items). This is the caller's
-			// own moves only, every counterpart masked as the caller may see
-			// them (a private player stays "A private player"), like the
-			// trade and market pages already show them.
+			// The caller's own moves only, every counterpart masked as the
+			// caller may see them (a private player stays "A private player"),
+			// like the trade and market pages already show them.
 			const user = currentUser(c);
 			const body: CursorPage<ItemLedgerRow> = await listItemLedger(
 				user.id,

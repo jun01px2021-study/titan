@@ -133,7 +133,6 @@ export function ProfileHeader({
 	data,
 	featured,
 	follows,
-	guildLink,
 	streak = 0,
 }: {
 	/** The Titan 3 player card (#967); "not numbered yet" until a number. */
@@ -143,8 +142,6 @@ export function ProfileHeader({
 	featured?: FeaturedStatsView | null;
 	/** Follower and following counts, null when they could not be loaded. */
 	follows: FollowCounts | null;
-	/** The guild tag links to the guild page (false while guilds are off). */
-	guildLink: boolean;
 	/** Days played in a row, ending today or yesterday (the year of play). */
 	streak?: number;
 }) {
@@ -259,7 +256,7 @@ export function ProfileHeader({
 				<div className="mt-3 min-w-0 space-y-3">
 					<div className="min-w-0">
 						<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-2xl leading-tight tracking-tight">
-							<GuildTag guild={view?.guild} link={guildLink} />
+							<GuildTag guild={view?.guild} link />
 							<PlayerName
 								birthday={user.birthday}
 								context="profile"

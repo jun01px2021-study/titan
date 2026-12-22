@@ -29,12 +29,10 @@ export const siteNavGroups: NavGroup[] = [
 		items: [
 			{
 				// The HUD builder is a tab of Studio (#742), no row of its own.
-				// Hidden while the `hudBuilder` flag is off (the server has no
-				// copy of TF2's HUD files); /studio/hud then redirects to
-				// /downloads.
+				// Hidden while the `hud` switch is off (the server has no copy
+				// of TF2's HUD files); /studio/hud then redirects to /downloads.
 				children: [
 					{
-						flag: "hudBuilder",
 						href: "/studio/hud",
 						keywords: ["hud", "hud builder", "hud editor", "tf2 hud"],
 						title: "HUD builder",

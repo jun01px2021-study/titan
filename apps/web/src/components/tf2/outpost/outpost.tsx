@@ -260,22 +260,18 @@ function MyTrades({
 	);
 }
 
-/**
- * `tf2` says whether the server has TF2 trading switched on: while it is off
- * the Outpost still holds the titan trade posts, on their own.
- */
-export function Outpost({ tf2 }: { tf2: boolean }) {
+/** The Outpost: titan and TF2 trade posts, their lists and forms. */
+export function Outpost() {
 	const { data: me } = useMe();
 	const meId = me?.user.id ?? null;
 	const [address, goTo] = useOutpostAddress();
 	const bookmarks = useBookmarks();
-	const kind: OutpostKind = tf2 ? address.kind : "titan";
+	const kind: OutpostKind = address.kind;
 	// Posting and the trader's own list need an account; signed out they
-	// fall back to the open trades. TF2 bookmarks need TF2 trading.
+	// fall back to the open trades.
 	const signedOut =
 		meId === null && (address.show === "post" || address.show === "mine");
-	const show: OutpostShow =
-		signedOut || (!tf2 && address.show === "bookmarks") ? "open" : address.show;
+	const show: OutpostShow = signedOut ? "open" : address.show;
 	// The board's `item` filter and the search share a key: a kind change
 	// to or from titan items starts the search over.
 	const onKind = (next: OutpostKind) =>
@@ -296,7 +292,7 @@ export function Outpost({ tf2 }: { tf2: boolean }) {
 			id: "bookmarks",
 			name: `Bookmarks ${bookmarks.count}`,
 			// A list with nothing in it gets no entry.
-			on: tf2 && (bookmarks.count > 0 || show === "bookmarks"),
+			on: bookmarks.count > 0 || show === "bookmarks",
 		},
 		{ id: "mine", name: "My trades", on: meId !== null },
 	];
@@ -324,13 +320,7 @@ export function Outpost({ tf2 }: { tf2: boolean }) {
 						</Choice>
 					))}
 			</nav>
-			{tf2 ? null : (
-				<p className="text-muted-foreground text-sm">
-					TF2 trading is switched off on titan.tf right now. Trades for titan
-					items work as usual.
-				</p>
-			)}
-			{listed && tf2 ? <KindChoice kind={kind} onKind={onKind} /> : null}
+			{listed ? <KindChoice kind={kind} onKind={onKind} /> : null}
 			<OutpostView
 				address={address}
 				bookmarks={bookmarks}
@@ -339,7 +329,6 @@ export function Outpost({ tf2 }: { tf2: boolean }) {
 				meId={meId}
 				post={post}
 				show={show}
-				tf2={tf2}
 			/>
 		</section>
 	);
@@ -390,7 +379,6 @@ function OutpostView({
 	meId,
 	post,
 	show,
-	tf2,
 }: {
 	address: OutpostAddress;
 	bookmarks: Bookmarks;
@@ -399,7 +387,6 @@ function OutpostView({
 	meId: string | null;
 	post: ReactNode;
 	show: OutpostShow;
-	tf2: boolean;
 }) {
 	if (address.trade) {
 		return (
@@ -442,8 +429,6 @@ function OutpostView({
 			onPosted={(id) => goTo({ show: "mine", trade: id })}
 		/>
 	) : (
-		<PostChooser
-			onTf2={tf2 ? () => goTo({ kind: "tf2", show: "post" }) : null}
-		/>
+		<PostChooser onTf2={() => goTo({ kind: "tf2", show: "post" })} />
 	);
 }

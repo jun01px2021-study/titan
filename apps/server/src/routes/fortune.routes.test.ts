@@ -1,8 +1,7 @@
-// HTTP checks of /api/fortune: the `fortune` flag hides every route (404,
-// nothing written) while off; with it on, sign-in, the Idempotency-Key on
-// every move (a replay answers the stored result and spends once), validated
-// bodies and params, the rate limit headers, every endpoint's answer against
-// its contract schema and every error it can give. The server's clock and
+// HTTP checks of /api/fortune: sign-in, the Idempotency-Key on every move
+// (a replay answers the stored result and spends once), validated bodies and
+// params, the rate limit headers, every endpoint's answer against its
+// contract schema and every error it can give. The server's clock and
 // RNG are real here: pending actions are set up in the database.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
@@ -35,7 +34,6 @@ process.env.DATABASE_URL = testDbUrl("routes");
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../lib/http");
 const { fortuneRoutes } = await import("./fortune");
-const { clearFlagsCache, setFlag } = await import("../services/core/flags");
 const h = await import("../services/fortune/test-helpers");
 
 setupTestDb("fortune-routes");
@@ -55,8 +53,6 @@ app.use(async (c, next) => {
 });
 app.route("/api/fortune", fortuneRoutes);
 app.onError(onError);
-
-const admin = new mongoose.Types.ObjectId();
 
 function call(
 	method: "GET" | "POST",
@@ -84,11 +80,6 @@ function call(
 
 const codeOf = async (res: Response) =>
 	((await res.json()) as { error: { code: string } }).error.code;
-
-async function flag(on: boolean) {
-	await setFlag("fortune", on, admin);
-	clearFlagsCache();
-}
 
 const ago = (ms: number) => new Date(Date.now() - ms);
 
@@ -160,25 +151,8 @@ const ROUTES = [
 	["GET", "/players/76561198000000001"],
 ] as const;
 
-describe("flag off", () => {
-	beforeEach(() => flag(false));
-
-	test("every route is a 404 and nothing is written", async () => {
-		const p = await h.player();
-		for (const [method, path] of ROUTES) {
-			for (const user of [p.userId, null]) {
-				// biome-ignore lint/performance/noAwaitInLoops: one request at a time (rate limits, readable failures)
-				const res = await call(method, path, user, { bet: 1 });
-				expect(res.status).toBe(404);
-			}
-		}
-		expect(await FortuneBoardModel.countDocuments({})).toBe(0);
-	});
-});
-
-describe("flag on", () => {
+describe("access", () => {
 	beforeEach(async () => {
-		await flag(true);
 		await h.resetFortune();
 	});
 
@@ -242,7 +216,6 @@ describe("flag on", () => {
 
 describe("endpoints", () => {
 	beforeEach(async () => {
-		await flag(true);
 		await h.resetFortune();
 	});
 

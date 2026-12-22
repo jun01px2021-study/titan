@@ -1,7 +1,7 @@
-// The casino, crates and arcade kill switch on the web: off (or a player who
-// said they are under 18, for whom useFlags reads `arcade` off) hides the
-// Arcade menu entry with every game under it and the landing's "Risk it"
-// chapter. The pages themselves 404 in app/(site)/arcade/layout.tsx.
+// The casino, crates and arcade are 18+ on the web: for a player who said
+// they are under 18 (useFlags reads `minor` from useIsMinor) the Arcade menu
+// entry with every game under it and the landing's "Risk it" chapter are
+// hidden. The pages themselves 404 in app/(site)/arcade/layout.tsx.
 import { describe, expect, test } from "bun:test";
 
 import { isAdult, isAgeConfirmed, isMinor } from "@hype/contracts/age";
@@ -14,20 +14,19 @@ const arcadeEntry = navGroups
 	.flatMap((g) => g.items)
 	.find((i) => i.href === "/arcade");
 
-describe("arcade kill switch on the web", () => {
-	test("the Arcade menu entry (and every game under it) follows the switch", () => {
-		expect(arcadeEntry?.flag).toBe("arcade");
-		const on = defaultFeatureFlags();
-		expect(on.arcade).toBe(true);
-		expect(arcadeEntry && isNavVisible(arcadeEntry, null, on)).toBe(true);
-		const off = { ...on, arcade: false };
-		expect(arcadeEntry && isNavVisible(arcadeEntry, null, off)).toBe(false);
+describe("arcade 18+ rule on the web", () => {
+	test("the Arcade menu entry (and every game under it) is hidden for minors", () => {
+		expect(arcadeEntry?.adultOnly).toBe(true);
+		const adult = { ...defaultFeatureFlags(), minor: false };
+		expect(arcadeEntry && isNavVisible(arcadeEntry, null, adult)).toBe(true);
+		const minor = { ...adult, minor: true };
+		expect(arcadeEntry && isNavVisible(arcadeEntry, null, minor)).toBe(false);
 		expect(
-			arcadeEntry && isNavVisible(arcadeEntry, { role: "admin" }, off)
+			arcadeEntry && isNavVisible(arcadeEntry, { role: "admin" }, minor)
 		).toBe(false);
 	});
 
-	test("the landing leaves out the arcade chapter while it is off", () => {
+	test("the landing leaves out the arcade chapter for a minor", () => {
 		expect(visibleChapters(true).map((c) => c.id)).toContain("risk-it");
 		expect(visibleChapters(true, false).map((c) => c.id)).toEqual([
 			"play",

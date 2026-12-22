@@ -14,7 +14,6 @@ import {
 	SITE_SHOP_ITEMS,
 	searchSiteShop,
 	siteShopGroups,
-	siteShopItems,
 	siteShopRef,
 } from "./site-shop";
 
@@ -106,12 +105,5 @@ describe("site look items in the shop", () => {
 		expect(backdrops.length).toBeGreaterThan(0);
 		expect(searchSiteShop("")).toHaveLength(SITE_SHOP_ITEMS.length);
 		expect(searchSiteShop("zzzz no such item")).toEqual([]);
-	});
-	test("the Wardrobe's items are left out while its flag is off", () => {
-		expect(siteShopItems(false).some((i) => i.source === "wardrobe")).toBe(
-			false
-		);
-		expect(siteShopItems(false).some((i) => i.source === "plus")).toBe(true);
-		expect(siteShopItems(true)).toBe(SITE_SHOP_ITEMS);
 	});
 });

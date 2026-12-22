@@ -1,5 +1,5 @@
-// The server half of a hub tab of the Contracts page (Daily contracts, the
-// Contract market, and Campaign while the campaign sets are off): one read of
+// The server half of a hub tab of the Contracts page (Daily contracts and the
+// Contract market; Campaign has its own page): one read of
 // `GET /api/progression/hub` with the tab's view, or the player's saved view
 // when the URL holds none. The market shows the side objectives running on the
 // servers (#865) and the board's merchant; Daily keeps the area above its
@@ -53,13 +53,12 @@ export async function HubTab({
 	const urlView = viewFromQuery(params);
 	const [hub, sideObjectives] = await Promise.all([
 		readHub(fromUrl ? viewToQuery(savedView(urlView, asked)) : "use=saved"),
-		asked === "daily" || asked === "campaign" ? null : runningSideObjectives(),
+		asked === "daily" ? null : runningSideObjectives(),
 	]);
 	const saved = fromUrl ? null : (hub.view?.filter ?? null);
 	let tab: ContractsTab;
 	if (asked === "saved") {
-		// Campaign has its own page while its sets are on: a saved campaign
-		// view opens Daily.
+		// Campaign has its own page: a saved campaign view opens Daily.
 		tab = tabOfView(saved) === "bounties" ? "bounties" : "daily";
 	} else {
 		tab = asked;

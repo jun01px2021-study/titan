@@ -41,7 +41,7 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 		describe({
 			response: LegendsGameResponseSchema,
 			summary:
-				"The legends awake now, with their loadout and the shared pool left (empty while the hunt is off)",
+				"The legends awake now, with their loadout and the shared pool left",
 			tags: ["game"],
 		}),
 		perServerLimit("game.legends", 120),

@@ -38,8 +38,8 @@ const LookPicker = dynamic(
 	{ ssr: false }
 );
 
-/** The dev preview's Wardrobe: on, nothing owned. */
-const ALL_WARDROBE_LOCKED = { enabled: true, owned: new Set<string>() };
+/** The dev preview's Wardrobe: nothing owned. */
+const NO_WARDROBE_OWNED: ReadonlySet<string> = new Set<string>();
 
 /**
  * The profile look as a plain view (no data fetching), so the dev preview
@@ -52,7 +52,7 @@ export function ProfileLookView({
 	pending = false,
 	seasonProgress,
 	onEquip,
-	wardrobe = ALL_WARDROBE_LOCKED,
+	wardrobeOwned = NO_WARDROBE_OWNED,
 	avatarSlot,
 }: {
 	self: FlairSelf;
@@ -62,11 +62,8 @@ export function ProfileLookView({
 	/** Progress toward the open season's items (from GET /api/flair/mine). */
 	seasonProgress?: readonly FlairSeasonProgress[];
 	onEquip: (kind: FlairKind, itemId: string | null) => void;
-	/**
-	 * The Wardrobe's state: its slots show while it is on, and its owned
-	 * items are not locked in the picker.
-	 */
-	wardrobe?: { enabled: boolean; owned: ReadonlySet<string> };
+	/** The Wardrobe items the player owns: not locked in the picker. */
+	wardrobeOwned?: ReadonlySet<string>;
 	/** The Avatar slot (avatar-slot.tsx), first in the Avatar group. */
 	avatarSlot?: ReactNode;
 }) {
@@ -89,50 +86,48 @@ export function ProfileLookView({
 					<GroupTitle title={group.title} />
 					<div className="flex flex-wrap gap-2">
 						{group.title === "Avatar" ? avatarSlot : null}
-						{group.slots
-							.filter((slot) => wardrobe.enabled || slot.source === "flair")
-							.map((slot) => {
-								const label = slotLabel(slot);
-								if (slot.source === "wardrobe") {
-									return (
-										<SlotTile
-											ariaLabel={`${label} (empty)`}
-											key={slot.kind}
-											label={label}
-											onClick={() => setPicking(slot)}
-											tip="Sold in the Shop."
-										>
-											<PlusIcon className="size-5 text-muted-foreground" />
-										</SlotTile>
-									);
-								}
-								const id = equipped[slot.kind];
-								const item = id ? findFlairItem(id) : undefined;
+						{group.slots.map((slot) => {
+							const label = slotLabel(slot);
+							if (slot.source === "wardrobe") {
 								return (
 									<SlotTile
-										ariaLabel={
-											item
-												? `${label}: ${plainText(item.name)}`
-												: `${label} (empty)`
-										}
+										ariaLabel={`${label} (empty)`}
 										key={slot.kind}
 										label={label}
 										onClick={() => setPicking(slot)}
-										quality={item?.quality}
-										tip={item?.blurb}
+										tip="Sold in the Shop."
 									>
-										{item ? (
-											<FlairPicture
-												item={item}
-												kind={slot.kind}
-												owner={self.steamId}
-											/>
-										) : (
-											<PlusIcon className="size-5 text-muted-foreground" />
-										)}
+										<PlusIcon className="size-5 text-muted-foreground" />
 									</SlotTile>
 								);
-							})}
+							}
+							const id = equipped[slot.kind];
+							const item = id ? findFlairItem(id) : undefined;
+							return (
+								<SlotTile
+									ariaLabel={
+										item
+											? `${label}: ${plainText(item.name)}`
+											: `${label} (empty)`
+									}
+									key={slot.kind}
+									label={label}
+									onClick={() => setPicking(slot)}
+									quality={item?.quality}
+									tip={item?.blurb}
+								>
+									{item ? (
+										<FlairPicture
+											item={item}
+											kind={slot.kind}
+											owner={self.steamId}
+										/>
+									) : (
+										<PlusIcon className="size-5 text-muted-foreground" />
+									)}
+								</SlotTile>
+							);
+						})}
 					</div>
 				</section>
 			))}
@@ -146,7 +141,7 @@ export function ProfileLookView({
 					progress={seasonProgressMap(seasonProgress)}
 					self={self}
 					slot={picking}
-					wardrobeOwned={wardrobe.owned}
+					wardrobeOwned={wardrobeOwned}
 				/>
 			) : null}
 		</>
@@ -166,7 +161,7 @@ function GroupTitle({ title }: { title: string }) {
 export function ProfileLook() {
 	const { data: me } = useMe();
 	const { equip, mine } = useMyFlair();
-	const wardrobe = useWardrobeOwned();
+	const wardrobeOwned = useWardrobeOwned();
 	const profile = me?.profile;
 	if (mine.isPending || !profile) {
 		return <Skeleton className="h-48 w-full rounded-lg" />;
@@ -198,7 +193,7 @@ export function ProfileLook() {
 				nameColor: profile.nameColor,
 				steamId: profile.steamId,
 			}}
-			wardrobe={wardrobe}
+			wardrobeOwned={wardrobeOwned}
 		/>
 	);
 }

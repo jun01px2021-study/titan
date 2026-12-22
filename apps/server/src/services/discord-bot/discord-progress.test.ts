@@ -23,9 +23,7 @@ const {
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
-	FeatureFlagModel,
 } = await import("@hype/db");
-const { clearFlagsCache } = await import("../core/flags");
 const { contractRows } = await import("./contracts");
 
 const HOUR = 3_600_000;
@@ -34,15 +32,6 @@ async function get<T>(path: string, discordId?: string) {
 	const { body, status } = await call(path, { discordId });
 	return { body: body as unknown as T, status };
 }
-
-const setChallenges = async (enabled: boolean) => {
-	await FeatureFlagModel.updateOne(
-		{ key: "challenges" },
-		{ $set: { enabled } },
-		{ upsert: true }
-	);
-	clearFlagsCache();
-};
 
 describe("GET /contracts", () => {
 	test("needs the asker", async () => {
@@ -208,8 +197,7 @@ describe("contract rows", () => {
 /* -------------------------------- challenge ------------------------------- */
 
 describe("GET /challenge", () => {
-	test("switched off: no challenge", async () => {
-		await setChallenges(false);
+	test("no week running: no challenge", async () => {
 		const { body, status } = await get<ChallengeView>("/challenge", ID.alpha);
 		expect(status).toBe(200);
 		expect(body).toEqual({ top: [], week: null, you: null });
@@ -217,7 +205,6 @@ describe("GET /challenge", () => {
 
 	describe("a week running", () => {
 		beforeAll(async () => {
-			await setChallenges(true);
 			const challenge = await CommunityChallengeModel.create({
 				name: "Fixture damage",
 				points: 1000,

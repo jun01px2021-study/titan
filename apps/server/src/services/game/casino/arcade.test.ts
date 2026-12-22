@@ -1,7 +1,7 @@
 // The in-game casino gate (arcade.ts): the private `arcade` section answers
-// the `arcade` flag and the linked account's 18+ answer, only to an official
-// server with the player in game; the answer's rev watch and the flag switch
-// raise its rev so connected servers refetch.
+// the linked account's 18+ answer (`enabled` always true), only to an
+// official server with the player in game; the answer's rev watch raises its
+// rev so connected servers refetch.
 import {
 	beforeAll,
 	beforeEach,
@@ -10,38 +10,27 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	FeatureFlagModel,
-	GamePlayerRevModel,
-	mongoose,
-	ProfileModel,
-	UserModel,
-} from "@hype/db";
+import { GamePlayerRevModel, ProfileModel, UserModel } from "@hype/db";
 
 import type { App } from "../../../app";
-import { clearFlagsCache, setFlag } from "../../core/flags";
 import { handleChange } from "../core/rev-changes";
-import { revFromDate } from "../core/revs";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { arcadeSection, bumpArcadeInGame } from "./arcade";
+import { arcadeSection } from "./arcade";
 import { join } from "./casino-test-helpers";
 
 const A = "76561198000000101";
-const B = "76561198000000102";
 
 let app: App;
 
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
-	app = await setupGameTests(["FeatureFlag", "GamePresence", "GamePlayerRev"]);
+	app = await setupGameTests(["GamePresence", "GamePlayerRev"]);
 }, 120_000);
 
 beforeEach(async () => {
 	await clearGameDb();
-	await FeatureFlagModel.deleteMany({});
-	clearFlagsCache();
 });
 
 const arcadeOf = (body: Record<string, unknown> | null) =>
@@ -74,11 +63,8 @@ describe("arcade section", () => {
 		expect(await read()).toEqual({ adult: true, enabled: true });
 	});
 
-	test("the flag is read past the cache", async () => {
+	test("enabled is always true (no kill switch since #1377)", async () => {
 		expect(await arcadeSection(null)).toEqual({ adult: false, enabled: true });
-		// Written behind the cache's back (another instance's switch).
-		await FeatureFlagModel.create({ enabled: false, key: "arcade" });
-		expect(await arcadeSection(null)).toEqual({ adult: false, enabled: false });
 	});
 
 	test("community servers get the hidden body, never the answer", async () => {
@@ -99,26 +85,6 @@ describe("arcade section", () => {
 });
 
 describe("arcade revs", () => {
-	test("switching the flag bumps every player in game to the next second", async () => {
-		const sim = await createSimServer(app);
-		await join(sim, [A, B]);
-		const now = new Date("2027-01-01T00:00:00Z");
-		expect(await bumpArcadeInGame(now)).toBe(2);
-		const next = revFromDate(new Date(now.getTime() + 1000));
-		expect(await arcadeRev(A)).toBe(next);
-		expect(await arcadeRev(B)).toBe(next);
-	});
-
-	test("setFlag('arcade') fans out; other flags do not", async () => {
-		const sim = await createSimServer(app);
-		await join(sim, [A]);
-		const admin = new mongoose.Types.ObjectId();
-		await setFlag("challenges", true, admin);
-		expect(await arcadeRev(A)).toBeUndefined();
-		await setFlag("arcade", false, admin);
-		expect(await arcadeRev(A)).toBeDefined();
-	});
-
 	test("a website age answer refetches the section", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);

@@ -14,7 +14,6 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 process.env.CLIENT_IP_HEADER = "x-real-ip";
-process.env.GUILDS_API_ENABLED = "true";
 
 const db = await import("@hype/db");
 const { SITEMAP_PAGE_SIZE } = await import("@hype/contracts/seo-sitemap");

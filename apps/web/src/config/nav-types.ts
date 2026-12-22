@@ -6,6 +6,11 @@ import type { Route } from "next";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 
 export interface NavVisibility {
+	/**
+	 * Hidden for a player who said they are under 18 (the arcade's 18+ rule,
+	 * `isMinor` in @hype/contracts/age).
+	 */
+	adultOnly?: true;
 	/** Hidden unless signed in. */
 	auth?: boolean;
 	/** Hidden while this feature flag is off (`GET /api/core/flags`). */

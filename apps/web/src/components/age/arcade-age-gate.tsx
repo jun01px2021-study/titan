@@ -27,7 +27,7 @@ const ArcadeAdultCard = dynamic(() =>
  * Signed out, the pages show as before (every play needs sign-in and the
  * answer); the Arcade landing adds a sign-in card on top, because the game
  * sends players to titan.tf/arcade to confirm. The layout already answers 404
- * for under-18 players and while the `arcade` kill switch is off.
+ * for under-18 players.
  */
 export function ArcadeAgeGate({
 	children,

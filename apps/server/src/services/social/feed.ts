@@ -3,7 +3,6 @@
 import type { FeedScope } from "@hype/contracts/news";
 import { DELETED, mongoose, PostModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
-import { hiddenPostKinds } from "../core/flag-hidden";
 import { withFeedGuildRights } from "../guilds/posts";
 import { feedFilter } from "./feed-filter";
 import { isRanked, listRankedFeed } from "./feed-ranked";
@@ -136,7 +135,7 @@ export async function listFeedAfter(
 export async function latestPostId(): Promise<string | null> {
 	const doc = await PostModel.findOne({
 		deleted: DELETED.visible,
-		...displayablePostFilter(await hiddenPostKinds()),
+		...displayablePostFilter(),
 	})
 		.sort("-createdAt -_id")
 		.select("_id")

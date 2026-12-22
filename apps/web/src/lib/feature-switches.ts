@@ -1,6 +1,6 @@
-// Whether the API's switches let guilds, factions, item history and the
-// server list answer (one source of truth: the server's featureOn and its
-// game server registry, read through GET /api/core/flags/switches).
+// Whether the API's switches let factions, the HUD builder and the server
+// list answer (one source of truth: the server's featureOn, its HUD files and
+// its game server registry, read through GET /api/core/flags/switches).
 // Server components, the root layout's query seed and the sitemap ask here
 // before they link to a switched section; client components (the nav) read
 // the same endpoint through hooks/use-feature-switches.ts. A failed read

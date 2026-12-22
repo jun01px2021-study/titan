@@ -9,8 +9,6 @@ import { clearTestDatabase, SERVER_TEST_DB_URL } from "../testing/db";
 import { setTestEnv } from "../testing/test-env";
 
 setTestEnv({ DATABASE_URL: SERVER_TEST_DB_URL, JOBS_ENABLED: "false" });
-// /api/guilds is held off by default (lib/feature-gate.ts); these suites test it on.
-setTestEnv({ GUILDS_API_ENABLED: "true" });
 
 export const db = await import("@hype/db");
 const { GuildMemberModel, mongoose, ProfileModel } = db;

@@ -205,7 +205,7 @@ export function BothTrades({
  * What a new trade is for: titan items open the trade post form, TF2 items
  * the Outpost's slot page. Both are big buttons, phone first.
  */
-export function PostChooser({ onTf2 }: { onTf2: (() => void) | null }) {
+export function PostChooser({ onTf2 }: { onTf2: () => void }) {
 	const card = buttonVariants({
 		className:
 			"flex h-auto flex-col items-start gap-2 whitespace-normal rounded-xl p-4 text-left sm:p-5",
@@ -225,16 +225,14 @@ export function PostChooser({ onTf2 }: { onTf2: (() => void) | null }) {
 						an offer on titan.tf.
 					</span>
 				</Link>
-				{onTf2 ? (
-					<button className={card} onClick={onTf2} type="button">
-						<KindBadge kind="tf2" />
-						<span className="font-semibold text-base">Post a TF2 trade</span>
-						<span className="font-normal text-muted-foreground text-sm">
-							Items from your TF2 backpack for any TF2 items you want, keys and
-							metal too. The trade itself happens in Steam.
-						</span>
-					</button>
-				) : null}
+				<button className={card} onClick={onTf2} type="button">
+					<KindBadge kind="tf2" />
+					<span className="font-semibold text-base">Post a TF2 trade</span>
+					<span className="font-normal text-muted-foreground text-sm">
+						Items from your TF2 backpack for any TF2 items you want, keys and
+						metal too. The trade itself happens in Steam.
+					</span>
+				</button>
 			</div>
 		</section>
 	);

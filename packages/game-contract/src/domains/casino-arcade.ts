@@ -2,13 +2,12 @@
 // (ARCHITECTURE.md §15.2; CEO, 12 Dec 2026).
 //
 // The game servers apply the website's casino rule (apps/server/src/lib/
-// age-gate.ts `arcadeGate`): the `arcade` kill switch (/admin/flags) hides the
-// in-game casino, and only a linked account whose stored answer is 18 or older
-// may play, bet or open chests. The private `arcade` section carries both;
-// include/titan/arcade.inc reads it, and a player without it (no linked
-// account, no session yet, API down) is refused. Its rev rises when the
-// player's answer changes (rev watch on `user.ageBracket`) and for every
-// player in game when the flag is switched.
+// age-gate.ts `arcadeGate`): only a linked account whose stored answer is 18
+// or older may play, bet or open chests. The private `arcade` section carries
+// that answer; include/titan/arcade.inc reads it, and a player without it (no
+// linked account, no session yet, API down) is refused. Its rev rises when the
+// player's answer changes (rev watch on `user.ageBracket`). The `arcade` kill
+// switch is gone (#1377); `enabled` stays for plugins already on the servers.
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 
@@ -17,6 +16,9 @@ import { defineSection } from "../registry";
 export const ArcadeSectionSchema = z.object({
 	/** The linked account's stored age answer is 18 or older. */
 	adult: z.boolean(),
+	// Always true; kept for plugins built before #1377, remove later (false
+	// only on a server without the casino). The JSDoc below feeds the
+	// generated docs and changes with the next docs regeneration.
 	/** The `arcade` feature flag: off, the casino commands and menu rows are gone. */
 	enabled: z.boolean(),
 });

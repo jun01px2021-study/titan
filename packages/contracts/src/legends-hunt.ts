@@ -1,7 +1,6 @@
 // Defeat the 7 Legends: the season event of Return of the Legends. Seven
 // legend bosses wake one by one through the season; each has one health pool
-// shared by every game server. Mounted at /api/legends (routes/legends.ts),
-// behind the `legendsHunt` flag (off by default).
+// shared by every game server. Mounted at /api/legends (routes/legends.ts).
 //
 // The roster (who the legends are) is data, never code: an admin loads it with
 // PUT /api/legends/admin/roster from a private file. Nothing names a player.
@@ -351,7 +350,10 @@ export const legendsHuntSchema = z.object({
 	/** End of the season (the hunt ends with it). */
 	endsAt: z.string(),
 	legends: z.array(legendSchema),
-	/** True: the hunt is on (the route 404s while the flag is off). */
+	/**
+	 * Always true: the hunt has no off switch since #1377. Kept for readers
+	 * of this shape.
+	 */
 	open: z.boolean(),
 	/**
 	 * The community fight's rotation now (#871): today's turns, the one
@@ -490,8 +492,6 @@ export const legendAdminSchema = legendSchema.extend({
 
 export const legendsAdminSchema = z.object({
 	endsAt: z.string().nullable(),
-	/** The `legendsHunt` flag (the public read 404s while it is off). */
-	flagOn: z.boolean(),
 	launchAt: z.string().nullable(),
 	legends: z.array(legendAdminSchema),
 	season: z.number().int().nullable(),

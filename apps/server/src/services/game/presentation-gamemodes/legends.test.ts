@@ -28,7 +28,6 @@ import {
 	ContractOfferModel,
 	ContractRunModel,
 	ContractTaskModel,
-	FeatureFlagModel,
 	GameContractMetaModel,
 	LawModuleModel,
 	LegendBossModel,
@@ -40,7 +39,6 @@ import {
 } from "@hype/db";
 
 import type { App } from "../../../app";
-import { clearFlagsCache } from "../../core/flags";
 import { requestLegendFold } from "../../legends/fold";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
@@ -77,15 +75,6 @@ beforeEach(async () => {
 	await clearGameDb();
 	sim = await createSimServer(app);
 });
-
-async function setHunt(enabled: boolean) {
-	await FeatureFlagModel.updateOne(
-		{ key: "legendsHunt" },
-		{ $set: { enabled } },
-		{ upsert: true }
-	);
-	clearFlagsCache();
-}
 
 /**
  * A live hunt: the target of the rotation's turn now (#871, an engineer) and
@@ -145,7 +134,6 @@ async function play(counters: Record<string, number>) {
 
 describe("legend:do:<code>", () => {
 	test("play hits the front legend at the table rate, weak point doubled", async () => {
-		await setHunt(true);
 		const { front, second } = await seedHunt();
 		await join(A);
 		await play({
@@ -170,7 +158,6 @@ describe("legend:do:<code>", () => {
 	});
 
 	test("the weak point phase triples the weak point, Rally adds a quarter", async () => {
-		await setHunt(true);
 		const { front } = await seedHunt();
 		await LegendBossModel.updateOne(
 			{ _id: front },
@@ -183,7 +170,6 @@ describe("legend:do:<code>", () => {
 	});
 
 	test("play ticks what today's orders ask for", async () => {
-		await setHunt(true);
 		const { front } = await seedHunt();
 		await join(A);
 		await play({
@@ -204,7 +190,6 @@ describe("legend:do:<code>", () => {
 	});
 
 	test("only the rotation's target takes the hits", async () => {
-		await setHunt(true);
 		const { front, second } = await seedHunt();
 		await join(A);
 		await play({ "legend:do:destroy_tank": 1 });
@@ -213,7 +198,6 @@ describe("legend:do:<code>", () => {
 	});
 
 	test("a defeated target's turn takes no hits; the others wait", async () => {
-		await setHunt(true);
 		const { front, second } = await seedHunt();
 		await LegendBossModel.updateOne(
 			{ _id: front },
@@ -223,19 +207,10 @@ describe("legend:do:<code>", () => {
 		await play({ "legend:do:destroy_tank": 1 });
 		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
 	});
-
-	test("nothing counts while the hunt is off", async () => {
-		await setHunt(false);
-		const { front } = await seedHunt();
-		await join(A);
-		await play({ "legend:do:kill": 10 });
-		expect(await damageOn(front)).toEqual({ player: 0, pool: 0 });
-	});
 });
 
 describe("legend.killed", () => {
 	test("the robot's health left and the kill chunk go to the killer", async () => {
-		await setHunt(true);
 		const { front } = await seedHunt();
 		await join(A);
 		sim.emit(
@@ -258,7 +233,6 @@ describe("legend.killed", () => {
 
 describe("finish_contract", () => {
 	test("a finished contract hits the front legend for 1000 (800 through armour)", async () => {
-		await setHunt(true);
 		const { front } = await seedHunt();
 		await join(A);
 		const [kill] = await LawModuleModel.insertMany([{ code: "kill" }]);

@@ -65,7 +65,7 @@ const copies = async (
 
 describe("the catalogue", () => {
 	test("every look has a priced definition of the shop's own type", () => {
-		const defs = siteItemDefs(true);
+		const defs = siteItemDefs();
 		expect(defs).toHaveLength(SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length);
 		for (const def of defs) {
 			expect(def.type).toBe(SITE_ITEM_TYPE);
@@ -75,10 +75,11 @@ describe("the catalogue", () => {
 		}
 	});
 
-	test("lists each once, the Wardrobe's only while its flag is on", async () => {
-		expect(await ensureSiteItems(false)).toBe(SITE_FLAIR_IDS.length);
-		expect(await ensureSiteItems(false)).toBe(0);
-		expect(await ensureSiteItems(true)).toBe(SITE_WARDROBE_IDS.length);
+	test("lists each once", async () => {
+		expect(await ensureSiteItems()).toBe(
+			SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length
+		);
+		expect(await ensureSiteItems()).toBe(0);
 		const query = { limit: 100, order: 1, page: 1, search: "" };
 		const all = await listCatalog({ ...query, category: SITE_ITEM_TYPE });
 		expect(all.total).toBe(SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length);
@@ -95,7 +96,7 @@ describe("the catalogue", () => {
 
 describe("owning a look", () => {
 	test("a copy lets the player wear it, and selling it takes it off", async () => {
-		await ensureSiteItems(true);
+		await ensureSiteItems();
 		const p = await player();
 		await expect(equipFlair(p.steamId, "hat", HAT)).rejects.toThrow();
 		const { _id } = await storeItem(HAT, "flair");
@@ -113,7 +114,7 @@ describe("owning a look", () => {
 	});
 
 	test("earned Flair stays on when an item leaves", async () => {
-		await ensureSiteItems(false);
+		await ensureSiteItems();
 		const p = await player();
 		await FlairUnlockModel.create({ itemId: "hat-crown", steamId: p.steamId });
 		await equipFlair(p.steamId, "hat", "hat-crown");
@@ -140,7 +141,7 @@ describe("looks bought before", () => {
 		const p = await player(HAT_PRICE);
 		await buyFlair(p.steamId, HAT, "req-once-0001");
 		await equipFlair(p.steamId, "hat", HAT);
-		await ensureSiteItems(false);
+		await ensureSiteItems();
 		await race(5, () => itemiseFlairUnlocks());
 		const rows = await copies(p, HAT, "flair");
 		expect(rows).toHaveLength(1);
@@ -150,7 +151,7 @@ describe("looks bought before", () => {
 	});
 
 	test("a sold copy can be bought again, and an old request only replays", async () => {
-		await ensureSiteItems(false);
+		await ensureSiteItems();
 		const p = await player(HAT_PRICE * 2);
 		await buyFlair(p.steamId, HAT, "req-again-0001");
 		await itemiseFlairUnlocks(p.steamId);
@@ -167,7 +168,7 @@ describe("looks bought before", () => {
 	test("Wardrobe unlocks move the same way", async () => {
 		const p = await player(100_000);
 		await unlockItem(p.userId, STANCE, "req-stance-0001");
-		await ensureSiteItems(true);
+		await ensureSiteItems();
 		expect(await itemiseWardrobeUnlocks()).toBe(1);
 		expect(await itemiseWardrobeUnlocks()).toBe(0);
 		expect(await ownedItemIds(p.userId)).toEqual([STANCE]);

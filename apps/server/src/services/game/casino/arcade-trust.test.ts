@@ -15,16 +15,10 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	FeatureFlagModel,
-	GameServerModel,
-	ProfileModel,
-	UserModel,
-} from "@hype/db";
+import { GameServerModel, ProfileModel, UserModel } from "@hype/db";
 import { DEV_RESTRICTED_ERROR } from "@hype/game-contract";
 
 import type { App } from "../../../app";
-import { clearFlagsCache } from "../../core/flags";
 import { forgetServerTokens } from "../../servers/tokens";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
@@ -42,13 +36,11 @@ let app: App;
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
-	app = await setupGameTests(["FeatureFlag", "GamePresence", "GamePlayerRev"]);
+	app = await setupGameTests(["GamePresence", "GamePlayerRev"]);
 }, 120_000);
 
 beforeEach(async () => {
 	await clearGameDb();
-	await FeatureFlagModel.deleteMany({});
-	clearFlagsCache();
 });
 
 /** A titan.tf account that signed in with Steam and answered (or not). */

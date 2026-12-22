@@ -1,7 +1,6 @@
 /// <reference types="bun" />
 // Chapter I of the update page while the hunt's API serves no open hunt (the
-// route 404s with the flag off, the read fails, another shape, open false):
-// the seven legends' posters. While it answers open with all seven legends,
+// read fails, another shape, open false): the seven legends' posters. While it answers open with all seven legends,
 // the hunt's live cards come first and the posters stay under them. The read is passed in
 // (legendsHuntFrom), so no module is mocked. Every name here is made up.
 import {

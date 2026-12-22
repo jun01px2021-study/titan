@@ -211,7 +211,6 @@ export const adminNavGroups: AdminNavGroup[] = [
 			},
 			{
 				description: "Campaign factory: campaigns, contracts, rewards",
-				flag: "challenges",
 				href: "/admin/challenges",
 				icon: SwordsIcon,
 				minRole: "mod",

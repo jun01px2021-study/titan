@@ -11,7 +11,7 @@
 import type { CursorPage } from "@hype/contracts/pagination";
 import type { ProfileTrades as Trades } from "@hype/contracts/profile-trades";
 import type { Listing } from "@hype/contracts/tf2-trading";
-import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/status";
+import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/path";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -32,7 +32,6 @@ import { QueryError, SkeletonList } from "@/components/site/query-state";
 import { mergeByBump } from "@/components/tf2/outpost/outpost-titan";
 import { TradeRow } from "@/components/tf2/outpost/trade-row";
 import { useBookmarks } from "@/components/tf2/outpost/use-bookmarks";
-import { useOutpostOn } from "@/components/tf2/outpost/use-outpost-on";
 import { TRADES_KEY } from "@/components/tf2/outpost/use-trades";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
@@ -49,9 +48,8 @@ type OutpostRow = ReturnType<typeof mergeByBump>[number];
 
 /** The player's open trades of both kinds, last bumped first. */
 function useOutpostTrades(steamId: string, ownerId: string | null) {
-	const on = useOutpostOn();
 	const tf2 = useQuery({
-		enabled: Boolean(ownerId) && on === true,
+		enabled: Boolean(ownerId),
 		queryFn: () =>
 			api.get<CursorPage<Listing>>(`${TF2_TRADING_API_PATH}/listings`, {
 				ownerId: ownerId ?? undefined,
@@ -70,8 +68,7 @@ function useOutpostTrades(steamId: string, ownerId: string | null) {
 	});
 	return {
 		pending:
-			Boolean(ownerId) &&
-			(on === undefined || tf2.isLoading || titan.isLoading),
+			Boolean(ownerId) && (tf2.isLoading || titan.isLoading),
 		rows: mergeByBump(
 			tf2.data?.items ?? [],
 			titan.data?.items ?? [],

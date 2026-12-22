@@ -14,18 +14,29 @@ import {
 import type { NavChild, NavEntry, NavItem, NavVisibility } from "./nav-types";
 
 /**
+ * What an entry's visibility depends on besides the viewer's role (useFlags):
+ * feature flags, env switches, and `minor` for a player who said they are
+ * under 18.
+ */
+export type NavFlags = FeatureFlags &
+	Partial<FeatureSwitches> & { minor?: boolean };
+
+/**
  * Whether a nav entry is visible to this viewer (`null` when signed out) with
  * these feature flags (registry defaults until the flags have loaded) and
  * env switches (useFlags): an entry under a section the API holds off (for
- * example /guilds while guilds are off) is hidden, and a missing switch
- * counts as off.
+ * example /factions while factions are off) is hidden, and a missing switch
+ * counts as off. An `adultOnly` entry is hidden while `minor` is true.
  */
 export const isNavVisible = (
 	item: NavVisibility & { href: string },
 	viewer: { role?: string | null } | null | undefined,
-	flags: FeatureFlags & Partial<FeatureSwitches> = defaultFeatureFlags()
+	flags: NavFlags = defaultFeatureFlags()
 ): boolean => {
 	if (item.flag && !flags[item.flag]) {
+		return false;
+	}
+	if (item.adultOnly && flags.minor) {
 		return false;
 	}
 	if (isHeldOffHref(item.href, flags)) {
@@ -46,7 +57,7 @@ export const isChildOpen = (
 	child: NavChild,
 	pathname: string,
 	viewer: { role?: string | null } | null | undefined,
-	flags?: FeatureFlags & Partial<FeatureSwitches>
+	flags?: NavFlags
 ): boolean =>
 	isNavVisible(child, viewer, flags) &&
 	(isActivePath(pathname, child.href) ||
@@ -59,7 +70,7 @@ export const isInSection = (
 	item: NavItem,
 	pathname: string,
 	viewer: { role?: string | null } | null | undefined,
-	flags?: FeatureFlags & Partial<FeatureSwitches>
+	flags?: NavFlags
 ): boolean =>
 	isActivePath(pathname, item.href) ||
 	(item.children ?? []).some((child) =>

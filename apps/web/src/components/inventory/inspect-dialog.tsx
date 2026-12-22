@@ -187,9 +187,9 @@ export function InspectBody({
 	onRedeemed?: (reveal: RevealOptions) => void;
 }) {
 	const [equipping, setEquipping] = useState(false);
-	// Off for a player under 18 too (useFlags): no opening for them.
-	const { arcade } = useFlags();
-	const openable = arcade && actions?.primary === "open" ? chests : undefined;
+	// No opening for a player under 18.
+	const { minor } = useFlags();
+	const openable = !minor && actions?.primary === "open" ? chests : undefined;
 	// Preview shows the item's in-game preview in place of its picture; an
 	// owned blank text item previews its owner's own text.
 	const [previewing, setPreviewing] = useState(false);
@@ -294,7 +294,7 @@ function PrimaryAction({
 }: {
 	primary: Actions["primary"];
 	pending: boolean;
-	/** Absent when chests cannot be opened (the arcade is off or not for them). */
+	/** Absent when chests cannot be opened (a player under 18). */
 	onOpenChest?: () => void;
 	run: (kind: ActionKind) => void;
 }) {

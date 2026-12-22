@@ -20,7 +20,6 @@ import {
 } from "@/components/site/infinite-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { PhoneFilters } from "@/components/site/phone-filters";
-import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
@@ -42,8 +41,8 @@ import { CartButton, ShopGrid } from "./shop-grid";
 import {
 	pickSiteShopGroup,
 	SITE_PERK_ITEMS,
+	SITE_SHOP_ITEMS,
 	searchSiteShop,
-	siteShopItems,
 } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
@@ -263,7 +262,6 @@ export function ShopView({
 	const lookedItem = lookItemId(look);
 	const perk = lookedItem === null ? look : null;
 	const perkOpened = useOpenedOnce(perk !== null);
-	const flags = useFlags();
 	const inspected = useOpenedOnce(inspect !== null || lookedItem !== null);
 	const [favouritesOnly, setFavouritesOnly] = useState(false);
 	const favourites = useShopFavourites();
@@ -282,7 +280,7 @@ export function ShopView({
 	const siteLooks = category === SITE_LOOK_CATEGORY && !favouritesOnly;
 	const shownKind = category === SITE_LOOK_CATEGORY ? kind : null;
 	const { group, groups } = pickSiteShopGroup(
-		siteShopItems(flags.wardrobe),
+		SITE_SHOP_ITEMS,
 		shownKind,
 		siteLooks
 	);

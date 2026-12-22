@@ -1,10 +1,8 @@
-// HTTP checks of /api/wardrobe: signed-out catalogue, sign-in gates, the
-// Idempotency-Key replay of an unlock, and the `wardrobe` flag hiding every
-// route (404, nothing spent) while it is off.
-import { afterEach, describe, expect, test } from "bun:test";
+// HTTP checks of /api/wardrobe: signed-out catalogue, sign-in gates and the
+// Idempotency-Key replay of an unlock.
+import { describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
-import { mongoose, WardrobeGoalModel, WardrobeUnlockModel } from "@hype/db";
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
@@ -21,7 +19,6 @@ process.env.DATABASE_URL = testDbUrl("routes");
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../lib/http");
 const { wardrobeRoutes } = await import("./wardrobe");
-const { clearFlagsCache, setFlag } = await import("../services/core/flags");
 
 setupTestDb("wardrobe-routes");
 
@@ -40,8 +37,6 @@ app.use(async (c, next) => {
 });
 app.route("/api/wardrobe", wardrobeRoutes);
 app.onError(onError);
-
-const admin = new mongoose.Types.ObjectId();
 
 function call(
 	method: "GET" | "POST" | "PUT",
@@ -68,11 +63,6 @@ function call(
 
 const codeOf = async (res: Response) =>
 	((await res.json()) as { error: { code: string } }).error.code;
-
-afterEach(async () => {
-	await setFlag("wardrobe", true, admin);
-	clearFlagsCache();
-});
 
 describe("GET /api/wardrobe", () => {
 	test("signed out: catalogue only", async () => {
@@ -146,29 +136,5 @@ describe("PUT /api/wardrobe/goal", () => {
 		const res = await call("PUT", "/goal", u, { itemId: null });
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({ itemId: null });
-	});
-});
-
-describe("feature flag", () => {
-	test("flag off hides every route and spends nothing", async () => {
-		const u = await makeUser({ credits: 5000 });
-		await setFlag("wardrobe", false, admin);
-		const responses = await Promise.all([
-			call("GET", "", null),
-			call("GET", "", u),
-			call("POST", "/stance-1/unlock", u),
-			call("PUT", "/goal", u, { itemId: "stance-1" }),
-		]);
-		for (const res of responses) {
-			expect(res.status).toBe(404);
-			// biome-ignore lint/performance/noAwaitInLoops: small fixed list
-			expect(await codeOf(res)).toBe("NOT_FOUND");
-		}
-		expect((await profileOf(u))?.credits).toBe(5000);
-		expect(await WardrobeUnlockModel.countDocuments({ userId: u })).toBe(0);
-		expect(await WardrobeGoalModel.countDocuments({ userId: u })).toBe(0);
-		// Back on: the same routes answer again.
-		await setFlag("wardrobe", true, admin);
-		expect((await call("GET", "", null)).status).toBe(200);
 	});
 });

@@ -26,11 +26,7 @@ import type {
 	ReportInput,
 	TradeComment,
 } from "@hype/contracts/tf2-trading";
-import {
-	TF2_TRADING_API_PATH,
-	TF2_TRADING_STATUS_PATH,
-	type TradingStatus,
-} from "@hype/contracts/tf2-trading/status";
+import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/path";
 import type { CloseAnswer } from "@hype/contracts/trade-close";
 
 import { api } from "@/lib/api-client";
@@ -44,11 +40,6 @@ export const OWN_BACKPACK_API_PATH = `${TF2_TRADING_API_PATH}/backpack`;
 
 const listing = (id: string) => `${LISTINGS}/${encodeURIComponent(id)}`;
 const comment = (id: string) => `${COMMENTS}/${encodeURIComponent(id)}`;
-
-/** Whether the server has the board switched on; it answers also while off. */
-export function tradingStatus(): Promise<TradingStatus> {
-	return api.get<TradingStatus>(TF2_TRADING_STATUS_PATH);
-}
 
 export interface ListTradesQuery {
 	cursor?: string;

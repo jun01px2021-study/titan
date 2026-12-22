@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { useFeatureSwitches } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
@@ -31,8 +30,7 @@ const SUMMARY_POLL_MS = 60_000;
  * rendered (`served`).
  * A filter change rewrites the URL in place and the list reads its own
  * first page, so the summary and the scroll position stay where they are.
- * The serial lookup opens /item/<serial>, a 404 while the API holds item
- * history off, so it shows only with the items switch on.
+ * The serial lookup below opens /item/<serial>.
  */
 export function DropsView({
 	served,
@@ -44,7 +42,6 @@ export function DropsView({
 	summary: DropsSummary;
 }) {
 	const params = useSearchParams();
-	const { items: historyOn } = useFeatureSwitches();
 	const filters = parseDropFilters({
 		how: params.get("how") ?? undefined,
 		quality: params.get("quality") ?? undefined,
@@ -84,11 +81,9 @@ export function DropsView({
 					onFilters={setFilters}
 				/>
 			</section>
-			{historyOn ? (
-				<section className="rounded-3xl bg-card p-4 sm:p-6">
-					<SerialLookup />
-				</section>
-			) : null}
+			<section className="rounded-3xl bg-card p-4 sm:p-6">
+				<SerialLookup />
+			</section>
 		</PageContainer>
 	);
 }

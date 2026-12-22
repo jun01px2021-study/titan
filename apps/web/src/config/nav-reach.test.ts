@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 
-import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
-
 import {
 	ACCOUNT_MENU_HREFS,
 	ACCOUNT_MENU_ROWS,
@@ -75,27 +73,12 @@ describe("site navigation", () => {
 		);
 	});
 
-	test("Guilds shows in the rail only while the API serves guilds", () => {
-		const shown = (guilds: boolean) =>
-			primaryNav
-				.filter((item) =>
-					isNavVisible(item, null, {
-						...defaultFeatureFlags(),
-						factions: false,
-						guilds,
-						items: true,
-						servers: true,
-					})
-				)
-				.map((item) => item.href);
-		expect(shown(false)).not.toContain("/guilds");
-		expect(shown(true)).toContain("/guilds");
-		// No answer from the API yet counts as off.
+	test("Guilds shows in the rail before any switch has answered", () => {
 		expect(
 			primaryNav
 				.filter((item) => isNavVisible(item, null))
 				.map((item) => item.href)
-		).not.toContain("/guilds");
+		).toContain("/guilds");
 	});
 
 	test("Stats, Maps, Events and Titan's own pages sit under Community, Studio in the account menu", () => {
@@ -159,7 +142,7 @@ describe("site navigation", () => {
 			.flatMap((group) => group.items)
 			.find((item) => item.href === STUDIO_HREF);
 		expect(studio?.children?.map((c) => [c.title, c.href, c.flag])).toEqual([
-			["HUD builder", "/studio/hud", "hudBuilder"],
+			["HUD builder", "/studio/hud", undefined],
 			["Mission Maker", "/studio/missions", undefined],
 		]);
 		const everywhere = navGroups.flatMap((group) =>

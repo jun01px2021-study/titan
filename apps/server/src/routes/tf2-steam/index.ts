@@ -1,8 +1,8 @@
 // The TF2 Steam reads: finding a TF2 player and what each class of theirs has
 // equipped in TF2 itself, read from Steam with the server's own Web API key
-// (services/tf2/steam). Mounted at /api/tf2/steam behind
-// TF2_STEAM_API_ENABLED (routes/index.ts; off, every route answers 404
-// FEATURE_OFF). Shapes are @hype/contracts/tf2-steam.
+// (services/tf2/steam). Mounted at /api/tf2/steam (routes/index.ts); without
+// TF2_STEAM_WEB_API_KEY the reads answer 503 STEAM_NOT_CONFIGURED. Shapes are
+// @hype/contracts/tf2-steam.
 //
 //   GET /status                      anyone  whether the player search can be used
 //   GET /players/resolve?q=          anyone  the player behind an id, link or name

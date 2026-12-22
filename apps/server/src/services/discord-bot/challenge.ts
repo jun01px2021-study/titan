@@ -1,9 +1,7 @@
 // What /challenge shows: this week's community challenge, how far everyone
-// got, its top contributors and the asker's own part. Behind the same
-// `challenges` flag as the website's community challenge: switched off, the
-// bot says no challenge runs.
+// got, its top contributors and the asker's own part, or no challenge when
+// none runs this week.
 import { communityPartOf, currentCommunityWeek } from "../challenges/community";
-import { isFlagEnabled } from "../core/flags";
 import { findAsker } from "./asker";
 import type { ChallengeView } from "./progress-schemas";
 
@@ -14,9 +12,6 @@ const NONE: ChallengeView = { top: [], week: null, you: null };
 export async function challengeView(
 	discordId: string | undefined
 ): Promise<ChallengeView> {
-	if (!(await isFlagEnabled("challenges"))) {
-		return NONE;
-	}
 	const [week, asker] = await Promise.all([
 		currentCommunityWeek(),
 		findAsker(discordId),

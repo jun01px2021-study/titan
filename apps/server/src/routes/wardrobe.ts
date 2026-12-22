@@ -1,6 +1,5 @@
 // Work package: wardrobe (avatar cosmetics bought with credits, priced in
-// hours of play). Mounted at /api/wardrobe by ./index.ts. Every route is
-// behind the `wardrobe` feature flag (404 while it is off).
+// hours of play). Mounted at /api/wardrobe by ./index.ts.
 //
 //   GET  /                   catalogue; + owned ids and goal when signed in
 //   POST /:itemId/unlock     user  spend the price in credits, own the item
@@ -14,7 +13,6 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { requireFlag } from "../lib/flags";
 import {
 	type AppEnv,
 	currentUser,
@@ -45,7 +43,6 @@ const goalLimit = rateLimit({
 });
 
 export const wardrobeRoutes = new Hono<AppEnv>()
-	.use(requireFlag("wardrobe"))
 	/** GET /api/wardrobe → { items, creditCentsPerHour, owned, goal } (owned null when signed out). */
 	.get(
 		"/",

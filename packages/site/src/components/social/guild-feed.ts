@@ -2,7 +2,6 @@
 
 // Guild posts in the home feed (issue #741): the viewer's guild and the post
 // fields the guild adds.
-import { switchesFrom } from "@hype/contracts/feature-switches";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { MyGuilds } from "@hype/contracts/guilds";
 import type { GuildRank } from "@hype/contracts/guilds-limits";
@@ -30,26 +29,19 @@ export interface ViewerGuild {
 }
 
 /**
- * Guilds are on and the viewer is signed in: their guild, or null without
- * one. `undefined` while unknown, signed out or with guilds held off.
- * Shares its answers with the site's own reads (same query keys).
+ * The signed-in viewer's guild, or null without one. `undefined` while
+ * unknown or signed out. Shares its answer with the site's own read (same
+ * query key).
  */
 export function useViewerGuild(): ViewerGuild | null | undefined {
 	const signedIn = Boolean(useMe().data);
-	const switches = useQuery({
-		enabled: signedIn,
-		queryFn: () => switchesFrom((path) => api.get<unknown>(path)),
-		queryKey: ["core", "flags", "switches"],
-		staleTime: 30_000,
-	});
-	const on = signedIn && switches.data?.guilds === true;
 	const mine = useQuery({
-		enabled: on,
+		enabled: signedIn,
 		queryFn: () => api.get<MyGuilds>("/api/guilds/me"),
 		queryKey: ["guilds", "me"],
 		staleTime: 60_000,
 	});
-	if (!(on && mine.data)) {
+	if (!(signedIn && mine.data)) {
 		return undefined;
 	}
 	const { membership } = mine.data;

@@ -17,7 +17,6 @@ import {
 } from "@/components/items/history/history-sample";
 import { itemHref } from "@/components/items/history/item-href";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useFeatureSwitches } from "@/hooks/use-feature-switches";
 
 import { LEDGER_GROUP_LABELS, signTone } from "./ledger-format";
 
@@ -78,11 +77,10 @@ function Direction({ row }: { row: ItemLedgerRow }) {
 
 /**
  * Item rows of a ledger: the item and its serial (a link to the copy's
- * history while item history is public), what happened in the history's own
- * words, its group, when, and whether a copy came in or left.
+ * history), what happened in the history's own words, its group, when, and
+ * whether a copy came in or left.
  */
 export function ItemLedgerRows({ items }: { items: ItemLedgerRow[] }) {
-	const { items: historyOn } = useFeatureSwitches();
 	return (
 		<ul className="rounded-xl bg-card p-1.5">
 			{items.map((row) => (
@@ -93,19 +91,13 @@ export function ItemLedgerRows({ items }: { items: ItemLedgerRow[] }) {
 					<div className="min-w-0 flex-1 space-y-0.5">
 						<p className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
 							<HistoryItemName item={row.item} />
-							{historyOn ? (
-								<Link
-									className="font-semibold text-brand-text text-xs tabular-nums hover:underline"
-									href={itemHref(row.serial)}
-									prefetch={false}
-								>
-									{formatSerial(row.serial)}
-								</Link>
-							) : (
-								<span className="text-muted-foreground text-xs tabular-nums">
-									{formatSerial(row.serial)}
-								</span>
-							)}
+							<Link
+								className="font-semibold text-brand-text text-xs tabular-nums hover:underline"
+								href={itemHref(row.serial)}
+								prefetch={false}
+							>
+								{formatSerial(row.serial)}
+							</Link>
 						</p>
 						<p className="text-sm leading-relaxed">
 							<Sentence parts={eventParts(row)} />

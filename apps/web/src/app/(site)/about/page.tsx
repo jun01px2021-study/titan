@@ -1,8 +1,8 @@
+import { isMinor } from "@hype/contracts/age";
 import type { Metadata } from "next";
 
 import { Landing } from "@/components/landing/landing";
 import { SITE_LANDING_READS } from "@/components/landing/site-reads";
-import { getFeatureFlags } from "@/lib/feature-flags";
 import { pageMetadata } from "@/lib/seo";
 import { HOME_DESCRIPTION } from "@/lib/seo-site";
 import { getMe } from "@/lib/session";
@@ -24,10 +24,10 @@ export const metadata: Metadata = {
  * Signed in, its sign-in buttons lead to the player's profile and feed.
  */
 export default async function AboutPage() {
-	const [me, flags] = await Promise.all([getMe(), getFeatureFlags()]);
+	const me = await getMe();
 	return (
 		<Landing
-			arcade={flags.arcade}
+			arcade={!isMinor(me?.age?.bracket)}
 			reads={SITE_LANDING_READS}
 			viewer={me ? { steamId: me.user.steamId } : null}
 		/>

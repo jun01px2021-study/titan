@@ -1,20 +1,14 @@
 import { buttonVariants } from "@hype/ui/components/button";
 import Link from "next/link";
 
-import NotFound from "@/app/not-found";
 import { SerialLookup } from "@/components/items/history/serial-lookup";
 import { PageContainer } from "@/components/site/page-header";
-import { getFeatureSwitches } from "@/lib/feature-switches";
 
 /**
  * `/item/<serial>` for a serial no copy has, or for something that is not a
- * serial. While the API holds item history off every serial lands here, and
- * the site's plain 404 shows instead: no lookup, no way to the drops feed.
+ * serial.
  */
-export default async function ItemNotFound() {
-	if (!(await getFeatureSwitches()).items) {
-		return <NotFound />;
-	}
+export default function ItemNotFound() {
 	return (
 		<PageContainer className="flex min-h-[60svh] flex-col items-center justify-center gap-6 text-center">
 			<div className="space-y-2">

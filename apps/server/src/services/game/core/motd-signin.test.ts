@@ -1,8 +1,8 @@
-// MOTD sign-in rules (#481): the `motdSignIn` switch (off by default),
-// expiry, single use (also under a race), the account linked to the SteamID
-// (wrong SteamID, unknown account, nothing created or linked), never staff or
-// banned accounts (at mint and at landing), the per-IP landing limit, the
-// landing headers, and logs that never hold the token.
+// MOTD sign-in rules (#481): expiry, single use (also under a race), the
+// account linked to the SteamID (wrong SteamID, unknown account, nothing
+// created or linked), never staff or banned accounts (at mint and at landing),
+// the per-IP landing limit, the landing headers, and logs that never hold the
+// token.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 
@@ -24,7 +24,6 @@ import {
 } from "../../../routes/game/motd";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
-import { clearMotdSignInCache, setMotdSignIn } from "./motd-flag";
 import { A, B } from "./protocol.fixtures";
 
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
@@ -48,7 +47,6 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await clearGameDb();
-	clearMotdSignInCache();
 	memoryRateLimits.clear();
 });
 
@@ -155,39 +153,7 @@ const CLOSED_ACCOUNTS: {
 	},
 ];
 
-describe("switch motdSignIn", () => {
-	test("off by default: no token is made and the link route falls back", async () => {
-		const sim = await present();
-		const mint = await sim.request("POST", `/players/${A}/motd-token`, {});
-		expect(mint.status).toBe(404);
-		expect(
-			((await mint.json()) as { error: { code: string } }).error.code
-		).toBe("MOTD_SIGN_IN_OFF");
-		const link = await sim.request("GET", `/players/${A}/motd-link`);
-		expect(link.status).toBe(404);
-		expect(await GameMotdTokenModel.countDocuments({})).toBe(0);
-	});
-
-	test("switched off after minting: the landing signs nobody in and burns nothing", async () => {
-		const sim = await present();
-		await setMotdSignIn(true);
-		const path = await mintPath(sim);
-		await setMotdSignIn(false);
-		const res = await land(path);
-		expect(res.status).toBe(302);
-		expect(res.headers.get("location")).toBe("http://localhost:3001/");
-		expect(res.headers.get("set-cookie")).toBeNull();
-		expect(await motdSessions()).toBe(0);
-		const doc = await GameMotdTokenModel.findOne({ steamId: A }).lean();
-		expect(doc?.usedAt ?? null).toBeNull();
-	});
-});
-
-describe("ticket rules (switch on)", () => {
-	beforeEach(async () => {
-		await setMotdSignIn(true);
-	});
-
+describe("ticket rules", () => {
 	test("signs in the linked account, stores only a hash and sets no-store headers", async () => {
 		const sim = await present();
 		const path = await mintPath(sim);

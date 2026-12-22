@@ -37,9 +37,8 @@ function Mark({ guild }: { guild: GuildTagRef }) {
  * contrast). `compact` keeps only the emblem on phones, so a name row stays
  * on one line before the name is cut (#766); its hover text and accessible
  * name then carry the full tag. It links to the guild page only
- * when `link` is true: pass the guilds switch (`getFeatureSwitches()`,
- * lib/feature-switches.ts) where the payload does not already respect it,
- * and false inside another link (leaderboard rows), where links cannot nest.
+ * when `link` is true: pass false inside another link (leaderboard rows),
+ * where links cannot nest.
  */
 export function GuildTag({
 	className,

@@ -56,7 +56,7 @@ export const challengeViewSchema = z.object({
 			rank: z.number().int(),
 		})
 	),
-	/** The community challenge running now. Null: none, or switched off. */
+	/** The community challenge running now. Null: none this week. */
 	week: z
 		.object({
 			completedAt: z.iso.datetime().nullable(),

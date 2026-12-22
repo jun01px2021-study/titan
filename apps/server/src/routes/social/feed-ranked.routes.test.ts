@@ -16,9 +16,7 @@ import {
 	type TestUser,
 } from "../guilds-test-kit";
 
-const { clearFlagsCache } = await import("../../services/core/flags");
 const {
-	FeatureFlagModel,
 	FeedRankingModel,
 	FollowModel,
 	GameServerModel,
@@ -342,23 +340,11 @@ describe("what stays out", () => {
 		expect(await first(null, "trending")).toEqual(both);
 	});
 
-	test("removed posts, posts with no text to show and switched-off kinds", async () => {
+	test("removed posts and posts with no text to show", async () => {
 		const reader = await makeUser();
 		const shown = await post(3, { likeCount: 1 });
 		await post(1, { deleted: 2, likeCount: 90 });
 		await post(1, { kind: "safe_exploded", likeCount: 90 });
-		// Community challenge posts hide while that feature is off.
-		await FeatureFlagModel.updateOne(
-			{ key: "challenges" },
-			{ $set: { enabled: false } },
-			{ upsert: true }
-		);
-		clearFlagsCache();
-		await post(1, {
-			kind: "community_challenge_started",
-			likeCount: 90,
-			payload: { challengeId: 3, name: "Tank Buster" },
-		});
 		for (const scope of SCOPES) {
 			// biome-ignore lint/performance/noAwaitInLoops: one scope after the other
 			expect(await first(reader, scope)).toEqual([shown]);

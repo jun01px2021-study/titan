@@ -18,7 +18,6 @@
 import { LawModuleModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-import { requireFlag } from "../lib/flags";
 import {
 	type AppContext,
 	type AppEnv,
@@ -60,18 +59,10 @@ function actorOf(c: AppContext) {
 	return { steamId: profile.steamId, userId: profile.userId };
 }
 
-/**
- * The player routes answer 404 while the `challenges` flag is off. LAW
- * modules stay up (the contracts hub reads them) and so does the staff
- * Challenge Factory; stored sets and progress are untouched either way.
- */
-const gate = requireFlag("challenges");
-
 export const challengesRoutes = new Hono<AppEnv>()
 	.get(
 		"/hub",
 		describe({ summary: "Challenges hub", tags: TAGS }),
-		gate,
 		requireUser,
 		async (c) => {
 			const profile = currentProfile(c);
@@ -81,7 +72,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.post(
 		"/sets/:id/accept",
 		describe({ summary: "Accept or re-enable a challenge set", tags: TAGS }),
-		gate,
 		requireUser,
 		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
 		idempotent(),
@@ -97,7 +87,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 			summary: "Disable a challenge set (progress kept)",
 			tags: TAGS,
 		}),
-		gate,
 		requireUser,
 		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
 		idempotent(),
@@ -110,7 +99,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.post(
 		"/redeem",
 		describe({ summary: "Redeem an event code", tags: TAGS }),
-		gate,
 		requireUser,
 		rateLimit({ key: "challenges.redeem", max: 10, windowMs: 60_000 }),
 		idempotent(),
@@ -126,7 +114,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 			summary: `Per-challenge progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
 			tags: TAGS,
 		}),
-		gate,
 		validate("param", idParam),
 		async (c) => {
 			const { id } = c.req.valid("param");
@@ -141,7 +128,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 			summary: `Per-set progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
 			tags: TAGS,
 		}),
-		gate,
 		validate("param", idParam),
 		async (c) => {
 			const { id } = c.req.valid("param");
@@ -163,7 +149,7 @@ export const challengesRoutes = new Hono<AppEnv>()
 			})),
 		});
 	})
-	.get("/community", gate, async (c) => {
+	.get("/community", async (c) => {
 		const [current, recent] = await Promise.all([
 			currentCommunityWeek(),
 			recentCommunityWeeks(),
@@ -176,7 +162,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 	})
 	.get(
 		"/community/weeks/:week",
-		gate,
 		validate(
 			"param",
 			z.object({ week: z.coerce.number().int().min(0).max(100_000) })

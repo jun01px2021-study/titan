@@ -1,7 +1,7 @@
 "use client";
 
 import { SubNav, type SubNavItem } from "@/components/site/sub-nav";
-import { useFlags } from "@/hooks/use-flags";
+import { useFeatureSwitches } from "@/hooks/use-feature-switches";
 
 const FILM: SubNavItem = { href: "/studio/film", title: "Film" };
 const HUD: SubNavItem = { href: "/studio/hud", title: "HUD builder" };
@@ -12,14 +12,14 @@ const MISSIONS: SubNavItem = {
 
 /**
  * Studio's tabs: the film maker, the HUD builder (#742) and the MvM Mission
- * Maker (#919). While the `hudBuilder` flag is off the builder is held off
- * (its layout sends /studio/hud to the downloads), so its tab is left out.
+ * Maker (#919). While the `hud` switch is off the builder is held off (its
+ * layout sends /studio/hud to the downloads), so its tab is left out.
  */
 export function StudioTabs() {
-	const { hudBuilder } = useFlags();
+	const { hud } = useFeatureSwitches();
 	return (
 		<SubNav
-			items={hudBuilder ? [FILM, HUD, MISSIONS] : [FILM, MISSIONS]}
+			items={hud ? [FILM, HUD, MISSIONS] : [FILM, MISSIONS]}
 			label="Studio"
 		/>
 	);

@@ -1,5 +1,4 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
-import { isFlagEnabled } from "../services/core/flags";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
@@ -70,8 +69,7 @@ export const ensureCardSeriesJob = defineJob({
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346) and the Paint Cans
- * (#1357) are added at once, and so are the website looks (#933; the
- * Wardrobe's once its flag is on).
+ * (#1357) are added at once, and so are the website looks (#933).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -83,7 +81,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureRedPacketItem()) +
 			(await ensureBuildingTitleItems()) +
 			(await ensurePaintCanItems()) +
-			(await ensureSiteItems(await isFlagEnabled("wardrobe")));
+			(await ensureSiteItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}

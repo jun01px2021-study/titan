@@ -30,7 +30,6 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
-import { hiddenPostKinds } from "../../services/core/flag-hidden";
 import { renderMarkdownWithTokens } from "../../services/core/format";
 import { guildPostAccess } from "../../services/guilds/post-access";
 import { newsHighlights } from "../../services/social/blog";
@@ -163,9 +162,8 @@ export const feedRoutes = new Hono<AppEnv>()
 			POST_FIELDS,
 			WITH_GUILD_ONLY
 		).lean();
-		// A system post whose text fields are missing would read "$0"; a
-		// switched-off feature's posts (community challenges) are hidden too.
-		if (!(doc && isDisplayablePost(doc, await hiddenPostKinds()))) {
+		// A system post whose text fields are missing would read "$0".
+		if (!(doc && isDisplayablePost(doc))) {
 			throw notFound("Post not found");
 		}
 		// A guild-only post (removed ones too) is there for its members and staff.

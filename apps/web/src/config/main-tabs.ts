@@ -98,6 +98,7 @@ const CATALOG = navGroups.flatMap((group) => group.items);
 /** The catalog page or child page at `href`, as a child of a tab. */
 function catalogPage(href: string): NavChild | undefined {
 	const pick = (page: NavChild | NavItem): NavChild => ({
+		adultOnly: page.adultOnly,
 		auth: page.auth,
 		flag: page.flag,
 		href: page.href,

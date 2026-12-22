@@ -31,7 +31,6 @@ const { ENV } = await import("../env.server");
 const { rotateServerToken } = await import("../services/servers/game");
 const { createGameServer, makeUser, mintSession } = await import("./personas");
 const { sessionCookie } = await import("../testing/session-users");
-const { setMotdSignIn } = await import("../services/game/core/motd-flag");
 
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
@@ -86,7 +85,6 @@ describe("authz-motd-login-csrf: a MOTD link never replaces a full web session",
 		server: { id: string; token: string },
 		player: { id: string; steamId: string }
 	) {
-		await setMotdSignIn(true);
 		await GamePresenceModel.deleteMany({ steamId: player.steamId });
 		await GamePresenceModel.create({
 			installId: randomUUID(),

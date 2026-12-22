@@ -19,7 +19,6 @@ import type { App } from "../../../app";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { setMotdSignIn } from "./motd-flag";
 import { A, B, REV_RE, type Sections } from "./protocol.fixtures";
 import { getSnapshotSection } from "./registry";
 
@@ -221,10 +220,6 @@ describe("snapshot, revs and hot values", () => {
 });
 
 describe("MOTD single sign-on", () => {
-	beforeEach(async () => {
-		await setMotdSignIn(true);
-	});
-
 	test("token rules and the scoped session", async () => {
 		const sim = await createSimServer(app);
 		sim.connect(A);

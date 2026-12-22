@@ -9,7 +9,6 @@ import { type ReactNode, useEffect, useState } from "react";
 import { BackLink } from "@/components/site/back-link";
 import { Prose } from "@/components/site/prose";
 import { SIDE_TITLE } from "@/components/site/section-title";
-import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
@@ -203,8 +202,6 @@ function Extras({ detail }: { detail: EventDetail }) {
  */
 export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
-	// The linked campaign always shows; its Campaign tab link only while that flag is on.
-	const { challenges: challengesOn } = useFlags();
 	const { event, challenge, recap, server } = detail;
 	const ended = new Date(event.endsAt).getTime() < Date.now();
 	const people = (
@@ -292,7 +289,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 					</Section>
 
 					{challenge ? (
-						<EventPack linkOn={!!challengesOn} pack={challenge} />
+						<EventPack pack={challenge} />
 					) : null}
 
 					<div className="lg:hidden">

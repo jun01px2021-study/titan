@@ -390,6 +390,8 @@ export const navGroups: NavGroup[] = [
 				title: "Inventory",
 			},
 			{
+				// The casino, crates and arcade are 18+: hidden for under-18 players.
+				adultOnly: true,
 				children: [
 					{
 						href: "/arcade/farm",
@@ -401,19 +403,13 @@ export const navGroups: NavGroup[] = [
 						keywords: ["tower", "daily game"],
 						title: "The Climb",
 					},
-					{
-						flag: "fortune",
-						href: "/arcade/fortune",
-						title: "Fort Fortune",
-					},
+					{ href: "/arcade/fortune", title: "Fort Fortune" },
 					{ href: "/arcade/coinflips", title: "Coinflips" },
 					{ href: "/arcade/jackpot", title: "Jackpot" },
 					{ href: "/arcade/lottery", title: "Lottery" },
 					{ href: "/arcade/breakthesafe", title: "Break the Safe" },
 					{ href: "/arcade/giveaways", title: "Giveaways" },
 				],
-				// The casino, crates and arcade kill switch (off for under-18 players).
-				flag: "arcade",
 				href: "/arcade",
 				icon: Gamepad2Icon,
 				keywords: ["casino", "games", "minigame", "climb", "daily game"],

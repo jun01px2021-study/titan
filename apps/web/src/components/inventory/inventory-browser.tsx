@@ -139,7 +139,7 @@ export function InventoryBrowser({
 	const isMine = user === "me";
 	const { data: me } = useMe();
 	const [search, setSearch] = useState("");
-	const { arcade } = useFlags();
+	const { minor } = useFlags();
 	// The address holds the category (?category=Chest): linkable, and it
 	// survives a reload. Next passes replaceState on to useSearchParams.
 	const pathname = usePathname();
@@ -152,8 +152,8 @@ export function InventoryBrowser({
 			`${pathname}${withCategory(params.toString(), name)}`
 		);
 	const cosmetics = category === COSMETICS;
-	// Your own chests open right here (18+, and while the arcade is on).
-	const chests = isMine && mode === "inspect" && arcade && category === CHESTS;
+	// Your own chests open right here (18+).
+	const chests = isMine && mode === "inspect" && !minor && category === CHESTS;
 	const categories = inventoryCategories(isMine);
 	const [order, setOrder] = useState(1);
 	const [inspecting, setInspecting] = useState<string | null>(null);

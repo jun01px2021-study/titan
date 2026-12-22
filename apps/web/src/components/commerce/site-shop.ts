@@ -208,15 +208,6 @@ export const findSiteShopItem = (
 	ref: string | null | undefined
 ): SiteShopItem | undefined => (ref ? BY_REF.get(ref) : undefined);
 
-/**
- * The items the shop offers now: the Wardrobe's only while its `wardrobe`
- * flag is on (its routes answer 404 while it is off).
- */
-export const siteShopItems = (wardrobe: boolean): readonly SiteShopItem[] =>
-	wardrobe
-		? SITE_SHOP_ITEMS
-		: SITE_SHOP_ITEMS.filter((i) => i.source !== "wardrobe");
-
 const WORDS = /\s+/;
 
 /**

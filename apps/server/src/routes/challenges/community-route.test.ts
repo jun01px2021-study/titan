@@ -14,7 +14,6 @@ import {
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
-	FeatureFlagModel,
 	mongoose,
 	ProfileModel,
 } from "@hype/db";
@@ -34,7 +33,6 @@ process.env.DATABASE_URL = DB_URL;
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../../lib/http");
 const { challengesRoutes } = await import("../challenges");
-const { clearFlagsCache } = await import("../../services/core/flags");
 
 setDefaultTimeout(60_000);
 
@@ -78,12 +76,6 @@ beforeAll(async () => {
 		await mongoose.connect(DB_URL);
 	}
 	await resetTestDatabase();
-	await FeatureFlagModel.updateOne(
-		{ key: "challenges" },
-		{ $set: { enabled: true } },
-		{ upsert: true }
-	);
-	clearFlagsCache();
 });
 
 afterAll(async () => {

@@ -2,8 +2,7 @@
 // emptied) and when a server kills its robot. Rolled by the API from a table
 // per legend (apps/server/src/services/legends/loot-roll.ts); every drop is an
 // existing kind: credits, gems, a trading card, a crate or a titan item.
-// Mounted at /api/legends/loot (routes/legends-loot.ts), behind the
-// `legendsHunt` flag like the rest of the hunt.
+// Mounted at /api/legends/loot (routes/legends-loot.ts).
 import { z } from "zod";
 
 import { steamId64Schema } from "./tf2-shared/ids";

@@ -152,32 +152,24 @@ describe("internal links", () => {
 });
 
 describe("sections that are switched off", () => {
-	const off = { ...defaultFeatureFlags(), hudBuilder: false };
-	const HELD = [
-		"/studio/hud",
-		...FEATURE_SWITCH_PATHS.guilds,
-		...FEATURE_SWITCH_PATHS.factions,
-		...FEATURE_SWITCH_PATHS.items,
-	];
+	const off = defaultFeatureFlags();
+	const HELD = [...FEATURE_SWITCH_PATHS.factions, ...FEATURE_SWITCH_PATHS.hud];
 	const isHeld = (href: string) =>
 		HELD.some((path) => href === path || href.startsWith(`${path}/`));
 
 	test("the nav, the footer, the menus and the sitemap leave them out", () => {
 		const root = { role: "root" };
 		const links = [
-			...navGroups.flatMap((group) => group.items),
+			...navGroups.flatMap((group) =>
+				group.items.flatMap((item) => [item, ...(item.children ?? [])])
+			),
 			...[...siteFooterColumns, ...accountMenus].flatMap((c) => c.links),
 		];
 		expect(links.some((link) => isHeld(link.href))).toBe(true);
 		expect(
 			links.filter((link) => isHeld(link.href) && isNavVisible(link, root, off))
 		).toEqual([]);
-		const switches = {
-			factions: false,
-			guilds: false,
-			items: false,
-			servers: false,
-		};
+		const switches = { factions: false, hud: false, servers: false };
 		expect(sitemapPaths(switches, off).filter(isHeld)).toEqual([]);
 	});
 
@@ -193,8 +185,7 @@ describe("sections that are switched off", () => {
 		// A permanent redirect is kept by the browser and would still send the
 		// visitor away after the switch is on.
 		for (const [layout, gate] of [
-			["(site)/guilds/layout.tsx", "getFeatureSwitches()).guilds"],
-			["(site)/studio/hud/layout.tsx", "getFeatureFlags()).hudBuilder"],
+			["(site)/studio/hud/layout.tsx", "getFeatureSwitches()).hud"],
 		] as const) {
 			const source = readFileSync(join(APP, layout), "utf8");
 			expect(source).toContain(gate);

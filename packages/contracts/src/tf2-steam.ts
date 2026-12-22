@@ -24,11 +24,7 @@ export const TF2_STEAM_API_PATH = "/api/tf2/steam";
 
 /* ---------------------------------- status --------------------------------- */
 
-/**
- * Whether the player search can be used right now. The routes are behind
- * TF2_STEAM_API_ENABLED: while that is off this read answers 404 FEATURE_OFF
- * like every route of the mount, which a client reads as "off" too.
- */
+/** Whether the player search can be used right now. */
 export const steamStatusSchema = z.object({
 	/** True when the server has a Steam Web API key for these reads. */
 	profileSearch: z.boolean(),
@@ -240,8 +236,6 @@ export function toLoadoutItems(items: readonly EquippedItem[]): LoadoutItem[] {
  * and a Retry-After header on the answer.
  */
 export const TF2_STEAM_ERROR_CODES = [
-	/** 404: the routes are switched off (TF2_STEAM_API_ENABLED). */
-	"FEATURE_OFF",
 	/** 503: the server has no Steam Web API key, or Steam refused it. */
 	"STEAM_NOT_CONFIGURED",
 	/** 503: Steam, or the site's own call budget, says wait. */

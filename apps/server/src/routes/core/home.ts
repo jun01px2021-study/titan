@@ -38,7 +38,6 @@ import {
 	isBirthdayToday,
 } from "../../services/core/birthday";
 import { toActivityDto } from "../../services/core/dto";
-import { hiddenActivityFilter } from "../../services/core/flag-hidden";
 import {
 	renderMarkdownWithTokens,
 	renderRichText,
@@ -158,12 +157,10 @@ export const homeRoutes = new Hono<AppEnv>()
 			activities,
 		] = await Promise.all([
 			cached("core:home:community", HOME_STATS_TTL_MS, homeCommunity),
-			hiddenActivityFilter().then((hidden) =>
-				ActivityModel.find({ visibility: "public", ...hidden })
-					.sort({ _id: -1 })
-					.limit(10)
-					.lean()
-			),
+			ActivityModel.find({ visibility: "public" })
+				.sort({ _id: -1 })
+				.limit(10)
+				.lean(),
 		]);
 		const keys = Object.keys(WINDOWS) as (keyof typeof WINDOWS)[];
 		const user = c.get("user");
@@ -202,13 +199,10 @@ export const homeRoutes = new Hono<AppEnv>()
 		validate("query", cursorQuerySchema.extend({ after: objectId.optional() })),
 		async (c) => {
 			const { cursor, limit, after } = c.req.valid("query");
-			// A switched-off feature's rows (community challenges) stay stored.
-			const hidden = await hiddenActivityFilter();
 			if (after) {
 				const rows = await ActivityModel.find({
 					_id: { $gt: after },
 					visibility: "public",
-					...hidden,
 				})
 					.sort({ _id: 1 })
 					.limit(limit)
@@ -220,7 +214,6 @@ export const homeRoutes = new Hono<AppEnv>()
 			}
 			const rows = await ActivityModel.find({
 				visibility: "public",
-				...hidden,
 				...cursorFilter(cursor, "_id", -1),
 			})
 				.sort({ _id: -1 })

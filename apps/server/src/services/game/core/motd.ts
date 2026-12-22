@@ -6,7 +6,6 @@
 // - at most one token per steamId per 30 s; TTL 60 s; single use;
 // - the minted Better Auth session is scoped (`game-motd`, 2 h, read-only
 //   allow-list in `lib/http.ts`);
-// - behind the switch `motdSignIn` (motd-flag.ts), OFF by default (#481);
 // - only for the account already linked to that SteamID (`user.steamId`),
 //   checked when the token is made and again when it is used. Nothing here
 //   creates an account or links a SteamID;
@@ -31,7 +30,6 @@ import { getActiveBan } from "../../core/bans";
 import { isGrantActive, roleFromFlags } from "../../core/roles";
 import { hashServerToken } from "../../servers/tokens";
 import { GameRejection } from "./errors";
-import { isMotdSignInOn } from "./motd-flag";
 import { hasCapability, toServerCtx } from "./trust";
 import type { GameServerCtx } from "./types";
 
@@ -58,7 +56,6 @@ export type MotdRefusal =
 	| "ip_limited"
 	| "no_account"
 	| "not_present"
-	| "off"
 	| "rate_limited"
 	| "server"
 	| "staff"
@@ -198,14 +195,6 @@ export async function mintMotdToken(
 	now = new Date()
 ): Promise<{ expiresAt: Date; token: string }> {
 	const where = { serverId: server._id, steamId };
-	if (!(await isMotdSignInOn())) {
-		logMotdRefusal("off", where);
-		throw new GameRejection(
-			"MOTD_SIGN_IN_OFF",
-			"MOTD sign-in is switched off",
-			404
-		);
-	}
 	const presence = await GamePresenceModel.findOne({
 		endedAt: null,
 		lastSeenAt: {
@@ -268,8 +257,8 @@ export const webOrigin = () =>
 /**
  * `mintMotdToken` + the one-time landing URL handed to the plugin
  * (`POST /players/:id/motd-token`, `GET /players/:id/motd-link`).
- * Rejections carry their HTTP status (404 MOTD_SIGN_IN_OFF/NOT_PRESENT/
- * NO_ACCOUNT, 403 FORBIDDEN/ROLE, 429 RATE_LIMITED); the plugin then opens
+ * Rejections carry their HTTP status (404 NOT_PRESENT/NO_ACCOUNT,
+ * 403 FORBIDDEN/ROLE, 429 RATE_LIMITED); the plugin then opens
  * the public page signed out.
  */
 export async function mintMotdLink(

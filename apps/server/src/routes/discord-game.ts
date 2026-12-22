@@ -109,7 +109,7 @@ export const discordGameRoutes = (authNote: string, idNote: string) =>
 		.get(
 			"/challenge",
 			describe({
-				description: `${authNote} ${idNote} This week's community challenge (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no challenge runs, or the challenges flag is off.`,
+				description: `${authNote} ${idNote} This week's community challenge (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no challenge runs.`,
 				response: challengeViewSchema,
 				summary: "The community challenge for the Discord bot",
 				tags: ["discord"],

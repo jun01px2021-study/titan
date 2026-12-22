@@ -12,7 +12,6 @@ import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useFeatureSwitches } from "@/hooks/use-feature-switches";
 
 import { QualityChip, qualityVar, Sentence } from "../history/history-parts";
 import { itemHref } from "../history/item-href";
@@ -20,8 +19,7 @@ import { dropStory } from "./drop-text";
 
 /**
  * "#12,045" linking to the copy's history; nothing for a row of several
- * copies. While the API holds item history off (/item/<serial> is a 404) the
- * number is plain text.
+ * copies.
  */
 export function SerialLink({
 	serial,
@@ -30,21 +28,8 @@ export function SerialLink({
 	serial: number | null;
 	className?: string;
 }) {
-	const { items: historyOn } = useFeatureSwitches();
 	if (serial === null) {
 		return null;
-	}
-	if (!historyOn) {
-		return (
-			<span
-				className={cn(
-					"font-semibold text-muted-foreground tabular-nums",
-					className
-				)}
-			>
-				{formatSerial(serial)}
-			</span>
-		);
 	}
 	return (
 		<Link

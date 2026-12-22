@@ -20,14 +20,7 @@ const needed = (pack: EventChallenge) => {
  * The event's challenge pack as cards: the pack and its reward first, then
  * one card per task with its own rewards, then how to start it.
  */
-export function EventPack({
-	pack,
-	linkOn,
-}: {
-	pack: EventChallenge;
-	/** The campaign tab is on (its feature flag). */
-	linkOn: boolean;
-}) {
+export function EventPack({ pack }: { pack: EventChallenge }) {
 	return (
 		<section aria-labelledby="event-pack" className="space-y-3">
 			<h2 className={SIDE_TITLE} id="event-pack">
@@ -81,24 +74,16 @@ export function EventPack({
 					</ul>
 				) : null}
 				<div className="px-4 pb-4">
-					{linkOn ? (
-						<a
-							className={buttonVariants({ className: "w-full", size: "sm" })}
-							href={
-								pack.code
-									? `/contracts/campaign?code=${encodeURIComponent(pack.code)}`
-									: "/contracts/campaign"
-							}
-						>
-							{pack.code ? "Redeem event code" : "See the campaign"}
-						</a>
-					) : (
-						<p className="text-muted-foreground text-xs">
-							{pack.code
-								? `Event code: ${pack.code}`
-								: "Starts on its own when you play on a titan.tf server during the event. Progress counts in game."}
-						</p>
-					)}
+					<a
+						className={buttonVariants({ className: "w-full", size: "sm" })}
+						href={
+							pack.code
+								? `/contracts/campaign?code=${encodeURIComponent(pack.code)}`
+								: "/contracts/campaign"
+						}
+					>
+						{pack.code ? "Redeem event code" : "See the campaign"}
+					</a>
 				</div>
 			</div>
 		</section>

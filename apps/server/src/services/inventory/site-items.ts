@@ -86,15 +86,15 @@ function wardrobeDef(id: string): CatalogItemDef[] {
 	];
 }
 
-/** The items to sell: the Wardrobe's only while its flag is on. */
-export const siteItemDefs = (wardrobe: boolean): CatalogItemDef[] => [
+/** The items to sell. */
+export const siteItemDefs = (): CatalogItemDef[] => [
 	...SITE_FLAIR_IDS.flatMap(flairDef),
-	...(wardrobe ? SITE_WARDROBE_IDS.flatMap(wardrobeDef) : []),
+	...SITE_WARDROBE_IDS.flatMap(wardrobeDef),
 ];
 
 /** Adds the site items the catalogue is missing. */
-export const ensureSiteItems = (wardrobe: boolean): Promise<number> =>
-	ensureReleasedItems(siteItemDefs(wardrobe));
+export const ensureSiteItems = (): Promise<number> =>
+	ensureReleasedItems(siteItemDefs());
 
 /** Functions of the site items of one kind (the shop's kind chips). */
 export const siteItemFunctionsOfKind = (kind: SiteItemKind): string[] => [

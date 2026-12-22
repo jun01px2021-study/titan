@@ -1,7 +1,6 @@
 // The Legends contribution ledger (#870), read side. Mounted by ./legends.ts:
-// `legendsStatsRoutes` at /api/legends/stats behind the `legendsHunt` flag,
-// `legendsLedgerAdminRoutes` at /api/legends/admin/ledger with the root-only
-// legends admin (it answers while the flag is off).
+// `legendsStatsRoutes` at /api/legends/stats, `legendsLedgerAdminRoutes` at
+// /api/legends/admin/ledger with the root-only legends admin.
 //
 //   GET /stats/:slot              anyone  a legend's stats: totals (healing prevented too, #1002), breakdowns, timeline, top 10 (cached 30 s)
 //   GET /stats/:slot/players      anyone  the full leaderboard, a page, sortable (cached 30 s)

@@ -1,9 +1,8 @@
 /**
  * The signed-in player's own cosmetics for the climber, read once a page
  * from `/api/tf2/steam/me/equipped` (what each class has equipped in TF2).
- * Signed out, no linked Steam account, a private backpack, the reads
- * switched off or Steam away all give the stock look (null), never an
- * error: the climb plays on without it.
+ * Signed out, no linked Steam account, a private backpack or Steam away all
+ * give the stock look (null), never an error: the climb plays on without it.
  */
 
 import {

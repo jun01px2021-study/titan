@@ -1,8 +1,6 @@
 // HTTP tests for picked guild contracts (/api/guilds/:tag/contracts*,
 // routes/guilds/contracts.ts): pick limits, who may pick and pin, double
-// submits, pinning, and the week rollover into last week's results. The
-// routes held off with the switch off are covered by
-// security/feature-gates.test.ts (every /api/guilds route).
+// submits, pinning, and the week rollover into last week's results.
 import { describe, expect, test } from "bun:test";
 
 import {

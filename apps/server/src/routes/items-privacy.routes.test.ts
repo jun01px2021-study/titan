@@ -29,7 +29,6 @@ import {
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
-process.env.ITEMS_HISTORY_ENABLED = "true";
 
 const { mongoose, ProfileModel } = await import("@hype/db");
 const { routeHarness } = await import("../testing/route-harness");

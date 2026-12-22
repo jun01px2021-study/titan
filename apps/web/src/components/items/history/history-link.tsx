@@ -7,17 +7,11 @@ import { HistoryIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { useFeatureSwitches } from "@/hooks/use-feature-switches";
 import { countLabel, formatDate } from "@/lib/format";
 
 import { itemHref } from "./item-href";
 
 const LINK = "font-semibold text-brand-text hover:underline";
-
-/*
- * Every link here leads to /item/<serial>, a 404 while the API holds item
- * history off (ITEMS_HISTORY_ENABLED): then there is no link at all.
- */
 
 /** "History #12,045": the way from a copy (inspect window) to its history page. */
 export function ItemHistoryLink({
@@ -27,8 +21,7 @@ export function ItemHistoryLink({
 	serial: number | null | undefined;
 	className?: string;
 }) {
-	const { items } = useFeatureSwitches();
-	if (!(serial && items)) {
+	if (!serial) {
 		return null;
 	}
 	return (
@@ -59,7 +52,6 @@ export function HistoryBriefLine({
 	brief: HistoryBrief | null | undefined;
 	className?: string;
 }) {
-	const { items } = useFeatureSwitches();
 	if (!serial) {
 		return null;
 	}
@@ -78,9 +70,6 @@ export function HistoryBriefLine({
 			) : null}
 		</>
 	);
-	if (!items) {
-		return <span className={cn("block font-semibold", className)}>{line}</span>;
-	}
 	return (
 		<Link
 			className={cn("block", LINK, className)}
@@ -103,8 +92,7 @@ export function HistoryTileLink({
 	name: string;
 	children: ReactNode;
 }) {
-	const { items } = useFeatureSwitches();
-	if (!(serial && items)) {
+	if (!serial) {
 		return children;
 	}
 	return (

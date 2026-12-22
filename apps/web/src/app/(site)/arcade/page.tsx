@@ -33,7 +33,6 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet, apiGetPublic } from "@/lib/api";
-import { getFeatureFlags } from "@/lib/feature-flags";
 import { formatNumber } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 
@@ -95,14 +94,13 @@ function GameCard({
 }
 
 export default async function ArcadePage() {
-	const [overview, leaderboard, flags] = await Promise.all([
+	const [overview, leaderboard] = await Promise.all([
 		apiGet<CasinoOverview>("/api/casino/overview"),
 		apiGetPublic<{ items: CasinoLeaderboardRow[] }>(
 			"/api/casino/leaderboard",
 			{},
 			{ revalidate: 60 }
 		),
-		getFeatureFlags(),
 	]);
 	return (
 		<PageContainer className="space-y-6">
@@ -170,14 +168,12 @@ export default async function ArcadePage() {
 					href="/arcade/climb"
 					title="The Climb"
 				/>
-				{flags.fortune ? (
-					<GameCard
-						art="/arcade/fortune/crate.webp"
-						description="Spin, build your maps, then attack and raid other players."
-						href="/arcade/fortune"
-						title="Fort Fortune"
-					/>
-				) : null}
+				<GameCard
+					art="/arcade/fortune/crate.webp"
+					description="Spin, build your maps, then attack and raid other players."
+					href="/arcade/fortune"
+					title="Fort Fortune"
+				/>
 			</div>
 
 			<Card>

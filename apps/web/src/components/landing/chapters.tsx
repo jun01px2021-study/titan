@@ -54,8 +54,8 @@ export type Chapters = readonly LandingChapter[];
 /**
  * The chapters to show. "Play" is about the game servers (where they run,
  * how to find them, the live board), so it shows only while the server list
- * is open (the API's `servers` switch); "Risk it" (the arcade) only while
- * the `arcade` kill switch is on; the others number on from 01.
+ * is open (the API's `servers` switch); "Risk it" (the arcade, 18+) not for
+ * a player who said they are under 18; the others number on from 01.
  */
 export const visibleChapters = (
 	serversOpen: boolean,

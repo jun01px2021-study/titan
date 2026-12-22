@@ -7,8 +7,7 @@
 //   casino; official servers only by default);
 // - the private snapshot section `bounty` ({ openCents, count });
 // - the in-game casino gate (./arcade.ts): the private `arcade` section
-//   ({ adult, enabled }), its rev watch on the 18+ answer and the fan-out
-//   when the `arcade` flag is switched;
+//   ({ adult, enabled }) and its rev watch on the 18+ answer;
 // - a step chained after the foundation's `session.end`: the leaver's tower
 //   stake is refunded and their open duels are cancelled;
 // - a step chained after `session.start`: the `casino.jackpot.refunded`

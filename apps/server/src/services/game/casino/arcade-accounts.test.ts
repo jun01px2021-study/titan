@@ -15,11 +15,10 @@ import {
 	test,
 } from "bun:test";
 import { writeFileSync } from "node:fs";
-import { FeatureFlagModel, ProfileModel, UserModel } from "@hype/db";
+import { ProfileModel, UserModel } from "@hype/db";
 
 import type { App } from "../../../app";
 import { testEnvOverride } from "../../../testing/test-env";
-import { clearFlagsCache } from "../../core/flags";
 import { steamEmail } from "../core/players";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
@@ -36,13 +35,11 @@ const bodies: Record<string, unknown> = {};
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
-	app = await setupGameTests(["FeatureFlag", "GamePresence", "GamePlayerRev"]);
+	app = await setupGameTests(["GamePresence", "GamePlayerRev"]);
 }, 120_000);
 
 beforeEach(async () => {
 	await clearGameDb();
-	await FeatureFlagModel.deleteMany({});
-	clearFlagsCache();
 });
 
 afterAll(() => {
@@ -147,15 +144,6 @@ describe("arcade section per account", () => {
 		expect(await arcadeBody(ADULT, "linked-18plus")).toEqual({
 			adult: true,
 			enabled: true,
-		});
-	});
-
-	test("with the arcade flag off the section says disabled (plugin hides)", async () => {
-		await FeatureFlagModel.create({ enabled: false, key: "arcade" });
-		await linkedUser(ADULT, { ageBracket: "18plus" });
-		expect(await arcadeBody(ADULT, "linked-18plus-flag-off")).toEqual({
-			adult: true,
-			enabled: false,
 		});
 	});
 

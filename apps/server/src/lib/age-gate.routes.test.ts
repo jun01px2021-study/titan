@@ -2,8 +2,7 @@
 // routes/core/age.ts): a signed-in player without the 16+ answer, such as an
 // account a game server created, reaches only the confirmation; "under 16"
 // signs them out and flags the account; every casino, crate and arcade play,
-// open and buy and every card checkout needs the 18+ answer; the `arcade`
-// kill switch turns all of those into 404s.
+// open and buy and every card checkout needs the 18+ answer.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../testing/db";
@@ -18,12 +17,10 @@ import { setAgeChecksForTests } from "./age-checks";
 
 const { app, authEnv } = await loadTestApp();
 const { mongoose, SessionModel, UserModel } = await import("@hype/db");
-const { clearFlagsCache, setFlag } = await import("../services/core/flags");
 
 const makeUser = sessionUserFactory(authEnv, {
 	steamIdBase: 76_561_198_810_000_000n,
 });
-const staff = new mongoose.Types.ObjectId();
 const OID = "0123456789abcdef01234567";
 
 beforeAll(async () => {
@@ -73,11 +70,6 @@ async function userWith(bracket: string): Promise<SessionUser> {
 		{ $set: { ageBracket: bracket } }
 	);
 	return user;
-}
-
-async function setArcade(on: boolean) {
-	await setFlag("arcade", on, staff);
-	clearFlagsCache();
 }
 
 const ARCADE_PREFIXES = [
@@ -325,37 +317,5 @@ describe("18+ gate", () => {
 			}
 		}
 		expect(blocked).toEqual([]);
-	});
-});
-
-describe("arcade kill switch", () => {
-	test("off: every casino, crate and arcade route answers 404, then back on", async () => {
-		const adult = await userWith("18plus");
-		await setArcade(false);
-		try {
-			const flags = (await (
-				await call(adult.cookie, "GET", "/api/core/flags")
-			).json()) as { arcade?: boolean };
-			expect(flags.arcade).toBe(false);
-			const open: string[] = [];
-			for (const { method, path } of [...PLAYS, ...READS]) {
-				for (const cookie of [adult.cookie, null]) {
-					// biome-ignore lint/performance/noAwaitInLoops: one request at a time
-					const res = await call(cookie, method, path);
-					if (res.status !== 404) {
-						open.push(`${method} ${path} ${res.status}`);
-					}
-				}
-			}
-			expect(open).toEqual([]);
-			// The rest of the site is untouched.
-			expect((await call(adult.cookie, "GET", "/api/core/me")).status).toBe(
-				200
-			);
-		} finally {
-			await setArcade(true);
-		}
-		const res = await call(adult.cookie, "GET", "/api/inventory/chests");
-		expect(res.status).toBe(200);
 	});
 });

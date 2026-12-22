@@ -65,8 +65,7 @@ export default async function LoadoutPage({
 }) {
 	const { tab, view } = await searchParams;
 	if (tab === "cosmetics") {
-		// The catalogue, what the viewer owns and their goal. While the
-		// `wardrobe` flag is off the API answers 404, and so does this part.
+		// The catalogue, what the viewer owns and their goal.
 		const initial = await apiGetForPage<WardrobeResponse>("/api/wardrobe");
 		// The live 3D figures need the converted models, which exist only where
 		// TF2_ASSETS_DIR points at them (development); everywhere else the tiles

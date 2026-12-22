@@ -18,7 +18,6 @@ import { SocialSection } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { beginDrain, resetDrain } from "../../../lib/drain";
-import { setMotdSignIn } from "../core/motd-flag";
 import { createSimServer } from "../testing/sim";
 import { clearCreator, setCreator } from "./creator";
 import { upcomingEvents } from "./reads";
@@ -377,7 +376,6 @@ describe("global chat relay", () => {
 
 describe("MOTD link", () => {
 	test("official servers get a one-time link; community servers lack sso", async () => {
-		await setMotdSignIn(true);
 		const official = await createSimServer(app);
 		official.connect(A);
 		await official.flush();

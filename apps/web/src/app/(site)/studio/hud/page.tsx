@@ -15,8 +15,7 @@ export const metadata: Metadata = pageMetadata({
 // A tab of Studio (the layout above draws its header and tabs; /hud and
 // /sfm/hud lead here). Works signed out: the layout and its fonts are kept in
 // the browser.
-// While the `hudBuilder` flag is off its layout sends visitors to the
-// downloads.
+// While the `hud` switch is off its layout sends visitors to the downloads.
 export default function HudBuilderPage() {
 	return (
 		<Suspense fallback={<HudWaiting />}>

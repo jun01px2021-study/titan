@@ -44,7 +44,6 @@ import {
 	StaffViewSwitch,
 } from "@/components/staff-profile/staff-view-switch";
 import { apiGet, apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
-import { getFeatureSwitches } from "@/lib/feature-switches";
 import { pageMetadata } from "@/lib/seo";
 import {
 	isFullProfile,
@@ -205,7 +204,6 @@ function loadProfilePage(steamId: string, tab: ProfileTab) {
 					`/api/social/profiles/${steamId}/activity`
 				).catch(() => null)
 			: null,
-		getFeatureSwitches(),
 		// The owner's presents from friends (birthday banner), first page.
 		ownPresents(steamId),
 		// What they last wore on our servers; no look, no card.
@@ -242,7 +240,6 @@ export default async function UserProfilePage({
 		follows,
 		feed,
 		activity,
-		switches,
 		received,
 		worn,
 		card,
@@ -258,12 +255,7 @@ export default async function UserProfilePage({
 		return (
 			<PageContainer className="space-y-4">
 				<ProfileJsonLd data={data} follows={follows} />
-				<ProfileHeader
-					card={card}
-					data={data}
-					follows={follows}
-					guildLink={switches.guilds}
-				/>
+				<ProfileHeader card={card} data={data} follows={follows} />
 				<div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-6 py-14 text-center">
 					<LockIcon className="size-8 text-muted-foreground" />
 					<p className="font-medium">
@@ -292,7 +284,6 @@ export default async function UserProfilePage({
 					data={data}
 					featured={featured}
 					follows={follows}
-					guildLink={switches.guilds}
 					streak={streak}
 				/>
 			</CollectorWindowHost>

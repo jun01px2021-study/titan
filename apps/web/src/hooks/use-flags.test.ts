@@ -1,66 +1,31 @@
 import { describe, expect, test } from "bun:test";
+import {
+	defaultFeatureFlags,
+	FEATURE_FLAG_KEYS,
+	type FeatureFlags,
+} from "@hype/contracts/flag-registry";
 
 import { isNavVisible, navGroups } from "@/config/nav";
 
 import { withFlagDefaults } from "./use-flags";
-
-const OFF = {
-	arcade: true,
-	botWithdrawals: true,
-	challenges: false,
-	crossServerChat: true,
-	exchangeWithdrawals: true,
-	fortune: false,
-	hudBuilder: true,
-	legendsHunt: false,
-	wardrobe: false,
-};
 
 const navItems = navGroups.flatMap((g) => g.items);
 const contractsEntry = navItems.find((i) => i.href === "/contracts");
 
 describe("feature flags on the web", () => {
 	test("the API answer overlays the registry defaults", () => {
-		expect(withFlagDefaults(undefined)).toEqual({
-			arcade: true,
-			botWithdrawals: true,
-			challenges: false,
-			crossServerChat: true,
-			exchangeWithdrawals: true,
-			fortune: false,
-			hudBuilder: true,
-			legendsHunt: false,
-			wardrobe: true,
-		});
-		expect(
-			withFlagDefaults({ fortune: true, hudBuilder: false, wardrobe: false })
-		).toEqual({
-			arcade: true,
-			botWithdrawals: true,
-			challenges: false,
-			crossServerChat: true,
-			exchangeWithdrawals: true,
-			fortune: true,
-			hudBuilder: false,
-			legendsHunt: false,
-			wardrobe: false,
-		});
+		const defaults = defaultFeatureFlags();
+		expect(withFlagDefaults(undefined)).toEqual(defaults);
+		for (const key of FEATURE_FLAG_KEYS) {
+			const flipped = { ...defaults, [key]: !defaults[key] };
+			expect(withFlagDefaults(flipped)).toEqual(flipped);
+		}
 		// Unknown keys and non-boolean values are ignored.
-		expect(
-			withFlagDefaults({ nope: true, wardrobe: "no" } as unknown as {
-				wardrobe: boolean;
-			})
-		).toEqual({
-			arcade: true,
-			botWithdrawals: true,
-			challenges: false,
-			crossServerChat: true,
-			exchangeWithdrawals: true,
-			fortune: false,
-			hudBuilder: true,
-			legendsHunt: false,
-			wardrobe: true,
-		});
+		const odd: Record<string, unknown> = { nope: true };
+		for (const key of FEATURE_FLAG_KEYS) {
+			odd[key] = "yes";
+		}
+		expect(withFlagDefaults(odd as unknown as FeatureFlags)).toEqual(defaults);
 	});
 
 	test("one Contracts entry with its tabs, no Challenges entry (#62)", () => {
@@ -75,8 +40,9 @@ describe("feature flags on the web", () => {
 		if (!contractsEntry) {
 			return;
 		}
-		// The challenges flag gates campaign content, not the menu entry.
-		expect(isNavVisible(contractsEntry, null, OFF)).toBe(true);
+		expect(isNavVisible(contractsEntry, null, withFlagDefaults(null))).toBe(
+			true
+		);
 	});
 
 	test("the Wardrobe sits in the Loadout, not in the nav on its own", () => {

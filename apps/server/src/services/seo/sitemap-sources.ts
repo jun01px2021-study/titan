@@ -23,7 +23,6 @@ import {
 } from "@hype/db";
 import type { Types } from "mongoose";
 
-import { featureOn } from "../../lib/feature-gate";
 import { mapKey } from "../maps/keys";
 import { loadLibrary } from "../maps/list-sources";
 import { LISTED_SERVERS } from "../servers/servers-live";
@@ -169,11 +168,8 @@ async function maps(): Promise<SourceRow[]> {
 	return [...byKey.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-/** Guilds by tag, while the guilds API is on (GUILDS_API_ENABLED). */
+/** Guilds by tag. */
 async function guilds(): Promise<SourceRow[]> {
-	if (!featureOn("GUILDS_API_ENABLED")) {
-		return [];
-	}
 	const rows = await GuildModel.find({}, { ...TIMESTAMPS, tag: 1 })
 		.sort({ _id: 1 })
 		.lean<(Dated & { tag: string })[]>();

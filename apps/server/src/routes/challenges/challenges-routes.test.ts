@@ -17,7 +17,6 @@ import {
 	ChallengeModel,
 	ChallengeSetModel,
 	ChallengeUserStateModel,
-	FeatureFlagModel,
 	IdempotencyRecordModel,
 	mongoose,
 	ProfileModel,
@@ -40,17 +39,6 @@ process.env.DATABASE_URL = DB_URL;
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../../lib/http");
 const { challengesRoutes } = await import("../challenges");
-const { clearFlagsCache } = await import("../../services/core/flags");
-
-/** The player routes answer only while the `challenges` flag is on. */
-async function challengesFlag(enabled: boolean) {
-	await FeatureFlagModel.updateOne(
-		{ key: "challenges" },
-		{ $set: { enabled } },
-		{ upsert: true }
-	);
-	clearFlagsCache();
-}
 
 setDefaultTimeout(60_000);
 
@@ -143,7 +131,6 @@ beforeAll(async () => {
 			UserChallengeModel,
 		].map((m) => m.init())
 	);
-	await challengesFlag(true);
 });
 
 afterAll(async () => {
@@ -240,28 +227,5 @@ describe("POST /redeem", () => {
 		expect(
 			await UserChallengeModel.distinct("userId", { setId: set._id })
 		).toHaveLength(2);
-	});
-});
-
-describe("while the challenges flag is off", () => {
-	test("the player routes answer 404 and LAW modules stay up", async () => {
-		const user = await makeUser();
-		const set = await makeSet();
-		await challengesFlag(false);
-		try {
-			const hub = await app.request("/api/challenges/hub", {
-				headers: { "x-test-user": String(user) },
-			});
-			expect(hub.status).toBe(404);
-			expect((await app.request("/api/challenges/community")).status).toBe(404);
-			expect((await post(`/sets/${set._id}/accept`, user, {})).status).toBe(
-				404
-			);
-			expect((await app.request("/api/challenges/law-modules")).status).toBe(
-				200
-			);
-		} finally {
-			await challengesFlag(true);
-		}
 	});
 });

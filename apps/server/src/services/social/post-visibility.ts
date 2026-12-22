@@ -67,20 +67,14 @@ const UNDISPLAYABLE = Object.entries(DISPLAY_FIELDS)
 	}));
 
 /**
- * Posts whose headline can be built, less the kinds a switched-off feature
- * hides (`hidden`, from `hiddenPostKinds()` in services/core/flag-hidden.ts).
- * Uses `$nor` (no other feed filter does), so spreading it next to a
- * cursor's or poll's `$or`, or the news filter's `kind`, keeps both.
+ * Posts whose headline can be built. Uses `$nor` (no other feed filter
+ * does), so spreading it next to a cursor's or poll's `$or`, or the news
+ * filter's `kind`, keeps both.
  */
-export function displayablePostFilter(hidden: readonly string[] = []): {
+export function displayablePostFilter(): {
 	$nor: Record<string, unknown>[];
 } {
-	return {
-		$nor: [
-			...UNDISPLAYABLE.map((clause) => ({ ...clause })),
-			...(hidden.length > 0 ? [{ kind: { $in: [...hidden] } }] : []),
-		],
-	};
+	return { $nor: UNDISPLAYABLE.map((clause) => ({ ...clause })) };
 }
 
 /** Value at a dotted path ("payload.safeNumber"), undefined when absent. */
@@ -95,18 +89,12 @@ function valueAt(doc: Record<string, unknown>, path: string): unknown {
 	return value;
 }
 
-/** `displayablePostFilter(hidden)` for one loaded post. */
-export function isDisplayablePost(
-	doc: {
-		kind?: string | null;
-		payload?: unknown;
-		refId?: unknown;
-	},
-	hidden: readonly string[] = []
-): boolean {
-	if (hidden.includes(doc.kind ?? "user")) {
-		return false;
-	}
+/** `displayablePostFilter()` for one loaded post. */
+export function isDisplayablePost(doc: {
+	kind?: string | null;
+	payload?: unknown;
+	refId?: unknown;
+}): boolean {
 	const fields = DISPLAY_FIELDS[(doc.kind ?? "user") as PostKind] ?? [];
 	return (
 		fields.length === 0 ||

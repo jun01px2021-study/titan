@@ -43,8 +43,8 @@ export function useSectionOpen(href: string): boolean {
 
 /**
  * `href` while it leads to an open page, else null. For links that come
- * with the data (a notification's deep link): one written while guilds were
- * on still points at /guilds/<tag>, so it renders without a link once the
+ * with the data (a notification's deep link): one written while factions were
+ * on still points at /factions/<team>, so it renders without a link once the
  * switch is off instead of leading to a 404.
  */
 export function useOpenHref(href: string | null | undefined): string | null {
