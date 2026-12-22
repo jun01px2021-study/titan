@@ -79,6 +79,7 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
   that line is refused, the other lines go on. A repo that renames its default branch needs a change in `MAIN`.
 - Roll back one server: `sudo plugin-pull-rollback <instance>`, then change the map (or wait for the next one).
   It undoes the last pull (all repos in it). Those releases are not pulled again (`held.json` in the backup folder).
+  To see it work on a real, empty TF2 server: run the workflow `plugin-rollback-test.yml` by hand.
 - Never back by itself: right after a release GitHub can serve the previous `plugins-stable` manifest again for a minute
   or two. A line with `stable` takes nothing when the offered release is older than the one last installed from that
   repo (`installed.json` in the backup folder, compared as numbers: .99 is older than .100). The journal says `older
