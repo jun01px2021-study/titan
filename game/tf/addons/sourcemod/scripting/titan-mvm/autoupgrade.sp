@@ -37,9 +37,7 @@
 // nothing back in TF2; the Change Class item refunds the upgrades first (autoupgrade-refund.sp).
 // Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
 //
-// Plans: configs/titan-mvm-autoupgrade.txt (setup.sh installs it), one step per line,
-// "<class> [extra] <slot> <upgrade attribute>", slot one of primary, secondary, melee, sapper, pda, watch,
-// canteen or player. A server without that file uses the same plans built into autoupgrade-plans.sp.
+// Plans: autoupgrade-plans.sp, built into the plugin.
 // Log lines (grep "autoupgrade:"); each buy or skip: autoupgrade-spend.sp.
 //   autoupgrade: loaded titan-mvm <version>, mode=opt-out (default on, only an explicit off keeps it off), stored in setting mvmAutoUpgrade, else cookie titan_mvm_autoupgrade
 //   autoupgrade: <steamid> turned it on|off with !autoupgrade (kept in setting|cookie|session)

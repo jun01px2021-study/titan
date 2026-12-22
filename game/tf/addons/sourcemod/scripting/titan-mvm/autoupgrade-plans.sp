@@ -1,6 +1,24 @@
-// titan-mvm auto-upgrade: the class plans of a server without configs/titan-mvm-autoupgrade.txt
-// (titantf/titan#817, #1327). Used by autoupgrade-data.sp. Keep in step with that file: how a plan
-// works and the reasons for each are there.
+// titan-mvm auto-upgrade: the class plans (titantf/titan#817, #1327). Used by autoupgrade-data.sp.
+// This is the only place for them: a plan change ships with the plugin release.
+//
+// One step per line: "<class> <slot> <upgrade attribute>", or "<class> extra <slot> <upgrade attribute>"
+//   class: scout, soldier, pyro, demoman, heavy, engineer, medic, sniper, spy
+//   slot: primary, secondary, melee, sapper, pda, watch, canteen, or player (body upgrades)
+//   upgrade attribute: the "attribute" of the upgrade in the station's list (TF2's
+//   scripts/items/mvm_upgrades.txt, or the map's own list such as Machine Attacks' scripts/ma_pu), any case
+// A class's steps run in order. A step buys its upgrade one level at a time until it is maxed or the item
+// in that slot cannot take it, then the next step follows. A step that costs more than the cash left is
+// first in line at the next cash; later steps that fit are bought meanwhile. A step the list does not have
+// is skipped: only the Machine Attacks class lists have some of them.
+// The extra steps are the rest of what suits the class. On TF2's own list they wait until every step before
+// them is maxed, so they never take cash from the class's main upgrades; on the Machine Attacks lists, where
+// one upgrade can go on for 40 levels, they are bought with the cash that is left.
+// A canteen is filled when it is empty, with one kind of charge: critical hits, or building upgrades for the
+// Engineer. A canteen the player filled is left alone until it is used up.
+//
+// The plans follow common MvM advice: first what keeps the class alive and useful from wave 1 (heal on kill,
+// reload and fire rate for damage classes, the Medic's shield, the Engineer's sentry fire rate), then
+// damage, then resistances.
 
 stock const char s_AutoDefaultPlans[][] =
 {

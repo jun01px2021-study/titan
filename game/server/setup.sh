@@ -353,7 +353,7 @@ done
 tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
 tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
 tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$G/tf/addons/sourcemod/configs/titan/content-defaults.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
-tf2_install "$G/tf/addons/sourcemod/configs/titan-mvm-autoupgrade.txt" "$SM/configs/"   # titan-mvm auto-upgrade plans (#817)
+as_tf2 rm -f "$SM/configs/titan-mvm-autoupgrade.txt"   # the auto-upgrade plans are built into titan-mvm, the old file is not read (#1327)
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/configs/." "$SM/configs/" 2>/dev/null || true   # stock defaults only where missing
 # SourceMod's gamedata updater stays off, forced on every run: it put git7265 gamedata on the git7255 x1000

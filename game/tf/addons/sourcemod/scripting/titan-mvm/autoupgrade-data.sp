@@ -2,7 +2,6 @@
 // Used by autoupgrade.sp.
 
 #define AUTO_ATTR_LEN 64
-#define AUTO_PLANS_FILE "configs/titan-mvm-autoupgrade.txt"
 #define AUTO_STOCK_LIST "scripts/items/mvm_upgrades.txt"
 #define AUTO_SLOT_PLAYER -1
 #define AUTO_SLOT_CANTEEN 9
@@ -216,51 +215,30 @@ static void AutoUpgrade_ParseBlock(KeyValues kv, const char[] block, int group)
 	kv.GoBack();
 }
 
-/** The plans file, or the built-in plans when the server has none. */
+/**
+ * The plans are only in the plugin (autoupgrade-plans.sp). A server's configs/titan-mvm-autoupgrade.txt is
+ * not read any more: plugin releases do not update config files, so an old one kept winning over a newer
+ * plan (#1327).
+ */
 static void AutoUpgrade_LoadPlans()
 {
+	int steps = 0;
 	for (int i = 0; i < sizeof(g_hAutoPlans); i++)
 	{
 		g_hAutoPlans[i].Clear();
 	}
-	char path[PLATFORM_MAX_PATH], line[160];
-	BuildPath(Path_SM, path, sizeof(path), AUTO_PLANS_FILE);
-	int steps = 0;
-	File file = OpenFile(path, "r");
-	if (file != null)
+	for (int i = 0; i < sizeof(s_AutoDefaultPlans); i++)
 	{
-		while (!file.EndOfFile() && file.ReadLine(line, sizeof(line)))
-		{
-			steps += AutoUpgrade_AddStep(line) ? 1 : 0;
-		}
-		delete file;
+		steps += AutoUpgrade_AddStep(s_AutoDefaultPlans[i]) ? 1 : 0;
 	}
-	if (steps == 0)
-	{
-		strcopy(path, sizeof(path), "the built-in plans");
-		for (int i = 0; i < sizeof(s_AutoDefaultPlans); i++)
-		{
-			steps += AutoUpgrade_AddStep(s_AutoDefaultPlans[i]) ? 1 : 0;
-		}
-	}
-	LogMessage("autoupgrade: has %d plan steps from %s", steps, path);
+	LogMessage("autoupgrade: has %d plan steps from the built-in plans", steps);
 }
 
-/** "<class> [extra] <slot> <attribute>"; blank lines and // comments are skipped. */
+/** "<class> [extra] <slot> <attribute>". */
 static bool AutoUpgrade_AddStep(const char[] text)
 {
 	char line[160], word[16];
 	strcopy(line, sizeof(line), text);
-	int comment = StrContains(line, "//");
-	if (comment != -1)
-	{
-		line[comment] = '\0';
-	}
-	TrimString(line);
-	if (line[0] == '\0')
-	{
-		return false;
-	}
 	AutoStep step;
 	int pos = BreakString(line, word, sizeof(word));
 	int class = AutoUpgrade_ClassOf(word);
@@ -316,7 +294,7 @@ static bool AutoUpgrade_SlotOf(const char[] name, int &slot)
 	return false;
 }
 
-/** The slot's name in the plans file and the log. */
+/** The slot's name in the plans and the log. */
 void AutoUpgrade_SlotName(int slot, char[] out, int size)
 {
 	if (slot == AUTO_SLOT_PLAYER)
