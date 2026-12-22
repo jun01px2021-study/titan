@@ -27,6 +27,7 @@ import {
 	toUserSummary,
 	type UserSummary,
 } from "./common";
+import { shareByKind } from "./kind-share";
 import { hidesFrom, PRESENT_ITEM } from "./present-items";
 
 export type TradeInventoryItem = InventoryEntry;
@@ -214,7 +215,15 @@ export const requireTradablePartner = (
 
 /* -------------------------------- inventory ------------------------------- */
 
-/** load_inventory_items_for_sender/recipient.php — item grid sorted by name. */
+/** The most items one list sends: a player can own many more. */
+const LIST_LIMIT = 5000;
+
+/**
+ * load_inventory_items_for_sender/recipient.php — item grid sorted by name.
+ * The search runs over everything the player owns, and a list that is too
+ * long still holds every kind of item (#937): copies that can be traded come
+ * first, then the newest.
+ */
 export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 	function* (userId: Id, search?: string, viewerId: Id = userId) {
 		const rows = yield* fromPromise(() =>
@@ -222,16 +231,15 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 				{ userId: toObjectId(userId) },
 				{ favourite: 1, itemId: 1, wrap: 1 }
 			)
-				.limit(5000)
+				.sort({ _id: -1 })
 				.lean()
 		);
 		const items = yield* loadItemViewsEffect(rows.map((r) => r.itemId));
-		return rows
+		const found = rows
 			.flatMap((r): TradeInventoryItem[] => {
-				const found = items.get(String(r.itemId));
+				const view = items.get(String(r.itemId));
 				// Gift Wrap (#1351): a present unless the viewer wrapped it.
-				const item =
-					found && hidesFrom(r.wrap, viewerId) ? PRESENT_ITEM : found;
+				const item = view && hidesFrom(r.wrap, viewerId) ? PRESENT_ITEM : view;
 				return item
 					? [
 							{
@@ -243,7 +251,12 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 					: [];
 			})
 			.filter((r) => matchesSearch(r.item, search))
-			.sort((a, b) => a.item.name.localeCompare(b.item.name));
+			.sort((a, b) => Number(a.favourite) - Number(b.favourite));
+		// A present's id is empty, so presents share one place in the list and
+		// do not tell which items are inside.
+		return shareByKind(found, LIST_LIMIT, (r) => r.item.id).sort((a, b) =>
+			a.item.name.localeCompare(b.item.name)
+		);
 	}
 );
 
