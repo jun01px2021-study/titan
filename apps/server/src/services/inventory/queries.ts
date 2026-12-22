@@ -1,5 +1,6 @@
-// Read side of the inventory package (inventory grid, inspect, chests, cards).
-// Collection book: ./collection-book.ts; loadout view: ./loadout.ts.
+// Read side of the inventory package (inventory grid, inspect).
+// Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
+// cards: ./card-list.ts.
 import {
 	itemTypeSearchTexts,
 	storedItemType,
@@ -12,9 +13,7 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
-import { cardBases, cardDesigner, fullCardImage } from "./card-bases";
 import {
-	CARD_SERIES,
 	type InventoryMode,
 	type ItemDefView,
 	isPreviewableType,
@@ -446,7 +445,7 @@ export async function inspectItem(
 	};
 }
 
-/* ------------------------------ trading cards ----------------------------- */
+/* ------------------------------ owned counts ------------------------------ */
 
 export async function ownedCounts(
 	model: typeof InventoryItemModel | typeof CollectionSlotModel,
@@ -462,43 +461,4 @@ export async function ownedCounts(
 		n: number;
 	}>([{ $match: match }, { $group: { _id: "$itemId", n: { $sum: 1 } } }]);
 	return new Map(rows.map((r) => [String(r._id), r.n]));
-}
-
-/** load_trading_cards.php */
-export function listCardSeries(userId: Id) {
-	return Promise.all(
-		CARD_SERIES.map(async (series) => {
-			const ranges = series.set.ranges ?? [];
-			const cards = await StoreItemModel.find({
-				$or: ranges.map(([lo, hi]) => ({ legacyId: { $gte: lo, $lte: hi } })),
-			})
-				.sort({ legacyId: 1 })
-				.lean();
-			const counts = await ownedCounts(
-				InventoryItemModel,
-				userId,
-				cards.map((c) => c._id)
-			);
-			const bases = await cardBases(cards);
-			const views = cards.map((card) => {
-				const view = toItemDefView(card as StoreItemLike);
-				return {
-					...view,
-					base: bases.get(card.legacyId ?? 0) ?? null,
-					count: counts.get(view.itemId) ?? 0,
-					designer: cardDesigner(card.legacyId),
-					fullImage: fullCardImage(view.image),
-				};
-			});
-			const owned = views.filter((v) => v.count > 0).length;
-			return {
-				cards: views,
-				craftable: views.length > 0 && owned === views.length,
-				id: series.id,
-				owned,
-				title: series.title,
-				total: views.length,
-			};
-		})
-	);
 }

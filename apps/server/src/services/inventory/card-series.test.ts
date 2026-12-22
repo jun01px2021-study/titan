@@ -22,6 +22,7 @@ import {
 } from "./card-series";
 import { SERIES_4_CARDS, SERIES_4_RANGES } from "./card-series-4";
 import { SERIES_6_CARDS, SERIES_6_RANGE } from "./card-series-6";
+import { listCardSeries } from "./card-list";
 import { CARD_SERIES } from "./catalog";
 import { craftSet } from "./chests";
 import { collectionBook } from "./collection-book";
@@ -32,7 +33,6 @@ import {
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
 import type { Owner } from "./items";
-import { listCardSeries } from "./queries";
 import { grantItems } from "./testing";
 
 const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;

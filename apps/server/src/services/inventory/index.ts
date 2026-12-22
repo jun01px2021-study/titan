@@ -2,6 +2,7 @@
 // grantItems for rewards/purchases, the holds games use, pruneLoadout
 // for any path that removes inventory rows, consumeAndRelease = remove one
 // owned row + pruneLoadout).
+export { listCardSeries } from "./card-list";
 export * from "./catalog";
 export {
 	ChatBubbleError,
