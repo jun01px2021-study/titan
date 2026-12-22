@@ -3111,12 +3111,7 @@
 							]
 						}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					},
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}},
 					{
 						"in": "query",
 						"name": "to",
@@ -3398,12 +3393,7 @@
 							]
 						}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					},
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}},
 					{
 						"in": "query",
 						"name": "to",
@@ -7626,12 +7616,7 @@
 							]
 						}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					},
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}},
 					{
 						"in": "query",
 						"name": "to",
@@ -8327,12 +8312,7 @@
 						"required": false,
 						"schema": {"default":"30d","type":"string","enum":["7d","30d","90d"]}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					}
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}}
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
@@ -10742,12 +10722,7 @@
 						"required": true,
 						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					}
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}}
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
@@ -28967,12 +28942,7 @@
 							]
 						}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					},
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}},
 					{
 						"in": "query",
 						"name": "to",
@@ -33168,6 +33138,93 @@
 					}
 				},
 				"tags": ["core"]
+			}
+		},
+		"/api/core/launcher-packs": {
+			"put": {
+				"operationId": "put_api_core_launcher_packs",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"packs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"key":{"type":"string"},"version":{"type":"string"}},
+												"required": ["key","version"],
+												"additionalProperties": false
+											}
+										},
+										"reportedAt": {
+											"type": "string",
+											"format": "date-time",
+											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+											"description": "When the API got this report"
+										}
+									},
+									"required": ["packs","reportedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Report your installed content packs",
+				"description": "The Titan launcher sends which Titan content packs are turned on in the signed-in player's TF2, and their versions. A report replaces the one before, so sending it again is harmless. It always belongs to the account of the session.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"packs": {
+										"maxItems": 100,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"key": {"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,47}$"},
+												"version": {"type":"string","pattern":"^[\\w.+-]{1,40}$"}
+											},
+											"required": ["key","version"],
+											"additionalProperties": false
+										},
+										"description": "Every Titan pack that is turned on; [] when there is none"
+									}
+								},
+								"required": ["packs"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/core/legacy/{kind}/{legacyId}": {
@@ -106295,7 +106352,37 @@
 											"propertyNames": {"type":"string"},
 											"additionalProperties": {
 												"type": "object",
-												"properties": {"level":{"type":"number"},"rebirths":{"type":"number"}},
+												"properties": {
+													"contributor": {
+														"type": "object",
+														"properties": {
+															"repos": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {"commits":{"type":"number"},"repo":{"type":"string"}},
+																	"required": ["commits","repo"],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": ["repos"],
+														"additionalProperties": false
+													},
+													"guild": {
+														"type": "object",
+														"properties": {
+															"color": {"type":"string"},
+															"emblem": {"type":"string"},
+															"name": {"type":"string"},
+															"tag": {"type":"string"}
+														},
+														"required": ["color","name","tag"],
+														"additionalProperties": false
+													},
+													"level": {"type":"number"},
+													"rebirths": {"type":"number"}
+												},
 												"required": ["level"],
 												"additionalProperties": false
 											}
@@ -106328,7 +106415,7 @@
 					}
 				},
 				"tags": ["social"],
-				"summary": "Career level and rebirths by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
+				"summary": "Career level, rebirths, Contributor mark and guild tag by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
 				"parameters": [
 					{
 						"in": "query",
@@ -108033,12 +108120,7 @@
 						"required": false,
 						"schema": {"default":"week","type":"string","enum":["day","week","month","all"]}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					}
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}}
 				]
 			}
 		},
@@ -109592,12 +109674,7 @@
 						"required": false,
 						"schema": {"default":"visible","type":"string","enum":["visible","removed","all"]}
 					},
-					{
-						"in": "query",
-						"name": "timezone",
-						"required": false,
-						"schema": {"type":"string","maxLength":64}
-					},
+					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}},
 					{
 						"in": "query",
 						"name": "to",
