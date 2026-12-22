@@ -1,20 +1,27 @@
 "use client";
 
+import type { ForumReplySort } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
-import { type CommentsData, commentsKey, commentsUrl } from "./comments-query";
+import {
+	type CommentsData,
+	commentListKey,
+	commentsUrl,
+} from "./comments-query";
 import { ReplyComposer } from "./reply-composer";
 import { replyHref } from "./reply-href";
 import { ReplyList, type ReplyMarks } from "./reply-list";
+import { latestToJump } from "./reply-sort";
 import { replyComment } from "./reply-source";
+import { ReplyTools } from "./reply-tools";
 import { flatReplies } from "./reply-view";
 import { COMMENTS_PAGE_SIZE } from "./types";
 import { useThreadReplies } from "./use-thread-replies";
@@ -51,6 +58,7 @@ export function ThreadComments({
 	locked,
 	onChanged,
 	marks,
+	sort,
 }: {
 	threadId: string;
 	initial: CommentsData;
@@ -61,7 +69,10 @@ export function ThreadComments({
 	locked: boolean;
 	onChanged: () => void;
 	marks: ReplyMarks;
+	/** The order `initial` is in; it lives in the address (#1237). */
+	sort: ForumReplySort;
 }) {
+	const [jump, setJump] = useState<{ id: string } | null>(null);
 	const comments = useInfiniteQuery({
 		getNextPageParam: (last: CommentsData) => last.nextCursor ?? undefined,
 		initialData: {
@@ -73,8 +84,9 @@ export function ThreadComments({
 			api.get<CommentsData>(commentsUrl(threadId), {
 				...(pageParam ? { cursor: pageParam } : {}),
 				limit: COMMENTS_PAGE_SIZE,
+				sort,
 			}),
-		queryKey: commentsKey(threadId),
+		queryKey: commentListKey(threadId, sort),
 		staleTime: 15_000,
 	});
 	const { pages } = comments.data;
@@ -84,19 +96,37 @@ export function ThreadComments({
 	const replies = useThreadReplies(threadId, onChanged);
 	useFarReply(threadId, all);
 	const items = replies.withPosted(
-		all.map((c) => replyComment(c, threadId, signedIn))
+		all.map((c) => replyComment(c, threadId, signedIn)),
+		sort === "newest"
+	);
+	const latestId = latestToJump(
+		pages[0]?.latestId,
+		items,
+		Boolean(comments.hasNextPage)
 	);
 	return (
 		<section className="space-y-4">
-			<h2 className={SIDE_TITLE}>
-				<Num value={total} /> {total === 1 ? "reply" : "replies"}
-			</h2>
+			<div className="flex min-h-9 flex-wrap items-center gap-2">
+				<h2 className={cn("mr-auto", SIDE_TITLE)}>
+					<Num value={total} /> {total === 1 ? "reply" : "replies"}
+				</h2>
+				{total > 1 ? (
+					<ReplyTools
+						latestId={latestId}
+						loaded={items.some((c) => c.id === latestId)}
+						onJump={(id) => setJump({ id })}
+						sort={sort}
+						threadId={threadId}
+					/>
+				) : null}
+			</div>
 			{items.length > 0 ? (
 				// The pictures line up with the thread above.
 				<div className="-mx-4">
 					<ReplyList
 						canReply={canComment}
 						items={items}
+						jump={jump}
 						listId={threadId}
 						marks={marks}
 						replies={replies}

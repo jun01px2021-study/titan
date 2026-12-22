@@ -3,6 +3,7 @@
 import type {
 	CreateCommentResponse,
 	ForumCommentList,
+	ForumReplySort,
 } from "@hype/contracts/forum";
 import {
 	FORUM_DELETED,
@@ -22,6 +23,7 @@ import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { type CommentDoc, type CommentThread, hydrate } from "./comment-dto";
 import { findComment } from "./comment-likes";
+import { COMMENT_ORDER, latestReplyId } from "./comment-order";
 import { commentNotFound, ForumError } from "./errors";
 import { extractReplyToken } from "./format";
 import { type ObjectId, Types } from "./mongo";
@@ -57,25 +59,23 @@ export const COMMENTS_MAX_LIMIT = 100;
 export const COMMENTS_MAX_REPLIES = 1000;
 
 /**
- * One page of top-level comments (date ASC, cursor) with all their replies in
- * one flat list each (date ASC; `inReplyTo` nests them, #224). `total` counts
- * every top-level comment of the thread. Reads are bounded by the page: the
+ * One page of top-level comments (cursor; oldest first unless `sort` says
+ * newest or most liked, #1237) with all their replies in one flat list each
+ * (date ASC; `inReplyTo` nests them, #224). `total` counts every top-level
+ * comment of the thread, `latestId` is its newest reply (first page). Reads are bounded by the page: the
  * old list loaded, hydrated and rendered up to 2,000 comments per request and
  * silently dropped the rest. `focus` (a "Continue thread" link) returns only
  * the top-level comment that comment sits under.
  */
-const THREAD_PAGE_INDEX = {
-	threadId: 1,
-	deleted: 1,
-	parentId: 1,
-	createdAt: 1,
-	_id: 1,
-} as const;
-
 export async function listComments(
 	param: string,
 	viewer: Viewer | null,
-	page: { cursor?: string; focus?: string; limit?: number } = {}
+	page: {
+		cursor?: string;
+		focus?: string;
+		limit?: number;
+		sort?: ForumReplySort;
+	} = {}
 ): Promise<ForumCommentList> {
 	const thread = await findThread(param);
 	const limit = Math.min(
@@ -97,16 +97,18 @@ export async function listComments(
 		const items = await withReplies(root.filter(shown), shown, viewer, thread);
 		return { items, nextCursor: null, total };
 	}
+	const { cursorValue, direction, field, index } =
+		COMMENT_ORDER[page.sort ?? "oldest"];
 	const [docs, total, blocked] = await Promise.all([
 		ForumCommentModel.find({
 			...topFilter,
-			...cursorRange(page.cursor, "createdAt", 1),
-			...cursorFilter(page.cursor, "createdAt", 1),
+			...cursorRange(page.cursor, field, direction),
+			...cursorFilter(page.cursor, field, direction),
 		})
-			.sort({ createdAt: 1, _id: 1 })
+			.sort({ [field]: direction, _id: direction })
 			// Pin the per-thread index: the planner can pick the staff console's
 			// all-threads index and walk other threads' comments.
-			.hint(THREAD_PAGE_INDEX)
+			.hint(index)
 			.limit(limit + 1)
 			.lean<CommentDoc[]>(),
 		ForumCommentModel.countDocuments(topFilter),
@@ -114,19 +116,29 @@ export async function listComments(
 	]);
 	const pageRows = cursorPage(docs, limit, (d) => ({
 		id: d._id,
-		v: d.createdAt,
+		v: cursorValue(d),
 	}));
 	const { nextCursor } = pageRows;
 	// Comments by players the viewer blocked are left out (#216); the cursor
 	// stays on the rows read, so a run of them is still paged past.
 	const shown = shownFilter(blocked);
 	const top = pageRows.items.filter(shown);
-	const items = await withReplies(top, shown, viewer, thread);
-	return { items, nextCursor, total };
+	const [items, latestId] = await Promise.all([
+		withReplies(top, shown, viewer, thread),
+		page.cursor ? undefined : latestReplyId(thread._id, shown),
+	]);
+	return {
+		items,
+		...(latestId === undefined ? {} : { latestId }),
+		nextCursor,
+		total,
+	};
 }
 
 /** Leaves out comments by players the viewer blocked (#216). */
-function shownFilter(blocked: readonly unknown[]): (d: CommentDoc) => boolean {
+function shownFilter(
+	blocked: readonly unknown[]
+): (d: Pick<CommentDoc, "authorId">) => boolean {
 	const hidden = new Set(blocked.map(String));
 	return (d) => !hidden.has(String(d.authorId));
 }

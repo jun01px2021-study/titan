@@ -8,6 +8,7 @@ import type { FeedComment } from "@/components/social/types";
 import { moveFocus, scrollBehavior } from "@/lib/a11y";
 import { commentsKey } from "./comments-query";
 import { REPLY_INPUT_ID } from "./reply-composer";
+import { addPosted } from "./reply-sort";
 import { replyComment } from "./reply-source";
 import type { CommentItem } from "./types";
 
@@ -52,10 +53,8 @@ export function useThreadReplies(threadId: string, onChanged: () => void) {
 			moveFocus(`#${REPLY_INPUT_ID}`);
 		},
 		/** The loaded replies, and the viewer's new ones that are not in them. */
-		withPosted: (loaded: FeedComment[]) => {
-			const ids = new Set(loaded.map((c) => c.id));
-			return [...loaded, ...posted.filter((c) => !ids.has(c.id))];
-		},
+		withPosted: (loaded: FeedComment[], newestFirst = false) =>
+			addPosted(loaded, posted, newestFirst),
 	};
 }
 

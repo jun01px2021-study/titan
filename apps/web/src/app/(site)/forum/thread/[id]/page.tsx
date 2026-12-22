@@ -1,3 +1,4 @@
+import type { ForumReplySort } from "@hype/contracts/forum";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { cn } from "@hype/ui/lib/utils";
 // Legacy forum/thread/<id> (forum.php?id= + load_thread.php). `?source` opens the
@@ -8,6 +9,7 @@ import { cache } from "react";
 
 import { ComposerRoot } from "@/components/composer/composer-root";
 import { RelatedThreads } from "@/components/forum/related-threads";
+import { parseReplySort } from "@/components/forum/reply-sort";
 import { ThreadInsightsSlot } from "@/components/forum/thread-insights-slot";
 import { ThreadView } from "@/components/forum/thread-view";
 import {
@@ -31,10 +33,11 @@ const ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/i;
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/;
 
 /** Comments and related threads of a live thread, read in parallel. */
-function threadReads(id: string) {
+function threadReads(id: string, sort: ForumReplySort) {
 	const reads = Promise.all([
 		apiGetForPage<ForumCommentList>(`/api/forum/threads/${id}/comments`, {
 			limit: COMMENTS_PAGE_SIZE,
+			sort,
 		}),
 		apiGetForPage<Related>(`/api/forum/threads/${id}/related`),
 	]);
@@ -125,9 +128,10 @@ export default async function ThreadPage({
 	if (!ID_RE.test(id)) {
 		notFound();
 	}
+	const sort = parseReplySort(query.sort);
 	// A lowercase ObjectId is already the canonical id: start the comment and
 	// related reads together with the thread read instead of after it.
-	const early = OBJECT_ID_RE.test(id) ? threadReads(id) : null;
+	const early = OBJECT_ID_RE.test(id) ? threadReads(id, sort) : null;
 	const detail = await getThread(id);
 	if (!detail) {
 		notFound();
@@ -142,7 +146,9 @@ export default async function ThreadPage({
 	];
 	const [comments, related] =
 		detail.thread.deleted === 0
-			? await (early && canonicalId === id ? early : threadReads(canonicalId))
+			? await (early && canonicalId === id
+					? early
+					: threadReads(canonicalId, sort))
 			: none;
 	const { thread, viewer } = detail;
 	// Replies go through the floating composer; signed out, it offers the sign-in.
@@ -173,6 +179,7 @@ export default async function ThreadPage({
 							initial={detail}
 							initialComments={comments}
 							initialSource={"source" in query}
+							replySort={sort}
 						/>
 					</div>
 					{aside ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { CommentItem } from "@/components/social/comment-item";
 import { CommentThreads } from "@/components/social/comment-list";
 import { keepPlace } from "@/components/social/comment-place";
@@ -9,6 +10,7 @@ import {
 } from "@/components/social/comment-threads";
 import type { FeedComment } from "@/components/social/types";
 import { useLinkedComment } from "@/components/social/use-linked-comment";
+import { scrollBehavior } from "@/lib/a11y";
 import { replyAuthor, replySource } from "./reply-source";
 import type { ForumAuthor } from "./types";
 import type { ThreadReplies } from "./use-thread-replies";
@@ -39,6 +41,7 @@ export const replyRow = (
 export function ReplyList({
 	canReply,
 	items,
+	jump = null,
 	listId,
 	marks,
 	replies,
@@ -46,13 +49,24 @@ export function ReplyList({
 }: {
 	canReply: boolean;
 	items: FeedComment[];
+	/** A loaded reply to show and scroll to; a new object goes there again. */
+	jump?: { id: string } | null;
 	/** The thread, or the reply whose page this is. */
 	listId: string;
 	marks: ReplyMarks;
 	replies: ThreadReplies;
 	threadId: string;
 }) {
-	const { linked, marked } = useLinkedComment(listId, "page", true);
+	const opened = useLinkedComment(listId, "page", true);
+	const linked = jump ? `comment-${jump.id}` : opened.linked;
+	const marked = jump ? linked : opened.marked;
+	useEffect(() => {
+		if (jump) {
+			document
+				.querySelector(`#comment-${jump.id}`)
+				?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+		}
+	}, [jump]);
 	const shared = replyRow(threadId, marks, canReply);
 	const counts = countReplies(items);
 	const keep = (c: FeedComment) =>

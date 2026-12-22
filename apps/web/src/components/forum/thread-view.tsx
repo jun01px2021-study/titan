@@ -1,5 +1,6 @@
 "use client";
 
+import type { ForumReplySort } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -223,10 +224,13 @@ export function ThreadView({
 	initial,
 	initialComments,
 	initialSource = false,
+	replySort,
 }: {
 	initial: ThreadDetail;
 	initialComments: CommentsData;
 	initialSource?: boolean;
+	/** The order `initialComments` is in (`?sort=`, #1237). */
+	replySort: ForumReplySort;
 }) {
 	const { id } = initial.thread;
 	const { data: detail } = useQuery({
@@ -341,6 +345,7 @@ export function ThreadView({
 				marks={{ author: thread.author, viewerIsAuthor: viewer.isAuthor }}
 				onChanged={actions.refresh}
 				signedIn={viewer.signedIn}
+				sort={replySort}
 				threadId={id}
 			/>
 		</div>

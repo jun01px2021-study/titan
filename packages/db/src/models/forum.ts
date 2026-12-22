@@ -279,6 +279,14 @@ forumCommentSchema.index({
 	createdAt: 1,
 	_id: 1,
 });
+// The same page in the Top order: most liked first (#1237).
+forumCommentSchema.index({
+	threadId: 1,
+	deleted: 1,
+	parentId: 1,
+	likeCount: -1,
+	_id: -1,
+});
 forumCommentSchema.index({ parentId: 1, createdAt: 1 });
 forumCommentSchema.index({ authorId: 1, deleted: 1 });
 // Staff console reply list: newest first per state, across all threads.

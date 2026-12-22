@@ -78,6 +78,10 @@ export interface ForumSearchMatch {
 export const FORUM_SEARCH_SORTS = ["relevance", "newest", "replies"] as const;
 export type ForumSearchSort = (typeof FORUM_SEARCH_SORTS)[number];
 
+/** Order of a thread's replies (`sort=`, #1237); `top` is the most liked. */
+export const FORUM_REPLY_SORTS = ["oldest", "newest", "top"] as const;
+export type ForumReplySort = (typeof FORUM_REPLY_SORTS)[number];
+
 export const THREAD_FEEDS = [
 	"new",
 	"recent",
@@ -218,6 +222,11 @@ export interface ForumComment {
  */
 export interface ForumCommentList {
 	items: ForumComment[];
+	/**
+	 * First page only: the thread's newest reply at any depth, for "Jump to
+	 * latest" (#1237). Null: there is none.
+	 */
+	latestId?: string | null;
 	nextCursor?: string | null;
 	total: number;
 }
