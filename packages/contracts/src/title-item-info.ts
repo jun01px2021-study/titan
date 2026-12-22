@@ -35,8 +35,11 @@ const FIXED_QUALITY: Partial<Record<FixedTitleKey, ItemQuality>> = {
 	"event.host": "Rare",
 	"event.legend-of-titan": "Legendary",
 	"event.legend-slayer": "Epic",
+	hero: "Epic",
 	plus: "Uncommon",
 	sponsor: "Epic",
+	twitch: "Rare",
+	youtube: "Rare",
 };
 
 /**
@@ -123,6 +126,10 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 		"Title of Defeat the 7 Legends.",
 		"reach a contributor tier (Bronze or better) on a legend that falls."
 	),
+	hero: lines(
+		"Title of Titan's Heroes, who look after the community without being staff.",
+		"have a Hero application accepted, or get a Hero level from staff."
+	),
 	plus: lines(
 		"Title of Titan+ members.",
 		"it comes with an active Titan+ subscription and goes when it ends."
@@ -138,6 +145,14 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 	sponsor: lines(
 		"Title of Titan's server sponsors.",
 		"sponsor a game server; it stays while the sponsorship is live."
+	),
+	twitch: lines(
+		"Title of the players who stream Titan on Twitch.",
+		"get a Twitch creator tag, or a Twitch level from staff."
+	),
+	youtube: lines(
+		"Title of the players who make videos about Titan on YouTube.",
+		"get a YouTube creator tag or have a video about Titan approved, or get a YouTube level from staff."
 	),
 };
 

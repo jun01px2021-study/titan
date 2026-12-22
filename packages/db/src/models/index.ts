@@ -90,6 +90,8 @@ export * from "./quests";
 export * from "./rebirths";
 export * from "./revisions";
 export * from "./reward-tickets";
+// Role levels staff set by hand (#1431).
+export * from "./role-levels";
 // The big official events of the year on /events/seasonal (#144).
 export * from "./seasonal-events";
 export * from "./seasons";

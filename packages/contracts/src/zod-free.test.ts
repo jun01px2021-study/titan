@@ -34,7 +34,9 @@ describe("zod-free contract entry points", () => {
 		"collector-levels.ts",
 		"colour-codes.ts",
 		"contract-time.ts",
+		"contributor-levels.ts",
 		"creator-limits.ts",
+		"donor-levels.ts",
 		"maps-limits.ts",
 		"item-text-rules.ts",
 		"link-cards.ts",
@@ -74,6 +76,17 @@ describe("zod-free contract entry points", () => {
 		);
 		const sources = new Set([...source.matchAll(IMPORT_RE)].map((m) => m[1]));
 		expect([...sources]).toEqual(["./player-setting-types"]);
+	});
+
+	test("role-levels.ts imports only the contributor and donor levels (both import free)", () => {
+		const source = readFileSync(
+			new URL("role-levels.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./contributor-levels",
+			"./donor-levels",
+		]);
 	});
 
 	test("staff-map-pools.ts imports only ./held-maps, ./staff-server-place and ./umc-cycle (all import free)", () => {

@@ -67,6 +67,7 @@ import { ledgerAdminRoutes } from "./admin/ledger";
 import { overviewRoutes } from "./admin/overview";
 import { partnerServersAdminRoutes } from "./admin/partner-servers";
 import { queuesRoutes } from "./admin/queues";
+import { roleLevelRoutes } from "./admin/role-levels";
 import { adminSearchRoutes } from "./admin/search";
 import { seasonalEventsAdminRoutes } from "./admin/seasonal-events";
 import { isRoot } from "./admin/shared";
@@ -126,6 +127,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", partnerServersAdminRoutes)
 	.route("/", ipBanRoutes)
 	.route("/", creatorRoutes)
+	.route("/", roleLevelRoutes)
 	.route("/", sponsorshipAdminRoutes)
 	.route("/", applicationAdminRoutes)
 	.route("/", staffRoutes)

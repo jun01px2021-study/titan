@@ -12,8 +12,13 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { AccountModel, mongoose, NotificationModel, StoreItemModel } =
-	await import("@hype/db");
+const {
+	AccountModel,
+	mongoose,
+	NotificationModel,
+	RoleLevelModel,
+	StoreItemModel,
+} = await import("@hype/db");
 await import("../../services");
 const { activeTitleKeys } = await import("./grants");
 const { CONTRIBUTOR_LEVEL_TITLE_KEYS } = await import(
@@ -133,4 +138,34 @@ test("new work swaps the level's title, unlinking takes it back", async () => {
 	await AccountModel.deleteOne({ userId: player.userId });
 	await syncRoleTitlesOf(player.userId);
 	expect(await keysOf(player)).toEqual([]);
+});
+
+test("a level staff set is the least a player has (#1431)", async () => {
+	await runRoleTitleSync();
+	const player = await makePlayer();
+	const byHand = { role: "contributor", userId: player.userId };
+	await RoleLevelModel.create({
+		...byHand,
+		level: 3,
+		reason: "Map work",
+		setAt: new Date(),
+		setBy: player.userId,
+	});
+	await syncRoleTitlesOf(player.userId);
+	expect(await keysOf(player)).toEqual(["contributor", "contributor.3"]);
+
+	// Counted work below it changes nothing; more work raises it.
+	await link(player, 2);
+	await syncRoleTitlesOf(player.userId);
+	expect(await keysOf(player)).toEqual(["contributor", "contributor.3"]);
+	await AccountModel.updateOne(
+		{ userId: player.userId },
+		{ $set: { githubMergedPrs: 14 } }
+	);
+	await syncRoleTitlesOf(player.userId);
+	expect(await keysOf(player)).toEqual(["contributor", "contributor.4"]);
+
+	await RoleLevelModel.deleteOne(byHand);
+	await syncRoleTitlesOf(player.userId);
+	expect(await keysOf(player)).toEqual(["contributor", "contributor.4"]);
 });

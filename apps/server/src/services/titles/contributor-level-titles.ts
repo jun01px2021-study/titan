@@ -12,16 +12,19 @@
 // action: the counts change in the GitHub sync, the title at the next
 // 15-minute run. Contributors from before these titles existed get theirs in
 // a one-time silent backfill of their own (no "New title" notice). Until it
-// ran, the per-player sync leaves these titles alone.
+// ran, the per-player sync leaves these titles alone. A level staff set by
+// hand (./role-level-rows.ts, #1431) is the least a player has.
 import {
 	CONTRIBUTOR_LEVELS,
 	contributorLevelFor,
+	raiseContributorLevel,
 } from "@hype/contracts/contributor-levels";
 import { CONTRIBUTOR_TAG_COLOR } from "@hype/contracts/linked-accounts";
 import { contributorTitleKey } from "@hype/contracts/title-keys";
-import { AccountModel, type mongoose } from "@hype/db";
+import { AccountModel, mongoose } from "@hype/db";
 
 import type { TitleDefinitionInput } from "./grants";
+import { handSetLevels } from "./role-level-rows";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -61,34 +64,48 @@ type Holder = readonly [ObjectId, ContributorLevelTitleKey | "contributor"];
 export async function contributorLevelHolders(
 	only?: ObjectId[]
 ): Promise<Holder[]> {
-	const accounts = await AccountModel.find(
-		{
-			$or: [
-				{ githubMergedPrs: { $gt: 0 } },
-				{ githubCompletedIssues: { $gt: 0 } },
-			],
-			providerId: "github",
-			...(only ? { userId: { $in: only } } : {}),
-		},
-		{ githubCompletedIssues: 1, githubMergedPrs: 1, userId: 1 }
-	).lean<
-		{
-			githubCompletedIssues?: number;
-			githubMergedPrs?: number;
-			userId: ObjectId;
-		}[]
-	>();
-	return accounts.flatMap((account): Holder[] => {
-		const level = contributorLevelFor({
-			completedIssues: account.githubCompletedIssues ?? 0,
-			mergedPrs: account.githubMergedPrs ?? 0,
-		});
+	const [accounts, byHand] = await Promise.all([
+		AccountModel.find(
+			{
+				$or: [
+					{ githubMergedPrs: { $gt: 0 } },
+					{ githubCompletedIssues: { $gt: 0 } },
+				],
+				providerId: "github",
+				...(only ? { userId: { $in: only } } : {}),
+			},
+			{ githubCompletedIssues: 1, githubMergedPrs: 1, userId: 1 }
+		).lean<
+			{
+				githubCompletedIssues?: number;
+				githubMergedPrs?: number;
+				userId: ObjectId;
+			}[]
+		>(),
+		handSetLevels("contributor", only),
+	]);
+	const counted = new Map(
+		accounts.map((account) => [
+			String(account.userId),
+			contributorLevelFor({
+				completedIssues: account.githubCompletedIssues ?? 0,
+				mergedPrs: account.githubMergedPrs ?? 0,
+			}),
+		])
+	);
+	const everyone = new Set([...counted.keys(), ...byHand.keys()]);
+	return [...everyone].flatMap((id): Holder[] => {
+		const level = raiseContributorLevel(
+			counted.get(id) ?? null,
+			byHand.get(id) ?? 0
+		);
 		if (!level) {
 			return [];
 		}
-		const base: Holder = [account.userId, "contributor"];
+		const userId = new mongoose.Types.ObjectId(id);
+		const base: Holder = [userId, "contributor"];
 		return level.level > 1
-			? [base, [account.userId, contributorLevelTitleKey(level.level)]]
+			? [base, [userId, contributorLevelTitleKey(level.level)]]
 			: [base];
 	});
 }

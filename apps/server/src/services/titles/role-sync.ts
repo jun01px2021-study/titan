@@ -3,14 +3,14 @@
 // (`Profile.plusUntil`), Contributor (a linked GitHub account with a merged
 // contribution), Sponsor (./role-sources.ts), the admin XP
 // rank (./admin-rank-titles.ts), the contributor level
-// (./contributor-level-titles.ts, #676) and the donor level
-// (./donor-level-titles.ts, #676) are granted and taken back through
-// grants.ts. Nothing here equips a title: the player chooses to wear one.
+// (./contributor-level-titles.ts), the donor level (./donor-level-titles.ts)
+// and Hero, YouTube and Twitch (./role-levels.ts) are granted and taken back
+// through grants.ts. Nothing here equips a title: players choose to wear one.
 //
 // - syncRoleTitlesSoon (./role-sync-soon.ts) runs `syncRoleTitlesOf` after the
 //   write that changes a role: staff console, role grant sync, Titan+ start
-//   and end, the contributor sync, the GitHub webhook and unlink, and an
-//   admin XP grant or take-back that changes the rank.
+//   and end, the contributor sync, the GitHub webhook and unlink, a level
+//   staff set, and an admin XP change that changes the rank.
 // - The `titles-role-sync` job (jobs/pkg-core.ts) runs `runRoleTitleSync`
 //   every 15 minutes: every player at once, for roles that start or end
 //   without an event (Titan+ running out, a lapsed staff grant, a
@@ -72,6 +72,11 @@ import {
 	revokeGrant,
 	type TitleDefinitionInput,
 } from "./grants";
+import {
+	TITLE_LEVEL_DEFINITIONS,
+	TITLE_LEVEL_ROLES,
+	titleRoleHolders,
+} from "./role-levels";
 import { sponsorIds } from "./role-sources";
 import { hasMarker, writeMarker } from "./title-markers";
 
@@ -92,6 +97,7 @@ export const SYNCED_TITLE_KEYS = [
 	...ADMIN_RANK_TITLE_KEYS,
 	...CONTRIBUTOR_LEVEL_TITLE_KEYS,
 	...DONOR_LEVEL_TITLE_KEYS,
+	...TITLE_LEVEL_ROLES,
 ] as const;
 export type SyncedTitleKey = (typeof SYNCED_TITLE_KEYS)[number];
 
@@ -113,12 +119,10 @@ export const ROLE_TITLE_BACKFILL_ID = "titles-role-backfill";
 
 /**
  * The title items of the site's fixed keys, named and coloured as the site
- * already shows them: the Admin, Mod and Titan+ role marks next to a name
- * (contracts/role-marks.ts) and the Contributor chat tag worn in game
- * (contracts/linked-accounts.ts). Sponsor has no look yet: a title tone.
- * The admin ranks look like their badge, the donor levels take the donor
- * badge's emerald (#676). No Event host item is made (#836,
- * RETIRED_TITLE_KEYS).
+ * already shows them: the role marks next to a name (contracts/role-marks.ts)
+ * and the Contributor chat tag worn in game (contracts/linked-accounts.ts).
+ * Sponsor has no look yet: a title tone. The admin ranks, donor levels, Hero,
+ * YouTube and Twitch take their badge's colour. No Event host item (#836).
  */
 export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
 	{
@@ -133,6 +137,7 @@ export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
 	...ADMIN_RANK_TITLE_DEFINITIONS,
 	...CONTRIBUTOR_LEVEL_TITLE_DEFINITIONS,
 	...DONOR_LEVEL_TITLE_DEFINITIONS,
+	...TITLE_LEVEL_DEFINITIONS,
 ];
 
 /** Make the title items of ROLE_TITLE_DEFINITIONS that do not exist yet. */
@@ -180,7 +185,7 @@ type Holder = readonly [ObjectId, SyncedTitleKey];
 async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 	const users = only ? { _id: { $in: only } } : {};
 	const owners = only ? { userId: { $in: only } } : {};
-	const [staff, plus, contributors, sponsors, ranks, levels, donors] =
+	const [staff, plus, contributors, sponsors, ranks, levels, donors, made] =
 		await Promise.all([
 			UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
 				{ _id: ObjectId; role?: string | null }[]
@@ -201,6 +206,7 @@ async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 			adminRankHolders(only),
 			contributorLevelHolders(only),
 			donorLevelHolders(only),
+			titleRoleHolders(only),
 		]);
 	return [
 		...staff.flatMap((user): Holder[] => {
@@ -213,6 +219,7 @@ async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 		...ranks,
 		...levels,
 		...donors,
+		...made,
 	];
 }
 

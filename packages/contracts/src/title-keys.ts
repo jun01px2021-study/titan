@@ -29,6 +29,9 @@ export const FIXED_TITLE_KEYS = [
 	"event.legend-of-titan",
 	"sponsor",
 	"card-designer",
+	"hero",
+	"youtube",
+	"twitch",
 ] as const;
 export type FixedTitleKey = (typeof FIXED_TITLE_KEYS)[number];
 
@@ -62,6 +65,9 @@ export const TITLE_KEY_FAMILIES = [
 	"event",
 	"sponsor",
 	"card-designer",
+	"hero",
+	"youtube",
+	"twitch",
 	"season",
 	"leaderboard",
 ] as const;
@@ -162,6 +168,7 @@ const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	"event.host": "Event host",
 	"event.legend-of-titan": "Beat all seven legends",
 	"event.legend-slayer": "Helped beat a legend",
+	hero: "Hero level",
 	plus: "Titan+",
 	"role.admin": "Admin role",
 	"role.mod": "Moderator role",
@@ -172,6 +179,8 @@ const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	"role.rank.sentinel": "Admin rank Sentinel",
 	"role.rank.warden": "Admin rank Warden",
 	sponsor: "Sponsor",
+	twitch: "Twitch level",
+	youtube: "YouTube level",
 };
 
 /** What brings the title, for staff screens: "Admin role", "Donor 3"… */
