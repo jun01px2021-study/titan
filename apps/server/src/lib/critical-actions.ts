@@ -72,7 +72,6 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/player-contracts/admin/:id/reject",
 	"POST /api/player-contracts/admin/:id/takedown",
 	// News, patch notes, events and help pages.
-	"PATCH /api/admin/event-dates/:key",
 	"PATCH /api/events/calendar/:id",
 	"PATCH /api/servers/admin/map-requests/:id",
 	"PATCH /api/servers/admin/news/:id",
@@ -105,6 +104,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/support/admin/tickets/:number/report/restore",
 	"POST /api/support/admin/tickets/:number/report/reverse",
 	"POST /api/support/admin/tickets/:number/sponsorship/approve",
+	// Deleting asks: the handler calls `confirmQuiet` for that one action.
 	"POST /api/support/admin/tickets/bulk",
 	// Gallery and workshop reviews.
 	"DELETE /api/gallery/submissions/admin/bans/:userId",
@@ -175,6 +175,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"* /api/progression/admin/*",
 		"* /api/support/admin/startups/*",
 		"* /api/tradebot/admin/*",
+		// Moving the end of a season pays its prizes when that moment passes.
+		"PATCH /api/admin/event-dates/:key",
 		"POST /api/secret-santa/admin/cancel",
 		"PUT /api/admin/tickets/settings",
 	],

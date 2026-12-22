@@ -44,6 +44,14 @@ people set up stays, and the servers follow within 30 seconds.
 env-from-files bun dist/two-step.mjs --off --write
 ```
 
+## Changing `BETTER_AUTH_SECRET`
+
+Authenticator keys and recovery codes are stored encrypted with a key made
+from `BETTER_AUTH_SECRET`. After a new secret they stop working; passkeys
+keep working. Before you change it, make sure every owner has a passkey. If
+nobody can confirm any more, use the server step above: switch the rule off,
+reset the accounts that need it, switch it on again.
+
 ## Switching the rule on
 
 ```sh

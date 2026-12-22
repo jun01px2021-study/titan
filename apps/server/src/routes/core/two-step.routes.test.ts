@@ -89,6 +89,7 @@ describe("setting up", () => {
 	});
 
 	test("an authenticator app: key, first code, recovery codes", async () => {
+		const owner = await makeUser("root");
 		const mod = await makeUser("mod");
 		const wrong = await call("POST", `${API}/app/verify`, {
 			body: { code: "000000" },
@@ -122,6 +123,13 @@ describe("setting up", () => {
 		expect(
 			await NotificationModel.exists({
 				recipientId: mod.id,
+				type: "security.two_step",
+			})
+		).not.toBeNull();
+		// The owners too: a first method rests on the Steam sign-in alone.
+		expect(
+			await NotificationModel.exists({
+				recipientId: owner.id,
 				type: "security.two_step",
 			})
 		).not.toBeNull();

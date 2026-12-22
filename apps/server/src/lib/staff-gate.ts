@@ -103,6 +103,17 @@ export async function confirmCritical(c: Context<AppEnv>): Promise<void> {
 }
 
 /**
+ * For one choice of a routine route that is critical by itself (deleting
+ * tickets in bulk): asks like a critical action, quiet for 30 minutes.
+ */
+export function confirmQuiet(c: Context<AppEnv>): void {
+	const gate = c.get("staffGate");
+	if (gate?.enforceAt && gate.state !== "notice" && !recentlyConfirmed(gate)) {
+		throw confirmRequired(gate, "critical");
+	}
+}
+
+/**
  * Staff accounts only, open while the gate is closed: the second step itself
  * (routes/core/two-step.ts).
  */

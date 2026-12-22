@@ -87,6 +87,12 @@ const setRole = (user: Person, target: Person) =>
 	});
 const preview = (user: Person) =>
 	call("POST", "/api/admin/preview", { body: { markdown: "hello" }, user });
+/** On a ticket that does not exist: only the door is tested here. */
+const bulkTickets = (user: Person, body: Record<string, unknown>) =>
+	call("POST", "/api/support/admin/tickets/bulk", {
+		body: { numbers: [999_999], ...body },
+		user,
+	});
 const confirm = (user: Person, code: string, action: string | null = null) =>
 	call("POST", "/api/core/two-step/confirm", {
 		body: { action, code, kind: "recovery" },
@@ -225,6 +231,19 @@ describe("what asks again", () => {
 		expect(await outcome(confirm(admin, recoveryCodes[0] ?? ""))).toBe("200");
 		expect(await outcome(setFlag(admin))).toBe("200");
 		expect(await outcome(setFlag(admin))).toBe("200");
+	});
+
+	test("deleting tickets in bulk asks, the other bulk actions do not", async () => {
+		const admin = await makeUser("admin");
+		await switchRuleOn();
+		const { recoveryCodes } = await setUpApp(call, admin);
+		await ageProof(admin, 31);
+		expect(await outcome(bulkTickets(admin, { action: "close" }))).toBe("200");
+		expect(await outcome(bulkTickets(admin, { action: "delete" }))).toBe(
+			"403 TWO_STEP_REQUIRED critical"
+		);
+		expect(await outcome(confirm(admin, recoveryCodes[0] ?? ""))).toBe("200");
+		expect(await outcome(bulkTickets(admin, { action: "delete" }))).toBe("200");
 	});
 
 	test("a role change asks every time, for exactly that person", async () => {

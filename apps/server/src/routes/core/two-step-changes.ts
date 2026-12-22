@@ -21,6 +21,7 @@ import {
 	confirmRequired,
 	recentlyConfirmed,
 } from "../../lib/staff-gate";
+import { activeStaff } from "../../services/admin/ban-review-notify";
 import { logStaffAction } from "../../services/admin/logs";
 import { notify } from "../../services/core/notifications";
 import { LOCK_MINUTES, WrongTwoStepCode } from "../../services/two-step/checks";
@@ -147,6 +148,28 @@ export async function tell(c: AppContext, action: string, message: string) {
 }
 
 /**
+ * The first second step of a staff account rests on the Steam sign-in alone,
+ * so every other owner hears about it and can reset it.
+ */
+async function tellOwners(c: AppContext, what: string) {
+	const { userId } = whoOf(c);
+	const owners = (await activeStaff()).filter(
+		(member) => member.root && member.id !== userId
+	);
+	await Promise.all(
+		owners.map((owner) =>
+			notify({
+				href: "/admin/staff",
+				message: `${accountName(c)} set up two-step sign-in with ${what}. If they did not do this, reset it on the Team page and check their Steam account.`,
+				recipientId: owner.id,
+				title: "A staff member set up two-step sign-in",
+				type: "security.two_step",
+			})
+		)
+	);
+}
+
+/**
  * After a method was added: the first one brings recovery codes, and counts
  * as this session's check (the person just used it).
  */
@@ -160,6 +183,7 @@ export async function added(
 	if (!hasMethod(before)) {
 		recoveryCodes = await makeRecoveryCodes(who.userId, { onlyFirst: true });
 		await recordProof(who, null);
+		await tellOwners(c, what);
 	}
 	await tell(
 		c,
@@ -191,14 +215,19 @@ export async function removed(
 	what: string
 ): Promise<TwoStepChanged> {
 	const last = await clearIfNoMethod(whoOf(c).userId);
+	const status = await statusOf(c);
+	const next =
+		status.state === "setup"
+			? "Staff tools stay closed until you add one again."
+			: "Add one again to keep your account safe.";
 	await tell(
 		c,
 		`removed ${what} from their two-step sign-in${last ? " (their last method)" : ""}`,
 		last
-			? `You removed ${what}, your last second step. Staff tools stay closed until you add one again.`
+			? `You removed ${what}, your last second step. ${next}`
 			: `You removed ${what} from your account.`
 	);
-	return { recoveryCodes: null, status: await statusOf(c) };
+	return { recoveryCodes: null, status };
 }
 
 /** A failed check goes to the staff log; a pause also to the person. */
