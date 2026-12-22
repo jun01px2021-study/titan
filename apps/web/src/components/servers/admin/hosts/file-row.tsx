@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { withQuery } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 
@@ -59,6 +60,11 @@ export function FileRow({
 	const Icon = entryIcon(entry);
 	const folder = entry.type === "directory";
 	const opens = folder || entry.editable;
+	const file = {
+		href: withQuery(hostApi(id, "/files/download"), { path: entry.path }),
+		name: entry.name,
+		size: entry.size,
+	};
 	const name = (
 		<>
 			<Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -90,14 +96,8 @@ export function FileRow({
 					<Button
 						aria-label={`Download ${entry.name}`}
 						nativeButton={false}
-						render={
-							<a
-								download={entry.name}
-								href={withQuery(hostApi(id, "/files/download"), {
-									path: entry.path,
-								})}
-							/>
-						}
+						onClick={fileClick(file)}
+						render={<a download={file.name} href={file.href} />}
 						size="icon-sm"
 						variant="ghost"
 					>
@@ -135,6 +135,7 @@ export function FileRow({
 					</>
 				) : null}
 			</div>
+			{folder ? null : <DownloadStatus className="pl-6" file={file} />}
 		</li>
 	);
 }

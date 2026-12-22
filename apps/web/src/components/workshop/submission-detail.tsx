@@ -9,12 +9,14 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { DownloadIcon, ExternalLinkIcon, TrashIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { linkKind } from "@/lib/file-progress";
 import { toast } from "@/lib/toast";
 import { CommentsSection, errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
@@ -40,6 +42,25 @@ function statClass(type: string): string {
 		return "text-sky-500";
 	}
 	return "text-foreground";
+}
+
+/** The author's file link: a file, or a page (a cloud drive) that has it. */
+function FileButton({ href }: { href: string }) {
+	const file = linkKind(href) === "link" ? null : { href };
+	return (
+		<>
+			<a
+				className={cn(buttonVariants())}
+				href={href}
+				onClick={file ? fileClick(file) : undefined}
+				{...linkTargetProps(href)}
+			>
+				<DownloadIcon />
+				Download file
+			</a>
+			{file ? <DownloadStatus file={file} /> : null}
+		</>
+	);
 }
 
 function Toolbar({
@@ -262,16 +283,7 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 					<TagList tags={s.tags} />
 					<ItemCard detail={detail} />
 					<div className="grid gap-2">
-						{s.file ? (
-							<a
-								className={cn(buttonVariants())}
-								href={s.file}
-								{...linkTargetProps(s.file)}
-							>
-								<DownloadIcon />
-								Download file
-							</a>
-						) : null}
+						{s.file ? <FileButton href={s.file} /> : null}
 						{s.source ? (
 							<a
 								className={cn(buttonVariants({ variant: "outline" }))}

@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { DownloadIcon, PlayIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useMemo } from "react";
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
@@ -111,6 +112,12 @@ export function AudioBlock({
 		},
 	});
 
+	const file = {
+		href: `${audioUrl(audio.id)}?download=1`,
+		label: "sound.wav",
+		size: audio.bytes,
+	};
+
 	let body = <Player audio={audio} />;
 	if (audio.removed) {
 		body = (
@@ -147,7 +154,8 @@ export function AudioBlock({
 						<a
 							className={cn(buttonVariants({ size: "sm", variant: "outline" }))}
 							download
-							href={`${audioUrl(audio.id)}?download=1`}
+							href={file.href}
+							onClick={fileClick(file)}
 						>
 							<DownloadIcon />
 							Download
@@ -175,6 +183,7 @@ export function AudioBlock({
 					) : null}
 				</div>
 			</div>
+			{audio.canDownload ? <DownloadStatus file={file} /> : null}
 		</div>
 	);
 }

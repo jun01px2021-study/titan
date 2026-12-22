@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpRightIcon, DownloadIcon } from "lucide-react";
 import Link from "next/link";
 
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { TitanMark } from "@/components/site/logo";
 import { PageHeader } from "@/components/site/page-header";
 
@@ -41,7 +42,11 @@ export function BrandKit() {
 							<span className="text-muted-foreground text-sm">
 								ZIP, {ZIP_SIZE}
 							</span>
-							<Button nativeButton={false} render={<a download href={ZIP} />}>
+							<Button
+								nativeButton={false}
+								onClick={fileClick({ href: ZIP })}
+								render={<a download href={ZIP} />}
+							>
 								<DownloadIcon data-icon="inline-start" />
 								Download everything
 							</Button>
@@ -51,6 +56,7 @@ export function BrandKit() {
 					description="The sword, the colours and the type. Free to use in videos, streams, fan art, server lists and press about Titan."
 					title="Brand kit"
 				/>
+				<DownloadStatus className="md:max-w-md" file={{ href: ZIP }} />
 				<Hero />
 			</div>
 
@@ -251,33 +257,42 @@ export function BrandKit() {
 				</SectionTitle>
 				<div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[2fr_2fr_1fr_1fr]">
 					{WALLS.map((w) => (
-						<a
-							className="group col-span-2 overflow-hidden rounded-2xl bg-card p-1.5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring data-[phone=true]:col-span-1 md:col-span-1"
+						<div
+							className="col-span-2 space-y-2 data-[phone=true]:col-span-1 md:col-span-1"
 							data-phone={w.phone}
-							download
-							href={w.href}
 							key={w.href}
 						>
-							<div
-								className={cn(
-									"flex items-center justify-center overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]",
-									w.phone ? "aspect-[1290/2796]" : "aspect-video"
-								)}
-								style={{ backgroundColor: w.bg, color: w.fg }}
+							<a
+								className="group block overflow-hidden rounded-2xl bg-card p-1.5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+								download
+								href={w.href}
+								onClick={fileClick({ href: w.href })}
 							>
-								<TitanMark
-									className={w.phone ? "h-[19%]" : "h-1/2"}
-									small={w.phone}
-								/>
-							</div>
-							<div className="flex items-center justify-between gap-2 p-3 text-sm">
-								<span className="font-medium">{w.name}</span>
-								<DownloadIcon
-									aria-hidden="true"
-									className="size-4 text-muted-foreground"
-								/>
-							</div>
-						</a>
+								<div
+									className={cn(
+										"flex items-center justify-center overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.02]",
+										w.phone ? "aspect-[1290/2796]" : "aspect-video"
+									)}
+									style={{ backgroundColor: w.bg, color: w.fg }}
+								>
+									<TitanMark
+										className={w.phone ? "h-[19%]" : "h-1/2"}
+										small={w.phone}
+									/>
+								</div>
+								<div className="flex items-center justify-between gap-2 p-3 text-sm">
+									<span className="font-medium">{w.name}</span>
+									<DownloadIcon
+										aria-hidden="true"
+										className="size-4 text-muted-foreground"
+									/>
+								</div>
+							</a>
+							<DownloadStatus
+								className={w.phone ? "flex-wrap" : undefined}
+								file={{ href: w.href }}
+							/>
+						</div>
 					))}
 				</div>
 			</section>

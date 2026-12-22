@@ -1,16 +1,18 @@
 "use client";
 
-// Step 4: titan.tf's server builds the HUD from the layout and your fonts
-// and the browser saves the zip. Fonts the layout uses but this browser no
-// longer has are named first, since the build needs their files.
+// Step 4: titan.tf's server builds the HUD from the layout and your fonts,
+// and the page reads the zip with its progress and saves it. Fonts the layout
+// uses but this browser no longer has are named first, since the build needs
+// their files.
 
 import { ApiError } from "@hype/contracts/http-client";
 import type { HudLayout } from "@hype/tf-hud";
 import { Button } from "@hype/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
 import { DownloadIcon } from "lucide-react";
 
-import { compileLayout, saveFile } from "@/lib/tf2/hud/api";
+import { DownloadStatus, useDownload } from "@/components/core/file-download";
+import { type DownloadFile, downloads, isRunning } from "@/lib/file-downloads";
+import { compileLayout, HUD_COMPILE_PATH } from "@/lib/tf2/hud/api";
 import { installNotes } from "@/lib/tf2/hud/install-notes";
 import { fontName } from "@/lib/tf2/hud/look";
 
@@ -40,10 +42,13 @@ export function DownloadStep({
 	layout: HudLayout;
 }) {
 	const missing = fonts.missing(layout);
-	const build = useMutation({
-		mutationFn: () => compileLayout(layout, fonts.uploads(layout)),
-		onSuccess: (zip) => saveFile(zip.blob, zip.name),
-	});
+	const file: DownloadFile = {
+		explain: compileError,
+		href: HUD_COMPILE_PATH,
+		label: "titan-hud.zip",
+		open: (signal) => compileLayout(layout, fonts.uploads(layout), signal),
+	};
+	const running = isRunning(useDownload(file.href));
 	return (
 		<SfmStep n={stepNumber("Download")} title="Download">
 			{missing.length > 0 ? (
@@ -54,23 +59,18 @@ export function DownloadStep({
 			) : null}
 			<Button
 				className="w-full"
-				disabled={missing.length > 0 || build.isPending}
-				onClick={() => build.mutate()}
+				disabled={missing.length > 0 || running}
+				onClick={() => downloads.start(file)}
 				size="lg"
 			>
 				<DownloadIcon />
-				{build.isPending ? "Building your HUD" : `Download ${layout.name}`}
+				Download {layout.name}
 			</Button>
-			{build.isError ? (
-				<p className="text-destructive text-sm" role="alert">
-					{compileError(build.error)}
-				</p>
-			) : null}
-			{build.isSuccess ? (
-				<p className="text-sm" role="status">
-					Saved {build.data.name}.
-				</p>
-			) : null}
+			<DownloadStatus
+				className="text-sm"
+				file={file}
+				waitingText="Building your HUD"
+			/>
 			<div className="space-y-1 text-muted-foreground text-sm">
 				{installNotes(layout).map((note) => (
 					<p key={note}>{note}</p>

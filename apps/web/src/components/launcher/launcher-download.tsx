@@ -6,6 +6,7 @@ import { DownloadIcon } from "lucide-react";
 import { useId } from "react";
 
 import { DownloadChip } from "@/components/core/download-chip";
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { formatBytes } from "@/lib/format";
 import {
 	buildLabel,
@@ -70,6 +71,7 @@ export function MainDownload({
 					<Button
 						className="h-11 bg-brand-foreground px-5 text-[15px] text-brand hover:bg-brand-foreground/85"
 						nativeButton={false}
+						onClick={fileClick({ href: picked.url })}
 						render={<a href={picked.url} />}
 					>
 						<DownloadIcon data-icon="inline-start" />
@@ -81,6 +83,10 @@ export function MainDownload({
 							picked.size
 						)}
 					</p>
+					<DownloadStatus
+						className="text-current opacity-80"
+						file={{ href: picked.url }}
+					/>
 					<BuildChecks build={picked} />
 				</>
 			) : null}
@@ -117,9 +123,17 @@ export function OtherPlatforms({
 						className="flex flex-col items-start gap-1 [&>a]:whitespace-nowrap"
 						key={build.url}
 					>
-						<DownloadChip href={build.url} newTab={false}>
+						<DownloadChip
+							href={build.url}
+							newTab={false}
+							onClick={fileClick({ href: build.url })}
+						>
 							{withSize(buildLabel(build), build.size)}
 						</DownloadChip>
+						<DownloadStatus
+							className="max-w-60 text-current opacity-80"
+							file={{ href: build.url }}
+						/>
 						<BuildChecks build={build} />
 					</li>
 				))}

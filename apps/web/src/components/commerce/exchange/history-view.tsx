@@ -16,11 +16,12 @@ import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { saveBlob } from "@/lib/file-downloads";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -61,8 +62,16 @@ export interface LedgerScope {
 /** A screen of history rows. */
 const SAMPLE_ROWS = sampleLedger(10);
 
-/** Every filtered row, newest first, up to the cap (CSV download). */
-async function collectRows(path: string, filters: HistoryFilters) {
+/**
+ * Every filtered row, newest first, up to the cap (CSV download). `onRows`
+ * hears how many came so far; the list never says how many there are.
+ */
+async function collectRows(
+	path: string,
+	filters: HistoryFilters,
+	signal: AbortSignal,
+	onRows: (count: number) => void
+) {
 	const rows: LedgerItem[] = [];
 	let cursor: string | null = null;
 	do {
@@ -73,25 +82,15 @@ async function collectRows(path: string, filters: HistoryFilters) {
 				...queryOf(filters),
 				cursor: cursor ?? undefined,
 				limit: CSV_PAGE_SIZE,
-			}
+			},
+			{ signal }
 		);
+		signal.throwIfAborted();
 		rows.push(...page.items);
+		onRows(Math.min(rows.length, CSV_MAX_ROWS));
 		cursor = page.nextCursor;
 	} while (cursor && rows.length < CSV_MAX_ROWS);
 	return { capped: Boolean(cursor), rows: rows.slice(0, CSV_MAX_ROWS) };
-}
-
-function download(text: string, name: string) {
-	const url = URL.createObjectURL(
-		new Blob([text], { type: "text/csv;charset=utf-8" })
-	);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = name;
-	document.body.append(link);
-	link.click();
-	link.remove();
-	URL.revokeObjectURL(url);
 }
 
 /** Which rows a ledger page shows: currencies, or items (`?view=items`). */
@@ -252,7 +251,9 @@ export function HistoryView({
 	const [chartCurrency, setChartCurrency] = useState<LedgerCurrency>(
 		() => filters.currency || "credits"
 	);
-	const [exporting, setExporting] = useState(false);
+	// Rows read for the CSV so far; null while none is being made.
+	const [rowsRead, setRowsRead] = useState<number | null>(null);
+	const csvStop = useRef<AbortController | null>(null);
 
 	const show = (nextView: LedgerView, next: HistoryFilters) => {
 		setView(nextView);
@@ -299,15 +300,27 @@ export function HistoryView({
 	);
 
 	const exportCsv = async () => {
-		setExporting(true);
+		if (csvStop.current) {
+			return;
+		}
+		const stop = new AbortController();
+		csvStop.current = stop;
+		setRowsRead(0);
 		try {
-			const { capped, rows } = await collectRows(scope.api, filters);
+			const { capped, rows } = await collectRows(
+				scope.api,
+				filters,
+				stop.signal,
+				setRowsRead
+			);
 			if (rows.length === 0) {
 				toast.info("There are no rows to download for these filters.");
 				return;
 			}
-			download(
-				ledgerCsv(rows, window.location.origin),
+			saveBlob(
+				new Blob([ledgerCsv(rows, window.location.origin)], {
+					type: "text/csv;charset=utf-8",
+				}),
 				csvFileName(new Date(), scope.csvName)
 			);
 			toast.success(
@@ -316,9 +329,14 @@ export function HistoryView({
 					: `Downloaded ${formatNumber(rows.length)} rows.`
 			);
 		} catch (error) {
-			toastError(error, "Couldn't build the file. Try again.");
+			if (stop.signal.aborted) {
+				toast.info("Cancelled the download.");
+			} else {
+				toastError(error, "Couldn't build the file. Try again.");
+			}
 		} finally {
-			setExporting(false);
+			csvStop.current = null;
+			setRowsRead(null);
 		}
 	};
 
@@ -328,14 +346,27 @@ export function HistoryView({
 				actions={
 					<>
 						{view === "wallet" ? (
-							<Button
-								disabled={exporting || invalidRange}
-								onClick={exportCsv}
-								variant="outline"
-							>
-								<DownloadIcon />
-								{exporting ? "Preparing file" : "Download CSV"}
-							</Button>
+							<>
+								<Button
+									disabled={rowsRead !== null || invalidRange}
+									onClick={exportCsv}
+									variant="outline"
+								>
+									<DownloadIcon />
+									{rowsRead === null
+										? "Download CSV"
+										: `Read ${formatNumber(rowsRead)} rows`}
+								</Button>
+								{rowsRead === null ? null : (
+									<Button
+										aria-label="Cancel the CSV download"
+										onClick={() => csvStop.current?.abort()}
+										variant="ghost"
+									>
+										Cancel
+									</Button>
+								)}
+							</>
 						) : null}
 						{actions}
 					</>

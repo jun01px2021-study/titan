@@ -14,10 +14,12 @@ import { Input } from "@hype/ui/components/input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { DownloadStatus, useDownload } from "@/components/core/file-download";
 import { SettingsCard } from "@/components/core/setting-controls";
 import { errorMessage } from "@/components/core/use-settings";
 import { QueryView } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
+import { downloads, isRunning } from "@/lib/file-downloads";
 import { formatDate } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
@@ -81,6 +83,11 @@ export function DataSettings() {
 	);
 }
 
+const exportFile = (link: AccountExportLink) => ({
+	href: link.url,
+	label: "titan-tf-data.json",
+});
+
 function ExportCard({ status }: { status: AccountDataStatus }) {
 	const queryClient = useQueryClient();
 	const exportData = useMutation({
@@ -92,10 +99,11 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 			}
 		},
 		onSuccess: (link) => {
-			toast.success("Your download is starting");
-			window.location.assign(link.url);
+			downloads.start(exportFile(link));
 		},
 	});
+	const file = exportData.data ? exportFile(exportData.data) : null;
+	const download = useDownload(file?.href ?? "");
 	return (
 		<SettingsCard
 			description="Download a JSON file of the data titan holds about your account: your profile, settings, inventory, trades, posts and the rest. Secrets such as keys and tokens are left out."
@@ -109,13 +117,19 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 						for {EXPORT_LINK_MINUTES} minutes and only for you.
 					</p>
 					<Button
-						disabled={exportData.isPending}
+						disabled={exportData.isPending || isRunning(download)}
 						onClick={() => exportData.mutate()}
 						size="sm"
 						variant="outline"
 					>
 						Export my data
 					</Button>
+					{file ? (
+						<DownloadStatus
+							file={file}
+							waitingText="Collecting your data into one file"
+						/>
+					) : null}
 				</div>
 			) : (
 				<SignInAgain action="export your data" />

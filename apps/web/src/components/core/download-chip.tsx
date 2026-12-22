@@ -1,6 +1,6 @@
 import { opensNewTab } from "@hype/contracts/own-site";
 import { DownloadIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 /**
  * A small download link with the download icon: the link chips of
@@ -9,23 +9,27 @@ import type { ReactNode } from "react";
  * downloads.titan.tf), `steam:` links and site paths stay in this one.
  * `download` names the saved file for a file this site serves (a spray's VMT
  * or VTF), so the browser saves it instead of showing it in the tab.
+ * `onClick` shows how the download goes (file-download.tsx).
  */
 export function DownloadChip({
 	children,
 	download,
 	href,
 	newTab = opensNewTab(href),
+	onClick,
 }: {
 	children: ReactNode;
 	download?: string;
 	href: string;
 	newTab?: boolean;
+	onClick?: (event: MouseEvent<HTMLElement>) => void;
 }) {
 	return (
 		<a
 			className="inline-flex items-center gap-1.5 rounded-md bg-tint px-2 py-1 font-medium text-xs transition-colors hover:bg-tint-strong"
 			download={download}
 			href={href}
+			onClick={onClick}
 			rel={newTab ? "noopener noreferrer" : undefined}
 			target={newTab ? "_blank" : undefined}
 		>
