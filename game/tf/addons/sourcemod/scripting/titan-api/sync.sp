@@ -342,7 +342,8 @@ static void Sync_ResetChain(const char[] steamid)
 	delete stmt;
 }
 
-static int RetryAfterSeconds(HTTPResponse response)
+/** Seconds of the answer's Retry-After header, 0 without one. breaker.sp uses it too. */
+int RetryAfterSeconds(HTTPResponse response)
 {
 	char header[16];
 	if (response.GetHeader("Retry-After", header, sizeof(header)))
