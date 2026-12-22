@@ -155,6 +155,7 @@ export function ProfileHeader({
 	const adminBadge = adminBadgeOf(data);
 	const contributorLevel = contributorLevelOf(view);
 	const donorLevel = donorLevelOf(view);
+	const who = view?.isOwner ? "You" : user.name;
 	const presence = view?.presence;
 	const face = (
 		<AuthorAvatar
@@ -287,9 +288,9 @@ export function ProfileHeader({
 						extra={
 							adminBadge || contributorLevel || donorLevel ? (
 								<span className="flex max-w-full flex-wrap gap-1.5">
-									<ProfileAdminXpChip badge={adminBadge} />
-									<ContributorLevelChip level={contributorLevel} />
-									<DonorLevelChip level={donorLevel} />
+									<ProfileAdminXpChip badge={adminBadge} who={who} />
+									<ContributorLevelChip level={contributorLevel} who={who} />
+									<DonorLevelChip level={donorLevel} who={who} />
 								</span>
 							) : null
 						}

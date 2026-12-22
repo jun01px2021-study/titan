@@ -14,9 +14,9 @@ import Link from "next/link";
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/inventory/item-tile";
-import { RebirthProfileCard } from "@/components/rebirth/rebirth-profile-card";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { contributorLevelOf } from "@/components/social/contributor-level-chip";
+import { donorLevelOf } from "@/components/social/donor-level-chip";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
 import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
@@ -109,7 +109,7 @@ const DOT: Record<Presence["state"], string> = {
 	playing: "bg-emerald-500",
 };
 
-/** Left column of the profile (status panel, badge showcase, badges in 3D, medals earned, rebirths, status, featured items); the bio sits in the header. */
+/** Left column of the profile (status panel, badge showcase, badges in 3D with the rebirths, medals earned, status, featured items); the bio sits in the header. */
 export function ProfileSidebar({
 	couple = null,
 	profile,
@@ -181,24 +181,20 @@ export function ProfileSidebar({
 			) : null}
 			<ProfileBadgesCard
 				career={user.level}
+				isOwner={profile.isOwner}
+				lifetimeLevel={profile.stats.lifetimeLevel}
 				name={user.name}
-				rebirths={user.rebirths}
+				rebirths={profile.stats.rebirths}
 				steamId={user.steamId}
 			/>
 			<ProfileMedalsCard
 				adminBadge={adminBadgeOf(profile)}
 				career={user.level}
 				contributorLevel={contributorLevelOf(profile)}
+				donorLevel={donorLevelOf(profile)}
 				isOwner={profile.isOwner}
 				name={user.name}
 				rebirths={user.rebirths}
-				steamId={user.steamId}
-			/>
-			<RebirthProfileCard
-				isOwner={profile.isOwner}
-				lifetimeLevel={profile.stats.lifetimeLevel}
-				name={user.name}
-				rebirths={profile.stats.rebirths}
 				steamId={user.steamId}
 			/>
 			<Card size="sm">

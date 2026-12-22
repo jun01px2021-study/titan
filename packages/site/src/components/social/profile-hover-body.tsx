@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -187,9 +188,19 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 				extra={
 					adminBadge || contributorLevel || donorLevel ? (
 						<span className="flex max-w-full flex-wrap gap-1.5">
-							<AdminRankBadge badge={adminBadge} variant="level" />
-							<ContributorLevelChip level={contributorLevel} />
-							<DonorLevelChip level={donorLevel} />
+							{adminBadge ? (
+								<BadgeTrigger
+									className="inline-flex max-w-full rounded-xl"
+									request={{
+										source: { badge: adminBadge, kind: "team" },
+										who: user.name,
+									}}
+								>
+									<AdminRankBadge badge={adminBadge} variant="level" />
+								</BadgeTrigger>
+							) : null}
+							<ContributorLevelChip level={contributorLevel} who={user.name} />
+							<DonorLevelChip level={donorLevel} who={user.name} />
 						</span>
 					) : null
 				}
