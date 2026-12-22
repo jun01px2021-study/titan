@@ -2,6 +2,9 @@
 # (#1433): installs the version players get on a clean Windows machine, signed
 # out, and shoots its real window with live servers, light and dark, at twice
 # the size (scripts/ci/launcher-shots.mjs). The game folder it finds is empty.
+# `desktop` adds proof pictures for launcher issues: the real window and tray
+# icon at 100% and 150% display scale on a dark and a light taskbar
+# (scripts/ci/launcher-desktop-shots.ps1), and each site page in Edge beside it.
 #
 #   gh workflow run launcher-shots.yml -f pages="home site/servers downloads"
 name: Launcher shots
@@ -15,6 +18,10 @@ on:
       size:
         description: "Window size"
         default: "1180x760"
+      desktop:
+        description: "Also the window and tray at 100% and 150%, and site pages in Edge"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +34,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: scripts/ci/launcher-shots.mjs
+          sparse-checkout: |
+            scripts/ci/launcher-shots.mjs
+            scripts/ci/launcher-desktop-shots.ps1
           sparse-checkout-cone-mode: false
       - name: Released launcher and an empty game folder
         shell: pwsh
@@ -53,6 +62,7 @@ jobs:
           SHOT_OUT: ${{ github.workspace }}\shots
           SHOT_PAGES: ${{ inputs.pages }}
           SHOT_SIZE: ${{ inputs.size }}
+          SHOT_WEB: ${{ inputs.desktop }}
         run: |
           $run = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots-run"
           Set-Location $run
@@ -81,6 +91,14 @@ jobs:
           [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
           $image.Save("$env:SHOT_OUT\screen.png")
           exit $code
+      - name: The window and tray on the real desktop
+        if: inputs.desktop
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          & "$env:GITHUB_WORKSPACE\scripts\ci\launcher-desktop-shots.ps1"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

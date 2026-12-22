@@ -2,6 +2,9 @@
 // page, light and dark, at twice the size (.github/workflows/launcher-shots.yml).
 // A titan.tf page inside the launcher is a second webview over the window's
 // page area: it is shot too (`-site`), and places.json says where it sits.
+// SHOT_WEB=true adds the same page in Edge (`-web`), to compare them.
+// `launcher-shots.mjs theme light` only switches the theme and goes home
+// (launcher-desktop-shots.ps1).
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
@@ -47,6 +50,49 @@ const main = await until("the window", () =>
 	find((url) => url.hostname === "tauri.localhost")
 );
 
+/** Rust keeps the theme: the stored one only counts until Rust has one. */
+async function show(theme, hash) {
+	await main.evaluate(
+		async ([appearance, next]) => {
+			await window.__TAURI_INTERNALS__.invoke("update_settings", {
+				patch: { appearance },
+			});
+			localStorage.setItem("theme", appearance);
+			// The picture outlives the holiday.
+			localStorage.setItem("seasonal-effects", "off");
+			location.hash = next;
+			setTimeout(() => location.reload(), 50);
+		},
+		[theme, hash]
+	);
+	await sleep(SETTLE_MS);
+	const shown = await main.evaluate(() =>
+		document.documentElement.classList.contains("dark") ? "dark" : "light"
+	);
+	if (shown !== theme) {
+		throw new Error(`the launcher is ${shown}, not ${theme}`);
+	}
+}
+
+/** The same page of titan.tf in a normal browser, as big as the launcher. */
+async function shootWeb(path, theme, file, viewport) {
+	const edge = await chromium.launch({ channel: "msedge", headless: false });
+	const context = await edge.newContext({
+		colorScheme: theme,
+		deviceScaleFactor: SCALE,
+		viewport,
+	});
+	await context.addCookies([
+		{ name: "titan_theme", url: "https://titan.tf", value: theme },
+	]);
+	const page = await context.newPage();
+	await page.goto(`https://titan.tf/${path}`);
+	await sleep(SITE_SETTLE_MS);
+	await page.screenshot({ path: `${OUT}/${file}.png` });
+	await edge.close();
+	console.log(file, viewport);
+}
+
 /** One webview's picture; the size it has in the window stays. */
 async function shoot(page, file, size) {
 	const cdp = await page.context().newCDPSession(page);
@@ -63,21 +109,18 @@ async function shoot(page, file, size) {
 	console.log(file, size);
 }
 
+const [, , mode, onlyTheme] = process.argv;
+if (mode === "theme") {
+	await show(onlyTheme, "home");
+	await browser.close();
+	process.exit(0);
+}
+
 const places = {};
 for (const theme of ["dark", "light"]) {
 	for (const name of PAGES) {
 		const file = `${name.replaceAll(/[^a-z0-9]+/giu, "-")}-${theme}`;
-		await main.evaluate(
-			([picked, hash]) => {
-				localStorage.setItem("theme", picked);
-				// The picture outlives the holiday.
-				localStorage.setItem("seasonal-effects", "off");
-				location.hash = hash;
-				location.reload();
-			},
-			[theme, name]
-		);
-		await sleep(SETTLE_MS);
+		await show(theme, name);
 		if (name.startsWith("site/")) {
 			const site = await until(name, () => find(isSite));
 			await sleep(SITE_SETTLE_MS);
@@ -92,6 +135,10 @@ for (const theme of ["dark", "light"]) {
 			places[file] = { site: size, window: shown };
 			await shoot(site, `${file}-site`, size);
 			await shoot(main, file, shown);
+			if (process.env.SHOT_WEB === "true") {
+				const path = name.slice("site/".length);
+				await shootWeb(path, theme, `${file}-web`, shown);
+			}
 		} else {
 			await shoot(main, file, { height: HEIGHT, width: WIDTH });
 		}
