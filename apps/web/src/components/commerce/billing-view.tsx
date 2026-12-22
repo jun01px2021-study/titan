@@ -20,12 +20,11 @@ import { ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PurchasesNav } from "@/components/commerce/purchases-nav";
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
-import { Credits, Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
@@ -161,7 +160,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 												<TableCell>Buy Gems</TableCell>
 												<TableCell>{date(o.date)}</TableCell>
 												<TableCell className="text-right tabular-nums">
-													<Num value={o.amount} />
+													<CurrencyAmount amount={o.amount} currency="gems" />
 												</TableCell>
 												<TableCell className="text-right">
 													<Badge>Paid</Badge>
@@ -224,10 +223,10 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 													<CopyCode code={g.code} />
 												</TableCell>
 												<TableCell>
-													<span className="inline-flex items-center gap-1">
-														<CreditsIcon className="size-3.5 scale-100" />
-														<Credits cents={g.creditsCents} /> credits
-													</span>
+													<CurrencyAmount
+														amount={g.creditsCents}
+														currency="credits"
+													/>
 												</TableCell>
 												<TableCell>{date(g.createdAt)}</TableCell>
 												<TableCell className="text-right">

@@ -4,12 +4,12 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
 import { Panel } from "./panel";
@@ -44,7 +44,12 @@ function MyOrder({
 			</p>
 			<ConfirmButton
 				confirmLabel="Cancel order"
-				description={`${formatCredits(order.held, { unit: true })} held by this order returns to your balance.`}
+				description={
+					<>
+						<CurrencyAmount amount={order.held} currency="credits" /> held by
+						this order returns to your balance.
+					</>
+				}
 				destructive
 				disabled={pending}
 				onConfirm={() => onCancel(order)}

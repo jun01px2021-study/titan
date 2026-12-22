@@ -9,7 +9,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -87,7 +87,7 @@ export function CheatCodeGrid() {
 										size="sm"
 										variant="secondary"
 									>
-										<Num value={item.price} /> gems
+										<CurrencyAmount amount={item.price} currency="gems" />
 									</Button>
 								}
 								item={item}

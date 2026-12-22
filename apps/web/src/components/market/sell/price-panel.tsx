@@ -5,8 +5,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -162,7 +162,13 @@ export function SellPricePanel({
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-brand/15 px-3 py-2.5">
 					<ConfirmButton
 						confirmLabel={`Sell now for ${formatCredits(sellNow)}`}
-						description={`${item.quality} ${plainText(item.name)} leaves your inventory and ${formatCredits(sellNow, { unit: true })} is added to your balance right away. ${feeNote}. This cannot be undone.`}
+						description={
+							<>
+								{item.quality} {plainText(item.name)} leaves your inventory and{" "}
+								<CurrencyAmount amount={sellNow} currency="credits" /> is added
+								to your balance right away. {feeNote}. This cannot be undone.
+							</>
+						}
 						disabled={pending}
 						onConfirm={() => onSellNow(sellNow)}
 						title="Sell to the waiting buyer?"

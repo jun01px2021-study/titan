@@ -13,13 +13,13 @@ import { GiftIcon, HelpCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { UserChip } from "./item-tile";
 import { RevealDialog } from "./mysterybox-dialogs";
 import { BoxArt } from "./mysterybox-pack";
@@ -133,7 +133,16 @@ export function MysteryboxGrid({
 										<ConfirmButton
 											className="flex-1"
 											confirmLabel="Buy"
-											description={`${formatCredits(box.price, { unit: true })} will be taken from your balance for ${box.itemCount} hidden ${box.itemCount === 1 ? "item" : "items"}.`}
+											description={
+												<>
+													<CurrencyAmount
+														amount={box.price}
+														currency="credits"
+													/>{" "}
+													will be taken from your balance for {box.itemCount}{" "}
+													hidden {box.itemCount === 1 ? "item" : "items"}.
+												</>
+											}
 											disabled={own || credits < box.price || buy.isPending}
 											onConfirm={() => buy.mutate(box.id)}
 											size="sm"

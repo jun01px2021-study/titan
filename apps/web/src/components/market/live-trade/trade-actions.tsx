@@ -7,7 +7,7 @@ import { CheckIcon, LockIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { describeSide } from "@/components/market/offer-summary";
+import { SideWords } from "@/components/market/side-words";
 
 import { statusLine } from "./table-view";
 import {
@@ -154,8 +154,8 @@ export function TradeActions({
 						{statusLine(trade, you, partner, now)}
 					</p>
 					<p className="truncate text-muted-foreground text-xs max-sm:hidden">
-						You give {describeSide(me)}. You get{" "}
-						{describeSide(trade.sides[them])}.
+						You give <SideWords side={me} />. You get{" "}
+						<SideWords side={trade.sides[them]} />.
 					</p>
 					{notice && folded === notice ? (
 						<button

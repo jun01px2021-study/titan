@@ -7,6 +7,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
@@ -89,14 +90,14 @@ export function ItemHero({
 							</p>
 						)}
 						<p className="mt-1.5 text-muted-foreground text-xs empty:hidden">
-							{[
-								count === null ? null : `${count} listed`,
-								item.price > 0
-									? `shop price ${formatCredits(item.price)}`
-									: null,
-							]
-								.filter(Boolean)
-								.join(", ")}
+							{count === null ? null : `${count} listed`}
+							{count !== null && item.price > 0 ? ", " : null}
+							{item.price > 0 ? (
+								<>
+									shop price{" "}
+									<CurrencyAmount amount={item.price} currency="credits" />
+								</>
+							) : null}
 						</p>
 					</div>
 					<div className="flex flex-wrap gap-2 lg:justify-end">
@@ -116,7 +117,15 @@ export function ItemHero({
 							<ConfirmButton
 								className="max-sm:flex-1"
 								confirmLabel="Sell now"
-								description={`A buyer is waiting at ${formatCredits(sellNow)}. Your ${name} leaves your inventory and ${formatCredits(sellNow, { unit: true })} is added to your balance right away. ${feeWords}.`}
+								description={
+									<>
+										A buyer is waiting at{" "}
+										<CurrencyAmount amount={sellNow} currency="credits" />. Your{" "}
+										{name} leaves your inventory and{" "}
+										<CurrencyAmount amount={sellNow} currency="credits" /> is
+										added to your balance right away. {feeWords}.
+									</>
+								}
 								disabled={pending}
 								onConfirm={onSellNow}
 								size="default"

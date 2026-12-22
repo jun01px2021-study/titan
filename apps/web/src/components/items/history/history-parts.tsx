@@ -2,7 +2,7 @@ import type { HistoryItem, HistoryPlayer } from "@hype/contracts/item-history";
 import { cn } from "@hype/ui/lib/utils";
 import { EyeOffIcon } from "lucide-react";
 import type { CSSProperties } from "react";
-import { Credits } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PlayerName } from "@/components/flair/player-name";
 import { QualityDot } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -104,9 +104,12 @@ export function Sentence({ parts }: { parts: readonly Part[] }) {
 					return <HistoryItemName item={part.item} key={key} />;
 				}
 				return (
-					<span className="font-semibold tabular-nums" key={key}>
-						<Credits cents={part.credits} unit />
-					</span>
+					<CurrencyAmount
+						amount={part.credits}
+						className="font-semibold"
+						currency="credits"
+						key={key}
+					/>
 				);
 			})}
 		</>

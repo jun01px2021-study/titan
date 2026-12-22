@@ -148,7 +148,7 @@ test("trading: accepting an offer asks for confirmation first", async ({
 	await card.getByRole("button", { name: "Accept", exact: true }).click();
 	const confirm = page.getByRole("alertdialog");
 	await expect(confirm).toContainText("You give nothing");
-	await expect(confirm).toContainText("You get $0.25 credits");
+	await expect(confirm).toContainText("You get $0.25");
 	// Backing out sends nothing.
 	await confirm.getByRole("button", { name: "Cancel" }).click();
 	await expect(confirm).toBeHidden();

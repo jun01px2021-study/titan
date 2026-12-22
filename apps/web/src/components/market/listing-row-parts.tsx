@@ -6,6 +6,7 @@ import { ArrowLeftRightIcon, PencilIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
@@ -322,7 +323,12 @@ export function DealAction({
 	return onBuy ? (
 		<ConfirmButton
 			confirmLabel="Buy now"
-			description={`${formatCredits(listing.price, { unit: true })} will be taken from your balance and the item goes to your inventory.`}
+			description={
+				<>
+					<CurrencyAmount amount={listing.price} currency="credits" /> will be
+					taken from your balance and the item goes to your inventory.
+				</>
+			}
 			disabled={pending || blocked}
 			onConfirm={() => onBuy(listing)}
 			title={`Buy ${label} from ${listing.seller.name}?`}

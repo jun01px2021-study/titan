@@ -4,8 +4,8 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
-
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { formatCredits } from "@/lib/format";
@@ -158,9 +158,13 @@ function BidderActions({
 					className="max-sm:flex-1"
 					confirmLabel="Buy now"
 					description={
-						leading
-							? `${formatCredits(buyoutCost, { unit: true })} more will be taken from your balance, on top of your held bid. The auction ends and the item is yours.`
-							: `${formatCredits(buyoutCost, { unit: true })} will be taken from your balance. The auction ends and the item is yours.`
+						<>
+							<CurrencyAmount amount={buyoutCost} currency="credits" />{" "}
+							{leading
+								? "more will be taken from your balance, on top of your held bid."
+								: "will be taken from your balance."}{" "}
+							The auction ends and the item is yours.
+						</>
 					}
 					disabled={buyoutCost > viewer.credits || pending}
 					onConfirm={onBuyout}

@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { avatarSrc } from "@/components/market/item-tile";
-import { describeSide } from "@/components/market/offer-summary";
+import { SideWords } from "@/components/market/side-words";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { countLabel } from "@/lib/format";
@@ -185,7 +185,9 @@ export function TradeSide({
 					<p className="trade-team-text font-semibold uppercase tracking-wide">
 						{mine ? "You give" : "You get"}
 					</p>
-					<p className="truncate text-muted-foreground">{describeSide(side)}</p>
+					<p className="truncate text-muted-foreground">
+						<SideWords side={side} />
+					</p>
 				</div>
 				<div className="shrink-0 text-right">
 					<p className="flex items-center justify-end gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">

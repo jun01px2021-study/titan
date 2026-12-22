@@ -16,7 +16,7 @@ import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Credits, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
@@ -295,7 +295,11 @@ export function SendDialog({
 							/>
 							{form.error(IDS.credits)}
 							<p className="text-muted-foreground text-xs tabular-nums">
-								You have <Credits cents={balance?.credits ?? 0} />
+								You have{" "}
+								<CurrencyAmount
+									amount={balance?.credits ?? 0}
+									currency="credits"
+								/>
 							</p>
 						</div>
 						<div className="space-y-1.5">
@@ -314,7 +318,8 @@ export function SendDialog({
 							/>
 							{form.error(IDS.gems)}
 							<p className="text-muted-foreground text-xs tabular-nums">
-								You have <Num value={balance?.gems ?? 0} /> gems
+								You have{" "}
+								<CurrencyAmount amount={balance?.gems ?? 0} currency="gems" />
 							</p>
 						</div>
 					</div>

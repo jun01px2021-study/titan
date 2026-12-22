@@ -5,8 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { HandshakeIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { KindMark } from "@/components/tf2/outpost/trade-kind";
 
 import { ItemImage, ItemTooltip } from "../item-tile";
@@ -19,9 +18,11 @@ const CHIP =
 export function CreditsChip({ cents }: { cents: number }) {
 	return (
 		<span className={CHIP}>
-			<CreditsIcon className="size-4" />
-			<Credits cents={cents} />
-			<span className="sr-only"> credits</span>
+			<CurrencyAmount
+				amount={cents}
+				currency="credits"
+				iconClassName="size-4"
+			/>
 		</span>
 	);
 }
@@ -29,8 +30,7 @@ export function CreditsChip({ cents }: { cents: number }) {
 export function GemsChip({ gems }: { gems: number }) {
 	return (
 		<span className={CHIP}>
-			<GemsIcon className="size-4" />
-			<Num value={gems} /> {gems === 1 ? "gem" : "gems"}
+			<CurrencyAmount amount={gems} currency="gems" iconClassName="size-4" />
 		</span>
 	);
 }

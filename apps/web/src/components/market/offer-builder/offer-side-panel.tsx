@@ -4,8 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { XIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 
 import { ItemImage, ItemTooltip, UserChip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
@@ -21,7 +20,7 @@ function CurrencyChip({
 }) {
 	return (
 		<button
-			className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs hover:bg-muted"
+			className="inline-flex h-10 items-center rounded-md border px-2 text-xs hover:bg-muted"
 			onClick={onRemove}
 			title="Remove"
 			type="button"
@@ -82,14 +81,20 @@ export function OfferSidePanel({
 			>
 				{credits ? (
 					<CurrencyChip onRemove={onClearCredits}>
-						<CreditsIcon className="size-3.5" />
-						<Credits cents={Math.round(Number(side.credits) * 100)} />
+						<CurrencyAmount
+							amount={Math.round(Number(side.credits) * 100)}
+							currency="credits"
+							iconClassName="size-3.5"
+						/>
 					</CurrencyChip>
 				) : null}
 				{gems ? (
 					<CurrencyChip onRemove={onClearGems}>
-						<GemsIcon className="size-3.5" />
-						<Num value={Number(side.gems)} /> Gems
+						<CurrencyAmount
+							amount={Number(side.gems)}
+							currency="gems"
+							iconClassName="size-3.5"
+						/>
 					</CurrencyChip>
 				) : null}
 				{entries.map((e, i) => (

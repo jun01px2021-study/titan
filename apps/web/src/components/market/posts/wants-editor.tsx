@@ -44,7 +44,7 @@ export function AmountField({
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
-	hint?: string;
+	hint?: ReactNode;
 	gems?: boolean;
 	invalid?: { "aria-describedby"?: string; "aria-invalid"?: true };
 	error?: ReactNode;

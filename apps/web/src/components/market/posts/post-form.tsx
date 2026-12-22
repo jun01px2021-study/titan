@@ -21,11 +21,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useId, useMemo, useState } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatCredits, formatNumber } from "@/lib/format";
 
 import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
@@ -216,9 +216,18 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 					<AmountField
 						error={form.error(ids.hasCredits)}
 						hint={
-							balances
-								? `Optional. You have ${formatCredits(balances.credits)}.`
-								: "Optional."
+							balances ? (
+								<>
+									Optional. You have{" "}
+									<CurrencyAmount
+										amount={balances.credits}
+										currency="credits"
+									/>
+									.
+								</>
+							) : (
+								"Optional."
+							)
 						}
 						id={ids.hasCredits}
 						invalid={form.invalid(ids.hasCredits)}
@@ -234,9 +243,14 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 						error={form.error(ids.hasGems)}
 						gems
 						hint={
-							balances
-								? `Optional. You have ${formatNumber(balances.gems)} gems.`
-								: "Optional."
+							balances ? (
+								<>
+									Optional. You have{" "}
+									<CurrencyAmount amount={balances.gems} currency="gems" />.
+								</>
+							) : (
+								"Optional."
+							)
 						}
 						id={ids.hasGems}
 						invalid={form.invalid(ids.hasGems)}

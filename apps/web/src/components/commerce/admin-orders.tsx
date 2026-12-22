@@ -21,7 +21,7 @@ import { ShieldIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { avatarAt, smallAvatar } from "@/lib/avatar";
@@ -237,8 +237,8 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 									{shown.user.steamId}
 								</p>
 							</div>
-							<p className="font-mono text-sm">
-								<Num value={shown.user.gems} /> gems
+							<p className="text-sm">
+								<CurrencyAmount amount={shown.user.gems} currency="gems" />
 							</p>
 							{shown.user.tradeUrl ? (
 								<Button

@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { MiniItem, UserChip } from "@/components/market/item-tile";
 import { describeSide } from "@/components/market/offer-summary";
+import { SideWords } from "@/components/market/side-words";
 import type { OfferSide, TradeOffer } from "@/components/market/types";
 import {
 	MARKET_KEY,
@@ -85,7 +86,9 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 					</span>
 					<UserChip user={other.user} />
 				</div>
-				<p className="font-medium text-sm">{what}</p>
+				<p className="font-medium text-sm">
+					<SideWords side={offer.sender} />
+				</p>
 				{offer.sender.items.length > 0 ? (
 					<div className="flex flex-wrap gap-1">
 						{offer.sender.items.slice(0, 8).map((entry) => (
@@ -107,7 +110,13 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 					<>
 						<ConfirmButton
 							confirmLabel="Accept gift"
-							description={`You receive ${what}. Nothing leaves your account. It arrives right away and cannot be sent back from here.`}
+							description={
+								<>
+									You receive <SideWords side={offer.sender} />. Nothing leaves
+									your account. It arrives right away and cannot be sent back
+									from here.
+								</>
+							}
 							disabled={action.isPending}
 							onConfirm={() => action.mutate("accept")}
 							title={`Accept the gift from ${other.user.name}?`}
