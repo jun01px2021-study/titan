@@ -103,8 +103,7 @@ function OpenTrades({
 			TYPING_PAUSE_MS
 		);
 	};
-	const searching =
-		address.item !== "" || (kind === "tf2" && hasLook(address));
+	const searching = address.item !== "" || (kind === "tf2" && hasLook(address));
 	const clear = (
 		<Button
 			onClick={() => {

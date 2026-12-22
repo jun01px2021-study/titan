@@ -187,7 +187,11 @@ function readAllEffects(
 ) {
 	const names = readEffects(files);
 	if (!unusuals) {
-		return { kindOf: effectKind, named: namedEffects(names, effectKind), names };
+		return {
+			kindOf: effectKind,
+			named: namedEffects(names, effectKind),
+			names,
+		};
 	}
 	const real = readUnusuals(unusuals);
 	const kindOf = (id: number) => real.get(id)?.kind ?? effectKind(id);
@@ -242,11 +246,11 @@ export function buildCatalog(files: CatalogFiles): Catalog {
 	/** The older skin on the copy of its weapon this catalog has. */
 	function legacySkin(defindex: number): LegacySkin | undefined {
 		const legacy = skins.legacy(defindex);
-		const weapon =
-			legacy &&
-			[legacy.weapon, ...sameWeapon(legacy.weapon)].find((known) =>
-				items.has(known)
-			);
+		if (!legacy) {
+			return;
+		}
+		const copies = [legacy.weapon, ...sameWeapon(legacy.weapon)];
+		const weapon = copies.find((known) => items.has(known));
 		return weapon === undefined ? undefined : { ...legacy, weapon };
 	}
 

@@ -35,8 +35,7 @@ function normalLook(catalog: Catalog, spec: ItemSpec): ItemSpec {
 		};
 	}
 	const [only, more] =
-		spec.skin === undefined &&
-		catalog.item(spec.defindex)?.kind === "warpaint"
+		spec.skin === undefined && catalog.item(spec.defindex)?.kind === "warpaint"
 			? (catalog.skins(spec.defindex) ?? [])
 			: [];
 	return only && !more ? { ...spec, skin: only.id } : spec;
@@ -83,10 +82,7 @@ function effectProblem(
 	// TF2 gives effects to skinned weapons only.
 	const neverSkinned =
 		SKINNED_KINDS.has(item.kind) && catalog.skins(item.defindex)?.length === 0;
-	if (
-		neverSkinned ||
-		catalog.effectKind(effect) !== effectKindOf(item.kind)
-	) {
+	if (neverSkinned || catalog.effectKind(effect) !== effectKindOf(item.kind)) {
 		return `${item.name} cannot have ${name}`;
 	}
 	return canHaveEffect(item.kind, quality)

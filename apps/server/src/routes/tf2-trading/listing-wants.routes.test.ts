@@ -20,8 +20,8 @@ import {
 	postListing,
 	postPath,
 	registerOutpostSuite,
-	SKIN,
 	type SessionUser,
+	SKIN,
 	scattergun,
 } from "./testing/kit";
 
@@ -49,7 +49,7 @@ const wanting = (owner: SessionUser, ...wants: unknown[]): Promise<Listing> =>
 const NEW_NIGHT_OWL = {
 	defindex: DEFINDEX.scattergun,
 	skin: SKIN.nightOwl,
-	wear: 1,
+	wear: 1 as const,
 };
 
 const item = (spec: Record<string, unknown>) => ({ kind: "item", spec });
@@ -140,9 +140,16 @@ describe("a wanted item", () => {
 	});
 
 	test("400 for a skin, wear or effect the item does not have", async () => {
-		const owner = await makeUser();
-		const assetId = nextAssetId();
-		board.setBackpack(owner.steamId, [scattergun(assetId)]);
+		// A trader each: more wants than new listings one may post an hour.
+		const refused = async (spec: Record<string, unknown>) => {
+			const owner = await makeUser();
+			const assetId = nextAssetId();
+			board.setBackpack(owner.steamId, [scattergun(assetId)]);
+			const res = await call("POST", "/listings", owner, {
+				body: listingInput(owner, [assetId], { wants: [item(spec)] }),
+			});
+			await expectError(res, 400, "VALIDATION_ERROR");
+		};
 		for (const spec of [
 			{ defindex: DEFINDEX.teamCaptain, effect: EFFECT.hot },
 			{ defindex: DEFINDEX.scattergun, effect: EFFECT.burningFlames },
@@ -158,12 +165,7 @@ describe("a wanted item", () => {
 			{ defindex: DEFINDEX.scattergun, wear: 6 },
 		]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one request after another
-			const res = await call("POST", "/listings", owner, {
-				body: listingInput(owner, [assetId], {
-					wants: [{ kind: "item", spec }],
-				}),
-			});
-			await expectError(res, 400, "VALIDATION_ERROR");
+			await refused(spec);
 		}
 	});
 });

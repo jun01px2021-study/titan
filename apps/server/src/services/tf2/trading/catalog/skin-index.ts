@@ -41,10 +41,9 @@ function runs(words: readonly string[]): { rest: string; run: string }[] {
 		.flatMap((_, start) =>
 			words.slice(start).map((_word, more) => ({
 				count: more + 1,
-				rest: [
-					...words.slice(0, start),
-					...words.slice(start + more + 1),
-				].join(" "),
+				rest: [...words.slice(0, start), ...words.slice(start + more + 1)].join(
+					" "
+				),
 				run: words.slice(start, start + more + 1).join(" "),
 			}))
 		)

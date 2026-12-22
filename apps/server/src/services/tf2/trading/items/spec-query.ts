@@ -37,9 +37,11 @@ export interface ItemSearch {
 }
 
 /** Attributes a search can name several values of, by the list they are in. */
-const SEVERAL: Partial<
-	Record<SpecAttribute, "effects" | "skins" | "wears">
-> = { effect: "effects", skin: "skins", wear: "wears" };
+const SEVERAL: Partial<Record<SpecAttribute, "effects" | "skins" | "wears">> = {
+	effect: "effects",
+	skin: "skins",
+	wear: "wears",
+};
 
 /** The item filter fields of a browse query, without paging and the like. */
 export function pickItemFilter(query: ItemFilter): ItemFilter {

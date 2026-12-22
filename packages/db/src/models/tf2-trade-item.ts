@@ -37,14 +37,18 @@ const itemSpecSchema = new Schema<ItemSpec>(
 
 const describedItemFields = {
 	classes: [{ enum: TF2_CLASSES, type: String }],
-	iconUrl: { required: true, type: String },
+	/** Empty while the item has no picture: `required` would refuse that. */
+	iconUrl: { default: "", type: String },
 	name: { required: true, type: String },
 	spec: { required: true, type: itemSpecSchema },
 };
 
-export const describedItemSchema = new Schema<DescribedItem>(describedItemFields, {
-	_id: false,
-});
+export const describedItemSchema = new Schema<DescribedItem>(
+	describedItemFields,
+	{
+		_id: false,
+	}
+);
 
 export const ownedItemSchema = new Schema<OwnedItem>(
 	{

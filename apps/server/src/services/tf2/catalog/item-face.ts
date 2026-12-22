@@ -25,9 +25,7 @@ export function itemFace(
 	const skin =
 		spec.skin === undefined
 			? undefined
-			: catalog
-					.skins(item.defindex)
-					?.find((choice) => choice.id === spec.skin);
+			: catalog.skins(item.defindex)?.find((choice) => choice.id === spec.skin);
 	return {
 		iconUrl: skin?.picture ?? item.iconUrl,
 		name: specDisplayName(

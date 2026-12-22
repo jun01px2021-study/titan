@@ -9,6 +9,8 @@ import {
 	writeOutpost,
 } from "./outpost-address";
 
+const SKIN_OR_WEAR = /itemSkin|itemWear/;
+
 const SEARCH: OutpostAddress = {
 	...OUTPOST_HOME,
 	effect: 701,
@@ -30,7 +32,7 @@ describe("the Outpost's link", () => {
 	test("a cleared filter leaves the link", () => {
 		const query = writeOutpost(SEARCH);
 		const cleared = { ...SEARCH, skin: null, wear: null };
-		expect(writeOutpost(cleared, query)).not.toMatch(/itemSkin|itemWear/);
+		expect(writeOutpost(cleared, query)).not.toMatch(SKIN_OR_WEAR);
 	});
 
 	test("a skin or wear that can't be one means any", () => {

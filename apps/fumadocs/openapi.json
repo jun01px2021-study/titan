@@ -120401,7 +120401,9 @@
 															"elevatedStrange": {"type":"boolean"},
 															"festivized": {"type":"boolean"},
 															"killstreak": {"type":"number","enum":[0,1,2,3]},
-															"paint": {"type":"integer","minimum":1,"maximum":16777215}
+															"paint": {"type":"integer","minimum":1,"maximum":16777215},
+															"skin": {"type":"integer","minimum":0,"maximum":1000000},
+															"wear": {"type":"number","enum":[1,2,3,4,5]}
 														},
 														"required": ["defindex"],
 														"additionalProperties": false
@@ -120645,7 +120647,9 @@
 																								"elevatedStrange": {"type":"boolean"},
 																								"festivized": {"type":"boolean"},
 																								"killstreak": {"type":"number","enum":[0,1,2,3]},
-																								"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																								"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																								"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																								"wear": {"type":"number","enum":[1,2,3,4,5]}
 																							},
 																							"required": ["defindex"],
 																							"additionalProperties": false
@@ -120715,7 +120719,9 @@
 																												"elevatedStrange": {"type":"boolean"},
 																												"festivized": {"type":"boolean"},
 																												"killstreak": {"type":"number","enum":[0,1,2,3]},
-																												"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																												"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																												"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																												"wear": {"type":"number","enum":[1,2,3,4,5]}
 																											},
 																											"required": ["defindex"],
 																											"additionalProperties": false
@@ -120853,7 +120859,9 @@
 																							"elevatedStrange": {"type":"boolean"},
 																							"festivized": {"type":"boolean"},
 																							"killstreak": {"type":"number","enum":[0,1,2,3]},
-																							"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																							"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																							"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																							"wear": {"type":"number","enum":[1,2,3,4,5]}
 																						},
 																						"required": ["defindex"],
 																						"additionalProperties": false
@@ -121187,7 +121195,9 @@
 																	"elevatedStrange": {"type":"boolean"},
 																	"festivized": {"type":"boolean"},
 																	"killstreak": {"type":"number","enum":[0,1,2,3]},
-																	"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																	"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
 																},
 																"required": ["defindex"],
 																"additionalProperties": false
@@ -121309,6 +121319,13 @@
 						"required": false,
 						"schema": {"type":"integer","minimum":1,"maximum":16777215}
 					},
+					{
+						"in": "query",
+						"name": "skin",
+						"required": false,
+						"schema": {"type":"integer","minimum":0,"maximum":1000000}
+					},
+					{"in":"query","name":"wear","required":false,"schema":{"type":"number","enum":[1,2,3,4,5]}},
 					{
 						"in": "query",
 						"name": "class",
@@ -121456,7 +121473,9 @@
 																	"elevatedStrange": {"type":"boolean"},
 																	"festivized": {"type":"boolean"},
 																	"killstreak": {"type":"number","enum":[0,1,2,3]},
-																	"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																	"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
 																},
 																"required": ["defindex"],
 																"additionalProperties": false
@@ -121579,7 +121598,9 @@
 																"elevatedStrange": {"type":"boolean"},
 																"festivized": {"type":"boolean"},
 																"killstreak": {"type":"number","enum":[0,1,2,3]},
-																"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																"wear": {"type":"number","enum":[1,2,3,4,5]}
 															},
 															"required": ["defindex"],
 															"additionalProperties": false
@@ -121750,7 +121771,9 @@
 													"elevatedStrange": {"type":"boolean"},
 													"festivized": {"type":"boolean"},
 													"killstreak": {"type":"number","enum":[0,1,2,3]},
-													"paint": {"type":"integer","minimum":1,"maximum":16777215}
+													"paint": {"type":"integer","minimum":1,"maximum":16777215},
+													"skin": {"type":"integer","minimum":0,"maximum":1000000},
+													"wear": {"type":"number","enum":[1,2,3,4,5]}
 												},
 												"required": ["defindex"],
 												"additionalProperties": false
@@ -121970,7 +121993,9 @@
 														"elevatedStrange": {"type":"boolean"},
 														"festivized": {"type":"boolean"},
 														"killstreak": {"type":"number","enum":[0,1,2,3]},
-														"paint": {"type":"integer","minimum":1,"maximum":16777215}
+														"paint": {"type":"integer","minimum":1,"maximum":16777215},
+														"skin": {"type":"integer","minimum":0,"maximum":1000000},
+														"wear": {"type":"number","enum":[1,2,3,4,5]}
 													},
 													"required": ["defindex"],
 													"additionalProperties": false
@@ -122127,7 +122152,9 @@
 														"elevatedStrange": {"type":"boolean"},
 														"festivized": {"type":"boolean"},
 														"killstreak": {"type":"number","enum":[0,1,2,3]},
-														"paint": {"type":"integer","minimum":1,"maximum":16777215}
+														"paint": {"type":"integer","minimum":1,"maximum":16777215},
+														"skin": {"type":"integer","minimum":0,"maximum":1000000},
+														"wear": {"type":"number","enum":[1,2,3,4,5]}
 													},
 													"required": ["defindex"],
 													"additionalProperties": false
@@ -122565,7 +122592,9 @@
 														"elevatedStrange": {"type":"boolean"},
 														"festivized": {"type":"boolean"},
 														"killstreak": {"type":"number","enum":[0,1,2,3]},
-														"paint": {"type":"integer","minimum":1,"maximum":16777215}
+														"paint": {"type":"integer","minimum":1,"maximum":16777215},
+														"skin": {"type":"integer","minimum":0,"maximum":1000000},
+														"wear": {"type":"number","enum":[1,2,3,4,5]}
 													},
 													"required": ["defindex"],
 													"additionalProperties": false
@@ -123062,7 +123091,9 @@
 															"elevatedStrange": {"type":"boolean"},
 															"festivized": {"type":"boolean"},
 															"killstreak": {"type":"number","enum":[0,1,2,3]},
-															"paint": {"type":"integer","minimum":1,"maximum":16777215}
+															"paint": {"type":"integer","minimum":1,"maximum":16777215},
+															"skin": {"type":"integer","minimum":0,"maximum":1000000},
+															"wear": {"type":"number","enum":[1,2,3,4,5]}
 														},
 														"required": ["defindex"],
 														"additionalProperties": false
@@ -123347,7 +123378,9 @@
 																	"elevatedStrange": {"type":"boolean"},
 																	"festivized": {"type":"boolean"},
 																	"killstreak": {"type":"number","enum":[0,1,2,3]},
-																	"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																	"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
 																},
 																"required": ["defindex"],
 																"additionalProperties": false
@@ -123472,7 +123505,9 @@
 																	"elevatedStrange": {"type":"boolean"},
 																	"festivized": {"type":"boolean"},
 																	"killstreak": {"type":"number","enum":[0,1,2,3]},
-																	"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																	"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
 																},
 																"required": ["defindex"],
 																"additionalProperties": false
@@ -123592,7 +123627,14 @@
 						"name": "paint",
 						"required": false,
 						"schema": {"type":"integer","minimum":1,"maximum":16777215}
-					}
+					},
+					{
+						"in": "query",
+						"name": "skin",
+						"required": false,
+						"schema": {"type":"integer","minimum":0,"maximum":1000000}
+					},
+					{"in":"query","name":"wear","required":false,"schema":{"type":"number","enum":[1,2,3,4,5]}}
 				]
 			}
 		},
@@ -123691,7 +123733,9 @@
 																	"elevatedStrange": {"type":"boolean"},
 																	"festivized": {"type":"boolean"},
 																	"killstreak": {"type":"number","enum":[0,1,2,3]},
-																	"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																	"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
 																},
 																"required": ["defindex"],
 																"additionalProperties": false
@@ -124129,7 +124173,10 @@
 											},
 											"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 											"iconUrl": {"type":"string"},
-											"kind": {"type":"string","enum":["weapon","cosmetic","key","metal","crate","tool"]},
+											"kind": {
+												"type": "string",
+												"enum": ["weapon","cosmetic","taunt","warpaint","key","metal","crate","tool"]
+											},
 											"name": {"type":"string"},
 											"slot": {
 												"anyOf": [
@@ -124184,7 +124231,7 @@
 						"in": "query",
 						"name": "kind",
 						"required": false,
-						"schema": {"type":"string","enum":["weapon","cosmetic","key","metal","crate","tool"]}
+						"schema": {"type":"string","enum":["weapon","cosmetic","taunt","warpaint","key","metal","crate","tool"]}
 					},
 					{
 						"in": "query",
@@ -124226,7 +124273,10 @@
 										},
 										"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 										"iconUrl": {"type":"string"},
-										"kind": {"type":"string","enum":["weapon","cosmetic","key","metal","crate","tool"]},
+										"kind": {
+											"type": "string",
+											"enum": ["weapon","cosmetic","taunt","warpaint","key","metal","crate","tool"]
+										},
 										"name": {"type":"string"},
 										"slot": {
 											"anyOf": [
@@ -124478,7 +124528,9 @@
 																		"elevatedStrange": {"type":"boolean"},
 																		"festivized": {"type":"boolean"},
 																		"killstreak": {"type":"number","enum":[0,1,2,3]},
-																		"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																		"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex"],
 																	"additionalProperties": false
@@ -124538,7 +124590,9 @@
 																						"elevatedStrange": {"type":"boolean"},
 																						"festivized": {"type":"boolean"},
 																						"killstreak": {"type":"number","enum":[0,1,2,3]},
-																						"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																						"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																						"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																						"wear": {"type":"number","enum":[1,2,3,4,5]}
 																					},
 																					"required": ["defindex"],
 																					"additionalProperties": false
@@ -124666,6 +124720,13 @@
 						"required": false,
 						"schema": {"type":"integer","minimum":1,"maximum":16777215}
 					},
+					{
+						"in": "query",
+						"name": "skin",
+						"required": false,
+						"schema": {"type":"integer","minimum":0,"maximum":1000000}
+					},
+					{"in":"query","name":"wear","required":false,"schema":{"type":"number","enum":[1,2,3,4,5]}},
 					{
 						"in": "query",
 						"name": "class",
@@ -124808,7 +124869,9 @@
 															"elevatedStrange": {"type":"boolean"},
 															"festivized": {"type":"boolean"},
 															"killstreak": {"type":"number","enum":[0,1,2,3]},
-															"paint": {"type":"integer","minimum":1,"maximum":16777215}
+															"paint": {"type":"integer","minimum":1,"maximum":16777215},
+															"skin": {"type":"integer","minimum":0,"maximum":1000000},
+															"wear": {"type":"number","enum":[1,2,3,4,5]}
 														},
 														"required": ["defindex"],
 														"additionalProperties": false
@@ -124868,7 +124931,9 @@
 																			"elevatedStrange": {"type":"boolean"},
 																			"festivized": {"type":"boolean"},
 																			"killstreak": {"type":"number","enum":[0,1,2,3]},
-																			"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																			"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																			"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																			"wear": {"type":"number","enum":[1,2,3,4,5]}
 																		},
 																		"required": ["defindex"],
 																		"additionalProperties": false
@@ -125061,7 +125126,9 @@
 																"elevatedStrange": {"type":"boolean"},
 																"festivized": {"type":"boolean"},
 																"killstreak": {"type":"number","enum":[0,1,2,3]},
-																"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																"wear": {"type":"number","enum":[1,2,3,4,5]}
 															},
 															"required": ["defindex"],
 															"additionalProperties": false
@@ -125256,7 +125323,9 @@
 															"elevatedStrange": {"type":"boolean"},
 															"festivized": {"type":"boolean"},
 															"killstreak": {"type":"number","enum":[0,1,2,3]},
-															"paint": {"type":"integer","minimum":1,"maximum":16777215}
+															"paint": {"type":"integer","minimum":1,"maximum":16777215},
+															"skin": {"type":"integer","minimum":0,"maximum":1000000},
+															"wear": {"type":"number","enum":[1,2,3,4,5]}
 														},
 														"required": ["defindex"],
 														"additionalProperties": false
@@ -125316,7 +125385,9 @@
 																			"elevatedStrange": {"type":"boolean"},
 																			"festivized": {"type":"boolean"},
 																			"killstreak": {"type":"number","enum":[0,1,2,3]},
-																			"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																			"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																			"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																			"wear": {"type":"number","enum":[1,2,3,4,5]}
 																		},
 																		"required": ["defindex"],
 																		"additionalProperties": false
@@ -125479,7 +125550,9 @@
 															"elevatedStrange": {"type":"boolean"},
 															"festivized": {"type":"boolean"},
 															"killstreak": {"type":"number","enum":[0,1,2,3]},
-															"paint": {"type":"integer","minimum":1,"maximum":16777215}
+															"paint": {"type":"integer","minimum":1,"maximum":16777215},
+															"skin": {"type":"integer","minimum":0,"maximum":1000000},
+															"wear": {"type":"number","enum":[1,2,3,4,5]}
 														},
 														"required": ["defindex"],
 														"additionalProperties": false
@@ -125539,7 +125612,9 @@
 																			"elevatedStrange": {"type":"boolean"},
 																			"festivized": {"type":"boolean"},
 																			"killstreak": {"type":"number","enum":[0,1,2,3]},
-																			"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																			"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																			"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																			"wear": {"type":"number","enum":[1,2,3,4,5]}
 																		},
 																		"required": ["defindex"],
 																		"additionalProperties": false
@@ -125733,7 +125808,9 @@
 																"elevatedStrange": {"type":"boolean"},
 																"festivized": {"type":"boolean"},
 																"killstreak": {"type":"number","enum":[0,1,2,3]},
-																"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																"wear": {"type":"number","enum":[1,2,3,4,5]}
 															},
 															"required": ["defindex"],
 															"additionalProperties": false
@@ -126040,7 +126117,9 @@
 															"elevatedStrange": {"type":"boolean"},
 															"festivized": {"type":"boolean"},
 															"killstreak": {"type":"number","enum":[0,1,2,3]},
-															"paint": {"type":"integer","minimum":1,"maximum":16777215}
+															"paint": {"type":"integer","minimum":1,"maximum":16777215},
+															"skin": {"type":"integer","minimum":0,"maximum":1000000},
+															"wear": {"type":"number","enum":[1,2,3,4,5]}
 														},
 														"required": ["defindex"],
 														"additionalProperties": false
@@ -126100,7 +126179,9 @@
 																			"elevatedStrange": {"type":"boolean"},
 																			"festivized": {"type":"boolean"},
 																			"killstreak": {"type":"number","enum":[0,1,2,3]},
-																			"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																			"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																			"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																			"wear": {"type":"number","enum":[1,2,3,4,5]}
 																		},
 																		"required": ["defindex"],
 																		"additionalProperties": false
@@ -126726,7 +126807,9 @@
 																		"elevatedStrange": {"type":"boolean"},
 																		"festivized": {"type":"boolean"},
 																		"killstreak": {"type":"number","enum":[0,1,2,3]},
-																		"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																		"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex"],
 																	"additionalProperties": false
@@ -126786,7 +126869,9 @@
 																						"elevatedStrange": {"type":"boolean"},
 																						"festivized": {"type":"boolean"},
 																						"killstreak": {"type":"number","enum":[0,1,2,3]},
-																						"paint": {"type":"integer","minimum":1,"maximum":16777215}
+																						"paint": {"type":"integer","minimum":1,"maximum":16777215},
+																						"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																						"wear": {"type":"number","enum":[1,2,3,4,5]}
 																					},
 																					"required": ["defindex"],
 																					"additionalProperties": false

@@ -127,8 +127,7 @@ function skinOf(
 		return {};
 	}
 	const skin =
-		known ??
-		skinSchema.safeParse(attributeValue(item, ATTRIBUTE.skin)).data;
+		known ?? skinSchema.safeParse(attributeValue(item, ATTRIBUTE.skin)).data;
 	if (skin === undefined) {
 		return {};
 	}

@@ -53,7 +53,6 @@ function readSkin(catalog: Catalog, q: string): Words | undefined {
 			return { defindexes, skins };
 		}
 	}
-	return;
 }
 
 /**
