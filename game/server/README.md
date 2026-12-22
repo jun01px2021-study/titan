@@ -403,7 +403,7 @@ The set on the public x1000 server:
 ```
 unrestricted_fov umc-core umc-nominate umc-rockthevote umc-endvote umc-endvote-warnings
 umc-echonextmap umc-mapcommands umc-timelimits umc-votecommand umc-adminmenu killstreak sheens
-footprints pets_tf2 gravestones engipads EdictLimiter extendmap votemute voicepitch spec
+footprints pets_tf2 engipads EdictLimiter extendmap votemute voicepitch spec
 list_disconnections adminsmite tf2spafixer tf_botclassfix GiveBotsMoreCosmetics workshopbrowserstrip
 setspawn SetSpell GiveItem
 ```
@@ -447,11 +447,11 @@ list: the mode configs load them and `unload_gamemodes.cfg` unloads them.
 The public MvM server also loads the set of the old MvM and Machine Attacks servers (titantf/titan#593):
 
 ```
-fc customvotes gamevoting gravestones overflow mvm_norefunds dynamictargeting default-dance smugdance
+fc customvotes gamevoting overflow mvm_norefunds dynamictargeting default-dance smugdance
 tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
 ```
 
-`fc` is the bunny hop. titan-players keeps the AFK state (`idlesystem` plus `!afk`) that the other titan plugins read;
+`fc` is the bunny hop. The old `gravestones` plugin is off on every server: `titan-hud` has its own Gravestone Messages (titantf/titan#255). Its file stays in `plugins/disabled/`; never load both, or players see two gravestones. titan-players keeps the AFK state (`idlesystem` plus `!afk`) that the other titan plugins read;
 without `idlesystem` only `!afk` makes a player AFK. The Machine Attacks map configs load `ma-weapon-bans` (titantf/Machine-Attacks) from `plugins/disabled/`. `default-dance`
 and `smugdance` are built from this repo (below); setup-addons.sh puts their models and music into `tf/` too.
 Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
