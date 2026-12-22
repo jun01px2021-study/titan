@@ -36,7 +36,8 @@
 // stall: staff alert when robots stop spawning in an active wave or the wave
 // stays at 0 with humans on (admin.log mvmStalled, #411).
 // cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given
-// by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327).
+// by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). inspect-cash: the real cash of the player
+// you inspect, in chat (#1327).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
 // charge-pure, charge-look, charge-boost, charge-chaos and charge-storm (Overclocked, gold
 // Australium and purple Cursed robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
@@ -96,6 +97,7 @@
 #include "titan-mvm/stall.sp"
 #include "titan-mvm/cash.sp"
 #include "titan-mvm/cash-keep.sp"
+#include "titan-mvm/inspect-cash.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
 #include "titan-mvm/charge-look.sp"
@@ -256,6 +258,7 @@ public void OnClientDisconnect(int client)
 	Last_OnDisconnect(client);
 	Walls_OnDisconnect(client);
 	Mods_OnDisconnect(client);
+	InspectCash_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 
@@ -263,10 +266,15 @@ public void OnClientDisconnect(int client)
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {
 	char section[32];
-	if (kv.GetSectionName(section, sizeof(section)) && strncmp(section, "MVM_", 4, false) == 0)
+	if (!kv.GetSectionName(section, sizeof(section)))
+	{
+		return Plugin_Continue;
+	}
+	if (strncmp(section, "MVM_", 4, false) == 0)
 	{
 		TitanAfk_Touch(client);
 	}
+	InspectCash_OnCommand(client, section);
 	return Plugin_Continue;
 }
 
