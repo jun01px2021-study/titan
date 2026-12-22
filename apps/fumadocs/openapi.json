@@ -84566,7 +84566,7 @@
 					}
 				},
 				"tags": ["partner"],
-				"summary": "titan staff for a partner server",
+				"summary": "Titan staff for a partner server",
 				"description": "Called by the titan-partner SourceMod plugin only (titantf/titan#57). Signed like `POST /xp-reports`, with the empty string as the payload. Answers Titan's staff with the SourceMod flags they hold on Titan's own servers (grants for every server only, never `z`), for the plugin to make them admins. `enabled` is false and the list empty until Titan staff turn `titanStaff` on for the partner server. An unknown or revoked key or a bad signature is answered 401.",
 				"security": [],
 				"x-required-role": "partner-server"
@@ -101966,6 +101966,1033 @@
 				},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/mission-pools": {
+			"get": {
+				"operationId": "get_api_servers_admin_mission_pools",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {"type":"string"},
+													"entryCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"forAll": {"type":"boolean"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"onCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"serverIds": {"type":"array","items":{"type":"string"}},
+													"templateIds": {"type":"array","items":{"type":"string"}},
+													"updatedAt": {"type":["string","null"]}
+												},
+												"required": [
+													"description",
+													"entryCount",
+													"forAll",
+													"id",
+													"name",
+													"onCount",
+													"revision",
+													"serverIds",
+													"templateIds",
+													"updatedAt"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Mission pools and where they play",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_mission_pools",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"entryCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"forAll": {"type":"boolean"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"onCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"updatedAt": {"type":["string","null"]},
+										"entries": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {"type":"string"},
+													"mission": {"type":"string"},
+													"on": {"type":"boolean"},
+													"weight": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["map","mission","on","weight"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"entryCount",
+										"forAll",
+										"id",
+										"name",
+										"onCount",
+										"revision",
+										"serverIds",
+										"templateIds",
+										"updatedAt",
+										"entries"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MISSION_POOL_NAME_TAKEN`: Another mission pool has this name (case is ignored)",
+						"x-error-codes": ["MISSION_POOL_NAME_TAKEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Create a mission pool",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"type":"string","maxLength":300},
+									"entries": {
+										"default": [],
+										"maxItems": 3000,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"map": {"type":"string","minLength":1,"maxLength":63},
+												"mission": {"type":"string","minLength":1,"maxLength":63},
+												"on": {"type":"boolean"},
+												"weight": {"default":1,"type":"integer","minimum":1,"maximum":10}
+											},
+											"required": ["map","mission","on"]
+										}
+									},
+									"name": {"type":"string","maxLength":60}
+								},
+								"required": ["name"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/mission-pools/{id}": {
+			"delete": {
+				"operationId": "delete_api_servers_admin_mission_pools_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MISSION_POOL_IN_USE`: The pool still plays on a server, a template or everywhere",
+						"x-error-codes": ["MISSION_POOL_IN_USE"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Delete a mission pool that plays nowhere",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"get": {
+				"operationId": "get_api_servers_admin_mission_pools_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"entryCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"forAll": {"type":"boolean"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"onCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"updatedAt": {"type":["string","null"]},
+										"entries": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {"type":"string"},
+													"mission": {"type":"string"},
+													"on": {"type":"boolean"},
+													"weight": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["map","mission","on","weight"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"entryCount",
+										"forAll",
+										"id",
+										"name",
+										"onCount",
+										"revision",
+										"serverIds",
+										"templateIds",
+										"updatedAt",
+										"entries"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "One mission pool with its missions",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"patch": {
+				"operationId": "patch_api_servers_admin_mission_pools_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"entryCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"forAll": {"type":"boolean"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"onCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"updatedAt": {"type":["string","null"]},
+										"entries": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {"type":"string"},
+													"mission": {"type":"string"},
+													"on": {"type":"boolean"},
+													"weight": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["map","mission","on","weight"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"entryCount",
+										"forAll",
+										"id",
+										"name",
+										"onCount",
+										"revision",
+										"serverIds",
+										"templateIds",
+										"updatedAt",
+										"entries"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MISSION_POOL_NAME_TAKEN`: Another mission pool has this name (case is ignored); `MISSION_POOL_CHANGED`: Somebody saved this pool after `revision` was read",
+						"x-error-codes": ["MISSION_POOL_NAME_TAKEN","MISSION_POOL_CHANGED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Save the name or the missions of a mission pool",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"type":"string","maxLength":300},
+									"entries": {
+										"maxItems": 3000,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"map": {"type":"string","minLength":1,"maxLength":63},
+												"mission": {"type":"string","minLength":1,"maxLength":63},
+												"on": {"type":"boolean"},
+												"weight": {"default":1,"type":"integer","minimum":1,"maximum":10}
+											},
+											"required": ["map","mission","on"]
+										}
+									},
+									"name": {"type":"string","maxLength":60},
+									"revision": {"type":"integer","minimum":1,"maximum":9007199254740991}
+								},
+								"required": ["revision"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/mission-pools/{id}/restore": {
+			"post": {
+				"operationId": "post_api_servers_admin_mission_pools_id_restore",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"entryCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"forAll": {"type":"boolean"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"onCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"updatedAt": {"type":["string","null"]},
+										"entries": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {"type":"string"},
+													"mission": {"type":"string"},
+													"on": {"type":"boolean"},
+													"weight": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["map","mission","on","weight"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"entryCount",
+										"forAll",
+										"id",
+										"name",
+										"onCount",
+										"revision",
+										"serverIds",
+										"templateIds",
+										"updatedAt",
+										"entries"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MISSION_POOL_CHANGED`: Somebody saved this pool after `revision` was read; `MISSION_POOL_NAME_TAKEN`: Another mission pool has this name (case is ignored)",
+						"x-error-codes": ["MISSION_POOL_CHANGED","MISSION_POOL_NAME_TAKEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Go back to an older version of a mission pool",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"revision": {"type":"integer","minimum":1,"maximum":9007199254740991},
+									"version": {"type":"integer","minimum":1,"maximum":9007199254740991}
+								},
+								"required": ["revision","version"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/mission-pools/{id}/targets": {
+			"put": {
+				"operationId": "put_api_servers_admin_mission_pools_id_targets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"entryCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"forAll": {"type":"boolean"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"onCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"serverIds": {"type":"array","items":{"type":"string"}},
+										"templateIds": {"type":"array","items":{"type":"string"}},
+										"updatedAt": {"type":["string","null"]},
+										"entries": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {"type":"string"},
+													"mission": {"type":"string"},
+													"on": {"type":"boolean"},
+													"weight": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["map","mission","on","weight"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"entryCount",
+										"forAll",
+										"id",
+										"name",
+										"onCount",
+										"revision",
+										"serverIds",
+										"templateIds",
+										"updatedAt",
+										"entries"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Set where a mission pool plays",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"forAll": {"type":"boolean"},
+									"serverIds": {"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+									"templateIds": {"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+								},
+								"required": ["forAll","serverIds","templateIds"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/mission-pools/{id}/versions": {
+			"get": {
+				"operationId": "get_api_servers_admin_mission_pools_id_versions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"change": {"type":"string"},
+													"createdAt": {"type":["string","null"]},
+													"entryCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["change","createdAt","entryCount","revision"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Saved versions of a mission pool, newest first",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/mission-pools/final": {
+			"get": {
+				"operationId": "get_api_servers_admin_mission_pools_final",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"maps": {"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]},
+										"missions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"label": {"type":"string"},
+													"makerId": {"type":["string","null"]},
+													"map": {"type":"string"},
+													"name": {"type":"string"},
+													"needsRafmod": {"type":"boolean"},
+													"sha256": {"type":["string","null"]},
+													"source": {"type":"string","enum":["archive","maker","repo","stock","upload"]},
+													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+													"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"on": {"type":"boolean"},
+													"origin": {"type":"string","enum":["installed","global","template","server"]},
+													"weight": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": [
+													"label",
+													"makerId",
+													"map",
+													"name",
+													"needsRafmod",
+													"sha256",
+													"source",
+													"tier",
+													"waves",
+													"on",
+													"origin",
+													"weight"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nothingOn": {"type":"array","items":{"type":"string"}},
+										"serverId": {"type":"string"},
+										"warnings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"kind": {"type":"string","const":"map"},
+													"map": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["kind","map","text"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["maps","missions","nothingOn","serverId","warnings"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "The missions one server plays, and the pool each comes from",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "serverId",
+						"required": true,
+						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/mission-pools/targets": {
+			"get": {
+				"operationId": "get_api_servers_admin_mission_pools_targets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {"type":"string"},
+													"poolId": {"type":["string","null"]},
+													"poolName": {"type":["string","null"]},
+													"serverIds": {"type":"array","items":{"type":"string"}},
+													"target": {
+														"oneOf": [
+															{
+																"type": "object",
+																"properties": {"scope":{"type":"string","const":"global"}},
+																"required": ["scope"],
+																"additionalProperties": false
+															},
+															{
+																"type": "object",
+																"properties": {"scope":{"type":"string","const":"server"},"serverId":{"type":"string"}},
+																"required": ["scope","serverId"],
+																"additionalProperties": false
+															},
+															{
+																"type": "object",
+																"properties": {"scope":{"type":"string","const":"template"},"templateId":{"type":"string"}},
+																"required": ["scope","templateId"],
+																"additionalProperties": false
+															}
+														]
+													}
+												},
+												"required": ["name","poolId","poolName","serverIds","target"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Every place a mission pool can play, with the pool it has",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/missions": {
+			"get": {
+				"operationId": "get_api_servers_admin_missions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"label": {"type":"string"},
+													"makerId": {"type":["string","null"]},
+													"map": {"type":"string"},
+													"name": {"type":"string"},
+													"needsRafmod": {"type":"boolean"},
+													"sha256": {"type":["string","null"]},
+													"source": {"type":"string","enum":["archive","maker","repo","stock","upload"]},
+													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+													"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["label","makerId","map","name","needsRafmod","sha256","source","tier","waves"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Every Mann vs. Machine mission the game servers can play",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/servers/admin/news": {
