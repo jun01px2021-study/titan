@@ -342,7 +342,9 @@ export function StaffRoleDialog({
 						)}
 					</Field>
 				</form>
-				<DialogFooter className="sm:justify-between">
+				{/* One row on phones too: "Remove role" is quiet and on the far side,
+				    "Save role" is the wide one under the thumb. */}
+				<DialogFooter className="flex-row items-center sm:justify-between">
 					{current ? (
 						<ReasonDialog
 							confirmLabel="Remove role"
@@ -352,18 +354,17 @@ export function StaffRoleDialog({
 							title={`Remove the staff role of ${userName}?`}
 							trigger={
 								<Button
+									className="text-destructive hover:bg-destructive/10 hover:text-destructive aria-expanded:text-destructive dark:hover:bg-destructive/10"
 									disabled={remove.isPending}
 									type="button"
-									variant="destructive"
+									variant="ghost"
 								/>
 							}
 						>
 							Remove role
 						</ReasonDialog>
-					) : (
-						<span />
-					)}
-					<div className="flex gap-2">
+					) : null}
+					<div className="ml-auto flex gap-2 max-sm:flex-1">
 						<Button
 							onClick={() => onOpenChange(false)}
 							type="button"
@@ -371,7 +372,12 @@ export function StaffRoleDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={save.isPending} form={formId} type="submit">
+						<Button
+							className="max-sm:flex-1"
+							disabled={save.isPending}
+							form={formId}
+							type="submit"
+						>
 							Save role
 						</Button>
 					</div>

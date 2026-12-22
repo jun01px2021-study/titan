@@ -12,10 +12,7 @@ import {
 	ShieldCheckIcon,
 	ShieldIcon,
 	TrophyIcon,
-	UserRoundIcon,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CopyButton } from "@/components/core/copy-button";
@@ -31,6 +28,7 @@ import { BanDialog } from "./ban-dialog";
 import { CreatorTagCard } from "./creator-tag-card";
 import { RolePill, StatusPill } from "./kit/status-pill";
 import { Panel, StatTile } from "./kit/surface";
+import { ViewProfileButton } from "./kit/view-profile-button";
 import { plusState } from "./people/people-format";
 import { scopeText } from "./people/server-scope";
 import { useServerChoices } from "./people/server-scope-picker";
@@ -217,17 +215,7 @@ function ActionsBar({
 	);
 	return (
 		<div className="flex flex-wrap gap-2" ref={actionsRef}>
-			{/* Their public titan.tf profile, in this tab like every own link (#1203). */}
-			{user.steamId ? (
-				<Button
-					nativeButton={false}
-					render={<Link href={`/u/${user.steamId}` as Route} />}
-					variant="outline"
-				>
-					<UserRoundIcon />
-					View profile
-				</Button>
-			) : null}
+			<ViewProfileButton steamId={user.steamId} />
 			{canModerate && !user.banned ? (
 				<Button
 					data-ban-toggle

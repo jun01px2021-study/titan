@@ -58,14 +58,15 @@ export const STAFF_PAGE_SIZE = 20;
 
 /**
  * The series of "Team XP by week", one theme chart colour each (#1333 colour
- * rules: tickets blue, bans red, playtime yellow, appeals green, the rest
- * grey).
+ * rules: tickets blue, bans red, playtime yellow, appeals green, events grey).
+ * What is left is "other", in ink.
  */
 export const STAFF_XP_SERIES = [
 	"tickets",
 	"bans",
 	"time",
 	"appeals",
+	"events",
 	"other",
 ] as const;
 export type StaffXpSeries = (typeof STAFF_XP_SERIES)[number];
@@ -73,6 +74,7 @@ export type StaffXpSeries = (typeof STAFF_XP_SERIES)[number];
 export const STAFF_XP_SERIES_LABELS: Record<StaffXpSeries, string> = {
 	appeals: "Appeals",
 	bans: "Bans",
+	events: "Events hosted",
 	other: "Other",
 	tickets: "Tickets",
 	time: "Time on servers",
@@ -89,6 +91,8 @@ export function staffXpSeriesOf(source: AdminXpSource): StaffXpSeries {
 			return "time";
 		case "appeal":
 			return "appeals";
+		case "event":
+			return "events";
 		default:
 			return "other";
 	}

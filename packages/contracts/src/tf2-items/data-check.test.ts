@@ -107,6 +107,27 @@ describe("broken files", () => {
 		expect(refused(result)).toContain("items-scout.json: items.7.n");
 	});
 
+	const styled = (model: string) =>
+		changed((files) => {
+			Object.assign(listOf(files, "items-scout.json", "items")["7"] as object, {
+				st: { "1": { m: model } },
+			});
+		});
+
+	test("a style without a 3D model yet has an empty one", () => {
+		passed(styled(""));
+		passed(styled("player/items/all_class/hat_s1"));
+	});
+
+	test.each(["../hat", "/hat", " ", "https://elsewhere.example/hat"])(
+		"the style model '%s' is refused",
+		(model) => {
+			expect(refused(styled(model))).toContain(
+				"items-scout.json: items.7.st.1.m: Not a path of the assets"
+			);
+		}
+	);
+
 	test.each([
 		"https://elsewhere.example/tf2/a.webp",
 		"https://media.example.test/uploads/a.webp",

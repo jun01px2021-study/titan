@@ -10683,11 +10683,12 @@
 														"properties": {
 															"appeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"bans": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"events": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"other": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"time": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 														},
-														"required": ["appeals","bans","other","tickets","time"],
+														"required": ["appeals","bans","events","other","tickets","time"],
 														"additionalProperties": false
 													}
 												},

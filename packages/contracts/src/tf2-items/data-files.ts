@@ -69,6 +69,16 @@ const text = z
 	.regex(NO_CONTROL_CHARACTERS, "Has control characters");
 const name = text.min(1);
 const assetPath = z.string().refine(isAssetPath, "Not a path of the assets");
+/**
+ * A style's model. Empty while the site has no 3D model of that style: the
+ * stage then shows none, where a missing field would show the item's own.
+ */
+const styleModel = z
+	.string()
+	.refine(
+		(value) => value === "" || isAssetPath(value),
+		"Not a path of the assets"
+	);
 const word = z.string().regex(/^\w{1,40}$/, "Not a plain word");
 const defindex = z.number().int().min(0).max(1_000_000);
 const bodyGroups = z.record(word, z.number().int().min(0).max(255));
@@ -94,7 +104,7 @@ function shapes(pictureBase: string | null) {
 		st: z
 			.record(
 				styleKey,
-				z.looseObject({ b: bodyGroups.optional(), m: assetPath.optional() })
+				z.looseObject({ b: bodyGroups.optional(), m: styleModel.optional() })
 			)
 			.optional(),
 		w: z.literal(1).optional(),

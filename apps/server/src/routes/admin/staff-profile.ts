@@ -94,6 +94,7 @@ const staffProfileSchema = z.object({
 			xp: z.object({
 				appeals: z.number().int(),
 				bans: z.number().int(),
+				events: z.number().int(),
 				other: z.number().int(),
 				tickets: z.number().int(),
 				time: z.number().int(),

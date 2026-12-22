@@ -24,6 +24,27 @@ const ROLE_LABELS: Record<string, string> = {
 
 const roleLabel = (role: string) => ROLE_LABELS[role] ?? role;
 
+/** Since when they are on the team, and their last action. The role is in the title above. */
+function TeamDates({ data }: { data: StaffProfileView }) {
+	const { lastActionAt, staffSince } = data;
+	if (!(lastActionAt || staffSince)) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-xs">
+			{staffSince ? `On the team since ${formatViewerDate(staffSince)}` : null}
+			{staffSince && lastActionAt ? " · " : null}
+			{lastActionAt ? (
+				<RelativeTime
+					date={lastActionAt}
+					prefix={staffSince ? "last action" : "Last action"}
+					withTitle
+				/>
+			) : null}
+		</p>
+	);
+}
+
 /** Their admin badge, rank and level, the way to the next level, and since when. */
 export function TeamLevelCard({ data }: { data: StaffProfileView }) {
 	const { summary } = data;
@@ -66,22 +87,7 @@ export function TeamLevelCard({ data }: { data: StaffProfileView }) {
 					</span>{" "}
 					/ <Num value={to} /> XP to Lv <Num value={summary.level + 1} />
 				</p>
-				<p className="text-muted-foreground text-xs">
-					Role {roleLabel(data.role)}
-					{data.staffSince
-						? ` · on the team since ${formatViewerDate(data.staffSince)}`
-						: null}
-					{data.lastActionAt ? (
-						<>
-							{" · "}
-							<RelativeTime
-								date={data.lastActionAt}
-								prefix="last action"
-								withTitle
-							/>
-						</>
-					) : null}
-				</p>
+				<TeamDates data={data} />
 			</div>
 		</Panel>
 	);
