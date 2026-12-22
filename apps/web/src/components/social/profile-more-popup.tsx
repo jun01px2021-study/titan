@@ -2,8 +2,8 @@
 
 // The menu of the "…" button in a profile header (profile-more-menu.tsx), a
 // chunk of its own: the links that used to sit in the sidebar's status card
-// and Featured Items card, copying the profile link, a guild invite and
-// Block / Unblock (#216). A drop menu, on phones a bottom sheet. It mounts
+// and Featured Items card, copying the profile link, party and guild invites
+// and Block / Unblock (#216). A drop menu, on phones a bottom sheet. It mounts
 // open.
 import {
 	BackpackIcon,
@@ -11,9 +11,14 @@ import {
 	LibraryIcon,
 	LinkIcon,
 	PlugIcon,
+	UsersIcon,
 } from "lucide-react";
 import { useState } from "react";
 
+import {
+	useMyParty,
+	useSendPartyInvite,
+} from "@/components/chat/use-party-invite";
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ActionsButton } from "@/components/core/actions-button";
 import { useSendInvite } from "@/components/guilds/use-send-invite";
@@ -43,6 +48,8 @@ export function ProfileMorePopup({
 	const viewer = useViewerSteamId();
 	const tag = useInviteTag();
 	const invite = useSendInvite(tag ?? "");
+	const party = useMyParty();
+	const partyInvite = useSendPartyInvite();
 	const block = useBlockAction(steamId, name, () => setConfirmBlock(true));
 	const copyLink = async () => {
 		try {
@@ -88,6 +95,14 @@ export function ProfileMorePopup({
 			id: "collection",
 			label: "Collection",
 		},
+		// While the viewer has a party on the board, never on their own profile.
+		...when(Boolean(party) && viewer !== steamId, {
+			disabled: partyInvite.isPending,
+			icon: <UsersIcon />,
+			id: "party-invite",
+			label: "Invite to party",
+			onSelect: () => partyInvite.mutate({ name, steamId }),
+		}),
 		// Guild officers and owners, never on their own profile.
 		...when(Boolean(tag) && viewer !== steamId, {
 			disabled: invite.isPending,

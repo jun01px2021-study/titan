@@ -104,6 +104,19 @@ export const createPartyBodySchema = z.object({
 });
 export type CreatePartyBody = z.input<typeof createPartyBodySchema>;
 
+/** `POST /api/chat/lfg/invites`: invite a player to the caller's open party. */
+export const partyInviteBodySchema = z.object({
+	steamId: z.string().regex(/^\d{17}$/u, "Invalid SteamID64"),
+});
+
+/** `already`: the player has an invite to this party; nothing was sent. */
+export const partyInviteResponseSchema = z.object({
+	partyId: z.string(),
+	status: z.enum(["invited", "already"]),
+	title: z.string(),
+});
+export type PartyInviteResponse = z.infer<typeof partyInviteResponseSchema>;
+
 /* ---------------------------------- DTOs ---------------------------------- */
 
 export type ChatBadge = "root" | "admin" | "mod" | "plus" | null;

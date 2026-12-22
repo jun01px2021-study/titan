@@ -27,6 +27,11 @@ export const playersChatDomain = "players-chat" as const;
 export const CHAT_MESSAGE_MAX = 255;
 /** Longest styled global line (the plugin's 512-byte formatted line). */
 export const CHAT_STYLED_MAX = 512;
+/**
+ * Notice kind of a party invite from the website (#494), `{ from, title }`:
+ * the leader's name and the party's title.
+ */
+export const PARTY_INVITE_NOTICE = "party.invite";
 /** Longest report text (legacy `sm_reportmsg`, 256 chars). */
 export const REPORT_MESSAGE_MAX = 512;
 /** Report categories of the in-game `!report` menu (legacy `g_sReportReasons`). */
