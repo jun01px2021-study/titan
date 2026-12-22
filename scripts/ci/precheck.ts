@@ -47,6 +47,12 @@ const lines = (text: string) => text.split("\n").filter((line) => line !== "");
  */
 async function pushedRange(): Promise<{ from: string; to: string } | null> {
 	const stdin = process.stdin.isTTY ? "" : await readAll(process.stdin);
+	// Git still runs the hook when main moved ahead and it will refuse the
+	// push, but lists no commits. HEAD is then someone else's work.
+	if (process.env.PRECHECK_HOOK === "1" && stdin.trim() === "") {
+		console.log("precheck: nothing to push (main moved: fetch and retry).");
+		return null;
+	}
 	const fromHook = process.argv.length > 2; // the hook passes the remote's name
 	if (fromHook && stdin.trim() === "") {
 		console.log(
