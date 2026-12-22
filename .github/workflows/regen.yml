@@ -2,7 +2,7 @@ name: Regenerate
 
 # Manual helper (#966): rewrites the generated files CI compares against
 # (apps/fumadocs/openapi.json, the game references from docs:gen, the game
-# API docs from game:gen-docs) and
+# API docs from game:gen-docs, the app's license notices) and
 # applies Biome's safe fixes, then uploads
 # the change as `regen.patch`. It never pushes: download the patch, read it,
 # commit it. GitHub-hosted, read-only token, no secrets.
@@ -35,7 +35,7 @@ jobs:
   regen:
     name: Regenerate files
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -61,6 +61,11 @@ jobs:
       - name: Game API docs (docs/game/API.md, docs/game/api)
         if: ${{ !cancelled() }}
         run: bun run game:gen-docs
+      - name: App license notices (what the Android bundle contains)
+        if: ${{ !cancelled() }}
+        run: |
+          (cd apps/native && bunx expo export --platform android --source-maps --output-dir "$RUNNER_TEMP/native-export")
+          bun scripts/supply/notices.ts native "$RUNNER_TEMP/native-export"
       - name: Biome safe fixes
         if: ${{ !cancelled() }}
         run: bun x ultracite fix || true

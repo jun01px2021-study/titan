@@ -65,8 +65,12 @@ export async function expectRenders(
 ) {
 	const w = watch(page);
 	await visit(page, path);
-	await expect(seen(page, text)).toBeVisible();
-	expectClean(w.problems, path);
+	try {
+		await expect(seen(page, text)).toBeVisible();
+	} finally {
+		// Also when the text never shows: the errors say why a screen is blank.
+		expectClean(w.problems, path);
+	}
 }
 
 /** Opens the seeded "Weekly Community MvM" event from the events list. */

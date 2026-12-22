@@ -22,6 +22,15 @@ describe("toPlainMarkdown", () => {
 		);
 	});
 
+	test("a SiteLink that wraps over two lines is still a link", () => {
+		expect(
+			toPlainMarkdown(
+				'Use the <SiteLink href="/gifts">gift\nshop</SiteLink>.\nNext line.',
+				site
+			)
+		).toBe("Use the [gift shop](https://titan.example/gifts).\nNext line.\n");
+	});
+
 	test("Steps, Tabs and Accordions are flattened", () => {
 		const out = toPlainMarkdown(
 			[

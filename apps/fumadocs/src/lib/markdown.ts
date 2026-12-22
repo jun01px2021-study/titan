@@ -9,6 +9,8 @@ const FENCE = /^\s*(```|~~~)/;
 const ATTRIBUTE = /(\w+)=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
 
 const SITE_LINK = /<SiteLink\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/SiteLink>)/g;
+/** A line that ends inside a SiteLink: opened, neither closed nor self-closed. */
+const OPEN_SITE_LINK = /<SiteLink\b(?![^>]*\/>)(?!.*<\/SiteLink>)[^<]*$/;
 const CARD_SELF_CLOSING = /^(\s*)<Card\s+([^>]*?)\/>\s*$/;
 const FIGURE = /^\s*<Figure\s+([^>]*?)\/>\s*$/;
 const ALT_BRACKET = /[[\]]/g;
@@ -138,6 +140,25 @@ function classifyLines(markdown: string): { code: boolean; text: string }[] {
 }
 
 /**
+ * A `<SiteLink>` whose text wraps over several lines, put on one line: the
+ * rewrite below reads line by line.
+ */
+function joinWrappedSiteLinks(
+	lines: { code: boolean; text: string }[]
+): { code: boolean; text: string }[] {
+	const out: { code: boolean; text: string }[] = [];
+	for (const line of lines) {
+		const last = out.at(-1);
+		if (last && !(last.code || line.code) && OPEN_SITE_LINK.test(last.text)) {
+			last.text = `${last.text} ${line.text.trim()}`;
+		} else {
+			out.push({ ...line });
+		}
+	}
+	return out;
+}
+
+/**
  * Rewrite the MDX components of one docs page into plain Markdown.
  * `siteHref` turns a main-site path (`<SiteLink href="/shop">`) into an
  * absolute URL. Fenced code blocks are left untouched.
@@ -153,7 +174,9 @@ export function toPlainMarkdown(
 		(callout ? callout.lines : out).push(...lines);
 	};
 
-	for (const { code, text: raw } of classifyLines(markdown)) {
+	for (const { code, text: raw } of joinWrappedSiteLinks(
+		classifyLines(markdown)
+	)) {
 		if (code) {
 			emit(raw);
 			continue;

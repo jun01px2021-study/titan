@@ -1,11 +1,15 @@
 // Re-rank docs search results so the page a query names comes first.
 // The full-text index scores a page by its best matching block, so a page
 // that mentions "rules" in a long paragraph can outrank "Rules overview".
+// The generated reference (API routes, developer pages) is most of the index,
+// so guides come before it unless the title names a reference page.
 // Unit-tested in search-rank.test.ts.
 import type { SortedResult } from "fumadocs-core/search";
 
 const SPACES = /\s+/g;
 const WORD_SPLIT = /[^\p{L}\p{N}]+/u;
+
+const REFERENCE = /^\/docs\/(api|developer)(\/|$)/;
 
 const normalize = (value: string) =>
 	value.toLowerCase().replace(SPACES, " ").trim();
@@ -30,21 +34,30 @@ export function titleScore(title: string, query: string): number {
 		: 0;
 }
 
+/** 0: the title is or starts with the query, 1: guides, 2: the reference. */
+function tier(group: { reference: boolean; score: number }): number {
+	if (group.score >= 2) {
+		return 0;
+	}
+	return group.reference ? 2 : 1;
+}
+
 /**
  * Stable re-order of page groups (a `page` result followed by its heading
- * and text hits) by how well the page title matches the query; pages with
- * the same score keep the index's order.
+ * and text hits): pages named by the query, then guides, then the reference;
+ * within each by how well the title matches, then in the index's order.
  */
 export function rankResults<T extends SortedResult<unknown>>(
 	results: T[],
 	query: string
 ): T[] {
-	const groups: { hits: T[]; score: number }[] = [];
+	const groups: { hits: T[]; reference: boolean; score: number }[] = [];
 	for (const result of results) {
 		const current = groups.at(-1);
 		if (result.type === "page" || !current) {
 			groups.push({
 				hits: [result],
+				reference: REFERENCE.test(result.url),
 				score:
 					result.type === "page" && typeof result.content === "string"
 						? titleScore(result.content, query)
@@ -56,6 +69,12 @@ export function rankResults<T extends SortedResult<unknown>>(
 	}
 	return groups
 		.map((group, index) => ({ ...group, index }))
-		.sort((a, b) => b.score - a.score || a.index - b.index)
+		.sort(
+			(a, b) =>
+				tier(a) - tier(b) ||
+				b.score - a.score ||
+				Number(a.reference) - Number(b.reference) ||
+				a.index - b.index
+		)
 		.flatMap((group) => group.hits);
 }

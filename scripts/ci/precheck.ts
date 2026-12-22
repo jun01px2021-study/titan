@@ -42,10 +42,18 @@ const lines = (text: string) => text.split("\n").filter((line) => line !== "");
 
 /**
  * The pushed range: from git's pre-push stdin ("<local ref> <local sha>
- * <remote ref> <remote sha>"), else origin/main..HEAD for a manual run.
+ * <remote ref> <remote sha>"), else origin/main..HEAD for a manual run. Git
+ * leaves out a ref it will reject because the remote moved on: nothing to check.
  */
 async function pushedRange(): Promise<{ from: string; to: string } | null> {
 	const stdin = process.stdin.isTTY ? "" : await readAll(process.stdin);
+	const fromHook = process.argv.length > 2; // the hook passes the remote's name
+	if (fromHook && stdin.trim() === "") {
+		console.log(
+			"precheck: nothing to push. If git rejects it below, main moved: fetch, put your commit on the new origin/main and push again."
+		);
+		return null;
+	}
 	const refs = lines(stdin)
 		.map((line) => line.trim().split(SPACES))
 		.filter(([, local = ""]) => local !== "" && !ZERO.test(local));

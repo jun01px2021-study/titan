@@ -53,6 +53,30 @@ describe("rankResults", () => {
 		]);
 	});
 
+	test("guides come before the generated reference", () => {
+		const results = [
+			page("/docs/api/tradebot/post-orders", "Order Titan+ for TF2 keys"),
+			page("/docs/developer/natives/items", "Items"),
+			page("/docs/economy/titan-plus", "Titan+"),
+		];
+		expect(rankResults(results, "keys").map((r) => r.id)).toEqual([
+			"/docs/economy/titan-plus",
+			"/docs/api/tradebot/post-orders",
+			"/docs/developer/natives/items",
+		]);
+	});
+
+	test("a reference page the query names still comes first", () => {
+		const results = [
+			page("/docs/economy/market", "Community Market"),
+			page("/docs/api/market/get-shelves", "Market shelves"),
+		];
+		expect(rankResults(results, "market shelves").map((r) => r.id)).toEqual([
+			"/docs/api/market/get-shelves",
+			"/docs/economy/market",
+		]);
+	});
+
 	test("keeps the index order when no title matches", () => {
 		const results = [page("/a", "Alpha"), page("/b", "Beta")];
 		expect(rankResults(results, "zeta")).toEqual(results);
