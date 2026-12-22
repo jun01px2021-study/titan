@@ -1,3 +1,4 @@
+import type { DailySales } from "@hype/contracts/daily-sales";
 import type { Metadata } from "next";
 
 import {
@@ -32,18 +33,26 @@ export default async function ShopPage({
 	// through Next's data cache and rendered into the first HTML. The Titan+
 	// perks are no shop items, so their chip fetches nothing.
 	const kind = kindParam(params);
-	const initialData = listsCatalogue(filters, kind)
-		? await apiGetPublic<Paged<ShopItem>>(
-				"/api/commerce/shop/items",
-				shopItemsQuery(filters, kind),
-				{ revalidate: 30 }
-			).catch(() => undefined)
-		: undefined;
+	const [initialData, initialDeals] = await Promise.all([
+		listsCatalogue(filters, kind)
+			? apiGetPublic<Paged<ShopItem>>(
+					"/api/commerce/shop/items",
+					shopItemsQuery(filters, kind),
+					{ revalidate: 30 }
+				).catch(() => undefined)
+			: undefined,
+		apiGetPublic<DailySales>(
+			"/api/commerce/shop/daily-sales",
+			{},
+			{ revalidate: 30 }
+		).catch(() => undefined),
+	]);
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Shop", path: "/shop" }])} />
 			<ShopView
 				initialData={initialData}
+				initialDeals={initialDeals}
 				initialFilters={filters}
 				initialItem={itemParam(params)}
 				initialKind={kind}

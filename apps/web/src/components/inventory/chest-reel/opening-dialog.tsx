@@ -15,6 +15,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpIcon, KeyRoundIcon, PackageOpenIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -161,6 +162,7 @@ export function OpeningDialog({
 							Skip the roll
 							<span className={cn(landed && "max-sm:sr-only")}> next time</span>
 						</label>
+						<SfxToggle />
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						{landed ? (

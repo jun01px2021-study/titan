@@ -1,5 +1,6 @@
 "use client";
 
+import type { DailySales } from "@hype/contracts/daily-sales";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import {
@@ -44,6 +45,7 @@ import {
 	SITE_SHOP_ITEMS,
 	searchSiteShop,
 } from "./site-shop";
+import { DealsShelf } from "./todays-deals";
 import type { Paged, ShopItem } from "./types";
 
 // The item dialog is a chunk of its own, mounted at the first inspect.
@@ -271,10 +273,13 @@ function ShopDialogs({
 export function ShopView({
 	initialFilters = DEFAULT_SHOP_FILTERS,
 	initialData,
+	initialDeals,
 	initialItem = null,
 	initialKind = null,
 	initialLook = null,
 }: {
+	/** Today's deals, for the first HTML. */
+	initialDeals?: DailySales;
 	initialFilters?: ShopFilters;
 	/** The item a shared link opens (`?item=`, #1429). */
 	initialItem?: string | null;
@@ -388,6 +393,13 @@ export function ShopView({
 				actions={<CartButton />}
 				description="Buy cosmetics, consumables and more with credits."
 				title="Shop"
+			/>
+			<DealsShelf
+				category={category}
+				favouritesOnly={favouritesOnly}
+				initialData={initialDeals}
+				onInspect={setInspect}
+				search={debounced}
 			/>
 			<div className="space-y-3">
 				<div className="relative">

@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 
+import { shopItemSchema } from "./commerce";
 import { ITEM_QUALITIES } from "./items";
 
 export const DAILY_SALE_LIMITS = {
@@ -44,12 +45,50 @@ export const dailySaleSettingsSchema = z
 	});
 export type DailySaleSettings = z.infer<typeof dailySaleSettingsSchema>;
 
-/** Used until staff save their own: six items a day, 10% to 40% off. */
+/** Used until staff save their own: six items a day, 10% to 25% off. */
 export const DAILY_SALE_DEFAULTS: DailySaleSettings = {
 	count: 6,
 	enabled: true,
 	excludedQualities: [],
 	excludedTypes: [],
-	maxPercent: 40,
+	maxPercent: 25,
 	minPercent: 10,
 };
+
+/** GET /api/commerce/shop/daily-sales. */
+export const dailySalesSchema = z.object({
+	/** UTC calendar day, `YYYY-MM-DD`. */
+	day: z.string(),
+	/** When the deals change: the start of the next UTC day. */
+	endsAt: z.string(),
+	/** Today's deals, the largest discount first; empty while deals are off. */
+	items: z.array(shopItemSchema),
+	/** The server's clock, for the time left. */
+	now: z.string(),
+});
+export type DailySales = z.infer<typeof dailySalesSchema>;
+
+/** GET /api/commerce/admin/daily-sales, and the answer of its actions. */
+export const dailySalesAdminSchema = z.object({
+	/** Shop categories staff can leave out. */
+	categories: z.array(z.string()),
+	/** The last days, newest first. */
+	history: z.array(
+		z.object({
+			day: z.string(),
+			ended: z.boolean(),
+			picks: z.array(
+				z.object({
+					id: z.string(),
+					name: z.string(),
+					percent: z.number().int(),
+					quality: z.string(),
+				})
+			),
+			rolls: z.number().int(),
+		})
+	),
+	settings: dailySaleSettingsSchema,
+	today: dailySalesSchema,
+});
+export type DailySalesAdmin = z.infer<typeof dailySalesAdminSchema>;

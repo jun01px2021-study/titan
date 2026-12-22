@@ -21841,6 +21841,632 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/commerce/admin/daily-sales": {
+			"get": {
+				"operationId": "get_api_commerce_admin_daily_sales",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"categories": {"type":"array","items":{"type":"string"}},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"ended": {"type":"boolean"},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"name": {"type":"string"},
+																"percent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"quality": {"type":"string"}
+															},
+															"required": ["id","name","percent","quality"],
+															"additionalProperties": false
+														}
+													},
+													"rolls": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["day","ended","picks","rolls"],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"count": {"type":"integer","minimum":1,"maximum":24},
+												"enabled": {"type":"boolean"},
+												"excludedQualities": {
+													"maxItems": 14,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"Common",
+															"Uncommon",
+															"Rare",
+															"Epic",
+															"Legendary",
+															"Mythic",
+															"Holy",
+															"Divine",
+															"Grand",
+															"Sacred",
+															"Exotic",
+															"Corrupted",
+															"Lost",
+															"Titanium"
+														]
+													}
+												},
+												"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
+												"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
+												"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+											},
+											"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "object",
+											"properties": {
+												"day": {"type":"string"},
+												"endsAt": {"type":"string"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"effect": {"type":["string","null"]},
+															"featured": {"type":"boolean"},
+															"id": {"type":"string"},
+															"image": {"type":"string"},
+															"legacyId": {
+																"anyOf": [
+																	{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	{"type":"null"}
+																]
+															},
+															"levelRange": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																		},
+																		"required": ["max","min"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"name": {"type":"string"},
+															"parentId": {"type":["string","null"]},
+															"previewable": {"type":"boolean"},
+															"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"quality": {"type":"string"},
+															"sale": {"type":"number"},
+															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"type": {"type":"string"},
+															"typeExplanation": {"type":["string","null"]}
+														},
+														"required": [
+															"description",
+															"featured",
+															"id",
+															"image",
+															"legacyId",
+															"levelRange",
+															"name",
+															"parentId",
+															"previewable",
+															"price",
+															"quality",
+															"sale",
+															"salePrice",
+															"type",
+															"typeExplanation"
+														],
+														"additionalProperties": false
+													}
+												},
+												"now": {"type":"string"}
+											},
+											"required": ["day","endsAt","items","now"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["categories","history","settings","today"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Daily shop deals: settings, today's items and the last days",
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/commerce/admin/daily-sales/reroll": {
+			"post": {
+				"operationId": "post_api_commerce_admin_daily_sales_reroll",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"categories": {"type":"array","items":{"type":"string"}},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"ended": {"type":"boolean"},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"name": {"type":"string"},
+																"percent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"quality": {"type":"string"}
+															},
+															"required": ["id","name","percent","quality"],
+															"additionalProperties": false
+														}
+													},
+													"rolls": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["day","ended","picks","rolls"],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"count": {"type":"integer","minimum":1,"maximum":24},
+												"enabled": {"type":"boolean"},
+												"excludedQualities": {
+													"maxItems": 14,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"Common",
+															"Uncommon",
+															"Rare",
+															"Epic",
+															"Legendary",
+															"Mythic",
+															"Holy",
+															"Divine",
+															"Grand",
+															"Sacred",
+															"Exotic",
+															"Corrupted",
+															"Lost",
+															"Titanium"
+														]
+													}
+												},
+												"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
+												"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
+												"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+											},
+											"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "object",
+											"properties": {
+												"day": {"type":"string"},
+												"endsAt": {"type":"string"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"effect": {"type":["string","null"]},
+															"featured": {"type":"boolean"},
+															"id": {"type":"string"},
+															"image": {"type":"string"},
+															"legacyId": {
+																"anyOf": [
+																	{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	{"type":"null"}
+																]
+															},
+															"levelRange": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																		},
+																		"required": ["max","min"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"name": {"type":"string"},
+															"parentId": {"type":["string","null"]},
+															"previewable": {"type":"boolean"},
+															"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"quality": {"type":"string"},
+															"sale": {"type":"number"},
+															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"type": {"type":"string"},
+															"typeExplanation": {"type":["string","null"]}
+														},
+														"required": [
+															"description",
+															"featured",
+															"id",
+															"image",
+															"legacyId",
+															"levelRange",
+															"name",
+															"parentId",
+															"previewable",
+															"price",
+															"quality",
+															"sale",
+															"salePrice",
+															"type",
+															"typeExplanation"
+														],
+														"additionalProperties": false
+													}
+												},
+												"now": {"type":"string"}
+											},
+											"required": ["day","endsAt","items","now"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["categories","history","settings","today"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`DAILY_SALES_OFF`",
+						"x-error-codes": ["DAILY_SALES_OFF"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Replace today's shop deals with new random ones",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/commerce/admin/daily-sales/settings": {
+			"put": {
+				"operationId": "put_api_commerce_admin_daily_sales_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"categories": {"type":"array","items":{"type":"string"}},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"ended": {"type":"boolean"},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"name": {"type":"string"},
+																"percent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"quality": {"type":"string"}
+															},
+															"required": ["id","name","percent","quality"],
+															"additionalProperties": false
+														}
+													},
+													"rolls": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["day","ended","picks","rolls"],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"count": {"type":"integer","minimum":1,"maximum":24},
+												"enabled": {"type":"boolean"},
+												"excludedQualities": {
+													"maxItems": 14,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"Common",
+															"Uncommon",
+															"Rare",
+															"Epic",
+															"Legendary",
+															"Mythic",
+															"Holy",
+															"Divine",
+															"Grand",
+															"Sacred",
+															"Exotic",
+															"Corrupted",
+															"Lost",
+															"Titanium"
+														]
+													}
+												},
+												"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
+												"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
+												"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+											},
+											"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "object",
+											"properties": {
+												"day": {"type":"string"},
+												"endsAt": {"type":"string"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"effect": {"type":["string","null"]},
+															"featured": {"type":"boolean"},
+															"id": {"type":"string"},
+															"image": {"type":"string"},
+															"legacyId": {
+																"anyOf": [
+																	{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	{"type":"null"}
+																]
+															},
+															"levelRange": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																		},
+																		"required": ["max","min"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"name": {"type":"string"},
+															"parentId": {"type":["string","null"]},
+															"previewable": {"type":"boolean"},
+															"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"quality": {"type":"string"},
+															"sale": {"type":"number"},
+															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"type": {"type":"string"},
+															"typeExplanation": {"type":["string","null"]}
+														},
+														"required": [
+															"description",
+															"featured",
+															"id",
+															"image",
+															"legacyId",
+															"levelRange",
+															"name",
+															"parentId",
+															"previewable",
+															"price",
+															"quality",
+															"sale",
+															"salePrice",
+															"type",
+															"typeExplanation"
+														],
+														"additionalProperties": false
+													}
+												},
+												"now": {"type":"string"}
+											},
+											"required": ["day","endsAt","items","now"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["categories","history","settings","today"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`UNKNOWN_CATEGORY`",
+						"x-error-codes": ["UNKNOWN_CATEGORY"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Change the daily shop deals or turn them off",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"count": {"type":"integer","minimum":1,"maximum":24},
+									"enabled": {"type":"boolean"},
+									"excludedQualities": {
+										"maxItems": 14,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"enum": [
+												"Common",
+												"Uncommon",
+												"Rare",
+												"Epic",
+												"Legendary",
+												"Mythic",
+												"Holy",
+												"Divine",
+												"Grand",
+												"Sacred",
+												"Exotic",
+												"Corrupted",
+												"Lost",
+												"Titanium"
+											]
+										}
+									},
+									"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
+									"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
+									"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+								},
+								"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
 		"/api/commerce/admin/gems": {
 			"post": {
 				"operationId": "post_api_commerce_admin_gems",
@@ -27625,6 +28251,25 @@
 						},
 						"description": "Success"
 					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PRICE_CHANGED`",
+						"x-error-codes": ["PRICE_CHANGED"]
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -27661,6 +28306,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"expectedTotal": {"type":"integer","minimum":0,"maximum":9007199254740991},
 									"offFeed": {"default":false,"type":"boolean"},
 									"recipientId": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]}
 								}
@@ -30184,6 +30830,25 @@
 						},
 						"description": "Success"
 					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PRICE_CHANGED`",
+						"x-error-codes": ["PRICE_CHANGED"]
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -30219,7 +30884,10 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},
+								"properties": {
+									"itemId": {"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},
+									"expectedPrice": {"type":"integer","minimum":0,"maximum":9007199254740991}
+								},
 								"required": ["itemId"]
 							}
 						}
@@ -30228,6 +30896,110 @@
 				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/shop/daily-sales": {
+			"get": {
+				"operationId": "get_api_commerce_shop_daily_sales",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"day": {"type":"string"},
+										"endsAt": {"type":"string"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {"type":"string"},
+													"effect": {"type":["string","null"]},
+													"featured": {"type":"boolean"},
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"legacyId": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"levelRange": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																},
+																"required": ["max","min"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"name": {"type":"string"},
+													"parentId": {"type":["string","null"]},
+													"previewable": {"type":"boolean"},
+													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"quality": {"type":"string"},
+													"sale": {"type":"number"},
+													"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"type": {"type":"string"},
+													"typeExplanation": {"type":["string","null"]}
+												},
+												"required": [
+													"description",
+													"featured",
+													"id",
+													"image",
+													"legacyId",
+													"levelRange",
+													"name",
+													"parentId",
+													"previewable",
+													"price",
+													"quality",
+													"sale",
+													"salePrice",
+													"type",
+													"typeExplanation"
+												],
+												"additionalProperties": false
+											}
+										},
+										"now": {"type":"string"}
+									},
+									"required": ["day","endsAt","items","now"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Today's shop deals and when they end"
 			}
 		},
 		"/api/commerce/shop/favourites": {

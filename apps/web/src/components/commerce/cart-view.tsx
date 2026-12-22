@@ -96,8 +96,8 @@ export function CartView() {
 	});
 
 	// One attempt = this recipient, the feed switch *and* these cart lines:
-	// the request body is only `{ offFeed, recipientId }`, so a key kept
-	// across cart changes would replay an older checkout of different items
+	// the request body names no items (`{ expectedTotal, offFeed,
+	// recipientId }`), so a key kept across cart changes would replay an older checkout of different items
 	// and report it as this one's success.
 	const checkoutAttempt = {
 		...cartAttempt(recipient?.id ?? null, cart),
@@ -108,7 +108,11 @@ export function CartView() {
 		mutationFn: () =>
 			api.post<PurchaseResult>(
 				"/api/commerce/cart/checkout",
-				{ offFeed: keepOff, recipientId: recipient?.id ?? null },
+				{
+					expectedTotal: cart?.total,
+					offFeed: keepOff,
+					recipientId: recipient?.id ?? null,
+				},
 				{ idempotencyKey: attempts.keyFor("cart", checkoutAttempt) }
 			),
 		onError: async (e) => {

@@ -12,7 +12,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowLeftRightIcon,
 	ShoppingBasketIcon,
@@ -56,6 +56,7 @@ import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { ItemImage, QualityTag } from "./item-visuals";
+import { changedPrice, withNewPrice } from "./price-changed";
 import { PictureOrBlock } from "./sample-art";
 import type { PurchaseResult, ShopItemDetail, ShopVariant } from "./types";
 import { toastError } from "./use-api-error";
@@ -72,6 +73,7 @@ export function ItemDialog({
 	onSelect?: (itemId: string) => void;
 }) {
 	const { data: me } = useMe();
+	const queryClient = useQueryClient();
 	const attempts = useAttemptKeys();
 	const invalidate = useInvalidateCommerce();
 	const addToCart = useAddToCart();
@@ -88,15 +90,26 @@ export function ItemDialog({
 			api.post<PurchaseResult>(
 				"/api/commerce/shop/buy",
 				// The dialog may be open by legacy id (a site look's link).
-				{ itemId: loaded?.id ?? itemId },
-				{ idempotencyKey: attempts.keyFor(`buy:${itemId}`) }
+				{ expectedPrice: loaded?.salePrice, itemId: loaded?.id ?? itemId },
+				{
+					idempotencyKey: attempts.keyFor(`buy:${itemId}`, loaded?.salePrice),
+				}
 			),
 		onError: (e) => {
 			// A final answer (IDEMPOTENT_REPLAY_UNAVAILABLE, INSUFFICIENT_FUNDS…)
 			// retires the key: the next "Buy now" of this item is a new
 			// purchase, not a replay that fails until the page reloads.
 			// Balances are refetched by the global MutationCache handler.
-			if (attempts.settle(`buy:${itemId}`, e)) {
+			const settled = attempts.settle(`buy:${itemId}`, e);
+			const price = changedPrice(e);
+			if (price !== null) {
+				// Show the price of the refusal itself: a refetch could still
+				// get the old one from the browser's 30 s copy.
+				queryClient.setQueryData<ShopItemDetail>(
+					["commerce", "item", itemId],
+					(item) => item && withNewPrice(item, price)
+				);
+			} else if (settled) {
 				invalidate().catch(() => undefined);
 			}
 			toastError(e);

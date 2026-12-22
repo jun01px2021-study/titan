@@ -7,7 +7,9 @@
 // `ShopDailySale` records the items of each day. A rotation takes a discount
 // off again only while the item still carries exactly that discount, and only
 // puts one on items that have none, so a sale staff set by hand is never
-// touched. The unique `day` and the transaction make a rotation happen once.
+// touched; an item whose sale staff change while it is a deal leaves the picks
+// (recordChange in ../inventory/staff-items/audit). The unique `day` and the
+// transaction make a rotation happen once.
 import { randomInt } from "node:crypto";
 
 import {
@@ -25,7 +27,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { invalidateStoreCatalog } from "../inventory/catalog-cache";
+import { invalidateItemCaches } from "../inventory/staff-items/audit";
+import { medalItemIds } from "../medals/locked";
 import { SHOP_CATEGORIES } from "./constants";
 import {
 	dayBounds,
@@ -33,7 +36,7 @@ import {
 	pickDailySales,
 	type RandomInt,
 } from "./daily-sales-pick";
-import { CommerceError } from "./errors";
+import { CommerceError, isDuplicateKey } from "./errors";
 import {
 	cleanItemName,
 	isShopItem,
@@ -140,7 +143,8 @@ async function supplyDealItems(
 
 /**
  * Random picks among the shop items that are not on sale (here or as a
- * Supply Store deal) and not left out.
+ * Supply Store deal) and not left out. Medals and looks earned in a season
+ * are never picked, whatever their price.
  */
 async function choosePicks(
 	now: Date,
@@ -150,7 +154,12 @@ async function choosePicks(
 ): Promise<PickRow[]> {
 	const filter: Record<string, unknown> = {
 		...shopCatalogFilter,
-		_id: { $nin: await supplyDealItems(now, session) },
+		_id: {
+			$nin: [
+				...(await supplyDealItems(now, session)),
+				...(await medalItemIds()),
+			],
+		},
 		sale: NOT_ON_SALE,
 	};
 	if (settings.excludedQualities.length) {
@@ -310,13 +319,21 @@ export async function ensureDailySales(
 	if (!(await needsRotation(today, settings.enabled))) {
 		return { applied: 0, changed: false, day: today, ended: 0 };
 	}
-	const result = await withTransaction((session) =>
-		rotate(session, settings, { ...opts, reroll: false })
-	);
-	if (result.changed) {
-		invalidateStoreCatalog();
+	try {
+		const result = await withTransaction((session) =>
+			rotate(session, settings, { ...opts, reroll: false })
+		);
+		if (result.changed) {
+			invalidateItemCaches();
+		}
+		return result;
+	} catch (error) {
+		// Another replica rolled the day at the same moment: its deals stand.
+		if (isDuplicateKey(error)) {
+			return { applied: 0, changed: false, day: today, ended: 0 };
+		}
+		throw error;
 	}
-	return result;
 }
 
 /* ------------------------------- public read ------------------------------ */
@@ -349,6 +366,7 @@ export async function getDailySales(now = new Date()) {
 		day,
 		endsAt: dayBounds(day).endsAt.toISOString(),
 		items: await itemsOnSale(rotation?.picks ?? []),
+		now: now.toISOString(),
 	};
 }
 
@@ -436,7 +454,7 @@ export async function updateDailySaleSettings(
 		return rotate(session, next, { ...opts, reroll: false });
 	});
 	if (result.changed) {
-		invalidateStoreCatalog();
+		invalidateItemCaches();
 	}
 	return getDailySalesAdmin(opts.now);
 }
@@ -465,7 +483,7 @@ export async function rerollDailySales(
 		return rolled;
 	});
 	if (result.changed) {
-		invalidateStoreCatalog();
+		invalidateItemCaches();
 	}
 	return getDailySalesAdmin(opts.now);
 }
