@@ -41,13 +41,20 @@ export function ReviewActions({
 	const label = NOUN_LABEL[noun];
 	const accept = useMutation({
 		mutationFn: () =>
-			api.post<{ itemId?: string | null; result: string; tickets?: number }>(
-				`${apiPath}/accept`
-			),
+			api.post<{
+				held?: boolean;
+				itemId?: string | null;
+				result: string;
+				tickets?: number;
+			}>(`${apiPath}/accept`),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (res) => {
-			// An accepted item submission is listed in the shop (#646).
-			const shop = res.itemId ? " The item is now in the shop." : "";
+			// An accepted item submission is listed in the shop (#646), one with
+			// a sound once players can hear it (#679).
+			const listed = res.held
+				? " It goes on sale once its sound is published."
+				: " The item is now in the shop.";
+			const shop = res.itemId ? listed : "";
 			toast.success(
 				res.tickets
 					? `${label} accepted. +${countLabel(res.tickets, "ticket")} to the author.${shop}`

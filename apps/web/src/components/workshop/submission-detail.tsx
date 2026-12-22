@@ -23,6 +23,7 @@ import { DefaultThumbnail } from "./default-thumbnail";
 import { SubmissionDesign } from "./designer/submission-design";
 import { PlacementPanel } from "./destination-picker";
 import { ItemPreviewCard } from "./item-preview";
+import { PublishPanel } from "./publish-panel";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
 import { AuthorChip, TagList } from "./shared";
@@ -212,6 +213,10 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 					{/* Where it goes when accepted, and its price there (#1352). */}
 					{s.type === "Item" ? (
 						<PlacementPanel result={s.result} submissionId={id} />
+					) : null}
+					{/* Moderators: how far the accepted item is on its way to players (#679). */}
+					{s.type === "Item" && hasRole(me?.user.role, "mod") ? (
+						<PublishPanel result={s.result} submissionId={id} />
 					) : null}
 					{/* Votes, favourite, "Add to collection", "In N collections". */}
 					<SubmissionSocialPanel detail={detail} />
