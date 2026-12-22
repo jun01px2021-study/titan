@@ -59,11 +59,16 @@ function useMarkSeen() {
 /**
  * The new items of your own inventory: how many, whether only they show, and
  * opening one, which takes its mark off. Off (0 items) where `enabled` is not.
+ * `asked`: the address the page opened on wants only the new ones.
  */
-export function useNewItems(enabled: boolean, onInspect: (id: string) => void) {
+export function useNewItems(
+	enabled: boolean,
+	onInspect: (id: string) => void,
+	asked = false
+) {
 	const { data: me } = useMe();
 	const { mutate } = useMarkSeen();
-	const [wanted, setWanted] = useState(false);
+	const [wanted, setWanted] = useState(asked);
 	const count = (enabled && me?.newItems) || 0;
 	const only = wanted && count > 0;
 	return {

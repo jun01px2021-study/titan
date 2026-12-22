@@ -39,7 +39,7 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -58,8 +58,11 @@ import {
 	CHESTS,
 	COSMETICS,
 	categoryFromParam,
+	filtersFromParams,
+	type GridFilters,
 	inventoryCategories,
 	withCategory,
+	withFilters,
 } from "./category-url";
 import { INVENTORY_ORDERS } from "./constants";
 import {
@@ -224,6 +227,26 @@ function SearchAndSort({
 	);
 }
 
+/**
+ * Writes the search, the sort and "new only" into the address, so Back from an
+ * item's history page (or a reload) shows the same items again (#1473).
+ */
+function useFiltersInAddress({ fresh, order, search }: GridFilters) {
+	const pathname = usePathname();
+	// Following a link to another mode drops them from the address: put back.
+	const params = useSearchParams().toString();
+	useEffect(() => {
+		const written = filtersFromParams(new URLSearchParams(params));
+		const query = withFilters(params, { fresh, order, search });
+		if (
+			window.location.pathname === pathname &&
+			query !== withFilters(params, written)
+		) {
+			window.history.replaceState(null, "", `${pathname}${query}`);
+		}
+	}, [fresh, order, params, pathname, search]);
+}
+
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
 
@@ -244,12 +267,14 @@ export function InventoryBrowser({
 }) {
 	const isMine = user === "me";
 	const { data: me } = useMe();
-	const [search, setSearch] = useState("");
 	const { minor } = useFlags();
-	// The address holds the category (?category=Chest): linkable, and it
-	// survives a reload. Next passes replaceState on to useSearchParams.
+	// The address holds the category (?category=Chest) and the filters:
+	// linkable, and they survive a reload and Back. Next passes replaceState
+	// on to useSearchParams.
 	const pathname = usePathname();
 	const params = useSearchParams();
+	const [asked] = useState(() => filtersFromParams(params));
+	const [search, setSearch] = useState(asked.search);
 	const category = categoryFromParam(params.get("category"), isMine);
 	const setCategory = (name: string) =>
 		window.history.replaceState(
@@ -261,12 +286,17 @@ export function InventoryBrowser({
 	// Your own chests open right here (18+).
 	const chests = isMine && mode === "inspect" && !minor && category === CHESTS;
 	const categories = inventoryCategories(isMine);
-	const [order, setOrder] = useState(1);
+	const [order, setOrder] = useState(asked.order);
 	const [inspecting, setInspecting] = useState<string | null>(null);
 	const inspectMounted = useOpenedOnce(inspecting !== null);
 	const debouncedSearch = useDebounced(search, 400);
 	// Items that arrived since you last looked (#226).
-	const fresh = useNewItems(isMine && mode === "inspect", setInspecting);
+	const fresh = useNewItems(
+		isMine && mode === "inspect",
+		setInspecting,
+		asked.fresh
+	);
+	useFiltersInAddress({ fresh: fresh.only, order, search: debouncedSearch });
 
 	const view: GridView = {
 		category,

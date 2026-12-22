@@ -81,6 +81,12 @@ import { SiteLookLink } from "./site-look-link";
 import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
 import { useKindOpening } from "./use-kind-opening";
 
+/**
+ * The buttons sit side by side and wrap, on phones too: one below the other
+ * (the footer's own phone layout) they covered most of the window (#1473).
+ */
+const ACTION_ROWS = "flex-row flex-wrap justify-start gap-2 sm:justify-start";
+
 type ActionKind = "sell" | "delete" | "use" | "open-fragment" | "favourite";
 type Actions = NonNullable<InspectResult["actions"]>;
 
@@ -278,7 +284,7 @@ export function InspectBody({
 				/>
 			) : null}
 			{!actions && previewToggle ? (
-				<DialogFooter className="sm:justify-start">
+				<DialogFooter className={ACTION_ROWS}>
 					{previewToggle}
 				</DialogFooter>
 			) : null}
@@ -374,7 +380,7 @@ function ActionBar({
 	const protectedItem = item.favourite;
 
 	return (
-		<DialogFooter className="flex-wrap gap-2 sm:justify-start">
+		<DialogFooter className={ACTION_ROWS}>
 			{protectedItem ? null : (
 				<>
 					{/* Selling to the shop is instant and final: hold to confirm. */}

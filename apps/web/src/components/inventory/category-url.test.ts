@@ -4,8 +4,10 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	categoryFromParam,
+	filtersFromParams,
 	inventoryCategories,
 	withCategory,
+	withFilters,
 } from "./category-url";
 
 describe("the inventory's category in the address", () => {
@@ -47,5 +49,41 @@ describe("the inventory's category in the address", () => {
 		);
 		expect(withCategory("category=Chest&mode=sell", "Any")).toBe("?mode=sell");
 		expect(withCategory("category=Chest", "Any")).toBe("");
+	});
+});
+
+describe("the inventory's search and filters in the address", () => {
+	const DEFAULTS = { fresh: false, order: 1, search: "" };
+
+	test("what is written is what Back reads", () => {
+		for (const filters of [
+			DEFAULTS,
+			{ fresh: false, order: 3, search: "party hat" },
+			{ fresh: true, order: 8, search: "50% & more" },
+		]) {
+			const address = withFilters("", filters);
+			expect(filtersFromParams(new URLSearchParams(address))).toEqual(filters);
+		}
+	});
+
+	test("the default view leaves the address clean", () => {
+		expect(withFilters("", DEFAULTS)).toBe("");
+		expect(withFilters("q=hat&sort=3&new=1", DEFAULTS)).toBe("");
+		expect(withFilters("", { ...DEFAULTS, search: "  " })).toBe("");
+	});
+
+	test("the category and the mode stay", () => {
+		expect(
+			withFilters("category=Trail&mode=sell", { ...DEFAULTS, search: "hat" })
+		).toBe("?category=Trail&mode=sell&q=hat");
+		expect(withCategory("q=hat&sort=3", "Trail")).toBe(
+			"?q=hat&sort=3&category=Trail"
+		);
+	});
+
+	test("an unknown sort is the default one", () => {
+		for (const sort of ["", "0", "9", "1.5", "name"]) {
+			expect(filtersFromParams(new URLSearchParams({ sort })).order).toBe(1);
+		}
 	});
 });
