@@ -8,8 +8,8 @@
 export const STILL_WIDTH = 2560;
 /** Narrowest Workshop screenshot taken: a laptop screen's width. */
 export const MIN_WORKSHOP_WIDTH = 1280;
-/** Narrowest TF2 Wiki picture taken: older stock map pictures are 1024 wide. */
-export const MIN_WIKI_WIDTH = 1024;
+/** Narrowest TF2 Wiki picture taken: Upward and Thunder Mountain are 1000 wide. */
+export const MIN_WIKI_WIDTH = 1000;
 /** A screen-shaped view, from 16:10 to 21:9 (Workshop screenshots). */
 export const MIN_ASPECT = 1.55;
 export const MAX_ASPECT = 2.4;
@@ -92,7 +92,10 @@ export interface MapRef {
 	workshopId: string | null;
 }
 
-/** Reads `cp_foo`, `workshop/cp_foo.ugc123`; null for anything else. */
+/** `workshop_<id>`: a UMC cycle key, and the name the library kept for some maps. */
+const UMC_WORKSHOP = /^workshop_(\d{1,20})$/u;
+
+/** Reads `cp_foo`, `workshop/cp_foo.ugc123`, `workshop_123`; null for anything else. */
 export function mapRef(raw: string): MapRef | null {
 	const text = raw.trim().toLowerCase();
 	const workshop = WORKSHOP_MAP.exec(text);
@@ -100,7 +103,8 @@ export function mapRef(raw: string): MapRef | null {
 	if (!MAP_NAME.test(name) || WORKSHOP_ID.test(name)) {
 		return null;
 	}
-	return { name, workshopId: workshop?.[2] ?? null };
+	const id = workshop?.[2] ?? UMC_WORKSHOP.exec(name)?.[1];
+	return { name, workshopId: id ?? null };
 }
 
 /** The maps of a server rotation file: one per line, `//` comments. */
@@ -119,7 +123,6 @@ export function rotationMaps(text: string): MapRef[] {
 /** One map entry of a UMC map cycle, commented out or not. */
 const UMC_ENTRY = /^[ \t]*((?:\/\/[ \t]*)*)"([^"\n]+)"[ \t]*\{([^{}\n]*)\}/gmu;
 const UMC_DISPLAY = /"display"\s*"([^"\s]+)/u;
-const UMC_WORKSHOP = /^workshop_(\d{1,20})$/u;
 
 /**
  * The maps of a UMC map cycle (game/custom/hub/umc_mapcycle.txt): the live
@@ -167,6 +170,8 @@ export function mapStem(name: string): string {
 
 const INFOBOX_FILE = /\|\s*map-file-name\s*=([^\n|}]*)/u;
 const INFOBOX_IMAGE = /\|\s*map-image\s*=([^\n|}]*)/u;
+/** Valve's MvM pages show the film poster of the map, not the map. */
+const POSTER = /^poster\s/iu;
 const FILE_NAME_SPLIT = /<br\s*\/?>|[\s,;]+/iu;
 
 /** The map file names and picture of a Wiki map page's `{{Map infobox}}`. */
@@ -179,7 +184,8 @@ export function readInfobox(content: string): {
 		.map((name) => name.trim().toLowerCase())
 		.filter((name) => MAP_NAME.test(name));
 	const image = INFOBOX_IMAGE.exec(content)?.[1]?.trim() ?? "";
-	return { image: PICTURE_FILE.test(image) ? image : null, names };
+	const shows = PICTURE_FILE.test(image) && !POSTER.test(image);
+	return { image: shows ? image : null, names };
 }
 
 /** Wiki picture by map name: exact names first, then a stem only one page has. */

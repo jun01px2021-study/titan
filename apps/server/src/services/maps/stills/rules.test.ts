@@ -58,6 +58,10 @@ describe("map names", () => {
 			name: "pl_polar",
 			workshopId: "2628069759",
 		});
+		expect(mapRef("workshop_2628069759")).toEqual({
+			name: "workshop_2628069759",
+			workshopId: "2628069759",
+		});
 		expect(mapRef("workshop/2628069759")).toBeNull();
 		expect(mapRef("../etc")).toBeNull();
 	});
@@ -108,6 +112,10 @@ describe("TF2 Wiki", () => {
 			image: "Badlands2.png",
 			names: ["cp_badlands"],
 		});
+		expect(
+			readInfobox(infobox.replace("Badlands2.png", "Poster Coal Town.png"))
+				.image
+		).toBeNull();
 		expect(readInfobox("no infobox")).toEqual({ image: null, names: [] });
 	});
 
