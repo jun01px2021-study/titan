@@ -24,7 +24,7 @@ export async function playerLauncher(
 	now = new Date()
 ): Promise<PlayerLauncherResponse> {
 	const user = await UserModel.findOne({ steamId }, { _id: 1 }).lean();
-	if (!user) {
+	if (!user?._id) {
 		return NO_LAUNCHER;
 	}
 	const session = await SessionModel.exists({
