@@ -51,11 +51,15 @@ export function guestKey(guest: GatheringGuest): string {
 	return guest.steamId ?? `discord:${guest.name}`;
 }
 
+/** The name hash stays an unsigned 32-bit number (what `>>> 0` gave). */
+const HASH_RANGE = 2 ** 32;
+
 /** A Discord-only guest's class: from their name, the same every visit. */
 function classOfName(name: string): TfClass {
 	let hash = 0;
 	for (const char of name) {
-		hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
+		// Below 2^37 before the wrap: exact in a double, so the same as `>>> 0`.
+		hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % HASH_RANGE;
 	}
 	return CLASSES[hash % CLASSES.length] ?? "scout";
 }

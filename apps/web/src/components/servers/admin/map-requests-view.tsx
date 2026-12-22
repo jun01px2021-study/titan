@@ -201,11 +201,7 @@ export function MapRequestsView({
 			</FilterBar>
 			{list}
 			{data && items.length > 0 ? (
-				<InfiniteEnd
-					count={items.length}
-					noun="requests"
-					query={requests}
-				/>
+				<InfiniteEnd count={items.length} noun="requests" query={requests} />
 			) : null}
 			{decide.target ? (
 				<MapRequestDialog

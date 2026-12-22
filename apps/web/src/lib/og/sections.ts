@@ -360,7 +360,7 @@ const QUERY_OR_HASH = /[?#].*$/;
  */
 export function sectionOf(path: string): SectionKey | null {
 	const parts = path.replace(QUERY_OR_HASH, "").split("/").filter(Boolean);
-	for (let n = parts.length; n > 0; n--) {
+	for (let n = parts.length; n > 0; n -= 1) {
 		const key = parts.slice(0, n).join("/");
 		if (Object.hasOwn(CARDS, key)) {
 			return key as SectionKey;

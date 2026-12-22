@@ -59,6 +59,43 @@ const CreateMysteryboxDialog = dynamic(
 /** The tape and the shelves follow the market without a reload. */
 const PULSE_EVERY_MS = 30_000;
 
+/** The sell and new-box dialogs: signed-in only, mounted on first open. */
+function MarketDialogs({
+	boxMounted,
+	boxOpen,
+	onBoxChange,
+	onSellOpenChange,
+	sellItemId,
+	sellMounted,
+	sellShown,
+	signedIn,
+}: {
+	boxMounted: boolean;
+	boxOpen: boolean;
+	onBoxChange: (open: boolean) => void;
+	onSellOpenChange: (open: boolean) => void;
+	/** `?sell=<id>`: the copy the sell dialog opens with ("" for none). */
+	sellItemId: string;
+	sellMounted: boolean;
+	sellShown: boolean;
+	signedIn: boolean;
+}) {
+	return (
+		<>
+			{signedIn && sellMounted ? (
+				<SellItemDialog
+					initialItemId={sellItemId || undefined}
+					onOpenChange={onSellOpenChange}
+					open={sellShown}
+				/>
+			) : null}
+			{signedIn && boxMounted ? (
+				<CreateMysteryboxDialog onOpenChange={onBoxChange} open={boxOpen} />
+			) : null}
+		</>
+	);
+}
+
 /**
  * The market page: the tape of recent sales, the header with search and live
  * facts, the sections (Listings, Mystery boxes, The Outpost for trades of
@@ -209,16 +246,16 @@ export function MarketBrowser({
 					</div>
 				) : null}
 			</div>
-			{signedIn && sellMounted ? (
-				<SellItemDialog
-					initialItemId={view.sell || undefined}
-					onOpenChange={onSellOpenChange}
-					open={sellShown}
-				/>
-			) : null}
-			{signedIn && boxMounted ? (
-				<CreateMysteryboxDialog onOpenChange={setBoxOpen} open={boxOpen} />
-			) : null}
+			<MarketDialogs
+				boxMounted={boxMounted}
+				boxOpen={boxOpen}
+				onBoxChange={setBoxOpen}
+				onSellOpenChange={onSellOpenChange}
+				sellItemId={view.sell}
+				sellMounted={sellMounted}
+				sellShown={sellShown}
+				signedIn={signedIn}
+			/>
 		</PageContainer>
 	);
 }

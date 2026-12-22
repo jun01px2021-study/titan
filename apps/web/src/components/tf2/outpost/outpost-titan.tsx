@@ -99,6 +99,11 @@ function SourceError({
 	);
 }
 
+/** A list with no first page yet; one that failed is not loading. */
+function stillLoading(list: { error: unknown; isPending: boolean }): boolean {
+	return list.isPending && !list.error;
+}
+
 /** Open trades of both kinds in one list, searched by item name. */
 export function BothTrades({
 	bookmarks,
@@ -126,10 +131,7 @@ export function BothTrades({
 	const tf2More = trades.hasNextPage && !trades.error;
 	const titanMore = posts.query.hasNextPage && !posts.query.error;
 	const rows = mergeByBump(tf2Rows, posts.items, tf2More, titanMore);
-	const pending =
-		(trades.isPending && !trades.error) ||
-		(posts.query.isPending && !posts.query.error);
-	if (pending) {
+	if (stillLoading(trades) || stillLoading(posts.query)) {
 		return (
 			<div className="space-y-3">
 				<SkeletonList className="h-44 rounded-xl" count={3} />

@@ -42,7 +42,7 @@ export function OrdersView({ query = "" }: { query?: string }) {
 	const searching = words.length > 0;
 	const q = searching ? query.trim() : "";
 	const list = useInfiniteQuery({
-		getNextPageParam: (last: OrderHistory) => nextPageParam(last),
+		getNextPageParam: (lastPage: OrderHistory) => nextPageParam(lastPage),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

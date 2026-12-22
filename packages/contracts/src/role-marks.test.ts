@@ -8,6 +8,8 @@ import {
 	staffBadgeLabel,
 } from "./role-marks";
 
+const SIX_DIGIT_HEX = /^[0-9A-F]{6}$/;
+
 /** WCAG relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {
 	const channel = (i: number) => {
@@ -53,7 +55,7 @@ describe("role marks", () => {
 	test("game chat draws each mark as one symbol in a six-digit colour (#1342)", () => {
 		for (const kind of Object.keys(ROLE_MARKS) as RoleMarkKind[]) {
 			expect([...ROLE_MARKS[kind].glyph]).toHaveLength(1);
-			expect(roleMarkChatColor(kind)).toMatch(/^[0-9A-F]{6}$/);
+			expect(roleMarkChatColor(kind)).toMatch(SIX_DIGIT_HEX);
 		}
 		expect(roleMarkChatColor("plus")).toBe("EF4293");
 	});

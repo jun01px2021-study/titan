@@ -48,7 +48,7 @@ describe("red packet draw", () => {
 
 	test("every roll maps to its prize, each prize to `weight` rolls", () => {
 		const counts = new Map<number, number>();
-		for (let roll = 0; roll < RED_PACKET_WEIGHT_TOTAL; roll++) {
+		for (let roll = 0; roll < RED_PACKET_WEIGHT_TOTAL; roll += 1) {
 			const cents = redPacketPrize(roll);
 			counts.set(cents, (counts.get(cents) ?? 0) + 1);
 		}

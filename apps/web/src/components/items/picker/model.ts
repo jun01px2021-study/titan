@@ -217,13 +217,13 @@ export function pickerResults<T extends PickerItem>(
 			item,
 			key: keyOf ? keyOf(item) : 0,
 			name: byName ? plainText(item.name) : "",
-			then: thenOf ? thenOf(item) : 0,
+			tieKey: thenOf ? thenOf(item) : 0,
 		}))
 		.sort(
 			(a, b) =>
 				a.blocked - b.blocked ||
 				a.key - b.key ||
-				a.then - b.then ||
+				a.tieKey - b.tieKey ||
 				(byName ? NAMES.compare(a.name, b.name) : 0) ||
 				a.index - b.index
 		)

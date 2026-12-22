@@ -31,7 +31,10 @@ import {
 	type SponsoredServers,
 } from "@/components/social/profile-sponsored-slot";
 import { ProfileStats } from "@/components/social/profile-stats";
-import { parseProfileTab } from "@/components/social/profile-tab";
+import {
+	type ProfileTab,
+	parseProfileTab,
+} from "@/components/social/profile-tab";
 import { ProfileTabs } from "@/components/social/profile-tabs";
 import type { FeedPage, ProfileActivity } from "@/components/social/types";
 import { StaffViewLazy } from "@/components/staff-profile/staff-view-lazy";
@@ -174,28 +177,13 @@ async function showsStaffView(data: {
 	);
 }
 
-/** Legacy profiles.php: public player profile. */
-export default async function UserProfilePage({
-	params,
-	searchParams,
-}: PageProps) {
-	const [{ steamId }, query] = await Promise.all([params, searchParams]);
-	const tab = parseProfileTab(query.tab);
-	// The activity tab's first page renders with the profile, so the sidebar
-	// below it (phones) does not jump when the feed arrives.
-	const [
-		data,
-		follows,
-		feed,
-		activity,
-		switches,
-		received,
-		worn,
-		card,
-		legends,
-		featured,
-		sponsored,
-	] = await Promise.all([
+/**
+ * Everything the profile page reads, side by side. The activity tab's first
+ * page renders with the profile, so the sidebar below it (phones) does not
+ * jump when the feed arrives.
+ */
+function loadProfilePage(steamId: string, tab: ProfileTab) {
+	return Promise.all([
 		load(steamId),
 		STEAMID64_RE.test(steamId)
 			? apiGet<FollowCounts>(`/api/social/follows/${steamId}/counts`).catch(
@@ -233,6 +221,28 @@ export default async function UserProfilePage({
 		featuredStatsOf(steamId),
 		sponsoredOf(steamId),
 	]);
+}
+
+/** Legacy profiles.php: public player profile. */
+export default async function UserProfilePage({
+	params,
+	searchParams,
+}: PageProps) {
+	const [{ steamId }, query] = await Promise.all([params, searchParams]);
+	const tab = parseProfileTab(query.tab);
+	const [
+		data,
+		follows,
+		feed,
+		activity,
+		switches,
+		received,
+		worn,
+		card,
+		legends,
+		featured,
+		sponsored,
+	] = await loadProfilePage(steamId, tab);
 	if (!data) {
 		notFound();
 	}

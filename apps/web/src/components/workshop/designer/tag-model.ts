@@ -119,7 +119,7 @@ export function tagGradientStops(
 		.map((pick) => hex6(pick))
 		.filter((hex): hex is string => hex !== null);
 	const n = Math.max(0, Math.floor(count));
-	const first = colours[0];
+	const [first] = colours;
 	if (!first || n === 0) {
 		return [];
 	}
@@ -150,6 +150,55 @@ export interface TagGradient {
 	steps: number;
 }
 
+const SPACE = /\s/u;
+
+/** The characters `start`..`end` a gradient covers: all of them when equal. */
+function gradientRange(input: { end: number; start: number; text: string }) {
+	const { text } = input;
+	const whole = input.start === input.end;
+	const from = whole ? 0 : Math.max(0, Math.min(input.start, input.end));
+	const to = whole
+		? text.length
+		: Math.min(text.length, Math.max(input.start, input.end));
+	return { from, to, whole };
+}
+
+/** Where the letters are in `from`..`to`: every character but spaces. */
+function letterIndexes(text: string, from: number, to: number): number[] {
+	const letters: number[] = [];
+	for (let i = from; i < to; i += 1) {
+		if (!SPACE.test(text[i] ?? "")) {
+			letters.push(i);
+		}
+	}
+	return letters;
+}
+
+/**
+ * `colors` with `steps` stops shared evenly by the letters in `from`..`to`,
+ * left to right; a space keeps the colour before it.
+ */
+function spreadStops(input: {
+	colors: CharColors;
+	from: number;
+	letters: readonly number[];
+	steps: number;
+	stops: readonly string[];
+	to: number;
+}): CharColors {
+	const { letters, steps, stops } = input;
+	const next = [...input.colors];
+	let current: string | null = null;
+	for (let i = input.from; i < input.to; i += 1) {
+		const letter = letters.indexOf(i);
+		if (letter >= 0) {
+			current = stops[Math.floor((letter * steps) / letters.length)] as string;
+		}
+		next[i] = current ?? (stops[0] as string);
+	}
+	return next;
+}
+
 /**
  * Lay a gradient through `picks` over the characters `start`..`end` (the
  * whole tag when they are equal): as many colour steps as the game's byte
@@ -167,33 +216,14 @@ export function applyTagGradient(input: {
 	text: string;
 }): TagGradient | null {
 	const { colors, picks, text } = input;
-	const whole = input.start === input.end;
-	const from = whole ? 0 : Math.max(0, Math.min(input.start, input.end));
-	const to = whole
-		? text.length
-		: Math.min(text.length, Math.max(input.start, input.end));
-	const letters: number[] = [];
-	for (let i = from; i < to; i += 1) {
-		if (!/\s/u.test(text[i] ?? "")) {
-			letters.push(i);
-		}
-	}
+	const { from, to, whole } = gradientRange(input);
+	const letters = letterIndexes(text, from, to);
 	if (letters.length === 0 || tagGradientStops(picks, 1).length === 0) {
 		return null;
 	}
 	for (let steps = letters.length; steps >= 1; steps -= 1) {
 		const stops = tagGradientStops(picks, steps);
-		const next = [...colors];
-		let current: string | null = null;
-		for (let i = from; i < to; i += 1) {
-			const letter = letters.indexOf(i);
-			if (letter >= 0) {
-				current = stops[
-					Math.floor((letter * steps) / letters.length)
-				] as string;
-			}
-			next[i] = current ?? (stops[0] as string);
-		}
+		const next = spreadStops({ colors, from, letters, steps, stops, to });
 		const base = whole ? (stops[0] as string) : input.base;
 		const laid = whole ? next.map((c) => (c === base ? null : c)) : next;
 		if (tagByteLength(encodeTag(text, laid, base)) <= TAG_MAX_BYTES) {

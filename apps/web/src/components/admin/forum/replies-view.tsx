@@ -76,12 +76,13 @@ const SORT_OPTIONS: { label: string; value: StaffReplySort }[] = [
 ];
 
 function emptyWords(input: {
+	author: string;
+	data: StaffReplyPage | undefined;
 	searching: boolean;
 	state: StaffContentStateFilter;
-	unknownAuthor: boolean;
-	windowDays: number | null;
 }) {
-	if (input.unknownAuthor) {
+	const windowDays = input.data?.searchWindowDays;
+	if (input.author && input.data && !input.data.filterAuthor) {
 		return {
 			hint: "The author in this link matches no player. Clear the author filter to see everyone.",
 			title: "No player found for this author",
@@ -89,8 +90,8 @@ function emptyWords(input: {
 	}
 	if (input.searching) {
 		return {
-			hint: input.windowDays
-				? `Search reads the last ${input.windowDays} days. Choose a thread or a player to search all of their replies.`
+			hint: windowDays
+				? `Search reads the last ${windowDays} days. Choose a thread or a player to search all of their replies.`
 				: "Try other words, or look under another state.",
 			title: "No replies match this search",
 		};
@@ -102,6 +103,21 @@ function emptyWords(input: {
 		};
 	}
 	return { hint: "Nobody has replied here yet.", title: "No replies" };
+}
+
+/** The State chips, each with its count once the first page is in. */
+function stateOptionsOf(
+	counts: StaffReplyPage["counts"] | undefined
+): FilterOption<StaffContentStateFilter>[] {
+	return [
+		{ count: counts?.visible, label: "Visible", value: "visible" },
+		{ count: counts?.removed, label: "Removed", value: "removed" },
+		{
+			count: counts ? counts.visible + counts.removed : undefined,
+			label: "All",
+			value: "all",
+		},
+	];
 }
 
 /** Removable "Thread: title" chip for replies narrowed to one thread. */
@@ -209,23 +225,15 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 		setAsking(true);
 	};
 
-	const counts = data?.counts;
-	const stateOptions: FilterOption<StaffContentStateFilter>[] = [
-		{ count: counts?.visible, label: "Visible", value: "visible" },
-		{ count: counts?.removed, label: "Removed", value: "removed" },
-		{
-			count: counts ? counts.visible + counts.removed : undefined,
-			label: "All",
-			value: "all",
-		},
-	];
+	const stateOptions = stateOptionsOf(data?.counts);
+	const hasRows = Boolean(data) && items.length > 0;
 	const bulkNoun = replyNoun(selection.count);
 	const words = reasonWords("reply", pending?.action ?? "remove");
 	const empty = emptyWords({
+		author: filters.author,
+		data,
 		searching: Boolean(filters.q),
 		state,
-		unknownAuthor: Boolean(filters.author && data && !data.filterAuthor),
-		windowDays: data?.searchWindowDays ?? null,
 	});
 
 	return (
@@ -287,7 +295,7 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 					title={empty.title}
 				/>
 			) : null}
-			{data && items.length > 0 ? (
+			{hasRows ? (
 				<>
 					<SelectAllMatching
 						max={FORUM_BULK_MAX}
@@ -370,7 +378,7 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 					request={bulk}
 				/>
 			) : null}
-			{data && items.length > 0 ? (
+			{hasRows ? (
 				<InfiniteEnd
 					count={items.length}
 					noun={items.length === 1 ? "reply" : "replies"}
