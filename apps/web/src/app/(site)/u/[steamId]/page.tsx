@@ -1,5 +1,6 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
+import type { CoupleOfResponse } from "@hype/contracts/chat";
 import {
 	type FeaturedStatsView,
 	featuredStatsPath,
@@ -220,6 +221,12 @@ function loadProfilePage(steamId: string, tab: ProfileTab) {
 		legendStatsOf(steamId),
 		featuredStatsOf(steamId),
 		sponsoredOf(steamId),
+		// Who they are married to (#764): the couples board's row.
+		STEAMID64_RE.test(steamId)
+			? apiGet<CoupleOfResponse>(`/api/chat/couples/${steamId}`)
+					.then((r) => r.couple)
+					.catch(() => null)
+			: null,
 	]);
 }
 
@@ -242,6 +249,7 @@ export default async function UserProfilePage({
 		legends,
 		featured,
 		sponsored,
+		couple,
 	] = await loadProfilePage(steamId, tab);
 	if (!data) {
 		notFound();
@@ -349,7 +357,7 @@ export default async function UserProfilePage({
 			<ProfileSponsoredSlot initial={sponsored} steamId={steamId} />
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
 				<aside className="order-2 lg:order-1">
-					<ProfileSidebar profile={data} worn={worn} />
+					<ProfileSidebar couple={couple} profile={data} worn={worn} />
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
 					<ProfileTabs

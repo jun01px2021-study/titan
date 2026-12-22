@@ -295,13 +295,13 @@ Result:
 }
 ```
 
-### `social.coupleScore`
+### `social.accept`
 
-The weddings plugin's couple score of a married player (`GetMarriageScore`), reported by titan-chat at disconnect and map end. The score only grows in the plugin, so the stored `Marriage.score` is raised to it (`$max`) — an older or replayed report never lowers it. A player with no recorded marriage, or a report from a community or dev server, is ignored (`updated: false`).
+`!proposals` → Accept (#764): the acting player accepts the open proposal of `partnerSteamId` (who may be offline or on another server). Records the couple as a `Marriage` (proposer = partner 1, since = occurredAt, score and time together 0), removes every proposal of both players and posts one public `social.wedding` activity-feed entry. `noProposal` when there is no such proposal, `married` / `partnerMarried` when either is married by now.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `social` | no | – | player | 1 | 4/min per player | 14 d | titan-chat |
+| `social` | no | – | player | 1 | 6/min per player | 14 d | titan-chat |
 
 Payload:
 
@@ -309,14 +309,12 @@ Payload:
 {
   "type": "object",
   "properties": {
-    "score": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 2147483647
+    "partnerSteamId": {
+      "type": "string"
     }
   },
   "required": [
-    "score"
+    "partnerSteamId"
   ]
 }
 ```
@@ -327,19 +325,120 @@ Result:
 {
   "type": "object",
   "properties": {
-    "updated": {
-      "type": "boolean"
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "married",
+        "partnerMarried",
+        "noProposal",
+        "duplicate",
+        "accepted",
+        "unofficial"
+      ]
     }
   },
   "required": [
-    "updated"
+    "outcome"
+  ]
+}
+```
+
+### `social.cancelProposal`
+
+`!revoke` (#764): the acting player takes back their open proposal (`noProposal` when they have none).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `social` | no | – | player | 1 | 10/min per player | 14 d | titan-chat |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "married",
+        "partnerMarried",
+        "noProposal",
+        "duplicate",
+        "accepted",
+        "unofficial"
+      ]
+    }
+  },
+  "required": [
+    "outcome"
+  ]
+}
+```
+
+### `social.decline`
+
+`!proposals` → Decline (#764): removes the open proposal of `partnerSteamId` to the acting player (`noProposal` when there is none).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `social` | no | – | player | 1 | 10/min per player | 14 d | titan-chat |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "partnerSteamId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "partnerSteamId"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "married",
+        "partnerMarried",
+        "noProposal",
+        "duplicate",
+        "accepted",
+        "unofficial"
+      ]
+    }
+  },
+  "required": [
+    "outcome"
   ]
 }
 ```
 
 ### `social.divorce`
 
-A player divorced through the weddings plugin (its `OnDivorce` forward; the partner may be offline). Removes the player's `Marriage` row, so the couple leaves `/couples`, the couples leaderboard and both profile couple cards. Divorcing when no marriage is recorded, or on a community or dev server (any token can start a session for anyone, so only official servers write `Marriage`), is a no-op (`removed: false`).
+`!divorce` (#764, built-in weddings, players-chat-couples.ts): removes the acting player's `Marriage` row, so the couple leaves `/couples`, the couples leaderboard, the in-game `!couples` menu and both profile couple cards, and posts one public `social.divorce` activity-feed entry. Divorcing when no marriage is recorded, or on a community or dev server (any token can start a session for anyone, so only official servers write `Marriage`), is a no-op (`removed: false`).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -371,13 +470,13 @@ Result:
 }
 ```
 
-### `social.wedding`
+### `social.propose`
 
-Two present players married through the weddings plugin (legacy `titan/external/couple.sp`): records the couple as a `Marriage` (proposer = partner 1, since = occurredAt, score 0; any older marriage or proposal of either player is replaced, a repeat of the same couple keeps its score; official servers only — on community and dev servers the couple is not recorded) and posts one public `social.wedding` activity-feed entry per couple (a repeat within 24 h is ignored). The acting player is the accepter.
+`!marry` (#764): the acting player proposes to a present player. Stores one `MarriageProposal` (a player has at most one open proposal: a new one replaces their older one). When the other player had already proposed to the acting player they are married at once (`accepted`, same effect as `social.accept`). `married` / `partnerMarried` when either is already married, `duplicate` when the same proposal is open.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `social` | no | – | player | 1 | 2/min per player | 14 d | titan-chat |
+| `social` | no | – | player | 1 | 6/min per player | 14 d | titan-chat |
 
 Payload:
 
@@ -401,12 +500,21 @@ Result:
 {
   "type": "object",
   "properties": {
-    "posted": {
-      "type": "boolean"
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "married",
+        "partnerMarried",
+        "noProposal",
+        "duplicate",
+        "accepted",
+        "unofficial"
+      ]
     }
   },
   "required": [
-    "posted"
+    "outcome"
   ]
 }
 ```
@@ -486,6 +594,7 @@ Result:
 
 | prefix | examples | owned id | cap | description |
 |---|---|---|---|---|
+| `couple` | `couple:score`, `couple:seconds` | no | 60/min + 60, 86400/day | Built-in weddings (#764), added by titan-chat for a married player and flushed with the other hot counters (also at disconnect and map change): `couple:score` +1 for each enemy player the married player kills, `couple:seconds` the seconds both partners were in game on the same server (counted on one partner only). The handler adds them to the couple's `Marriage.score` and `Marriage.seconds`. Ignored for a player with no marriage and on community and dev servers. |
 | `playtime` | `playtime:red`, `playtime:blu`, `playtime:spectator`, `playtime:afk` | no | 60/min + 30, 86400/day | Seconds connected per team (`playtime:red|blu|spectator`), added by titan-players every 10 s, plus `playtime:afk` while the idle detector says AFK (a subset of the team seconds). The handler updates `ServerPlaytime` (legacy `mostactive`), the daily buckets behind `social.weeklyHours`, and grants the weekly 10/25/50 h rewards once per week. Team seconds of one flush never exceed the flushed window, and at most 24 h count per wall-clock day. |
 
 ## XP reasons

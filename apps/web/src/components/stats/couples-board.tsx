@@ -27,7 +27,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
-import { timeAgo } from "@/lib/format";
+import { formatNumberFull, timeAgo } from "@/lib/format";
 import {
 	listHref,
 	type PageSearchParams,
@@ -55,6 +55,17 @@ export const couplesMetadata = {
 	title: "Couple leaderboards",
 };
 
+/** Time played together: "12 h", or "45 min" under an hour, "-" for none. */
+export function togetherLabel(seconds: number | undefined): string {
+	const s = Math.max(0, Math.floor(seconds ?? 0));
+	if (s < 60) {
+		return "-";
+	}
+	return s < 3600
+		? `${Math.floor(s / 60)} min`
+		: `${formatNumberFull(Math.floor(s / 3600))} h`;
+}
+
 function CouplesTable({ items }: { items: CouplesResponse["items"] }) {
 	return (
 		<div className="overflow-x-auto rounded-lg bg-card">
@@ -65,6 +76,12 @@ function CouplesTable({ items }: { items: CouplesResponse["items"] }) {
 						<TableHead className="w-8 text-right">#</TableHead>
 						<TableHead>Couple</TableHead>
 						<TableHead className="text-right">Score</TableHead>
+						<TableHead
+							className="hidden text-right md:table-cell"
+							title="Time both partners played on the same server"
+						>
+							Together
+						</TableHead>
 						<TableHead className="hidden text-right sm:table-cell">
 							Since
 						</TableHead>
@@ -99,6 +116,9 @@ function CouplesTable({ items }: { items: CouplesResponse["items"] }) {
 								</TableCell>
 								<TableCell className="text-right tabular-nums">
 									<Num value={couple.score} />
+								</TableCell>
+								<TableCell className="hidden whitespace-nowrap text-right text-muted-foreground tabular-nums md:table-cell">
+									{togetherLabel(couple.seconds)}
 								</TableCell>
 								<TableCell className="hidden whitespace-nowrap text-right sm:table-cell">
 									<time
@@ -152,7 +172,7 @@ export async function CouplesBoard({ params }: { params: PageSearchParams }) {
 	return (
 		<>
 			<PageHeader
-				description="Married couples ranked by their shared score. Score is earned when either one of the two partners eliminates players."
+				description="Married couples ranked by their shared score. Score is earned when either one of the two partners eliminates players; time together counts while both play on the same server."
 				title="Couple leaderboards"
 			/>
 			<div className="mb-4 space-y-2">

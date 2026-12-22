@@ -1,28 +1,23 @@
 // players-chat events: players.name, players.discordInvited,
-// players.contentInstalled, chat.message, support.report, social.wedding —
+// players.contentInstalled, chat.message, support.report (the weddings: weddings.test.ts) —
 // applied, rejected, duplicate (sequential, concurrent, lost response).
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
-	ActivityModel,
 	ChatMessageModel,
 	GamePlayerSocialModel,
-	MarriageModel,
-	MarriageProposalModel,
 	ProfileModel,
 	SupportReportModel,
 	SupportTicketModel,
 } from "@hype/db";
 
 import type { App } from "../../../app";
-import { coupleOf, listCouples } from "../../chat/couples";
 import { createSimServer } from "../testing/sim";
 import {
 	A,
 	addressOf,
 	allResultsOf,
 	B,
-	C,
 	resetPlayersChat,
 	resultOf,
 	sectionOf,
@@ -293,131 +288,5 @@ describe("support.report", () => {
 		const flush = await sim.flush();
 		expect(resultOf(sim, flush, row).status).toBe("rejected");
 		expect(await SupportTicketModel.countDocuments({})).toBe(0);
-	});
-});
-
-describe("social.wedding", () => {
-	test("posts one activity per couple; a repeat is ignored; absent partner rejected", async () => {
-		const sim = await createSimServer(app);
-		sim.connect(A, "Accepter");
-		sim.connect(B, "Proposer");
-		await sim.flush();
-		const row = sim.emit("social.wedding", A, { partnerSteamId: B });
-		const flush = await sim.flush({ duplicate: true });
-		const [first, copy] = allResultsOf(sim, flush, row);
-		expect(first).toMatchObject({
-			result: { posted: true },
-			status: "applied",
-		});
-		expect(copy?.status).toBe("duplicate");
-		const repeat = sim.emit("social.wedding", B, { partnerSteamId: A });
-		const second = await sim.flush();
-		expect(resultOf(sim, second, repeat).result).toEqual({ posted: false });
-		const activities = await ActivityModel.find({
-			type: "social.wedding",
-		}).lean();
-		expect(activities).toHaveLength(1);
-		expect(activities[0]?.payload).toMatchObject({
-			accepter: { steamId: A },
-			proposer: { steamId: B },
-		});
-
-		const absent = sim.emit("social.wedding", A, { partnerSteamId: C });
-		const third = await sim.flush();
-		expect(resultOf(sim, third, absent)).toMatchObject({
-			code: "NOT_PRESENT",
-			status: "rejected",
-		});
-	});
-});
-
-describe("weddings sync (Marriage)", () => {
-	test("a wedding records the couple; repeat keeps the score; divorce removes it; score only rises", async () => {
-		const sim = await createSimServer(app);
-		sim.connect(A, "Accepter");
-		sim.connect(B, "Proposer");
-		await sim.flush();
-		const bProfile = await ProfileModel.findOne({ steamId: B }).lean();
-		// A stale marriage of B with an offline player (a divorce the site
-		// missed) and an open proposal.
-		await MarriageModel.create({
-			score: 9,
-			since: new Date(0),
-			sourceSteamId: B,
-			targetSteamId: C,
-		});
-		await MarriageProposalModel.create({ sourceSteamId: A, targetSteamId: B });
-
-		const wedding = sim.emit("social.wedding", A, { partnerSteamId: B });
-		expect(resultOf(sim, await sim.flush(), wedding).status).toBe("applied");
-		const rows = await MarriageModel.find({}).lean();
-		expect(rows).toHaveLength(1);
-		expect(rows[0]).toMatchObject({
-			score: 0,
-			sourceSteamId: B,
-			sourceUserId: bProfile?.userId,
-			targetSteamId: A,
-		});
-		expect(await MarriageProposalModel.countDocuments({})).toBe(0);
-		expect((await coupleOf(A))?.partners.map((p) => p.steamId).sort()).toEqual(
-			[A, B].sort()
-		);
-		expect(await coupleOf(C)).toBeNull();
-
-		// Score: raised, never lowered by an older report; replay applies once.
-		const s1 = sim.emit("social.coupleScore", A, { score: 12 });
-		const s2 = sim.emit("social.coupleScore", B, { score: 7 });
-		const scores = await sim.flush({ duplicate: true });
-		expect(resultOf(sim, scores, s1).result).toEqual({ updated: true });
-		expect(resultOf(sim, scores, s2).result).toEqual({ updated: true });
-		const page = await listCouples({ limit: 100, page: 1, skip: 0 });
-		expect(page.total).toBe(1);
-		expect(page.items[0]?.score).toBe(12);
-
-		// The same couple marrying again (plugin re-fire) keeps the row and its score.
-		const again = sim.emit("social.wedding", B, { partnerSteamId: A });
-		expect(resultOf(sim, await sim.flush(), again).status).toBe("applied");
-		expect(await MarriageModel.countDocuments({})).toBe(1);
-		expect((await coupleOf(B))?.score).toBe(12);
-
-		const divorce = sim.emit("social.divorce", B, {});
-		const d = await sim.flush();
-		expect(resultOf(sim, d, divorce).result).toEqual({ removed: true });
-		expect(await MarriageModel.countDocuments({})).toBe(0);
-		expect(await coupleOf(A)).toBeNull();
-
-		const late = sim.emit("social.coupleScore", A, { score: 50 });
-		const noop = sim.emit("social.divorce", A, {});
-		const after = await sim.flush();
-		expect(resultOf(sim, after, late).result).toEqual({ updated: false });
-		expect(resultOf(sim, after, noop).result).toEqual({ removed: false });
-		expect(await MarriageModel.countDocuments({})).toBe(0);
-	});
-
-	test("community servers never write Marriage (any token can start a session for anyone)", async () => {
-		await MarriageModel.create({
-			score: 40,
-			since: new Date(0),
-			sourceSteamId: A,
-			targetSteamId: C,
-		});
-		const sim = await createSimServer(app, { trust: "community" });
-		sim.connect(A, "Married");
-		sim.connect(B, "Intruder");
-		await sim.flush();
-		const wedding = sim.emit("social.wedding", B, { partnerSteamId: A });
-		const score = sim.emit("social.coupleScore", A, { score: 2_147_483_647 });
-		const divorce = sim.emit("social.divorce", A, {});
-		const res = await sim.flush();
-		expect(resultOf(sim, res, wedding).status).toBe("applied");
-		expect(resultOf(sim, res, score).result).toEqual({ updated: false });
-		expect(resultOf(sim, res, divorce).result).toEqual({ removed: false });
-		const rows = await MarriageModel.find({}).lean();
-		expect(rows).toHaveLength(1);
-		expect(rows[0]).toMatchObject({
-			score: 40,
-			sourceSteamId: A,
-			targetSteamId: C,
-		});
 	});
 });

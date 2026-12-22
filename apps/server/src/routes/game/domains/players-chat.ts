@@ -10,6 +10,8 @@
 //   GET /leaderboards/players        ?country&page&size, or ?around=<steamId64>&size (#156)
 //   GET /leaderboards/playtime       ?period=week|all&page&size (#161)
 //   GET /leaderboards/nations
+//   GET /couples/top                 ?page&size: the `!couples` menu (#764, board order)
+//   GET /players/:id/couple          the player's couple and open proposals (#764)
 //   GET /events/upcoming
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
 //   GET /players/random-names        ?count
@@ -17,9 +19,12 @@
 //   GET /stats/online
 import {
 	ChatMessagesQuery,
+	CouplesTopQuery,
+	CouplesTopResponse,
 	LeaderboardPlayersQuery,
 	LeaderboardPlaytimeQuery,
 	LeaderboardPlaytimeResponse,
+	PlayerCoupleResponse,
 	RandomNamesQuery,
 	SteamId64,
 	TradePostBroadcastResponse,
@@ -35,6 +40,10 @@ import {
 	serverKeyHashOf,
 } from "../../../services/game/core/motd";
 import { pollGameChat } from "../../../services/game/players-chat/chat";
+import {
+	playerCouple,
+	topCouples,
+} from "../../../services/game/players-chat/couples";
 import {
 	leaderboardNations,
 	leaderboardPlayers,
@@ -110,6 +119,36 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 		async (c) => {
 			const body: LeaderboardPlaytimeResponse = await leaderboardPlaytime(
 				c.req.valid("query")
+			);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/couples/top",
+		describe({
+			response: CouplesTopResponse,
+			summary: "Couples leaderboard (score, then oldest), 6 a page",
+		}),
+		perServerLimit("game.leaderboards", 120),
+		validate("query", CouplesTopQuery),
+		async (c) => {
+			const { page, size } = c.req.valid("query");
+			const body: CouplesTopResponse = await topCouples(page, size);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/players/:steamId64/couple",
+		describe({
+			response: PlayerCoupleResponse,
+			summary: "A player's couple and open marriage proposals",
+		}),
+		perServerLimit("game.couple", 240),
+		playerParam,
+		async (c) => {
+			c.header("cache-control", "no-store");
+			const body: PlayerCoupleResponse = await playerCouple(
+				c.req.valid("param").steamId64
 			);
 			return c.json(body);
 		}

@@ -187,6 +187,21 @@ export function mapActivity(
 				kind: "giveaway",
 				payload: { giveawayId: refId, title: str(p.title) },
 			};
+		case "social.wedding": {
+			// Built-in weddings (#764): one "Just married" post per couple.
+			const accepter = (p.accepter ?? {}) as Record<string, unknown>;
+			const proposer = (p.proposer ?? {}) as Record<string, unknown>;
+			return {
+				authored: false,
+				kind: "marriage",
+				payload: {
+					accepterName: str(accepter.name),
+					accepterSteamId: str(accepter.steamId),
+					proposerName: str(proposer.name),
+					proposerSteamId: str(proposer.steamId),
+				},
+			};
+		}
 		default:
 			return null;
 	}
@@ -207,6 +222,7 @@ export const BRIDGED_ACTIVITY_TYPES = [
 	"casino.lottery.contribution",
 	"casino.lottery.drawn",
 	"casino.lottery.report",
+	"social.wedding",
 	"casino.giveaway.created",
 ] as const;
 

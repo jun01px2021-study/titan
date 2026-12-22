@@ -132,6 +132,14 @@ const DESCRIBE: Record<string, Describe> = {
 			text: a && b ? `${a} and ${b} got married` : "A couple got married",
 		};
 	},
+	"social.divorce": (p) => {
+		const a = str((p.player as { name?: unknown } | undefined)?.name);
+		const b = str((p.partner as { name?: unknown } | undefined)?.name);
+		return {
+			href: "/leaderboards?tab=couples",
+			text: a && b ? `${a} and ${b} divorced` : "A couple divorced",
+		};
+	},
 };
 
 /**

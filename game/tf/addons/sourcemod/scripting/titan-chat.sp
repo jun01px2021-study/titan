@@ -6,8 +6,9 @@
 // rank badge of staff with the level for staff viewers (#1164), mentions,
 // spoilers, easter eggs), logs it as `chat.message`, relays the cross-server
 // "IRC" chat (`!gc`, one open GET /chat/messages listen call), runs the anti-spam, the
-// `!report` flow (`support.report`), the rotating tips, the bot names and the
-// weddings relay (`social.wedding` / `social.divorce` / `social.coupleScore`), the text items
+// `!report` flow (`support.report`), the rotating tips, the bot names, the
+// built-in weddings (#764: `!marry`, `!proposals`, `!divorce`, `!couple`, `!couples`,
+// the couple score and time together; couples.sp), the text items
 // (Prefix Divider, Spectator and *DEAD* Tags, Join, Leave and Join Team Messages) and the
 // Chat Bubble menu `!cb` (include/titan/item-effects.inc). It implements include/titan/chat.inc
 // (TitanChat_CaptureInput / TitanChat_CancelCapture).
@@ -31,6 +32,8 @@
 #include <titan/common/format>
 #include <titan/common/chatsplit>
 #include <titan/common/shimmer>
+#include <titan/common/loading>
+#include <titan/common/utc>
 #include <titan/events/players-chat>
 
 #undef REQUIRE_PLUGIN
@@ -57,7 +60,10 @@
 #include "titan-chat/tips_data.sp"
 #include "titan-chat/tips.sp"
 #include "titan-chat/bots.sp"
-#include "titan-chat/wedding.sp"
+#include "titan-chat/couples.sp"
+#include "titan-chat/couples_events.sp"
+#include "titan-chat/couples_menus.sp"
+#include "titan-chat/couples_board.sp"
 #include "titan-chat/posts.sp"
 #include "titan-chat/voice.sp"
 #include "titan-chat/tips_arcade.sp"
@@ -67,7 +73,7 @@ public Plugin myinfo =
 {
 	name = "Titan Chat",
 	author = "Titan",
-	description = "Chat formatting, global chat, reports, tips, bot names",
+	description = "Chat formatting, global chat, reports, tips, bot names, weddings",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -77,7 +83,6 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Capture_RegisterNatives();
 	Format_RegisterNatives();
 	Bots_MarkOptionalNatives();
-	Wedding_MarkOptionalNatives();
 	RegPluginLibrary("titan-chat");
 	return APLRes_Success;
 }
@@ -97,12 +102,14 @@ public void OnPluginStart()
 	Bubbles_Init();
 	Voice_Init();
 	AdminBadge_Init();
+	Couples_Init();
 
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
 		{
 			Cache_Reset(client);
+			Couples_Reset(client);
 		}
 	}
 	Cache_BeginBatch(true);
@@ -152,6 +159,7 @@ void Chat_OnApiReady()
 		if (IsClientInGame(client) && !IsFakeClient(client) && TitanAPI_IsPlayerLoaded(client))
 		{
 			Cache_Load(client);
+			Couples_OnPlayerLoaded(client);
 			if (!TitanAPI_IsPlayerFromCache(client))
 			{
 				Cache_OnLive(client);
@@ -179,7 +187,7 @@ public void OnClientPutInServer(int client)
 {
 	ItemMessages_OnPutInServer(client);
 	Bubbles_OnPutInServer(client);
-	Wedding_OnClientPutInServer(client);
+	Couples_Reset(client);
 	Cache_OnPutInServer(client); // last: its load fills the item messages and bubbles reset above
 }
 
@@ -189,6 +197,8 @@ public void OnClientDisconnect(int client)
 	Say_OnDisconnect(client);
 	Report_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);
+	CouplesMenus_OnDisconnect(client);
+	Couples_Reset(client);
 	Cache_OnDisconnect(client);
 }
 
@@ -201,6 +211,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 	}
 	ItemMessages_OnLoaded(client);
 	Tips_OnPlayerLoaded(client, fromCache);
+	Couples_OnPlayerLoaded(client);
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
@@ -209,7 +220,7 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 	{
 		Cache_Forget(client);
 	}
-	Wedding_OnPlayerUnloading(client);
+	Couples_OnPlayerUnloading(client);
 	ItemMessages_OnUnloading(client, mapChange);
 }
 

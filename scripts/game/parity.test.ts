@@ -161,21 +161,33 @@ describe("contract events are emitted by their declared emitters", () => {
 });
 
 describe("r5 parity pins", () => {
-	test("weddings: wedding, divorce and couple score are relayed (parity-weddings-never-synced)", () => {
+	test("weddings: built in, with the couple score and time together (parity-weddings-never-synced, #764)", () => {
 		const chat = pluginSource("titan-chat");
-		expect(body(chat, "public void OnWedding(")).toContain(
-			"TITAN_EV_SOCIAL_WEDDING"
+		const emit = body(chat, "void Couples_Emit(");
+		for (const macro of [
+			"TITAN_EV_SOCIAL_PROPOSE",
+			"TITAN_EV_SOCIAL_ACCEPT",
+			"TITAN_EV_SOCIAL_DECLINE",
+			"TITAN_EV_SOCIAL_CANCEL_PROPOSAL",
+			"TITAN_EV_SOCIAL_DIVORCE",
+		]) {
+			expect(emit).toContain(macro);
+		}
+		expect(body(chat, "public void Couples_OnPlayerDeath(")).toContain(
+			"COUPLE_COUNTER_SCORE"
 		);
-		expect(body(chat, "public void OnDivorce(")).toContain(
-			"TITAN_EV_SOCIAL_DIVORCE"
-		);
-		expect(body(chat, "void Wedding_OnPlayerUnloading(")).toMatch(
-			/GetMarriageScore[\s\S]*TITAN_EV_SOCIAL_COUPLE_SCORE/u
+		expect(body(chat, "public Action Timer_CoupleSeconds(")).toContain(
+			"COUPLE_COUNTER_SECONDS"
 		);
 		expect(body(chat, "public void TitanAPI_OnPlayerUnloading(")).toContain(
-			"Wedding_OnPlayerUnloading(client)"
+			"Couples_OnPlayerUnloading(client)"
 		);
-		expect(chat).toContain('MarkNativeAsOptional("GetMarriageScore")');
+		expect(body(chat, "public void TitanAPI_OnPlayerLoaded(")).toContain(
+			"Couples_OnPlayerLoaded(client)"
+		);
+		expect(chat).toContain('"/couples/top"');
+		// The third-party weddings plugin is gone: nothing reads its natives.
+		expect(chat).not.toContain("GetMarriageScore");
 	});
 
 	test("connect flow: join lines, team auto-assign, class panel, empty reload (parity-game-connect-flow-lost)", () => {

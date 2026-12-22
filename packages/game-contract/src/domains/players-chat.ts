@@ -1,7 +1,8 @@
 // Domain contract: players-chat — owned by the players-chat domain (ARCHITECTURE.md §15.2).
 //
 // Players, chat and social: name sync, Discord invite and content-pack flags,
-// in-game chat (and the global "IRC" channel), bug reports, weddings, the
+// in-game chat (and the global "IRC" channel), bug reports, the `!divorce` of the weddings
+// (the rest of the weddings: players-chat-couples.ts), the
 // `playtime:*` hot counters (weekly hours, ServerPlaytime, weekly rewards) and
 // the public `social` snapshot section (§12).
 //
@@ -256,46 +257,16 @@ export const supportReport = defineEvent({
 	type: "support.report",
 });
 
-export const socialWedding = defineEvent({
-	class: "social",
-	description:
-		"Two present players married through the weddings plugin (legacy `titan/external/couple.sp`): records the couple as a `Marriage` (proposer = partner 1, since = occurredAt, score 0; any older marriage or proposal of either player is replaced, a repeat of the same couple keeps its score; official servers only — on community and dev servers the couple is not recorded) and posts one public `social.wedding` activity-feed entry per couple (a repeat within 24 h is ignored). The acting player is the accepter.",
-	domain: "players-chat",
-	emitters: ["titan-chat"],
-	limits: { perPlayerPerMinute: 2 },
-	payload: z.object({ partnerSteamId: SteamId64 }),
-	referencedPlayers: (p) => [p.partnerSteamId],
-	result: z.object({ posted: z.boolean() }),
-	type: "social.wedding",
-});
-
 export const socialDivorce = defineEvent({
 	class: "social",
 	description:
-		"A player divorced through the weddings plugin (its `OnDivorce` forward; the partner may be offline). Removes the player's `Marriage` row, so the couple leaves `/couples`, the couples leaderboard and both profile couple cards. Divorcing when no marriage is recorded, or on a community or dev server (any token can start a session for anyone, so only official servers write `Marriage`), is a no-op (`removed: false`).",
+		"`!divorce` (#764, built-in weddings, players-chat-couples.ts): removes the acting player's `Marriage` row, so the couple leaves `/couples`, the couples leaderboard, the in-game `!couples` menu and both profile couple cards, and posts one public `social.divorce` activity-feed entry. Divorcing when no marriage is recorded, or on a community or dev server (any token can start a session for anyone, so only official servers write `Marriage`), is a no-op (`removed: false`).",
 	domain: "players-chat",
 	emitters: ["titan-chat"],
 	limits: { perPlayerPerMinute: 2 },
 	payload: z.object({}).strict(),
 	result: z.object({ removed: z.boolean() }),
 	type: "social.divorce",
-});
-
-/** Highest couple score accepted (the weddings plugin keeps an INT). */
-export const COUPLE_SCORE_MAX = 2_147_483_647;
-
-export const socialCoupleScore = defineEvent({
-	class: "social",
-	description:
-		"The weddings plugin's couple score of a married player (`GetMarriageScore`), reported by titan-chat at disconnect and map end. The score only grows in the plugin, so the stored `Marriage.score` is raised to it (`$max`) — an older or replayed report never lowers it. A player with no recorded marriage, or a report from a community or dev server, is ignored (`updated: false`).",
-	domain: "players-chat",
-	emitters: ["titan-chat"],
-	limits: { perPlayerPerMinute: 4 },
-	payload: z.object({
-		score: z.number().int().min(0).max(COUPLE_SCORE_MAX),
-	}),
-	result: z.object({ updated: z.boolean() }),
-	type: "social.coupleScore",
 });
 
 /* --------------------------------- counters -------------------------------- */

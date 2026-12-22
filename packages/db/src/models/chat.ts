@@ -239,9 +239,10 @@ export const LfgPartyModel = defineModel("LfgParty", lfgPartySchema);
 export type LfgParty = InferSchemaType<typeof lfgPartySchema>;
 
 /* -------------------------------------------------------------------------- */
-/* Marriage — legacy `weddings_marriages`. Written by the game events          */
-/* social.wedding / social.divorce / social.coupleScore (titan-chat relays the */
-/* weddings plugin; services/chat/couples.ts `recordMarriage` & co.).          */
+/* Marriage — legacy `weddings_marriages`. The only source of truth of the     */
+/* built-in weddings (#764): titan-chat's game events social.propose/accept/   */
+/* divorce and the `couple:*` counters (services/chat/weddings.ts), read by    */
+/* /couples, the profile couple card and the in-game `!couples` menu.          */
 /* Legacy had no PK: legacyId = "<source Steam3>|<target Steam3>".             */
 /* -------------------------------------------------------------------------- */
 const marriageSchema = new Schema(
@@ -249,6 +250,8 @@ const marriageSchema = new Schema(
 		...legacyField, // (source_id, target_id)
 		/** Couple score (earned when either partner eliminates players). */
 		score: { default: 0, type: Number }, // score
+		/** Seconds both partners were in game on the same server (#764; not in legacy). */
+		seconds: { default: 0, type: Number },
 		since: { default: Date.now, required: true, type: Date }, // timestamp
 		sourceSteamId: { required: true, type: String }, // source_id (partner 1, SteamID64)
 		sourceUserId: { ref: "User", type: ObjectId },
@@ -268,7 +271,7 @@ export const MarriageModel = defineModel("Marriage", marriageSchema);
 export type Marriage = InferSchemaType<typeof marriageSchema>;
 
 /* -------------------------------------------------------------------------- */
-/* MarriageProposal — legacy `weddings_proposals` (written by the game plugin).*/
+/* MarriageProposal — legacy `weddings_proposals` (titan-chat `!marry`, #764). */
 /* Legacy had no PK: legacyId = "<source Steam3>|<target Steam3>".             */
 /* -------------------------------------------------------------------------- */
 const marriageProposalSchema = new Schema(

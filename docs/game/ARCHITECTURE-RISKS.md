@@ -42,10 +42,9 @@ Section 17 of [ARCHITECTURE.md](ARCHITECTURE.md); the section numbers (§) point
   dump the step finds nothing. Rows with an unknown `law_module` stay in place for a re-run.
   The migration reports these rows as invalid completions (no `steamId`/`time`); that is
   expected. In-flight `job_run_task` rows are not carried over (open contract runs restart).
-- **Third-party plugins** that write MySQL themselves (weddings, calladmin, and SBPP until
-  it is retired) are out of scope for the inventory; the weddings plugin's marriages,
-  divorces and couple scores still reach the site through titan-chat's relay events
-  (`social.wedding` / `social.divorce` / `social.coupleScore` → `Marriage`). They still share SourceMod's single DB
+- **Third-party plugins** that write MySQL themselves (calladmin, and SBPP until it is
+  retired) are out of scope for the inventory; the weddings plugin is replaced by titan-chat's
+  built-in weddings (#764, `Marriage` in Mongo). They still share SourceMod's single DB
   thread, which is why `titan-api` uses synchronous SQLite (§4.1).
 - **Budgets need tuning.** The default budgets (§9.2) are deliberately conservative; the
   first weeks after cutover need a review of `GameServerBudget` against real traffic so that

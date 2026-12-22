@@ -380,6 +380,8 @@ export interface Couple<D = string> {
 	partners: [ChatAuthor, ChatAuthor];
 	rank: number;
 	score: number;
+	/** Seconds both partners played on the same server (tracked in game since #764). */
+	seconds: number;
 	since: D;
 }
 

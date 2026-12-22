@@ -1,9 +1,9 @@
 // Weddings: couples leaderboard (legacy couples.php). Marriages and proposals
-// come from the game (the weddings plugin through titan-chat's game events,
-// see `recordMarriage` below); the website only reads them.
+// come from the game (titan-chat's built-in weddings, #764, writers in
+// weddings.ts); the website and the in-game `!couples` menu only read them.
 import type { Couple, CouplesResponse } from "@hype/contracts/chat";
 import type { CoupleSort } from "@hype/contracts/chat-lists";
-import { MarriageModel, MarriageProposalModel, type mongoose } from "@hype/db";
+import { MarriageModel } from "@hype/db";
 import { type PageParams, pageResult } from "@hype/db/lib/pagination";
 
 import {
@@ -18,9 +18,10 @@ import type { ObjectId } from "./db";
 
 export type CoupleDto = Couple<Date>;
 
-interface MarriageRow {
+export interface MarriageRow {
 	_id: ObjectId;
 	score: number;
+	seconds?: number;
 	since: Date;
 	sourceSteamId: string;
 	targetSteamId: string;
@@ -41,6 +42,7 @@ async function toDtos(
 		],
 		rank: rankOf(r, i),
 		score: r.score,
+		seconds: Math.floor(r.seconds ?? 0),
 		since: r.since,
 	}));
 }
@@ -49,7 +51,7 @@ async function toDtos(
 const PARTNER_FIELDS = ["sourceSteamId", "targetSteamId"];
 
 /** A couple's place on the whole leaderboard (score desc, then oldest id). */
-const rankOnBoard = async (row: MarriageRow): Promise<number> =>
+export const rankOnBoard = async (row: MarriageRow): Promise<number> =>
 	(await MarriageModel.countDocuments({
 		$or: [
 			{ score: { $gt: row.score } },
@@ -81,7 +83,7 @@ async function couplesSearchFilter(
 }
 
 /** Order of each sort: rank is the board order (index score -1, _id 1). */
-const COUPLE_ORDERS: Record<CoupleSort, Record<string, 1 | -1>> = {
+export const COUPLE_ORDERS: Record<CoupleSort, Record<string, 1 | -1>> = {
 	newest: { since: -1, _id: -1 },
 	oldest: { since: 1, _id: 1 },
 	rank: { score: -1, _id: 1 },
@@ -129,107 +131,4 @@ export async function coupleOf(steamId: string): Promise<CoupleDto | null> {
 	const rank = await rankOnBoard(row);
 	const [dto] = await toDtos([row], () => rank);
 	return dto ?? null;
-}
-
-/* ------------------------------ game plugin sync ----------------------------- */
-// The weddings plugin (third-party, game/…/include/weddings.inc) still keeps its
-// own MySQL tables; titan-chat relays its forwards as game events
-// (`social.wedding`, `social.divorce`, `social.coupleScore`) and these writers
-// keep `Marriage` — the only source of /couples and the profile couple card —
-// in step with it.
-
-interface PartnerRef {
-	steamId: string;
-	userId?: ObjectId | null;
-}
-
-type ClientSession = mongoose.ClientSession;
-type Session = ClientSession | null | undefined;
-
-function opts(session: Session): { session?: ClientSession } {
-	return session ? { session } : {};
-}
-
-function involving(steamIds: string[]) {
-	return {
-		$or: [
-			{ sourceSteamId: { $in: steamIds } },
-			{ targetSteamId: { $in: steamIds } },
-		],
-	};
-}
-
-/**
- * Records a wedding: `proposer` becomes partner 1 (legacy source_id), the
- * accepter partner 2. A repeat for the same couple (either order) keeps the
- * existing row and its score; any other marriage of either player (a divorce
- * the site never heard of) and their open proposals are removed first, since
- * the plugin allows one marriage per player.
- */
-export async function recordMarriage(input: {
-	accepter: PartnerRef;
-	proposer: PartnerRef;
-	session?: Session;
-	since: Date;
-}): Promise<{ created: boolean }> {
-	const { accepter, proposer, session, since } = input;
-	const pair = [proposer.steamId, accepter.steamId];
-	const existing = await MarriageModel.findOne(
-		{
-			$or: [
-				{ sourceSteamId: proposer.steamId, targetSteamId: accepter.steamId },
-				{ sourceSteamId: accepter.steamId, targetSteamId: proposer.steamId },
-			],
-		},
-		{ _id: 1 },
-		opts(session)
-	).lean();
-	await MarriageProposalModel.deleteMany(involving(pair), opts(session));
-	if (existing) {
-		return { created: false };
-	}
-	await MarriageModel.deleteMany(involving(pair), opts(session));
-	await MarriageModel.create(
-		[
-			{
-				score: 0,
-				since,
-				sourceSteamId: proposer.steamId,
-				sourceUserId: proposer.userId ?? undefined,
-				targetSteamId: accepter.steamId,
-				targetUserId: accepter.userId ?? undefined,
-			},
-		],
-		opts(session)
-	);
-	return { created: true };
-}
-
-/** Removes the marriage `steamId` is part of; false when none is recorded. */
-export async function recordDivorce(
-	steamId: string,
-	session?: Session
-): Promise<{ removed: boolean }> {
-	const { deletedCount } = await MarriageModel.deleteMany(
-		involving([steamId]),
-		opts(session)
-	);
-	return { removed: deletedCount > 0 };
-}
-
-/**
- * Raises the couple score of `steamId`'s marriage to `score` (the plugin's
- * score only grows, so a stale or replayed report never lowers it).
- */
-export async function recordCoupleScore(
-	steamId: string,
-	score: number,
-	session?: Session
-): Promise<{ updated: boolean }> {
-	const { matchedCount } = await MarriageModel.updateOne(
-		involving([steamId]),
-		{ $max: { score } },
-		opts(session)
-	);
-	return { updated: matchedCount > 0 };
 }

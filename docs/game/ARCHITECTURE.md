@@ -1708,8 +1708,8 @@ is in brackets where it is not obvious.
   - kernel: `rewards.ts` (§10.5)
 - **players-chat**
   - events: `players.name`, `players.discordInvited`, `players.contentInstalled`,
-    `chat.message` (imm when global), `support.report` (imm), `social.wedding`,
-    `social.divorce`, `social.coupleScore` (the weddings plugin's forwards → `Marriage`)
+    `chat.message` (imm when global), `support.report` (imm), the built-in weddings (#764) `social.propose`,
+    `social.accept`, `social.decline`, `social.cancelProposal`, `social.divorce` (imm, → `Marriage`)
   - counters: `playtime:red|blu|spectator|afk` (weekly hours, `ServerPlaytime`, weekly reward
     claims in the counter handler and in `session.end`)
   - endpoints: `GET /players/:id/rank`, `GET /players/:id/today`,
@@ -2329,7 +2329,7 @@ Generated from the inventory (`group-0..7.json`). The numbers follow inventory o
 | 272 | `titan/quest/replace.sp:154` | write | `DELETE FROM quest_inventory WHERE id = '<uid>'` | event `quests.replace` `{playerQuestId, mode:"same"\|"different"}` (immediate; server picks + enforces 6 h cooldown in one transaction). | quests-law |
 | 273 | `titan/quest/replace.sp:177` | write | `INSERT INTO quest_inventory (steamid, quest_id, quest_progress, quest_status, quest_received) VALUES ('<steam…` | event `quests.replace` `{playerQuestId, mode:"same"\|"different"}` (immediate; server picks + enforces 6 h cooldown in one transaction). | quests-law |
 | 274 | `titan/quest/replace.sp:180` | write | `UPDATE user SET quest_lastreplace = UNIX_TIMESTAMP(NOW()) WHERE steamid = '<steam3>' LIMIT 1` | event `quests.replace` `{playerQuestId, mode:"same"\|"different"}` (immediate; server picks + enforces 6 h cooldown in one transaction). | quests-law |
-| 275 | `titan/external/couple.sp:31` | write | `INSERT INTO post (steamid, date, message, type) VALUES (0, UNIX_TIMESTAMP(NOW()), '<accepterSteam3>,<proposer…` | event `social.wedding` `{partnerSteamId}` → `Marriage` (chat, read by `/couples` and the profile couple card) + core `ActivityModel` entry (type wedding); `OnDivorce` → `social.divorce`, `GetMarriageScore` at unload → `social.coupleScore` (`$max`). The weddings plugin keeps writing its own MySQL tables, but the site no longer reads them. | players-chat |
+| 275 | `titan/external/couple.sp:31` | write | `INSERT INTO post (steamid, date, message, type) VALUES (0, UNIX_TIMESTAMP(NOW()), '<accepterSteam3>,<proposer…` | built-in weddings (#764, titan-chat couples*.sp): `!proposals` → Accept sends `social.accept` `{partnerSteamId}` → `Marriage` (chat, read by `/couples`, `!couples` and the profile couple card) + core `ActivityModel` entry `social.wedding`; `!divorce` → `social.divorce`; the couple score and time together are `couple:score` / `couple:seconds` counters. The third-party weddings plugin and its MySQL tables are retired. | players-chat |
 | 276 | `titan/external/creator.sp:57` | write | `UPDATE user SET youtube_id = '<teamwork.tf youtube_acc>', twitch_id = '<teamwork.tf twitch_acc>', teamworktf_…` | **server-side**: teamwork.tf lookup by the API (key in server env `TEAMWORK_TF_API_KEY`, never in the plugin) on `session.start`, cached on `GamePlayerState.creator`; exposed in snapshot `social.creator`. | players-chat |
 | 277 | `titan/external/steamworks.sp:74` | write | `UPDATE user SET avatar = '<avatarfull url>', avatar_lastfetched = UNIX_TIMESTAMP(NOW()), status = '<hostname>…` | **server-side**: avatar via admin `fetchPlayerSummaries` (existing `update-avatars` job + on `session.start` when stale); presence via `session.start`. | foundation |
 | 278 | `titan/external/steamworks.sp:83` | write | `INSERT INTO connect (steamid, server, ip, map, date) VALUES ('<steam3>', '<hostname>', '<ip:port>', '<map>', …` | event `session.start` → `ServerConnect`. | foundation |
@@ -2367,7 +2367,7 @@ Generated from the inventory (`group-0..7.json`). The numbers follow inventory o
 | `serverlogs` | `ServerLog` (admin) | `admin.log` |
 | `startup_order` | `StartupOrder` (support) | bootstrap `sponsor` |
 | `post` (weddings) | `Activity` (core) | `social.wedding` |
-| `weddings_marriages` (third-party plugin) | `Marriage` (chat) | `social.wedding`, `social.divorce`, `social.coupleScore` |
+| `weddings_marriages` (third-party plugin, retired) | `Marriage` (chat) | `social.propose` / `social.accept` / `social.divorce`, `couple:*` counters (#764; old rows: `import-weddings`) |
 | `welcome`, `file` | new `GameWelcome`, `GameContentFile` (game-server-admin.ts) | `/server/welcome`, `/server/content` |
 | `cheatcode` (never used by the legacy game) | new `CheatCode` (game-store.ts) | `store.use` kind `cheatCode`, sections `cheats` |
 

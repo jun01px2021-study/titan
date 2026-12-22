@@ -127,6 +127,8 @@ export const COUNTER_PREFIXES = {
 	challenge: "challenges-contracts",
 	community: "challenges-contracts",
 	contract: "challenges-contracts",
+	/** Built-in weddings: couple score and seconds together (#764). */
+	couple: "players-chat",
 	/** Defeat the 7 Legends: damage on a legend's shared pool. */
 	legend: "presentation-gamemodes",
 	/** Foundation self-test counters (`sm_titanapi_selftest`); applied on `dev` servers only. */

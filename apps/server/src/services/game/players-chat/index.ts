@@ -1,7 +1,9 @@
 // Game domain: players-chat — owned by the players-chat domain (docs/game/ARCHITECTURE.md §15.2).
 //
 // Events: players.name, players.discordInvited, players.contentInstalled,
-// players.look, chat.message, support.report, social.wedding. Counter prefix: playtime.
+// players.look, chat.message, support.report, social.wedding/divorce/coupleScore,
+// the built-in weddings social.propose/accept/decline/cancelProposal (#764).
+// Counter prefixes: playtime, couple.
 // Section: social. Read endpoints live in routes/game/domains/players-chat.ts.
 //
 // Exported to other domains (§15.2):
@@ -15,6 +17,7 @@ import { registerPlayers } from "./players";
 import { registerPlaytime } from "./playtime";
 import { registerSocialSection } from "./section";
 import { registerSocial } from "./social";
+import { registerWeddings } from "./weddings";
 
 export type { PlaytimeListener, PlaytimeSeconds } from "./playtime";
 export { onPlaytime } from "./playtime";
@@ -25,6 +28,7 @@ export function register(): void {
 	registerLook();
 	registerChat();
 	registerSocial();
+	registerWeddings();
 	registerPlaytime();
 	registerSocialSection();
 }

@@ -35,20 +35,30 @@
 #define TITAN_EV_PLAYERS_NAME_CLASS "social"
 #define TITAN_EV_PLAYERS_NAME_FLAGS TitanEmit_Default
 
-// social.coupleScore [social], v1
-#define TITAN_EV_SOCIAL_COUPLE_SCORE "social.coupleScore"
-#define TITAN_EV_SOCIAL_COUPLE_SCORE_CLASS "social"
-#define TITAN_EV_SOCIAL_COUPLE_SCORE_FLAGS TitanEmit_Default
+// social.accept [social], v1
+#define TITAN_EV_SOCIAL_ACCEPT "social.accept"
+#define TITAN_EV_SOCIAL_ACCEPT_CLASS "social"
+#define TITAN_EV_SOCIAL_ACCEPT_FLAGS TitanEmit_Default
+
+// social.cancelProposal [social], v1
+#define TITAN_EV_SOCIAL_CANCEL_PROPOSAL "social.cancelProposal"
+#define TITAN_EV_SOCIAL_CANCEL_PROPOSAL_CLASS "social"
+#define TITAN_EV_SOCIAL_CANCEL_PROPOSAL_FLAGS TitanEmit_Default
+
+// social.decline [social], v1
+#define TITAN_EV_SOCIAL_DECLINE "social.decline"
+#define TITAN_EV_SOCIAL_DECLINE_CLASS "social"
+#define TITAN_EV_SOCIAL_DECLINE_FLAGS TitanEmit_Default
 
 // social.divorce [social], v1
 #define TITAN_EV_SOCIAL_DIVORCE "social.divorce"
 #define TITAN_EV_SOCIAL_DIVORCE_CLASS "social"
 #define TITAN_EV_SOCIAL_DIVORCE_FLAGS TitanEmit_Default
 
-// social.wedding [social], v1
-#define TITAN_EV_SOCIAL_WEDDING "social.wedding"
-#define TITAN_EV_SOCIAL_WEDDING_CLASS "social"
-#define TITAN_EV_SOCIAL_WEDDING_FLAGS TitanEmit_Default
+// social.propose [social], v1
+#define TITAN_EV_SOCIAL_PROPOSE "social.propose"
+#define TITAN_EV_SOCIAL_PROPOSE_CLASS "social"
+#define TITAN_EV_SOCIAL_PROPOSE_FLAGS TitanEmit_Default
 
 // support.report [social] immediate, v1
 #define TITAN_EV_SUPPORT_REPORT "support.report"
@@ -56,4 +66,5 @@
 #define TITAN_EV_SUPPORT_REPORT_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
+#define TITAN_COUNTER_COUPLE "couple"
 #define TITAN_COUNTER_PLAYTIME "playtime"

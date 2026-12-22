@@ -19,6 +19,7 @@ export * from "./domains/items-weapons";
 // Domain contracts (each domain edits only its own file).
 export * from "./domains/maps";
 export * from "./domains/players-chat";
+export * from "./domains/players-chat-couples";
 export * from "./domains/presentation-gamemodes";
 export * from "./domains/quests-law";
 export * from "./domains/server-admin";

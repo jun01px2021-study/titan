@@ -1,3 +1,4 @@
+import type { Couple } from "@hype/contracts/chat";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -17,6 +18,7 @@ import { RebirthProfileCard } from "@/components/rebirth/rebirth-profile-card";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { contributorLevelOf } from "@/components/social/contributor-level-chip";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
+import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
@@ -108,9 +110,12 @@ const DOT: Record<Presence["state"], string> = {
 
 /** Left column of the profile (status panel, badge showcase, badges in 3D, medals earned, rebirths, status, featured items); the bio sits in the header. */
 export function ProfileSidebar({
+	couple = null,
 	profile,
 	worn = null,
 }: {
+	/** Who they are married to (#764); no marriage, no card. */
+	couple?: Couple | null;
 	profile: ProfileView;
 	/** What they last wore on our servers; no look, no card. */
 	worn?: WornLooks | null;
@@ -146,6 +151,9 @@ export function ProfileSidebar({
 					</div>
 				</CardContent>
 			</Card>
+			{couple ? (
+				<ProfileCoupleCard couple={couple} steamId={user.steamId} />
+			) : null}
 			{worn?.looks.length ? (
 				<WornCardSlot
 					backdrop={wornId(user.flair, "backdrop")}

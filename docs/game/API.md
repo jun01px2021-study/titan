@@ -91,9 +91,11 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `session.start` | [foundation](#foundation) | `session` | no |
 | `sidequests.complete` | [quests-law](./api/quests-law.md) | `value` | no |
 | `sidequests.start` | [quests-law](./api/quests-law.md) | `progress` | no |
-| `social.coupleScore` | [players-chat](./api/players-chat.md) | `social` | no |
+| `social.accept` | [players-chat](./api/players-chat.md) | `social` | no |
+| `social.cancelProposal` | [players-chat](./api/players-chat.md) | `social` | no |
+| `social.decline` | [players-chat](./api/players-chat.md) | `social` | no |
 | `social.divorce` | [players-chat](./api/players-chat.md) | `social` | no |
-| `social.wedding` | [players-chat](./api/players-chat.md) | `social` | no |
+| `social.propose` | [players-chat](./api/players-chat.md) | `social` | no |
 | `store.cart.add` | [store](./api/store.md) | `value` | no |
 | `store.consume` | [store](./api/store.md) | `value` | yes |
 | `store.consume.undelivered` | [store](./api/store.md) | `value` | no |
