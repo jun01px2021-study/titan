@@ -49,7 +49,7 @@ import {
 import { errorToast, rewardToast } from "./feedback";
 import { POST_COMMENTS_ID } from "./post-href";
 import { foldReplies } from "./reply-fold";
-import { GatedComposer, heldNotice, replyGate } from "./reply-gate";
+import { GatedComposer, gatePlace, heldNotice, replyGate } from "./reply-gate";
 import { SignInPrompt } from "./sign-in-prompt";
 import { SAMPLE_FEED_COMMENTS } from "./social-samples";
 import type { AuthorSummary, DailyReward, FeedComment } from "./types";
@@ -308,18 +308,15 @@ export function Comments({
 		<SignInPrompt action="comment" />
 	);
 	// Closed: signed out too, and in line with the page's heading.
-	const composer =
-		me.data || gate.closed ? (
-			<GatedComposer
-				gate={gate}
-				sheet={layout === "sheet" || (page && gate.closed)}
-			>
-				{reply ? <ReplyingTo onCancel={cancelReply} target={reply} /> : null}
-				{box}
-			</GatedComposer>
-		) : (
-			signIn
-		);
+	const place = gatePlace(gate, layout, Boolean(me.data), bar !== null);
+	const composer = place.shown ? (
+		<GatedComposer gate={gate} sheet={place.padded}>
+			{reply ? <ReplyingTo onCancel={cancelReply} target={reply} /> : null}
+			{box}
+		</GatedComposer>
+	) : (
+		signIn
+	);
 
 	const item = (c: FeedComment, nested: boolean, threaded = false) => (
 		<CommentItem
@@ -453,12 +450,11 @@ export function Comments({
 
 	if (page) {
 		const shownCount = items.filter((c) => !c.awaitingApproval).length;
-		const pageComposer =
-			bar && !gate.closed ? (
-				<ComposerReply>{composer}</ComposerReply>
-			) : (
-				composer
-			);
+		const pageComposer = place.floats ? (
+			<ComposerReply>{composer}</ComposerReply>
+		) : (
+			composer
+		);
 		// Its own section under the post, like replies under a post on X:
 		// a heading with the count, then the thread. The composer is the
 		// floating one at the bottom of the page (or here, without one).

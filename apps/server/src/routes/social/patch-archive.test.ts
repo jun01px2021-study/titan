@@ -128,6 +128,7 @@ describe("patch notes take no writes", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
 			expect((await call(method, path, null, body)).status).toBe(401);
 			for (const user of [player, mod]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one request at a time
 				const res = await call(method, path, user, body);
 				expect(res.status).toBe(403);
 				expect(await errorCode(res)).not.toBe(PATCH_NOTES_ARCHIVED);
