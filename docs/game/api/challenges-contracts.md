@@ -2317,7 +2317,7 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
 
 ### Section `tracking` (private)
 
-What the player tracks on the side panel: at most 4 open contracts, quests, challenges and the Team Contract (`team`), in the player's order. Plugins draw only tracked items; untracked ones still count. Changed by `tracking.set`, the legacy pins and the website.
+What the player tracks on the side panel: at most 4 open contracts, quests, challenges and the Team Contract (`team`), in the player's order. With the side panel on Manual (setting `sidePanel`) plugins draw only tracked items, on Auto they come first; untracked ones still count. Changed by `tracking.set`, the legacy pins and the website.
 
 Hot paths: none
 

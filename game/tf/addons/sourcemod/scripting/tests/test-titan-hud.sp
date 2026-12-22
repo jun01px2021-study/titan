@@ -1,7 +1,7 @@
 // Tests of titan-hud's pure text logic (titan-hud/pure.sp): level progression,
 // ranks, the AFK line, the level bar, the spectator block and the right panel
 // composition and the overhead title colour. The panel's pages are in
-// hud-pages.sp. Run by `bun run game:test:sm`.
+// hud-pages.sp, its Auto mode in hud-auto.sp. Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -11,16 +11,18 @@
 #include "../titan-hud/pure.sp"
 #include "../titan-hud/pages.sp"
 #include "../titan-hud/page-turn.sp"
+#include "../titan-hud/auto.sp"
 #include <titan/common/shimmer>
 #include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
 #include "hud-pages.sp"
+#include "hud-auto.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan tests: titan-hud",
 	author = "Titan",
-	description = "SourceMod tests of titan-hud/pure.sp",
+	description = "SourceMod tests of titan-hud/pure.sp and auto.sp",
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
@@ -39,6 +41,11 @@ public void OnPluginStart()
 	Tests_Run("Panel_ShowAll", Test_PanelShowAll);
 	Tests_Run("Panel_Turn", Test_PanelTurn);
 	Tests_Run("Panel_Clip", Test_PanelClip);
+	Tests_Run("Auto_FromLine", Test_AutoFromLine);
+	Tests_Run("Auto_Rank", Test_AutoRank);
+	Tests_Run("Auto_Rank stays calm", Test_AutoCalm);
+	Tests_Run("Auto_Blocks", Test_AutoBlocks);
+	Tests_Run("Auto_Blocks pages", Test_AutoPages);
 	Tests_Run("Titan_HintSafe", Test_HintSafe);
 	Tests_Run("Titan_Wrap", Test_Wrap);
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);

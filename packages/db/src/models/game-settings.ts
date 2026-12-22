@@ -52,6 +52,7 @@ export const gameSettingsSchema = new Schema(
 		respawnEffectUntilDeath: { default: false, type: Boolean }, // (new) respawn effect kept until death, not 7 s
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
 		shortChatPrefix: { default: false, type: Boolean }, // shortchatprefix
+		sidePanel: { type: Number }, // (new) side panel: 0 manual, 1 auto; no default here, so only a choice is stored (#1419)
 		snow: { default: true, type: Boolean }, // snow
 		spectators: { default: 1, type: Number }, // spectators
 		supplyFaucets: { default: true, type: Boolean }, // supplyfaucets

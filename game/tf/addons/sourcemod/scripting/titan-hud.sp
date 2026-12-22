@@ -18,7 +18,8 @@
 // (`sm_th`, `plus.set {field:"hudColor"}`) and read here from `plus.targetHudColor`.
 //
 // Modules (titan-hud/*.sp): globals, cache, level, target, panel, pages (the side
-// panel's rotation and "Show all at once", #1413), item-cards
+// panel's rotation and "Show all at once", #1413), auto and offers (its Auto mode,
+// setting `sidePanel`, #1419), item-cards
 // (Hud Title and Death Card items, include/titan/item-effects.inc) and overhead
 // (the worn title above the head, #945), event-host (the Event host role over
 // the host's head while their event runs on this server, #836), building-titles
@@ -53,12 +54,14 @@
 #include "titan-hud/pure.sp"
 #include "titan-hud/pages.sp"
 #include "titan-hud/page-turn.sp"
+#include "titan-hud/auto.sp"
 #include "titan-hud/globals.sp"
 #include "titan-hud/cache.sp"
 #include "titan-hud/level.sp"
 #include "titan-hud/item-cards.sp"
 #include "titan-hud/target.sp"
 #include "titan-hud/panel.sp"
+#include "titan-hud/offers.sp"
 #include "titan-hud/event-host.sp"
 #include "titan-hud/overhead.sp"
 #include "titan-hud/overhead-letters.sp"
@@ -79,6 +82,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanHud_SetPanelLine", Native_SetPanelLine);
 	CreateNative("TitanHud_ClearPanel", Native_ClearPanel);
+	CreateNative("TitanHud_IsPanelAuto", Native_IsPanelAuto);
+	CreateNative("TitanHud_OfferPanelLine", Native_OfferPanelLine);
 	CreateNative("TitanHud_AddLevelXp", Native_AddLevelXp);
 	RegPluginLibrary("titan-hud");
 	return APLRes_Success;

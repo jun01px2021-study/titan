@@ -16,6 +16,8 @@ const challenges = read("titan-challenges/panel.sp");
 const hud = read("titan-hud/panel.sp");
 const pages = read("titan-hud/pages.sp");
 const cache = read("titan-hud/cache.sp");
+const quests = read("titan-quests/panel.sp");
+const include = read("include/titan/hud.inc");
 const server = readFileSync(
 	join(
 		import.meta.dir,
@@ -79,7 +81,27 @@ describe("side panel pages (#1413)", () => {
 	test("the paging knows the owners it treats in a special way", () => {
 		expect(missions).toContain('#define MISSION_HUD_OWNER "missions"');
 		expect(challenges).toContain('#define PANEL_OWNER "challenges"');
-		expect(pages).toContain('StrEqual(line.owner, "missions")');
-		expect(pages).toContain('StrEqual(line.owner, "challenges")');
+		expect(pages).toContain('StrEqual(owner, "missions")');
+		expect(pages).toContain('StrEqual(owner, "challenges")');
+	});
+});
+
+describe("side panel Auto mode (#1419)", () => {
+	test("works next to a titan-hud built before Auto", () => {
+		for (const owner of [panel, missions, challenges, quests]) {
+			expect(owner).toContain(
+				'GetFeatureStatus(FeatureType_Native, "TitanHud_IsPanelAuto")'
+			);
+		}
+		for (const native of ["IsPanelAuto", "OfferPanelLine"]) {
+			expect(include).toContain(`MarkNativeAsOptional("TitanHud_${native}")`);
+		}
+	});
+
+	test("offered blocks end in one blank line", () => {
+		expect(panel).toContain(
+			'FormatEx(block, sizeof(block), "%s %s\\n%s%s\\n \\n"'
+		);
+		expect(quests).toContain('"%s\\n%s/%s\\n \\n"');
 	});
 });

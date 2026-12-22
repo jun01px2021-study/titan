@@ -77,6 +77,7 @@ enum struct ContractTask
 	int progress;
 	bool local;
 	int filter;            // index into g_hFilters[client], -1 = none
+	int classMask;         // classes it counts for (bit 1 << TFClassType), 0 = any
 	TitanObjectiveState st;
 }
 

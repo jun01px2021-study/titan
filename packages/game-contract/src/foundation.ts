@@ -74,6 +74,7 @@ export const GAME_SETTINGS_SHAPE = {
 	respawnEffectUntilDeath: flag,
 	roundNotifications: flag,
 	shortChatPrefix: flag,
+	sidePanel: small,
 	snow: flag,
 	spectators: small,
 	supplyFaucets: flag,

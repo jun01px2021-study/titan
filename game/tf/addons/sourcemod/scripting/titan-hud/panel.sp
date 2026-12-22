@@ -8,7 +8,10 @@
 // `spectators`: 0 off, 1 list, 2 count) and orders everything by
 // (order, owner). Lines are refreshed by their owners from
 // TitanHud_OnPanelRefresh, fired right before each redraw.
-
+//
+// That is Manual mode. On Auto (setting `sidePanel`, #1419) offers.sp picks
+// and orders the blocks by what matters most right now.
+//
 // A panel that does not fit rotates through its pages or shows what fits, as
 // the player chose (settings `panelMode` and `panelInterval`, #1413).
 
@@ -28,6 +31,7 @@ void Panel_ClearClient(int client)
 	delete g_hPanelSeen[client];
 	PanelTurn turn;
 	g_PanelTurn[client] = turn;
+	Offers_ClearClient(client);
 	g_bPanelShown[client] = false;
 	g_fPanelPerfAt[client] = 0.0;
 }
@@ -125,6 +129,11 @@ public Action Timer_RightPanel(Handle timer)
 
 void Panel_Draw(int client)
 {
+	bool automatic = g_Cache[client].panelAuto;
+	if (automatic)
+	{
+		Offers_Begin(client);
+	}
 	Call_StartForward(g_hOnPanelRefresh);
 	Call_PushCell(client);
 	Call_Finish();
@@ -133,7 +142,14 @@ void Panel_Draw(int client)
 	char spectators[256];
 	Panel_Spectators(client, spectators, sizeof(spectators));
 	ArrayList blocks = new ArrayList(sizeof(PanelBlock));
-	Panel_BuildBlocks(g_hPanel[client], spectators, blocks);
+	if (automatic)
+	{
+		Offers_Blocks(client, stuck, spectators, blocks);
+	}
+	else
+	{
+		Panel_BuildBlocks(g_hPanel[client], spectators, blocks);
+	}
 
 	char text[PANEL_MAX_PAGE];
 	if (g_Cache[client].panelMode == PANEL_MODE_ALL)

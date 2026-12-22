@@ -211,7 +211,11 @@ export const PLAYER_SETTINGS = [
 		flag("jobProgress", "ConTracker Progress", true),
 	]),
 	...rows("right", GAME, [
-		pick("panelMode", "Side Panel", 0, ["Rotate", "Show All at Once"], {
+		pick("sidePanel", "Side Panel", 1, ["Manual", "Auto"], {
+			description:
+				"Auto shows what matters most right now, Manual only what you track.",
+		}),
+		pick("panelMode", "Side Panel Pages", 0, ["Rotate", "Show All at Once"], {
 			description:
 				"When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit.",
 		}),

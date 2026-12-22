@@ -136,6 +136,13 @@ static int Settings_Value(int client, int def)
 	return Setting_Get(client, g_TitanSettings[def].key, fallback);
 }
 
+/** An API built before the side panel's Auto mode (#1419) does not send `sidePanel`: no row for it. */
+static bool Settings_IsServed(int client, int def)
+{
+	int value;
+	return !StrEqual(g_TitanSettings[def].key, "sidePanel") || (g_bApi && TitanAPI_GetSetting(client, "sidePanel", value));
+}
+
 static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 {
 	char shown[48];
@@ -204,7 +211,7 @@ void Settings_ShowPage(int client, int page, int firstItem)
 		for (int def = 0; def < sizeof(g_TitanSettings); def++)
 		{
 			if (g_TitanSettings[def].section == page && TitanSettings_MayUse(client, g_TitanSettings[def].access)
-				&& Settings_IsOffered(client, def))
+				&& Settings_IsOffered(client, def) && Settings_IsServed(client, def))
 			{
 				Settings_ItemText(client, def, text, sizeof(text));
 				menu.AddItem(g_TitanSettings[def].key, text);

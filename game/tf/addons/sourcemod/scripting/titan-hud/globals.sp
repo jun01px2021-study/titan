@@ -48,6 +48,7 @@ enum struct HudCache
 	int spectators;
 	int panelMode;       // side panel: PANEL_MODE_ROTATE or PANEL_MODE_ALL (#1413)
 	int panelInterval;   // seconds per page
+	bool panelAuto;      // sidePanel (#1419): false = Manual, also with an API that lacks the setting
 	// display
 	char status[128];
 	char badge[96];

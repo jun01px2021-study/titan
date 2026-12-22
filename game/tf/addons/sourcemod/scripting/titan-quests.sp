@@ -15,7 +15,8 @@
 // Modules (titan-quests/*.sp): globals, cache (snapshot → slots + compiled
 // filters), progress (Titan_OnLaw, hints, local completion), menu (!quests,
 // actions, replace), actions (pin / replace / report events and results),
-// notices (completion / drop broadcasts), timer (drop tick, round end).
+// notices (completion / drop broadcasts), timer (drop tick, round end), panel
+// (titan-hud blocks on an Auto side panel, #1419).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -33,6 +34,13 @@
 #include <titan/events/quests-law>
 #include <titan/lawextra>
 #include <titan/modes>
+#include <titan/challenges>
+#include <titan/tracking>
+#include <titan/common/utf8>
+
+#undef REQUIRE_PLUGIN
+#include <titan/hud>
+#define REQUIRE_PLUGIN
 
 #include "titan-quests-law/shared.sp"
 #include "titan-quests/globals.sp"
@@ -42,6 +50,7 @@
 #include "titan-quests/menu.sp"
 #include "titan-quests/notices.sp"
 #include "titan-quests/timer.sp"
+#include "titan-quests/panel.sp"
 
 public Plugin myinfo =
 {
@@ -59,6 +68,7 @@ public void OnPluginStart()
 	Actions_Init();
 	Timer_Init();
 
+	g_bHud = LibraryExists("titan-hud");
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Cache_Reset(client);
@@ -66,6 +76,22 @@ public void OnPluginStart()
 		{
 			Cache_Load(client);
 		}
+	}
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = true;
+	}
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = false;
 	}
 }
 
@@ -88,6 +114,7 @@ public void OnClientDisconnect(int client)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Panel_Forget(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -95,6 +122,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	if (StrEqual(section, "quests"))
 	{
 		Cache_Load(client);
+		Panel_Forget(client);
 	}
 	else if (StrEqual(section, "settings"))
 	{
@@ -122,4 +150,9 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
 {
 	Actions_OnResult(type, steamId64, status, code);
+}
+
+public void TitanHud_OnPanelRefresh(int client)
+{
+	Panel_Refresh(client);
 }

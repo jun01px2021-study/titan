@@ -140,6 +140,8 @@ export const gameSettingsSchema = z
 		respawnEffectUntilDeath: z.boolean(),
 		roundNotifications: z.boolean(),
 		shortChatPrefix: z.boolean(),
+		// Side panel lines: 0 = the tracked list, 1 = what is most relevant (#1419)
+		sidePanel: zeroTo(1),
 		snow: z.boolean(),
 		spectators: zeroTo(2),
 		supplyFaucets: z.boolean(),

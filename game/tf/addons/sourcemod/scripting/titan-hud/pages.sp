@@ -169,13 +169,33 @@ static void Panel_AddChallenges(ArrayList blocks, int order, const char[] text)
 }
 
 /**
+ * One line of an owner as a block (titan-challenges' as one per challenge), made
+ * safe for a key hint first, so sizes are final. `team`: a Team Contract is in.
+ */
+void Panel_AddLine(ArrayList blocks, const char[] key, const char[] owner, int order, const char[] text, bool &team)
+{
+	char safe[PANEL_MAX_TEXT + 64];
+	strcopy(safe, sizeof(safe), text);
+	Titan_HintSafe(safe, sizeof(safe));
+	if (StrEqual(owner, "challenges"))
+	{
+		Panel_AddChallenges(blocks, order, safe);
+		return;
+	}
+	// Owners of a Team Contract: titan-missions, and titan-sidequests' race.
+	bool head = !team && (StrEqual(owner, "missions") || StrEqual(owner, "sidequests"));
+	team = team || head;
+	Panel_AddBlock(blocks, key, order, head, safe);
+}
+
+/**
  * The owners' lines as blocks, ordered by (order, owner), with the spectators
  * before the first line ordered after ORDER_SPECTATORS (or last). `lines` may
- * be null. Texts are made safe for a key hint first, so sizes are final.
+ * be null.
  */
 void Panel_BuildBlocks(ArrayList lines, const char[] spectators, ArrayList blocks)
 {
-	char safe[PANEL_MAX_TEXT + 64], key[PANEL_MAX_OWNER + 16];
+	char key[PANEL_MAX_OWNER + 16];
 	bool spectatorsDone = false;
 	bool team = false;
 	ArrayList sorted = lines != null ? lines.Clone() : new ArrayList(sizeof(PanelLine));
@@ -191,26 +211,14 @@ void Panel_BuildBlocks(ArrayList lines, const char[] spectators, ArrayList block
 		if (!spectatorsDone && (end || line.order > ORDER_SPECTATORS))
 		{
 			spectatorsDone = true;
-			strcopy(safe, sizeof(safe), spectators);
-			Titan_HintSafe(safe, sizeof(safe));
-			Panel_AddBlock(blocks, "spectators", ORDER_SPECTATORS, false, safe);
+			Panel_AddLine(blocks, "spectators", "spectators", ORDER_SPECTATORS, spectators, team);
 		}
 		if (end || line.text[0] == '\0')
 		{
 			continue;
 		}
-		strcopy(safe, sizeof(safe), line.text);
-		Titan_HintSafe(safe, sizeof(safe));
-		if (StrEqual(line.owner, "challenges"))
-		{
-			Panel_AddChallenges(blocks, line.order, safe);
-			continue;
-		}
-		// Owners of a Team Contract: titan-missions, and titan-sidequests' race.
-		bool head = !team && (StrEqual(line.owner, "missions") || StrEqual(line.owner, "sidequests"));
-		team = team || head;
-		Format(key, sizeof(key), "%s:%d", line.owner, line.order);
-		Panel_AddBlock(blocks, key, line.order, head, safe);
+		FormatEx(key, sizeof(key), "%s:%d", line.owner, line.order);
+		Panel_AddLine(blocks, key, line.owner, line.order, line.text, team);
 	}
 	delete sorted;
 }
@@ -287,7 +295,7 @@ static void Panel_TeamText(ArrayList blocks, char[] out, int maxlen)
 }
 
 /** Bytes of everything on one page. */
-static int Panel_TotalSize(ArrayList blocks, bool stuck)
+int Panel_TotalSize(ArrayList blocks, bool stuck)
 {
 	int total = stuck ? strlen(PANEL_STUCK) : 0;
 	PanelBlock block;

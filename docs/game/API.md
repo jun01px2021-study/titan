@@ -844,6 +844,11 @@ Payload:
             }
           ]
         },
+        "sidePanel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
         "snow": {
           "anyOf": [
             {
@@ -1661,6 +1666,11 @@ Hot paths: none
     "shortChatPrefix": {
       "type": "boolean"
     },
+    "sidePanel": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
     "snow": {
       "type": "boolean"
     },
@@ -1756,6 +1766,7 @@ Hot paths: none
     "respawnEffectUntilDeath",
     "roundNotifications",
     "shortChatPrefix",
+    "sidePanel",
     "snow",
     "spectators",
     "supplyFaucets",

@@ -87,6 +87,7 @@ void Cache_Load(int client)
 			{
 				Law_ReportUnread("challenge", slot.id, slot.name);
 			}
+			slot.classMask = g_Scratch.self.classMask;
 			slot.local = Objective_IsLocal(g_Scratch, g_sGamemode) && Law_CodeFitsMap(slot.module);
 			if (slot.local)
 			{

@@ -77,6 +77,20 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({ mvmAutoUpgrade: true });
 	});
 
+	test("the side panel is on Auto until the player picks, in game or on the website (#1419)", async () => {
+		const { profileId, settings, sim } = await connected();
+		expect(await settings()).toMatchObject({ sidePanel: 1 });
+		sim.emit("player.settings.set", A, { patch: { sidePanel: 0 } });
+		await sim.flush();
+		expect(await settings()).toMatchObject({ sidePanel: 0 });
+		await savePlayerSettings(
+			profileId,
+			{ sidePanel: 1 },
+			new Date(Date.now() + 1000)
+		);
+		expect(await settings()).toMatchObject({ sidePanel: 1 });
+	});
+
 	test("the snapshot holds the newest chat prefix, None included", async () => {
 		const { profileId, settings, sim } = await connected();
 		expect(await settings()).toMatchObject({ chatPrefix: "1", levelTiers: 1 });

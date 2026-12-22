@@ -101,6 +101,7 @@ void Cache_Load(int client)
 			{
 				Law_ReportUnread("contract task", task.id, task.name);
 			}
+			task.classMask = g_Scratch.self.classMask;
 			task.local = Objective_IsLocal(g_Scratch, g_sGamemode) && Law_CodeFitsMap(task.module);
 			if (task.local)
 			{
