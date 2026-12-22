@@ -124,7 +124,15 @@ function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		...stored,
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
-		// Side panel: only a choice is stored, so a missing value reads as Auto (#1419).
+		// Only a choice is stored for these, so a missing value reads as the
+		// default: the side panel on Auto (#1419), and the choices of #1494 and #416.
+		buildingHats: stored?.buildingHats ?? true,
+		footprints: stored?.footprints ?? 0,
+		killstreakAmount: stored?.killstreakAmount ?? 0,
+		killstreakEffect: stored?.killstreakEffect ?? 0,
+		killstreakSheen: stored?.killstreakSheen ?? 0,
+		saySounds: stored?.saySounds ?? true,
+		saySoundsChat: stored?.saySoundsChat ?? true,
 		sidePanel: stored?.sidePanel ?? 1,
 	};
 }

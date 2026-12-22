@@ -18,9 +18,12 @@
 
 import {
 	CHAT_PREFIXES,
+	colourNames,
+	FOOTPRINTS,
+	KILLSTREAK_EFFECTS,
+	KILLSTREAK_SHEENS,
 	type PlayerSetting,
 	type SettingAccess,
-	type SettingOption,
 	type SettingSectionId,
 	type SettingSurface,
 } from "./player-setting-types";
@@ -102,22 +105,6 @@ const DROPS = ["Off", "All", "Summary", "Total"];
 /** The leathers of the site's wallet (#968), stored as 0 to 3. */
 export const WALLET_LEATHERS = ["Onyx", "Saddle", "Oxblood", "Sage"];
 
-/** Colour names of the old site; `grey` is its word for "no colour". */
-const colourNames = (grey: string): readonly SettingOption<string>[] => [
-	{ label: grey, value: "grey" },
-	{ label: "Red", value: "red" },
-	{ label: "Yellow", value: "yellow" },
-	{ label: "Green", value: "green" },
-	{ label: "Cyan", value: "cyan" },
-	{ label: "Teal", value: "teal" },
-	{ label: "Cobalt", value: "blue" },
-	{ label: "Indigo", value: "indigo" },
-	{ label: "Purple", value: "purple" },
-	{ label: "Pink", value: "pink" },
-	{ label: "Orange", value: "orange" },
-	{ label: "Brown", value: "brown" },
-];
-
 /* ----------------------------------- list ----------------------------------- */
 
 const GAME = ["game"] as const;
@@ -171,6 +158,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
 			needsStamp: true,
+		}),
+		flag("buildingHats", "Building Hats", true, {
+			description:
+				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",
 		}),
 	]),
 	...rows("hud", GAME, [
@@ -278,6 +269,19 @@ export const PLAYER_SETTINGS = [
 		flag("reloadConsumable", "Reload Consumable", false, {
 			description: "Automatically refill your consumable slot.",
 		}),
+		pick("footprints", "Footprints", 0, FOOTPRINTS, {
+			description: "The footprints you leave behind. In game: !footprints.",
+		}),
+		{
+			...percent("killstreakAmount", "Killstreak on Spawn", 0),
+			default: 0,
+			description:
+				"The killstreak you spawn with, 0 for none. In game: !ks <number>.",
+			step: 5,
+			unit: "" as const,
+		},
+		pick("killstreakSheen", "Killstreak Sheen", 0, KILLSTREAK_SHEENS),
+		pick("killstreakEffect", "Killstreaker", 0, KILLSTREAK_EFFECTS),
 	]),
 	...rows("sounds", GAME, [
 		flag("mute", "Custom Item Sounds", false, {
@@ -296,6 +300,10 @@ export const PLAYER_SETTINGS = [
 		flag("lootSounds", "Loot Sounds", true, {
 			description: "Supply drops, supply chests, fragments and item drops.",
 		}),
+		flag("saySounds", "Say Sounds", true, {
+			description: "Hear the sounds players start from chat.",
+		}),
+		flag("saySoundsChat", "Say Sound Messages", true),
 	]),
 	...rows(
 		"plus",

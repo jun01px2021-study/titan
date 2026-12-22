@@ -15,7 +15,10 @@
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_golden,
 // ragdolls, body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
-// speak_data, speak, radio_data, radio, pyrovision.
+// speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak.
+//
+// Footprints, killstreaks, sheens, building hats, say sounds and the spray rules used to be
+// saved per server by third-party plugins; choices.sp keeps them on the account.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -32,6 +35,8 @@
 #include <titan/common/ragdoll>
 #include <titan/common/tag>
 #include <titan/hidden>
+#include <titan/settings>
+#include <titan/events/foundation>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
@@ -43,6 +48,8 @@
 // (Cosmetics_HasTF2Items). scripts/game/plugin-deps.ts enforces this.
 #undef REQUIRE_EXTENSIONS
 #include <tf2items>
+// Only for the choices of the old plugins (choices.sp).
+#include <clientprefs>
 #define REQUIRE_EXTENSIONS
 
 #include "titan-cosmetics/globals.sp"
@@ -70,12 +77,15 @@
 #include "titan-cosmetics/radio_data.sp"
 #include "titan-cosmetics/radio.sp"
 #include "titan-cosmetics/pyrovision.sp"
+#include "titan-cosmetics/choices.sp"
+#include "titan-cosmetics/footprints.sp"
+#include "titan-cosmetics/killstreak.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan Cosmetics",
 	author = "Titan",
-	description = "Skins, body colour, respawn effects, third person, taunts, voice lines and radio",
+	description = "Skins, body colour, respawn effects, third person, taunts, voice lines, radio, footprints and killstreaks",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -113,6 +123,9 @@ public void OnPluginStart()
 	Zombie_Init();
 	Speak_Init();
 	Radio_Init();
+	Choices_Init();
+	Footprints_Init();
+	Killstreak_Init();
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
@@ -181,12 +194,21 @@ public void OnClientDisconnect(int client)
 	Speak_OnDisconnect(client);
 	Radio_OnDisconnect(client);
 	Pyrovision_Reset(client);
+	Choices_Reset(client);
+	Footprints_Reset(client);
+	Killstreak_Reset(client);
 	Cosmetics_ResetClient(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cosmetics_Load(client);
+	Choices_Update(client);
+}
+
+public void OnClientCookiesCached(int client)
+{
+	Choices_Update(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -205,6 +227,9 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		ThirdPerson_OnSettings(client, thirdPerson);
 		Pyrovision_Apply(client);
 		Radio_OnSettings(client);
+		Choices_Update(client);
+		Footprints_Update(client);
+		Killstreak_Update(client);
 	}
 }
 
@@ -243,6 +268,18 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 	Respawn_OnSpawn(client);
 	Zombie_OnSpawn(client);
 	Pyrovision_Apply(client);
+	RequestFrame(Frame_SpawnChoices, GetClientUserId(client));
+}
+
+/** After the old footprints and killstreak plugins set their own values at the spawn. */
+public void Frame_SpawnChoices(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client != 0 && IsClientInGame(client) && IsPlayerAlive(client))
+	{
+		Footprints_Apply(client);
+		Killstreak_OnSpawn(client);
+	}
 }
 
 public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -281,6 +318,16 @@ public void Event_Inventory(Event event, const char[] name, bool dontBroadcast)
 	}
 	Skin_OnInventory(client);
 	Zombie_OnInventory(client);
+	RequestFrame(Frame_InventoryChoices, GetClientUserId(client));
+}
+
+public void Frame_InventoryChoices(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client != 0 && IsClientInGame(client))
+	{
+		Killstreak_ApplySheen(client);
+	}
 }
 
 public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast)

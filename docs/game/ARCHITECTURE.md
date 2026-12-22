@@ -1371,7 +1371,7 @@ implements the UI):
 | `titan-admin` | server-admin | `role.sp`, `titan/admin/*`, `titan/event.sp` (`OnLogAction`, ban message, `SBPP_OnBanPlayer` mirror during transition), `OnClientPreAdminCheck` role gating, Plus expiry reminders |
 | `titan-hud` | presentation-gamemodes | `titan/hud.sp`, `titan/panel.sp` (the supply faucet / April Fools bomb lines come from titan-supply, the reanimator lines from titan-consumables, through `TitanHud_SetPanelLine`) |
 | `titan-plus` | presentation-gamemodes | `titan/plus/**` (**recursive**, incl. `titan/plus/trail/*`), `titan/command/plus.sp` (sole owner) |
-| `titan-cosmetics` | presentation-gamemodes | `titan/misc/**` **except `soldierstatue.sp`**, `titan/radio/*`, `titan/spray.sp`, `titan/effect.sp`, `titan/content.sp` (visibility), spawn cosmetics (`Event_PlayerSpawn` in `titan/event.sp`) |
+| `titan-cosmetics` | presentation-gamemodes | `titan/misc/**` **except `soldierstatue.sp`**, `titan/radio/*`, `titan/spray.sp`, `titan/effect.sp`, `titan/content.sp` (visibility), spawn cosmetics (`Event_PlayerSpawn` in `titan/event.sp`), and **new** the account choices behind the third-party footprints, killstreak, sheens, building hats, say sounds and spray rules plugins (`choices.sp`, #1494, #416) |
 | `titan-mvm` | presentation-gamemodes | `mvm_helper.sp`, `titan/gamemode/mvm.sp`, MvM currency and runes (from `titan/event.sp`) + **new** Novus stats ingestion |
 | `titan-dodgeball` | presentation-gamemodes | `titan/gamemode/dodgeball/*` |
 | `titan-seasonal` | presentation-gamemodes | `titan/event/**`, `titan/boss/*`, `titan/misc/soldierstatue.sp` (sole owner), `titan/gamemode/{sf2,ff2,ma}.sp`, SF2 page/escape and tribute XP glue (`titan/event.sp:20,32,1129`) |
@@ -1699,7 +1699,7 @@ is in brackets where it is not obvious.
 
 - **foundation**
   - events: `session.start {sessionId, …}`, `session.end {sessionId, reason}`,
-    `player.settings.set {patch}` (per-key LWW against `gameSettingsUpdatedAt`),
+    `player.settings.set {patch, at?}` (per-key LWW against `gameSettingsUpdatedAt`; `at`: when an older choice was made, #1494),
     `counters.delta`, `debug.echo` [debug; dev servers only]
   - endpoints: `GET /ping`, `GET /bootstrap`, `POST /events:batch`,
     `GET /players/:id/snapshot`, `POST /players:revs`, aliases (§8), `/admin/*`,

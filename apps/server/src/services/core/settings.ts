@@ -106,6 +106,8 @@ export const gameSettingsSchema = z
 		chatBubbles: z.boolean(),
 		// Bunny hopping on servers that have it (!bhop)
 		bunnyHop: z.boolean(),
+		// Hats on the player's buildings (#1494)
+		buildingHats: z.boolean(),
 		// Teammates' voice commands in chat
 		voiceChat: z.boolean(),
 		// Center panel
@@ -115,6 +117,8 @@ export const gameSettingsSchema = z
 		dropGems: zeroTo(3),
 		dropLucky: zeroTo(3),
 		dropXp: zeroTo(3),
+		// Footprints, by the number of the shared list (#1494)
+		footprints: zeroTo(18),
 		// Field of view on every server; 0 = the game's own, under 20 counts as 0
 		fov: z.number().int().min(0).max(130),
 		globalChat: z.boolean(),
@@ -129,6 +133,10 @@ export const gameSettingsSchema = z
 		jobProgress: z.boolean(),
 		// Right panel
 		jobStats: z.boolean(),
+		// Killstreak on spawn, killstreaker and sheen; 0 is off (#416)
+		killstreakAmount: zeroTo(100),
+		killstreakEffect: zeroTo(7),
+		killstreakSheen: zeroTo(7),
 		// HUD
 		levelHud: zeroTo(5),
 		levelHudAnimation: zeroTo(3),
@@ -159,6 +167,9 @@ export const gameSettingsSchema = z
 		// Respawn effect stays until death instead of 7 seconds (#331)
 		respawnEffectUntilDeath: z.boolean(),
 		roundNotifications: z.boolean(),
+		// Say sounds heard, and their messages in chat (#1494)
+		saySounds: z.boolean(),
+		saySoundsChat: z.boolean(),
 		shortChatPrefix: z.boolean(),
 		// Side panel lines: 0 = the tracked list, 1 = what is most relevant (#1419)
 		sidePanel: zeroTo(1),

@@ -91,6 +91,79 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({ sidePanel: 1 });
 	});
 
+	test("only a choice is stored for footprints, killstreaks, hats and say sounds (#1494, #416)", async () => {
+		const { profileId, settings, sim } = await connected();
+		const defaults = {
+			buildingHats: true,
+			footprints: 0,
+			killstreakAmount: 0,
+			killstreakEffect: 0,
+			killstreakSheen: 0,
+			saySounds: true,
+			saySoundsChat: true,
+			sprayRulesSeen: false,
+		};
+		expect(await settings()).toMatchObject(defaults);
+		const stored = await ProfileModel.findById(profileId).lean();
+		for (const key of Object.keys(defaults)) {
+			expect(stored?.gameSettings ?? {}).not.toHaveProperty(key);
+		}
+		sim.emit("player.settings.set", A, {
+			patch: {
+				buildingHats: 0,
+				footprints: 18,
+				killstreakAmount: 67,
+				killstreakEffect: 7,
+				killstreakSheen: 3,
+				saySounds: 0,
+				sprayRulesSeen: 1,
+			},
+		});
+		await sim.flush();
+		expect(await settings()).toMatchObject({
+			buildingHats: false,
+			footprints: 18,
+			killstreakAmount: 67,
+			killstreakEffect: 7,
+			killstreakSheen: 3,
+			saySounds: false,
+			saySoundsChat: true,
+			sprayRulesSeen: true,
+		});
+	});
+
+	test("a choice carried over from a game server counts from when it was made (#1494)", async () => {
+		const { profileId, settings, sim } = await connected();
+		const now = Math.floor(Date.now() / 1000);
+		const carry = async (footprints: number, at: number) => {
+			sim.emit("player.settings.set", A, { at, patch: { footprints } });
+			await sim.flush();
+		};
+		await carry(2, now - 5000);
+		expect(await settings()).toMatchObject({ footprints: 2 });
+		// Another server's older choice arrives later: the newest stays.
+		await carry(4, now - 9000);
+		expect(await settings()).toMatchObject({ footprints: 2 });
+		await carry(5, now - 3000);
+		expect(await settings()).toMatchObject({ footprints: 5 });
+		// A choice made on the website since then beats it.
+		await savePlayerSettings(
+			profileId,
+			{ footprints: 7 },
+			new Date((now - 2000) * 1000)
+		);
+		await carry(6, now - 2500);
+		expect(await settings()).toMatchObject({ footprints: 7 });
+		// A server clock ahead of the event cannot block later choices.
+		await carry(8, now + 90_000);
+		await savePlayerSettings(
+			profileId,
+			{ footprints: 9 },
+			new Date(Date.now() + 1000)
+		);
+		expect(await settings()).toMatchObject({ footprints: 9 });
+	});
+
 	test("the snapshot holds the newest chat prefix, None included", async () => {
 		const { profileId, settings, sim } = await connected();
 		expect(await settings()).toMatchObject({ chatPrefix: "1", levelTiers: 1 });
