@@ -121,7 +121,9 @@ fn the_catalogue_is_complete() {
     let mut keys = HashSet::new();
     for m in MODS {
         assert!(manifest::is_valid_key(m.key) && keys.insert(m.key), "{}", m.key);
-        assert!(m.url.starts_with("https://") && m.sha256.len() == 64, "{}", m.key);
+        // Made here from TF2's own files: no archive, see `payload_bar`.
+        let built = matches!(m.contents, Contents::Built);
+        assert!(built || (m.url.starts_with("https://") && m.sha256.len() == 64), "{}", m.key);
         if let Some(files) = m.files() {
             assert!(files.len() >= 3, "{}", m.key);
             for file in files {
@@ -405,7 +407,7 @@ fn a_zips_file_list_is_read_from_its_end() {
 #[ignore = "uses the network"]
 async fn real_mods_install_from_their_sources() {
     let player = Player::new();
-    for m in MODS {
+    for m in MODS.iter().filter(|m| !matches!(m.contents, Contents::Built)) {
         let before = files(&player.state, m).await.expect(m.key);
         let report = install(
             player.app.handle(),
