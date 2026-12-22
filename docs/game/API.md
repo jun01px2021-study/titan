@@ -1410,6 +1410,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
         "name": {
           "type": "string"
         },
+        "unusual": {
+          "type": "string"
+        },
         "xpBoostPct": {
           "type": "integer",
           "minimum": 0,

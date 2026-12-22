@@ -55356,7 +55356,8 @@
 										"listed": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"page": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"unusual": {"type":"string"}
 									},
 									"required": ["items","listed","page","pages","total"],
 									"additionalProperties": false

@@ -836,6 +836,9 @@ Hot paths: none
           },
           "random": {
             "type": "boolean"
+          },
+          "unusual": {
+            "type": "string"
           }
         },
         "required": [
