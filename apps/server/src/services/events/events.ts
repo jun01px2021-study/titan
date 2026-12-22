@@ -22,6 +22,8 @@ import {
 	isStaff,
 	mustLoad,
 } from "./access";
+import { ownPackId, prepareCampaign, saveCampaign } from "./campaign";
+import { syncEventPack } from "./campaign-dates";
 import { coHostsAfter, takesSelfOff } from "./co-hosts";
 import { linkedContractIds } from "./contracts";
 import { raidTagPolicy } from "./raid-tag";
@@ -79,6 +81,7 @@ export interface CreateResult {
 /**
  * Create an event (+ generated recurring children + bonuses) atomically.
  * Players' events start pending (moderator review); staff events are public.
+ * The contracts of the event become its own pack (./campaign.ts).
  */
 export async function createEvent(
 	actor: Actor,
@@ -105,8 +108,10 @@ export async function createEvent(
 		null,
 		host.hostId
 	);
+	const prepared = await prepareCampaign(actor, input.campaign, input);
+	const rootId = new ObjectId();
 
-	const base = {
+	const fields = {
 		banner: input.banner,
 		canRegister: input.canRegister,
 		challengeSetId:
@@ -126,8 +131,16 @@ export async function createEvent(
 	};
 
 	return await withTransaction(async (session) => {
+		const packId = await saveCampaign(
+			{ host, packId: null, prepared, rootId, serverIp: input.serverIp },
+			session
+		);
+		const base = {
+			...fields,
+			challengeSetId: packId ?? fields.challengeSetId,
+		};
 		const [root] = await EventModel.create(
-			[{ ...base, endAt: input.endAt, startAt: input.startAt }],
+			[{ ...base, _id: rootId, endAt: input.endAt, startAt: input.startAt }],
 			{ session }
 		);
 		if (!root) {
@@ -152,6 +165,7 @@ export async function createEvent(
 				{ session }
 			);
 		}
+		await syncEventPack(rootId, { session });
 		return {
 			childCount: occurrences.length,
 			event: root.toObject() as unknown as EventLean,
@@ -257,6 +271,42 @@ function mustKeepHost(actor: Actor, root: EventLean, input: EventInput) {
 	}
 }
 
+/**
+ * The pack of an edited event: its own contracts as the form has them, else
+ * `linked`, the pack staff linked by hand.
+ */
+async function campaignPack(
+	{
+		host,
+		input,
+		prepared,
+		root,
+	}: {
+		host: HostFields;
+		input: EventInput;
+		prepared: Awaited<ReturnType<typeof prepareCampaign>>;
+		root: EventLean;
+	},
+	linked: ObjectIdT | null,
+	session: Session
+): Promise<ObjectIdT | null> {
+	const own = await ownPackId(root, session);
+	const packId = await saveCampaign(
+		{
+			host,
+			packId: own,
+			prepared,
+			rootId: root._id,
+			serverIp: input.serverIp,
+		},
+		session
+	);
+	if (packId) {
+		return packId;
+	}
+	return own && String(own) === String(linked) ? null : linked;
+}
+
 /** Takes a co-host off every date of the series, and changes nothing else. */
 async function removeCoHost(
 	root: EventLean,
@@ -284,6 +334,7 @@ export async function updateEvent(
 	id: string,
 	input: EventInput
 ): Promise<EventLean> {
+	const prepared = await prepareCampaign(actor, input.campaign, input);
 	return await withTransaction(async (session) => {
 		const root = await mustLoadRoot(id, session);
 		if (!canEdit(actor, root)) {
@@ -295,7 +346,7 @@ export async function updateEvent(
 		mustKeepHost(actor, root, input);
 		const staff = isStaff(actor);
 		const picked = await pickedHost(actor, input, session);
-		const { challengeSetId, hostId, hostSteamId, repeatEnd, repeatInterval } =
+		const { hostId, hostSteamId, repeatEnd, repeatInterval, ...privileged } =
 			privilegedFields(actor, root, input, picked);
 		const contractIds = await linkedContractIds(
 			actor,
@@ -308,6 +359,11 @@ export async function updateEvent(
 			input.coHostIds,
 			root,
 			hostId,
+			session
+		);
+		const challengeSetId = await campaignPack(
+			{ host: { hostId, hostSteamId }, input, prepared, root },
+			privileged.challengeSetId,
 			session
 		);
 		const shared = {
@@ -387,6 +443,7 @@ export async function updateEvent(
 				);
 			}
 		}
+		await syncEventPack(root._id, { session });
 		return updated;
 	});
 }

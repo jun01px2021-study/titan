@@ -5,6 +5,10 @@
  */
 
 import type { RewardView } from "./challenges";
+import type {
+	EventCampaignForEdit,
+	EventCampaignInput,
+} from "./event-campaign";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { CursorPage, PageResult } from "./pagination";
@@ -86,18 +90,30 @@ export interface ServerStatus {
 /** One task of the event's challenge pack, as listed on the event page. */
 export interface EventChallengeTask {
 	description: string;
+	/** The viewer finished it. Absent from an older server. */
+	done?: boolean;
 	goal: number;
 	id: string;
 	name: string;
+	/** How far the viewer is. Absent from an older server. */
+	progress?: number;
 	rewards: RewardView[];
 }
 
 /** The challenge pack linked to an event, shown on the event page. */
 export interface EventChallenge {
+	/**
+	 * The event's own campaign (#1495): it counts on the event's server only,
+	 * and `joined` says that the viewer has it. null or absent: a pack staff
+	 * linked to the event.
+	 */
+	campaign?: { joined: boolean } | null;
 	code: string | null;
 	description: string;
 	expiresAt: string | null;
 	id: string;
+	/** Its own picture. "" or absent: none. */
+	image?: string;
 	name: string;
 	/** Tasks needed for the pack reward: 0 means all of them. */
 	required: number;
@@ -151,6 +167,11 @@ export interface EventDetail {
 export interface EventFormValues {
 	banner: string;
 	boosts: { icon: string; iconBg: string; text: string }[];
+	/**
+	 * The event's own contracts (#1495). null: none, and an edit takes them
+	 * off. Left out: an edit keeps what the event has.
+	 */
+	campaign?: EventCampaignInput | null;
 	canRegister: boolean;
 	challengeSetId: string | null;
 	/** User ids of the co-hosts: players who may edit the event too. */
@@ -174,7 +195,9 @@ export interface EventFormValues {
 	title: string;
 }
 
-export interface EventForEdit extends EventFormValues {
+export interface EventForEdit extends Omit<EventFormValues, "campaign"> {
+	/** Absent from an older server. */
+	campaign?: EventCampaignForEdit | null;
 	/** The co-hosts, without those whose account is gone. */
 	coHosts: PublicProfile[];
 	/** Those of `contractIds` the editor may see. */
@@ -203,6 +226,8 @@ export type EventPage = PageResult<EventItem>;
 
 /** A past event of the player, with those of its contracts they may see. */
 export interface PastEventContracts {
+	/** The event's own contracts (#1495). Absent from an older server. */
+	campaign?: EventCampaignForEdit | null;
 	contracts: PlayerContractSummary[];
 	id: string;
 	startAt: string;

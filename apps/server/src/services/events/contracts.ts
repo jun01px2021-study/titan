@@ -15,6 +15,7 @@ import {
 	isStaff,
 	mineFilter,
 } from "./access";
+import { campaignForEdit } from "./campaign";
 import type { ObjectIdT, Session } from "./types";
 
 /** Only these can be added: a closed contract has nothing left to play for. */
@@ -110,33 +111,51 @@ export async function eventContracts(
 
 /**
  * The player's own events (co-hosted ones too) that have started and had
- * contracts, the latest first, each with the contracts they may see (as in the edit form: their own
- * closed ones too, never another player's hidden one). An event with none to
- * show is left out, and so is a deleted one.
+ * contracts, the latest first. Each comes with its own campaign (#1495) and the
+ * linked contracts they may see (as in the edit form: their own closed ones
+ * too, never another player's hidden one). An event with none to show is left
+ * out, and so is a deleted one.
  */
 export async function pastEventContracts(
 	viewer: Actor,
 	now = new Date()
 ): Promise<PastEventContractsResult> {
 	const filter: Record<string, unknown> = {
-		...mineFilter(viewer.userId),
-		"contractIds.0": { $exists: true },
+		$and: [
+			mineFilter(viewer.userId),
+			{
+				$or: [
+					{ "contractIds.0": { $exists: true } },
+					{ challengeSetId: { $ne: null } },
+				],
+			},
+		],
 		deleted: false,
 		startAt: { $lte: now },
 	};
 	const events = await EventModel.find(filter, {
+		challengeSetId: 1,
 		contractIds: 1,
 		startAt: 1,
 		title: 1,
 	})
 		.sort({ startAt: -1, _id: -1 })
 		.limit(PAST_EVENTS_MAX)
-		.lean<Pick<EventLean, "_id" | "contractIds" | "startAt" | "title">[]>();
+		.lean<
+			Pick<
+				EventLean,
+				"_id" | "challengeSetId" | "contractIds" | "startAt" | "title"
+			>[]
+		>();
 	const ids = events.flatMap((e) => e.contractIds ?? []);
 	const unique = [...new Map(ids.map((id) => [String(id), id])).values()];
-	const seen = await eventContracts(unique, viewer, true);
+	const [seen, campaigns] = await Promise.all([
+		eventContracts(unique, viewer, true),
+		Promise.all(events.map((e) => campaignForEdit(e))),
+	]);
 	const byId = new Map(seen.map((contract) => [contract.id, contract]));
-	const items = events.map((e) => ({
+	const items = events.map((e, i) => ({
+		campaign: campaigns[i] ?? null,
 		contracts: (e.contractIds ?? []).flatMap(
 			(id) => byId.get(String(id)) ?? []
 		),
@@ -144,5 +163,5 @@ export async function pastEventContracts(
 		startAt: e.startAt.toISOString(),
 		title: e.title,
 	}));
-	return { items: items.filter((e) => e.contracts.length > 0) };
+	return { items: items.filter((e) => e.campaign || e.contracts.length > 0) };
 }

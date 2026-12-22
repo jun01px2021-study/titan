@@ -239,11 +239,13 @@ export const HubPackSchema = z.object({
 			target: z.number().int().min(0),
 		})
 		.nullable(),
-	/** Unlocked with an event code (redeemed on /challenges). */
+	/** An event pack: unlocked with a code, or by joining the event's server. */
 	event: z.boolean(),
-	/** The group the pack is listed in on /challenges. */
+	/** The event it is the campaign of (#1495): a link to its page. */
+	eventId: z.string().nullable().optional(),
+	/** The group the pack is listed in on /challenges, or its event. */
 	group: z.string(),
-	/** The pack art (its group banner): an https URL or a site path. */
+	/** The pack art (its own or its group's): an https URL or a site path. */
 	image: z.string().nullable(),
 	/**
 	 * The steps read as a sequence (numbered: "Wave 1", "Act II") or open on

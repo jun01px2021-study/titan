@@ -66,6 +66,7 @@ interface ActiveRow {
 		categoryId: Id;
 		code?: string | null;
 		enabled: boolean;
+		eventId?: Id | null;
 		expiresAt?: Date | null;
 		name: string;
 		unlockAt?: Date | null;
@@ -78,8 +79,14 @@ interface ActiveRows {
 	rows: ActiveRow[];
 }
 
+/** The campaign of an event counts on the event's server only (#1495). */
+const countsOn = (
+	set: { eventId?: Id | null; serverId?: Id | null },
+	serverId: unknown
+) => !set.eventId || String(set.serverId) === String(serverId);
+
 /**
- * The user's progressable challenges on a server of these tags and this map,
+ * The user's progressable challenges on this server, with its tags and map,
  * in snapshot order (name, then id). The snapshot and the counters both read
  * it for the same game session, so a counter's index is the one the server
  * was sent.
@@ -87,7 +94,7 @@ interface ActiveRows {
 async function activeRows(
 	userId: Id,
 	now: Date,
-	server: GameServerAt,
+	server: GameServerAt & { id: unknown },
 	session?: mongoose.ClientSession
 ): Promise<ActiveRows> {
 	const opts = session ? { session } : {};
@@ -119,8 +126,10 @@ async function activeRows(
 				categoryId: 1,
 				code: 1,
 				enabled: 1,
+				eventId: 1,
 				expiresAt: 1,
 				name: 1,
+				serverId: 1,
 				unlockAt: 1,
 			},
 			opts
@@ -136,7 +145,8 @@ async function activeRows(
 			challenge &&
 			set &&
 			unlockTime(challenge.unlockAt) <= now.getTime() &&
-			isLive(set, now)
+			isLive(set, now) &&
+			countsOn(set, server.id)
 		) {
 			out.push({
 				challenge: challenge as ActiveRow["challenge"],
@@ -172,6 +182,7 @@ export async function loadChallengesSection(
 	}
 	const map = await snapshotMap(ctx.server._id, ctx.steamId);
 	const { modules, rows } = await activeRows(ctx.userId, new Date(), {
+		id: ctx.server._id,
 		map,
 		tags: ctx.server.tags,
 	});
@@ -355,7 +366,11 @@ export async function applyChallengeCounters(
 	const { modules, rows } = await activeRows(
 		userId,
 		ctx.occurredAt,
-		{ map: await counterMap(ctx), tags: ctx.server.tags },
+		{
+			id: ctx.server._id,
+			map: await counterMap(ctx),
+			tags: ctx.server.tags,
+		},
 		ctx.session
 	);
 	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));

@@ -55,7 +55,7 @@ const actorOf = (staff: Staff) => ({
 	steamId: staff.steamId,
 });
 
-async function eventCategoryId(): Promise<Id | null> {
+export async function eventCategoryId(): Promise<Id | null> {
 	const category = await ChallengeCategoryModel.findOne(
 		{ legacyId: COMMUNITY_EVENT_CATEGORY_LEGACY_ID },
 		{ _id: 1 }

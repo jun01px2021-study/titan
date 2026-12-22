@@ -1,6 +1,10 @@
 // zod input schemas shared by the events routes and services.
 import { isoDateTimeSchema } from "@hype/contracts/dates";
 import {
+	eventCampaignForEditSchema,
+	eventCampaignInputSchema,
+} from "@hype/contracts/event-campaign";
+import {
 	type DiscordEventValues,
 	EVENT_CO_HOSTS_MAX,
 	EVENT_CONTRACTS_MAX,
@@ -46,6 +50,11 @@ export const eventInputSchema = z
 		/** Image URL (https only). Empty → default background. */
 		banner: httpUrl(["https:"]).default(""),
 		boosts: z.array(boostInputSchema).max(8).default([]),
+		/**
+		 * The event's own contracts (#1495). Left out: an edit keeps them. null:
+		 * the event has none.
+		 */
+		campaign: eventCampaignInputSchema.nullable().optional(),
 		canRegister: z.boolean().default(false),
 		challengeSetId: z.string().regex(objectIdRe).nullable().default(null),
 		/** User ids of the co-hosts. Left out: an edit keeps the stored ones. */
@@ -127,6 +136,7 @@ export const pastEventContractsSchema: z.ZodType<PastEventContractsResult> =
 	z.object({
 		items: z.array(
 			z.object({
+				campaign: eventCampaignForEditSchema.nullable().optional(),
 				contracts: z.array(playerContractSummarySchema),
 				id: z.string(),
 				startAt: z.string(),

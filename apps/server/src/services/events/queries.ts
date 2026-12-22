@@ -23,6 +23,7 @@ import {
 	profilesFor,
 	VISIBLE,
 } from "./access";
+import { campaignForEdit } from "./campaign";
 import { eventContracts } from "./contracts";
 import { integrations, safely } from "./integrations";
 import { goingProfiles, packRecap } from "./recap";
@@ -294,7 +295,11 @@ export async function eventDetail(
 				.lean<Pick<EventLean, "_id" | "deleted" | "endAt" | "startAt">[]>(),
 			event.challengeSetId
 				? safely(
-						() => integrations().challengeSet(String(event.challengeSetId)),
+						() =>
+							integrations().challengeSet(
+								String(event.challengeSetId),
+								viewer?.userId
+							),
 						null
 					)
 				: Promise.resolve(null),
@@ -350,8 +355,9 @@ export async function eventDetail(
 
 /** Data needed to pre-fill the edit form (series root), with its host. */
 export async function eventForEdit(root: EventLean, editor: Actor) {
-	const [boosts, profiles, contracts, coHosts] = await Promise.all([
+	const [boosts, campaign, profiles, contracts, coHosts] = await Promise.all([
 		EventBoostModel.find({ eventId: root._id }).sort({ _id: 1 }).lean(),
+		campaignForEdit(root),
 		profilesFor([root.hostId]),
 		eventContracts(root.contractIds, editor, true),
 		coHostProfiles(root),
@@ -364,8 +370,11 @@ export async function eventForEdit(root: EventLean, editor: Actor) {
 			iconBg: b.iconBg,
 			text: b.text,
 		})),
+		campaign,
 		canRegister: root.canRegister,
-		challengeSetId: root.challengeSetId ? String(root.challengeSetId) : null,
+		// Its own pack is `campaign`; this one is a pack staff linked.
+		challengeSetId:
+			root.challengeSetId && !campaign ? String(root.challengeSetId) : null,
 		coHostIds: (root.coHostIds ?? []).map(String),
 		coHosts,
 		contractIds: (root.contractIds ?? []).map(String),

@@ -97,6 +97,8 @@ async function endedThemes(now: Date): Promise<Theme[]> {
 				authorSteamId: { $in: [null, "", "0"] },
 				code: { $in: [null, ""] },
 				enabled: true,
+				// The campaign of an event ends with it (#1495).
+				eventId: null,
 			},
 			{ categoryId: 1, name: 1 }
 		)

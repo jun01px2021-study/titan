@@ -175,6 +175,7 @@ describe("rules", () => {
 		};
 		expect(setBuckets(live, [], now)).toEqual(["available"]);
 		expect(setBuckets({ ...live, code: "X" }, [], now)).toEqual([]);
+		expect(setBuckets({ ...live, eventId: "e" }, [], now)).toEqual([]);
 		expect(setBuckets(live, ["active", "completed"], now)).toEqual(["active"]);
 		expect(setBuckets(live, ["completed", "completed"], now)).toEqual([
 			"completed",

@@ -23,6 +23,7 @@ export interface Actor {
 
 const EVENT_ERROR_STATUS = {
 	FORBIDDEN: 403,
+	INVALID_CAMPAIGN: 400,
 	INVALID_LINK: 400,
 	INVALID_STATE: 409,
 	NOT_FOUND: 404,
@@ -81,6 +82,10 @@ export const isStaff = (actor: Actor | null) =>
 /** Admins can create system-hosted and recurring events and edit any event. */
 export const isAdmin = (actor: Actor | null) =>
 	!!actor && hasRole(actor.role, "admin");
+
+/** Root may give any reward item, as in the Challenge Factory. */
+export const isRootActor = (actor: Actor | null) =>
+	!!actor && hasRole(actor.role, "root");
 
 /** The main host. Only they (and staff) delete the event or hand it over. */
 export const isHost = (actor: Actor | null, event: Pick<EventLean, "hostId">) =>

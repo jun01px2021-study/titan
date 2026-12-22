@@ -261,11 +261,18 @@ export interface HubSet {
 	categoryId: string;
 	challenges: HubChallenge[];
 	description: string;
+	/**
+	 * The event it is the campaign of (#1495): unlocked by joining the event's
+	 * server, and counted there only. null or absent: none.
+	 */
+	event?: { id: string; title: string } | null;
 	expired: boolean;
 	expiresAt: string | null;
 	hasCode: boolean;
 	host: UserView | null;
 	id: string;
+	/** Its own picture or that of its event. null or absent: its group's. */
+	image?: string | null;
 	/** Prerequisites unmet: names of the sets still to complete. */
 	lockedBy: string[];
 	name: string;
