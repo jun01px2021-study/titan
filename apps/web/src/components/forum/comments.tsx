@@ -29,6 +29,7 @@ function useFarReply(threadId: string, loaded: readonly { id: string }[]) {
 	const router = useRouter();
 	const checked = useRef(false);
 	useEffect(() => {
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: the first run sets it, a later run reads it
 		if (checked.current) {
 			return;
 		}
