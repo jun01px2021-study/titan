@@ -5,13 +5,16 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@/lib/api-client";
 
 import {
+	changedCoHosts,
 	editEventValues,
+	eventLength,
 	eventRequestBody,
 	isAllDay,
 	MAX_EVENT_TAGS,
 	newEventValues,
 	saveErrorMessage,
 	withAllDay,
+	withStart,
 	withTag,
 } from "./event-form-values";
 
@@ -19,15 +22,16 @@ import {
 const NOW = new Date(2026, 0, 2, 10, 30, 45);
 
 describe("newEventValues", () => {
-	test("starts this minute and lasts an hour, everything else empty", () => {
+	test("starts at a full hour, lasts two hours, everything else empty", () => {
 		const values = newEventValues(NOW);
-		expect(values.startAt).toBe("2026-01-02T10:30");
-		expect(values.endAt).toBe("2026-01-02T11:30");
+		expect(values.startAt).toBe("2026-01-02T12:00");
+		expect(values.endAt).toBe("2026-01-02T14:00");
 		expect(values).toMatchObject({
 			banner: "",
 			boosts: [],
 			canRegister: false,
 			challengeSetId: null,
+			coHostIds: [],
 			contractIds: [],
 			hostId: null,
 			repeatEnd: null,
@@ -36,6 +40,12 @@ describe("newEventValues", () => {
 			tags: [],
 			title: "",
 		});
+	});
+
+	test("late in the evening it starts the next day", () => {
+		const values = newEventValues(new Date(2026, 0, 2, 22, 5));
+		expect(values.startAt).toBe("2026-01-03T00:00");
+		expect(values.endAt).toBe("2026-01-03T02:00");
 	});
 
 	test("does not change the date it is given", () => {
@@ -76,8 +86,8 @@ describe("eventRequestBody", () => {
 
 	test("sends ISO times and ends the repeat at the last second of its day", () => {
 		const body = eventRequestBody(values);
-		expect(body.startAt).toBe(new Date("2026-01-02T10:30").toISOString());
-		expect(body.endAt).toBe(new Date("2026-01-02T11:30").toISOString());
+		expect(body.startAt).toBe(new Date("2026-01-02T12:00").toISOString());
+		expect(body.endAt).toBe(new Date("2026-01-02T14:00").toISOString());
 		expect(body.repeatEnd).toBe(new Date("2026-03-01T23:59:59").toISOString());
 	});
 
@@ -108,6 +118,48 @@ describe("all-day", () => {
 		const off = withAllDay(withAllDay(values, true), false);
 		expect(off.startAt).toBe("2026-01-02T00:00");
 		expect(off.endAt).toBe("2026-01-02T23:59");
+	});
+});
+
+describe("moving the start", () => {
+	const values = newEventValues(NOW);
+
+	test("keeps the event's length", () => {
+		const moved = withStart(values, "2026-01-05T23:00", eventLength(values));
+		expect(moved.startAt).toBe("2026-01-05T23:00");
+		expect(moved.endAt).toBe("2026-01-06T01:00");
+	});
+
+	test("keeps an all-day event all-day", () => {
+		const day = withAllDay(values, true);
+		const moved = withStart(day, "2026-01-05T18:30", eventLength(day));
+		expect(moved.startAt).toBe("2026-01-05T00:00");
+		expect(isAllDay(moved)).toBe(true);
+	});
+
+	test("leaves the end alone while the start is empty or half-typed", () => {
+		for (const startAt of ["", "0002-01-05T18:30"]) {
+			const moved = withStart(values, startAt, eventLength(values));
+			expect(moved.startAt).toBe(startAt);
+			expect(moved.endAt).toBe(values.endAt);
+		}
+	});
+
+	test("an end before the start has no length to keep", () => {
+		const wrong = { ...values, endAt: "2026-01-01T10:00" };
+		expect(eventLength(wrong)).toBeNull();
+		expect(eventLength({ ...values, endAt: "" })).toBeNull();
+		expect(withStart(wrong, "2026-01-05T18:30", null).endAt).toBe(wrong.endAt);
+	});
+});
+
+describe("changedCoHosts", () => {
+	test("sends the list only when it is not the saved one", () => {
+		expect(changedCoHosts([])).toBeUndefined();
+		expect(changedCoHosts(["a", "b"], ["b", "a"])).toBeUndefined();
+		expect(changedCoHosts(["a"])).toEqual(["a"]);
+		expect(changedCoHosts([], ["a"])).toEqual([]);
+		expect(changedCoHosts(["a", "c"], ["a", "b"])).toEqual(["a", "c"]);
 	});
 });
 

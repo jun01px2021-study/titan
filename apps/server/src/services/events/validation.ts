@@ -1,6 +1,9 @@
 // zod input schemas shared by the events routes and services.
 import { isoDateTimeSchema } from "@hype/contracts/dates";
-import { EVENT_CONTRACTS_MAX } from "@hype/contracts/events";
+import {
+	EVENT_CO_HOSTS_MAX,
+	EVENT_CONTRACTS_MAX,
+} from "@hype/contracts/events";
 import { EVENT_REPEAT_INTERVALS, EVENT_RSVP_RESPONSES } from "@hype/db";
 import { z } from "zod";
 
@@ -42,6 +45,11 @@ export const eventInputSchema = z
 		boosts: z.array(boostInputSchema).max(8).default([]),
 		canRegister: z.boolean().default(false),
 		challengeSetId: z.string().regex(objectIdRe).nullable().default(null),
+		/** User ids of the co-hosts. Left out: an edit keeps the stored ones. */
+		coHostIds: z
+			.array(z.string().regex(objectIdRe))
+			.max(EVENT_CO_HOSTS_MAX)
+			.optional(),
 		/** Workshop contracts of the event. Left out: an edit keeps the linked ones. */
 		contractIds: z
 			.array(z.string().regex(objectIdRe))

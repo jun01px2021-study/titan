@@ -42,6 +42,8 @@ export interface EventLean {
 	banner: string;
 	canRegister: boolean;
 	challengeSetId?: ObjectIdT | null;
+	/** Players who host it too (#1148); unset on events from before. */
+	coHostIds?: ObjectIdT[] | null;
 	/** Workshop contracts (#1148); unset on events from before. */
 	contractIds?: ObjectIdT[] | null;
 	createdAt: Date;
@@ -78,13 +80,33 @@ export const isStaff = (actor: Actor | null) =>
 export const isAdmin = (actor: Actor | null) =>
 	!!actor && hasRole(actor.role, "admin");
 
+/** The main host. Only they (and staff) delete the event or hand it over. */
 export const isHost = (actor: Actor | null, event: Pick<EventLean, "hostId">) =>
 	!!actor && !!event.hostId && String(event.hostId) === actor.userId;
 
+/** One of the co-hosts. They see the event while it is pending and edit it. */
+export const isCoHost = (
+	actor: Actor | null,
+	event: Pick<EventLean, "coHostIds">
+) =>
+	!!actor && (event.coHostIds ?? []).some((id) => String(id) === actor.userId);
+
+/** A deleted or rejected event is closed to its co-hosts. */
 export const canEdit = (
 	actor: Actor | null,
-	event: Pick<EventLean, "hostId">
-) => isHost(actor, event) || isAdmin(actor);
+	event: Pick<EventLean, "coHostIds" | "deleted" | "hostId">
+) =>
+	isHost(actor, event) ||
+	isAdmin(actor) ||
+	(!event.deleted && isCoHost(actor, event));
+
+/** "My events": series roots the player hosts, or co-hosts and not deleted. */
+export const mineFilter = (userId: string): Record<string, unknown> => ({
+	$or: [
+		{ hostId: userId, parentId: null },
+		{ coHostIds: userId, deleted: false, parentId: null },
+	],
+});
 
 /**
  * Staff remove someone else's event only when they outrank its host (root:
@@ -114,16 +136,16 @@ export async function hostRoles(
 	return new Map(users.map((u) => [String(u._id), u.role ?? null]));
 }
 
-/** Who may open an event page. Deleted → staff; pending → host or staff. */
+/** Who may open an event page. Deleted → main host or staff; pending → co-hosts too. */
 export function canView(
 	actor: Actor | null,
-	event: Pick<EventLean, "deleted" | "pending" | "hostId">
+	event: Pick<EventLean, "coHostIds" | "deleted" | "pending" | "hostId">
 ) {
 	if (event.deleted) {
 		return isStaff(actor) || isHost(actor, event);
 	}
 	if (event.pending) {
-		return isStaff(actor) || isHost(actor, event);
+		return isStaff(actor) || isHost(actor, event) || isCoHost(actor, event);
 	}
 	return true;
 }

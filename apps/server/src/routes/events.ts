@@ -15,6 +15,7 @@
 //   calendar.php                                 → /calendar/**  (./events/calendar.ts)
 //   dailyraid.php                                → GET /raids    (./events/calendar.ts)
 //   (new, #144)                                  → GET /seasonal (./events/seasonal.ts)
+//   (new, #1148)                                 → GET /mine/contracts
 
 import type { EventDetail } from "@hype/contracts/events";
 import {
@@ -43,6 +44,7 @@ import {
 	renderMarkdownWithTokens,
 } from "../services/core/format";
 import { canEdit, canView, loadEvent } from "../services/events/access";
+import { pastEventContracts } from "../services/events/contracts";
 import {
 	addComment,
 	deleteComment,
@@ -127,9 +129,14 @@ export const eventsRoutes = new Hono<AppEnv>()
 		});
 	})
 
-	/** GET /api/events/mine → my root events incl. pending / deleted (paged). */
+	/** GET /api/events/mine → root events I host (pending / deleted too) or co-host (paged). */
 	.get("/mine", requireUser, validate("query", pageQuerySchema), async (c) =>
 		c.json(await myEvents(mustActor(c), parsePage(c.req.valid("query"))))
+	)
+
+	/** GET /api/events/mine/contracts → { items }: my past events' contracts, to copy (≤ 20 events). */
+	.get("/mine/contracts", requireUser, async (c) =>
+		c.json(await pastEventContracts(mustActor(c)))
 	)
 
 	/** GET /api/events/participated → events I responded to (paged). */
@@ -243,7 +250,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 			})
 	)
 
-	/** GET /api/events/:id/edit → form values of the series root (host or admin). */
+	/** GET /api/events/:id/edit → form values of the series root (hosts or admin). */
 	.get("/:id/edit", requireUser, validate("param", idParam), async (c) => {
 		const actor = mustActor(c);
 		const event = await loadEvent(c.req.valid("param").id);
@@ -259,7 +266,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 		return c.json(await eventForEdit(root, actor));
 	})
 
-	/** PATCH /api/events/:id → edit the series (host or admin). */
+	/** PATCH /api/events/:id → edit the series (hosts or admin). */
 	.patch(
 		"/:id",
 		requireUser,

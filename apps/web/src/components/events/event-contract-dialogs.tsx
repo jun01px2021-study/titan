@@ -1,13 +1,13 @@
 "use client";
 
-// The two dialogs of the event form's Contracts step (#1148): the Workshop
-// contract designer (#1003) and the host's own open contracts. They sit
-// outside the event <form>, so nothing in them can submit it, and the form
-// keeps what was typed. A half-made contract is kept too: closing the
-// designer and opening it again goes on where the host left off.
+// The dialogs of the event form's Contracts step (#1148): the Workshop
+// contract designer (#1003), the host's own open contracts, and the contracts
+// of their past events to copy. They sit outside the event <form>, so nothing
+// in them can submit it, and the form keeps what was typed. A half-made
+// contract is kept too: closing the designer and opening it again goes on
+// where the host left off, and a copy replaces it only when they say so.
 import type {
 	PlayerContractCreateResult,
-	PlayerContractMine,
 	PlayerContractOptions,
 	PlayerContractSummary,
 } from "@hype/contracts/player-contracts";
@@ -22,43 +22,29 @@ import {
 } from "@hype/ui/components/dialog";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
 import { ContractDesigner } from "@/components/player-contracts/designer/designer";
-import type { Draft } from "@/components/player-contracts/designer/draft";
+import {
+	type Draft,
+	fromContract,
+} from "@/components/player-contracts/designer/draft";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
 import {
-	contractLine,
-	type EventContractDialog,
-} from "./event-contracts-field";
+	LoadFailed,
+	MINE_KEY,
+	MyContracts,
+	Note,
+	PastContracts,
+} from "./event-contract-lists";
+import type { EventContractDialog } from "./event-contracts-field";
 
 const OPTIONS_KEY = ["player-contracts", "options"];
-const MINE_KEY = ["player-contracts", "mine"];
-const OPEN_STATUSES = new Set(["live", "pending"]);
-
-const Note = ({ children }: { children: ReactNode }) => (
-	<p className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
-		{children}
-	</p>
-);
-
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
-	return (
-		<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tint p-3">
-			<p className="text-muted-foreground text-sm">
-				This did not load. Check your connection.
-			</p>
-			<Button onClick={onRetry} size="sm" type="button" variant="outline">
-				Try again
-			</Button>
-		</div>
-	);
-}
 
 /** Wide on a computer, a bottom sheet of half the screen on a phone. */
 function DesignerShell({
@@ -98,56 +84,6 @@ function DesignerShell({
 	);
 }
 
-/** The host's own open contracts that are not on the event yet. */
-function MyContracts({
-	linked,
-	onPick,
-}: {
-	linked: string[];
-	onPick: (contract: PlayerContractSummary) => void;
-}) {
-	const mine = useQuery({
-		queryFn: () => api.get<PlayerContractMine>("/api/player-contracts/mine"),
-		queryKey: MINE_KEY,
-	});
-	if (mine.isPending) {
-		return <Note>Loading your contracts</Note>;
-	}
-	if (!mine.data) {
-		return <LoadFailed onRetry={() => mine.refetch()} />;
-	}
-	const open = mine.data.items.filter(
-		(c) => OPEN_STATUSES.has(c.status) && !linked.includes(c.id)
-	);
-	if (open.length === 0) {
-		return (
-			<Note>
-				You have no other open contracts. Create one for this event instead.
-			</Note>
-		);
-	}
-	return (
-		<ul className="max-h-80 space-y-1 overflow-y-auto">
-			{open.map((contract) => (
-				<li key={contract.id}>
-					<button
-						className="w-full rounded-lg p-2 text-left outline-none hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={() => onPick(contract)}
-						type="button"
-					>
-						<span className="block truncate font-semibold text-sm">
-							{contract.name}
-						</span>
-						<span className="mt-0.5 block text-muted-foreground text-xs">
-							{contractLine(contract)}
-						</span>
-					</button>
-				</li>
-			))}
-		</ul>
-	);
-}
-
 export function EventContractDialogs({
 	linked,
 	onAdd,
@@ -164,8 +100,9 @@ export function EventContractDialogs({
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const creating = open === "create";
+	const copying = open === "copy";
 	const options = useQuery({
-		enabled: creating,
+		enabled: creating || copying,
 		queryFn: () =>
 			api.get<PlayerContractOptions>("/api/player-contracts/options"),
 		queryKey: OPTIONS_KEY,
@@ -174,9 +111,33 @@ export function EventContractDialogs({
 	// paying again after a lost answer never pays twice.
 	const draft = useRef<Draft | null>(null);
 	const attempt = useAttemptKey();
+	// The draft as it was handed to the designer: unchanged, it holds no work
+	// of the host's, so the next one may take its place.
+	const given = useRef<Draft | null>(null);
+	/** A draft that waits for the host's word to replace their unfinished one. */
+	const [waiting, setWaiting] = useState<Draft | null>(null);
 	// The payment may answer after the dialog was closed.
 	const shown = useRef(open);
 	shown.current = open;
+
+	const openDesigner = () => {
+		setWaiting(null);
+		onOpenChange("create");
+	};
+	const replaceDraft = (next: Draft) => {
+		draft.current = next;
+		given.current = next;
+		openDesigner();
+	};
+	/** Opens the designer on a ready-made draft, asking first when one is unfinished. */
+	const startFrom = (next: Draft) => {
+		if (draft.current && draft.current !== given.current) {
+			setWaiting(next);
+			onOpenChange(null);
+		} else {
+			replaceDraft(next);
+		}
+	};
 
 	const onCreated = ({ contract }: PlayerContractCreateResult) => {
 		draft.current = null;
@@ -227,6 +188,20 @@ export function EventContractDialogs({
 		designer = <Note>Loading the designer</Note>;
 	}
 
+	let past: ReactNode;
+	if (options.data) {
+		const offered = options.data;
+		past = (
+			<PastContracts
+				onPick={(contract) => startFrom(fromContract(contract, offered))}
+			/>
+		);
+	} else if (options.isError) {
+		past = <LoadFailed onRetry={() => options.refetch()} />;
+	} else {
+		past = <Note>Loading your past events</Note>;
+	}
+
 	return (
 		<>
 			<DesignerShell
@@ -248,6 +223,36 @@ export function EventContractDialogs({
 						onOpenChange(null);
 					}}
 				/>
+			</PickerShell>
+			<PickerShell
+				description="A copy is a new contract. You can change it first, then you pay for it like any other."
+				onOpenChange={(next) => onOpenChange(next ? "copy" : null)}
+				open={copying}
+				title="Copy from a past event"
+			>
+				{past}
+			</PickerShell>
+			<PickerShell
+				description="You have a contract you did not finish. The copy takes its place."
+				onOpenChange={(next) => {
+					if (!next) {
+						setWaiting(null);
+					}
+				}}
+				open={waiting !== null}
+				title="Replace your unfinished contract?"
+			>
+				<div className="flex flex-wrap justify-end gap-2">
+					<Button onClick={openDesigner} type="button" variant="outline">
+						Go on with mine
+					</Button>
+					<Button
+						onClick={() => waiting && replaceDraft(waiting)}
+						type="button"
+					>
+						Replace it
+					</Button>
+				</div>
 			</PickerShell>
 		</>
 	);

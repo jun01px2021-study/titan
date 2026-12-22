@@ -9,7 +9,7 @@ import { dollars, STATUS_LABEL } from "@/components/player-contracts/format";
 
 import type { EventForEdit } from "./types";
 
-export type EventContractDialog = "create" | "pick";
+export type EventContractDialog = "copy" | "create" | "pick";
 /** The contracts the editor may see, by id. */
 export type KnownContracts = ReadonlyMap<string, PlayerContractSummary>;
 
@@ -26,8 +26,8 @@ export const contractLine = (contract: PlayerContractSummary) =>
 
 /**
  * The Workshop contracts of the event, in the event form: the list with
- * Remove, and the two ways to add one. The designer and the list of the
- * host's own contracts open in `EventContractDialogs`, outside the form.
+ * Remove, and the three ways to add one. The designer and the lists to pick
+ * or copy from open in `EventContractDialogs`, outside the form.
  */
 export function EventContractsField({
 	ids,
@@ -53,7 +53,7 @@ export function EventContractsField({
 				<ul className="space-y-2">
 					{ids.map((id) => {
 						const contract = known.get(id);
-						const name = contract?.name ?? "A contract added by staff";
+						const name = contract?.name ?? "A contract from another host";
 						return (
 							<li
 								className="flex items-center gap-3 rounded-lg bg-tint p-3"
@@ -98,6 +98,14 @@ export function EventContractsField({
 					variant="outline"
 				>
 					Add one of my contracts
+				</Button>
+				<Button
+					disabled={full}
+					onClick={() => onOpen("copy")}
+					type="button"
+					variant="outline"
+				>
+					Copy from a past event
 				</Button>
 			</div>
 			<p className="text-muted-foreground text-xs">

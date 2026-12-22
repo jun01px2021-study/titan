@@ -40440,6 +40440,7 @@
 									},
 									"canRegister": {"default":false,"type":"boolean"},
 									"challengeSetId": {"default":null,"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},
+									"coHostIds": {"maxItems":4,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"contractIds": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"description": {"default":"","type":"string","maxLength":20000},
 									"endAt": {
@@ -40598,6 +40599,7 @@
 									},
 									"canRegister": {"default":false,"type":"boolean"},
 									"challengeSetId": {"default":null,"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},
+									"coHostIds": {"maxItems":4,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"contractIds": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"description": {"default":"","type":"string","maxLength":20000},
 									"endAt": {
@@ -41552,6 +41554,35 @@
 						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
 					}
 				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/events/mine/contracts": {
+			"get": {
+				"operationId": "get_api_events_mine_contracts",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["events"],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

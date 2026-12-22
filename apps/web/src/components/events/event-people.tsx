@@ -57,11 +57,12 @@ function PeopleBlock({
 }
 
 /**
- * Who is behind the event and who is coming: the host, the Going faces and
+ * Who is behind the event and who is coming: its hosts, the Going faces and
  * count, and after the event the players who finished its pack.
  */
 export function EventPeople({
 	host,
+	coHosts,
 	going,
 	goingCount,
 	interested,
@@ -70,6 +71,7 @@ export function EventPeople({
 	finished,
 }: {
 	host: PublicProfile | null;
+	coHosts: PublicProfile[];
 	/** Null when the event takes no registrations. */
 	going: PublicProfile[] | null;
 	goingCount: number;
@@ -81,11 +83,20 @@ export function EventPeople({
 	return (
 		<div className="space-y-5">
 			<PeopleBlock title="Hosted by">
-				{host ? (
-					<HostAvatar profile={host} showName size="default" />
-				) : (
-					<p className="font-medium text-sm">titan.tf</p>
-				)}
+				<ul className="space-y-2">
+					<li className="flex min-w-0">
+						{host ? (
+							<HostAvatar profile={host} showName size="default" />
+						) : (
+							<p className="font-medium text-sm">titan.tf</p>
+						)}
+					</li>
+					{coHosts.map((p) => (
+						<li className="flex min-w-0" key={p.userId}>
+							<HostAvatar profile={p} showName size="default" />
+						</li>
+					))}
+				</ul>
 			</PeopleBlock>
 			{going && goingCount + interested > 0 ? (
 				<PeopleBlock

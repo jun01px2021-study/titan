@@ -18,18 +18,22 @@ export const REPEAT_OPTIONS: { label: string; value: RepeatInterval }[] = [
 const HOUR_MS = 3_600_000;
 const TRAILING_COMMA_RE = /,$/;
 
-/** A new event: starts this minute, lasts an hour, nothing else set. */
+/**
+ * A new event: starts at a full hour, one to two hours from now (time to have
+ * it approved and to tell people), lasts two hours, nothing else set.
+ */
 export function newEventValues(now = new Date()): EventFormValues {
-	const start = new Date(now);
-	start.setSeconds(0, 0);
+	const start = new Date(now.getTime() + 2 * HOUR_MS);
+	start.setMinutes(0, 0, 0);
 	return {
 		banner: "",
 		boosts: [],
 		canRegister: false,
 		challengeSetId: null,
+		coHostIds: [],
 		contractIds: [],
 		description: "",
-		endAt: toLocalInput(new Date(start.getTime() + HOUR_MS)),
+		endAt: toLocalInput(new Date(start.getTime() + 2 * HOUR_MS)),
 		hostId: null,
 		link: "",
 		repeatEnd: null,
@@ -89,6 +93,51 @@ export function withAllDay(
 	return allDay
 		? { ...values, endAt: `${day}T00:00`, startAt: `${day}T00:00` }
 		: { ...values, endAt: `${day}T23:59` };
+}
+
+/**
+ * How long the event lasts in ms (0: all-day), or null while a time is missing
+ * or the end is before the start.
+ */
+export function eventLength(
+	values: Pick<EventFormValues, "endAt" | "startAt">
+): number | null {
+	const ms =
+		new Date(values.endAt).getTime() - new Date(values.startAt).getTime();
+	return ms >= 0 ? ms : null;
+}
+
+/**
+ * The event moved to a new start, still `length` ms long; an all-day event
+ * stays all-day. The end stays where it is without a length, or while the start
+ * is empty or its year is half-typed ("0002").
+ */
+export function withStart(
+	values: EventFormValues,
+	startAt: string,
+	length: number | null
+): EventFormValues {
+	const moved = { ...values, startAt };
+	const start = new Date(startAt);
+	if (length === null || !(start.getFullYear() >= 1000)) {
+		return moved;
+	}
+	return length === 0
+		? withAllDay(moved, true)
+		: { ...moved, endAt: toLocalInput(new Date(start.getTime() + length)) };
+}
+
+/**
+ * The co-hosts to send: undefined when they are as saved, so the server keeps
+ * its list (another host may have changed it since the form opened).
+ */
+export function changedCoHosts(
+	ids: string[],
+	saved: string[] = []
+): string[] | undefined {
+	const same =
+		ids.length === saved.length && ids.every((id) => saved.includes(id));
+	return same ? undefined : ids;
 }
 
 /**

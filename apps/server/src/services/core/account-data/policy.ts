@@ -157,6 +157,15 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 	workshop_uploads: ["ownerId"],
 };
 
+/**
+ * Lists of players' user ids (not of subdocuments), which the walk over the
+ * schemas does not see: whoever is on one is another party of that row. Each
+ * needs an index. ./delete.ts takes the player off them.
+ */
+export const USER_ID_LISTS: Record<string, string[]> = {
+	events: ["coHostIds"],
+};
+
 const OWNER_ID_PATHS = new Set(["authorId", "userId"]);
 const USER_ID_NAME =
 	/^(author|blocked|blocker|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/;
@@ -207,6 +216,7 @@ const add = (list: string[], path: string) => {
 };
 
 function emptyPlan(collection: string, model: Model<unknown>): CollectionPlan {
+	const lists = USER_ID_LISTS[collection] ?? [];
 	return {
 		collection,
 		hidden: [],
@@ -217,10 +227,10 @@ function emptyPlan(collection: string, model: Model<unknown>): CollectionPlan {
 		nestedSteam: [],
 		ownerIds: [],
 		ownerSteam: [],
-		partyIds: [],
+		partyIds: [...lists],
 		partySteam: [],
 		requiredPaths: new Set(),
-		userRefs: [],
+		userRefs: [...lists],
 	};
 }
 

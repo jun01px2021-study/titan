@@ -18,7 +18,8 @@ import Link from "next/link";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { DateTile } from "./date-tile";
-import { EventBanner, LiveBadge } from "./event-banner";
+import { LiveBadge } from "./event-banner";
+import { EventCover } from "./event-cover";
 import { HostAvatar, HostName } from "./host-avatar";
 import type { EventItem, RsvpResponse } from "./types";
 import { countdown, steamConnectUrl, whenLines } from "./utils";
@@ -129,7 +130,7 @@ export function EventCard({
 		>
 			<SnowCap />
 			<Link href={href} prefetch={false} tabIndex={-1}>
-				<EventBanner className="aspect-[2/1] w-full" event={event}>
+				<EventCover className="aspect-[2/1] w-full" event={event}>
 					<DateTile
 						at={event.startAt}
 						className="absolute top-3 left-3 bg-background text-foreground shadow-sm"
@@ -142,7 +143,7 @@ export function EventCard({
 							</span>
 						) : null}
 					</div>
-				</EventBanner>
+				</EventCover>
 			</Link>
 			<div className="flex flex-1 flex-col gap-2 p-4">
 				<p className="flex flex-wrap items-center gap-x-2 font-medium text-muted-foreground text-xs">

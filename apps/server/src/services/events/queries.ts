@@ -18,6 +18,7 @@ import {
 	type EventLean,
 	isHost,
 	isStaff,
+	mineFilter,
 	type PublicProfile,
 	profilesFor,
 	VISIBLE,
@@ -118,6 +119,16 @@ export function toEventDto(
 	};
 }
 
+/** The co-hosts to show, in the order they were added. */
+async function coHostProfiles(event: EventLean): Promise<PublicProfile[]> {
+	const ids = (event.coHostIds ?? []).map(String);
+	if (ids.length === 0) {
+		return [];
+	}
+	const profiles = await profilesFor(ids);
+	return ids.flatMap((id) => profiles.get(id) ?? []);
+}
+
 async function toDtos(
 	events: EventLean[],
 	viewer: Actor | null,
@@ -213,9 +224,12 @@ export async function eventsInRange(
 	);
 }
 
-/** Root events hosted by the viewer, including pending and deleted ones. */
+/**
+ * Root events the viewer hosts, including pending and deleted ones, and those
+ * they co-host.
+ */
 export async function myEvents(viewer: Actor, page: PageParams) {
-	const filter = { hostId: viewer.userId, parentId: null };
+	const filter = mineFilter(viewer.userId);
 	const [events, total] = await Promise.all([
 		EventModel.find(filter)
 			.sort({ _id: -1 })
@@ -263,7 +277,7 @@ export async function eventDetail(
 	const [dto] = await toDtos([event], viewer);
 	const ended = effectiveEnd(event).getTime() < Date.now();
 	const setId = event.challengeSetId;
-	const [boosts, series, challenge, contracts, server, going, recap] =
+	const [boosts, series, challenge, contracts, server, going, recap, coHosts] =
 		await Promise.all([
 			// Children inherit the root's bonuses.
 			EventBoostModel.find({ eventId: { $in: [event._id, rootId] } })
@@ -293,6 +307,7 @@ export async function eventDetail(
 			ended && setId
 				? safely<EventRecap | null>(() => packRecap(setId), null)
 				: null,
+			safely(() => coHostProfiles(event), []),
 		]);
 	const host = isHost(viewer, event);
 	return {
@@ -303,6 +318,7 @@ export async function eventDetail(
 			text: b.text,
 		})),
 		challenge,
+		coHosts,
 		contracts,
 		event: {
 			...(dto as EventDto),
@@ -334,10 +350,11 @@ export async function eventDetail(
 
 /** Data needed to pre-fill the edit form (series root), with its host. */
 export async function eventForEdit(root: EventLean, editor: Actor) {
-	const [boosts, profiles, contracts] = await Promise.all([
+	const [boosts, profiles, contracts, coHosts] = await Promise.all([
 		EventBoostModel.find({ eventId: root._id }).sort({ _id: 1 }).lean(),
 		profilesFor([root.hostId]),
 		eventContracts(root.contractIds, editor, true),
+		coHostProfiles(root),
 	]);
 	const hostId = root.hostId ? String(root.hostId) : null;
 	return {
@@ -349,6 +366,8 @@ export async function eventForEdit(root: EventLean, editor: Actor) {
 		})),
 		canRegister: root.canRegister,
 		challengeSetId: root.challengeSetId ? String(root.challengeSetId) : null,
+		coHostIds: (root.coHostIds ?? []).map(String),
+		coHosts,
 		contractIds: (root.contractIds ?? []).map(String),
 		contracts,
 		description: root.description,

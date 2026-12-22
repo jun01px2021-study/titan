@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { eventRequestBody, saveErrorMessage } from "./event-form-values";
+import {
+	changedCoHosts,
+	eventRequestBody,
+	saveErrorMessage,
+} from "./event-form-values";
 import type { EventFormValues } from "./types";
 
 interface SaveResult {
@@ -15,13 +19,20 @@ interface SaveResult {
 
 /**
  * Creates the event (no `eventId`) or saves the edit, then opens it. A player's
- * event waits for a moderator, and the toast says so.
+ * event waits for a moderator, and the toast says so. The co-hosts are sent
+ * only when they are not `savedCoHosts` any more.
  */
-export function useSaveEvent(eventId: string | undefined) {
+export function useSaveEvent(
+	eventId: string | undefined,
+	savedCoHosts?: string[]
+) {
 	const router = useRouter();
 	return useMutation({
 		mutationFn: (values: EventFormValues) => {
-			const body = eventRequestBody(values);
+			const body = {
+				...eventRequestBody(values),
+				coHostIds: changedCoHosts(values.coHostIds, savedCoHosts),
+			};
 			return eventId
 				? api.patch<SaveResult>(`/api/events/${eventId}`, body)
 				: api.post<SaveResult>("/api/events", body);

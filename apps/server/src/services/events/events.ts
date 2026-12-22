@@ -18,9 +18,11 @@ import {
 	EventError,
 	type EventLean,
 	isAdmin,
+	isHost,
 	isStaff,
 	mustLoad,
 } from "./access";
+import { coHostsAfter, takesSelfOff } from "./co-hosts";
 import { linkedContractIds } from "./contracts";
 import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
@@ -97,12 +99,19 @@ export async function createEvent(
 				hostSteamId: actor.steamId ?? null,
 			});
 	const contractIds = await linkedContractIds(actor, input.contractIds, []);
+	const coHostIds = await coHostsAfter(
+		actor,
+		input.coHostIds,
+		null,
+		host.hostId
+	);
 
 	const base = {
 		banner: input.banner,
 		canRegister: input.canRegister,
 		challengeSetId:
 			staff && input.challengeSetId ? new ObjectId(input.challengeSetId) : null,
+		coHostIds,
 		contractIds,
 		description: input.description,
 		hostId: host.hostId,
@@ -234,12 +243,41 @@ function privilegedFields(
 	return { challengeSetId, hostId, hostSteamId, repeatEnd, repeatInterval };
 }
 
+/** Only the main host or an admin hands the event over, not a mod who co-hosts. */
+function mustKeepHost(actor: Actor, root: EventLean, input: EventInput) {
+	if (!input.hostId || isHost(actor, root) || isAdmin(actor)) {
+		return;
+	}
+	// Players' forms may send any host: theirs is ignored, as before.
+	if (isStaff(actor) && input.hostId.toLowerCase() !== String(root.hostId)) {
+		throw new EventError(
+			"FORBIDDEN",
+			"Only the main host can give the event to another host"
+		);
+	}
+}
+
+/** Takes a co-host off every date of the series, and changes nothing else. */
+async function removeCoHost(
+	root: EventLean,
+	userId: string,
+	session: Session
+): Promise<EventLean> {
+	await EventModel.updateMany(
+		{ $or: [{ _id: root._id }, { parentId: root._id }] },
+		{ $pull: { coHostIds: new ObjectId(userId) } },
+		{ session }
+	);
+	return await mustLoad(String(root._id), session);
+}
+
 /**
  * Edit an event. Editing an occurrence edits the series root; shared fields
  * are copied to every child, and the series is regenerated when its schedule
  * changes. Fixes vs legacy: ownership is enforced, the host is never
  * reassigned to the editor, non-staff edits keep staff-only fields (bonuses,
- * challenge, recurrence) and send the event back to review.
+ * challenge, recurrence) and send the event back to review. A co-host who
+ * takes themself off only leaves: the event stays as it is, still public.
  */
 export async function updateEvent(
 	actor: Actor,
@@ -251,6 +289,10 @@ export async function updateEvent(
 		if (!canEdit(actor, root)) {
 			throw new EventError("FORBIDDEN", "You cannot edit this event");
 		}
+		if (takesSelfOff(actor, root, input.coHostIds)) {
+			return await removeCoHost(root, actor.userId, session);
+		}
+		mustKeepHost(actor, root, input);
 		const staff = isStaff(actor);
 		const picked = await pickedHost(actor, input, session);
 		const { challengeSetId, hostId, hostSteamId, repeatEnd, repeatInterval } =
@@ -261,10 +303,18 @@ export async function updateEvent(
 			root.contractIds ?? [],
 			session
 		);
+		const coHostIds = await coHostsAfter(
+			actor,
+			input.coHostIds,
+			root,
+			hostId,
+			session
+		);
 		const shared = {
 			banner: input.banner,
 			canRegister: input.canRegister,
 			challengeSetId,
+			coHostIds,
 			contractIds,
 			description: input.description,
 			hostId,

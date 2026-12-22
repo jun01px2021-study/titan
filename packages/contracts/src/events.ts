@@ -12,6 +12,8 @@ import type { PlayerContractSummary } from "./player-contracts";
 
 /** Most Workshop contracts one event links. */
 export const EVENT_CONTRACTS_MAX = 5;
+/** Most co-hosts of one event, besides its main host. */
+export const EVENT_CO_HOSTS_MAX = 4;
 
 export type RsvpResponse = "yes" | "maybe" | "no";
 export type RepeatInterval = "none" | "day" | "week" | "month" | "year";
@@ -115,6 +117,8 @@ export interface EventRecap {
 export interface EventDetail {
 	boosts: EventBoostItem[];
 	challenge: EventChallenge | null;
+	/** The players who host it with the main host. Absent from an older server. */
+	coHosts?: PublicProfile[];
 	/**
 	 * The Workshop contracts linked to the event that the viewer may see
 	 * (#1148). Absent from an older server.
@@ -130,6 +134,7 @@ export interface EventDetail {
 	};
 	/** The newest players who answered Going (the first few, for the avatar stack). */
 	going?: PublicProfile[];
+	/** `isHost`: the main host only, not a co-host. */
 	permissions: { canEdit: boolean; canModerate: boolean; isHost: boolean };
 	/** Once the event has ended and it has a challenge pack, else null. */
 	recap?: EventRecap | null;
@@ -148,6 +153,8 @@ export interface EventFormValues {
 	boosts: { icon: string; iconBg: string; text: string }[];
 	canRegister: boolean;
 	challengeSetId: string | null;
+	/** User ids of the co-hosts: players who may edit the event too. */
+	coHostIds: string[];
 	/** Workshop contracts of the event: the host's own, or any for staff. */
 	contractIds: string[];
 	description: string;
@@ -168,6 +175,8 @@ export interface EventFormValues {
 }
 
 export interface EventForEdit extends EventFormValues {
+	/** The co-hosts, without those whose account is gone. */
+	coHosts: PublicProfile[];
 	/** Those of `contractIds` the editor may see. */
 	contracts: PlayerContractSummary[];
 	/** The current host (null when the event is hosted by Titan). */
@@ -191,6 +200,19 @@ export type EventCommentsPage = CursorPage<EventComment>;
 
 /** `GET /api/events/mine|participated` (numbered pager). */
 export type EventPage = PageResult<EventItem>;
+
+/** A past event of the player, with those of its contracts they may see. */
+export interface PastEventContracts {
+	contracts: PlayerContractSummary[];
+	id: string;
+	startAt: string;
+	title: string;
+}
+
+/** `GET /api/events/mine/contracts`: contracts to copy, newest event first. */
+export interface PastEventContractsResult {
+	items: PastEventContracts[];
+}
 
 // `GET /api/events/admin` (the staff list): `StaffEventList` in
 // `./staff-events-news`.

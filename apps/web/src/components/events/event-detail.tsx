@@ -14,9 +14,10 @@ import { countLabel } from "@/lib/format";
 
 import type { CalendarEvent } from "./calendar-links";
 import { Comments } from "./comments";
-import { EventBanner, LiveBadge } from "./event-banner";
+import { LiveBadge } from "./event-banner";
 import { TagList } from "./event-card";
 import { EventContracts } from "./event-contracts";
+import { EventCover } from "./event-cover";
 import { EventPack } from "./event-pack";
 import { EventPeople } from "./event-people";
 import { AddToCalendar, ShareEvent } from "./event-share";
@@ -32,14 +33,15 @@ type Detail = EventDetail["event"];
 const CHIP =
 	"inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider";
 
-/** The cover: the host's banner, or the event's own colour with its date. */
+/** The cover: the host's banner, or the server's map or a colour with the date. */
 function Cover({ event }: { event: Detail }) {
 	const { day, month } = dateTile(event.startAt);
 	return (
-		<EventBanner
+		<EventCover
 			className="aspect-[16/10] w-full rounded-2xl"
 			event={event}
 			priority
+			scrim
 		>
 			{event.banner ? null : (
 				<div className="absolute inset-x-5 bottom-4 text-white">
@@ -60,7 +62,7 @@ function Cover({ event }: { event: Detail }) {
 			{event.live ? (
 				<LiveBadge className="absolute top-3 left-3 shadow-sm" />
 			) : null}
-		</EventBanner>
+		</EventCover>
 	);
 }
 
@@ -207,6 +209,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const ended = new Date(event.endsAt).getTime() < Date.now();
 	const people = (
 		<EventPeople
+			coHosts={detail.coHosts ?? []}
 			ended={ended}
 			finished={recap?.finished ?? 0}
 			finishers={recap?.finishers ?? []}

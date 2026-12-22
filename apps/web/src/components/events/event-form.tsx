@@ -19,6 +19,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { EventBoostsEditor } from "./event-boosts-editor";
 import { EventChallengeField } from "./event-challenge-field";
+import { EventCoHostsField } from "./event-co-hosts-field";
 import { EventContractDialogs } from "./event-contract-dialogs";
 import {
 	type EventContractDialog,
@@ -36,12 +37,12 @@ import {
 	isAllDay,
 	newEventValues,
 	REPEAT_OPTIONS,
-	withAllDay,
 } from "./event-form-values";
 import { EventHostField, pickedFromProfile } from "./event-host-field";
 import { EventServerField } from "./event-server-field";
 import { EventTagsInput } from "./event-tags-input";
 import type { EventForEdit, EventFormValues, RepeatInterval } from "./types";
+import { useEventTimes } from "./use-event-times";
 import { useSaveEvent } from "./use-save-event";
 import { toLocalInput } from "./utils";
 
@@ -66,6 +67,8 @@ export function EventForm({
 	const { data: me } = useMe();
 	const staff = hasRole(me?.user.role, "mod");
 	const admin = hasRole(me?.user.role, "admin");
+	// The main host, or whoever creates the event: not one of its co-hosts.
+	const mainHost = !initial || (!!me && initial.hostId === me.user.id);
 	// The times are read on this device's clock. The server renders the form
 	// in its own time zone, so the time inputs show only once hydrated; until
 	// then they are empty and locked, and the state (set up again in the
@@ -93,6 +96,7 @@ export function EventForm({
 		value: EventFormValues[K]
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
+	const times = useEventTimes(values, setValues);
 	// A scheduled raid on the event's server (#383): the `raid` tag.
 	const isRaidTag = (tag: string) => tag.toLowerCase() === "raid";
 	const raid = values.tags.some(isRaidTag);
@@ -103,7 +107,7 @@ export function EventForm({
 		);
 
 	const form = useFormErrors();
-	const save = useSaveEvent(eventId);
+	const save = useSaveEvent(eventId, initial?.coHostIds);
 
 	/** A validated text input: edits `key`, clears its error, marks it invalid. */
 	const textInput = (key: TextKey, id: string = key) => ({
@@ -117,8 +121,18 @@ export function EventForm({
 	});
 
 	/** A time input: as `textInput`, but empty and locked until hydrated. */
-	const timeInput = (key: "endAt" | "startAt", id: string) =>
-		hydrated ? textInput(key, id) : { ...textInput(key, id), value: "" };
+	const timeInput = (key: "endAt" | "startAt", id: string) => {
+		const setTime = key === "startAt" ? times.setStart : times.setEnd;
+		return {
+			...textInput(key, id),
+			onChange: (e: ChangeEvent<HTMLInputElement>) => {
+				setTime(e.target.value);
+				form.clear(id);
+			},
+			onNow: () => setTime(toLocalInput(new Date())),
+			value: hydrated ? values[key] : "",
+		};
+	};
 	const timeZone = hydrated
 		? Intl.DateTimeFormat().resolvedOptions().timeZone
 		: null;
@@ -156,7 +170,7 @@ export function EventForm({
 						error={form.error("banner")}
 						htmlFor="banner"
 						label="Banner"
-						note="A wide picture. Leave empty for a default background."
+						note="A wide picture. Leave empty to show the map your event's Titan server is running, or a default background without one."
 						wide
 					>
 						<PictureField
@@ -218,8 +232,16 @@ export function EventForm({
 						}}
 						onSystemChange={(v) => set("system", v)}
 						picked={hostPick}
-						staff={staff}
+						staff={staff && (admin || mainHost)}
 						system={values.system}
+					/>
+					<EventCoHostsField
+						canChange={staff || mainHost}
+						hostId={values.hostId ?? me?.user.id ?? null}
+						ids={values.coHostIds}
+						initial={initial}
+						meId={me?.user.id}
+						onChange={(ids) => set("coHostIds", ids)}
 					/>
 					<FieldBox
 						htmlFor="tags"
@@ -284,21 +306,19 @@ export function EventForm({
 								? `In your time zone (${timeZone}). Everyone sees it in theirs.`
 								: undefined
 						}
-						onNow={() => set("startAt", toLocalInput(new Date()))}
 						{...timeInput("startAt", "from")}
 					/>
 					<DateTimeField
 						disabled={allDay || !hydrated}
 						error={form.error("to")}
 						label="To *"
-						onNow={() => set("endAt", toLocalInput(new Date()))}
 						{...timeInput("endAt", "to")}
 					/>
 					<div className="flex items-center gap-3 md:col-span-2">
 						<Switch
 							checked={allDay}
 							id="allday"
-							onCheckedChange={(v) => setValues((s) => withAllDay(s, v))}
+							onCheckedChange={times.setAllDay}
 						/>
 						<Label htmlFor="allday">All-day event</Label>
 					</div>
