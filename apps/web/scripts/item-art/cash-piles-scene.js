@@ -14,9 +14,23 @@ import { cleanModel } from "./mvm-cash-pack-scene.js";
 
 const MODELS = "/remote/titan.tf/assets/tf/models";
 
-async function loadModel(path) {
+/** A TF2 model as titan.tf serves it, by its path under models/. */
+export async function loadModel(path) {
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 	return (await loader.loadAsync(`${MODELS}/${path}.glb`)).scene;
+}
+
+/** Stands plain meshes on y = 0, centred, `width` wide along the longer side. */
+export function settle(group, width) {
+	const box = new Box3().setFromObject(group);
+	const size = box.getSize(new Vector3());
+	const centre = box.getCenter(new Vector3());
+	const scale = width / Math.max(size.x, size.z);
+	for (const { geometry } of group.children) {
+		geometry.translate(-centre.x, -box.min.y, -centre.z);
+		geometry.scale(scale, scale, scale);
+	}
+	return group;
 }
 
 /**
@@ -24,7 +38,7 @@ async function loadModel(path) {
  * its longer floor side, so it can be copied (the model itself is skinned).
  * `flat` lays it on its back first.
  */
-function baked(scene, width, flat = false) {
+export function baked(scene, width, flat = false) {
 	const group = new Group();
 	scene.updateMatrixWorld(true);
 	const v = new Vector3();
@@ -46,19 +60,11 @@ function baked(scene, width, flat = false) {
 		geo.computeVertexNormals();
 		group.add(new Mesh(geo, o.material));
 	});
-	const box = new Box3().setFromObject(group);
-	const size = box.getSize(new Vector3());
-	const centre = box.getCenter(new Vector3());
-	const scale = width / Math.max(size.x, size.z);
-	for (const mesh of group.children) {
-		mesh.geometry.translate(-centre.x, -box.min.y, -centre.z);
-		mesh.geometry.scale(scale, scale, scale);
-	}
-	return group;
+	return settle(group, width);
 }
 
 /** A copy of `piece` at [x, y, z], turned by [x, y, z] radians. */
-function put(piece, at, turn) {
+export function put(piece, at, turn) {
 	const copy = piece.clone();
 	copy.position.set(...at);
 	copy.rotation.set(...turn);

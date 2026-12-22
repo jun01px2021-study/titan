@@ -44,6 +44,7 @@ import { pinata } from "./pinata-scene.js";
 import { redPacket } from "./red-packet-scene.js";
 import { slenderDisc } from "./slender-disc-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
+import { upgradeMusicLostTune } from "./upgrade-music-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
 import {
 	giftapult,
@@ -101,6 +102,7 @@ const items: Record<string, ItemArt> = {
 	"red-packet": redPacket,
 	"same-rtd": sameRtd,
 	"slender-disc": slenderDisc,
+	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,
 };
 const result = window as unknown as {
