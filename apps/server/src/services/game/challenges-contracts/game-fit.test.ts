@@ -5,6 +5,9 @@ import {
 	gameFit,
 	gamemodeRuleMatches,
 	isNarrow,
+	type KeepRow,
+	keepForServer,
+	mapFit,
 	serverModes,
 } from "./game-fit";
 
@@ -106,5 +109,80 @@ describe("isNarrow", () => {
 		expect(isNarrow({ killTypes: { any: [3] }, v: 1 })).toBe(true);
 		expect(isNarrow({ maps: { any: [] }, self: {}, v: 1 })).toBe(false);
 		expect(isNarrow({ self: { state: "alive" }, v: 1 })).toBe(false);
+		// On the map its rule names, a map task is not narrow.
+		expect(isNarrow({ maps: { any: [ctf] }, v: 1 }, true)).toBe(false);
+	});
+});
+
+type Match = "contains" | "exact";
+const rule = (pattern: string, match: Match = "contains") => ({
+	caseSensitive: false,
+	match,
+	pattern,
+});
+
+describe("mapFit", () => {
+	test("map rules read as the plugin reads them", () => {
+		const ma = { maps: { any: [rule("mvm_ma_ep")] }, v: 1 as const };
+		expect(mapFit(ma, "mvm_ma_ep12b2_3_v3")).toBe(true);
+		expect(mapFit(ma, "MVM_MA_EP8")).toBe(true);
+		expect(mapFit(ma, "mvm_hydro_a3")).toBe(false);
+		// An exact rule may name a mission of the map.
+		const decoy = {
+			maps: { any: [rule("mvm_decoy_Ambush", "exact")] },
+			v: 1 as const,
+		};
+		expect(mapFit(decoy, "mvm_decoy")).toBe(true);
+		expect(mapFit(decoy, "mvm_coaltown")).toBe(false);
+		const notCtf = { maps: { none: [rule("ctf_")] }, v: 1 as const };
+		expect(mapFit(notCtf, "ctf_2fort")).toBe(false);
+		expect(mapFit(notCtf, "pl_hoodoo_final")).toBe(null);
+	});
+
+	test("no map known or no map rule: the mode decides", () => {
+		const ma = { maps: { any: [rule("mvm_ma_ep")] }, v: 1 as const };
+		expect(mapFit(ma, "")).toBe(null);
+		expect(mapFit({ v: 1 }, "mvm_ma_ep8")).toBe(null);
+	});
+});
+
+describe("keepForServer", () => {
+	type Row = KeepRow & { id: string };
+	const task = (id: string, filter: unknown): Row => ({
+		challenge: { filter, name: id },
+		id,
+		row: { pinned: false },
+		set: { _id: `set-${id}` },
+	});
+	const byName = (a: Row, b: Row) => a.id.localeCompare(b.id);
+	// Many tasks for other MvM missions, all named before the one that counts.
+	const missions = Array.from({ length: 80 }, (_, i) => {
+		const n = String(i).padStart(2, "0");
+		return task(`a mission ${n}`, {
+			maps: { any: [rule(`mvm_mission${n}`)] },
+			v: 1,
+		});
+	});
+	const maGiants = task("z giants in Machine Attacks", {
+		maps: { any: [rule("mvm_ma_ep")] },
+		target: { giant: true, kind: "robot", sameTeam: false, self: false },
+		v: 1,
+	});
+	const kept = (map: string) =>
+		keepForServer(
+			[...missions, maGiants],
+			new Map(),
+			{ map, tags: ["mvm"] },
+			byName,
+			60
+		).map((r) => r.id);
+
+	test("a task for the map being played comes first", () => {
+		expect(kept("mvm_ma_ep12b2_3_v3")).toContain(maGiants.id);
+		expect(kept("mvm_mission70")[0]).toBe("a mission 70");
+	});
+
+	test("with no map known the order is the mode order", () => {
+		expect(kept("")).not.toContain(maGiants.id);
 	});
 });

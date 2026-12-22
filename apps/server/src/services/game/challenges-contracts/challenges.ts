@@ -32,10 +32,11 @@ import type {
 	SectionLoadCtx,
 } from "../core/registry";
 import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
-import { keepForServer } from "./game-fit";
+import { type GameServerAt, keepForServer } from "./game-fit";
 import { filterOf } from "./law";
 import { setTracked } from "./player-tracking";
 import { grantResolved, resolveRewards } from "./rewards";
+import { counterMap, snapshotMap } from "./session-map";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -73,14 +74,15 @@ interface ActiveRows {
 }
 
 /**
- * The user's progressable challenges on a server of these tags, in snapshot
- * order (name, then id). The snapshot and the counters both read it, so a
- * counter's index is the one the server was sent.
+ * The user's progressable challenges on a server of these tags and this map,
+ * in snapshot order (name, then id). The snapshot and the counters both read
+ * it for the same game session, so a counter's index is the one the server
+ * was sent.
  */
 async function activeRows(
 	userId: Id,
 	now: Date,
-	serverTags: readonly string[],
+	server: GameServerAt,
 	session?: mongoose.ClientSession
 ): Promise<ActiveRows> {
 	const opts = session ? { session } : {};
@@ -152,7 +154,7 @@ async function activeRows(
 		String(a.row._id).localeCompare(String(b.row._id));
 	const kept =
 		out.length > MAX_GAME_CHALLENGES
-			? keepForServer(out, modules, serverTags, byName, MAX_GAME_CHALLENGES)
+			? keepForServer(out, modules, server, byName, MAX_GAME_CHALLENGES)
 			: out;
 	return { modules, rows: kept.sort(byName) };
 }
@@ -163,11 +165,11 @@ export async function loadChallengesSection(
 	if (!ctx.userId) {
 		return { items: [] };
 	}
-	const { modules, rows } = await activeRows(
-		ctx.userId,
-		new Date(),
-		ctx.server.tags
-	);
+	const map = await snapshotMap(ctx.server._id, ctx.steamId);
+	const { modules, rows } = await activeRows(ctx.userId, new Date(), {
+		map,
+		tags: ctx.server.tags,
+	});
 	return {
 		items: rows.map(({ challenge, row, set }) => ({
 			categoryId: String(set.categoryId),
@@ -348,7 +350,7 @@ export async function applyChallengeCounters(
 	const { modules, rows } = await activeRows(
 		userId,
 		ctx.occurredAt,
-		ctx.server.tags,
+		{ map: await counterMap(ctx), tags: ctx.server.tags },
 		ctx.session
 	);
 	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));

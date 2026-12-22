@@ -8,7 +8,7 @@ import {
 	type GameMode,
 	gameModeTracks,
 } from "@hype/contracts/game-modes";
-import type { LawFilter } from "@hype/game-contract";
+import type { LawFilter, MapRule } from "@hype/game-contract";
 
 import { type GameSlot, gamePriority } from "../../challenges/rules";
 import { filterOf, type LawSource } from "./law";
@@ -127,21 +127,67 @@ const hasAny = (value: unknown): boolean => {
  * Does the task ask for a class, weapon, map, kill type or the like of the
  * player? Such a task can count in fewer rounds than a plain one, so it gives
  * way first when there is no room for both. "Alive" and the team are not
- * counted: nearly every legacy rule has them.
+ * counted: nearly every legacy rule has them, nor the map rules when
+ * `onThisMap` (they name the map being played).
  */
-export function isNarrow(filter: LawFilter): boolean {
+export function isNarrow(filter: LawFilter, onThisMap = false): boolean {
 	const { self } = filter;
 	return [
 		self?.classes,
 		self?.conditions,
 		self?.weaponClasses,
 		self?.weapons,
-		filter.maps?.any,
+		onThisMap ? undefined : filter.maps?.any,
 		filter.killTypes,
 		filter.damageTypes,
 		filter.counts,
 		filter.placement,
 	].some(hasAny);
+}
+
+/**
+ * One map rule against the map being played, as the plugin reads it
+ * (Objective_IsLocal): "contains" or the whole name, any case unless the
+ * rule says so; an exact rule may also name a mission of the map
+ * (`mvm_decoy_advanced` on mvm_decoy) when `missions` is set.
+ */
+export function mapRuleMatches(
+	rule: MapRule,
+	map: string,
+	missions: boolean
+): boolean {
+	const have = rule.caseSensitive ? map : map.toLowerCase();
+	const want = rule.caseSensitive ? rule.pattern : rule.pattern.toLowerCase();
+	if (rule.match === "contains") {
+		return have.includes(want);
+	}
+	return have === want || (missions && want.startsWith(`${have}_`));
+}
+
+/**
+ * Can the task count on `map`? `null` when the map is not known or the task
+ * names no map: then the mode decides. Waves are not read: a `none` rule
+ * tied to one wave leaves the map in, as the plugin does.
+ */
+export function mapFit(filter: LawFilter, map: string): boolean | null {
+	if (map === "") {
+		return null;
+	}
+	const none = (filter.maps?.none ?? []).filter((r) => r.wave === undefined);
+	if (none.some((rule) => mapRuleMatches(rule, map, false))) {
+		return false;
+	}
+	const any = filter.maps?.any ?? [];
+	if (any.length === 0) {
+		return null;
+	}
+	return any.some((rule) => mapRuleMatches(rule, map, true));
+}
+
+/** The calling server's tags and the map the player is on ("" if unknown). */
+export interface GameServerAt {
+	map: string;
+	tags: readonly string[];
 }
 
 /** What `keepForServer` reads of an active challenge. */
@@ -187,15 +233,23 @@ const slotOf = ({ row, set }: KeepRow): GameSlot => ({
  * that ask for a class, weapon or map; the soonest-ending and newest sets;
  * and then each set's first task before any set's second, so one set's names
  * can't take all the room.
+ *
+ * `server.map` is the map the player is on ("" when not known). The game
+ * asks for the list again on every map, so a task whose map rules name this
+ * map is made for here and its map rule does not make it narrow, and one
+ * whose map rules leave this map out can't count here (#812: the Machine
+ * Attacks and mission giant tasks were cut on their own maps by hundreds of
+ * tasks for other maps).
  */
 export function keepForServer<T extends KeepRow>(
 	rows: readonly T[],
 	modules: ReadonlyMap<string, string>,
-	serverTags: readonly string[],
+	server: GameServerAt,
 	byName: (a: T, b: T) => number,
 	max: number
 ): T[] {
-	const modes = serverModes(serverTags);
+	const { map, tags } = server;
+	const modes = serverModes(tags);
 	const perSet = new Map<string, number>();
 	const ranked: Ranked<T>[] = [];
 	for (const row of [...rows].sort(byName)) {
@@ -204,11 +258,17 @@ export function keepForServer<T extends KeepRow>(
 		perSet.set(set, turn + 1);
 		const filter = filterOf(row.challenge);
 		const code = modules.get(String(row.challenge.lawModuleId)) ?? "";
-		const fit = gameFit(filter, code, modes);
+		const onMap = mapFit(filter, map);
+		let fit = gameFit(filter, code, modes);
+		if (onMap === false) {
+			fit = "elsewhere";
+		} else if (onMap === true && fit === "anywhere") {
+			fit = "here";
+		}
 		ranked.push({
 			elsewhere: fit === "elsewhere" ? 1 : 0,
 			fit: fitRank(fit),
-			narrow: isNarrow(filter) ? 1 : 0,
+			narrow: isNarrow(filter, onMap === true) ? 1 : 0,
 			row,
 			turn,
 		});
