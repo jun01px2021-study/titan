@@ -104,6 +104,21 @@ describe("music items (#305)", () => {
 		expect(read(`${effects}/voice.sp`)).not.toContain(name);
 	});
 
+	test("a Lost Tune with the shared record gets its own picture, a staff picture stays", async () => {
+		const lostTune = { function: UPGRADE_MACHINE_FUNCTION };
+		const imageAfter = async (image: string) => {
+			await StoreItemModel.updateOne(lostTune, { $set: { image } });
+			await ensureMusicItems(FIRST_ITEMS, fakeFastDl([]));
+			return (await StoreItemModel.findOne(lostTune).lean())?.image;
+		};
+		await ensureMusicItems(FIRST_ITEMS, fakeFastDl([]));
+		const own = "art/items/upgrade-music-lost-tune.webp";
+		expect(await imageAfter("images/items/rem.png")).toBe(own);
+		expect(await imageAfter("art/items/staff.webp")).toBe(
+			"art/items/staff.webp"
+		);
+	});
+
 	test("ensure adds the stock track at once, the others once their file is on FastDL", async () => {
 		const calls: string[] = [];
 		expect(await ensureMusicItems(FIRST_ITEMS, fakeFastDl([], calls))).toBe(1);

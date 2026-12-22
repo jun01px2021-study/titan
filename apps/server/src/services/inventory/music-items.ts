@@ -10,6 +10,8 @@
 // unused track. The game plays the copy every player already has, so it needs no
 // file on FastDL and the site has nothing to play (STOCK_SOUNDS in the web's
 // lib/item-sound-packs.ts).
+import { StoreItemModel } from "@hype/db";
+
 import {
 	ensureSoundItems,
 	type Fetcher,
@@ -27,6 +29,9 @@ export const JINGLE_BELLS_FUNCTION = "xmas_jingle_bells,77.14";
 
 /** The stock TF2 track (UPGRADEMUSIC_STOCK in upgrademusic.sp), 60.432 s. */
 export const UPGRADE_MACHINE_FUNCTION = "tf_music_upgrade_machine,60.43";
+
+/** Titan's own picture of The Lost Tune (scripts/item-art upgrade-music-scene.js). */
+const LOST_TUNE_IMAGE = "art/items/upgrade-music-lost-tune.webp";
 
 /** Spawn Music of one carol; `fn` is "<sound>,<loop seconds>". */
 const spawnCarol = (
@@ -72,7 +77,7 @@ export const MUSIC_ITEMS: SoundItemDef[] = [
 		description:
 			"Loops the Upgrade Station tune TF2 shipped but never played, for you while you are in an MvM upgrade station. It stops when you leave or the wave starts.",
 		function: UPGRADE_MACHINE_FUNCTION,
-		image: "images/items/rem.png",
+		image: LOST_TUNE_IMAGE,
 		legacyId: MUSIC_ITEM_FIRST_ID + 2,
 		name: "Upgrade Station Music: The Lost Tune",
 		price: 9999,
@@ -88,12 +93,17 @@ const isStockTrack = (item: SoundItemDef): boolean =>
 
 /**
  * Adds the music items the catalog is missing: the stock track at once, the
- * others when their files are on FastDL (ensureSoundItems).
+ * others when their files are on FastDL (ensureSoundItems). A Lost Tune from
+ * before its own picture (#1448) gets it; a picture staff set stays.
  */
 export async function ensureMusicItems(
 	items: readonly SoundItemDef[] = MUSIC_ITEMS,
 	fetcher: Fetcher = fetch
 ): Promise<number> {
+	await StoreItemModel.updateOne(
+		{ function: UPGRADE_MACHINE_FUNCTION, image: "images/items/rem.png" },
+		{ $set: { image: LOST_TUNE_IMAGE } }
+	);
 	const stock = await ensureReleasedItems(items.filter(isStockTrack));
 	const custom = items.filter((item) => !isStockTrack(item));
 	return stock + (await ensureSoundItems(custom, fetcher));
