@@ -36,12 +36,19 @@ const SHIMMER = {
 		"color-mix(in oklch, var(--brand-foreground) 26%, transparent)",
 } as CSSProperties;
 
+/** The poster's light in the player's accent (the titan 3D avatar too). */
+export const POSTER_TONES = {
+	edge: "color-mix(in oklch, var(--brand) 70%, black)",
+	mid: "var(--brand)",
+	spot: "color-mix(in oklch, var(--brand) 74%, white)",
+};
+
 /** A spot of light behind the merc, and a darker floor under his feet. The
  * loadout cards stand their stills on the same one. */
 export const BACKDROP = {
 	backgroundImage: [
 		"linear-gradient(to top, color-mix(in oklch, var(--brand) 58%, black) 0%, transparent 24%)",
-		"radial-gradient(105% 78% at 50% 40%, color-mix(in oklch, var(--brand) 74%, white) 0%, var(--brand) 52%, color-mix(in oklch, var(--brand) 70%, black) 100%)",
+		`radial-gradient(105% 78% at 50% 40%, ${POSTER_TONES.spot} 0%, ${POSTER_TONES.mid} 52%, ${POSTER_TONES.edge} 100%)`,
 	].join(", "),
 };
 

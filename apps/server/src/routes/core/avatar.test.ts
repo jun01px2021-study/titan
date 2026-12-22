@@ -19,9 +19,8 @@ const { mongoose, ProfileModel, SessionModel, UserModel } = await import(
 const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
-const { forgetRemovedAvatar, steamPictureUpdate } = await import(
-	"../../services/core/avatar-choice"
-);
+const { avatarChoiceOf, forgetRemovedAvatar, steamPictureUpdate } =
+	await import("../../services/core/avatar-choice");
 const { classPortraitSvg } = await import(
 	"../../services/core/avatar-portrait"
 );
@@ -120,6 +119,7 @@ describe("/api/core/avatar", () => {
 		expect(res.status).toBe(200);
 		expect(await choiceOf(res)).toEqual({
 			avatar: STEAM,
+			backdrop: null,
 			kind: "steam",
 			paint: null,
 			steamAvatar: STEAM,
@@ -184,18 +184,37 @@ describe("/api/core/avatar", () => {
 		expect((await stored(user.id)).profile?.avatar).toBe(STEAM);
 	});
 
+	test("a titan 3D avatar keeps its backdrop, an older one has the team wall", () => {
+		const of = (backdrop?: string) =>
+			avatarChoiceOf({
+				avatar: "x",
+				avatarChoice: { backdrop, kind: "loadout", tfClass: "spy" },
+			}).backdrop;
+		expect(of("accent")).toBe("accent");
+		expect(of("australium-gold")).toBe("australium-gold");
+		expect(of()).toBe("team");
+	});
+
 	test("bad choices are 400", async () => {
 		const user = await makeUser();
 		const bodies = [
 			{ kind: "class", paint: "pink", tfClass: "medic" },
 			{ kind: "class", paint: "australium-gold", tfClass: "civilian" },
 			{ kind: "loadout", tfClass: "spy", upload: "../../x" },
+			{
+				backdrop: "pink",
+				kind: "loadout",
+				tfClass: "spy",
+				upload: "0".repeat(32),
+			},
 			{ kind: "gif" },
 		];
 		const answers = await Promise.all(
 			bodies.map((body) => call("PUT", PATH, user, body))
 		);
-		expect(answers.map((res) => res.status)).toEqual([400, 400, 400, 400]);
+		expect(answers.map((res) => res.status)).toEqual([
+			400, 400, 400, 400, 400,
+		]);
 	});
 
 	test("a removed loadout picture puts the Steam picture back", async () => {

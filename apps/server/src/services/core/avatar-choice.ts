@@ -14,8 +14,10 @@
 // leave `avatar` alone unless the kind is "steam" (steamPictureUpdate).
 
 import {
+	AVATAR_BACKDROP_IDS,
 	AVATAR_CLASSES,
 	AVATAR_PICTURE_MIN,
+	type AvatarBackdropId,
 	type AvatarChoice,
 	type AvatarChoiceBody,
 	type AvatarClass,
@@ -35,6 +37,7 @@ import { removeMedia } from "../media/uploads";
 export interface AvatarFields {
 	avatar?: string | null;
 	avatarChoice?: {
+		backdrop?: string | null;
 		kind?: string | null;
 		paint?: string | null;
 		tfClass?: string | null;
@@ -61,6 +64,10 @@ export const classPortraitUrl = (
 const classOf = (name: string | null | undefined): AvatarClass | null =>
 	AVATAR_CLASSES.find((c) => c === name) ?? null;
 
+/** The backdrop of a titan 3D avatar; one saved before there were any: team. */
+const backdropOf = (id: string | null | undefined): AvatarBackdropId =>
+	AVATAR_BACKDROP_IDS.find((b) => b === id) ?? "team";
+
 /** The choice as the API answers it. */
 export function avatarChoiceOf(profile: AvatarFields): AvatarChoice {
 	const choice = profile.avatarChoice;
@@ -70,6 +77,7 @@ export function avatarChoiceOf(profile: AvatarFields): AvatarChoice {
 			: "steam";
 	return {
 		avatar: profile.avatar ?? "",
+		backdrop: kind === "loadout" ? backdropOf(choice?.backdrop) : null,
 		kind,
 		paint: kind === "class" ? (avatarPaint(choice?.paint)?.id ?? null) : null,
 		steamAvatar: steamPictureOf(profile),
@@ -157,7 +165,12 @@ export async function chooseAvatar(
 		choice = { kind: body.kind, paint: body.paint, tfClass: body.tfClass };
 	} else if (body.kind === "loadout") {
 		avatar = await uploadedPicture(userId, body.upload);
-		choice = { kind: body.kind, tfClass: body.tfClass, upload: body.upload };
+		choice = {
+			backdrop: body.backdrop,
+			kind: body.kind,
+			tfClass: body.tfClass,
+			upload: body.upload,
+		};
 	}
 	await ProfileModel.updateOne(
 		{ _id: profile._id },

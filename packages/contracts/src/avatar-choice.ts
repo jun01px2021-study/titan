@@ -1,10 +1,11 @@
 /**
  * The player's avatar (`/api/core/avatar`, the Loadout's Avatar slot, #434):
- * their Steam picture (the default), a TF2 class portrait on a TF2 paint, or
- * a picture of their own in-game look ("My loadout"). The server keeps the
- * choice on the profile and writes the picture it resolves to into the
- * profile's `avatar` (and the account's `image`), so every place that shows
- * a player's picture follows without knowing about the choice.
+ * their Steam picture (the default) or the titan 3D avatar, a picture of their
+ * own in-game look on a backdrop ("loadout", #1335). A TF2 class portrait on a
+ * TF2 paint ("class") is no longer offered but still shows. The server keeps
+ * the choice on the profile and writes the picture it resolves to into the
+ * profile's `avatar` (and the account's `image`), so every place that shows a
+ * player's picture follows without knowing about the choice.
  *
  *   GET  /api/core/avatar   signed in   the choice and both pictures
  *   PUT  /api/core/avatar   signed in   choose { kind, ... }
@@ -139,15 +140,26 @@ export type AvatarPaintId = (typeof AVATAR_PAINTS)[number]["id"];
 export const avatarPaint = (id: string | null | undefined) =>
 	AVATAR_PAINTS.find((p) => p.id === id);
 
+/**
+ * What can stand behind a titan 3D avatar: the wall of the look's team, the
+ * player's accent colour as on the merc posters, or a TF2 paint.
+ */
+export const AVATAR_BACKDROP_IDS = [
+	"team",
+	"accent",
+	...AVATAR_PAINT_IDS,
+] as const;
+export type AvatarBackdropId = (typeof AVATAR_BACKDROP_IDS)[number];
+
 /** Site path of a class portrait (the server draws it, see the header). */
 export const classPortraitPath = (
 	tfClass: AvatarClass,
 	paint: AvatarPaintId
 ): string => `/api/core/avatar/class/${tfClass}/${paint}.png`;
 
-/** Width and height of a class portrait and of a "My loadout" picture. */
+/** Width and height of a class portrait and of a titan 3D picture. */
 export const AVATAR_PICTURE_SIZE = 512;
-/** The smallest "My loadout" picture the server takes. */
+/** The smallest titan 3D picture the server takes. */
 export const AVATAR_PICTURE_MIN = 128;
 
 /** A picture upload's id (`MediaUpload.id`). */
@@ -161,6 +173,8 @@ export const avatarChoiceBodySchema = z.discriminatedUnion("kind", [
 		tfClass: z.enum(AVATAR_CLASSES),
 	}),
 	z.object({
+		/** What the picture was drawn on, kept for the next change. */
+		backdrop: z.enum(AVATAR_BACKDROP_IDS).default("team"),
 		kind: z.literal("loadout"),
 		tfClass: z.enum(AVATAR_CLASSES),
 		/** The picture of the look, uploaded first. */
@@ -172,6 +186,8 @@ export type AvatarChoiceBody = z.infer<typeof avatarChoiceBodySchema>;
 export const avatarChoiceSchema = z.object({
 	/** The picture every page shows now ("" for none: the silhouette). */
 	avatar: z.string(),
+	/** The titan 3D avatar's backdrop; null unless `kind` is "loadout". */
+	backdrop: z.enum(AVATAR_BACKDROP_IDS).nullable(),
 	kind: z.enum(AVATAR_KINDS),
 	/** The portrait's paint; null unless `kind` is "class". */
 	paint: z.enum(AVATAR_PAINT_IDS).nullable(),

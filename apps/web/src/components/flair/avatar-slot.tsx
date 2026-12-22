@@ -68,7 +68,7 @@ export function AvatarSlot({
 				label="Avatar"
 				onClick={() => setOpen(true)}
 				quality="Common"
-				tip="Your Steam avatar, a TF2 class portrait or your loadout."
+				tip="Your Steam avatar or your titan 3D avatar."
 			>
 				<PlayerPicture
 					className="size-16"

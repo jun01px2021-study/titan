@@ -1,185 +1,142 @@
 "use client";
 
-// The choices inside the avatar picker (avatar-picker.tsx): the class and
-// paint of a class portrait, and the class of a "My loadout" picture.
+// The choices inside the avatar picker (avatar-picker.tsx): the two big tiles
+// (Steam and titan 3D) and, for titan 3D, the class and the backdrop.
 
 import {
+	AVATAR_BACKDROP_IDS,
 	AVATAR_CLASSES,
-	AVATAR_PAINTS,
+	type AvatarBackdropId,
 	type AvatarClass,
-	type AvatarPaintId,
-	classPortraitPath,
 } from "@hype/contracts/avatar-choice";
-import type { WornClassLook } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
+import { CheckIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { classTitle } from "@/components/tf2/classes";
+import { backdropName, backdropStyle } from "./avatar-backdrops";
 
-const PICKED = "ring-2 ring-foreground ring-offset-2 ring-offset-background";
+/** A row that scrolls sideways on a phone and wraps on a computer. */
+const STRIP =
+	"page-bleed flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0";
 
-/** The nine classes, each drawn on the chosen paint. */
-export function ClassChoices({
-	paint,
-	picked,
+/** The mark of the picked one. */
+function CheckBadge({ className }: { className?: string }) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"grid place-items-center rounded-full bg-foreground text-background",
+				className
+			)}
+		>
+			<CheckIcon className="size-3.5" strokeWidth={3} />
+		</span>
+	);
+}
+
+/**
+ * One avatar as a big tile: its picture and what it is. The picked one has a
+ * stronger fill and a check. Side by side on a computer, stacked on a phone.
+ */
+export function AvatarTile({
+	children,
+	name,
+	note,
 	onPick,
+	picked,
 }: {
-	paint: AvatarPaintId;
-	picked: AvatarClass;
-	onPick: (tfClass: AvatarClass) => void;
+	/** The picture. */
+	children: ReactNode;
+	name: string;
+	note: string;
+	onPick: () => void;
+	picked: boolean;
 }) {
 	return (
-		<fieldset>
-			<legend className="mb-2 font-medium text-sm">Class</legend>
-			<div className="grid grid-cols-5 gap-2 sm:grid-cols-9">
+		<button
+			aria-pressed={picked}
+			className={cn(
+				"relative flex min-w-0 items-center gap-4 rounded-2xl p-4 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:py-6 sm:text-center",
+				picked ? "bg-foreground/15" : "bg-foreground/5 hover:bg-foreground/10"
+			)}
+			onClick={onPick}
+			type="button"
+		>
+			{children}
+			<span className="min-w-0 pr-7 sm:pr-0">
+				<span className="block font-semibold">{name}</span>
+				<span className="block text-pretty text-muted-foreground text-sm">
+					{note}
+				</span>
+			</span>
+			{picked ? <CheckBadge className="absolute top-3 right-3 size-6" /> : null}
+		</button>
+	);
+}
+
+/** The nine classes of a titan 3D avatar. */
+export function ClassChoices({
+	onPick,
+	picked,
+}: {
+	onPick: (tfClass: AvatarClass) => void;
+	picked: AvatarClass;
+}) {
+	return (
+		<fieldset className="min-w-0">
+			<legend className="mb-1 font-medium text-sm">Class</legend>
+			<div className={STRIP}>
 				{AVATAR_CLASSES.map((tfClass) => (
-					<button
-						aria-label={classTitle(tfClass)}
+					<Button
 						aria-pressed={picked === tfClass}
-						className={cn(
-							"overflow-hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-							picked === tfClass && PICKED
-						)}
+						className="shrink-0"
 						key={tfClass}
 						onClick={() => onPick(tfClass)}
-						title={classTitle(tfClass)}
+						size="sm"
+						variant={picked === tfClass ? "default" : "secondary"}
+					>
+						{classTitle(tfClass)}
+					</Button>
+				))}
+			</div>
+		</fieldset>
+	);
+}
+
+/** The backdrops of a titan 3D avatar, as swatches; the tile follows live. */
+export function BackdropChoices({
+	onPick,
+	picked,
+	team,
+}: {
+	onPick: (backdrop: AvatarBackdropId) => void;
+	picked: AvatarBackdropId;
+	team: "red" | "blu";
+}) {
+	return (
+		<fieldset className="min-w-0">
+			<legend className="mb-1 font-medium text-sm">
+				Backdrop:{" "}
+				<span className="text-muted-foreground">{backdropName(picked)}</span>
+			</legend>
+			<div className={STRIP}>
+				{AVATAR_BACKDROP_IDS.map((id) => (
+					<button
+						aria-label={backdropName(id)}
+						aria-pressed={picked === id}
+						className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+						key={id}
+						onClick={() => onPick(id)}
+						style={backdropStyle(id, team)}
+						title={backdropName(id)}
 						type="button"
 					>
-						{/* biome-ignore lint/performance/noImgElement: a server-drawn PNG, cached a week */}
-						<img
-							alt=""
-							className="block aspect-square w-full"
-							decoding="async"
-							height={64}
-							loading="lazy"
-							src={classPortraitPath(tfClass, paint)}
-							width={64}
-						/>
+						{picked === id ? <CheckBadge className="size-5" /> : null}
 					</button>
 				))}
 			</div>
 		</fieldset>
-	);
-}
-
-/** The eight TF2 paints, as swatches. */
-export function PaintChoices({
-	picked,
-	onPick,
-}: {
-	picked: AvatarPaintId;
-	onPick: (paint: AvatarPaintId) => void;
-}) {
-	return (
-		<fieldset>
-			<legend className="mb-2 font-medium text-sm">
-				Paint:{" "}
-				<span className="text-muted-foreground">
-					{AVATAR_PAINTS.find((p) => p.id === picked)?.name}
-				</span>
-			</legend>
-			<div className="flex flex-wrap gap-2.5">
-				{AVATAR_PAINTS.map((paint) => (
-					<button
-						aria-label={paint.name}
-						aria-pressed={picked === paint.id}
-						className={cn(
-							"size-8 rounded-full border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-							picked === paint.id && PICKED
-						)}
-						key={paint.id}
-						onClick={() => onPick(paint.id)}
-						style={{
-							background: `radial-gradient(circle at 50% 36%, ${paint.glow}, ${paint.base} 55%, ${paint.edge})`,
-						}}
-						title={paint.name}
-						type="button"
-					/>
-				))}
-			</div>
-		</fieldset>
-	);
-}
-
-/** What the "My loadout" picture can show, and why it cannot. */
-export type LoadoutState =
-	| { state: "loading" }
-	| { state: "error"; retry: () => void }
-	| { state: "none" }
-	| { looks: readonly WornClassLook[]; state: "ready" };
-
-/** The classes the player has worn on Titan servers, and the drawing's state. */
-export function LoadoutChoices({
-	drawing,
-	failed,
-	looks,
-	picked,
-	onPick,
-}: {
-	drawing: boolean;
-	failed: boolean;
-	looks: LoadoutState;
-	picked: AvatarClass | null;
-	onPick: (tfClass: AvatarClass) => void;
-}) {
-	if (looks.state === "loading") {
-		return <p className="text-muted-foreground text-sm">Loading your looks.</p>;
-	}
-	if (looks.state === "error") {
-		return (
-			<div className="space-y-2">
-				<p className="text-muted-foreground text-sm">
-					Your looks could not be loaded.
-				</p>
-				<Button onClick={looks.retry} size="sm" variant="outline">
-					Try again
-				</Button>
-			</div>
-		);
-	}
-	if (looks.state === "none") {
-		return (
-			<p className="text-muted-foreground text-sm">
-				Play a round on a Titan server and the look you wear there can be your
-				avatar.
-			</p>
-		);
-	}
-	let note = "Your head and shoulders, as you last wore this class in game.";
-	if (drawing) {
-		note = "Drawing your look.";
-	} else if (failed) {
-		note =
-			"Your look could not be drawn on this device. Try on a computer, or pick another avatar.";
-	}
-	return (
-		<div className="space-y-2">
-			{looks.looks.length > 1 ? (
-				<fieldset className="flex flex-wrap gap-2">
-					<legend className="sr-only">Class</legend>
-					{looks.looks.map((look) => (
-						<Button
-							aria-pressed={picked === look.class}
-							key={look.class}
-							onClick={() => onPick(look.class)}
-							size="sm"
-							variant={picked === look.class ? "default" : "outline"}
-						>
-							{classTitle(look.class)}
-						</Button>
-					))}
-				</fieldset>
-			) : null}
-			<p
-				aria-live="polite"
-				className={cn(
-					"text-sm",
-					failed ? "text-destructive" : "text-muted-foreground"
-				)}
-				role="status"
-			>
-				{note}
-			</p>
-		</div>
 	);
 }

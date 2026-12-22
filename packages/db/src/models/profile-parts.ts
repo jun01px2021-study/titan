@@ -134,6 +134,8 @@ export const statsSchema = new Schema(
 export const avatarChoiceSchema = new Schema(
 	{
 		at: { type: Date },
+		/** What stands behind the look ("loadout" only). */
+		backdrop: { type: String },
 		kind: { enum: ["steam", "class", "loadout"], required: true, type: String },
 		/** The class portrait's paint id ("class" only). */
 		paint: { type: String },
