@@ -142,7 +142,7 @@ export function FloatingComposer({
 					<button
 						aria-controls={REPLY_ID}
 						aria-expanded={false}
-						className="flex h-11 w-full min-w-0 items-center gap-3 rounded-full pr-4 pl-2 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+						className="flex h-11 w-full min-w-0 items-center gap-3 rounded-full pr-4 pl-3 text-left outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
 						data-composer-pill=""
 						data-tap=""
 						onClick={() => {
@@ -152,19 +152,20 @@ export function FloatingComposer({
 						type="button"
 					>
 						{viewer ? (
-							// 32px with room above and to the left inside the pill, so
-							// the December hat stays inside it (#487).
+							// 28px, set in from the round end, so the December hat stays
+							// inside the pill's curve (#487, #1472).
 							<AuthorAvatar
 								author={{
 									avatar: viewer.profile?.avatar || viewer.user.image || "",
 									name: viewer.user.name,
 									plus: false,
 								}}
+								className="size-7"
 							/>
 						) : (
 							<span
 								aria-hidden="true"
-								className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+								className="flex size-7 shrink-0 items-center justify-center rounded-full bg-tint-strong text-muted-foreground"
 							>
 								<UserRoundIcon className="size-4" />
 							</span>

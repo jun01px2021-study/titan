@@ -53,6 +53,9 @@ export const BAR_POSITION = [
 	"bottom-[var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))] md:bottom-4",
 ].join(" ");
 
-/** The bar's surface: the popover pill on a thin line, no shadow (#1415). */
+/**
+ * The bar's surface: a plain fill one step above the comment cards, so it
+ * stands out without a line, ring or shadow (#1472).
+ */
 export const BAR_SURFACE =
-	"rounded-3xl border border-border bg-popover p-1.5 text-popover-foreground";
+	"rounded-3xl bg-secondary p-1.5 text-secondary-foreground";
