@@ -6,6 +6,7 @@
 // (item-sound-volume.ts), and a playing sound can jump to any second of it.
 
 import { gainOf, soundVolume, subscribeSoundVolume } from "./item-sound-volume";
+import { markSoundMissing } from "./missing-sounds";
 
 export interface LoadedSound {
 	buffer: AudioBuffer;
@@ -151,6 +152,9 @@ export function loadSound(url: string): Promise<LoadedSound> {
 			throw new Error("This browser cannot play sounds.");
 		}
 		const response = await fetch(url);
+		if (response.status === 404) {
+			markSoundMissing(url);
+		}
 		if (!response.ok) {
 			throw new Error("The sound could not be loaded.");
 		}

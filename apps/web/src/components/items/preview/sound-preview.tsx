@@ -31,6 +31,7 @@ import {
 
 import { clock, SoundScrubber } from "./sound-scrubber";
 import { SoundVolumeControl } from "./sound-volume";
+import { useMissingSound } from "./use-missing-sound";
 
 /** Seconds into the sound that plays now, redrawn every frame. */
 function usePlayhead(playing: boolean, duration: number): number {
@@ -135,19 +136,21 @@ function PackLines({
 	);
 }
 
-export function SoundPreview({
-	sound,
-	name,
-	accent,
-	className,
-}: {
-	sound: ItemSound;
-	/** Item name, for the button's label. */
-	name: string;
+interface SoundPreviewProps {
 	/** Colour of the part already played (the item's quality colour). */
 	accent: string;
 	className?: string;
-}) {
+	/** Item name, for the button's label. */
+	name: string;
+	sound: ItemSound;
+}
+
+/** The sound player, or nothing once the sound turns out to have no file. */
+export function SoundPreview(props: SoundPreviewProps) {
+	return useMissingSound(props.sound) ? null : <SoundPlayer {...props} />;
+}
+
+function SoundPlayer({ sound, name, accent, className }: SoundPreviewProps) {
 	const player = useSyncExternalStore(
 		subscribePlayer,
 		playerSnapshot,

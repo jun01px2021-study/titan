@@ -1,13 +1,18 @@
 // The preview item of each item shape the API sends. Fields a shape does not
 // carry stay unset, so the card reads them from the catalog by `itemId`.
 import type { ItemDef } from "@hype/contracts/inventory";
+import type { ItemPaint } from "@hype/contracts/item-paint";
 import type { MarketItem } from "@hype/contracts/market";
 
 import type { PreviewItem } from "./preview-data";
 
-/** An item definition, or an inventory copy (with its level and count). */
+/** An item definition, or an inventory copy (with its level, count and paint). */
 export const fromItemDef = (
-	item: ItemDef & { count?: number; level?: number | null }
+	item: ItemDef & {
+		count?: number;
+		level?: number | null;
+		paint?: ItemPaint | null;
+	}
 ): PreviewItem => ({
 	count: item.count ?? null,
 	description: item.description,
@@ -18,6 +23,7 @@ export const fromItemDef = (
 	levelRange: item.levelRange ?? null,
 	limited: item.limited,
 	name: item.name,
+	paint: item.paint ?? null,
 	quality: item.quality,
 	type: item.type,
 	typeExplanation: item.typeExplanation ?? null,

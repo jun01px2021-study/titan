@@ -5,6 +5,8 @@
 // the preview when it opens.
 import { useQuery } from "@tanstack/react-query";
 
+import { itemSound } from "@/lib/item-sounds";
+
 import { CATALOG_STALE_MS, catalogItemKey, fetchCatalogItem } from "./catalog";
 import {
 	type ItemPreviewKind,
@@ -12,6 +14,7 @@ import {
 	typeMayPreview,
 } from "./item-preview-kind";
 import { mergeCatalog, needsCatalog, type PreviewItem } from "./preview-data";
+import { useMissingSound } from "./use-missing-sound";
 
 /** The item with the fields its place did not have read from the catalog. */
 export function useCatalogFill(item: PreviewItem, enabled = true): PreviewItem {
@@ -32,5 +35,6 @@ export function useItemPreview(given: PreviewItem): {
 } {
 	// Only a type that can preview needs its function from the catalog.
 	const item = useCatalogFill(given, typeMayPreview(given.type));
-	return { item, kind: item.tf2 ? "none" : itemPreviewKind(item) };
+	const missing = useMissingSound(itemSound(item.type, item.function));
+	return { item, kind: item.tf2 || missing ? "none" : itemPreviewKind(item) };
 }

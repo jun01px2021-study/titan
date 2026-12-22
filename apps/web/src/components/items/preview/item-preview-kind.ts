@@ -11,7 +11,7 @@ import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 import { isSoundItemType, itemSound } from "@/lib/item-sounds";
 
 import { effectItemOf } from "../effect-art";
-import { isChatItem } from "./chat-preview";
+import { isChatItem } from "./chat-lines";
 
 /**
  * - `sound`: the sound player (Battle Calls, cries, reactions, REM, Dispenser

@@ -144,12 +144,6 @@ export function previewKindLine(item: PreviewItem): string | null {
 	}).replace(LEVEL_RANGE, "Level $1 to $2 ");
 }
 
-/** The tag text of a name tag: its name after "Name Tag: ". */
-export function nameTagText(name: string): string {
-	const at = name.indexOf(":");
-	return (at >= 0 ? name.slice(at + 1) : name).trim();
-}
-
 /** The attribute lines, in TF2's colours (blue, red, grey). */
 export function previewLines(item: PreviewItem): PreviewLine[] {
 	const lines: PreviewLine[] = [];

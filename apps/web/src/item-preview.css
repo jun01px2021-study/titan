@@ -404,15 +404,6 @@
 		font-family: "TF2 Secondary", var(--font-hanken), sans-serif;
 		color: #ebe2ca;
 	}
-	.item-chat-label {
-		display: flex;
-		justify-content: space-between;
-		margin-bottom: 5px;
-		font-size: 11px;
-		color: #a49a8a;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
 	/* A dim map behind the see-through box, so it reads as the game's HUD. */
 	.item-chat-box {
 		display: grid;

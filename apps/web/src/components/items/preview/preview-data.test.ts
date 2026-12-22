@@ -5,10 +5,8 @@ import { describe, expect, test } from "bun:test";
 
 import { itemSound } from "@/lib/item-sounds";
 
-import { isChatItem } from "./chat-preview";
 import {
 	mergeCatalog,
-	nameTagText,
 	needsCatalog,
 	previewDescription,
 	previewKindLine,
@@ -200,22 +198,5 @@ describe("in-game previews", () => {
 		expect(itemSound("REM", "2323")?.url).toBe("/item-sounds/24/2323.mp3");
 		expect(itemSound("Hat", "748")).toBe(null);
 		expect(itemSound("Battle Call", "../etc/passwd")).toBe(null);
-	});
-
-	test("chat items need a real colour", () => {
-		expect(
-			isChatItem({ function: "ff8800", name: "x", type: "Chat Dye" })
-		).toBe(true);
-		expect(isChatItem({ function: "", name: "x", type: "Chat Dye" })).toBe(
-			false
-		);
-		expect(isChatItem({ function: "ff8800", name: "x", type: "Hat" })).toBe(
-			false
-		);
-	});
-
-	test("a name tag's text is what follows the colon", () => {
-		expect(nameTagText("Name Tag: Pierogi")).toBe("Pierogi");
-		expect(nameTagText("Plain")).toBe("Plain");
 	});
 });

@@ -19,6 +19,7 @@ import { itemPreviewKind, soundWhen } from "./item-preview-kind";
 import { type PreviewItem, previewNameColor } from "./preview-data";
 import { SoundPreview } from "./sound-preview";
 import { SpritePreview } from "./sprite-preview";
+import { useMissingSound } from "./use-missing-sound";
 
 const SiteLookPreview = dynamic(() =>
 	import("./site-look-preview").then((m) => m.SiteLookPreview)
@@ -43,7 +44,8 @@ export function ItemPreview({
 	accent?: string;
 	className?: string;
 }) {
-	const kind = item.tf2 ? "none" : itemPreviewKind(item);
+	const missing = useMissingSound(itemSound(item.type, item.function));
+	const kind = item.tf2 || missing ? "none" : itemPreviewKind(item);
 	if (kind === "sound") {
 		const sound = itemSound(item.type, item.function);
 		if (!sound) {
@@ -68,12 +70,11 @@ export function ItemPreview({
 		);
 	}
 	if (kind === "chat") {
-		const chat = { function: item.function, name: item.name, type: item.type };
 		return compact ? (
-			<ChatPreview item={chat} />
+			<ChatPreview item={item} />
 		) : (
 			<div className={cn(PANEL, className)}>
-				<ChatPreview item={chat} />
+				<ChatPreview item={item} />
 			</div>
 		);
 	}
