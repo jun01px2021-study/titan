@@ -14,7 +14,7 @@ import {
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
-import { keepChosenPanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
+import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -171,17 +171,17 @@ const unlockPastPacksJob = defineJob({
 });
 
 /**
- * The side panel's Auto mode is on by default (#1419): players who had chosen
- * what they track by then stay on Manual. A one-time step at the first deploy
+ * The side panel is on Auto for everyone who did not pick Manual by hand
+ * (#1419). A one-time step at the first deploy
  * (services/game/challenges-contracts/side-panel-backfill.ts), a single marker
  * read after that.
  */
-const keepChosenPanelsJob = defineJob({
-	name: "side-panel-keep-chosen",
+const autoSidePanelsJob = defineJob({
+	name: "side-panel-auto-default",
 	async run(ctx) {
-		const result = await keepChosenPanelsOnce(new Date());
+		const result = await resetSidePanelsOnce(new Date());
 		if (result) {
-			ctx.log("chosen side panels kept on manual", { ...result });
+			ctx.log("side panels back on auto", { ...result });
 		}
 		return result;
 	},
@@ -197,6 +197,6 @@ export const challengesJobs: Job[] = [
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,
 	unlockPastPacksJob,
-	keepChosenPanelsJob,
+	autoSidePanelsJob,
 	autoStartJob,
 ];

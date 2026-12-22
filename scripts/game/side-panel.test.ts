@@ -86,6 +86,38 @@ describe("side panel pages (#1413)", () => {
 	});
 });
 
+describe("only what can progress on this map (#1419)", () => {
+	test("contracts, challenges and quests, tracked or not", () => {
+		expect(panel).toContain('"jobStats") && Panel_FitsMap(client);');
+		expect(panel).toContain("rank < 0 || !shown");
+		expect(challenges).toContain("slot.pinned && slot.local && Panel_Block(");
+		expect(challenges).toContain("!= -1 && slot.local && Panel_Block(");
+		expect(quests).toContain("g_Quest[index].pinned && s_bLocal[index]");
+		expect(quests).toContain("s_bLocal[index] && StrEqual(");
+		expect(quests).toContain("!s_bLocal[index] || g_Quest");
+	});
+
+	test("the panel has no line for what is elsewhere", () => {
+		for (const owner of [panel, challenges, quests]) {
+			expect(owner).not.toContain("Not on this map");
+			expect(owner).not.toContain("Not here");
+		}
+	});
+
+	test("the Track message says when it shows on other maps", () => {
+		expect(read("include/titan/tracking.inc")).toContain(
+			"It shows on maps where it can progress."
+		);
+		for (const file of [
+			"titan-challenges/menus.sp",
+			"titan-contracts/contracker.sp",
+			"titan-quests/actions.sp",
+		]) {
+			expect(read(file)).toContain("TitanTracking_Hint(client, ");
+		}
+	});
+});
+
 describe("side panel Auto mode (#1419)", () => {
 	test("works next to a titan-hud built before Auto", () => {
 		for (const owner of [panel, missions, challenges, quests]) {
@@ -100,8 +132,8 @@ describe("side panel Auto mode (#1419)", () => {
 
 	test("offered blocks end in one blank line", () => {
 		expect(panel).toContain(
-			'FormatEx(block, sizeof(block), "%s %s\\n%s%s%s\\n \\n"'
+			'FormatEx(block, sizeof(block), "%s %s\\n%s%s\\n \\n"'
 		);
-		expect(quests).toContain('"%s\\n%s/%s%s\\n \\n"');
+		expect(quests).toContain('"%s\\n%s/%s\\n \\n"');
 	});
 });

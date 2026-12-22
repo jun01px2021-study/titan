@@ -1,10 +1,11 @@
 // titan-challenges: side panel lines (legacy titan/panel.sp pinned-challenge
 // block): the tracked campaign contracts with progress and time left, in the
 // order of the player's tracked list (#748, the `tracking` section; `pinned`
-// mirrors it). Tracked means shown (#1269): one that cannot progress on this
-// map stays in the panel and says so. Drawn by titan-hud (optional) through
-// TitanHud_SetPanelLine. On an Auto panel (#1419) every tracked challenge and
-// the few closest to complete here are offered instead, one block each.
+// mirrors it). One that cannot progress on this map stays tracked but off the
+// panel, on Manual and on Auto, until a map where it can (#1419). Drawn by
+// titan-hud (optional) through TitanHud_SetPanelLine. On an Auto panel the
+// tracked challenges and the few closest to complete here are offered instead,
+// one block each.
 
 #define PANEL_OWNER "challenges"
 #define PANEL_AUTO_PICKS 6     // untracked challenges offered to an Auto panel
@@ -33,7 +34,7 @@ void Panel_Refresh(int client)
 		{
 			ChallengeSlot slot;
 			g_hSlots[client].GetArray(i, slot, sizeof(slot));
-			if (slot.pinned && Panel_Block(client, slot, text, sizeof(text)))
+			if (slot.pinned && slot.local && Panel_Block(client, slot, text, sizeof(text)))
 			{
 				top = 0;
 			}
@@ -46,7 +47,7 @@ void Panel_Refresh(int client)
 		{
 			ChallengeSlot slot;
 			if (TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) && StrEqual(kind, "challenge")
-				&& Cache_Find(client, id, slot) != -1 && Panel_Block(client, slot, text, sizeof(text)) && top == -1)
+				&& Cache_Find(client, id, slot) != -1 && slot.local && Panel_Block(client, slot, text, sizeof(text)) && top == -1)
 			{
 				top = i;
 			}
@@ -74,14 +75,14 @@ static int Panel_Percent(int current, int goal)
 }
 
 /** Offer one challenge to the Auto panel, `rank` as in the tracked list (-1 = untracked). */
-static void Panel_OfferSlot(int client, ChallengeSlot slot, int rank, bool here)
+static void Panel_OfferSlot(int client, ChallengeSlot slot, int rank)
 {
 	char text[256];
 	text[0] = '\0';
 	if (Panel_Block(client, slot, text, sizeof(text)))
 	{
 		int percent = Panel_Percent(Challenges_Current(client, slot), slot.goal);
-		TitanHud_OfferPanelLine(client, PANEL_OWNER, slot.id, rank, percent, here, text);
+		TitanHud_OfferPanelLine(client, PANEL_OWNER, slot.id, rank, percent, true, text);
 	}
 }
 
@@ -106,7 +107,10 @@ static void Panel_Offer(int client)
 		if (index != -1)
 		{
 			tracked[trackedCount++] = index;
-			Panel_OfferSlot(client, slot, i, true); // tracked means shown (#1269)
+			if (slot.local)
+			{
+				Panel_OfferSlot(client, slot, i);
+			}
 		}
 	}
 	// The best few by the snapshot's progress: no titan-api call per challenge.
@@ -144,27 +148,26 @@ static void Panel_Offer(int client)
 	for (int i = 0; i < picked; i++)
 	{
 		g_hSlots[client].GetArray(picks[i], slot, sizeof(slot));
-		Panel_OfferSlot(client, slot, -1, true);
+		Panel_OfferSlot(client, slot, -1);
 	}
 }
 
 /** Append the block of one challenge that is still running. */
 static bool Panel_Block(int client, ChallengeSlot slot, char[] text, int maxlen)
 {
-	char progress[16], goal[16], left[32], where[24];
-	strcopy(where, sizeof(where), slot.local ? "" : "\nNot on this map");
+	char progress[16], goal[16], left[32];
 	int now = g_bApi ? TitanAPI_Now() : GetTime();
 	Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
 	Objective_Number(slot.goal, goal, sizeof(goal));
 	if (slot.expiresAt > 0 && slot.expiresAt > now)
 	{
 		Objective_TimeToString(slot.expiresAt - now, left, sizeof(left));
-		Format(text, maxlen, "%s%s\n%s/%s%s\n(%s)\n \n", text, slot.name, progress, goal, where, left);
+		Format(text, maxlen, "%s%s\n%s/%s\n(%s)\n \n", text, slot.name, progress, goal, left);
 		return true;
 	}
 	if (slot.expiresAt == 0)
 	{
-		Format(text, maxlen, "%s%s\n%s/%s%s\n \n", text, slot.name, progress, goal, where);
+		Format(text, maxlen, "%s%s\n%s/%s\n \n", text, slot.name, progress, goal);
 		return true;
 	}
 	return false;

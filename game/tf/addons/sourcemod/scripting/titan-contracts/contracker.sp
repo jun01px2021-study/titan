@@ -420,7 +420,7 @@ static void ConTracker_ToggleTrack(int client)
 	else
 	{
 		TitanTracking_PatchLocal(client, "contract", g_Contract[client].runId, tracked);
-		PrintHintText(client, tracked ? "Contract tracked.\nIt shows on the side panel." : "Contract untracked.\nIt still counts, hidden from the side panel.");
+		TitanTracking_Hint(client, tracked, Panel_FitsMap(client));
 		Panel_Refresh(client);
 	}
 	ConTracker_Active(client);

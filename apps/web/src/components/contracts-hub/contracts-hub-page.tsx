@@ -228,7 +228,8 @@ export function ContractsHubPage({
 				() =>
 					pinned
 						? toast.success("Tracked", {
-								description: "It shows on your in-game side panel.",
+								description:
+									"It shows on your in-game side panel, on maps where it can progress.",
 							})
 						: toast.success("Untracked", { description: UNTRACKED_NOTE })
 			),

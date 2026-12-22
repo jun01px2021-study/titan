@@ -44,8 +44,9 @@ static bool Cache_GetBool(int client, int index, const char[] field)
 }
 
 /**
- * On the player's tracked list (#748), so ★ is exactly what the side panel
- * shows (#1269); the `pinned` field before the `tracking` section is there.
+ * On the player's tracked list (#748), so ★ is what the side panel shows
+ * on a map where it can progress (#1419);
+ * the `pinned` field before the `tracking` section is there.
  */
 static bool Cache_Tracked(int client, int index, const char[] id)
 {

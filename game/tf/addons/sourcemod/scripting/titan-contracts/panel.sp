@@ -2,8 +2,9 @@
 // setting `jobStats`), drawn by titan-hud (optional) through TitanHud_SetPanelLine.
 // Only a tracked contract shows, at its place in the player's tracked list
 // (#748). On an Auto panel (#1419) the contract is offered with or without
-// tracking, as a shorter block so that more fits next to it. A tracked one
-// always shows (#1269): where it cannot progress, it says so.
+// tracking, as a shorter block so that more fits next to it. In both
+// modes a contract that cannot progress on this map stays tracked but off the
+// panel, until a map where it can (#1419).
 
 #define PANEL_OWNER "contracts"
 
@@ -20,10 +21,11 @@ void Panel_Refresh(int client)
 	}
 	bool automatic = GetFeatureStatus(FeatureType_Native, "TitanHud_IsPanelAuto") == FeatureStatus_Available
 		&& TitanHud_IsPanelAuto(client);
-	if (automatic || rank < 0 || !Contracts_Setting(client, "jobStats"))
+	bool shown = g_Contract[client].active && Contracts_Setting(client, "jobStats") && Panel_FitsMap(client);
+	if (automatic || rank < 0 || !shown)
 	{
 		TitanHud_ClearPanel(client, PANEL_OWNER);
-		if (automatic && g_Contract[client].active && Contracts_Setting(client, "jobStats"))
+		if (automatic && shown)
 		{
 			Panel_Offer(client, rank);
 		}
@@ -62,18 +64,23 @@ void Panel_Refresh(int client)
 	TitanHud_SetPanelLine(client, PANEL_OWNER, TITAN_TRACK_ORDER(rank), text);
 }
 
-/** Can a task that is not done yet progress in this mode, on this map and with the player's class? */
-static bool Panel_IsHere(int client)
+/** Can a task that is not done yet progress in this mode and on this map? */
+bool Panel_FitsMap(int client)
+{
+	return Panel_CanProgress(client, 0);
+}
+
+/** The same with a class of `classBit`, 0 = any class. */
+static bool Panel_CanProgress(int client, int classBit)
 {
 	if (g_Contract[client].status != CONTRACT_STATUS_ACTIVE)
 	{
 		return true; // ready to turn in: a call to act anywhere
 	}
-	int classBit = 1 << view_as<int>(TF2_GetPlayerClass(client));
 	for (int i = 0; i < g_Contract[client].taskCount; i++)
 	{
 		int classMask = g_Tasks[client][i].classMask;
-		if (g_Tasks[client][i].local && (classMask == 0 || (classMask & classBit) != 0)
+		if (g_Tasks[client][i].local && (classMask == 0 || classBit == 0 || (classMask & classBit) != 0)
 			&& (g_Contract[client].scoreMode || Contracts_TaskCurrent(client, i) < g_Tasks[client][i].goal))
 		{
 			return true;
@@ -85,8 +92,7 @@ static bool Panel_IsHere(int client)
 /** Offer the contract to an Auto panel (#1419), `rank` as in the tracked list (-1 = untracked). */
 static void Panel_Offer(int client, int rank)
 {
-	bool here = Panel_IsHere(client);
-	if (rank < 0 && !here)
+	if (rank < 0 && !Panel_CanProgress(client, 1 << view_as<int>(TF2_GetPlayerClass(client))))
 	{
 		return;
 	}
@@ -115,6 +121,6 @@ static void Panel_Offer(int client, int rank)
 		Format_Progress(client, progress, sizeof(progress), bar, sizeof(bar));
 		FormatEx(state, sizeof(state), "%s(%s%s)", progress, left <= 0 ? "Overdue " : "", time);
 	}
-	FormatEx(block, sizeof(block), "%s %s\n%s%s%s\n \n", g_Contract[client].name, stars, objective, state, here ? "" : "\nNot here or not as this class");
-	TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Contract[client].runId, rank, percent, here || rank >= 0, block);
+	FormatEx(block, sizeof(block), "%s %s\n%s%s\n \n", g_Contract[client].name, stars, objective, state);
+	TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Contract[client].runId, rank, percent, true, block);
 }

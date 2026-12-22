@@ -3,8 +3,8 @@
 // `tracking` section the website changes too) in that order, one short line
 // each: "★ Kill 10 robots as Heavy 3/10", through TitanHud_SetPanelLine at the
 // place of the first one in the list. Auto mode (#1419): one block each through
-// TitanHud_OfferPanelLine, tracked or able to progress here. A tracked one
-// always shows (#1269): where it cannot progress, it says so.
+// TitanHud_OfferPanelLine. In both modes one that cannot progress on this map
+// stays tracked but off the panel, until a map where it can (#1419).
 
 #define PANEL_OWNER "quests"
 #define PANEL_WRAP 34            // bytes per line, as the Team Contract objectives
@@ -35,6 +35,13 @@ static void Panel_CheckLocal(int client)
 	}
 }
 
+/** Can the quest at `slot` progress in this mode and on this map? */
+bool Panel_FitsMap(int client, int slot)
+{
+	Panel_CheckLocal(client);
+	return s_bLocal[Quest_Index(client, slot)];
+}
+
 void Panel_Refresh(int client)
 {
 	if (!g_bHud || !QL_IsHuman(client))
@@ -60,6 +67,7 @@ static void Panel_Lines(int client)
 	char text[512];
 	text[0] = '\0';
 	int top = -1;
+	Panel_CheckLocal(client);
 	int count = g_bLoaded[client] ? TitanTracking_Count(client) : 0;
 	if (count < 0)
 	{
@@ -67,7 +75,7 @@ static void Panel_Lines(int client)
 		for (int slot = 0; slot < QUESTS_MAX; slot++)
 		{
 			int index = Quest_Index(client, slot);
-			if (g_Quest[index].used && g_Quest[index].pinned)
+			if (g_Quest[index].pinned && s_bLocal[index])
 			{
 				Panel_Add(index, text, sizeof(text));
 				top = 0;
@@ -86,7 +94,7 @@ static void Panel_Lines(int client)
 			for (int slot = 0; slot < QUESTS_MAX; slot++)
 			{
 				int index = Quest_Index(client, slot);
-				if (g_Quest[index].used && StrEqual(g_Quest[index].id, id))
+				if (s_bLocal[index] && StrEqual(g_Quest[index].id, id))
 				{
 					Panel_Add(index, text, sizeof(text));
 					top = top == -1 ? i : top;
@@ -117,7 +125,7 @@ static void Panel_Add(int index, char[] text, int maxlen)
 	StrCat(text, maxlen, line);
 }
 
-/** Auto mode: every tracked daily contract, and the ones that can progress here. */
+/** Auto mode: the daily contracts that can progress here; a tracked one also as another class. */
 static void Panel_Offer(int client)
 {
 	Panel_CheckLocal(client);
@@ -143,22 +151,21 @@ static void Panel_Offer(int client)
 	for (int slot = 0; slot < QUESTS_MAX; slot++)
 	{
 		int index = Quest_Index(client, slot);
-		if (!g_Quest[index].used || g_Quest[index].completedLocal)
+		if (!s_bLocal[index] || g_Quest[index].completedLocal)
 		{
 			continue;
 		}
 		int classMask = g_QuestFilter[index].self.classMask;
-		bool here = s_bLocal[index] && (classMask == 0 || (classMask & classBit) != 0);
-		if (ranks[slot] < 0 && !here)
+		if (ranks[slot] < 0 && classMask != 0 && (classMask & classBit) == 0)
 		{
 			continue;
 		}
 		Titan_Wrap(g_Quest[index].description, name, sizeof(name), PANEL_WRAP, 2);
 		QL_Number(g_Quest[index].progress, have, sizeof(have));
 		QL_Number(g_Quest[index].goal, goal, sizeof(goal));
-		FormatEx(text, sizeof(text), "%s\n%s/%s%s\n \n", name, have, goal, s_bLocal[index] ? "" : "\nNot on this map");
+		FormatEx(text, sizeof(text), "%s\n%s/%s\n \n", name, have, goal);
 		int percent = g_Quest[index].goal > 0
 			? RoundToFloor(float(g_Quest[index].progress) * 100.0 / float(g_Quest[index].goal)) : 0;
-		TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Quest[index].id, ranks[slot], percent, here || ranks[slot] >= 0, text);
+		TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Quest[index].id, ranks[slot], percent, true, text);
 	}
 }

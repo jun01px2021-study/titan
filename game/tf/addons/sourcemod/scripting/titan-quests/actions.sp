@@ -46,9 +46,9 @@ void Actions_Pin(int client, int slot)
 	patch.SetBool("pinned", pinned);
 	TitanAPI_PatchLocal(client, path, patch);
 	delete patch;
-	// Tracked means shown (#1269): draw the side panel now, not at the next tick.
+	// Draw the side panel now, not at the next tick.
 	Panel_Refresh(client);
-	PrintHintText(client, pinned ? "Contract tracked.\nIt shows on the side panel." : "Contract untracked.\nIt still counts, hidden from the side panel.");
+	TitanTracking_Hint(client, pinned, Panel_FitsMap(client, slot));
 	TitanPerf_Log("quest-pin", "cache", started);
 }
 

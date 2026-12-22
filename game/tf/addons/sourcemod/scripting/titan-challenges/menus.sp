@@ -155,7 +155,7 @@ static void Menus_List(int client, int view, int first)
 	Menu menu = new Menu(Menus_ListHandler);
 	if (view == CHALLENGES_VIEW_PINNED)
 	{
-		TitanMenu_SetTitle(menu, "Campaign contracts -> Tracked", "Shown on the right side panel.");
+		TitanMenu_SetTitle(menu, "Campaign contracts -> Tracked", "On the side panel, on maps\nwhere they can progress.");
 	}
 	else
 	{
@@ -459,9 +459,7 @@ void Menus_TogglePin(int client, const char[] id)
 	patch.SetBool("pinned", slot.pinned);
 	TitanAPI_PatchLocal(client, path, patch);
 	delete patch;
-	// Tracked means shown (#1269): every tracked one is on the side panel, also
-	// one that cannot progress on this map.
-	PrintHintText(client, slot.pinned ? "Contract tracked.\nIt shows on the side panel." : "Contract untracked.\nIt still counts, hidden from the side panel.");
+	TitanTracking_Hint(client, slot.pinned, slot.local);
 	Panel_Refresh(client);
 	Menus_Actions(client, id);
 	TitanPerf_Log("challenge-pin", "cache", started);
