@@ -57,7 +57,7 @@ export function AuthorLiked({
 					/>
 				}
 			>
-				<PlayerPicture className="size-5" hat={false} player={author} />
+				<PlayerPicture className="size-5" player={author} />
 				<span className="absolute -right-1.5 -bottom-1 flex size-3.5 items-center justify-center rounded-full bg-background">
 					<HeartIcon
 						aria-hidden="true"

@@ -60,7 +60,7 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (97 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 2 medals, 5 birthday hats)", () => {
+	test("counts per kind (97 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
@@ -69,7 +69,7 @@ describe("flair catalogue", () => {
 			banner: 15,
 			effect: 10,
 			frame: 6,
-			badge: 2,
+			badge: 3,
 			hat: 42,
 			nameStyle: 6,
 			nameplate: 6,
@@ -88,7 +88,7 @@ describe("flair catalogue", () => {
 			birthday: 5,
 			contract: 9,
 			event: 12,
-			legacy: 2,
+			legacy: 3,
 			playtime: 9,
 			season: 1,
 			shop: 56,

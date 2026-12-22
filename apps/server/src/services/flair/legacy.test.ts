@@ -112,14 +112,22 @@ describe("ownership", () => {
 
 	test("a Titan 3 number gives the Titan 3 medal, next to any older one (#1430)", async () => {
 		const [newcomer, veteran] = [await player(), await player(null)];
-		await UserModel.updateOne(
-			{ _id: newcomer.userId },
-			{ $set: { steamId: newcomer.steamId, titan3Number: 1 } }
-		);
-		await UserModel.updateOne(
-			{ _id: veteran.userId },
-			{ $set: { steamId: veteran.steamId, titan3Number: 2 } }
-		);
+		await UserModel.collection.insertMany([
+			{
+				_id: newcomer.userId,
+				email: "newcomer@steam.invalid",
+				name: "newcomer",
+				steamId: newcomer.steamId,
+				titan3Number: 1,
+			},
+			{
+				_id: veteran.userId,
+				email: "veteran@steam.invalid",
+				name: "veteran",
+				steamId: veteran.steamId,
+				titan3Number: 2,
+			},
+		]);
 		expect(await heldLegacyBadges(newcomer.steamId)).toEqual([
 			{ id: LEGACY_BADGE_TITAN3, year: null },
 		]);
@@ -194,6 +202,7 @@ describe("ownership", () => {
 				"legacy_veterans.findOne",
 				"profiles.findOne",
 				"store_items.find",
+				"user.findOne",
 			].sort()
 		);
 		expect(without.sort()).toEqual(withMedal);

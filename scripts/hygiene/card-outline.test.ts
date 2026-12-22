@@ -23,6 +23,7 @@ const NOT_CARDS = new Set([
 	"apps/web/src/components/inventory/equip-target.tsx",
 	"apps/web/src/components/inventory/loadout-slot-tile.tsx",
 	"apps/web/src/components/market/live-trade/preview-controls.tsx",
+	"apps/web/src/components/servers/admin/rcon/suggestion-list.tsx",
 	"apps/web/src/components/support/invoice-document.tsx",
 	"packages/site/src/components/core/mention-picker/use-mention-picker.tsx",
 	"packages/ui/src/components/chart.tsx",

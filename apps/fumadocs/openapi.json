@@ -33870,6 +33870,16 @@
 													"type": "boolean",
 													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
+												"mvmUpgradeOrder": {
+													"type": "string",
+													"maxLength": 480,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+												},
+												"buildingHats": {
+													"type": "boolean",
+													"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -33948,6 +33958,24 @@
 													"type": "boolean",
 													"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
 												},
+												"footprints": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
+													"description": "Footprints. The footprints you leave behind. In game: !footprints. Used by: game."
+												},
+												"killstreakAmount": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"multipleOf": 5,
+													"description": "Killstreak on Spawn. The killstreak you spawn with, 0 for none. In game: !ks <number>. Used by: game."
+												},
+												"killstreakSheen": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7],
+													"description": "Killstreak Sheen. Used by: game."
+												},
+												"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
 												"mute": {
 													"type": "boolean",
 													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -33974,6 +34002,11 @@
 													"type": "boolean",
 													"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
 												},
+												"saySounds": {
+													"type": "boolean",
+													"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
+												},
+												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -34097,6 +34130,8 @@
 												"bunnyHop",
 												"respawnEffectUntilDeath",
 												"mvmAutoUpgrade",
+												"mvmUpgradeOrder",
+												"buildingHats",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -34138,11 +34173,17 @@
 												"loadoutPreset",
 												"autoConvert",
 												"reloadConsumable",
+												"footprints",
+												"killstreakAmount",
+												"killstreakSheen",
+												"killstreakEffect",
 												"mute",
 												"volume",
 												"radioVolume",
 												"levelUpSounds",
 												"lootSounds",
+												"saySounds",
+												"saySoundsChat",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -34298,6 +34339,16 @@
 													"type": "boolean",
 													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
+												"mvmUpgradeOrder": {
+													"type": "string",
+													"maxLength": 480,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+												},
+												"buildingHats": {
+													"type": "boolean",
+													"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -34376,6 +34427,24 @@
 													"type": "boolean",
 													"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
 												},
+												"footprints": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
+													"description": "Footprints. The footprints you leave behind. In game: !footprints. Used by: game."
+												},
+												"killstreakAmount": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"multipleOf": 5,
+													"description": "Killstreak on Spawn. The killstreak you spawn with, 0 for none. In game: !ks <number>. Used by: game."
+												},
+												"killstreakSheen": {
+													"type": "number",
+													"enum": [0,1,2,3,4,5,6,7],
+													"description": "Killstreak Sheen. Used by: game."
+												},
+												"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
 												"mute": {
 													"type": "boolean",
 													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -34402,6 +34471,11 @@
 													"type": "boolean",
 													"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
 												},
+												"saySounds": {
+													"type": "boolean",
+													"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
+												},
+												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -34525,6 +34599,8 @@
 												"bunnyHop",
 												"respawnEffectUntilDeath",
 												"mvmAutoUpgrade",
+												"mvmUpgradeOrder",
+												"buildingHats",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -34566,11 +34642,17 @@
 												"loadoutPreset",
 												"autoConvert",
 												"reloadConsumable",
+												"footprints",
+												"killstreakAmount",
+												"killstreakSheen",
+												"killstreakEffect",
 												"mute",
 												"volume",
 												"radioVolume",
 												"levelUpSounds",
 												"lootSounds",
+												"saySounds",
+												"saySoundsChat",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -34710,6 +34792,16 @@
 										"type": "boolean",
 										"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 									},
+									"mvmUpgradeOrder": {
+										"type": "string",
+										"maxLength": 480,
+										"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+										"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+									},
+									"buildingHats": {
+										"type": "boolean",
+										"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
+									},
 									"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 									"targetHudSpawn": {
 										"type": "boolean",
@@ -34784,6 +34876,20 @@
 										"type": "boolean",
 										"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
 									},
+									"footprints": {
+										"type": "number",
+										"enum": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
+										"description": "Footprints. The footprints you leave behind. In game: !footprints. Used by: game."
+									},
+									"killstreakAmount": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100,
+										"multipleOf": 5,
+										"description": "Killstreak on Spawn. The killstreak you spawn with, 0 for none. In game: !ks <number>. Used by: game."
+									},
+									"killstreakSheen": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreak Sheen. Used by: game."},
+									"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
 									"mute": {
 										"type": "boolean",
 										"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -34810,6 +34916,11 @@
 										"type": "boolean",
 										"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
 									},
+									"saySounds": {
+										"type": "boolean",
+										"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
+									},
+									"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 									"customTitle": {
 										"type": "string",
 										"maxLength": 32,
@@ -36430,12 +36541,14 @@
 									"botChat": {"type":"boolean"},
 									"chatBubbles": {"type":"boolean"},
 									"bunnyHop": {"type":"boolean"},
+									"buildingHats": {"type":"boolean"},
 									"voiceChat": {"type":"boolean"},
 									"challengeNotifications": {"type":"boolean"},
 									"connectNotifications": {"type":"boolean"},
 									"dropGems": {"type":"integer","minimum":0,"maximum":3},
 									"dropLucky": {"type":"integer","minimum":0,"maximum":3},
 									"dropXp": {"type":"integer","minimum":0,"maximum":3},
+									"footprints": {"type":"integer","minimum":0,"maximum":18},
 									"fov": {"type":"integer","minimum":0,"maximum":130},
 									"globalChat": {"type":"boolean"},
 									"gravestones": {"type":"boolean"},
@@ -36446,6 +36559,9 @@
 									"itemNotifications": {"type":"boolean"},
 									"jobProgress": {"type":"boolean"},
 									"jobStats": {"type":"boolean"},
+									"killstreakAmount": {"type":"integer","minimum":0,"maximum":100},
+									"killstreakEffect": {"type":"integer","minimum":0,"maximum":7},
+									"killstreakSheen": {"type":"integer","minimum":0,"maximum":7},
 									"levelHud": {"type":"integer","minimum":0,"maximum":5},
 									"levelHudAnimation": {"type":"integer","minimum":0,"maximum":3},
 									"levelHudPercent": {"type":"boolean"},
@@ -36461,6 +36577,7 @@
 									"missions": {"type":"boolean"},
 									"mute": {"type":"boolean"},
 									"mvmAutoUpgrade": {"type":"boolean"},
+									"mvmUpgradeOrder": {"type":"string","maxLength":480},
 									"panelInterval": {"type":"integer","minimum":5,"maximum":30},
 									"panelMode": {"type":"integer","minimum":0,"maximum":1},
 									"pyroVision": {"type":"boolean"},
@@ -36470,6 +36587,8 @@
 									"reloadConsumable": {"type":"boolean"},
 									"respawnEffectUntilDeath": {"type":"boolean"},
 									"roundNotifications": {"type":"boolean"},
+									"saySounds": {"type":"boolean"},
+									"saySoundsChat": {"type":"boolean"},
 									"shortChatPrefix": {"type":"boolean"},
 									"sidePanel": {"type":"integer","minimum":0,"maximum":1},
 									"snow": {"type":"boolean"},

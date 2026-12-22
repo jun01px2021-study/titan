@@ -152,7 +152,7 @@ export function MentionRow({
 			render={<button tabIndex={-1} type="button" />}
 			role="option"
 		>
-			<PlayerPicture className="size-8 shrink-0" hat={false} player={player} />
+			<PlayerPicture className="size-8 shrink-0" player={player} />
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="flex min-w-0 items-center gap-1.5">
 					<PlayerName
