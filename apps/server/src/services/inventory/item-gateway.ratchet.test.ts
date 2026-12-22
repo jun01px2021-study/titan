@@ -116,6 +116,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 			"InventoryItemModel.updateOne",
 		],
 	},
+	"services/inventory/paint.ts": {
+		reason:
+			"Paint Cans: sets or removes the paint of a name tag or title copy in place, in the transaction that spends the can (#1357)",
+		writes: ["InventoryItemModel.updateOne"],
+	},
 	"services/inventory/item-gateway.ts": {
 		reason: "the gateway for inventory rows",
 		writes: [

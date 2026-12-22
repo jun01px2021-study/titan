@@ -14,6 +14,7 @@ import {
 	setItemText,
 } from "../../services/inventory";
 import { giftWrapRoutes } from "./gift-wrap";
+import { paintRoutes } from "./paint";
 import { idParam, itemActionLimit, me } from "./shared";
 
 const TEXT_ERRORS = [
@@ -35,6 +36,8 @@ const textBody = z.object({ text: z.string().max(400) });
 export const itemTextRoutes = new Hono<AppEnv>()
 	// Gift Wrap (#1351): /items/:id/wrap and /items/:id/unwrap.
 	.route("/", giftWrapRoutes)
+	// Paint Cans (#1357): POST and DELETE /items/:id/paint.
+	.route("/", paintRoutes)
 	.get(
 		"/items/:id/text",
 		describe({

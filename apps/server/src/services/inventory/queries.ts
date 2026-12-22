@@ -1,6 +1,5 @@
 // Read side of the inventory package (inventory grid, inspect, chests, cards).
-// The collection book lives in ./collection-book.ts, the loadout view in
-// ./loadout.ts.
+// Collection book: ./collection-book.ts; loadout view: ./loadout.ts.
 import {
 	itemTypeSearchTexts,
 	storedItemType,
@@ -124,9 +123,8 @@ const cmpId = (a: string, b: string): number => {
 };
 
 /**
- * In-memory form of the legacy search (UPPER(quality name) LIKE / name
- * ILIKE). A new type name also finds the stored one ("Battle Cry: X" finds
- * "Battle Call: X", #846).
+ * In-memory legacy search (UPPER(quality name) LIKE / name ILIKE). A new type
+ * name also finds the stored one (#846: "Battle Cry: X", "Battle Call: X").
  */
 function matchesSearch(item: CatalogItem, search: string): boolean {
 	return itemTypeSearchTexts(search).some(
@@ -138,8 +136,7 @@ function matchesSearch(item: CatalogItem, search: string): boolean {
 
 interface OwnedDef {
 	count: number;
-	/** Oldest copy (`_id` of the grouped row). */
-	firstId: string;
+	firstId: string; // Oldest copy (`_id` of the grouped row).
 	item: CatalogItem;
 }
 
@@ -202,6 +199,7 @@ function classCopies(
 		itemId: 1,
 		level: 1,
 		origin: 1,
+		paint: 1,
 		serial: 1,
 		wrap: 1,
 	})
@@ -213,7 +211,7 @@ function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-/** Level, gift origin, serial and Gift Wrap: copies view only. */
+/** Level, gift origin, paint, serial and Gift Wrap: copies view only. */
 interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
@@ -327,6 +325,7 @@ async function copiesPage(
 				item,
 				level: keptLevel(copy.level),
 				origin: copy.origin ?? null,
+				paint: copy.paint ?? null,
 				serial: copy.serial ?? null,
 				wrap: copy.wrap ?? null,
 			});
@@ -434,6 +433,7 @@ export async function inspectItem(
 			gift: marks?.gift ?? null,
 			id: String(row._id),
 			level: keptLevel(row.level) ?? null,
+			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
 			wrap: marks?.wrap ?? null,
 		} satisfies InventoryRow,

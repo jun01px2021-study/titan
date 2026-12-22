@@ -271,6 +271,15 @@ export type ChestOpenRequest =
 	| { ids: string[] }
 	| { count: number; itemId?: string; skip?: number };
 
+/**
+ * `POST` and `DELETE /api/inventory/items/:id/paint` (#1357): the copy as it
+ * is now (its `paint` set, replaced or gone) and a line for the toast.
+ */
+export interface PaintItemResult {
+	item: InventoryRow;
+	message: string;
+}
+
 export interface SellResult {
 	balance: number;
 	item: ItemDef;

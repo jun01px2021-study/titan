@@ -1,13 +1,15 @@
 // What the inventory list and the inspect view show on one copy besides its
 // definition: its gift origin ("Gifted by <player>", ./item-gifts.ts) and,
 // for a Gift Wrap present (#1351), who wrapped it; and the serial that links
-// it to its history page (#1402). Read side only; wrapping
-// and unwrapping are in ./gift-wrap.ts.
+// it to its history page (#1402); and the paint of a painted name tag or
+// title (#1357). Read side only; wrapping and unwrapping are in
+// ./gift-wrap.ts, painting in ./paint.ts.
 import {
 	GIFT_WRAP_FUNCTION,
 	type ItemWrapView,
 } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
+import type { ItemPaintView } from "@hype/contracts/item-paint";
 import type { mongoose } from "@hype/db";
 
 import type { HistoryViewer } from "./history-players";
@@ -21,9 +23,17 @@ export interface WrapRead {
 	by: Id;
 }
 
+/** `InventoryItem.paint` as read back. */
+export interface PaintRead {
+	at?: Date | string | null;
+	key: string;
+	spec: string;
+}
+
 /** The per-copy fields a mark is read from. */
 export interface MarkRead {
 	origin?: OriginRead | null;
+	paint?: PaintRead | null;
 	serial?: number | null;
 	wrap?: WrapRead | null;
 }
@@ -32,6 +42,8 @@ export interface MarkRead {
 export interface CopyMarks {
 	/** How this copy was given (#1053). */
 	gift?: ItemGiftView | null;
+	/** A Paint Can's colour on a name tag or title (#1357). */
+	paint?: ItemPaintView | null;
 	/** Its history page, `/item/<serial>` (#1402). */
 	serial?: number | null;
 	/** A Gift Wrap present (#1351). */
@@ -70,8 +82,20 @@ export async function wrapViews(
 	);
 }
 
+/** The API view of a copy's paint (null when it is not painted). */
+export const paintView = (
+	paint: PaintRead | null | undefined
+): ItemPaintView | null =>
+	paint?.key && paint.spec
+		? {
+				at: new Date(paint.at ?? 0).toISOString(),
+				key: paint.key,
+				spec: paint.spec,
+			}
+		: null;
+
 /**
- * Gift origin, serial and Gift Wrap of each copy, in order, as `viewer` sees
+ * Gift origin, paint, serial and Gift Wrap of each copy, in order, as `viewer` sees
  * them. A present someone else wrapped has no serial: its history page names
  * the item inside.
  */
@@ -91,6 +115,8 @@ export async function copyMarks(
 		const hidden = wrap !== null && !wrap.self;
 		return {
 			gift: gifts[i] ?? null,
+			// A present hides what is inside, its paint too.
+			paint: hidden ? null : paintView(row.paint),
 			serial: hidden ? null : (row.serial ?? null),
 			wrap,
 		};
@@ -100,6 +126,7 @@ export async function copyMarks(
 /** Only the marks a copy has: the list leaves the others out. */
 export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.gift ? { gift: marks.gift } : {}),
+	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
 	...(marks?.wrap ? { wrap: marks.wrap } : {}),
 });

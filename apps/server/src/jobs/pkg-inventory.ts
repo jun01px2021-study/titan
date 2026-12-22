@@ -9,6 +9,7 @@ import { renameOldTypePrefixes } from "../services/inventory/item-name-prefixes"
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { ensureMusicItems } from "../services/inventory/music-items";
+import { ensurePaintCanItems } from "../services/inventory/paint-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { defineJob, type Job } from "./types";
@@ -62,7 +63,8 @@ export const ensureCardSeriesJob = defineJob({
  * ("Battle Call: X" -> "Battle Cry: X", #846). The meme sound items (#1267)
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
- * given during the festival. The building titles (#1346) are added at once.
+ * given during the festival. The building titles (#1346) and the Paint Cans
+ * (#1357) are added at once.
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -72,7 +74,8 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureMemeSoundItems()) +
 			(await ensureMusicItems()) +
 			(await ensureRedPacketItem()) +
-			(await ensureBuildingTitleItems());
+			(await ensureBuildingTitleItems()) +
+			(await ensurePaintCanItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}

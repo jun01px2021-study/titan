@@ -7,6 +7,7 @@
 // Text search uses escaped regexes only (the legacy SQL was injectable).
 
 import { giftMarkText } from "@hype/contracts/item-origin";
+import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import {
 	InventoryItemModel,
@@ -191,9 +192,11 @@ export async function inventoryDetail(
 			id: String(userId),
 		}),
 	]);
-	// TF2's gift attribute (#1351): "Gifted by <player> · <date>" under the text.
+	// TF2's paint and gift attributes (#1357, #1351) under the text:
+	// "Paint Color: <name>", "Gifted by <player> · <date>".
 	const description = [
 		cleanDescription(item.description),
+		row.paint ? paintLine(row.paint) : "",
 		gift ? giftMarkText(gift) : "",
 	]
 		.filter(Boolean)

@@ -26,8 +26,12 @@ export const PAINT_CAN_TYPE = "Paint Can";
 /** The key of the Custom Paint Can: any colour or gradient. */
 export const CUSTOM_PAINT_KEY = "custom";
 
-/** Item types a Paint Can can be used on. */
-export const PAINTABLE_TYPES = ["Name Tag", "Title"] as const;
+/**
+ * Item types a Paint Can can be used on: the name tag and the title types
+ * ("Player Title", like TITLE_ITEM_TYPE in ./player-titles). Limited and
+ * Signature name tags count too: see isPaintableItemType.
+ */
+export const PAINTABLE_TYPES = ["Name Tag", "Player Title"] as const;
 export type PaintableType = (typeof PAINTABLE_TYPES)[number];
 
 export interface PaintCan {
@@ -196,7 +200,7 @@ export const CUSTOM_PAINT_CAN_NAME = "Custom Paint Can";
 /**
  * Can a Paint Can be used on an item of this stored type? Every name tag type
  * ("Name Tag", "Limited Name Tag", "Signature Name Tag") and the title type
- * ("Player Title", ./player-titles), which players read as PAINTABLE_TYPES.
+ * ("Player Title", ./player-titles): PAINTABLE_TYPES and its variants.
  */
 export const isPaintableItemType = (type: string | null | undefined): boolean =>
 	(type ?? "").includes("Name Tag") || isTitleItemType(type);

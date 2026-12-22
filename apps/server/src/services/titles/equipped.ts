@@ -5,7 +5,9 @@
 //
 // The slot remembers the item definition (like every loadout slot); the
 // player must still own a copy of it. Ended, revoked, sold or traded copies
-// leave the inventory, so they never count.
+// leave the inventory, so they never count. A Paint Can's colour (#1357) on
+// the worn copy replaces the item's own: the worn copy is the player's most
+// recently painted copy of the item, else their first.
 //
 // `equippedTitles` / `equippedTitleOf` read the database. The site's player
 // references are built by synchronous mappers, so every worn title is also
@@ -14,6 +16,11 @@
 // `loadEquippedTitleCache()`. `forgetEquippedTitle` drops a player's entry
 // after a change of their title slot or their active preset (inventory
 // loadout services), so the next read shows it.
+import {
+	type ItemPaint,
+	paintColour,
+	paintGradient,
+} from "@hype/contracts/item-paint";
 import { normalizeQuality, qualityHex } from "@hype/contracts/items";
 import {
 	TITLE_ITEM_TYPE,
@@ -42,12 +49,15 @@ export interface EquippedTitle {
 	/** Colour the game draws, "RRGGBB" (lifted to read on black). */
 	gameColor: string;
 	/**
-	 * Gradient spec (#1343, contracts/title-gradient.ts): the key's preset
-	 * (Titan+, a title of the day) or the item's own spec in `function`.
-	 * Absent on a solid title.
+	 * Gradient spec (#1343, contracts/title-gradient.ts): a gradient paint on
+	 * the worn copy (#1357), the key's preset (Titan+, a title of the day) or
+	 * the item's own spec in `function`. Absent on a solid title.
 	 */
 	gradient?: string;
-	/** The player's copy (first one when they own several). */
+	/**
+	 * The worn copy: the most recently painted one when they own several and
+	 * any is painted, else the first.
+	 */
 	inventoryId: string;
 	/** The store item. */
 	itemId: string;
@@ -88,16 +98,21 @@ export function titleItemColour(item: {
 	return quality ? qualityHex(quality) : FALLBACK_COLOUR;
 }
 
-/** A title item as shown, for the copy `inventoryId`. */
+/**
+ * A title item as shown, for the copy `inventoryId`. That copy's `paint`
+ * (#1357) replaces the item's colour and gradient.
+ */
 export function toEquippedTitle(
 	item: TitleItem,
-	inventoryId: string
+	inventoryId: string,
+	paint: ItemPaint | null = null
 ): EquippedTitle {
-	const color = titleItemColour(item);
-	const gradient = titleGradientOf({
-		gradient: item.function,
-		key: item.titleKey,
-	});
+	const painted = paint ? paintColour(paint) : "";
+	const color = painted || titleItemColour(item);
+	const gradient =
+		paint && painted
+			? paintGradient(paint)
+			: titleGradientOf({ gradient: item.function, key: item.titleKey });
 	return {
 		color,
 		gameColor: liftForGame(color) ?? color,
@@ -158,6 +173,20 @@ async function wornItemIds(slots: SlotRow[]): Promise<Map<string, string>> {
 	return worn;
 }
 
+/** A copy of a worn title, with its paint (#1357). */
+interface CopyRow {
+	_id: ObjectId;
+	itemId: ObjectId;
+	paint?: { at?: Date | null; key: string; spec: string } | null;
+	userId: ObjectId;
+}
+
+/** When the copy was painted, ms (-1 when it is not painted). */
+const paintedAt = (copy: CopyRow): number =>
+	copy.paint?.key && copy.paint.spec
+		? new Date(copy.paint.at ?? 0).getTime()
+		: -1;
+
 /** The worn titles of the slot rows `slots`, by user id. */
 async function resolveWorn(
 	slots: SlotRow[]
@@ -180,25 +209,30 @@ async function resolveWorn(
 				quantity: { $ne: 0 },
 				userId: { $in: toObjectIds([...worn.keys()]) },
 			},
-			{ itemId: 1, userId: 1 },
+			{ itemId: 1, paint: 1, userId: 1 },
 			OUTSIDE_TX
 		)
 			.sort({ _id: 1 })
-			.lean<{ _id: ObjectId; itemId: ObjectId; userId: ObjectId }[]>(),
+			.lean<CopyRow[]>(),
 	]);
 	const itemById = new Map(items.map((item) => [String(item._id), item]));
-	const firstCopy = new Map<string, string>();
+	const wornCopy = new Map<string, CopyRow>();
 	for (const copy of copies) {
 		const key = `${String(copy.userId)}:${String(copy.itemId)}`;
-		if (!firstCopy.has(key)) {
-			firstCopy.set(key, String(copy._id));
+		const kept = wornCopy.get(key);
+		if (!kept || paintedAt(copy) > paintedAt(kept)) {
+			wornCopy.set(key, copy);
 		}
 	}
 	for (const [userId, itemId] of worn) {
 		const item = itemById.get(itemId);
-		const inventoryId = firstCopy.get(`${userId}:${itemId}`);
-		if (item && inventoryId) {
-			result.set(userId, toEquippedTitle(item, inventoryId));
+		const copy = wornCopy.get(`${userId}:${itemId}`);
+		if (item && copy) {
+			const paint =
+				copy.paint?.key && copy.paint.spec
+					? { key: copy.paint.key, spec: copy.paint.spec }
+					: null;
+			result.set(userId, toEquippedTitle(item, String(copy._id), paint));
 		}
 	}
 	return result;
