@@ -1,12 +1,11 @@
 // Legacy profile Activity Score: weighted counts of feed and forum activity.
 import {
-	CommentLikeModel,
-	CommentModel,
 	DELETED,
 	type mongoose,
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
+	ReplyModel,
 } from "@hype/db";
 
 import { forumActivityCounts } from "./profile-extras";
@@ -50,21 +49,20 @@ export async function activityCounts(
 		commentsReceived,
 		subscribedIds,
 		likedIds,
-		commentLikedIds,
 	] = await Promise.all([
 		PostModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
-		CommentModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
+		ReplyModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
 		PostModel.aggregate<{ n: number }>([
 			{ $match: { authorId: userId, deleted: DELETED.visible } },
 			{ $group: { _id: null, n: { $sum: "$likeCount" } } },
 		]),
-		CommentModel.aggregate<{ n: number }>([
+		ReplyModel.aggregate<{ n: number }>([
 			{ $match: { authorId: userId, deleted: DELETED.visible } },
 			{ $group: { _id: null, n: { $sum: "$likeCount" } } },
 		]),
 		PostSubscriptionModel.find({ userId }).distinct("postId"),
+		// Posts and replies both (#1416).
 		PostLikeModel.find({ userId }).distinct("postId"),
-		CommentLikeModel.find({ userId }).distinct("commentId"),
 	]);
 	const [subscribed, postLiked, commentLiked] = await Promise.all([
 		PostModel.countDocuments({
@@ -75,8 +73,8 @@ export async function activityCounts(
 			_id: { $in: likedIds },
 			deleted: DELETED.visible,
 		}),
-		CommentModel.countDocuments({
-			_id: { $in: commentLikedIds },
+		ReplyModel.countDocuments({
+			_id: { $in: likedIds },
 			deleted: DELETED.visible,
 		}),
 	]);

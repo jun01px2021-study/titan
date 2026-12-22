@@ -2,12 +2,12 @@
 // forum_comment/thread.php). Each one opens a support ticket plus an index row.
 import type { ContentReportType } from "@hype/contracts/support";
 import {
-	CommentModel,
 	ForumCommentModel,
 	ForumThreadModel,
 	PlayerContractModel,
 	PostModel,
 	ProfileCommentModel,
+	ReplyModel,
 	SupportReportModel,
 	SupportTicketModel,
 	TICKET_STATUS,
@@ -164,7 +164,11 @@ const CONTENT_TARGETS: Record<
 		label: "Comment",
 		link: (_id, doc) => `${SITE_URL}/activity/${String(doc?.postId ?? "")}`,
 		linkText: "Link to Post",
-		find: (f) => CommentModel.findOne(f).lean<TargetDoc>(),
+		// A comment's old number is `legacyCommentId` among the posts (#1416).
+		find: ({ legacyId, ...f }) =>
+			ReplyModel.findOne(
+				legacyId === undefined ? f : { ...f, legacyCommentId: legacyId }
+			).lean<TargetDoc>(),
 		subject: (id) => `Comment #${id}`,
 	},
 	forum_comment: {

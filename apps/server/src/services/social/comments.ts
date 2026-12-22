@@ -3,13 +3,13 @@
 
 import { COMMENT_MAX_LENGTH } from "@hype/contracts/social";
 import {
-	CommentLikeModel,
-	CommentModel,
 	DELETED,
 	mongoose,
 	PendingReplyModel,
+	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
+	ReplyModel,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -20,9 +20,8 @@ import {
 	guildPostAudience,
 	inAudience,
 } from "../guilds/post-access";
-import { withFolds } from "../support/reported-comments";
 import { announceReply } from "./announce";
-import { assertNotBlocked, blockedIdsOf, notByBlocked } from "./block-checks";
+import { assertNotBlocked } from "./block-checks";
 import {
 	type CommentLean,
 	type FeedComment,
@@ -38,7 +37,6 @@ import {
 	socialForbidden,
 	socialNotFound,
 } from "./errors";
-import { followeeIds } from "./follows";
 import { isObjectIdString } from "./ids";
 import { notify, notifyMentions, snippet } from "./notify";
 import {
@@ -55,7 +53,9 @@ import {
 	logStaffDelete,
 	removalXp,
 } from "./removal";
-import { checkReply, replyRulesOf } from "./reply-rules";
+import { notifyAnswered } from "./reply-notice";
+import { checkReply } from "./reply-rules";
+import { findReplyTarget, placeOf, type ReplyTarget } from "./reply-target";
 import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -67,24 +67,16 @@ export const MAX_SUBSCRIBER_FANOUT = 500;
 
 /* -------------------------------- comments -------------------------------- */
 
-/**
- * The top-level comment a reply goes under: the one replied to, or, for a
- * reply to a reply, that one's own top-level comment (threads stay one
- * level deep, like Instagram's). It must be a visible comment on the post.
- */
-async function replyRoot(
+type VisiblePost = Awaited<ReturnType<typeof getVisiblePost>>;
+
+/** The comment a player answers: visible, and neither blocked the other. */
+async function targetOf(
 	postId: ObjectIdT,
 	replyTo: string,
 	viewerId: string
-): Promise<ObjectIdT> {
+): Promise<ReplyTarget> {
 	const target = validId(replyTo)
-		? await CommentModel.findOne({
-				_id: replyTo,
-				deleted: DELETED.visible,
-				postId,
-			})
-				.select("authorId replyToId")
-				.lean()
+		? await findReplyTarget(postId, [new ObjectId(replyTo)])
 		: null;
 	if (!target) {
 		throw socialNotFound("The comment you replied to is gone");
@@ -92,76 +84,7 @@ async function replyRoot(
 	if (String(target.authorId) !== viewerId) {
 		await assertNotBlocked(viewerId, target.authorId);
 	}
-	return target.replyToId ?? target._id;
-}
-
-type VisiblePost = Awaited<ReturnType<typeof getVisiblePost>>;
-
-/**
- * Comments the viewer reported come folded (#201); those by players the
- * viewer blocked are left out (#216).
- */
-const visibleComments = async (post: VisiblePost, viewer: Viewer | null) =>
-	withFolds(
-		"comment",
-		await serializeComments(
-			await CommentModel.find({
-				deleted: DELETED.visible,
-				postId: post._id,
-				...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
-			})
-				.sort("createdAt _id")
-				.limit(500)
-				.lean(),
-			viewer
-		),
-		viewer?.id ?? null
-	);
-
-/** Held replies the viewer may see: all for the post's author, else their own. */
-async function heldRepliesOf(post: VisiblePost, viewer: Viewer | null) {
-	if (!viewer) {
-		return [];
-	}
-	const own = String(post.authorId) === viewer.id;
-	const held = await PendingReplyModel.find({
-		postId: post._id,
-		...(own ? {} : { authorId: new ObjectId(viewer.id) }),
-	})
-		.sort("createdAt _id")
-		.limit(200)
-		.lean<HeldReply[]>();
-	return serializeHeld(held, viewer);
-}
-
-/** load_comments.php: visible comments, oldest first. */
-export async function listComments(postId: string, viewer: Viewer | null) {
-	return visibleComments(await getVisiblePost(postId, viewer), viewer);
-}
-
-/**
- * GET /posts/:id/comments: the comments, then the replies held for approval
- * that the viewer may see, and what the viewer may do there (#788).
- */
-export async function listCommentsPage(postId: string, viewer: Viewer | null) {
-	const post = await getVisiblePost(postId, viewer);
-	const [items, held, access, followed] = await Promise.all([
-		visibleComments(post, viewer),
-		heldRepliesOf(post, viewer),
-		guildPostAccess(post, viewer),
-		viewer ? followeeIds(new ObjectId(viewer.id)) : [],
-	]);
-	const writers = new Set(items.map((c) => c.author.id));
-	return {
-		/** Writers here the viewer follows: the Following filter (#790). */
-		following: followed.map(String).filter((id) => writers.has(id)),
-		items: [...items, ...held],
-		rules: await replyRulesOf(
-			post,
-			viewer?.id ?? null,
-			Boolean(viewer) && access === "write"
-		),
-	};
+	return target;
 }
 
 export interface AddCommentResult {
@@ -174,7 +97,7 @@ export async function addComment(
 	viewer: Viewer & { steamId: string },
 	postId: string,
 	rawContent: string,
-	/** The comment this one answers (see replyRoot). */
+	/** The comment or reply this one answers (#1416). */
 	replyTo?: string
 ): Promise<AddCommentResult> {
 	const content = cleanText(rawContent, COMMENT_MAX_LENGTH);
@@ -184,17 +107,17 @@ export async function addComment(
 	const post = await getVisiblePost(postId, viewer, "write");
 	// The post's reply setting (#788): refused, or held for its author.
 	const { awaitsApproval } = await checkReply(post, viewer.id);
-	const replyToId = replyTo
-		? await replyRoot(post._id, replyTo, viewer.id)
-		: undefined;
+	const target = replyTo
+		? await targetOf(post._id, replyTo, viewer.id)
+		: null;
 	if (awaitsApproval) {
 		return {
-			comment: await holdReply(viewer, post, content, replyToId),
+			comment: await holdReply(viewer, post, content, target),
 			reward: null,
 		};
 	}
 	const { comment, reward } = await publishComment(viewer, post, content, {
-		replyToId,
+		target,
 	});
 	const [serialized] = await serializeComments([comment], viewer);
 	if (!serialized) {
@@ -208,7 +131,7 @@ async function holdReply(
 	viewer: Viewer & { steamId: string },
 	post: VisiblePost,
 	content: string,
-	replyToId: ObjectIdT | undefined
+	target: ReplyTarget | null
 ): Promise<FeedComment> {
 	const [held] = await PendingReplyModel.create([
 		{
@@ -216,7 +139,7 @@ async function holdReply(
 			authorSteamId: viewer.steamId,
 			message: content,
 			postId: post._id,
-			...(replyToId ? { replyToId } : {}),
+			...placeOf(target),
 		},
 	]);
 	if (!held) {
@@ -253,14 +176,14 @@ export async function publishComment(
 	writer: Viewer & { steamId: string },
 	post: VisiblePost,
 	content: string,
-	at: { createdAt?: Date; replyToId?: ObjectIdT } = {}
+	at: { createdAt?: Date; target?: ReplyTarget | null } = {}
 ): Promise<{ comment: CommentLean; reward: DailyReward | null }> {
 	const postId = String(post._id);
 	const viewer = writer;
-	const { replyToId } = at;
+	const target = at.target ?? null;
 	const authorId = new ObjectId(viewer.id);
 	const comment = await withTransaction(async (session) => {
-		const [created] = await CommentModel.create(
+		const [created] = await ReplyModel.create(
 			[
 				{
 					authorId,
@@ -268,7 +191,7 @@ export async function publishComment(
 					message: content,
 					postId: post._id,
 					...(at.createdAt ? { createdAt: at.createdAt } : {}),
-					...(replyToId ? { replyToId } : {}),
+					...placeOf(target),
 				},
 			],
 			{ session }
@@ -281,6 +204,13 @@ export async function publishComment(
 			{ $inc: { commentCount: 1 } },
 			{ session }
 		);
+		if (target) {
+			await ReplyModel.updateOne(
+				{ _id: target.inReplyToId },
+				{ $inc: { commentCount: 1 } },
+				{ session }
+			);
+		}
 		return created;
 	});
 	// A guild-only post stays in the guild: no daily task, no Discord line, and
@@ -296,14 +226,24 @@ export async function publishComment(
 		});
 	}
 	// Subscribers (excluding the commenter) get "New Comment"; then
-	// auto-subscribe. A subscriber the comment mentions gets the mention alone.
+	// auto-subscribe. A subscriber the comment mentions gets the mention alone,
+	// and the player it answers gets "New Reply" alone (#1416).
 	const mentioned = await mentionedUserIds(content);
+	const answered = await notifyAnswered({
+		audience,
+		commentId: comment._id,
+		content,
+		mentioned,
+		postId,
+		target,
+		writer,
+	});
 	const subscribers = await PostSubscriptionModel.find({
 		postId: post._id,
 		userId: {
 			$ne: authorId,
 			...(audience ? { $in: audience } : {}),
-			...(mentioned.length > 0 ? { $nin: mentioned } : {}),
+			$nin: [...mentioned, ...answered],
 		},
 	})
 		.select("userId")
@@ -327,7 +267,7 @@ export async function publishComment(
 		authorId,
 		authorName: viewer.name,
 		commentId: comment._id,
-		context: replyToId ? "reply" : "comment",
+		context: target ? "reply" : "comment",
 		postId,
 		text: content,
 	});
@@ -337,10 +277,10 @@ export async function publishComment(
 /** Visible comment, or null. */
 const findComment = async (commentId: string) =>
 	validId(commentId)
-		? await CommentModel.findOne({
+		? await ReplyModel.findOne({
 				_id: commentId,
 				deleted: DELETED.visible,
-			}).lean()
+			}).lean<CommentLean & { authorSteamId?: string | null }>()
 		: null;
 
 /** What a comment's post says about who may read it (empty: the row is gone). */
@@ -375,7 +315,7 @@ export async function deleteComment(
 	}
 	const state = isOwner && !asStaff ? DELETED.author : DELETED.admin;
 	const removed = await withTransaction(async (session) => {
-		const res = await CommentModel.updateOne(
+		const res = await ReplyModel.updateOne(
 			{ _id: comment._id, deleted: DELETED.visible },
 			{ $set: deletedFields(viewer, state, options) },
 			{ session }
@@ -388,6 +328,13 @@ export async function deleteComment(
 			{ $inc: { commentCount: -1 } },
 			{ session }
 		);
+		if (comment.inReplyToId) {
+			await ReplyModel.updateOne(
+				{ _id: comment.inReplyToId, commentCount: { $gt: 0 } },
+				{ $inc: { commentCount: -1 } },
+				{ session }
+			);
+		}
 		if (state === DELETED.admin) {
 			await logStaffDelete(
 				viewer,
@@ -422,31 +369,31 @@ export async function setCommentLike(
 	const userId = new ObjectId(viewer.id);
 	const { changed, likeCount } = await retryOnDuplicate(() =>
 		withTransaction(async (session) => {
-			const existing = await CommentLikeModel.findOne({
-				commentId: comment._id,
+			const existing = await PostLikeModel.findOne({
+				postId: comment._id,
 				userId,
 			})
 				.session(session)
 				.lean();
 			if (liked === Boolean(existing)) {
-				const current = await CommentModel.findById(comment._id)
+				const current = await ReplyModel.findById(comment._id)
 					.session(session)
 					.select("likeCount")
 					.lean();
 				return { changed: false, likeCount: current?.likeCount ?? 0 };
 			}
 			if (liked) {
-				await CommentLikeModel.create(
-					[{ commentId: comment._id, steamId: viewer.steamId, userId }],
+				await PostLikeModel.create(
+					[{ postId: comment._id, steamId: viewer.steamId, userId }],
 					{ session }
 				);
 			} else {
-				await CommentLikeModel.deleteOne({
-					commentId: comment._id,
+				await PostLikeModel.deleteOne({
+					postId: comment._id,
 					userId,
 				}).session(session);
 			}
-			const updated = await CommentModel.findOneAndUpdate(
+			const updated = await ReplyModel.findOneAndUpdate(
 				{ _id: comment._id },
 				{ $inc: { likeCount: liked ? 1 : -1 } },
 				{ returnDocument: "after", session }

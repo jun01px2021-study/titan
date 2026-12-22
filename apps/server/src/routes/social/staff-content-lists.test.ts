@@ -25,7 +25,7 @@ import {
 } from "../../testing/staff-content-harness";
 
 const {
-	CommentModel,
+	ReplyModel,
 	DELETED,
 	PostModel,
 	ProfileCommentModel,
@@ -313,7 +313,7 @@ describe("GET /content: filters, search and counts", () => {
 		const dave = await makeUser();
 		const recent = await makeComment(dave, alice, "is this a.b+c (really)?");
 		const old = await makeComment(dave, alice, "old a.b+c (really) comment");
-		await CommentModel.updateOne(
+		await ReplyModel.updateOne(
 			{ _id: old.id },
 			{ $set: { createdAt: new Date(Date.now() - 200 * 86_400_000) } }
 		);

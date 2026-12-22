@@ -4,10 +4,10 @@
 // Guestbook (services/social/wall).
 import type { CommentFold } from "@hype/contracts/support";
 import {
-	CommentModel,
 	DELETED,
 	mongoose,
 	PostModel,
+	ReplyModel,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
@@ -98,7 +98,7 @@ export async function listProfileReplies(
 	let more = true;
 	for (let round = 0; round < MAX_ROUNDS && more; round += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: each batch starts where the last one ended
-		const batch = await CommentModel.find({
+		const batch = await ReplyModel.find({
 			authorId: author,
 			deleted: DELETED.visible,
 			...cursorFilter(from, "createdAt", -1),

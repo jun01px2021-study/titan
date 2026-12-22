@@ -9,16 +9,17 @@ import type {
 	EditVersion,
 } from "@hype/contracts/revisions";
 import {
-	CommentModel,
 	ForumCommentModel,
 	ForumThreadModel,
 	type mongoose,
 	PostModel,
+	ReplyModel,
 	RevisionModel,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { guildPostAccess } from "../guilds/post-access";
 import { loadAuthors } from "./authors";
+import type { CommentLean } from "./comment-serialize";
 import { contentText } from "./content-text";
 import { socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
@@ -111,10 +112,10 @@ async function loadItem(
 	if (type === "post" || type === "comment") {
 		const comment =
 			type === "comment"
-				? await CommentModel.findById(
+				? await ReplyModel.findById(
 						id,
-						"authorId createdAt deleted legacyId legacyTextFixedAt message postId"
-					).lean()
+						"authorId createdAt deleted legacyCommentId legacyTextFixedAt message postId"
+					).lean<CommentLean & { deleted?: number }>()
 				: null;
 		const post = await readablePost(comment ? comment.postId : id, viewer);
 		const row = type === "comment" ? comment : post;

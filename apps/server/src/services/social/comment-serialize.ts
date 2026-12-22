@@ -1,11 +1,6 @@
 // How comments reach the client: author, marks, likes and rendered text.
 // Held replies (#788) use the same shape, flagged awaitingApproval.
-import {
-	CommentLikeModel,
-	mongoose,
-	PostModel,
-	WITH_GUILD_ONLY,
-} from "@hype/db";
+import { mongoose, PostLikeModel, PostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
@@ -31,11 +26,15 @@ export interface FeedComment {
 	/** The viewer wrote it and may change its text (#908). */
 	canEdit: boolean;
 	canReport: boolean;
+	/** The visible replies right below it (#1416). */
+	commentCount: number;
 	createdAt: string;
 	/** Edited since it was posted: when, with a history to open (#908). */
 	editedAt: string | null;
 	html: string;
 	id: string;
+	/** What it answers, at any depth; null: the post itself (#1416). */
+	inReplyTo: string | null;
 	likeCount: number;
 	liked: boolean;
 	/** The post's author liked this comment (never set on their own comments). */
@@ -49,10 +48,12 @@ export interface FeedComment {
 export interface CommentLean {
 	_id: ObjectIdT;
 	authorId: ObjectIdT;
+	commentCount?: number;
 	createdAt: Date;
 	editedAt?: Date | null;
+	inReplyToId?: ObjectIdT | null;
 	/** Imported from the legacy site (its text may still be raw). */
-	legacyId?: unknown;
+	legacyCommentId?: unknown;
 	legacyTextFixedAt?: Date | null;
 	likeCount?: number;
 	message?: string;
@@ -79,16 +80,16 @@ async function postAuthorMarks(comments: CommentLean[]) {
 	}
 	const likes =
 		authorOf.size > 0
-			? await CommentLikeModel.find({
-					commentId: { $in: comments.map((c) => c._id) },
+			? await PostLikeModel.find({
+					postId: { $in: comments.map((c) => c._id) },
 					userId: {
 						$in: [...new Set(authorOf.values())].map((id) => new ObjectId(id)),
 					},
 				})
-					.select("commentId userId")
+					.select("postId userId")
 					.lean()
 			: [];
-	const liked = new Set(likes.map((l) => `${l.commentId}:${l.userId}`));
+	const liked = new Set(likes.map((l) => `${l.postId}:${l.userId}`));
 	return (c: CommentLean) => {
 		const postAuthor = authorOf.get(String(c.postId));
 		const byPostAuthor =
@@ -103,6 +104,8 @@ async function postAuthorMarks(comments: CommentLean[]) {
 	};
 }
 
+const idOrNull = (id: ObjectIdT | null | undefined) => (id ? String(id) : null);
+
 export async function serializeComments(
 	comments: CommentLean[],
 	viewer: Viewer | null
@@ -115,16 +118,16 @@ export async function serializeComments(
 		loadAuthors(comments.map((c) => c.authorId)),
 		postAuthorMarks(comments),
 		viewerId
-			? CommentLikeModel.find({
-					commentId: { $in: comments.map((c) => c._id) },
+			? PostLikeModel.find({
+					postId: { $in: comments.map((c) => c._id) },
 					userId: viewerId,
 				})
-					.select("commentId")
+					.select("postId")
 					.lean()
 			: Promise.resolve([]),
 		loadContentRenderContext(comments),
 	]);
-	const likedSet = new Set(liked.map((l) => String(l.commentId)));
+	const likedSet = new Set(liked.map((l) => String(l.postId)));
 	const moderator = isModerator(viewer);
 	return comments.map((c) => {
 		const authorId = String(c.authorId);
@@ -135,15 +138,17 @@ export async function serializeComments(
 			canDelete: isOwner || moderator,
 			canEdit: isOwner,
 			canReport: Boolean(viewer) && !isOwner,
+			commentCount: c.commentCount ?? 0,
 			createdAt: createdIsoOf(c),
 			editedAt: c.editedAt ? c.editedAt.toISOString() : null,
 			html: renderContentHtml(c, text),
 			id: String(c._id),
+			inReplyTo: idOrNull(c.inReplyToId ?? c.replyToId),
 			likeCount: c.likeCount ?? 0,
 			liked: likedSet.has(String(c._id)),
 			message: contentText(c),
 			postId: String(c.postId),
-			replyTo: c.replyToId ? String(c.replyToId) : null,
+			replyTo: idOrNull(c.replyToId),
 		};
 	});
 }
@@ -154,6 +159,7 @@ export interface HeldReply {
 	authorId: ObjectIdT;
 	authorSteamId?: string | null;
 	createdAt: Date;
+	inReplyToId?: ObjectIdT | null;
 	message: string;
 	postId: ObjectIdT;
 	replyToId?: ObjectIdT | null;

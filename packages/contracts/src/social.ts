@@ -65,15 +65,34 @@ export const postOptionsResponseSchema = z.object({
 });
 export type PostOptionsResponse = z.infer<typeof postOptionsResponseSchema>;
 
+/** A comment or reply as the API sends it. */
+const commentRowSchema = z.looseObject({
+	createdAt: z.string(),
+	html: z.string(),
+	id: z.string(),
+	message: z.string(),
+	postId: z.string(),
+});
+
+/**
+ * GET /api/social/comments/:id (#1416): one comment as its own page shows it,
+ * with the post it is under, what it answers (from the top-level comment
+ * down; without `comment` when that one was removed) and every reply below it.
+ */
+export const replyThreadResponseSchema = z.object({
+	ancestors: z.array(
+		z.object({ comment: commentRowSchema.optional(), id: z.string() })
+	),
+	comment: commentRowSchema,
+	following: z.array(z.string()),
+	post: z.looseObject({ createdAt: z.string(), id: z.string() }),
+	replies: z.array(commentRowSchema),
+	rules: z.looseObject({ canReply: z.boolean() }),
+});
+
 /** POST /api/social/pending-replies/:id/approve: the comment it became. */
 export const approvedReplySchema = z.object({
-	comment: z.looseObject({
-		createdAt: z.string(),
-		html: z.string(),
-		id: z.string(),
-		message: z.string(),
-		postId: z.string(),
-	}),
+	comment: commentRowSchema,
 });
 
 /** DELETE /api/social/pending-replies/:id: declined or taken back. */

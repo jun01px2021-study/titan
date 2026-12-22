@@ -27,7 +27,7 @@ import {
 
 const {
 	BlogPostModel,
-	CommentModel,
+	ReplyModel,
 	mongoose,
 	PatchModel,
 	PostModel,
@@ -69,7 +69,7 @@ beforeAll(async () => {
 beforeEach(async () => {
 	await Promise.all([
 		BlogPostModel.deleteMany({}),
-		CommentModel.deleteMany({}),
+		ReplyModel.deleteMany({}),
 		PatchModel.deleteMany({}),
 		PostModel.deleteMany({}),
 		ServerLogModel.deleteMany({}),
@@ -89,7 +89,7 @@ beforeEach(async () => {
 	});
 	feedPostId = String(post._id);
 	await PatchModel.updateOne({ _id: patch._id }, { feedPostId: post._id });
-	await CommentModel.create({
+	await ReplyModel.create({
 		authorId: player.id,
 		message: "Great patch",
 		postId: post._id,

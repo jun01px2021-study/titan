@@ -31,6 +31,20 @@ const hiddenBy = (options: ReadOptions): Record<string, unknown>[] => [
 	...(options.withReplies === true ? [] : [NOT_A_REPLY]),
 ];
 
+/** Puts the clauses in front of a pipeline's own stages. */
+function matchFirst(
+	pipeline: Aggregate<unknown>,
+	clauses: Record<string, unknown>[]
+): void {
+	if (clauses.length === 0) {
+		return;
+	}
+	const stages = pipeline.pipeline();
+	// After a leading $match: a $text match has to stay the first stage.
+	const at = stages[0] && "$match" in stages[0] ? 1 : 0;
+	stages.splice(at, 0, { $match: Object.assign({}, ...clauses) });
+}
+
 function hideRows(this: Query<unknown, unknown>) {
 	const hidden = hiddenBy(this.getOptions() as ReadOptions);
 	if (hidden.length > 0) {
@@ -51,13 +65,26 @@ export function hideGuildOnlyAndReplies(schema: Schema): void {
 		schema.pre(op, hideRows);
 	}
 	schema.pre("aggregate", function hideAggregateRows(this: Aggregate<unknown>) {
-		const hidden = hiddenBy(this.options as ReadOptions);
-		if (hidden.length === 0) {
-			return;
-		}
-		const stages = this.pipeline();
-		// After a leading $match: a $text match has to stay the first stage.
-		const at = stages[0] && "$match" in stages[0] ? 1 : 0;
-		stages.splice(at, 0, { $match: Object.assign({}, ...hidden) });
+		matchFirst(this, hiddenBy(this.options as ReadOptions));
+	});
+}
+
+/** The rows of `social_posts` that are replies. */
+const A_REPLY = { postId: { $ne: null } };
+
+function keepReplies(this: Query<unknown, unknown>) {
+	this.and([A_REPLY]);
+}
+
+/**
+ * The other half (#1416): every read of the model sees replies and never a
+ * feed post. Whether a player may read a reply is up to its post.
+ */
+export function onlyReplies(schema: Schema): void {
+	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
+		schema.pre(op, keepReplies);
+	}
+	schema.pre("aggregate", function keepReplyRows(this: Aggregate<unknown>) {
+		matchFirst(this, [A_REPLY]);
 	});
 }

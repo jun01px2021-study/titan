@@ -104624,6 +104624,130 @@
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
+			"get": {
+				"operationId": "get_api_social_comments_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ancestors": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"comment": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"html": {"type":"string"},
+															"id": {"type":"string"},
+															"message": {"type":"string"},
+															"postId": {"type":"string"}
+														},
+														"required": ["createdAt","html","id","message","postId"],
+														"additionalProperties": {}
+													},
+													"id": {"type":"string"}
+												},
+												"required": ["id"],
+												"additionalProperties": false
+											}
+										},
+										"comment": {
+											"type": "object",
+											"properties": {
+												"createdAt": {"type":"string"},
+												"html": {"type":"string"},
+												"id": {"type":"string"},
+												"message": {"type":"string"},
+												"postId": {"type":"string"}
+											},
+											"required": ["createdAt","html","id","message","postId"],
+											"additionalProperties": {}
+										},
+										"following": {"type":"array","items":{"type":"string"}},
+										"post": {
+											"type": "object",
+											"properties": {"createdAt":{"type":"string"},"id":{"type":"string"}},
+											"required": ["createdAt","id"],
+											"additionalProperties": {}
+										},
+										"replies": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"html": {"type":"string"},
+													"id": {"type":"string"},
+													"message": {"type":"string"},
+													"postId": {"type":"string"}
+												},
+												"required": ["createdAt","html","id","message","postId"],
+												"additionalProperties": {}
+											}
+										},
+										"rules": {
+											"type": "object",
+											"properties": {"canReply":{"type":"boolean"}},
+											"required": ["canReply"],
+											"additionalProperties": {}
+										}
+									},
+									"required": ["ancestors","comment","following","post","replies","rules"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "One comment with its post, what it answers and its replies",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				]
+			},
 			"patch": {
 				"operationId": "patch_api_social_comments_id",
 				"responses": {

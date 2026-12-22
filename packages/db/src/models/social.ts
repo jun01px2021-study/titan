@@ -14,7 +14,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
-import { hideGuildOnlyAndReplies } from "./social-post-visibility";
+import { hideGuildOnlyAndReplies, onlyReplies } from "./social-post-visibility";
 
 const { ObjectId, Mixed } = Schema.Types;
 
@@ -198,9 +198,19 @@ postSchema.index(
 	{ partialFilterExpression: { guildId: { $exists: true } } }
 );
 
+const replySchema = postSchema.clone();
+replySchema.path("authorId").required(true);
+replySchema.path("postId").required(true);
+onlyReplies(replySchema);
 hideGuildOnlyAndReplies(postSchema);
 
 export const PostModel = defineModel("Post", postSchema);
+/**
+ * The replies among the posts (#1416): the comments under a feed post and the
+ * replies to them, at any depth. Same collection and fields as PostModel, so
+ * a reply's likes are post likes and its `commentCount` its direct replies.
+ */
+export const ReplyModel = defineModel("Reply", replySchema);
 export type Post = InferSchemaType<typeof postSchema>;
 
 /* -------------------------------------------------------------------------- */

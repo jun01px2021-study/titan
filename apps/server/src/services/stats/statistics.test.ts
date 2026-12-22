@@ -6,7 +6,6 @@ import { describe, expect, test } from "bun:test";
 import type { SeriesPoint } from "@hype/contracts/stats";
 import {
 	CasinoCounterModel,
-	CommentModel,
 	CouponClaimModel,
 	DonationModel,
 	EmoteModel,
@@ -19,6 +18,7 @@ import {
 	InventoryItemModel,
 	PostLikeModel,
 	PostModel,
+	ReplyModel,
 	ServerConnectModel,
 	ServerDisconnectModel,
 	ServerPlaytimeModel,
@@ -142,7 +142,7 @@ describe("statistics overview", () => {
 			{ authorId: user, deleted: 1 },
 			{ authorId: user, deleted: 2 },
 		]);
-		await seed(CommentModel, [
+		await seed(ReplyModel, [
 			{ authorId: user, deleted: 0, postId: post },
 			{ authorId: user, deleted: 2, postId: post },
 		]);

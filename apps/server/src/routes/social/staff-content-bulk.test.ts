@@ -32,7 +32,7 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const { CommentModel, PostModel, ProfileCommentModel, RateLimitModel } = db;
+const { ReplyModel, PostModel, ProfileCommentModel, RateLimitModel } = db;
 
 const BULK = `${SOCIAL_STAFF}/content/bulk`;
 const SPAM_RE = /bulk spam wave/;
@@ -148,7 +148,7 @@ describe("remove and restore", () => {
 			});
 			expect(again.skipped).toEqual([{ id, why: "already removed" }]);
 		}
-		expect((await CommentModel.findById(comment).lean())?.deleted).toBe(2);
+		expect((await ReplyModel.findById(comment).lean())?.deleted).toBe(2);
 		expect((await ProfileCommentModel.findById(wall).lean())?.deleted).toBe(2);
 	});
 

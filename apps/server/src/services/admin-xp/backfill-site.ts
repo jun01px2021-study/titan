@@ -12,13 +12,13 @@
 // their `deletedById`; removals that were restored since are only in the
 // staff log (removed, then restored), so they pay and are taken back there.
 import {
-	CommentModel,
 	ForumCommentModel,
 	ForumThreadModel,
 	GallerySubmissionModel,
 	mongoose,
 	PostModel,
 	ProfileCommentModel,
+	ReplyModel,
 	ServerLogModel,
 	SupportReplyModel,
 	SupportTicketModel,
@@ -291,7 +291,8 @@ const REMOVED_CONTENT: readonly {
 		steamField: "authorSteamId",
 	},
 	{
-		collection: () => CommentModel.collection,
+		collection: () => ReplyModel.collection,
+		filter: { postId: { $ne: null } },
 		kind: "comment",
 		steamField: "authorSteamId",
 	},

@@ -13,6 +13,7 @@ import {
 	postOptionsBodySchema,
 	postOptionsResponseSchema,
 	replyOptionsSchema,
+	replyThreadResponseSchema,
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
 import { PostModel, WITH_GUILD_ONLY } from "@hype/db";
@@ -34,9 +35,12 @@ import { renderMarkdownWithTokens } from "../../services/core/format";
 import { guildPostAccess } from "../../services/guilds/post-access";
 import { newsHighlights } from "../../services/social/blog";
 import {
+	listCommentsPage,
+	readReplyThread,
+} from "../../services/social/comment-list";
+import {
 	addComment,
 	deleteComment,
-	listCommentsPage,
 	setCommentLike,
 } from "../../services/social/comments";
 import {
@@ -346,6 +350,19 @@ export const feedRoutes = new Hono<AppEnv>()
 				201
 			);
 		}
+	)
+	/** GET /comments/:id: the comment, its post, what it answers and its replies (#1416). */
+	.get(
+		"/comments/:id",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: replyThreadResponseSchema,
+			summary: "One comment with its post, what it answers and its replies",
+			tags: ["social"],
+		}),
+		validate("param", idParam),
+		async (c) =>
+			c.json(await readReplyThread(c.req.valid("param").id, viewerOf(c)))
 	)
 	/** DELETE /comments/:id (delete_comment.php; + moderator removal). */
 	.delete(

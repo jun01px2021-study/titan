@@ -3,11 +3,11 @@
 // staff only.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
-	CommentModel,
 	ForumCommentModel,
 	ForumThreadModel,
 	mongoose,
 	PostModel,
+	ReplyModel,
 	RevisionModel,
 	ServerLogModel,
 } from "@hype/db";
@@ -104,7 +104,7 @@ describe("comment history", () => {
 		const other = await viewer("ce-other", "admin");
 		const { postId } = await createPost(author, "a post");
 		const { comment } = await addComment(author, postId, "old text");
-		await age(CommentModel, comment.id);
+		await age(ReplyModel, comment.id);
 		await expect(
 			editComment(other, comment.id, "not yours")
 		).rejects.toMatchObject({ status: 403 });

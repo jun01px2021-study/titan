@@ -2,8 +2,6 @@
 // threads, with the weighted social score. Reads the social and forum models.
 import type { ActivityLeaderboard, ActivityRow } from "@hype/contracts/stats";
 import {
-	CommentLikeModel,
-	CommentModel,
 	ForumCommentLikeModel,
 	ForumCommentModel,
 	ForumReactionModel,
@@ -14,6 +12,7 @@ import {
 	PostModel,
 	PostSubscriptionModel,
 	ProfileModel,
+	ReplyModel,
 } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 
@@ -48,9 +47,10 @@ export const POST_LIKES: LinkSpec = {
 	parentMatch: { postId: null },
 };
 export const COMMENT_LIKES: LinkSpec = {
-	child: CommentLikeModel,
-	link: "commentId",
-	parent: CommentModel,
+	child: PostLikeModel,
+	link: "postId",
+	parent: ReplyModel,
+	parentMatch: { postId: { $ne: null } },
 };
 export const POST_SUBSCRIPTIONS: LinkSpec = {
 	child: PostSubscriptionModel,
@@ -165,7 +165,7 @@ async function countersFor(
 	] = await Promise.all([
 		countByUserField(PostModel, "authorId", ids, NOT_DELETED),
 		countByUserField(ForumThreadModel, "authorId", ids, NOT_DELETED),
-		countByUserField(CommentModel, "authorId", ids, NOT_DELETED),
+		countByUserField(ReplyModel, "authorId", ids, NOT_DELETED),
 		countByUserField(ForumCommentModel, "authorId", ids, NOT_DELETED),
 		countLinkedGiven(POST_SUBSCRIPTIONS, ids),
 		countLinkedGiven(POST_LIKES, ids),

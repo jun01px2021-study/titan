@@ -6,10 +6,10 @@ import type {
 	StaffContentRow,
 } from "@hype/contracts/staff-content";
 import {
-	CommentModel,
 	type mongoose,
 	PostModel,
 	ProfileCommentModel,
+	ReplyModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -125,7 +125,7 @@ async function restoreRow(
 	if (kind === "post") {
 		res = await PostModel.updateOne(filter, RESTORE, { session });
 	} else if (kind === "comment") {
-		res = await CommentModel.updateOne(filter, RESTORE, { session });
+		res = await ReplyModel.updateOne(filter, RESTORE, { session });
 	} else {
 		res = await ProfileCommentModel.updateOne(filter, RESTORE, { session });
 	}
@@ -137,7 +137,7 @@ async function restoreRow(
  * (deleted = 2) comes back; a delete by the author stays (409
  * REMOVED_BY_AUTHOR). Same role rule as removing, and a removal made by a
  * higher role is not undone by a lower one. A restored comment counts again
- * on its post.
+ * on its post and on the comment it answers.
  */
 export async function staffRestoreContent(
 	actor: StaffModerator,
@@ -163,6 +163,13 @@ export async function staffRestoreContent(
 				{ $inc: { commentCount: 1 } },
 				{ session }
 			);
+			if (doc.inReplyToId) {
+				await ReplyModel.updateOne(
+					{ _id: doc.inReplyToId },
+					{ $inc: { commentCount: 1 } },
+					{ session }
+				);
+			}
 		}
 		await logStaffAction(
 			actor,

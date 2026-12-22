@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
-import { addComment, listComments, setCommentLike } from "./comments";
+import { listComments } from "./comment-list";
+import { addComment, setCommentLike } from "./comments";
 import { createPost } from "./posts";
 
 setupTestDb("comment-author-marks");

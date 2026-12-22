@@ -18,12 +18,12 @@ import {
 } from "./guilds-test-kit";
 
 const {
-	CommentModel,
 	DELETED,
 	mongoose,
 	NotificationModel,
 	PostLikeModel,
 	PostModel,
+	ReplyModel,
 	ServerLogModel,
 	WITH_GUILD_ONLY,
 } = db;
@@ -217,7 +217,7 @@ describe("reading", () => {
 				WITH_GUILD_ONLY as Record<string, unknown>
 			)
 		).toHaveLength(1);
-		const [answer] = await CommentModel.find({ _id: comment }).populate(
+		const [answer] = await ReplyModel.find({ _id: comment }).populate(
 			"postId"
 		);
 		expect(answer?.postId).toBeNull();
@@ -369,7 +369,7 @@ describe("jobs and staff", () => {
 			expect(tally.failed).toEqual([]);
 			const authorId = new mongoose.Types.ObjectId(user.id);
 			expect(await PostModel.collection.countDocuments({ authorId })).toBe(0);
-			expect(await CommentModel.collection.countDocuments({ authorId })).toBe(
+			expect(await ReplyModel.collection.countDocuments({ authorId })).toBe(
 				0
 			);
 			expect(

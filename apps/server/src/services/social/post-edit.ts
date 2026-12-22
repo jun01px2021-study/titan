@@ -2,11 +2,15 @@
 // replaced version for the edit history (#908, ./revisions).
 
 import { COMMENT_MAX_LENGTH, POST_MAX_LENGTH } from "@hype/contracts/social";
-import { CommentModel, DELETED, mongoose, PostModel } from "@hype/db";
+import { DELETED, mongoose, PostModel, ReplyModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { guildPostAudience } from "../guilds/post-access";
-import { type FeedComment, serializeComments } from "./comment-serialize";
+import {
+	type CommentLean,
+	type FeedComment,
+	serializeComments,
+} from "./comment-serialize";
 import { contentText } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
@@ -103,10 +107,10 @@ export async function editComment(
 	if (!isObjectIdString(commentId)) {
 		throw commentNotFound();
 	}
-	const before = await CommentModel.findOne({
+	const before = await ReplyModel.findOne({
 		_id: commentId,
 		deleted: DELETED.visible,
-	}).lean();
+	}).lean<CommentLean>();
 	if (!before) {
 		throw commentNotFound();
 	}
@@ -125,13 +129,14 @@ export async function editComment(
 				targetId: before._id,
 				targetType: "comment",
 			});
-			const res = await CommentModel.updateOne(
+			const res = await ReplyModel.updateOne(
 				{ _id: before._id, deleted: DELETED.visible },
 				{
 					$set: {
 						...(quick ? {} : { editedAt: new Date() }),
 						legacyTextFixedAt: new Date(),
 						message: content,
+						updatedAt: new Date(),
 					},
 				},
 				{ session }
@@ -151,7 +156,7 @@ export async function editComment(
 			text: content,
 		});
 	}
-	const after = await CommentModel.findById(before._id).lean();
+	const after = await ReplyModel.findById(before._id).lean<CommentLean>();
 	const [comment] = after ? await serializeComments([after], viewer) : [];
 	if (!comment) {
 		throw commentNotFound();

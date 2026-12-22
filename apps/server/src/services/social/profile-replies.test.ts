@@ -2,7 +2,7 @@
 // posts, newest first, without replies under their own, removed or unseen
 // posts, paged by cursor.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { CommentModel, GuildMemberModel, mongoose, PostModel } from "@hype/db";
+import { GuildMemberModel, mongoose, PostModel, ReplyModel } from "@hype/db";
 
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
@@ -29,7 +29,7 @@ const reply = (
 	message: string,
 	minutesAgo: number
 ) =>
-	CommentModel.create({
+	ReplyModel.create({
 		authorId,
 		createdAt: new Date(Date.now() - minutesAgo * 60_000),
 		message,
@@ -69,7 +69,7 @@ describe("profile replies", () => {
 		await reply(writer.userId, gone, "under a removed post", 2);
 		const removed = await reply(writer.userId, kept, "removed reply", 1);
 		await PostModel.updateOne({ _id: gone }, { deleted: 1 });
-		await CommentModel.updateOne({ _id: removed._id }, { deleted: 2 });
+		await ReplyModel.updateOne({ _id: removed._id }, { deleted: 2 });
 
 		const page = await listProfileReplies(writer.userId, null, undefined, 10);
 		expect(messages(page)).toEqual(["kept"]);

@@ -10,11 +10,11 @@ import {
 	staffContentSorts,
 } from "@hype/contracts/staff-content";
 import {
-	CommentModel,
 	type mongoose,
 	type PostKind,
 	PostModel,
 	ProfileCommentModel,
+	ReplyModel,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
@@ -42,7 +42,7 @@ import { describeSystemPost } from "./system-posts";
 type ObjectIdT = mongoose.Types.ObjectId;
 type Filter = Record<string, unknown>;
 
-/** The fields the staff rows read, whichever of the three collections. */
+/** The fields the staff rows read, whichever of the three kinds. */
 export interface StaffContentDoc {
 	_id: ObjectIdT;
 	authorId?: ObjectIdT | null;
@@ -55,8 +55,11 @@ export interface StaffContentDoc {
 	deletedReason?: string | null;
 	editedAt?: Date | null;
 	homePinnedAt?: Date | null;
+	/** A reply: the comment or reply it answers (#1416). */
+	inReplyToId?: ObjectIdT | null;
 	kind?: PostKind;
 	/** Set on rows imported from the legacy site (raw text until fixed). */
+	legacyCommentId?: unknown;
 	legacyId?: number | string | null;
 	legacyTextFixedAt?: Date | null;
 	likeCount?: number;
@@ -97,16 +100,16 @@ interface Source {
 const SOURCES: Record<StaffContentKind, Source> = {
 	comment: {
 		count: (filter) =>
-			CommentModel.countDocuments(filter).maxTimeMS(STAFF_QUERY_MAX_MS).exec(),
+			ReplyModel.countDocuments(filter).maxTimeMS(STAFF_QUERY_MAX_MS).exec(),
 		find: (filter, slice) =>
-			CommentModel.find(filter)
+			ReplyModel.find(filter)
 				.sort(slice.sort)
 				.skip(slice.skip)
 				.limit(slice.limit)
 				.maxTimeMS(STAFF_QUERY_MAX_MS)
 				.lean<StaffContentDoc[]>()
 				.exec(),
-		one: (id) => CommentModel.findById(id).lean<StaffContentDoc>().exec(),
+		one: (id) => ReplyModel.findById(id).lean<StaffContentDoc>().exec(),
 	},
 	post: {
 		count: (filter) =>
