@@ -14,6 +14,7 @@ import {
 } from "@hype/game-contract";
 import { shopCatalogFilter } from "../commerce/items";
 import { RELEASED_CARDS } from "./card-series";
+import { BIG_CASH_PACKS } from "./cash-packs";
 import { setupInventoryDatabase } from "./inventory.fixtures";
 import {
 	CHANGE_CLASS,
@@ -103,6 +104,9 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			"Item_GiantYourself",
 			"Item_GrandFinale",
 			"Item_Giftapult",
+			"Item_MvMCashPackLarge",
+			"Item_MvMCashPackHuge",
+			"Item_MvMCashPackJackpot",
 		]);
 		expect(
 			RELEASED_ITEMS.slice(5).map((i) => [i.legacyId, i.quality, i.price])
@@ -133,11 +137,14 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			[4019, "Epic", 7999],
 			[4020, "Corrupted", 9_999_900],
 			[GIFTAPULT_ID, "Rare", 3999],
+			[4021, "Rare", 6999],
+			[4022, "Epic", 14_999],
+			[4023, "Legendary", 34_999],
 		]);
 		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
 			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005, 4010,
 			4011, 4012, 4013, 4014, 4015, 4016, 4006, 4007, 4008, 4017, 4018, 4019,
-			4020, 4009,
+			4020, 4009, 4021, 4022, 4023,
 		]);
 	});
 
@@ -193,7 +200,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 		]);
 	});
 
-	test("the MvM items: only the Tour Ticket is server-side, both marked MvM only", () => {
+	test("the MvM items: only the Tour Ticket is server-side, all marked MvM only", () => {
 		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
 		// The Cash Pack's credits are given in game, so it stays refundable.
 		expect(serverSide).not.toContain(MVM_CASH_PACK.function);
@@ -203,10 +210,10 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			i.legacyId,
 		];
 		expect(MVM_ONLY_ITEMS.map(pair)).toEqual(
-			[MVM_CASH_PACK, MVM_TOUR_TICKET].map(pair)
+			[MVM_CASH_PACK, MVM_TOUR_TICKET, ...BIG_CASH_PACKS].map(pair)
 		);
 		for (const item of RELEASED_ITEMS) {
-			const mvm = item === MVM_CASH_PACK || item === MVM_TOUR_TICKET;
+			const mvm = item.function.startsWith("Item_MvM");
 			expect(isMvmOnlyItem(item)).toBe(mvm);
 			expect(item.description.startsWith("MvM only.")).toBe(mvm);
 		}
@@ -281,7 +288,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 	test("the Giftapult (#276) is a server-side gift, priced with the Medal Shower", () => {
 		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
 		expect(serverSide).toContain(GIFTAPULT.function);
-		expect(RELEASED_ITEMS.at(-1)).toBe(GIFTAPULT);
+		expect(RELEASED_ITEMS[30]).toBe(GIFTAPULT);
 		expect(GIFTAPULT.image).toBe("art/items/giftapult.webp");
 		expect(GIFTAPULT.description).toContain("Refused and not spent");
 		expect(RELEASED_ITEMS.filter((i) => i.legacyId === GIFTAPULT_ID)).toEqual([

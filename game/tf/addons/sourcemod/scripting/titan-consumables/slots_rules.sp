@@ -3,10 +3,10 @@
 // item is meant for, and the own checks of the #930 and #935 batch items and
 // the MvM items (#1074, #295), the Giftapult (#276) and the Grand Finale (#1382).
 
-/** The MvM Cash Pack and Tour Ticket: their own check replaces the round gate (MvM setup counts). */
+/** The MvM Cash Packs and Tour Ticket: their own check replaces the round gate (MvM setup counts). */
 bool Slots_IsMvMItem(const char[] fn)
 {
-	return StrEqual(fn, CASHPACK_FUNCTION) || StrEqual(fn, TOURTICKET_FUNCTION);
+	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION);
 }
 
 /** The item belongs to this game mode but the plugin that delivers it is not loaded. */
@@ -86,9 +86,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Potato_CheckUsable(client);
 	}
-	if (StrEqual(fn, CASHPACK_FUNCTION))
+	int cashSize = CashPack_Size(fn);
+	if (cashSize != -1)
 	{
-		return CashPack_CheckUsable(client);
+		return CashPack_CheckUsable(client, cashSize);
 	}
 	if (StrEqual(fn, TOURTICKET_FUNCTION))
 	{

@@ -14,6 +14,8 @@
 // and the first time a connected player passes 30,000:
 //   titan-mvm: cash above 30000 account=... cash=31250 (#1381)
 // Without the gamedata it logs an error and TF2's cap stays.
+// titan_mvm_cash_uncapped is 1 only while the detour runs: titan-consumables
+// reads it before a Cash Pack takes a player above 30,000 (#1437).
 
 #include <dhooks>
 
@@ -22,6 +24,7 @@
 
 static DynamicDetour s_hAddCurrency;
 static ConVar s_cvCashMax;
+static ConVar s_cvCashUncapped;
 /** userid already logged above 30,000, per client (a reconnect gets a new one). */
 static int s_iCashLogged[MAXPLAYERS + 1];
 
@@ -29,6 +32,9 @@ void Cash_Init()
 {
 	s_cvCashMax = CreateConVar("titan_mvm_cash_max", "0",
 		"Most MvM cash a defender can hold (0 = no cap; TF2's own cap is 30,000)", _, true, 0.0);
+	s_cvCashUncapped = CreateConVar("titan_mvm_cash_uncapped", "0",
+		"Set by titan-mvm, not by hand: 1 while TF2's 30,000 MvM cash cap is lifted", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
+	s_cvCashUncapped.SetBool(false);
 	GameData conf = new GameData("tf2.titan");
 	if (conf != null)
 	{
@@ -41,7 +47,14 @@ void Cash_Init()
 		LogError("titan-mvm: no CTFPlayer::AddCurrency detour (gamedata tf2.titan.txt): MvM cash stays capped at 30,000 (#1381)");
 		return;
 	}
+	s_cvCashUncapped.SetBool(true);
 	LogMessage("titan-mvm: MvM cash cap lifted (CTFPlayer::AddCurrency, #1381)");
+}
+
+/** The detour goes with the plugin: TF2's cap is back. */
+void Cash_OnPluginEnd()
+{
+	s_cvCashUncapped.SetBool(false);
 }
 
 public MRESReturn Cash_OnAddCurrency(int client, DHookParam params)

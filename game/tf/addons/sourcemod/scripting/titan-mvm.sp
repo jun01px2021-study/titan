@@ -244,6 +244,7 @@ public void OnPluginEnd()
 	Boss_OnPluginEnd();
 	Last_OnPluginEnd();
 	Mods_OnPluginEnd();
+	Cash_OnPluginEnd();
 }
 
 public void OnClientDisconnect_Post(int client)

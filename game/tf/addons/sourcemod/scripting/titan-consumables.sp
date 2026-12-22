@@ -33,7 +33,7 @@
 // The Golden Key is server-side: the next chest rolls twice. Party Pack and
 // Contract Booster are API-only too: the plugin only calls them out on success
 // and shows the server's refusal otherwise (results.sp).
-// MvM items (#1074, #295): cashpack (MvM Cash Pack, credits once per wave after
+// MvM items (#1074, #295): cashpack (MvM Cash Packs, credits once per wave after
 // the server confirms) and tourticket (MvM Tour Ticket, armed for the mission
 // and consumed for its bonus on mvm_mission_complete).
 // giftapult (#276): server-side; the API gives a random other player a chest as

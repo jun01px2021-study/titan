@@ -3,6 +3,7 @@ import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
 import { ensureCardSeries } from "../services/inventory/card-series";
+import { fixCashPackText } from "../services/inventory/cash-packs";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { ensureGravestoneItems } from "../services/inventory/gravestone-items";
@@ -92,11 +93,15 @@ export const ensureReleasedItemsJob = defineJob({
 		if (durations > 0) {
 			ctx.log("set area consumable descriptions to 60 seconds", { durations });
 		}
+		const cashPacks = await fixCashPackText();
+		if (cashPacks > 0) {
+			ctx.log("set the MvM Cash Pack text to 500 credits", { cashPacks });
+		}
 		const renamed = await renameOldTypePrefixes();
 		if (renamed > 0) {
 			ctx.log("renamed old type names in item names", { renamed });
 		}
-		return { added, durations, renamed };
+		return { added, cashPacks, durations, renamed };
 	},
 	schedule: "*/10 * * * *",
 });

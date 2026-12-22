@@ -7,6 +7,8 @@
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
+
+import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
 import {
 	CHAOS_RTD,
 	GRAND_FINALE,
@@ -259,11 +261,10 @@ export const MVM_TOUR_TICKET_ID = 4005;
 /**
  * MvM Cash Pack (#1074): credits at once, a share of the previous wave's cash
  * (titan_cashpack_* convars). Refunded when they cannot be given. Priced with
- * the Chat Megaphone.
+ * the Chat Megaphone. The bigger sizes (#1437) are in cash-packs.ts.
  */
 export const MVM_CASH_PACK: ReleasedItemDef = {
-	description:
-		"MvM only. Gives you MvM credits at once: a quarter of the cash the previous wave dropped, at least 100 credits (wave 1 gives 100). Use it on RED during setup or a running wave, once per wave. If the credits cannot be given, the item is refunded.",
+	description: cashPackText("a quarter of", 500),
 	function: "Item_MvMCashPack",
 	image: "art/items/mvm-cash-pack.webp",
 	legacyId: MVM_CASH_PACK_ID,
@@ -408,6 +409,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	GIANT_YOURSELF,
 	GRAND_FINALE,
 	GIFTAPULT,
+	...BIG_CASH_PACKS,
 ];
 
 /** Items whose function the game already handles. */

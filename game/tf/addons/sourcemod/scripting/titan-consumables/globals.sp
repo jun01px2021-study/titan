@@ -14,6 +14,10 @@
 #define CONS_REF_LEN 32
 // The MvM items (#1074, #295), named here because the slot gate uses them first.
 #define CASHPACK_FUNCTION "Item_MvMCashPack"
+#define CASHPACK_LARGE_FUNCTION "Item_MvMCashPackLarge" // #1437: the bigger sizes
+#define CASHPACK_HUGE_FUNCTION "Item_MvMCashPackHuge"
+#define CASHPACK_JACKPOT_FUNCTION "Item_MvMCashPackJackpot"
+#define CASHPACK_SIZES 4 // standard, large, huge, jackpot (CashPack_Size)
 #define TOURTICKET_FUNCTION "Item_MvMTourTicket"
 #define GIFTAPULT_FUNCTION "Item_Giftapult" // #276, giftapult.sp
 // The #271 / #1340 items, named here for the same reason.
@@ -39,8 +43,8 @@ ConVar g_cvMedalShowerCooldown;
 ConVar g_cvPinataCooldown;
 ConVar g_cvMegaphoneCooldown;
 ConVar g_cvHotPotatoCooldown;
-ConVar g_cvCashPackShare;
-ConVar g_cvCashPackMin;
+ConVar g_cvCashPackShare[CASHPACK_SIZES];
+ConVar g_cvCashPackMin[CASHPACK_SIZES];
 ConVar g_cvCashPackMax;
 ConVar g_cvRtdAllCooldown;
 
@@ -66,13 +70,27 @@ void Globals_Init()
 		"Seconds after a Chat Megaphone message is shown before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	g_cvHotPotatoCooldown = CreateConVar("titan_consumables_hotpotato_cooldown", "300",
 		"Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).", _, true, 0.0);
-	g_cvCashPackShare = CreateConVar("titan_cashpack_share", "0.25",
+	// #1437: new names, not titan_cashpack_share and _min: the config file on a
+	// server keeps the values of the first start, so the old minimum would stay.
+	g_cvCashPackShare[0] = CreateConVar("titan_cashpack_standard_share", "0.25",
 		"Share of the wave's cash an MvM Cash Pack gives: the credits the previous wave dropped (tf_mann_vs_machine_stats m_previousWaveStats), so it follows any money scaling.",
 		_, true, 0.0, true, 10.0);
-	g_cvCashPackMin = CreateConVar("titan_cashpack_min", "100",
+	g_cvCashPackMin[0] = CreateConVar("titan_cashpack_standard_min", "500",
 		"Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash.", _, true, 0.0);
+	g_cvCashPackShare[1] = CreateConVar("titan_cashpack_large_share", "0.5",
+		"Share of the previous wave's cash a Large MvM Cash Pack gives.", _, true, 0.0, true, 10.0);
+	g_cvCashPackMin[1] = CreateConVar("titan_cashpack_large_min", "3000",
+		"Fewest credits a Large MvM Cash Pack gives.", _, true, 0.0);
+	g_cvCashPackShare[2] = CreateConVar("titan_cashpack_huge_share", "1.0",
+		"Share of the previous wave's cash a Huge MvM Cash Pack gives.", _, true, 0.0, true, 10.0);
+	g_cvCashPackMin[2] = CreateConVar("titan_cashpack_huge_min", "10000",
+		"Fewest credits a Huge MvM Cash Pack gives.", _, true, 0.0);
+	g_cvCashPackShare[3] = CreateConVar("titan_cashpack_jackpot_share", "2.0",
+		"Share of the previous wave's cash a Jackpot MvM Cash Pack gives.", _, true, 0.0, true, 10.0);
+	g_cvCashPackMin[3] = CreateConVar("titan_cashpack_jackpot_min", "30000",
+		"Fewest credits a Jackpot MvM Cash Pack gives.", _, true, 0.0);
 	g_cvCashPackMax = CreateConVar("titan_cashpack_max", "0",
-		"Most credits an MvM Cash Pack gives (0 = no upper limit, so x10 and x1000 missions get their full share).", _, true, 0.0);
+		"Most credits the wave share of an MvM Cash Pack can give, any size (0 = no upper limit, so x10 and x1000 missions get their full share). The minimum of a size is always given.", _, true, 0.0);
 	g_cvRtdAllCooldown = CreateConVar("titan_consumables_rtdall_cooldown", "1800",
 		"Seconds after a Chaos RTD, Same RTD, Necro Smash Everyone or Grand Finale before anyone on this server can use one of them again (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
