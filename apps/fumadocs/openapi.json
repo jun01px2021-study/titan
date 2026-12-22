@@ -137745,25 +137745,6 @@
 						},
 						"description": "Success"
 					},
-					"404": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
-											"required": ["code","message"],
-											"type": "object"
-										}
-									},
-									"required": ["error"],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`NOT_FOUND`",
-						"x-error-codes": ["NOT_FOUND"]
-					},
 					"default": {
 						"content": {
 							"application/json": {

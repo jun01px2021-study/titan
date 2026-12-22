@@ -7,10 +7,10 @@ import {
 	type WornItem,
 	type WornLooks,
 } from "@hype/contracts/worn-look";
-import { GamePlayerLookModel } from "@hype/db";
+import { GamePlayerLookModel, ProfileModel } from "@hype/db";
 import type { Types } from "mongoose";
 
-import { canViewProfile, loadProfileDoc } from "../social/profiles";
+import { canViewProfile } from "../social/profiles";
 import type { Viewer } from "../social/viewer";
 
 interface StoredItem {
@@ -65,16 +65,20 @@ function looksOf(doc: StoredLooks): WornClassLook[] {
 
 /**
  * The looks of a player as `viewer` may see them. Others get no looks when the
- * player hides the card or their profile is private.
+ * player hides the card or their profile is private. A player without an
+ * account here has none: podiums and guest lists show such players too.
  */
 export async function wornLooks(
 	steamId: string,
 	viewer: Viewer | null
 ): Promise<WornLooks> {
-	const profile = await loadProfileDoc(steamId);
-	const doc = await GamePlayerLookModel.findOne({
-		steamId,
-	}).lean<StoredLooks>();
+	const [profile, doc] = await Promise.all([
+		ProfileModel.findOne({ steamId }).lean(),
+		GamePlayerLookModel.findOne({ steamId }).lean<StoredLooks>(),
+	]);
+	if (!profile) {
+		return { hidden: false, looks: [] };
+	}
 	const isOwner = viewer?.id === String(profile.userId);
 	const hidden = Boolean(doc?.hidden);
 	if (!(doc && (isOwner || (!hidden && canViewProfile(profile, viewer))))) {

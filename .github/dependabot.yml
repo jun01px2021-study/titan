@@ -49,6 +49,11 @@ updates:
       # (expo/bundledNativeModules.json, `bunx expo install --check`).
       - dependency-name: "@react-native-async-storage/async-storage"
         update-types: ["version-update:semver-major"]
+      # heroui-native 1.x wants tailwind-variants 3 and passes it `twMergeConfig`,
+      # which the main entry of version 4 rejects: the app opened on a blank
+      # screen (titantf/titan#1424). Move both together.
+      - dependency-name: "tailwind-variants"
+        update-types: ["version-update:semver-major"]
   # The stdio MCP servers (tools/mcp: own package.json + bun.lock, outside the
   # root workspaces; .mcp.json runs them from there).
   - package-ecosystem: bun

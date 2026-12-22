@@ -120,11 +120,13 @@ Chromium: `/opt/pw-browsers/chromium` when present (or `E2E_CHROMIUM`),
 otherwise Playwright's own (`bunx playwright install chromium` in CI).
 After a run: `rm -rf apps/web/.next apps/server/dist` to reclaim disk.
 
-CI (`.github/workflows/ci.yml`, job `e2e`) runs the same script with
-`--project flows --project crawl-signed-out-light-1440 --project
-crawl-user-dark-390 --project crawl-admin-light-1440` (every page for three
-role/theme/viewport combinations plus the journeys) and uploads the HTML
-report and `crawl-results.json`. It has no legacy `assets/` folder: item
+CI (`.github/workflows/ci.yml`, job `e2e`) runs the same script in four
+parallel parts: `journeys` (projects `flows`, `a11y` and `webperf`) and one
+part per crawl (`crawl-signed-out-light-1440`, `crawl-user-dark-390`,
+`crawl-admin-light-1440`: every page for three role/theme/viewport
+combinations). Each part uploads its HTML report and `crawl-results.json`, and
+a crawl prints its findings by cause (`e2e/findings.ts`) in the log and on the
+run's page, also when the time limit stops it. CI has no legacy `assets/` folder: item
 art falls back to placeholders and the crawl records those `/assets/*` 404s as
 expected (`no-legacy-assets`) only when neither `ASSETS_DIR` nor
 `ASSET_ORIGIN` is set. Run the full 12-project crawl locally before changing
