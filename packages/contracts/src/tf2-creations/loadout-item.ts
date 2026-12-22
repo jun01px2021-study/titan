@@ -6,6 +6,8 @@
 
 import { z } from "zod";
 
+import { skinSchema, wearSchema } from "../tf2-items/skin";
+
 /** Item slots as the item catalog names them. A class wears up to three cosmetics. */
 export const LOADOUT_SLOTS = [
 	"primary",
@@ -40,10 +42,14 @@ export const loadoutItemSchema = z
 		festive: z.boolean().optional(),
 		/** Paint as a 24 bit RGB colour, the way TF2 stores it. */
 		paint: z.number().int().min(0).max(MAX_PAINT).optional(),
+		/** Weapon skin: its paint kit id (tf2-items/skin.ts). */
+		skin: skinSchema.optional(),
 		slot: loadoutSlotSchema,
 		style: z.number().int().min(0).max(MAX_STYLE).optional(),
 		/** Unusual effect id from the effects list. */
 		unusual: z.number().int().min(1).max(MAX_EFFECT_ID).optional(),
+		/** The skin's wear, 1 Factory New to 5 Battle Scarred. */
+		wear: wearSchema.optional(),
 	})
 	.strict();
 export type LoadoutItem = z.infer<typeof loadoutItemSchema>;
