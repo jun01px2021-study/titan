@@ -2,13 +2,13 @@
 // (titantf/titan#817, #1327). Used by autoupgrade.sp.
 //
 // Log lines (grep "autoupgrade:"):
-//   autoupgrade: <steamid> <class> plan: <n> of <m> steps are on this <stock|MA|custom> list
+//   autoupgrade: <steamid> <class> plan: <n> of <m> steps are on this <stock|MA|custom> list[, in the player's own order]
 //   autoupgrade: <steamid> <class> buy <slot> "<upgrade>" cost=<n> cash=<n> reason=step<k> level<l> <stock|MA|custom>-list
 //   autoupgrade: <steamid> <class> skip <slot> "<upgrade>" cost=<n> cash=<n> reason=<why>
 // <why>:
 //   cash                 costs more than the cash: first in line at the next cash. Later steps that fit are
 //                        bought meanwhile
-//   saving-for-step<k>   the extra steps from here on wait until step <k> is paid
+//   saving-for-step<k>   the steps from here on wait until step <k> is paid: extra steps, or the player put it first
 //   maxed                auto-upgrade bought it up to TF2's cap: done
 //   not-for-item         TF2 sold none: not for the item in that slot, or the player maxed it by hand
 //   no-item              nothing in that slot
@@ -79,7 +79,8 @@ bool AutoUpgrade_Spend(int client, int class)
 		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, "no-list");
 		return false;
 	}
-	ArrayList plan = g_hAutoPlans[class];
+	// Titan's plan, or the same steps in the player's own order.
+	ArrayList plan = AutoOrder_Plan(client, class);
 	char kind[8], reason[32];
 	AutoUpgrade_ListKind(kind, sizeof(kind));
 	AutoUpgrade_LogCover(client, class, plan, kind);
@@ -88,7 +89,7 @@ bool AutoUpgrade_Spend(int client, int class)
 	int count = 0, waiting = -1;
 	bool begun = false, limited = false;
 	s_bAutoShort = false;
-	AutoStep step;
+	AutoStep step, held;
 	for (int s = 0; s < plan.Length && !limited; s++)
 	{
 		plan.GetArray(s, step);
@@ -96,7 +97,7 @@ bool AutoUpgrade_Spend(int client, int class)
 		{
 			continue;
 		}
-		if (step.extra && saves && waiting != -1)
+		if (waiting != -1 && ((step.extra && saves) || AutoOrder_Holds(client, held, step)))
 		{
 			FormatEx(reason, sizeof(reason), "saving-for-step%d", waiting + 1);
 			AutoUpgrade_Decide(client, class, AUTO_STEP_SAVING, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), reason);
@@ -112,6 +113,7 @@ bool AutoUpgrade_Spend(int client, int class)
 		if (StrEqual(reason, "cash") && waiting == -1)
 		{
 			waiting = s;
+			held = step;
 		}
 		AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, price, AutoUpgrade_Cash(client), reason);
 		if (levels > 0)
@@ -239,7 +241,8 @@ static void AutoUpgrade_LogCover(int client, int class, ArrayList plan, const ch
 	}
 	char steamid[32];
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
-	LogMessage("autoupgrade: %s %s plan: %d of %d steps are on this %s list", steamid, g_AutoClassNames[class], has, plan.Length, kind);
+	LogMessage("autoupgrade: %s %s plan: %d of %d steps are on this %s list%s", steamid, g_AutoClassNames[class], has, plan.Length, kind,
+		plan == g_hAutoPlans[class] ? "" : ", in the player's own order");
 }
 
 int AutoUpgrade_Cash(int client)

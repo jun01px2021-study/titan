@@ -77,6 +77,23 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({ mvmAutoUpgrade: true });
 	});
 
+	test("an MvM upgrade order from the game or the website reaches the other (#1327)", async () => {
+		const { profileId, settings, sim } = await connected();
+		// Always sent: the plugin only offers the order when the API knows the key.
+		expect(await settings()).toMatchObject({ mvmUpgradeOrder: "" });
+		sim.emit("player.settings.set", A, {
+			patch: { mvmUpgradeOrder: "6BWC3751dd67" },
+		});
+		await sim.flush();
+		expect(await settings()).toMatchObject({ mvmUpgradeOrder: "6BWC3751dd67" });
+		await savePlayerSettings(
+			profileId,
+			{ mvmUpgradeOrder: "" },
+			new Date(Date.now() + 1000)
+		);
+		expect(await settings()).toMatchObject({ mvmUpgradeOrder: "" });
+	});
+
 	test("the side panel is on Auto until the player picks, in game or on the website (#1419)", async () => {
 		const { profileId, settings, sim } = await connected();
 		expect(await settings()).toMatchObject({ sidePanel: 1 });

@@ -23,6 +23,7 @@ enum struct AutoStep
 	int slot;
 	char attr[AUTO_ATTR_LEN];
 	bool extra;   // waits for the steps before it on TF2's own list
+	bool own;     // the player picked it in !upgradeorder (autoupgrade-order.sp)
 }
 
 char g_AutoClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };

@@ -2,7 +2,7 @@
 //
 // When every plan step the station sells is maxed or not for the player's items, the cash goes on: each
 // other upgrade on the station's list is bought for each item the player has, weapons first, then the
-// player's own upgrades, until TF2 turns all of them down or the cash is gone. TF2's own list and the
+// player's own upgrades (the other way round when the player put body first), until TF2 turns all of them down or the cash is gone. TF2's own list and the
 // Machine Attacks lists go the same way. TF2 decides what an item takes. Canteen charges are not in here:
 // the plan fills an empty canteen, and one the player filled stays.
 //
@@ -33,7 +33,7 @@ void AutoRest_Bought(int client, int slot)
 void AutoRest_Spend(int client, int class, ArrayList plan, const char[] kind, int &count, bool &begun, bool &limited)
 {
 	int slots[6];
-	int slotCount = AutoRest_Slots(class, slots);
+	int slotCount = AutoRest_Slots(client, class, slots);
 	char reason[32];
 	AutoEntry entry;
 	AutoStep step;
@@ -83,10 +83,15 @@ void AutoRest_Maxed(int client, int class, const char[] kind)
 }
 
 /** The item slots a class can upgrade, as in !upgrades (upgrade-menu.sp), without the canteen. */
-static int AutoRest_Slots(int class, int slots[6])
+static int AutoRest_Slots(int client, int class, int slots[6])
 {
 	TFClassType type = view_as<TFClassType>(class);
 	int count = 0;
+	bool body = AutoOrder_BodyFirst(client);
+	if (body)
+	{
+		slots[count++] = AUTO_SLOT_PLAYER;
+	}
 	if (type != TFClass_Spy)
 	{
 		slots[count++] = 0;
@@ -102,7 +107,10 @@ static int AutoRest_Slots(int class, int slots[6])
 		slots[count++] = 4;
 		slots[count++] = 6;
 	}
-	slots[count++] = AUTO_SLOT_PLAYER;
+	if (!body)
+	{
+		slots[count++] = AUTO_SLOT_PLAYER;
+	}
 	return count;
 }
 

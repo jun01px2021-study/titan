@@ -159,6 +159,16 @@ export const PLAYER_SETTINGS = [
 				"In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
 			needsStamp: true,
 		}),
+		{
+			default: "",
+			description:
+				"What auto-upgrade buys first, per class. In game: !upgradeorder.",
+			key: "mvmUpgradeOrder" as const,
+			label: "MvM Upgrade Order",
+			maxLength: 480,
+			shownWhen: { key: "mvmAutoUpgrade", value: true },
+			type: "text" as const,
+		},
 		flag("buildingHats", "Building Hats", true, {
 			description:
 				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",

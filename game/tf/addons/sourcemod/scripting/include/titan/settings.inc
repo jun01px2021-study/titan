@@ -209,6 +209,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "bunnyHop", "Bunny Hop", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "respawnEffectUntilDeath", "Respawn Effect Until Death", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "mvmAutoUpgrade", "MvM Auto-Upgrade", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "mvmUpgradeOrder", "MvM Upgrade Order", 0, TitanSetting_Text, TitanAccess_Everyone, 0, false, 0, 480, 0, "", 0, 0, "mvmAutoUpgrade", 1 },
 	{ "buildingHats", "Building Hats", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "targetHud", "Target Hud", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "targetHudSpawn", "Target Hud on Spawn", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },

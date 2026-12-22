@@ -69,6 +69,7 @@ export const GAME_SETTINGS_SHAPE = {
 	missions: flag,
 	mute: flag,
 	mvmAutoUpgrade: flag,
+	mvmUpgradeOrder: z.string().max(480),
 	panelInterval: small,
 	panelMode: small,
 	pyroVision: flag,

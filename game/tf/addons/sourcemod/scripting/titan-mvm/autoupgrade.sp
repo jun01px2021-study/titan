@@ -1,6 +1,7 @@
 // titan-mvm: optional auto-upgrade (titantf/titan#817, #1327).
 //
-//   sm_autoupgrade   players: turns auto-upgrade on or off (the same switch as !settings > General)
+//   sm_autoupgrade    players: turns auto-upgrade on or off (the same switch as !settings > General)
+//   sm_upgradeorder   players: what it buys first, per class (autoupgrade-order.sp)
 //
 // The choice is the account setting mvmAutoUpgrade (packages/contracts/src/player-settings.ts,
 // !settings > General and the website), read through titan-api. It is on for everyone: only an
@@ -38,7 +39,7 @@
 // nothing back in TF2; the Change Class item refunds the upgrades first (autoupgrade-refund.sp).
 // Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
 //
-// Plans: autoupgrade-plans.sp, built into the plugin.
+// Plans: autoupgrade-plans.sp, built into the plugin. A player can change the order of a plan.
 // Log lines (grep "autoupgrade:"); each buy or skip: autoupgrade-spend.sp.
 //   autoupgrade: loaded titan-mvm <version>, mode=opt-out (default on, only an explicit off keeps it off), stored in setting mvmAutoUpgrade, else cookie titan_mvm_autoupgrade
 //   autoupgrade: <steamid> turned it on|off with !autoupgrade (kept in setting|cookie|session)
@@ -55,8 +56,10 @@
 #include "autoupgrade-data.sp"
 #include "autoupgrade-items.sp"
 #include "autoupgrade-hint.sp"
+#include "autoupgrade-order.sp"
 #include "autoupgrade-spend.sp"
 #include "autoupgrade-refund.sp"
+#include "autoupgrade-order-menu.sp"
 
 #define AUTO_SETTING "mvmAutoUpgrade"
 #define AUTO_LOAD_WAIT 20.0
@@ -106,6 +109,7 @@ void AutoUpgrade_OnMapStart()
 			s_hAutoCookie = new Cookie("titan_mvm_autoupgrade", "MvM auto-upgrade while the setting mvmAutoUpgrade is not stored (1 on, 0 off)", CookieAccess_Private);
 		}
 		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan");
+		RegConsoleCmd("sm_upgradeorder", Command_UpgradeOrder, "Choose what MvM auto-upgrade buys first: weapons, body, canteen and single upgrades, per class");
 		HookEventEx("mvm_begin_wave", AutoUpgrade_OnWaveStart, EventHookMode_PostNoCopy);
 		HookEventEx("mvm_wave_failed", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
 		HookEventEx("upgrades_file_changed", AutoUpgrade_OnRetry);
@@ -162,7 +166,7 @@ Action AutoUpgrade_MissionHint(Handle timer, int user)
 	}
 	if (AutoUpgrade_Choice(client) == AutoChoice_On)
 	{
-		Titan_PrintToChat(client, "Auto-upgrade is on: your cash buys your class's upgrades. Type !autoupgrade to turn it off.");
+		Titan_PrintToChat(client, "Auto-upgrade is on: your cash buys your class's upgrades. Type !upgradeorder to set what comes first, !autoupgrade to turn it off.");
 	}
 	return Plugin_Stop;
 }
@@ -214,6 +218,22 @@ public Action Command_AutoUpgrade(int client, int args)
 		on = StrEqual(arg, "on", false) || StrEqual(arg, "1");
 	}
 	AutoUpgrade_Set(client, on);
+	return Plugin_Handled;
+}
+
+public Action Command_UpgradeOrder(int client, int args)
+{
+	if (client == 0)
+	{
+		ReplyToCommand(client, "[titan-mvm] Players choose their upgrade order in game.");
+		return Plugin_Handled;
+	}
+	AutoUpgrade_Own(client);
+	if (AutoUpgrade_Choice(client) == AutoChoice_Off)
+	{
+		Titan_PrintToChat(client, "Auto-upgrade is off, so this order waits. Type !autoupgrade to turn it on.");
+	}
+	AutoOrder_Open(client);
 	return Plugin_Handled;
 }
 
@@ -278,6 +298,7 @@ static void AutoUpgrade_Own(int client)
 	s_sAutoMissionHint[client][0] = '\0';
 	AutoUpgrade_ForgetAll(client);
 	AutoHint_Forget(client);
+	AutoOrder_Forget(client);
 }
 
 /** The setting when titan-api has the player and its settings have the key; false otherwise. */
@@ -429,6 +450,12 @@ Action AutoUpgrade_Tick(Handle timer)
 		{
 			s_iAutoClass[client] = class;
 			s_iAutoItems[client] = items;
+			s_iAutoCash[client] = -1;
+			AutoUpgrade_Forget(client);
+		}
+		// Changed in !upgradeorder or on the website: the new order is tried at once.
+		if (AutoOrder_Changed(client, class))
+		{
 			s_iAutoCash[client] = -1;
 			AutoUpgrade_Forget(client);
 		}
