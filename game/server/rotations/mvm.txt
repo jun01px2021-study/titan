@@ -15,6 +15,8 @@
 // .nav.bz2 files (the other 8 load the mesh packed in the map), and all four MvM servers have had them in their map list since 22 Dec.
 // The old version leaves once the new one has run, unless a mission still needs it (the #962 Memes vs
 // Machines missions).
+// Out on 22 Dec, when a load check on three servers found them broken: mvm_estate_rc3, mvm_akure_rc2a and
+// mvm_autumnull_rc4a (their missions are in missions-pulled.txt); their old versions stay.
 mvm_decoy
 mvm_coaltown
 mvm_mannworks
@@ -52,13 +54,13 @@ mvm_aeon_a16
 // mvm_affinity_b3: out of play, both its missions are (missions-pulled.txt, titantf/titan#708)
 mvm_airdrop_rc3
 mvm_akure_rc1a
-mvm_akure_rc2a
+// mvm_akure_rc2a: out of play, its packed tank scripts fail on every load (titantf/titan#703)
 mvm_alps
 mvm_altitude_b2
 mvm_amf_b7
 mvm_area_52_rc3
 mvm_autumnull_rc2
-mvm_autumnull_rc4a
+// mvm_autumnull_rc4a: out of play, its packed tank scripts fail on every load (titantf/titan#703)
 koth_viaduct
 mvm_badwater_final
 mvm_barnworks_rc3
@@ -122,7 +124,7 @@ mvm_echoe_a4
 mvm_egdoom
 mvm_electricavenue_rc3
 mvm_estate_rc1
-mvm_estate_rc3
+// mvm_estate_rc3: out of play, its map file packs an empty navigation mesh (titantf/titan#703)
 mvm_faza_rc4
 mvm_fiori_b2
 mvm_flatground_day

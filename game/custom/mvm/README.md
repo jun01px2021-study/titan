@@ -34,6 +34,10 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   the 22 separate navigation meshes (the other 8 load the mesh packed in the map file), and all four MvM servers
   have had them in their map list since 22 Dec. The old versions stay until the new ones have run; those the
   Memes vs Machines missions (`potato-memes/`) are made for stay for good.
+  Three left again on 22 Dec, when a load check on three servers found them broken (their missions are in
+  `missions-pulled.txt`, the old versions stay): `mvm_estate_rc3` packs an empty navigation mesh, and the tank
+  scripts of `mvm_akure_rc2a` and `mvm_autumnull_rc4a` fail on every load (the maps pack the tank extension
+  library without its `.nut` name).
   All credit goes to the mappers and mission writers; the files are kept as released:
   - `mvm_bigsnow`: map by ALIEN31ITA ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1587002624)), 3 missions.
     The Workshop page links the missions as a mega.nz download; the 3 here are the copies packed
