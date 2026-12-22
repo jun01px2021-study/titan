@@ -5,7 +5,8 @@
 // wave). Cash given since then was in neither, so it was gone. Set Cash (game/server/plugins/cash.sp)
 // and the Cash Packs (titan-consumables, cashpack.sp) give it through this native:
 //
-//   native bool TitanMvm_GiveCash(int client, int amount);   // below 0 takes cash; false: nothing was done
+//   native bool TitanMvm_GiveCash(int client, int amount, bool pack = false);
+//     // below 0 takes cash; false: nothing was done; pack: an unused one carries over (cash-carry.sp)
 //
 // The amount goes in as spending below 0, so it is in TF2's count (an upgrade refund keeps it), and is
 // remembered per account until the next checkpoint has it. When the wave is lost first, the same amount
@@ -138,14 +139,14 @@ static void CashKeep_Pay(int client)
 	LogMessage("cash: lost wave, gave %d back to %L, %d -> %d", given, client, before, before + given);
 }
 
-static bool CashKeep_Can(int client)
+bool CashKeep_Can(int client)
 {
 	return Mvm_IsHuman(client) && Mvm_Playing() && GetSteamAccountID(client) != 0
 		&& GetClientTeam(client) == view_as<int>(TFTeam_Red);
 }
 
 /** Adds the cash in TF2's own count and remembers it. Returns what fitted: never below 0 or above KEEP_MOST. */
-static int CashKeep_Give(int client, const char[] key, int amount)
+int CashKeep_Give(int client, const char[] key, int amount)
 {
 	int before = GetEntProp(client, Prop_Send, "m_nCurrency");
 	if (amount < -before)
@@ -186,6 +187,10 @@ public any Native_GiveCash(Handle plugin, int numParams)
 	int before = GetEntProp(client, Prop_Send, "m_nCurrency");
 	int given = CashKeep_Give(client, key, GetNativeCell(2));
 	LogMessage("cash: gave %d to %L, %d -> %d", given, client, before, before + given);
+	if (numParams >= 3 && GetNativeCell(3))
+	{
+		CashCarry_OnPack(client, given);
+	}
 	Times_Flaw(TIMES_CASH);
 	return true;
 }

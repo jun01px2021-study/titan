@@ -16,8 +16,9 @@
 // (results.sp): the credits are given only on `applied`, and refunded as
 // undelivered otherwise.
 
-// Of titan-mvm (cash-keep.sp), optional: the credits stay after a lost wave (#1327).
-native bool TitanMvm_GiveCash(int client, int amount);
+// Of titan-mvm (cash-keep.sp, cash-carry.sp), optional: the credits stay after a lost wave (#1327), and
+// a pack used in setup carries over when the mission changes before the wave starts (#1539).
+native bool TitanMvm_GiveCash(int client, int amount, bool pack = false);
 
 #define CASHPACK_SOUND "MVM.MoneyPickup"
 #define CASHPACK_STATS_CLASS "CTFMannVsMachineStats"
@@ -204,7 +205,7 @@ static int CashPack_Amount(int size, int &waveCash)
 static void CashPack_Give(int client, int before, int amount)
 {
 	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_GiveCash") == FeatureStatus_Available
-		&& TitanMvm_GiveCash(client, amount))
+		&& TitanMvm_GiveCash(client, amount, true))
 	{
 		return;
 	}

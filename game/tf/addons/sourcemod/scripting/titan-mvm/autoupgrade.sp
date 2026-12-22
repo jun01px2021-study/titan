@@ -399,12 +399,14 @@ static bool AutoUpgrade_QuestBlocks()
 
 Action AutoUpgrade_Tick(Handle timer)
 {
+	bool carrying[MAXPLAYERS + 1];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client) && !IsFakeClient(client))
 		{
 			AutoUpgrade_Own(client);
 			AutoHint_Tick(client);
+			carrying[client] = CashCarry_Tick(client); // before anything is bought (#1539)
 		}
 	}
 	bool checked = false, between = false;
@@ -420,7 +422,7 @@ Action AutoUpgrade_Tick(Handle timer)
 			s_iAutoCash[client] = -1;
 			continue;
 		}
-		if (!IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
+		if (carrying[client] || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
 		{
 			continue;
 		}

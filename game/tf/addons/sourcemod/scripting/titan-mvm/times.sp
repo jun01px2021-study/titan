@@ -176,6 +176,10 @@ public Action Times_OnAdminCommand(int client, const char[] command, int args)
 
 public Action Times_OnSkipCommand(int client, const char[] command, int args)
 {
+	if (args < 2)
+	{
+		CashCarry_OnJump(); // without a share of the money to start with, everyone keeps their cash
+	}
 	if (client == 0 || (s_cvTimesCheats != null && s_cvTimesCheats.BoolValue))
 	{
 		Times_Flaw(TIMES_SKIPPED);
