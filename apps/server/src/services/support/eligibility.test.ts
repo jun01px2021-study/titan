@@ -218,6 +218,21 @@ describe("eligibility from real data", () => {
 		expect(res.number).toBeGreaterThan(0);
 	});
 
+	test("a first-generation account without a join date is old, not new", async () => {
+		const user = await player({ days: 0, eligible: true });
+		const age = async () =>
+			(await eligibilityFor(user, "moderator")).checks.find(
+				(c) => c.key === "accountDays"
+			);
+		expect((await age())?.met).toBe(false);
+		await ProfileModel.collection.updateOne(
+			{ userId: new mongoose.Types.ObjectId(user.userId) },
+			{ $set: { legacyId: 7 }, $unset: { joinedAt: "" } }
+		);
+		expect((await age())?.met).toBe(true);
+		expect((await age())?.have).toBeGreaterThan(3000);
+	});
+
 	test("Steam's placeholder email is never offered as an answer", async () => {
 		const user = await player();
 		expect((await eligibilityFor(user, "moderator")).known.email).toBeNull();

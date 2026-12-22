@@ -58,6 +58,25 @@ const PLACEHOLDER_EMAIL = /@steam\.invalid$/i;
 const daysSince = (d: Date | null | undefined, now: number) =>
 	d ? Math.max(0, Math.floor((now - d.getTime()) / DAY)) : 0;
 
+/**
+ * Titan 2 kept no join date for the players it took over from Titan 1, so an
+ * imported profile (it has a `legacyId`) without one is older than June 2018.
+ */
+const FIRST_GENERATION_BEFORE = new Date("2018-06-01T00:00:00Z");
+
+/** Full days since the player joined; 0 when there is no profile. */
+export function accountAgeDays(
+	profile: { joinedAt?: Date | null; legacyId?: unknown } | null,
+	now: number
+): number {
+	const imported =
+		profile?.legacyId !== undefined && profile?.legacyId !== null;
+	return daysSince(
+		profile?.joinedAt ?? (imported ? FIRST_GENERATION_BEFORE : null),
+		now
+	);
+}
+
 /** Distinct UTC days with a join on a titan server, in the last `window` days. */
 async function daysPlayed(steamId: string, window: number, now: number) {
 	const [row] = await ServerConnectModel.aggregate<{ n: number }>([
@@ -102,8 +121,13 @@ export async function loadSignals(
 	const [profile, playtime, active, discord, bans, user] = await Promise.all([
 		ProfileModel.findOne(
 			{ userId: actor.userId },
-			{ joinedAt: 1, name: 1, score: 1 }
-		).lean(),
+			{ joinedAt: 1, legacyId: 1, name: 1, score: 1 }
+		).lean<{
+			joinedAt?: Date | null;
+			legacyId?: unknown;
+			name?: string | null;
+			score?: number | null;
+		}>(),
 		steamId
 			? ServerPlaytimeModel.findOne({ steamId }, { total: 1 }).lean()
 			: null,
@@ -114,7 +138,7 @@ export async function loadSignals(
 	]);
 	const email = (user as { email?: string } | null)?.email ?? null;
 	return {
-		accountDays: daysSince(profile?.joinedAt, now),
+		accountDays: accountAgeDays(profile, now),
 		activeBan: bans.activeBan,
 		activeDays: active,
 		daysSinceBan: bans.daysSinceBan,
