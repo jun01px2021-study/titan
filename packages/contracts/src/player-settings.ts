@@ -213,7 +213,7 @@ export const PLAYER_SETTINGS = [
 	...rows("right", GAME, [
 		pick("sidePanel", "Side Panel", 1, ["Manual", "Auto"], {
 			description:
-				"Auto shows what matters most right now, Manual only what you track.",
+				"Both show only what you track. Auto puts the closest to complete first, Manual keeps your order.",
 		}),
 		pick("panelMode", "Side Panel Pages", 0, ["Rotate", "Show All at Once"], {
 			description:

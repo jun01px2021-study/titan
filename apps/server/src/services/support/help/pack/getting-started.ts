@@ -136,7 +136,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 | **General** | Third person, Pyrovision, particle effects, seasonal snow and fog |
 | **Hud** | Target HUD, level HUD style and animation |
 | **Center Panel** | How XP, gems and lucky coins you earn are shown: Off, All, Summary or Total |
-| **Right Panel** | Side panel (Auto shows what matters most right now, Manual only what you track), its pages (rotate or show all at once) and how often it rotates, spectators, supply faucets, reanimators, mission and ConTracker progress |
+| **Right Panel** | Side panel (it shows only what you track: Auto puts the closest to complete first, Manual keeps your order), its pages (rotate or show all at once) and how often it rotates, spectators, supply faucets, reanimators, mission and ConTracker progress |
 | **Chat** | Global chat, server chat, chat bubbles, tips, your chat prefix and short prefixes |
 | **Notifications** | Items, players connecting, unread inbox, level ups, tank health |
 | **Items** | Loadout preset, auto convert gems |

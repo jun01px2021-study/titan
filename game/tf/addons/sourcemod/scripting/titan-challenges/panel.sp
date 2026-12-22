@@ -3,12 +3,11 @@
 // order of the player's tracked list (#748, the `tracking` section; `pinned`
 // mirrors it). One that cannot progress on this map stays tracked but off the
 // panel, on Manual and on Auto, until a map where it can (#1419). Drawn by
-// titan-hud (optional) through TitanHud_SetPanelLine. On an Auto panel the
-// tracked challenges and the few closest to complete here are offered instead,
-// one block each.
+// titan-hud (optional) through TitanHud_SetPanelLine. On an Auto panel the same
+// tracked challenges are offered one block each, so that titan-hud can put the
+// closest to complete first. One that is not tracked never shows.
 
 #define PANEL_OWNER "challenges"
-#define PANEL_AUTO_PICKS 6     // untracked challenges offered to an Auto panel
 
 void Panel_Refresh(int client)
 {
@@ -61,94 +60,45 @@ void Panel_Refresh(int client)
 	}
 }
 
-/** Can it progress in this mode, on this map and with the player's class? */
-static bool Panel_IsHere(int client, ChallengeSlot slot)
-{
-	return slot.local
-		&& (slot.classMask == 0 || (slot.classMask & (1 << view_as<int>(TF2_GetPlayerClass(client)))) != 0);
-}
-
-/** How far a challenge is, 0 to 100. */
-static int Panel_Percent(int current, int goal)
-{
-	return goal > 0 ? RoundToFloor(float(current) * 100.0 / float(goal)) : 0;
-}
-
-/** Offer one challenge to the Auto panel, `rank` as in the tracked list (-1 = untracked). */
+/** Offer one tracked challenge to the Auto panel, `rank` as in the tracked list. */
 static void Panel_OfferSlot(int client, ChallengeSlot slot, int rank)
 {
 	char text[256];
 	text[0] = '\0';
 	if (Panel_Block(client, slot, text, sizeof(text)))
 	{
-		int percent = Panel_Percent(Challenges_Current(client, slot), slot.goal);
+		int current = Challenges_Current(client, slot);
+		int percent = slot.goal > 0 ? RoundToFloor(float(current) * 100.0 / float(slot.goal)) : 0;
 		TitanHud_OfferPanelLine(client, PANEL_OWNER, slot.id, rank, percent, true, text);
 	}
 }
 
-/**
- * The Auto panel (#1419): the tracked challenges and the untracked ones closest
- * to complete that can progress here. titan-hud ranks them with the rest.
- */
+/** The Auto panel (#1419): the tracked challenges that can progress here. */
 static void Panel_Offer(int client)
 {
 	ChallengeSlot slot;
-	int tracked[TITAN_TRACK_MAX];
-	int trackedCount = 0;
-	int count = g_bApi ? TitanTracking_Count(client) : 0;
-	char kind[16], id[40];
-	for (int i = 0; i < count && trackedCount < TITAN_TRACK_MAX; i++)
+	int count = g_bApi ? TitanTracking_Count(client) : -1;
+	if (count < 0)
 	{
-		if (!TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) || !StrEqual(kind, "challenge"))
+		// No `tracking` section yet: the pinned ones, as on Manual.
+		for (int i = 0; i < Cache_Count(client); i++)
 		{
-			continue;
-		}
-		int index = Cache_Find(client, id, slot);
-		if (index != -1)
-		{
-			tracked[trackedCount++] = index;
-			if (slot.local)
+			g_hSlots[client].GetArray(i, slot, sizeof(slot));
+			if (slot.pinned && slot.local)
 			{
-				Panel_OfferSlot(client, slot, i);
+				Panel_OfferSlot(client, slot, 0);
 			}
 		}
+		return;
 	}
-	// The best few by the snapshot's progress: no titan-api call per challenge.
-	int picks[PANEL_AUTO_PICKS], percents[PANEL_AUTO_PICKS];
-	int picked = 0;
-	int now = g_bApi ? TitanAPI_Now() : GetTime();
-	for (int i = 0; i < Cache_Count(client); i++)
+	char kind[16], id[40];
+	for (int i = 0; i < count; i++)
 	{
-		g_hSlots[client].GetArray(i, slot, sizeof(slot));
-		if (slot.completing || slot.progress >= slot.goal || (slot.expiresAt != 0 && slot.expiresAt <= now)
-			|| !Panel_IsHere(client, slot))
+		if (TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) && StrEqual(kind, "challenge")
+			&& Cache_Find(client, id, slot) != -1 && slot.local)
 		{
-			continue;
+			Panel_OfferSlot(client, slot, i);
 		}
-		bool listed = false;
-		for (int t = 0; t < trackedCount; t++)
-		{
-			listed = listed || tracked[t] == i;
-		}
-		int percent = Panel_Percent(slot.progress, slot.goal);
-		if (listed || (picked == PANEL_AUTO_PICKS && percent <= percents[picked - 1]))
-		{
-			continue;
-		}
-		int at = picked < PANEL_AUTO_PICKS ? picked++ : picked - 1;
-		while (at > 0 && percents[at - 1] < percent)
-		{
-			picks[at] = picks[at - 1];
-			percents[at] = percents[at - 1];
-			at--;
-		}
-		picks[at] = i;
-		percents[at] = percent;
-	}
-	for (int i = 0; i < picked; i++)
-	{
-		g_hSlots[client].GetArray(picks[i], slot, sizeof(slot));
-		Panel_OfferSlot(client, slot, -1);
 	}
 }
 

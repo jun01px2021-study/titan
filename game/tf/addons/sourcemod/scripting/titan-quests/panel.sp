@@ -2,9 +2,10 @@
 // (#1269): the daily contracts on the player's tracked list (#748, the
 // `tracking` section the website changes too) in that order, one short line
 // each: "★ Kill 10 robots as Heavy 3/10", through TitanHud_SetPanelLine at the
-// place of the first one in the list. Auto mode (#1419): one block each through
-// TitanHud_OfferPanelLine. In both modes one that cannot progress on this map
-// stays tracked but off the panel, until a map where it can (#1419).
+// place of the first one in the list. Auto mode (#1419): the same tracked ones,
+// one block each through TitanHud_OfferPanelLine, closest to complete first. In
+// both modes one that is not tracked never shows, and one that cannot progress
+// on this map stays tracked but off the panel, until a map where it can (#1419).
 
 #define PANEL_OWNER "quests"
 #define PANEL_WRAP 34            // bytes per line, as the Team Contract objectives
@@ -125,13 +126,18 @@ static void Panel_Add(int index, char[] text, int maxlen)
 	StrCat(text, maxlen, line);
 }
 
-/** Auto mode: the daily contracts that can progress here; a tracked one also as another class. */
+/** Auto mode: the tracked daily contracts that can progress here. */
 static void Panel_Offer(int client)
 {
 	Panel_CheckLocal(client);
 	int ranks[QUESTS_MAX] = { -1, ... };
 	int tracked = TitanTracking_Count(client);
 	char kind[16], id[40];
+	for (int slot = 0; tracked < 0 && slot < QUESTS_MAX; slot++)
+	{
+		// No `tracking` section yet: the pinned ones, as on Manual.
+		ranks[slot] = g_Quest[Quest_Index(client, slot)].pinned ? 0 : -1;
+	}
 	for (int i = 0; i < tracked; i++)
 	{
 		if (!TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) || !StrEqual(kind, "quest"))
@@ -146,17 +152,11 @@ static void Panel_Offer(int client)
 			}
 		}
 	}
-	int classBit = 1 << view_as<int>(TF2_GetPlayerClass(client));
 	char text[256], name[96], have[16], goal[16];
 	for (int slot = 0; slot < QUESTS_MAX; slot++)
 	{
 		int index = Quest_Index(client, slot);
-		if (!s_bLocal[index] || g_Quest[index].completedLocal)
-		{
-			continue;
-		}
-		int classMask = g_QuestFilter[index].self.classMask;
-		if (ranks[slot] < 0 && classMask != 0 && (classMask & classBit) == 0)
+		if (ranks[slot] < 0 || !s_bLocal[index] || g_Quest[index].completedLocal)
 		{
 			continue;
 		}
