@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Statue skin class models: Golden (titantf/titan#1346) and Ice (#1487).
 
-Makes "models/titan/gold/<class>.mdl" and "models/titan/ice/<class>.mdl" from the nine stock class
+Makes "models/titan/gold/<class>.mdl" and "models/titan/ice2/<class>.mdl" from the nine stock class
 models in a TF2 install's tf2_misc VPK: the stock .vvd, .dx90.vtx and .phy unchanged, and an .mdl
 whose every material is ours. No new textures and no recompile: the .mdl gets two strings appended
 and its texture and $cdmaterials offsets pointed at them, so bones, animations, hitboxes and the
 VVD/VTX checksum stay the stock ones.
 
-Ice is a patch of the stock Spy-cicle statue material. Gold uses the textures of the stock Saxxy
-statue material with its own values: the stock one takes its highlights in the light's white and has
-an almost black base, so where the gold reflection is weak or off it looks shiny white (#1487).
+Both use the textures of a stock statue material with their own values. Gold (the Saxxy's): the stock
+one has an almost black base, so it looks dark brown where the reflection is weak. Ice (the
+Spy-cicle's): the stock one has very strong white highlights and looks shiny white, not like ice, in
+sunlight. Both were compared on a client with HDR on and off (#1487).
 
-A client keeps a file it has, so a changed material or model needs a new folder (the first gold set
-was models/titan/golden).
+A client keeps a file it has, so a changed material or model needs a new folder (the first sets
+were models/titan/golden and models/titan/ice).
 
   python3 golden-models.py archives <tf/tf2_misc_dir.vpk>   VPK archive numbers holding the models
   python3 golden-models.py build <tf/tf2_misc_dir.vpk> <out>  writes <out>/models and <out>/materials
@@ -50,9 +51,27 @@ GOLD_VMT = """"VertexlitGeneric"
 	"$rimlightboost" "2"
 }
 """
-ICE_VMT = '"patch"\n{\n\t"include"\t"materials/models/player/shared/ice_player.vmt"\n}\n'
+ICE_VMT = """"VertexlitGeneric"
+{
+	"$basetexture" "models/player/shared/ice_player"
+	"$bumpmap" "models/weapons/c_items/c_xms_cold_shoulder_normal"
+	"$color2" "[.6 .85 1.1]"
+	"$phong" "1"
+	"$phongexponent" "200"
+	"$phongboost" "20"
+	"$phongtint" "[.45 .8 1]"
+	"$phongfresnelranges" "[.25 1 4]"
+	"$basemapalphaphongmask" "1"
+	"$lightwarptexture" "models/player/shared/ice_player_lightwarp"
+	"$envmap" "Effects/cubemapper"
+	"$envmaptint" "[.08 .17 .26]"
+	"$rimlight" "1"
+	"$rimlightexponent" "50"
+	"$rimlightboost" "6"
+}
+"""
 # Folder below models/titan and materials/models/titan, and the material's name -> the material.
-STATUES = {"gold": GOLD_VMT, "ice": ICE_VMT}
+STATUES = {"gold": GOLD_VMT, "ice2": ICE_VMT}
 
 
 def vpk_tree(path):
