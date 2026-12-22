@@ -112,21 +112,7 @@ export function SettingsPage() {
 				<section aria-labelledby="settings-game" hidden={search.searching}>
 					<SectionTitle id="settings-game">Game</SectionTitle>
 					<Row
-						description={
-							g?.install ? (
-								<>
-									{g.bottle ? (
-										<span className="mb-1 block">Found in {g.bottle}</span>
-									) : null}
-									<span className="selectable break-words font-mono">
-										{g.install.gameDir}
-									</span>
-								</>
-							) : (
-								(g?.error ??
-								(game.isError ? errorMessage(game.error) : "Detecting…"))
-							)
-						}
+						description={<FolderNote game={g} problem={game.error} />}
 						setting="tf2-folder"
 					>
 						{g?.install ? (
@@ -331,6 +317,29 @@ export function SettingsPage() {
 					</Row>
 				</section>
 			</PageBody>
+		</>
+	);
+}
+
+/** Where TF2 was found, or why it was not. */
+function FolderNote({
+	game,
+	problem,
+}: {
+	game: ReturnType<typeof useGame>["data"];
+	problem: unknown;
+}) {
+	if (!game?.install) {
+		return game?.error ?? (problem ? errorMessage(problem) : "Detecting…");
+	}
+	return (
+		<>
+			{game.bottle ? (
+				<span className="mb-1 block">Found in {game.bottle}</span>
+			) : null}
+			<span className="selectable break-words font-mono">
+				{game.install.gameDir}
+			</span>
 		</>
 	);
 }

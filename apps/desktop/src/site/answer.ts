@@ -46,7 +46,7 @@ function apiError(body: string): unknown {
 	try {
 		return (JSON.parse(body) as { error?: unknown } | null)?.error;
 	} catch {
-		return;
+		// A page or an empty body, so no error of the API.
 	}
 }
 
