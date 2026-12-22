@@ -6,7 +6,7 @@
 // on the site since 18 Dec. Studio (with the HUD builder as its tab) is in the
 // account menu; the bell sits beside the account button. Servers, the
 // site's Play page (titan.tf/servers, #944) with the launcher's own ping, is
-// the lightning button beside PLAY (#1266), not a row of this list.
+// in the PLAY button's menu (#1505), not a row of this list.
 // Account and Settings are in the account menu (signed out: the gear beside
 // Sign in), not in this list (#1137).
 import {
@@ -83,7 +83,7 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 	{ icon: FolderOpenIcon, id: "custom", label: "Installations" },
 ];
 
-/** The server list's address, which the button beside PLAY opens (#1266). */
+/** The server list's address, which Servers in PLAY's menu opens (#1505). */
 export const SERVERS_PLACE = "site/servers";
 
 /** Where an item leads, as the address shows it: `site/forum`, `chat`. */
@@ -122,8 +122,8 @@ export function activeNav(
 }
 
 /**
- * The server list (or a page of it, `site/servers/parties`) is open, so the
- * Servers button beside PLAY is lit. Sponsored servers stays Community's.
+ * The server list (or a page of it, `site/servers/parties`) is open, so
+ * Servers in PLAY's menu is lit. Sponsored servers stays Community's.
  */
 export const isServersPlace = (current: string) =>
 	(current === SERVERS_PLACE || current.startsWith(`${SERVERS_PLACE}/`)) &&

@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { open, seriousViolations, watch } from "./helpers";
+import { open, playMenu, seriousViolations, watch } from "./helpers";
 
 const view = (page: Page) => page.locator("[data-mock-site]");
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -30,31 +30,34 @@ test("a site page sits beside the sidebar and closes on leaving", async ({
 	expect(problems).toEqual([]);
 });
 
-test("Servers beside PLAY is titan.tf's Play page, also from an old link (#944, #1266)", async ({
+test("Servers in PLAY's menu is titan.tf's Play page, also from an old link (#944, #1505)", async ({
 	page,
 }) => {
 	const problems = watch(page);
 	await open(page, "settings", ["no-auto-update"]);
-	// Not a row of the list any more: the lightning button beside PLAY.
+	// Not a row of the list: it is in the menu of the PLAY button.
 	await expect(
 		page
 			.getByRole("navigation", { name: "Pages" })
 			.getByRole("button", { exact: true, name: "Servers" })
 	).toHaveCount(0);
-	const servers = page
+	const play = page
 		.locator("#app-sidebar")
-		.getByRole("button", { exact: true, name: "Servers" });
+		.getByRole("button", { name: "Play Team Fortress 2" });
+	const servers = playMenu(page).getByRole("button", { name: /^Servers/u });
+	await play.click();
 	await expect(servers).not.toHaveAttribute("aria-current", "page");
 	await servers.click();
 	await expect(title(page)).toHaveText("Play");
 	await expect(view(page)).toHaveText("titan.tf/servers");
-	await expect(servers).toHaveAttribute("aria-current", "page");
 	await expect(page).toHaveURL(/#site\/servers$/u);
+	await expect(servers).toHaveCount(0);
 
 	await page.goto("/?mock=no-auto-update,signed-in#servers");
 	await expect(title(page)).toHaveText("Play");
 	await expect(view(page)).toHaveText("titan.tf/servers");
 	await expect(page).toHaveURL(/#site\/servers$/u);
+	await play.click();
 	await expect(servers).toHaveAttribute("aria-current", "page");
 	expect(problems).toEqual([]);
 });

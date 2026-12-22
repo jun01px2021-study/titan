@@ -325,7 +325,7 @@ test.describe("customise the sidebar", () => {
 			"nav-layout-saved",
 		]);
 		// That layout was saved with the old Servers row (#1266): Servers is
-		// the button beside PLAY now, so the list starts at Downloads.
+		// in the PLAY button's menu now, so the list starts at Downloads.
 		await expect.poll(async () => (await navLabels(page))[0]).toBe("Downloads");
 		await expect(
 			navOf(page).getByRole("button", { exact: true, name: "Servers" })

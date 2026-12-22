@@ -12,7 +12,6 @@ import type { CaptionMode } from "../lib/types";
 import { useResizableSidebar } from "../lib/use-resizable-sidebar";
 import { TitanMark } from "./logo";
 import { PlayButton } from "./play-button";
-import { ServersButton } from "./servers-button";
 import { SidebarAccount } from "./sidebar-account";
 import { SidebarNav } from "./sidebar-nav";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
@@ -48,8 +47,8 @@ const SIDEBAR_TOP: Record<CaptionMode, string> = {
 };
 
 /**
- * The left rail: brand, navigation, PLAY with Servers beside it (#1266)
- * and the account.
+ * The left rail: brand, navigation, PLAY with its menu (#1505) and the
+ * account.
  * Resizable by its right edge; under 14.5rem (232 px, its narrow end) the
  * play block tightens so every label still fits on one line. In a window
  * under 768 px it is a rail of icons with their names as tooltips (#736),
@@ -112,16 +111,11 @@ export function Sidebar({
 			<div
 				className={cn("space-y-3 p-4", rail ? "px-3" : "@max-[14.5rem]:px-3")}
 			>
-				<div className={cn("flex gap-2", rail && "flex-col items-center")}>
-					<div className="min-w-0 flex-1">
-						<PlayButton rail={rail} />
-					</div>
-					<ServersButton
-						active={isServersPlace(current)}
-						onOpen={() => onNavigate(SERVERS_PLACE)}
-						rail={rail}
-					/>
-				</div>
+				<PlayButton
+					onServers={() => onNavigate(SERVERS_PLACE)}
+					rail={rail}
+					serversOpen={isServersPlace(current)}
+				/>
 				<SidebarAccount
 					onOpenAccount={() => onNavigate("account")}
 					onOpenSettings={() => onNavigate("settings")}
