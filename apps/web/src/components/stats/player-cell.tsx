@@ -53,7 +53,7 @@ export function PlayerCell({
 			) : null}
 			<ContributorBadge contributor={player.contributor} />
 			{showLevel ? (
-				<PlayerLevel drop={nameFirst} steamId={player.steamId} />
+				<PlayerLevel drop={nameFirst} marks={false} steamId={player.steamId} />
 			) : null}
 		</PlayerLink>
 	);

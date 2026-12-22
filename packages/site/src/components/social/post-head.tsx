@@ -52,10 +52,7 @@ export function PostHeading({ post }: { post: FeedPost }) {
 			</Link>
 		);
 	}
-	// On a phone the level sits on the line under the name (see PostRow).
-	return author ? (
-		<AuthorLine author={author} levelClassName="max-sm:hidden" />
-	) : null;
+	return author ? <AuthorLine author={author} stacked /> : null;
 }
 
 /** When the post was made, linking to it, and whether it was edited. */

@@ -119,7 +119,10 @@ export function UserChip({
 				player={{ ...user, avatar: avatarSrc(user.avatar) }}
 			/>
 			<span className="truncate">{user.name}</span>
-			<PlayerLevel steamId={user.steamId} />
+			<PlayerLevel
+				marks={size === "sm" ? "icon" : true}
+				steamId={user.steamId}
+			/>
 		</>
 	);
 	return user.steamId ? (

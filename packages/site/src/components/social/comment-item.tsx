@@ -295,9 +295,8 @@ function PostedComment({
 						<span className="flex min-w-0 items-center gap-1.5">
 							<AuthorLine
 								author={comment.author}
-								// On phones it is on the line under the name.
-								levelClassName="max-sm:hidden"
 								showLevel={showLevel}
+								stacked
 							/>
 							{comment.byPostAuthor ? <PostAuthorBadge /> : null}
 						</span>

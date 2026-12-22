@@ -14,6 +14,8 @@ import { PlayerLevel } from "@/components/player/player-level";
 import { levelSoFar, watchLevel } from "@/components/player/player-levels";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerMarks } from "@/components/social/player-marks";
+import { PostRow } from "@/components/social/post-row";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { api } from "@/lib/api-client";
 import { steamIdOfHref } from "@/lib/profile-href";
@@ -85,7 +87,7 @@ describe("PlayerPicture", () => {
 describe("PlayerLevel", () => {
 	afterEach(() => spyOn(api, "get").mockRestore());
 
-	test("a level the row has is drawn as it is, without a read", () => {
+	test("a level the row has is drawn at once", () => {
 		const html = renderToStaticMarkup(
 			<PlayerLevel level={42} rebirths={2} steamId={PLAYER.steamId} />
 		);
@@ -149,6 +151,42 @@ describe("PlayerLevel", () => {
 		watchLevel(steamId, () => undefined);
 		await pause(60);
 		expect(get).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("the guild tag beside a name (#766)", () => {
+	const guild = {
+		color: "#aa3322",
+		emblem: "crown",
+		name: "Demo",
+		tag: "DEMO",
+	};
+
+	test("inside a list row it is no link, and `icon` keeps only the emblem", () => {
+		const row = renderToStaticMarkup(
+			<PlayerMarks link={false} player={{ guild }} />
+		);
+		expect(row).toContain("DEMO");
+		expect(row).not.toContain("<a");
+		expect(row).toContain('"max-sm:sr-only"');
+		expect(
+			renderToStaticMarkup(<PlayerMarks icon link={false} player={{ guild }} />)
+		).toContain('"sr-only"');
+	});
+
+	test("a post shows it in full on phones, under the name", () => {
+		const html = renderToStaticMarkup(
+			<PostRow
+				avatar={null}
+				heading="Demo Player"
+				showLevel={false}
+				stacked={{ guild, level: 7, name: "Demo Player", steamId: "" }}
+				when="1h"
+			/>
+		);
+		expect(html).toContain("/guilds/DEMO");
+		expect(html).toContain("DEMO</span>");
+		expect(html).not.toContain("sr-only");
 	});
 });
 

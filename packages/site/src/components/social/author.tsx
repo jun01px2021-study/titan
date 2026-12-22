@@ -56,12 +56,18 @@ export function AuthorLine({
 	className,
 	levelClassName,
 	showLevel = true,
+	stacked = false,
 }: {
 	author: AuthorSummary;
 	className?: string;
 	/** For the level, e.g. to hide it where the row shows it elsewhere. */
 	levelClassName?: string;
 	showLevel?: ShowLevel;
+	/**
+	 * In a PostRow that has the author too: on phones the level and the guild
+	 * tag are on the line under the name, not here.
+	 */
+	stacked?: boolean;
 }) {
 	return (
 		// max-w-full: without it a long name (or a name with tags) pushes the
@@ -92,10 +98,13 @@ export function AuthorLine({
 				<span className="truncate font-medium text-sm">{author.name}</span>
 			)}
 			<RoleBadge badge={author.badge} />
-			<PlayerMarks player={author} />
+			<PlayerMarks
+				guildClassName={stacked ? "max-sm:hidden" : undefined}
+				player={author}
+			/>
 			<AuthorLevel
 				author={author}
-				className={levelClassName}
+				className={cn(stacked && "max-sm:hidden", levelClassName)}
 				show={showLevel}
 			/>
 		</span>

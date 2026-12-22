@@ -192,7 +192,7 @@ export function BestMemberTile({
 					<p className="flex items-center gap-1.5 font-semibold">
 						{best.player.name}
 						{best.player.userId === viewerId ? " (you)" : ""}
-						<PlayerLevel steamId={best.player.steamId} />
+						<PlayerLevel marks={false} steamId={best.player.steamId} />
 					</p>
 					<p className="font-display font-extrabold text-2xl tabular-nums leading-none">
 						<Num value={best.points} />

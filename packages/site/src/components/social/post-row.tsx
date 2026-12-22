@@ -2,10 +2,13 @@
  * The one layout of a post, a comment and a forum reply (#1416): the picture
  * with the thread line under it, the name with the time and the menu beside
  * it, then the words and the actions. On phones the name has the first line to
- * itself; the level and the time are on the line under it.
+ * itself; the level, the guild tag in full (#766) and the time are on the
+ * line under it.
  */
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
+
+import { GuildTag } from "@/components/guilds/guild-tag";
 import { AuthorLevel, type ShowLevel } from "./author-level";
 import type { AuthorSummary } from "./types";
 
@@ -32,10 +35,13 @@ export function PostRow({
 	lineClassName?: string;
 	menu?: ReactNode;
 	showLevel?: ShowLevel;
-	/** A player's: the level and time go under the name on phones. */
+	/**
+	 * A player's: the level, guild tag and time go under the name on phones.
+	 * Give the name's AuthorLine `stacked` as well.
+	 */
 	stacked?: Pick<
 		AuthorSummary,
-		"level" | "name" | "rebirths" | "steamId"
+		"guild" | "level" | "name" | "rebirths" | "steamId"
 	> | null;
 	when?: ReactNode;
 }) {
@@ -60,13 +66,12 @@ export function PostRow({
 						{stacked ? (
 							<p className="flex flex-wrap items-center gap-1 text-muted-foreground text-xs sm:hidden">
 								{showLevel ? (
-									<>
-										<AuthorLevel author={stacked} show={showLevel} />
-										<span aria-hidden="true" className="first:hidden">
-											·
-										</span>
-									</>
+									<AuthorLevel author={stacked} show={showLevel} />
 								) : null}
+								<GuildTag guild={stacked.guild} link />
+								<span aria-hidden="true" className="first:hidden">
+									·
+								</span>
 								{when}
 							</p>
 						) : null}

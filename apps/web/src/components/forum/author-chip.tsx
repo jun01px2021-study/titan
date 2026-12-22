@@ -87,7 +87,7 @@ export function AuthorChip({
 				{author.name}
 			</PlayerName>
 			<RoleBadge badge={author.badge} />
-			<PlayerLevel steamId={author.steamId} />
+			<PlayerLevel marks={false} steamId={author.steamId} />
 		</AuthorLink>
 	);
 	if (!(author.contributor || author.guild)) {

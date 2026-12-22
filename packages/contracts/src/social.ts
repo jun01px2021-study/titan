@@ -4,6 +4,8 @@
  */
 import { z } from "zod";
 
+import type { PlayerMarkFields } from "./player-marks";
+
 export {
 	COMMENT_MAX_LENGTH,
 	LEVEL_TAGS_MAX,
@@ -199,10 +201,14 @@ export interface PlayStreaks {
 /** `GET /api/social/levels?ids=`: the level next to player pictures and names. */
 export interface LevelTags {
 	/**
-	 * Career level by SteamID64, with the rebirth count of players who have one.
-	 * A player without a profile is not in it.
+	 * Career level by SteamID64, with the rebirth count of players who have one,
+	 * and the Contributor mark and guild tag of those who have them (#766). A
+	 * player without a profile is not in it.
 	 */
-	levels: Record<string, { level: number; rebirths?: number }>;
+	levels: Record<
+		string,
+		{ level: number; rebirths?: number } & PlayerMarkFields
+	>;
 }
 
 /** One row of `GET /api/social/profiles/:steamId/sessions` (cursor page). */

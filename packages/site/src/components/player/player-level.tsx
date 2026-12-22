@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
+import { PlayerMarks } from "@/components/social/player-marks";
 import { usePlayerLevel } from "./player-levels";
 
 /**
@@ -10,6 +11,12 @@ import { usePlayerLevel } from "./player-levels";
  * Give it the level when the row's data has it; without one it is read by
  * `steamId`, together with the levels of the other rows (player-levels.ts).
  * A player with no level to show gets nothing.
+ *
+ * The Contributor mark and the guild tag come after it (#766), read with the
+ * levels, so a list never fetches them itself. The tag is no link here: most
+ * rows are one already. `marks="icon"` keeps only the guild's emblem, for a
+ * tile or a narrow list; false is for a row that draws the marks from its own
+ * data and for a guild's own pages, where everyone has the same tag.
  *
  * It never shrinks: the name beside it is what gets cut with "…" on a phone.
  * With `drop` (a phone row where the name wins, #766) it is the other way
@@ -19,29 +26,21 @@ export function PlayerLevel({
 	className,
 	drop = false,
 	level,
+	marks = true,
 	rebirths,
 	steamId,
 }: {
 	className?: string;
 	drop?: boolean;
 	level?: number | null;
+	marks?: boolean | "icon";
 	rebirths?: number | null;
 	steamId?: string | null;
 }) {
 	const known = typeof level === "number";
-	const read = usePlayerLevel(known ? null : steamId);
-	if (known) {
-		return (
-			<CareerLevelChip
-				className={className}
-				drop={drop}
-				level={level}
-				rebirths={rebirths}
-				steamId={steamId}
-			/>
-		);
-	}
-	if (read === undefined) {
+	const read = usePlayerLevel(known && !marks ? null : steamId);
+	const shown = known ? { level, rebirths } : read;
+	if (shown === undefined) {
 		// The room of a two-digit level, so the row does not move when it comes.
 		return (
 			<span
@@ -54,13 +53,28 @@ export function PlayerLevel({
 			/>
 		);
 	}
-	return read ? (
+	if (!shown) {
+		return null;
+	}
+	const chip = (
 		<CareerLevelChip
-			className={className}
+			className={marks ? undefined : className}
 			drop={drop}
-			level={read.level}
-			rebirths={read.rebirths}
+			level={shown.level}
+			rebirths={shown.rebirths}
 			steamId={steamId}
 		/>
-	) : null;
+	);
+	return marks ? (
+		<span
+			className={cn("inline-flex shrink-0 items-center gap-1.5", className)}
+		>
+			{chip}
+			{read ? (
+				<PlayerMarks icon={marks === "icon"} link={false} player={read} />
+			) : null}
+		</span>
+	) : (
+		chip
+	);
 }

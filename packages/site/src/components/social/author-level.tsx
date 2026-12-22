@@ -16,7 +16,13 @@ export function AuthorLevel({
 	show: ShowLevel;
 }) {
 	if (show === "read") {
-		return <PlayerLevel className={className} steamId={author.steamId} />;
+		return (
+			<PlayerLevel
+				className={className}
+				marks={false}
+				steamId={author.steamId}
+			/>
+		);
 	}
 	return show ? (
 		<CareerLevelChip

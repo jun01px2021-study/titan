@@ -125,6 +125,7 @@ function FriendLine({ row }: { row: FriendPlaying }) {
 					)}
 					<PlayerLevel
 						level={player.level}
+						marks="icon"
 						rebirths={player.rebirths}
 						steamId={player.steamId}
 					/>

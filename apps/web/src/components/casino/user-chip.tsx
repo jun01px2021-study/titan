@@ -51,7 +51,10 @@ export function UserChip({
 			<span className="truncate font-medium" style={{ color }}>
 				{user.name || "Unnamed"}
 			</span>
-			<PlayerLevel steamId={user.steamId} />
+			<PlayerLevel
+				marks={size === "sm" ? "icon" : true}
+				steamId={user.steamId}
+			/>
 		</PlayerLink>
 	);
 }

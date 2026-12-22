@@ -47,13 +47,7 @@ function ThreadRow({ thread }: { thread: ThreadDetail["thread"] }) {
 				)
 			}
 			className={LOOK.padding}
-			heading={
-				<AuthorLine
-					author={author}
-					levelClassName="max-sm:hidden"
-					showLevel="read"
-				/>
-			}
+			heading={<AuthorLine author={author} showLevel="read" stacked />}
 			lineClassName={LOOK.line}
 			showLevel="read"
 			stacked={author}

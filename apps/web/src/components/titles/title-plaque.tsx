@@ -76,7 +76,7 @@ function Player({
 			>
 				{player.name}
 			</PlayerName>
-			<PlayerLevel steamId={player.steamId} />
+			<PlayerLevel marks={large ? true : "icon"} steamId={player.steamId} />
 		</PlayerLink>
 	);
 }
