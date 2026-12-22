@@ -25,7 +25,7 @@ const blob = (data: string) =>
 		.update(`blob ${Buffer.byteLength(data)}\0${data}`)
 		.digest("hex");
 const SHA1 = /^[0-9a-f]{40}$/u;
-const ICON = /^materials\/hud\/[a-z0-9_.-]+\.(vmt|vtf)$/u;
+const ICON = /^materials\/(hud|color)\/[a-z0-9_.-]+\.(vmt|vtf)$/u;
 const ZEUS_COPY = [
 	"materials/hud/leaderboard_class_heavy_ludmila_herp.vtf",
 	"materials/hud/leaderboard_class_scout_fan_push.vtf",
