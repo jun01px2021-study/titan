@@ -29,6 +29,8 @@ const NO_CARD_ALLOWED: Record<string, string> = {
 		"the news author carries no SteamID",
 	"apps/web/src/components/admin/pickers/player-search.tsx":
 		"a search result inside the picker's button: no link in a button",
+	"apps/web/src/components/admin/sponsorships/sponsorship-list.tsx":
+		"a row that is itself a link to the sponsorship, whose page has the card",
 	"apps/web/src/components/commerce/admin-economy-panels.tsx":
 		"a row that is itself a link to the player's ledger",
 	"apps/web/src/components/commerce/admin-ledger.tsx":

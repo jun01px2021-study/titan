@@ -42,6 +42,8 @@ import {
 } from "./submissions";
 import { queueFilter } from "./ticket-query";
 
+const EDITED_LOG = /edited sponsorship/;
+const DELETED_LOG = /deleted sponsorship/;
 const DB_URL = process.env.SUPPORT_TEST_DATABASE_URL ?? SERVER_TEST_DB_URL;
 
 setDefaultTimeout(60_000);
@@ -284,7 +286,7 @@ describe("staff add, edit, delete", () => {
 		});
 		await updateSponsorship(added.id, mod, { server: "Titan Payload" });
 		const logs = await ServerLogModel.find({
-			message: /edited sponsorship/,
+			message: EDITED_LOG,
 		}).lean();
 		expect(logs.map((l) => l.message)).toEqual([
 			expect.stringContaining(
@@ -302,7 +304,7 @@ describe("staff add, edit, delete", () => {
 		}).lean();
 		expect(ticket?.status).toBe(TICKET_STATUS.closed);
 		const log = await ServerLogModel.findOne({
-			message: /deleted sponsorship/,
+			message: DELETED_LOG,
 		}).lean();
 		expect(log?.message).toContain(
 			`deleted sponsorship ${added.id} (${added.link}): Duplicate of another video`
@@ -323,18 +325,18 @@ describe("list", () => {
 			made.push((await add(steamId)).id);
 		}, Promise.resolve());
 		const first = await list({ limit: 2 });
-		expect(ids(first.items)).toEqual([made[4], made[3]]);
+		expect(ids(first.items)).toEqual(made.slice(3).reverse());
 		expect(first.nextCursor).not.toBeNull();
 		const second = await list({
 			cursor: first.nextCursor ?? undefined,
 			limit: 2,
 		});
-		expect(ids(second.items)).toEqual([made[2], made[1]]);
+		expect(ids(second.items)).toEqual(made.slice(1, 3).reverse());
 		const last = await list({
 			cursor: second.nextCursor ?? undefined,
 			limit: 2,
 		});
-		expect(ids(last.items)).toEqual([made[0]]);
+		expect(ids(last.items)).toEqual(made.slice(0, 1));
 		expect(last.nextCursor).toBeNull();
 	});
 
