@@ -1,5 +1,5 @@
-// GET /api/social/levels?ids=...: the career level, Contributor mark and guild
-// tag next to player pictures and names, for the pages whose own data has none.
+// GET /api/social/levels?ids=...: the career level, role badge, Contributor
+// mark and guild tag next to player pictures and names, for the pages whose own data has none.
 // One request for many players.
 import { guildTagRefSchema } from "@hype/contracts/guilds";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
@@ -21,6 +21,7 @@ export const levelRoutes = new Hono<AppEnv>().get(
 			levels: z.record(
 				z.string(),
 				z.object({
+					badge: z.enum(["root", "admin", "mod", "plus"]).optional(),
 					contributor: z
 						.object({
 							repos: z.array(
@@ -34,7 +35,7 @@ export const levelRoutes = new Hono<AppEnv>().get(
 				})
 			),
 		}),
-		summary: `Career level, rebirths, Contributor mark and guild tag by SteamID64, for up to ${LEVEL_TAGS_MAX} players (comma-separated); players without a profile are left out`,
+		summary: `Career level, rebirths, role badge, Contributor mark and guild tag by SteamID64, for up to ${LEVEL_TAGS_MAX} players (comma-separated); players without a profile are left out`,
 		tags: ["social"],
 	}),
 	validate(

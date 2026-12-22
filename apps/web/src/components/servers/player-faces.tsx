@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ComponentProps, CSSProperties } from "react";
 
@@ -33,15 +32,6 @@ export function ClassIcon({
 		>
 			<use href={`/avatars/class/${tfClass}.svg#s`} />
 		</svg>
-	);
-}
-
-/** The Titan+ mark beside a player's name (lists, team columns, the lobby). */
-export function PlusBadge({ className }: { className?: string }) {
-	return (
-		<Badge className={className} variant="plus">
-			Titan+
-		</Badge>
 	);
 }
 

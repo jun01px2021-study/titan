@@ -21,6 +21,7 @@ export function AuthorLevel({
 				className={className}
 				marks={false}
 				steamId={author.steamId}
+				symbol={false}
 			/>
 		);
 	}

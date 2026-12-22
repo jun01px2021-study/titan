@@ -5,6 +5,7 @@ import {
 	donorTitleKey,
 	earnedTitleKey,
 	FIXED_TITLE_KEYS,
+	isRoleMarkTitleKey,
 	isRoleTitleKey,
 	isTitleKey,
 	PLUS_TITLE_KEY,
@@ -37,6 +38,15 @@ describe("title key registry", () => {
 		expect(isRoleTitleKey("role.admin")).toBe(true);
 		expect(isRoleTitleKey("plus")).toBe(false);
 		expect(isRoleTitleKey("role.rank.warden")).toBe(false);
+	});
+
+	test("only the titles that repeat a role symbol give way to it (#1502)", () => {
+		for (const key of ["role.admin", "role.mod", "plus", "contributor"]) {
+			expect(isRoleMarkTitleKey(key)).toBe(true);
+		}
+		for (const key of ["contributor.3", "role.rank.warden", "donor.1", null]) {
+			expect(isRoleMarkTitleKey(key)).toBe(false);
+		}
 	});
 
 	test("each admin rank has a title key", () => {

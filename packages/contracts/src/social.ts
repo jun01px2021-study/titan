@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import type { PlayerMarkFields } from "./player-marks";
+import type { StaffBadge } from "./role-marks";
 
 export {
 	COMMENT_MAX_LENGTH,
@@ -204,12 +205,12 @@ export interface PlayStreaks {
 export interface LevelTags {
 	/**
 	 * Career level by SteamID64, with the rebirth count of players who have one,
-	 * and the Contributor mark and guild tag of those who have them (#766). A
-	 * player without a profile is not in it.
+	 * and the staff or Titan+ badge (#1502), Contributor mark and guild tag of
+	 * those who have them (#766). A player without a profile is not in it.
 	 */
 	levels: Record<
 		string,
-		{ level: number; rebirths?: number } & PlayerMarkFields
+		{ badge?: StaffBadge; level: number; rebirths?: number } & PlayerMarkFields
 	>;
 }
 

@@ -13,7 +13,7 @@ import { MicIcon, UserPlusIcon } from "lucide-react";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import { AuthorAvatar, AuthorName, LevelPill } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 
 /** LFG party board rows (legacy lfg.php table); `words` are marked. */
 export function LfgTable({
@@ -74,6 +74,7 @@ export function LfgTable({
 								<span className="flex items-center gap-2">
 									<AuthorAvatar author={party.leader} size="sm" />
 									<AuthorName author={party.leader} />
+									<RoleBadge badge={party.leader.badge} />
 									<LevelPill author={party.leader} />
 									<a
 										className="text-muted-foreground text-xs hover:underline"

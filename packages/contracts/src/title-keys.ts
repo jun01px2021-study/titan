@@ -41,6 +41,18 @@ export const ROLE_TITLE_KEYS = [
 	"role.mod",
 ] as const satisfies readonly FixedTitleKey[];
 
+/**
+ * Titles that only say a role the symbol beside the name already says (#1502):
+ * they are never drawn as words beside a name (site name-tags/worn-title.tsx).
+ * By key, so a title a player named themselves is not one of them; neither are
+ * the contributor levels above 1 and the admin ranks, which say more.
+ */
+export const ROLE_MARK_TITLE_KEYS = [
+	...ROLE_TITLE_KEYS,
+	"plus",
+	"contributor",
+] as const satisfies readonly FixedTitleKey[];
+
 /** The part of a key before its first dot: "donor.3" is a donor title. */
 export const TITLE_KEY_FAMILIES = [
 	"role",
@@ -68,6 +80,7 @@ const EARNED_KEY = new RegExp(`^(?:season|leaderboard)(?:\\.${PART}){1,3}$`);
 
 const FIXED: ReadonlySet<string> = new Set(FIXED_TITLE_KEYS);
 const ROLES: ReadonlySet<string> = new Set(ROLE_TITLE_KEYS);
+const ROLE_MARKED: ReadonlySet<string> = new Set(ROLE_MARK_TITLE_KEYS);
 
 /** Whether `key` is a title key of the registry. */
 export function isTitleKey(key: string): boolean {
@@ -90,6 +103,10 @@ export function titleKeyFamily(key: string): TitleKeyFamily | null {
 
 /** Whether `key` is a staff role title (admin or mod). */
 export const isRoleTitleKey = (key: string): boolean => ROLES.has(key);
+
+/** Whether the title with `key` only repeats a role symbol (#1502). */
+export const isRoleMarkTitleKey = (key: string | null | undefined): boolean =>
+	typeof key === "string" && ROLE_MARKED.has(key);
 
 /** `key` itself when it is a registry key; throws otherwise. */
 export function assertTitleKey(key: string): string {

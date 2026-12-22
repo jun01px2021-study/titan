@@ -4,6 +4,7 @@ import {
 	ROLE_MARKS,
 	type RoleMarkKind,
 	roleMarkChatColor,
+	roleMarkFor,
 	roleMarkOf,
 	staffBadgeLabel,
 } from "./role-marks";
@@ -31,6 +32,14 @@ describe("role marks", () => {
 		expect(staffBadgeLabel("admin")).toBe("Admin");
 		expect(staffBadgeLabel("mod")).toBe("Mod");
 		expect(staffBadgeLabel("plus")).toBe("Titan+");
+	});
+
+	test("an account shows its staff role before Titan+", () => {
+		expect(roleMarkFor("root", true)).toBe("admin");
+		expect(roleMarkFor("mod", true)).toBe("mod");
+		expect(roleMarkFor("user", true)).toBe("plus");
+		expect(roleMarkFor("user", false)).toBeNull();
+		expect(roleMarkFor(null, false)).toBeNull();
 	});
 
 	test("no mark is called Chief Admin", () => {

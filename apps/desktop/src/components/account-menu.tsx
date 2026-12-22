@@ -1,3 +1,5 @@
+import { roleMarkFor } from "@hype/contracts/role-marks";
+import { RoleMark } from "@hype/site/components/social/role-mark";
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import {
 	DropdownMenu,
@@ -39,8 +41,6 @@ const SIGN_OUT_TILE =
 	"grid size-7 shrink-0 place-items-center rounded-md bg-destructive/10 [&_svg]:size-4";
 const SHEET_ROW =
 	"flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left font-medium text-sm outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.08] disabled:opacity-50";
-const PLUS_PILL =
-	"shrink-0 rounded-full bg-brand/15 px-1.5 py-px font-semibold text-[11px] text-brand-text leading-4";
 const TRIGGER =
 	"flex h-12 min-w-0 items-center gap-2.5 rounded-full py-1 text-left outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-foreground/[0.06]";
 /** The row beside the bell, or the picture alone in the sidebar's rail (#736). */
@@ -58,6 +58,12 @@ const authorOf = (me: Account) => ({
 	name: me.user.name,
 });
 
+/** Your role's symbol beside your name, its name in the tooltip (#1502). */
+function MyMark({ me }: { me: Account }) {
+	const kind = roleMarkFor(me.user.role, me.plus);
+	return kind ? <RoleMark kind={kind} /> : null;
+}
+
 function Face({ me, rail = false }: { me: Account; rail?: boolean }) {
 	return (
 		<>
@@ -67,13 +73,15 @@ function Face({ me, rail = false }: { me: Account; rail?: boolean }) {
 				<AuthorAvatar author={authorOf(me)} className="size-9" />
 			</span>
 			<span className={rail ? "sr-only" : "min-w-0 flex-1"}>
-				<span className="block truncate font-bold text-sm leading-5">
-					<span className="sr-only">Account menu for </span>
-					{me.user.name}
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="min-w-0 truncate font-bold text-sm leading-5">
+						<span className="sr-only">Account menu for </span>
+						{me.user.name}
+					</span>
+					<MyMark me={me} />
 				</span>
 				<span className="block truncate text-muted-foreground text-xs leading-4">
 					Level {formatNumber(me.level)}
-					{me.plus ? " · Titan+" : ""}
 				</span>
 			</span>
 		</>
@@ -90,7 +98,7 @@ function Head({ me }: { me: Account }) {
 						<span className="truncate font-bold text-sm leading-5">
 							{me.user.name}
 						</span>
-						{me.plus ? <span className={PLUS_PILL}>Titan+</span> : null}
+						<MyMark me={me} />
 					</div>
 					<LevelChip className="mt-1" level={me.level} long />
 				</div>

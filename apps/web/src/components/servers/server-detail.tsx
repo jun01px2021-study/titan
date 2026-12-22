@@ -21,6 +21,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
+import { PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PageHeader } from "@/components/site/page-header";
@@ -206,9 +207,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												<PlayerPicture player={p} size="sm" />
 												<Flag code={p.country} />
 												{p.name}
-												{p.plus ? (
-													<Badge variant="secondary">Titan+</Badge>
-												) : null}
+												<PlayerRole steamId={p.steamId} />
 											</PlayerLink>
 										</TableCell>
 										<TableCell>

@@ -71,6 +71,20 @@ export function roleMarkOf(
 	return badge === "root" ? "admin" : badge;
 }
 
+/**
+ * The mark of an account from its role and its Titan+, for the account's own
+ * menu; null for a player with neither. Staff show their role, not the heart.
+ */
+export function roleMarkFor(
+	role: string | null | undefined,
+	plus: boolean
+): Exclude<RoleMarkKind, "contributor"> | null {
+	if (role === "root" || role === "admin" || role === "mod") {
+		return roleMarkOf(role);
+	}
+	return plus ? "plus" : null;
+}
+
 /** The player-facing name of a staff / Titan+ badge ("Admin" for the owner too). */
 export function staffBadgeLabel(badge: StaffBadge): string {
 	return ROLE_MARKS[roleMarkOf(badge)].label;

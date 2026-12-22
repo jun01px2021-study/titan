@@ -3,6 +3,7 @@ import {
 	titleGradientOf,
 	titleGradientStyle,
 } from "@hype/contracts/title-gradient";
+import { isRoleMarkTitleKey } from "@hype/contracts/title-keys";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
@@ -35,6 +36,9 @@ const BASE =
  * chat fill, like a tag that fails there; the dark theme has no fill.
  * Reduced motion keeps the gradient, still.
  *
+ * A title that only repeats a role (Titan+, Admin, Mod, Contributor) is not
+ * drawn: the role's symbol beside the name says it (#1502).
+ *
  * An Unusual title (#1449) has a small mark after its words that names its
  * effect; the mark is in the title's block, so a cut line drops both.
  */
@@ -46,7 +50,7 @@ export function WornTitle({
 	title?: TitleRef | null;
 }) {
 	const name = plainText(title?.name ?? "").trim();
-	if (!(title && name)) {
+	if (!(title && name) || isRoleMarkTitleKey(title.key)) {
 		return null;
 	}
 	if (!title.unusual) {

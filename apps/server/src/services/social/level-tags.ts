@@ -1,15 +1,18 @@
-// The career level, the Contributor mark and the guild tag next to a player's
+// The career level, the role badge, the Contributor mark and the guild tag next to a player's
 // picture or name, for the places whose own data has none of them: one read
 // for all the players a page shows.
 //
 // The level is the shown one (core/shown-level.ts), public for every player:
 // a private profile still shows its career level on its page, its card, its
 // posts and the boards, and so are the two marks (core/player-marks.ts).
+// The badge (#1502) is the one of the author cards: the staff role, unless they
+// went undercover (#1242), else an active Titan+.
 // Nothing else of the profile is in the answer. An id without a profile is
 // left out, so the page draws nothing for it.
 import type { LevelTags } from "@hype/contracts/social";
-import { type mongoose, ProfileModel } from "@hype/db";
+import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 
+import { userBadge } from "../core/badges";
 import { loadPlayerMarks } from "../core/player-marks";
 import {
 	levelTag,
@@ -29,22 +32,44 @@ export async function readLevelTags(
 	}
 	const profiles = await ProfileModel.find(
 		{ steamId: { $in: [...steamIds] } },
-		{ _id: 0, steamId: 1, userId: 1, ...SHOWN_LEVEL_FIELDS }
+		{
+			_id: 0,
+			plusUntil: 1,
+			"settings.undercover": 1,
+			steamId: 1,
+			userId: 1,
+			...SHOWN_LEVEL_FIELDS,
+		}
 	).lean<
 		(ShownLevelSource & {
+			plusUntil?: Date | null;
+			settings?: { undercover?: boolean | null } | null;
 			steamId: string;
 			userId: mongoose.Types.ObjectId;
 		})[]
 	>();
-	const marks = await loadPlayerMarks(profiles.map((p) => String(p.userId)));
+	const [marks, users] = await Promise.all([
+		loadPlayerMarks(profiles.map((p) => String(p.userId))),
+		UserModel.find({ _id: { $in: profiles.map((p) => p.userId) } })
+			.select({ role: 1 })
+			.lean<{ _id: mongoose.Types.ObjectId; role?: string | null }[]>(),
+	]);
+	const roles = new Map(users.map((user) => [String(user._id), user.role]));
 	return {
 		levels: Object.fromEntries(
 			profiles.map((profile) => {
 				const { contributor, guild } = marks.get(String(profile.userId)) ?? {};
+				const badge = userBadge(
+					profile.settings?.undercover
+						? null
+						: roles.get(String(profile.userId)),
+					profile.plusUntil
+				);
 				return [
 					profile.steamId,
 					{
 						...levelTag(profile),
+						...(badge ? { badge } : {}),
 						...(contributor ? { contributor } : {}),
 						...(guild ? { guild } : {}),
 					},

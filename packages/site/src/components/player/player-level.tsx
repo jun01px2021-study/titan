@@ -1,16 +1,34 @@
 "use client";
 
+import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerMarks } from "@/components/social/player-marks";
-import { usePlayerLevel } from "./player-levels";
+import { RoleMark } from "@/components/social/role-mark";
+import { type LevelTag, usePlayerLevel } from "./player-levels";
+
+/** The staff or Titan+ symbol of what was read; nothing for other players. */
+function RoleSymbol({ tag }: { tag: LevelTag | null | undefined }) {
+	return tag?.badge ? <RoleMark kind={roleMarkOf(tag.badge)} /> : null;
+}
+
+/**
+ * Only the staff or Titan+ symbol beside a name (#1502), for a row that shows
+ * the level elsewhere. Read by `steamId` with the levels of the other rows.
+ */
+export function PlayerRole({ steamId }: { steamId?: string | null }) {
+	return <RoleSymbol tag={usePlayerLevel(steamId)} />;
+}
 
 /**
  * The career level next to a player's name, in the site's one level display.
  * Give it the level when the row's data has it; without one it is read by
  * `steamId`, together with the levels of the other rows (player-levels.ts).
  * A player with no level to show gets nothing.
+ *
+ * The staff or Titan+ symbol comes before it (#1502), read with the levels;
+ * `symbol` is false for a row that draws it from its own data.
  *
  * The Contributor mark and the guild tag come after it (#766), read with the
  * levels, so a list never fetches them itself. The tag is no link here: most
@@ -29,6 +47,7 @@ export function PlayerLevel({
 	marks = true,
 	rebirths,
 	steamId,
+	symbol = true,
 }: {
 	className?: string;
 	drop?: boolean;
@@ -36,9 +55,10 @@ export function PlayerLevel({
 	marks?: boolean | "icon";
 	rebirths?: number | null;
 	steamId?: string | null;
+	symbol?: boolean;
 }) {
 	const known = typeof level === "number";
-	const read = usePlayerLevel(known && !marks ? null : steamId);
+	const read = usePlayerLevel(known && !(marks || symbol) ? null : steamId);
 	const shown = known ? { level, rebirths } : read;
 	if (shown === undefined) {
 		// The room of a two-digit level, so the row does not move when it comes.
@@ -69,12 +89,16 @@ export function PlayerLevel({
 		<span
 			className={cn("inline-flex shrink-0 items-center gap-1.5", className)}
 		>
+			{symbol ? <RoleSymbol tag={read} /> : null}
 			{chip}
 			{read ? (
 				<PlayerMarks icon={marks === "icon"} link={false} player={read} />
 			) : null}
 		</span>
 	) : (
-		chip
+		<>
+			{symbol ? <RoleSymbol tag={read} /> : null}
+			{chip}
+		</>
 	);
 }

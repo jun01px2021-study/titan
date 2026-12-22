@@ -10,6 +10,7 @@ import {
 	GuildModel,
 	mongoose,
 	ProfileModel,
+	UserModel,
 } from "@hype/db";
 import { Hono } from "hono";
 
@@ -94,6 +95,30 @@ test("the Contributor mark and the guild tag come with it (#766)", async () => {
 	expect(levels).toEqual({
 		[id(1)]: LEVEL_1,
 		[id(4)]: { ...LEVEL_1, contributor: { repos }, guild },
+	});
+});
+
+test("the role badge comes with it; undercover staff have none (#1502)", async () => {
+	const plusUntil = new Date(Date.now() + 86_400_000);
+	const staff = async (n: number, fields: Record<string, unknown>) => {
+		const userId = new mongoose.Types.ObjectId();
+		await UserModel.collection.insertOne({
+			_id: userId,
+			email: `${id(n)}@example.test`,
+			name: `L${n}`,
+			role: "admin",
+		});
+		await player(n, { score: 90_000, userId, ...fields });
+	};
+	await player(5, { plusUntil, score: 90_000 });
+	await player(6, { plusUntil: new Date(0), score: 90_000 });
+	await staff(7, { plusUntil });
+	await staff(8, { settings: { undercover: true } });
+	expect((await readLevelTags([id(5), id(6), id(7), id(8)])).levels).toEqual({
+		[id(5)]: { ...LEVEL_1, badge: "plus" },
+		[id(6)]: LEVEL_1,
+		[id(7)]: { ...LEVEL_1, badge: "admin" },
+		[id(8)]: LEVEL_1,
 	});
 });
 

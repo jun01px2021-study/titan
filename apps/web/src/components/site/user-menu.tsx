@@ -1,6 +1,7 @@
 "use client";
 
-import { hasRole } from "@hype/auth/role-rank";
+import { hasRole, highestRole } from "@hype/auth/role-rank";
+import { roleMarkFor } from "@hype/contracts/role-marks";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -41,6 +42,7 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
+import { RoleMark } from "@/components/social/role-mark";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { toast } from "@/lib/toast";
@@ -92,7 +94,7 @@ function AccountAvatar({ className, me }: { className: string; me: Me }) {
 }
 
 /**
- * Name, Titan+ and "Profile" on one baseline. The name gives way (truncates)
+ * Name, role symbol and "Profile" on one baseline. The name gives way (truncates)
  * first; the badge and the link never wrap or shrink. The levels sit in a row
  * of their own (`Levels`).
  */
@@ -102,17 +104,20 @@ function Identity({ chevron, me }: { chevron: string; me: Me }) {
 			<span className="min-w-0 truncate font-bold text-base text-foreground leading-5">
 				{me.user.name}
 			</span>
-			{me.plus ? (
-				<span className="shrink-0 whitespace-nowrap rounded-full bg-brand/15 px-1.5 py-px font-semibold text-[11px] text-brand leading-4">
-					Titan+
-				</span>
-			) : null}
+			<MyMark className="self-center" me={me} />
 			<span className="ml-auto flex shrink-0 items-center gap-0.5 self-center whitespace-nowrap pl-1 text-muted-foreground text-xs">
 				Profile
 				<ChevronRightIcon aria-hidden="true" className={chevron} />
 			</span>
 		</span>
 	);
+}
+
+/** Your role's symbol beside your name, its name in the tooltip (#1502). */
+function MyMark({ className, me }: { className?: string; me: Me }) {
+	const role = highestRole(me.twoStep?.role ?? me.user.role);
+	const kind = roleMarkFor(role, me.plus);
+	return kind ? <RoleMark className={className} kind={kind} /> : null;
 }
 
 /** Every level of the account (career, season, collectors), as chips. */
@@ -171,13 +176,15 @@ export function UserMenu({
 			</span>
 			{variant === "row" ? (
 				<span className="rail-label min-w-0 flex-1 pr-3 pl-1 text-left">
-					<span className="block truncate font-bold text-sm leading-5">
-						{me.user.name}
+					<span className="flex min-w-0 items-center gap-1.5">
+						<span className="min-w-0 truncate font-bold text-sm leading-5">
+							{me.user.name}
+						</span>
+						<MyMark me={me} />
 					</span>
 					<span className="block truncate font-normal text-muted-foreground text-xs">
 						<RebirthMark className="mr-1" count={me.rebirths} />
 						Level <LevelNum value={me.level} />
-						{me.plus ? " · Titan+" : ""}
 					</span>
 				</span>
 			) : null}
