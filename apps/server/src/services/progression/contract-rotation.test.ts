@@ -177,7 +177,7 @@ describe("Machine Attacks jobs (#1482)", () => {
 		await makeContracts(3, "Pool", {}, "job");
 		await restock(midnight(0));
 		const board = await onBoard(midnight(0));
-		expect(board).toContain(playable);
+		expect(board).toContain(playable ?? "");
 		expect(board.filter((id) => out.includes(id))).toEqual([]);
 		expect(board).toHaveLength(4);
 	});
