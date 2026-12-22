@@ -9,6 +9,7 @@ import type { FollowCounts } from "@hype/contracts/follows";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
+import type { PlayerBanHistory } from "@hype/contracts/public-bans";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { LockIcon } from "lucide-react";
@@ -17,6 +18,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { AchievementsBoardLazy } from "@/components/achievements/board-lazy";
+import { ProfileBanHistory } from "@/components/bans/profile-ban-history";
 import { BirthdayBanner } from "@/components/birthday/birthday-banner";
 import { ReceivedPresentsSlot } from "@/components/birthday/gifts/received-presents-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -161,6 +163,15 @@ async function sponsoredOf(steamId: string): Promise<SponsoredServers | null> {
 	return sponsored && sponsored.servers.length > 0 ? sponsored : null;
 }
 
+/** Their bans as the public Ban Board has them (#433); null without an answer. */
+function banHistoryOf(steamId: string): Promise<PlayerBanHistory | null> {
+	return STEAMID64_RE.test(steamId)
+		? apiGetPublicOrNull<PlayerBanHistory>(
+				`/api/social/profiles/${steamId}/bans`
+			).catch(() => null)
+		: Promise.resolve(null);
+}
+
 /**
  * The Player | Staff switch (#1333): on the profiles of staff (mod and up),
  * for staff viewers and the person themselves.
@@ -225,6 +236,7 @@ function loadProfilePage(steamId: string, tab: ProfileTab) {
 					.then((r) => r.couple)
 					.catch(() => null)
 			: null,
+		banHistoryOf(steamId),
 	]);
 }
 
@@ -247,10 +259,15 @@ export default async function UserProfilePage({
 		featured,
 		sponsored,
 		couple,
+		bans,
 	] = await loadProfilePage(steamId, tab);
 	if (!data) {
 		notFound();
 	}
+	// The Ban Board is public, so a private profile shows its bans too.
+	const banHistory = (
+		<ProfileBanHistory history={bans} now={Date.now()} steamId={steamId} />
+	);
 	if (!("stats" in data)) {
 		return (
 			<PageContainer className="space-y-4">
@@ -266,6 +283,7 @@ export default async function UserProfilePage({
 						them.
 					</p>
 				</div>
+				{banHistory}
 			</PageContainer>
 		);
 	}
@@ -347,8 +365,9 @@ export default async function UserProfilePage({
 			) : null}
 			<ProfileSponsoredSlot initial={sponsored} steamId={steamId} />
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-				<aside className="order-2 lg:order-1">
+				<aside className="order-2 space-y-3 lg:order-1">
 					<ProfileSidebar couple={couple} profile={data} worn={worn} />
+					{banHistory}
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
 					<ProfileTabs

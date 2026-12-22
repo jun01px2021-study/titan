@@ -6,6 +6,7 @@ import {
 	CrownIcon,
 	FlameIcon,
 	Gamepad2Icon,
+	GavelIcon,
 	HammerIcon,
 	HouseIcon,
 	ImagesIcon,
@@ -103,6 +104,12 @@ export const navGroups: NavGroup[] = [
 				icon: UsersIcon,
 				keywords: ["players", "users"],
 				title: "Profiles",
+			},
+			{
+				href: "/bans",
+				icon: GavelIcon,
+				keywords: ["banned", "sourcebans", "cheaters"],
+				title: "Ban Board",
 			},
 			{
 				children: [

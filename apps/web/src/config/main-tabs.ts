@@ -63,6 +63,7 @@ const MAIN_TAB_PAGES: {
 			"/titan-2",
 			"/return-of-the-legends",
 			"/profiles",
+			"/bans",
 			"/servers/parties",
 			"/emotes",
 		],
