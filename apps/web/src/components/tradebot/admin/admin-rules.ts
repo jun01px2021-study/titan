@@ -165,10 +165,9 @@ export const canRevoke = ({ grantedMs, payout, refund }: AdminKeyPayment) =>
 			(grantedMs > 0 || payout > 0)
 	);
 
-/** A withdrawal staff may hand to the bot (the server checks it again). */
+/** A withdrawal this viewer may hand to the bot (the server decides, and checks it again). */
 export const canApprove = (row: BotPayoutRow, enabled: boolean) =>
-	enabled &&
-	(row.state === null || (row.state === "review" && !row.tradeOfferId));
+	enabled && row.canApprove;
 
 /** The bot has it and has made no offer that is known. */
 export const canTakeBack = (row: BotPayoutRow) =>

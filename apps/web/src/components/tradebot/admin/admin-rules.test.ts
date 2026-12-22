@@ -178,23 +178,24 @@ describe("trade bot admin rules", () => {
 	test("while the bot does not send, no withdrawal can be handed to it", () => {
 		const row = (r: Partial<BotPayoutRow> = {}): BotPayoutRow => ({
 			approvedAt: null,
+			banned: false,
+			canApprove: true,
 			date: new Date(0).toISOString(),
 			id: "w1",
 			name: "Player",
+			offerIds: [],
+			owed: { credits: 0, gems: 0 },
 			reason: null,
 			refined: 5,
 			state: null,
+			steamCheck: false,
 			steamId: "76561198000000001",
 			tradeOfferId: null,
 			...r,
 		});
 		expect(canApprove(row(), false)).toBe(false);
 		expect(canApprove(row(), true)).toBe(true);
-		expect(canApprove(row({ state: "review" }), true)).toBe(true);
-		expect(canApprove(row({ state: "review", tradeOfferId: "1" }), true)).toBe(
-			false
-		);
-		expect(canApprove(row({ state: "sent" }), true)).toBe(false);
+		expect(canApprove(row({ canApprove: false }), true)).toBe(false);
 		expect(canTakeBack(row({ state: "approved" }))).toBe(true);
 		expect(canTakeBack(row({ state: "sent" }))).toBe(false);
 		expect(canTakeBack(row())).toBe(false);

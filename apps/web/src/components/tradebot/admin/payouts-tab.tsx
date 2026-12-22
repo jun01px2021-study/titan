@@ -1,27 +1,22 @@
 "use client";
 
-import type {
-	BotPayoutList,
-	BotPayoutState,
-} from "@hype/contracts/bot-exchange";
+import type { BotPayoutList } from "@hype/contracts/bot-exchange";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
-import { Badge } from "@hype/ui/components/badge";
+import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { TableCell, TableRow } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { PauseCircleIcon } from "lucide-react";
 
-import { ConfirmButton } from "@/components/core/confirm-button";
 import { QueryError } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
+import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { itemsLabel } from "../panel/view";
-import { PlayerName } from "./admin-cells";
-import { ADMIN_KEY, canApprove, canTakeBack } from "./admin-rules";
+import { ADMIN_KEY } from "./admin-rules";
 import { type AdminColumn, AdminTable } from "./admin-table";
+import { PayoutRow } from "./payout-row";
 import { useAdminMutation } from "./use-admin-actions";
 
 const COLUMNS: AdminColumn[] = [
@@ -33,14 +28,11 @@ const COLUMNS: AdminColumn[] = [
 	{ label: "" },
 ];
 
-const STATE: Record<BotPayoutState, string> = {
-	approved: "handed to the bot",
-	done: "delivered",
-	returned: "gems returned",
-	review: "needs staff",
-	sending: "sending",
-	sent: "offer sent",
-};
+/** Where a new sign-in comes back to. */
+const HERE = "/admin/commerce/key-payments?tab=payouts";
+
+const needsSignIn = (error: unknown) =>
+	error instanceof ApiError && error.code === "REAUTH_REQUIRED";
 
 const nothing = () => undefined;
 
@@ -105,69 +97,31 @@ export function PayoutsTab() {
 					</AlertDescription>
 				</Alert>
 			)}
+			{needsSignIn(approve.error) ? (
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+					<p>To approve a withdrawal, sign in with Steam again first.</p>
+					<Button
+						nativeButton={false}
+						render={<a href={steamSignInUrl(HERE)} />}
+						size="sm"
+						variant="outline"
+					>
+						Sign in with Steam again
+					</Button>
+				</div>
+			) : null}
 			<AdminTable
 				columns={COLUMNS}
 				empty="No open withdrawals."
 				rows={data.items.map((row) => (
-					<TableRow key={row.id}>
-						<TableCell className="text-muted-foreground">
-							<RelativeTime date={row.date} />
-						</TableCell>
-						<TableCell>
-							<PlayerName name={row.name} steamId={row.steamId} />
-						</TableCell>
-						<TableCell className="tabular-nums">
-							{itemsLabel("refined", row.refined)}
-						</TableCell>
-						<TableCell>
-							{row.state ? (
-								<Badge
-									variant={row.state === "review" ? "destructive" : "secondary"}
-								>
-									{STATE[row.state]}
-								</Badge>
-							) : (
-								<span className="text-muted-foreground">by hand</span>
-							)}
-							{row.reason ? (
-								<div className="text-muted-foreground text-xs">
-									{row.reason}
-								</div>
-							) : null}
-						</TableCell>
-						<TableCell className="font-mono text-xs">
-							{row.tradeOfferId ?? "none"}
-						</TableCell>
-						<TableCell className="space-x-1 text-right">
-							{canApprove(row, data.enabled) ? (
-								<ConfirmButton
-									confirmLabel="Let the bot send it"
-									description={
-										row.state === "review"
-											? "First look at the bot's sent offers on Steam. Only continue when none of them belongs to this withdrawal."
-											: "The bot sends this metal to the player's trade link. Staff still confirm the offer in the Steam app."
-									}
-									disabled={busy}
-									onConfirm={() => approve.mutate(row.id)}
-									title={`Send ${itemsLabel("refined", row.refined)} to ${row.name || row.steamId}?`}
-								>
-									Approve
-								</ConfirmButton>
-							) : null}
-							{canTakeBack(row) ? (
-								<ConfirmButton
-									confirmLabel="Take back"
-									description="The withdrawal goes back to staff. The player's gems stay spent until it is delivered or refunded."
-									disabled={busy}
-									onConfirm={() => takeBack.mutate(row.id)}
-									title="Take this withdrawal back from the bot?"
-									variant="ghost"
-								>
-									Take back
-								</ConfirmButton>
-							) : null}
-						</TableCell>
-					</TableRow>
+					<PayoutRow
+						busy={busy}
+						enabled={data.enabled}
+						key={row.id}
+						onApprove={() => approve.mutate(row.id)}
+						onTakeBack={() => takeBack.mutate(row.id)}
+						row={row}
+					/>
 				))}
 			/>
 		</div>
