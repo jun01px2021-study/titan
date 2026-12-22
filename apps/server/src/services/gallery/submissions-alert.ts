@@ -5,7 +5,11 @@
 import type { GallerySubmission } from "@hype/contracts/gallery-submissions-schemas";
 
 import { loadProfileCards } from "../core/user-cards";
-import { alertStaff, DISCORD_COLORS, type StaffAlert } from "../support/discord";
+import {
+	alertStaff,
+	DISCORD_COLORS,
+	type StaffAlert,
+} from "../support/discord";
 
 export const GALLERY_REVIEW_HREF = "/admin/gallery";
 
