@@ -26,6 +26,7 @@ import {
 	catalogEntry,
 	catalogFacets,
 	filterCatalog,
+	isCatalogItem,
 	shownInCatalog,
 } from "./list";
 import {
@@ -48,12 +49,6 @@ interface Snapshot {
 	entries: CatalogEntry[];
 	facets: ReturnType<typeof catalogFacets>;
 }
-
-/**
- * Definitions without a name are not items anybody can see (old documents
- * may lack the field the type promises).
- */
-const listable = (doc: CatalogDoc) => (doc.name || "").trim() !== "";
 
 /** The retired definitions somebody still holds a copy of. */
 async function heldRetiredIds(
@@ -78,7 +73,7 @@ async function loadSnapshot(): Promise<Snapshot> {
 	const entries: CatalogEntry[] = [];
 	for (const doc of docs) {
 		const shown =
-			listable(doc) &&
+			isCatalogItem(doc) &&
 			shownInCatalog(String(doc._id), Boolean(doc.retiredAt), heldRetired);
 		if (!shown) {
 			continue;
@@ -148,7 +143,7 @@ async function related(
 		.limit(RELATED_MAX)
 		.lean<CatalogDoc[]>();
 	return docs
-		.filter(listable)
+		.filter(isCatalogItem)
 		.map((doc) => brief(toCatalogItem(doc, rewarded)));
 }
 
@@ -163,7 +158,7 @@ export async function catalogDetail(
 		itemRefFilter(ref),
 		CATALOG_FIELDS
 	).lean<CatalogDoc>();
-	if (!(doc && listable(doc))) {
+	if (!(doc && isCatalogItem(doc))) {
 		return null;
 	}
 	const id = doc._id as unknown as ObjectId;

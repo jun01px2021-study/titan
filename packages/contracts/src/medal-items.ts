@@ -32,6 +32,12 @@ const MEDAL_FUNCTION_PREFIX = "medal:";
 export const medalItemFunction = (id: string): string =>
 	`${MEDAL_FUNCTION_PREFIX}${id}`;
 
+/**
+ * The picture of a medal's store item: its drawing in the collection, as a
+ * file (apps/web/public/art/medals, made by apps/web/scripts/medal-art).
+ */
+export const medalItemImage = (id: string): string => `art/medals/${id}.webp`;
+
 /** The medal id of a medal item's `function`, or null for any other item. */
 export function medalIdOfFunction(
 	fn: string | null | undefined

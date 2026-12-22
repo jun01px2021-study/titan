@@ -64,6 +64,13 @@ export const chemistrySetName = (
 	targetName: string
 ): string => `${rarity} ${CHEMISTRY_SET_TYPE}: ${targetName}`;
 
+/** What a set does, in one sentence (the set definition's description). */
+export const chemistrySetDescription = (
+	rarity: ChemistryRarity,
+	targetName: string
+): string =>
+	`Takes ${CHEMISTRY_RULES.copiesNeeded[rarity]} copies of ${targetName} and gives one ${rarity} ${targetName} back.`;
+
 /** "1 in 200" for a per-million chance (docs and the page). */
 export function oneIn(perMillion: number): string {
 	if (perMillion <= 0) {

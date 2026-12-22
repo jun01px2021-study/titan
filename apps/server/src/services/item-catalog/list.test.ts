@@ -6,6 +6,7 @@ import {
 	catalogEntry,
 	catalogFacets,
 	filterCatalog,
+	isCatalogItem,
 	shownInCatalog,
 } from "./list";
 
@@ -148,6 +149,17 @@ describe("filterCatalog", () => {
 		expect(
 			ids(filterCatalog(entries, { ...query, order: "price-asc" }))
 		).toEqual(["c", "a", "b"]);
+	});
+});
+
+describe("isCatalogItem", () => {
+	test("lists an item with a name", () => {
+		expect(isCatalogItem({ name: "Hat", type: "Badge" })).toBe(true);
+	});
+	test("drops the old site's empty entry and items without a name", () => {
+		expect(isCatalogItem({ name: "None", type: "None" })).toBe(false);
+		expect(isCatalogItem({ name: " ", type: "Consumable" })).toBe(false);
+		expect(isCatalogItem({ type: "Consumable" })).toBe(false);
 	});
 });
 

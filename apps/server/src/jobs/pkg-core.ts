@@ -10,6 +10,7 @@ import {
 import { numberMembers } from "@hype/db/lib/member-numbers-sweep";
 
 import { ENV } from "../env.server";
+import { fillItemGaps } from "../services/commerce/item-gaps";
 import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
 import { syncContributorLevels } from "../services/github/contributor-levels";
@@ -279,6 +280,24 @@ export const syncRoleTitles = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
+/**
+ * Item pictures and descriptions (#1078, services/commerce/item-gaps.ts):
+ * gives items without a picture or description the one their kind has, so
+ * the catalog, shop, inventory and collection book show no "?". What staff
+ * uploaded or wrote is kept. Idempotent.
+ */
+export const fillItemGapsJob = defineJob({
+	name: "items-fill-gaps",
+	async run(ctx) {
+		const result = await fillItemGaps();
+		if (result.updated > 0) {
+			ctx.log("items given their picture or description", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/15 * * * *",
+});
+
 export const coreJobs: Job[] = [
 	expireRoleGrants,
 	pruneDeviceSessions,
@@ -287,4 +306,5 @@ export const coreJobs: Job[] = [
 	syncGithubContributors,
 	numberMembersJob,
 	syncRoleTitles,
+	fillItemGapsJob,
 ];

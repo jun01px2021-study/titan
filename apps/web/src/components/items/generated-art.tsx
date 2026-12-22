@@ -1,3 +1,4 @@
+import { NAMED_ITEM_ART } from "@hype/contracts/named-item-art";
 import { type ReactNode, useId } from "react";
 
 import { fitTagText } from "./tag-fit";
@@ -319,14 +320,6 @@ export function GeneratedItemArt({
 	}
 }
 
-/** New painted art for items that had none (or a stand-in) on the old site. */
-const ITEM_ART_BY_NAME: Record<string, string> = {
-	"Bank Note": "/art/items/bank-note.webp",
-	"Emote Spray": "/art/items/emote-spray.webp",
-	"Kick Yourself": "/art/items/kick-yourself.webp",
-	"Slender Special Round Disc": "/art/items/slender-disc.webp",
-};
-
 const ITEM_ART_BY_IMAGE: Record<string, string> = {
 	"images/items/credits.png": "/art/currency/credits.webp",
 	// Juggernaut Disc (titan#946), redrawn in apps/web/scripts/item-art.
@@ -359,7 +352,8 @@ export function paintedArt(
 		return byImage;
 	}
 	if ((!path || NO_PICTURE.has(path)) && name) {
-		return ITEM_ART_BY_NAME[name] ?? null;
+		const named = NAMED_ITEM_ART[name];
+		return named ? `/${named}` : null;
 	}
 	return null;
 }

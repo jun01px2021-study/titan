@@ -7,6 +7,7 @@ import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
 	type ChemistryRarity,
+	chemistrySetDescription,
 	chemistrySetName,
 } from "@hype/contracts/chemistry-rules";
 import {
@@ -78,17 +79,18 @@ export async function findOrCreateSetDefinition(
 		}
 	}
 	await claimDefinition(target._id, session);
+	const targetName = cleanItemName(target.name);
 	try {
 		const [setDoc] = await StoreItemModel.create(
 			[
 				{
-					description: "",
+					description: chemistrySetDescription(rarity, targetName),
 					function: "",
 					image: target.image,
 					isGiftable: true,
 					isMarketable: true,
 					isTradable: true,
-					name: chemistrySetName(rarity, cleanItemName(target.name)),
+					name: chemistrySetName(rarity, targetName),
 					price: 0,
 					quality: rarity,
 					sale: 0,

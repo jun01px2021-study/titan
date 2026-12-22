@@ -21,6 +21,19 @@ export interface CatalogEntry {
 	text: string;
 }
 
+/** The old site's "no item" entry (item 0, "None"): a value, not an item. */
+const NO_ITEM_TYPE = "None";
+
+/**
+ * Whether a definition is an item anybody can see: it has a name (old
+ * documents may lack the field the type promises) and is not the old site's
+ * "no item" entry.
+ */
+export const isCatalogItem = (doc: {
+	name?: string | null;
+	type?: string | null;
+}): boolean => (doc.name || "").trim() !== "" && doc.type !== NO_ITEM_TYPE;
+
 /**
  * Whether a definition belongs in the catalog: a retired item stays while
  * somebody still holds one (a retired collectible), and leaves once nobody

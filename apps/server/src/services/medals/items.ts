@@ -19,6 +19,7 @@ import {
 	medalItemDef,
 	medalItemDescription,
 	medalItemFunction,
+	medalItemImage,
 } from "@hype/contracts/medal-items";
 import { yearsBetween } from "@hype/contracts/medal-progress";
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
@@ -67,8 +68,7 @@ export async function ensureMedalDefinition(
 		const doc = await StoreItemModel.create({
 			description: medalItemDescription(medal),
 			function: medalItemFunction(medal.id),
-			// The site draws the medal from its id (the collection's art).
-			image: "",
+			image: medalItemImage(medal.id),
 			isGiftable: false,
 			isMarketable: false,
 			isTradable: false,

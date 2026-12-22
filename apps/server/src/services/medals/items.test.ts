@@ -66,6 +66,7 @@ describe("ensureMedalDefinition", () => {
 		const item = await StoreItemModel.findById(made._id).lean();
 		expect(item).toMatchObject({
 			function: `medal:${FIRST}`,
+			image: `art/medals/${FIRST}.webp`,
 			isGiftable: false,
 			isMarketable: false,
 			isTradable: false,
