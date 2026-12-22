@@ -244,13 +244,13 @@ export function ServerRow({
 	return (
 		<li
 			className={cn(
-				"server-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 px-4 py-3 @3xl:gap-x-4",
+				"server-row grid grid-cols-[minmax(0,1fr)_auto] items-center @3xl:gap-x-4 gap-x-3 gap-y-2.5 px-4 py-3",
 				ROW_GRID,
 				dead && "text-muted-foreground"
 			)}
 			data-mode={row.mode.key}
 		>
-			<div className="flex min-w-0 items-center gap-3 @3xl:order-1">
+			<div className="@3xl:order-1 flex min-w-0 items-center gap-3">
 				{favorites ? (
 					<FavoriteStar
 						className="-my-1.5 -mr-1.5 -ml-3 @3xl:-mr-1 @3xl:-ml-2"
