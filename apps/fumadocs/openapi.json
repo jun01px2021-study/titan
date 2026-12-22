@@ -98288,6 +98288,149 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/social/staff/content/bulk": {
+			"post": {
+				"operationId": "post_api_social_staff_content_bulk",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"changed": {"type":"array","items":{"type":"string"}},
+										"skipped": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"id":{"type":"string"},"why":{"type":"string"}},
+												"required": ["id","why"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["changed","skipped"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`BULK_SIZE`",
+						"x-error-codes": ["BULK_SIZE"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "One staff action on many posts or comments (each checked and logged) (mod)",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"action": {
+										"description": "pin and unpin: posts only",
+										"type": "string",
+										"enum": ["pin","unpin","remove","restore"]
+									},
+									"filter": {
+										"description": "Every row the staff list filter matches",
+										"type": "object",
+										"properties": {
+											"author": {"type":"string","maxLength":64},
+											"from": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+													},
+													{"type":"string","const":""}
+												]
+											},
+											"q": {"type":"string","maxLength":100},
+											"state": {"type":"string","enum":["visible","removed","all"]},
+											"to": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+													},
+													{"type":"string","const":""}
+												]
+											}
+										},
+										"required": ["state"]
+									},
+									"ids": {
+										"description": "Picked ids",
+										"minItems": 1,
+										"maxItems": 200,
+										"type": "array",
+										"items": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+									},
+									"kind": {"type":"string","enum":["post","comment","wall"]},
+									"reason": {
+										"description": "remove and restore: saved in the staff log",
+										"type": "string",
+										"minLength": 3,
+										"maxLength": 500
+									}
+								},
+								"required": ["action","kind"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/social/staff/content/{kind}/{id}/remove": {
 			"post": {
 				"operationId": "post_api_social_staff_content_kind_id_remove",

@@ -2,12 +2,12 @@
 
 import type { StaffContentRow } from "@hype/contracts/staff-content";
 import { Button } from "@hype/ui/components/button";
-import { Checkbox } from "@hype/ui/components/checkbox";
 import { TableCell, TableRow } from "@hype/ui/components/table";
-import { cn } from "@hype/ui/lib/utils";
 import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 import type { MouseEvent } from "react";
 
+import { RowCheckbox } from "@/components/admin/bulk/bulk-bar";
+import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { countLabel } from "@/lib/format";
 import { formatUtcDateTime } from "@/lib/utc";
 
@@ -40,22 +40,17 @@ function Counts({ row }: { row: StaffContentRow }) {
  */
 export function PostRow({
 	row,
-	selectable,
+	selection,
 	showCounts,
-	selected,
 	busy,
-	onSelect,
 	onOpen,
 	onAction,
 }: {
 	row: StaffContentRow;
-	/** The list has a checkbox column (something on the page can be removed). */
-	selectable: boolean;
+	selection: BulkSelection;
 	/** The list has a likes and comments column (not for profile comments). */
 	showCounts: boolean;
-	selected: boolean;
 	busy: boolean;
-	onSelect: (checked: boolean) => void;
 	onOpen: () => void;
 	onAction: (action: RowAction) => void;
 }) {
@@ -71,24 +66,18 @@ export function PostRow({
 	return (
 		<TableRow
 			className="cursor-pointer"
-			data-state={selected ? "selected" : undefined}
+			data-state={selection.isPicked(row.id) ? "selected" : undefined}
 			onClick={open}
 		>
-			{selectable ? (
-				<TableCell className="w-8 pl-3">
-					{row.can.remove ? (
-						<Checkbox
-							aria-label={`Select the ${noun} by ${name}`}
-							checked={selected}
-							disabled={busy}
-							onCheckedChange={(checked) => onSelect(checked === true)}
-						/>
-					) : null}
-				</TableCell>
-			) : null}
-			<TableCell
-				className={cn("hidden md:table-cell", selectable ? null : "pl-3")}
-			>
+			<TableCell className="w-8 pl-3">
+				<RowCheckbox
+					disabled={busy}
+					id={row.id}
+					label={`the ${noun} by ${name}`}
+					selection={selection}
+				/>
+			</TableCell>
+			<TableCell className="hidden md:table-cell">
 				{row.author ? (
 					<Person
 						avatar={row.author.avatar}
@@ -101,12 +90,7 @@ export function PostRow({
 					<span className="text-muted-foreground">Titan (the site)</span>
 				)}
 			</TableCell>
-			<TableCell
-				className={cn(
-					"w-full max-w-0 whitespace-normal py-2.5",
-					selectable ? null : "pl-3 md:pl-2"
-				)}
-			>
+			<TableCell className="w-full max-w-0 whitespace-normal py-2.5">
 				{/* Phone: the author and the time have no column of their own. */}
 				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
 					{name}, {formatUtcDateTime(row.createdAt)}

@@ -7,7 +7,6 @@
 // staff log. One row that cannot be changed never holds back the rest: the
 // answer lists what changed and what was skipped, and why. Rows that are
 // already as asked are skipped before the write, so the log stays clean.
-import { DomainError } from "@hype/contracts/errors";
 import {
 	FORUM_BULK_MAX,
 	type ForumBulkInput,
@@ -25,6 +24,7 @@ import {
 	ForumThreadModel,
 } from "@hype/db";
 
+import { eachRow } from "../staff-content/bulk";
 import {
 	deletedFilter,
 	STAFF_QUERY_MAX_MS,
@@ -97,28 +97,6 @@ export function threadSkip(
 	return now === flag.value ? flag.skip : null;
 }
 
-const SKIP_WORDS: Record<string, string> = {
-	ALREADY_REMOVED: "already removed",
-	CANNOT_MODIFY_SELF: "your own",
-	COMMENT_NOT_FOUND: "not found",
-	NOT_REMOVED: "not removed",
-	REMOVED_BY_AUTHOR: "deleted by the author",
-	THREAD_NOT_FOUND: "not found",
-	THREAD_REMOVED: "removed, restore it first",
-};
-
-const TRAILING_DOT = /\.$/;
-
-/** A refused row in a few lower case words ("already removed"). */
-export function skipWords(error: DomainError): string {
-	const known = SKIP_WORDS[error.code];
-	if (known) {
-		return known;
-	}
-	const text = error.message.trim().replace(TRAILING_DOT, "");
-	return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
 function pickedIds(ids: string[]): string[] {
 	const unique = [...new Set(ids)];
 	if (unique.length === 0 || unique.length > FORUM_BULK_MAX) {
@@ -171,31 +149,6 @@ async function repliesOf(filter: ForumReplyBulkFilter): Promise<string[]> {
 		.maxTimeMS(STAFF_QUERY_MAX_MS)
 		.lean<{ _id: ObjectId }[]>();
 	return capped(docs, "reply");
-}
-
-/** Runs `step` for each id in order; a domain error skips that row only. */
-async function eachRow(
-	ids: string[],
-	step: (id: string) => Promise<string | null>
-): Promise<ForumBulkResult> {
-	const result: ForumBulkResult = { changed: [], skipped: [] };
-	for (const id of ids) {
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: one row at a time, in order, each with its own transaction
-			const skip = await step(id);
-			if (skip) {
-				result.skipped.push({ id, why: skip });
-			} else {
-				result.changed.push(id);
-			}
-		} catch (error) {
-			if (!(error instanceof DomainError)) {
-				throw error;
-			}
-			result.skipped.push({ id, why: skipWords(error) });
-		}
-	}
-	return result;
 }
 
 /** The category a "move" puts every thread in (checked once). */

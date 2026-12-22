@@ -1,10 +1,13 @@
 // Wording of the posts manager: what each kind is called, where a comment
 // sits, and why a row has no action for this viewer.
+import type { ContentBulkResult } from "@hype/contracts/content-bulk";
 import type {
 	StaffContentKind,
 	StaffContentRow,
 	StaffContentStateFilter,
 } from "@hype/contracts/staff-content";
+
+import { countLabel } from "@/lib/format";
 
 export const KIND_NOUN: Record<StaffContentKind, string> = {
 	comment: "comment",
@@ -66,11 +69,10 @@ export interface ReasonWords {
 	title: string;
 }
 
-/** Words of the reason dialog for one row, or for `count` selected rows. */
+/** Words of the reason dialog for one row. */
 export function reasonWords(
 	kind: StaffContentKind,
-	action: "remove" | "restore" | "bulk",
-	count = 1
+	action: "remove" | "restore"
 ): ReasonWords {
 	const noun = KIND_NOUN[kind];
 	if (action === "restore") {
@@ -82,16 +84,6 @@ export function reasonWords(
 			title: `Restore this ${noun}?`,
 		};
 	}
-	if (action === "bulk" && count !== 1) {
-		const plural = KIND_PLURAL[kind];
-		return {
-			confirmLabel: `Remove ${count} ${plural}`,
-			description:
-				"Removes them for everyone. The reason is saved in the staff log with each one.",
-			destructive: true,
-			title: `Remove ${count} ${plural}?`,
-		};
-	}
 	return {
 		confirmLabel: `Remove ${noun}`,
 		description:
@@ -99,6 +91,24 @@ export function reasonWords(
 		destructive: true,
 		title: `Remove this ${noun}?`,
 	};
+}
+
+/** "Removed 3 posts. Skipped 2: 1 already removed, 1 your own." */
+export function bulkResultText(
+	kind: StaffContentKind,
+	done: string,
+	result: ContentBulkResult
+): string {
+	const text = `${done} ${countLabel(result.changed.length, KIND_NOUN[kind])}.`;
+	if (result.skipped.length === 0) {
+		return text;
+	}
+	const why = new Map<string, number>();
+	for (const s of result.skipped) {
+		why.set(s.why, (why.get(s.why) ?? 0) + 1);
+	}
+	const reasons = [...why].map(([w, n]) => `${n} ${w}`).join(", ");
+	return `${text} Skipped ${result.skipped.length}: ${reasons}.`;
 }
 
 export function emptyWords(input: {

@@ -4,8 +4,15 @@
 // GET   /content                       activity posts, feed comments or wall comments
 // POST  /content/:kind/:id/remove      { reason } → removed for everyone (deleted = 2)
 // POST  /content/:kind/:id/restore     { reason } → visible again (staff removals only)
+// POST  /content/bulk                  one action on many of them, each checked and logged (#1214)
 // PUT   /posts/:id/pin                 { pinned } → on top of the home feed, or not (#811)
 
+import {
+	CONTENT_BULK_ACTIONS,
+	CONTENT_BULK_MAX,
+	CONTENT_BULK_REASON_ACTIONS,
+	type ContentBulkInput,
+} from "@hype/contracts/content-bulk";
 import { pinPostSchema } from "@hype/contracts/social";
 import {
 	STAFF_CONTENT_KINDS,
@@ -30,6 +37,7 @@ import {
 	staffRemoveContent,
 	staffRestoreContent,
 } from "../../services/social/staff-actions";
+import { bulkContent } from "../../services/social/staff-bulk";
 import { listStaffContent } from "../../services/social/staff-content";
 import { actorOf } from "../admin/shared";
 import {
@@ -75,6 +83,53 @@ const targetParam = z.object({
 
 const postParam = z.object({ id: objectId });
 
+const bulkBody = z
+	.object({
+		action: z.enum(CONTENT_BULK_ACTIONS).describe("pin and unpin: posts only"),
+		filter: z
+			.object({
+				author: listQuery.shape.author,
+				from: utcDate,
+				q: listQuery.shape.q,
+				state: z.enum(STAFF_CONTENT_STATES),
+				to: utcDate,
+			})
+			.optional()
+			.describe("Every row the staff list filter matches"),
+		ids: z
+			.array(objectId)
+			.min(1)
+			.max(CONTENT_BULK_MAX)
+			.optional()
+			.describe("Picked ids"),
+		kind: z.enum(STAFF_CONTENT_KINDS),
+		reason: z
+			.string()
+			.trim()
+			.min(3)
+			.max(500)
+			.optional()
+			.describe("remove and restore: saved in the staff log"),
+	})
+	.refine((b) => (b.ids === undefined) !== (b.filter === undefined), {
+		message: "Send either ids or filter.",
+	})
+	.refine(
+		(b) =>
+			Boolean(b.reason) ||
+			!(CONTENT_BULK_REASON_ACTIONS as readonly string[]).includes(b.action),
+		{ message: "Give a reason for the staff log.", path: ["reason"] }
+	)
+	.refine(
+		(b) => b.kind === "post" || b.action === "remove" || b.action === "restore",
+		{ message: "Only posts can be pinned.", path: ["action"] }
+	);
+
+const bulkResultSchema = z.object({
+	changed: z.array(z.string()),
+	skipped: z.array(z.object({ id: z.string(), why: z.string() })),
+});
+
 const PIN_ERRORS = [
 	{ code: "NOT_FOUND", status: 404 },
 	{ code: "GUILD_ONLY", status: 409 },
@@ -109,6 +164,23 @@ export const socialStaffRoutes = new Hono<AppEnv>()
 				)
 			);
 		}
+	)
+	.post(
+		"/content/bulk",
+		describe({
+			errors: [{ code: "BULK_SIZE", status: 400 }],
+			response: bulkResultSchema,
+			summary:
+				"One staff action on many posts or comments (each checked and logged) (mod)",
+			tags: TAGS,
+		}),
+		rateLimit({ key: "social.staff.bulk", max: 20, windowMs: 60_000 }),
+		idempotent(),
+		validate("json", bulkBody),
+		async (c) =>
+			c.json(
+				await bulkContent(actorOf(c), c.req.valid("json") as ContentBulkInput)
+			)
 	)
 	.post(
 		"/content/:kind/:id/remove",

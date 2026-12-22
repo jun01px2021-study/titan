@@ -54,6 +54,7 @@ export interface StaffContentDoc {
 	deletedById?: ObjectIdT | null;
 	deletedReason?: string | null;
 	editedAt?: Date | null;
+	homePinnedAt?: Date | null;
 	kind?: PostKind;
 	/** Set on rows imported from the legacy site (raw text until fixed). */
 	legacyId?: number | string | null;
@@ -262,6 +263,60 @@ export interface StaffContentQuery {
 
 const EMPTY_COUNTS = { removed: 0, visible: 0 };
 
+/** What the list shows, without its page, order and state. */
+type MatchQuery = Pick<
+	StaffContentQuery,
+	"author" | "from" | "kind" | "q" | "to"
+>;
+
+interface ContentMatch {
+	base: Filter;
+	filterAuthor: StaffPersonRef | null;
+	searchWindowDays: number | null;
+}
+
+/** The filter of a search, author and dates; null when nobody is the author. */
+async function contentMatch(query: MatchQuery): Promise<ContentMatch | null> {
+	const { kind } = query;
+	const bounds = createdBounds(query.from, query.to);
+	const base: Filter = {};
+	let filterAuthor: StaffPersonRef | null = null;
+	if (query.author) {
+		const author = await resolveAuthorFilter(query.author);
+		if (!author) {
+			return null;
+		}
+		base.authorId = author.id;
+		filterAuthor = author.person;
+	}
+	const term = query.q?.trim();
+	if (term && kind === "post") {
+		// Posts: text index for the words, plain bounds for the dates.
+		base.$text = phraseSearch(term.slice(0, 100));
+		Object.assign(base, messageSearch(undefined, true, bounds).filter);
+		return { base, filterAuthor, searchWindowDays: null };
+	}
+	const search = messageSearch(term, Boolean(base.authorId), bounds);
+	Object.assign(base, search.filter);
+	return { base, filterAuthor, searchWindowDays: search.windowDays };
+}
+
+/** Ids of the rows a list filter matches, newest first, at most `limit` (#1214). */
+export async function matchingContentIds(
+	query: MatchQuery & { state: StateFilter },
+	limit: number
+): Promise<string[]> {
+	const match = await contentMatch(query);
+	if (!match) {
+		return [];
+	}
+	const docs = await SOURCES[query.kind].find(
+		{ ...match.base, ...deletedFilter(query.state) },
+		{ limit, skip: 0, sort: SORTS.newest }
+	);
+	return docs.map((doc) => String(doc._id));
+}
+
 /**
  * `GET /api/social/staff/content`. Search: posts use the `social_post_search`
  * text index (phrase, whole words); comments and wall comments have no text
@@ -278,33 +333,16 @@ export async function listStaffContent(
 	if (!staffContentSorts(kind, query.state).includes(query.sort)) {
 		throw invalidSort();
 	}
-	const bounds = createdBounds(query.from, query.to);
-	const base: Filter = {};
-	let searchWindowDays: number | null = null;
-	let filterAuthor: StaffPersonRef | null = null;
-	if (query.author) {
-		const author = await resolveAuthorFilter(query.author);
-		if (!author) {
-			return {
-				...pageResult([], 0, { limit, page }),
-				counts: EMPTY_COUNTS,
-				filterAuthor,
-				searchWindowDays,
-			};
-		}
-		base.authorId = author.id;
-		filterAuthor = author.person;
+	const match = await contentMatch(query);
+	if (!match) {
+		return {
+			...pageResult([], 0, { limit, page }),
+			counts: EMPTY_COUNTS,
+			filterAuthor: null,
+			searchWindowDays: null,
+		};
 	}
-	const term = query.q?.trim();
-	if (term && kind === "post") {
-		// Posts: text index for the words, plain bounds for the dates.
-		base.$text = phraseSearch(term.slice(0, 100));
-		Object.assign(base, messageSearch(undefined, true, bounds).filter);
-	} else {
-		const search = messageSearch(term, Boolean(base.authorId), bounds);
-		Object.assign(base, search.filter);
-		searchWindowDays = search.windowDays;
-	}
+	const { base, filterAuthor, searchWindowDays } = match;
 	const source = SOURCES[kind];
 	const [visible, removed] = await Promise.all([
 		source.count({ ...base, ...deletedFilter("visible") }),

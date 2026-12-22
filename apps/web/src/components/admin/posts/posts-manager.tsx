@@ -1,19 +1,24 @@
 "use client";
 
+import { CONTENT_BULK_MAX } from "@hype/contracts/content-bulk";
 import type {
-	StaffContentKind,
 	StaffContentPage,
 	StaffContentRow,
 } from "@hype/contracts/staff-content";
-import { Button } from "@hype/ui/components/button";
 import {
 	keepPreviousData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { SquarePenIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { SquarePenIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+
+import {
+	BulkActionBar,
+	SelectAllMatching,
+} from "@/components/admin/bulk/bulk-bar";
+import { useBulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import {
 	InfiniteEnd,
@@ -21,14 +26,17 @@ import {
 	uniqueItems,
 } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
-import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { fail, ListError, ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
 import { EmptyState, Panel } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
-import { type BulkResult, bulkSummary, removeInTurn } from "./bulk-remove";
+import {
+	ContentBulkDialog,
+	type ContentBulkRequest,
+	contentBulkActions,
+} from "./content-bulk";
 import type { RowAction } from "./post-row";
 import { PostSheet } from "./post-sheet";
 import {
@@ -44,94 +52,6 @@ export const POSTS_KEY = ["admin", "posts"] as const;
 const BASE = "/api/social/staff/content";
 const PAGE_SIZE = 25;
 
-type Pending =
-	| { action: RowAction; row: StaffContentRow; type: "one" }
-	| { ids: string[]; type: "bulk" };
-
-const NOTHING: ReadonlySet<string> = new Set();
-
-function bulkToast(result: BulkResult) {
-	const text = bulkSummary(result);
-	if (result.failures.length === 0) {
-		toast.success(text);
-	} else if (result.removed === 0) {
-		toast.error(text);
-	} else {
-		toast.warning(text);
-	}
-}
-
-/** The reason dialog's words for what is about to happen. */
-function pendingWords(kind: StaffContentKind, pending: Pending | null) {
-	if (!pending) {
-		return reasonWords(kind, "remove");
-	}
-	return pending.type === "bulk"
-		? reasonWords(kind, "bulk", pending.ids.length)
-		: reasonWords(kind, pending.action, 1);
-}
-
-/** `ids` with `id` added (checked) or taken out. */
-function toggled(
-	ids: ReadonlySet<string>,
-	id: string,
-	checked: boolean
-): ReadonlySet<string> {
-	const next = new Set(ids);
-	if (checked) {
-		next.add(id);
-	} else {
-		next.delete(id);
-	}
-	return next;
-}
-
-/** The bar over the list while rows are selected or a bulk removal runs. */
-function SelectionBar({
-	busy,
-	count,
-	noun,
-	onClear,
-	onRemove,
-	progress,
-}: {
-	busy: boolean;
-	count: number;
-	noun: string;
-	onClear: () => void;
-	onRemove: () => void;
-	progress: string | null;
-}) {
-	if (count === 0 && !progress) {
-		return null;
-	}
-	return (
-		<div
-			aria-live="polite"
-			className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand/12 px-4 py-2.5"
-			role="status"
-		>
-			<span className="font-medium tabular-nums">
-				{progress ?? `${countLabel(count, noun)} selected`}
-			</span>
-			<span className="flex flex-wrap items-center gap-2">
-				<Button disabled={busy} onClick={onClear} size="sm" variant="ghost">
-					Clear selection
-				</Button>
-				<Button
-					disabled={busy || count === 0}
-					onClick={onRemove}
-					size="sm"
-					variant="destructive"
-				>
-					<Trash2Icon data-icon="inline-start" />
-					Remove selected
-				</Button>
-			</span>
-		</div>
-	);
-}
-
 /**
  * Posts manager: activity posts, their comments and profile comments of all
  * players. Find, read, remove with a reason, restore what staff removed.
@@ -141,31 +61,24 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 	const [filters, setFilters] = useUrlFilters(POSTS_FILTERS);
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 	const { from, kind, sort, state, to } = readPostsFilters(filters);
-	const noun = KIND_NOUN[kind];
 
 	const [detail, setDetail] = useState<StaffContentRow | null>(null);
 	const [sheetOpen, setSheetOpen] = useState(false);
-	const [pending, setPending] = useState<Pending | null>(null);
+	const [pending, setPending] = useState<{
+		action: RowAction;
+		row: StaffContentRow;
+	} | null>(null);
 	const [asking, setAsking] = useState(false);
-	const [progress, setProgress] = useState<string | null>(null);
+	const [bulk, setBulk] = useState<ContentBulkRequest | null>(null);
 
-	// A selection belongs to the list it was made on: another kind, state,
-	// search, author, order or date range starts with nothing selected.
-	const query = {
+	const bulkFilter = {
 		author: filters.author || undefined,
 		from: from || undefined,
-		kind,
 		q: filters.q || undefined,
-		sort,
 		state,
 		to: to || undefined,
 	};
-	const scope = JSON.stringify(query);
-	const [selection, setSelection] = useState({ ids: NOTHING, scope });
-	const selected = selection.scope === scope ? selection.ids : NOTHING;
-	const setSelected = (ids: ReadonlySet<string>) =>
-		setSelection({ ids, scope });
-
+	const query = { ...bulkFilter, kind, sort };
 	const list = useInfiniteQuery({
 		getNextPageParam: (last: StaffContentPage) => nextPageParam(last),
 		initialPageParam: 1,
@@ -205,43 +118,32 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 			refresh();
 		},
 	});
-	const actMany = useMutation({
-		mutationFn: (input: { ids: string[]; reason: string }) =>
-			removeInTurn(
-				input.ids,
-				(id) =>
-					api.post(`${BASE}/${kind}/${id}/remove`, { reason: input.reason }),
-				(done, total) => setProgress(`Removing ${done} of ${total}`)
-			),
-		onError: fail("Could not remove the selection"),
-		onSettled: () => {
-			setProgress(null);
-			setSelected(new Set());
-			refresh();
-		},
-		onSuccess: bulkToast,
-	});
-	const busy = actOne.isPending || actMany.isPending;
+	const busy = actOne.isPending;
 
-	const ask = (next: Pending) => {
+	const ask = (row: StaffContentRow, action: RowAction) => {
 		// One dialog at a time: the detail panel closes before the reason is asked.
 		setSheetOpen(false);
-		setPending(next);
+		setPending({ action, row });
 		setAsking(true);
 	};
 	const confirm = (reason: string) => {
-		if (pending?.type === "one") {
-			actOne.mutate({ action: pending.action, reason, row: pending.row });
-		} else if (pending?.type === "bulk") {
-			actMany.mutate({ ids: pending.ids, reason });
+		if (pending) {
+			actOne.mutate({ ...pending, reason });
 		}
 	};
 
-	const items = uniqueItems(list.data?.pages, (r) => r.id);
-	const selectedIds = items
-		.filter((r) => r.can.remove && selected.has(r.id))
-		.map((r) => r.id);
-	const words = pendingWords(kind, pending);
+	const items = useMemo(
+		() => uniqueItems(list.data?.pages, (r) => r.id),
+		[list.data]
+	);
+	// Bulk (#1214): the selection starts over on another kind, filter or order.
+	const pageIds = useMemo(() => items.map((r) => r.id), [items]);
+	const selection = useBulkSelection(
+		pageIds,
+		data?.total ?? 0,
+		JSON.stringify(query)
+	);
+	const words = reasonWords(kind, pending?.action ?? "remove");
 	const empty = emptyWords({
 		dated: Boolean(from || to),
 		kind,
@@ -268,14 +170,6 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 					{KIND_PLURAL[kind]} to search all of them.
 				</p>
 			) : null}
-			<SelectionBar
-				busy={busy}
-				count={selectedIds.length}
-				noun={noun}
-				onClear={() => setSelected(new Set())}
-				onRemove={() => ask({ ids: selectedIds, type: "bulk" })}
-				progress={progress}
-			/>
 			{isPending ? <ListSkeleton /> : null}
 			{error && !data ? (
 				<ListError
@@ -292,6 +186,14 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 				/>
 			) : null}
 			{data && items.length > 0 ? (
+				<SelectAllMatching
+					max={CONTENT_BULK_MAX}
+					noun={KIND_NOUN[kind]}
+					pageSize={PAGE_SIZE}
+					selection={selection}
+				/>
+			) : null}
+			{data && items.length > 0 ? (
 				<Panel
 					className="transition-opacity data-[stale=true]:opacity-60"
 					data-stale={isFetching}
@@ -301,26 +203,40 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 						busy={busy}
 						items={items}
 						kind={kind}
-						onAction={(row, action) => ask({ action, row, type: "one" })}
+						onAction={ask}
 						onOpen={(row) => {
 							setDetail(row);
 							setSheetOpen(true);
 						}}
-						onSelect={(id, checked) =>
-							setSelected(toggled(selected, id, checked))
-						}
-						onSelectAll={(checked) =>
-							setSelected(
-								new Set(
-									checked
-										? items.filter((r) => r.can.remove).map((r) => r.id)
-										: []
-								)
-							)
-						}
-						selected={selected}
+						selection={selection}
 					/>
 				</Panel>
+			) : null}
+			<BulkActionBar
+				actions={contentBulkActions(kind, state)}
+				busy={busy}
+				noun={KIND_NOUN[kind]}
+				onAction={(action) =>
+					setBulk({
+						action,
+						kind,
+						target: selection.allMatching
+							? { filter: bulkFilter }
+							: { ids: selection.ids },
+					})
+				}
+				selection={selection}
+			/>
+			{bulk ? (
+				<ContentBulkDialog
+					count={selection.count}
+					onClose={() => setBulk(null)}
+					onDone={() => {
+						selection.clear();
+						refresh();
+					}}
+					request={bulk}
+				/>
 			) : null}
 			{data && items.length > 0 ? (
 				<InfiniteEnd
@@ -331,7 +247,7 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 			) : null}
 			<PostSheet
 				busy={busy}
-				onAction={(row, action) => ask({ action, row, type: "one" })}
+				onAction={ask}
 				onClose={() => setSheetOpen(false)}
 				open={sheetOpen}
 				row={detail}
