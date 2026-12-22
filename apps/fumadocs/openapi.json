@@ -9053,6 +9053,464 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/seasonal-events": {
+			"get": {
+				"operationId": "get_api_admin_seasonal_events",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"banner": {"type":"string"},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"kind": {
+														"type": "string",
+														"enum": ["halloween","smissmas","lunar-new-year","anniversary","other"]
+													},
+													"links": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"href":{"type":"string"},"label":{"type":"string"}},
+															"required": ["href","label"],
+															"additionalProperties": false
+														}
+													},
+													"rewards": {"type":"array","items":{"type":"string"}},
+													"startsAt": {"type":"string"},
+													"status": {"type":"string","enum":["current","upcoming","past"]},
+													"summary": {"type":"string"},
+													"title": {"type":"string"},
+													"published": {"type":"boolean"}
+												},
+												"required": [
+													"banner",
+													"endsAt",
+													"id",
+													"kind",
+													"links",
+													"rewards",
+													"startsAt",
+													"status",
+													"summary",
+													"title",
+													"published"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Every seasonal event, drafts too, newest first",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"post": {
+				"operationId": "post_api_admin_seasonal_events",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"banner": {"type":"string"},
+										"endsAt": {"type":"string"},
+										"id": {"type":"string"},
+										"kind": {"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},
+										"links": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"href":{"type":"string"},"label":{"type":"string"}},
+												"required": ["href","label"],
+												"additionalProperties": false
+											}
+										},
+										"rewards": {"type":"array","items":{"type":"string"}},
+										"startsAt": {"type":"string"},
+										"status": {"type":"string","enum":["current","upcoming","past"]},
+										"summary": {"type":"string"},
+										"title": {"type":"string"},
+										"published": {"type":"boolean"}
+									},
+									"required": [
+										"banner",
+										"endsAt",
+										"id",
+										"kind",
+										"links",
+										"rewards",
+										"startsAt",
+										"status",
+										"summary",
+										"title",
+										"published"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Add a seasonal event",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"banner": {"type":"string","maxLength":300},
+									"endsAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+											},
+											{
+												"type": "string",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+												"description": "Deprecated: zone-less = UTC"
+											}
+										]
+									},
+									"kind": {"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},
+									"links": {
+										"maxItems": 6,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"href": {"type":"string","minLength":1,"maxLength":300},
+												"label": {"type":"string","minLength":1,"maxLength":40}
+											},
+											"required": ["href","label"]
+										}
+									},
+									"published": {"type":"boolean"},
+									"rewards": {"maxItems":12,"type":"array","items":{"type":"string","minLength":1,"maxLength":200}},
+									"startsAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+											},
+											{
+												"type": "string",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+												"description": "Deprecated: zone-less = UTC"
+											}
+										]
+									},
+									"summary": {"type":"string","minLength":1,"maxLength":600},
+									"title": {"type":"string","minLength":1,"maxLength":80}
+								},
+								"required": ["banner","endsAt","kind","links","published","rewards","startsAt","summary","title"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/seasonal-events/{id}": {
+			"delete": {
+				"operationId": "delete_api_admin_seasonal_events_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Delete a seasonal event for good",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"put": {
+				"operationId": "put_api_admin_seasonal_events_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"banner": {"type":"string"},
+										"endsAt": {"type":"string"},
+										"id": {"type":"string"},
+										"kind": {"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},
+										"links": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"href":{"type":"string"},"label":{"type":"string"}},
+												"required": ["href","label"],
+												"additionalProperties": false
+											}
+										},
+										"rewards": {"type":"array","items":{"type":"string"}},
+										"startsAt": {"type":"string"},
+										"status": {"type":"string","enum":["current","upcoming","past"]},
+										"summary": {"type":"string"},
+										"title": {"type":"string"},
+										"published": {"type":"boolean"}
+									},
+									"required": [
+										"banner",
+										"endsAt",
+										"id",
+										"kind",
+										"links",
+										"rewards",
+										"startsAt",
+										"status",
+										"summary",
+										"title",
+										"published"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Change a seasonal event",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"banner": {"type":"string","maxLength":300},
+									"endsAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+											},
+											{
+												"type": "string",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+												"description": "Deprecated: zone-less = UTC"
+											}
+										]
+									},
+									"kind": {"type":"string","enum":["halloween","smissmas","lunar-new-year","anniversary","other"]},
+									"links": {
+										"maxItems": 6,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"href": {"type":"string","minLength":1,"maxLength":300},
+												"label": {"type":"string","minLength":1,"maxLength":40}
+											},
+											"required": ["href","label"]
+										}
+									},
+									"published": {"type":"boolean"},
+									"rewards": {"maxItems":12,"type":"array","items":{"type":"string","minLength":1,"maxLength":200}},
+									"startsAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+											},
+											{
+												"type": "string",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+												"description": "Deprecated: zone-less = UTC"
+											}
+										]
+									},
+									"summary": {"type":"string","minLength":1,"maxLength":600},
+									"title": {"type":"string","minLength":1,"maxLength":80}
+								},
+								"required": ["banner","endsAt","kind","links","published","rewards","startsAt","summary","title"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/admin/sponsorships": {
 			"get": {
 				"operationId": "get_api_admin_sponsorships",
@@ -39573,6 +40031,78 @@
 						}
 					}
 				]
+			}
+		},
+		"/api/events/seasonal": {
+			"get": {
+				"operationId": "get_api_events_seasonal",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"banner": {"type":"string"},
+													"endsAt": {"type":"string"},
+													"id": {"type":"string"},
+													"kind": {
+														"type": "string",
+														"enum": ["halloween","smissmas","lunar-new-year","anniversary","other"]
+													},
+													"links": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"href":{"type":"string"},"label":{"type":"string"}},
+															"required": ["href","label"],
+															"additionalProperties": false
+														}
+													},
+													"rewards": {"type":"array","items":{"type":"string"}},
+													"startsAt": {"type":"string"},
+													"status": {"type":"string","enum":["current","upcoming","past"]},
+													"summary": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": ["banner","endsAt","id","kind","links","rewards","startsAt","status","summary","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["events"],
+				"summary": "Titan's seasonal events: current, upcoming and past"
 			}
 		},
 		"/api/factions": {

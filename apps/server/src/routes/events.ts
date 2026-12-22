@@ -14,6 +14,7 @@
 //   external/admin/events.php                    → GET /admin
 //   calendar.php                                 → /calendar/**  (./events/calendar.ts)
 //   dailyraid.php                                → GET /raids    (./events/calendar.ts)
+//   (new, #144)                                  → GET /seasonal (./events/seasonal.ts)
 
 import type { EventDetail } from "@hype/contracts/events";
 import {
@@ -74,6 +75,7 @@ import {
 	rsvpSchema,
 } from "../services/events/validation";
 import { calendarRoutes, raidRoutes } from "./events/calendar";
+import { seasonalEventRoutes } from "./events/seasonal";
 import { actorOf, idParam, mustActor, viewSubject } from "./events/shared";
 import { staffEventRoutes } from "./events/staff";
 
@@ -106,6 +108,7 @@ async function viewableEvent(id: string, actor: ReturnType<typeof actorOf>) {
 export const eventsRoutes = new Hono<AppEnv>()
 	.route("/calendar", calendarRoutes)
 	.route("/raids", raidRoutes)
+	.route("/seasonal", seasonalEventRoutes)
 
 	/* ------------------------------ listings ------------------------------- */
 

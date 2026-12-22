@@ -86,6 +86,8 @@ export * from "./progression";
 export * from "./rebirths";
 export * from "./revisions";
 export * from "./reward-tickets";
+// The big official events of the year on /events/seasonal (#144).
+export * from "./seasonal-events";
 export * from "./seasons";
 export * from "./secret-santa";
 // Real game-server cost per month and daily exchange rates (#954).

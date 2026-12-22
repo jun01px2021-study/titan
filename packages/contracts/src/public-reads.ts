@@ -40,6 +40,12 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 30,
 		sample: "/api/commerce/shop/items",
 	},
+	// Titan's big official events of the year (#144).
+	{
+		path: "/api/events/seasonal",
+		revalidate: 60,
+		sample: "/api/events/seasonal",
+	},
 	{
 		path: "/api/forum/categories",
 		revalidate: 30,

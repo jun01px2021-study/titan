@@ -15,5 +15,6 @@ export const EVENTS_NAV: {
 	{ auth: true, href: "/events/participated", label: "Participated" },
 	{ href: "/calendar", label: "Calendar" },
 	{ href: "/raids", label: "Raids" },
+	{ href: "/events/seasonal", label: "Seasonal events" },
 	{ href: "/admin/events", label: "Review", staff: true },
 ];

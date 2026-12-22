@@ -1,6 +1,7 @@
 // Work package: events — extra scheduled jobs owned by this package (append here).
 import { DAILY_RAID_GAMEMODES } from "@hype/db";
 import { reportStartingSoon, startDailyRaid } from "../services/events/reports";
+import { seedSeasonalEventsOnce } from "../services/events/seasonal-seed";
 import { raidMatches } from "../services/game/economy/boosts";
 import { liveRows } from "../services/servers/live-state/read";
 import { adventJobs } from "./pkg-advent";
@@ -71,6 +72,24 @@ export const eventReportFiveMinutes = defineJob({
 	timeoutMs: 60_000,
 });
 
+/**
+ * The seasonal events the site itself proves (#144), added once; a no-op from
+ * then on. After that staff keep the list in the admin panel.
+ */
+const seedSeasonalEvents = defineJob({
+	name: "seed-seasonal-events",
+	async run(ctx) {
+		const result = await seedSeasonalEventsOnce();
+		if (result) {
+			ctx.log("added the first seasonal events", { ...result });
+		}
+		return result ?? { changed: 0 };
+	},
+	runOnStart: true,
+	schedule: "11 * * * *",
+	timeoutMs: 60_000,
+});
+
 // The seasonal event jobs (advent calendar: ./pkg-advent.ts, Secret Santa:
 // ./secret-santa.ts) are registered here because jobs/index.ts is on the
 // long-file baseline and must not grow.
@@ -78,6 +97,7 @@ export const eventsJobs: Job[] = [
 	dailyRaid,
 	eventReportHalfHour,
 	eventReportFiveMinutes,
+	seedSeasonalEvents,
 	...adventJobs,
 	...secretSantaJobs,
 ];

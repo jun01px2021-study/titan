@@ -1,7 +1,6 @@
 import {
 	BellIcon,
 	CalendarCheckIcon,
-	CalendarIcon,
 	CastleIcon,
 	CrownIcon,
 	FlameIcon,
@@ -31,6 +30,7 @@ import {
 
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
+import { eventsNavItem } from "./nav-events";
 import { siteNavGroups } from "./nav-groups-site";
 import type { NavGroup } from "./nav-types";
 
@@ -144,33 +144,7 @@ export const navGroups: NavGroup[] = [
 				icon: TrophyIcon,
 				title: "Leaderboards",
 			},
-			{
-				children: [
-					{ href: "/calendar", title: "Calendar" },
-					{ href: "/raids", title: "Raids" },
-					{
-						href: "/advent",
-						keywords: ["christmas", "december", "doors"],
-						title: "Advent Calendar",
-					},
-					{
-						href: "/secret-santa",
-						keywords: ["christmas", "gift exchange"],
-						title: "Secret Santa",
-					},
-					{ href: "/thanks", keywords: ["thank you"], title: "2026 Gathering" },
-					{ auth: true, href: "/events/my", title: "My events" },
-					{
-						auth: true,
-						href: "/events/participated",
-						title: "Participated",
-					},
-					{ auth: true, href: "/events/new", title: "New event" },
-				],
-				href: "/events",
-				icon: CalendarIcon,
-				title: "Events",
-			},
+			eventsNavItem,
 			{
 				children: [
 					{

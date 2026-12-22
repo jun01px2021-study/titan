@@ -1,0 +1,149 @@
+// Seasonal events (#144): the public list (published only, with a status),
+// the staff changes with their log lines, and the one-time seed.
+//
+// Run: bun test src/services/events/seasonal.test.ts
+import {
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	setDefaultTimeout,
+	test,
+} from "bun:test";
+import {
+	lunarNewYearEnd,
+	lunarNewYearStart,
+} from "@hype/contracts/lunar-new-year";
+import {
+	type SeasonalEventValues,
+	seasonalEventInputSchema,
+} from "@hype/contracts/seasonal-events";
+import { mongoose, SeasonalEventModel, ServerLogModel } from "@hype/db";
+
+import { clearGameDb, setupGameTests } from "../game/testing/setup";
+import {
+	createSeasonalEvent,
+	deleteSeasonalEvent,
+	listSeasonalEvents,
+	listStaffSeasonalEvents,
+	updateSeasonalEvent,
+} from "./seasonal";
+import {
+	SEASONAL_SEED,
+	SEASONAL_SEED_MIGRATION_ID,
+	seedSeasonalEventsOnce,
+} from "./seasonal-seed";
+
+setDefaultTimeout(30_000);
+
+const actor = { id: new mongoose.Types.ObjectId(), name: "Staff" };
+const NOW = new Date("2026-12-22T08:00:00Z");
+
+const smissmas: SeasonalEventValues = {
+	banner: "",
+	endsAt: new Date("2027-01-10T00:00:00Z"),
+	kind: "smissmas",
+	links: [{ href: "/advent", label: "Advent calendar" }],
+	published: true,
+	rewards: ["A gift"],
+	startsAt: new Date("2026-12-01T00:00:00Z"),
+	summary: "Snow on every server.",
+	title: "Smissmas",
+};
+
+const forgetSeed = () =>
+	mongoose.connection
+		.collection<{ _id: string }>("data_migrations")
+		.deleteOne({ _id: SEASONAL_SEED_MIGRATION_ID });
+
+beforeAll(async () => {
+	await setupGameTests(["SeasonalEvent", "ServerLog"]);
+}, 120_000);
+
+beforeEach(async () => {
+	await clearGameDb();
+	await SeasonalEventModel.deleteMany({});
+	await ServerLogModel.deleteMany({});
+	await forgetSeed();
+});
+
+describe("seasonal events", () => {
+	test("visitors see published events with their status, staff see drafts too", async () => {
+		const live = await createSeasonalEvent(actor, smissmas);
+		await createSeasonalEvent(actor, {
+			...smissmas,
+			published: false,
+			title: "Draft",
+		});
+		const items = await listSeasonalEvents(NOW);
+		expect(items).toEqual([
+			{
+				banner: "",
+				endsAt: "2027-01-10T00:00:00.000Z",
+				id: live.id,
+				kind: "smissmas",
+				links: [{ href: "/advent", label: "Advent calendar" }],
+				rewards: ["A gift"],
+				startsAt: "2026-12-01T00:00:00.000Z",
+				status: "current",
+				summary: "Snow on every server.",
+				title: "Smissmas",
+			},
+		]);
+		expect(await listStaffSeasonalEvents(NOW)).toHaveLength(2);
+	});
+
+	test("a change and a delete are saved and logged", async () => {
+		const { id } = await createSeasonalEvent(actor, smissmas);
+		const changed = await updateSeasonalEvent(actor, id, {
+			...smissmas,
+			links: [],
+			title: "Smissmas 2026",
+		});
+		expect(changed.title).toBe("Smissmas 2026");
+		expect(changed.links).toEqual([]);
+		await deleteSeasonalEvent(actor, id);
+		expect(await listStaffSeasonalEvents(NOW)).toEqual([]);
+		expect(await ServerLogModel.countDocuments({})).toBe(3);
+	});
+
+	test("an unknown event is a 404", async () => {
+		const id = String(new mongoose.Types.ObjectId());
+		await expect(updateSeasonalEvent(actor, id, smissmas)).rejects.toThrow(
+			"Seasonal event not found"
+		);
+		await expect(deleteSeasonalEvent(actor, id)).rejects.toThrow(
+			"Seasonal event not found"
+		);
+	});
+});
+
+describe("the seed", () => {
+	test("every entry is one staff could have saved", () => {
+		for (const event of SEASONAL_SEED) {
+			const result = seasonalEventInputSchema.safeParse({
+				...event,
+				endsAt: event.endsAt.toISOString(),
+				startsAt: event.startsAt.toISOString(),
+			});
+			expect(result.success).toBe(true);
+		}
+	});
+
+	test("Lunar New Year has the dates of the red packets", () => {
+		const event = SEASONAL_SEED.find((e) => e.kind === "lunar-new-year");
+		expect(event?.startsAt.getTime()).toBe(lunarNewYearStart(2027) ?? 0);
+		expect(event?.endsAt.getTime()).toBe(lunarNewYearEnd(2027) ?? 0);
+	});
+
+	test("runs once: what staff delete stays deleted", async () => {
+		expect(await seedSeasonalEventsOnce()).toEqual({
+			changed: SEASONAL_SEED.length,
+		});
+		await SeasonalEventModel.deleteOne({ title: "Season of Horror" });
+		expect(await seedSeasonalEventsOnce()).toBeNull();
+		expect(await SeasonalEventModel.countDocuments({})).toBe(
+			SEASONAL_SEED.length - 1
+		);
+	});
+});

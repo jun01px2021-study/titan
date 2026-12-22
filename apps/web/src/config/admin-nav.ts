@@ -202,6 +202,14 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Event dates",
 			},
 			{
+				description: "Halloween, Smissmas and the other big events of the year",
+				href: "/admin/seasonal-events",
+				icon: CalendarIcon,
+				// Mirrors the admin guard of /api/admin/seasonal-events.
+				minRole: "admin",
+				title: "Seasonal events",
+			},
+			{
 				description: "Players' screenshots for the We Are Titan wall",
 				href: "/admin/gallery",
 				icon: ImageIcon,
