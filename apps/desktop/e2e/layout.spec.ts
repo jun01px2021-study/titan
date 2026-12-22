@@ -195,10 +195,13 @@ test.describe("resizable sidebar", () => {
 					);
 				}
 			}
-			// Labels are whole: nothing is cut off inside the buttons.
+			// Labels are whole: nothing is cut off inside the buttons. Text only for
+			// screen readers is one pixel wide on purpose, so it doesn't count.
 			const clipped = await sidebar(page).evaluate((root) =>
 				[...root.querySelectorAll("nav button span, .ln-play span")]
-					.filter((el) => el.scrollWidth > el.clientWidth + 1)
+					.filter(
+						(el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1
+					)
 					.map((el) => el.textContent)
 			);
 			expect(clipped).toEqual([]);
