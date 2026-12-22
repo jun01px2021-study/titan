@@ -5,12 +5,14 @@
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
 
-# CBaseNPC hold-back (titantf/titan#1289): 1 keeps the extension off every server, because the pinned 1.15.4.126
-# crashes TF2 build 11345174 (see addons_install). Set 0 together with an S_NPC pin of a build that finds
-# TheNavMesh by symbol (.github/workflows/cbasenpc.yml). Then every server gets it: Slender Fortress needs it on
-# x1000, and pets_tf2 walks pets on the nav mesh wherever it loads (titantf/titan#1378). It is a 32-bit build: on
-# a 64-bit server SourceMod does not load it and the pets fly, as they do without it.
+# CBaseNPC hold-back (titantf/titan#1289): lifted server by server with TITAN_CBASENPC=1 in the settings file; without
+# it the extension stays off (or comes off). The pin is titantf/CBaseNPC 1.15.4.127, which finds TheNavMesh by
+# symbol; upstream 1.15.4.126 crashed TF2 build 11345174 (see addons_install). Slender Fortress needs it on x1000,
+# and pets_tf2 walks pets on the nav mesh wherever it loads (titantf/titan#1378). It is a 32-bit build: on a 64-bit
+# server SourceMod does not load it and the pets fly, as they do without it. A running server keeps the failed load
+# it tried at start: restart it while empty, or unload that entry (sm exts list) and reload pets_tf2.
 CBASENPC_HOLD=1
+if [[ ${TITAN_CBASENPC:-0} == 1 ]]; then CBASENPC_HOLD=0; fi
 
 # Supply drops, vaults, chests, faucets and oddities go with the item plugins (titantf/titan#39), also on a
 # server whose settings file is older than them. TITAN_SUPPLY=0 in that file keeps them off.
@@ -105,12 +107,12 @@ addons_fetch() {
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		D_ZIP=$(pinned https://github.com/titantf/Deathrun-Rebalance/releases/download/v1.0.1/deathrun-rebalance.zip 47ee2119e3c281c49adbf4b4f6df8f8c6d49541555a0a20c67d1da7df85b9557) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.126
-	# (TF2-DMB, release of 27 May 2026, 32-bit only) and CollisionHook 1.4.0.102 (voided, SourceMod 1.12 build,
+	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.127
+	# (titantf fork of TF2-DMB 1.15.4.126, 32-bit only) and CollisionHook 1.4.0.102 (voided, SourceMod 1.12 build,
 	# release of 3 Dec 2026). The plugin itself is built from game/server/plugins/slender. With CBASENPC_HOLD=0
 	# every server fetches CBaseNPC, for the walking pets (#1378).
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] || [[ $CBASENPC_HOLD == 0 ]]; then
-		S_NPC=$(pinned https://github.com/TF2-DMB/CBaseNPC/releases/download/1.15.4.126/cbasenpc1.15.4.126_linux.tar.gz e2eb9b24108e7f44835421e3ceb584bfb83b9346c31de0e67ca16edd7a24a6cf) || exit 1
+		S_NPC=$(pinned https://github.com/titantf/CBaseNPC/releases/download/1.15.4.127/cbasenpc1.15.4.127_linux.tar.gz 5de0329855cac96abef1c79b3b93aa9a83af14496ec1c93cad5f877cac017e7c) || exit 1
 	fi
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		S_CH=$(pinned https://github.com/voided/CollisionHook/releases/download/v1.4.0.102/collisionhook-1.4.0.102-sm1.12-linux.tar.gz b1db85aec6ffe8138b8fe5fec64faa039ddb76a3c23ac9df04f28f6e454d4e24) || exit 1
@@ -294,10 +296,10 @@ addons_install() {
 	fi
 	# CBaseNPC (S_NPC) for Slender Fortress and the walking pets (pets_tf2, #1378), on every server once
 	# CBASENPC_HOLD is 0; its gamedata/cbasenpc.txt is this repo's (setup.sh puts it on every server).
-	# CBaseNPC 1.15.4 crashes TF2 build 11345174 (16 Dec) on the first slender_ map: it reads TheNavMesh and
+	# CBaseNPC 1.15.4.126 crashes TF2 build 11345174 (16 Dec) on the first slender_ map: it reads TheNavMesh and
 	# TheNavAreas as fixed addresses inside CNavMesh::Load, and the 32-bit server_srv.so now reaches them through
-	# the GOT, so it gets 0 and garbage (x1000 SIGSEGV, 21 Dec 15:10 UTC). Held back (CBASENPC_HOLD=1, #1289) until
-	# a build that finds them by symbol exists: sf2 then refuses to load and a slender_ map plays as a plain map
+	# the GOT, so it gets 0 and garbage (x1000 SIGSEGV, 21 Dec 15:10 UTC). 1.15.4.127 finds
+	# them by symbol. Held back (CBASENPC_HOLD=1, #1289) where TITAN_CBASENPC is not 1: sf2 then refuses to load and a slender_ map plays as a plain map
 	# instead of crashing, and pets fly as before.
 	if [[ $CBASENPC_HOLD == 0 && -n ${S_NPC:-} ]]; then
 		x=$BUILD/cbasenpc; rm -rf "$x"; mkdir -p "$x"; tar -xzf "$S_NPC" -C "$x"; chmod -R a+rX "$x"
