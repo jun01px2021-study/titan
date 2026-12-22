@@ -13,7 +13,7 @@
 // last-write-wins against website edits). Third person and "hide effects"
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply,
+// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_golden,
 // body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision.
 #pragma semicolon 1
@@ -48,6 +48,7 @@
 #include "titan-cosmetics/skin_data.sp"
 #include "titan-cosmetics/skin.sp"
 #include "titan-cosmetics/skin_apply.sp"
+#include "titan-cosmetics/skin_golden.sp"
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
 #include "titan-cosmetics/respawn.sp"
@@ -95,6 +96,7 @@ public void OnPluginStart()
 	Globals_LoadGameData();
 	Effects_Init();
 	Skin_Init();
+	SkinGolden_Init();
 	Body_Init();
 	Respawn_Init();
 	ThirdPerson_Init();
@@ -153,7 +155,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Respawn_OnMapStart();
-	SkinApply_OnMapStart();
+	SkinGolden_OnMapStart();
 }
 
 public void OnMapEnd()

@@ -47,8 +47,13 @@ static stock void Titan_CopyRagdoll(int from, int to)
 	{
 		SetEntPropEnt(to, Prop_Send, "m_hPlayer", GetEntPropEnt(from, Prop_Send, "m_hPlayer"));
 	}
-	GetEntPropVector(from, Prop_Send, "m_vecOrigin", vec);
-	TeleportEntity(to, vec, NULL_VECTOR, NULL_VECTOR);
+	// A tf_ragdoll sends its place as m_vecRagdollOrigin only: reading "m_vecOrigin" from it
+	// throws, which left every statue unmade (#1346).
+	if (HasEntProp(from, Prop_Send, "m_vecRagdollOrigin"))
+	{
+		GetEntPropVector(from, Prop_Send, "m_vecRagdollOrigin", vec);
+		TeleportEntity(to, vec, NULL_VECTOR, NULL_VECTOR);
+	}
 }
 
 /**

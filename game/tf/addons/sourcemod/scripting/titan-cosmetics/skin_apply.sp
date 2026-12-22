@@ -19,15 +19,8 @@
 // when the disguise drops. While cloaked (not disguised) the skin wearable is
 // taken off and the player stays hidden, so nothing shows through the cloak.
 //
-// Golden (#1346): the body becomes the class's statue model, the stock class
-// model pointed at the stock Saxxy statue material (models/titan/golden/,
-// made by scripts/game/golden-models.py, on disk from game/server/
-// setup-golden.sh, in the downloads table from SkinApply_OnMapStart), as the
-// custom model with class animations. Weapons and wearables keep a gold tint
-// (Titan_ColorBody); a class whose statue model is not on the server gets the
-// tint on the body too. On death the ragdoll becomes the Saxxy gold statue
-// (include/titan/common/ragdoll.inc), a Dead Ringer's fake death too, and the
-// statue model comes off. Off while disguised or cloaked.
+// Golden (#1346) is a bone merge too, of the class's statue model, with its
+// own tint, death and log line: skin_golden.sp.
 //
 // Death: a bone merged skin becomes the custom model for the ragdoll, so the
 // body looks like the skin; a Dead Ringer's fake death does the same, so it
@@ -35,99 +28,26 @@
 
 #define SKIN_RENDERFX_HIDDEN 6
 #define SKIN_WEARABLE_ITEM 30601
-#define SKIN_GOLD_R 255
-#define SKIN_GOLD_G 196
-#define SKIN_GOLD_B 48
-#define SKIN_GOLD_DIR "models/titan/golden/"
-#define SKIN_GOLD_VMT "materials/models/titan/golden/gold.vmt"
 
 enum SkinMode
 {
 	SkinMode_None = 0,      // nothing of ours on the player
 	SkinMode_BoneMerge,     // class model hidden, skin wearable on its bones
 	SkinMode_CustomModel,   // skin as the custom model (+ wearable)
-	SkinMode_Golden         // statue model (or gold tint), gold statue ragdoll on death
+	SkinMode_Golden         // Golden (skin_golden.sp): statue model, gold statue ragdoll on death
 }
-
-/** TFClassType -> the statue model's file name (models/titan/golden/<name>.mdl). */
-char g_sSkinGoldClass[][] = { "", "scout", "sniper", "soldier", "demo", "medic", "heavy", "pyro", "spy", "engineer" };
-/** The class's statue model is on this server, precached and in the downloads table (this map). */
-bool g_bSkinGoldReady[sizeof(g_sSkinGoldClass)];
 
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
 int g_iSkinWearable[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** The skin model of this life ("Random" resolved once per spawn or pick). */
 char g_sSkinLive[MAXPLAYERS + 1][SKIN_VALUE_MAX];
 
-/**
- * Map start: each class's statue model whose files are all on the server goes
- * into the downloads table and is precached, with the one material they share.
- */
-void SkinApply_OnMapStart()
-{
-	static const char parts[][] = { ".mdl", ".vvd", ".dx90.vtx", ".phy" };
-	char path[PLATFORM_MAX_PATH];
-	int ready = 0;
-	for (int c = 1; c < sizeof(g_sSkinGoldClass); c++)
-	{
-		g_bSkinGoldReady[c] = true;
-		for (int i = 0; i < sizeof(parts) && g_bSkinGoldReady[c]; i++)
-		{
-			FormatEx(path, sizeof(path), "%s%s%s", SKIN_GOLD_DIR, g_sSkinGoldClass[c], parts[i]);
-			g_bSkinGoldReady[c] = FileExists(path, true);
-		}
-		if (!g_bSkinGoldReady[c])
-		{
-			continue;
-		}
-		for (int i = 0; i < sizeof(parts); i++)
-		{
-			FormatEx(path, sizeof(path), "%s%s%s", SKIN_GOLD_DIR, g_sSkinGoldClass[c], parts[i]);
-			AddFileToDownloadsTable(path);
-		}
-		FormatEx(path, sizeof(path), "%s%s.mdl", SKIN_GOLD_DIR, g_sSkinGoldClass[c]);
-		g_bSkinGoldReady[c] = PrecacheModel(path, true) > 0;
-		ready += g_bSkinGoldReady[c] ? 1 : 0;
-	}
-	if (ready > 0 && FileExists(SKIN_GOLD_VMT, true))
-	{
-		AddFileToDownloadsTable(SKIN_GOLD_VMT);
-	}
-	else if (ready > 0)
-	{
-		LogError("Golden skin: %s's material is missing; the statue models are off this map.", SKIN_GOLD_DIR);
-		for (int c = 0; c < sizeof(g_sSkinGoldClass); c++)
-		{
-			g_bSkinGoldReady[c] = false;
-		}
-	}
-}
-
-/** The statue model of the player's class into `model`; false when that class has none on this server. */
-bool SkinApply_GoldModel(int client, char[] model, int maxlen)
-{
-	int cls = view_as<int>(TF2_GetPlayerClass(client));
-	if (cls <= 0 || cls >= sizeof(g_sSkinGoldClass) || !g_bSkinGoldReady[cls])
-	{
-		return false;
-	}
-	FormatEx(model, maxlen, "%s%s.mdl", SKIN_GOLD_DIR, g_sSkinGoldClass[cls]);
-	return true;
-}
-
-/** The player wears one of our statue models now. */
-bool SkinApply_WearsGoldModel(int client)
-{
-	char current[PLATFORM_MAX_PATH];
-	GetEntPropString(client, Prop_Send, "m_iszCustomModel", current, sizeof(current));
-	return StrContains(current, SKIN_GOLD_DIR, false) == 0;
-}
-
 void SkinApply_Reset(int client)
 {
 	g_eSkinMode[client] = SkinMode_None;
 	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
 	g_sSkinLive[client][0] = '\0';
+	SkinGolden_Reset(client);
 }
 
 /** Skins may show on this player now: alive, on a team, a mode with skins, not a BLU boss. */
@@ -174,7 +94,7 @@ bool SkinApply_ForeignModel(int client)
 	}
 	if (g_eSkinMode[client] == SkinMode_Golden)
 	{
-		return !SkinApply_WearsGoldModel(client);
+		return !SkinGolden_WearsModel(client);
 	}
 	return !(g_eSkinMode[client] == SkinMode_CustomModel && StrEqual(current, g_sSkinLive[client], false));
 }
@@ -228,17 +148,7 @@ void SkinApply_Put(int client)
 {
 	if (StrEqual(g_sSkinLive[client], SKIN_GOLDEN))
 	{
-		Titan_ColorBody(client, SKIN_GOLD_R, SKIN_GOLD_G, SKIN_GOLD_B, 255);
-		g_eSkinMode[client] = SkinMode_Golden;
-		char gold[PLATFORM_MAX_PATH];
-		if (SkinApply_GoldModel(client, gold, sizeof(gold)))
-		{
-			SetVariantString(gold);
-			AcceptEntityInput(client, "SetCustomModel");
-			SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
-			// The statue material is the gold: a tint on top would only darken it.
-			SetEntityRenderColor(client, 255, 255, 255, 255);
-		}
+		SkinGolden_Put(client);
 		return;
 	}
 	char model[SKIN_VALUE_MAX];
@@ -359,15 +269,7 @@ void SkinApply_Remove(int client)
 	}
 	if (g_eSkinMode[client] == SkinMode_Golden)
 	{
-		if (SkinApply_WearsGoldModel(client))
-		{
-			SetVariantString("");
-			AcceptEntityInput(client, "SetCustomModel");
-			SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 0);
-		}
-		// The body colour the player chose (white when none), as on every resupply.
-		Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
-		g_eSkinMode[client] = SkinMode_None;
+		SkinGolden_Remove(client);
 		return;
 	}
 	if (g_eSkinMode[client] == SkinMode_CustomModel && !SkinApply_ForeignModel(client))
@@ -394,8 +296,7 @@ void SkinApply_OnDeath(int client, bool feign)
 	}
 	if (g_eSkinMode[client] == SkinMode_Golden)
 	{
-		// The engine makes the ragdoll after player_death: turn it gold next frame.
-		RequestFrame(Frame_SkinGoldRagdoll, GetClientUserId(client));
+		SkinGolden_OnDeath(client, feign);
 		return;
 	}
 	SkinApply_KillWearable(client);
@@ -407,20 +308,6 @@ void SkinApply_OnDeath(int client, bool feign)
 		g_eSkinMode[client] = SkinMode_CustomModel;
 	}
 	SetEntProp(client, Prop_Send, "m_nRenderFX", feign ? SKIN_RENDERFX_HIDDEN : 0);
-}
-
-public void Frame_SkinGoldRagdoll(int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client != 0 && IsClientInGame(client))
-	{
-		Titan_GoldRagdoll(client);
-		if (!IsPlayerAlive(client) && g_eSkinMode[client] == SkinMode_Golden)
-		{
-			// The statue ragdoll is made: the statue model comes off until the next spawn puts it back.
-			SkinApply_Remove(client);
-		}
-	}
 }
 
 /** Disguise, cloak and Halloween invisibility start or end. Not on a dead player: dying clears them, after the ragdoll got the skin. */

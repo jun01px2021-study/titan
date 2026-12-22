@@ -6,8 +6,7 @@
 // (Skin_Fits, skin_data.sp): a skin built on another class's skeleton moved
 // wrongly on it (#716). A pick or a clear shows at once, on the current class,
 // without a respawn (skin_apply.sp). "Golden" (Titan+, every class, #1346) is
-// no model: a gold tint while alive and a gold statue ragdoll on death; a
-// live player cannot get the statue material itself.
+// no menu model path: the class's own gold statue model (skin_golden.sp).
 
 #define SKIN_GOLDEN "Golden"
 

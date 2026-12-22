@@ -8,6 +8,8 @@
 //     skeleton is a wearable merged onto the hidden class model (no custom
 //     model), any other is the custom model plus the wearable. The class,
 //     health and primary weapon stay the same. A clear takes it all off;
+//   - Golden (#1346) on each class's bot is that class's statue model, merged
+//     onto the hidden class model like the others;
 //   - on the Spy's bot (#109): while disguised the plain class model shows (no
 //     wearable, no custom model, not hidden), also when a skin is picked during
 //     the disguise; when it drops the skin is back. Cloaked: no wearable and
@@ -132,6 +134,12 @@ static void SkinLiveTest_Class(int client, int cls)
 		SkinLiveTest_Pick(client, "");
 		SkinLiveTest_Off(client, "%s off %s", name, g_sClassNames[cls]);
 	}
+	char shown[PLATFORM_MAX_PATH];
+	SkinLiveTest_Pick(client, SKIN_GOLDEN);
+	TitanTest_Check(g_eSkinMode[client] == SkinMode_Golden && SkinGolden_Shows(client, shown, sizeof(shown)),
+		"Golden on %s: the living body shows the statue model", g_sClassNames[cls]);
+	SkinLiveTest_Pick(client, "");
+	SkinLiveTest_Off(client, "Golden off %s", g_sClassNames[cls]);
 }
 
 /** The skin is on and visible: wearable with the skin's model, player hidden, custom model only off the class skeleton. */
