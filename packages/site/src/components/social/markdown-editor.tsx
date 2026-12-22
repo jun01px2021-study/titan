@@ -13,7 +13,13 @@ import {
 	QuoteIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import {
+	type CSSProperties,
+	type MouseEvent,
+	type ReactNode,
+	useEffect,
+	useState,
+} from "react";
 
 import {
 	RichEditor,
@@ -148,6 +154,18 @@ function LivePreview({
 		</section>
 	);
 }
+
+/**
+ * A press on Cancel or Post must not take the focus: that opened the tools
+ * row, which pushed the button from under the finger, and the tap was lost.
+ * Presses in a panel opened from the row bubble here too: leave those alone.
+ */
+const keepFocus = (e: MouseEvent<HTMLElement>) => {
+	const pressed = e.target as Element;
+	if (e.currentTarget.contains(pressed) && pressed.closest("button")) {
+		e.preventDefault();
+	}
+};
 
 /** The box is one line high when empty: a longer prompt never runs under the pictures. */
 const ONE_LINE_PROMPT = "data-prompt:[&>:first-child]:before:truncate";
@@ -375,7 +393,11 @@ export function MarkdownEditor({
 									{toolButtons}
 								</div>
 							</div>
-							<div className="ml-auto flex shrink-0 items-center gap-2">
+							{/* biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus where it is; the buttons inside do the work */}
+							<div
+								className="ml-auto flex shrink-0 items-center gap-2"
+								onMouseDown={keepFocus}
+							>
 								{/* Only worth showing once the limit is in sight. */}
 								{maxLength && value.length >= maxLength * 0.8
 									? counter("text-[11px]")
