@@ -15,8 +15,17 @@ const UNIT: Record<EligibilityCheck["unit"], (n: number) => string> = {
 	yes: (n) => (n > 0 ? "Done" : "Not yet"),
 };
 
-/** One requirement: pass or fail, the numbers and a bar towards it. */
-function CheckRow({ check: c }: { check: EligibilityCheck }) {
+/**
+ * One requirement: pass or fail, the numbers and a bar towards it. `brief`
+ * leaves out the explanation (the profile card, #1480).
+ */
+export function CheckRow({
+	brief = false,
+	check: c,
+}: {
+	brief?: boolean;
+	check: EligibilityCheck;
+}) {
 	const pct = c.need > 0 ? Math.min(100, (c.have / c.need) * 100) : 100;
 	const Icon = c.met ? CircleCheckIcon : CircleDashedIcon;
 	return (
@@ -61,7 +70,9 @@ function CheckRow({ check: c }: { check: EligibilityCheck }) {
 						value={pct}
 					/>
 				)}
-				<p className="text-muted-foreground text-sm">{c.detail}</p>
+				{brief ? null : (
+					<p className="text-muted-foreground text-sm">{c.detail}</p>
+				)}
 				{c.key === "discord" && !c.met ? (
 					<Link
 						className={cn(

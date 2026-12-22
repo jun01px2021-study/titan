@@ -10,6 +10,7 @@ import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
 import type { PlayerBanHistory } from "@hype/contracts/public-bans";
+import type { Eligibility } from "@hype/contracts/staff-eligibility";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { LockIcon } from "lucide-react";
@@ -18,6 +19,11 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { AchievementsBoardLazy } from "@/components/achievements/board-lazy";
+import {
+	PROGRESS_POSITION,
+	showsStaffProgress,
+} from "@/components/apply/staff-progress";
+import { StaffProgressCard } from "@/components/apply/staff-progress-card";
 import { ProfileBanHistory } from "@/components/bans/profile-ban-history";
 import { BirthdayBanner } from "@/components/birthday/birthday-banner";
 import { ReceivedPresentsSlot } from "@/components/birthday/gifts/received-presents-slot";
@@ -134,6 +140,21 @@ async function ownPresents(
 	);
 }
 
+/**
+ * How close the viewer is to the staff requirements (#1480), on their own
+ * profile until they are staff. The API reads the signed-in account, so it
+ * can't answer for anybody else.
+ */
+async function staffProgressOf(steamId: string): Promise<Eligibility | null> {
+	const me = await getMe();
+	if (!showsStaffProgress(me?.user, steamId)) {
+		return null;
+	}
+	return apiGet<Eligibility>(
+		`/api/support/applications/${PROGRESS_POSITION}/eligibility`
+	).catch(() => null);
+}
+
 /** The Legends section of the Statistics tab (#870); null when the hunt is
  * off or the profile is private to the viewer. */
 function legendStatsOf(steamId: string): Promise<LegendPlayerStats | null> {
@@ -237,6 +258,7 @@ function loadProfilePage(steamId: string, tab: ProfileTab) {
 					.catch(() => null)
 			: null,
 		banHistoryOf(steamId),
+		staffProgressOf(steamId),
 	]);
 }
 
@@ -260,6 +282,7 @@ export default async function UserProfilePage({
 		sponsored,
 		couple,
 		bans,
+		staffProgress,
 	] = await loadProfilePage(steamId, tab);
 	if (!data) {
 		notFound();
@@ -367,6 +390,9 @@ export default async function UserProfilePage({
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
 				<aside className="order-2 space-y-3 lg:order-1">
 					<ProfileSidebar couple={couple} profile={data} worn={worn} />
+					{staffProgress ? (
+						<StaffProgressCard eligibility={staffProgress} />
+					) : null}
 					{banHistory}
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
