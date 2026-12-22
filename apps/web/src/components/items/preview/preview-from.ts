@@ -34,8 +34,8 @@ export const fromItemDef = (
 
 /**
  * A market, trade or shop item: `id` is the item definition, `effect` is
- * set only for text items, so other functions (dyes, sounds) come from the
- * catalog.
+ * set only for text items and TF2's own sounds, so other functions (dyes,
+ * other sounds) come from the catalog.
  */
 export const fromMarketItem = (
 	item: Pick<MarketItem, "id" | "name" | "quality" | "image" | "type"> & {

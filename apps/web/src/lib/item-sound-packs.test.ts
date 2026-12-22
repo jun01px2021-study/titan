@@ -9,9 +9,12 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
+import { isStockSound } from "@hype/contracts/stock-sounds";
+
 import { servableSound } from "@/app/item-sounds/serve";
 
-import { isPackFile, isStockSound, voicePack } from "./item-sound-packs";
+import { isPackFile, voicePack } from "./item-sound-packs";
 import { itemSound, itemSoundUrls } from "./item-sounds";
 
 const VOICE_SP = join(
@@ -117,6 +120,16 @@ describe("stock sounds", () => {
 		expect(itemSound("Upgrade Station Music", "my_track,30")?.url).toBe(
 			"/item-sounds/81/my_track.mp3"
 		);
+	});
+
+	test("their tiles are told, so they show no play button (#1448)", () => {
+		const view = (type: string, fn: string) =>
+			publicEffectFunction({ function: fn, type });
+		const track = "tf_music_upgrade_machine,60.43";
+		expect(view("Upgrade Station Music", track)).toBe(track);
+		expect(view("Battle Call", "82")).toBe("82");
+		expect(view("Upgrade Station Music", "my_track,30")).toBeNull();
+		expect(view("Battle Call", "748")).toBeNull();
 	});
 });
 
