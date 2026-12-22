@@ -92,7 +92,12 @@ export const staffRoutes = new Hono<AppEnv>()
 				throw badRequest("Expiry must be in the future");
 			}
 			const target = await loadTarget(id);
-			if (hasRole(target.role, "root") && body.role !== "root") {
+			if (body.role === "root") {
+				// An owner role with an end date ends by itself: marked now.
+				if (body.expiresAt) {
+					await markOwnerSteppedDown(id, body.expiresAt);
+				}
+			} else if (hasRole(target.role, "root")) {
 				await markOwnerSteppedDown(id);
 			}
 			const staff = await upsertStaff(id, target.steamId, {

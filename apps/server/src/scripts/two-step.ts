@@ -59,7 +59,7 @@ function dateOf(text: string): Date {
 }
 
 async function printStatus(): Promise<void> {
-	const { enforceAt, noticeFor, staff } = await rolloutStatus();
+	const { enforceAt, noticeFor, ownersEnding, staff } = await rolloutStatus();
 	if (enforceAt) {
 		const past = enforceAt.getTime() <= Date.now();
 		say(
@@ -78,6 +78,7 @@ async function printStatus(): Promise<void> {
 			);
 		}
 	}
+	say(`${ownersEnding} owner roles end on a date`);
 }
 
 async function start(): Promise<void> {

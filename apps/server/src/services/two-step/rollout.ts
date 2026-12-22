@@ -73,7 +73,23 @@ async function grantedSteamIds(now: Date): Promise<string[]> {
 export interface RolloutStatus {
 	enforceAt: Date | null;
 	noticeFor: number;
+	/** Owners whose role ends by itself on a date. */
+	ownersEnding: number;
 	staff: StaffAccount[];
+}
+
+/** How many of these owners lose the role on a date: nobody may be left. */
+async function countOwnersEnding(staff: StaffAccount[]): Promise<number> {
+	const steamIds = staff.flatMap((person) =>
+		person.role === "root" && person.steamId ? [person.steamId] : []
+	);
+	const grants = await RoleGrantModel.find({
+		expiresAt: { $ne: null },
+		steamId: { $in: steamIds },
+	})
+		.select({ flags: 1 })
+		.lean<{ flags: string }[]>();
+	return grants.filter((grant) => roleFromFlags(grant.flags) === "root").length;
 }
 
 export async function rolloutStatus(): Promise<RolloutStatus> {
@@ -87,6 +103,7 @@ export async function rolloutStatus(): Promise<RolloutStatus> {
 	return {
 		enforceAt: policy?.enforceAt ?? null,
 		noticeFor: policy?.noticeSteamIds.length ?? 0,
+		ownersEnding: await countOwnersEnding(staff),
 		staff,
 	};
 }

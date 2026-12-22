@@ -15,6 +15,7 @@ const { app, authEnv } = await loadTestApp();
 const {
 	mongoose,
 	NotificationModel,
+	RoleGrantModel,
 	SessionModel,
 	TwoStepModel,
 	TwoStepProofModel,
@@ -23,6 +24,7 @@ const {
 const { setUpApp, switchRuleOff, switchRuleOn } = await import(
 	"../../testing/two-step"
 );
+const { syncRoleGrant } = await import("../../services/core/roles");
 const { resetOnServer, rolloutStatus, setEnforceAt, startNotice, switchOff } =
 	await import("../../services/two-step/rollout");
 
@@ -192,6 +194,35 @@ describe("lost device", () => {
 		expect(later.status).toBe(200);
 	});
 
+	test("an owner role that ended by its date is still reset on the server", async () => {
+		const owner = await makeUser("root");
+		const { recoveryCodes } = await setUpApp(call, owner);
+		const other = await makeUser("root");
+		await setUpApp(call, other);
+		const save = (body: Record<string, string>) =>
+			call("PUT", `/api/admin/staff/${other.id}`, {
+				body: { nickname: "suite", ...body },
+				user: owner,
+			});
+		const expiresAt = new Date(Date.now() + 60_000).toISOString();
+		const ending = await confirmed(owner, recoveryCodes[0] ?? "", () =>
+			save({ expiresAt, role: "root" })
+		);
+		expect(ending.status).toBe(200);
+		await syncRoleGrant(other.steamId, new Date(Date.now() + 120_000));
+		const ended = await UserModel.findById(other.id).lean();
+		expect(ended?.role).toBe("user");
+
+		const again = await confirmed(owner, recoveryCodes[1] ?? "", () =>
+			save({ role: "admin" })
+		);
+		expect(again.status).toBe(200);
+		const early = await confirmed(owner, recoveryCodes[2] ?? "", () =>
+			reset(owner, other)
+		);
+		expect(await errorCode(early)).toBe("OWNER_RESET_ON_SERVER");
+	});
+
 	test("an own id in capital letters is still their own", async () => {
 		const owner = await makeUser("root");
 		const { recoveryCodes } = await setUpApp(call, owner);
@@ -261,6 +292,16 @@ describe("switching it on", () => {
 		await setEnforceAt(new Date());
 		expect(await adminOpen(mod)).toBe(false);
 		expect((await rolloutStatus()).noticeFor).toBeGreaterThan(1);
+
+		// The status warns about an owner role with an end date.
+		const before = (await rolloutStatus()).ownersEnding;
+		const owner = await makeUser("root");
+		await RoleGrantModel.collection.insertOne({
+			expiresAt: new Date(Date.now() + 86_400_000),
+			flags: "z",
+			steamId: owner.steamId,
+		});
+		expect((await rolloutStatus()).ownersEnding).toBe(before + 1);
 
 		expect(await switchOff()).toBe(true);
 		expect(await switchOff()).toBe(false);

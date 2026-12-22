@@ -67,7 +67,8 @@ reset the accounts that need it, switch it on again.
 
 ## Switching the rule on
 
-Every owner sets up a second step first; the status warns while none has.
+Every owner sets up a second step first; the status warns while none has. It
+also counts owner roles that end on a date: the only owner's must not.
 
 ```sh
 two_step --start --write
