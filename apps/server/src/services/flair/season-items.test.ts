@@ -56,7 +56,7 @@ async function player(runs: number) {
 		Array.from({ length: runs }, () => ({
 			contractId: festive,
 			rewardedAt: DURING,
-			status: "rewarded",
+			status: "rewarded" as const,
 			steamId,
 			userId,
 		}))

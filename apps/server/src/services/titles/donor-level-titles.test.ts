@@ -195,7 +195,7 @@ describe("donor titles", () => {
 	test("a level staff set is the least a player has (#1431)", async () => {
 		await runRoleTitleSync();
 		const donor = await makePlayer();
-		const byHand = { role: "donor", userId: donor.userId };
+		const byHand = { role: "donor" as const, userId: donor.userId };
 		await RoleLevelModel.create({
 			...byHand,
 			level: 2,

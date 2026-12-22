@@ -125,15 +125,22 @@ function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the
-		// default: the side panel on Auto (#1419), and the choices of #1494 and #416.
+		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
+		// upgrade order (#1327) and the pet (#419).
 		buildingHats: stored?.buildingHats ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,
 		killstreakEffect: stored?.killstreakEffect ?? 0,
 		killstreakSheen: stored?.killstreakSheen ?? 0,
+		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
+		petDye: stored?.petDye ?? 0,
+		petName: stored?.petName ?? "",
+		petSkin: stored?.petSkin ?? 0,
+		petType: stored?.petType ?? 0,
 		saySounds: stored?.saySounds ?? true,
 		saySoundsChat: stored?.saySoundsChat ?? true,
 		sidePanel: stored?.sidePanel ?? 1,
+		sprayRulesSeen: stored?.sprayRulesSeen ?? false,
 	};
 }
 

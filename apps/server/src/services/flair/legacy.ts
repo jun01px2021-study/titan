@@ -44,11 +44,10 @@ export async function heldLegacyBadge(
 	return row ? legacyBadgeOf(row.joinedAt) : null;
 }
 
-/** Whether the player is on Titan 3: they have a Titan 3 number. */
+/** Whether the player is on Titan 3: they have a Titan 3 number (from 1). */
 const onTitan3 = async (steamId: string): Promise<boolean> =>
 	Boolean(
-		steamId &&
-			(await UserModel.exists({ steamId, titan3Number: { $type: "number" } }))
+		steamId && (await UserModel.exists({ steamId, titan3Number: { $gt: 0 } }))
 	);
 
 /**

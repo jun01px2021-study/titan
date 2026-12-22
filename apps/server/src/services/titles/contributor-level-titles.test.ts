@@ -143,7 +143,7 @@ test("new work swaps the level's title, unlinking takes it back", async () => {
 test("a level staff set is the least a player has (#1431)", async () => {
 	await runRoleTitleSync();
 	const player = await makePlayer();
-	const byHand = { role: "contributor", userId: player.userId };
+	const byHand = { role: "contributor" as const, userId: player.userId };
 	await RoleLevelModel.create({
 		...byHand,
 		level: 3,
