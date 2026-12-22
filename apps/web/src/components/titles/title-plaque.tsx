@@ -1,3 +1,7 @@
+import {
+	presetTitleGradient,
+	titleGradientStyle,
+} from "@hype/contracts/title-gradient";
 import type {
 	TitleCard,
 	TitlePlayer,
@@ -6,9 +10,10 @@ import type {
 } from "@hype/contracts/titles";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
+import { TAG_FILL_DARK, themed } from "@/components/name-tags/tag-style";
 import { PlayerLevel } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -142,9 +147,37 @@ function Mine({ card, me }: { card: TitleCard; me: TitleStanding }) {
 }
 
 /**
- * One title on /titles: a medal in its tone, who holds it now with the number
- * that won it in plain words, and under it the running race: the three who
- * are leading for the next period, and the viewer's own place.
+ * The title's name in the gradient it has beside a player's name (#1343:
+ * each title of the day has its own; worn-title.tsx). The stops are light,
+ * so the light theme puts it on TF2's dark chat fill. Region titles have no
+ * gradient and stay plain.
+ */
+function TitleName({ card }: { card: TitleCard }) {
+	const gradient = presetTitleGradient(`leaderboard.daily.${card.id}`);
+	if (!gradient) {
+		return card.label;
+	}
+	const look = titleGradientStyle(gradient);
+	return (
+		<span
+			className="-ms-1 inline-block rounded-md px-1.5 py-1 dark:ms-0 dark:p-0"
+			style={{ backgroundColor: themed(TAG_FILL_DARK, null) }}
+		>
+			<span
+				className={cn("flair-name--spectrum flair-anim", look.className)}
+				data-title-gradient={gradient.mode}
+				style={look.style as CSSProperties}
+			>
+				{card.label}
+			</span>
+		</span>
+	);
+}
+
+/**
+ * One title on /titles: a medal in its tone, its name, who holds it now with
+ * the number that won it in plain words, and under it the running race: the
+ * three who are leading for the next period, and the viewer's own place.
  */
 export function TitlePlaque({
 	action,
@@ -173,7 +206,7 @@ export function TitlePlaque({
 				</span>
 				<div className="min-w-0">
 					<h3 className="text-balance font-display font-extrabold text-[22px] uppercase leading-[0.95]">
-						{card.label}
+						<TitleName card={card} />
 					</h3>
 					<p className="mt-1 text-[13px] text-muted-foreground leading-snug">
 						{card.how}
