@@ -96,7 +96,7 @@ The **Sessions** row has a **Manage** button that opens your signed-in devices.
 
 The **Trading** card holds the links other players and the site use to trade with you.
 
-- **Steam trade URL**: paste your link from Steam and click **Save**. Use **Find my trade URL** to open the right Steam page. It is required for the gems exchange.
+- **Steam trade URL**: paste your link from Steam and click **Save**. Use **Find my trade URL** to open the right Steam page. It is required for the Bank.
 - **Titan trade URL**: anyone with this link can send you Titan trade offers. Use the copy button to share it.
 - **Regenerate**: makes a new Titan trade URL. The old link stops working at once, and this cannot be undone. Use it if your link was shared somewhere you did not want.
 - **Let anyone send me gifts**: off by default. When on, players can send you credits, gems or items without your trade link. A gift asks for nothing back, and you accept or decline each one.

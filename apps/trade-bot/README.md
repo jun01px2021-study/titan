@@ -19,7 +19,7 @@ bot  ──daily for 30 days──► trade status re-check ─► rollback? bac
 | Bot service | `apps/trade-bot` (this folder) |
 | Backend API | `apps/server/src/routes/tradebot*.ts`, `apps/server/src/services/tradebot/*` |
 | Models | `packages/db/src/models/tradebot.ts` (orders, payments, offers, donations), `commerce-payout.ts` (withdrawals) |
-| Web | `/gems` (`apps/web/src/components/commerce/exchange/`), admin `/admin/commerce/key-payments` (`apps/web/src/components/tradebot/admin/`) |
+| Web | `/bank` (`apps/web/src/components/commerce/exchange/`), admin `/admin/commerce/key-payments` (`apps/web/src/components/tradebot/admin/`) |
 | Jobs | `apps/server/src/jobs/pkg-tradebot.ts` (expires orders every 5 min, warns about stuck ones) |
 
 ## Orders and donations

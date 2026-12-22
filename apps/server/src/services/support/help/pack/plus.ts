@@ -27,7 +27,7 @@ Only Titan+ paid by card is a subscription. These end by themselves, so there is
 
 ## Checking your time and payments
 
-The [Billing](/billing) page lists your Titan+ bills, gems exchange bills and card payments.
+The [Billing](/billing) page lists your Titan+ bills, Bank bills and card payments.
 
 ## Other things that can end Titan+
 

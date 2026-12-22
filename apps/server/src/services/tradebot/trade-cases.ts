@@ -196,7 +196,7 @@ export async function recordEscrow(
 	}
 	await notify({
 		message: declineMessage("IN_ESCROW"),
-		payload: { href: "/gems", orderId: String(order._id) },
+		payload: { href: "/bank", orderId: String(order._id) },
 		recipientId: order.userId,
 		title: "Trade on hold at Steam",
 		type: "tradebot.escrow",

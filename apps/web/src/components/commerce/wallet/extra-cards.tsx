@@ -42,7 +42,7 @@ function titanPlus(summary: RewardTicketSummary): string {
 
 /**
  * Reward tickets (#968): the balance, how close it is to the next Titan+
- * redemption, earned, spent and Titan+ time. Same data as /gems/tickets.
+ * redemption, earned, spent and Titan+ time. Same data as /bank/tickets.
  */
 function ticketsCard(
 	summary: RewardTicketSummary | undefined,
@@ -62,8 +62,8 @@ function ticketsCard(
 		body: (
 			<CardFace
 				actions={[
-					{ href: "/gems/tickets" as Route, label: "Redeem" },
-					{ href: "/gems/tickets#tickets-history" as Route, label: "History" },
+					{ href: "/bank/tickets" as Route, label: "Redeem" },
+					{ href: "/bank/tickets#tickets-history" as Route, label: "History" },
 				]}
 				amount={short}
 				amountFull={full}

@@ -53,7 +53,7 @@ export const FEATURE_FLAGS = {
 	exchangeWithdrawals: {
 		default: true,
 		description:
-			"Metal withdrawals: players turn gems into TF2 Refined Metal in the Withdraw metal tab on /gems. Off hides that tab and refuses new withdrawals (403 WITHDRAWALS_PAUSED). Orders already placed stay in the player's orders and history, and staff still deliver, fail or refund them from the order queue.",
+			"Metal withdrawals: players turn gems into TF2 Refined Metal in the Withdraw metal tab on /bank. Off hides that tab and refuses new withdrawals (403 WITHDRAWALS_PAUSED). Orders already placed stay in the player's orders and history, and staff still deliver, fail or refund them from the order queue.",
 	},
 	crossServerChat: {
 		default: true,

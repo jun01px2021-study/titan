@@ -139,7 +139,7 @@ const LINK_RULES: LinkRule[] = [
 		),
 		() => "/inventory",
 	],
-	[titleIs("Order Delivered", "Order Failed"), () => "/gems"],
+	[titleIs("Order Delivered", "Order Failed"), () => "/bank"],
 	[
 		(_, message) => message.includes("comment on your profile"),
 		(_, viewer) => (viewer ? `/u/${viewer}` : "/profiles"),

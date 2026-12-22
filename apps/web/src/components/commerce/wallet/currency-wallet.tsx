@@ -31,7 +31,7 @@ import { LEATHERS, type PocketCard, PocketWallet } from "./pocket-wallet";
 import { type CardAction, WalletCardBody } from "./wallet-card-body";
 
 const history = (currency: WalletCurrency) =>
-	`/gems/history?currency=${currency}` as Route;
+	`/bank/history?currency=${currency}` as Route;
 
 /**
  * Each currency's card: its colour, its name, how its amounts are written
@@ -60,7 +60,7 @@ const KINDS: Record<
 	},
 	gems: {
 		actions: [
-			{ href: "/gems" as Route, label: "Exchange" },
+			{ href: "/bank" as Route, label: "Bank" },
 			{ href: history("gems"), label: "History" },
 		],
 		color: "#1f4f9a",

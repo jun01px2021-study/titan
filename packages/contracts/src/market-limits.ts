@@ -18,7 +18,7 @@ export const ITEM_IDS_MAX = 2000;
 /**
  * Credits never buy gems, not even from another player: a trade offer or a
  * trade post may not put credits on one side and gems on the other. Gems
- * still go to credits through the exchange (`/gems`, Convert gems).
+ * still go to credits through the exchange (`/bank`, Convert gems).
  */
 export const CREDITS_FOR_GEMS_MESSAGE =
 	"Credits and gems can't be traded for each other. Trade them for items instead.";

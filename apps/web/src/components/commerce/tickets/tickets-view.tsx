@@ -50,14 +50,14 @@ function Header() {
 				<>
 					<Button
 						nativeButton={false}
-						render={<Link href="/gems" />}
+						render={<Link href="/bank" />}
 						variant="outline"
 					>
-						Exchange
+						Bank
 					</Button>
 					<Button
 						nativeButton={false}
-						render={<Link href="/gems/history" />}
+						render={<Link href="/bank/history" />}
 						variant="outline"
 					>
 						Ledger
@@ -209,7 +209,7 @@ function EarnCard({ summary }: { summary: RewardTicketSummary }) {
 	);
 }
 
-/** /gems/tickets: balance, Titan+ redemption, how to earn, history. */
+/** /bank/tickets: balance, Titan+ redemption, how to earn, history. */
 export function TicketsView() {
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<RewardTicketSummary>("/api/commerce/tickets"),

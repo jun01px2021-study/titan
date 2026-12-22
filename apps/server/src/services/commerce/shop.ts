@@ -113,7 +113,7 @@ export const buyPlusGift = (
 	offFeed = false
 ) => giftPurchase("plus", userId, itemRef, recipientId, requestId, offFeed);
 
-/** Cheat code paid in gems (the `/gems` page, like EXP packs); used in game only. */
+/** Cheat code paid in gems (the `/bank` page, like EXP packs); used in game only. */
 export function buyCheatCode(
 	userId: Id,
 	itemRef: string,

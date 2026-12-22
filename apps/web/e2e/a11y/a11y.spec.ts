@@ -280,7 +280,7 @@ const LABEL_ROUTES: RouteCase[] = [
 	},
 	{ name: "/tickets", path: () => "/tickets", role: "user" },
 	{ name: "/workshop", path: () => "/workshop", role: "user" },
-	{ name: "/gems", path: () => "/gems", role: "user" },
+	{ name: "/bank", path: () => "/bank", role: "user" },
 	{
 		name: "/admin/servers/game-api",
 		path: () => "/admin/servers/game-api",

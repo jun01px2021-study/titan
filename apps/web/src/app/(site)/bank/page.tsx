@@ -6,17 +6,18 @@ import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-	description: "Buy gems, and swap them for items and Titan+.",
-	path: "/gems",
-	title: "Gems",
+	description:
+		"Your credits, gems and lucky coins in one place: convert gems, buy more, send to a friend and see where it all came from.",
+	path: "/bank",
+	title: "Bank",
 });
 
-export default function GemsPage() {
+export default function BankPage() {
 	return (
 		<RequireSignIn
-			callbackURL="/gems"
+			callbackURL="/bank"
 			preview={<CurrencyWallet className="mb-6 max-w-md" />}
-			title="Gems"
+			title="Bank"
 		>
 			<ExchangeView />
 		</RequireSignIn>

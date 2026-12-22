@@ -53,19 +53,24 @@ describe("site navigation", () => {
 			"Workshop",
 			"Downloads",
 		]);
-		// Trade is a page of Inventory, with New trade under it (#742).
+		// Trade is a page of the Market, not of Inventory (#1335).
 		const inventory = primaryNav.find((item) => item.href === "/inventory");
-		const trade = inventory?.children?.find((c) => c.href === "/trading");
+		expect(inventory?.children?.map((c) => c.href)).not.toContain("/trading");
+		const market = MAIN_TABS.find((tab) => tab.href === "/market");
+		const trade = market?.children?.find((c) => c.href === "/trading");
 		expect(trade?.title).toBe("Trade");
-		expect(trade?.pages?.map((page) => page.href)).toEqual(["/trading/new"]);
-		// Cart, New trade and LAW modules are in the command palette only (#1334).
+		// The Gems exchange is the Bank (#1335).
+		const shop = primaryNav.find((item) => item.href === "/shop");
+		const bank = shop?.children?.find((c) => c.href === "/bank");
+		expect(bank?.title).toBe("Bank");
+		expect(findNavLink("/gems")).toBeUndefined();
+		// Cart and LAW modules are in the command palette only (#1334).
 		const paletteOnly = primaryNav
 			.flatMap((item) => deep(item.children))
 			.filter((child) => child.paletteOnly)
 			.map((child) => child.href);
 		expect(paletteOnly).toEqual([
 			"/contracts/campaign/law-modules",
-			"/trading/new",
 			"/cart",
 		]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(

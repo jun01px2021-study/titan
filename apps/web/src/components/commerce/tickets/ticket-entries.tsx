@@ -68,7 +68,7 @@ function EntryRow({ entry }: { entry: RewardTicketEntry }) {
 
 /**
  * A reward ticket ledger, newest first, 25 at a time, the rest as the reader scrolls: the player's own
- * (/gems/tickets) and the staff view of a player (admin user page).
+ * (/bank/tickets) and the staff view of a player (admin user page).
  */
 export function TicketEntries({
 	path,

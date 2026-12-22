@@ -4,7 +4,7 @@
 //
 // Shared by the API (apps/server routes/commerce/tickets.ts,
 // routes/admin/tickets.ts, the report review in routes/support/admin.ts) and
-// the web pages (/gems/tickets, /admin/commerce/tickets).
+// the web pages (/bank/tickets, /admin/commerce/tickets).
 import { z } from "zod";
 
 /** Defaults until staff save the settings (admin, Economy > Tickets). */

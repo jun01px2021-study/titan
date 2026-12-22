@@ -62,7 +62,7 @@ When you play on a Titan server, you get:
 
 On **Mondays** you earn double. Monday follows the local time of the server's region.
 
-There is no cap on how many you can hold. Your balance shows in the site header, and [Gems history](/gems/history) lists what you earned.
+There is no cap on how many you can hold. Your balance shows in the site header, and [Gems history](/bank/history) lists what you earned.
 
 ## What they are for
 

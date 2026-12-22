@@ -273,21 +273,21 @@ export const navGroups: NavGroup[] = [
 					{ href: "/gifts", keywords: ["gift cards"], title: "Gifts" },
 					{
 						auth: true,
-						href: "/gems",
-						keywords: ["exchange", "cheat codes"],
-						title: "Gems",
+						href: "/bank",
+						keywords: ["gems", "exchange", "wallet", "cheat codes"],
+						title: "Bank",
 					},
 					{ auth: true, href: "/promotions", title: "Promotions" },
 					{ auth: true, href: "/orders", title: "Orders" },
 					{
 						auth: true,
-						href: "/gems/history",
+						href: "/bank/history",
 						keywords: ["history", "transactions", "xp", "credits", "coins"],
 						title: "Ledger",
 					},
 					{
 						auth: true,
-						href: "/gems/tickets",
+						href: "/bank/tickets",
 						keywords: ["rewards", "reward tickets", "titan+", "plus"],
 						title: "Reward tickets",
 					},
@@ -309,6 +309,24 @@ export const navGroups: NavGroup[] = [
 						href: "/market/orders",
 						keywords: ["buy orders", "sales"],
 						title: "Your orders",
+					},
+					// Trades between players sit with the Market (#1335; until then a
+					// page of Inventory).
+					{
+						auth: true,
+						href: "/trading",
+						keywords: ["trading", "offers"],
+						// A new offer starts from a profile or an item; the empty
+						// offer page is out of the rail (#1334).
+						pages: [
+							{
+								auth: true,
+								href: "/trading/new",
+								paletteOnly: true,
+								title: "New trade",
+							},
+						],
+						title: "Trade",
 					},
 				],
 				href: "/market",
@@ -337,25 +355,7 @@ export const navGroups: NavGroup[] = [
 			},
 			{
 				auth: true,
-				// Trade sits under Inventory (#742): trades move items, so it
-				// lives with them instead of taking a rail row of its own.
 				children: [
-					{
-						auth: true,
-						href: "/trading",
-						keywords: ["trading", "offers"],
-						// A new offer starts from a profile or an item; the empty
-						// offer page is out of the rail (#1334).
-						pages: [
-							{
-								auth: true,
-								href: "/trading/new",
-								paletteOnly: true,
-								title: "New trade",
-							},
-						],
-						title: "Trade",
-					},
 					{
 						auth: true,
 						href: "/loadout",

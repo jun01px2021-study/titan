@@ -300,7 +300,7 @@ export async function recordTradeVerification(
 	}
 	await notify({
 		message: `Your trade with the bot was reversed on Steam (${reversal}), so ${REVERSED_TEXT[payment.product ?? "plus"]} you got for it were taken back.${owed > 0 ? ` ${owed} had already been spent; staff will contact you.` : ""} Contact support if this is a mistake.`,
-		payload: { href: "/gems", tradeOfferId: input.tradeOfferId },
+		payload: { href: "/bank", tradeOfferId: input.tradeOfferId },
 		recipientId: payment.userId,
 		title: "Trade reversed",
 		type: "tradebot.reversed",
@@ -397,7 +397,7 @@ export async function adminFailOrder(
 		await notify(
 			{
 				message: `Your trade order ${updated.code} was closed by staff: ${note}`,
-				payload: { href: "/gems", orderId: String(updated._id) },
+				payload: { href: "/bank", orderId: String(updated._id) },
 				recipientId: updated.userId,
 				title: "Trade order closed",
 				type: "tradebot.failed",

@@ -36,7 +36,7 @@ const COINS: readonly {
 		currency: "gems",
 		earn: "A gem drops for every 3 minutes you play on any server, and twice as many on servers running the daily raid's gamemode.",
 		glow: "rgb(64 214 236 / 0.4)",
-		href: "/gems",
+		href: "/bank",
 		name: "Gems",
 		spend: "They buy everything from Titan credits to TF2 items.",
 		spendLabel: "See what gems buy",

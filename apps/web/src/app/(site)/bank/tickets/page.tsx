@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 	title: "Reward tickets",
 };
 
-/** /gems/tickets: the signed-in player's reward tickets. */
+/** /bank/tickets: the signed-in player's reward tickets. */
 export default function TicketsPage() {
 	return (
-		<RequireSignIn callbackURL="/gems/tickets" title="Reward tickets">
+		<RequireSignIn callbackURL="/bank/tickets" title="Reward tickets">
 			<TicketsView />
 		</RequireSignIn>
 	);

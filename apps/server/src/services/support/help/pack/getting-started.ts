@@ -99,7 +99,7 @@ Until you finish setup, you see a **Welcome to the new site** screen at [/setup]
 2. **Write a status and a biography** on the same page so other players know who you are.
 3. **Choose a theme** in [Settings > Customization](/settings/customization): light, dark or pure black, plus an accent colour.
 4. **Check your privacy** in [Settings > Privacy](/settings/privacy). Your profile is public unless you make it private.
-5. **Add your Steam trade URL** on the same page if you want to trade or use the gems exchange.
+5. **Add your Steam trade URL** on the same page if you want to trade or use the Bank.
 6. **Set your in-game options** in [Settings > Game](/settings/game), or type \`!settings\` in game.
 
 ## Then explore

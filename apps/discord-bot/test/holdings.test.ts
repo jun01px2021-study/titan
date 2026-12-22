@@ -70,7 +70,7 @@ describe("/wallet", () => {
 		expect(res.private).toBe(true);
 		expect(res.card?.private).toBe(true);
 		expect(links(res.buttons)).toEqual([
-			{ label: "Wallet", url: `${SITE}/gems` },
+			{ label: "Wallet", url: `${SITE}/bank` },
 		]);
 		const [list] = res.card?.blocks ?? [];
 		if (list?.type !== "rows") {

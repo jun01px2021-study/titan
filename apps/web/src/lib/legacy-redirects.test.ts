@@ -142,6 +142,20 @@ describe("legacy redirects", () => {
 		expect(external.has("/ucp")).toBe(false);
 	});
 
+	test("the Gems exchange pages lead to the same pages of the Bank", () => {
+		// #1335: the game's menus and old notifications still open /gems.
+		const map = new Map(LEGACY_REDIRECTS);
+		expect(map.get("/gems/:path*")).toBe("/bank/:path*");
+		expect(map.get("/exchange")).toBe("/bank");
+		for (const page of ["", "/history", "/tickets"]) {
+			expect(redirected(`/gems${page}`), page).toBe(true);
+			expect(served(`/gems${page}`), page).toBe(false);
+			expect(served(`/bank${page}`), page).toBe(true);
+			// One hop: the Bank is no redirect of its own.
+			expect(redirected(`/bank${page}`), page).toBe(false);
+		}
+	});
+
 	test("the HUD builder's old address leads to its Studio tab", () => {
 		// LEGACY_REDIRECTS are permanent (next.config.ts) and Next keeps the
 		// query string (e2e: flows/shell.spec.ts).

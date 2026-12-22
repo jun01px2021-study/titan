@@ -212,7 +212,7 @@ function ItemRows({
 
 /**
  * One player's ledger (XP, every wallet, and items) with filters, a balance
- * chart and CSV: /gems/history for the player,
+ * chart and CSV: /bank/history for the player,
  * /admin/commerce/ledger/[userId] for staff. `?view=items` shows the items.
  */
 export function HistoryView({

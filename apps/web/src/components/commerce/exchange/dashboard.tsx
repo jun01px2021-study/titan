@@ -35,7 +35,7 @@ function RecentHistory() {
 				</h2>
 				<Button
 					nativeButton={false}
-					render={<Link href="/gems/history" />}
+					render={<Link href="/bank/history" />}
 					size="sm"
 					variant="secondary"
 				>

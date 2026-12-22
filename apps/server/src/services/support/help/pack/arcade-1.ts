@@ -411,7 +411,7 @@ When the lottery is drawn, **everyone's lucky coins reset to 0**. Spend them on 
 
 Each lottery has a server seed hash, shown before the draw. After the draw, check it on the [verify page](/arcade/lottery/fair). Past lotteries, with their winners and pots, are in the [history](/arcade/lottery/history).
 
-Related: [Break the Safe](/arcade/breakthesafe), [Gems history](/gems/history), [Lottery docs](https://titan.tf/docs/casino/lottery). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Break the Safe](/arcade/breakthesafe), [Gems history](/bank/history), [Lottery docs](https://titan.tf/docs/casino/lottery). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
@@ -434,7 +434,7 @@ When you play on a Titan server, you get:
 
 On **Mondays** you earn double. Monday follows the local time of the server's region.
 
-There is no cap on how many you can hold. Your balance shows in the site header, and [Gems history](/gems/history) lists what you earned.
+There is no cap on how many you can hold. Your balance shows in the site header, and [Gems history](/bank/history) lists what you earned.
 
 ## What they are for
 

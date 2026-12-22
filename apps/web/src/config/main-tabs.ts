@@ -80,7 +80,7 @@ const MAIN_TAB_PAGES: {
 		icon: StoreIcon,
 		keywords: ["market", "trade posts"],
 		// The Item Catalog (#1078): every item, owned or not.
-		pages: ["/market/orders", "/drops", "/items"],
+		pages: ["/market/orders", "/trading", "/drops", "/items"],
 		title: "Market",
 	},
 ];

@@ -21,7 +21,7 @@ import { ItemCard } from "./item-card";
 import type { GiftShop, PurchaseResult } from "./types";
 import { toastError } from "./use-api-error";
 
-/** /gems Cheat Codes tab (the old Supply Store "Cheat Codes" link): bought with gems, used in game. */
+/** /bank Cheat Codes tab (the old Supply Store "Cheat Codes" link): bought with gems, used in game. */
 export function CheatCodeGrid() {
 	const { data: me } = useMe();
 	const invalidate = useInvalidateCommerce();

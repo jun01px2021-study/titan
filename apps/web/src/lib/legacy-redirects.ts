@@ -105,15 +105,16 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/chests", "/arcade/chests"],
 	["/cards", "/inventory/cards"],
 	["/loadouts", "/loadout"],
-	// The bank was retired (Dec 2026): games take items from the inventory.
-	["/bank", "/inventory"],
+	// The Gems exchange is the Bank (#1335, 22 Dec 2026). The game's menus and
+	// old notifications still open /gems; Next keeps the query string.
+	["/gems/:path*", "/bank/:path*"],
 	["/gift", "/gifts"],
 	["/donate", "/plus"],
 	["/marketplace", "/market"],
 	["/trade", "/trading"],
 	["/trade/:path*", "/trading"],
-	["/exchange", "/gems"],
-	["/exchange/:path*", "/gems"],
+	["/exchange", "/bank"],
+	["/exchange/:path*", "/bank"],
 	["/countries", "/leaderboards/countries"],
 	["/dbl", "/leaderboards/dodgeball"],
 	// Couples became a tab of the leaderboards (Dec 2026); Next adds the

@@ -1,4 +1,4 @@
-// The trade bot in the Gems exchange (/gems): what a player can give and get,
+// The trade bot in the Gems exchange (/bank): what a player can give and get,
 // the order they pay with a Steam trade offer, and the items they donated.
 // Shared by the API server and the web app. Credits are integer cents.
 import { z } from "zod";

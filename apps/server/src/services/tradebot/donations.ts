@@ -246,7 +246,7 @@ async function tellDonor(
 		await notify(
 			{
 				...text,
-				payload: { href: "/gems", tradeOfferId: row._id },
+				payload: { href: "/bank", tradeOfferId: row._id },
 				recipientId: profile.userId,
 			},
 			session

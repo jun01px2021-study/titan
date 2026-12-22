@@ -18,7 +18,7 @@ const one = (value: string | string[] | undefined) =>
 	typeof value === "string" ? value : undefined;
 
 /**
- * /gems/history?view&currency&kind&from&to: the signed-in player's own
+ * /bank/history?view&currency&kind&from&to: the signed-in player's own
  * ledger, under their leather wallet (#968).
  */
 export default async function WalletHistoryPage({
@@ -29,7 +29,7 @@ export default async function WalletHistoryPage({
 	const params = await searchParams;
 	return (
 		<RequireSignIn
-			callbackURL="/gems/history"
+			callbackURL="/bank/history"
 			preview={<CurrencyWallet className="mb-6 max-w-md" />}
 			title="Ledger"
 		>
@@ -38,14 +38,14 @@ export default async function WalletHistoryPage({
 					<>
 						<Button
 							nativeButton={false}
-							render={<Link href="/gems" />}
+							render={<Link href="/bank" />}
 							variant="outline"
 						>
-							Exchange
+							Bank
 						</Button>
 						<Button
 							nativeButton={false}
-							render={<Link href="/gems/tickets" />}
+							render={<Link href="/bank/tickets" />}
 							variant="outline"
 						>
 							Tickets
@@ -67,7 +67,7 @@ export default async function WalletHistoryPage({
 						"XP, rewards, purchases, market sales, trades and conversions are listed here as they happen.",
 					emptyItems:
 						"Items you unbox, buy, trade, sell or win are listed here as they happen.",
-					page: "/gems/history",
+					page: "/bank/history",
 				}}
 				title="Ledger"
 			/>

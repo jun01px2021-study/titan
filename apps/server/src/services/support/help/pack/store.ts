@@ -4,7 +4,7 @@ import type { HelpPackArticle } from "./types";
 export const storeArticles: HelpPackArticle[] = [
 	{
 		category: "store",
-		content: `The [Cart](/cart) lets you buy many shop items in one payment, and [Orders](/orders) lists your gems exchange orders.
+		content: `The [Cart](/cart) lets you buy many shop items in one payment, and [Orders](/orders) lists your Bank orders.
 
 ## Using the cart
 
@@ -21,17 +21,17 @@ Before checkout, type at least 3 characters of a player's name in **Gift to** an
 
 ## The Orders page
 
-Shop and cart purchases are instant and go to your inventory, so they are not listed here. [Orders](/orders) shows your orders from the [Gems](/gems) exchange, such as gem conversions and orders paid with Refined Metal, with their status (for example **Delivered** or **Refunded**).
+Shop and cart purchases are instant and go to your inventory, so they are not listed here. [Orders](/orders) shows your orders from the [Bank](/bank), such as gem conversions and orders paid with Refined Metal, with their status (for example **Delivered** or **Refunded**).
 
 - **History** lists all your orders, newest first. Use **Search your orders** to find one.
 - **Pending** lists orders still waiting for staff.
-- **Exchange** takes you back to the [Gems](/gems) page.
+- **Bank** takes you back to the [Bank](/bank) page.
 
 Open a ticket at [/tickets/new](/tickets/new) if an item is no longer available or a delivered order never arrived.
 
 ## Where else to look
 
-- Every credit and gem change: [Ledger](/gems/history)
+- Every credit and gem change: [Ledger](/bank/history)
 - Supply Store orders: [My orders](/supply/orders)
 - Card payments and Titan+: [Billing](/billing)
 
@@ -110,7 +110,7 @@ To give items from the [Shop](/shop), add them to your [Cart](/cart), pick the p
 
 ## Giving what you already own
 
-To give credits, gems or items you already have, use **Send** on the **Overview** tab of [Gems](/gems). Nothing leaves your account until the other player accepts.
+To give credits, gems or items you already have, use **Send** on the **Overview** tab of [Bank](/bank). Nothing leaves your account until the other player accepts.
 
 ## Good to know
 
@@ -132,7 +132,7 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Inventory](/invento
 
 ## Refined Metal: gems and credits
 
-On the [Gems](/gems) page, the **Buy gems** and **Store** tabs take Refined Metal.
+On the [Bank](/bank) page, the **Buy gems** and **Store** tabs take Refined Metal.
 
 | You send | You get |
 | --- | --- |
@@ -159,7 +159,7 @@ Card payments go through Polar's checkout, and your card details go to Polar, no
 
 Your Titan+, exchange and card payments are listed on [Billing](/billing).
 
-Related: [Terms](/terms), [Gems](/gems), [Titan+](/plus). Problems with a payment? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Terms](/terms), [Bank](/bank), [Titan+](/plus). Problems with a payment? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
@@ -198,7 +198,7 @@ Gift card codes look like \`GIFT-XXXX-XXXX-XXXX\` and are redeemed in the same b
 | This promo code has no uses remaining. | All of its uses are taken |
 | This promo code does not exist. | Check the spelling and try again |
 
-Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Ledger](/gems/history). Code still not working? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Ledger](/bank/history). Code still not working? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
@@ -218,17 +218,17 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Ledger](/gems/histo
 | Shop item or cart | At once | [Inventory](/inventory) |
 | Gift from someone | At once | [Inventory](/inventory) and your notifications |
 | Supply Store order | At the delivery time on the offer | [My orders](/supply/orders) |
-| Gems or credits paid with Refined Metal | After staff confirm your Steam trade | [Orders](/orders), [Ledger](/gems/history) |
+| Gems or credits paid with Refined Metal | After staff confirm your Steam trade | [Orders](/orders), [Ledger](/bank/history) |
 | Titan+ paid with keys | When staff credit it | [Titan+](/plus), [Billing](/billing) |
 | Titan+ by card | As soon as the payment clears | [Billing](/billing) |
 
-[Ledger](/gems/history) lists every change to your credits and gems, so you can see whether you were charged.
+[Ledger](/bank/history) lists every change to your credits and gems, so you can see whether you were charged.
 
 ## Common cases
 
 - **Metal order still waiting.** Nothing is added until staff have seen the metal arrive. If no trade is confirmed within 48 hours, the order closes and nothing is credited. If you did send the metal, open a ticket.
 - **Withdrawal marked as delivered.** Look for the trade offer on Steam. See [Order marked as delivered but no items](/help/article/10).
-- **Order marked as failed.** See [Gems exchange order marked as failed](/help/article/9).
+- **Order marked as failed.** See [Bank order marked as failed](/help/article/9).
 - **Titan+ Access Pass or EXP pack.** These wait in your [Inventory](/inventory) until you use them.
 
 ## Still missing?

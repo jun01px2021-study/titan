@@ -78,7 +78,7 @@ Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or mo
 
 Because Titan items can't leave Titan, nobody can send you a Titan item on Steam, and nobody can move your Titan items to Steam for you. Anyone who offers this is trying to scam you. Never give your Steam or Titan login to anyone.
 
-Related: [Trading docs](https://titan.tf/docs/economy/trading), [Gems](/gems). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Trading docs](https://titan.tf/docs/economy/trading), [Bank](/bank). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,

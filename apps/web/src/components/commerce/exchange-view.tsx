@@ -26,7 +26,7 @@ import { useCommerceMeta } from "./hooks";
 import type { ExchangeOverview } from "./types";
 
 /**
- * The exchange (/gems): the dashboard (wallets, profit, send and gifts,
+ * The Bank (/bank, was the Gems exchange): the dashboard (wallets, profit, send and gifts,
  * latest activity) and the tabs that convert gems, metal and keys. The parts
  * live in ./exchange/*.
  */
@@ -47,14 +47,14 @@ export function ExchangeView() {
 	if (failed && !(data && meta)) {
 		return (
 			<PageContainer>
-				<PageHeader title="Gems" />
+				<PageHeader title="Bank" />
 				<QueryError
 					error={failed}
 					onRetry={() => {
 						refetch();
 						metaQuery.refetch();
 					}}
-					title="Couldn't load your gems"
+					title="Couldn't load your Bank"
 				/>
 			</PageContainer>
 		);
@@ -62,7 +62,7 @@ export function ExchangeView() {
 	if (isPending || !data || !meta) {
 		return (
 			<PageContainer>
-				<PageHeader title="Gems" />
+				<PageHeader title="Bank" />
 				<Skeleton className="mb-4 h-44 w-full rounded-xl" />
 				<Skeleton className="h-64 w-full rounded-xl" />
 			</PageContainer>
@@ -80,7 +80,7 @@ export function ExchangeView() {
 					<>
 						<Button
 							nativeButton={false}
-							render={<Link href="/gems/history" />}
+							render={<Link href="/bank/history" />}
 							variant="outline"
 						>
 							Ledger
@@ -94,22 +94,22 @@ export function ExchangeView() {
 						</Button>
 						<Button
 							nativeButton={false}
-							render={<Link href="/gems/tickets" />}
+							render={<Link href="/bank/tickets" />}
 							variant="outline"
 						>
 							Tickets
 						</Button>
 					</>
 				}
-				description="Buy gems, and swap them for items and Titan+."
-				title="Gems"
+				description="Your credits, gems and lucky coins in one place: convert gems, buy more, send to a friend and see where it all came from."
+				title="Bank"
 			/>
 			{data.hasTradeUrl ? null : (
 				<Alert className="mb-4">
 					<AlertTitle>Set your Steam trade offer URL</AlertTitle>
 					<AlertDescription>
 						You have not submitted your Steam trade offer URL, which is required
-						to receive items from the exchange.{" "}
+						to receive items from the Bank.{" "}
 						<Link className="underline" href="/settings/privacy">
 							Update it in settings
 						</Link>

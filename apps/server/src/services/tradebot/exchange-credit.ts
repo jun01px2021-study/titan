@@ -52,7 +52,7 @@ export async function creditExchangeOrder(
 	await notify(
 		{
 			message: `The bot received your ${given}. You got ${payoutText(terms)}.`,
-			payload: { href: "/gems", orderId: String(order._id) },
+			payload: { href: "/bank", orderId: String(order._id) },
 			recipientId: order.userId,
 			title: "Trade complete",
 			type: "tradebot.fulfilled",

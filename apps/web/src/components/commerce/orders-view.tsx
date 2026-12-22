@@ -70,7 +70,7 @@ export function OrdersView({ query = "" }: { query?: string }) {
 			<PurchasesNav />
 			<PageHeader
 				actions={
-					<Button nativeButton={false} render={<Link href="/gems" />} size="sm">
+					<Button nativeButton={false} render={<Link href="/bank" />} size="sm">
 						Gems
 					</Button>
 				}
@@ -122,16 +122,16 @@ export function OrdersView({ query = "" }: { query?: string }) {
 								<EmptyDescription>
 									{view === "pending"
 										? "All of your orders were delivered, great!"
-										: "You haven't used the exchange before."}
+										: "You haven't used the Bank before."}
 								</EmptyDescription>
 							</EmptyHeader>
 							<EmptyContent>
 								<Button
 									nativeButton={false}
-									render={<Link href="/gems" />}
+									render={<Link href="/bank" />}
 									variant="outline"
 								>
-									Go to the exchange
+									Go to the Bank
 								</Button>
 							</EmptyContent>
 						</Empty>

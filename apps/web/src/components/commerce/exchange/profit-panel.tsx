@@ -146,7 +146,7 @@ export function ProfitPanel() {
 					<Link
 						className="text-muted-foreground text-sm underline-offset-4 hover:underline"
 						href={
-							`/gems/history?from=${encodeURIComponent(data.from)}&to=${encodeURIComponent(data.to)}` as Route
+							`/bank/history?from=${encodeURIComponent(data.from)}&to=${encodeURIComponent(data.to)}` as Route
 						}
 					>
 						See these 7 days in your history

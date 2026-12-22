@@ -245,7 +245,7 @@ export async function releaseOrder(
 			{
 				message: `Your trade with the bot did not complete: ${declineMessage(input.reason)}${stillValid ? " Your order is still open, you can send a new offer." : ""}`,
 				payload: {
-					href: "/gems",
+					href: "/bank",
 					orderId: String(order._id),
 					reason: input.reason,
 				},
@@ -411,7 +411,7 @@ async function tellPayer(
 		message: held
 			? `Your trade offer is on hold for manual review: ${declineMessage(reason)} Do not send another offer.`
 			: `Your trade offer was declined: ${declineMessage(reason)}`,
-		payload: { href: "/gems", orderId: String(order._id), reason },
+		payload: { href: "/bank", orderId: String(order._id), reason },
 		recipientId: order.userId,
 		title: held ? "Trade offer on hold" : "Trade offer declined",
 		type: "tradebot.declined",

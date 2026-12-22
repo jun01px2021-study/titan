@@ -8,7 +8,7 @@ export const gemsArticles: HelpPackArticle[] = [
 
 ## Converting gems to credits
 
-1. Open [Gems](/gems) and pick the **Convert gems** tab.
+1. Open [Bank](/bank) and pick the **Convert gems** tab.
 2. Enter how many gems you want to convert.
 3. Confirm. The credits are added to your balance at once.
 
@@ -24,9 +24,9 @@ The rate is **1 gem = $0.30 credits**, with no fee. A conversion cannot be undon
 
 ## Other ways to get credits
 
-Besides converting gems, credits come from selling items back to the [Shop](/shop), gift cards, promo codes and the credit packs on the **Store** tab of [Gems](/gems), paid with Refined Metal.
+Besides converting gems, credits come from selling items back to the [Shop](/shop), gift cards, promo codes and the credit packs on the **Store** tab of [Bank](/bank), paid with Refined Metal.
 
-Related: [Ledger](/gems/history), [Gems docs](https://titan.tf/docs/economy/gems). Need help? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Ledger](/bank/history), [Gems docs](https://titan.tf/docs/economy/gems). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: true,
@@ -37,7 +37,7 @@ Related: [Ledger](/gems/history), [Gems docs](https://titan.tf/docs/economy/gems
 	},
 	{
 		category: "gems",
-		content: `Titan has three currencies. Credits are what you spend in the shop, gems are what you earn by playing, and lucky coins are a smaller reward you spend on lottery tickets. All three show on the **Overview** tab of [Gems](/gems).
+		content: `Titan has three currencies. Credits are what you spend in the shop, gems are what you earn by playing, and lucky coins are a smaller reward you spend on lottery tickets. All three show on the **Overview** tab of [Bank](/bank).
 
 | Currency | How you get it | What it is for |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Credits are shown as dollars, for example $0.30, but they are not real money.
 
 - Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or money. No other currency is paid out as money either.
 - Do not trade credits, gems or items for real money. This is against the [Terms](/terms).
-- Every change to your balances is listed in [Ledger](/gems/history).
+- Every change to your balances is listed in [Ledger](/bank/history).
 
 Related: [What are gems?](/help/article/7), [Gems docs](https://titan.tf/docs/economy/gems). Questions? Open a ticket at [/tickets/new](/tickets/new).
 `,
@@ -85,7 +85,7 @@ Staff send TF2 keys and Refined Metal to you by Steam trade offer.
 
 When you paid with Refined Metal, a delivered order adds gems or credits to your Titan account, not to Steam.
 
-1. Open [Ledger](/gems/history).
+1. Open [Ledger](/bank/history).
 2. Set **Kind** to **Exchange** to see the amount that was added.
 
 ## Still missing?
@@ -97,7 +97,7 @@ Open a ticket at [/tickets/new](/tickets/new) and include:
 
 Staff check the trade and sort it out with you.
 
-Related: [Gems exchange order marked as failed](/help/article/9), [What are gems?](/help/article/7).
+Related: [Bank order marked as failed](/help/article/9), [What are gems?](/help/article/7).
 `,
 		featured: false,
 		legacy: true,
@@ -105,7 +105,7 @@ Related: [Gems exchange order marked as failed](/help/article/9), [What are gems
 		revised: "2026-12-12T15:30:00.000Z",
 		slug: "gems-exchange-order-delivered-not-received",
 		title:
-			"My gems exchange order is marked as delivered but I got nothing. What now?",
+			"My Bank order is marked as delivered but I got nothing. What now?",
 	},
 	{
 		category: "gems",
@@ -131,7 +131,7 @@ Staff could not send the trade offer, usually because:
 
 If you paid with gems, they left your balance when you placed the order, and a failed order does not return them by itself. Staff then either deliver the order again or refund it. A refund gives back the gems the order took, and you get a notification that says how many gems came back.
 
-You can follow every order on [Orders](/orders) and every gem change on [Ledger](/gems/history).
+You can follow every order on [Orders](/orders) and every gem change on [Ledger](/bank/history).
 
 Related: [Order marked as delivered but no items](/help/article/10), [Gems docs](https://titan.tf/docs/economy/gems).
 `,
@@ -140,11 +140,11 @@ Related: [Order marked as delivered but no items](/help/article/10), [Gems docs]
 		number: 9,
 		revised: "2026-12-12T15:30:00.000Z",
 		slug: "gems-exchange-order-failed",
-		title: "Why was my gems exchange order marked as failed?",
+		title: "Why was my Bank order marked as failed?",
 	},
 	{
 		category: "gems",
-		content: `EXP packs are items you buy with gems that give you XP when you use them. Buy them on the **EXP packs** tab of [Gems](/gems), or in [Gifts](/gifts) to send one to a friend.
+		content: `EXP packs are items you buy with gems that give you XP when you use them. Buy them on the **EXP packs** tab of [Bank](/bank), or in [Gifts](/gifts) to send one to a friend.
 
 ## Packs and prices
 
@@ -222,7 +222,7 @@ Related: [Referrals docs](https://titan.tf/docs/economy/referrals), [What are ge
 	},
 	{
 		category: "gems",
-		content: `Open [Ledger](/gems/history). It lists every change to your XP, credits, gems and lucky coins, newest first. Other players cannot see it.
+		content: `Open [Ledger](/bank/history). It lists every change to your XP, credits, gems and lucky coins, newest first. Other players cannot see it.
 
 ## Filtering
 
@@ -246,7 +246,7 @@ Press **Download CSV** to save your history as a spreadsheet file. It holds your
 - **Where did my credits go?** Set **Currency** to credits and **Kind** to **Shop** or **Market**.
 - **Did I get my gift?** Set **Kind** to **Gifts**.
 
-The **Overview** tab of [Gems](/gems) also shows your latest activity and your profit over the last 7 days.
+The **Overview** tab of [Bank](/bank) also shows your latest activity and your profit over the last 7 days.
 
 If an entry looks wrong, note its date and amount and open a ticket at [/tickets/new](/tickets/new).
 
@@ -261,7 +261,7 @@ Related: [Orders](/orders), [Gems docs](https://titan.tf/docs/economy/gems).
 	},
 	{
 		category: "gems",
-		content: `Gems are the currency you earn by playing on Titan servers. You can turn them into credits or EXP packs on the [Gems](/gems) page.
+		content: `Gems are the currency you earn by playing on Titan servers. You can turn them into credits or EXP packs on the [Bank](/bank) page.
 
 ## How you earn gems
 
@@ -292,7 +292,7 @@ You can also send gems to another player with **Send** on the **Overview** tab, 
 
 Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or money. Trading them for real money is against the [Terms](/terms).
 
-Related: [Gems docs](https://titan.tf/docs/economy/gems), [Ledger](/gems/history). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Gems docs](https://titan.tf/docs/economy/gems), [Ledger](/bank/history). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: true,
 		legacy: true,

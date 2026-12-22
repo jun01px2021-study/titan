@@ -112,7 +112,7 @@ export const walletCommand =
 				},
 			],
 			// The wallet strip with the 30 day history is on the gems page.
-			buttons: [["Wallet", "/gems"]],
+			buttons: [["Wallet", "/bank"]],
 			name: "wallet",
 			private: true,
 			title: "Your wallet",
