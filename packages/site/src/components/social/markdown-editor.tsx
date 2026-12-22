@@ -149,6 +149,9 @@ function LivePreview({
 	);
 }
 
+/** The box is one line high when empty: a longer prompt never runs under the pictures. */
+const ONE_LINE_PROMPT = "data-prompt:[&>:first-child]:before:truncate";
+
 /**
  * The site's one Markdown text box (posts, comments, biographies, tickets,
  * events, workshop): a rich editor (bold shows as bold, a list as a list)
@@ -342,7 +345,10 @@ export function MarkdownEditor({
 		const rowOpen = value.length > 0 || asking || Boolean(pictures);
 		return (
 			<div className={cn("group/editor", className)}>
-				<RichEditor {...editorProps} className="py-2 text-[15px] leading-6" />
+				<RichEditor
+					{...editorProps}
+					className={cn("py-2 text-[15px] leading-6", ONE_LINE_PROMPT)}
+				/>
 				{pictures}
 				{livePreview}
 				<div
