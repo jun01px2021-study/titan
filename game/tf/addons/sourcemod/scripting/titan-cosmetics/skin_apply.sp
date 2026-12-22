@@ -65,16 +65,17 @@ bool SkinApply_Disguised(int client)
 	return TF2_IsPlayerInCondition(client, TFCond_Disguised);
 }
 
+/** Hidden (titan/hidden.inc) in any way but a disguise alone. */
 bool SkinApply_Cloaked(int client)
 {
 	return TF2_IsPlayerInCondition(client, TFCond_Cloaked) || TF2_IsPlayerInCondition(client, TFCond_DeadRingered)
-		|| TF2_IsPlayerInCondition(client, TFCond_Stealthed);
+		|| TF2_IsPlayerInCondition(client, TFCond_Stealthed) || TF2_IsPlayerInCondition(client, TFCond_StealthedUserBuffFade);
 }
 
-/** A spy state that must not show the skin: disguised, cloaked or Halloween invisible. */
+/** A state that must not show the skin: disguised, cloaked or invisible. */
 bool SkinApply_SpyHides(int client)
 {
-	return SkinApply_Disguised(client) || SkinApply_Cloaked(client);
+	return Titan_IsHidden(client);
 }
 
 /** The skin is on and visible right now. */
@@ -317,8 +318,7 @@ void SkinApply_OnCondition(int client, TFCond condition)
 	{
 		return;
 	}
-	if (condition == TFCond_Disguised || condition == TFCond_Cloaked || condition == TFCond_DeadRingered
-		|| condition == TFCond_Stealthed)
+	if (Titan_HidesCondition(condition))
 	{
 		SkinApply_Refresh(client, false);
 	}

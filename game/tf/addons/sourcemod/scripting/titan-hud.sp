@@ -21,7 +21,8 @@
 // panel's rotation and "Show all at once", #1413), auto and offers (its Auto mode,
 // setting `sidePanel`, #1419), item-cards
 // (Hud Title and Death Card items, include/titan/item-effects.inc) and overhead
-// (the worn title above the head, #945), event-host (the Event host role over
+// (the worn title above the head, #945; overhead-size: at any player size and
+// never over a hidden player, #1445, #1446), event-host (the Event host role over
 // the host's head while their event runs on this server, #836), building-titles
 // (the worn Building Title above the owner's Engineer buildings, #1346),
 // gravestones (a gravestone with the owner's message where they die, #255).
@@ -43,6 +44,8 @@
 #include <titan/common/chat>
 #include <titan/perf>
 #include <titan/common/worldtext>
+#include <titan/hidden>
+#include <titan/overhead>
 #include <titan/common/shimmer>
 #include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
@@ -65,6 +68,7 @@
 #include "titan-hud/event-host.sp"
 #include "titan-hud/overhead.sp"
 #include "titan-hud/overhead-letters.sp"
+#include "titan-hud/overhead-size.sp"
 #include "titan-hud/building-titles.sp"
 #include "titan-hud/gravestones-pure.sp"
 #include "titan-hud/gravestones.sp"
@@ -133,6 +137,7 @@ public void OnMapStart()
 	CreateTimer(EVENT_HOST_TICK, Timer_EventHost, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(BTITLE_TICK, Timer_BuildingTitles, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	Grave_OnMapStart();
+	OverheadSize_OnMapStart();
 	EventHost_Load();
 }
 
@@ -141,6 +146,16 @@ public void OnPluginEnd()
 	Overhead_RemoveAll();
 	BTitle_RemoveAll();
 	Grave_RemoveAll();
+}
+
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	Overhead_OnConditionAdded(client, condition);
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	Overhead_OnConditionRemoved(client, condition);
 }
 
 public void OnEntityDestroyed(int entity)

@@ -80,6 +80,8 @@
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/common/tf2>
+#include <titan/hidden>
+#include <titan/overhead>
 #include <titan/spots>
 #include <titan/events/presentation-gamemodes>
 #include <titan/legends>

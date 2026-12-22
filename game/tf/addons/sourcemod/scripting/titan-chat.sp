@@ -34,6 +34,7 @@
 #include <titan/common/shimmer>
 #include <titan/common/loading>
 #include <titan/common/zone>
+#include <titan/hidden>
 #include <titan/events/players-chat>
 
 #undef REQUIRE_PLUGIN
@@ -200,6 +201,11 @@ public void OnClientDisconnect(int client)
 	CouplesMenus_OnDisconnect(client);
 	Couples_Reset(client);
 	Cache_OnDisconnect(client);
+}
+
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	Bubbles_OnConditionAdded(client, condition);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

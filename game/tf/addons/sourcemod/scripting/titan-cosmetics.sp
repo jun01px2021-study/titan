@@ -31,6 +31,7 @@
 #include <titan/common/color>
 #include <titan/common/ragdoll>
 #include <titan/common/tag>
+#include <titan/hidden>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
@@ -287,7 +288,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	{
 		return;
 	}
-	if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	if (Titan_HidesCondition(condition))
 	{
 		Respawn_Remove(client);
 	}
@@ -308,8 +309,8 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	{
 		ThirdPerson_OnZoom(client, false);
 	}
-	else if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	else if (Titan_HidesCondition(condition))
 	{
-		Respawn_OnUncloak(client);
+		RequestFrame(Frame_RespawnBack, GetClientUserId(client));
 	}
 }
