@@ -151,7 +151,7 @@ export const DUD_NUKE: ReleasedItemDef = {
 /** Weather Machine (#1064): priced with the Party Popper. */
 export const WEATHER_MACHINE: ReleasedItemDef = {
 	description:
-		"Makes it snow on the server for the rest of the map. One per map; refused and not spent while it already snows. Players who turned snow off keep it off. Not usable in MvM, Attack on Teufort or Dodgeball.",
+		"Pick the weather of the server for the rest of the map: snow, fog, a storm or an ash haze. One per map; refused and not spent when the weather cannot be changed. Players who turned snow and fog off do not see it. Not usable in MvM, Attack on Teufort or Dodgeball.",
 	function: "Item_WeatherMachine",
 	image: "art/items/weather-machine.webp",
 	legacyId: WEATHER_MACHINE_ID,

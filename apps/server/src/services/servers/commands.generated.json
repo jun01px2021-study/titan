@@ -1334,8 +1334,8 @@
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_weather <none/rain/snow/ash/auto>",
-		"description": "Set this map's weather: sm_weather <none/rain/snow/ash/auto>. Staff only (admin flag i)."
+		"command": "sm_weather <none/rain/snow/ash/fog/storm/auto>",
+		"description": "Set this map's weather: sm_weather <none/rain/snow/ash/fog/storm/auto>. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",

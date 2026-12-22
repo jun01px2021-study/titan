@@ -17,11 +17,12 @@
 // optional dependencies (§10.2).
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
-// horde, boss, sky, weather (snow and fog, #1131), fools, rickmay, gamemodes,
+// horde, boss, sky, weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
 // the New Year countdown (newyear_pure, newyear, fireworks: #1243) and the MvM
 // victory fireworks (victory, sharing fireworks: #1328). Natives
-// (include <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing,
-// the Weather Machine consumable of titan-consumables (weather.sp, #1064).
+// (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
+// TitanSeasonal_StartWeather, the Weather Machine consumable of
+// titan-consumables (weather.sp, #1064, #1299).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -83,8 +84,8 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Gamemodes_MarkOptional();
-	CreateNative("TitanSeasonal_StartSnow", Native_StartSnow); // the Weather Machine of titan-consumables (weather.sp)
-	CreateNative("TitanSeasonal_IsSnowing", Native_IsSnowing);
+	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
+	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
@@ -180,7 +181,7 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	Calendar_ApplyCvars();
-	Weather_Refresh(); // the map's one precipitation (also on a late load)
+	Weather_Refresh(); // the map's weather (also on a late load)
 }
 
 public void OnPluginEnd()
@@ -189,7 +190,7 @@ public void OnPluginEnd()
 	TitanSpots_Cleanup(); // the spot finder's script entity
 	Fireworks_Stop(true, "stopped: plugin unloaded"); // no shell or particle left without its timer
 	NewYear_OnPluginEnd(); // the sky clock
-	Weather_OnPluginEnd(); // the precipitation and the snow fog
+	Weather_OnPluginEnd(); // the precipitation and our fog
 }
 
 public void OnClientDisconnect(int client)

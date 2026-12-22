@@ -124,7 +124,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, "Item_WeatherMachine"))
 	{
-		return Weather_Apply(client);
+		return Weather_Apply(client, pending.choice);
 	}
 	if (StrEqual(fn, "Item_MedalShower"))
 	{
@@ -241,7 +241,7 @@ static void Results_FromResult(int client, JSONObject result, ConsumePending pen
 	pending.slot = result.GetInt("slot");
 	pending.target = 0;
 	pending.session[0] = '\0';
-	pending.choice[0] = '\0'; // a Map Ballot or Change Class lost its pick: refunded
+	pending.choice[0] = '\0'; // a Map Ballot, Change Class or Weather Machine lost its pick: refunded
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
 	item.GetString("itemRef", pending.itemRef, sizeof(pending.itemRef));
 	item.GetString("function", pending.func, sizeof(pending.func));

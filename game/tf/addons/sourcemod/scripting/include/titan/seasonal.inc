@@ -1,8 +1,8 @@
 // Natives of titan-seasonal (docs/game/ARCHITECTURE.md §10.1 "titan-seasonal").
 // The Weather Machine consumable of titan-consumables (titantf/titan#1064)
-// makes the snow (titan-seasonal/weather.sp) fall for the rest of the map.
+// sets the weather (titan-seasonal/weather.sp) for the rest of the map.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
-// with GetFeatureStatus(FeatureType_Native, "TitanSeasonal_StartSnow").
+// with GetFeatureStatus(FeatureType_Native, "TitanSeasonal_StartWeather").
 #if defined _titan_seasonal_included
  #endinput
 #endif
@@ -11,15 +11,22 @@
 #define TITAN_SEASONAL_LIBRARY "titan-seasonal"
 
 /**
- * Make it snow on this server until the map ends (one map-wide precipitation,
- * any time of year, players who turned `snow` off keep it off, no snow
- * indoors). False when it already snows (Christmas or an earlier call this
- * map), the map has weather of its own or there is no room for an entity.
+ * True when a Weather Machine may set this weather now: it is one of the four
+ * looks, it is not on already, the map has no weather of its own and no admin
+ * set the weather of this map.
+ *
+ * @param look      "snow", "ash", "fog" or "storm"
  */
-native bool TitanSeasonal_StartSnow();
+native bool TitanSeasonal_CanStartWeather(const char[] look);
 
-/** True while our snow falls on this map (Christmas or TitanSeasonal_StartSnow). */
-native bool TitanSeasonal_IsSnowing();
+/**
+ * Set the weather of this server until the map ends, any time of year. Players
+ * who turned `snow` off do not see it. False when TitanSeasonal_CanStartWeather
+ * is false or the weather could not be made; the old weather then stays.
+ *
+ * @param look      "snow", "ash", "fog" or "storm"
+ */
+native bool TitanSeasonal_StartWeather(const char[] look);
 
 public SharedPlugin __pl_titan_seasonal =
 {
@@ -35,7 +42,7 @@ public SharedPlugin __pl_titan_seasonal =
 #if !defined REQUIRE_PLUGIN
 public void __pl_titan_seasonal_SetNTVOptional()
 {
-	MarkNativeAsOptional("TitanSeasonal_StartSnow");
-	MarkNativeAsOptional("TitanSeasonal_IsSnowing");
+	MarkNativeAsOptional("TitanSeasonal_CanStartWeather");
+	MarkNativeAsOptional("TitanSeasonal_StartWeather");
 }
 #endif

@@ -23,13 +23,15 @@
 // The `snow` setting (!snow, the settings menu and the website,
 // titantf/titan#558) hides it per player: only while a player in game has it
 // off, the one entity gets a SetTransmit hook and is not sent to them; with
-// everyone on there is no hook at all. The Christmas fog is a controller of our
-// own set on players with `snow` on (weather_fog.sp).
+// everyone on there is no hook at all. The fog of a look is a controller of our
+// own set on players with `snow` on, and the storm's soft lightning is that fog
+// growing a little brighter for a moment (weather_fog.sp, titantf/titan#1299).
 //
-// The weather of the map, first to last: an admin's `sm_weather` (root, this
-// map), a Weather Machine (TitanSeasonal_StartSnow of titan-consumables,
-// titantf/titan#1064: snow until the map ends, any time of year), Christmas
-// (snow and fog).
+// The weather of the map, first to last: an admin's `sm_weather` (this map), a
+// Weather Machine (TitanSeasonal_StartWeather of titan-consumables,
+// titantf/titan#1064, #1299: snow, ash, fog or a storm until the map ends, any
+// time of year), Christmas (snow and fog). A theme per map
+// (titantf/titan#330) would go between the last two, in Weather_Wanted.
 //
 // Off by default since AttackonTeufort/AOT#94: on big maps (ctf_2fort,
 // mvm_coaltown, AOT maps) the map-wide func_precipitation crashed TF2 clients
@@ -37,32 +39,27 @@
 // range)"; the server sees only "timed out"). titan_weather_precipitation 1
 // brings it back for testing; the Christmas fog is not affected. Snow falls
 // instead as a particle system on each player's own view (weather_snow.sp,
-// titantf/titan#1326, titan_weather_snow); rain and ash have no particle
-// version and need the precipitation.
+// titantf/titan#1326, titan_weather_snow); rain has no particle version and
+// needs the precipitation, and ash is a haze without its flakes.
 
 #define WEATHER_NAME   "titan_weather"
 
-enum WeatherType
-{
-	Weather_None = 0,
-	Weather_Rain,
-	Weather_Snow,
-	Weather_Ash,
-	Weather_TypeCount
-}
-
-static const char g_sWeatherNames[][] = { "none", "rain", "snow", "ash" };
-// func_precipitation preciptype of each weather (never 3 or more, see above).
-static const char g_sWeatherPrecip[][] = { "", "0", "1", "2" };
+// func_precipitation preciptype of each WeatherType (never 3 or more, see above; "" = none).
+static const char g_sWeatherPrecip[][] = { "", "0", "1", "2", "", "" };
 // renderamt: the client emits amt / 255 * 0.001 particles per square unit a
 // second, only in the box around the player (a mapper's default is 100).
-static const char g_sWeatherAmount[][] = { "", "90", "80", "60" };
-static const char g_sWeatherColor[][] = { "", "100 100 100", "255 255 255", "255 255 255" };
+static const char g_sWeatherAmount[][] = { "", "90", "80", "60", "", "" };
+static const char g_sWeatherColor[][] = { "", "100 100 100", "255 255 255", "255 255 255", "", "" };
+// What a Weather Machine may set (never rain, none or auto).
+static const bool g_bWeatherItem[] = { false, false, true, true, true, true };
+
+#define WEATHER_USAGE  "sm_weather <none|rain|snow|ash|fog|storm|auto>"
 
 static int s_iWeatherRef = INVALID_ENT_REFERENCE;
 static WeatherType s_eWeatherType = Weather_None; // the type of s_iWeatherRef
 static bool s_bWeatherOverride;                   // sm_weather or a Weather Machine set this map's weather
 static WeatherType s_eWeatherOverride = Weather_None;
+static bool s_bWeatherAdmin;                      // ... and it was sm_weather: a Weather Machine cannot change it
 static bool s_bWeatherHooked;                     // the transmit hook is on (someone has `snow` off)
 static bool s_bMapWeather;                        // the map has precipitation of its own
 static ConVar s_cvWeatherPrecip;                  // titan_weather_precipitation (AttackonTeufort/AOT#94)
@@ -79,7 +76,7 @@ void Weather_Init()
 		_, true, 0.0, true, 1.0);
 	s_cvWeatherPrecip.AddChangeHook(OnWeatherHolidayChanged);
 	Snow_Init();
-	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_CONFIG, "Set this map's weather: sm_weather <none|rain|snow|ash|auto>");
+	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_CONFIG, "Set this map's weather: sm_weather <none|rain|snow|ash|fog|storm|auto>");
 	HookEvent("player_spawn", Event_WeatherSpawn);
 	HookEvent("teamplay_round_start", Event_WeatherRoundStart, EventHookMode_PostNoCopy);
 	if (g_cvForceHoliday != null)
@@ -96,28 +93,18 @@ void Weather_OnMapStart()
 	s_bWeatherHooked = false;
 	s_bWeatherOverride = false;
 	s_eWeatherOverride = Weather_None;
+	s_bWeatherAdmin = false;
 	s_bMapWeather = false;
+	Fog_OnMapStart();
 	Snow_OnMapStart();
 }
 
-/** Plugin unload: the precipitation and the snow fog go, players get the map's fog back. */
+/** Plugin unload: the precipitation and our fog go, players get the map's fog back. */
 void Weather_OnPluginEnd()
 {
 	Snow_SetFalling(false);
 	Weather_Remove();
-	int fog = Weather_FindFog(SNOW_FOG_NAME);
-	if (fog == -1)
-	{
-		return;
-	}
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Seasonal_IsHuman(client))
-		{
-			Weather_RestoreFog(client);
-		}
-	}
-	RemoveEntity(fog);
+	Fog_Set(Weather_None);
 }
 
 public void OnWeatherHolidayChanged(ConVar convar, const char[] oldValue, const char[] newValue)
@@ -138,6 +125,17 @@ static WeatherType Weather_Wanted()
 		return s_eWeatherOverride;
 	}
 	return Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
+}
+
+/** The look whose fog this map should have: Christmas has its own, snow at another time of year has none. */
+static WeatherType Weather_FogWanted()
+{
+	bool christmas = Holiday_Active(Holiday_Christmas);
+	if (!s_bWeatherOverride || s_bMapWeather || s_eWeatherOverride == Weather_Snow)
+	{
+		return christmas ? Weather_Snow : Weather_None;
+	}
+	return s_eWeatherOverride;
 }
 
 /** Our precipitation entity, or -1. */
@@ -161,7 +159,7 @@ static bool Weather_MapHasOwn(int ours)
 	return false;
 }
 
-/** Puts up, swaps or takes down the precipitation to match the wanted weather (cheap when nothing changed). */
+/** Puts up, swaps or takes down the fog, snow and precipitation to match the wanted weather (cheap when nothing changed). */
 void Weather_Refresh()
 {
 	int entity = Weather_Entity();
@@ -171,10 +169,11 @@ void Weather_Refresh()
 	{
 		wanted = Weather_None;
 	}
+	Fog_Set(Weather_FogWanted());
 	// Snow is the per-player particle snow unless the map-wide precipitation is back on for testing.
 	bool precip = s_cvWeatherPrecip != null && s_cvWeatherPrecip.BoolValue;
 	Snow_SetFalling(wanted == Weather_Snow && !precip && Snow_Allowed());
-	if (!precip)
+	if (!precip || g_sWeatherPrecip[wanted][0] == '\0') // fog and storm are fog only
 	{
 		wanted = Weather_None;
 	}
@@ -305,6 +304,7 @@ public Action Hook_WeatherTransmit(int entity, int viewer)
 void Weather_OnClientDisconnect(int client)
 {
 	Snow_OnClientDisconnect(client);
+	Fog_OnClientDisconnect(client);
 	Weather_UpdateTransmit(client);
 }
 
@@ -319,37 +319,68 @@ void Weather_ApplySetting(int client)
 {
 	Weather_UpdateTransmit(0);
 	Snow_Update(client);
-	if (!Seasonal_IsHuman(client))
+	if (Seasonal_IsHuman(client))
 	{
-		return;
-	}
-	if (!g_bSnowSetting[client])
-	{
-		Weather_RestoreFog(client);
-	}
-	else if (Holiday_Active(Holiday_Christmas) && IsPlayerAlive(client))
-	{
-		Weather_CreateFog(client);
+		Fog_Apply(client);
 	}
 }
 
-/**
- * Native TitanSeasonal_StartSnow(): a Weather Machine. False when our snow
- * already falls, the map has weather of its own or snow is off
- * (titan_weather_snow 0): the item is refunded.
- */
-public any Native_StartSnow(Handle plugin, int numParams)
+/** The weather on this map right now: snow, our precipitation, or the look of the fog. */
+static WeatherType Weather_Current()
 {
 	if (Weather_Snowing())
+	{
+		return Weather_Snow;
+	}
+	if (Weather_Entity() != -1)
+	{
+		return s_eWeatherType;
+	}
+	return Fog_Look() == Weather_Snow ? Weather_None : Fog_Look(); // the Christmas fog alone is no weather
+}
+
+/** A look by the name a Weather Machine sends; Weather_None for anything it may not set. */
+static WeatherType Weather_ItemLook()
+{
+	char name[16];
+	GetNativeString(1, name, sizeof(name));
+	for (int i = 0; i < view_as<int>(Weather_TypeCount); i++)
+	{
+		if (g_bWeatherItem[i] && StrEqual(name, g_sWeatherNames[i]))
+		{
+			return view_as<WeatherType>(i);
+		}
+	}
+	return Weather_None;
+}
+
+/** A Weather Machine may set `look` now: an allowed look, not on yet, no weather of the map's own and none set by an admin. */
+static bool Weather_ItemCan(WeatherType look)
+{
+	return look != Weather_None && look != Weather_Current() && !s_bWeatherAdmin && !Weather_MapHasOwn(Weather_Entity())
+		&& (look != Weather_Snow || Snow_Allowed() || s_cvWeatherPrecip.BoolValue);
+}
+
+/** Native TitanSeasonal_CanStartWeather(look): what the Weather Machine's menu offers. */
+public any Native_CanStartWeather(Handle plugin, int numParams)
+{
+	return Weather_ItemCan(Weather_ItemLook());
+}
+
+/** Native TitanSeasonal_StartWeather(look): a Weather Machine. False (the item is refunded) leaves the weather as it was. */
+public any Native_StartWeather(Handle plugin, int numParams)
+{
+	WeatherType look = Weather_ItemLook();
+	if (!Weather_ItemCan(look))
 	{
 		return false;
 	}
 	bool hadOverride = s_bWeatherOverride;
 	WeatherType had = s_eWeatherOverride;
 	s_bWeatherOverride = true;
-	s_eWeatherOverride = Weather_Snow;
+	s_eWeatherOverride = look;
 	Weather_Refresh();
-	if (!Weather_Snowing())
+	if (Weather_Current() != look)
 	{
 		s_bWeatherOverride = hadOverride;
 		s_eWeatherOverride = had;
@@ -359,17 +390,11 @@ public any Native_StartSnow(Handle plugin, int numParams)
 	return true;
 }
 
-/** Native TitanSeasonal_IsSnowing(). */
-public any Native_IsSnowing(Handle plugin, int numParams)
-{
-	return Weather_Snowing();
-}
-
-/** player_spawn: a respawn resets the player's fog to the map's, so players with `snow` on get the Christmas fog back. */
+/** player_spawn: a respawn resets the player's fog to the map's, so players with `snow` on get the weather's fog back. */
 public void Event_WeatherSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	Snow_OnSpawn(GetClientOfUserId(event.GetInt("userid")));
-	if (Holiday_Active(Holiday_Christmas))
+	if (Fog_Look() != Weather_None)
 	{
 		RequestFrame(Frame_WeatherSpawn, event.GetInt("userid"));
 	}
@@ -378,9 +403,9 @@ public void Event_WeatherSpawn(Event event, const char[] name, bool dontBroadcas
 public void Frame_WeatherSpawn(any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (Holiday_Active(Holiday_Christmas) && Seasonal_IsHuman(client) && g_bSnowSetting[client] && IsPlayerAlive(client))
+	if (Fog_Look() != Weather_None && Seasonal_IsHuman(client) && g_bSnowSetting[client] && IsPlayerAlive(client))
 	{
-		Weather_CreateFog(client);
+		Fog_Apply(client);
 	}
 }
 
@@ -400,24 +425,24 @@ public Action Command_SnowFog(int client, int args)
 	{
 		Seasonal_Reply(client, "Snow and fog are now hidden. Type !snow to show them again.");
 	}
-	else if (Weather_Snowing() || Holiday_Active(Holiday_Christmas))
+	else if (Weather_Current() != Weather_None || Fog_Look() != Weather_None)
 	{
 		Seasonal_Reply(client, "Snow and fog are now visible.");
 	}
 	else
 	{
-		Seasonal_Reply(client, "Snow and fog are on. It is not snowing on this map right now.");
+		Seasonal_Reply(client, "Snow and fog are on. This map has neither right now.");
 	}
 	Weather_ApplySetting(client);
 	return Plugin_Handled;
 }
 
-/** sm_weather <none|rain|snow|ash|auto>: this map's weather until it ends (auto = back to the calendar). */
+/** sm_weather <none|rain|snow|ash|fog|storm|auto>: this map's weather until it ends (auto = back to the calendar). */
 public Action Command_Weather(int client, int args)
 {
 	if (args < 1)
 	{
-		Seasonal_Reply(client, "Weather: %s. Usage: sm_weather <none|rain|snow|ash|auto>", Weather_Snowing() ? "snow" : g_sWeatherNames[s_eWeatherType]);
+		Seasonal_Reply(client, "Weather: %s. Usage: %s", g_sWeatherNames[Weather_Current()], WEATHER_USAGE);
 		return Plugin_Handled;
 	}
 	char arg[16];
@@ -425,6 +450,7 @@ public Action Command_Weather(int client, int args)
 	if (StrEqual(arg, "auto", false))
 	{
 		s_bWeatherOverride = false;
+		s_bWeatherAdmin = false;
 	}
 	else
 	{
@@ -438,10 +464,11 @@ public Action Command_Weather(int client, int args)
 		}
 		if (found == -1)
 		{
-			Seasonal_Reply(client, "Unknown weather \"%s\". Usage: sm_weather <none|rain|snow|ash|auto>", arg);
+			Seasonal_Reply(client, "Unknown weather \"%s\". Usage: %s", arg, WEATHER_USAGE);
 			return Plugin_Handled;
 		}
 		s_bWeatherOverride = true;
+		s_bWeatherAdmin = true;
 		s_eWeatherOverride = view_as<WeatherType>(found);
 	}
 	Weather_Refresh();
@@ -456,11 +483,12 @@ public Action Command_Weather(int client, int args)
 		Seasonal_Reply(client, "Weather is now snow (particle snow on each player's view).");
 		return Plugin_Handled;
 	}
-	if (Weather_Wanted() != Weather_None && Weather_Entity() == -1)
+	if (Weather_Current() != Weather_Wanted())
 	{
-		Seasonal_Reply(client, "Rain, ash and the map-wide snow need titan_weather_precipitation 1 (off: AttackonTeufort/AOT#94); snow needs titan_weather_snow 1.");
+		Seasonal_Reply(client, "That weather could not start. Rain and the map-wide snow need titan_weather_precipitation 1 (off: AttackonTeufort/AOT#94); snow needs titan_weather_snow 1.");
 		return Plugin_Handled;
 	}
-	Seasonal_Reply(client, "Weather is now %s.", g_sWeatherNames[s_eWeatherType]);
+	Seasonal_Reply(client, "Weather is now %s.%s", g_sWeatherNames[Weather_Current()],
+		Weather_Current() == Weather_Storm ? " Thin fog, and a soft glow of lightning every 25 to 55 seconds." : "");
 	return Plugin_Handled;
 }

@@ -127,6 +127,32 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	return true;
 }
 
+/** Items that ask first: opens the menu (the consume follows the pick) and returns true. */
+bool Slots_OpenChoice(int client, int slot, const char[] fn)
+{
+	if (StrEqual(fn, "Item_Reanimate"))
+	{
+		Reanimate_ChooseTarget(client, slot);
+	}
+	else if (StrEqual(fn, "Item_MapBallot"))
+	{
+		Ballot_Choose(client, slot);
+	}
+	else if (StrEqual(fn, CLASSSWAP_FUNCTION))
+	{
+		ClassSwap_Choose(client, slot); // #271: the class first, then the consume
+	}
+	else if (StrEqual(fn, "Item_WeatherMachine"))
+	{
+		Weather_Choose(client, slot); // #1299: which weather
+	}
+	else
+	{
+		return false;
+	}
+	return true;
+}
+
 /** Per-item game mode rules of the legacy dispatcher (and items this server can deliver). */
 bool Slots_ModeAllows(const char[] fn)
 {

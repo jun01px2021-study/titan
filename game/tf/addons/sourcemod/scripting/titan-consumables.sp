@@ -23,7 +23,7 @@
 // REM), ballot (Map Ballot), horsemann (Horsemann Egg), party (Party Popper),
 // and batch 2: deflator (Deflator, tiny heads via player.sp's frame loop),
 // dud (Dud Nuke, the Nuke warning with confetti instead of damage) and weather
-// (Weather Machine, snow through titan-seasonal's optional natives).
+// (Weather Machine, snow, ash, fog or a storm through titan-seasonal's optional natives).
 // Batch 3 (#935): medal (Medal Shower, floor XP badges through titan-supply),
 // pinata (Piñata, supply chest loot through titan-supply), megaphone (Chat
 // Megaphone, the next chat line on everyone's screen) and potato (Hot Potato,
