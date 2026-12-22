@@ -122,10 +122,7 @@ export function diffWords(before: string, after: string): DiffPart[] {
 	}
 	return group([
 		{ kind: "same", text: a.slice(0, start).join("") },
-		...compare(
-			a.slice(start, a.length - end),
-			b.slice(start, b.length - end)
-		),
+		...compare(a.slice(start, a.length - end), b.slice(start, b.length - end)),
 		{ kind: "same", text: a.slice(a.length - end).join("") },
 	]);
 }

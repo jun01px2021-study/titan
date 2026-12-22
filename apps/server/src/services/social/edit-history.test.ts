@@ -37,10 +37,12 @@ const age = (
 	model: { collection: { name: string } },
 	id: string
 ): Promise<unknown> =>
-	mongoose.connection.collection(model.collection.name).updateOne(
-		{ _id: new mongoose.Types.ObjectId(id) },
-		{ $set: { createdAt: new Date(Date.now() - 3_600_000) } }
-	);
+	mongoose.connection
+		.collection(model.collection.name)
+		.updateOne(
+			{ _id: new mongoose.Types.ObjectId(id) },
+			{ $set: { createdAt: new Date(Date.now() - 3_600_000) } }
+		);
 
 describe("post history", () => {
 	test("keeps every version, oldest first", async () => {

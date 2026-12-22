@@ -217,7 +217,9 @@ export function EditHistoryDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="max-h-[min(620px,80dvh)] content-start gap-3 sm:max-w-[560px]">
 				<DialogHeader>
-					<DialogTitle className="font-bold text-base">Edit history</DialogTitle>
+					<DialogTitle className="font-bold text-base">
+						Edit history
+					</DialogTitle>
 					<DialogDescription>
 						Every version of this {NOUN[type]}, newest first.
 					</DialogDescription>

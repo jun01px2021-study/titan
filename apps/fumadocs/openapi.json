@@ -29465,7 +29465,29 @@
 								"Dead Tag",
 								"Chat Bubble",
 								"Building Title",
-								"Paint Can"
+								"Paint Can",
+								"Site Look"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "kind",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"hat",
+								"frame",
+								"backdrop",
+								"nameplate",
+								"effect",
+								"banner",
+								"nameStyle",
+								"stance",
+								"taunt",
+								"avatar",
+								"unusual"
 							]
 						}
 					},
@@ -97345,13 +97367,13 @@
 				"tags": ["social"],
 				"summary": "Edit history of a post, comment, forum thread or reply, oldest first",
 				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
 						"in": "path",
 						"name": "type",
 						"required": true,
 						"schema": {"type":"string","enum":["post","comment","thread","reply"]}
-					}
+					},
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
 				]
 			}
 		},
