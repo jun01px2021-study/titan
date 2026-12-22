@@ -37,7 +37,7 @@ void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = ""
 	payload.SetString("itemRef", g_sSlotRef[client][index]);
 	payload.SetInt("slot", Slots_WireSlot(slot));
 	char eventId[80];
-	TitanEmitFlags flags = serverSide ? TITAN_EV_STORE_CONSUME_FLAGS : TitanEmit_Default;
+	TitanEmitFlags flags = serverSide ? TITAN_EV_STORE_CONSUME_FLAGS : TitanEmit_NoDeadline;
 	bool queued = TitanAPI_EmitEx(client, TITAN_EV_STORE_CONSUME, payload, flags, eventId, sizeof(eventId));
 	delete payload;
 	if (!queued)

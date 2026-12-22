@@ -60,7 +60,7 @@ Use one unit of an equipped consumable (legacy item/type/consumable.sp). The ser
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-consumables |
+| `value` | yes | 86400 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-consumables |
 
 Payload:
 

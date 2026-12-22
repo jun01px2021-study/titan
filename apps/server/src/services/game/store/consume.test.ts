@@ -13,6 +13,7 @@ import {
 
 import {
 	GameEventModel,
+	GameInstallModel,
 	GameStoreRefundModel,
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -110,6 +111,37 @@ describe("store.consume", () => {
 		expect(res2.unequipped).toBe(true);
 		expect(only(r2.results, sim, third.seq).code).toBe("NOT_OWNED");
 		expect(await LoadoutSlotModel.countDocuments()).toBe(0);
+	});
+
+	test("a use queued during a 28 minute API outage is still spent (#1403)", async () => {
+		const ids = await seedCatalog();
+		const sim = await createSimServer(app);
+		const now = Math.floor(Date.now() / 1000);
+		// The install has been known for an hour (a fresh install may not backdate).
+		await GameInstallModel.create({
+			bootHistory: [
+				{
+					bootId: sim.state.bootId,
+					firstSeenAt: new Date(),
+					lastSeenAt: new Date(),
+				},
+			],
+			firstSeenAt: new Date(Date.now() - 3_600_000),
+			installId: sim.installId,
+			lastBootId: sim.state.bootId,
+			serverId: sim.serverId,
+		});
+		await join(sim, A, 0, now - 30 * 60);
+		await give(A, ids.get(CONSUMABLE), 1);
+		const row = sim.emit(
+			"store.consume",
+			A,
+			{ itemRef: String(CONSUMABLE), slot: 2 },
+			{ occurredAt: now - 28 * 60 }
+		);
+		const { results } = await sim.flush();
+		expect(only(results, sim, row.seq).status).toBe("applied");
+		expect(await owned(A, ids.get(CONSUMABLE))).toBe(0);
 	});
 
 	test("the last unit also leaves every other preset (inventory pruneLoadout)", async () => {

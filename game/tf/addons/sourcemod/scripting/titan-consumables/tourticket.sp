@@ -162,7 +162,7 @@ static void TourTicket_Redeem(int client)
 	payload.SetString("itemRef", pending.itemRef);
 	payload.SetInt("slot", pending.slot);
 	char eventId[80];
-	bool queued = g_bApi && TitanAPI_EmitEx(client, TITAN_EV_STORE_CONSUME, payload, TitanEmit_Default, eventId, sizeof(eventId));
+	bool queued = g_bApi && TitanAPI_EmitEx(client, TITAN_EV_STORE_CONSUME, payload, TitanEmit_NoDeadline, eventId, sizeof(eventId));
 	delete payload;
 	if (!queued)
 	{

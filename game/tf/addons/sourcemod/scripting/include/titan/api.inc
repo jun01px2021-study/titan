@@ -55,7 +55,8 @@ enum TitanEmitFlags {
 	TitanEmit_Default = 0,
 	TitanEmit_Immediate = 1,      // flush now, a player is waiting for the result (gets a 60 s deadline)
 	TitanEmit_FailIfOffline = 2,  // do not queue while degraded/misconfigured; fail fast
-	TitanEmit_ServerScoped = 4    // no steamId (client must be 0)
+	TitanEmit_ServerScoped = 4,   // no steamId (client must be 0)
+	TitanEmit_NoDeadline = 8      // the effect already ran: no 60 s deadline, also for an immediate type
 };
 
 typeset TitanResultCallback {

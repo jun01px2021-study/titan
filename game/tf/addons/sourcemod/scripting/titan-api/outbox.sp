@@ -286,7 +286,7 @@ bool Outbox_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 	{
 		return false;
 	}
-	bool immediate = (flags & TitanEmit_Immediate) != TitanEmit_Default || typeImmediate;
+	bool immediate = (flags & TitanEmit_NoDeadline) == TitanEmit_Default && ((flags & TitanEmit_Immediate) != TitanEmit_Default || typeImmediate);
 	bool failIfOffline = (flags & TitanEmit_FailIfOffline) != TitanEmit_Default;
 
 	// Offline: the breaker is open, or the lane request has hung for a while

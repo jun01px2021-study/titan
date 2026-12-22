@@ -227,5 +227,12 @@ export const FRAGMENT_EXCLUSIVE_RANGE = [3379, 3472] as const;
 /** Per-player cooldown between two `store.use` (legacy CHEST_OPEN_COOLDOWN_TIME). */
 export const STORE_USE_COOLDOWN_SECONDS = 5;
 
+/**
+ * A `store.consume` may arrive this late (#1403): in-game effects run from the
+ * plugin's cache, so the unit must still be spent after an API outage. Items the
+ * server opens keep the plugin's own 60 s deadline.
+ */
+export const CONSUME_MAX_LATENCY_MS = 24 * 3_600_000;
+
 /** `store.consume.undelivered` must arrive within this many seconds of the consume. */
 export const UNDELIVERED_WINDOW_SECONDS = 120;

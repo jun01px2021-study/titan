@@ -2568,7 +2568,7 @@ TitanAPI_OnNotice(client, kind, JSONObject data);
 `TitanEmitFlags`:
 - `TitanEmit_Immediate = 1`: flush now, with a 60 s deadline.
 - `TitanEmit_FailIfOffline = 2`: refused while degraded or misconfigured.
-- `TitanEmit_ServerScoped = 4`: the event has no player (client 0).
+- `TitanEmit_ServerScoped = 4`: the event has no player (client 0); `TitanEmit_NoDeadline = 8`: the effect already ran, so no 60 s deadline.
 
 The generated `include/titan/events/<domain>.inc` defines, for each type:
 - `TITAN_EV_<TYPE>` (the type name);
@@ -2600,7 +2600,7 @@ Build:
 
 ### Differences from the design above
 
-- **Flag values.** `TitanEmitFlags` uses explicit values `1/2/4`. spcomp 1.12 rejects
+- **Flag values.** `TitanEmitFlags` uses explicit values `1/2/4/8`. spcomp 1.12 rejects
   the enum multiplier `(<<= 1)` as deprecated when warnings are errors.
 - **SQLite storage.** No value is stored as `''` or `0` instead of `NULL`, because DBI has
   no `BindNull`. The snapshot cache is `snapshot_cache` (section, rev) plus
