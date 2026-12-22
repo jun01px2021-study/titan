@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 
 import type { TradebotConfig } from "../types";
 
@@ -12,6 +13,6 @@ export const useBotConfig = () =>
 		queryFn: () => api.get<TradebotConfig>("/api/tradebot/config"),
 		queryKey: ["tradebot", "config"],
 		// The bot goes on and off line.
-		refetchInterval: 60_000,
+		refetchInterval: livePoll(60_000),
 		staleTime: 60_000,
 	});

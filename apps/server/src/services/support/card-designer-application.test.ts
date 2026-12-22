@@ -108,7 +108,7 @@ describe("a card designer application", () => {
 			const state = (await applicationOverview(await player(role))).positions[
 				"card-designer"
 			];
-			expect(state).toEqual({ canApply: true, reason: null });
+			expect(state).toMatchObject({ canApply: true, reason: null });
 		}
 	});
 

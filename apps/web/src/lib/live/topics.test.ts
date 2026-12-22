@@ -100,6 +100,7 @@ const OWN_KEYS = new Set([
 	"components/supply/admin/rotation/use-rotation.ts",
 	"components/supply/hooks.ts",
 	"components/titles/titles-view.tsx",
+	"components/tradebot/panel/use-bot-config.ts",
 	"components/xmas/advent/advent-calendar.tsx",
 ]);
 
