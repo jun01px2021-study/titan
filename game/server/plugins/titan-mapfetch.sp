@@ -72,8 +72,8 @@ float g_fNextPlayerFetch[MAXPLAYERS + 1];
 char g_sCurrent[MAP_LEN];
 
 #include "titan-mapfetch/state.sp"
-#include "titan-mapfetch/held.sp"
 #include "titan-mapfetch/queue.sp"
+#include "titan-mapfetch/held.sp"
 #include "titan-mapfetch/nextmap.sp"
 #include "titan-mapfetch/change.sp"
 #include "titan-mapfetch/workshop.sp"
