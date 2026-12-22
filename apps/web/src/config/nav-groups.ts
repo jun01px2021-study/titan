@@ -7,6 +7,7 @@ import {
 	FlameIcon,
 	Gamepad2Icon,
 	GavelIcon,
+	GiftIcon,
 	HammerIcon,
 	HouseIcon,
 	ImagesIcon,
@@ -348,6 +349,8 @@ export const navGroups: NavGroup[] = [
 			{
 				// The casino, crates and arcade are 18+: hidden for under-18 players.
 				adultOnly: true,
+				// Giveaways is a row of its own, right under this one (#1523).
+				apart: ["/arcade/giveaways"],
 				children: [
 					{
 						href: "/arcade/farm",
@@ -364,13 +367,20 @@ export const navGroups: NavGroup[] = [
 					{ href: "/arcade/jackpot", title: "Jackpot" },
 					{ href: "/arcade/lottery", title: "Lottery" },
 					{ href: "/arcade/breakthesafe", title: "Break the Safe" },
-					{ href: "/arcade/giveaways", title: "Giveaways" },
 				],
 				href: "/arcade",
 				icon: Gamepad2Icon,
 				keywords: ["casino", "games", "minigame", "climb", "daily game"],
 				newBadge: "arcade",
 				title: "Arcade",
+			},
+			{
+				// Under /arcade, so it is 18+ like every page there.
+				adultOnly: true,
+				href: "/arcade/giveaways",
+				icon: GiftIcon,
+				keywords: ["giveaway", "free items", "raffle", "arcade"],
+				title: "Giveaways",
 			},
 			{
 				href: "/battlepass",

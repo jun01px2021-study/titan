@@ -47,6 +47,7 @@ export const PLAY_HREF = "/servers";
 export const PRIMARY_NAV_HREFS: readonly string[] = [
 	"/guilds",
 	"/arcade",
+	"/arcade/giveaways",
 	"/contracts",
 	"/battlepass",
 	"/inventory",

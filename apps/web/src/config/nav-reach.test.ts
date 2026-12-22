@@ -11,6 +11,7 @@ import {
 import { MAIN_TAB_HREFS, MAIN_TABS } from "./main-tabs";
 import { MARKET_PAGES } from "./market-pages";
 import {
+	isInSection,
 	isNavVisible,
 	moreNavGroups,
 	navGroups,
@@ -47,6 +48,7 @@ describe("site navigation", () => {
 		expect(primaryNav.map((item) => item.title)).toEqual([
 			"Guilds",
 			"Arcade",
+			"Giveaways",
 			"Contracts",
 			"Battle Passes",
 			"Inventory",
@@ -91,6 +93,26 @@ describe("site navigation", () => {
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);
+	});
+
+	test("Giveaways is one row of its own, not a page of Arcade (#1523)", () => {
+		const listed = navGroups
+			.flatMap((group) => group.items)
+			.flatMap((item) => [
+				item.href as string,
+				...deep(item.children).map((child): string => child.href),
+			])
+			.filter((href) => href === "/arcade/giveaways");
+		expect(listed).toEqual(["/arcade/giveaways"]);
+		// Its address is below /arcade, but only one of the two rows lights up.
+		const lit = (pathname: string) =>
+			[...MAIN_TABS, ...primaryNav]
+				.filter((item) => isInSection(item, pathname, null))
+				.map((item) => item.title);
+		expect(lit("/arcade/giveaways")).toEqual(["Giveaways"]);
+		expect(lit("/arcade/giveaways/abc123")).toEqual(["Giveaways"]);
+		expect(lit("/arcade")).toEqual(["Arcade"]);
+		expect(lit("/arcade/lottery/history")).toEqual(["Arcade"]);
 	});
 
 	test("Guilds shows in the rail before any switch has answered", () => {
