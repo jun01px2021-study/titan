@@ -27,7 +27,7 @@ function statusText(g: TicketGithub): string {
 		return "GitHub filing is off on this server.";
 	}
 	return g.error
-		? `Filing failed, retried every minute: ${g.error}`
+		? `Filing failed, tried again for about a day: ${g.error}`
 		: "Not filed yet: filed within a minute.";
 }
 
