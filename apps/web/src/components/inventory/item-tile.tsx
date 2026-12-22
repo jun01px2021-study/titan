@@ -102,6 +102,43 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	typeExplanation: item.typeExplanation ?? null,
 });
 
+/** What a screen reader says for a tile. */
+const tileLabel = (item: TileItem, unseen: boolean): string =>
+	[
+		`${item.quality} ${plainText(item.name)}`,
+		item.gift ? giftLabel(item.gift) : null,
+		unseen ? "new" : null,
+	]
+		.filter(Boolean)
+		.join(", ");
+
+/** The words in a tile's top left corner: "New" until it was opened, "Ltd". */
+function CornerWords({
+	limited,
+	unseen,
+}: {
+	limited: boolean;
+	unseen: boolean;
+}) {
+	if (!(limited || unseen)) {
+		return null;
+	}
+	return (
+		<span className="absolute top-0.5 left-0.5 flex items-center gap-0.5">
+			{unseen ? (
+				<span className="inline-flex h-4 items-center rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground leading-none">
+					New
+				</span>
+			) : null}
+			{limited ? (
+				<span className="rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
+					Ltd
+				</span>
+			) : null}
+		</span>
+	);
+}
+
 /**
  * Square item tile in the old site's quality frame, with favourite heart,
  * count badge and, on a copy that was given, the gift badge. Its picture
@@ -145,16 +182,10 @@ export function ItemTile({
 	// A present someone else wrapped hides what is inside, its card too.
 	const hidden = item !== copy;
 	const Tag = interactive ? "button" : "span";
-	const label = [
-		`${item.quality} ${plainText(item.name)}`,
-		item.gift ? giftLabel(item.gift) : null,
-		copy.unseen ? "new" : null,
-	]
-		.filter(Boolean)
-		.join(", ");
+	const unseen = Boolean(copy.unseen);
 	return (
 		<Tag
-			aria-label={label}
+			aria-label={tileLabel(item, unseen)}
 			className={cn(
 				"item-frame group relative flex aspect-square items-center justify-center overflow-hidden p-1.5 disabled:cursor-not-allowed disabled:opacity-50",
 				size === "sm" && "size-14",
@@ -177,20 +208,7 @@ export function ItemTile({
 				priority={priority}
 				src={item.image}
 			/>
-			{copy.unseen || item.limited ? (
-				<span className="absolute top-0.5 left-0.5 flex items-center gap-0.5">
-					{copy.unseen ? (
-						<span className="inline-flex h-4 items-center rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground leading-none">
-							New
-						</span>
-					) : null}
-					{item.limited ? (
-						<span className="rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
-							Ltd
-						</span>
-					) : null}
-				</span>
-			) : null}
+			<CornerWords limited={Boolean(item.limited)} unseen={unseen} />
 			{/* Pops in when favourited from the grid (quick favourite). */}
 			<PopIcon
 				className="absolute right-1 bottom-1 size-3.5 text-[rgb(235_75_75)]"

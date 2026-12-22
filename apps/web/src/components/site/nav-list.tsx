@@ -68,6 +68,14 @@ const newWord = (item: NavEntry, rail: boolean) =>
 		/>
 	) : null;
 
+/** The new-things count for screen readers; the badge on the icon is a picture. */
+const spokenCount = (count: number) =>
+	count > 0 ? (
+		<span className="sr-only">
+			, {count} new {count === 1 ? "item" : "items"}
+		</span>
+	) : null;
+
 /** The outside-link icon, only on third-party addresses (ours stay in the tab). */
 function OutsideMark({ href, rail }: { href: string; rail: boolean }) {
 	return opensNewTab(href) ? (
@@ -185,11 +193,7 @@ function Row({
 			{icon(inSection)}
 			<span className={label(mode)}>{item.title}</span>
 			<QuietCount count={count} rail={rail} />
-			{count > 0 ? (
-				<span className="sr-only">
-					, {count} new {count === 1 ? "item" : "items"}
-				</span>
-			) : null}
+			{spokenCount(count)}
 			{newWord(item, rail)}
 		</IntentLink>
 	);

@@ -9,7 +9,6 @@ import {
 	rebirthResultSchema,
 	rebirthStatusSchema,
 } from "@hype/contracts/rebirth-schema";
-
 import { withTransaction } from "@hype/db/lib/tx";
 import {
 	clearTestDatabase,
@@ -367,10 +366,11 @@ describe("a repeated confirm", () => {
 		const start = xpForLevel(150);
 		const player = await makePlayer(start);
 		const userId = new mongoose.Types.ObjectId(player.id);
+		const why = { reason: "farm.harvest" } as const;
 		const earn = () =>
-			withTransaction((session) =>
-				grantProfileXp(userId, 100, { reason: "farm.harvest" }, session)
-			);
+			withTransaction((tx) => grantProfileXp(userId, 100, why, tx), {
+				maxRetries: 30, // nine writers on one profile
+			});
 		const [res, ...earned] = await Promise.all([
 			call("POST", player, { from: 0 }),
 			...Array.from({ length: 8 }, earn),
