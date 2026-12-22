@@ -61,8 +61,8 @@ export const as = (cls: JobClass, ...more: string[]): string =>
 export const using = (...weapons: string[]): string =>
 	weapons.map((weapon) => `weaponclass;${weapon}`).join(",");
 
-/** One point per streak of `kills` kills in one life; then a new streak starts. */
-export const streak = (kills: number): string => `onelife;${kills - 1}`;
+/** One point per streak of `length` kills in one life; then a new streak starts. */
+export const streak = (length: number): string => `onelife;${length - 1}`;
 
 /** One goal. `#` in the text is the count. */
 export const task = (
