@@ -206,14 +206,7 @@ export function EventsManager() {
 				sort: asked ?? undefined,
 				status: requested,
 			}),
-		queryKey: [
-			...EVENTS_KEY,
-			requested,
-			filters.q,
-			asked,
-			seriesOnly,
-			host,
-		],
+		queryKey: [...EVENTS_KEY, requested, filters.q, asked, seriesOnly, host],
 	});
 	const data = query.data?.pages[0];
 	const items = uniqueItems(query.data?.pages, (row) => row.id);

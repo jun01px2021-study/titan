@@ -263,11 +263,7 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 				</Panel>
 			) : null}
 			{data && items.length > 0 ? (
-				<InfiniteEnd
-					count={items.length}
-					noun="subscribers"
-					query={query}
-				/>
+				<InfiniteEnd count={items.length} noun="subscribers" query={query} />
 			) : null}
 			{isRoot ? (
 				<EndDialog

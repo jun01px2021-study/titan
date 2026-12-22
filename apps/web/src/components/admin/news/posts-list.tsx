@@ -247,11 +247,7 @@ export function PostsList({
 		body = (
 			<>
 				<PostsTable canManage={canManage} items={items} kind={kind} />
-				<InfiniteEnd
-					count={items.length}
-					noun={`${noun}s`}
-					query={query}
-				/>
+				<InfiniteEnd count={items.length} noun={`${noun}s`} query={query} />
 			</>
 		);
 	}

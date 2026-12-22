@@ -100,7 +100,9 @@ function HowItWorks({ note }: { note?: string }) {
 				How challenges work
 			</h2>
 			<ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted-foreground text-sm">
-				{rules.map((rule) => <li key={rule}>{rule}</li>)}
+				{rules.map((rule) => (
+					<li key={rule}>{rule}</li>
+				))}
 			</ul>
 			<p className="mt-3 text-muted-foreground text-sm">
 				In game,{" "}

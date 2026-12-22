@@ -198,11 +198,7 @@ export function InGameNews({
 						</TableBody>
 					</Table>
 				</Panel>
-				<InfiniteEnd
-					count={items.length}
-					noun="news items"
-					query={query}
-				/>
+				<InfiniteEnd count={items.length} noun="news items" query={query} />
 			</>
 		);
 	}
