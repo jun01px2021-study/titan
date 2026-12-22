@@ -106,7 +106,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !cmd|!cmds, !command|Open the command reference.|Server, links and fun
 !commands <words>||Open the command reference, or search it: !commands <words>.|Server, links and fun
 !ds|!disc, !discord|Join our Discord.|Server, links and fun
-!pu|!premium, !dl, !download, !downloads|Open the downloads page.|Server, links and fun
+!pu|!premium, !dl, !download, !downloads, !launcher|Open the downloads page.|Server, links and fun
 !forum|!forums|Open the forums.|Server, links and fun
 !gr|!group, !steam, !steamg, !community|Open the Steam group.|Server, links and fun
 !tiers|!ranks, !levels|Open the levels table.|Server, links and fun

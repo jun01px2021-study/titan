@@ -828,7 +828,7 @@
 		"description": "Join our Discord."
 	},
 	{
-		"alias": "!premium, !dl, !download, !downloads",
+		"alias": "!premium, !dl, !download, !downloads, !launcher",
 		"category": "Server, links and fun",
 		"command": "!pu",
 		"description": "Open the downloads page."
