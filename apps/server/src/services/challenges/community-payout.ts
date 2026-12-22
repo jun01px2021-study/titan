@@ -52,7 +52,7 @@ type Id = mongoose.Types.ObjectId;
 export const COMMUNITY_PAYOUT_GRACE_MS = 10 * 60_000;
 
 /** The chest item of each tier (the level-up chests, by legacy id). */
-const CHEST_LEGACY_IDS: Record<SeasonChestTier, number> = {
+export const CHEST_LEGACY_IDS: Record<SeasonChestTier, number> = {
 	epic: CHEST_ITEM_IDS.Epic,
 	legendary: CHEST_ITEM_IDS.Legendary,
 	rare: CHEST_ITEM_IDS.Rare,

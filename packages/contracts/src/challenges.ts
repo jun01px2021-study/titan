@@ -2,7 +2,9 @@
  * Challenges API contracts (`/api/challenges/*`), shared by the server, web
  * and native. The server's challenges services return exactly these shapes.
  */
+import type { CommunityReward } from "./community-rewards";
 import type { LawMapRule, TfClassName } from "./contracts-hub";
+import type { SeasonChestTier } from "./season-rewards";
 
 export type UserChallengeStatus = "active" | "completed" | "disabled";
 export type SetBucket =
@@ -102,18 +104,47 @@ export interface CommunityWeek {
 	week: number;
 }
 
+/** A chest of the community rewards as the store item it is. */
+export type CommunityChestItem = Pick<
+	RewardView,
+	"description" | "image" | "itemId" | "name" | "quality" | "type"
+>;
+
+/** What a week really paid, from the payments themselves. */
+export interface CommunityWeekPaid {
+	/** The Legendary chest for everyone who helped was given out. */
+	everyone: boolean;
+	/**
+	 * All that was paid by place when the week ended, added up; null for a week
+	 * without it (from before the rewards by place, or not paid yet).
+	 */
+	places: CommunityReward | null;
+}
+
+/**
+ * One of the last weeks. The optional parts are missing from older servers;
+ * `paid` is null when nothing was paid.
+ */
+export interface RecentCommunityWeek {
+	challengeName: string;
+	completedAt: string | null;
+	goal: number;
+	id: string;
+	paid?: CommunityWeekPaid | null;
+	participants?: number;
+	percent: number;
+	progress: number;
+	status: string;
+	/** The best few, first place first; only players with a profile. */
+	topContributors?: { points: number; user: UserView }[];
+	week: number;
+}
+
 export interface CommunityOverview {
+	/** The chests of the rewards by tier; one the store lacks is left out. */
+	chests?: Partial<Record<SeasonChestTier, CommunityChestItem>>;
 	current: CommunityWeek | null;
-	recent: {
-		challengeName: string;
-		completedAt: string | null;
-		goal: number;
-		id: string;
-		percent: number;
-		progress: number;
-		status: string;
-		week: number;
-	}[];
+	recent: RecentCommunityWeek[];
 	/**
 	 * The signed-in viewer's part of the current week; null when signed out
 	 * or no week runs. Optional: older servers do not send it.

@@ -141,29 +141,6 @@ export async function communityWeekByNumber(weekNumber: number) {
 	return week ? toView(week) : null;
 }
 
-/** Most recent weeks (newest first) for the history strip. */
-export async function recentCommunityWeeks(limit = 8) {
-	const weeks = await CommunityChallengeWeekModel.find({})
-		.sort({ week: -1 })
-		.limit(limit)
-		.lean();
-	const names = await CommunityChallengeModel.find(
-		{ _id: { $in: weeks.map((w) => w.challengeId) } },
-		{ name: 1 }
-	).lean();
-	const byId = new Map(names.map((n) => [String(n._id), n.name]));
-	return weeks.map((w) => ({
-		challengeName: byId.get(String(w.challengeId)) ?? "Community Challenge",
-		completedAt: w.completedAt ? w.completedAt.toISOString() : null,
-		goal: w.goal,
-		id: String(w._id),
-		percent: percent(w.progress, w.goal),
-		progress: w.progress,
-		status: w.status,
-		week: w.week,
-	}));
-}
-
 /* ------------------------------- jobs ------------------------------------- */
 
 export type RefreshResult =

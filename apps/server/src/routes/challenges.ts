@@ -10,7 +10,7 @@
 // GET    /leaderboards/challenge/:id        per-challenge progress of every player
 // GET    /leaderboards/set/:id              per-set progress of every player (load_challenge_leaderboards.php)
 // GET    /law-modules                       Titan LAW modules (law_modules.php)
-// GET    /community                         current week + recent weeks + your part
+// GET    /community                         current week + recent weeks + reward chests + your part
 // GET    /community/weeks/:week             one week (for feed posts)
 // /factory/**                              staff: Challenge Factory (./challenges/factory.ts)
 //
@@ -41,8 +41,11 @@ import {
 	communityPartOf,
 	communityWeekByNumber,
 	currentCommunityWeek,
-	recentCommunityWeeks,
 } from "../services/challenges/community";
+import {
+	communityChests,
+	recentCommunityWeeks,
+} from "../services/challenges/community-history";
 import { buildHub } from "../services/challenges/hub";
 import {
 	challengeLeaderboard,
@@ -150,7 +153,8 @@ export const challengesRoutes = new Hono<AppEnv>()
 		});
 	})
 	.get("/community", async (c) => {
-		const [current, recent] = await Promise.all([
+		const [chests, current, recent] = await Promise.all([
+			communityChests(),
 			currentCommunityWeek(),
 			recentCommunityWeeks(),
 		]);
@@ -158,7 +162,7 @@ export const challengesRoutes = new Hono<AppEnv>()
 		const steamId = c.get("profile")?.steamId;
 		const you =
 			current && steamId ? await communityPartOf(current.id, steamId) : null;
-		return c.json({ current, recent, you });
+		return c.json({ chests, current, recent, you });
 	})
 	.get(
 		"/community/weeks/:week",
