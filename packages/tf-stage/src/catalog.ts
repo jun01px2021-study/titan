@@ -81,12 +81,16 @@ function setGroups(entry: CatalogEntry): Record<string, number> {
 /** The stage items of one entry. `held` marks its own model as the weapon
  * in the merc's hands; a second model (a sheath, a quiver) is worn, once:
  * a wearable whose extra_wearable is its own model (the Razorback) is one
- * model on the body. */
+ * model on the body. An item with no 3D model yet puts on nothing, and hides
+ * nothing of the body either. */
 export function toItems(
 	entry: CatalogEntry,
 	paint?: number,
 	held = false
 ): StageItem[] {
+	if (entry.nm) {
+		return [];
+	}
 	const bodygroups = setGroups(entry);
 	const out: StageItem[] = [];
 	if (entry.m) {
@@ -115,6 +119,9 @@ const PACKED_GROUPS: readonly string[] = ["rightarm"];
  * off when it rides the gun's bones (StageItem.packed: a Botkiller's head
  * goes away with the gun). */
 export function packedItems(entry: CatalogEntry, paint?: number): StageItem[] {
+	if (entry.nm) {
+		return [];
+	}
 	const out: StageItem[] = [];
 	if (entry.x && entry.x !== entry.m) {
 		out.push({

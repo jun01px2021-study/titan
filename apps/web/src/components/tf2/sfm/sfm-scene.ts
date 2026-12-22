@@ -13,11 +13,10 @@ import {
 	type SceneGaze,
 	type SceneInput,
 	type TfClass,
-	UNUSUAL_BY_TF_ID,
 	type UnusualEffectId,
 } from "@hype/tf-stage";
 
-import { type Kit, kitPicks, type WeaponSlot } from "../loadout-kit";
+import { crownedKit, type Kit, kitPicks, type WeaponSlot } from "../loadout-kit";
 import { LEAD, type Mark } from "./sfm-mark";
 import type { Stand } from "./sfm-sets";
 import { type ReelShot, shotKey } from "./sfm-shots";
@@ -53,33 +52,26 @@ export function clipLength(clip: ClipInfo): string {
 	return clip.loop ? "Loop" : `${Math.max(1, Math.round(clip.length))} s`;
 }
 
-/** TF2's particle id of an effect the stage draws. */
-function tfEffectId(effect: UnusualEffectId | ""): number | undefined {
-	const found = Object.entries(UNUSUAL_BY_TF_ID).find(
-		([, id]) => id === effect
-	);
-	return found ? Number(found[0]) : undefined;
-}
-
-/** A kit as the scene stores it: each pick with its catalog slot. The
- * unusual effect goes on the first cosmetic, as TF2 keeps it on the hat. */
+/** A kit as the scene stores it: each pick with its catalog slot, and a
+ * cosmetic with its unusual effect. An older link's effect goes on the first
+ * cosmetic, as TF2 keeps it on the hat. */
 function sceneLoadout(
 	catalog: ClassCatalog,
 	kit: Kit,
 	effect: UnusualEffectId | ""
 ): LoadoutItem[] {
 	const items: LoadoutItem[] = [];
-	let unusual = tfEffectId(effect);
-	for (const pick of kitPicks(kit)) {
+	for (const pick of kitPicks(crownedKit(kit, effect))) {
 		const slot = catalogItem(catalog, pick.defindex)?.s;
 		const item = loadoutItemSchema.safeParse({
-			...pick,
+			defindex: pick.defindex,
+			paint: pick.paint,
 			slot,
-			...(slot === "cosmetic" && unusual ? { unusual } : {}),
+			style: pick.style,
+			unusual: slot === "cosmetic" ? pick.unusual : undefined,
 		});
 		if (item.success) {
 			items.push(item.data);
-			unusual = item.data.unusual ? undefined : unusual;
 		}
 	}
 	return items;

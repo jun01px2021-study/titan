@@ -35,6 +35,25 @@ describe("findLoadoutItemProblems", () => {
 		).toEqual([1, 5, 6, 6]);
 	});
 
+	test("one taunt beside the three cosmetics", () => {
+		const items: Loadout["Payload"]["items"] = [
+			...STOCK_SCOUT_PAYLOAD.items,
+			{ defindex: 1, slot: "cosmetic" },
+			{ defindex: 2, slot: "cosmetic" },
+			{ defindex: 3, slot: "cosmetic", unusual: 13 },
+			{ defindex: 1118, slot: "taunt", unusual: 3001 },
+		];
+		expect(
+			loadoutContract.createInput.safeParse({
+				name: "Full",
+				payload: { ...STOCK_SCOUT_PAYLOAD, items },
+			}).success
+		).toBe(true);
+		expect(
+			findLoadoutItemProblems([...items, { defindex: 1119, slot: "taunt" }])
+		).toEqual([{ index: 7, message: "The taunt slot is taken" }]);
+	});
+
 	test("Australium and Festive only on weapons", () => {
 		expect(
 			findLoadoutItemProblems([
@@ -64,6 +83,18 @@ describe("loadout contract", () => {
 				payload: STOCK_SCOUT_PAYLOAD,
 			}).success
 		).toBe(false);
+	});
+
+	test("a weapon keeps its skin, wear and effect", () => {
+		const payload: Loadout["Payload"] = {
+			...STOCK_SCOUT_PAYLOAD,
+			items: [
+				{ defindex: 13, skin: 3, slot: "primary", unusual: 701, wear: 2 },
+			],
+		};
+		expect(
+			loadoutContract.createInput.parse({ name: "Owl", payload }).payload
+		).toEqual(payload);
 	});
 
 	test("an update must change something", () => {

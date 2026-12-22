@@ -4,13 +4,14 @@
 // query string in place (no new history entry, no reload), so the address
 // is always the share link of what is on screen.
 
-import type { ClassCatalog, ItemPick, TeamId, TfClass } from "@hype/tf-stage";
+import type { ClassCatalog, TeamId, TfClass } from "@hype/tf-stage";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import {
 	isWeaponSlot,
 	type Kit,
+	type KitItem,
 	type SlotId,
 	starterKit,
 	type WeaponSlot,
@@ -19,6 +20,7 @@ import {
 	DEFAULT_CLASS,
 	type LoadoutLink,
 	MAX_LOADOUT_NAME,
+	placeEffect,
 	readLoadout,
 	writeLoadout,
 } from "./loadout-link";
@@ -48,7 +50,7 @@ export interface Tf2LoadoutState {
 	setSlot: (
 		catalog: ClassCatalog,
 		slot: SlotId,
-		pick: ItemPick | undefined
+		pick: KitItem | undefined
 	) => void;
 	/** Shows the merc in RED or BLU: his skin, and his team paints' side. */
 	setTeam: (team: TeamId) => void;
@@ -74,7 +76,7 @@ export function useTf2Loadout(): Tf2LoadoutState {
 	}, []);
 
 	const setSlot = useCallback(
-		(catalog: ClassCatalog, slot: SlotId, pick: ItemPick | undefined) => {
+		(catalog: ClassCatalog, slot: SlotId, pick: KitItem | undefined) => {
 			setLoadout((now) => {
 				const kit: Kit = { ...(now.kit ?? starterKit(catalog, now.cls)) };
 				if (pick) {
@@ -89,7 +91,7 @@ export function useTf2Loadout(): Tf2LoadoutState {
 					delete kit[slot];
 				}
 				const held = isWeaponSlot(slot) && pick ? slot : now.held;
-				return { ...now, held, kit };
+				return { ...now, held, ...placeEffect(kit, now.effect) };
 			});
 		},
 		[]

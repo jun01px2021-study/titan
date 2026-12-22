@@ -1,0 +1,10 @@
+{
+  "items": {
+    "167": {
+      "classes": ["scout", "soldier"],
+      "name": "Taunt: The High Five!",
+      "picture": null
+    }
+  },
+  "v": 1
+}

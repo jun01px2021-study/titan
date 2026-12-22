@@ -52,6 +52,32 @@ const demoman: ClassCatalog = {
 };
 
 describe("outfitFor", () => {
+	test("an item with no 3D model yet puts on nothing and hides nothing", () => {
+		const newer: ClassCatalog = {
+			...demoman,
+			items: {
+				...demoman.items,
+				"40000": {
+					b: { hat: 1 },
+					m: "player/items/demo/new_hat",
+					n: "New hat",
+					nm: 1,
+					s: "cosmetic",
+				},
+				"40001": {
+					m: "weapons/c_models/c_new",
+					n: "New bottle",
+					nm: 1,
+					s: "melee",
+					x: "weapons/c_models/c_new_sheath",
+				},
+			},
+		};
+		const picks = [{ defindex: 40_000 }, { defindex: 40_001 }];
+		expect(outfitFor(newer, picks)).toEqual(outfitFor(demoman, []));
+		expect(outfitFor(newer, picks, "melee").held).toBe("melee");
+	});
+
 	test("stands in the pose of the held weapon's anim slot", () => {
 		// TF2 holds the Grenade Launcher in stand_SECONDARY and the
 		// Stickybomb Launcher in stand_PRIMARY.

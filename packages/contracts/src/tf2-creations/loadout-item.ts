@@ -1,14 +1,15 @@
 // One item of a saved TF2 loadout and the rules a list of them follows
-// without the item catalog: one item per weapon slot, at most three
+// without the item catalog: one item per weapon slot, one taunt, at most three
 // cosmetics, each item once, Australium and Festive only on weapons. The
 // builder checks these before sending; the server adds the catalog checks
-// (the item exists for the class, in its slot, with real styles and effects).
+// (the item exists for the class, in its slot, with a skin, wear and effect it can have).
 
 import { z } from "zod";
 
 import { skinSchema, wearSchema } from "../tf2-items/skin";
 
-/** Item slots as the item catalog names them. A class wears up to three cosmetics. */
+/** Item slots as the item catalog names them, and the taunt (taunts.json). A
+ * class wears up to three cosmetics. */
 export const LOADOUT_SLOTS = [
 	"primary",
 	"secondary",
@@ -17,6 +18,7 @@ export const LOADOUT_SLOTS = [
 	"pda2",
 	"building",
 	"cosmetic",
+	"taunt",
 ] as const;
 export const loadoutSlotSchema = z.enum(LOADOUT_SLOTS);
 export type LoadoutSlot = z.infer<typeof loadoutSlotSchema>;

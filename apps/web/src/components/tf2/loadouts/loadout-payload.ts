@@ -1,5 +1,5 @@
 // A builder loadout as the saves routes store it, and back. The builder
-// keeps a loadout as its link (class, six slots, the weapon in hand); the
+// keeps a loadout as its link (class, seven slots, the weapon in hand); the
 // account keeps the contract's payload (class, items by slot, the weapon in
 // hand). No React here.
 
@@ -8,17 +8,14 @@ import {
 	findLoadoutItemProblems,
 	type LoadoutItem,
 } from "@hype/contracts/tf2-creations/loadout-item";
-import {
-	type ClassCatalog,
-	type ItemPick,
-	type MercSpec,
-	UNUSUAL_BY_TF_ID,
-	type UnusualEffectId,
-} from "@hype/tf-stage";
+import type { ClassCatalog, MercSpec } from "@hype/tf-stage";
 
 import {
-	isWeaponSlot,
+	COSMETIC_SLOTS,
+	crownedKit,
+	isCosmeticSlot,
 	type Kit,
+	type KitItem,
 	mercSpec,
 	SLOT_IDS,
 	type SlotId,
@@ -32,49 +29,44 @@ import {
 
 export type LoadoutPayload = Loadout["Payload"];
 
-const COSMETIC_SLOTS: readonly SlotId[] = SLOT_IDS.filter(
-	(slot) => !isWeaponSlot(slot)
-);
-
-/** TF2's particle id of each unusual effect the stage draws. */
-const TF_ID_BY_EFFECT = new Map<UnusualEffectId, number>(
-	Object.entries(UNUSUAL_BY_TF_ID).map(
-		([id, effect]): [UnusualEffectId, number] => [effect, Number(id)]
-	)
-);
-
-function payloadItem(
-	slot: SlotId,
-	pick: ItemPick,
-	unusual: number | undefined
-): LoadoutItem {
+/** What an item keeps of its look, without the fields it has none of. */
+function kept({
+	paint,
+	skin,
+	style,
+	unusual,
+	wear,
+}: KitItem | LoadoutItem): Omit<KitItem, "defindex"> {
 	return {
-		defindex: pick.defindex,
-		slot: isWeaponSlot(slot) ? slot : "cosmetic",
-		...(pick.paint === undefined ? {} : { paint: pick.paint }),
-		...(pick.style === undefined ? {} : { style: pick.style }),
+		...(paint === undefined ? {} : { paint }),
+		...(skin === undefined ? {} : { skin }),
+		...(style === undefined ? {} : { style }),
 		...(unusual === undefined ? {} : { unusual }),
+		...(wear === undefined ? {} : { wear }),
 	};
+}
+
+function savedSlot(slot: SlotId): LoadoutItem["slot"] {
+	return isCosmeticSlot(slot) ? "cosmetic" : slot;
 }
 
 /**
  * What the account keeps of a builder loadout. A class that still wears what
- * it walked in with is saved in exactly that. The merc's one unusual effect
+ * it walked in with is saved in exactly that. The one effect of an older link
  * rides on its first cosmetic, as it does in TF2.
  */
 export function loadoutPayload(
 	loadout: LoadoutLink,
 	catalog: ClassCatalog
 ): LoadoutPayload {
-	const kit = loadout.kit ?? starterKit(catalog, loadout.cls);
-	const effect = loadout.effect
-		? TF_ID_BY_EFFECT.get(loadout.effect)
-		: undefined;
-	const crowned = COSMETIC_SLOTS.find((slot) => kit[slot]);
-	const items = SLOT_IDS.flatMap((slot) => {
+	const kit = crownedKit(
+		loadout.kit ?? starterKit(catalog, loadout.cls),
+		loadout.effect
+	);
+	const items = SLOT_IDS.flatMap((slot): LoadoutItem[] => {
 		const pick = kit[slot];
 		return pick
-			? [payloadItem(slot, pick, slot === crowned ? effect : undefined)]
+			? [{ defindex: pick.defindex, slot: savedSlot(slot), ...kept(pick) }]
 			: [];
 	});
 	return {
@@ -101,26 +93,18 @@ export function payloadLoadout(
 ): LoadoutLink {
 	const kit: Kit = {};
 	const free = [...COSMETIC_SLOTS];
-	let effect: UnusualEffectId | "" = "";
 	for (const item of payload.items) {
-		const slot = isWeaponSlot(item.slot)
-			? item.slot
-			: item.slot === "cosmetic" && free.shift();
-		if (!slot) {
-			continue;
-		}
-		kit[slot] = {
-			defindex: item.defindex,
-			...(item.paint === undefined ? {} : { paint: item.paint }),
-			...(item.style === undefined ? {} : { style: item.style }),
-		};
-		if (item.unusual !== undefined && !effect) {
-			effect = UNUSUAL_BY_TF_ID[item.unusual] ?? "";
+		const slot =
+			item.slot === "cosmetic"
+				? free.shift()
+				: SLOT_IDS.find((id) => id === item.slot);
+		if (slot) {
+			kit[slot] = { defindex: item.defindex, ...kept(item) };
 		}
 	}
 	return {
 		cls: payload.class,
-		effect,
+		effect: "",
 		held: payload.held,
 		kit,
 		name: name.slice(0, MAX_LOADOUT_NAME),

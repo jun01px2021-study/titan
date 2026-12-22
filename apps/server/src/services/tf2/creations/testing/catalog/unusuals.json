@@ -1,0 +1,11 @@
+{
+  "hat": {
+    "9": "Green Energy",
+    "13": "Burning Flames",
+    "14": "Scorching Flames",
+    "17": "Sunbeams"
+  },
+  "taunt": { "3001": "Showstopper" },
+  "v": 1,
+  "weapon": { "701": "Hot" }
+}

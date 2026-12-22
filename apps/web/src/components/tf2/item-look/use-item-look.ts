@@ -14,6 +14,9 @@ import {
 	SKINS_FILE,
 	type SkinsFile,
 	skinsFileSchema,
+	TAUNTS_FILE,
+	type TauntsFile,
+	tauntsFileSchema,
 	UNUSUALS_FILE,
 	type UnusualsFile,
 	unusualsFileSchema,
@@ -61,6 +64,15 @@ export function useUnusualsFile(enabled = true) {
 		enabled,
 		queryFn: () => readFile(UNUSUALS_FILE, unusualsFileSchema),
 		queryKey: dataFileKey(UNUSUALS_FILE),
+	});
+}
+
+export function useTauntsFile(enabled = true) {
+	return useQuery<TauntsFile | null>({
+		...KEEP,
+		enabled,
+		queryFn: () => readFile(TAUNTS_FILE, tauntsFileSchema),
+		queryKey: dataFileKey(TAUNTS_FILE),
 	});
 }
 

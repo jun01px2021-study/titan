@@ -22,10 +22,12 @@ import {
 import { classTitle } from "../classes";
 import { Tf2ItemTile } from "../item-tile";
 import { BACKDROP } from "../merc-poster";
-import { useCatalog } from "../use-catalog";
+import { useKitCatalog } from "../use-catalog";
 import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
 
+/** Three weapons and three cosmetics. */
+const WORN_SLOTS = 6;
 /** Cards a little below the fold are shot before they scroll in. */
 const SEEN_MARGIN = "240px";
 
@@ -65,7 +67,11 @@ function useStill(
 	seen: boolean,
 	sample: boolean
 ): { catalog: ClassCatalog | null; still: Still } {
-	const { catalog, state } = useCatalog(payload.class, !sample);
+	const { catalog, state } = useKitCatalog(
+		payload.class,
+		!sample,
+		payload.items.some((item) => item.slot === "taunt")
+	);
 	const [shot, setShot] = useState<{ key: string; url: string | null } | null>(
 		null
 	);
@@ -99,8 +105,8 @@ function useStill(
 	};
 }
 
-/** The worn items as small tiles, six to a row; a skeleton of the row
- * until the icons are read. */
+/** The items as small tiles, six to a row, or seven when he has a taunt too;
+ * a skeleton of the row until the icons are read. */
 function LoadoutItems({
 	catalog,
 	className,
@@ -120,7 +126,13 @@ function LoadoutItems({
 	return (
 		<div className={className}>
 			<LoadingPart label="Loading the items" loading={catalog === null}>
-				<span className={cn("grid grid-cols-6 gap-1", gridClassName)}>
+				<span
+					className={cn(
+						"grid gap-1",
+						payload.items.length > WORN_SLOTS ? "grid-cols-7" : "grid-cols-6",
+						gridClassName
+					)}
+				>
 					{payload.items.map((item) => {
 						const icon = catalog ? catalogItem(catalog, item.defindex)?.i : "";
 						if (icon === undefined) {

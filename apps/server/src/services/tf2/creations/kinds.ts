@@ -6,17 +6,21 @@
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
 import { missionContract } from "@hype/contracts/tf2-creations/mission";
 
-import { type ClassItems, createClassItems } from "../catalog/class-items";
+import { createClassItems } from "../catalog/class-items";
 import { tf2JsonSource } from "../catalog/source";
 import type { CreationKindConfig } from "./kind";
-import { checkLoadoutAgainstCatalog } from "./loadout-check";
+import {
+	checkLoadoutAgainstCatalog,
+	type LoadoutItemData,
+} from "./loadout-check";
+import { createLookData } from "./look-data";
 import { type CreationService, createCreationService } from "./service";
 
 export function loadoutKind(
-	catalog: ClassItems
+	data: LoadoutItemData
 ): CreationKindConfig<typeof loadoutContract> {
 	return {
-		check: (payload) => checkLoadoutAgainstCatalog(catalog, payload),
+		check: (payload) => checkLoadoutAgainstCatalog(data, payload),
 		contract: loadoutContract,
 		filterPaths: { class: "payload.class" },
 	};
@@ -32,9 +36,15 @@ let missions: CreationService | undefined;
 
 /** The running server's loadout service, over its one TF2 file source. */
 export function loadoutService(): CreationService {
-	loadouts ??= createCreationService(
-		loadoutKind(createClassItems(tf2JsonSource()))
-	);
+	if (!loadouts) {
+		const source = tf2JsonSource();
+		loadouts = createCreationService(
+			loadoutKind({
+				catalog: createClassItems(source),
+				looks: createLookData(source),
+			})
+		);
+	}
 	return loadouts;
 }
 

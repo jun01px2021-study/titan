@@ -154,8 +154,9 @@ export async function createActor(input: ActorInput): Promise<Actor> {
 	shadow.mesh.position.y = 0.002;
 	group.add(shadow.mesh);
 
+	// The first effect drawn here; his items may have others that aren't.
 	const effectId = unusualId(
-		merc.loadout.find((item) => item.unusual)?.unusual
+		merc.loadout.find((item) => unusualId(item.unusual))?.unusual
 	);
 	const halo: UnusualHalo | null =
 		effectId && built.head
