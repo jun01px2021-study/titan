@@ -87,7 +87,9 @@ export const meResponse = z.object({
 			enforceAt: z.string().nullable(),
 			role: z
 				.string()
-				.describe('The real role: user.role is "user" while staff tools are closed'),
+				.describe(
+					'The real role: user.role is "user" while staff tools are closed'
+				),
 			state: z.enum(STAFF_GATE_STATES),
 		})
 		.optional()

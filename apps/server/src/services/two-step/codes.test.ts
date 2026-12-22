@@ -41,9 +41,9 @@ describe("authenticator codes", () => {
 		const now = 1_234_567_890_000;
 		const step = totpStep(now);
 		for (const drift of [-1, 0, 1]) {
-			expect(matchTotp(RFC_SECRET, totpCode(RFC_SECRET, step + drift), now)).toBe(
-				step + drift
-			);
+			expect(
+				matchTotp(RFC_SECRET, totpCode(RFC_SECRET, step + drift), now)
+			).toBe(step + drift);
 		}
 		for (const drift of [-2, 2]) {
 			expect(

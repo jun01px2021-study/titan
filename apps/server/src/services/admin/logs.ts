@@ -29,6 +29,9 @@ export interface StaffActor {
 	steamId?: string | null;
 }
 
+/** Who a log line names: `id` is null for a change made on the server itself. */
+export type LogActor = Omit<StaffActor, "id"> & { id: Id | null };
+
 /**
  * Per-request record of the staff actions written by `logStaffAction`. The
  * staff audit trail middleware (`lib/staff-audit.ts`) opens a scope around
@@ -47,7 +50,7 @@ export const staffAuditScope = new AsyncLocalStorage<StaffAuditScope>();
  * Other packages may import this to log their staff tools.
  */
 export async function logStaffAction(
-	actor: StaffActor,
+	actor: LogActor,
 	action: string,
 	{
 		hostname = "Website",
@@ -58,7 +61,7 @@ export async function logStaffAction(
 	const [doc] = await ServerLogModel.create(
 		[
 			{
-				actorId: actor.id,
+				actorId: actor.id ?? undefined,
 				hostname,
 				message: `"${actor.name} <${steamId}><>" ${action}`,
 				name: actor.name,

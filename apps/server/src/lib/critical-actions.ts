@@ -77,17 +77,22 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PATCH /api/servers/admin/map-requests/:id",
 	"PATCH /api/servers/admin/news/:id",
 	"PATCH /api/social/blog/:id",
+	"PATCH /api/social/patches/:number",
 	"PATCH /api/social/staff/blog/:id/state",
+	"PATCH /api/social/staff/patches/:number/state",
 	"PATCH /api/support/admin/help/categories/:id",
 	"PATCH /api/support/help/articles/:number",
+	"POST /api/admin/seasonal-events",
 	"POST /api/events/:id/approve",
 	"POST /api/events/:id/restore",
 	"POST /api/events/calendar",
 	"POST /api/servers/admin/news",
 	"POST /api/servers/admin/news/:id/end",
 	"POST /api/social/blog",
+	"POST /api/social/patches",
 	"POST /api/support/admin/help/categories",
 	"POST /api/support/help/articles/:number/moderate",
+	"PUT /api/admin/seasonal-events/:id",
 	"DELETE /api/servers/admin/news/:id",
 	// Support tickets and bug reports.
 	"PATCH /api/support/admin/bug-reports/:number",
@@ -109,6 +114,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/workshop/collections/:id/takedown",
 	"POST /api/workshop/filters",
 	"POST /api/workshop/submissions/:id/accept",
+	"POST /api/workshop/submissions/:id/publish/retry",
 	"POST /api/workshop/votes/:id/accept",
 	"PUT /api/gallery/submissions/admin/bans/:userId",
 	"PUT /api/workshop/collections/:id/featured",
@@ -134,6 +140,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	],
 	"deleting content": [
 		"DELETE /api/admin/applications/:id",
+		"DELETE /api/admin/seasonal-events/:id",
 		"DELETE /api/admin/sponsorships/:id",
 		"DELETE /api/factions/admin/:id",
 		"DELETE /api/forum/categories/:id",
@@ -191,9 +198,7 @@ export function actionClassOf(
 ): ActionClass {
 	const key = `${method} ${pattern ?? ""}`;
 	if (SAFE.has(method)) {
-		return CRITICAL_READS.has(
-			method === "HEAD" ? `GET ${pattern ?? ""}` : key
-		)
+		return CRITICAL_READS.has(method === "HEAD" ? `GET ${pattern ?? ""}` : key)
 			? "critical"
 			: "routine";
 	}

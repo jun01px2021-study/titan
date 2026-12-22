@@ -63,8 +63,7 @@ describe("critical staff actions", () => {
 
 	test("every staff mutation is decided", () => {
 		const undecided = staffMutations.filter(
-			(route) =>
-				!(ALWAYS_ASK.has(route) || ROUTINE.has(route) || inArea(route))
+			(route) => !(ALWAYS_ASK.has(route) || ROUTINE.has(route) || inArea(route))
 		);
 		expect(undecided).toEqual([]);
 	});

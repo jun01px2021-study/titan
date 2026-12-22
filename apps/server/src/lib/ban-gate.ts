@@ -120,7 +120,9 @@ export async function banLockoutOf(
 export const requestBanLockout = async (
 	c: Context<AppEnv>
 ): Promise<MeBan | null> =>
-	c.get("staffGate") ? null : await banLockoutOf(c.get("user") as LockUser | null);
+	c.get("staffGate")
+		? null
+		: await banLockoutOf(c.get("user") as LockUser | null);
 
 /** 403 BANNED for a locked account outside `BAN_OPEN_PATHS` (file header). */
 export const banGate = createMiddleware<AppEnv>(async (c, next) => {

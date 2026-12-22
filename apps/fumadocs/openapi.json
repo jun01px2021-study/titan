@@ -10984,6 +10984,130 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/admin/staff/{id}/two-step/reset": {
+			"post": {
+				"operationId": "post_api_admin_staff_id_two_step_reset",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ok": {"type":"boolean","const":true},
+										"sessions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["ok","sessions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`CANNOT_MODIFY_SELF`",
+						"x-error-codes": ["CANNOT_MODIFY_SELF"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`OWNER_RESET_ON_SERVER`",
+						"x-error-codes": ["OWNER_RESET_ON_SERVER"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Reset a staff member's two-step sign-in after a lost device",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"reason":{"type":"string","minLength":3,"maxLength":500}},
+								"required": ["reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
 		"/api/admin/staff/servers": {
 			"get": {
 				"operationId": "get_api_admin_staff_servers",
@@ -32976,6 +33100,20 @@
 											"description": "Zone picked in settings (\"Asia/Singapore\"); null when unset",
 											"type": ["string","null"]
 										},
+										"twoStep": {
+											"description": "Two-step sign-in; staff accounts only",
+											"type": "object",
+											"properties": {
+												"enforceAt": {"type":["string","null"]},
+												"role": {
+													"type": "string",
+													"description": "The real role: user.role is \"user\" while staff tools are closed"
+												},
+												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+											},
+											"required": ["enforceAt","role","state"],
+											"additionalProperties": false
+										},
 										"unreadNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"unviewedNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"user": {
@@ -33448,6 +33586,12 @@
 												"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Mission Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
+												"panelMode": {
+													"type": "number",
+													"enum": [0,1],
+													"description": "Side Panel. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+												},
+												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 												"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
 												"supplyFaucets": {"type":"boolean","description":"Supply Faucets. Used by: game."},
 												"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
@@ -33656,6 +33800,8 @@
 												"challengeNotifications",
 												"missionProgress",
 												"jobProgress",
+												"panelMode",
+												"panelInterval",
 												"spectators",
 												"supplyFaucets",
 												"reanimators",
@@ -33864,6 +34010,12 @@
 												"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Mission Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
+												"panelMode": {
+													"type": "number",
+													"enum": [0,1],
+													"description": "Side Panel. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+												},
+												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 												"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
 												"supplyFaucets": {"type":"boolean","description":"Supply Faucets. Used by: game."},
 												"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
@@ -34072,6 +34224,8 @@
 												"challengeNotifications",
 												"missionProgress",
 												"jobProgress",
+												"panelMode",
+												"panelInterval",
 												"spectators",
 												"supplyFaucets",
 												"reanimators",
@@ -34264,6 +34418,12 @@
 									"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
 									"missionProgress": {"type":"boolean","description":"Mission Progress. Used by: game."},
 									"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
+									"panelMode": {
+										"type": "number",
+										"enum": [0,1],
+										"description": "Side Panel. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+									},
+									"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 									"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
 									"supplyFaucets": {"type":"boolean","description":"Supply Faucets. Used by: game."},
 									"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
@@ -35981,6 +36141,8 @@
 									"missions": {"type":"boolean"},
 									"mute": {"type":"boolean"},
 									"mvmAutoUpgrade": {"type":"boolean"},
+									"panelInterval": {"type":"integer","minimum":5,"maximum":30},
+									"panelMode": {"type":"integer","minimum":0,"maximum":1},
 									"pyroVision": {"type":"boolean"},
 									"questNotifications": {"type":"boolean"},
 									"radioVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10},
@@ -36428,6 +36590,1244 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/core/two-step": {
+			"get": {
+				"operationId": "get_api_core_two_step",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"app": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"enabledAt":{"type":"string"}},
+													"required": ["enabledAt"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"confirmedUntil": {
+											"description": "Critical actions stay quiet until then on this session",
+											"type": ["string","null"]
+										},
+										"enforceAt": {
+											"description": "When staff need a second step; null while not switched on",
+											"type": ["string","null"]
+										},
+										"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+										"passkeys": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"lastUsedAt": {"type":["string","null"]},
+													"name": {"type":"string"}
+												},
+												"required": ["createdAt","id","lastUsedAt","name"],
+												"additionalProperties": false
+											}
+										},
+										"recovery": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"madeAt": {"type":"string"},
+														"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["left","madeAt","total"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"role": {"type":"string"},
+										"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+									},
+									"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Two-step sign-in of the signed-in staff account",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/app": {
+			"delete": {
+				"operationId": "delete_api_core_two_step_app",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recoveryCodes": {
+											"anyOf": [{"type":"array","items":{"type":"string"}},{"type":"null"}],
+											"description": "New one-time codes, shown once; null when none were made"
+										},
+										"status": {
+											"type": "object",
+											"properties": {
+												"app": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"enabledAt":{"type":"string"}},
+															"required": ["enabledAt"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"confirmedUntil": {
+													"description": "Critical actions stay quiet until then on this session",
+													"type": ["string","null"]
+												},
+												"enforceAt": {
+													"description": "When staff need a second step; null while not switched on",
+													"type": ["string","null"]
+												},
+												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"passkeys": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"id": {"type":"string"},
+															"lastUsedAt": {"type":["string","null"]},
+															"name": {"type":"string"}
+														},
+														"required": ["createdAt","id","lastUsedAt","name"],
+														"additionalProperties": false
+													}
+												},
+												"recovery": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"madeAt": {"type":"string"},
+																"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["left","madeAt","total"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"role": {"type":"string"},
+												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+											},
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["recoveryCodes","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_REQUIRED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Remove the authenticator app",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/app/start": {
+			"post": {
+				"operationId": "post_api_core_two_step_app_start",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"key": {"type":"string"},
+										"qr": {
+											"type": "object",
+											"properties": {
+												"rows": {"type":"array","items":{"type":"string"}},
+												"size": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["rows","size"],
+											"additionalProperties": false
+										},
+										"uri": {"type":"string"}
+									},
+									"required": ["key","qr","uri"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_REQUIRED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Start setting up an authenticator app",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/app/verify": {
+			"post": {
+				"operationId": "post_api_core_two_step_app_verify",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recoveryCodes": {
+											"anyOf": [{"type":"array","items":{"type":"string"}},{"type":"null"}],
+											"description": "New one-time codes, shown once; null when none were made"
+										},
+										"status": {
+											"type": "object",
+											"properties": {
+												"app": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"enabledAt":{"type":"string"}},
+															"required": ["enabledAt"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"confirmedUntil": {
+													"description": "Critical actions stay quiet until then on this session",
+													"type": ["string","null"]
+												},
+												"enforceAt": {
+													"description": "When staff need a second step; null while not switched on",
+													"type": ["string","null"]
+												},
+												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"passkeys": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"id": {"type":"string"},
+															"lastUsedAt": {"type":["string","null"]},
+															"name": {"type":"string"}
+														},
+														"required": ["createdAt","id","lastUsedAt","name"],
+														"additionalProperties": false
+													}
+												},
+												"recovery": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"madeAt": {"type":"string"},
+																"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["left","madeAt","total"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"role": {"type":"string"},
+												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+											},
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["recoveryCodes","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`WRONG_CODE`",
+						"x-error-codes": ["WRONG_CODE"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_REQUIRED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Switch the authenticator app on with its first code",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"code":{"type":"string","minLength":1,"maxLength":32}},
+								"required": ["code"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/confirm": {
+			"post": {
+				"operationId": "post_api_core_two_step_confirm",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"confirmedUntil": {"type":"string"},
+										"recoveryLeft": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["confirmedUntil","recoveryLeft"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`WRONG_CODE`",
+						"x-error-codes": ["WRONG_CODE"]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_LOCKED`",
+						"x-error-codes": ["TWO_STEP_LOCKED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Confirm it's you with the second step",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"action": {"anyOf":[{"type":"string","maxLength":300},{"type":"null"}]},
+											"code": {"type":"string","minLength":1,"maxLength":32},
+											"kind": {"type":"string","const":"app"}
+										},
+										"required": ["code","kind"]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {"anyOf":[{"type":"string","maxLength":300},{"type":"null"}]},
+											"code": {"type":"string","minLength":1,"maxLength":32},
+											"kind": {"type":"string","const":"recovery"}
+										},
+										"required": ["code","kind"]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {"anyOf":[{"type":"string","maxLength":300},{"type":"null"}]},
+											"kind": {"type":"string","const":"passkey"},
+											"response": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string","minLength":1,"maxLength":1500},
+													"response": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{}},
+													"type": {"type":"string","const":"public-key"}
+												},
+												"required": ["id","response","type"],
+												"additionalProperties": {}
+											}
+										},
+										"required": ["kind","response"]
+									}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/confirm/options": {
+			"post": {
+				"operationId": "post_api_core_two_step_confirm_options",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"propertyNames": {"type":"string"},
+									"additionalProperties": {},
+									"description": "WebAuthn options in JSON form, for navigator.credentials"
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NO_PASSKEY`",
+						"x-error-codes": ["NO_PASSKEY"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Start a check with a passkey",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/passkeys": {
+			"post": {
+				"operationId": "post_api_core_two_step_passkeys",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recoveryCodes": {
+											"anyOf": [{"type":"array","items":{"type":"string"}},{"type":"null"}],
+											"description": "New one-time codes, shown once; null when none were made"
+										},
+										"status": {
+											"type": "object",
+											"properties": {
+												"app": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"enabledAt":{"type":"string"}},
+															"required": ["enabledAt"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"confirmedUntil": {
+													"description": "Critical actions stay quiet until then on this session",
+													"type": ["string","null"]
+												},
+												"enforceAt": {
+													"description": "When staff need a second step; null while not switched on",
+													"type": ["string","null"]
+												},
+												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"passkeys": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"id": {"type":"string"},
+															"lastUsedAt": {"type":["string","null"]},
+															"name": {"type":"string"}
+														},
+														"required": ["createdAt","id","lastUsedAt","name"],
+														"additionalProperties": false
+													}
+												},
+												"recovery": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"madeAt": {"type":"string"},
+																"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["left","madeAt","total"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"role": {"type":"string"},
+												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+											},
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["recoveryCodes","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`WRONG_CODE`",
+						"x-error-codes": ["WRONG_CODE"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_REQUIRED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Add the passkey the browser made",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {"default":"Passkey","type":"string","maxLength":40},
+									"response": {
+										"type": "object",
+										"properties": {
+											"id": {"type":"string","minLength":1,"maxLength":1500},
+											"response": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{}},
+											"type": {"type":"string","const":"public-key"}
+										},
+										"required": ["id","response","type"],
+										"additionalProperties": {}
+									}
+								},
+								"required": ["response"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/passkeys/{id}": {
+			"delete": {
+				"operationId": "delete_api_core_two_step_passkeys_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recoveryCodes": {
+											"anyOf": [{"type":"array","items":{"type":"string"}},{"type":"null"}],
+											"description": "New one-time codes, shown once; null when none were made"
+										},
+										"status": {
+											"type": "object",
+											"properties": {
+												"app": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"enabledAt":{"type":"string"}},
+															"required": ["enabledAt"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"confirmedUntil": {
+													"description": "Critical actions stay quiet until then on this session",
+													"type": ["string","null"]
+												},
+												"enforceAt": {
+													"description": "When staff need a second step; null while not switched on",
+													"type": ["string","null"]
+												},
+												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"passkeys": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"id": {"type":"string"},
+															"lastUsedAt": {"type":["string","null"]},
+															"name": {"type":"string"}
+														},
+														"required": ["createdAt","id","lastUsedAt","name"],
+														"additionalProperties": false
+													}
+												},
+												"recovery": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"madeAt": {"type":"string"},
+																"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["left","madeAt","total"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"role": {"type":"string"},
+												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+											},
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["recoveryCodes","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_REQUIRED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Remove a passkey",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/passkeys/options": {
+			"post": {
+				"operationId": "post_api_core_two_step_passkeys_options",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"propertyNames": {"type":"string"},
+									"additionalProperties": {},
+									"description": "WebAuthn options in JSON form, for navigator.credentials"
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_REQUIRED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Start adding a passkey",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/recovery-codes": {
+			"post": {
+				"operationId": "post_api_core_two_step_recovery_codes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recoveryCodes": {
+											"anyOf": [{"type":"array","items":{"type":"string"}},{"type":"null"}],
+											"description": "New one-time codes, shown once; null when none were made"
+										},
+										"status": {
+											"type": "object",
+											"properties": {
+												"app": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"enabledAt":{"type":"string"}},
+															"required": ["enabledAt"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"confirmedUntil": {
+													"description": "Critical actions stay quiet until then on this session",
+													"type": ["string","null"]
+												},
+												"enforceAt": {
+													"description": "When staff need a second step; null while not switched on",
+													"type": ["string","null"]
+												},
+												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"passkeys": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"id": {"type":"string"},
+															"lastUsedAt": {"type":["string","null"]},
+															"name": {"type":"string"}
+														},
+														"required": ["createdAt","id","lastUsedAt","name"],
+														"additionalProperties": false
+													}
+												},
+												"recovery": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"madeAt": {"type":"string"},
+																"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["left","madeAt","total"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"role": {"type":"string"},
+												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+											},
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["recoveryCodes","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TWO_STEP_REQUIRED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Make new recovery codes",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/core/viewer": {
 			"get": {
 				"operationId": "get_api_core_viewer",
@@ -36567,6 +37967,20 @@
 												"timezone": {
 													"description": "Zone picked in settings (\"Asia/Singapore\"); null when unset",
 													"type": ["string","null"]
+												},
+												"twoStep": {
+													"description": "Two-step sign-in; staff accounts only",
+													"type": "object",
+													"properties": {
+														"enforceAt": {"type":["string","null"]},
+														"role": {
+															"type": "string",
+															"description": "The real role: user.role is \"user\" while staff tools are closed"
+														},
+														"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+													},
+													"required": ["enforceAt","role","state"],
+													"additionalProperties": false
 												},
 												"unreadNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"unviewedNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},

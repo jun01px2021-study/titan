@@ -1,6 +1,7 @@
 // Two-step sign-in of staff accounts (#484), at /api/core/two-step. Open to a
 // staff session while the admin gate is closed, because this is where it
-// opens. No idempotent() here: it would store keys and recovery codes.
+// opens. The answers hold keys and recovery codes, so they are never stored
+// for idempotent replay: a repeated request gets 409 instead of the codes.
 //
 // What each change asks for:
 // - the first method: a Steam sign-in from the last 10 minutes;
@@ -19,6 +20,7 @@ import {
 	rateLimit,
 	validate,
 } from "../../lib/http";
+import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { requireStaffAccount } from "../../lib/staff-gate";
@@ -77,6 +79,8 @@ const checks = rateLimit({
 	windowMs: 10 * 60_000,
 });
 
+const once = idempotent({ maxStoredBytes: 0 });
+
 export const twoStepRoutes = new Hono<AppEnv>()
 	/** GET /api/core/two-step → what the staff account has set up. */
 	.get(
@@ -100,6 +104,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		changes,
+		once,
 		async (c) => {
 			await allowChange(c);
 			c.header("Cache-Control", "no-store");
@@ -117,6 +122,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		changes,
+		once,
 		validate("json", z.object({ code: typedCode })),
 		async (c) => {
 			const before = await allowChange(c);
@@ -135,6 +141,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		changes,
+		once,
 		async (c) => {
 			const { userId } = whoOf(c);
 			const row = await loadTwoStep(userId);
@@ -156,6 +163,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		changes,
+		once,
 		async (c) => {
 			await allowChange(c);
 			const options = await passkeyRegistration(whoOf(c), accountName(c));
@@ -172,6 +180,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		changes,
+		once,
 		validate(
 			"json",
 			z.object({
@@ -196,6 +205,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		changes,
+		once,
 		validate("param", z.object({ id: objectId })),
 		async (c) => {
 			const { userId } = whoOf(c);
@@ -223,6 +233,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		changes,
+		once,
 		async (c) => {
 			const row = await allowChange(c);
 			if (!hasMethod(row)) {
@@ -253,6 +264,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		checks,
+		once,
 		async (c) => {
 			const options = await passkeyPrompt(whoOf(c));
 			return c.json({ ...options } as Record<string, unknown>);
@@ -272,6 +284,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		}),
 		requireStaffAccount,
 		checks,
+		once,
 		validate("json", confirmBody),
 		async (c) => {
 			const body = c.req.valid("json");

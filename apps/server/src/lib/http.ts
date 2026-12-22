@@ -30,7 +30,11 @@ import {
 import { csrfOriginsFor, requestOrigin } from "./csrf-origins";
 import { forbidden, HttpError, unauthorized } from "./errors";
 import { tagRoute } from "./route-meta";
-import { isGameServerRoute, scopeAllows, skipsWebSession } from "./session-reads";
+import {
+	isGameServerRoute,
+	scopeAllows,
+	skipsWebSession,
+} from "./session-reads";
 import { markStaffAudited, staffAuditTrail } from "./staff-audit";
 import { closedGateError, confirmCritical } from "./staff-gate";
 

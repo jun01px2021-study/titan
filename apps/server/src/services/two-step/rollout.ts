@@ -21,7 +21,7 @@ const STAFF_ROLE = /mod|admin|root/;
 const STEAM_ID = /^\d{17}$/;
 
 /** Who the staff log names for a change made on the server. */
-const SERVER = { id: "", name: "Server script" } as const;
+const SERVER = { id: null, name: "Server script" } as const;
 
 export interface StaffAccount {
 	hasTwoStep: boolean;

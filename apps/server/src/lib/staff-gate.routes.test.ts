@@ -13,7 +13,10 @@ import {
 import type { ConfirmDetails } from "@hype/contracts/two-step";
 
 import { clearTestDatabase, resetTestDatabase } from "../testing/db";
-import { mintSessionCookie, sessionUserFactory } from "../testing/session-users";
+import {
+	mintSessionCookie,
+	sessionUserFactory,
+} from "../testing/session-users";
 import { loadTestApp } from "../testing/test-app";
 import { createTestClient } from "../testing/test-client";
 

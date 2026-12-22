@@ -119,7 +119,9 @@ async function ownGate(
 }
 
 /** Before a change: a check when a method exists, else a fresh Steam sign-in. */
-export async function allowChange(c: AppContext): Promise<StoredTwoStep | null> {
+export async function allowChange(
+	c: AppContext
+): Promise<StoredTwoStep | null> {
 	const row = await loadTwoStep(whoOf(c).userId);
 	if (!hasMethod(row)) {
 		await requireFreshSignIn(c, () => Promise.resolve());
@@ -168,7 +170,10 @@ export async function added(
 }
 
 /** Removing the last method always asks; the rest needs a recent check. */
-export async function allowRemoval(c: AppContext, removes: boolean): Promise<void> {
+export async function allowRemoval(
+	c: AppContext,
+	removes: boolean
+): Promise<void> {
 	const row = await loadTwoStep(whoOf(c).userId);
 	if (!removes) {
 		return;
@@ -181,7 +186,10 @@ export async function allowRemoval(c: AppContext, removes: boolean): Promise<voi
 	}
 }
 
-export async function removed(c: AppContext, what: string): Promise<TwoStepChanged> {
+export async function removed(
+	c: AppContext,
+	what: string
+): Promise<TwoStepChanged> {
 	const last = await clearIfNoMethod(whoOf(c).userId);
 	await tell(
 		c,

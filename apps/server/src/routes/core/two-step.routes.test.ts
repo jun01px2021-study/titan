@@ -14,6 +14,7 @@ import { createTestClient, errorCode } from "../../testing/test-client";
 
 const { app, authEnv } = await loadTestApp();
 const {
+	IdempotencyRecordModel,
 	mongoose,
 	NotificationModel,
 	ServerLogModel,
@@ -231,6 +232,28 @@ describe("codes", () => {
 			await errorCode(await confirm(mod, "recovery", recoveryCodes[1] ?? ""))
 		).toBe("WRONG_CODE");
 		expect((await confirm(mod, "recovery", next?.[0] ?? "")).status).toBe(200);
+	});
+
+	test("a repeated request never gets the codes again", async () => {
+		const mod = await makeUser("mod");
+		await setUpApp(call, mod);
+		const key = crypto.randomUUID();
+		const make = () =>
+			call("POST", `${API}/recovery-codes`, { key, user: mod });
+		const first = await make();
+		expect(first.status).toBe(200);
+		const { recoveryCodes } = (await first.json()) as TwoStepChanged;
+		const again = await make();
+		expect(again.status).toBe(409);
+		expect(await errorCode(again)).toBe("IDEMPOTENT_REPLAY_UNAVAILABLE");
+		const stored = JSON.stringify(
+			await IdempotencyRecordModel.find({ key }).lean()
+		);
+		expect(recoveryCodes?.some((code) => stored.includes(code))).toBe(false);
+		// The first set still works: nothing ran twice.
+		expect(
+			(await confirm(mod, "recovery", recoveryCodes?.[0] ?? "")).status
+		).toBe(200);
 	});
 
 	test("five wrong codes pause the codes, a passkey still works", async () => {
