@@ -3,52 +3,60 @@
 // Staff actions on exchange orders (deliver, fail, refund) with a server
 // preview of what each one touches, shared by the queue and the per-player view.
 import { Button } from "@hype/ui/components/button";
+import { Checkbox } from "@hype/ui/components/checkbox";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckIcon, Undo2Icon, XIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
+import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 import { formatRefined, SCRAP_PER_REFINED } from "./format";
 import type { OrderStatus, OrderType } from "./types";
 import { toastError } from "./use-api-error";
 
-export interface QueueRow {
-	amount: number;
-	count: number;
-	date: string;
-	status: OrderStatus;
-	type: OrderType;
-	user: {
-		avatar: string;
-		gems: number;
-		id: string;
-		name: string;
-		steamId: string;
-		tradeUrl: string;
-	};
-}
-
-export type Action = "deliver" | "fail" | "refund";
+type Action = "deliver" | "fail" | "refund";
 
 export const amountLabel = (type: OrderType, amount: number) =>
 	type === "Withdraw Gems"
 		? `${formatRefined(amount / SCRAP_PER_REFINED)} Ref (${formatNumber(amount)} scrap)`
 		: `${formatNumber(amount)} ${type === "Buy Keys" ? "keys" : "ref"}`;
 
-export interface OrderTarget {
+interface OrderTarget {
 	orderId?: string;
 	type?: OrderType;
 	userId?: string;
 }
 
+/** A withdrawal the trade bot may have made an offer for. */
+interface SteamCheck {
+	id: string;
+	offerIds: string[];
+	reason: string | null;
+}
+
+interface OrdersPreview {
+	count: number;
+	refundGems: number;
+	steamCheck: SteamCheck[];
+	types: string[];
+}
+
 export function useOrderAction(onDone: () => void) {
 	return useMutation({
-		mutationFn: ({ action, target }: { action: Action; target: OrderTarget }) =>
+		mutationFn: ({
+			action,
+			checkedOnSteam,
+			target,
+		}: {
+			action: Action;
+			checkedOnSteam: boolean;
+			target: OrderTarget;
+		}) =>
 			api.post<{ refundedGems: number; updated: number }>(
 				`/api/commerce/admin/orders/${action}`,
-				target
+				checkedOnSteam ? { ...target, checkedOnSteam } : target
 			),
 		onError: (e) => toastError(e),
 		onSuccess: (res) => {
@@ -67,38 +75,64 @@ const ACTION_VERB: Record<Action, string> = {
 };
 
 /** What the action will touch, from the server (count, types, gems refunded). */
-function ActionPreview({
-	action,
-	target,
-}: {
-	action: Action;
-	target: OrderTarget;
-}) {
-	const { data, error } = useQuery({
-		queryFn: () =>
-			api.get<{ count: number; refundGems: number; types: string[] }>(
-				"/api/commerce/admin/orders/preview",
-				{ action, ...target }
-			),
-		queryKey: ["commerce", "admin", "orders", "preview", action, target],
-		staleTime: 0,
-	});
-	if (error) {
-		return <>Could not load the affected orders.</>;
-	}
+function previewText(
+	action: Action,
+	data: OrdersPreview | undefined,
+	failed: boolean
+): string {
 	if (!data) {
-		return <>Counting the affected orders…</>;
+		return failed
+			? "Could not load the affected orders."
+			: "Counting the affected orders…";
 	}
+	const refund =
+		action === "refund"
+			? ` ${formatNumber(data.refundGems)} gems are refunded.`
+			: "";
+	const sent =
+		action === "deliver"
+			? " Only confirm once the items were actually sent."
+			: "";
+	return `${data.count} order(s) (${data.types.join(", ") || "none"}) will change.${refund}${sent}`;
+}
+
+/** The bot may have sent something already: staff look on Steam first. */
+function SteamCheckField({
+	checked,
+	checks,
+	onChange,
+}: {
+	checked: boolean;
+	checks: SteamCheck[];
+	onChange: (checked: boolean) => void;
+}) {
+	const id = useId();
 	return (
-		<>
-			{data.count} order(s) ({data.types.join(", ") || "none"}) will change.
-			{action === "refund"
-				? ` ${formatNumber(data.refundGems)} gems are refunded.`
-				: ""}
-			{action === "deliver"
-				? " Only confirm once the items were actually sent."
-				: ""}
-		</>
+		<div className="space-y-2 rounded-lg border p-3 text-sm">
+			<p>
+				The trade bot may have made an offer for{" "}
+				{checks.length === 1 ? "this withdrawal" : "these withdrawals"}. Look at
+				the bot's sent offers on Steam: none may be open or accepted.
+			</p>
+			<ul className="max-h-32 space-y-1 overflow-y-auto text-muted-foreground text-xs">
+				{checks.map((c) => (
+					<li key={c.id}>
+						{c.offerIds.length > 0
+							? `Offer ${c.offerIds.join(", ")}`
+							: "Offer number unknown"}
+						{c.reason ? ` (${c.reason})` : ""}
+					</li>
+				))}
+			</ul>
+			<label className="flex items-center gap-2" htmlFor={id}>
+				<Checkbox
+					checked={checked}
+					id={id}
+					onCheckedChange={(next) => onChange(next === true)}
+				/>
+				I checked on Steam
+			</label>
+		</div>
 	);
 }
 
@@ -113,20 +147,43 @@ function OrderActionButton({
 	action: Action;
 	disabled: boolean;
 	icon: ReactNode;
-	onConfirm: () => void;
+	onConfirm: (checkedOnSteam: boolean) => void;
 	target: OrderTarget;
 	title: string;
 }) {
 	const [open, setOpen] = useState(false);
+	const [checked, setChecked] = useState(false);
+	const { data, error } = useQuery({
+		enabled: open,
+		queryFn: () =>
+			api.get<OrdersPreview>("/api/commerce/admin/orders/preview", {
+				action,
+				...target,
+			}),
+		queryKey: [...ADMIN_ORDERS_KEY, "preview", action, target],
+		staleTime: 0,
+	});
+	const checks = data?.steamCheck ?? [];
 	return (
 		<ConfirmDialog
-			confirmLabel={ACTION_VERB[action]}
-			description={
-				open ? <ActionPreview action={action} target={target} /> : null
+			body={
+				checks.length > 0 ? (
+					<SteamCheckField
+						checked={checked}
+						checks={checks}
+						onChange={setChecked}
+					/>
+				) : null
 			}
+			confirmDisabled={checks.length > 0 && !checked}
+			confirmLabel={ACTION_VERB[action]}
+			description={previewText(action, data, Boolean(error))}
 			destructive={action !== "deliver"}
-			onConfirm={onConfirm}
-			onOpenChange={setOpen}
+			onConfirm={() => onConfirm(checks.length > 0 && checked)}
+			onOpenChange={(next) => {
+				setOpen(next);
+				setChecked(false);
+			}}
 			open={open}
 			title={`${ACTION_VERB[action]}?`}
 			trigger={
@@ -151,7 +208,7 @@ export function ActionButtons({
 	target,
 	type,
 }: {
-	onAction: (a: Action) => void;
+	onAction: (action: Action, checkedOnSteam: boolean) => void;
 	pending: boolean;
 	status: OrderStatus;
 	target: OrderTarget;
@@ -164,7 +221,7 @@ export function ActionButtons({
 				action="deliver"
 				disabled={pending}
 				icon={<CheckIcon />}
-				onConfirm={() => onAction("deliver")}
+				onConfirm={(checked) => onAction("deliver", checked)}
 				target={target}
 				title="Mark delivered"
 			/>
@@ -172,7 +229,7 @@ export function ActionButtons({
 				action="fail"
 				disabled={pending || status !== "pending"}
 				icon={<XIcon />}
-				onConfirm={() => onAction("fail")}
+				onConfirm={(checked) => onAction("fail", checked)}
 				target={target}
 				title="Mark failed (no refund)"
 			/>
@@ -180,7 +237,7 @@ export function ActionButtons({
 				action="refund"
 				disabled={pending}
 				icon={<Undo2Icon />}
-				onConfirm={() => onAction("refund")}
+				onConfirm={(checked) => onAction("refund", checked)}
 				target={target}
 				title={
 					refundsGems

@@ -17,6 +17,8 @@ import { HoldButton } from "./micro/hold-button";
 export interface ConfirmDialogText {
 	/** A picture of what will change, between the text and the buttons. */
 	body?: ReactNode;
+	/** Something in `body` has to be filled in or ticked first. */
+	confirmDisabled?: boolean;
 	confirmLabel?: string;
 	description?: ReactNode;
 	destructive?: boolean;
@@ -31,6 +33,7 @@ export interface ConfirmDialogText {
  */
 export function ConfirmDialogView({
 	body,
+	confirmDisabled = false,
 	confirmLabel = "Confirm",
 	description,
 	destructive = false,
@@ -65,6 +68,7 @@ export function ConfirmDialogView({
 					<AlertDialogCancel>Cancel</AlertDialogCancel>
 					{hold ? (
 						<HoldButton
+							disabled={confirmDisabled}
 							onConfirm={confirm}
 							variant={destructive ? "destructive" : "default"}
 						>
@@ -72,6 +76,7 @@ export function ConfirmDialogView({
 						</HoldButton>
 					) : (
 						<AlertDialogAction
+							disabled={confirmDisabled}
 							onClick={confirm}
 							variant={destructive ? "destructive" : "default"}
 						>

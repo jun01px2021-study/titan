@@ -16,24 +16,24 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, ShieldIcon, Undo2Icon, XIcon } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ShieldIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { avatarAt, smallAvatar } from "@/lib/avatar";
-import { formatNumber } from "@/lib/format";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { toast } from "@/lib/toast";
 import { formatUtcDate, formatUtcDateTime } from "@/lib/utc";
+import {
+	ActionButtons,
+	amountLabel,
+	useOrderAction,
+} from "./admin-order-actions";
 import { SAMPLE_ORDER_QUEUE, SAMPLE_USER_ORDERS } from "./commerce-sample";
-import { formatRefined, SCRAP_PER_REFINED } from "./format";
 import { OrderStatusBadge } from "./item-visuals";
 import {
 	NoMatch,
@@ -43,172 +43,9 @@ import {
 	userChoices,
 } from "./order-filter-bar";
 import { filterOrders } from "./order-filters";
-import type { ExchangeOrder, OrderStatus, OrderType, QueueRow } from "./types";
-import { toastError } from "./use-api-error";
+import type { ExchangeOrder, QueueRow } from "./types";
 
 export type { QueueRow } from "./types";
-
-type Action = "deliver" | "fail" | "refund";
-
-const amountLabel = (type: OrderType, amount: number) =>
-	type === "Withdraw Gems"
-		? `${formatRefined(amount / SCRAP_PER_REFINED)} Ref (${formatNumber(amount)} scrap)`
-		: `${formatNumber(amount)} ${type === "Buy Keys" ? "keys" : "ref"}`;
-
-interface OrderTarget {
-	orderId?: string;
-	type?: OrderType;
-	userId?: string;
-}
-
-function useOrderAction(onDone: () => void) {
-	return useMutation({
-		mutationFn: ({ action, target }: { action: Action; target: OrderTarget }) =>
-			api.post<{ refundedGems: number; updated: number }>(
-				`/api/commerce/admin/orders/${action}`,
-				target
-			),
-		onError: (e) => toastError(e),
-		onSuccess: (res) => {
-			toast.success(
-				`${res.updated} order(s) updated${res.refundedGems ? `, ${formatNumber(res.refundedGems)} gems refunded` : ""}`
-			);
-			onDone();
-		},
-	});
-}
-
-const ACTION_VERB: Record<Action, string> = {
-	deliver: "Mark delivered",
-	fail: "Mark failed",
-	refund: "Refund",
-};
-
-/** What the action will touch, from the server (count, types, gems refunded). */
-function ActionPreview({
-	action,
-	target,
-}: {
-	action: Action;
-	target: OrderTarget;
-}) {
-	const { data, error } = useQuery({
-		queryFn: () =>
-			api.get<{ count: number; refundGems: number; types: string[] }>(
-				"/api/commerce/admin/orders/preview",
-				{ action, ...target }
-			),
-		queryKey: [...ADMIN_ORDERS_KEY, "preview", action, target],
-		staleTime: 0,
-	});
-	if (error) {
-		return <>Could not load the affected orders.</>;
-	}
-	if (!data) {
-		return <>Counting the affected orders…</>;
-	}
-	return (
-		<>
-			{data.count} order(s) ({data.types.join(", ") || "none"}) will change.
-			{action === "refund"
-				? ` ${formatNumber(data.refundGems)} gems are refunded.`
-				: ""}
-			{action === "deliver"
-				? " Only confirm once the items were actually sent."
-				: ""}
-		</>
-	);
-}
-
-function OrderActionButton({
-	action,
-	disabled,
-	icon,
-	onConfirm,
-	target,
-	title,
-}: {
-	action: Action;
-	disabled: boolean;
-	icon: ReactNode;
-	onConfirm: () => void;
-	target: OrderTarget;
-	title: string;
-}) {
-	const [open, setOpen] = useState(false);
-	return (
-		<ConfirmDialog
-			confirmLabel={ACTION_VERB[action]}
-			description={
-				open ? <ActionPreview action={action} target={target} /> : null
-			}
-			destructive={action !== "deliver"}
-			onConfirm={onConfirm}
-			onOpenChange={setOpen}
-			open={open}
-			title={`${ACTION_VERB[action]}?`}
-			trigger={
-				<Button
-					aria-label={title}
-					disabled={disabled}
-					size="icon-sm"
-					title={title}
-					variant={action === "refund" ? "destructive" : "outline"}
-				/>
-			}
-		>
-			{icon}
-		</ConfirmDialog>
-	);
-}
-
-function ActionButtons({
-	onAction,
-	pending,
-	status,
-	target,
-	type,
-}: {
-	onAction: (a: Action) => void;
-	pending: boolean;
-	status: OrderStatus;
-	target: OrderTarget;
-	type: OrderType;
-}) {
-	const refundsGems = type === "Withdraw Gems";
-	return (
-		<div className="flex gap-1">
-			<OrderActionButton
-				action="deliver"
-				disabled={pending}
-				icon={<CheckIcon />}
-				onConfirm={() => onAction("deliver")}
-				target={target}
-				title="Mark delivered"
-			/>
-			<OrderActionButton
-				action="fail"
-				disabled={pending || status !== "pending"}
-				icon={<XIcon />}
-				onConfirm={() => onAction("fail")}
-				target={target}
-				title="Mark failed (no refund)"
-			/>
-			<OrderActionButton
-				action="refund"
-				disabled={pending}
-				icon={<Undo2Icon />}
-				onConfirm={() => onAction("refund")}
-				target={target}
-				title={
-					refundsGems
-						? "Failed + refund gems"
-						: "Mark refunded (no gems to return)"
-				}
-			/>
-		</div>
-	);
-}
 
 /** orders.php / external/admin/orders.php: pending + failed queue, updated live (polls every 20 s without the live stream). */
 export function AdminOrdersQueue() {
@@ -275,9 +112,10 @@ export function AdminOrdersQueue() {
 											<TableCell>
 												<div className="flex gap-1">
 													<ActionButtons
-														onAction={(a) =>
+														onAction={(a, checkedOnSteam) =>
 															action.mutate({
 																action: a,
+																checkedOnSteam,
 																target: { type: r.type, userId: r.user.id },
 															})
 														}
@@ -460,9 +298,10 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 												) ? (
 													<div className="flex justify-end">
 														<ActionButtons
-															onAction={(a) =>
+															onAction={(a, checkedOnSteam) =>
 																action.mutate({
 																	action: a,
+																	checkedOnSteam,
 																	target: { orderId: o.id },
 																})
 															}
