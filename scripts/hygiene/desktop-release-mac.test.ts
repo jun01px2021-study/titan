@@ -8,8 +8,11 @@ import {
 	type BuildJob,
 	hasMacBuild,
 	MAC_JOB,
+	MAC_UPDATE_JOB,
 	updateMatrix,
+	updatesPassed,
 	WINDOWS_JOB,
+	WINDOWS_UPDATE_JOB,
 } from "../release/mac-gate";
 import {
 	CLI_TIMEOUT_MS,
@@ -80,6 +83,47 @@ test("without a Windows build there is no release", async () => {
 	const waiting = { ...NEVER_STARTED, name: WINDOWS_JOB };
 	await expect(gate([waiting, job(MAC_JOB)], [NO_MACHINE])).rejects.toThrow(
 		"Windows build"
+	);
+});
+
+const UPDATE_OK = job(WINDOWS_UPDATE_JOB);
+const updates = (jobs: BuildJob[], mac = true, notes = [NO_MACHINE]) =>
+	updatesPassed(jobs, mac, () => Promise.resolve(notes));
+
+test("the update tests are named after the matrix", () => {
+	const names = updateMatrix(true).include.map(
+		(leg) => `update (${leg.platform}, ${leg["updater-key"]})`
+	);
+	expect(names).toEqual([WINDOWS_UPDATE_JOB, MAC_UPDATE_JOB]);
+});
+
+test("signing goes on when every update test passed", async () => {
+	expect(await updates([UPDATE_OK, job(MAC_UPDATE_JOB)])).toBe(true);
+	expect(await updates([UPDATE_OK], false)).toBe(true);
+});
+
+test("a Mac update test that never got a machine doesn't stop signing", async () => {
+	const waiting = { ...NEVER_STARTED, name: MAC_UPDATE_JOB };
+	expect(await updates([UPDATE_OK, waiting])).toBe(false);
+	await expect(updates([UPDATE_OK, waiting], true, [])).rejects.toThrow(
+		"the Mac update test ended cancelled"
+	);
+});
+
+test.each([WINDOWS_UPDATE_JOB, MAC_UPDATE_JOB])(
+	"%s out of time stops signing",
+	async (name) => {
+		const jobs = [UPDATE_OK, job(MAC_UPDATE_JOB)].map((one) =>
+			one.name === name ? { ...one, conclusion: "cancelled" } : one
+		);
+		await expect(updates(jobs)).rejects.toThrow("ended cancelled");
+	}
+);
+
+test("a Windows update test that never started stops signing", async () => {
+	const waiting = { ...NEVER_STARTED, name: WINDOWS_UPDATE_JOB };
+	await expect(updates([waiting, job(MAC_UPDATE_JOB)])).rejects.toThrow(
+		"the Windows update test ended cancelled"
 	);
 });
 

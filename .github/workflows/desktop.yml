@@ -283,7 +283,9 @@ jobs:
   # cancelled, not failed: macOS arm64 runners are often short ("not acquired
   # by Runner of type hosted ... capacity constraints"), which held 0.2.23 for
   # hours, so a cancelled update leg doesn't block signing (always() is needed
-  # for that, as the default success() check skips on a cancelled need).
+  # for that, as the default success() check skips on a cancelled need). A test
+  # that ran out of time is cancelled too: the "Update tests passed" step tells
+  # them apart before anything is signed.
   sign:
     needs: [gate, update]
     if: ${{ always() && startsWith(github.ref, 'refs/tags/desktop-v') && needs.gate.result == 'success' && (needs.update.result == 'success' || needs.update.result == 'cancelled') }}
@@ -292,6 +294,8 @@ jobs:
     environment: release
     permissions:
       contents: read
+      actions: read
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -342,6 +346,11 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: Update tests passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAC: ${{ needs.gate.outputs.mac }}
+        run: bun scripts/release/mac-gate.ts --updates
       # The only code that runs next to the key: the exact tauri-cli of the
       # lockfile, no install scripts.
       - name: Install the pinned signer

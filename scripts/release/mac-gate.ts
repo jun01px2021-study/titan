@@ -12,6 +12,10 @@
  *
  * Writes `mac` (true or false) and `matrix` (the update job's) to
  * GITHUB_OUTPUT. Needs GH_TOKEN with `actions: read` and `checks: read`.
+ *
+ * `--updates` is the sign job's check of the update tests, by the same rule:
+ * a test that ran out of time also ends cancelled, so the job's result alone
+ * cannot tell it from a Mac test that never got a machine.
  */
 import { appendFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -26,6 +30,8 @@ export interface BuildJob {
 
 export const WINDOWS_JOB = "build (windows-x86_64)";
 export const MAC_JOB = "build (darwin-aarch64)";
+export const WINDOWS_UPDATE_JOB = "update (windows-latest, windows-x86_64)";
+export const MAC_UPDATE_JOB = "update (macos-latest, darwin-aarch64)";
 
 const NO_MACHINE = "The job was not acquired by Runner";
 const NOTE_TRIES = 4;
@@ -47,19 +53,14 @@ function jobNamed(jobs: readonly BuildJob[], name: string): BuildJob {
 const neverStarted = (job: BuildJob) =>
 	job.conclusion === "cancelled" && !job.runner_id && !job.steps?.length;
 
-/**
- * True: the release has a Mac build. False: the Mac job never got a machine.
- * Anything else throws. `notesOf` reads GitHub's notes on a job.
- */
-export async function hasMacBuild(
-	jobs: readonly BuildJob[],
-	notesOf: (job: BuildJob) => Promise<readonly string[]>
+type NotesOf = (job: BuildJob) => Promise<readonly string[]>;
+
+/** True: passed. False: the Mac job never got a machine. Else throws. */
+async function macPassed(
+	mac: BuildJob,
+	notesOf: NotesOf,
+	what: string
 ): Promise<boolean> {
-	const windows = jobNamed(jobs, WINDOWS_JOB);
-	if (windows.conclusion !== "success") {
-		throw new Error(`the Windows build ended ${windows.conclusion}`);
-	}
-	const mac = jobNamed(jobs, MAC_JOB);
 	if (mac.conclusion === "success") {
 		return true;
 	}
@@ -69,7 +70,45 @@ export async function hasMacBuild(
 			return false;
 		}
 	}
-	throw new Error(`the Mac build ended ${mac.conclusion}`);
+	throw new Error(`the Mac ${what} ended ${mac.conclusion}`);
+}
+
+/**
+ * True: the release has a Mac build. False: the Mac job never got a machine.
+ * Anything else throws. `notesOf` reads GitHub's notes on a job.
+ */
+export async function hasMacBuild(
+	jobs: readonly BuildJob[],
+	notesOf: NotesOf
+): Promise<boolean> {
+	const windows = jobNamed(jobs, WINDOWS_JOB);
+	if (windows.conclusion !== "success") {
+		throw new Error(`the Windows build ended ${windows.conclusion}`);
+	}
+	return await macPassed(jobNamed(jobs, MAC_JOB), notesOf, "build");
+}
+
+/**
+ * Throws unless the Windows update test passed, and with a Mac build the Mac
+ * one passed or never got a machine. True: every test passed.
+ */
+export async function updatesPassed(
+	jobs: readonly BuildJob[],
+	mac: boolean,
+	notesOf: NotesOf
+): Promise<boolean> {
+	const windows = jobNamed(jobs, WINDOWS_UPDATE_JOB);
+	if (windows.conclusion !== "success") {
+		throw new Error(`the Windows update test ended ${windows.conclusion}`);
+	}
+	if (!mac) {
+		return true;
+	}
+	return await macPassed(
+		jobNamed(jobs, MAC_UPDATE_JOB),
+		notesOf,
+		"update test"
+	);
 }
 
 /** The update job's matrix: the systems that have a build. */
@@ -102,10 +141,22 @@ async function readNotes(job: BuildJob): Promise<string[]> {
 	}
 }
 
-if (import.meta.main) {
-	const { jobs } = await github<{ jobs: BuildJob[] }>(
-		`actions/runs/${process.env.GITHUB_RUN_ID}/jobs?per_page=100`
-	);
+const runJobs = async () =>
+	(
+		await github<{ jobs: BuildJob[] }>(
+			`actions/runs/${process.env.GITHUB_RUN_ID}/jobs?per_page=100`
+		)
+	).jobs;
+
+if (import.meta.main && process.argv.includes("--updates")) {
+	const mac = process.env.MAC === "true";
+	if (!(await updatesPassed(await runJobs(), mac, readNotes))) {
+		console.log(
+			"::warning::GitHub had no free Mac machine for the update test: the Mac build goes out without it"
+		);
+	}
+} else if (import.meta.main) {
+	const jobs = await runJobs();
 	const mac = await hasMacBuild(jobs, readNotes);
 	if (!mac) {
 		console.log(

@@ -3,6 +3,8 @@
 // A titan.tf page inside the launcher is a second webview over the window's
 // page area: it is shot too (`-site`), and places.json says where it sits.
 // SHOT_WEB=true adds the same page in Edge (`-web`), to compare them.
+// The Play page is shot again at its server rows (`-rows-site`, `-rows-web`),
+// and the log names each row's picture.
 // `launcher-shots.mjs theme light` only switches the theme and goes home
 // (launcher-desktop-shots.ps1). `launcher-shots.mjs update` waits until the
 // launcher (UPDATE_FROM) has downloaded the new release by itself, presses its
@@ -23,6 +25,10 @@ const START_MS = 60_000;
 const UPDATE_MS = 240_000;
 const SETTLE_MS = 5000;
 const SITE_SETTLE_MS = 9000;
+
+/** A list further down a titan.tf page that gets its own picture. */
+const LISTS = { "site/servers": "#servers-title" };
+const LIST_SETTLE_MS = 3000;
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -75,8 +81,38 @@ async function show(theme, hash) {
 	}
 }
 
+/** Brings the page's list to the top; false when the page has none. */
+async function toList(page, name) {
+	const title = LISTS[name];
+	if (!title) {
+		return false;
+	}
+	await page.evaluate((selector) => {
+		document
+			.querySelector(selector)
+			.scrollIntoView({ behavior: "instant", block: "start" });
+	}, title);
+	await sleep(LIST_SETTLE_MS);
+	const rows = await page.evaluate((selector) => {
+		const section = document.querySelector(selector).closest("section");
+		return [...section.querySelectorAll("li")].map((row) => ({
+			pictures: [...row.querySelectorAll("img")]
+				.filter((image) => image.naturalWidth > 0)
+				.map((image) => image.currentSrc),
+			text: row.innerText.replaceAll(/\s+/gu, " ").slice(0, 90),
+		}));
+	}, title);
+	if (rows.length === 0) {
+		throw new Error(`${name} shows no rows`);
+	}
+	for (const row of rows) {
+		console.log(row.text, row.pictures.join(" ") || "no picture");
+	}
+	return true;
+}
+
 /** The same page of titan.tf in a normal browser, as big as the launcher. */
-async function shootWeb(path, theme, file, viewport) {
+async function shootWeb(name, theme, file, viewport) {
 	const edge = await chromium.launch({ channel: "msedge", headless: false });
 	const context = await edge.newContext({
 		colorScheme: theme,
@@ -88,7 +124,7 @@ async function shootWeb(path, theme, file, viewport) {
 		localStorage.setItem("theme", wanted);
 	}, theme);
 	const page = await context.newPage();
-	await page.goto(`https://titan.tf/${path}`);
+	await page.goto(`https://titan.tf/${name.slice("site/".length)}`);
 	await sleep(SITE_SETTLE_MS);
 	const shows = await page.evaluate(() =>
 		document.documentElement.classList.contains("light") ? "light" : "dark"
@@ -96,7 +132,10 @@ async function shootWeb(path, theme, file, viewport) {
 	if (shows !== theme) {
 		throw new Error(`titan.tf shows ${shows} instead of ${theme}`);
 	}
-	await page.screenshot({ path: `${OUT}/${file}.png` });
+	await page.screenshot({ path: `${OUT}/${file}-web.png` });
+	if (await toList(page, name)) {
+		await page.screenshot({ path: `${OUT}/${file}-rows-web.png` });
+	}
 	await edge.close();
 	console.log(file, viewport);
 }
@@ -186,9 +225,11 @@ for (const theme of ["dark", "light"]) {
 			places[file] = { site: size, window: shown };
 			await shoot(site, `${file}-site`, size);
 			await shoot(main, file, shown);
+			if (await toList(site, name)) {
+				await shoot(site, `${file}-rows-site`, size);
+			}
 			if (process.env.SHOT_WEB === "true") {
-				const path = name.slice("site/".length);
-				await shootWeb(path, theme, `${file}-web`, shown);
+				await shootWeb(name, theme, file, shown);
 			}
 		} else {
 			await shoot(main, file, { height: HEIGHT, width: WIDTH });
