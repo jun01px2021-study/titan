@@ -55,6 +55,8 @@ export interface InventoryRowLean {
 	quantity?: number;
 	serial?: number | null;
 	steamId?: string | null;
+	/** The effect id of an Unusual title (#1449), carried with the copy. */
+	unusual?: number | null;
 	userId: ObjectId;
 	/** A weapon kept from an MvM robot, giant or Legend (#1348), carried with the copy. */
 	weapon?: KeptWeapon | null;
@@ -83,6 +85,8 @@ export interface CopyGrant {
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
 	quantity: number;
+	/** The effect id of an Unusual title (#1449), written on every row of the grant. */
+	unusual?: number;
 	/** A kept MvM weapon as it dropped (#1348), written on every row of the grant. */
 	weapon?: KeptWeapon;
 }
@@ -124,6 +128,7 @@ export async function createCopies(
 				serial: serials.shift() as number,
 				steamId: g.owner.steamId,
 				unseen: true,
+				...(g.unusual === undefined ? {} : { unusual: g.unusual }),
 				userId: g.owner.userId,
 				...(g.weapon ? { weapon: g.weapon } : {}),
 			};

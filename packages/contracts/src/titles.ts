@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { flairLoadoutSchema } from "./flair";
 import { TITLE_ICONS, TITLE_TONES } from "./titles-catalog";
+import { unusualEffectSchema } from "./unusual-schemas";
 
 export {
 	ALL_TITLES,
@@ -42,6 +43,7 @@ export const titleRefSchema = z.object({
 	key: z.string().optional(),
 	name: z.string().optional(),
 	others: z.array(z.string()).optional(),
+	unusual: unusualEffectSchema.optional(),
 });
 
 /** A coloured run of a name tag (`NameTagRun`, ./name-tags). */

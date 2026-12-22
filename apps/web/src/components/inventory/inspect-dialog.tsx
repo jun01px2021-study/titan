@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -64,6 +65,7 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
+import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isPaintCanType } from "@/components/paint/paint-look";
 import { PaintPanel } from "@/components/paint/paint-panel";
@@ -100,7 +102,10 @@ async function runAction(
 	kind: ActionKind,
 	item: InventoryRow
 ): Promise<{ message: string; credits?: boolean }> {
-	const name = `${item.quality} ${plainText(item.name)}`;
+	const name = unusualName(
+		item.unusual,
+		`${item.quality} ${plainText(item.name)}`
+	);
 	const base = `/api/inventory/items/${item.id}`;
 	if (kind === "sell") {
 		const { payout } = await api.post<{ payout: number }>(`${base}/sell`);
@@ -179,6 +184,25 @@ export function InspectDialog({
 	);
 }
 
+/** The badges under the name: kind, limited, Unusual, favourite, gift. */
+function InspectBadges({ item }: { item: InventoryRow }) {
+	return (
+		<>
+			<Badge variant="outline">{itemKindLabel(item)}</Badge>
+			<MvmOnlyBadge item={item} />
+			{item.limited ? <Badge>Limited</Badge> : null}
+			{item.unusual ? <UnusualPill unusual={item.unusual} /> : null}
+			{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
+			{item.gift ? (
+				<Badge className="gap-1" variant="secondary">
+					<GiftGlyph className="text-brand-text" />
+					{giftLine(item.gift)}
+				</Badge>
+			) : null}
+		</>
+	);
+}
+
 /** The window's content (exported for its test). */
 export function InspectBody({
 	item,
@@ -214,19 +238,11 @@ export function InspectBody({
 		<>
 			<DialogHeader>
 				<DialogTitle style={{ color: qualityColor(item.quality) }}>
-					{item.quality} <ColouredText text={item.name} />
+					{unusualName(item.unusual, item.quality)}{" "}
+					<ColouredText text={item.name} />
 				</DialogTitle>
 				<DialogDescription className="flex flex-wrap gap-1.5">
-					<Badge variant="outline">{itemKindLabel(item)}</Badge>
-					<MvmOnlyBadge item={item} />
-					{item.limited ? <Badge>Limited</Badge> : null}
-					{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
-					{item.gift ? (
-						<Badge className="gap-1" variant="secondary">
-							<GiftGlyph className="text-brand-text" />
-							{giftLine(item.gift)}
-						</Badge>
-					) : null}
+					<InspectBadges item={item} />
 				</DialogDescription>
 			</DialogHeader>
 			{shown ? (
@@ -457,8 +473,9 @@ function ActionBar({
 					<AlertDialogHeader>
 						<AlertDialogTitle>Delete this item?</AlertDialogTitle>
 						<AlertDialogDescription>
-							{item.quality} <ColouredText text={item.name} /> will be
-							permanently removed from your inventory.
+							{unusualName(item.unusual, item.quality)}{" "}
+							<ColouredText text={item.name} /> will be permanently removed from
+							your inventory.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

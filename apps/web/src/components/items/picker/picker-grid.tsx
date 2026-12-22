@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import {
@@ -13,6 +14,7 @@ import {
 } from "react";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { UnusualMark } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import type { PickerItem } from "./model";
@@ -52,13 +54,16 @@ function PickerTile<T extends PickerItem>({
 		>
 			<span
 				className={cn(
-					"item-frame flex aspect-square items-center justify-center overflow-hidden rounded-lg sm:rounded-xl",
+					"item-frame relative flex aspect-square items-center justify-center overflow-hidden rounded-lg sm:rounded-xl",
 					blocked && "opacity-45 grayscale"
 				)}
 				{...itemFrame(item.quality)}
 			>
 				<ItemImg
-					alt={`${item.quality} ${plainText(item.name)}`}
+					alt={unusualName(
+						item.unusual,
+						`${item.quality} ${plainText(item.name)}`
+					)}
 					className="p-1.5"
 					effect={{ fn: item.function, type: item.type }}
 					image={item.image}
@@ -69,9 +74,16 @@ function PickerTile<T extends PickerItem>({
 						name: item.name,
 						quality: item.quality,
 						type: item.type ?? null,
+						unusual: item.unusual ?? null,
 					}}
 					quality={item.quality}
 				/>
+				{item.unusual ? (
+					<UnusualMark
+						className="absolute bottom-1 left-1"
+						unusual={item.unusual}
+					/>
+				) : null}
 			</span>
 			<span
 				className={cn(

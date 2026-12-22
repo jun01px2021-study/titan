@@ -94,6 +94,21 @@ describe("equippedTitleOf", () => {
 		expect(await equippedTitleOf(player.id)).toBeNull();
 	});
 
+	test("of two copies the Unusual one is worn, with its effect (#1449)", async () => {
+		const { copy, owner, player } = await admin();
+		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		const unusual = await InventoryItemModel.create({
+			itemId: copy.itemId,
+			steamId: owner.steamId,
+			unusual: 13,
+			userId: owner.userId,
+		});
+		expect(await equippedTitleOf(player.id)).toMatchObject({
+			inventoryId: String(unusual._id),
+			unusual: { id: 13, name: "Burning Flames" },
+		});
+	});
+
 	test("only the active preset counts", async () => {
 		const { copy, owner, player } = await admin();
 		await equipItem(owner, String(copy._id), 1, TITLE_SLOT);

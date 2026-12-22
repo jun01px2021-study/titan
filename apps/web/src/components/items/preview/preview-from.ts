@@ -3,15 +3,17 @@
 import type { ItemDef } from "@hype/contracts/inventory";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 import type { MarketItem } from "@hype/contracts/market";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
 import type { PreviewItem } from "./preview-data";
 
-/** An item definition, or an inventory copy (with its level, count and paint). */
+/** An item definition, or an inventory copy (with its level, count, paint and effect). */
 export const fromItemDef = (
 	item: ItemDef & {
 		count?: number;
 		level?: number | null;
 		paint?: ItemPaint | null;
+		unusual?: UnusualEffectView | null;
 	}
 ): PreviewItem => ({
 	count: item.count ?? null,
@@ -27,6 +29,7 @@ export const fromItemDef = (
 	quality: item.quality,
 	type: item.type,
 	typeExplanation: item.typeExplanation ?? null,
+	unusual: item.unusual ?? null,
 });
 
 /**
@@ -38,6 +41,7 @@ export const fromMarketItem = (
 	item: Pick<MarketItem, "id" | "name" | "quality" | "image" | "type"> & {
 		description?: string | null;
 		effect?: string | null;
+		unusual?: UnusualEffectView | null;
 	}
 ): PreviewItem => ({
 	description: item.description ?? undefined,
@@ -47,6 +51,7 @@ export const fromMarketItem = (
 	name: item.name,
 	quality: item.quality,
 	type: item.type || undefined,
+	unusual: item.unusual ?? null,
 });
 
 /** Just what a place knows: name, quality, picture and maybe the definition id. */

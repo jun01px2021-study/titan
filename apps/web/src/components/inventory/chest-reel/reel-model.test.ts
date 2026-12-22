@@ -91,6 +91,8 @@ describe("the best pull of several", () => {
 		const upgraded = pull("Epic", true);
 		expect(bestPull([pull("Common"), epic, pull("Rare")])).toBe(epic);
 		expect(bestPull([epic, upgraded])).toBe(upgraded);
+		const unusual = { ...pull("Epic"), unusual: { id: 13, name: "x" } };
+		expect(bestPull([upgraded, unusual])).toBe(unusual);
 		const first = pull("Rare");
 		expect(bestPull([first, pull("Rare")])).toBe(first);
 		expect(bestPull([])).toBeUndefined();

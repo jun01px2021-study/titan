@@ -8,6 +8,11 @@ import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import {
+	type UnusualEffectView,
+	unusualLine,
+	unusualName,
+} from "@hype/contracts/unusual-effects";
 import type { ReactNode } from "react";
 
 import { itemDescriptionText } from "@/lib/item-description";
@@ -48,6 +53,8 @@ export interface PreviewItem {
 	tf2?: Tf2PreviewItem | null;
 	type?: string | null;
 	typeExplanation?: string | null;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView | null;
 }
 
 export interface Tf2PreviewItem {
@@ -118,13 +125,14 @@ export const previewNameColor = (item: PreviewItem): string =>
 /**
  * The name as the card shows it: the quality in front, as TF2 writes
  * "Strange Rocket Launcher", except for Common (TF2 leaves out Unique too).
+ * "Unusual" goes before it on a title with an effect (#1449).
  */
 export function previewTitle(item: PreviewItem): string {
 	const quality = item.tf2 ? null : normalizeQuality(item.quality);
 	if (!quality || quality === "Common" || item.name.startsWith(quality)) {
-		return item.name;
+		return unusualName(item.unusual, item.name);
 	}
-	return `${quality} ${item.name}`;
+	return unusualName(item.unusual, `${quality} ${item.name}`);
 }
 
 /** "Level 42 Death Cry", "Level 1 to 100 Name Tag", "Primary weapon". */
@@ -190,6 +198,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 		}
 	}
 	lines.push(...paintLines(item, type));
+	lines.push(...unusualLines(item));
 	if (type.includes("Name Tag") && HEX6.test(fn) && !item.paint) {
 		lines.push({
 			swatch: hex(fn.replace("#", "")),
@@ -206,6 +215,10 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	lines.push(...giftLines(item));
 	return lines;
 }
+
+/** An Unusual title's effect (#1449), as TF2 writes it. */
+const unusualLines = (item: PreviewItem): PreviewLine[] =>
+	item.unusual ? [{ text: unusualLine(item.unusual), tone: "positive" }] : [];
 
 /**
  * Paint (#1357): a painted copy's "Paint Color: Aurora", like TF2, and a

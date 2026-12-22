@@ -1,7 +1,7 @@
 // Which copies of a target a set may take. Plain copies are rows of the base
 // definition that are not favourited, minus one copy kept for an equipped
-// slot. Favourites and that kept copy are "protected": taken only when the
-// player picked them (`includeProtected`). Rarity variants are other
+// slot. Favourites, Unusual titles (#1449) and that kept copy are
+// "protected": taken only when the player picked them (`includeProtected`). Rarity variants are other
 // definitions, so they are never counted or taken.
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
@@ -14,10 +14,13 @@ import { NOT_WRAPPED } from "../inventory/wrapped";
  */
 const SINGLE_COPY = { quantity: { $in: [1, null] }, ...NOT_WRAPPED };
 
+/** Copies "Add all" never takes: favourites and Unusual titles (#1449). */
+const SPECIAL = [{ favourite: true }, { unusual: { $gt: 0 } }];
+
 export interface CopyCounts {
 	/** Plain copies ("Add all" takes these). */
 	eligible: number;
-	/** Favourites and the copy kept for an equipped slot. */
+	/** Favourites, Unusual titles and the copy kept for an equipped slot. */
 	protectedCopies: number;
 }
 
@@ -25,15 +28,15 @@ async function ownedState(owner: Owner, itemId: Id, session?: ClientSession) {
 	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
 	// Sequential: operations on one transaction session must not overlap.
 	const total = await InventoryItemModel.countDocuments(base, { session });
-	const favourites = await InventoryItemModel.countDocuments(
-		{ ...base, favourite: true },
+	const special = await InventoryItemModel.countDocuments(
+		{ ...base, $or: SPECIAL },
 		{ session }
 	);
 	const equipped = await LoadoutSlotModel.exists({
 		itemId,
 		userId: owner.userId,
 	}).session(session ?? null);
-	const plain = total - favourites;
+	const plain = total - special;
 	const kept = equipped && plain > 0 ? 1 : 0;
 	return { kept, plain, total };
 }
@@ -50,7 +53,7 @@ export async function countCopies(
 
 /**
  * Up to `count` row ids to pour in: oldest plain copies first, then (only
- * with `includeProtected`) the kept equipped copy and favourites.
+ * with `includeProtected`) the kept equipped copy, favourites and Unusual titles.
  */
 export async function pickCopies(
 	owner: Owner,
@@ -62,7 +65,7 @@ export async function pickCopies(
 	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
 	if (includeProtected) {
 		const rows = await InventoryItemModel.find(base, { _id: 1 }, { session })
-			.sort({ favourite: 1, _id: 1 })
+			.sort({ unusual: 1, favourite: 1, _id: 1 })
 			.limit(count)
 			.lean();
 		return rows.map((r) => r._id);
@@ -73,7 +76,7 @@ export async function pickCopies(
 		return [];
 	}
 	const rows = await InventoryItemModel.find(
-		{ ...base, favourite: { $ne: true } },
+		{ ...base, $nor: SPECIAL },
 		{ _id: 1 },
 		{ session }
 	)

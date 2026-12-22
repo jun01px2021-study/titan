@@ -279,6 +279,8 @@ const inventoryItemSchema = new Schema(
 		 * it is not in ITEM_COPY_FIELDS: the item gateway sets it on arrival.
 		 */
 		unseen: { type: Boolean },
+		/** TF2 Unusual effect id of a title (contracts/unusual-effects.ts, #1449); absent on a normal copy. Carried like the serial. */
+		unusual: { min: 1, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId }, // owner (prefix of {userId,…} indexes)
 		/** A kept MvM weapon (keptWeaponSchema, #1348); absent otherwise. Carried like the serial. */
 		weapon: { default: undefined, type: keptWeaponSchema },
@@ -313,6 +315,8 @@ export const ITEM_COPY_FIELDS = [
 	"paint",
 	"quantity",
 	"serial",
+	// An Unusual title keeps its effect (#1449).
+	"unusual",
 	// A kept MvM weapon keeps its exact stats (#1348).
 	"weapon",
 	// A Gift Wrap present stays wrapped until its owner unwraps it (#1351).
@@ -325,6 +329,7 @@ export const BANK_COPY_FIELDS = [
 	"paidPrice",
 	"paint",
 	"serial",
+	"unusual",
 	"weapon",
 	"wrap",
 ] as const;
@@ -382,6 +387,8 @@ const bankItemSchema = new Schema(
 		sourceInventoryItemId: { type: ObjectId }, // id_of_item (resolved)
 		sourceInventoryLegacyId: { type: Number }, // id_of_item (original store_inventory.id)
 		steamId: { type: String }, // steamid (denormalized)
+		/** InventoryItem.unusual, carried while the copy is held (#1449). */
+		unusual: { min: 1, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId }, // current owner (prefix of {userId,locked,deleted})
 		/** InventoryItem.weapon (a kept MvM weapon), carried while the copy is held. */
 		weapon: { default: undefined, type: keptWeaponSchema },

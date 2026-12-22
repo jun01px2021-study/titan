@@ -6,6 +6,7 @@ import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
 import type { PageResult } from "./pagination";
+import type { UnusualEffectView } from "./unusual-effects";
 
 export interface ItemDef {
 	description: string;
@@ -55,6 +56,8 @@ export interface InventoryRow extends ItemDef {
 	 * Sent to the owner only, on single copies; absent otherwise.
 	 */
 	unseen?: boolean;
+	/** The effect of an Unusual title (#1449); single copies only. */
+	unusual?: UnusualEffectView | null;
 	/** Set when this copy is a Gift Wrap present (#1351); single copies only. */
 	wrap?: ItemWrapView | null;
 }
@@ -229,6 +232,8 @@ export interface ChestResult {
 	item: ItemDef;
 	/** The level the new copy rolled (null: the item has no level, #852). */
 	level?: number | null;
+	/** The effect of a title that came out Unusual (#1449), else null. */
+	unusual?: UnusualEffectView | null;
 	upgraded: boolean;
 }
 

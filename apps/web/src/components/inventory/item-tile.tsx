@@ -4,6 +4,10 @@ import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemPaint } from "@hype/contracts/item-paint";
+import {
+	type UnusualEffectView,
+	unusualLine,
+} from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,6 +17,7 @@ import { giftLabel } from "@/components/items/gift-line";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { asPresent } from "@/components/items/present";
 import type { PreviewItem } from "@/components/items/preview/preview-data";
+import { UnusualMark } from "@/components/items/unusual-mark";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
 export interface TileItem {
@@ -37,6 +42,8 @@ export interface TileItem {
 	typeExplanation?: string | null;
 	/** Arrived since you last looked (#226): draws the "New" mark. */
 	unseen?: boolean;
+	/** The effect of an Unusual title (#1449): draws the Unusual mark. */
+	unusual?: UnusualEffectView | null;
 	/** A Gift Wrap present (#1351): shown as the present unless you wrapped it. */
 	wrap?: ItemWrapView | null;
 }
@@ -100,27 +107,31 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	serial: item.serial ?? null,
 	type: item.type ?? null,
 	typeExplanation: item.typeExplanation ?? null,
+	unusual: item.unusual ?? null,
 });
 
 /** What a screen reader says for a tile. */
 const tileLabel = (item: TileItem, unseen: boolean): string =>
 	[
 		`${item.quality} ${plainText(item.name)}`,
+		item.unusual ? unusualLine(item.unusual) : null,
 		item.gift ? giftLabel(item.gift) : null,
 		unseen ? "new" : null,
 	]
 		.filter(Boolean)
 		.join(", ");
 
-/** The words in a tile's top left corner: "New" until it was opened, "Ltd". */
+/** A tile's top left corner: "New" until it was opened, "Ltd", the Unusual mark. */
 function CornerWords({
 	limited,
 	unseen,
+	unusual,
 }: {
 	limited: boolean;
 	unseen: boolean;
+	unusual?: UnusualEffectView | null;
 }) {
-	if (!(limited || unseen)) {
+	if (!(limited || unseen || unusual)) {
 		return null;
 	}
 	return (
@@ -135,6 +146,7 @@ function CornerWords({
 					Ltd
 				</span>
 			) : null}
+			{unusual ? <UnusualMark unusual={unusual} /> : null}
 		</span>
 	);
 }
@@ -208,7 +220,11 @@ export function ItemTile({
 				priority={priority}
 				src={item.image}
 			/>
-			<CornerWords limited={Boolean(item.limited)} unseen={unseen} />
+			<CornerWords
+				limited={Boolean(item.limited)}
+				unseen={unseen}
+				unusual={item.unusual}
+			/>
 			{/* Pops in when favourited from the grid (quick favourite). */}
 			<PopIcon
 				className="absolute right-1 bottom-1 size-3.5 text-[rgb(235_75_75)]"

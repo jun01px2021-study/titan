@@ -130,6 +130,16 @@ export function ChestContentsPanel({ itemId }: { itemId: string }) {
 				One item per chest; every item in a group is equally likely. A Golden
 				Key rolls twice and keeps the better item.
 			</p>
+			{contents.data.unusual ? (
+				<p className="text-muted-foreground text-xs">
+					A title or building title has a{" "}
+					<span className="font-medium text-foreground">
+						{formatChance(contents.data.unusual.chancePct)} chance
+					</span>{" "}
+					to come out Unusual, with one of {contents.data.unusual.effects}{" "}
+					effects.
+				</p>
+			) : null}
 		</section>
 	);
 }

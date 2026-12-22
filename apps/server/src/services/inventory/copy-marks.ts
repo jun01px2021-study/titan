@@ -1,8 +1,8 @@
 // What the inventory list and the inspect view show on one copy besides its
 // definition: its gift origin ("Gifted by <player>", ./item-gifts.ts) and,
 // for a Gift Wrap present (#1351), who wrapped it; and the serial that links
-// it to its history page (#1402); and the paint of a painted name tag or
-// title (#1357). Read side only; wrapping and unwrapping are in
+// it to its history page (#1402); the paint of a painted name tag or title
+// (#1357); and the effect of an Unusual title (#1449). Read side only; wrapping and unwrapping are in
 // ./gift-wrap.ts, painting in ./paint.ts.
 import {
 	GIFT_WRAP_FUNCTION,
@@ -10,6 +10,8 @@ import {
 } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import type { mongoose } from "@hype/db";
 
 import type { HistoryViewer } from "./history-players";
@@ -35,6 +37,8 @@ export interface MarkRead {
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
 	serial?: number | null;
+	/** Unusual effect id (#1449). */
+	unusual?: number | null;
 	wrap?: WrapRead | null;
 }
 
@@ -46,6 +50,8 @@ export interface CopyMarks {
 	paint?: ItemPaintView | null;
 	/** Its history page, `/item/<serial>` (#1402). */
 	serial?: number | null;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView | null;
 	/** A Gift Wrap present (#1351). */
 	wrap?: ItemWrapView | null;
 }
@@ -95,8 +101,8 @@ export const paintView = (
 		: null;
 
 /**
- * Gift origin, paint, serial and Gift Wrap of each copy, in order, as `viewer` sees
- * them. A present someone else wrapped has no serial: its history page names
+ * Gift origin, paint, serial, Unusual effect and Gift Wrap of each copy, in
+ * order, as `viewer` sees them. A present someone else wrapped has no serial: its history page names
  * the item inside.
  */
 export async function copyMarks(
@@ -115,9 +121,10 @@ export async function copyMarks(
 		const hidden = wrap !== null && !wrap.self;
 		return {
 			gift: gifts[i] ?? null,
-			// A present hides what is inside, its paint too.
+			// A present hides what is inside, its paint and effect too.
 			paint: hidden ? null : paintView(row.paint),
 			serial: hidden ? null : (row.serial ?? null),
+			unusual: hidden ? null : unusualView(row.unusual),
 			wrap,
 		};
 	});
@@ -128,6 +135,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.gift ? { gift: marks.gift } : {}),
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
+	...(marks?.unusual ? { unusual: marks.unusual } : {}),
 	...(marks?.wrap ? { wrap: marks.wrap } : {}),
 });
 

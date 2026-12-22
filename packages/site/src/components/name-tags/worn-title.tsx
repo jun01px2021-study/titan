@@ -4,7 +4,9 @@ import {
 	titleGradientStyle,
 } from "@hype/contracts/title-gradient";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
+import { SparklesIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ColouredRuns } from "./coloured-text";
@@ -32,6 +34,9 @@ const BASE =
  * stops. The stops are light, so on the light theme it sits on TF2's dark
  * chat fill, like a tag that fails there; the dark theme has no fill.
  * Reduced motion keeps the gradient, still.
+ *
+ * An Unusual title (#1449) has a small mark after its words that names its
+ * effect; the mark is in the title's block, so a cut line drops both.
  */
 export function WornTitle({
 	className,
@@ -44,6 +49,36 @@ export function WornTitle({
 	if (!(title && name)) {
 		return null;
 	}
+	if (!title.unusual) {
+		return <TitleWords className={className} name={name} title={title} />;
+	}
+	const effect = unusualLine(title.unusual);
+	return (
+		<span
+			className={cn("inline-block shrink-0 whitespace-nowrap", className)}
+			title={effect}
+		>
+			<TitleWords name={name} title={title} />
+			<SparklesIcon
+				aria-hidden
+				className="ms-[0.2em] inline-block size-[0.8em] align-[-0.05em] text-[#8650AC] dark:text-[#B98FD6]"
+			/>
+			<span className="sr-only">, {effect}</span>
+		</span>
+	);
+}
+
+/** The words of a title in its colour or gradient. */
+function TitleWords({
+	className,
+	name,
+	title,
+}: {
+	className?: string;
+	/** The words, without colour codes. */
+	name: string;
+	title: TitleRef;
+}) {
 	const gradient = titleGradientOf(title);
 	if (gradient) {
 		const look = titleGradientStyle(gradient);

@@ -15,6 +15,7 @@ import {
 	type PlayerRegion,
 	playerRegionName,
 } from "./player-regions";
+import { type UnusualEffectView, unusualLine } from "./unusual-effects";
 
 /**
  * The colours a title can have (web chip fill and chat tag): one per family
@@ -375,13 +376,17 @@ export interface TitleRef {
 	/** The words shown ("Secret Saxton", "Admin"). */
 	name?: string;
 	others?: string[];
+	/** The effect of the worn copy when it is Unusual (#1449). */
+	unusual?: UnusualEffectView;
 }
 
 /** Tooltip of the chip: full name, how it was won, and the other titles held. */
 export function titleTooltip(ref: TitleRef): string {
 	const def = titleDef(ref.id);
 	if (!def) {
-		return ref.name ?? "";
+		return [ref.name, ref.unusual ? unusualLine(ref.unusual) : ""]
+			.filter(Boolean)
+			.join(", ");
 	}
 	const held =
 		def.period === "week"
