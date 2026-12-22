@@ -75,6 +75,7 @@ static int g_iZHitTick[TITAN_ENTITY_SLOTS];
 
 static float g_flZGibbed[ZDEATH_MAX_GIBBED];
 static int g_iZGibbedNext;
+
 void ZombieDeath_Init()
 {
 	UserMsg id = GetUserMessageId("BreakModel");
