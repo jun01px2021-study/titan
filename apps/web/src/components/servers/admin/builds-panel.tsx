@@ -19,11 +19,22 @@ import {
 } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import {
+	byNewest,
+	type ListFilter,
+	type ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
+import { PLACE_SORTS, placeText } from "./server-list-tools";
 import { ServerPlaceName } from "./server-place-name";
 
 type BuildStatus =
@@ -76,12 +87,56 @@ const STATUS: Record<
 	unreported: { label: "Not reported", variant: "outline" },
 };
 
+const FILTERS: readonly ListFilter<ServerBuild>[] = [
+	{ label: "Behind", match: (s) => s.status === "behind", value: "behind" },
+	{
+		label: "Up to date",
+		match: (s) => s.status === "current",
+		value: "current",
+	},
+	{
+		label: "Not reported",
+		match: (s) => s.status === "unreported",
+		value: "unreported",
+	},
+	{ label: "Offline", match: (s) => !s.online, value: "offline" },
+];
+
+const SORTS: readonly ListSort<ServerBuild>[] = [
+	...PLACE_SORTS,
+	{
+		compare: (a, b) => byNewest(a.lastSeenAt, b.lastSeenAt),
+		label: "Seen last",
+		value: "seen",
+	},
+	{
+		compare: (a, b) => byNewest(a.reportedAt, b.reportedAt),
+		label: "Reported last",
+		value: "reported",
+	},
+];
+
+const buildText = (server: ServerBuild) =>
+	placeText(
+		server,
+		`#${server.label}`,
+		server.pluginVersion ?? "",
+		server.smVersion ?? "",
+		STATUS[server.status].label
+	);
+
 /** Admin → Servers → Builds: the Titan build each game server reports. */
 export function BuildsPanel() {
 	const { data, error, refetch } = useQuery({
 		queryFn: () => api.get<ServerBuilds>("/api/servers/admin/builds"),
 		queryKey: ["servers", "admin", "builds"],
 		refetchInterval: livePoll(60_000),
+	});
+	const { shown, tools } = useListTools({
+		filters: FILTERS,
+		rows: data?.servers,
+		sorts: SORTS,
+		textOf: buildText,
 	});
 	if (error) {
 		return (
@@ -109,9 +164,18 @@ export function BuildsPanel() {
 				</Empty>
 			) : (
 				<>
-					<BuildsTable servers={data.servers} />
+					<ListTools
+						label="Search servers"
+						placeholder="Name, address, number or build"
+						tools={tools}
+					/>
+					{shown.length === 0 ? (
+						<NoListMatch noun="servers" tools={tools} />
+					) : (
+						<BuildsTable servers={shown} />
+					)}
 					<ul className="space-y-2 md:hidden">
-						{data.servers.map((s) => (
+						{shown.map((s) => (
 							<BuildCard key={s.id} server={s} />
 						))}
 					</ul>

@@ -6,12 +6,15 @@ import {
 	type PlayerContractQueue,
 	type PlayerContractQueuePage,
 } from "@hype/contracts/player-contracts";
+import type { BountyQueueSort } from "@hype/contracts/staff-list-options";
 import {
 	PlayerContractModel,
 	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
+import { searchWords } from "../core/list-search";
+import { findRowsPage } from "../core/list-search-rows";
 import { type PlayerContractDoc, toLedger, toSummaries } from "./dto";
 
 const PAGE = 25;
@@ -52,9 +55,28 @@ const SORT = {
 	reported: { createdAt: -1, _id: -1 },
 } as const;
 
+const ASKED_SORT: Record<
+	Exclude<BountyQueueSort, "queue">,
+	Record<string, 1 | -1>
+> = {
+	newest: { createdAt: -1, _id: -1 },
+	oldest: { createdAt: 1, _id: 1 },
+	reward: { rewardCents: -1, _id: -1 },
+};
+
+/** What the search reads: the contract's name and text, and its author. */
+const SEARCH_FIELDS = ["name", "description", "authorName", "authorSteamId"];
+
+interface PlayerContractQueueQuery {
+	page: number;
+	q: string;
+	sort: BountyQueueSort;
+	tab: PlayerContractQueue;
+}
+
+/** One page of a tab. The tabs' counts ignore the search. */
 export async function playerContractQueue(
-	tab: PlayerContractQueue,
-	page: number,
+	{ page, q, sort, tab }: PlayerContractQueueQuery,
 	now = new Date()
 ): Promise<PlayerContractQueuePage> {
 	const reports = await openReports();
@@ -70,13 +92,23 @@ export async function playerContractQueue(
 			)
 		)
 	) as Record<PlayerContractQueue, number>;
-	const pages = Math.max(1, Math.ceil(counts[tab] / PAGE));
+	const find = (at: number) =>
+		findRowsPage<PlayerContractDoc>(
+			PlayerContractModel,
+			filterOf(tab, reported),
+			searchWords(q),
+			{ fields: SEARCH_FIELDS },
+			{
+				limit: PAGE,
+				skip: (at - 1) * PAGE,
+				sort: sort === "queue" ? SORT[tab] : ASKED_SORT[sort],
+			}
+		);
+	const [asked, total] = await find(page);
+	const pages = Math.max(1, Math.ceil(total / PAGE));
 	const current = Math.min(page, pages);
-	const docs = await PlayerContractModel.find(filterOf(tab, reported))
-		.sort(SORT[tab])
-		.skip((current - 1) * PAGE)
-		.limit(PAGE)
-		.lean<PlayerContractDoc[]>();
+	// A page past the end (an old link) shows the last one.
+	const docs = current === page ? asked : (await find(current))[0];
 	const summaries = await toSummaries(docs, now);
 	return {
 		counts,
@@ -97,5 +129,6 @@ export async function playerContractQueue(
 		}),
 		page: current,
 		pages,
+		total,
 	};
 }

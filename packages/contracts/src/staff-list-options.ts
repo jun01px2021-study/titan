@@ -1,6 +1,7 @@
 /**
  * Sort and filter choices of the staff lists whose rows come in pages from
- * the API (support tickets, sponsored invoices and servers): the server
+ * the API (support tickets, sponsored invoices and servers, Chemistry Sets,
+ * player bounties): the server
  * validates the values, the admin pages show the labels. No zod here: the
  * site imports it.
  */
@@ -50,3 +51,23 @@ export const SPONSORED_SERVER_STATUS_OPTIONS: readonly ListOption<ServerStatus>[
 		{ label: "Cancelled", value: "cancelled" },
 		{ label: "Expired", value: "expired" },
 	];
+
+/* ------------------------------ chemistry sets ----------------------------- */
+
+export type ChemistryRunSort = "newest" | "oldest" | "added";
+export const CHEMISTRY_RUN_SORTS: readonly ListOption<ChemistryRunSort>[] = [
+	{ label: "Newest", value: "newest" },
+	{ label: "Oldest", value: "oldest" },
+	{ label: "Most copies added", value: "added" },
+];
+
+/* ----------------------------- player bounties ----------------------------- */
+
+/** "queue" is each tab's own order (Pending: waiting longest first). */
+export type BountyQueueSort = "queue" | "newest" | "oldest" | "reward";
+export const BOUNTY_QUEUE_SORTS: readonly ListOption<BountyQueueSort>[] = [
+	{ label: "Queue order", value: "queue" },
+	{ label: "Newest", value: "newest" },
+	{ label: "Oldest", value: "oldest" },
+	{ label: "Highest reward", value: "reward" },
+];

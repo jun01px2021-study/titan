@@ -16898,6 +16898,18 @@
 					},
 					{
 						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":500}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {"default":"newest","type":"string","enum":["newest","oldest","added"]}
+					},
+					{
+						"in": "query",
 						"name": "status",
 						"required": false,
 						"schema": {"default":"all","type":"string","enum":["active","completed","abandoned","all"]}
@@ -75655,9 +75667,10 @@
 											}
 										},
 										"page": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["counts","items","page","pages"],
+									"required": ["counts","items","page","pages","total"],
 									"additionalProperties": false
 								}
 							}
@@ -75691,6 +75704,18 @@
 						"name": "page",
 						"required": false,
 						"schema": {"default":1,"type":"integer","minimum":1,"maximum":1000}
+					},
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":500}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {"default":"queue","type":"string","enum":["queue","newest","oldest","reward"]}
 					},
 					{
 						"in": "query",

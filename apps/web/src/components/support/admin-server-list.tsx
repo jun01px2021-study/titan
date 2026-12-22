@@ -40,21 +40,24 @@ const PATH = "/admin/support/servers";
 export function AdminServerList({
 	first,
 	limit,
+	view,
 }: {
 	first: PageResult<AdminServerRow>;
 	limit: number;
+	/** The page's search, order and status; defaults are left out. */
+	view: { q?: string; sort?: string; status?: string };
 }) {
 	const { items, lastPage, list } = useEndless<AdminServerRow>({
 		first,
 		key: (s) => s.id,
 		path: "/api/support/admin/startups/orders",
-		query: { limit },
+		query: { ...view, limit },
 		queryKey: ["support", "servers", "admin"],
 	});
 	// A real link to the next page, so "Load more" works before the script.
 	const next =
 		lastPage && lastPage.page < lastPage.pages
-			? listHref(PATH, { page: lastPage.page + 1 })
+			? listHref(PATH, { ...view, page: lastPage.page + 1 })
 			: undefined;
 	return (
 		<div className="space-y-3">

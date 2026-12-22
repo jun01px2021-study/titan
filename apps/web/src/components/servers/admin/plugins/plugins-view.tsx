@@ -5,11 +5,22 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, ServerIcon } from "lucide-react";
 import Link from "next/link";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import {
+	byNewest,
+	type ListFilter,
+	type ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
+import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { pluginServersQuery, pluginsHref } from "./plugin-queries";
@@ -30,6 +41,29 @@ export function serverPluginState(server: PluginServerSummary): {
 	}
 	return { label: "All loaded", tone: "good" };
 }
+
+const FILTERS: readonly ListFilter<PluginServerSummary>[] = [
+	{ label: "Failed", match: (s) => s.counts.failed > 0, value: "failed" },
+	{ label: "Waiting", match: (s) => s.pending > 0, value: "waiting" },
+	{ label: "No report yet", match: (s) => !s.reportedAt, value: "silent" },
+];
+
+const SORTS: readonly ListSort<PluginServerSummary>[] = [
+	...PLACE_SORTS,
+	{
+		compare: (a, b) => b.counts.failed - a.counts.failed,
+		label: "Most failed",
+		value: "failed",
+	},
+	{
+		compare: (a, b) => byNewest(a.reportedAt, b.reportedAt),
+		label: "Reported last",
+		value: "reported",
+	},
+];
+
+const serverText = (server: PluginServerSummary) =>
+	placeText(server, server.template?.name ?? "");
 
 function countsLine(server: PluginServerSummary): string {
 	const { counts } = server;
@@ -89,6 +123,12 @@ function ServerRow({ server }: { server: PluginServerSummary }) {
 export function PluginsView() {
 	const servers = useQuery(pluginServersQuery);
 	const { data } = servers;
+	const { shown, tools } = useListTools({
+		filters: FILTERS,
+		rows: data?.items,
+		sorts: SORTS,
+		textOf: serverText,
+	});
 	if (!data) {
 		return servers.error ? (
 			<LoadError
@@ -120,8 +160,16 @@ export function PluginsView() {
 				}
 				title={countLabel(data.items.length, "server")}
 			/>
+			<div className="mt-3">
+				<ListTools
+					label="Search servers"
+					placeholder="Name, address, country or template"
+					tools={tools}
+				/>
+			</div>
+			{shown.length === 0 ? <NoListMatch noun="servers" tools={tools} /> : null}
 			<ul className="mt-2">
-				{data.items.map((server) => (
+				{shown.map((server) => (
 					<ServerRow key={server.id} server={server} />
 				))}
 			</ul>

@@ -15,8 +15,13 @@ process.env.JOBS_ENABLED = "false";
 process.env.GAME_REV_WATCHER = "false";
 process.env.CLIENT_IP_HEADER = "x-real-ip";
 
-const { InventoryItemModel, mongoose, ServerLogModel, StoreItemModel } =
-	await import("@hype/db");
+const {
+	ChemistrySetProgressModel,
+	InventoryItemModel,
+	mongoose,
+	ServerLogModel,
+	StoreItemModel,
+} = await import("@hype/db");
 const { createApp } = await import("../app");
 const { auth } = await import("../services");
 const { ENV } = await import("../env.server");
@@ -79,6 +84,48 @@ describe("staff role matrix", () => {
 			const res = await req("GET", "/api/chemistry/admin/sets", p.cookie);
 			expect(res.status).toBe(status);
 		}
+	});
+
+	test("list runs: searched by player and rarity, sorted, bad sort refused", async () => {
+		const admin = await persona("admin", "chem-search-admin");
+		const player = await persona("user", "chem-search-player");
+		const target = await makeTarget("Chem Search Badge");
+		const run = (rarity: string, added: number, status: string) => ({
+			added,
+			needed: 20,
+			rarity,
+			recipeId: new mongoose.Types.ObjectId(),
+			setInventoryId: new mongoose.Types.ObjectId(),
+			setItemId: target._id,
+			status,
+			steamId: player.steamId,
+			targetItemId: target._id,
+			userId: player.id,
+		});
+		await ChemistrySetProgressModel.create([
+			run("Holy", 7, "completed"),
+			run("Divine", 3, "completed"),
+		]);
+		const list = async (query: string) => {
+			const res = await req(
+				"GET",
+				`/api/chemistry/admin/sets?${query}`,
+				admin.cookie
+			);
+			expect(res.status).toBe(200);
+			const { items } = (await res.json()) as { items: { rarity: string }[] };
+			return items.map((i) => i.rarity);
+		};
+		const byPlayer = `q=${player.steamId}`;
+		expect(await list(`${byPlayer}&sort=added`)).toEqual(["Holy", "Divine"]);
+		expect(await list(`${byPlayer}%20divine`)).toEqual(["Divine"]);
+		expect(await list("q=nobody-has-this-name")).toEqual([]);
+		const bad = await req(
+			"GET",
+			"/api/chemistry/admin/sets?sort=price",
+			admin.cookie
+		);
+		expect(bad.status).toBe(400);
 	});
 
 	test("grant: root only, never to oneself, logged with the reason", async () => {

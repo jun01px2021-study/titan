@@ -1,9 +1,11 @@
 // Staff review of player bounties (paid contracts designed by players).
+import { pickOption } from "@hype/contracts/list-options";
 import {
 	PLAYER_CONTRACT_QUEUES,
 	type PlayerContractQueue,
 } from "@hype/contracts/player-contract-rules";
 import type { PlayerContractQueuePage } from "@hype/contracts/player-contracts";
+import { BOUNTY_QUEUE_SORTS } from "@hype/contracts/staff-list-options";
 import type { Metadata } from "next";
 
 import { requireAdminRole } from "@/components/admin/require-role";
@@ -29,9 +31,15 @@ export default async function PlayerJobsAdminPage({
 		? (params.tab as PlayerContractQueue)
 		: "pending";
 	const page = PAGE_RE.test(String(params.page)) ? String(params.page) : "1";
+	const q = typeof params.q === "string" ? params.q.trim().slice(0, 500) : "";
+	const sort = pickOption(
+		typeof params.sort === "string" ? params.sort : null,
+		BOUNTY_QUEUE_SORTS,
+		"queue"
+	);
 	const data = await apiGetForPage<PlayerContractQueuePage>(
 		"/api/player-contracts/admin/queue",
-		{ page, tab },
+		{ page, q, sort, tab },
 		{ callbackURL: PATH }
 	);
 	return (
@@ -40,7 +48,7 @@ export default async function PlayerJobsAdminPage({
 				description="Contracts players designed and paid for. New authors wait here; unreviewed contracts are refunded after 72 hours."
 				title="Player bounties"
 			/>
-			<PlayerContractQueueView data={data} tab={tab} />
+			<PlayerContractQueueView data={data} q={q} sort={sort} tab={tab} />
 		</PageContainer>
 	);
 }

@@ -52,10 +52,7 @@ export const playerContractAdminRoutes = new Hono<AppEnv>()
 			tags: TAGS,
 		}),
 		validate("query", playerContractQueueQuerySchema),
-		async (c) => {
-			const { page, tab } = c.req.valid("query");
-			return c.json(await playerContractQueue(tab, page));
-		}
+		async (c) => c.json(await playerContractQueue(c.req.valid("query")))
 	)
 	.post(
 		"/:id/approve",

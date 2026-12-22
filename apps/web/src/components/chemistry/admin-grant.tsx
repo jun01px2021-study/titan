@@ -10,11 +10,14 @@ import {
 } from "@hype/contracts/chemistry-rules";
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import {
+	type PickedPlayer,
+	PlayerField,
+} from "@/components/admin/pickers/player-field";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { toastError, useAttemptKey } from "@/components/inventory/hooks";
 import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
@@ -35,11 +38,11 @@ async function searchTargets(q: string) {
 
 /** Root: grant a player an unopened Chemistry Set, with a reason. */
 export function AdminGrant({ me }: { me: { steamId: string } }) {
-	const [steamId, setSteamId] = useState("");
+	const [player, setPlayer] = useState<PickedPlayer | null>(null);
 	const [reason, setReason] = useState("");
 	const [rarity, setRarity] = useState<ChemistryRarity>("Holy");
 	const [target, setTarget] = useState<ChemistryTarget | null>(null);
-	const [confirmFor, setConfirmFor] = useState<string | null>(null);
+	const [confirming, setConfirming] = useState(false);
 	const attempt = useAttemptKey();
 	const grant = useMutation({
 		mutationFn: () =>
@@ -48,7 +51,7 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 				{
 					rarity,
 					reason: reason.trim(),
-					steamId: steamId.trim(),
+					steamId: player?.steamId,
 					targetItemId: target?.item.itemId,
 				},
 				{ idempotencyKey: attempt.current() }
@@ -62,40 +65,29 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 		},
 	});
 
-	async function submit(event: FormEvent) {
+	function submit(event: FormEvent) {
 		event.preventDefault();
-		if (!(steamId.trim() && target && reason.trim().length >= 3)) {
-			toast.error("Enter a Steam ID, pick an item and give a reason.");
+		if (!(player && target && reason.trim().length >= 3)) {
+			toast.error("Choose a player, pick an item and give a reason.");
 			return;
 		}
-		try {
-			const who = await api.get<{ name: string; steamId: string }>(
-				"/api/commerce/admin/players/resolve",
-				{ steamId: steamId.trim() }
-			);
-			if (who.steamId === me.steamId) {
-				toast.error("You cannot grant Chemistry Sets to yourself.");
-				return;
-			}
-			setConfirmFor(who.name || who.steamId);
-		} catch (error) {
-			toastError(error);
+		if (player.steamId === me.steamId) {
+			toast.error("You cannot grant Chemistry Sets to yourself.");
+			return;
 		}
+		setConfirming(true);
 	}
 
 	return (
 		<form className="space-y-4" onSubmit={submit}>
-			<div className="space-y-2">
-				<Label htmlFor="chem-grant-steamid">Steam ID (any format)</Label>
-				<Input
-					id="chem-grant-steamid"
-					onChange={(e) => {
-						attempt.reset();
-						setSteamId(e.target.value);
-					}}
-					value={steamId}
-				/>
-			</div>
+			<PlayerField
+				balances={false}
+				onChange={(next) => {
+					attempt.reset();
+					setPlayer(next);
+				}}
+				value={player}
+			/>
 			<fieldset className="space-y-2">
 				<legend className="font-medium text-sm">Rarity</legend>
 				<div className="flex flex-wrap gap-2">
@@ -157,11 +149,11 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 				confirmLabel="Grant"
 				description="The grant is logged with your reason, posted to the staff channel and the player is notified."
 				onConfirm={() => grant.mutate()}
-				onOpenChange={(open) => (open ? null : setConfirmFor(null))}
-				open={confirmFor !== null}
+				onOpenChange={setConfirming}
+				open={confirming}
 				title={
-					confirmFor && target
-						? `Grant a ${rarity} Chemistry Set: ${plainText(target.item.name)} to ${confirmFor}?`
+					player && target
+						? `Grant a ${rarity} Chemistry Set: ${plainText(target.item.name)} to ${player.name || player.steamId}?`
 						: "Grant a Chemistry Set?"
 				}
 			/>

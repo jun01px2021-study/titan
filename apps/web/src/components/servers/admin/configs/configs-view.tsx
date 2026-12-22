@@ -1,5 +1,6 @@
 "use client";
 
+import { byText } from "@hype/contracts/list-options";
 import type {
 	ConfigServer,
 	ServerConfigSummary,
@@ -10,6 +11,16 @@ import { ChevronRightIcon, PackageIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import {
+	byNewest,
+	type ListFilter,
+	type ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -20,6 +31,35 @@ import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { configHref, configListQuery } from "./config-queries";
 import { ConfigResultPanel } from "./config-result-panel";
 import { CreatePackDialog } from "./create-pack-dialog";
+
+const PACK_FILTERS: readonly ListFilter<ServerConfigSummary>[] = [
+	{ label: "In use", match: (c) => c.serverIds.length > 0, value: "used" },
+	{
+		label: "Not in use",
+		match: (c) => c.serverIds.length === 0,
+		value: "unused",
+	},
+];
+
+const OWN_FILTERS: readonly ListFilter<ServerConfigSummary>[] = [
+	{ label: "Saved", match: (c) => c.revision > 0, value: "saved" },
+	{ label: "Not saved yet", match: (c) => c.revision === 0, value: "empty" },
+];
+
+const SORTS: readonly ListSort<ServerConfigSummary>[] = [
+	{ compare: byText((row) => row.name), label: "Name", value: "name" },
+	{
+		compare: (a, b) => byNewest(a.updatedAt, b.updatedAt),
+		label: "Saved last",
+		value: "saved",
+	},
+];
+
+const packText = (pack: ServerConfigSummary) =>
+	[pack.name, ...pack.matches].join(" ");
+
+const serverIdOf = (config: ServerConfigSummary) =>
+	config.key.slice("server-".length);
 
 function contentText(config: ServerConfigSummary): string {
 	const parts = [
@@ -106,6 +146,16 @@ function ServersPanel({
 	servers: ConfigServer[];
 }) {
 	const byId = new Map(servers.map((s) => [s.id, s]));
+	const { shown, tools } = useListTools({
+		filters: OWN_FILTERS,
+		prefix: "server-",
+		rows: configs,
+		sorts: SORTS,
+		textOf: (config) => {
+			const server = byId.get(serverIdOf(config));
+			return server ? `${config.name} ${placeLine(server)}` : config.name;
+		},
+	});
 	return (
 		<Panel aria-label="Each server">
 			<PanelTitle
@@ -113,23 +163,35 @@ function ServersPanel({
 				title="Each server"
 			/>
 			{configs.length > 0 ? (
-				<ul className="mt-3 space-y-2">
-					{configs.map((config) => {
-						const server = byId.get(config.key.slice("server-".length));
-						return (
-							<ConfigCard
-								config={config}
-								key={config.key}
-								pill={
-									server?.enabled === false ? (
-										<StatusPill tone="wait">Switched off</StatusPill>
-									) : null
-								}
-								sub={server ? placeLine(server) : undefined}
-							/>
-						);
-					})}
-				</ul>
+				<>
+					<div className="mt-3">
+						<ListTools
+							label="Search servers"
+							placeholder="Name, address or country"
+							tools={tools}
+						/>
+					</div>
+					{shown.length === 0 ? (
+						<NoListMatch noun="servers" tools={tools} />
+					) : null}
+					<ul className="mt-3 space-y-2">
+						{shown.map((config) => {
+							const server = byId.get(serverIdOf(config));
+							return (
+								<ConfigCard
+									config={config}
+									key={config.key}
+									pill={
+										server?.enabled === false ? (
+											<StatusPill tone="wait">Switched off</StatusPill>
+										) : null
+									}
+									sub={server ? placeLine(server) : undefined}
+								/>
+							);
+						})}
+					</ul>
+				</>
 			) : (
 				<p className="mt-3 text-muted-foreground text-sm">
 					No game servers are registered.
@@ -150,6 +212,13 @@ export function ConfigsView({ canEdit }: { canEdit: boolean }) {
 		</Button>
 	) : null;
 	const { data } = list;
+	const packs = data?.items.filter((c) => c.kind === "pack") ?? [];
+	const { shown, tools } = useListTools({
+		filters: PACK_FILTERS,
+		rows: packs,
+		sorts: SORTS,
+		textOf: packText,
+	});
 	if (!data) {
 		return list.error ? (
 			<LoadError
@@ -162,7 +231,6 @@ export function ConfigsView({ canEdit }: { canEdit: boolean }) {
 		);
 	}
 	const all = data.items.filter((c) => c.kind === "all");
-	const packs = data.items.filter((c) => c.kind === "pack");
 	const own = data.items.filter((c) => c.kind === "server");
 	return (
 		<div className="space-y-5">
@@ -181,8 +249,16 @@ export function ConfigsView({ canEdit }: { canEdit: boolean }) {
 						actions={create}
 						title={countLabel(packs.length, "mode pack")}
 					/>
+					<ListTools
+						label="Search mode packs"
+						placeholder="Name or map prefix"
+						tools={tools}
+					/>
+					{shown.length === 0 ? (
+						<NoListMatch noun="mode packs" tools={tools} />
+					) : null}
 					<ul className="space-y-2">
-						{packs.map((pack) => (
+						{shown.map((pack) => (
 							<ConfigCard config={pack} key={pack.key} pill={packPill(pack)} />
 						))}
 					</ul>

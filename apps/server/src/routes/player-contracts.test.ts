@@ -261,6 +261,22 @@ describe("reads and staff", () => {
 		).json()) as PlayerContractQueuePage;
 		expect(queue.counts.pending).toBe(1);
 		expect(queue.items[0]?.id).toBe(id);
+		const searched = async (query: string) => {
+			const res = await send(
+				"GET",
+				`/admin/queue?tab=pending&${query}`,
+				viewer.userId,
+				null,
+				{ role: "mod" }
+			);
+			const page = (await res.json()) as PlayerContractQueuePage;
+			// The tab's own count does not follow the search.
+			expect(page.counts.pending).toBe(1);
+			return page.total;
+		};
+		const word = queue.items[0]?.name.split(" ")[0] ?? "";
+		expect(await searched(`q=${encodeURIComponent(word)}&sort=reward`)).toBe(1);
+		expect(await searched("q=no-such-contract")).toBe(0);
 		const userTry = await send("POST", `/admin/${id}/approve`, viewer.userId, {
 			reason: "ok",
 		});

@@ -7,6 +7,8 @@ import { z } from "zod";
 
 import { CHEMISTRY_RARITIES, CHEMISTRY_RULES } from "./chemistry-rules";
 import type { ItemDef } from "./inventory";
+import { optionValues } from "./list-options";
+import { CHEMISTRY_RUN_SORTS } from "./staff-list-options";
 
 export {
 	CHEMISTRY_RARITIES,
@@ -158,6 +160,9 @@ export type ChemistryStatus = (typeof CHEMISTRY_STATUSES)[number];
 export const chemistryAdminQuerySchema = z.object({
 	limit: z.coerce.number().int().min(1).max(100).default(50),
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
+	/** Words of the player's name or SteamID, or the rarity. */
+	q: z.string().max(500).default(""),
+	sort: z.enum(optionValues(CHEMISTRY_RUN_SORTS)).default("newest"),
 	status: z.enum([...CHEMISTRY_STATUSES, "all"]).default("all"),
 });
 

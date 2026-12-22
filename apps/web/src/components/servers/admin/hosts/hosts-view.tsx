@@ -8,10 +8,17 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, ServerIcon } from "lucide-react";
 import Link from "next/link";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import type { ListFilter } from "@/components/admin/kit/list-tools-rows";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { countLabel } from "@/lib/format";
 
+import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { hostHref, hostListQuery } from "./host-queries";
@@ -25,6 +32,23 @@ export function hostState(host: ServerHost): { label: string; tone: Tone } {
 		? { label: "Connected", tone: "good" }
 		: { label: "Read only", tone: "wait" };
 }
+
+const FILTERS: readonly ListFilter<ServerHost>[] = [
+	{ label: "Connected", match: (h) => !h.problem, value: "connected" },
+	{
+		label: "Read only",
+		match: (h) => !(h.problem || h.writes),
+		value: "read-only",
+	},
+	{ label: "Not connected", match: (h) => Boolean(h.problem), value: "off" },
+];
+
+const hostText = (host: ServerHost) =>
+	placeText(
+		host,
+		hostState(host).label,
+		host.kind ? HOST_KIND_LABELS[host.kind] : ""
+	);
 
 function HostRow({ host }: { host: ServerHost }) {
 	const state = hostState(host);
@@ -57,6 +81,12 @@ function HostRow({ host }: { host: ServerHost }) {
 export function HostsView() {
 	const hosts = useQuery(hostListQuery);
 	const { data } = hosts;
+	const { shown, tools } = useListTools({
+		filters: FILTERS,
+		rows: data?.items,
+		sorts: PLACE_SORTS,
+		textOf: hostText,
+	});
 	if (!data) {
 		return hosts.error ? (
 			<LoadError
@@ -88,8 +118,16 @@ export function HostsView() {
 				}
 				title={countLabel(data.items.length, "server")}
 			/>
+			<div className="mt-3">
+				<ListTools
+					label="Search servers"
+					placeholder="Name, address or country"
+					tools={tools}
+				/>
+			</div>
+			{shown.length === 0 ? <NoListMatch noun="servers" tools={tools} /> : null}
 			<ul className="mt-2">
-				{data.items.map((host) => (
+				{shown.map((host) => (
 					<HostRow host={host} key={host.id} />
 				))}
 			</ul>

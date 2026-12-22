@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 
+import { optionValues } from "./list-options";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
@@ -22,6 +23,7 @@ import {
 	PLAYER_CONTRACT_WEAPON_IDS,
 	PLAYER_CONTRACT_TARGET_LIMITS as T,
 } from "./player-contract-targets";
+import { BOUNTY_QUEUE_SORTS } from "./staff-list-options";
 
 export * from "./player-contract-rules";
 
@@ -114,6 +116,9 @@ export type PlayerContractBoardQuery = z.infer<
 
 export const playerContractQueueQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).max(1000).default(1),
+	/** Words of the contract's name or text, or of its author. */
+	q: z.string().max(500).default(""),
+	sort: z.enum(optionValues(BOUNTY_QUEUE_SORTS)).default("queue"),
 	tab: z.enum(PLAYER_CONTRACT_QUEUES).default("pending"),
 });
 
@@ -295,5 +300,7 @@ export const playerContractQueueSchema = z.object({
 	items: z.array(playerContractQueueItemSchema),
 	page: z.number().int(),
 	pages: z.number().int(),
+	/** Contracts of the tab that match the search. */
+	total: z.number().int(),
 });
 export type PlayerContractQueuePage = z.infer<typeof playerContractQueueSchema>;

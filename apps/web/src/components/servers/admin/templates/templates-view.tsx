@@ -1,5 +1,6 @@
 "use client";
 
+import { byText } from "@hype/contracts/list-options";
 import type {
 	ServerTemplateList,
 	ServerTemplateSummary,
@@ -11,16 +12,41 @@ import { ChevronRightIcon, LayersIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import {
+	byNewest,
+	type ListFilter,
+	type ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
+import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { CreateTemplateDialog } from "./create-template-dialog";
 import { serverPill } from "./template-draft";
 import { templateHref, templateListQuery } from "./template-queries";
+
+const TEMPLATE_SORTS: readonly ListSort<ServerTemplateSummary>[] = [
+	{ compare: byText((row) => row.name), label: "Name", value: "name" },
+	{
+		compare: (a, b) => byNewest(a.updatedAt, b.updatedAt),
+		label: "Saved last",
+		value: "saved",
+	},
+];
+
+const SERVER_FILTERS: readonly ListFilter<TemplateServer>[] = [
+	{ label: "With a template", match: (s) => Boolean(s.templateId), value: "on" },
+	{ label: "No template", match: (s) => !s.templateId, value: "off" },
+];
 
 /** "Pool: MvM rotation · Packs: MvM, VSH · 12 plugins". */
 function contentLine(
@@ -140,6 +166,14 @@ function ServerRow({
 
 function ServersPanel({ data }: { data: ServerTemplateList }) {
 	const templates = new Map(data.items.map((item) => [item.id, item]));
+	const { shown, tools } = useListTools({
+		filters: SERVER_FILTERS,
+		prefix: "server-",
+		rows: data.servers,
+		sorts: PLACE_SORTS,
+		textOf: (server) =>
+			placeText(server, templates.get(server.templateId ?? "")?.name ?? ""),
+	});
 	return (
 		<Panel aria-label="Servers">
 			<PanelTitle
@@ -147,17 +181,27 @@ function ServersPanel({ data }: { data: ServerTemplateList }) {
 				title="Servers"
 			/>
 			{data.servers.length > 0 ? (
-				<ul className="mt-2">
-					{data.servers.map((server) => (
-						<ServerRow
-							key={server.id}
-							server={server}
-							template={
-								server.templateId ? templates.get(server.templateId) : undefined
-							}
+				<>
+					<div className="mt-3">
+						<ListTools
+							label="Search servers"
+							placeholder="Name, address or country"
+							tools={tools}
 						/>
-					))}
-				</ul>
+					</div>
+					{shown.length === 0 ? (
+						<NoListMatch noun="servers" tools={tools} />
+					) : null}
+					<ul className="mt-2">
+						{shown.map((server) => (
+							<ServerRow
+								key={server.id}
+								server={server}
+								template={templates.get(server.templateId ?? "")}
+							/>
+						))}
+					</ul>
+				</>
 			) : (
 				<p className="mt-3 text-muted-foreground text-sm">
 					No game servers are registered.
@@ -178,6 +222,21 @@ export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 		</Button>
 	) : null;
 	const { data } = list;
+	const used = new Set(data?.servers.map((s) => s.templateId));
+	const { shown, tools } = useListTools({
+		filters: [
+			{
+				label: "In use",
+				match: (t: ServerTemplateSummary) => used.has(t.id),
+				value: "used",
+			},
+			{ label: "Not in use", match: (t) => !used.has(t.id), value: "unused" },
+		],
+		rows: data?.items,
+		sorts: TEMPLATE_SORTS,
+		textOf: (t) =>
+			data ? [t.name, t.description, contentLine(t, data)].join(" ") : t.name,
+	});
 	if (!data) {
 		return list.error ? (
 			<LoadError
@@ -197,8 +256,16 @@ export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 						actions={create}
 						title={countLabel(data.items.length, "template")}
 					/>
+					<ListTools
+						label="Search templates"
+						placeholder="Name, description, pool or pack"
+						tools={tools}
+					/>
+					{shown.length === 0 ? (
+						<NoListMatch noun="templates" tools={tools} />
+					) : null}
 					<ul aria-label="Templates" className="space-y-2">
-						{data.items.map((template) => (
+						{shown.map((template) => (
 							<TemplateCard data={data} key={template.id} template={template} />
 						))}
 					</ul>

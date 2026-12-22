@@ -10,6 +10,11 @@ import type {
 	PlayerContractQueueItem,
 	PlayerContractQueuePage,
 } from "@hype/contracts/player-contracts";
+import { searchWords } from "@hype/contracts/search-words";
+import {
+	BOUNTY_QUEUE_SORTS,
+	type BountyQueueSort,
+} from "@hype/contracts/staff-list-options";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
@@ -19,8 +24,12 @@ import { useRouter } from "next/navigation";
 import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { ListSort, ListToolbar } from "@/components/site/list-controls";
+import { ListSearch } from "@/components/site/list-search";
+import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ApiError, api } from "@/lib/api-client";
+import { listHref } from "@/lib/search-query";
 import { toast } from "@/lib/toast";
 
 import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
@@ -149,13 +158,29 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 	);
 }
 
+const PATH = "/admin/progression/player-contracts";
+
 export function PlayerContractQueueView({
 	data,
+	q,
+	sort,
 	tab,
 }: {
 	data: PlayerContractQueuePage;
+	/** The search, trimmed; empty when not searching. */
+	q: string;
+	sort: BountyQueueSort;
 	tab: PlayerContractQueue;
 }) {
+	const query = searchWords(q).length > 0 ? q : "";
+	// Search and order stay when the tab or page changes.
+	const hrefOf = (to: PlayerContractQueue, page?: number) =>
+		listHref(PATH, {
+			page,
+			q: query,
+			sort: sort === "queue" ? undefined : sort,
+			tab: to,
+		}) as Route;
 	return (
 		<div className="space-y-4">
 			<nav
@@ -170,32 +195,61 @@ export function PlayerContractQueueView({
 								? "rounded-md bg-background px-3 py-1.5 font-medium text-sm shadow-sm"
 								: "rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:text-foreground"
 						}
-						href={`/admin/progression/player-contracts?tab=${t}` as Route}
+						href={hrefOf(t)}
 						key={t}
 					>
 						{TAB_LABEL[t]} {data.counts[t]}
 					</Link>
 				))}
 			</nav>
-			{data.items.length === 0 ? (
+			<div className="space-y-2">
+				<ListToolbar
+					search={
+						<ListSearch
+							hidden={{ tab }}
+							label="Search bounties"
+							placeholder="Search by name, text, author or SteamID"
+						/>
+					}
+				>
+					<ListSort
+						defaultValue="queue"
+						options={BOUNTY_QUEUE_SORTS}
+						value={sort}
+					/>
+				</ListToolbar>
+				<SearchSummary
+					clearHref={listHref(PATH, { tab })}
+					count={data.total}
+					noun={["bounty", "bounties"]}
+					query={query}
+				/>
+			</div>
+			{query && data.items.length === 0 ? (
+				<NoMatches
+					clearHref={listHref(PATH, { tab })}
+					query={query}
+					what="bounties"
+				/>
+			) : null}
+			{!query && data.items.length === 0 ? (
 				<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
 					Nothing here.
 				</p>
-			) : (
+			) : null}
+			{data.items.length > 0 ? (
 				<ul className="space-y-3">
 					{data.items.map((item) => (
 						<Item item={item} key={item.id} />
 					))}
 				</ul>
-			)}
+			) : null}
 			{data.pages > 1 ? (
 				<div className="flex items-center gap-3 text-muted-foreground text-xs">
 					{data.page > 1 ? (
 						<Link
 							className="hover:text-foreground"
-							href={
-								`/admin/progression/player-contracts?tab=${tab}&page=${data.page - 1}` as Route
-							}
+							href={hrefOf(tab, data.page - 1)}
 						>
 							Previous
 						</Link>
@@ -206,9 +260,7 @@ export function PlayerContractQueueView({
 					{data.page < data.pages ? (
 						<Link
 							className="hover:text-foreground"
-							href={
-								`/admin/progression/player-contracts?tab=${tab}&page=${data.page + 1}` as Route
-							}
+							href={hrefOf(tab, data.page + 1)}
 						>
 							Next
 						</Link>

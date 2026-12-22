@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChemistryAdminRow } from "@hype/contracts/chemistry";
+import { CHEMISTRY_RUN_SORTS } from "@hype/contracts/staff-list-options";
 import { Button } from "@hype/ui/components/button";
 import {
 	Table,
@@ -10,16 +11,30 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { ColouredText } from "@/components/name-tags/coloured-text";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import {
+	FilterBar,
+	FilterChips,
+	SearchField,
+	SortSelect,
+} from "@/components/admin/kit/controls";
+import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { ColouredText } from "@/components/name-tags/coloured-text";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { qualityColor } from "@/lib/items";
 
-const STATUSES = ["all", "active", "completed", "abandoned"] as const;
-type Status = (typeof STATUSES)[number];
+const STATUSES = [
+	{ label: "All", value: "all" },
+	{ label: "Active", value: "active" },
+	{ label: "Completed", value: "completed" },
+	{ label: "Abandoned", value: "abandoned" },
+];
+const PAGE_RE = /^[1-9]\d{0,3}$/;
+// Kept in the address; a module constant, as useUrlFilters wants it stable.
+const DEFAULTS = { page: "1", q: "", sort: "newest", status: "all" };
 
 interface Page {
 	items: ChemistryAdminRow[];
@@ -30,32 +45,45 @@ interface Page {
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 
-/** Staff, read only: every Chemistry Set run, newest first. */
+/** Staff, read only: every Chemistry Set run, with search, status and sort. */
 export function AdminRuns() {
-	const [status, setStatus] = useState<Status>("all");
-	const [page, setPage] = useState(1);
+	const [filters, setFilters] = useUrlFilters(DEFAULTS);
+	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
+	const pick = (options: readonly { value: string }[], value: string) =>
+		options.find((o) => o.value === value)?.value ?? options[0]?.value ?? "";
+	const status = pick(STATUSES, filters.status);
+	const sort = pick(CHEMISTRY_RUN_SORTS, filters.sort);
+	const page = PAGE_RE.test(filters.page) ? Number(filters.page) : 1;
+	const setPage = (next: number) => setFilters({ page: String(next) });
+	const { q } = filters;
 	const query = useQuery({
-		queryFn: () => api.get<Page>("/api/chemistry/admin/sets", { page, status }),
-		queryKey: ["chemistry", "admin", status, page],
+		placeholderData: keepPreviousData,
+		queryFn: () =>
+			api.get<Page>("/api/chemistry/admin/sets", { page, q, sort, status }),
+		queryKey: ["chemistry", "admin", status, sort, q, page],
 	});
+	const narrowed = q !== "" || status !== "all";
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-wrap gap-2">
-				{STATUSES.map((s) => (
-					<Button
-						key={s}
-						onClick={() => {
-							setStatus(s);
-							setPage(1);
-						}}
-						size="sm"
-						variant={s === status ? "default" : "outline"}
-					>
-						{s[0]?.toUpperCase()}
-						{s.slice(1)}
-					</Button>
-				))}
-			</div>
+			<FilterBar>
+				<SearchField
+					label="Search sets"
+					onChange={setText}
+					placeholder="Player name, SteamID or rarity"
+					value={text}
+				/>
+				<FilterChips
+					label="Status"
+					onChange={(next) => setFilters({ status: next })}
+					options={STATUSES}
+					value={status}
+				/>
+				<SortSelect<string>
+					onChange={(next) => setFilters({ sort: next })}
+					options={CHEMISTRY_RUN_SORTS}
+					value={sort}
+				/>
+			</FilterBar>
 			{query.error ? (
 				<QueryError error={query.error} onRetry={() => query.refetch()} />
 			) : (
@@ -97,7 +125,9 @@ export function AdminRuns() {
 				</Table>
 			)}
 			{query.data && query.data.total === 0 ? (
-				<p className="text-muted-foreground text-sm">No sets yet.</p>
+				<p className="text-muted-foreground text-sm">
+					{narrowed ? "No set matches these filters." : "No sets yet."}
+				</p>
 			) : null}
 			{query.data && query.data.pages > 1 ? (
 				<div className="flex items-center gap-2">

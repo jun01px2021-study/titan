@@ -1,5 +1,6 @@
 "use client";
 
+import { byText } from "@hype/contracts/list-options";
 import type {
 	MapPoolList,
 	MapPoolSummary,
@@ -11,11 +12,22 @@ import { ChevronRightIcon, ListOrderedIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import {
+	byNewest,
+	type ListFilter,
+	type ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
+import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { templateHref } from "../templates/template-queries";
@@ -25,6 +37,36 @@ import { playedPoolId, serverState } from "./pool-server-state";
 
 const LINK =
 	"text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline";
+
+const POOL_FILTERS: readonly ListFilter<MapPoolSummary>[] = [
+	{ label: "In use", match: (p) => p.serverIds.length > 0, value: "used" },
+	{
+		label: "Not in use",
+		match: (p) => p.serverIds.length === 0,
+		value: "unused",
+	},
+];
+
+const POOL_SORTS: readonly ListSort<MapPoolSummary>[] = [
+	{ compare: byText((row) => row.name), label: "Name", value: "name" },
+	{
+		compare: (a, b) => byNewest(a.updatedAt, b.updatedAt),
+		label: "Saved last",
+		value: "saved",
+	},
+	{
+		compare: (a, b) => b.mapCount - a.mapCount,
+		label: "Most maps",
+		value: "maps",
+	},
+];
+
+const poolText = (pool: MapPoolSummary) => `${pool.name} ${pool.description}`;
+
+const SERVER_FILTERS: readonly ListFilter<PoolServer>[] = [
+	{ label: "With a pool", match: (s) => playedPoolId(s) !== null, value: "on" },
+	{ label: "No pool", match: (s) => playedPoolId(s) === null, value: "off" },
+];
 
 function PoolCard({ pool }: { pool: MapPoolSummary }) {
 	const servers = pool.serverIds.length;
@@ -98,6 +140,14 @@ function ServerRow({
 
 function ServersPanel({ data }: { data: MapPoolList }) {
 	const pools = new Map(data.items.map((pool) => [pool.id, pool]));
+	const { shown, tools } = useListTools({
+		filters: SERVER_FILTERS,
+		prefix: "server-",
+		rows: data.servers,
+		sorts: PLACE_SORTS,
+		textOf: (server) =>
+			placeText(server, pools.get(playedPoolId(server) ?? "")?.name ?? ""),
+	});
 	return (
 		<Panel aria-label="Servers">
 			<PanelTitle
@@ -105,15 +155,27 @@ function ServersPanel({ data }: { data: MapPoolList }) {
 				title="Servers"
 			/>
 			{data.servers.length > 0 ? (
-				<ul className="mt-2">
-					{data.servers.map((server) => (
-						<ServerRow
-							key={server.id}
-							pool={pools.get(playedPoolId(server) ?? "")}
-							server={server}
+				<>
+					<div className="mt-3">
+						<ListTools
+							label="Search servers"
+							placeholder="Name, address or country"
+							tools={tools}
 						/>
-					))}
-				</ul>
+					</div>
+					{shown.length === 0 ? (
+						<NoListMatch noun="servers" tools={tools} />
+					) : null}
+					<ul className="mt-2">
+						{shown.map((server) => (
+							<ServerRow
+								key={server.id}
+								pool={pools.get(playedPoolId(server) ?? "")}
+								server={server}
+							/>
+						))}
+					</ul>
+				</>
 			) : (
 				<p className="mt-3 text-muted-foreground text-sm">
 					No game servers are registered.
@@ -134,6 +196,12 @@ export function MapPoolsView({ canEdit }: { canEdit: boolean }) {
 		</Button>
 	) : null;
 	const { data } = pools;
+	const { shown, tools } = useListTools({
+		filters: POOL_FILTERS,
+		rows: data?.items,
+		sorts: POOL_SORTS,
+		textOf: poolText,
+	});
 	if (!data) {
 		return pools.error ? (
 			<LoadError
@@ -153,8 +221,16 @@ export function MapPoolsView({ canEdit }: { canEdit: boolean }) {
 						actions={create}
 						title={countLabel(data.items.length, "pool")}
 					/>
+					<ListTools
+						label="Search map pools"
+						placeholder="Name or description"
+						tools={tools}
+					/>
+					{shown.length === 0 ? (
+						<NoListMatch noun="map pools" tools={tools} />
+					) : null}
 					<ul aria-label="Map pools" className="space-y-2">
-						{data.items.map((pool) => (
+						{shown.map((pool) => (
 							<PoolCard key={pool.id} pool={pool} />
 						))}
 					</ul>

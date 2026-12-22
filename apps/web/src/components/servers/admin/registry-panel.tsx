@@ -3,8 +3,6 @@
 import { hasRole } from "@hype/auth/role-rank";
 import { adminServerAnchor } from "@hype/contracts/admin-search";
 import { PING_URL_HINT, pingTarget } from "@hype/contracts/servers-limits";
-import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
-import type { RegistrySponsor } from "@hype/contracts/staff-sponsored-servers";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -47,6 +45,11 @@ import {
 	Trash2Icon,
 } from "lucide-react";
 import { useState } from "react";
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -55,33 +58,16 @@ import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { ListState } from "../list-state";
 import { REGIONS } from "./regions";
+import {
+	REGISTRY_FILTERS,
+	REGISTRY_SORTS,
+	type RegistryServer,
+	registryText,
+} from "./registry-list";
 import { ServerPlaceName } from "./server-place-name";
 import { SponsorActions, SponsorCell } from "./sponsor-dialog";
 
 const KEY = ["servers", "admin", "registry"] as const;
-
-interface RegistryServer {
-	address: string;
-	alias: string;
-	countryId: string;
-	enabled: boolean;
-	featured: boolean;
-	flagId: string;
-	hasToken: boolean;
-	host: string;
-	id: string;
-	label: string;
-	lastHeartbeatAt?: string | null;
-	locked: boolean;
-	nodeId: string;
-	pingUrl: string;
-	/** Name, country and listed region, as every staff list shows them. */
-	place: StaffServerPlace;
-	region: string;
-	/** The active sponsor (owner, plan, paid until), or null. */
-	sponsor: RegistrySponsor | null;
-	tags: string[];
-}
 
 const EMPTY = {
 	address: "",
@@ -151,6 +137,12 @@ export function RegistryPanel({ role }: { role: string }) {
 		queryFn: () =>
 			api.get<{ items: RegistryServer[] }>("/api/servers/admin/registry"),
 		queryKey: KEY,
+	});
+	const { shown, tools } = useListTools({
+		filters: REGISTRY_FILTERS,
+		rows: registry.data?.items,
+		sorts: REGISTRY_SORTS,
+		textOf: registryText,
 	});
 	const [editing, setEditing] = useState<string | "new" | null>(null);
 	const [form, setForm] = useState<FormState>(EMPTY);
@@ -243,6 +235,14 @@ export function RegistryPanel({ role }: { role: string }) {
 				isEmpty={!registry.data?.items.length}
 				query={registry}
 			>
+				<ListTools
+					label="Search servers"
+					placeholder="Name, number, address, country or tag"
+					tools={tools}
+				/>
+				{shown.length === 0 ? (
+					<NoListMatch noun="servers" tools={tools} />
+				) : null}
 				<div className="rounded-lg border">
 					<Table>
 						<TableHeader>
@@ -257,7 +257,7 @@ export function RegistryPanel({ role }: { role: string }) {
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{registry.data?.items.map((s) => (
+							{shown.map((s) => (
 								<TableRow
 									className={s.enabled ? "" : "opacity-50"}
 									id={adminServerAnchor(s.id)}

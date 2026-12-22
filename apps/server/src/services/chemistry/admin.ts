@@ -4,12 +4,15 @@ import type {
 	ChemistryStatus,
 } from "@hype/contracts/chemistry";
 import type { ChemistryRarity } from "@hype/contracts/chemistry-rules";
+import type { ChemistryRunSort } from "@hype/contracts/staff-list-options";
 import {
 	ChemistrySetProgressModel,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
 
+import { searchWords } from "../core/list-search";
+import { findRowsPage } from "../core/list-search-rows";
 import { toItemDefView } from "../inventory/catalog";
 import type { StoreItemDoc } from "../inventory/items";
 import type { ProgressDoc } from "./views";
@@ -22,19 +25,36 @@ interface AdminRun extends ProgressDoc {
 export interface AdminListQuery {
 	limit: number;
 	page: number;
+	q: string;
+	sort: ChemistryRunSort;
 	status: ChemistryStatus | "all";
 }
 
-export async function listRuns({ limit, page, status }: AdminListQuery) {
+const ORDERS: Record<ChemistryRunSort, Record<string, 1 | -1>> = {
+	added: { added: -1, _id: -1 },
+	newest: { _id: -1 },
+	oldest: { _id: 1 },
+};
+
+/**
+ * One page of the runs, optionally of one status. `q` keeps the runs whose
+ * rarity or player (name or SteamID) holds every word.
+ */
+export async function listRuns({
+	limit,
+	page,
+	q,
+	sort,
+	status,
+}: AdminListQuery) {
 	const filter = status === "all" ? {} : { status };
-	const [total, runs] = await Promise.all([
-		ChemistrySetProgressModel.countDocuments(filter),
-		ChemistrySetProgressModel.find(filter)
-			.sort({ _id: -1 })
-			.skip((page - 1) * limit)
-			.limit(limit)
-			.lean<AdminRun[]>(),
-	]);
+	const [runs, total] = await findRowsPage<AdminRun>(
+		ChemistrySetProgressModel,
+		filter,
+		searchWords(q),
+		{ fields: ["rarity"], person: { by: "userId", field: "userId" } },
+		{ limit, skip: (page - 1) * limit, sort: ORDERS[sort] }
+	);
 	const [defs, profiles] = await Promise.all([
 		StoreItemModel.find({
 			_id: { $in: [...new Set(runs.map((r) => String(r.targetItemId)))] },

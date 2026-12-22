@@ -1,5 +1,6 @@
 "use client";
 
+import { byText } from "@hype/contracts/list-options";
 import type {
 	StaffEmailMember,
 	StaffEmailResult,
@@ -15,6 +16,15 @@ import {
 import { Link2Icon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import type {
+	ListFilter,
+	ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { Person } from "@/components/admin/kit/person";
 import { RolePill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
@@ -154,6 +164,25 @@ function MemberRow({
 	);
 }
 
+const FILTERS: readonly ListFilter<StaffEmailMember>[] = [
+	{ label: "With an address", match: (m) => m.email !== null, value: "set" },
+	{ label: "No address", match: (m) => m.email === null, value: "none" },
+];
+
+const SORTS: readonly ListSort<StaffEmailMember>[] = [
+	{ label: "Rank", value: "rank" },
+	{ compare: byText((row) => row.name), label: "Name", value: "name" },
+];
+
+const memberText = ({ email, name, nickname, role }: StaffEmailMember) =>
+	[
+		name,
+		nickname,
+		role,
+		email?.address ?? "",
+		email?.destination ?? "",
+	].join(" ");
+
 /** Owners only: every admin and owner with their address. */
 export function MembersPanel({
 	domain,
@@ -164,6 +193,12 @@ export function MembersPanel({
 	members: StaffEmailMember[];
 	viewerId: string;
 }) {
+	const { shown, tools } = useListTools({
+		filters: FILTERS,
+		rows: members,
+		sorts: SORTS,
+		textOf: memberText,
+	});
 	return (
 		<Panel className="space-y-3" flush>
 			<PanelTitle
@@ -172,8 +207,18 @@ export function MembersPanel({
 				icon={UsersIcon}
 				title="Everyone's addresses"
 			/>
+			<div className="px-4 md:px-5">
+				<ListTools
+					label="Search members"
+					placeholder="Name or address"
+					tools={tools}
+				/>
+				{shown.length === 0 ? (
+					<NoListMatch noun="members" tools={tools} />
+				) : null}
+			</div>
 			<ul className="space-y-1.5 px-2 pb-2 md:px-3 md:pb-3">
-				{members.map((member) => (
+				{shown.map((member) => (
 					<MemberRow
 						domain={domain}
 						key={member.id}
