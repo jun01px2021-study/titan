@@ -12,6 +12,5 @@ export const LAUNCHER_SHOT = {
 	widths: [900, 1700],
 } as const;
 
-export const launcherShotSrc = (
-	width: (typeof LAUNCHER_SHOT.widths)[number]
-) => `/launcher/home-${width}.webp`;
+export const launcherShotSrc = (width: (typeof LAUNCHER_SHOT.widths)[number]) =>
+	`/launcher/home-${width}.webp`;

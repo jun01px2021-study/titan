@@ -125,10 +125,7 @@ export function LauncherFiles({
 						{sorted
 							.filter((build) => build.os === os)
 							.map((build) => (
-								<li
-									className="flex flex-col items-start gap-1"
-									key={build.url}
-								>
+								<li className="flex flex-col items-start gap-1" key={build.url}>
 									<DownloadChip
 										href={build.url}
 										newTab={false}
