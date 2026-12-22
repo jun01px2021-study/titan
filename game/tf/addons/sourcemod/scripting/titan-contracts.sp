@@ -55,6 +55,9 @@
 #include "titan-contracts/offers.sp"
 #include "titan-contracts/offers_list.sp"
 #include "titan-contracts/actions.sp"
+#include "titan-contracts/actions_turnin.sp"
+#include "titan-contracts/actions_turnin.sp"
+#include "titan-contracts/actions_turnin.sp"
 #include "titan-contracts/panel.sp"
 
 public Plugin myinfo =

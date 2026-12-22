@@ -112,7 +112,7 @@ Cancel the active contract. The server charges the abandon fee (`contractAbandon
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 10/min per player | 400 d | titan-contracts |
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | titan-contracts |
 
 Payload:
 
@@ -169,7 +169,7 @@ Accept an offered contract (first come, first served). One transaction: the offe
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `progress` | yes | 60 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-contracts |
+| `progress` | yes | 20 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-contracts |
 
 Payload:
 
@@ -243,7 +243,7 @@ Turn in a completed contract: status `rewarded` and the contract's rewards (item
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 10/min per player | 400 d | titan-contracts |
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | titan-contracts |
 
 Payload:
 

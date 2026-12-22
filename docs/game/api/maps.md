@@ -406,7 +406,7 @@ The player rated the map 1 to 5 stars in the in-game menu (`!rate`, or the menu 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `social` | yes | 60 s | player | 1 | 6/min per player | 14 d | titan-maps |
+| `social` | yes | 20 s | player | 1 | 6/min per player | 14 d | titan-maps |
 
 Payload:
 

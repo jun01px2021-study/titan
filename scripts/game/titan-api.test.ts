@@ -23,6 +23,7 @@ const read = (rel: string) => readFileSync(join(SCRIPTING, rel), "utf8");
 
 const API_FILES = [
 	"titan-api.sp",
+	"titan-api/breaker.sp",
 	"titan-api/commands.sp",
 	"titan-api/config.sp",
 	"titan-api/counters.sp",
@@ -34,6 +35,7 @@ const API_FILES = [
 	"titan-api/outbox.sp",
 	"titan-api/players.sp",
 	"titan-api/pure.sp",
+	"titan-api/results.sp",
 	"titan-api/sessions.sp",
 	"titan-api/settings.sp",
 	"titan-api/snapshot.sp",
@@ -42,6 +44,7 @@ const API_FILES = [
 	"titan-api/store.sp",
 	"titan-api/sync.sp",
 	"titan-api/util.sp",
+	"titan-api/wait.sp",
 ];
 const SOURCES = new Map(API_FILES.map((f) => [f, read(f)]));
 const ALL = [...SOURCES.values()].join("\n");

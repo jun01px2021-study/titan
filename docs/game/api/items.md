@@ -385,7 +385,7 @@ Sell an owned, unfavourited row back to the shop for 60 % of its current price, 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 30/min per player | 400 d | titan-items |
+| `value` | yes | 20 s | player | 1 | 30/min per player | 400 d | titan-items |
 
 Payload:
 
@@ -465,7 +465,7 @@ After an in-game trade request was accepted, return the partner's website trade 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `sso` | yes | 60 s | player | 1 | 6/min per player | 400 d | titan-items |
+| `sso` | yes | 20 s | player | 1 | 6/min per player | 400 d | titan-items |
 
 Payload:
 

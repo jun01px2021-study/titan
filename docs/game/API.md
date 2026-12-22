@@ -121,6 +121,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `monotonicSlackSeconds` | 120 |
 | `firstSeenSlackSeconds` | 600 |
 | `defaultMaxLatencyMs` | 60000 |
+| `playerMaxLatencyMs` | 20000 |
 | `gapEscapeSeconds` | 900 |
 | `idempotencyRetentionDays` | 14 |
 | `sessionEndGraceSeconds` | 30 |

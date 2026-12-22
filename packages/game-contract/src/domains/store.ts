@@ -18,7 +18,7 @@
 //   (active personal codes) and the server section `cheats` (the server's
 //   shared code and its cooldown); titan-cheats applies every effect.
 //
-// All events are class `value` with the default 60 s deadline when immediate,
+// All events are class `value` with the default 20 s deadline when immediate,
 // except `store.consume` (24 h, #1403).
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";

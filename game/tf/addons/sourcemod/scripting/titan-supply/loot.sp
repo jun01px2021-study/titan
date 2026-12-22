@@ -100,6 +100,10 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 	}
 	TitanAPI_Emit(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS);
 	delete payload;
+	if (StrEqual(kind, "item") || StrEqual(kind, "fragment"))
+	{
+		TitanAPI_RequestFlush(); // the player waits to see what it is: not with the next 5 s batch
+	}
 }
 
 /** XP for non-loot pickups (oddities): through titan-economy when loaded, else the counter directly. */
@@ -195,8 +199,8 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		PrintHintText(client, "You reached the loot limit for this hour.");
 		return;
 	}
-	// Duplicates were already shown when first applied.
-	if (status != TitanEvent_Applied || result == null)
+	// A duplicate: the server applied it, but its first answer never arrived (#1467).
+	if ((status != TitanEvent_Applied && status != TitanEvent_Duplicate) || result == null)
 	{
 		return;
 	}

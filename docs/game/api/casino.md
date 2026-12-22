@@ -102,7 +102,7 @@ Place a credit bounty on a player present on this server (legacy bounty/function
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-bounty |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-bounty |
 
 Payload:
 
@@ -171,7 +171,7 @@ The opponent accepts with a choice: the server escrows the opponent's stake and 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 20/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 20/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -418,7 +418,7 @@ Challenge a player on this server to a coinflip or betrayal rock-paper-scissors 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -538,7 +538,7 @@ Deposit credits into this server's jackpot round (legacy casino/jackpot.sp, row 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -922,7 +922,7 @@ Bail out with the current winnings: stake × the multiplier of the rows cleared 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -1023,7 +1023,7 @@ Start a towers run (legacy casino/tower.sp, rows 161–162): debits the stake an
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -1133,7 +1133,7 @@ Climb one row by picking a staircase. Easy/medium: the bomb column loses; hard: 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 60/min per player, 600/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 60/min per player, 600/min per server | 400 d | titan-casino |
 
 Payload:
 

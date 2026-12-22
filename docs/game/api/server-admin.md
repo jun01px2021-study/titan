@@ -1107,7 +1107,7 @@ Result:
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `social` | yes | 60 s | player | 1 | 2/min per player, 4/min per server | 14 d | titan-server |
+| `social` | yes | 20 s | player | 1 | 2/min per player, 4/min per server | 14 d | titan-server |
 
 Payload:
 

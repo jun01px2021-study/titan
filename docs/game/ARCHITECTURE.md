@@ -72,7 +72,7 @@ existing game-plugin API in `apps/server/src/routes/servers/game.ts` +
    random result supplied by the plugin, and it never trusts `occurredAt` beyond the
    monotonic bounds of §5.1.
 8. **"Immediate" means immediate.** An action a player is waiting for (purchase, casino,
-   consume, contract accept) is applied within its deadline (default 60 s after
+   consume, contract accept) is applied within its deadline (default 20 s after
    `occurredAt`) or not at all (`expired`). It is never charged hours later.
 9. **Small plugins with one job each.** Each plugin compiles on its own with spcomp 1.12
    (`#pragma semicolon 1`, `#pragma newdecls required`, new-style syntax, no warnings). The
@@ -448,7 +448,7 @@ enum TitanEventStatus {
 
 enum TitanEmitFlags (<<= 1) {
     TitanEmit_Default = 0,
-    TitanEmit_Immediate = 1,      // flush now, a player is waiting for the result (gets a 60 s deadline)
+    TitanEmit_Immediate = 1,      // flush now, a player is waiting for the result (gets the type's deadline, default 20 s)
     TitanEmit_FailIfOffline,      // do not queue while degraded/misconfigured; fail fast
     TitanEmit_ServerScoped        // no steamId (client must be 0)
 };
@@ -642,7 +642,7 @@ Server-side limits:
     of a new install must not predate `GameInstall.firstSeenAt − 10 min`. Backdating is
     therefore bounded by the real gap since the last accepted event of that install, not by
     the 14-day window;
-  - immediate types: `receivedAt − occurredAt ≤ maxLatencyMs` of the type (default 60 s),
+  - immediate types: `receivedAt − occurredAt ≤ maxLatencyMs` of the type (default 20 s, 60 s server scoped),
     otherwise `expired` (stored, nothing applied).
 
 ### 5.2 Statuses (per event)
@@ -1694,7 +1694,7 @@ Server sections (bootstrap):
 ## 13. Event and endpoint catalogue (by domain)
 
 All paths are relative to `/api/game/v1`. "imm" means `TitanEmit_Immediate |
-TitanEmit_FailIfOffline` with the default 60 s `maxLatencyMs`. The class of each type (§9.2)
+TitanEmit_FailIfOffline` with the default 20 s `maxLatencyMs`. The class of each type (§9.2)
 is in brackets where it is not obvious.
 
 - **foundation**
@@ -2566,9 +2566,9 @@ TitanAPI_OnNotice(client, kind, JSONObject data);
 ```
 
 `TitanEmitFlags`:
-- `TitanEmit_Immediate = 1`: flush now, with a 60 s deadline.
+- `TitanEmit_Immediate = 1`: flush now, with the type's deadline (default 20 s).
 - `TitanEmit_FailIfOffline = 2`: refused while degraded or misconfigured.
-- `TitanEmit_ServerScoped = 4`: the event has no player (client 0); `TitanEmit_NoDeadline = 8`: the effect already ran, so no 60 s deadline.
+- `TitanEmit_ServerScoped = 4`: the event has no player (client 0); `TitanEmit_NoDeadline = 8`: the effect already ran, so no deadline.
 
 The generated `include/titan/events/<domain>.inc` defines, for each type:
 - `TITAN_EV_<TYPE>` (the type name);
@@ -2614,7 +2614,7 @@ Build:
 - **Map-change timeout.** `session.end {reason:"mapchange-timeout"}` uses `occurredAt =
   now`, not `map_end_at`, so the per-install monotonic clock rule (§5.1) always holds.
   `sessionSeconds` still ends at `map_end_at`.
-- **`session.start` timing.** `session.start` is flushed at once but has no 60 s deadline:
+- **`session.start` timing.** `session.start` is flushed at once but has no deadline:
   an expired `session.start` would strand the session.
 - **Flattening.** The server flattens snapshots and bootstrap sections (`flat`), because
   ripext cannot tell JSON value types apart. `TitanAPI_GetJSON` walks the live sections

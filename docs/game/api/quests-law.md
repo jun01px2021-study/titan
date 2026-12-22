@@ -202,7 +202,7 @@ Replace one active quest with a random quest of the same or of a different gamem
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `progress` | yes | 60 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-quests |
+| `progress` | yes | 20 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-quests |
 
 Payload:
 
