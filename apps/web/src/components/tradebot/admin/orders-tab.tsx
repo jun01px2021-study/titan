@@ -40,7 +40,7 @@ export function OrdersTab() {
 	const query = ordersQuery(view, 1);
 
 	const orders = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: Paged<AdminKeyOrder>) => nextPageParam(last),
 		initialPageParam: 1,
 		queryFn: ({ pageParam }) =>
 			api.get<Paged<AdminKeyOrder>>("/api/tradebot/admin/orders", {

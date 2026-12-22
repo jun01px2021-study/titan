@@ -2,8 +2,9 @@
 import { z } from "zod";
 
 /** Lowest / highest SteamID64 of an individual account in the public universe. */
-export const STEAMID64_MIN = 76_561_197_960_265_729n;
-export const STEAMID64_MAX = 76_561_202_255_233_023n;
+// BigInt() calls, not literals: the web app compiles to ES2017.
+export const STEAMID64_MIN = BigInt("76561197960265729");
+export const STEAMID64_MAX = BigInt("76561202255233023");
 
 const STEAMID64_RE = /^7656\d{13}$/;
 

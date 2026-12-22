@@ -10,7 +10,7 @@ import {
 	type MvmChallengePack,
 	type MvmChallengePackId,
 } from "@hype/game-contract";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 
 import { pageMetadata } from "@/lib/seo";
 
@@ -46,7 +46,8 @@ export type MvmChallengeSlug = keyof typeof MVM_CHALLENGE_PAGES;
 export const pageCopy = (slug: MvmChallengeSlug): PageCopy =>
 	MVM_CHALLENGE_PAGES[slug];
 
-export const mvmChallengePath = (slug: string) => `/challenges/${slug}`;
+export const mvmChallengePath = (slug: string): Route =>
+	`/challenges/${slug}` as Route;
 
 /** The pack shown on a page. */
 export const packOf = (slug: MvmChallengeSlug): MvmChallengePack =>

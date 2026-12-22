@@ -76,7 +76,7 @@ describe("old contract addresses (#62)", () => {
 
 	test("the MvM challenge pages (#435) are served, not sent to Campaign", () => {
 		const slugs = Object.keys(MVM_CHALLENGE_PAGES);
-		expect(new Set(MVM_CHALLENGE_SLUGS)).toEqual(new Set(slugs));
+		expect(new Set<string>(MVM_CHALLENGE_SLUGS)).toEqual(new Set(slugs));
 		for (const slug of slugs) {
 			const path = mvmChallengePath(slug);
 			expect(served(path), path).toBe(true);

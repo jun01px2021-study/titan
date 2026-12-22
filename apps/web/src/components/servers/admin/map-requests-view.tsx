@@ -130,6 +130,7 @@ export function MapRequestsView({
 	};
 
 	const data = requests.data?.pages[0];
+	const counts = data?.counts;
 	const items = uniqueItems(requests.data?.pages, (request) => request.id);
 	const empty = emptyRequestsCopy(status, type, filters.q);
 
