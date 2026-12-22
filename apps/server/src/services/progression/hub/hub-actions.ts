@@ -28,11 +28,8 @@ import {
 } from "../../game/challenges-contracts/contracts";
 import { trackNewRun } from "../../game/challenges-contracts/player-tracking";
 import { runSiteAction, SiteActionError } from "../../game/core/site-ctx";
-import {
-	pinQuest,
-	QUEST_STATUS,
-	reportQuest,
-} from "../../game/quests-law/quests";
+import { QUEST_STATUS } from "../../game/quests-law/quest-rows";
+import { pinQuest, reportQuest } from "../../game/quests-law/quests";
 import { isGuildPick } from "../../guilds/guild-picks";
 import { hubRewardsOf, itemImages } from "./hub-parts";
 

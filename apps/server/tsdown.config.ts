@@ -26,6 +26,8 @@ export default defineConfig({
 	// collectable-usable-fix turns collectable copies of usable items back into
 	// the plain item (#821, dry run by default); restore-sourcebans-bans puts
 	// the SourceBans bans lifted on 14 Dec 2026 back (#600, dry run by default);
+	// settle-full-quests completes and pays daily contracts stuck at their goal
+	// (#1434, rerunnable, dry run by default);
 	// two-step switches staff two-step sign-in on or off and resets a lost
 	// device, the owner's too (#484, dry run by default).
 	entry: {
@@ -38,6 +40,7 @@ export default defineConfig({
 		index: "./src/index.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
+		"settle-full-quests": "./src/scripts/settle-full-quests.ts",
 		"sync-indexes": "./src/scripts/sync-indexes.ts",
 		"two-step": "./src/scripts/two-step.ts",
 	},

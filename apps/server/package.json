@@ -31,6 +31,7 @@
     "name-tags:release": "bun run scripts/name-tags-release.ts",
     "openapi:export": "UPDATE_OPENAPI_DOCS=1 bun src/scripts/test-run.ts bun test --isolate --timeout 30000 src/openapi-snapshot.test.ts",
     "plus:backfill-loyalty": "bun src/scripts/backfill-plus-loyalty.ts",
+    "quests:settle-full": "bun src/scripts/settle-full-quests.ts",
     "retention:count": "bun src/scripts/retention-count.ts",
     "seed:demo": "bun src/scripts/seed-demo/index.ts",
     "start": "NODE_ENV=production bun run dist/index.mjs",

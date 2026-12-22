@@ -62,4 +62,26 @@ describe("contracts tabs", () => {
 			hub.contracts.length + 1
 		);
 	});
+
+	test("the progress time is about the tab's own contracts (#1434)", () => {
+		const hub = sampleHub(Date.UTC(2026, 0, 1, 12), "busy");
+		const [quest] = scopeHub(hub, "daily").contracts;
+		const [job] = scopeHub(hub, "bounties").contracts;
+		if (!(quest && job)) {
+			throw new Error("the sample has no daily and market contracts");
+		}
+		const older = "2026-01-01T08:00:00.000Z";
+		const newer = "2026-01-01T09:00:00.000Z";
+		const mixed = {
+			...hub,
+			contracts: [
+				{ ...quest, lastProgressAt: null },
+				{ ...job, id: "a", lastProgressAt: newer },
+				{ ...job, id: "b", lastProgressAt: older },
+			],
+			syncedAt: newer,
+		};
+		expect(scopeHub(mixed, "daily").syncedAt).toBeNull();
+		expect(scopeHub(mixed, "bounties").syncedAt).toBe(newer);
+	});
 });

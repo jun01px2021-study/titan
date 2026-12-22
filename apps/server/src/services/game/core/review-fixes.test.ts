@@ -18,7 +18,7 @@ import { BUDGET_DAILY_HOURS, DEFAULT_BUDGETS } from "@hype/game-contract";
 import type { App } from "../../../app";
 import { raiseServerStatSample } from "../../stats/server-stat";
 import { economyXpBoost, superchargePct } from "../economy/boosts";
-import { questReward } from "../quests-law/quests";
+import { questReward } from "../quests-law/quest-rows";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";

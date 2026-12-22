@@ -110,12 +110,17 @@ export function tabViewHref(tab: ContractsTab, view: HubView): string {
 /**
  * The hub with only the tab's contracts. The API's own filter answer covers
  * every kind, so it is left out: the page works the view out on the tab's
- * list (the same shared code the API runs).
+ * list (the same shared code the API runs). "Progress from the game" is about
+ * the tab's contracts too, not the newest of any kind (#1434); a tab whose
+ * contracts have no such time (Daily) does not show it.
  */
 export function scopeHub(hub: ContractsHub, tab: ContractsTab): ContractsHub {
+	const contracts = hub.contracts.filter((c) => inTab(tab, c.kind));
+	const times = contracts.flatMap((c) => c.lastProgressAt ?? []).sort();
 	return {
 		...hub,
-		contracts: hub.contracts.filter((c) => inTab(tab, c.kind)),
+		contracts,
+		syncedAt: times.at(-1) ?? null,
 		view: undefined,
 	};
 }
