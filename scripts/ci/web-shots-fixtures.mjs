@@ -159,7 +159,7 @@ function santa(looks, startsOpen = false) {
 		return {
 			reads: {
 				"/api/secret-santa/state": (live) => {
-					event = live.event;
+					({ event } = live);
 					return event ? state() : live;
 				},
 			},

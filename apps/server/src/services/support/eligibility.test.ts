@@ -242,13 +242,13 @@ describe("eligibility from real data", () => {
 			createdAt: new Date(Date.now() - 5 * DAY),
 			expiresAt: new Date(Date.now() + 5 * DAY),
 			revokedAt: new Date(),
-			steamId: user.steamId,
+			steamId: user.steamId as string,
 		});
 		expect((await eligibilityFor(user, "moderator")).eligible).toBe(true);
 		await BanModel.create({
 			createdAt: new Date(Date.now() - 10 * DAY),
 			expiresAt: new Date(Date.now() - 9 * DAY),
-			steamId: user.steamId,
+			steamId: user.steamId as string,
 		});
 		const e = await eligibilityFor(user, "moderator");
 		expect(e.checks.find((c) => c.key === "cleanRecord")?.met).toBe(false);

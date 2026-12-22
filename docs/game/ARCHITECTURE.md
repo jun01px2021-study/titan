@@ -1714,8 +1714,8 @@ is in brackets where it is not obvious.
     claims in the counter handler and in `session.end`)
   - endpoints: `GET /players/:id/rank`, `GET /players/:id/today`,
     `GET /leaderboards/players`, `GET /leaderboards/playtime`, `GET /leaderboards/nations`,
-    `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup),
-    `GET /players/random-names`, `GET /stats/online`,
+    `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open
+    proposals, `Cache-Control: no-store`), `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `GET /players/random-names`, `GET /stats/online`,
     `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
     phrases for titan-chat's `sm_wts` line; `post: null` when they have none),
     `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`

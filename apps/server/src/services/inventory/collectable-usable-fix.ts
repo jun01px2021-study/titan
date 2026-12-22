@@ -176,7 +176,7 @@ export async function baseOf(
 
 const listingFilter = (itemId: ObjectId) => ({
 	$or: [{ itemId }, { "wants.itemId": itemId }],
-	status: "active",
+	status: "active" as const,
 });
 
 async function countsOf(itemId: ObjectId) {
@@ -263,19 +263,12 @@ async function saveBackups(docs: Omit<Backup, "_id" | "migration">[]) {
 		});
 }
 
-const idsOf = async (
-	model: typeof InventoryItemModel | typeof BankItemModel,
-	itemId: ObjectId
-) =>
-	(await model.find({ itemId }, { _id: 1 }).lean<{ _id: ObjectId }[]>()).map(
-		(d) => d._id
-	);
-
 /** Move one bad definition's copies, listings and slots onto its base. */
 async function fixOne(bad: DefLean, base: DefLean) {
-	const [invIds, bankIds, listings, slots] = await Promise.all([
-		idsOf(InventoryItemModel, bad._id),
-		idsOf(BankItemModel, bad._id),
+	const held = { itemId: bad._id };
+	const [invRows, bankRows, listings, slots] = await Promise.all([
+		InventoryItemModel.find(held, { _id: 1 }).lean<{ _id: ObjectId }[]>(),
+		BankItemModel.find(held, { _id: 1 }).lean<{ _id: ObjectId }[]>(),
 		MarketListingModel.find(listingFilter(bad._id), {
 			itemId: 1,
 			wants: 1,
@@ -284,6 +277,8 @@ async function fixOne(bad: DefLean, base: DefLean) {
 			{ _id: ObjectId; itemId: ObjectId }[]
 		>(),
 	]);
+	const invIds = invRows.map((d) => d._id);
+	const bankIds = bankRows.map((d) => d._id);
 	await saveBackups([
 		...invIds.map((docId) => ({
 			before: { itemId: bad._id },

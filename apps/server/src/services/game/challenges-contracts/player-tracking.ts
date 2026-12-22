@@ -32,6 +32,9 @@ export const TRACK_LIMIT_MESSAGE = `You can track up to ${TRACK_MAX} at once. Un
 
 const NOT_OPEN_MESSAGE = "Not one of your open contracts, quests or challenges";
 
+/** `PlayerQuest.status` is a number, unlike runs and challenges: 0 = active. */
+const QUEST_ACTIVE = 0;
+
 /** Run statuses that can be tracked: running (or late) and ready to claim. */
 const OPEN_RUNS = ["active", "complete"] as const;
 
@@ -50,8 +53,8 @@ interface Tracking {
 /** Ids of the player's open items of each kind (to drop closed ones). */
 async function openIds(userId: Id, steamId: string | null, session: Session) {
 	const quest = steamId
-		? { $or: [{ userId }, { steamId }], status: "active" }
-		: { status: "active", userId };
+		? { $or: [{ userId }, { steamId }], status: QUEST_ACTIVE }
+		: { status: QUEST_ACTIVE, userId };
 	const [runs, quests, challenges] = await Promise.all([
 		ContractRunModel.find(
 			{ status: { $in: [...OPEN_RUNS] }, userId },

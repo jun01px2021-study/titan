@@ -45,7 +45,9 @@ const AGAIN = "Something went wrong. Try again.";
 function apiError(body: string): unknown {
 	try {
 		return (JSON.parse(body) as { error?: unknown } | null)?.error;
-	} catch {}
+	} catch {
+		return;
+	}
 }
 
 /**

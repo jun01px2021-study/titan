@@ -47,10 +47,7 @@ const selector = process.env.SHOT_SELECTOR ?? "";
 const steps = listOf(process.env.SHOT_CLICK, ";;");
 const options = new Set(listOf(process.env.SHOT_OPTIONS, WORDS));
 const fixtureNames = listOf(process.env.SHOT_FIXTURES, WORDS);
-const prefix = (process.env.SHOT_PREFIX || "shot").replace(
-	NOT_FILE_NAME,
-	"-"
-);
+const prefix = (process.env.SHOT_PREFIX || "shot").replace(NOT_FILE_NAME, "-");
 const out = process.env.SHOT_OUT || "shots";
 
 const OPTIONS = [
@@ -291,10 +288,10 @@ function contextExtras(viewport) {
 	};
 }
 
-async function shoot(browser, theme, size) {
+async function shoot(chrome, theme, size) {
 	const name = `${prefix}-${size.width}-${theme}`;
 	const viewport = { height: size.height, width: size.width };
-	const context = await browser.newContext({
+	const context = await chrome.newContext({
 		colorScheme: theme,
 		deviceScaleFactor: size.phone ? 2 : 1,
 		hasTouch: size.phone,

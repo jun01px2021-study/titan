@@ -66,7 +66,7 @@ const numbersOf = (page: BugReportListResponse) =>
 
 describe("bug reports (#1363)", () => {
 	test("the contract's categories are the registry's Bugs group", () => {
-		expect([...BUG_REPORT_CATEGORIES].sort()).toEqual(
+		expect<string[]>([...BUG_REPORT_CATEGORIES].sort()).toEqual(
 			[...groupMembers("bugs").names].sort()
 		);
 		expect(groupMembers("bugs").prefixes).toEqual([]);
@@ -157,7 +157,7 @@ describe("bug reports (#1363)", () => {
 		expect(byBob.reporter?.id).toBe(bob.id);
 		expect(byBob.items[0]?.reporter.id).toBe(bob.id);
 
-		const row = (await list(`${q}&issue=linked`)).items[0];
+		const [row] = (await list(`${q}&issue=linked`)).items;
 		expect(row?.issue).toEqual({
 			number: 99,
 			url: "https://github.com/titantf/titan/issues/99",
@@ -172,12 +172,14 @@ describe("bug reports (#1363)", () => {
 		const tag = "Bandicoot";
 		const made: number[] = [];
 		for (let i = 0; i < 5; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: the rows must be made in order
 			made.push(await ticket({ subject: `${tag} ${i}` }));
 		}
 		const seen: number[] = [];
 		let cursor: string | null = null;
 		let pages = 0;
 		do {
+			// biome-ignore lint/performance/noAwaitInLoops: each page needs the cursor of the one before
 			const page: BugReportListResponse = await list(
 				`q=${tag}&limit=2${cursor ? `&cursor=${cursor}` : ""}`
 			);
