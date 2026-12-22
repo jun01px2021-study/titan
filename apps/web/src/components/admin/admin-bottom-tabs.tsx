@@ -2,10 +2,16 @@
 
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
 import { cn } from "@hype/ui/lib/utils";
-import { type LucideIcon, MenuIcon } from "lucide-react";
+import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import {
+	PHONE_BAR_ITEM,
+	PhoneBar,
+	PhoneBarFace,
+	PhoneBarIcon,
+} from "@/components/site/phone-bar";
 import {
 	activeAdminSection,
 	adminBar,
@@ -17,69 +23,33 @@ import { useFlags } from "@/hooks/use-flags";
 
 import { useStaffQueues } from "./admin-sidebar";
 
-/** A slot: the tap target is the whole slot, the shape is the pill inside it. */
-const ITEM =
-	"group relative flex h-14 min-w-0 flex-1 items-center justify-center outline-none";
-const PILL =
-	"flex h-12 w-full max-w-[4.75rem] flex-col items-center justify-center gap-1 rounded-full transition-[background-color,scale] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-90";
-
-/** Icon over a short label, the dot when work waits in the section. */
-function SlotFace({
-	active,
-	icon: Icon,
-	label,
-	waiting,
-}: {
-	active: boolean;
-	icon: LucideIcon;
-	label: string;
-	waiting: number;
-}) {
+/** The dot on a slot's icon while work waits in the section. */
+function WaitingDot({ active }: { active: boolean }) {
 	return (
-		<span className={cn(PILL, active && "bg-background")}>
-			<span className="relative">
-				<Icon
-					aria-hidden="true"
-					className={cn(
-						"size-5",
-						active ? "text-foreground" : "text-foreground/75"
-					)}
-					strokeWidth={active ? 2.4 : 1.8}
-				/>
-				{waiting > 0 ? (
-					<span
-						aria-hidden="true"
-						className={cn(
-							"absolute -top-0.5 -right-1 size-2 rounded-full bg-warning ring-2",
-							active ? "ring-background" : "ring-muted"
-						)}
-					/>
-				) : null}
-			</span>
-			<span
-				className={cn(
-					"max-w-full truncate px-1 text-[11px] leading-none",
-					active ? "font-medium text-foreground" : "text-foreground/75"
-				)}
-			>
-				{label}
-				{waiting > 0 ? (
-					<span className="sr-only">, {waiting} waiting</span>
-				) : null}
-			</span>
-		</span>
+		<span
+			aria-hidden="true"
+			className={cn(
+				"absolute -top-0.5 -right-1 size-2 rounded-full bg-warning ring-2",
+				active ? "ring-background" : "ring-muted"
+			)}
+		/>
 	);
+}
+
+/** The slot's name for screen readers: the bar shows icons only. */
+function slotName(title: string, waiting: number): string {
+	return waiting > 0 ? `${title}, ${waiting} waiting` : title;
 }
 
 /**
  * The staff console's phone bar (below `md`), in place of the sidebar: one
  * slot per main section of the sidebar and Menu for the rest
- * (config/admin-nav-bar.ts), each with an icon and its name. The section
- * of the open page is lit, sub-pages included. Menu opens the site's phone
+ * (config/admin-nav-bar.ts), icons only, each named for screen readers. The
+ * section of the open page is lit, sub-pages included. Menu opens the site's phone
  * drawer with every staff page (admin-drawer.tsx, mounted by AdminSidebar).
- * It is the site's phone bar in shape (components/site/bottom-tabs.tsx:
- * the floating pill clear of the home indicator, the nav colour, the quiet
- * look), which the console does not mount; its height is the bottom padding
+ * The pill, the slots and their icons are the site's phone bar
+ * (components/site/phone-bar.tsx), so the two can't drift apart; the console
+ * does not mount the site's own bar. Its height is the bottom padding
  * of <main> in app/(admin)/admin/layout.tsx.
  */
 export function AdminBottomTabs({ role }: { role: string }) {
@@ -99,52 +69,43 @@ export function AdminBottomTabs({ role }: { role: string }) {
 		return null;
 	}
 
+	const menuWaiting = waitingIn(bar.more, queues);
+
 	return (
-		<nav
-			aria-label="Staff console"
-			className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
-			data-quiet-bar=""
-		>
-			{/* The nav colour from Settings paints this pill (src/navbar.css). */}
-			<div
-				className="pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full bg-muted/55 px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
-				data-navbar-surface="bar"
-			>
-				{bar.tabs.map((section) => {
-					const isActive = section.title === active;
-					return (
-						<Link
-							aria-current={isActive ? "page" : undefined}
-							className={ITEM}
-							href={sectionHref(section)}
-							key={section.title}
-						>
-							<SlotFace
-								active={isActive}
-								icon={section.icon}
-								label={section.title}
-								waiting={waitingIn([section], queues)}
-							/>
-						</Link>
-					);
-				})}
-				{sheet.length > 0 ? (
-					<button
-						aria-expanded={openMobile}
-						aria-haspopup="dialog"
-						className={ITEM}
-						onClick={() => setOpenMobile(true)}
-						type="button"
+		<PhoneBar label="Staff console">
+			{bar.tabs.map((section) => {
+				const isActive = section.title === active;
+				const waiting = waitingIn([section], queues);
+				return (
+					<Link
+						aria-current={isActive ? "page" : undefined}
+						aria-label={slotName(section.title, waiting)}
+						className={PHONE_BAR_ITEM}
+						href={sectionHref(section)}
+						key={section.title}
 					>
-						<SlotFace
-							active={menuActive}
-							icon={MenuIcon}
-							label="Menu"
-							waiting={waitingIn(bar.more, queues)}
-						/>
-					</button>
-				) : null}
-			</div>
-		</nav>
+						<PhoneBarFace active={isActive}>
+							<PhoneBarIcon active={isActive} icon={section.icon} />
+							{waiting > 0 ? <WaitingDot active={isActive} /> : null}
+						</PhoneBarFace>
+					</Link>
+				);
+			})}
+			{sheet.length > 0 ? (
+				<button
+					aria-expanded={openMobile}
+					aria-haspopup="dialog"
+					aria-label={slotName("Menu", menuWaiting)}
+					className={PHONE_BAR_ITEM}
+					onClick={() => setOpenMobile(true)}
+					type="button"
+				>
+					<PhoneBarFace active={menuActive}>
+						<PhoneBarIcon active={menuActive} icon={MenuIcon} />
+						{menuWaiting > 0 ? <WaitingDot active={menuActive} /> : null}
+					</PhoneBarFace>
+				</button>
+			) : null}
+		</PhoneBar>
 	);
 }

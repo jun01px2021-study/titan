@@ -26,6 +26,13 @@ import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
+import {
+	PHONE_BAR_ITEM as ITEM,
+	PHONE_BAR_PILL as PILL,
+	PhoneBar,
+	PhoneBarFace,
+	PhoneBarIcon,
+} from "./phone-bar";
 
 interface Tab {
 	href: Route;
@@ -48,12 +55,6 @@ const NEW_ROWS: (NavItem & { newBadge: NewBadgeId })[] = navGroups.flatMap(
 				: []
 		)
 );
-
-/** A tab: the tap target is the whole slot, the shape is the pill inside it. */
-const ITEM =
-	"group relative flex h-14 min-w-0 flex-1 items-center justify-center outline-none";
-const PILL =
-	"flex h-11 w-full max-w-16 items-center justify-center rounded-full transition-[background-color,scale] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-90";
 
 /** The signed-in player's picture, or their class silhouette without one. */
 function AccountPicture({
@@ -113,9 +114,9 @@ const PhoneBell = dynamic(
 	{
 		loading: () => (
 			<span aria-hidden="true" className={ITEM}>
-				<span className={PILL}>
-					<BellIcon className="size-6 text-foreground/75" strokeWidth={1.8} />
-				</span>
+				<PhoneBarFace>
+					<PhoneBarIcon icon={BellIcon} />
+				</PhoneBarFace>
 			</span>
 		),
 	}
@@ -134,7 +135,8 @@ const PhoneBell = dynamic(
  * in the avatar's place, so the bar stays symmetrical. The raised button is
  * always there, as the rail's Play is: with no game server listed /servers
  * opens on the lobby's "no game server is up" panel.
- * Its height is `--shell-chrome` in app/(site)/layout.tsx.
+ * The pill, the slots and their icons are shared with the staff console's bar
+ * (phone-bar.tsx). Its height is `--shell-chrome` in app/(site)/layout.tsx.
  */
 export function BottomTabs() {
 	const pathname = usePathname();
@@ -161,98 +163,75 @@ export function BottomTabs() {
 				href={tab.href}
 				key={tab.href}
 			>
-				<span className={cn(PILL, active && "bg-background")}>
-					<tab.icon
-						aria-hidden="true"
-						className={cn(
-							"size-6",
-							active ? "text-foreground" : "text-foreground/75"
-						)}
-						strokeWidth={active ? 2.4 : 1.8}
-					/>
-				</span>
+				<PhoneBarFace active={active}>
+					<PhoneBarIcon active={active} icon={tab.icon} />
+				</PhoneBarFace>
 			</IntentLink>
 		);
 	};
 
 	return (
-		<nav
-			aria-label="Main"
-			className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
-			data-quiet-bar=""
-		>
-			{/* The nav colour from Settings paints this pill (src/navbar.css). */}
-			<div
-				className="pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full bg-muted/55 px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
-				data-navbar-surface="bar"
-			>
-				<div className="flex min-w-0 flex-1 items-center">
-					{renderTab(HOME)}
-					{renderTab(SEARCH)}
-				</div>
-				{/* The room the raised Servers button takes in the middle. */}
-				<div aria-hidden="true" className="w-[4.75rem] shrink-0" />
-				<div className="flex min-w-0 flex-1 items-center">
-					{me ? (
-						<PhoneBell
-							active={!openMobile && isActivePath(pathname, "/notifications")}
-							item={ITEM}
-							pill={PILL}
-							unread={unread}
-						/>
-					) : null}
-					<button
-						aria-expanded={openMobile}
-						aria-label={me ? "Menu and account" : "Menu"}
-						className={ITEM}
-						onClick={() => setOpenMobile(true)}
-						type="button"
-					>
-						<span className={cn(PILL, openMobile && "bg-background")}>
-							<span className="relative">
-								{me ? (
-									<AccountPicture avatar={avatar} name={me.user.name} />
-								) : (
-									<MenuIcon
-										aria-hidden="true"
-										className="size-6 text-foreground/75"
-										strokeWidth={1.8}
-									/>
-								)}
-								{/* A row of the menu is new: the dot of the bell, in the same
-								    place. One per badge, stacked, so it goes once all are opened. */}
-								{newRows.map((item) => (
-									<NewBadge
-										className={cn(
-											"absolute -top-1 -right-1.5 ring-2",
-											openMobile ? "ring-background" : "ring-muted"
-										)}
-										id={item.newBadge}
-										key={item.newBadge}
-										look="dot"
-									/>
-								))}
-							</span>
-						</span>
-					</button>
-					{me ? null : <SignedOutSlot pending={isPending} />}
-				</div>
-				<IntentLink
-					aria-current={serversActive ? "page" : undefined}
-					aria-label="Servers"
-					className="group absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-foreground text-background shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90"
-					href={PLAY_HREF}
-				>
-					<ZapIcon
-						aria-hidden="true"
-						className={cn(
-							"size-7 transition-transform duration-200 group-active:-rotate-12",
-							serversActive && "fill-current"
-						)}
-						strokeWidth={serversActive ? 2.2 : 2}
-					/>
-				</IntentLink>
+		<PhoneBar label="Main">
+			<div className="flex min-w-0 flex-1 items-center">
+				{renderTab(HOME)}
+				{renderTab(SEARCH)}
 			</div>
-		</nav>
+			{/* The room the raised Servers button takes in the middle. */}
+			<div aria-hidden="true" className="w-[4.75rem] shrink-0" />
+			<div className="flex min-w-0 flex-1 items-center">
+				{me ? (
+					<PhoneBell
+						active={!openMobile && isActivePath(pathname, "/notifications")}
+						item={ITEM}
+						pill={PILL}
+						unread={unread}
+					/>
+				) : null}
+				<button
+					aria-expanded={openMobile}
+					aria-label={me ? "Menu and account" : "Menu"}
+					className={ITEM}
+					onClick={() => setOpenMobile(true)}
+					type="button"
+				>
+					<PhoneBarFace active={openMobile}>
+						{me ? (
+							<AccountPicture avatar={avatar} name={me.user.name} />
+						) : (
+							<PhoneBarIcon active={openMobile} icon={MenuIcon} />
+						)}
+						{/* A row of the menu is new: the dot of the bell, in the same
+						    place. One per badge, stacked, so it goes once all are opened. */}
+						{newRows.map((item) => (
+							<NewBadge
+								className={cn(
+									"absolute -top-1 -right-1.5 ring-2",
+									openMobile ? "ring-background" : "ring-muted"
+								)}
+								id={item.newBadge}
+								key={item.newBadge}
+								look="dot"
+							/>
+						))}
+					</PhoneBarFace>
+				</button>
+				{me ? null : <SignedOutSlot pending={isPending} />}
+			</div>
+			<IntentLink
+				aria-current={serversActive ? "page" : undefined}
+				aria-label="Servers"
+				className="group absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-foreground text-background shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90"
+				href={PLAY_HREF}
+			>
+				<ZapIcon
+					aria-hidden="true"
+					className={cn(
+						"size-7 transition-transform duration-200 group-active:-rotate-12",
+						serversActive && "fill-current"
+					)}
+					strokeWidth={serversActive ? 2.2 : 2}
+				/>
+			</IntentLink>
+		</PhoneBar>
 	);
 }
