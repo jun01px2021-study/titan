@@ -30,6 +30,7 @@ import {
 	saveDesign,
 	withDesign,
 } from "./designer";
+import { requestRemoval } from "./publish/request";
 import { canEditSubmission, findVisibleSubmission } from "./submission-queries";
 import {
 	deriveItemFunction,
@@ -265,6 +266,7 @@ export async function closeSubmission(
 		);
 		if (mod) {
 			await reverseWorkshopTickets(actor, doc, reason, session);
+			await requestRemoval(session, doc._id);
 		}
 	});
 	if (mod) {
@@ -347,6 +349,7 @@ export async function deleteSubmission(
 			{ session }
 		);
 		await reverseWorkshopTickets(actor, doc, reason, session);
+		await requestRemoval(session, doc._id);
 	});
 	return { ok: true };
 }

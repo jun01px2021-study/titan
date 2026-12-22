@@ -44,6 +44,9 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000
 WORKDIR /app
+# lame and bzip2 make the game files of accepted Workshop sounds
+# (services/workshop/publish/encode.ts).
+RUN apk add --no-cache bzip2 lame
 # Non-root user with a FIXED uid/gid (10001) so secret files mounted from the
 # host can be chowned to it (chmod 400) instead of being world-readable.
 RUN addgroup -g 10001 -S hype && adduser -u 10001 -S -G hype -H -s /sbin/nologin hype

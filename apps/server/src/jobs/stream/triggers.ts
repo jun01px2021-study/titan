@@ -18,6 +18,7 @@ import {
 	NotificationModel,
 	PatchModel,
 	SecretSantaEventModel,
+	WorkshopPublishModel,
 } from "@hype/db";
 
 import type { ChangeEvent } from "../../lib/change-stream";
@@ -27,6 +28,7 @@ import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
 import { sendSeeds } from "../pkg-servers";
 import { activityBridgeJob } from "../pkg-social";
 import { updatesHypeSyncJob } from "../pkg-updates";
+import { workshopPublish } from "../pkg-workshop";
 import { triggerJobs } from "../queue/store";
 import type { Job } from "../types";
 import type { StreamOperation, StreamRoute } from "./watcher";
@@ -156,12 +158,22 @@ const updatesSources: TriggerRule[] = [
 	operations: ["insert", "update", "replace", "delete"],
 }));
 
+/** Workshop publishing: an item was accepted, removed or retried. */
+const workshopPublishes: TriggerRule = {
+	collection: collectionOf(WorkshopPublishModel),
+	delayMs: 1000,
+	fields: ["requestedAt"],
+	job: workshopPublish,
+	operations: ["insert", "update"],
+};
+
 export const triggerRules: readonly TriggerRule[] = [
 	notifications,
 	activities,
 	seeds,
 	seedingAlerts,
 	...updatesSources,
+	workshopPublishes,
 ];
 
 /** Ask for a run of the rule's job (now + `delayMs` at the latest). */

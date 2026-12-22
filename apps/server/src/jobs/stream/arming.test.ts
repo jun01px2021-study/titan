@@ -270,6 +270,7 @@ describe("coverage", () => {
 		"send-seeds",
 		"push-seeding-alerts",
 		"updates-hype-sync",
+		"workshop-publish",
 	];
 
 	test("every converted job is armed or triggered, registered, and keeps a slow backstop", () => {

@@ -15,6 +15,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { type Actor, isModerator, notifyUser, toObjectId } from "./common";
+import { requestRemoval } from "./publish/request";
 import { uploadKey, uploadStorage } from "./upload-storage";
 import {
 	finishRemoval,
@@ -202,6 +203,10 @@ export async function removeUploadByStaff(
 			`removed the sound of ${where}: upload ${uploadId}, sha256 ${doc.sha256}, uploader ${doc.steamId ?? String(doc.ownerId)}. Reason: ${reason}`,
 			{ session }
 		);
+		if (existing.submissionId) {
+			// Out of the game too, when it was published (#679).
+			await requestRemoval(session, existing.submissionId);
+		}
 		if (submission) {
 			await notifyUser(
 				doc.ownerId,

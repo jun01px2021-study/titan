@@ -20,6 +20,7 @@ import {
 import type { ItemActor } from "./audit";
 import { createStaffItem } from "./mutations";
 import { listingOf, WORKSHOP_LISTING_REASON } from "./submission";
+import { holdForFiles, requestItemPublish } from "./workshop-hold";
 
 export interface WorkshopBackfillCounts {
 	/** Accepted item submissions (not deleted). */
@@ -92,11 +93,11 @@ export async function backfillWorkshopListings({
 }
 
 /**
- * The history's actor for listings no staff member made by hand: the
- * earliest root account, else the earliest admin (#646: no individual staff
- * member, `item_changes.actorId` is required), named as the job.
+ * The history's actor for what a job does and no staff member made by hand:
+ * the earliest root account, else the earliest admin (#646: no individual
+ * staff member, `item_changes.actorId` is required), named as the job.
  */
-async function repairActor(): Promise<ItemActor | null> {
+export async function automaticActor(name: string): Promise<ItemActor | null> {
 	for (const role of ["root", "admin"]) {
 		// biome-ignore lint/performance/noAwaitInLoops: at most two lookups, in order
 		const user = await UserModel.findOne({ role }, { _id: 1 })
@@ -106,7 +107,7 @@ async function repairActor(): Promise<ItemActor | null> {
 			return {
 				id: String(user._id),
 				isRoot: true,
-				name: "Workshop shop listing (automatic)",
+				name,
 				role,
 				steamId: null,
 			};
@@ -121,7 +122,7 @@ async function repairActor(): Promise<ItemActor | null> {
  * to name (an empty database).
  */
 export async function listAcceptedWorkshopItems() {
-	const actor = await repairActor();
+	const actor = await automaticActor("Workshop shop listing (automatic)");
 	return actor ? await backfillWorkshopListings({ actor, apply: true }) : null;
 }
 
@@ -138,10 +139,14 @@ async function listInTurn(
 	for (const { id, values } of listings) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per item, in order
+			const hold = await holdForFiles(id, values.price);
 			await createStaffItem(
 				actor,
-				{ ...values, reason: WORKSHOP_LISTING_REASON },
-				{ submissionId: id }
+				{ ...values, price: hold.price, reason: WORKSHOP_LISTING_REASON },
+				{
+					inTransaction: (session) => requestItemPublish(session, id, hold),
+					submissionId: id,
+				}
 			);
 			listed += 1;
 		} catch {

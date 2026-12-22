@@ -24,7 +24,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
-import { acceptWorkshopSubmission } from "../../services/inventory/staff-items/submission";
+import { acceptWorkshopSubmission } from "../../services/inventory/staff-items/workshop-accept";
 import {
 	addSubmissionComment,
 	listSubmissionComments,
