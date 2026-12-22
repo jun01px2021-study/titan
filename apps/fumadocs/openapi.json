@@ -36941,7 +36941,10 @@
 											"type": ["string","null"]
 										},
 										"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-										"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
+										"needsOwner": {
+											"type": "boolean",
+											"description": "The time to add a first method is over; an owner allows it"
+										},
 										"passkeys": {
 											"type": "array",
 											"items": {
@@ -36974,7 +36977,17 @@
 										"role": {"type":"string"},
 										"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 									},
-									"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
+									"required": [
+										"app",
+										"confirmedUntil",
+										"enforceAt",
+										"freshSignIn",
+										"needsOwner",
+										"passkeys",
+										"recovery",
+										"role",
+										"state"
+									],
 									"additionalProperties": false
 								}
 							}
@@ -37043,7 +37056,10 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
+												"needsOwner": {
+													"type": "boolean",
+													"description": "The time to add a first method is over; an owner allows it"
+												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37076,7 +37092,17 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
+											"required": [
+												"app",
+												"confirmedUntil",
+												"enforceAt",
+												"freshSignIn",
+												"needsOwner",
+												"passkeys",
+												"recovery",
+												"role",
+												"state"
+											],
 											"additionalProperties": false
 										}
 									},
@@ -37297,7 +37323,10 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
+												"needsOwner": {
+													"type": "boolean",
+													"description": "The time to add a first method is over; an owner allows it"
+												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37330,7 +37359,17 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
+											"required": [
+												"app",
+												"confirmedUntil",
+												"enforceAt",
+												"freshSignIn",
+												"needsOwner",
+												"passkeys",
+												"recovery",
+												"role",
+												"state"
+											],
 											"additionalProperties": false
 										}
 									},
@@ -37676,7 +37715,10 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
+												"needsOwner": {
+													"type": "boolean",
+													"description": "The time to add a first method is over; an owner allows it"
+												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37709,7 +37751,17 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
+											"required": [
+												"app",
+												"confirmedUntil",
+												"enforceAt",
+												"freshSignIn",
+												"needsOwner",
+												"passkeys",
+												"recovery",
+												"role",
+												"state"
+											],
 											"additionalProperties": false
 										}
 									},
@@ -37853,7 +37905,10 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
+												"needsOwner": {
+													"type": "boolean",
+													"description": "The time to add a first method is over; an owner allows it"
+												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37886,7 +37941,17 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
+											"required": [
+												"app",
+												"confirmedUntil",
+												"enforceAt",
+												"freshSignIn",
+												"needsOwner",
+												"passkeys",
+												"recovery",
+												"role",
+												"state"
+											],
 											"additionalProperties": false
 										}
 									},
@@ -38096,7 +38161,10 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
+												"needsOwner": {
+													"type": "boolean",
+													"description": "The time to add a first method is over; an owner allows it"
+												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -38129,7 +38197,17 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
+											"required": [
+												"app",
+												"confirmedUntil",
+												"enforceAt",
+												"freshSignIn",
+												"needsOwner",
+												"passkeys",
+												"recovery",
+												"role",
+												"state"
+											],
 											"additionalProperties": false
 										}
 									},
