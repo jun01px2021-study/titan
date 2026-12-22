@@ -94,8 +94,7 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 		}),
 		requireRole("mod"),
 		validate("param", ticketParam),
-		async (c) =>
-			c.json(await applicationOfTicket(c.req.valid("param").number))
+		async (c) => c.json(await applicationOfTicket(c.req.valid("param").number))
 	)
 	.get(
 		"/applications/:id",
@@ -133,8 +132,7 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [NOT_FOUND],
 			response: z.object({ ok: z.literal(true) }),
-			summary:
-				"Delete a staff application; its ticket stays, closed (logged)",
+			summary: "Delete a staff application; its ticket stays, closed (logged)",
 		}),
 		requireRole("admin"),
 		idempotent(),

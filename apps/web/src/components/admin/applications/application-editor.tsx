@@ -172,8 +172,8 @@ export function AddApplicationButton() {
 						value={draft.steamId}
 					/>
 					<FieldDescription>
-						They must have signed in on the website once. It opens a ticket
-						for them, as if they had applied.
+						They must have signed in on the website once. It opens a ticket for
+						them, as if they had applied.
 					</FieldDescription>
 				</Field>
 				<Choice

@@ -83,9 +83,7 @@ describe("eligibility (#500)", () => {
 	});
 
 	test("card designers only need no ban in force", () => {
-		expect(applicantEligibility("card-designer", NO_FACTS).eligible).toBe(
-			true
-		);
+		expect(applicantEligibility("card-designer", NO_FACTS).eligible).toBe(true);
 		const banned = { ...NO_FACTS.signals, activeBan: true };
 		expect(
 			applicantEligibility("card-designer", { ...NO_FACTS, signals: banned })
@@ -107,9 +105,7 @@ describe("status", () => {
 		expect(applicationStatus({}, TICKET_STATUS.supportReply, "user")).toBe(
 			"reviewing"
 		);
-		expect(applicationStatus({}, TICKET_STATUS.closed, "mod")).toBe(
-			"accepted"
-		);
+		expect(applicationStatus({}, TICKET_STATUS.closed, "mod")).toBe("accepted");
 		expect(applicationStatus({}, TICKET_STATUS.closed, "user")).toBe(
 			"rejected"
 		);
@@ -153,17 +149,17 @@ describe("answers", () => {
 	});
 
 	test("an application added by staff, and text in no known layout", () => {
-		expect(parseApplicationAnswers(addedMessage("Mod", "Sent on Discord"))).toEqual(
-			[
-				{
-					answers: [
-						{ label: "Added by", value: "Mod, on the applicant's behalf" },
-						{ label: "Application", value: "Sent on Discord" },
-					],
-					title: "Added by staff",
-				},
-			]
-		);
+		expect(
+			parseApplicationAnswers(addedMessage("Mod", "Sent on Discord"))
+		).toEqual([
+			{
+				answers: [
+					{ label: "Added by", value: "Mod, on the applicant's behalf" },
+					{ label: "Application", value: "Sent on Discord" },
+				],
+				title: "Added by staff",
+			},
+		]);
 		expect(parseApplicationAnswers("Hello\r\n\r\nI want to help")).toEqual([
 			{
 				answers: [
@@ -185,9 +181,9 @@ describe("list filter", () => {
 	});
 
 	test("moderator includes rows from before positions existed", () => {
-		expect(applicationFilter({ date: "all", role: "moderator" }, now)).toEqual(
-			{ position: { $in: ["moderator", null] } }
-		);
+		expect(applicationFilter({ date: "all", role: "moderator" }, now)).toEqual({
+			position: { $in: ["moderator", null] },
+		});
 		expect(applicationFilter({ date: "all", role: "hero" }, now)).toEqual({
 			position: "hero",
 		});

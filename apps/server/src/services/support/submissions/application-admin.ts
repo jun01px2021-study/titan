@@ -160,9 +160,7 @@ export async function updateApplication(
 	const { changed, set } = applicationChanges(current, input);
 	if (changed.length > 0) {
 		const moved =
-			typeof set.position === "string"
-				? (set.position as StaffPosition)
-				: null;
+			typeof set.position === "string" ? (set.position as StaffPosition) : null;
 		await withTransaction(async (session) => {
 			await StaffApplicationModel.updateOne(
 				{ _id: current._id },

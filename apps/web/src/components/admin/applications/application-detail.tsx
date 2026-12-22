@@ -166,7 +166,9 @@ export function ApplicationDetailView({
 					<Fact label="Role">{positionText(a.position)}</Fact>
 					<Fact label="Sent">
 						<RelativeTime date={a.createdAt} withTitle />
-						{a.addedBy ? ` · added by ${a.addedBy.name}` : " · by the applicant"}
+						{a.addedBy
+							? ` · added by ${a.addedBy.name}`
+							: " · by the applicant"}
 					</Fact>
 					<Fact label="Status">
 						{APPLICATION_STATUS_TEXT[a.status]}
