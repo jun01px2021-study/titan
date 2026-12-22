@@ -112,7 +112,13 @@ GitHub-hosted runners, which are free for a public repository.
    launchers and https://titan.tf/downloads read. The run checks that the tag is
    the app version, that the commit is on `main`, that the version is newer than
    the one live, and that the live feed and every file it points at answer.
-4. A manual run (Actions, Desktop release) builds both platforms and keeps the
+4. Free Mac machines are often short. When GitHub has none for the Mac build
+   (the job ends without ever starting), the release goes out for Windows alone
+   and the run says so in a warning; the Mac build comes with the next version.
+   titan.tf/downloads keeps the last Mac disk image with its own version, and
+   installed Macs stay on theirs. A Mac build that ran and failed, or a failed
+   update test, still stops the release (`scripts/release/mac-gate.ts`).
+5. A manual run (Actions, Desktop release) builds both platforms and keeps the
    bundles as workflow artifacts for 7 days, without signing or publishing.
 
 Secrets live only in the `release` environment of this repository:
@@ -146,7 +152,9 @@ The updater (tauri-plugin-updater) verifies every update with a minisign key.
    instead of failing. Updates come from the static `latest.json` on the
    downloads origin (`https://downloads.titan.tf/launcher/latest.json`, the
    endpoint in `tauri.conf.json`, written by `scripts/release/desktop-assets.ts`;
-   optional `TITAN_UPDATER_ENDPOINT` overrides it, empty = unset).
+   optional `TITAN_UPDATER_ENDPOINT` overrides it, empty = unset). Mac builds
+   from 0.2.25 on read `latest-mac.json` beside it: a feed has one version for
+   every system, and only a release with a Mac build writes that file.
 4. `tauri.conf.json` turns `bundle.createUpdaterArtifacts` on; the release
    builds turn it off and the `sign` job signs the finished installers with the
    pinned signer in `scripts/release/signer` (own lockfile), then checks each
