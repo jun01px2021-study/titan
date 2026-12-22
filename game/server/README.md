@@ -256,8 +256,8 @@ there once setup writes them.
 
 - x1000 stays on for the stock and community MvM maps: `unload_gamemodes.cfg` loads `tf2x1000` and
   sets `tf2x1000_enabled 1` on every map.
-- Robot scaling with x1000 (titantf/titan#915): the same file sets `titan_mvm_scale_x1000_health 8`
-  and `titan_mvm_scale_x1000_damage 1.5`, factors on top of the defender scaling while x1000 is on
+- Robot scaling with x1000 (titantf/titan#915): the same file sets `titan_mvm_scale_x1000_health 12`
+  and `titan_mvm_scale_x1000_damage 1.75`, factors on top of the defender scaling while x1000 is on
   (docs/game/CONVARS.md). The wave-start line shows the final numbers and the x1000 factors.
 - Machine Attacks maps (`mvm_ma_*`, also `mvm_machine_attacks_*` and `ma_*`) run with stock weapon
   stats: their configs set `tf2x1000_enabled 0` and unload `tf2x1000`.
