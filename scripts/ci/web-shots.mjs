@@ -15,6 +15,7 @@
 //   shot:<name>          a shot now, as <prefix>-<width>-<theme>-<name>.png
 //   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
+//   wide                 log what sticks out past the screen's right edge
 //   refetch              ask the API again for what the server rendered (its
 //                        data goes stale after 30 s, then a reconnect), so
 //                        test data replaces it
@@ -245,6 +246,43 @@ async function measure(page, name, target) {
 	);
 }
 
+/** In the page: its real width, and every element no box around it clips. */
+function findWide() {
+	const root = document.documentElement;
+	const edge = root.clientWidth;
+	const clipped = (node) => {
+		let at = node;
+		while (at && getComputedStyle(at).position !== "fixed") {
+			at = at.parentElement;
+			if (
+				at &&
+				at !== document.body &&
+				at !== root &&
+				getComputedStyle(at).overflowX !== "visible"
+			) {
+				return true;
+			}
+		}
+		return false;
+	};
+	const found = [];
+	for (const node of document.body.querySelectorAll("*")) {
+		const box = node.getBoundingClientRect();
+		const right = Math.max(box.right, box.left + node.scrollWidth);
+		if (box.width > 0 && right > edge + 1 && !clipped(node)) {
+			const names = node.getAttribute("class") ?? "";
+			const { position } = getComputedStyle(node);
+			found.push(
+				`${node.localName}#${node.id} ${position} ${Math.round(box.left)}..${Math.round(right)} "${names.slice(0, 90)}"`
+			);
+		}
+	}
+	return {
+		found: found.slice(0, 25),
+		page: `${root.scrollWidth} wide on ${edge}, window ${window.innerWidth}, scale ${window.visualViewport?.scale}`,
+	};
+}
+
 const STEPS = {
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	click: (page, _name, target) =>
@@ -273,9 +311,13 @@ const STEPS = {
 	wait: (page, _name, ms) => page.waitForTimeout(Number(ms)),
 	"wait-for": (page, _name, target) =>
 		page.locator(target).first().waitFor({ timeout: 30_000 }),
+	wide: async (page, name) => {
+		const { found, page: width } = await page.evaluate(findWide);
+		console.log([`${name}: page ${width}`, ...found].join("\n  "));
+	},
 };
 const NAMED_STEP =
-	/^(away|click|measure|refetch|scroll|shot|wait|wait-for)(?::(.+))?$/;
+	/^(away|click|measure|refetch|scroll|shot|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
