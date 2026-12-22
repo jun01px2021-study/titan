@@ -132,9 +132,9 @@ describe("list filters (pure)", () => {
 		expect(sponsorshipFilter({ amount: "all", status: "pending" })).toEqual({
 			status: { $in: ["pending", null] },
 		});
-		expect(sponsorshipFilter({ amount: "paid", status: "rejected" })).toEqual(
-			{ $and: [{ status: "rejected" }, { rewardGems: { $ne: null } }] }
-		);
+		expect(sponsorshipFilter({ amount: "paid", status: "rejected" })).toEqual({
+			$and: [{ status: "rejected" }, { rewardGems: { $ne: null } }],
+		});
 		expect(sponsorshipFilter({ amount: "unpaid", status: "all" })).toEqual({
 			rewardGems: null,
 		});
@@ -158,8 +158,9 @@ describe("list filters (pure)", () => {
 		});
 		expect(periodRange("2026-13")).toBeNull();
 		expect(periodRange("26-01")).toBeNull();
-		expect(sponsorshipFilter({ amount: "all", period: "x", status: "all" }))
-			.toEqual({});
+		expect(
+			sponsorshipFilter({ amount: "all", period: "x", status: "all" })
+		).toEqual({});
 	});
 
 	test("rows from before the status field read as pending", () => {
@@ -199,9 +200,9 @@ describe("edits (pure)", () => {
 		expect(
 			errorOf(() => sponsorshipChanges(doc("approved"), { status: "rejected" }))
 		).toMatchObject({ code: "SPONSORSHIP_APPROVED", status: 409 });
-		expect(sponsorshipChanges(doc(null), { status: "rejected" }).changed).toEqual(
-			["status"]
-		);
+		expect(
+			sponsorshipChanges(doc(null), { status: "rejected" }).changed
+		).toEqual(["status"]);
 		expect(
 			errorOf(() =>
 				sponsorshipChanges(doc("pending"), { link: "https://example.com/v" })
@@ -350,8 +351,9 @@ describe("list", () => {
 		);
 
 		expect(ids((await list({ sponsor: "alice" })).items)).toEqual([alice.id]);
-		expect(ids((await list({ sponsor: alice.sponsor.steamId ?? "" })).items))
-			.toEqual([alice.id]);
+		expect(
+			ids((await list({ sponsor: alice.sponsor.steamId ?? "" })).items)
+		).toEqual([alice.id]);
 		expect(ids((await list({ server: "payload" })).items)).toEqual([alice.id]);
 		expect(ids((await list({ amount: "paid" })).items)).toEqual([alice.id]);
 		expect(ids((await list({ amount: "unpaid" })).items)).toEqual([bob.id]);

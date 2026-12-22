@@ -8156,6 +8156,831 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/sponsorships": {
+			"get": {
+				"operationId": "get_api_admin_sponsorships",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"approvedAt": {"type":["string","null"]},
+													"approvedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"link": {"type":"string"},
+													"period": {"type":"string"},
+													"rewardGems": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"server": {"type":"string"},
+													"sponsor": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":["string","null"]},
+															"id": {"type":"string"},
+															"name": {"type":"string"},
+															"steamId": {"type":["string","null"]}
+														},
+														"required": ["avatar","id","name","steamId"],
+														"additionalProperties": false
+													},
+													"status": {"type":"string","enum":["pending","approved","rejected"]},
+													"ticketNumber": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"youtubeHandle": {"type":"string"}
+												},
+												"required": [
+													"approvedAt",
+													"approvedBy",
+													"createdAt",
+													"id",
+													"link",
+													"period",
+													"rewardGems",
+													"server",
+													"sponsor",
+													"status",
+													"ticketNumber",
+													"youtubeHandle"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_CURSOR`",
+						"x-error-codes": ["INVALID_CURSOR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Creator sponsorships, newest first, by the list's filters",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "amount",
+						"required": false,
+						"schema": {"default":"all","type":"string","enum":["all","paid","unpaid"]}
+					},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":30,"type":"integer","minimum":1,"maximum":100}
+					},
+					{
+						"in": "query",
+						"name": "period",
+						"required": false,
+						"schema": {"type":"string","pattern":"^\\d{4}-(0[1-9]|1[0-2])$"}
+					},
+					{"in":"query","name":"server","required":false,"schema":{"type":"string","maxLength":80}},
+					{"in":"query","name":"sponsor","required":false,"schema":{"type":"string","maxLength":64}},
+					{
+						"in": "query",
+						"name": "status",
+						"required": false,
+						"schema": {"default":"all","type":"string","enum":["all","pending","approved","rejected"]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_admin_sponsorships",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"approvedAt": {"type":["string","null"]},
+										"approvedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"link": {"type":"string"},
+										"period": {"type":"string"},
+										"rewardGems": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"server": {"type":"string"},
+										"sponsor": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["pending","approved","rejected"]},
+										"ticketNumber": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"youtubeHandle": {"type":"string"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"description": {"type":"string"},
+										"sponsoredServers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"label": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string"}
+												},
+												"required": ["label","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"ticketStatus": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"approvedAt",
+										"approvedBy",
+										"createdAt",
+										"id",
+										"link",
+										"period",
+										"rewardGems",
+										"server",
+										"sponsor",
+										"status",
+										"ticketNumber",
+										"youtubeHandle",
+										"addedBy",
+										"description",
+										"sponsoredServers",
+										"ticketStatus"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_LINK`; `INVALID_CREATOR_HANDLE`",
+						"x-error-codes": ["INVALID_LINK","INVALID_CREATOR_HANDLE"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_REQUESTED`",
+						"x-error-codes": ["ALREADY_REQUESTED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Add a creator sponsorship on a sponsor's behalf; opens their ticket (logged)",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"type":"string","maxLength":2000},
+									"link": {"type":"string","minLength":1,"maxLength":500},
+									"rewardGems": {"anyOf":[{"type":"integer","minimum":0,"maximum":100000000},{"type":"null"}]},
+									"server": {"type":"string","maxLength":80},
+									"steamId": {"type":"string","minLength":1,"maxLength":64},
+									"youtubeHandle": {"type":"string","minLength":1,"maxLength":129}
+								},
+								"required": ["description","link","steamId","youtubeHandle"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/sponsorships/{id}": {
+			"delete": {
+				"operationId": "delete_api_admin_sponsorships_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Delete a creator sponsorship; its ticket stays, closed (logged)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"reason":{"type":"string","minLength":3,"maxLength":500}},
+								"required": ["reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"get": {
+				"operationId": "get_api_admin_sponsorships_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"approvedAt": {"type":["string","null"]},
+										"approvedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"link": {"type":"string"},
+										"period": {"type":"string"},
+										"rewardGems": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"server": {"type":"string"},
+										"sponsor": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["pending","approved","rejected"]},
+										"ticketNumber": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"youtubeHandle": {"type":"string"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"description": {"type":"string"},
+										"sponsoredServers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"label": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string"}
+												},
+												"required": ["label","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"ticketStatus": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"approvedAt",
+										"approvedBy",
+										"createdAt",
+										"id",
+										"link",
+										"period",
+										"rewardGems",
+										"server",
+										"sponsor",
+										"status",
+										"ticketNumber",
+										"youtubeHandle",
+										"addedBy",
+										"description",
+										"sponsoredServers",
+										"ticketStatus"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "One creator sponsorship with its ticket",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"patch": {
+				"operationId": "patch_api_admin_sponsorships_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"approvedAt": {"type":["string","null"]},
+										"approvedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"link": {"type":"string"},
+										"period": {"type":"string"},
+										"rewardGems": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"server": {"type":"string"},
+										"sponsor": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["pending","approved","rejected"]},
+										"ticketNumber": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"youtubeHandle": {"type":"string"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"description": {"type":"string"},
+										"sponsoredServers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"label": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string"}
+												},
+												"required": ["label","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"ticketStatus": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"approvedAt",
+										"approvedBy",
+										"createdAt",
+										"id",
+										"link",
+										"period",
+										"rewardGems",
+										"server",
+										"sponsor",
+										"status",
+										"ticketNumber",
+										"youtubeHandle",
+										"addedBy",
+										"description",
+										"sponsoredServers",
+										"ticketStatus"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_LINK`; `INVALID_CREATOR_HANDLE`",
+						"x-error-codes": ["INVALID_LINK","INVALID_CREATOR_HANDLE"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_REQUESTED`; `SPONSORSHIP_APPROVED`",
+						"x-error-codes": ["ALREADY_REQUESTED","SPONSORSHIP_APPROVED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Edit a creator sponsorship (logged)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"type":"string","maxLength":2000},
+									"link": {"type":"string","minLength":1,"maxLength":500},
+									"rewardGems": {"anyOf":[{"type":"integer","minimum":0,"maximum":100000000},{"type":"null"}]},
+									"server": {"type":"string","maxLength":80},
+									"status": {"type":"string","enum":["pending","rejected"]},
+									"youtubeHandle": {"type":"string","minLength":1,"maxLength":129}
+								}
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/staff": {
 			"get": {
 				"operationId": "get_api_admin_staff",
@@ -103108,7 +103933,7 @@
 										},
 										"id": {"type":"string"},
 										"link": {"type":"string"},
-										"status": {"type":"string","enum":["pending","approved"]},
+										"status": {"type":"string","enum":["pending","approved","rejected"]},
 										"steamId": {"type":["string","null"]},
 										"youtubeHandle": {"type":"string"}
 									},
@@ -103214,7 +104039,7 @@
 										},
 										"id": {"type":"string"},
 										"link": {"type":"string"},
-										"status": {"type":"string","enum":["pending","approved"]},
+										"status": {"type":"string","enum":["pending","approved","rejected"]},
 										"steamId": {"type":["string","null"]},
 										"youtubeHandle": {"type":"string"}
 									},

@@ -1,6 +1,6 @@
 import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
-import { applicationCategory } from "@hype/contracts/staff-applications";
 import type { SponsorshipReview } from "@hype/contracts/creator";
+import { applicationCategory } from "@hype/contracts/staff-applications";
 import type { TicketThread } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";

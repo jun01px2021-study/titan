@@ -83,7 +83,10 @@ function FilterControls({
 				options={AMOUNT_OPTIONS}
 				value={filters.amount}
 			/>
-			<label className="flex items-center gap-2 text-sm" htmlFor={`${id}-period`}>
+			<label
+				className="flex items-center gap-2 text-sm"
+				htmlFor={`${id}-period`}
+			>
 				<span className="shrink-0 text-muted-foreground">Period</span>
 				<Input
 					className="h-9 w-44"

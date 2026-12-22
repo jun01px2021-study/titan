@@ -15,7 +15,11 @@ export type CreatorSource = (typeof CREATOR_SOURCES)[number];
  * Sponsorship request review state (`SponsorshipRequest.status`). Rejected is
  * set by staff in /admin/sponsorships (#1363); it gives and takes no tag.
  */
-export const SPONSORSHIP_STATUSES = ["pending", "approved", "rejected"] as const;
+export const SPONSORSHIP_STATUSES = [
+	"pending",
+	"approved",
+	"rejected",
+] as const;
 export type SponsorshipStatus = (typeof SPONSORSHIP_STATUSES)[number];
 
 export const CREATOR_HANDLE_MAX = 128;

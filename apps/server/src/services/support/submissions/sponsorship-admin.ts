@@ -22,7 +22,11 @@ import { parseCreatorHandle } from "../../game/players-chat/creator";
 import { SupportError, supportConflict, supportNotFound } from "../errors";
 import type { ObjectIdType } from "../mongo";
 import { openTicket } from "../tickets";
-import { getSponsorship, type RequestDoc, readStatus } from "./sponsorship-list";
+import {
+	getSponsorship,
+	type RequestDoc,
+	readStatus,
+} from "./sponsorship-list";
 import { normalizeYoutubeLink } from "./sponsorships";
 
 type Viewer = StaffActor & { role: string };

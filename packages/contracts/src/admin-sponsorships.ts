@@ -108,7 +108,11 @@ const reward = z
 	.max(SPONSORSHIP_LIMITS.rewardMax)
 	.nullable();
 const server = z.string().trim().max(SPONSORSHIP_LIMITS.serverMax);
-const handle = z.string().trim().min(1).max(CREATOR_HANDLE_MAX + 1);
+const handle = z
+	.string()
+	.trim()
+	.min(1)
+	.max(CREATOR_HANDLE_MAX + 1);
 
 /** POST /api/admin/sponsorships: add one on a sponsor's behalf. */
 export const sponsorshipCreateSchema = z.object({

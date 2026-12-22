@@ -316,8 +316,7 @@ export function EditSponsorshipButton({
 								value={draft.status}
 							/>
 							<FieldDescription>
-								Approve with "Approve sponsorship": it gives the YouTuber
-								tag.
+								Approve with "Approve sponsorship": it gives the YouTuber tag.
 							</FieldDescription>
 						</Field>
 					)}

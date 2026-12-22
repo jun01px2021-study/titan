@@ -4,8 +4,8 @@
 // approve panel (it gives the YouTuber tag), its conversation, the sponsor's
 // sponsored servers (owner only, their own pages), edit and delete.
 import {
-	SPONSORSHIP_STATUS_TEXT,
 	type SponsorshipDetail as Detail,
+	SPONSORSHIP_STATUS_TEXT,
 } from "@hype/contracts/admin-sponsorships";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
@@ -59,7 +59,11 @@ function DeleteButton({ sponsorship }: { sponsorship: Detail }) {
 }
 
 /** The sponsor's sponsored server orders; their pages are the owner's. */
-function SponsoredServers({ servers }: { servers: Detail["sponsoredServers"] }) {
+function SponsoredServers({
+	servers,
+}: {
+	servers: Detail["sponsoredServers"];
+}) {
 	if (servers.length === 0) {
 		return <span className="text-muted-foreground">None</span>;
 	}
@@ -168,9 +172,7 @@ export function SponsorshipDetailView({
 				{s.ticketNumber === null ? null : (
 					<Link
 						className={buttonVariants({ variant: "secondary" })}
-						href={
-							`/admin/support/tickets/${s.ticketNumber}?thread=1` as Route
-						}
+						href={`/admin/support/tickets/${s.ticketNumber}?thread=1` as Route}
 					>
 						Open conversation
 					</Link>

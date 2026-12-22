@@ -73,10 +73,14 @@ describe("permissions", () => {
 			status: "rejected",
 		});
 
-		const modDelete = await call("DELETE", `/api/admin/sponsorships/${row.id}`, {
-			body: { reason: "Not ours" },
-			user: staff.mod,
-		});
+		const modDelete = await call(
+			"DELETE",
+			`/api/admin/sponsorships/${row.id}`,
+			{
+				body: { reason: "Not ours" },
+				user: staff.mod,
+			}
+		);
 		expect(modDelete.status).toBe(403);
 		const adminDelete = await call(
 			"DELETE",
