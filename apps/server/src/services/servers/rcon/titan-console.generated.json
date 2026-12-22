@@ -1573,8 +1573,8 @@
 			"plugin": "titan-server"
 		},
 		{
-			"default": "https://titan.tf/motd.html",
-			"description": "dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (keep it tiny, #1262).",
+			"default": "https://titan.tf/welcome?ingame=1",
+			"description": "dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (the welcome page, #1510; keep it light, #1262).",
 			"max": null,
 			"min": null,
 			"name": "titan_dynamicmotd_url",

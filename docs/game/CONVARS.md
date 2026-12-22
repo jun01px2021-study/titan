@@ -284,7 +284,7 @@ Config file: `cfg/sourcemod/titan-server.cfg`.
 | `titan_server_web_url` | `https://titan.tf` |  | Website origin for MOTD links (no trailing slash). |
 | `titan_fastdl_url` | `https://zeus.titan.tf/tf/` |  | Default sv_downloadurl (titan_custom_fastdl_url wins). |
 | `titan_map_download_base` | `https://zeus.titan.tf/tf/maps` |  | sm_map_download_base of the map downloader plugin. |
-| `titan_dynamicmotd_url` | `https://titan.tf/motd.html` |  | dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (keep it tiny, #1262). |
+| `titan_dynamicmotd_url` | `https://titan.tf/welcome?ingame=1` |  | dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (the welcome page, #1510; keep it light, #1262). |
 | `titan_fix_orphan_weapons` | `1` | 0 … 1 | 1 = remove weapons left in the world with nobody holding them (loadout weapons a stuck player could not pick up). |
 | `titan_join_autoteam` | `1` | 0 … 1 | 1 = assign joining players a team and open the class menu (legacy core.sp). |
 | `titan_empty_reload` | `1` | 0 … 1 | 1 = change map 30 s after the last player left (legacy core.sp). |

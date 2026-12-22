@@ -12,7 +12,8 @@
 //   spawn with a class (so after the class menu has closed: an "info" panel
 //   opened while the class menu is up hides it, or is hidden by it), the
 //   website's welcome page opens in the MOTD, signed in through the one-time
-//   motd-link like titan-players' Motd_OpenSite, else signed out. Never for bots,
+//   motd-link like titan-players' Motd_OpenSite, else signed out. TF2's own
+//   connect MOTD (titan_dynamicmotd_url) is the same page, signed out. Never for bots,
 //   SourceTV or replay. The decision is Join_ShouldWelcome (pure.sp).
 //   `titan_join_welcome 0` turns it off.
 
