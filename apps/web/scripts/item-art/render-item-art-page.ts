@@ -3,17 +3,9 @@
 // picture and its 256px shop tile copy) and PNG (for review), or an error
 // message. An item with load()
 // fetches its real model or renders first (titan#1130); one with draw() is
-// made of finished 2D renders and goes through composeItem().
-import {
-	horsemannEgg,
-	legendEgg1,
-	legendEgg2,
-	legendEgg3,
-	legendEgg4,
-	legendEgg5,
-	legendEgg6,
-	legendEgg7,
-} from "./boss-egg-scene.js";
+// made of finished 2D renders and goes through composeItem(); one with a glow
+// (the Legend Eggs) is drawn on its own stage by renderGlowItem().
+import { horsemannEgg } from "./boss-egg-scene.js";
 import {
 	bankNote,
 	mvmCashPackHuge,
@@ -34,6 +26,16 @@ import { hotPotato } from "./hot-potato-scene.js";
 import { composeItem, renderItem } from "./item-art-stage.js";
 import { itemStills } from "./item-art-stills";
 import { juggernautDisc } from "./juggernaut-disc-scene.js";
+import {
+	legendEgg1,
+	legendEgg2,
+	legendEgg3,
+	legendEgg4,
+	legendEgg5,
+	legendEgg6,
+	legendEgg7,
+} from "./legend-egg-scene.js";
+import { renderGlowItem } from "./legend-egg-stage.js";
 import { mapBallot } from "./map-ballot-scene.js";
 import { medalShower } from "./medal-shower-scene.js";
 import { changeClass, giantYourself } from "./mercs-scene.js";
@@ -56,6 +58,7 @@ import {
 
 interface ItemArt {
 	draw?: unknown;
+	glow?: number[];
 	load?: () => Promise<void>;
 	[key: string]: unknown;
 }
@@ -105,6 +108,14 @@ const items: Record<string, ItemArt> = {
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,
 };
+/** The item on the stage it belongs to. */
+function drawn(item: ItemArt) {
+	if (item.draw) {
+		return composeItem(512, item);
+	}
+	const render = item.glow ? renderGlowItem : renderItem;
+	return render(512, "ItemDisplay", item);
+}
 const result = window as unknown as {
 	itemError?: string;
 	itemPictures?: Record<string, string>;
@@ -127,10 +138,7 @@ try {
 	await Promise.all(chosen.map(([, item]) => item.load?.()));
 	const pictures: Record<string, string> = {};
 	for (const [name, item] of chosen) {
-		const still = item.draw
-			? composeItem(512, item)
-			: renderItem(512, "ItemDisplay", item);
-		Object.assign(pictures, itemStills(name, still));
+		Object.assign(pictures, itemStills(name, drawn(item)));
 	}
 	result.itemPictures = pictures;
 } catch (e) {
