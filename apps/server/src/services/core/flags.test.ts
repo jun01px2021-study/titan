@@ -96,7 +96,9 @@ describe("setFlag", () => {
 		expect(Date.parse(saved.updatedAt ?? "")).toBeGreaterThanOrEqual(
 			before - 1000
 		);
-		const doc = await FeatureFlagModel.findOne({ key: "botWithdrawals" }).lean();
+		const doc = await FeatureFlagModel.findOne({
+			key: "botWithdrawals",
+		}).lean();
 		expect(doc?.enabled).toBe(false);
 		expect(String(doc?.updatedBy)).toBe(String(admin));
 		expect(await FeatureFlagModel.countDocuments({})).toBe(1);
@@ -114,7 +116,9 @@ describe("setFlag", () => {
 		await expect(setFlag("__proto__", true, admin)).rejects.toMatchObject({
 			code: "FLAG_NOT_FOUND",
 		});
-		await expect(setFlag("botWithdrawals", true, "not-an-id")).rejects.toMatchObject({
+		await expect(
+			setFlag("botWithdrawals", true, "not-an-id")
+		).rejects.toMatchObject({
 			code: "VALIDATION_ERROR",
 		});
 		expect(await FeatureFlagModel.countDocuments({})).toBe(0);

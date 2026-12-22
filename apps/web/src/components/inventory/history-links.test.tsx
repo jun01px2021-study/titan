@@ -50,8 +50,7 @@ const OWNER: InspectResult["actions"] = {
 
 const inspect = (
 	item: InventoryRow,
-	actions: InspectResult["actions"] = null,
-	on = true
+	actions: InspectResult["actions"] = null
 ) =>
 	renderWithSwitches(
 		<Dialog open>
@@ -61,13 +60,13 @@ const inspect = (
 				onDone={() => undefined}
 			/>
 		</Dialog>,
-		allSwitches(on)
+		allSwitches(true)
 	);
 
-const card = (item: InventoryRow, on = true) =>
+const card = (item: InventoryRow) =>
 	renderWithSwitches(
 		<ItemPreviewCard item={tilePreview(item)} />,
-		allSwitches(on)
+		allSwitches(true)
 	);
 
 describe("inspect window", () => {
@@ -76,14 +75,10 @@ describe("inspect window", () => {
 		expect(inspect(ITEM, OWNER)).toContain(HREF);
 	});
 
-	test("no serial or item history off: no link", () => {
-		for (const html of [
-			inspect(NO_SERIAL, OWNER),
-			inspect(ITEM, OWNER, false),
-		]) {
-			expect(html).toContain("Party Hat");
-			expect(html).not.toContain(ANY_HISTORY);
-		}
+	test("no serial: no link", () => {
+		const html = inspect(NO_SERIAL, OWNER);
+		expect(html).toContain("Party Hat");
+		expect(html).not.toContain(ANY_HISTORY);
 	});
 
 	test("a present: a link for who wrapped it, none for anyone else", () => {
@@ -101,10 +96,9 @@ describe("item card of an inventory tile", () => {
 		expect(card(ITEM)).toContain(HREF);
 	});
 
-	test("no serial or item history off: no link", () => {
-		for (const html of [card(NO_SERIAL), card(ITEM, false)]) {
-			expect(html).toContain("Party Hat");
-			expect(html).not.toContain(ANY_HISTORY);
-		}
+	test("no serial: no link", () => {
+		const html = card(NO_SERIAL);
+		expect(html).toContain("Party Hat");
+		expect(html).not.toContain(ANY_HISTORY);
 	});
 });

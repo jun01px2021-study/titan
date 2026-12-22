@@ -15,10 +15,10 @@ const { API_INFO, generateOpenApi } = await import("./openapi");
 
 // Tagged like requireFlag() of a flag that is off by default; every flag
 // registered today is on by default.
-const offByDefault = tagRoute<MiddlewareHandler<AppEnv>>(
-	(_c, next) => next(),
-	{ kind: "flag", listed: false }
-);
+const offByDefault = tagRoute<MiddlewareHandler<AppEnv>>((_c, next) => next(), {
+	kind: "flag",
+	listed: false,
+});
 const hidden = new Hono<AppEnv>()
 	.use(offByDefault)
 	.get("/", (c) => c.json({}))

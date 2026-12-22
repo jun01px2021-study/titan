@@ -88,8 +88,7 @@ const adminRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			response: legendsAdminSchema,
-			summary:
-				"The legends roster with health and the plugin's fields",
+			summary: "The legends roster with health and the plugin's fields",
 			tags: TAGS,
 		}),
 		async (c) => {

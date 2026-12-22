@@ -42,7 +42,8 @@ export const flagsRoutes = new Hono<AppEnv>()
 		"/switches",
 		describe({
 			response: featureSwitchesResponseSchema,
-			summary: "Feature switches (factions, HUD builder, server list; on or off)",
+			summary:
+				"Feature switches (factions, HUD builder, server list; on or off)",
 			tags: ["core"],
 		}),
 		async (c) => {

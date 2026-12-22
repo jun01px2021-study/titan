@@ -13,10 +13,7 @@ import {
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
-for (const flag of [
-	"FACTIONS_API_ENABLED",
-	"PLAYER_JOBS_COMMUNITY_ENABLED",
-]) {
+for (const flag of ["FACTIONS_API_ENABLED", "PLAYER_JOBS_COMMUNITY_ENABLED"]) {
 	delete process.env[flag];
 }
 

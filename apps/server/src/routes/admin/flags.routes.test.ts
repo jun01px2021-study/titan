@@ -155,7 +155,9 @@ describe("PUT /api/admin/flags/:key", () => {
 			});
 			expect(res.status).toBe(403);
 		}
-		const stored = await FeatureFlagModel.findOne({ key: "botWithdrawals" }).lean();
+		const stored = await FeatureFlagModel.findOne({
+			key: "botWithdrawals",
+		}).lean();
 		expect(stored?.enabled ?? true).toBe(true);
 		expect(
 			(
