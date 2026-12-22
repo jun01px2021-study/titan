@@ -285,9 +285,10 @@ async fn install_when<R: Runtime>(
         return Ok(report);
     };
     report.version.clone_from(&offer.version);
-    // TF2 may have its files open: a HUD waits until the game is closed. One
-    // that is turned off can be updated any time.
-    let waits = m.group.is_some() && !paths.current().1;
+    // TF2 may have its files open: a HUD, and any mod that is already in,
+    // waits until the game is closed. One that is turned off can be updated
+    // any time.
+    let waits = !paths.current().1 && (m.group.is_some() || target.is_dir());
     if waits {
         check_closed(running)?;
     }

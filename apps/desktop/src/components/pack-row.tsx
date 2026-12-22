@@ -136,6 +136,7 @@ export function PackRow({
 				big={big && view === "grid"}
 				className="ln-pack"
 				description={pack.description}
+				hint={controls.waits}
 				icon={<PackIcon name={pack.name} pack={pack.key} />}
 				meta={packFigures(pack)}
 				name={pack.name}

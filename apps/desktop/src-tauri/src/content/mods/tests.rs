@@ -288,6 +288,20 @@ fn starts_later() -> Option<bool> {
 }
 
 #[tokio::test]
+async fn other_mods_go_in_any_time_but_change_only_while_tf2_is_closed() {
+    let player = Player::new();
+    let files: [(&str, &[u8]); 1] = [("materials/sign.vtf", b"a")];
+    let archive = zip(&files);
+    let m = listed("test-sign", None, Format::Zip { strip: "" }, &archive, &files);
+    let open = || Some(true);
+    assert!(player.install_when(m, &archive, InstallMode::Install, open).await.is_ok());
+    let refused = player.install_when(m, &archive, InstallMode::Repair, open).await;
+    assert!(matches!(refused, Err(AppError::GameRunning)));
+    assert_eq!(player.read("custom/titan-test-sign/materials/sign.vtf").as_deref(), Some("a"));
+    assert!(player.install(m, &archive, InstallMode::Repair).await.is_ok());
+}
+
+#[tokio::test]
 async fn a_new_hud_waits_until_tf2_is_closed() {
     let player = Player::new();
     player.write("custom/toonhud/resource/clientscheme.res", "x");

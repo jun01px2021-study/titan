@@ -7,8 +7,10 @@
 //! `tf/titan_staging/packs/<key>` (unchanged files hard-linked or copied and
 //! re-hashed, changed files downloaded in parallel with resume/retry and
 //! sha256 verification) → atomic swap (rename current → `.old`, staging →
-//! target, delete `.old`; an interrupted swap is recovered at the next job).
+//! target, delete `.old`; an interrupted swap is recovered at the next job or
+//! auto-update look). Files TF2 may have open are swapped once it has closed.
 
+mod auto_update;
 pub mod cancel;
 pub mod download;
 mod fetch;
@@ -28,7 +30,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_util::{stream, StreamExt};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
 pub use self::files::PackFile;
@@ -43,6 +45,7 @@ use crate::error::{AppError, AppResult};
 use crate::fsutil;
 use crate::offline::Keep;
 use crate::state::AppState;
+use crate::steam::running::{check_closed, tf2_running, Running};
 use crate::tf2::Tf2Install;
 
 pub const EVENT_PROGRESS: &str = "content://progress";
@@ -472,6 +475,16 @@ async fn remove_dir_if_exists(path: &Path) -> AppResult<()> {
     tokio::task::spawn_blocking(move || fsutil::remove_dir_if_exists(&path)).await?
 }
 
+/// A pack that is turned on only changes while TF2 is closed: the game has its
+/// files open. New packs and ones that are turned off can go in any time.
+fn check_replace(target: &Path, disabled: bool, running: Running) -> AppResult<()> {
+    if disabled || !target.is_dir() {
+        Ok(())
+    } else {
+        check_closed(running)
+    }
+}
+
 /// Atomic swap: target → old, staging → target, delete old. Renames retry
 /// briefly while TF2 / antivirus hold files and fail with the path.
 async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -> AppResult<()> {
@@ -490,6 +503,7 @@ async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -> AppResult
     if let Err(e) = fsutil::rename_retry_async(staging, target).await {
         if had_target {
             if let Err(rollback) = fsutil::rename_retry_async(old, target).await {
+                // `put_back` (auto_update.rs) and the next install try again.
                 log::error!("rollback failed: {rollback}");
             }
         }
@@ -632,8 +646,12 @@ async fn run_install<R: Runtime>(
     emit(app, ProgressEvent::new(key, Phase::Installing));
     // Resolved again right before the swap (the job lock keeps custom-folder
     // commands from moving the pack meanwhile).
-    let (target, _) = paths.current();
-    let target = if donor.is_some_and(|d| d.disabled) { &paths.disabled } else { target };
+    let (target, disabled) = paths.current();
+    let off = donor.is_some_and(|d| d.disabled);
+    let target = if off { &paths.disabled } else { target };
+    // What was downloaded waits in staging, so the next try only swaps.
+    let dir = target.to_path_buf();
+    tokio::task::spawn_blocking(move || check_replace(&dir, disabled || off, tf2_running)).await??;
     swap_into_place(&paths.staging, target, &paths.old).await?;
 
     Ok(InstallReport {
@@ -738,6 +756,11 @@ async fn install_pack<R: Runtime>(
     log::info!("content {key}: {mode:?} started");
     moved::set_uninstalled(state, key, false).await?;
     let result = run_install(app, state, key, mode, &guard.token, None).await;
+    if matches!(result, Err(AppError::Cancelled)) {
+        if let Some(queue) = app.try_state::<queue::Queue>() {
+            queue.decline(key);
+        }
+    }
     finish(app, key, &result);
     result
 }
@@ -762,7 +785,9 @@ fn finish<R: Runtime>(app: &AppHandle<R>, key: &str, result: &AppResult<InstallR
             done.phase = Phase::Cancelled;
         }
         Err(e) => {
-            log::error!("content {key}: {e}");
+            // Not a fault: the update waits for TF2 to close.
+            let level = if matches!(e, AppError::GameRunning) { log::Level::Info } else { log::Level::Error };
+            log::log!(level, "content {key}: {e}");
             done.phase = Phase::Failed;
             done.message = Some(e.friendly());
         }

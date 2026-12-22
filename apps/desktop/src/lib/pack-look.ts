@@ -163,6 +163,23 @@ export function packState(
 	return STILL[pack.status];
 }
 
+/**
+ * Why an outdated pack isn't updating now: TF2 has its files open. Null when
+ * nothing waits.
+ */
+export function waitNote(
+	pack: Pick<PackView, "status" | "target">,
+	now: { auto: boolean; playing: boolean }
+): string | null {
+	if (pack.status !== "outdated" || !now.playing) {
+		return null;
+	}
+	if (now.auto) {
+		return "Updates when you close TF2";
+	}
+	return pack.target === "pictures" ? null : "Close TF2 to update";
+}
+
 /** Packs that need each other, in both directions. */
 const GOES_WITH: string[][] = [
 	["core", "maps-titan"],

@@ -202,16 +202,21 @@ function PackActions({
 	);
 }
 
-/** The strip under the picture while the pack runs, or why it failed. */
+/** The strip under the picture while the pack runs, or why it failed or waits. */
 function Live({
 	pack,
 	progress,
 	state,
+	waits,
 }: {
 	pack: PackView;
 	progress?: ProgressEvent;
 	state: PackControls["state"];
+	waits: PackControls["waits"];
 }) {
+	if (waits) {
+		return <div className="dl-activity">{waits}</div>;
+	}
 	if (state.kind === "failed") {
 		return progress?.message ? (
 			<div className="dl-activity" data-failed="" role="alert">
@@ -355,7 +360,14 @@ function PackPage({
 				description={pack.description}
 				files={<PackFiles pack={pack} />}
 				icon={<PackIcon name={pack.name} pack={pack.key} />}
-				live={<Live pack={pack} progress={progress} state={controls.state} />}
+				live={
+					<Live
+						pack={pack}
+						progress={progress}
+						state={controls.state}
+						waits={controls.waits}
+					/>
+				}
 				name={pack.name}
 				onBack={onBack}
 				team={packTeam(pack.key)}

@@ -45,7 +45,7 @@ export const SETTINGS = {
 		words: "afk textmode headless console low resources background server join",
 	},
 	"auto-update": {
-		description: "Update outdated Titan packs when the app starts.",
+		description: "Keep Titan packs up to date whenever TF2 is closed.",
 		group: "Downloads",
 		label: "Auto-update content",
 		words: "packs automatic startup",
