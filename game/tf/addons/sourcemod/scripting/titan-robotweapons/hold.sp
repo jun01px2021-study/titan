@@ -13,9 +13,11 @@
 // is removed, so there is only ever one. A swap puts the robot weapon itself on
 // the ground, and so does letting go of it (letgo.sp, #1468).
 // A giant's weapon keeps its giant size while it is out: the hands grow with
-// it and go back to the player's own size after (titan/giant-hands, #1422).
+// it and go back to the player's own size after (titan/giant-hands, #1422). It
+// keeps its giant sounds too, if TF2 has any (titan/giant-sounds, #1520).
 
 #include <titan/giant-hands>
+#include <titan/giant-sounds>
 
 #define ROBOTHOLD_USE_GAP         0.25
 #define ROBOTHOLD_ACTIVE_SECONDS  5
@@ -48,6 +50,7 @@ void Hold_Precache()
 {
 	PrecacheSound(ROBOTHOLD_SOUND_TAKE);
 	PrecacheSound(ROBOTHOLD_SOUND_BREAK);
+	TitanGiantSounds_Precache();
 }
 
 /** Map end: robot weapons last one map. */
@@ -62,6 +65,7 @@ void Hold_Reset()
 void Hold_Forget(int client)
 {
 	TitanHands_Forget(client);
+	TitanGiantSounds_Forget(client);
 	if (s_iHeldUserId[client] != 0 && g_bHud && client > 0 && IsClientInGame(client))
 	{
 		TitanHud_ClearPanel(client, ROBOTHOLD_PANEL_OWNER);
@@ -110,6 +114,7 @@ bool Hold_Take(int client, RobotWeaponItem item)
 	s_iActiveSeconds[client] = 0;
 	Titan_SwitchToSlot(client, s_Held[client].slot);
 	TitanHands_Carry(client, weapon, s_Held[client].scale, true);
+	TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, true);
 
 	EmitSoundToAll(ROBOTHOLD_SOUND_TAKE, client);
 	char name[TITAN_CHAT_NAME_BYTES];
@@ -362,6 +367,7 @@ public void Hold_OnInventory(Event event, const char[] name, bool dontBroadcast)
 	}
 	s_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
 	TitanHands_Forget(client);
+	TitanGiantSounds_Forget(client);
 	Hold_Panel(client);
 	if (view_as<int>(TF2_GetPlayerClass(client)) == s_Held[client].classType)
 	{
@@ -381,6 +387,7 @@ public Action Timer_RobotHoldRegive(Handle timer, any userId)
 	{
 		s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
 		TitanHands_Carry(client, weapon, s_Held[client].scale, false);
+		TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, false);
 	}
 	return Plugin_Stop;
 }

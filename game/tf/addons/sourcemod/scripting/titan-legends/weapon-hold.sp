@@ -9,9 +9,11 @@
 // the legend weapon itself on the ground, and so does letting go of it
 // (weapon-letgo.sp, #1468).
 // While it is out it has the size it had on the legend: the hands grow with it
-// and go back to the player's own size after (titan/giant-hands, #1422).
+// and go back to the player's own size after (titan/giant-hands, #1422). It
+// keeps its giant sounds too, if TF2 has any (titan/giant-sounds, #1520).
 
 #include <titan/giant-hands>
+#include <titan/giant-sounds>
 #include <titan/letgo>
 
 /** TF2's own dropped copy within this range and time of a death or swap goes. */
@@ -39,6 +41,7 @@ void WeaponHold_Start()
 void WeaponHold_Precache()
 {
 	PrecacheSound(WEAPONHOLD_SOUND);
+	TitanGiantSounds_Precache();
 }
 
 /** Map end: the map change frees the weapons and timers. */
@@ -62,6 +65,7 @@ void WeaponHold_OnDisconnect(int client)
 static void WeaponHold_Forget(int client)
 {
 	TitanHands_Forget(client);
+	TitanGiantSounds_Forget(client);
 	s_Held[client].defindex = 0;
 	s_iHeldUserId[client] = 0;
 	s_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
@@ -90,6 +94,7 @@ bool WeaponHold_Take(int client, LegendWeaponItem item)
 	s_iHeldUserId[client] = GetClientUserId(client);
 	s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
 	TitanHands_Carry(client, weapon, s_Held[client].scale, true);
+	TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, true);
 
 	EmitSoundToAll(WEAPONHOLD_SOUND, client);
 	char name[TITAN_CHAT_NAME_BYTES];
@@ -250,6 +255,7 @@ public void WeaponHold_OnInventory(Event event, const char[] name, bool dontBroa
 		return;
 	}
 	TitanHands_Forget(client);
+	TitanGiantSounds_Forget(client);
 	CreateTimer(0.2, Timer_WeaponHoldRegive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -266,6 +272,7 @@ public Action Timer_WeaponHoldRegive(Handle timer, any userId)
 	{
 		s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
 		TitanHands_Carry(client, weapon, s_Held[client].scale, false);
+		TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, false);
 	}
 	return Plugin_Stop;
 }
