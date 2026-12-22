@@ -6,10 +6,25 @@
 GlobalForward g_fwdOnLaw;
 bool g_bDebug[MAXPLAYERS + 1];
 
+/** Events sent on this map, and their different codes (one log line at map end). */
+static int g_iMapEvents;
+static StringMap g_hMapCodes;
+
 void Dispatch_Init()
 {
+	g_hMapCodes = new StringMap();
 	g_fwdOnLaw = new GlobalForward("Titan_OnLaw", ET_Ignore, Param_Cell, Param_String, Param_Cell, Param_Cell, Param_Cell);
 	RegAdminCmd("sm_lawdebug", Command_LawDebug, ADMFLAG_GENERIC, "Toggle printing of law events to your console.");
+}
+
+void Dispatch_OnMapEnd()
+{
+	if (g_iMapEvents > 0)
+	{
+		LogMessage("titan-law: %d law events of %d kinds on this map", g_iMapEvents, g_hMapCodes.Size);
+	}
+	g_iMapEvents = 0;
+	g_hMapCodes.Clear();
 }
 
 public Action Command_LawDebug(int client, int args)
@@ -61,6 +76,11 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	Call_PushCell(client2);
 	Call_PushCell(extra);
 	Call_Finish();
+	if (!internal)
+	{
+		g_iMapEvents++;
+		g_hMapCodes.SetValue(code, true);
+	}
 	if (g_bDebug[client] && !internal)
 	{
 		PrintToConsole(client, "[law] %s +%d (client2 %d, extra %d)", code, points, client2, extra);

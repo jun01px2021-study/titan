@@ -162,6 +162,11 @@ public void OnMapStart()
 	Voice_OnMapStart();
 }
 
+public void OnMapEnd()
+{
+	BattleCall_OnMapEnd();
+}
+
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	SpawnMusic_OnEntityCreated(entity, classname);

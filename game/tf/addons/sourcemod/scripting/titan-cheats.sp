@@ -77,7 +77,7 @@ public void OnPluginStart()
 	{
 		Shared_LoadSection();
 	}
-	State_StartTimer();
+	// the timer starts in OnMapStart (also called after a late load); one here too ran beside it
 }
 
 public void OnPluginEnd()

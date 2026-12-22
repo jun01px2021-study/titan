@@ -175,7 +175,8 @@ public void Combat_PlayerRevived(Event event, const char[] name, bool dontBroadc
 
 public void Combat_PlayerStunned(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_Fire(event.GetInt("stunner"), event.GetInt("victim"), LAW_STUN);
+	// The game sends userids here, unlike player_ignited and player_extinguished.
+	Law_Fire(GetClientOfUserId(event.GetInt("stunner")), GetClientOfUserId(event.GetInt("victim")), LAW_STUN);
 }
 
 public void Combat_PlayerTeleported(Event event, const char[] name, bool dontBroadcast)

@@ -115,6 +115,11 @@ public void OnMapStart()
 	Globals_OnMapStart();
 }
 
+public void OnMapEnd()
+{
+	Dispatch_OnMapEnd();
+}
+
 public void OnConfigsExecuted()
 {
 	Globals_HookServerType();

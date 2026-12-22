@@ -161,6 +161,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	Taunt_OnMapEnd();
 	Radio_OnMapEnd();
 }
 
