@@ -8,6 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { ApiError, api } from "@/lib/api-client";
+import { isSubmitEnter } from "@/lib/keys";
 import { toast } from "@/lib/toast";
 
 import { FieldBox } from "./event-form-fields";
@@ -66,7 +67,7 @@ export function EventDiscordField({
 					}}
 					onKeyDown={(e) => {
 						// Enter fills the form in; it must not send it.
-						if (e.key === "Enter") {
+						if (isSubmitEnter(e)) {
 							e.preventDefault();
 							fill();
 						}
