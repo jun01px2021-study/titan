@@ -18,7 +18,7 @@ import { BadgeShelf } from "@/components/achievements/shelf";
 import { ProfileAdminXpChip } from "@/components/admin-xp/profile-xp-sources";
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
-import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
+import { ProfilePictureChange } from "@/components/flair/avatar-change";
 import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
@@ -181,15 +181,10 @@ export function ProfileHeader({
 					>
 						<StreakFire days={streak}>
 							{view?.isOwner ? (
-								// Your own picture opens the Loadout's avatar picker (#434).
-								<Link
-									aria-label="Change your avatar"
-									className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-									href={AVATAR_PICKER_HREF as Route}
-									title="Change your avatar"
-								>
+								// Your own picture changes it (#434, #1335).
+								<ProfilePictureChange name={user.name} steamId={user.steamId}>
 									{face}
-								</Link>
+								</ProfilePictureChange>
 							) : (
 								face
 							)}

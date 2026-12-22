@@ -5,8 +5,6 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon, RefreshCwIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CopyButton } from "@/components/core/copy-button";
 import {
@@ -22,7 +20,10 @@ import {
 	useSettings,
 } from "@/components/core/use-settings";
 import { UserAvatar } from "@/components/core/user-chip";
-import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
+import {
+	AvatarChange,
+	AvatarChangePicture,
+} from "@/components/flair/avatar-change";
 import { PlusProfileSettings } from "@/components/loadout/plus-profile-card";
 import { QueryView } from "@/components/site/query-state";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
@@ -89,6 +90,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 			id="profile"
 			title="Profile"
 		>
+			<AvatarRow identity={data.identity} />
 			{/* Only imported accounts have a legacy numeric ID; never label the
 			    SteamID64 as one. */}
 			{data.identity.legacyId === null ||
@@ -197,6 +199,30 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 	);
 }
 
+/** The picture next to your name: press it, or the button, to change it. */
+function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
+	return (
+		<AvatarChange name={identity.name} steamId={identity.steamId}>
+			{(open) => (
+				<SettingRow
+					description="Your Steam picture, or your own 3D character on a backdrop you pick. It shows on your posts, in chat, on the leaderboards and in the launcher."
+					id="setting-avatar"
+					label="Avatar"
+				>
+					<span className="flex items-center gap-4">
+						<AvatarChangePicture onClick={open}>
+							<UserAvatar className="size-16" user={identity} />
+						</AvatarChangePicture>
+						<Button onClick={open} size="sm" type="button" variant="outline">
+							Change avatar
+						</Button>
+					</span>
+				</SettingRow>
+			)}
+		</AvatarChange>
+	);
+}
+
 function PreferencesCard({ data }: { data: SettingsResponse }) {
 	const save = useSaveSettings("general");
 	const saved = data.general.timezone;
@@ -289,25 +315,12 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 					Update from Steam
 				</Button>
 			}
-			description="Your display name comes from Steam. Your avatar does too, unless you pick your titan 3D avatar in the Loadout."
+			description="Your display name comes from Steam. Your avatar does too, unless you wear your titan 3D avatar (Profile, at the top of this page)."
 			id="steam"
 			title="Steam"
 		>
-			<SettingRow label="Avatar & name">
-				<span className="flex flex-wrap items-center gap-3">
-					<span className="inline-flex items-center gap-2 text-sm">
-						<UserAvatar className="size-8" user={data.identity} />
-						{data.identity.name}
-					</span>
-					<Button
-						nativeButton={false}
-						render={<Link href={AVATAR_PICKER_HREF as Route} />}
-						size="sm"
-						variant="outline"
-					>
-						Change avatar
-					</Button>
-				</span>
+			<SettingRow label="Name">
+				<span className="text-sm">{data.identity.name}</span>
 			</SettingRow>
 			{ids.map(([label, value]) => (
 				<SettingRow key={label} label={label}>

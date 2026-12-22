@@ -108,6 +108,12 @@ function build(): SettingsEntry[] {
 	const look = settingsIn("look", "site");
 	return [
 		...card("general", "Profile", "profile", [
+			{
+				anchor: "setting-avatar",
+				description:
+					"Your Steam picture, or your own 3D character on a backdrop you pick.",
+				label: "Avatar",
+			},
 			{ anchor: "username", label: "Username" },
 			{ anchor: "email", label: "Email" },
 			{ anchor: "status", label: "Status" },
@@ -210,10 +216,7 @@ function build(): SettingsEntry[] {
 			},
 		]),
 		...card("general", "Steam", "steam", [
-			{
-				description: "Your avatar and display name come from Steam.",
-				label: "Avatar & name",
-			},
+			{ description: "Your display name comes from Steam.", label: "Name" },
 			{ label: "SteamID" },
 			{ label: "SteamID3" },
 			{ label: "SteamID64" },

@@ -26,6 +26,7 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	CheckIcon,
 	ChevronRightIcon,
+	CircleUserRoundIcon,
 	LogOutIcon,
 	ShieldIcon,
 } from "lucide-react";
@@ -34,6 +35,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { LevelNum } from "@/components/core/num";
+import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
@@ -235,6 +237,15 @@ function AccountDropdown({
 				</div>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
+					<DropdownMenuItem
+						className={MENU_ROW}
+						onClick={() => router.push(AVATAR_PICKER_HREF as Route)}
+					>
+						<span className={MENU_TILE}>
+							<CircleUserRoundIcon />
+						</span>
+						Change avatar
+					</DropdownMenuItem>
 					<AccountSubmenus only={["account"]} viewer={me.user} />
 					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
 						<DropdownMenuItem
@@ -347,6 +358,16 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					<BalanceTiles balances={me.balances} className="mt-2" />
 				</div>
 				<div className="rounded-2xl bg-muted/70 p-1">
+					<Link
+						className={SHEET_ROW}
+						href={AVATAR_PICKER_HREF as Route}
+						onClick={close}
+					>
+						<span className={MENU_TILE}>
+							<CircleUserRoundIcon />
+						</span>
+						Change avatar
+					</Link>
 					<StudioSheetLink
 						className={SHEET_ROW}
 						onNavigate={close}
