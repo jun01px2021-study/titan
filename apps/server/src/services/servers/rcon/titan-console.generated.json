@@ -1838,102 +1838,6 @@
 		},
 		{
 			"default": "1",
-			"description": "Offer the Escort run (walk the Civilian to the robots' side) in the mission menu of mvm_ maps (0 off)",
-			"max": "1",
-			"min": "0",
-			"name": "titan_mvm_escort",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "1",
-			"description": "Offer the Raid run (capture the points on the robots' side) in the mission menu of mvm_ maps (0 off)",
-			"max": "1",
-			"min": "0",
-			"name": "titan_mvm_raid",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "1",
-			"description": "Offer the Demolition run (destroy the robot sentries) in the mission menu of mvm_ maps (0 off)",
-			"max": "1",
-			"min": "0",
-			"name": "titan_mvm_demolition",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "1",
-			"description": "Offer the Civilian run (keep 3 friendly Engineers alive) in the mission menu of mvm_ maps (0 off)",
-			"max": "1",
-			"min": "0",
-			"name": "titan_mvm_civilian",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "600",
-			"description": "Seconds on the clock of an Escort, Raid or Demolition run",
-			"max": "3600",
-			"min": "120",
-			"name": "titan_mvm_run_seconds",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "480",
-			"description": "Seconds the 3 Engineers of a Civilian run must stay alive to win",
-			"max": "3600",
-			"min": "120",
-			"name": "titan_mvm_civilian_seconds",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "18",
-			"description": "Seconds the result of a run shows before the next mission loads",
-			"max": "120",
-			"min": "5",
-			"name": "titan_mvm_run_end_seconds",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "500",
-			"description": "Base XP for each defender when a run is won (titan-economy missionCompleted)",
-			"max": "5000",
-			"min": "0",
-			"name": "titan_mvm_run_win_xp",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "150",
-			"description": "Base XP for each defender per Escort leg, Raid point, robot sentry or quarter of a Civilian run (titan-economy waveCompleted)",
-			"max": "2000",
-			"min": "0",
-			"name": "titan_mvm_run_step_xp",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "1000",
-			"description": "Most base XP one defender gets from one run (0 no cap)",
-			"max": "10000",
-			"min": "0",
-			"name": "titan_mvm_run_xp_cap",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "0.08",
-			"description": "Most of its max health one hit may take from the Civilian, a Civilian run Engineer or a robot sentry, as a share (0 off)",
-			"max": "1",
-			"min": "0",
-			"name": "titan_mvm_run_hit_cap",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "models/player/civilian/civilian.mdl",
-			"description": "Model of the escorted Civilian (titan content pack). Without this file on the server Escort is not offered",
-			"max": null,
-			"min": null,
-			"name": "titan_mvm_escort_model",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "1",
 			"description": "Machine Attacks features that need no Machine Attacks map also run on the other mvm_ maps: the Chaos mode vote on every mission (0 off: Machine Attacks maps and Nightmare missions only)",
 			"max": "1",
 			"min": "0",
@@ -2694,7 +2598,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Tell players in chat what titan XP they earned",
+			"description": "Tell players in chat what Titan XP they earned",
 			"max": "1",
 			"min": "0",
 			"name": "titan_partner_notify",

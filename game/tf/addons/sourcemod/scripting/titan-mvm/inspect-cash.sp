@@ -78,7 +78,9 @@ static void InspectCash_Tell(int client)
 	}
 	else
 	{
-		Titan_PrintToChat(client, "%N has $%s.", target, amount);
+		char name[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(target, name, sizeof(name));
+		Titan_PrintToChat(client, "%s has $%s.", name, amount);
 	}
 	LogMessage("cash: %L inspected %L, cash=%d", client, target, cash);
 }

@@ -1230,6 +1230,24 @@
 		"description": "Set the radio volume: <percent 10-100>"
 	},
 	{
+		"alias": "!footsteps",
+		"category": "Cosmetics",
+		"command": "!footprints",
+		"description": "Pick the footprints you leave behind"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!ks <number 0-100>",
+		"description": "Set the killstreak you spawn with: <number 0-100>"
+	},
+	{
+		"alias": "!sheens",
+		"category": "Cosmetics",
+		"command": "!sheen",
+		"description": "Pick your killstreak sheen and killstreaker"
+	},
+	{
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!mission [popfile]",
@@ -1252,6 +1270,12 @@
 		"category": "Mann vs. Machine",
 		"command": "!autoupgrade",
 		"description": "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!upgradeorder",
+		"description": "Choose what MvM auto-upgrade buys first: weapons, body, canteen and single upgrades, per class"
 	},
 	{
 		"alias": "",
@@ -1528,18 +1552,6 @@
 		"category": "Staff",
 		"command": "sm_resize",
 		"description": "Resize another player. Staff only (admin flag b)."
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_footprints",
-		"description": "Footprints menu. Staff only (admin flag a)."
-	},
-	{
-		"alias": "sm_sheen",
-		"category": "Staff",
-		"command": "sm_sheens",
-		"description": "Sheens and killstreak effects. Staff only (admin flag k)."
 	},
 	{
 		"alias": "",

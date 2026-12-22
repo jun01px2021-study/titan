@@ -283,11 +283,11 @@ Result:
 
 #### `player.settings.set`
 
-Patch of in-game settings (only changed keys). Last-write-wins per key against `Profile.gameSettingsUpdatedAt`, so a replay never overwrites a newer website edit.
+Patch of in-game settings (only changed keys). Last-write-wins per key against `Profile.gameSettingsUpdatedAt`, so a replay never overwrites a newer website edit. `at` is when the player made the choice, for one carried over from a game server's own storage (#1494): it counts instead of the event's time and is never later.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `settings` | no | – | player | 1 | 60/min per player | 30 d, payload 24 h | titan-players, titan-chat, titan-api |
+| `settings` | no | – | player | 1 | 60/min per player | 30 d, payload 24 h | titan-players, titan-chat, titan-api, titan-cosmetics |
 
 Payload:
 
@@ -295,6 +295,11 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "at": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
     "patch": {
       "type": "object",
       "properties": {
@@ -314,6 +319,21 @@ Payload:
           ]
         },
         "botChat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "buildingHats": {
           "anyOf": [
             {
               "type": "boolean"
@@ -406,6 +426,11 @@ Payload:
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
+        },
+        "footprints": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18
         },
         "fov": {
           "type": "integer",
@@ -561,6 +586,21 @@ Payload:
               "const": 1
             }
           ]
+        },
+        "killstreakAmount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "killstreakEffect": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "killstreakSheen": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
         },
         "levelHud": {
           "type": "integer",
@@ -737,6 +777,10 @@ Payload:
             }
           ]
         },
+        "mvmUpgradeOrder": {
+          "type": "string",
+          "maxLength": 480
+        },
         "panelInterval": {
           "type": "integer",
           "minimum": 0,
@@ -832,6 +876,36 @@ Payload:
             }
           ]
         },
+        "saySounds": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "saySoundsChat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "shortChatPrefix": {
           "anyOf": [
             {
@@ -871,6 +945,21 @@ Payload:
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
+        },
+        "sprayRulesSeen": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
         },
         "supplyFaucets": {
           "anyOf": [
@@ -1498,6 +1587,9 @@ Hot paths: none
     "botChat": {
       "type": "boolean"
     },
+    "buildingHats": {
+      "type": "boolean"
+    },
     "bunnyHop": {
       "type": "boolean"
     },
@@ -1528,6 +1620,11 @@ Hot paths: none
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "footprints": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18
     },
     "fov": {
       "type": "integer",
@@ -1563,6 +1660,21 @@ Hot paths: none
     },
     "jobStats": {
       "type": "boolean"
+    },
+    "killstreakAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "killstreakEffect": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7
+    },
+    "killstreakSheen": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7
     },
     "levelHud": {
       "type": "integer",
@@ -1619,6 +1731,10 @@ Hot paths: none
     "mvmAutoUpgrade": {
       "type": "boolean"
     },
+    "mvmUpgradeOrder": {
+      "type": "string",
+      "maxLength": 480
+    },
     "panelInterval": {
       "type": "integer",
       "minimum": 0,
@@ -1654,6 +1770,12 @@ Hot paths: none
     "roundNotifications": {
       "type": "boolean"
     },
+    "saySounds": {
+      "type": "boolean"
+    },
+    "saySoundsChat": {
+      "type": "boolean"
+    },
     "shortChatPrefix": {
       "type": "boolean"
     },
@@ -1669,6 +1791,9 @@ Hot paths: none
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "sprayRulesSeen": {
+      "type": "boolean"
     },
     "supplyFaucets": {
       "type": "boolean"
@@ -1710,6 +1835,7 @@ Hot paths: none
   "required": [
     "autoConvert",
     "botChat",
+    "buildingHats",
     "bunnyHop",
     "challengeNotifications",
     "chatBubbles",
@@ -1718,6 +1844,7 @@ Hot paths: none
     "dropGems",
     "dropLucky",
     "dropXp",
+    "footprints",
     "fov",
     "globalChat",
     "gravestones",
@@ -1729,6 +1856,9 @@ Hot paths: none
     "itemNotifications",
     "jobProgress",
     "jobStats",
+    "killstreakAmount",
+    "killstreakEffect",
+    "killstreakSheen",
     "levelHud",
     "levelHudAnimation",
     "levelHudPercent",
@@ -1744,6 +1874,7 @@ Hot paths: none
     "missions",
     "mute",
     "mvmAutoUpgrade",
+    "mvmUpgradeOrder",
     "panelInterval",
     "panelMode",
     "pyroVision",
@@ -1753,10 +1884,13 @@ Hot paths: none
     "reloadConsumable",
     "respawnEffectUntilDeath",
     "roundNotifications",
+    "saySounds",
+    "saySoundsChat",
     "shortChatPrefix",
     "sidePanel",
     "snow",
     "spectators",
+    "sprayRulesSeen",
     "supplyFaucets",
     "tankNotifications",
     "targetHud",

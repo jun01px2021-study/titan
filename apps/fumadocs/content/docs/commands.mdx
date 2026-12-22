@@ -118,7 +118,7 @@ text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex dig
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 179 commands, 468 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 183 commands, 474 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -369,6 +369,9 @@ Every command the titan.tf server plugins register for players: 179 commands, 46
 | `!speak` | `!speakmenu`, `!vo`, `!voice`, `!voices`, `!voiceline`, `!voicelines` | Open the voice line menu |
 | `!radio` | `!stopradio`, `!listen` | Open the radio |
 | `!radiovolume <percent 10-100>` | `!radiovol` | Set the radio volume: \<percent 10-100\> |
+| `!footprints` | `!footsteps` | Pick the footprints you leave behind |
+| `!ks <number 0-100>` |  | Set the killstreak you spawn with: \<number 0-100\> |
+| `!sheen` | `!sheens` | Pick your killstreak sheen and killstreaker |
 
 ### Mann vs. Machine
 
@@ -378,6 +381,7 @@ Every command the titan.tf server plugins register for players: 179 commands, 46
 | `!missions` |  | Open the mission menu of this MvM map |
 | `!upgrades` |  | Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks) |
 | `!autoupgrade` |  | Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan |
+| `!upgradeorder` |  | Choose what MvM auto-upgrade buys first: weapons, body, canteen and single upgrades, per class |
 | `!chaos` |  | Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla) |
 | `!fastmode` |  | Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own |
 | `!spot` |  | Mark the nearest robots of the wave for a few seconds (MvM) |
