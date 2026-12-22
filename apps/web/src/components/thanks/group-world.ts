@@ -31,6 +31,8 @@ export interface Head {
 	cheering: boolean;
 	key: string;
 	shown: boolean;
+	/** How tall the guest stands in the picture (CSS pixels). */
+	tall: number;
 	x: number;
 	y: number;
 }
@@ -48,6 +50,8 @@ export interface GroupWorld {
 }
 
 const FOV = 30;
+/** The share of the canvas's height and width the group may fill. */
+const FILL = 0.94;
 const SPACING = 1.28;
 const ROW_DEPTH = 1.45;
 const STEP = 0.42;
@@ -79,22 +83,16 @@ interface Placed {
  * stands a few a row; a big one in at most `rows` rows, the way a whole
  * team stands for its photo. */
 function perRow(count: number, aspect: number): number {
-	let most = 7;
-	let rows = 5;
-	if (aspect < 0.75) {
-		most = 4;
-		rows = 8;
-	} else if (aspect < 1.25) {
-		most = 5;
-		rows = 7;
-	}
+	const upright = aspect < 1.25;
+	const most = upright ? 5 : 7;
+	const rows = upright ? 11 : 7;
 	const across = Math.max(most, Math.ceil(count / rows));
 	return Math.max(1, Math.ceil(count / Math.ceil(count / across)));
 }
 
 /** Looks down a little more on more rows, so the back rows' faces show. */
 function pitchFor(rows: number): number {
-	return Math.min(0.36, PITCH + Math.max(0, rows - 2) * 0.035);
+	return Math.min(0.42, PITCH + Math.max(0, rows - 2) * 0.035);
 }
 
 function easeOutBack(k: number): number {
@@ -187,16 +185,30 @@ export async function createGroupWorld(
 		});
 	}
 
-	/** Backs the camera off until the whole group fits the canvas. */
+	/** Backs the camera off until everyone fits the canvas, the front row's
+	 * ends too: they stand nearest the camera, so they would leave it first. */
 	function frameUp() {
-		const aspect = size.width / size.height;
-		const vTan = Math.tan((FOV * Math.PI) / 360);
-		const wide = (frameBox.half + 0.6) / (vTan * aspect);
-		const tall = (frameBox.top + 0.9) / 2 / vTan / 0.86;
-		fit = {
-			distance: Math.max(wide, tall, 5),
-			target: new THREE.Vector3(0, frameBox.top * 0.5, frameBox.back / 2),
+		const vTan = Math.tan((FOV * Math.PI) / 360) * FILL;
+		const hTan = vTan * (size.width / size.height);
+		const target = new THREE.Vector3(0, frameBox.top * 0.5, frameBox.back / 2);
+		const sin = Math.sin(pitch);
+		const cos = Math.cos(pitch);
+		let distance = 5;
+		const see = (x: number, y: number, z: number) => {
+			const up = (y - target.y) * cos - (z - target.z) * sin;
+			const nearer = (y - target.y) * sin + (z - target.z) * cos;
+			distance = Math.max(
+				distance,
+				nearer + Math.max(Math.abs(x) / hTan, Math.abs(up) / vTan)
+			);
 		};
+		for (const { height, x, y, z } of marks.values()) {
+			see(Math.abs(x) + 0.7, y, z);
+			see(Math.abs(x) + 0.7, y + height + 0.3, z);
+		}
+		see(0, frameBox.top + 1.4, frameBox.back);
+		fit = { distance, target };
+		set?.haze(distance);
 		for (const placed of marks.values()) {
 			placeMerc(placed);
 		}
@@ -276,6 +288,7 @@ export async function createGroupWorld(
 	}
 
 	const point = new THREE.Vector3();
+	const foot = new THREE.Vector3();
 
 	function frame(dt: number, calm: boolean): Head[] {
 		time += dt;
@@ -296,10 +309,12 @@ export async function createGroupWorld(
 			animate(placed, calm);
 			point.set(placed.x, placed.y + placed.height + 0.16, placed.z);
 			point.project(camera);
+			foot.set(placed.x, placed.y, placed.z).project(camera);
 			heads.push({
 				cheering: placed.cheerUntil > time,
 				key: placed.key,
 				shown: placed.merc !== null && point.z < 1,
+				tall: ((point.y - foot.y) / 2) * size.height,
 				x: ((point.x + 1) / 2) * size.width,
 				y: ((1 - point.y) / 2) * size.height,
 			});

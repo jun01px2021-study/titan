@@ -20,6 +20,11 @@ export interface GatheringGuest {
 	steamId?: string;
 }
 
+/** One key a guest: their Steam account, else their Discord name. */
+export function guestKey(guest: GatheringGuest): string {
+	return guest.steamId ?? `discord:${guest.name}`;
+}
+
 export const GATHERING = {
 	eventPath: "/events/6b1ee5cc63b29c9a44fd5437",
 	/** When the gathering started (ms): each guest wears the look nearest it. */

@@ -13,8 +13,8 @@
 // names everyone. Draws only while on screen in a visible tab. Reduced
 // motion and the Quiet look: no sway, snow or cheering on its own.
 
-import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
-import type { ClassCatalog, TfClass } from "@hype/tf-stage";
+import type { WornLooks } from "@hype/contracts/worn-look";
+import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
@@ -23,9 +23,9 @@ import { useReached } from "@/components/worn-look/use-reached";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 
-import type { GroupWorld, Guest, Head } from "./group-world";
-import { cosmeticsOf, lookNear, type Team } from "./guest-look";
-import { GATHERING, type GatheringGuest, GUESTS } from "./guests";
+import { bare, createWardrobe, dressAll, inLanes } from "./dressing";
+import type { GroupWorld, Head } from "./group-world";
+import { type GatheringGuest, GUESTS, guestKey } from "./guests";
 
 /** Looks fetched at once, and mercs stood up at once. */
 const LOOK_LANES = 6;
@@ -35,58 +35,11 @@ const NEAR = 56;
 /** A press that moves less than this is a tap, not a drag. */
 const TAP = 6;
 
-const CLASSES: readonly TfClass[] = [
-	"scout",
-	"soldier",
-	"pyro",
-	"demoman",
-	"heavy",
-	"engineer",
-	"medic",
-	"sniper",
-	"spy",
-];
-
-export function guestKey(guest: GatheringGuest): string {
-	return guest.steamId ?? `discord:${guest.name}`;
-}
-
-/** The name hash stays an unsigned 32-bit number (what `>>> 0` gave). */
-const HASH_RANGE = 2 ** 32;
-
-/** A Discord-only guest's class: from their name, the same every visit. */
-function classOfName(name: string): TfClass {
-	let hash = 0;
-	for (const char of name) {
-		// Below 2^37 before the wrap: exact in a double, so the same as `>>> 0`.
-		hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % HASH_RANGE;
-	}
-	return CLASSES[hash % CLASSES.length] ?? "scout";
-}
-
 function prefersCalm(): boolean {
 	return (
 		prefersReducedMotion() ||
 		document.documentElement.hasAttribute("data-quiet")
 	);
-}
-
-/** Runs `work` on every item, `lanes` at a time. */
-async function inLanes<T>(
-	items: readonly T[],
-	lanes: number,
-	work: (item: T) => Promise<void>
-): Promise<void> {
-	let next = 0;
-	const lane = async () => {
-		while (next < items.length) {
-			const item = items[next] as T;
-			next += 1;
-			// biome-ignore lint/performance/noAwaitInLoops: a lane takes one item at a time on purpose, so only `lanes` requests run at once
-			await work(item).catch(() => undefined);
-		}
-	};
-	await Promise.all(Array.from({ length: lanes }, lane));
 }
 
 /** Each guest's look on the night, or none. */
@@ -102,29 +55,6 @@ async function fetchLooks(
 		);
 	});
 	return looks;
-}
-
-interface Dressed {
-	cls: TfClass;
-	guest: GatheringGuest;
-	key: string;
-	look: WornClassLook | null;
-	team: Team;
-}
-
-/** What every guest stands as: their look that night, else their own class. */
-function dressAll(looks: ReadonlyMap<string, WornLooks>): Map<string, Dressed> {
-	return new Map(
-		GUESTS.map((guest, i): [string, Dressed] => {
-			const key = guestKey(guest);
-			const look = lookNear(looks.get(key), GATHERING.startedAt);
-			const team: Team = look?.team ?? (i % 2 === 0 ? "red" : "blu");
-			return [
-				key,
-				{ cls: look?.class ?? classOfName(guest.name), guest, key, look, team },
-			];
-		})
-	);
 }
 
 export function GroupScene({
@@ -224,12 +154,7 @@ export function GroupScene({
 				setDead(true);
 				return;
 			}
-			const guests: Guest[] = [...dressed.values()].map((guest) => ({
-				cls: guest.cls,
-				cosmetics: [],
-				key: guest.key,
-				team: guest.team,
-			}));
+			const guests = [...dressed.values()].map(bare);
 			try {
 				world = await worldModule.createGroupWorld(canvas, guests);
 			} catch {
@@ -258,29 +183,15 @@ export function GroupScene({
 			setLive(true);
 			schedule();
 
-			// Catalogs once a class; then everyone, a few at a time.
-			const catalogs = new Map<TfClass, Promise<ClassCatalog | null>>();
-			const catalogOf = (cls: TfClass) => {
-				let pending = catalogs.get(cls);
-				if (!pending) {
-					pending = stageModule
-						.fetchCatalog(stageModule.DEFAULT_ASSET_BASE, cls)
-						.catch(() => null);
-					catalogs.set(cls, pending);
-				}
-				return pending;
-			};
+			const wardrobe = createWardrobe((cls) =>
+				stageModule.fetchCatalog(stageModule.DEFAULT_ASSET_BASE, cls)
+			);
 			await inLanes([...dressed.values()], MERC_LANES, async (guest) => {
-				const catalog = guest.look ? await catalogOf(guest.cls) : null;
+				const cosmetics = await wardrobe(guest);
 				if (cancelled || !world) {
 					return;
 				}
-				await world.add({
-					cls: guest.cls,
-					cosmetics: guest.look ? cosmeticsOf(catalog, guest.look) : [],
-					key: guest.key,
-					team: guest.team,
-				});
+				await world.add({ ...bare(guest), cosmetics });
 				if (!cancelled) {
 					setArrived((n) => n + 1);
 				}

@@ -1,7 +1,7 @@
 // The set of the gathering's group photo (#1354), built from plain shapes:
 // a snowfield that fades into the night, snowy risers for the back rows, a
-// string of bulbs over everyone, two pines with stars, a few presents at the
-// front and falling snow. Our own drawings in the Christmas Season's palette
+// string of bulbs over everyone, two pines with stars, a dark wood behind, a
+// few presents at the front and falling snow. Our own drawings in the Christmas Season's palette
 // (xmas-season.css): pine, cranberry, candle gold, snow, frost, night, and
 // titan blue for the bulbs. No orange.
 
@@ -23,6 +23,10 @@ const PINE_DARK = "#0f4330";
 const GOLD = "#f2c76b";
 const BULBS = ["#e8385e", "#f2c76b", "#4bdeff", "#3fbf7f"] as const;
 const FLAKES = 700;
+/** Pines in the wood behind everyone. */
+const WOOD = 22;
+/** Metres from the group to where the night takes everything. */
+const HAZE = 34;
 const PRESENT_SCALE = 0.34;
 
 /** Where the group stands, so the set can be built round it. */
@@ -39,6 +43,9 @@ export interface SetFrame {
 
 export interface GroupSet {
 	dispose: () => void;
+	/** Sets the night haze for a camera this far from the group: only what is
+	 * behind them fades. */
+	haze: (distance: number) => void;
 	/** Moves the snow and twinkles the bulbs. `calm`: no motion. */
 	tick: (dt: number, time: number, calm: boolean) => void;
 }
@@ -60,6 +67,25 @@ function flakeTexture(THREE: typeof Three): Three.Texture {
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
 	return texture;
+}
+
+/** Opaque in the middle, gone at the rim: the snowfield ends in the night
+ * with no edge. */
+function fieldFade(THREE: typeof Three): Three.Texture {
+	const canvas = document.createElement("canvas");
+	canvas.width = 256;
+	canvas.height = 256;
+	const g = canvas.getContext("2d");
+	if (g) {
+		const fade = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+		fade.addColorStop(0, "#fff");
+		fade.addColorStop(0.3, "#fff");
+		fade.addColorStop(0.75, "#000");
+		fade.addColorStop(1, "#000");
+		g.fillStyle = fade;
+		g.fillRect(0, 0, 256, 256);
+	}
+	return new THREE.CanvasTexture(canvas);
 }
 
 /** A sagging string from `a` to `b`, `sag` metres down at its middle. */
@@ -93,13 +119,26 @@ export function buildGroupSet(
 	};
 	const presents: PresentMesh[] = [];
 
-	scene.fog = new THREE.Fog(NIGHT, 16, 42);
+	const fog = new THREE.Fog(NIGHT, 16, 42);
+	scene.fog = fog;
 
 	const snow = keep(
 		new THREE.MeshStandardMaterial({ color: SNOW, roughness: 0.95 })
 	);
-	const field = new THREE.Mesh(keep(new THREE.CircleGeometry(60, 64)), snow);
+	const field = new THREE.Mesh(
+		keep(new THREE.CircleGeometry(60, 64)),
+		keep(
+			new THREE.MeshStandardMaterial({
+				alphaMap: keep(fieldFade(THREE)),
+				color: SNOW,
+				roughness: 0.95,
+				transparent: true,
+			})
+		)
+	);
 	field.rotation.x = -Math.PI / 2;
+	// Under the mercs' soft shadows, which are see-through too.
+	field.renderOrder = -1;
 	root.add(field);
 
 	// Risers: one snowy step under each row behind the front one.
@@ -147,7 +186,8 @@ export function buildGroupSet(
 			return { base: material.color.clone(), material, phase: i * 1.7 };
 		});
 
-	// Two pines, stacked cones with a gold star.
+	// A big pine at each end of the bulbs with a gold star, and a dark wood
+	// behind everyone that fades into the night.
 	const pine = keep(
 		new THREE.MeshStandardMaterial({ color: PINE, roughness: 0.9 })
 	);
@@ -155,21 +195,40 @@ export function buildGroupSet(
 		new THREE.MeshStandardMaterial({ color: PINE_DARK, roughness: 0.9 })
 	);
 	const star = keep(new THREE.MeshBasicMaterial({ color: GOLD, fog: false }));
-	for (const side of [-1, 1]) {
+	const tiers = [1.3, 1.02, 0.71].map((radius) =>
+		keep(new THREE.ConeGeometry(radius, 1.7, 9))
+	);
+	const starShape = keep(new THREE.OctahedronGeometry(0.22));
+	const plant = (x: number, z: number, tall: number, lit: boolean) => {
 		const tree = new THREE.Group();
-		for (const [tier, radius] of [2.1, 1.65, 1.15].entries()) {
+		for (const [tier, shape] of tiers.entries()) {
 			const cone = new THREE.Mesh(
-				keep(new THREE.ConeGeometry(radius * 0.62, 1.7, 9)),
-				tier % 2 === 0 ? pine : pineDark
+				shape,
+				lit && tier % 2 === 0 ? pine : pineDark
 			);
 			cone.position.y = 1.2 + tier * 1.05;
 			tree.add(cone);
 		}
-		const top = new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.22)), star);
-		top.position.y = 4.4;
-		tree.add(top);
-		tree.position.set(side * (frame.half + 1.6), 0, wireAt - 0.3);
+		if (lit) {
+			const top = new THREE.Mesh(starShape, star);
+			top.position.y = 4.4;
+			tree.add(top);
+		}
+		tree.scale.setScalar(tall);
+		tree.position.set(x, 0, z);
 		root.add(tree);
+	};
+	plant(-frame.half - 1.6, wireAt - 0.3, lift / 4.4, true);
+	plant(frame.half + 1.6, wireAt - 0.3, lift / 4.4, true);
+	for (let i = 0; i < WOOD; i += 1) {
+		// Spread by a fixed pattern, so the wood is the same every time.
+		const across = ((i + 0.5) / WOOD) * 2 - 1;
+		plant(
+			across * (frame.half + 13),
+			wireAt - 5 - ((i * 7) % 5) * 1.6,
+			1.1 + ((i * 5) % 7) * 0.13,
+			false
+		);
 	}
 
 	// Presents in front of the front row.
@@ -238,6 +297,10 @@ export function buildGroupSet(
 			for (const thing of owned) {
 				thing.dispose();
 			}
+		},
+		haze(distance) {
+			fog.near = distance;
+			fog.far = distance + HAZE;
 		},
 		tick(dt, time, calm) {
 			for (const bulb of bulbs) {

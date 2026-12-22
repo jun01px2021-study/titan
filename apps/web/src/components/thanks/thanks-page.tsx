@@ -16,8 +16,8 @@ import { type ReactNode, useRef, useState } from "react";
 import { classTitle } from "@/components/tf2/classes";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
-import { GroupScene, guestKey } from "./group-scene";
-import { GATHERING, type GatheringGuest, GUESTS } from "./guests";
+import { GroupScene } from "./group-scene";
+import { GATHERING, type GatheringGuest, GUESTS, guestKey } from "./guests";
 
 const DISPLAY = "font-display font-black uppercase";
 const KICKER = "font-bold font-display text-sm uppercase tracking-[0.12em]";

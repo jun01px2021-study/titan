@@ -1,38 +1,21 @@
-// The group photo of /thanks (#1471, the Thanks photo workflow,
-// .github/workflows/thanks-photo.yml), from the live page in the Playwright
-// image, with no repo install. `PHOTO_MODE`:
-//
-//   shoot    opens the page's 3D view with everyone in full detail (?photo)
-//            and writes the picture (WebP) plus where each guest stands in
-//            it, in the order of components/thanks/guests.ts, with the class
-//            they stand as (JSON). The files go to apps/web/public/art/thanks
-//            and components/thanks/photo.json.
-//   measure  loads the page once and logs its size, requests, when the group
-//            photo shows and the frame rate. The phone is a mid-range one:
-//            4x slower processor, 4G (8.1 Mbps, 165 ms).
-//
-// `PHOTO_SIZE` is desktop or phone. The runner has no graphics card, so 3D is
-// drawn by the processor: compare frame rates with each other only.
+// Measures /thanks on the live site (#1471, the Thanks photo workflow,
+// .github/workflows/thanks-photo.yml) in the Playwright image, with no repo
+// install: the page's size, requests, when the group photo shows and the
+// frame rate. `PHOTO_SIZE` is desktop or phone; the phone is a mid-range one:
+// 4x slower processor, 4G (8.1 Mbps, 165 ms). The runner has no graphics
+// card, so 3D is drawn by the processor: compare frame rates with each other
+// only. The photo itself is made by apps/web/scripts/thanks-photo.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs both next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
-// biome-ignore lint/correctness/noUndeclaredDependencies: as above
-import sharp from "sharp";
 
 const PAGE = "https://titan.tf/thanks";
 const out = process.env.PHOTO_OUT || "photo";
-const mode = process.env.PHOTO_MODE || "measure";
 const size = process.env.PHOTO_SIZE === "phone" ? "phone" : "desktop";
-const EVERYONE_MS = 12 * 60_000;
 const MEASURE_MS = 3 * 60_000;
 const WATCH_MS = 10_000;
 
-/** The windows the picture is shot in; the page draws the 3D at 2x. */
-const SHOOT = {
-	desktop: { height: 1000, width: 1440 },
-	phone: { height: 900, width: 600 },
-}[size];
 const MEASURE = {
 	desktop: { height: 900, width: 1440 },
 	phone: { height: 844, width: 390 },
@@ -81,66 +64,6 @@ function countFrames(ms) {
 		};
 		requestAnimationFrame(tick);
 	});
-}
-
-/** In the page: each guest's place in the photo as shares of it. */
-function placesInPhoto() {
-	const stage = document.querySelector(".thx-stage").getBoundingClientRect();
-	const names = [...document.querySelectorAll(".thx-name-text")];
-	const metas = [...document.querySelectorAll(".thx-name-meta")];
-	return [...document.querySelectorAll(".thx-tag")].map((tag, i) => {
-		const [x, y] = tag.style.transform.match(/-?[\d.]+/g).map(Number);
-		return {
-			cls: metas[i]?.textContent.split(" · ").at(-1).toLowerCase() ?? "",
-			name: names[i]?.textContent ?? "",
-			x: Number((x / stage.width).toFixed(4)),
-			y: Number((y / stage.height).toFixed(4)),
-		};
-	});
-}
-
-async function shoot() {
-	const page = await browser.newPage({
-		deviceScaleFactor: 2,
-		reducedMotion: "reduce",
-		viewport: SHOOT,
-	});
-	page.setDefaultTimeout(0);
-	await page.goto(`${PAGE}?photo`, { waitUntil: "domcontentloaded" });
-	await page.locator(".thx-stage").scrollIntoViewIfNeeded();
-	await page.waitForSelector(".thx-canvas--live", { timeout: EVERYONE_MS });
-	const count = page.locator(".thx-stage-count");
-	let last = "";
-	let still = 0;
-	// Done when everyone is in, or nobody new came for two minutes.
-	while (still < 12 && (await count.count()) > 0) {
-		// biome-ignore lint/performance/noAwaitInLoops: one look every ten seconds
-		await page.waitForTimeout(10_000);
-		const now = await count.textContent({ timeout: 5000 }).catch(() => "");
-		still = now === last ? still + 1 : 0;
-		last = now;
-	}
-	console.log(still >= 12 ? `stopped at "${last}"` : "everyone is in");
-	await page.addStyleTag({
-		content:
-			".thx-stage{border-radius:0!important}.thx-tags,.thx-stage-count{display:none!important}",
-	});
-	await page.waitForTimeout(15_000);
-	const png = await page.locator(".thx-stage").screenshot({ timeout: 0 });
-	const places = await page.evaluate(placesInPhoto);
-	const { height, width } = await sharp(png).metadata();
-	console.log(`${size}: ${width}x${height}, ${places.length} guests`);
-	writeFileSync(join(out, `group-${size}.png`), png);
-	writeFileSync(join(out, `group-${size}.json`), JSON.stringify(places));
-	const widths = size === "phone" ? [720, width] : [1200, width];
-	await Promise.all(
-		widths.map((to, i) =>
-			sharp(png)
-				.resize({ width: to })
-				.webp({ effort: 6, quality: 82 })
-				.toFile(join(out, `group-${size}${i === 0 ? "-small" : ""}.webp`))
-		)
-	);
 }
 
 async function measure() {
@@ -194,7 +117,7 @@ async function measure() {
 }
 
 try {
-	await (mode === "shoot" ? shoot() : measure());
+	await measure();
 } finally {
 	await browser.close();
 }
