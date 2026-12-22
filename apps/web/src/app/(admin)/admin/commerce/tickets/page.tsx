@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { TicketSettingsForm } from "@/components/admin/commerce/ticket-settings-form";
+import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { getMe } from "@/lib/session";
 
@@ -20,7 +21,9 @@ export default async function TicketSettingsPage() {
 				description="Players earn tickets when staff approve their reports and accept their workshop items, and spend them only on Titan+ time. Grant or remove tickets for one player from their user page."
 				title="Reward tickets"
 			/>
-			<TicketSettingsForm />
+			<AdminSettingsSearch>
+				<TicketSettingsForm />
+			</AdminSettingsSearch>
 		</PageContainer>
 	);
 }

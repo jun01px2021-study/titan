@@ -1,5 +1,5 @@
 // GET /api/admin/search?q= (mod+, #1126): the staff console's one search.
-// Players for every staff member; orders, items and servers for admins;
+// Players, tickets, reports, issues and ban reviews for every staff member; orders, items and servers for admins;
 // invoices for the owner role (services/admin/search.ts checks each group).
 import {
 	ADMIN_SEARCH_KINDS,
@@ -53,7 +53,7 @@ export const adminSearchRoutes = new Hono<AppEnv>().get(
 	describe({
 		response: adminSearchResultSchema,
 		summary:
-			"Search the staff console (players, orders, items, servers, tickets)",
+			"Search the staff console (players, orders, items, servers, tickets, reports, issues)",
 		tags: ["admin"],
 	}),
 	requireRole("mod"),

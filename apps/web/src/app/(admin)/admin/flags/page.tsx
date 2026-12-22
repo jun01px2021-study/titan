@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { FlagsPanel } from "@/components/admin/flags-panel";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Feature flags" };
@@ -19,7 +20,9 @@ export default async function AdminFlagsPage() {
 				description="Turn site features on or off for everyone. Changes reach every page within a minute."
 				title="Feature flags"
 			/>
-			<FlagsPanel />
+			<AdminSettingsSearch>
+				<FlagsPanel />
+			</AdminSettingsSearch>
 		</PageContainer>
 	);
 }

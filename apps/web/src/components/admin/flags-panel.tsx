@@ -8,6 +8,7 @@ import {
 import { Badge } from "@hype/ui/components/badge";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { flagAnchor } from "@/components/admin/search/admin-search-index";
 import { toastError } from "@/components/commerce/use-api-error";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { QueryView } from "@/components/site/query-state";
@@ -98,6 +99,7 @@ export function FlagsPanel() {
 										) : null}
 									</>
 								}
+								id={flagAnchor(flag.key)}
 								key={flag.key}
 								label={<code>{flag.key}</code>}
 							>

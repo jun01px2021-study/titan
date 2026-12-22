@@ -2,6 +2,7 @@ import type { DiscordChannelOption } from "@hype/contracts/admin";
 import type { Metadata } from "next";
 import { DiscordForm } from "@/components/admin/discord-form";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
@@ -20,7 +21,9 @@ export default async function AdminDiscordPage() {
 				description="Post a message or announcement on the Discord server."
 				title="Discord announcement"
 			/>
-			<DiscordForm channels={channels} defaultColor={defaultColor} />
+			<AdminSettingsSearch>
+				<DiscordForm channels={channels} defaultColor={defaultColor} />
+			</AdminSettingsSearch>
 		</PageContainer>
 	);
 }

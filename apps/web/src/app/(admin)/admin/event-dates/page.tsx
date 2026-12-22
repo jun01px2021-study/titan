@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { EventDatesPanel } from "@/components/admin/event-dates-panel";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Event dates" };
@@ -20,7 +21,9 @@ export default async function AdminEventDatesPage() {
 				description="Everything running now that has an end date. Move an end here and the site, the API and the game follow."
 				title="Event dates"
 			/>
-			<EventDatesPanel />
+			<AdminSettingsSearch>
+				<EventDatesPanel />
+			</AdminSettingsSearch>
 		</PageContainer>
 	);
 }
