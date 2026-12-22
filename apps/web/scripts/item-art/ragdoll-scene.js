@@ -4,7 +4,7 @@
 // item has its own class, so they are easy to tell apart in a list.
 import { canvas2d, noise } from "./item-art-stage.js";
 import { place, wikiRender } from "./merc-render.js";
-import { bolt, flames } from "./ragdoll-effects.js";
+import { blast, bolt, flames } from "./ragdoll-effects.js";
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const light = (px, i) =>
@@ -360,49 +360,82 @@ export const ragdollGibs = body(
 	(ctx, size, render) => apart(ctx, size, render, CHUNK_BOX, CHUNKS)
 );
 
+/** How much of the Sniper the picture shows: down to his hands. */
+const BUST = 0.67;
+/** The cut under his hat and chin, left to right (shares of the bust). */
+const NECK = [
+	[0.55, 0.36],
+	[0.62, 0.42],
+	[0.7, 0.445],
+	[0.77, 0.4],
+	[0.785, 0.32],
+	[0.9, 0.29],
+];
+
 export const ragdollDecapitated = body(
 	"8/8f/Sniper.png",
-	(r) => r,
-	(ctx, size, render) =>
-		apart(ctx, size, render, { h: 0.9, w: 0.9, x: 0.05, y: 0.08 }, [
+	(r) => {
+		const [out, ctx] = canvas2d(r.width, Math.round(r.height * BUST));
+		ctx.drawImage(r, 0, 0);
+		return out;
+	},
+	(ctx, size, render) => {
+		const box = { h: 0.94, w: 0.8, x: 0.05, y: 0.05 };
+		// The neck, seen where the head was.
+		const w = (box.h * render.width) / render.height;
+		const left = box.x + (box.w - w) / 2;
+		for (const [colour, r] of [
+			["#7d1a16", 0.062],
+			["#b8322a", 0.048],
+			["#eadfc4", 0.018],
+		]) {
+			ctx.fillStyle = colour;
+			ctx.beginPath();
+			ctx.ellipse(
+				(left + 0.7 * w) * size,
+				(box.y + 0.425 * box.h) * size,
+				r * size,
+				r * 0.6 * size,
+				-0.15,
+				0,
+				7
+			);
+			ctx.fill();
+		}
+		apart(ctx, size, render, box, [
 			{
 				move: [0, 0],
 				points: [
 					[-0.05, -0.05],
-					[0.56, -0.05],
-					[0.56, 0.275],
-					[0.86, 0.275],
-					[1.05, 0.3],
-					[1.05, 1.05],
-					[-0.05, 1.05],
+					[0.55, -0.05],
+					...NECK,
+					[1.05, 0.29],
+					[1.05, 1],
+					[0.82, 1],
+					[0.82, 0.81],
+					[0.5, 0.835],
+					[0.5, 0.93],
+					[0.3, 0.93],
+					[-0.05, 0.93],
 				],
 				turn: 0,
 			},
 			{
-				move: [0.1, -0.085],
-				points: [
-					[0.56, 0.1],
-					[1.05, 0.1],
-					[1.05, 0.28],
-					[0.56, 0.28],
-				],
-				turn: 0.42,
+				move: [0.14, -0.19],
+				points: [[0.55, 0.2], ...NECK, [0.9, 0.2]],
+				turn: 0.38,
 			},
-		])
+		]);
+	}
 );
 
 export const ragdollLaunch = body(
 	"7/7b/Soldier.png",
 	(r) => r,
 	(ctx, size, render) => {
-		// The same body along its flight, fainter the longer ago it was there.
-		for (let k = 6; k >= 0; k -= 1) {
-			const box = { h: 0.66, w: 0.66, x: 0.29 - k * 0.055, y: 0.04 + k * 0.05 };
-			ctx.save();
-			ctx.globalAlpha = k === 0 ? 1 : 0.34 - k * 0.045;
-			turned(ctx, size, render, box, 0.95, { shadow: k === 0 });
-			ctx.restore();
-		}
+		blast(ctx, size);
+		const box = { h: 0.84, w: 0.84, x: 0.18, y: -0.03 };
+		turned(ctx, size, render, box, 0.86, { shadow: true });
 	}
 );
 

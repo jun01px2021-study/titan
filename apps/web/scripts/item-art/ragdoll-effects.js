@@ -95,3 +95,48 @@ export function bolt(ctx, size, from, to, seed) {
 	}
 	ctx.restore();
 }
+
+/** Round puffs { x, y, r } (shares of the frame) in one matte cloud. */
+function cloud(ctx, size, puffs, shades) {
+	shades.forEach((shade, layer) => {
+		ctx.fillStyle = shade;
+		for (const { r, x, y } of puffs) {
+			ctx.beginPath();
+			ctx.arc(
+				(x - layer * r * 0.13) * size,
+				(y - layer * r * 0.15) * size,
+				r * (1 - layer * 0.24) * size,
+				0,
+				7
+			);
+			ctx.fill();
+		}
+	});
+}
+
+/** A blast in the lower left corner and the smoke it leaves up to a body. */
+export function blast(ctx, size) {
+	cloud(
+		ctx,
+		size,
+		[
+			{ r: 0.115, x: 0.3, y: 0.86 },
+			{ r: 0.1, x: 0.14, y: 0.68 },
+			{ r: 0.095, x: 0.33, y: 0.7 },
+			{ r: 0.075, x: 0.43, y: 0.62 },
+			{ r: 0.055, x: 0.49, y: 0.54 },
+		],
+		["#5d5650", "#8b8279", "#b5aca0"]
+	);
+	cloud(
+		ctx,
+		size,
+		[
+			{ r: 0.12, x: 0.19, y: 0.82 },
+			{ r: 0.08, x: 0.09, y: 0.88 },
+			{ r: 0.075, x: 0.26, y: 0.72 },
+			{ r: 0.07, x: 0.29, y: 0.91 },
+		],
+		FIRE
+	);
+}

@@ -33,6 +33,7 @@ import { hotPotato } from "./hot-potato-scene.js";
 import { composeItem, renderItem } from "./item-art-stage.js";
 import { itemStills } from "./item-art-stills";
 import { juggernautDisc } from "./juggernaut-disc-scene.js";
+import { kickYourself } from "./kick-boot-scene.js";
 import {
 	legendEgg1,
 	legendEgg2,
@@ -84,7 +85,6 @@ import { weatherMachine } from "./weather-machine-scene.js";
 import {
 	giftapult,
 	giftWrap,
-	kickYourself,
 	mvmTourTicket,
 	necroSmashEveryone,
 } from "./wiki-icon-scene.js";
