@@ -21,7 +21,7 @@ import { UserChip } from "./user-chip";
 const FIRST_ROWS = 10;
 
 export interface AttemptsFeed {
-	error: Error | null;
+	error: unknown;
 	items: SafeAttempt[];
 	loading: boolean;
 	retry: () => unknown;
