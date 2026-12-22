@@ -346,7 +346,7 @@ export function PlusTry({
 				/>
 			);
 			caption =
-				"Drag to turn. Each point carries its effect as everyone on the server sees it.";
+				"Each point carries its effect as everyone on the server sees it.";
 			break;
 		case "Player skins":
 			scene = (
@@ -369,7 +369,7 @@ export function PlusTry({
 				</>
 			);
 			caption =
-				"Drag to turn. Your class turns into this model and keeps its own moves. Pick one per class.";
+				"Your class turns into this model and keeps its own moves. Pick one per class.";
 			break;
 		default:
 			scene = (
