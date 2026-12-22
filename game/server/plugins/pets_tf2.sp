@@ -15,6 +15,10 @@
 //     The seal files are put in the download table on every map (FastDL serves them). A pet whose model the
 //     server does not have at all is left out of the menu and not spawned. A pet that could not spawn because
 //     the server was short of edicts is tried again every few seconds instead of waiting for the next life.
+//   - #1378: with the CBaseNPC extension and a nav mesh, ground pets walk to their owner on the nav mesh as
+//     NextBots (pets_tf2/walk.sp) and fly as before when they cannot. CBaseNPC is optional (pets_tf2/cbasenpc.sp):
+//     without it, or on a map without a nav mesh, every pet flies. pets_nextbot 0 makes them all fly. One line
+//     per map says which: "[pets] loaded v<version>, mode nextbot|fallback (cbasenpc=..., navmesh=...)".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -115,7 +119,13 @@ bool g_Cooldown[MAXPLAYERS + 1];
 Handle g_SoundTimer[MAXPLAYERS + 1];
 
 Cookie g_cType, g_cName, g_cColor, g_cHappiness, g_cSkin;
-ConVar g_cvCooldown, g_cvMood, g_cvMoodEffects, g_cvReload;
+ConVar g_cvCooldown, g_cvMood, g_cvMoodEffects, g_cvReload, g_cvNextbot;
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	Npc_MarkOptional(); // CBaseNPC is optional: without it every pet flies (#1378)
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -133,6 +143,7 @@ public void OnPluginStart()
 	g_cvMood = CreateConVar("pets_mood_enabled", "1", "- Should pets have various mood's by default?");
 	g_cvMoodEffects = CreateConVar("pets_mood_effects", "0", "- Should pets show specific kinds of particle effects when they got high/low mood?");
 	g_cvReload = CreateConVar("pets_reload_mapchange", "1", "- Should plugin attempt to reload config on map change?");
+	g_cvNextbot = CreateConVar("pets_nextbot", "1", "- Ground pets walk on the nav mesh when the CBaseNPC extension is loaded (0 = all pets fly)", _, true, 0.0, true, 1.0);
 
 	g_cType = new Cookie("sm_pets_type", "", CookieAccess_Private);
 	g_cName = new Cookie("sm_pets_name", "", CookieAccess_Private);
@@ -156,6 +167,7 @@ public void OnPluginEnd()
 {
 	for (int i = 1; i <= MaxClients; i++)
 		KillPet(i, false);
+	Npc_PluginEnd();
 }
 
 public void OnMapStart()
@@ -164,6 +176,7 @@ public void OnMapStart()
 	for (int i = 1; i <= MaxClients; i++)
 		ForgetPet(i);
 	Room_MapStart();
+	Npc_MapReset();
 	if (g_cvReload.BoolValue)
 		LoadConfig();
 
@@ -201,6 +214,12 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	Room_ConfigsExecuted();
+	Npc_MapReady(); // the nav mesh is loaded by now; logs the load line
+}
+
+public void OnMapEnd()
+{
+	Npc_MapReset();
 }
 
 public void OnClientAuthorized(int client, const char[] auth)
@@ -252,6 +271,7 @@ int PetEntity(int client)
 
 public void OnGameFrame()
 {
+	Npc_Frame();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (g_PetRef[i] != INVALID_ENT_REFERENCE && IsClientInGame(i) && (!IsPlayerAlive(i) || GetClientTeam(i) < 2))
@@ -292,5 +312,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"
+#include "pets_tf2/cbasenpc.sp"
+#include "pets_tf2/walk.sp"
 #include "pets_tf2/pet.sp"
 #include "pets_tf2/menus.sp"

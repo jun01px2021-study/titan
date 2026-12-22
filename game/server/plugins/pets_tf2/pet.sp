@@ -1,5 +1,6 @@
 // pets_tf2: the pet entity, its moves, sounds and mood particle. Every entity is kept as a reference
 // (EntIndexToEntRef) and checked before use, so an index that now belongs to another entity is never touched (#123).
+// A ground pet may be a walking NextBot instead of the flying prop (walk.sp, #1378); PetThink hands it over.
 
 void SpawnPet(int client)
 {
@@ -12,35 +13,27 @@ void SpawnPet(int client)
 		g_Happiness[client] = GetRandomInt(5, 20);
 		SaveInt(g_cHappiness, client, g_Happiness[client]);
 	}
-	float pos[3];
+	float pos[3], ground[3];
 	GetClientAbsOrigin(client, pos);
 	OffsetLocation(pos);
 
-	int pet = CreateEntityByName("prop_dynamic_override");
-	if (pet <= MaxClients) // -1 when no edict is free (#909)
-	{
-		NoRoom(FreeEdicts());
+	// A ground pet walks on the nav mesh when CBaseNPC is there (walk.sp, #1378), else it flies as before.
+	int pet = Npc_SpawnNear(client, type, ground);
+	g_Walk[client] = pet != -1;
+	if (g_Walk[client])
+		pos = ground;
+	else
+		pet = NewPet(type, "prop_dynamic_override", pos);
+	if (pet == -1)
 		return;
-	}
-	UsedEdict();
-	PrecacheModel(g_Pet[type].model);
-	SetEntityModel(pet, g_Pet[type].model);
-	DispatchKeyValue(pet, "targetname", "tf2_pet");
-	DispatchSpawn(pet);
-	TeleportEntity(pet, pos, NULL_VECTOR, NULL_VECTOR);
 	g_PetRef[client] = EntIndexToEntRef(pet);
 	g_State[client] = STATE_NONE;
-
-	SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
-	if (g_Pet[type].modelScale > 0.0)
-		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
+	PetLook(client, type, pet);
 
 	ParticleAt("ExplosionCore_sapperdestroyed", pos);
 	IdleSound(client, pet, pos);
 	EmitAmbientSound(SOUND_SPAWN, pos);
 
-	SetEntityRenderMode(pet, RENDER_TRANSADD);
-	ApplyDye(client, pet);
 	if (strlen(g_Name[client]) < 2)
 		strcopy(g_Name[client], sizeof g_Name[], UNNAMED);
 
@@ -68,6 +61,39 @@ void SpawnPet(int client)
 		g_Thinking[client] = SDKHookEx(client, SDKHook_PreThink, PetThink);
 	delete g_SoundTimer[client];
 	g_SoundTimer[client] = CreateTimer(10.0, Timer_Sound, GetClientUserId(client));
+}
+
+/**
+ * A new pet entity (`classname` with the pet's model) at `pos`, or -1 while the server is short of edicts
+ * (#909). The caller keeps its reference.
+ */
+int NewPet(int type, const char[] classname, const float pos[3])
+{
+	if (!PetRoom())
+		return -1;
+	int pet = CreateEntityByName(classname);
+	if (pet <= MaxClients) // -1 when no edict is free (#909)
+	{
+		NoRoom(FreeEdicts());
+		return -1;
+	}
+	UsedEdict();
+	PrecacheModel(g_Pet[type].model);
+	SetEntityModel(pet, g_Pet[type].model);
+	DispatchKeyValue(pet, "targetname", "tf2_pet");
+	DispatchSpawn(pet);
+	TeleportEntity(pet, pos, NULL_VECTOR, NULL_VECTOR);
+	return pet;
+}
+
+/** The player's skin, size and dye on a new pet entity. */
+void PetLook(int client, int type, int pet)
+{
+	SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
+	if (g_Pet[type].modelScale > 0.0)
+		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
+	SetEntityRenderMode(pet, RENDER_TRANSADD);
+	ApplyDye(client, pet);
 }
 
 void ApplyDye(int client, int pet)
@@ -105,6 +131,13 @@ public void PetThink(int client)
 		return;
 	}
 	if (TF2_IsPlayerInCondition(client, TFCond_Cloaked) || TF2_IsPlayerInCondition(client, TFCond_Disguised))
+		return;
+	if (g_Walk[client])
+	{
+		Npc_Think(client, pet, type);
+		return;
+	}
+	if (Npc_TryWalk(client, pet, type))
 		return;
 
 	float pos[3], ang[3], clientPos[3];
@@ -147,12 +180,19 @@ public void PetThink(int client)
 
 	ang[1] = (ArcTangent2(distY, distX) * 180.0) / 3.14;
 	TeleportEntity(pet, pos, ang, NULL_VECTOR);
+	MoveParticle(client, pos, ang);
+}
 
+/** The mood particle follows the pet. */
+void MoveParticle(int client, const float pos[3], const float ang[3])
+{
 	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
 	if (particle > MaxClients)
 	{
-		pos[2] += 4.0;
-		TeleportEntity(particle, pos, ang, NULL_VECTOR);
+		float above[3];
+		above = pos;
+		above[2] += 4.0;
+		TeleportEntity(particle, above, ang, NULL_VECTOR);
 	}
 }
 
@@ -161,13 +201,18 @@ void SetPetState(int client, int pet, int type, int status)
 	if (g_State[client] == status)
 		return;
 	g_State[client] = status;
-	switch (status)
+	if (g_Walk[client])
+		Npc_Sequence(client, pet, status);
+	else
 	{
-		case STATE_IDLE: SetVariantString(g_Pet[type].animIdle);
-		case STATE_WALKING: SetVariantString(g_Pet[type].animWalk);
-		case STATE_JUMPING: SetVariantString(g_Pet[type].animJump);
+		switch (status)
+		{
+			case STATE_IDLE: SetVariantString(g_Pet[type].animIdle);
+			case STATE_WALKING: SetVariantString(g_Pet[type].animWalk);
+			case STATE_JUMPING: SetVariantString(g_Pet[type].animJump);
+		}
+		AcceptEntityInput(pet, "SetAnimation");
 	}
-	AcceptEntityInput(pet, "SetAnimation");
 	if (status == STATE_JUMPING && g_Pet[type].soundJump[0] != '\0')
 	{
 		float pos[3];
@@ -292,6 +337,7 @@ void ForgetPet(int client)
 	g_PetRef[client] = INVALID_ENT_REFERENCE;
 	g_ParticleRef[client] = INVALID_ENT_REFERENCE;
 	g_State[client] = STATE_NONE;
+	Npc_Forget(client);
 }
 
 void SaveInt(Cookie cookie, int client, int value)
