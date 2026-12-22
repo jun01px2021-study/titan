@@ -177,7 +177,8 @@ function LegendCard({
 						src={art}
 						width={320}
 					/>
-					<span className="absolute inset-0 bg-linear-to-r from-transparent to-card" />
+					{/* Only the edge beside the words fades, never the legend. */}
+					<span className="absolute inset-y-0 right-0 w-1/5 bg-linear-to-r from-transparent to-card" />
 				</div>
 			) : null}
 			<div className="flex gap-3">

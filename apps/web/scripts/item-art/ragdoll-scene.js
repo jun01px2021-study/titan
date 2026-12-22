@@ -362,14 +362,23 @@ export const ragdollGibs = body(
 
 /** How much of the Sniper the picture shows: down to his hands. */
 const BUST = 0.67;
-/** The cut under his hat and chin, left to right (shares of the bust). */
+/** The cut under his hat and chin, along his collar (shares of the bust). */
 const NECK = [
 	[0.55, 0.36],
-	[0.62, 0.42],
-	[0.7, 0.445],
-	[0.77, 0.4],
-	[0.785, 0.32],
-	[0.9, 0.29],
+	[0.64, 0.385],
+	[0.655, 0.41],
+	[0.672, 0.437],
+	[0.7, 0.449],
+	[0.722, 0.438],
+	[0.745, 0.415],
+	[0.765, 0.392],
+	[0.773, 0.372],
+];
+/** Drops between the neck and the head: { x, y, r }, shares of the frame. */
+const DROPS = [
+	{ r: 0.016, x: 0.685, y: 0.375 },
+	{ r: 0.012, x: 0.715, y: 0.335 },
+	{ r: 0.009, x: 0.74, y: 0.3 },
 ];
 
 export const ragdollDecapitated = body(
@@ -380,7 +389,7 @@ export const ragdollDecapitated = body(
 		return out;
 	},
 	(ctx, size, render) => {
-		const box = { h: 0.94, w: 0.8, x: 0.05, y: 0.05 };
+		const box = { h: 0.97, w: 0.76, x: 0.1, y: 0.03 };
 		// The neck, seen where the head was.
 		const w = (box.h * render.width) / render.height;
 		const left = box.x + (box.w - w) / 2;
@@ -392,11 +401,11 @@ export const ragdollDecapitated = body(
 			ctx.fillStyle = colour;
 			ctx.beginPath();
 			ctx.ellipse(
-				(left + 0.7 * w) * size,
-				(box.y + 0.425 * box.h) * size,
+				(left + 0.705 * w) * size,
+				(box.y + 0.43 * box.h) * size,
 				r * size,
-				r * 0.6 * size,
-				-0.15,
+				r * 0.55 * size,
+				0,
 				0,
 				7
 			);
@@ -409,23 +418,26 @@ export const ragdollDecapitated = body(
 					[-0.05, -0.05],
 					[0.55, -0.05],
 					...NECK,
-					[1.05, 0.29],
-					[1.05, 1],
-					[0.82, 1],
-					[0.82, 0.81],
-					[0.5, 0.835],
-					[0.5, 0.93],
-					[0.3, 0.93],
-					[-0.05, 0.93],
+					[0.787, 0.395],
+					[0.805, 0.413],
+					[1.05, 0.413],
+					[1.05, 1.05],
+					[-0.05, 1.05],
 				],
 				turn: 0,
 			},
 			{
-				move: [0.14, -0.19],
-				points: [[0.55, 0.2], ...NECK, [0.9, 0.2]],
-				turn: 0.38,
+				move: [0.17, -0.17],
+				points: [[0.55, 0.2], ...NECK, [0.8, 0.345], [0.9, 0.33], [0.9, 0.2]],
+				turn: 0.3,
 			},
 		]);
+		ctx.fillStyle = "#b8322a";
+		for (const { r, x, y } of DROPS) {
+			ctx.beginPath();
+			ctx.arc(x * size, y * size, r * size, 0, 7);
+			ctx.fill();
+		}
 	}
 );
 
@@ -434,8 +446,8 @@ export const ragdollLaunch = body(
 	(r) => r,
 	(ctx, size, render) => {
 		blast(ctx, size);
-		const box = { h: 0.84, w: 0.84, x: 0.18, y: -0.03 };
-		turned(ctx, size, render, box, 0.86, { shadow: true });
+		const box = { h: 0.74, w: 0.74, x: 0.21, y: 0.07 };
+		turned(ctx, size, render, box, 0.8, { shadow: true });
 	}
 );
 

@@ -28,6 +28,7 @@ import {
 	previewKindLine,
 	previewLines,
 } from "@/components/items/preview/preview-data";
+import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { BackLink } from "@/components/site/back-link";
 import { normalizeQuality } from "@/lib/items";
@@ -279,7 +280,8 @@ function FactsPanel({
 export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 	const { item, circulation, ways, variants, setItems, sold } = detail;
 	const name = plainText(item.name);
-	const preview = previewOf(item);
+	// The catalog row has no colour, sound or sprite of its own.
+	const { item: preview } = useItemPreview(previewOf(item));
 	const kind = previewKindLine(preview) ?? itemTypeName(item.type);
 	const description = previewDescription(preview);
 	const lines = previewLines(preview);

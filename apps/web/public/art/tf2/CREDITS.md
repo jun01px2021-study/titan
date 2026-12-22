@@ -56,7 +56,6 @@ Renders of the Casual rank badge model (`models/vgui/12v12_badge.mdl`), the floo
 | `../items/crumpkin-patch.webp` | [Pumpkin.png](https://wiki.teamfortress.com/wiki/File%3APumpkin.png) (the crumpkin pickup, `models/props_halloween/pumpkin_loot.mdl`, downloaded 21 December 2026 by the same workflow, `crumpkin-patch-scene.js`) | three copies scaled, tilted, one mirrored, layered into a patch with soft shadows, 512px webp |
 | `../items/necro-smash-everyone.webp` | [Backpack_Necro_Smasher.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Necro_Smasher.png) | trimmed, 512px webp |
 | `../items/giftapult.webp` | [Backpack_Giftapult.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Giftapult.png) | trimmed, 512px webp |
-| `../items/kick-yourself.webp` | [Backpack_Mantreads.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Mantreads.png) | trimmed, 512px webp |
 | `../items/gift-wrap.webp` | [Backpack_Gift_Wrap.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Gift_Wrap.png) | trimmed, 512px webp |
 | `../items/mvm-tour-ticket.webp` | [Backpack_Tour_of_Duty_Ticket.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Tour_of_Duty_Ticket.png) | trimmed, 512px webp |
 | `../items/change-class.webp` | [Heavy.png](https://wiki.teamfortress.com/wiki/File%3AHeavy.png), [Scout.png](https://wiki.teamfortress.com/wiki/File%3AScout.png) | trimmed, side by side, 512px webp |
