@@ -55,6 +55,66 @@ async function applicationPage(n: number): Promise<string | null> {
 	return res.ok ? `/admin/applications/${res.data.id}` : null;
 }
 
+/** A ticket with its own staff section (#1363) opens there. */
+async function openInSection(
+	thread: TicketThread,
+	n: number,
+	showThread: boolean
+) {
+	if (thread.ticket.section) {
+		redirect(thread.ticket.section as Route);
+	}
+	if (showThread) {
+		return;
+	}
+	const to =
+		(isSponsorship(thread) ? await sponsorshipPage(n) : null) ??
+		(isApplication(thread) ? await applicationPage(n) : null);
+	if (to) {
+		redirect(to as Route);
+	}
+}
+
+/** The review panels for the ticket's kind, above its conversation. */
+function TicketPanels({ thread }: { thread: TicketThread }) {
+	const { ticket } = thread;
+	const sponsorship = isSponsorship(thread);
+	const cardDesigner = isCardDesigner(thread);
+	return (
+		<>
+			{sponsorship ? (
+				<div className="mb-6">
+					<SponsorshipReviewPanel
+						number={ticket.number}
+						owner={ticket.owner.name}
+					/>
+				</div>
+			) : null}
+			{cardDesigner ? (
+				<div className="mb-6">
+					<CardDesignerReviewPanel
+						number={ticket.number}
+						owner={ticket.owner.name}
+					/>
+				</div>
+			) : null}
+			{sponsorship || cardDesigner ? null : (
+				<>
+					<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
+					<ReportedCommentPanel
+						number={ticket.number}
+						refType={ticket.ref?.type}
+						status={ticket.status}
+					/>
+				</>
+			)}
+			{ticket.github ? (
+				<TicketGithubPanel github={ticket.github} number={ticket.number} />
+			) : null}
+		</>
+	);
+}
+
 export default async function AdminTicketPage({
 	params,
 	searchParams,
@@ -70,21 +130,8 @@ export default async function AdminTicketPage({
 	if (!res.ok && res.status === 404) {
 		notFound();
 	}
-	// Tickets with their own staff section (bug reports, #1363) open there.
-	if (res.ok && res.data.ticket.section) {
-		redirect(res.data.ticket.section as Route);
-	}
-	if (res.ok && isSponsorship(res.data) && !(await searchParams).thread) {
-		const to = await sponsorshipPage(n);
-		if (to) {
-			redirect(to as Route);
-		}
-	}
-	if (res.ok && isApplication(res.data) && !(await searchParams).thread) {
-		const to = await applicationPage(n);
-		if (to) {
-			redirect(to as Route);
-		}
+	if (res.ok) {
+		await openInSection(res.data, n, Boolean((await searchParams).thread));
 	}
 	return (
 		<PageContainer className="max-w-4xl">
@@ -101,41 +148,7 @@ export default async function AdminTicketPage({
 			{res.ok ? (
 				<>
 					<PageHeader title={res.data.ticket.subject} />
-					{isSponsorship(res.data) ? (
-						<div className="mb-6">
-							<SponsorshipReviewPanel
-								number={res.data.ticket.number}
-								owner={res.data.ticket.owner.name}
-							/>
-						</div>
-					) : null}
-					{isCardDesigner(res.data) ? (
-						<div className="mb-6">
-							<CardDesignerReviewPanel
-								number={res.data.ticket.number}
-								owner={res.data.ticket.owner.name}
-							/>
-						</div>
-					) : null}
-					{isSponsorship(res.data) || isCardDesigner(res.data) ? null : (
-						<>
-							<ReportReviewPanel
-								number={res.data.ticket.number}
-								owner={res.data.ticket.owner.name}
-							/>
-							<ReportedCommentPanel
-								number={res.data.ticket.number}
-								refType={res.data.ticket.ref?.type}
-								status={res.data.ticket.status}
-							/>
-						</>
-					)}
-					{res.data.ticket.github ? (
-						<TicketGithubPanel
-							github={res.data.ticket.github}
-							number={res.data.ticket.number}
-						/>
-					) : null}
+					<TicketPanels thread={res.data} />
 					<TicketThreadView thread={res.data} />
 					<div className="mt-6">
 						<TicketReplyBox

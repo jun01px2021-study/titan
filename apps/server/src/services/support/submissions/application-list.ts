@@ -304,10 +304,11 @@ export async function listApplications(query: ApplicationListQuery) {
 		}
 	}
 	const items: ApplicationRow[] = [];
-	let cursor = query.cursor;
+	let { cursor } = query;
 	let scanned = 0;
 	while (scanned < SCAN_MAX) {
 		const batch = Math.min(SCAN_BATCH, SCAN_MAX - scanned);
+		// biome-ignore lint/performance/noAwaitInLoops: each round starts where the last one ended
 		const docs = await StaffApplicationModel.find({
 			$and: [...and, cursorFilter(cursor, "createdAt", -1)],
 		})

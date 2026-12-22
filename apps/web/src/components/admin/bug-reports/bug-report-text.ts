@@ -38,6 +38,8 @@ export const BUG_FILTER_DEFAULTS = {
 };
 export type BugFilterKey = keyof typeof BUG_FILTER_DEFAULTS;
 
+const USER_ID = /^[a-f0-9]{24}$/i;
+
 const pick = <T extends string>(
 	value: string,
 	values: readonly T[]
@@ -52,7 +54,7 @@ export function readBugFilters(f: Record<BugFilterKey, string>) {
 		area: pick<AreaFilter>(f.area, [...BUG_AREAS, BUG_UNSET]),
 		issue: pick<BugReportIssueFilter>(f.issue, BUG_REPORT_ISSUE_FILTERS),
 		q: f.q.trim() || undefined,
-		reporter: /^[a-f0-9]{24}$/i.test(f.reporter) ? f.reporter : undefined,
+		reporter: USER_ID.test(f.reporter) ? f.reporter : undefined,
 		severity: pick<SeverityFilter>(f.severity, [...BUG_SEVERITIES, BUG_UNSET]),
 		sort: pick<BugReportSort>(f.sort, BUG_REPORT_SORTS) ?? "newest",
 		status: pick<BugReportStatus>(f.status, BUG_REPORT_STATUSES) ?? "open",

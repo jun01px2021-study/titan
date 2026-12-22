@@ -61,10 +61,6 @@ export default async function InventoryPage({
 		}
 	).catch(() => undefined);
 	return (
-		<InventoryBrowser
-			initialPage={initialPage}
-			mode={quickMode}
-			user="me"
-		/>
+		<InventoryBrowser initialPage={initialPage} mode={quickMode} user="me" />
 	);
 }
