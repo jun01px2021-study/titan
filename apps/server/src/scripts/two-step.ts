@@ -73,6 +73,48 @@ async function printStatus(): Promise<void> {
 	}
 }
 
+async function start(): Promise<void> {
+	const days = daysOf();
+	if (!write) {
+		say(`would start a notice of ${days} days`);
+		return;
+	}
+	const { enforceAt, told } = await startNotice({ days });
+	say(`notice started until ${enforceAt.toISOString()}, told ${told}`);
+}
+
+async function moveDeadline(text: string): Promise<void> {
+	const date = dateOf(text);
+	if (write) {
+		await setEnforceAt(date);
+	}
+	say(`${write ? "" : "would be "}needed from ${date.toISOString()}`);
+}
+
+async function off(): Promise<void> {
+	if (!write) {
+		say("would switch the rule off for everyone");
+		return;
+	}
+	say((await switchOff()) ? "switched off" : "was off already");
+}
+
+async function reset(steamId: string): Promise<void> {
+	const reason = values.reason?.trim();
+	if (!reason) {
+		throw new Error("--reset needs --reason, it goes in the staff log");
+	}
+	const person = await findStaff(steamId);
+	if (!write) {
+		say(
+			`would reset one ${person.role} account (second step set up: ${person.hasTwoStep ? "yes" : "no"})`
+		);
+		return;
+	}
+	const { sessions } = await resetOnServer(steamId, reason);
+	say(`reset one ${person.role} account, ${sessions} sessions signed out`);
+}
+
 async function run(): Promise<void> {
 	const picked = [
 		values.start,
@@ -84,39 +126,13 @@ async function run(): Promise<void> {
 		throw new Error("Pick one of --start, --enforce-at, --off, --reset");
 	}
 	if (values.start) {
-		const days = daysOf();
-		if (write) {
-			const { enforceAt, told } = await startNotice({ days });
-			say(`notice started until ${enforceAt.toISOString()}, told ${told}`);
-		} else {
-			say(`would start a notice of ${days} days`);
-		}
+		await start();
 	} else if (values["enforce-at"] !== undefined) {
-		const date = dateOf(values["enforce-at"]);
-		if (write) {
-			await setEnforceAt(date);
-		}
-		say(`${write ? "" : "would be "}needed from ${date.toISOString()}`);
+		await moveDeadline(values["enforce-at"]);
 	} else if (values.off) {
-		if (write) {
-			say((await switchOff()) ? "switched off" : "was off already");
-		} else {
-			say("would switch the rule off for everyone");
-		}
+		await off();
 	} else if (values.reset !== undefined) {
-		const reason = values.reason?.trim();
-		if (!reason) {
-			throw new Error("--reset needs --reason, it goes in the staff log");
-		}
-		const person = await findStaff(values.reset);
-		if (write) {
-			const { sessions } = await resetOnServer(values.reset, reason);
-			say(`reset one ${person.role} account, ${sessions} sessions signed out`);
-		} else {
-			say(
-				`would reset one ${person.role} account (second step set up: ${person.hasTwoStep ? "yes" : "no"})`
-			);
-		}
+		await reset(values.reset);
 	}
 	await printStatus();
 }

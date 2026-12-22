@@ -189,6 +189,27 @@ export {
 	scopeAllowsAuth,
 } from "./session-reads";
 
+/**
+ * The user as this request may act. An expired staff grant loses every staff
+ * power on the next request (also the inline `hasRole(user.role, …)` checks
+ * behind requireUser), not at the next hourly sync: the check demotes
+ * User.role at once. A staff session that has not passed two-step sign-in
+ * (#484) is a player's session, here and in every `hasRole` check behind it.
+ */
+async function actingUser(
+	c: Context<AppEnv>,
+	signedIn: AuthUser,
+	sessionId: string
+): Promise<AuthUser> {
+	const expired =
+		hasRole(signedIn.role, "mod") &&
+		(await staffGrantExpired(signedIn.steamId as string | null | undefined));
+	const user = expired ? { ...signedIn, role: "user" } : signedIn;
+	const gate = await staffGateFor(user, sessionId);
+	c.set("staffGate", gate);
+	return gate && gateClosed(gate) ? { ...user, role: "user" } : user;
+}
+
 /** Loads `user`, `session` and `profile` (or nulls) for every request. */
 export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 	c.set("user", null);
@@ -222,30 +243,14 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 			// A scoped session never carries staff privileges.
 			result.user = { ...result.user, role: "user" };
 		}
-		// An expired staff grant loses every staff power on the next request —
-		// also the inline `hasRole(user.role, …)` checks behind requireUser —
-		// not at the next hourly sync (the check demotes User.role at once).
-		if (
-			hasRole(result.user.role, "mod") &&
-			(await staffGrantExpired(
-				(result.user as { steamId?: string | null }).steamId
-			))
-		) {
-			result.user = { ...result.user, role: "user" };
-		}
-		// Two-step sign-in (#484): a staff session that has not passed it is a
-		// player's session, here and in every `hasRole` check behind it.
-		const gate = await staffGateFor(result.user, result.session.id);
-		c.set("staffGate", gate);
-		if (gate && gateClosed(gate)) {
-			result.user = { ...result.user, role: "user" };
-		}
-		identifyOnEvent(c, result, scope);
-		c.set("user", result.user);
-		c.set("session", result.session);
+		const { session } = result;
+		const user = await actingUser(c, result.user, session.id);
+		identifyOnEvent(c, { session, user }, scope);
+		c.set("user", user);
+		c.set("session", session);
 		// Large per-campaign progress is never needed per request; routes that
 		// need it load it themselves.
-		const profile = await ProfileModel.findOne({ userId: result.user.id })
+		const profile = await ProfileModel.findOne({ userId: user.id })
 			.select({ campaignProgress: 0 })
 			.lean<ProfileDoc>();
 		c.set("profile", profile ?? null);

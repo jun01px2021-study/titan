@@ -12,6 +12,8 @@ import {
 import { loadTestApp } from "../../testing/test-app";
 import { createTestClient, errorCode } from "../../testing/test-client";
 
+const ADDED_APP = /added an authenticator app/;
+
 const { app, authEnv } = await loadTestApp();
 const {
 	IdempotencyRecordModel,
@@ -114,7 +116,7 @@ describe("setting up", () => {
 		// The staff log and the person both hear about it.
 		expect(
 			await ServerLogModel.exists({
-				message: /added an authenticator app/,
+				message: ADDED_APP,
 			})
 		).not.toBeNull();
 		expect(

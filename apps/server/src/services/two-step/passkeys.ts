@@ -207,7 +207,7 @@ export async function checkPasskey(
 	const expectedChallenge = await takeChallenge(who, "confirm", now);
 	const answer = response as AuthenticationResponseJSON;
 	const key = (await loadTwoStep(who.userId))?.passkeys.find(
-		(p) => p.credentialId === answer?.id
+		(p) => p.credentialId === answer.id
 	);
 	if (!key) {
 		throw refused("This passkey is not on your account.");

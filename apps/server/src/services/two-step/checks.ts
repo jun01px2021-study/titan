@@ -71,7 +71,7 @@ async function countTry(userId: string, now: Date): Promise<boolean> {
 	throw current?.lockedUntil ? locked(current.lockedUntil) : wrongCode();
 }
 
-async function useAppCode(
+async function acceptAppCode(
 	row: StoredTwoStep,
 	userId: string,
 	typed: string,
@@ -98,7 +98,7 @@ async function useAppCode(
 	return used.modifiedCount === 1;
 }
 
-async function useRecoveryCode(
+async function acceptRecoveryCode(
 	userId: string,
 	typed: string,
 	now: Date
@@ -143,8 +143,8 @@ export async function checkCode(
 	const right =
 		row &&
 		(kind === "app"
-			? await useAppCode(row, userId, typed, now)
-			: await useRecoveryCode(userId, typed, now));
+			? await acceptAppCode(row, userId, typed, now)
+			: await acceptRecoveryCode(userId, typed, now));
 	if (!right) {
 		throw new WrongTwoStepCode(last);
 	}

@@ -30,6 +30,8 @@ const RFC_CODES = [
 	[20_000_000_000, "353130"],
 ] as const;
 
+const RECOVERY_CODE = /^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$/;
+
 describe("authenticator codes", () => {
 	test("match RFC 6238", () => {
 		for (const [seconds, code] of RFC_CODES) {
@@ -80,7 +82,7 @@ describe("stored secrets", () => {
 		const codes = newRecoveryCodes();
 		expect(new Set(codes).size).toBe(10);
 		const [code = ""] = codes;
-		expect(code).toMatch(/^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$/);
+		expect(code).toMatch(RECOVERY_CODE);
 		expect(cleanRecoveryCode(` ${code.toLowerCase()} `)).toBe(
 			code.replace("-", "")
 		);
