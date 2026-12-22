@@ -1395,7 +1395,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_fireworks_test",
-		"description": "Play the capped MvM victory fireworks around the RED team now. Staff only (admin flag n)."
+		"description": "Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",

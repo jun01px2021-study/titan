@@ -20,7 +20,7 @@
 // horde (and how its zombies die: zombieremains, zombiedeath, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
 // the New Year countdown (newyear_pure, newyear, fireworks: #1243) and the MvM
-// victory fireworks (victory, sharing fireworks: #1328). Natives
+// victory fireworks (fireworks_pure, fireworks_victory, victory: #1328, #1524). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
 // titan-consumables (weather.sp, #1064, #1299).
@@ -55,6 +55,7 @@
 
 #include "titan-seasonal/pure.sp"
 #include "titan-seasonal/newyear_pure.sp"
+#include "titan-seasonal/fireworks_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
@@ -72,6 +73,7 @@
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
 #include "titan-seasonal/fireworks.sp"
+#include "titan-seasonal/fireworks_victory.sp"
 #include "titan-seasonal/newyear.sp"
 #include "titan-seasonal/victory.sp"
 
@@ -183,6 +185,11 @@ public void OnMapStart()
 	Weather_OnMapStart();
 	NewYear_OnMapStart();
 	Victory_OnMapStart();
+}
+
+public void OnMapEnd()
+{
+	Fireworks_OnMapEnd();
 }
 
 public void OnConfigsExecuted()

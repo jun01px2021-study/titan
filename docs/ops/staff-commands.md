@@ -127,7 +127,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (63 commands). Run them
 | `sm_weather <none\|rain\|snow\|ash\|fog\|storm\|auto>` |  | `i` | Set this map's weather: sm_weather <none\|rain\|snow\|ash\|fog\|storm\|auto> |
 | `sm_spawnstatues` |  | `n` | Spawn the soldier statues where you stand |
 | `sm_newyear [utc offset] [seconds]` |  | `i` | New Year countdown: sm_newyear [preview \| info \| test [utc offset] [seconds] \| stop] |
-| `sm_fireworks_test` |  | `n` | Play the capped MvM victory fireworks around the RED team now |
+| `sm_fireworks_test` |  | `n` | Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them |
 
 ## titan-legends (Defeat the 7 Legends)
 

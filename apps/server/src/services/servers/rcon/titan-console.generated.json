@@ -332,7 +332,7 @@
 		},
 		{
 			"args": "",
-			"description": "Play the capped MvM victory fireworks around the RED team now",
+			"description": "Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them",
 			"name": "sm_fireworks_test",
 			"plugin": "titan-seasonal"
 		},
