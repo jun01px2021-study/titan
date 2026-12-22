@@ -9,3 +9,15 @@
 html[data-ingame] {
 	font-size: clamp(13px, 1.6529vh, 32px);
 }
+
+/*
+ * #1262: the game draws the panel from the browser's frames, so anything that
+ * moves on a loop repaints the whole panel every frame for as long as it is
+ * open (TF2 shows it on join and on every map change). The decorative loops
+ * (live dots, skeleton pulses) stand still in the panel; spinners, which end
+ * when their wait does, keep turning.
+ */
+html[data-ingame] .animate-ping,
+html[data-ingame] .animate-pulse {
+	animation: none;
+}
