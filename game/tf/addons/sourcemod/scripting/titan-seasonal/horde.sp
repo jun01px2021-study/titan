@@ -34,7 +34,7 @@ static const char g_sHordeSounds[][] =
 	"vo/halloween_merasmus/sf14_merasmus_round_start_short_10.mp3"
 };
 
-const char g_sHordeMercs[][] =
+char g_sHordeMercs[][] =
 {
 	"models/player/scout.mdl", "models/player/sniper.mdl", "models/player/soldier.mdl", "models/player/demo.mdl",
 	"models/player/medic.mdl", "models/player/heavy.mdl", "models/player/pyro.mdl", "models/player/spy.mdl",

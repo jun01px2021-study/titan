@@ -297,7 +297,7 @@ static void ZombieDeath_Ragdoll(int skeleton, int body, int hidden, const float 
 }
 
 /** The model's own gibs, made by the clients near it; false when enough zombies are in pieces. */
-static bool ZombieDeath_Break(int body, const float pos[3], const float ang[3])
+static bool ZombieDeath_Break(int body, float pos[3], float ang[3])
 {
 	float now = GetGameTime();
 	if (now - g_flZGibbed[g_iZGibbedNext] < ZDEATH_GIB_LIFE)
