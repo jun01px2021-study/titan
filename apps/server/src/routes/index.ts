@@ -56,6 +56,7 @@ import { statsRoutes } from "./stats";
 import { steamChatRoutes } from "./steam-chat";
 import { supportRoutes } from "./support";
 import { tf2CreationsRoutes } from "./tf2-creations";
+import { tf2DataRoutes } from "./tf2-data";
 import { tf2HudRoutes } from "./tf2-hud";
 import { tf2SteamRoutes } from "./tf2-steam";
 import { tf2TradingRoutes } from "./tf2-trading";
@@ -130,6 +131,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/advent", adventRoutes)
 	.route("/secret-santa", secretSantaRoutes)
 	.route("/tf2/creations", tf2CreationsRoutes)
+	// The item data read out of the game, sent by a GitHub job (#1404).
+	.route("/tf2-data", tf2DataRoutes)
 	// The Outpost.
 	.route("/tf2/trading", tf2TradingRoutes)
 	// Finding TF2 players and what they have equipped, read from Steam.
