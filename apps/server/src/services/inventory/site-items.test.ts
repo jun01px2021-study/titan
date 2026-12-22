@@ -54,7 +54,7 @@ const storeItem = async (id: string, source: "flair" | "wardrobe") => {
 };
 
 const copies = async (
-	p: { userId: unknown },
+	p: Awaited<ReturnType<typeof player>>,
 	id: string,
 	source: "flair" | "wardrobe"
 ) =>

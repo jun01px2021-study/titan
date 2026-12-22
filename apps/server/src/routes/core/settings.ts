@@ -35,6 +35,7 @@ import {
 } from "../../services/core/birthday";
 import {
 	assertMayChange,
+	isFilledIn,
 	savePlayerSettings,
 	stampsForPaths,
 } from "../../services/core/player-settings";
@@ -113,6 +114,19 @@ function customizationOf<T extends { fullWidth?: boolean }>(
 	return { ...rest, fullWidth: settings?.fullWidth ?? false };
 }
 
+/**
+ * The game settings as stored. MvM auto-upgrade has no database default: it is
+ * on until the player turns it off (#1327), so a missing value reads as on.
+ */
+function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
+	const stored = profile.gameSettings;
+	return {
+		...stored,
+		mvmAutoUpgrade:
+			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
+	};
+}
+
 export const settingsRoutes = new Hono<AppEnv>()
 	/** GET /api/core/settings → everything the settings pages render. */
 	.get("/", requireUser, async (c) => {
@@ -129,7 +143,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		return c.json({
 			birthday: birthdaySettings(p.birthday as StoredBirthday | undefined),
 			customization: customizationOf(p.settings),
-			game: p.gameSettings,
+			game: gameOf(p),
 			general: {
 				bio: p.bio,
 				contactEmail: p.contactEmail,
