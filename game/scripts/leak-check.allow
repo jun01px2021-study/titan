@@ -70,3 +70,4 @@ creator Qc_NewMenu                     # titan-challenges/quick_types.sp
 handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the caller, deletes the node
 handoff Qc_DisplayAll 1                # titan-challenges/quick_types.sp: deletes the template menu
 handoff Menu_Send 1                    # titan-mvm/menu.sp: displays the menu, its handler deletes it on MenuAction_End
+handoff Choices_SendPatch 2            # titan-cosmetics/choices.sp: sends the patch, then deletes it on every path
