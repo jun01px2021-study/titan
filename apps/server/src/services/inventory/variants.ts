@@ -12,6 +12,7 @@ import {
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { assertVariantAllowed } from "./collectables";
 import type { ClientSession, Id, StoreItemDoc } from "./items";
 
 /** Fields a variant copies from its base (it differs in quality and price). */
@@ -148,6 +149,8 @@ export async function findOrCreateVariant(
 	if (base.parentId) {
 		throw new Error("findOrCreateVariant needs a base item, not a variant");
 	}
+	// Never a collectable tier of an item meant to be used (#821).
+	assertVariantAllowed(base, quality, "variant");
 	const existing = await findVariant(base._id, quality, session);
 	if (existing) {
 		return { created: false, variant: existing };

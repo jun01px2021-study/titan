@@ -24,6 +24,7 @@
     "guilds:backfill-keys": "bun src/scripts/backfill-guild-keys.ts",
     "items:backfill": "bun src/scripts/backfill-item-history.ts",
     "items:backfill-levels": "bun src/scripts/backfill-item-levels.ts",
+    "items:collectable-fix": "bun src/scripts/collectable-usable-fix.ts",
     "legacy:import": "bun src/scripts/legacy-imports.ts",
     "maps:stills": "bun src/scripts/map-stills.ts",
     "name-tags:release": "bun run scripts/name-tags-release.ts",

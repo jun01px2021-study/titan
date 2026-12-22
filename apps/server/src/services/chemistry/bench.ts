@@ -26,7 +26,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import { isUsableItem, logCollectableRefused } from "../inventory/collectables";
 import {
 	type ClientSession,
 	type Id,
@@ -114,6 +114,24 @@ export function startSet(
 				400,
 				"NOT_A_CHEMISTRY_SET",
 				"This item is not a Chemistry Set."
+			);
+		}
+		// A set made before #821 may name an item that is used up: its crafted
+		// rarity would be a collectable that can never be used.
+		const target = await StoreItemModel.findById(
+			recipe.targetItemId,
+			{ function: 1, name: 1, type: 1 },
+			{ session }
+		).lean<StoreItemDoc>();
+		if (target && isUsableItem(target)) {
+			logCollectableRefused(
+				{ _id: target._id, quality: recipe.rarity },
+				"craft"
+			);
+			throw new ChemistryError(
+				400,
+				"CHEMISTRY_TARGET_USABLE",
+				`${target.name} is used up when used, and a ${recipe.rarity} copy would be a collectable that can never be used, so this set cannot be opened. You can keep or trade it.`
 			);
 		}
 		const active = await ChemistrySetProgressModel.countDocuments(
@@ -265,7 +283,12 @@ export function completeSet(
 		if (!(base && isCraftedQuality(run.rarity))) {
 			throw new Error(`Chemistry: run ${String(run._id)} has no valid target`);
 		}
-		const { variant } = await findOrCreateVariant(base, run.rarity, session);
+		// A run started before #821 on an item that is used up: its crafted
+		// rarity would be a collectable that can never be used, so the run
+		// gives the plain item.
+		const variant = isUsableItem(base)
+			? base
+			: (await findOrCreateVariant(base, run.rarity, session)).variant;
 		const inventoryId = await grantOne(
 			owner,
 			variant._id,

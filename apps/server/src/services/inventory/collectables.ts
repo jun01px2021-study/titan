@@ -113,9 +113,11 @@ export const collectableMessage = (def: TierLike): string =>
 export type CollectableRefusal =
 	| "chest"
 	| "consume"
+	| "craft"
 	| "equip"
 	| "titanium"
-	| "use";
+	| "use"
+	| "variant";
 
 /** One log line per refusal: `inventory.collectable_refused`. */
 export function logCollectableRefused(
@@ -128,6 +130,29 @@ export function logCollectableRefused(
 		quality: def.quality ?? null,
 		where,
 	});
+}
+
+/**
+ * Refuse a `quality` variant of a usable `base`: it would be a collectable
+ * that can never be used (400 USABLE_ITEM). `findOrCreateVariant` checks it,
+ * so no Titanium grant, Chemistry craft or later variant maker makes one.
+ */
+export function assertVariantAllowed(
+	base: UsableLike & { _id?: unknown; name?: string | null },
+	quality: string,
+	where: CollectableRefusal
+): void {
+	if (
+		isCollectableTier({ parentId: base._id ?? true, quality }) &&
+		isUsableItem(base)
+	) {
+		logCollectableRefused({ _id: base._id, quality }, where);
+		throw new InventoryError(
+			400,
+			"USABLE_ITEM",
+			`${base.name ?? "This item"} is meant to be used, so it has no ${quality} copy: ${quality} only goes on items that are kept, worn or shown.`
+		);
+	}
 }
 
 /** Refuse a use (or consumable equip) of a collectable tier: 400 COLLECTABLE. */

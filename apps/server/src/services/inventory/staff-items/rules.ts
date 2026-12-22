@@ -22,6 +22,7 @@ import {
 import type { StaffItemFunctionSpec } from "@hype/contracts/staff-items";
 
 import { ITEM_CATEGORIES, LOADOUT_SLOT_BY_ID, slotsForType } from "../catalog";
+import { COLLECTABLE_QUALITIES, isUsableItem } from "../collectables";
 import { unknownFunctionReason } from "./function-patterns";
 
 /** Error of the staff item services, rendered by the global onError. */
@@ -145,6 +146,26 @@ function assertFunction(check: EditCheck): void {
 		throw new StaffItemError(400, "ITEM_FUNCTION_UNKNOWN", problem, {
 			function: check.after.function,
 		});
+	}
+}
+
+/**
+ * Titanium, Holy, Divine and Grand are collectables (#821): never on an item
+ * that is used up (a consumable, chest, fragment, gift card...).
+ */
+function assertCollectable(check: EditCheck): void {
+	const { after } = check;
+	if (
+		changed(check, "quality", "type", "function") &&
+		COLLECTABLE_QUALITIES.includes(after.quality) &&
+		isUsableItem(after)
+	) {
+		throw new StaffItemError(
+			400,
+			"ITEM_COLLECTABLE_USABLE",
+			`${after.quality} is a collectable quality: it never goes on an item that is used up (a consumable, chest, fragment, gift card or anything else players use). Pick another quality, or make it an item that is kept, worn or shown.`,
+			{ fields: ["quality"] }
+		);
 	}
 }
 
@@ -292,6 +313,7 @@ export function checkEdit(check: EditCheck): EditVerdict {
 	assertPermissions(check);
 	assertIdentity(check);
 	assertFunction(check);
+	assertCollectable(check);
 	assertSlotAndLevels(check);
 	assertPrice(check);
 	assertOwned(check);

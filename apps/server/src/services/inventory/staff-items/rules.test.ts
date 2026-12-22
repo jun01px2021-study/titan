@@ -111,6 +111,38 @@ describe("slot, type, quality and levels", () => {
 		);
 	});
 
+	test("a collectable quality never goes on a usable item (#821)", () => {
+		const nuke = { ...BASE, function: "Item_Nuke", type: "Consumable" };
+		expect(
+			codeOf(() => attempt({ before: nuke, set: { quality: "Titanium" } }))
+		).toBe("400 ITEM_COLLECTABLE_USABLE");
+		expect(
+			codeOf(() => attempt({ before: nuke, set: { quality: "Holy" } }))
+		).toBe("400 ITEM_COLLECTABLE_USABLE");
+		expect(
+			codeOf(() =>
+				attempt({
+					before: { ...BASE, quality: "Titanium" },
+					set: { function: "Item_Refund" },
+				})
+			)
+		).toBe("400 ITEM_COLLECTABLE_USABLE");
+		// A kept item may be Titanium; a standalone Sacred item stays usable.
+		expect(codeOf(() => attempt({ set: { quality: "Titanium" } }))).toBe("ok");
+		expect(
+			codeOf(() => attempt({ before: nuke, set: { quality: "Sacred" } }))
+		).toBe("ok");
+		// Other edits to an old collectable consumable still go through.
+		expect(
+			codeOf(() =>
+				attempt({
+					before: { ...nuke, quality: "Titanium" },
+					set: { description: "Old copy" },
+				})
+			)
+		).toBe("ok");
+	});
+
 	test("levels: 0 to 100, minimum not above maximum", () => {
 		expect(codeOf(() => attempt({ set: { maxLevel: 5, minLevel: 6 } }))).toBe(
 			"400 ITEM_LEVELS_INVALID"
