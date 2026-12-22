@@ -1429,12 +1429,6 @@
 	},
 	{
 		"alias": "",
-		"category": "titan-robotweapons",
-		"command": "!dropweapon",
-		"description": "Drop the robot or Legend weapon in your hands and get your own weapon back"
-	},
-	{
-		"alias": "",
 		"category": "Staff",
 		"command": "sm_titan_partner",
 		"description": "titan-partner status: key, queued reports, last answer. Staff only (admin flag z)."

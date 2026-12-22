@@ -21,7 +21,7 @@ const COMMENTS = /\/\*[\s\S]*?\*\/|(^|\s)\/\/[^\n]*/g;
 const OWN_PICTURE =
 	/<Avatar(?:Image|Fire)\b|<(?:img|Image)\b[^<]*?\bsrc=\{[^}]*avatar/i;
 const PICTURE = /<PlayerPicture\b/;
-const LEVEL = /<(?:PlayerLevels?|CareerLevelChip|LevelPill)\b/;
+const LEVEL = /<(?:PlayerLevels?|AuthorLevel|CareerLevelChip|LevelPill)\b/;
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
