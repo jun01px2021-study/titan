@@ -1,6 +1,6 @@
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { ExternalLinkIcon, RefreshCwIcon, UserIcon } from "lucide-react";
+import { ExternalLinkIcon, UserIcon } from "lucide-react";
 
 import { needsAge } from "../lib/age";
 import { formatNumber } from "../lib/format";
@@ -14,6 +14,7 @@ import { AnswerAge } from "./age-question";
 import { AuthorAvatar } from "./chat-author";
 import { Figure, HomeCard, OpenPage } from "./home-card";
 import { LevelChip } from "./level-chip";
+import { RetryButton } from "./load-error";
 import { useSignIn } from "./sign-in-prompt";
 
 function SignedOut() {
@@ -161,17 +162,9 @@ export function AccountCard({ onGo }: { onGo: (page: string) => void }) {
 	if (account.isError && me === undefined) {
 		body = (
 			<>
-				<p className="text-sm">Can't reach Titan. Your session is kept.</p>
+				<p className="text-sm">Can't reach Titan. You're still signed in.</p>
 				<div>
-					<Button
-						className="rounded-full"
-						disabled={account.isFetching}
-						onClick={() => account.refetch()}
-						variant="secondary"
-					>
-						<RefreshCwIcon data-icon="inline-start" />
-						Retry
-					</Button>
+					<RetryButton query={account} size="default" variant="secondary" />
 				</div>
 			</>
 		);

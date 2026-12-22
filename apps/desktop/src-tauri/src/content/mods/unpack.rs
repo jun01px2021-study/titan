@@ -84,7 +84,8 @@ pub fn is_game_file(path: &str) -> bool {
 }
 
 fn damaged(e: impl std::fmt::Display) -> AppError {
-    AppError::invalid(format!("the download could not be unpacked: {e}"))
+    log::warn!("a download could not be unpacked: {e}");
+    AppError::invalid("The download is damaged and couldn't be unpacked. Try again.")
 }
 
 struct Unpacker<'a, P: Fn(u64, u64)> {

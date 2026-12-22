@@ -81,7 +81,7 @@ impl Outcome {
     fn of(item: &Item, result: &AppResult<InstallReport>) -> Self {
         let (ok, moved, code, message) = match result {
             Ok(report) => (true, report.moved.clone(), None, None),
-            Err(e) => (false, Vec::new(), Some(e.code().to_owned()), Some(e.to_string())),
+            Err(e) => (false, Vec::new(), Some(e.code().to_owned()), Some(e.friendly())),
         };
         Self {
             key: item.key.clone(),
@@ -298,7 +298,10 @@ pub fn spawn_auto_update(app: &AppHandle) {
                     }
                     return;
                 }
-                _ => tokio::time::sleep(AUTO_RETRY).await,
+                _ => tokio::select! {
+                    () = tokio::time::sleep(AUTO_RETRY) => {}
+                    () = state.offline.back_online() => {}
+                },
             }
         }
     });

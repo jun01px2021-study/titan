@@ -76,7 +76,7 @@ export function tellOutcome(outcome: QueueOutcome) {
 	const message = errorMessage(outcome);
 	toast.error(
 		outcome.autoName
-			? `Couldn't update ${outcome.autoName}: ${message}`
+			? `Couldn't update ${outcome.autoName}. ${message}`
 			: message
 	);
 }

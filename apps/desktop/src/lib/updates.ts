@@ -59,7 +59,7 @@ export function updateDescription(
 		case "ready":
 			return `Version ${status.version} is downloaded. Restart to finish updating.`;
 		case "error":
-			return `${version} · Couldn't check for updates: ${status.message}`;
+			return `${version} · ${status.message}`;
 		default:
 			return `${version} · Updates download in the background`;
 	}

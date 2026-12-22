@@ -3,6 +3,7 @@
 // exercised and screenshotted with `vite dev`.
 
 import { createAccountMock } from "./mock-account";
+import { createConnectionMock } from "./mock-connection";
 import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
 import { createGameMock, hasTf2, mockGame } from "./mock-game";
@@ -77,6 +78,7 @@ export function mockListen<E extends keyof Events>(
  * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
  * - `settings-on-site`: see mock-settings.ts;
  * - `site-offline`, `site-sign-in`: see mock-site.ts;
+ * - `offline`, `titan-down`, `nothing-saved`: see mock-connection.ts;
  * - `live-none`: no legend, raid or community goal runs (mock-live.ts);
  * - `portable`: the portable launcher (#961): its data folder and the
  *   launcher-links switch in Settings.
@@ -120,7 +122,7 @@ if (scenarios.has("signed-in") || scenarios.has("account-offline")) {
 }
 
 const TF2_NOT_FOUND =
-	"Team Fortress 2 installation not found — set the path in Settings";
+	"Team Fortress 2 wasn't found. Choose its folder in Settings.";
 
 /** Mirrors the Rust job registry: one operation per pack at a time. */
 const running = new Set<string>();
@@ -136,7 +138,7 @@ async function withJob<T>(key: string, work: () => Promise<T>): Promise<T> {
 	if (running.has(key)) {
 		throw mockError(
 			"BUSY",
-			`an operation on the ${key} pack is already in progress`
+			`Still busy with the ${key} pack. Wait for it to finish, then try again.`
 		);
 	}
 	running.add(key);
@@ -155,7 +157,7 @@ async function simulateInstall(
 ) {
 	const pack = packs.find((p) => p.key === key);
 	if (!pack?.remote) {
-		throw mockError("NOT_FOUND", "Unknown content pack");
+		throw mockError("NOT_FOUND", "That isn't there any more.");
 	}
 	pack.busy = true;
 	let total = pack.remote.totalSize;
@@ -202,7 +204,7 @@ async function simulateInstall(
 		if (cancelled.delete(key)) {
 			pack.busy = false;
 			emit("content://progress", { ...base, phase: "cancelled" });
-			throw mockError("CANCELLED", "operation cancelled");
+			throw mockError("CANCELLED", "Cancelled.");
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 		await sleep(120);
@@ -257,6 +259,7 @@ type Impl = {
 
 const updater = createUpdaterMock(scenarios, emit, mockError);
 const shell = createShellMock(scenarios);
+const connection = createConnectionMock(scenarios, emit, mockError);
 const onDisk = {
 	custom: {
 		get: () => custom,
@@ -302,13 +305,17 @@ const impl: Impl = {
 	...mods.commands,
 	...signedIn.commands,
 	...shell.commands,
-	...createSiteMock(scenarios, emit).commands,
+	...connection.commands,
+	...createSiteMock(scenarios, emit, connection.reachable).commands,
 	...queue.commands,
 	content_progress: () => [],
 	save_view: () => null,
 	answer_age: ({ sixteen }) => {
 		if (scenarios.delete("age-fails")) {
-			throw mockError("NETWORK", "network error: titan.tf didn't answer");
+			throw mockError(
+				"NETWORK",
+				"Couldn't connect. Check your internet and try again."
+			);
 		}
 		if (sixteen && account) {
 			account = { ...account, age: { bracket: "16plus" } };
@@ -365,7 +372,7 @@ const impl: Impl = {
 		if (scenarios.has("account-offline")) {
 			throw mockError(
 				"NETWORK",
-				"network error: error sending request for url (https://titan.tf/api/core/me)"
+				"Couldn't connect. Check your internet and try again."
 			);
 		}
 		return account;
@@ -392,7 +399,7 @@ const impl: Impl = {
 		scenarios.has("live-none") ? noLiveEvents : mockLiveEvents,
 	list_content_packs: () => ({
 		freeSpace: 84 * 1024 * MB,
-		offlineReason: null,
+		offlineReason: connection.reason(),
 		packs: scenarios.has("no-packs") ? [] : packs,
 		tf2Found: hasTf2(scenarios),
 	}),
@@ -430,7 +437,7 @@ const impl: Impl = {
 			emit("content://progress", { ...base, phase: "fetching" });
 			await sleep(200);
 			if (!pack?.local) {
-				const message = `not found: pack ${key} is not installed`;
+				const message = "That pack isn't installed any more.";
 				emit("content://progress", { ...base, message, phase: "failed" });
 				throw mockError("NOT_FOUND", message);
 			}
@@ -438,7 +445,7 @@ const impl: Impl = {
 			for (let i = 1; i <= 10; i += 1) {
 				if (cancelled.has(key)) {
 					emit("content://progress", { ...base, phase: "cancelled" });
-					throw mockError("CANCELLED", "operation cancelled");
+					throw mockError("CANCELLED", "Cancelled.");
 				}
 				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 				await sleep(60);
@@ -473,6 +480,7 @@ export async function mockCall<K extends CommandName>(
 	args: Commands[K]["args"]
 ): Promise<Commands[K]["result"]> {
 	await sleep(120);
+	connection.guard(command);
 	const result = await (
 		impl[command] as (
 			a: Commands[K]["args"]

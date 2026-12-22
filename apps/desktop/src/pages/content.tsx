@@ -18,8 +18,10 @@ import {
 import { BrandKitItem } from "../components/extras-section";
 import { useInstalls } from "../components/install-provider";
 import { isPackRunning } from "../components/pack-controls";
+import { LoadError } from "../components/load-error";
 import { PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
+import { type Retryable, useRetry } from "../lib/connection";
 import { NO_PACKS } from "../lib/empty-states";
 import { BRAND_KIT } from "../lib/extras";
 import { formatNumber } from "../lib/format";
@@ -89,13 +91,14 @@ const figures = (packs: PackView[], noun: "item" | "pack") =>
 
 function Notices({
 	offlineReason,
-	onRetry,
+	query,
 	tf2Found,
 }: {
 	offlineReason: string | null | undefined;
-	onRetry: () => void;
+	query: Retryable;
 	tf2Found: boolean;
 }) {
+	const { busy, retry } = useRetry(query);
 	return (
 		<>
 			{offlineReason ? (
@@ -103,11 +106,14 @@ function Notices({
 					<WifiOffIcon />
 					<AlertTitle>Can't reach Titan</AlertTitle>
 					<AlertDescription>
-						<p>{offlineReason}</p>
+						<p>
+							{offlineReason} What you already downloaded still works.
+						</p>
 						<DlButton
+							disabled={busy}
 							icon={<RefreshCwIcon />}
 							label="Try again"
-							onClick={onRetry}
+							onClick={retry}
 						/>
 					</AlertDescription>
 				</Alert>
@@ -216,6 +222,7 @@ export function ContentPage({
 				<DownloadPage
 					item={item}
 					loading={content.isPending}
+					lost={Boolean(content.error || data?.offlineReason)}
 					onBack={back}
 					onOpen={open}
 					packs={packs}
@@ -242,9 +249,18 @@ export function ContentPage({
 				{data ? (
 					<Notices
 						offlineReason={data.offlineReason}
-						onRetry={() => content.refetch()}
+						query={content}
 						tf2Found={data.tf2Found}
 					/>
+				) : null}
+				{content.error && !data ? (
+					<div className="mb-10">
+						<LoadError
+							error={content.error}
+							query={content}
+							title="Downloads didn't load"
+						/>
+					</div>
 				) : null}
 				{content.isPending ? (
 					<div className="dl-grid mb-10" data-big="">

@@ -287,14 +287,15 @@ pub async fn site_view_close(app: AppHandle) -> AppResult<()> {
     native::close(&app)
 }
 
-/// Whether the site answers at all, so an offline player sees the launcher's
+/// Whether the site answers and works, so an offline player sees the launcher's
 /// own words instead of the webview's error page.
 #[tauri::command]
 pub async fn site_reachable(state: State<'_, AppState>) -> AppResult<bool> {
     let origin = state.settings.read().await.site_origin();
     let url = site_url(&origin, "/robots.txt")?;
-    let answer = state.http.head(url).timeout(std::time::Duration::from_secs(10)).send().await;
-    Ok(answer.is_ok())
+    let ask = async { Ok::<_, AppError>(state.http.head(url).timeout(std::time::Duration::from_secs(10)).send().await?) };
+    let answer = crate::api::while_reachable(&state, ask).await;
+    Ok(answer.is_ok_and(|answer| !answer.status().is_server_error()))
 }
 
 /// Runs `script` in the site page when one is open (`ping.rs`, #942).
@@ -315,7 +316,7 @@ mod native {
     use crate::error::{AppError, AppResult};
 
     fn unsupported<T>() -> AppResult<T> {
-        Err(AppError::invalid("titan.tf pages open in the browser on this system"))
+        Err(AppError::invalid("titan.tf pages open in your browser on this computer."))
     }
 
     pub fn open(_: &AppHandle, _: &Url, _: Url, _: Option<String>, _: &[String], _: Area, _: u32) -> AppResult<()> {

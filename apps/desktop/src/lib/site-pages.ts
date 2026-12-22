@@ -19,6 +19,6 @@ export function openSitePage(path: string) {
 		return;
 	}
 	call("open_site", { path }).catch((error: unknown) =>
-		toast.error(`Couldn't open titan.tf: ${errorMessage(error)}`)
+		toast.error(errorMessage(error))
 	);
 }

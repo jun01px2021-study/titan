@@ -88,10 +88,10 @@ pub async fn site_api(
     let method = checked_method(&method)?;
     let path = checked_path(&path)?;
     if body.as_ref().is_some_and(|text| text.len() > MAX_BODY) {
-        return Err(AppError::invalid("the request is too large"));
+        return Err(AppError::invalid("That is too much to send at once."));
     }
     if idempotency_key.as_deref().is_some_and(|key| !api::is_idempotency_key(key)) {
-        return Err(AppError::invalid("invalid idempotency key"));
+        return Err(AppError::invalid("Something went wrong. Try again."));
     }
 
     let origin = state.settings.read().await.site_origin();
@@ -109,7 +109,15 @@ pub async fn site_api(
     if let Some(text) = body {
         request = request.header(CONTENT_TYPE, "application/json").body(text);
     }
-    let response = api::authed(&state, &origin, request).await.send().await?;
+    let request = api::authed(&state, &origin, request).await;
+    let sent = async { Ok::<_, AppError>(request.send().await?) };
+    let response = if method == Method::GET {
+        api::while_reachable(&state, sent).await?
+    } else {
+        let sent = sent.await;
+        state.offline.note(&sent);
+        sent?
+    };
 
     let header = |name: &str| {
         response

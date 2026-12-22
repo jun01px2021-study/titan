@@ -135,7 +135,7 @@ export function AccountSessions() {
 						role="alert"
 					>
 						<span className="text-destructive">
-							Couldn't load devices: {errorMessage(sessions.error)}
+							Couldn't load devices. {errorMessage(sessions.error)}
 						</span>
 						<Button
 							className="rounded-full"

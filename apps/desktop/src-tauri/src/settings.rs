@@ -156,10 +156,10 @@ mod double_option {
 /// Launch options are passed to Steam inside a URL; keep them printable.
 pub fn validate_launch_options(options: &str) -> AppResult<()> {
     if options.len() > MAX_LAUNCH_OPTIONS {
-        return Err(AppError::invalid("launch options are too long"));
+        return Err(AppError::invalid("Those launch options are too long."));
     }
     if options.chars().any(|c| c.is_control()) {
-        return Err(AppError::invalid("launch options contain control characters"));
+        return Err(AppError::invalid("Those launch options have a character TF2 can't read."));
     }
     Ok(())
 }

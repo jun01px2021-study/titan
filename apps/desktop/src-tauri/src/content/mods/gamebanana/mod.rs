@@ -82,7 +82,7 @@ pub async fn gamebanana_browse(
     let page = page.unwrap_or(1).clamp(1, MAX_PAGE);
     let url = match query.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
         Some(q) if q.chars().count() < MIN_QUERY => {
-            return Err(AppError::invalid("type at least 2 letters to search"));
+            return Err(AppError::invalid("Type at least 2 letters to search."));
         }
         Some(q) => api::search_url(&q.chars().take(MAX_QUERY).collect::<String>(), page),
         None => api::index_url(category, sort.unwrap_or(Sort::Popular), page),

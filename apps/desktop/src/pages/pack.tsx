@@ -400,6 +400,7 @@ function PackPage({
 export function DownloadPage({
 	item,
 	loading,
+	lost,
 	onBack,
 	onOpen,
 	packs,
@@ -408,6 +409,8 @@ export function DownloadPage({
 }: {
 	item: string;
 	loading: boolean;
+	/** The list couldn't be read from titan.tf. */
+	lost: boolean;
 	onBack: () => void;
 	onOpen: (key: string) => void;
 	packs: PackView[];
@@ -434,7 +437,11 @@ export function DownloadPage({
 			{loading ? (
 				<Skeleton className="aspect-[21/8] rounded-3xl" />
 			) : (
-				<p className="dl-empty">This download is not on Titan any more.</p>
+				<p className="dl-empty">
+					{lost
+						? "This download shows here once titan.tf answers."
+						: "This download is not on Titan any more."}
+				</p>
 			)}
 		</PageBody>
 	);

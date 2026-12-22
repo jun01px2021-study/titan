@@ -50,7 +50,7 @@ pub async fn files_of(state: &AppState, key: &str) -> AppResult<Vec<PackFile>> {
     match mods::find(key) {
         Some(m) => mods::files(state, m).await,
         None => {
-            let manifest = fetch_manifest(state, key).await?;
+            let manifest = fetch_manifest(state, key).await?.value;
             Ok(manifest.files.into_iter().map(PackFile::from).collect())
         }
     }

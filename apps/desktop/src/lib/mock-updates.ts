@@ -49,7 +49,10 @@ export function createUpdaterMock(
 		},
 		install_update: async () => {
 			if (status.phase !== "ready") {
-				throw fail("UPDATER", "no downloaded update to install");
+				throw fail(
+					"UPDATER",
+					"There's no downloaded update to install. Check for updates again."
+				);
 			}
 			// The real app restarts into the new version; the mock just moves on.
 			await new Promise((r) => setTimeout(r, 600));

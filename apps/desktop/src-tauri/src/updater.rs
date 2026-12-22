@@ -57,7 +57,7 @@ fn endpoint() -> Option<&'static str> {
 }
 
 fn updater<R: Runtime>(app: &AppHandle<R>) -> AppResult<tauri_plugin_updater::Updater> {
-    let key = pubkey().ok_or_else(|| AppError::Updater("updates are not configured for this build".into()))?;
+    let key = pubkey().ok_or_else(|| AppError::Updater("This launcher can't update itself.".into()))?;
     let mut builder = app.updater_builder().pubkey(key);
     let endpoint = if crate::portable::is_portable() {
         Some(portable::endpoint())
@@ -87,7 +87,8 @@ pub enum Phase {
     Downloading { version: String, downloaded: u64, total: Option<u64> },
     /// Downloaded and verified; a restart installs it.
     Ready { version: String, notes: Option<String> },
-    /// The last check or download failed; the next check retries.
+    /// The last check or download failed; the next check retries. The message
+    /// is for people, what happened is in the log.
     Error { message: String },
 }
 
@@ -215,9 +216,19 @@ fn fail<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: String) -> 
     if first {
         report_failure(app, step, &message);
     }
-    let phase = Phase::Error { message };
+    let phase = Phase::Error { message: advice(step).into() };
     set_phase(app, phase.clone());
     phase
+}
+
+/// What the app says about a failed step.
+fn advice(step: &str) -> &'static str {
+    match step {
+        "download" => "The update didn't finish downloading. Check your internet and try again.",
+        "signature" => "The update arrived damaged. Try again.",
+        "install" => "The update couldn't be installed. Restart the launcher and try again.",
+        _ => "Couldn't check for updates. Check your internet and try again.",
+    }
 }
 
 /// Steps whose failure is a client error (#854). A failed check is most
@@ -318,7 +329,8 @@ fn start_check<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// The background loop: a first check after start, then one every
-/// `CHECK_INTERVAL`. Nothing runs in builds without an update key.
+/// `CHECK_INTERVAL` and when titan.tf is back after an outage. Nothing runs in
+/// builds without an update key.
 pub fn spawn_background_checks<R: Runtime>(app: &AppHandle<R>) {
     if pubkey().is_none() {
         log::info!("updates are not configured for this build");
@@ -327,9 +339,13 @@ pub fn spawn_background_checks<R: Runtime>(app: &AppHandle<R>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK_DELAY).await;
+        let state = app.state::<AppState>();
         loop {
             start_check(&app);
-            tokio::time::sleep(CHECK_INTERVAL).await;
+            tokio::select! {
+                () = tokio::time::sleep(CHECK_INTERVAL) => {}
+                () = state.offline.back_online() => {}
+            }
         }
     });
 }
@@ -362,9 +378,9 @@ pub fn install_update(app: AppHandle, state: tauri::State<'_, AppState>) -> AppR
     let ready = slot
         .ready
         .lock()
-        .map_err(|_| AppError::Updater("update state is unavailable".into()))?
+        .map_err(|_| AppError::Updater("The update isn't ready yet. Try again.".into()))?
         .take()
-        .ok_or_else(|| AppError::Updater("no update is ready to install".into()))?;
+        .ok_or_else(|| AppError::Updater("There is no update to install.".into()))?;
     log::info!("installing update {}", ready.update.version);
     let installed = if crate::portable::is_portable() {
         portable::install(&ready.bytes).map_err(|e| e.to_string())
@@ -372,8 +388,8 @@ pub fn install_update(app: AppHandle, state: tauri::State<'_, AppState>) -> AppR
         ready.update.install(&ready.bytes).map_err(|e| e.to_string())
     };
     if let Err(message) = installed {
-        fail(&app, "install", message.clone());
-        return Err(AppError::Updater(message));
+        fail(&app, "install", message);
+        return Err(AppError::Updater(advice("install").into()));
     }
     app.restart()
 }

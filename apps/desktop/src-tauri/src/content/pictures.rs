@@ -346,7 +346,7 @@ pub async fn open_pictures_folder(app: AppHandle, state: State<'_, AppState>, ke
     let dir = installed_dir(&state, &key).await?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| AppError::invalid(e.to_string()))
+        .map_err(|e| AppError::open("the folder", e))
 }
 
 #[cfg(test)]

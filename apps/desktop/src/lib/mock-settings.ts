@@ -35,12 +35,12 @@ export function createSettingsMock(
 	/** Same validation as `Settings::apply` (siteUrl is not patchable). */
 	const checkOptions = (options: string) => {
 		if (options.length > MAX_LAUNCH_OPTIONS) {
-			throw fail("INVALID", "invalid input: launch options are too long");
+			throw fail("INVALID", "Those launch options are too long.");
 		}
 		if (CONTROL_CHARS_RE.test(options)) {
 			throw fail(
 				"INVALID",
-				"invalid input: launch options contain control characters"
+				"Those launch options have a character TF2 can't read."
 			);
 		}
 		return options.trim();

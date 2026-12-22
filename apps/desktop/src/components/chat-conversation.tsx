@@ -8,7 +8,6 @@ import {
 	ArrowDownIcon,
 	ArrowLeftIcon,
 	LoaderCircleIcon,
-	RefreshCwIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -28,6 +27,7 @@ import {
 	PresenceLine,
 } from "./chat-bubbles";
 import { ChannelAvatar, ChannelPlayersButton, Composer } from "./chat-parts";
+import { RetryButton } from "./load-error";
 
 /** Within this of the bottom the thread follows new lines. */
 const FOLLOW_PX = 48;
@@ -203,7 +203,7 @@ export function Conversation({
 	const { olderError } = feed;
 	useEffect(() => {
 		if (olderError) {
-			toast.error(`Couldn't load older messages: ${errorMessage(olderError)}`);
+			toast.error(`Couldn't load older messages. ${errorMessage(olderError)}`);
 		}
 	}, [olderError]);
 
@@ -237,7 +237,7 @@ export function Conversation({
 		deleteChat(id)
 			.then(() => remove(id))
 			.catch((error: unknown) =>
-				toast.error(`Couldn't delete the message: ${errorMessage(error)}`)
+				toast.error(`Couldn't delete the message. ${errorMessage(error)}`)
 			);
 	};
 
@@ -250,16 +250,7 @@ export function Conversation({
 			>
 				<p className="font-medium">Couldn't load this</p>
 				<p className="text-muted-foreground">{errorMessage(feed.open.error)}</p>
-				<Button
-					className="rounded-full"
-					disabled={feed.open.isFetching}
-					onClick={() => feed.open.refetch()}
-					size="sm"
-					variant="outline"
-				>
-					<RefreshCwIcon />
-					Retry
-				</Button>
+				<RetryButton query={feed.open} />
 			</div>
 		);
 	} else if (feed.ready) {

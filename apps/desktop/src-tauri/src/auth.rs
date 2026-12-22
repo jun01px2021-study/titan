@@ -31,6 +31,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::api;
 use crate::error::{AppError, AppResult};
+use crate::offline::{check_now, Keep, Reach};
 use crate::settings::moved_site;
 use crate::state::{AppState, PendingSignIn, Session};
 
@@ -235,7 +236,8 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
         Ok(session) => session,
         Err(e) => {
             log::warn!("sign-in exchange failed: {e}");
-            let _ = app.emit(EVENT_AUTH_ERROR, "exchange_failed");
+            let reason = if e.is_unreachable() { "unreachable" } else { "exchange_failed" };
+            let _ = app.emit(EVENT_AUTH_ERROR, reason);
             return;
         }
     };
@@ -252,6 +254,7 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
     match stored {
         Ok(()) => {
             *state.session.write().await = Some(session);
+            state.offline.forget_account().await;
             log::info!("signed in");
             let _ = app.emit(EVENT_AUTH_CHANGED, true);
             crate::favorite_sync::spawn(app, true);
@@ -345,6 +348,10 @@ pub struct AccountPlaying {
 
 #[tauri::command]
 pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+    // Better a message here than a browser tab that can't load.
+    if check_now(&app, &state).await.state != Reach::Online {
+        return Err(AppError::Offline);
+    }
     let settings = state.settings().await;
     let origin = settings.site_origin();
     let verifier = b64(&random_bytes::<32>()?);
@@ -369,7 +376,7 @@ pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppRes
     }
     app.opener()
         .open_url(url.as_str(), None::<&str>)
-        .map_err(|e| AppError::invalid(e.to_string()))
+        .map_err(|e| AppError::open("your browser", e))
 }
 
 /// Drops the sign-in waiting in the browser: a link for it is ignored after.
@@ -381,16 +388,18 @@ pub fn cancel_sign_in(state: State<'_, AppState>) {
 }
 
 /// The signed-in account, or `null` when signed out / the session expired
-/// (or belongs to a different site than the configured one).
+/// (or belongs to a different site than the configured one). While titan.tf
+/// can't be reached: what it last answered (#1380).
 #[tauri::command]
 pub async fn get_account(state: State<'_, AppState>) -> AppResult<Option<Account>> {
     if !has_session_for_site(&state).await {
         return Ok(None);
     }
-    match api::get_json::<Account>(&state, "/core/me").await {
-        Ok(account) => Ok(Some(account)),
+    match api::get_kept::<Account>(&state, "/core/me", api::MAX_JSON_BYTES, Keep::Account).await {
+        Ok(kept) => Ok(Some(kept.value)),
         Err(AppError::Api { status: 401, .. }) => {
             *state.session.write().await = None;
+            state.offline.forget_account().await;
             store::delete().await?;
             Ok(None)
         }
@@ -402,6 +411,7 @@ pub async fn get_account(state: State<'_, AppState>) -> AppResult<Option<Account
 /// the window) and tells the UI.
 pub(crate) async fn forget_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
     *state.session.write().await = None;
+    state.offline.forget_account().await;
     let origin = state.settings.read().await.site_origin();
     crate::site_view::signed_out(app, &origin);
     store::delete().await?;

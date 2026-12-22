@@ -25,11 +25,18 @@ pub async fn run_verify(
     let manifest = if is_mod {
         None
     } else {
-        Some(until_cancelled(cancel, fetch_manifest(state, key)).await?)
+        match until_cancelled(cancel, fetch_manifest(state, key)).await {
+            Ok(kept) if kept.stale.is_none() => Some(kept.value),
+            // Without titan.tf: checked against what was installed (#1380).
+            Ok(_) => None,
+            Err(e) if e.is_unreachable() => None,
+            Err(e) => return Err(e),
+        }
     };
-    let pictures = manifest
-        .as_ref()
-        .is_some_and(|m| m.summary.target == PackTarget::Pictures);
+    let pictures = match &manifest {
+        Some(manifest) => manifest.summary.target == PackTarget::Pictures,
+        None => !is_mod && pictures::is_recorded(state, key).await,
+    };
     let target = if pictures {
         pictures::installed_dir(state, key).await?
     } else {
@@ -42,7 +49,8 @@ pub async fn run_verify(
     }
     let files: Vec<LocalFile> = match manifest {
         Some(manifest) => manifest.files.into_iter().map(LocalFile::from).collect(),
-        // A mod is checked against what its verified archive held.
+        // A mod is checked against what its verified archive held, a pack
+        // without titan.tf against what its install recorded.
         None => {
             read_local(&target)
                 .await

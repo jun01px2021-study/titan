@@ -338,7 +338,7 @@ pub async fn open_custom_folder(
         }
         None => app.opener().open_path(dir.to_string_lossy(), None::<&str>),
     };
-    result.map_err(|e| AppError::invalid(e.to_string()))
+    result.map_err(|e| AppError::open("the folder", e))
 }
 
 #[cfg(test)]

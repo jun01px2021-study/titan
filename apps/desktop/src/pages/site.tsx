@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { useBackOnline } from "../lib/connection";
 import { goBack } from "../lib/nav-history";
 import { useCustomising } from "../lib/nav-layout-store";
 import { useServerPings } from "../lib/pings";
@@ -178,7 +179,7 @@ export function SitePage({
 		).catch((error: unknown) => {
 			if (!stale) {
 				setPhase("offline");
-				toast.error(`Couldn't open titan.tf: ${errorMessage(error)}`);
+				toast.error(errorMessage(error));
 			}
 		});
 		call("site_reachable")
@@ -250,6 +251,12 @@ export function SitePage({
 		return () => clearTimeout(limit);
 	}, [phase]);
 	useEvent("auth://changed", again);
+	const onBack = useCallback(() => {
+		if (phase === "offline" || phase === "failed") {
+			again();
+		}
+	}, [again, phase]);
+	useBackOnline(onBack);
 
 	usePlacement(slot, phase === "ready" && !customising);
 
@@ -318,7 +325,8 @@ export function SitePage({
 							<CloudOffIcon className="mx-auto size-8 text-muted-foreground" />
 							<p className="mt-4 font-semibold">Can't reach titan.tf</p>
 							<p className="mt-1 text-muted-foreground text-sm">
-								Check your connection, then try again.
+								Check your internet. The page opens by itself once titan.tf
+								answers.
 							</p>
 							<Button
 								className="mt-5 rounded-full"

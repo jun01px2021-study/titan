@@ -1,10 +1,14 @@
 //! Application error type. Every command returns `AppResult<T>`; errors reach
-//! the UI serialized as `{ code, message }`.
+//! the UI serialized as `{ code, message, detail }`: a sentence for people
+//! (`friendly`) and the technical text, which is also logged.
 
 use serde::{Serialize, Serializer};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
+    /// titan.tf is known to be out of reach (`offline`); nothing was sent.
+    #[error("titan.tf can't be reached")]
+    Offline,
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     #[error("network error: {0}")]
@@ -53,6 +57,9 @@ pub enum AppError {
         #[source]
         source: std::io::Error,
     },
+    /// The system couldn't open something: a link, Steam, a folder.
+    #[error("cannot open {what}: {reason}")]
+    Open { what: &'static str, reason: String },
     #[error("already exists: {0}")]
     AlreadyExists(String),
     #[error("not signed in")]
@@ -78,6 +85,7 @@ impl AppError {
     /// Stable machine-readable code for the UI.
     pub fn code(&self) -> &str {
         match self {
+            Self::Offline => "OFFLINE",
             Self::Io(_) => "IO",
             Self::Http(_) => "NETWORK",
             Self::Json(_) => "JSON",
@@ -94,6 +102,7 @@ impl AppError {
             Self::InUse { .. } => "IN_USE",
             Self::GameRunning => "GAME_RUNNING",
             Self::Fs { .. } => "IO",
+            Self::Open { .. } => "OPEN",
             Self::AlreadyExists(_) => "ALREADY_EXISTS",
             Self::NotSignedIn => "NOT_SIGNED_IN",
             Self::Keyring(_) => "KEYRING",
@@ -110,9 +119,28 @@ impl AppError {
         Self::Invalid(message.into())
     }
 
+    /// The system couldn't open `what` ("your browser", "Steam", "the folder").
+    pub fn open(what: &'static str, reason: impl std::fmt::Display) -> Self {
+        Self::Open { what, reason: reason.to_string() }
+    }
+
+    /// No answer from the server itself: no connection, or a gateway saying
+    /// that nothing behind it works. A plain 500 is an answer.
+    pub fn is_unreachable(&self) -> bool {
+        match self {
+            Self::Offline => true,
+            Self::Http(e) => e.is_timeout() || e.is_connect() || e.is_request() || e.is_body(),
+            Self::Api { status, code, .. } => {
+                matches!(*status, 502..=504 | 520..=530) && !code.starts_with("GAMEBANANA_")
+            }
+            _ => false,
+        }
+    }
+
     /// Transient errors worth retrying (network hiccups, 5xx, 408/429).
     pub fn is_retryable(&self) -> bool {
         match self {
+            Self::Offline => true,
             Self::Http(e) => {
                 e.is_timeout()
                     || e.is_connect()
@@ -140,13 +168,20 @@ impl AppError {
 struct WireError<'a> {
     code: &'a str,
     message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detail: Option<String>,
 }
 
 impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let (message, detail) = (self.friendly(), self.to_string());
+        if !matches!(self, Self::Offline | Self::Cancelled) {
+            log::warn!("{}: {detail}", self.code());
+        }
         WireError {
             code: self.code(),
-            message: self.to_string(),
+            detail: (detail != message).then_some(detail),
+            message,
         }
         .serialize(serializer)
     }
@@ -162,13 +197,27 @@ mod tests {
     fn serializes_as_code_and_message() {
         let json = serde_json::to_value(AppError::Cancelled).expect("serialize");
         assert_eq!(json["code"], "CANCELLED");
-        assert_eq!(json["message"], "operation cancelled");
+        assert_eq!(json["message"], "Cancelled.");
+        assert_eq!(json["detail"], "operation cancelled");
+        let running = serde_json::to_value(AppError::GameRunning).expect("serialize");
+        assert!(running.get("detail").is_none(), "nothing to add");
         let api = AppError::Api {
             status: 401,
             code: "UNAUTHORIZED".into(),
             message: "Sign in required".into(),
         };
         assert_eq!(serde_json::to_value(api).expect("serialize")["code"], "UNAUTHORIZED");
+    }
+
+    #[test]
+    fn only_a_missing_server_is_unreachable() {
+        let api = |status: u16, code: &str| AppError::Api { status, code: code.into(), message: String::new() };
+        assert!(AppError::Offline.is_unreachable());
+        assert!(api(503, "HTTP_503").is_unreachable());
+        assert!(api(522, "HTTP_522").is_unreachable());
+        assert!(!api(500, "INTERNAL_ERROR").is_unreachable());
+        assert!(!api(503, "GAMEBANANA_DOWN").is_unreachable());
+        assert!(!api(404, "NOT_FOUND").is_unreachable());
     }
 
     #[test]

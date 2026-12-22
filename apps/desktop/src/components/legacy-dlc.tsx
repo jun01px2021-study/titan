@@ -82,7 +82,7 @@ async function downloadFresh(packs: PackView[]) {
 		} catch (error) {
 			if (errorCode(error) !== "CANCELLED") {
 				ok = false;
-				toast.error(`Couldn't download ${pack.name}: ${errorMessage(error)}`);
+				toast.error(`Couldn't download ${pack.name}. ${errorMessage(error)}`);
 			}
 		}
 	}
@@ -91,7 +91,7 @@ async function downloadFresh(packs: PackView[]) {
 
 function Notice({ actions, text }: { actions: ReactNode; text: string }) {
 	return (
-		<div className="ln-legacy shrink-0 px-8">
+		<div className="ln-notice shrink-0 px-8">
 			<Alert role="status">
 				<div className="flex min-w-0 items-center gap-3">
 					<ArchiveIcon aria-hidden className="size-4 shrink-0" />

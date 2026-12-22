@@ -27,6 +27,29 @@ describe("site_api answers as a Response", () => {
 		expect(await limited.json()).toEqual({ error: "slow down" });
 	});
 
+	test("a server fault says so in plain words and keeps its code", async () => {
+		const page = toResponse({
+			...answer(502, "<html>Bad gateway</html>"),
+			contentType: "text/html",
+		});
+		expect(page.status).toBe(502);
+		expect(await page.json()).toEqual({
+			error: {
+				code: "HTTP_502",
+				message:
+					"titan.tf has a problem right now. Try again in a few minutes.",
+			},
+		});
+		const known = toResponse(
+			answer(500, '{"error":{"code":"INTERNAL","message":"boom at x.ts:1"}}')
+		);
+		const { error } = (await known.json()) as {
+			error: { code: string; message: string };
+		};
+		expect(error.code).toBe("INTERNAL");
+		expect(error.message).not.toContain("x.ts");
+	});
+
 	test("an answer without a body has none", async () => {
 		const empty = toResponse(answer(204, "ignored"));
 		expect(empty.status).toBe(204);

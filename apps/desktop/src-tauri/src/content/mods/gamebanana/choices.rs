@@ -163,7 +163,7 @@ pub fn decide(
     let known = |id: &String| parts.iter().any(|part| part.id == *id);
     if let Some(choice) = choice {
         if choice.parts.is_empty() || !choice.parts.iter().all(known) {
-            return Err(AppError::invalid("pick what to install"));
+            return Err(AppError::invalid("Pick what to install."));
         }
         return Ok(Decision::Take(choice.clone()));
     }

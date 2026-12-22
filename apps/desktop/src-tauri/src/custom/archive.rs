@@ -17,7 +17,7 @@ pub fn check_dest(dest: &Path) -> AppResult<()> {
     if dest.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
         Ok(())
     } else {
-        Err(AppError::invalid("the file name must end with .zip"))
+        Err(AppError::invalid("The file name must end with .zip."))
     }
 }
 

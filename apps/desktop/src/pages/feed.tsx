@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 
 import { PageBody, PageHeader } from "../components/page";
+import { useBackOnline } from "../lib/connection";
 import { useEvent, useSettings } from "../lib/queries";
 import { setSiteOrigin } from "../site/links";
 import { installLauncherPlatform } from "../site/platform";
@@ -23,7 +24,13 @@ installLauncherPlatform();
  */
 const siteQueries = new QueryClient({
 	defaultOptions: {
-		queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 15_000 },
+		mutations: { networkMode: "always" },
+		queries: {
+			networkMode: "always",
+			refetchOnWindowFocus: false,
+			retry: 1,
+			staleTime: 15_000,
+		},
 	},
 });
 
@@ -40,6 +47,10 @@ export function FeedPage() {
 		siteQueries.invalidateQueries().catch(() => undefined);
 	}, []);
 	useEvent("auth://changed", onAuthChanged);
+	const onBack = useCallback(() => {
+		siteQueries.invalidateQueries().catch(() => undefined);
+	}, []);
+	useBackOnline(onBack);
 
 	return (
 		<>

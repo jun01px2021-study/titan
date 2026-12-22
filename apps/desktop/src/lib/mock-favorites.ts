@@ -24,10 +24,7 @@ export function createFavoritesMock(
 	/** `validate_address` in launcher.rs: refuses what Steam can't dial. */
 	const checkAddress = (address: string) => {
 		if (!isValidHost(address)) {
-			throw fail(
-				"INVALID",
-				`invalid input: invalid server address ${address.trim()}`
-			);
+			throw fail("INVALID", "That server address isn't valid.");
 		}
 	};
 
@@ -60,7 +57,7 @@ export function createFavoritesMock(
 			if (scenarios.has("servers-error")) {
 				throw fail(
 					"NETWORK",
-					"network error: error sending request for url (https://titan.tf/api/servers)"
+					"Couldn't connect. Check your internet and try again."
 				);
 			}
 			if (scenarios.has("favourite-on-site")) {

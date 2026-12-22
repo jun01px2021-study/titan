@@ -23,7 +23,7 @@ pub async fn open_link(app: AppHandle, url: String) -> AppResult<()> {
     let url = web_url(&url)?;
     app.opener()
         .open_url(url.as_str(), None::<&str>)
-        .map_err(|e| AppError::invalid(e.to_string()))
+        .map_err(|e| AppError::open("your browser", e))
 }
 
 /// "Inspect": the web inspector. Only development builds have one; release

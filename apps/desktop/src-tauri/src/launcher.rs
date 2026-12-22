@@ -9,6 +9,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
 use crate::{api, favorite_sync, favorites, tf2};
+use crate::offline::{Keep, SERVERS_PATH};
 use crate::settings::{validate_launch_options, FavoriteServer};
 use crate::state::AppState;
 use crate::steam::{self, bottles, TF2_APP_ID};
@@ -114,7 +115,7 @@ pub fn validate_address(address: &str) -> AppResult<&str> {
     if port_ok && host_ok {
         Ok(address)
     } else {
-        Err(AppError::invalid(format!("invalid server address {address}")))
+        Err(AppError::invalid("That server's address isn't valid."))
     }
 }
 
@@ -179,7 +180,7 @@ pub(crate) async fn open(app: &AppHandle, state: &AppState, url: String) -> AppR
     log::info!("opening {url}");
     app.opener()
         .open_url(url, None::<&str>)
-        .map_err(|e| AppError::invalid(e.to_string()))
+        .map_err(|e| AppError::open("Steam", e))
 }
 
 pub async fn connect(app: &AppHandle, state: &AppState, address: &str) -> AppResult<()> {
@@ -193,11 +194,13 @@ pub async fn launch(app: &AppHandle, state: &AppState) -> AppResult<()> {
     open(app, state, launch_url(&options)?).await
 }
 
-/// `GET /api/servers`: every listed server with its region's name.
+/// `GET /api/servers`: every listed server with its region's name. The last
+/// known list while titan.tf can't be reached (#1380).
 pub async fn fetch_servers(state: &AppState) -> AppResult<Vec<Server>> {
     // Logged when the count changes, not on every 30 s poll.
     static LAST_COUNT: AtomicUsize = AtomicUsize::new(usize::MAX);
-    let response: ServersResponse = api::get_json(state, "/servers").await?;
+    let kept = api::get_kept(state, SERVERS_PATH, api::MAX_JSON_BYTES, Keep::Public).await?;
+    let response: ServersResponse = kept.value;
     let count = response.servers.len();
     if LAST_COUNT.swap(count, Ordering::Relaxed) != count {
         log::info!("servers: {count} from {}", state.settings.read().await.site_origin());

@@ -18,7 +18,15 @@ import "./index.css";
 
 const queryClient = new QueryClient({
 	defaultOptions: {
-		queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 15_000 },
+		// The launcher itself decides what works offline (#1380): without this
+		// the library holds every call back while the PC has no network.
+		mutations: { networkMode: "always" },
+		queries: {
+			networkMode: "always",
+			refetchOnWindowFocus: false,
+			retry: 1,
+			staleTime: 15_000,
+		},
 	},
 });
 

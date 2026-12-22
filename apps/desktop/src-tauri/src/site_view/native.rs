@@ -167,7 +167,7 @@ async fn asks_true(app: &AppHandle, script: &str) -> AppResult<bool> {
 fn browse(app: &AppHandle, url: &Url) -> AppResult<()> {
     app.opener()
         .open_url(url.as_str(), None::<&str>)
-        .map_err(|e| AppError::invalid(e.to_string()))
+        .map_err(|e| AppError::open("your browser", e))
 }
 
 fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResult<Webview> {
@@ -327,7 +327,7 @@ pub fn open_in_browser(app: &AppHandle, origin: &str) -> AppResult<()> {
     let site = Url::parse(origin).map_err(|_| AppError::invalid("not a site address"))?;
     // Still on the sign-in link: its one-time code stays in this view.
     if url.origin() != site.origin() || url.path() == HAND_OFF_PATH {
-        return Err(AppError::invalid("the page is still loading"));
+        return Err(AppError::invalid("The page is still loading. Try again in a moment."));
     }
     browse(app, &url)
 }

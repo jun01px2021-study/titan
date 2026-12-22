@@ -123,7 +123,8 @@ export function SettingsPage() {
 									</span>
 								</>
 							) : (
-								(g?.error ?? "Detecting…")
+								(g?.error ??
+								(game.isError ? errorMessage(game.error) : "Detecting…"))
 							)
 						}
 						setting="tf2-folder"

@@ -88,7 +88,7 @@ test("an answer that isn't saved says so and can be sent again", async ({
 	await page.goto("/?mock=signed-in,age-unanswered,age-fails#home");
 	await yes(page).click();
 	await expect(question(page).getByRole("alert")).toContainText(
-		"didn't answer"
+		"Couldn't connect"
 	);
 	await yes(page).click();
 	await expect(question(page)).toHaveCount(0);

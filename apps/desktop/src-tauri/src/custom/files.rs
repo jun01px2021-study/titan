@@ -121,7 +121,7 @@ fn contents(dir: &Path, name: &str) -> AppResult<Vec<PackFile>> {
         return if name.to_ascii_lowercase().ends_with(".vpk") {
             vpk_files(&main).map_err(|e| {
                 log::debug!("cannot read VPK {name}: {e:?}");
-                AppError::invalid(format!("{name} is not a readable VPK"))
+                AppError::invalid(format!("{name} is not a readable VPK file."))
             })
         } else {
             let meta = std::fs::metadata(&main).map_err(|e| fsutil::wrap("cannot read", &main, e))?;

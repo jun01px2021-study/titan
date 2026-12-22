@@ -87,13 +87,29 @@ export async function pickZip(
 	return typeof result === "string" ? result : null;
 }
 
-/** Normalizes rejected command errors (`{ code, message }`) for display. */
+const textOf = (error: unknown, key: "code" | "detail" | "message") => {
+	const value =
+		error && typeof error === "object"
+			? (error as Record<string, unknown>)[key]
+			: undefined;
+	return typeof value === "string" && value ? value : null;
+};
+
+/**
+ * What to tell people about a rejected command. Rust sends a sentence with a
+ * code (src-tauri/src/friendly.rs); anything else is a fault in the page, and
+ * its text is for the log, never for the screen (#1380).
+ */
 export function errorMessage(error: unknown): string {
-	if (error && typeof error === "object" && "message" in error) {
-		return String((error as { message: unknown }).message);
-	}
-	return String(error);
+	const message = textOf(error, "message");
+	return textOf(error, "code") && message
+		? message
+		: "Something went wrong. Try again.";
 }
+
+/** The technical text behind "Show details"; null when there is none. */
+export const errorDetail = (error: unknown): string | null =>
+	textOf(error, "detail");
 
 export function errorCode(error: unknown): string | null {
 	if (error && typeof error === "object" && "code" in error) {

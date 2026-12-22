@@ -73,7 +73,7 @@ pub fn offer(release: Release) -> Option<Offer> {
 async fn fetch(state: &AppState) -> AppResult<Offer> {
     let response = api::check(state.http.get(LATEST).send().await?).await?;
     offer(api::read_json_limited(response, MAX_JSON).await?)
-        .ok_or_else(|| AppError::invalid("mysthud's latest release has no usable download"))
+        .ok_or_else(|| AppError::invalid("mysthud's newest version has no download the launcher can use."))
 }
 
 /// The newest release; `None` when GitHub can't be reached.
@@ -85,7 +85,13 @@ pub async fn latest(state: &AppState) -> Option<Offer> {
             return found.clone();
         }
     }
-    let found = match tokio::time::timeout(TIMEOUT, fetch(state)).await {
+    let asked = tokio::select! {
+        biased;
+        // Asked again once there is a connection (#1380).
+        () = state.offline.unreachable() => return slot.as_ref().and_then(|(_, found)| found.clone()),
+        asked = tokio::time::timeout(TIMEOUT, fetch(state)) => asked,
+    };
+    let found = match asked {
         Ok(Ok(offer)) => Some(offer),
         Ok(Err(e)) => {
             log::warn!("mysthud: no release information: {e}");
@@ -146,7 +152,7 @@ pub fn zip_files(tail: &[u8], size: u64) -> Option<Vec<PackFile>> {
 
 /// The files in the zip at `offer`, from its last bytes.
 pub async fn list(state: &AppState, offer: &Offer) -> AppResult<Vec<PackFile>> {
-    let unreadable = || AppError::invalid("the file list could not be read");
+    let unreadable = || AppError::invalid("The file list couldn't be read.");
     let from = offer.size.saturating_sub(TAIL);
     let last = offer.size.saturating_sub(1);
     let response = state

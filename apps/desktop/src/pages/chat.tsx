@@ -4,12 +4,13 @@ import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { RefreshCwIcon, WifiOffIcon } from "lucide-react";
+import { WifiOffIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { ChannelList } from "../components/chat-channel-list";
 import { Conversation } from "../components/chat-conversation";
+import { RetryButton } from "../components/load-error";
 import { PageBody } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
 import { pollEvery, useActivity } from "../lib/activity";
@@ -105,18 +106,9 @@ export function ChatPage() {
 				<AlertTitle>Can't reach Titan</AlertTitle>
 				<AlertDescription>
 					<span className="block">
-						Chat needs titan.tf. Retry once it's reachable again.
+						Chat needs titan.tf. It opens here once titan.tf answers.
 					</span>
-					<Button
-						className="mt-3"
-						disabled={account.isFetching}
-						onClick={() => account.refetch()}
-						size="sm"
-						variant="outline"
-					>
-						<RefreshCwIcon />
-						Retry
-					</Button>
+					<RetryButton className="mt-3" query={account} />
 				</AlertDescription>
 			</Alert>
 		);
@@ -134,16 +126,7 @@ export function ChatPage() {
 			>
 				<p className="font-medium">Couldn't load this</p>
 				<p className="text-muted-foreground">{errorMessage(channels.error)}</p>
-				<Button
-					className="rounded-full"
-					disabled={channels.isFetching}
-					onClick={() => channels.refetch()}
-					size="sm"
-					variant="outline"
-				>
-					<RefreshCwIcon />
-					Retry
-				</Button>
+				<RetryButton query={channels} />
 			</div>
 		);
 	} else if (list) {

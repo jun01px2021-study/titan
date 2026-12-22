@@ -113,10 +113,10 @@ pub fn stream_path(channel: &str, live: Option<&str>) -> AppResult<String> {
 pub fn clean_message(message: &str) -> AppResult<String> {
     let text = message.trim();
     if text.is_empty() {
-        return Err(AppError::invalid("message is empty"));
+        return Err(AppError::invalid("Write a message first."));
     }
     if text.chars().count() > CHAT_MESSAGE_MAX {
-        return Err(AppError::invalid(format!("message is longer than {CHAT_MESSAGE_MAX} characters")));
+        return Err(AppError::invalid(format!("That message is too long. Keep it under {CHAT_MESSAGE_MAX} letters.")));
     }
     Ok(text.to_owned())
 }

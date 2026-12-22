@@ -100,7 +100,7 @@ pub async fn install_moved_packs<R: Runtime>(
         if paths.current().0.exists() {
             continue;
         }
-        let manifest = match until_cancelled(cancel, fetch_manifest(state, key)).await {
+        let manifest = match until_cancelled(cancel, fetch_manifest(state, key)).await.map(|kept| kept.value) {
             Ok(manifest) => manifest,
             // Another pack's bad manifest must not hold this update back.
             Err(e @ (AppError::Invalid(_) | AppError::UnsafePath(_))) => {

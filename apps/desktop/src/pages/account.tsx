@@ -1,17 +1,12 @@
-import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import {
-	LogOutIcon,
-	RefreshCwIcon,
-	SquareUserIcon,
-	WifiOffIcon,
-} from "lucide-react";
+import { LogOutIcon, SquareUserIcon, WifiOffIcon } from "lucide-react";
 
 import { AccountSessions } from "../components/account-sessions";
 import { AnswerAge } from "../components/age-question";
 import { AuthorAvatar } from "../components/chat-author";
 import { LevelChip } from "../components/level-chip";
+import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
 import { needsAge } from "../lib/age";
@@ -23,7 +18,6 @@ import {
 } from "../lib/format";
 import { keys, useAccount, useCommand } from "../lib/queries";
 import { openSitePage } from "../lib/site-pages";
-import { errorMessage } from "../lib/tauri";
 
 /** Staff role names; the owner (root) is called Admin too (#767). */
 const ROLE_LABEL: Record<string, string> = {
@@ -56,35 +50,23 @@ export function AccountPage() {
 			<>
 				<PageHeader title="Account" />
 				<PageBody className="space-y-4">
-					<Alert role="alert">
-						<WifiOffIcon />
-						<AlertTitle>Can't reach Titan</AlertTitle>
-						<AlertDescription>
-							<span className="block">
-								Your session is kept. Retry once Titan is reachable again.
-							</span>
-							<span className="mt-1 block text-xs">
-								{errorMessage(account.error)}
-							</span>
-						</AlertDescription>
-					</Alert>
-					<div className="flex gap-2">
-						<Button
-							disabled={account.isFetching}
-							onClick={() => account.refetch()}
-						>
-							<RefreshCwIcon data-icon="inline-start" />
-							Retry
-						</Button>
-						<Button
-							disabled={signOut.isPending}
-							onClick={() => signOut.mutate(undefined)}
-							variant="outline"
-						>
-							<LogOutIcon data-icon="inline-start" />
-							Sign out
-						</Button>
-					</div>
+					<LoadError
+						error={account.error}
+						icon={<WifiOffIcon />}
+						query={account}
+						title="Can't reach Titan"
+					>
+						You're still signed in. Your account shows here once titan.tf
+						answers.
+					</LoadError>
+					<Button
+						disabled={signOut.isPending}
+						onClick={() => signOut.mutate(undefined)}
+						variant="outline"
+					>
+						<LogOutIcon data-icon="inline-start" />
+						Sign out
+					</Button>
 				</PageBody>
 			</>
 		);

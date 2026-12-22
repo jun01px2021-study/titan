@@ -133,8 +133,8 @@ export async function copyText(text: string, done?: string) {
 		if (done) {
 			toast.success(done);
 		}
-	} catch (error) {
-		toast.error(`Couldn't copy: ${errorMessage(error)}`);
+	} catch {
+		toast.error("Couldn't copy that. Try again.");
 	}
 }
 

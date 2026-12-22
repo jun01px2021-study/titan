@@ -86,7 +86,8 @@ fn move_all(pairs: &[(PathBuf, PathBuf)], kept_in: &Path) -> AppResult<()> {
                 return Err(e);
             }
             return Err(AppError::invalid(format!(
-                "{e}. Some files could not be moved back; they are in {}",
+                "{} Some files couldn't be moved back; they are in {}.",
+                e.friendly(),
                 kept_in.display()
             )));
         }
@@ -99,7 +100,7 @@ fn move_all(pairs: &[(PathBuf, PathBuf)], kept_in: &Path) -> AppResult<()> {
 /// otherwise nothing is moved.
 pub fn move_to_backup(custom_dir: &Path, names: &[String], now: u64) -> AppResult<LegacyCleanup> {
     if names.is_empty() {
-        return Err(AppError::invalid("nothing selected"));
+        return Err(AppError::invalid("Select something first."));
     }
     let found = find_legacy(custom_dir);
     let mut picked: Vec<&LegacyEntry> = Vec::new();
@@ -107,7 +108,7 @@ pub fn move_to_backup(custom_dir: &Path, names: &[String], now: u64) -> AppResul
         let entry = found
             .iter()
             .find(|e| &e.name == name)
-            .ok_or_else(|| AppError::invalid(format!("{name} is no longer detected as old Titan 2 DLC; refresh and try again")))?;
+            .ok_or_else(|| AppError::invalid(format!("{name} isn't there any more. Look at the list again.")))?;
         if !picked.iter().any(|p| p.name == entry.name) {
             picked.push(entry);
         }
@@ -152,10 +153,10 @@ pub fn restore_backup(custom_dir: &Path, backup_name: &str) -> AppResult<LegacyR
         .collect();
     names.sort();
     if names.is_empty() {
-        return Err(AppError::NotFound(format!("nothing to move back in {backup_name}")));
+        return Err(AppError::NotFound("There is nothing to move back.".to_owned()));
     }
     if let Some(taken) = names.iter().find(|n| custom_dir.join(n).exists()) {
-        return Err(AppError::AlreadyExists(format!("{taken} is already in your custom folder")));
+        return Err(AppError::AlreadyExists(format!("{taken} is already in your custom folder.")));
     }
     let pairs: Vec<(PathBuf, PathBuf)> = names
         .iter()

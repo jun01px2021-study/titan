@@ -70,8 +70,8 @@ describe("updateDescription", () => {
 				"Version 0.1.1 is downloaded. Restart to finish updating.",
 			],
 			[
-				{ ...base, message: "offline", phase: "error" },
-				"Version 0.1.0 · Couldn't check for updates: offline",
+				{ ...base, message: "Couldn't check for updates.", phase: "error" },
+				"Version 0.1.0 · Couldn't check for updates.",
 			],
 		];
 		for (const [status, text] of cases) {

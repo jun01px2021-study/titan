@@ -38,6 +38,35 @@ export function abortable<T>(work: Promise<T>, signal?: AbortSignal | null) {
 	});
 }
 
+const DOWN = "titan.tf has a problem right now. Try again in a few minutes.";
+const AGAIN = "Something went wrong. Try again.";
+
+/** The API's `error` of a JSON answer; undefined for a page or no body. */
+function apiError(body: string): unknown {
+	try {
+		return (JSON.parse(body) as { error?: unknown } | null)?.error;
+	} catch {
+		return;
+	}
+}
+
+/**
+ * The body of a failed answer. The website shows its message as it is, so a
+ * fault of the server or of something before it (a gateway's HTML page) gets
+ * plain words (#1380); the code stays, the website's client goes by it.
+ */
+function failedBody({ body, status }: SiteAnswer): string {
+	const error = apiError(body);
+	if (status < 500 && error !== undefined) {
+		return body;
+	}
+	const known = typeof error === "object" && error !== null ? error : {};
+	const message = status < 500 ? AGAIN : DOWN;
+	return JSON.stringify({
+		error: { code: `HTTP_${status}`, ...known, message },
+	});
+}
+
 export function toResponse(answer: SiteAnswer): Response {
 	const headers = new Headers();
 	if (answer.contentType) {
@@ -49,6 +78,12 @@ export function toResponse(answer: SiteAnswer): Response {
 	if (answer.retryAfter) {
 		headers.set("retry-after", answer.retryAfter);
 	}
-	const body = EMPTY.has(answer.status) ? null : answer.body;
+	let body: string | null = answer.body;
+	if (EMPTY.has(answer.status)) {
+		body = null;
+	} else if (answer.status >= 400) {
+		body = failedBody(answer);
+		headers.set("content-type", "application/json");
+	}
 	return new Response(body, { headers, status: answer.status });
 }

@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AgeQuestion } from "./components/age-question";
+import { ConnectionBanner } from "./components/connection-banner";
 import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
 import type { PageId } from "./components/sidebar";
@@ -14,6 +15,7 @@ import { UpdatePrompt } from "./components/update-prompt";
 import { useAccountSettings } from "./lib/account-settings";
 import { useQuietPage } from "./lib/activity";
 import { needsAge } from "./lib/age";
+import { useConnectionWatch } from "./lib/connection";
 import { useFavoritesListener } from "./lib/favorites";
 import { useGameRunWatch } from "./lib/game-run";
 import { useLiveUpdates } from "./lib/live";
@@ -24,6 +26,7 @@ import {
 	useNavLayoutSync,
 } from "./lib/nav-layout-store";
 import { keys, useContentProgressListener, useEvent } from "./lib/queries";
+import { signInErrorText } from "./lib/sign-in-error";
 import { dismissSplash } from "./lib/splash";
 import { call, errorMessage } from "./lib/tauri";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
@@ -78,6 +81,7 @@ export function App() {
 	useFavoritesListener();
 	useAccountSettings();
 	useLiveUpdates();
+	useConnectionWatch();
 	useGameRunWatch();
 	useQuietPage();
 	useNavLayoutSync();
@@ -105,7 +109,7 @@ export function App() {
 	}, []);
 
 	const onAuthError = useCallback((code: string) => {
-		toast.error(`Sign-in failed (${code})`);
+		toast.error(signInErrorText(code));
 	}, []);
 	useEvent("auth://error", onAuthError);
 
@@ -172,6 +176,7 @@ export function App() {
 								className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
 								inert={customising}
 							>
+								<ConnectionBanner />
 								<LegacyDlc />
 								{page === "home" && <HomePage onGo={go} />}
 								{page === "downloads" && <ContentPage item={item} onGo={go} />}

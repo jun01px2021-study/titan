@@ -176,6 +176,7 @@ pub(crate) async fn run(
             }
             Some(Err(e)) => {
                 log::debug!("event stream {path} dropped: {e}");
+                state.offline.note::<()>(&Err(e.into()));
                 return LiveStreamEnd::no_response();
             }
             None => break,

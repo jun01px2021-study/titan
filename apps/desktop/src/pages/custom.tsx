@@ -1,4 +1,3 @@
-import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -13,12 +12,12 @@ import {
 	MODIFIED_CELL,
 	TYPE_CELL,
 } from "../components/installation-row";
+import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { formatBytes, formatNumber } from "../lib/format";
 import { filterEntries, type InstallFilter } from "../lib/installs";
 import { rowId, setInstallsView, useInstallsView } from "../lib/installs-view";
 import { useCommand, useCustom } from "../lib/queries";
-import { errorMessage } from "../lib/tauri";
 
 const FILTERS: [InstallFilter, string][] = [
 	["all", "All"],
@@ -96,10 +95,11 @@ export function CustomPage() {
 			/>
 			<PageBody className="space-y-4">
 				{custom.error ? (
-					<Alert role="alert" variant="destructive">
-						<AlertTitle>Installations unavailable</AlertTitle>
-						<AlertDescription>{errorMessage(custom.error)}</AlertDescription>
-					</Alert>
+					<LoadError
+						error={custom.error}
+						query={custom}
+						title="Installations unavailable"
+					/>
 				) : null}
 				<div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
 					<Stat

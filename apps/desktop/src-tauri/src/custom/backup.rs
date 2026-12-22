@@ -280,18 +280,18 @@ struct Validated {
 
 fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArchive<R>) -> AppResult<Validated> {
     if archive.len() > MAX_ENTRIES {
-        return Err(AppError::invalid(format!("backup has more than {MAX_ENTRIES} entries")));
+        return Err(AppError::invalid("That backup holds too many files."));
     }
     let marker: Marker = {
         let file = archive
             .by_name(MARKER)
-            .map_err(|_| AppError::invalid("not a Titan Launcher backup (titan-backup.json is missing)"))?;
+            .map_err(|_| AppError::invalid("That zip isn't a Titan Launcher backup."))?;
         let mut bytes = Vec::new();
         std::io::Read::read_to_end(&mut std::io::Read::take(file, MAX_MARKER_BYTES), &mut bytes)?;
-        serde_json::from_slice(&bytes).map_err(|_| AppError::invalid("titan-backup.json is invalid"))?
+        serde_json::from_slice(&bytes).map_err(|_| AppError::invalid("That backup is damaged."))?
     };
     if marker.app != "titan-desktop" {
-        return Err(AppError::invalid("not a Titan Launcher backup"));
+        return Err(AppError::invalid("That zip isn't a Titan Launcher backup."));
     }
     let mut total_size = 0u64;
     let mut found_custom = false;
@@ -317,16 +317,16 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
         let size = file.size();
         if size > RATIO_MIN_SIZE && size / file.compressed_size().max(1) > MAX_RATIO {
             return Err(AppError::invalid(format!(
-                "{} has a suspicious compression ratio",
+                "That backup isn't safe to open: {} has an odd compression ratio.",
                 entry_name(&file)
             )));
         }
         total_size = total_size
             .checked_add(size)
-            .ok_or_else(|| AppError::invalid("backup sizes overflow"))?;
+            .ok_or_else(|| AppError::invalid("That backup is damaged."))?;
     }
     if !found_custom {
-        return Err(AppError::invalid("backup contains no custom files"));
+        return Err(AppError::invalid("That backup has no custom files in it."));
     }
     Ok(Validated { total_size, packs })
 }
@@ -427,11 +427,11 @@ fn restore_blocking(tf2: &Tf2Install, zip_path: &Path, progress: impl Fn(u64, u6
             Err(e) => return Err(e.into()),
         };
         if copied != declared {
-            return Err(AppError::invalid(format!("{} does not match its declared size", entry_name(&file))));
+            return Err(AppError::invalid(format!("That backup is damaged: {} isn't the declared size.", entry_name(&file))));
         }
         written += copied;
         if written > validated.total_size {
-            return Err(AppError::invalid("backup is larger than declared"));
+            return Err(AppError::invalid("That backup is damaged: it is larger than declared."));
         }
         writer.flush()?;
         files += 1;
@@ -468,13 +468,14 @@ fn restore_blocking(tf2: &Tf2Install, zip_path: &Path, progress: impl Fn(u64, u6
         }
     }
     if let Err((e, rolled_back)) = apply_moves(&moves) {
+        log::error!("restore failed: {e}");
         let _ = std::fs::remove_dir(&previous);
         if rolled_back {
-            return Err(AppError::invalid(format!("restore failed, nothing was changed: {e}")));
+            return Err(AppError::invalid(format!("Nothing was changed. {}", e.friendly())));
         }
         staging.armed = false;
         return Err(AppError::invalid(format!(
-            "restore failed and could not be fully undone ({e}). Your previous folders are in {}, the backup was extracted to {}",
+            "The restore stopped halfway. Your old files are in {} and the backup's are in {}.",
             previous.display(),
             staging.path.display()
         )));

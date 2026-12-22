@@ -74,7 +74,9 @@ async function stopAndWait(client: QueryClient) {
 		}
 		await wait(500);
 	}
-	throw new Error("TF2 is still open. Close it in the game.");
+	throw Object.assign(new Error("TF2 is still open. Close it in the game."), {
+		code: "GAME_RUNNING",
+	});
 }
 
 /**

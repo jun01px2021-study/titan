@@ -10,6 +10,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::error::{AppError, AppResult};
 use crate::favorite_sync::SyncSlot;
+use crate::offline::Offline;
 use crate::settings::Settings;
 use crate::tf2::{self, Tf2Install};
 
@@ -48,6 +49,8 @@ pub struct AppState {
     pub http: reqwest::Client,
     /// Content downloads: no cookies, refuses https → http redirects.
     pub download_http: reqwest::Client,
+    /// Whether titan.tf can be reached, and what was saved for when it can't.
+    pub offline: Offline,
     /// Cached session — the source of truth is the OS keyring; `None` =
     /// signed out or not loaded yet.
     pub session: RwLock<Option<Session>>,
@@ -110,6 +113,10 @@ impl AppState {
             .user_agent(user_agent)
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(60))
+            // Notices a connection that died with the network, so nothing
+            // waits on it once the network is back.
+            .http2_keep_alive_interval(Duration::from_secs(15))
+            .http2_keep_alive_timeout(Duration::from_secs(10))
             // reqwest drops the Cookie header on cross-host redirects.
             .redirect(reqwest::redirect::Policy::limited(5))
             .build()?;
@@ -120,6 +127,7 @@ impl AppState {
             .redirect(download_redirect_policy())
             .build()?;
         Ok(Self {
+            offline: Offline::new(&settings_path),
             settings: RwLock::new(settings),
             settings_path,
             http,

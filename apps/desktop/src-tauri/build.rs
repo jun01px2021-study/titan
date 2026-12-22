@@ -45,6 +45,7 @@ const COMMANDS: &[&str] = &[
     "scan_legacy_content",
     "remove_legacy_content",
     "restore_legacy_content",
+    "connection_status",
     "list_servers",
     "live_events",
     "live_stream",

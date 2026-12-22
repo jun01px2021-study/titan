@@ -5,6 +5,7 @@ import { LockIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useFavorites } from "../lib/favorites";
+import { useConnection } from "../lib/connection";
 import { formatNumber } from "../lib/format";
 import { fillOf, topServers } from "../lib/home";
 import { serverArt } from "../lib/map-art";
@@ -16,6 +17,7 @@ import { openSitePage } from "../lib/site-pages";
 import { errorMessage } from "../lib/tauri";
 import type { Server } from "../lib/types";
 import { HomeCard, OpenPage } from "./home-card";
+import { RetryButton } from "./load-error";
 import { Picture } from "./picture";
 import { PingSignal } from "./ping-signal";
 
@@ -149,6 +151,7 @@ function ServerRow({
  */
 export function ServersCard() {
 	const servers = useServers();
+	const online = useConnection().state === "online";
 	const { favorites } = useFavorites();
 	const connect = useCommand("connect_server");
 	const pings = useServerPings();
@@ -161,14 +164,19 @@ export function ServersCard() {
 		body = <Skeleton className="h-32" />;
 	} else if (servers.error && !servers.data) {
 		body = (
-			<p className="text-destructive text-sm" role="alert">
-				Couldn't load servers: {errorMessage(servers.error)}
-			</p>
+			<div className="space-y-3" role="alert">
+				<p className="text-sm">
+					Couldn't load the servers. {errorMessage(servers.error)}
+				</p>
+				<RetryButton query={servers} variant="secondary" />
+			</div>
 		);
 	} else if (top.length === 0) {
 		body = (
 			<p className="text-muted-foreground text-sm">
-				No Titan server is online right now.
+				{online
+					? "No Titan server is online right now."
+					: "Servers show here once titan.tf answers."}
 			</p>
 		);
 	} else {
@@ -187,7 +195,8 @@ export function ServersCard() {
 				</ul>
 				<p className="mt-auto text-muted-foreground text-sm">
 					{formatNumber(live.length)} {live.length === 1 ? "server" : "servers"}{" "}
-					live now. Favourites come first.
+					{online ? "live now" : "live when last updated"}. Favourites come
+					first.
 				</p>
 			</>
 		);

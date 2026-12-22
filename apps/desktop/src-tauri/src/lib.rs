@@ -14,6 +14,8 @@
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
 //! - `age`      the "16 or older" question titan.tf asks a new account
 //! - `account`  notifications, signed-in devices, site links
+//! - `offline`  whether titan.tf can be reached, and what to show while not (#1380)
+//! - `friendly` the plain sentence people read for every error (#1380)
 //! - `chat`     Titan chat (channels, messages, send)
 //! - `site_api` the site's API for pages drawn with its components (the feed)
 //! - `site_view` titan.tf pages inside the window (profiles)
@@ -37,6 +39,7 @@ pub mod custom;
 pub mod error;
 pub mod favorite_sync;
 pub mod favorites;
+mod friendly;
 pub mod fsutil;
 pub mod idle;
 pub mod launcher;
@@ -46,6 +49,7 @@ pub mod low_priority;
 pub mod mac_name;
 pub mod menu;
 pub mod nav_layout;
+pub mod offline;
 pub mod ping;
 pub mod play;
 pub mod portable;
@@ -150,6 +154,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     updater::spawn_background_checks(app.handle());
     content::queue::spawn_auto_update(app.handle());
     unload::spawn_watch(app.handle());
+    offline::spawn_watch(app.handle());
     let mode = if portable::is_portable() { ", portable" } else { "" };
     log::info!("Titan Launcher {} started (site {site}{mode})", app.package_info().version);
     Ok(())
@@ -257,6 +262,7 @@ pub fn run() {
             custom::legacy::scan_legacy_content,
             custom::legacy::cleanup::remove_legacy_content,
             custom::legacy::cleanup::restore_legacy_content,
+            offline::connection_status,
             launcher::list_servers,
             live_events::live_events,
             live::live_stream,

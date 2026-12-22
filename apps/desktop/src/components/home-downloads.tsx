@@ -109,7 +109,7 @@ function useDownloadsSummary() {
 
 	let note: string | null = null;
 	if (data?.offlineReason) {
-		note = `Can't reach Titan: ${data.offlineReason}`;
+		note = data.offlineReason;
 	} else if (data && !tf2) {
 		note = "TF2 not found. Choose its folder above to install content.";
 	}

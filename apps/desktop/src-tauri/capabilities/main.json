@@ -67,6 +67,7 @@
     "allow-scan-legacy-content",
     "allow-remove-legacy-content",
     "allow-restore-legacy-content",
+    "allow-connection-status",
     "allow-list-servers",
     "allow-live-events",
     "allow-live-stream",

@@ -90,7 +90,7 @@ export function createLegacyMock(options: {
 			if (missing) {
 				throw fail(
 					"INVALID",
-					`invalid input: ${missing} is no longer detected as old Titan 2 DLC; refresh and try again`
+					"Some of these files changed. Refresh and try again."
 				);
 			}
 			legacy = legacy.filter((e) => !names.includes(e.name));
@@ -110,7 +110,10 @@ export function createLegacyMock(options: {
 			needTf2();
 			const moved = backups.get(backup);
 			if (!moved) {
-				throw fail("UNSAFE_PATH", `unsafe path rejected: ${backup}`);
+				throw fail(
+					"UNSAFE_PATH",
+					"One of the files has a name that isn't safe to use."
+				);
 			}
 			backups.delete(backup);
 			legacy = [...legacy, ...moved];

@@ -75,7 +75,7 @@ pub async fn detect_game(state: State<'_, AppState>) -> AppResult<GameStatus> {
         let resolved = tf2::resolve_in(&scan, manual.as_deref());
         let places = if cfg!(target_os = "macos") { Places::system() } else { None };
         GameStatus {
-            error: resolved.as_ref().err().map(ToString::to_string),
+            error: resolved.as_ref().err().map(AppError::friendly),
             bottle: resolved.as_ref().ok().and_then(|i| tf2::bottle_of(i, &scan)).map(|b| b.label()),
             pick_from: places.and_then(|p| p.bottles_dir()),
             install: resolved.ok(),
@@ -136,7 +136,7 @@ pub async fn open_logs_dir(app: AppHandle) -> AppResult<()> {
     tokio::fs::create_dir_all(&dir).await?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| AppError::invalid(e.to_string()))
+        .map_err(|e| AppError::open("the folder", e))
 }
 
 /// A crash caught by the UI's root error boundary (`report_client_error`).

@@ -15,9 +15,7 @@ export function useRestartToUpdate() {
 	return useCommand("install_update", [], {
 		error: (error) => {
 			if (isBusy(error)) {
-				toast.error(
-					`Can't restart yet: ${errorMessage(error)}. Restart when it's done.`
-				);
+				toast.error(errorMessage(error));
 			}
 		},
 		quiet: isBusy,

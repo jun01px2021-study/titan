@@ -279,7 +279,7 @@ export function createModsMock({
 		list_pack_files: ({ key }) => {
 			const pack = find(key);
 			if (!pack) {
-				throw fail("NOT_FOUND", `not found: pack ${key}`);
+				throw fail("NOT_FOUND", "That isn't there any more.");
 			}
 			return filesOf(pack);
 		},

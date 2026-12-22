@@ -261,11 +261,14 @@ export function createCustomMock(options: {
 				(e) => e.name === name && e.enabled === enabled
 			);
 			if (!entry) {
-				throw fail("NOT_FOUND", `not found: ${name}`);
+				throw fail("NOT_FOUND", "That isn't there any more.");
 			}
 			if (unreadable) {
 				unreadable = false;
-				throw fail("IO", `cannot read ${CUSTOM_DIR}/${name}: access denied`);
+				throw fail(
+					"IO",
+					"The launcher isn't allowed to change that file. Close TF2 and try again."
+				);
 			}
 			const pack = packs.find((p) => p.local && `titan-${p.key}` === name);
 			if (pack?.remote) {

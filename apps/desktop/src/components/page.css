@@ -15,8 +15,8 @@ main:has(> .ln-page) {
    the top of the window, under the window buttons (components/title-bar.tsx)
    or the traffic lights' drag region, which float over it; only the veil
    below sits behind them. Pages keep `--ln-caption-room` free at their top,
-   where what scrolls passes under. The old Titan 2 DLC notice, when it
-   shows, takes that room above the page instead. */
+   where what scrolls passes under. A notice above the page (offline, the old
+   Titan 2 DLC), when one shows, takes that room instead. */
 [data-caption="custom"],
 [data-caption="overlay"] {
 	--ln-caption: 2rem;
@@ -24,11 +24,14 @@ main:has(> .ln-page) {
 main {
 	--ln-caption-room: var(--ln-caption, 0px);
 }
-main:has(> .ln-legacy) {
+main:has(> .ln-notice) {
 	--ln-caption-room: 0px;
 }
-.ln-legacy {
+.ln-notice {
 	padding-top: calc(var(--ln-caption, 0px) + 1.25rem);
+}
+.ln-notice ~ .ln-notice {
+	padding-top: 0.5rem;
 }
 
 /* The header's height and 1.6rem more under a header (`--ln-header-room`,

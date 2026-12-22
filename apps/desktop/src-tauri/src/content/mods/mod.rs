@@ -98,7 +98,7 @@ async fn wanted(state: &AppState, m: &Mod, local: Option<&LocalPack>, mode: Inst
     newest
         .or_else(|| Some(known(m)).filter(|offer| offer.tree_hash == local.tree_hash))
         .map(Some)
-        .ok_or_else(|| AppError::invalid("GitHub could not be reached. Try again later"))
+        .ok_or_else(|| AppError::invalid("GitHub couldn't be reached. Try again later."))
 }
 
 /// Every mod as a row of the Downloads list. `locals`: installed ones, and

@@ -30,7 +30,8 @@ const TITLES: Record<string, string> = {
 
 export function createSiteMock(
 	scenarios: ReadonlySet<string>,
-	emit: <E extends keyof Events>(event: E, payload: Events[E]) => void
+	emit: <E extends keyof Events>(event: E, payload: Events[E]) => void,
+	reachable: () => boolean
 ) {
 	let box: HTMLElement | null = null;
 	const load = (path: string) => {
@@ -67,7 +68,7 @@ export function createSiteMock(
 		}
 	};
 	const commands: SiteCommands = {
-		site_reachable: () => !scenarios.has("site-offline"),
+		site_reachable: () => !scenarios.has("site-offline") && reachable(),
 		site_view_back: () => false,
 		site_view_browser: () => null,
 		site_view_close: () => {

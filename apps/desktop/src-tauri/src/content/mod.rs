@@ -41,6 +41,7 @@ use self::manifest::{
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
+use crate::offline::Keep;
 use crate::state::AppState;
 use crate::tf2::Tf2Install;
 
@@ -289,17 +290,19 @@ pub async fn list_content_packs(state: State<'_, AppState>) -> AppResult<Content
 
 async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
     // mysthud's release is asked for at the same time; `mods::views` uses it.
-    let (listed, _) = tokio::join!(api::get_json::<PacksResponse>(state, LIST_PATH), mods::release::latest(state));
-    let (remote, offline_reason) = match listed {
-        Ok(r) => {
-            log::info!("content packs: {} from {}", r.packs.len(), state.settings.read().await.site_origin());
-            (r.packs, None)
-        }
-        Err(e) => {
-            log::warn!("cannot fetch content packs: {e}");
-            (Vec::new(), Some(e.to_string()))
-        }
+    let list = api::get_kept::<PacksResponse>(state, LIST_PATH, api::MAX_JSON_BYTES, Keep::Public);
+    let (listed, _) = tokio::join!(list, mods::release::latest(state));
+    // While titan.tf can't be reached: the last known list (#1380).
+    let (remote, missing) = match listed {
+        Ok(kept) => (kept.value.packs, kept.stale),
+        Err(e) => (Vec::new(), Some(e)),
     };
+    let origin = state.settings.read().await.site_origin();
+    match &missing {
+        None => log::info!("content packs: {} from {origin}", remote.len()),
+        Some(e) => log::warn!("cannot fetch content packs: {e}"),
+    }
+    let offline_reason = missing.map(|e| e.friendly());
     let tf2 = state.tf2().await.ok();
     let (mod_locals, locals): (Vec<_>, Vec<_>) = match &tf2 {
         Some(tf2) => local_packs(tf2).await.into_iter().partition(|(l, _)| mods::find(&l.key).is_some()),
@@ -327,38 +330,24 @@ async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
             folder: None,
         });
     }
-    // Installed packs the server no longer offers (only when online, so an
-    // outage doesn't mark everything as removed).
-    if offline_reason.is_none() {
-        for (local, disabled) in &locals {
-            if !remote.iter().any(|r| r.key == local.key) {
-                packs.push(PackView {
-                    key: local.key.clone(),
-                    name: local.name.clone(),
-                    description: String::new(),
-                    remote: None,
-                    local: Some(local_info(local)),
-                    status: manifest::status(None, Some(local), *disabled),
-                    busy: running.contains(&job_key(&local.key)),
-                    target: PackTarget::Tf,
-                    folder: None,
-                });
-            }
-        }
-    } else {
-        for (local, disabled) in &locals {
-            packs.push(PackView {
-                key: local.key.clone(),
-                name: local.name.clone(),
-                description: String::new(),
-                remote: None,
-                local: Some(local_info(local)),
-                status: if *disabled { PackStatus::Disabled } else { PackStatus::Installed },
-                busy: running.contains(&job_key(&local.key)),
-                target: PackTarget::Tf,
-                folder: None,
-            });
-        }
+    // Installed packs the server doesn't list. Only a live list says one was
+    // removed, so an outage doesn't mark everything as gone.
+    for (local, disabled) in locals.iter().filter(|(l, _)| !remote.iter().any(|r| r.key == l.key)) {
+        packs.push(PackView {
+            key: local.key.clone(),
+            name: local.name.clone(),
+            description: String::new(),
+            remote: None,
+            local: Some(local_info(local)),
+            status: match (&offline_reason, disabled) {
+                (None, _) => manifest::status(None, Some(local), *disabled),
+                (Some(_), true) => PackStatus::Disabled,
+                (Some(_), false) => PackStatus::Installed,
+            },
+            busy: running.contains(&job_key(&local.key)),
+            target: PackTarget::Tf,
+            folder: None,
+        });
     }
     packs.extend(pictures::unlisted(state, &remote, offline_reason.is_some(), &running).await);
     packs.extend(mods::views(state, &mod_locals, &running).await);
@@ -399,18 +388,15 @@ pub struct InstallReport {
     pub turned_off: Vec<String>,
 }
 
-async fn fetch_manifest(state: &AppState, key: &str) -> AppResult<Manifest> {
-    let manifest: Manifest = api::get_json_limited(
-        state,
-        &format!("/content/packs/{key}/manifest"),
-        manifest::MAX_MANIFEST_BYTES,
-    )
-    .await?;
-    manifest::validate_manifest(&manifest)?;
-    if manifest.summary.key != key {
+/// A pack's file list; the last known one while titan.tf can't be reached.
+async fn fetch_manifest(state: &AppState, key: &str) -> AppResult<api::Kept<Manifest>> {
+    let path = format!("/content/packs/{key}/manifest");
+    let kept: api::Kept<Manifest> = api::get_kept(state, &path, manifest::MAX_MANIFEST_BYTES, Keep::Public).await?;
+    manifest::validate_manifest(&kept.value)?;
+    if kept.value.summary.key != key {
         return Err(AppError::invalid("manifest key mismatch"));
     }
-    Ok(manifest)
+    Ok(kept)
 }
 
 fn local_state(manifest: &Manifest, files: Vec<LocalFile>) -> LocalPack {
@@ -528,7 +514,7 @@ async fn run_install<R: Runtime>(
     if let Some(m) = mods::find(key) {
         return mods::install(app, state, m, mode, cancel).await;
     }
-    let manifest = until_cancelled(cancel, fetch_manifest(state, key)).await?;
+    let manifest = until_cancelled(cancel, fetch_manifest(state, key)).await?.value;
     if manifest.summary.target == PackTarget::Pictures && donor.is_none() {
         return pictures::install(app, state, &manifest, mode, cancel).await;
     }
@@ -778,7 +764,7 @@ fn finish<R: Runtime>(app: &AppHandle<R>, key: &str, result: &AppResult<InstallR
         Err(e) => {
             log::error!("content {key}: {e}");
             done.phase = Phase::Failed;
-            done.message = Some(e.to_string());
+            done.message = Some(e.friendly());
         }
     }
     emit(app, done);
@@ -815,7 +801,7 @@ pub async fn verify_content_pack(
         Err(e) => {
             log::warn!("content {key}: verify failed: {e}");
             last.phase = Phase::Failed;
-            last.message = Some(e.to_string());
+            last.message = Some(e.friendly());
         }
     }
     emit(&app, last);

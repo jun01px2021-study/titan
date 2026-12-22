@@ -11,6 +11,7 @@ use crate::api;
 use crate::auth::{forget_session, has_session_for_site};
 use crate::chat::is_object_id;
 use crate::error::{AppError, AppResult};
+use crate::offline::Keep;
 use crate::state::AppState;
 
 pub(crate) async fn require_session(state: &AppState) -> AppResult<()> {
@@ -46,11 +47,12 @@ struct NotificationPage {
     items: Vec<Notification>,
 }
 
-/// The latest notifications, read and unread.
+/// The latest notifications, read and unread; the last known while offline.
 #[tauri::command]
 pub async fn get_notifications(state: State<'_, AppState>) -> AppResult<Vec<Notification>> {
     require_session(&state).await?;
-    let page: NotificationPage = api::get_json(&state, "/core/notifications?limit=20").await?;
+    let kept = api::get_kept(&state, "/core/notifications?limit=20", api::MAX_JSON_BYTES, Keep::Account).await?;
+    let page: NotificationPage = kept.value;
     Ok(page.items)
 }
 
@@ -151,7 +153,7 @@ pub async fn open_site(app: AppHandle, state: State<'_, AppState>, path: String)
     let url = site_url(&origin, &path)?;
     app.opener()
         .open_url(url.as_str(), None::<&str>)
-        .map_err(|e| AppError::invalid(e.to_string()))
+        .map_err(|e| AppError::open("your browser", e))
 }
 
 #[cfg(test)]

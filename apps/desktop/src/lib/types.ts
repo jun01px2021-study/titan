@@ -11,6 +11,7 @@ import type {
 } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
+import type { ConnectionCommands, ConnectionEvents } from "./connection";
 import type { PackFile } from "./files-tree";
 import type { GameCommands } from "./game-run";
 import type { HudCommands } from "./huds";
@@ -26,6 +27,8 @@ export type { LegacyCleanup, LegacyEntry, LegacyScan } from "./types-legacy";
 
 export interface AppError {
 	code: string;
+	/** The technical text, when `message` leaves it out. */
+	detail?: string;
 	message: string;
 }
 
@@ -310,7 +313,8 @@ export type UpdateStatus = UpdatePhase & {
 
 /** Every command the UI invokes, with its args and result. */
 export interface Commands
-	extends GameCommands,
+	extends ConnectionCommands,
+		GameCommands,
 		HudCommands,
 		InstallCommands,
 		LiveCommands,
@@ -465,7 +469,7 @@ export interface SiteArea {
 }
 
 /** Events emitted from Rust. */
-export interface Events extends QueueEvents {
+export interface Events extends ConnectionEvents, QueueEvents {
 	"auth://changed": boolean;
 	"auth://error": string;
 	"content://progress": ProgressEvent;

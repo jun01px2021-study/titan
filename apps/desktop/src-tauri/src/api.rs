@@ -9,6 +9,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
 use crate::error::{AppError, AppResult};
+use crate::offline::Keep;
 use crate::state::AppState;
 
 #[derive(Deserialize)]
@@ -110,15 +111,76 @@ async fn target(state: &AppState, path: &str) -> (String, String) {
 
 /// `GET ${site}/api${path}` → JSON.
 pub async fn get_json<T: DeserializeOwned>(state: &AppState, path: &str) -> AppResult<T> {
+    get_json_limited(state, path, MAX_JSON_BYTES).await
+}
+
+/// A read from titan.tf, ended at once while there is no connection
+/// (`offline`) instead of keeping the page waiting.
+pub async fn while_reachable<T>(state: &AppState, read: impl std::future::Future<Output = AppResult<T>>) -> AppResult<T> {
+    let answer = tokio::select! {
+        biased;
+        () = state.offline.unreachable() => Err(AppError::Offline),
+        answer = read => answer,
+    };
+    state.offline.note(&answer);
+    answer
+}
+
+/// The body of `GET url`, at most `max_bytes`.
+async fn get_body(state: &AppState, origin: &str, url: String, max_bytes: u64) -> AppResult<Vec<u8>> {
+    let request = authed(state, origin, state.http.get(url)).await;
+    while_reachable(state, async {
+        let response = check(request.send().await?).await?;
+        read_limited(response, max_bytes).await
+    })
+    .await
+}
+
+/// An answer that may be the copy saved the last time it could be read.
+pub struct Kept<T> {
+    pub value: T,
+    /// Why the live answer is missing; none when `value` is the live one.
+    pub stale: Option<AppError>,
+}
+
+/// Like [`get_json_limited`], and saves the answer (#1380): while titan.tf
+/// can't be reached the last one is answered again.
+pub async fn get_kept<T: DeserializeOwned>(state: &AppState, path: &str, max_bytes: u64, keep: Keep) -> AppResult<Kept<T>> {
     let (url, origin) = target(state, path).await;
-    let request = authed(state, &origin, state.http.get(url)).await;
-    Ok(check(request.send().await?).await?.json::<T>().await?)
+    let file = match keep {
+        Keep::Public => state.offline.file(&origin, path, None),
+        Keep::Account => {
+            let session = state.session.read().await;
+            session
+                .as_ref()
+                .filter(|session| session.origin == origin)
+                .and_then(|session| state.offline.file(&origin, path, Some(&session.cookie)))
+        }
+    };
+    match get_body(state, &origin, url, max_bytes).await {
+        Ok(body) => {
+            let value = serde_json::from_slice(&body)?;
+            if let Some(file) = file {
+                state.offline.save(&file, &body).await;
+            }
+            Ok(Kept { value, stale: None })
+        }
+        Err(e) if e.is_unreachable() => {
+            let Some(file) = file else { return Err(e) };
+            let saved = tokio::fs::read(&file).await.ok();
+            match saved.and_then(|body| serde_json::from_slice(&body).ok()) {
+                Some(value) => Ok(Kept { value, stale: Some(e) }),
+                None => Err(e),
+            }
+        }
+        Err(e) => Err(e),
+    }
 }
 
 /// `GET ${site}/api${path}` as a Server-Sent Events stream, resuming after
 /// `last_event_id`. The response comes back unchecked, so the caller can read
 /// the status and `Retry-After` itself.
-pub async fn open_event_stream(state: &AppState, path: &str, last_event_id: Option<&str>) -> reqwest::Result<Response> {
+pub async fn open_event_stream(state: &AppState, path: &str, last_event_id: Option<&str>) -> AppResult<Response> {
     let (url, origin) = target(state, path).await;
     let mut request = state
         .http
@@ -128,15 +190,25 @@ pub async fn open_event_stream(state: &AppState, path: &str, last_event_id: Opti
     if let Some(id) = last_event_id.and_then(|id| HeaderValue::from_str(id).ok()) {
         request = request.header("last-event-id", id);
     }
-    authed(state, &origin, request).await.send().await
+    let request = authed(state, &origin, request).await;
+    while_reachable(state, async { Ok::<_, AppError>(request.send().await?) }).await
 }
 
 /// Like [`get_json`], but refuses bodies larger than `max_bytes`.
 pub async fn get_json_limited<T: DeserializeOwned>(state: &AppState, path: &str, max_bytes: u64) -> AppResult<T> {
     let (url, origin) = target(state, path).await;
-    let request = authed(state, &origin, state.http.get(url)).await;
-    let response = check(request.send().await?).await?;
-    read_json_limited(response, max_bytes).await
+    Ok(serde_json::from_slice(&get_body(state, &origin, url, max_bytes).await?)?)
+}
+
+/// Sends a write and checks its status. Always tried, also while offline: a
+/// button press gets a real answer.
+async fn write(state: &AppState, request: RequestBuilder) -> AppResult<Response> {
+    let answer = match request.send().await {
+        Ok(response) => check(response).await,
+        Err(e) => Err(e.into()),
+    };
+    state.offline.note(&answer);
+    answer
 }
 
 pub async fn read_json_limited<T: DeserializeOwned>(response: Response, max_bytes: u64) -> AppResult<T> {
@@ -175,7 +247,7 @@ pub async fn post_json(state: &AppState, path: &str, body: &serde_json::Value) -
         .timeout(WRITE_TIMEOUT)
         .header("origin", crate::auth::DEEP_LINK_ORIGIN)
         .json(body);
-    check(request.send().await?).await?;
+    write(state, request).await?;
     Ok(())
 }
 
@@ -246,7 +318,7 @@ pub async fn send_json<T: DeserializeOwned>(
     if let Some(body) = body {
         request = request.json(body);
     }
-    let response = check(request.send().await?).await?;
+    let response = write(state, request).await?;
     read_json_limited(response, MAX_JSON_BYTES).await
 }
 
@@ -268,13 +340,16 @@ pub async fn send(
     if let Some(body) = body {
         request = request.json(body);
     }
-    check(request.send().await?).await?;
+    write(state, request).await?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{error_parts, is_idempotency_key, new_idempotency_key, new_request_id};
+    use super::{error_parts, get_kept, is_idempotency_key, new_idempotency_key, new_request_id, MAX_JSON_BYTES};
+    use crate::offline::Keep;
+    use crate::settings::Settings;
+    use crate::state::AppState;
 
     #[test]
     fn idempotency_keys_are_v4_uuids() {
@@ -289,6 +364,35 @@ mod tests {
         assert!(!is_idempotency_key("0b2f4c7e11d3a-4e5f-9a8b-7c6d5e4f3a2b"));
     }
     use reqwest::StatusCode;
+
+    /// One HTTP answer on a local port; then nothing listens there any more.
+    async fn answers_once(body: &'static str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let site = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.expect("accept");
+            let mut request = [0u8; 2048];
+            let _ = socket.read(&mut request).await;
+            let head = format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
+            let _ = socket.write_all(format!("{head}{body}").as_bytes()).await;
+        });
+        site
+    }
+
+    #[tokio::test]
+    async fn the_last_answer_is_kept_for_when_titan_is_gone() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let settings = Settings { site_url: answers_once(r#"["core"]"#).await, ..Settings::default() };
+        let state = AppState::new(settings, dir.path().join("settings.json")).expect("state");
+        let read = |path: &'static str| get_kept::<Vec<String>>(&state, path, MAX_JSON_BYTES, Keep::Public);
+        let live = read("/servers").await.expect("live");
+        assert_eq!((live.value.as_slice(), live.stale.is_none()), (["core".to_owned()].as_slice(), true));
+        let kept = read("/servers").await.expect("kept");
+        assert_eq!(kept.value, live.value);
+        assert!(kept.stale.expect("why").is_unreachable());
+        assert!(read("/other").await.is_err_and(|e| e.is_unreachable()), "nothing saved for it");
+    }
 
     #[test]
     fn reads_api_and_better_auth_error_bodies() {

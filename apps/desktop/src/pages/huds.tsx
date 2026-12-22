@@ -1,6 +1,5 @@
 // The HUDs this PC has: the one TF2 uses and the parked ones, with one step
 // to switch. Switching never deletes one; Delete asks first.
-import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
 import {
@@ -19,6 +18,7 @@ import { toast } from "sonner";
 import { menuKeys, useContextMenu } from "../components/context-menu";
 import { DlButton, StateChip } from "../components/download-item";
 import { HudWindow } from "../components/hud-window";
+import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader } from "../components/page";
 import { Picture } from "../components/picture";
 import { hudMenuItems } from "../lib/element-menus";
@@ -35,7 +35,7 @@ import {
 import { MODS } from "../lib/mods";
 import type { PackState, Team } from "../lib/pack-look";
 import { keys, useCommand, useContent, useHuds } from "../lib/queries";
-import { call, errorMessage, pickZip } from "../lib/tauri";
+import { call, pickZip } from "../lib/tauri";
 import "../components/downloads.css";
 import "../components/downloads-items.css";
 
@@ -402,10 +402,11 @@ export function HudsPage({ onGo }: { onGo: (page: string) => void }) {
 			/>
 			<PageBody className="dl-page">
 				{query.error ? (
-					<Alert role="alert" variant="destructive">
-						<AlertTitle>HUDs unavailable</AlertTitle>
-						<AlertDescription>{errorMessage(query.error)}</AlertDescription>
-					</Alert>
+					<LoadError
+						error={query.error}
+						query={query}
+						title="HUDs unavailable"
+					/>
 				) : null}
 				{query.isPending ? <Skeleton className="h-62 rounded-3xl" /> : null}
 				{query.data && inUse ? (

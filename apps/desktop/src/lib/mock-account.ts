@@ -255,13 +255,13 @@ export function createAccountMock(
 
 	const requireSession = () => {
 		if (!session.account()) {
-			throw fail("NOT_SIGNED_IN", "not signed in");
+			throw fail("NOT_SIGNED_IN", "Sign in first.");
 		}
 	};
 	const channelOf = (id: string) => {
 		const channel = listed.find((c) => c.id === id);
 		if (!channel) {
-			throw fail("INVALID", "invalid input: unknown chat channel");
+			throw fail("INVALID", "That isn't there any more.");
 		}
 		return channel;
 	};
@@ -280,7 +280,7 @@ export function createAccountMock(
 			if (scenarios.has("chat-error")) {
 				throw fail(
 					"NETWORK",
-					"network error: error sending request for url (https://titan.tf/api/chat/channels)"
+					"Couldn't connect. Check your internet and try again."
 				);
 			}
 			return {
@@ -315,7 +315,7 @@ export function createAccountMock(
 		chat_delete: ({ id }) => {
 			requireSession();
 			if (session.account()?.user.role !== "mod") {
-				throw fail("API", "Forbidden");
+				throw fail("API", "You can't do that with this account.");
 			}
 			for (const [channel, list] of messages) {
 				messages.set(
@@ -330,7 +330,7 @@ export function createAccountMock(
 			if (scenarios.has("emotes-error")) {
 				throw fail(
 					"NETWORK",
-					"network error: error sending request for url (https://titan.tf/api/chat/emotes)"
+					"Couldn't connect. Check your internet and try again."
 				);
 			}
 			return { items: EMOTE_ITEMS, quota: null };
@@ -357,7 +357,7 @@ export function createAccountMock(
 			if (scenarios.has("chat-offline")) {
 				throw fail(
 					"NETWORK",
-					"network error: error sending request for url (https://titan.tf/api/chat/messages)"
+					"Couldn't connect. Check your internet and try again."
 				);
 			}
 			const fresh = pending.get(channel) ?? [];
@@ -401,14 +401,14 @@ export function createAccountMock(
 			channelOf(channel);
 			const clean = text.trim();
 			if (!clean || clean.length > 500) {
-				throw fail("INVALID", "invalid input: message is empty or too long");
+				throw fail("INVALID", "That message is empty or too long.");
 			}
 			// The first send is lost on the way (its Retry goes through).
 			if (scenarios.has("chat-send-fails") && !sendFailed) {
 				sendFailed = true;
 				throw fail(
 					"NETWORK",
-					"network error: error sending request for url (https://titan.tf/api/chat/messages)"
+					"Couldn't connect. Check your internet and try again."
 				);
 			}
 			const item = message(channel, ME, clean, 0, "");
@@ -424,7 +424,10 @@ export function createAccountMock(
 		get_notifications: () => {
 			requireSession();
 			if (scenarios.has("notifications-error")) {
-				throw fail("JSON", "error decoding response body: missing field `id`");
+				throw fail(
+					"JSON",
+					"The launcher got data it couldn't read. Try again."
+				);
 			}
 			return notifications;
 		},
@@ -447,7 +450,7 @@ export function createAccountMock(
 		},
 		open_site: ({ path }) => {
 			if (!path.startsWith("/") || path.startsWith("//")) {
-				throw fail("INVALID", "invalid input: not a titan.tf page");
+				throw fail("INVALID", "That isn't a titan.tf page.");
 			}
 			return null;
 		},
@@ -461,7 +464,7 @@ export function createAccountMock(
 			requireSession();
 			const target = sessions.find((s) => s.id === id);
 			if (!target) {
-				throw fail("API", "Session not found");
+				throw fail("API", "That isn't there any more.");
 			}
 			sessions = sessions.filter((s) => s.id !== id);
 			if (target.current) {
