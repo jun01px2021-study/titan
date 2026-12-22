@@ -1,10 +1,8 @@
-import { hasRole, type Role } from "@hype/auth/role-rank";
+import { hasRole } from "@hype/auth/role-rank";
 import {
 	defaultFeatureFlags,
-	type FeatureFlagKey,
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
-import type { StaffQueueKey } from "@hype/contracts/staff-queues";
 import {
 	ActivityIcon,
 	BellRingIcon,
@@ -21,7 +19,6 @@ import {
 	ImageIcon,
 	KeyRoundIcon,
 	ListOrderedIcon,
-	type LucideIcon,
 	MailIcon,
 	MapIcon,
 	MegaphoneIcon,
@@ -48,36 +45,19 @@ import {
 	TruckIcon,
 	UsersIcon,
 } from "lucide-react";
-import type { Route } from "next";
 
+import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { TEMPLATES_NAV_ITEM } from "@/components/servers/admin/templates/templates-nav";
 
-/** Work waiting for staff, counted by GET /api/admin/queues. */
-export type AdminQueueKey = StaffQueueKey;
+import type { AdminNavGroup } from "./admin-nav-types";
 
-export interface AdminNavItem {
-	description?: string;
-	/** Hidden while this feature flag is off (`GET /api/core/flags`). */
-	flag?: FeatureFlagKey;
-	href: Route;
-	icon: LucideIcon;
-	/** Lowest role that sees the entry (the API enforces the same rule). */
-	minRole: Role;
-	/** Shows the number of waiting items beside the entry. */
-	queue?: AdminQueueKey;
-	title: string;
-}
-
-export interface AdminNavGroup {
-	/** The section in the phone bar and its More sheet (admin-nav-bar.ts). */
-	icon: LucideIcon;
-	items: AdminNavItem[];
-	/** Has its own slot in the phone bar; the other sections sit behind More. */
-	tab?: true;
-	title: string;
-}
+export type {
+	AdminNavGroup,
+	AdminNavItem,
+	AdminQueueKey,
+} from "./admin-nav-types";
 
 /**
  * Staff console navigation (owned by the admin package). Grouped by what
@@ -451,6 +431,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				queue: "tickets",
 				title: "Tickets",
 			},
+			SPONSORSHIPS_NAV_ITEM,
 			{
 				description: "Review player help articles and topics",
 				href: "/admin/support/help",

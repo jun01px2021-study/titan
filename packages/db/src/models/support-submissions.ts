@@ -33,11 +33,19 @@ export type SupportReport = InferSchemaType<typeof supportReportSchema>;
 const sponsorshipRequestSchema = new Schema(
 	{
 		...ticketIndexFields,
+		/** Staff user who added it on the sponsor's behalf (#1363); null = the sponsor. */
+		addedBy: { default: null, ref: "User", type: ObjectId },
 		approvedAt: { default: null, type: Date },
 		/** Staff user who approved it (and set the creator tag). */
 		approvedBy: { default: null, ref: "User", type: ObjectId },
+		/** What the sponsor wrote with it (empty on rows from before #1363). */
+		description: { default: "", type: String },
 		link: { trim: true, type: String }, // parsed from type "YouTube Sponsorship (<link>)"
 		platform: { default: "youtube", enum: ["youtube"], type: String },
+		/** Gems paid for the video, recorded by staff; null = not yet. */
+		rewardGems: { default: null, min: 0, type: Number },
+		/** Game server the video shows, as staff wrote it. */
+		server: { default: "", trim: true, type: String },
 		/** Legacy rows have none and read as "pending". */
 		status: { default: "pending", enum: SPONSORSHIP_STATUSES, type: String },
 		/** YouTube channel handle given with the request (empty on legacy rows). */
@@ -47,6 +55,8 @@ const sponsorshipRequestSchema = new Schema(
 );
 sponsorshipRequestSchema.plugin(legacyPlugin);
 sponsorshipRequestSchema.index({ userId: 1, _id: -1 });
+// The staff list (/admin/sponsorships): newest first.
+sponsorshipRequestSchema.index({ createdAt: -1, _id: -1 });
 sponsorshipRequestSchema.index(
 	{ link: 1 },
 	{ partialFilterExpression: { link: { $gt: "" } } }

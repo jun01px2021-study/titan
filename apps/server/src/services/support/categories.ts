@@ -32,6 +32,18 @@ export const TICKET_GROUPS: Record<TicketGroupId, GroupDef> = {
 	reports: { label: "Player & content reports", queue: "support" },
 };
 
+/**
+ * Categories whose records have their own staff section (#1363). Their
+ * tickets stay the conversation, but no ticket queue lists or counts them.
+ */
+export const SECTION_CATEGORIES: readonly string[] = [
+	"Sponsorship Request", // /admin/sponsorships
+];
+
+/** True for a category that lives in its own staff section. */
+export const inOwnSection = (category: string): boolean =>
+	SECTION_CATEGORIES.includes(category);
+
 /** Where unknown categories go. */
 export const FALLBACK_GROUP: TicketGroupId = "general";
 

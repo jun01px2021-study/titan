@@ -15,6 +15,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
 	ClearListFilters,
 	ListFilter,
@@ -40,6 +41,13 @@ const SORT_OPTIONS = TICKET_SORTS.map((value) => ({
 }));
 /** The server's own default for these tabs (only "needs reply" waits longest). */
 const DEFAULT_SORT: TicketSort = "newest";
+
+/** Old searches for sponsorships: they have their own section now (#1363). */
+const SPONSORSHIP_SEARCHES = new Set([
+	"sponsorship",
+	"sponsorship request",
+	"sponsorships",
+]);
 
 const SEGMENTS = "flex gap-1 rounded-lg bg-muted p-[3px]";
 const segment = (active: boolean) =>
@@ -83,6 +91,9 @@ export default async function AdminTicketsPage({
 	const status = TABS.find((t) => t === sp.status) ?? "open";
 	const page = pageParam(sp.page);
 	const q = sp.q?.trim() || undefined;
+	if (q && SPONSORSHIP_SEARCHES.has(q.toLowerCase())) {
+		redirect("/admin/sponsorships");
+	}
 	const sort = pickOption(sp.sort, SORT_OPTIONS, DEFAULT_SORT);
 	const group: TicketGroupId | undefined = TICKET_GROUP_IDS.find(
 		(g) => g === sp.group

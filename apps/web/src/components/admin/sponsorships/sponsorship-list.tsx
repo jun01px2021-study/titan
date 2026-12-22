@@ -1,0 +1,249 @@
+"use client";
+
+// The list of /admin/sponsorships (#1363): sponsor, server, amount, period
+// and status, newest first, endless. Filters stay in the address bar; on a
+// phone they open in a sheet from the bottom.
+import {
+	SPONSORSHIP_STATUS_TEXT,
+	type SponsorshipAmountFilter,
+	type SponsorshipRow,
+	type SponsorshipStatusFilter,
+} from "@hype/contracts/admin-sponsorships";
+import { Input } from "@hype/ui/components/input";
+import { HandCoinsIcon } from "lucide-react";
+import type { Route } from "next";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useId, useState } from "react";
+
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import { FilterChips, SearchField } from "@/components/admin/kit/controls";
+import { Person } from "@/components/admin/kit/person";
+import { StatusPill } from "@/components/admin/kit/status-pill";
+import { EmptyState } from "@/components/admin/kit/surface";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FiltersButton } from "@/components/site/filters-button";
+import { InfiniteEnd } from "@/components/site/infinite-list";
+import { QueryState, SkeletonList } from "@/components/site/query-state";
+
+import { amountText, periodText, STATUS_TONE } from "./sponsorship-text";
+import {
+	activeFilters,
+	type SponsorshipFilters,
+	useSponsorshipFilters,
+	useSponsorshipList,
+} from "./use-sponsorships";
+
+/* The phone's filter sheet is a chunk of its own, loaded on first open. */
+const FilterSheet = dynamic(
+	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
+	{ ssr: false }
+);
+
+const STATUS_OPTIONS: { label: string; value: SponsorshipStatusFilter }[] = [
+	{ label: "All", value: "all" },
+	{ label: "Pending", value: "pending" },
+	{ label: "Approved", value: "approved" },
+	{ label: "Rejected", value: "rejected" },
+];
+
+const AMOUNT_OPTIONS: { label: string; value: SponsorshipAmountFilter }[] = [
+	{ label: "Any amount", value: "all" },
+	{ label: "Paid", value: "paid" },
+	{ label: "Not paid", value: "unpaid" },
+];
+
+type SetFilters = (
+	patch: Partial<Record<keyof SponsorshipFilters, string>>
+) => void;
+
+/** Status, amount, period and server: in place on a computer, in the sheet on a phone. */
+function FilterControls({
+	filters,
+	setFilters,
+}: {
+	filters: SponsorshipFilters;
+	setFilters: SetFilters;
+}) {
+	const id = useId();
+	const [server, setServer] = useSearchText(filters.server, (next) =>
+		setFilters({ server: next })
+	);
+	return (
+		<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+			<FilterChips
+				label="Status"
+				onChange={(next) => setFilters({ status: next })}
+				options={STATUS_OPTIONS}
+				value={filters.status}
+			/>
+			<FilterChips
+				label="Amount"
+				onChange={(next) => setFilters({ amount: next })}
+				options={AMOUNT_OPTIONS}
+				value={filters.amount}
+			/>
+			<label className="flex items-center gap-2 text-sm" htmlFor={`${id}-period`}>
+				<span className="shrink-0 text-muted-foreground">Period</span>
+				<Input
+					className="h-9 w-44"
+					id={`${id}-period`}
+					onChange={(e) => setFilters({ period: e.target.value })}
+					type="month"
+					value={filters.period}
+				/>
+			</label>
+			<SearchField
+				className="sm:max-w-64"
+				label="Server"
+				onChange={setServer}
+				placeholder="Server"
+				value={server}
+			/>
+		</div>
+	);
+}
+
+function PhoneFilters({
+	filters,
+	setFilters,
+}: {
+	filters: SponsorshipFilters;
+	setFilters: SetFilters;
+}) {
+	const [open, setOpen] = useState(false);
+	const mounted = useOpenedOnce(open);
+	const active = activeFilters(filters);
+	return (
+		<>
+			<FiltersButton
+				active={active}
+				className="sm:hidden"
+				onClick={() => setOpen(true)}
+			/>
+			{mounted ? (
+				<FilterSheet
+					canClear={active > 0}
+					onClear={() =>
+						setFilters({ amount: "", period: "", server: "", status: "" })
+					}
+					onOpenChange={setOpen}
+					open={open}
+					showLabel="Show sponsorships"
+				>
+					<div className="pb-2">
+						<FilterControls filters={filters} setFilters={setFilters} />
+					</div>
+				</FilterSheet>
+			) : null}
+		</>
+	);
+}
+
+const COLUMNS =
+	"sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_6rem_6.5rem] sm:items-center sm:gap-4";
+
+function Row({ row }: { row: SponsorshipRow }) {
+	return (
+		<Link
+			className={`flex flex-col gap-2 rounded-xl px-3 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring ${COLUMNS}`}
+			href={`/admin/sponsorships/${row.id}` as Route}
+		>
+			<Person
+				avatar={row.sponsor.avatar}
+				name={row.sponsor.name}
+				sub={row.youtubeHandle ? `@${row.youtubeHandle}` : row.sponsor.steamId}
+			/>
+			<span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:contents">
+				<span className="min-w-0 truncate">
+					{row.server || (
+						<span className="text-muted-foreground">No server set</span>
+					)}
+				</span>
+				<span
+					className={
+						row.rewardGems === null
+							? "text-muted-foreground tabular-nums"
+							: "tabular-nums"
+					}
+				>
+					{amountText(row.rewardGems)}
+				</span>
+				<span className="text-muted-foreground">{periodText(row.period)}</span>
+				<span>
+					<StatusPill tone={STATUS_TONE[row.status]}>
+						{SPONSORSHIP_STATUS_TEXT[row.status]}
+					</StatusPill>
+				</span>
+			</span>
+		</Link>
+	);
+}
+
+/** Creator sponsorships, newest first, with the issue's five filters. */
+export function SponsorshipList() {
+	const [filters, setFilters] = useSponsorshipFilters();
+	const [sponsor, setSponsor] = useSearchText(filters.sponsor, (next) =>
+		setFilters({ sponsor: next })
+	);
+	const { items, query } = useSponsorshipList(filters);
+	const filtered = Boolean(filters.sponsor) || activeFilters(filters) > 0;
+	return (
+		<div className="space-y-3">
+			<div className="flex items-center gap-2">
+				<SearchField
+					label="Search sponsors"
+					onChange={setSponsor}
+					placeholder="Sponsor name or SteamID"
+					value={sponsor}
+				/>
+				<PhoneFilters filters={filters} setFilters={setFilters} />
+			</div>
+			<div className="hidden sm:block">
+				<FilterControls filters={filters} setFilters={setFilters} />
+			</div>
+			<QueryState
+				empty={
+					<EmptyState
+						hint={
+							filtered
+								? "Clear a filter to see more."
+								: "Requests from the sponsorship form and the ones staff add show up here."
+						}
+						icon={HandCoinsIcon}
+						title={filtered ? "No sponsorship matches" : "No sponsorships yet"}
+					/>
+				}
+				error={query.error}
+				isEmpty={items.length === 0}
+				loading={query.isPending}
+				onRetry={query.refetch}
+				skeleton={<SkeletonList className="h-16" count={6} />}
+			>
+				<div
+					aria-hidden
+					className={`hidden px-3 text-muted-foreground text-xs ${COLUMNS}`}
+				>
+					<span>Sponsor</span>
+					<span>Server</span>
+					<span>Amount</span>
+					<span>Period</span>
+					<span>Status</span>
+				</div>
+				<ul className="grid gap-1">
+					{items.map((row) => (
+						<li key={row.id}>
+							<Row row={row} />
+						</li>
+					))}
+				</ul>
+			</QueryState>
+			<InfiniteEnd
+				count={items.length}
+				noun="sponsorships"
+				query={query}
+				skeletonClassName="h-16 rounded-xl"
+			/>
+		</div>
+	);
+}

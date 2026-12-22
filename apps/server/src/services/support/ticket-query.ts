@@ -20,6 +20,7 @@ import {
 	groupQueue,
 	membersOf,
 	queueGroups,
+	SECTION_CATEGORIES,
 } from "./categories";
 import { mapKeyExpression, mapSubjectFilter } from "./ticket-maps";
 
@@ -46,7 +47,9 @@ export function groupFilter(group: TicketGroupId): Filter {
 export function queueFilter(queue: TicketQueue): Filter {
 	if (queue === FALLBACK_QUEUE) {
 		const others = TICKET_GROUP_IDS.filter((g) => groupQueue(g) !== queue);
-		return { category: { $nin: patterns(membersOf(others)) } };
+		// Categories with their own staff section are in no queue (#1363).
+		const out = [...patterns(membersOf(others)), ...SECTION_CATEGORIES];
+		return { category: { $nin: out } };
 	}
 	return { category: { $in: patterns(membersOf(queueGroups(queue))) } };
 }

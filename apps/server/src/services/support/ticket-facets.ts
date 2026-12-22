@@ -17,6 +17,7 @@ import {
 	categoryGroup,
 	categoryQueue,
 	groupLabel,
+	inOwnSection,
 	queueGroups,
 } from "./categories";
 import { mapKeyExpression } from "./ticket-maps";
@@ -156,6 +157,9 @@ export async function openPerQueue(): Promise<TicketFacet[]> {
 	]);
 	const counts = new Map<TicketQueue, number>();
 	for (const r of rows) {
+		if (inOwnSection(r._id)) {
+			continue;
+		}
 		const queue = categoryQueue(r._id);
 		counts.set(queue, (counts.get(queue) ?? 0) + r.count);
 	}

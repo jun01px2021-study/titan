@@ -24,6 +24,7 @@ import {
 	supportNotFound,
 } from "../errors";
 import type { Actor } from "../tickets";
+import { readStatus } from "./sponsorship-list";
 
 type ClientSession = mongoose.ClientSession;
 
@@ -81,7 +82,7 @@ export async function getSponsorshipReview(
 		current,
 		id: String(r._id),
 		link: r.link ?? "",
-		status: r.status === "approved" ? "approved" : "pending",
+		status: readStatus(r.status),
 		steamId: r.steamId || null,
 		youtubeHandle: r.youtubeHandle ?? "",
 	};

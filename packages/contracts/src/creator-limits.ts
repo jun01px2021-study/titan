@@ -11,8 +11,11 @@ export type CreatorPlatform = (typeof CREATOR_PLATFORMS)[number];
 export const CREATOR_SOURCES = ["sponsorship", "admin"] as const;
 export type CreatorSource = (typeof CREATOR_SOURCES)[number];
 
-/** Sponsorship request review state (`SponsorshipRequest.status`). */
-export const SPONSORSHIP_STATUSES = ["pending", "approved"] as const;
+/**
+ * Sponsorship request review state (`SponsorshipRequest.status`). Rejected is
+ * set by staff in /admin/sponsorships (#1363); it gives and takes no tag.
+ */
+export const SPONSORSHIP_STATUSES = ["pending", "approved", "rejected"] as const;
 export type SponsorshipStatus = (typeof SPONSORSHIP_STATUSES)[number];
 
 export const CREATOR_HANDLE_MAX = 128;

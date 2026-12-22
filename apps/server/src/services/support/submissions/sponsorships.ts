@@ -76,6 +76,7 @@ export async function submitYoutubeSponsorship(
 		await SponsorshipRequestModel.create(
 			[
 				{
+					description: input.description,
 					link,
 					platform: "youtube",
 					steamId: actor.steamId ?? undefined,

@@ -5,5 +5,7 @@ export * from "./candidates";
 export * from "./card-designer-review";
 export * from "./report-review";
 export * from "./reports";
+export * from "./sponsorship-admin";
+export * from "./sponsorship-list";
 export * from "./sponsorship-review";
 export * from "./sponsorships";

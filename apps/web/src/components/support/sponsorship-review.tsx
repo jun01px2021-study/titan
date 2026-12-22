@@ -1,5 +1,6 @@
 "use client";
 
+import { SPONSORSHIP_STATUS_TEXT } from "@hype/contracts/admin-sponsorships";
 import type { SponsorshipReview } from "@hype/contracts/creator";
 import {
 	CREATOR_HANDLE_HINT,
@@ -149,14 +150,17 @@ function Status({ review }: { review: SponsorshipReview }) {
 /**
  * Staff panel on a "Sponsorship Request" ticket: the request, the player's
  * current creator tag and the explicit "Approve sponsorship" action. Closing
- * or reopening the ticket changes nothing here.
+ * or reopening the ticket changes nothing here. Also on its page in
+ * /admin/sponsorships, which refreshes itself through `onApproved`.
  */
 export function SponsorshipReviewPanel({
 	number,
 	owner,
+	onApproved,
 }: {
 	number: number;
 	owner: string;
+	onApproved?: () => void;
 }) {
 	const [open, setOpen] = useState(false);
 	const client = useQueryClient();
@@ -190,7 +194,7 @@ export function SponsorshipReviewPanel({
 				<div className="flex items-center gap-2">
 					<h2 className="font-medium text-sm">Sponsorship request</h2>
 					<Badge variant={approved ? "default" : "outline"}>
-						{approved ? "Approved" : "Pending"}
+						{SPONSORSHIP_STATUS_TEXT[review.status]}
 					</Badge>
 				</div>
 				{approved ? null : (
@@ -235,7 +239,10 @@ export function SponsorshipReviewPanel({
 			{open ? (
 				<ApproveDialog
 					number={number}
-					onApproved={(r) => client.setQueryData(reviewKey(number), r)}
+					onApproved={(r) => {
+						client.setQueryData(reviewKey(number), r);
+						onApproved?.();
+					}}
 					onOpenChange={setOpen}
 					open
 					owner={owner}

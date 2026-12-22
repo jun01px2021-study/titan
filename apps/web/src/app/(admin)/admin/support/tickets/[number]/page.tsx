@@ -1,11 +1,12 @@
 import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
 import { applicationCategory } from "@hype/contracts/staff-applications";
+import type { SponsorshipReview } from "@hype/contracts/creator";
 import type { TicketThread } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { CardDesignerReviewPanel } from "@/components/support/card-designer-review";
 import { ReportReviewPanel } from "@/components/support/report-review";
@@ -28,10 +29,23 @@ const isCardDesigner = ({ ticket }: TicketThread) =>
 		ticket.ref.id === CARD_DESIGNER_POSITION) ||
 	ticket.category === applicationCategory(CARD_DESIGNER_POSITION);
 
+/**
+ * A sponsorship's ticket opens its page in /admin/sponsorships (#1363);
+ * `?thread=1` (the link from that page) shows the conversation here.
+ */
+async function sponsorshipPage(n: number): Promise<string | null> {
+	const res = await load<SponsorshipReview>(
+		`/api/support/admin/tickets/${n}/sponsorship`
+	);
+	return res.ok ? `/admin/sponsorships/${res.data.id}` : null;
+}
+
 export default async function AdminTicketPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ number: string }>;
+	searchParams: Promise<{ thread?: string }>;
 }) {
 	const n = Number.parseInt((await params).number, 10);
 	if (!(n > 0)) {
@@ -40,6 +54,12 @@ export default async function AdminTicketPage({
 	const res = await load<TicketThread>(`/api/support/admin/tickets/${n}`);
 	if (!res.ok && res.status === 404) {
 		notFound();
+	}
+	if (res.ok && isSponsorship(res.data) && !(await searchParams).thread) {
+		const to = await sponsorshipPage(n);
+		if (to) {
+			redirect(to as Route);
+		}
 	}
 	return (
 		<PageContainer className="max-w-4xl">
