@@ -250,9 +250,24 @@ async function serverTime(steamId: string | null | undefined, now: Date) {
 const knownDate = (date: Date | null | undefined) =>
 	date instanceof Date && date.getTime() >= FIRST_STAFF_DATE ? date : null;
 
+/**
+ * The oldest known date, or null when Team XP was earned on a day before it:
+ * then the date is only when the role was written down, not the real start.
+ */
+export function teamStart(
+	known: readonly Date[],
+	firstXp: Date | null | undefined
+): string | null {
+	if (known.length === 0) {
+		return null;
+	}
+	const start = new Date(Math.min(...known.map((d) => d.getTime())));
+	return firstXp && firstXp < utcDayStart(start) ? null : start.toISOString();
+}
+
 /** On the team since: the staff grant or the first staff log, whichever is older. */
 async function staffSince(user: StaffUser): Promise<string | null> {
-	const [grant, firstLog] = await Promise.all([
+	const [grant, firstLog, firstXp] = await Promise.all([
 		RoleGrantModel.findOne(
 			user.steamId
 				? { $or: [{ userId: user._id }, { steamId: user.steamId }] }
@@ -262,11 +277,18 @@ async function staffSince(user: StaffUser): Promise<string | null> {
 		ServerLogModel.findOne({ actorId: user._id }, { createdAt: 1 })
 			.sort({ createdAt: 1 })
 			.lean<{ createdAt?: Date }>(),
+		AdminXpEventModel.findOne(
+			{ kind: "grant", userId: user._id },
+			{ createdAt: 1 }
+		)
+			.sort({ createdAt: 1 })
+			.lean<{ createdAt?: Date }>(),
 	]);
-	const dates = [knownDate(grant?.createdAt), knownDate(firstLog?.createdAt)]
-		.filter((d): d is Date => d !== null)
-		.map((d) => d.getTime());
-	return dates.length > 0 ? new Date(Math.min(...dates)).toISOString() : null;
+	const known = [knownDate(grant?.createdAt), knownDate(firstLog?.createdAt)];
+	return teamStart(
+		known.filter((d): d is Date => d !== null),
+		firstXp?.createdAt
+	);
 }
 
 async function lastActionAt(userId: ObjectId): Promise<string | null> {
