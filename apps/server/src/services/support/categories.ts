@@ -39,6 +39,7 @@ export const TICKET_GROUPS: Record<TicketGroupId, GroupDef> = {
  */
 export const SECTION_CATEGORIES: readonly string[] = [
 	"Sponsorship Request", // /admin/sponsorships
+	...STAFF_POSITIONS.map(applicationCategory), // /admin/applications
 ];
 
 /** True for a category that lives in its own staff section. */
@@ -108,7 +109,8 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ form: "gems", group: "payments", name: "Recover a Failed Delivery" },
 	{ form: "gems", group: "payments", name: "Missing Items" },
 	{ form: "titanium", group: "payments", name: "Request for Titanium Item" },
-	{ form: "staff", group: "applications", name: "Applying for Staff Position" },
+	// No StaffApplication record, so it stays in Support (#1363).
+	{ form: "staff", group: "general", name: "Applying for Staff Position" },
 	{ form: "other", group: "general", name: "General" },
 	{ form: "other", group: "payments", name: "Titan Plus" },
 	{ form: "other", group: "payments", name: "Progression" },

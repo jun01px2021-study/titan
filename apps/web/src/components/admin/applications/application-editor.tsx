@@ -1,0 +1,304 @@
+"use client";
+
+// Add a staff application on an applicant's behalf, or edit one
+// (/admin/applications, #1363). A dialog on a computer, a drawer from the
+// bottom on a phone (the Dialog default).
+import {
+	APPLICATION_TEXT_MAX,
+	type ApplicationDetail,
+	type ApplicationStatus,
+} from "@hype/contracts/admin-applications";
+import {
+	isCandidatePosition,
+	PITCH_MAX,
+	type StaffPosition,
+} from "@hype/contracts/staff-applications";
+import { Button } from "@hype/ui/components/button";
+import { Checkbox } from "@hype/ui/components/checkbox";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@hype/ui/components/dialog";
+import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
+import { Input } from "@hype/ui/components/input";
+import { Textarea } from "@hype/ui/components/textarea";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
+
+import { FilterChips } from "@/components/admin/kit/controls";
+import { toast } from "@/lib/toast";
+
+import { ROLE_OPTIONS, STATUS_OPTIONS } from "./application-text";
+import { useCreateApplication, useUpdateApplication } from "./use-applications";
+
+const POSITION_OPTIONS = ROLE_OPTIONS.filter(
+	(o): o is { label: string; value: StaffPosition } => o.value !== "all"
+);
+const STATUS_CHOICES = STATUS_OPTIONS.filter(
+	(o): o is { label: string; value: ApplicationStatus } => o.value !== "all"
+);
+
+function EditorDialog({
+	open,
+	onOpenChange,
+	title,
+	description,
+	busy,
+	submitLabel,
+	onSubmit,
+	children,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	title: string;
+	description: string;
+	busy: boolean;
+	submitLabel: string;
+	onSubmit: () => void;
+	children: ReactNode;
+}) {
+	const submit = (e: FormEvent) => {
+		e.preventDefault();
+		onSubmit();
+	};
+	return (
+		<Dialog onOpenChange={onOpenChange} open={open}>
+			<DialogContent className="sm:max-w-lg">
+				<form className="grid min-w-0 gap-4" onSubmit={submit}>
+					<DialogHeader>
+						<DialogTitle>{title}</DialogTitle>
+						<DialogDescription>{description}</DialogDescription>
+					</DialogHeader>
+					{children}
+					<DialogFooter>
+						<Button
+							onClick={() => onOpenChange(false)}
+							type="button"
+							variant="outline"
+						>
+							Cancel
+						</Button>
+						<Button disabled={busy} type="submit">
+							{submitLabel}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function Choice<T extends string>({
+	label,
+	value,
+	options,
+	onChange,
+	hint,
+}: {
+	label: string;
+	value: T;
+	options: readonly { label: string; value: T }[];
+	onChange: (value: T) => void;
+	hint?: string;
+}) {
+	return (
+		<Field className="min-w-0">
+			<p className="font-medium text-sm">{label}</p>
+			<FilterChips
+				label={label}
+				onChange={onChange}
+				options={options}
+				value={value}
+			/>
+			{hint ? <FieldDescription>{hint}</FieldDescription> : null}
+		</Field>
+	);
+}
+
+interface NewDraft {
+	message: string;
+	position: StaffPosition;
+	status: ApplicationStatus;
+	steamId: string;
+}
+
+const EMPTY: NewDraft = {
+	message: "",
+	position: "moderator",
+	status: "new",
+	steamId: "",
+};
+
+/** "Add application": staff record one for an applicant, then open it. */
+export function AddApplicationButton() {
+	const id = useId();
+	const router = useRouter();
+	const [open, setOpen] = useState(false);
+	const [draft, setDraft] = useState(EMPTY);
+	const set = (patch: Partial<NewDraft>) =>
+		setDraft((d) => ({ ...d, ...patch }));
+	const create = useCreateApplication((created) => {
+		setOpen(false);
+		setDraft(EMPTY);
+		toast.success("Application added. The applicant has a ticket for it.");
+		router.push(`/admin/applications/${created.id}` as Route);
+	});
+	return (
+		<>
+			<Button onClick={() => setOpen(true)}>Add application</Button>
+			<EditorDialog
+				busy={create.isPending}
+				description="For a player who applied outside the website. Logged in the staff log."
+				onOpenChange={setOpen}
+				onSubmit={() => create.mutate(draft)}
+				open={open}
+				submitLabel={create.isPending ? "Adding…" : "Add application"}
+				title="Add an application"
+			>
+				<Field>
+					<FieldLabel htmlFor={`${id}-steam`}>Applicant's SteamID</FieldLabel>
+					<Input
+						autoComplete="off"
+						id={`${id}-steam`}
+						maxLength={64}
+						onChange={(e) => set({ steamId: e.target.value })}
+						placeholder="76561198… or [U:1:…]"
+						required
+						value={draft.steamId}
+					/>
+					<FieldDescription>
+						They must have signed in on the website once. It opens a ticket
+						for them, as if they had applied.
+					</FieldDescription>
+				</Field>
+				<Choice
+					label="Role"
+					onChange={(position) => set({ position })}
+					options={POSITION_OPTIONS}
+					value={draft.position}
+				/>
+				<Choice
+					label="Status"
+					onChange={(status) => set({ status })}
+					options={STATUS_CHOICES}
+					value={draft.status}
+				/>
+				<Field>
+					<FieldLabel htmlFor={`${id}-message`}>Application</FieldLabel>
+					<Textarea
+						id={`${id}-message`}
+						maxLength={APPLICATION_TEXT_MAX}
+						onChange={(e) => set({ message: e.target.value })}
+						placeholder="What they applied with"
+						required
+						rows={5}
+						value={draft.message}
+					/>
+				</Field>
+			</EditorDialog>
+		</>
+	);
+}
+
+interface EditDraft {
+	listed: boolean;
+	pitch: string;
+	position: StaffPosition;
+	status: ApplicationStatus;
+}
+
+const draftOf = (a: ApplicationDetail): EditDraft => ({
+	listed: a.listed,
+	pitch: a.pitch,
+	position: a.position,
+	status: a.status,
+});
+
+/** "Edit": status, role, and the public pitch and listing of a candidacy. */
+export function EditApplicationButton({
+	application,
+}: {
+	application: ApplicationDetail;
+}) {
+	const id = useId();
+	const [open, setOpen] = useState(false);
+	const [draft, setDraft] = useState(() => draftOf(application));
+	const set = (patch: Partial<EditDraft>) =>
+		setDraft((d) => ({ ...d, ...patch }));
+	const update = useUpdateApplication(application.id, () => {
+		setOpen(false);
+		toast.success("Application saved.");
+	});
+	const candidacy = isCandidatePosition(draft.position);
+	return (
+		<>
+			<Button
+				onClick={() => {
+					setDraft(draftOf(application));
+					setOpen(true);
+				}}
+				variant="secondary"
+			>
+				Edit
+			</Button>
+			<EditorDialog
+				busy={update.isPending}
+				description="Changes are logged in the staff log. Accepting records the decision; give the staff role on the player's page."
+				onOpenChange={setOpen}
+				onSubmit={() =>
+					update.mutate({
+						position: draft.position,
+						status: draft.status,
+						...(candidacy ? { listed: draft.listed, pitch: draft.pitch } : {}),
+					})
+				}
+				open={open}
+				submitLabel={update.isPending ? "Saving…" : "Save"}
+				title="Edit application"
+			>
+				<Choice
+					label="Status"
+					onChange={(status) => set({ status })}
+					options={STATUS_CHOICES}
+					value={draft.status}
+				/>
+				<Choice
+					hint="Moves its ticket too."
+					label="Role"
+					onChange={(position) => set({ position })}
+					options={POSITION_OPTIONS}
+					value={draft.position}
+				/>
+				{candidacy ? (
+					<>
+						<Field>
+							<FieldLabel htmlFor={`${id}-pitch`}>Public pitch</FieldLabel>
+							<Textarea
+								id={`${id}-pitch`}
+								maxLength={PITCH_MAX}
+								onChange={(e) => set({ pitch: e.target.value })}
+								rows={3}
+								value={draft.pitch}
+							/>
+						</Field>
+						<Field orientation="horizontal">
+							<Checkbox
+								checked={draft.listed}
+								id={`${id}-listed`}
+								onCheckedChange={(checked) => set({ listed: checked === true })}
+							/>
+							<FieldLabel htmlFor={`${id}-listed`}>
+								Listed for player support (/apply/candidates)
+							</FieldLabel>
+						</Field>
+					</>
+				) : null}
+			</EditorDialog>
+		</>
+	);
+}

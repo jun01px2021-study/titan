@@ -25,6 +25,11 @@ const staffApplicationSchema = new Schema(
 		 */
 		acceptedAt: { required: false, type: Date },
 		acceptedBy: { ref: "User", required: false, type: ObjectId },
+		/**
+		 * (new, #1363) Staff member who added it on the applicant's behalf in
+		 * /admin/applications; unset = the applicant sent it.
+		 */
+		addedBy: { ref: "User", required: false, type: ObjectId },
 		/** On the public candidate board (the applicant opts in on the form). */
 		listed: { default: false, type: Boolean },
 		/** Public campaign statement shown to players. Never the private answers. */
@@ -35,6 +40,15 @@ const staffApplicationSchema = new Schema(
 			enum: ["moderator", "admin", "hero", "card-designer"],
 			type: String,
 		}, // derived from type
+		/**
+		 * (new, #1363) Staff's decision in /admin/applications: APPLICATION_STATUSES
+		 * of @hype/contracts/admin-applications. Unset = read from the ticket.
+		 */
+		status: {
+			enum: ["new", "reviewing", "accepted", "rejected"],
+			required: false,
+			type: String,
+		},
 		/** Players can add support until this time (new rows only). */
 		supportClosesAt: { type: Date },
 		/** Counted supporters (denormalized; recounted on every vote change). */
@@ -44,6 +58,9 @@ const staffApplicationSchema = new Schema(
 );
 staffApplicationSchema.plugin(legacyPlugin);
 staffApplicationSchema.index({ userId: 1, _id: -1 });
+// /admin/applications: newest first, and an old ticket link's application.
+staffApplicationSchema.index({ createdAt: -1, _id: -1 });
+staffApplicationSchema.index({ ticketId: 1 });
 staffApplicationSchema.index(
 	{ listed: 1, position: 1, supportClosesAt: -1 },
 	{ partialFilterExpression: { listed: true } }

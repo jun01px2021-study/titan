@@ -1,6 +1,9 @@
 import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
 import type { SponsorshipReview } from "@hype/contracts/creator";
-import { applicationCategory } from "@hype/contracts/staff-applications";
+import {
+	applicationCategory,
+	STAFF_POSITIONS,
+} from "@hype/contracts/staff-applications";
 import type { TicketThread } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
@@ -29,6 +32,10 @@ const isCardDesigner = ({ ticket }: TicketThread) =>
 		ticket.ref.id === CARD_DESIGNER_POSITION) ||
 	ticket.category === applicationCategory(CARD_DESIGNER_POSITION);
 
+const isApplication = ({ ticket }: TicketThread) =>
+	ticket.ref?.type === "application" ||
+	STAFF_POSITIONS.some((p) => applicationCategory(p) === ticket.category);
+
 /**
  * A sponsorship's ticket opens its page in /admin/sponsorships (#1363);
  * `?thread=1` (the link from that page) shows the conversation here.
@@ -38,6 +45,14 @@ async function sponsorshipPage(n: number): Promise<string | null> {
 		`/api/support/admin/tickets/${n}/sponsorship`
 	);
 	return res.ok ? `/admin/sponsorships/${res.data.id}` : null;
+}
+
+/** Same for a staff application's ticket: /admin/applications (#1363). */
+async function applicationPage(n: number): Promise<string | null> {
+	const res = await load<{ id: string }>(
+		`/api/admin/applications/by-ticket/${n}`
+	);
+	return res.ok ? `/admin/applications/${res.data.id}` : null;
 }
 
 export default async function AdminTicketPage({
@@ -61,6 +76,12 @@ export default async function AdminTicketPage({
 	}
 	if (res.ok && isSponsorship(res.data) && !(await searchParams).thread) {
 		const to = await sponsorshipPage(n);
+		if (to) {
+			redirect(to as Route);
+		}
+	}
+	if (res.ok && isApplication(res.data) && !(await searchParams).thread) {
+		const to = await applicationPage(n);
 		if (to) {
 			redirect(to as Route);
 		}

@@ -114,6 +114,10 @@ export default async function AdminTicketsPage({
 	if (q && SPONSORSHIP_SEARCHES.has(q.toLowerCase())) {
 		redirect("/admin/sponsorships");
 	}
+	// Staff applications have their own section too (#1363).
+	if (sp.group === "applications") {
+		redirect("/admin/applications");
+	}
 	const sort = pickOption(sp.sort, SORT_OPTIONS, DEFAULT_SORT);
 	const group: TicketGroupId | undefined = TICKET_GROUP_IDS.find(
 		(g) => g === sp.group
@@ -144,10 +148,12 @@ export default async function AdminTicketsPage({
 		status,
 	});
 	const groupOptions = res.ok
-		? res.data.facets.groups.map((f) => ({
-				label: `${f.label} (${f.count.toLocaleString("en-US")})`,
-				value: f.key as TicketGroupId,
-			}))
+		? res.data.facets.groups
+				.filter((f) => f.key !== "applications")
+				.map((f) => ({
+					label: `${f.label} (${f.count.toLocaleString("en-US")})`,
+					value: f.key as TicketGroupId,
+				}))
 		: [];
 	return (
 		<PageContainer>

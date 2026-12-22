@@ -46,6 +46,7 @@ import {
 	UsersIcon,
 } from "lucide-react";
 
+import { APPLICATIONS_NAV_ITEM } from "@/components/admin/applications/applications-nav";
 import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
@@ -434,6 +435,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 			},
 			BUG_REPORTS_NAV_ITEM,
 			SPONSORSHIPS_NAV_ITEM,
+			APPLICATIONS_NAV_ITEM,
 			{
 				description: "Review player help articles and topics",
 				href: "/admin/support/help",

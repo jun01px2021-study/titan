@@ -22,6 +22,7 @@
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
 //   /sponsorships/*                       mod     creator sponsorships (#1363), see ./admin/sponsorships.ts
+//   /applications/*                       mod     staff applications (#1363), see ./admin/applications.ts
 //   /staff-profile/:userId/*              mod     a staff member's Staff profile view (#1333), see ./admin/staff-profile.ts
 //   /partner-servers/*                    admin   partner servers and their keys (#1146), see ./admin/partner-servers.ts
 //   POST   /users/:id/revoke-sessions    admin
@@ -51,6 +52,7 @@ import { type AppEnv, currentUser, requireRole } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { activityRoutes } from "./admin/activity";
 import { adminXpRoutes } from "./admin/admin-xp";
+import { applicationAdminRoutes } from "./admin/applications";
 import { banReviewRoutes } from "./admin/ban-reviews";
 import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
@@ -122,6 +124,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", ipBanRoutes)
 	.route("/", creatorRoutes)
 	.route("/", sponsorshipAdminRoutes)
+	.route("/", applicationAdminRoutes)
 	.route("/", staffRoutes)
 	.route("/", staffProfileRoutes)
 	.route("/", feedsRoutes)
