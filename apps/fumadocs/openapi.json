@@ -104485,6 +104485,113 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/servers/admin/maps/feedback": {
+			"get": {
+				"operationId": "get_api_servers_admin_maps_feedback",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":"string"},
+													"id": {"type":"string"},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatarUrl": {"type":["string","null"]},
+															"name": {"type":"string"},
+															"steamId": {"type":"string"}
+														},
+														"required": ["avatarUrl","name","steamId"],
+														"additionalProperties": false
+													},
+													"server": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["at","id","player","server","text"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_CURSOR`",
+						"x-error-codes": ["INVALID_CURSOR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "What players wrote about a map with !feedback, newest first",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {"type":"string","maxLength":512}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":20,"type":"integer","minimum":1,"maximum":100}
+					},
+					{
+						"in": "query",
+						"name": "map",
+						"required": true,
+						"schema": {"type":"string","pattern":"^\\w[\\w.-]{0,127}$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/servers/admin/maps/next-update": {
 			"put": {
 				"operationId": "put_api_servers_admin_maps_next_update",

@@ -58,6 +58,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `legend.killed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `legend.loot` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `legend.wave.lost` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
+| `maps.feedback` | [maps](./api/maps.md) | `social` | yes |
 | `maps.kills` | [maps](./api/maps.md) | `progress` | no |
 | `maps.loaded` | [maps](./api/maps.md) | `progress` | no |
 | `maps.objective` | [maps](./api/maps.md) | `progress` | no |

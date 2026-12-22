@@ -1429,6 +1429,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Maps",
+		"command": "!feedback <text>",
+		"description": "Tell staff what you think of the current map: !feedback <text>"
+	},
+	{
+		"alias": "",
 		"category": "Staff",
 		"command": "sm_legendweapon <legend number 1-7> <player>",
 		"description": "sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward). Staff only (admin flag n)."
