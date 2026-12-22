@@ -11,6 +11,7 @@ import {
 	clipIndexUrl,
 	clipsUrl,
 	iconUrl,
+	isFullUrl,
 	itemModelUrl,
 	skinIndexUrl,
 	skinTextureUrl,
@@ -41,20 +42,25 @@ export function indexFiles(base: string): string[] {
 	];
 }
 
-/** Item models (the item, a second model, every style's model) and icons. */
+/** Item models (the item, a second model, every style's model) and icons.
+ * An item with no 3D model yet (`nm`) names no model file, and a picture with
+ * its own address is not in the asset folder. */
 export function catalogFiles(base: string, catalog: ClassCatalog): string[] {
 	const out = new Set<string>();
 	for (const entry of Object.values(catalog.items)) {
-		for (const model of [
-			entry.m,
-			entry.x,
-			...Object.values(entry.st ?? {}).map((style) => style.m),
-		]) {
+		const models = entry.nm
+			? []
+			: [
+					entry.m,
+					entry.x,
+					...Object.values(entry.st ?? {}).map((style) => style.m),
+				];
+		for (const model of models) {
 			if (model) {
 				out.add(itemModelUrl(base, model));
 			}
 		}
-		if (entry.i) {
+		if (entry.i && !isFullUrl(entry.i)) {
 			out.add(iconUrl(base, entry.i));
 		}
 	}

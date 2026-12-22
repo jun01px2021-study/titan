@@ -4,7 +4,7 @@
 
 import type { ItemPick } from "@hype/tf-equipped";
 
-import { catalogUrl, fetchJsonOnce } from "./assets";
+import { catalogFile, fetchDataFile } from "./assets";
 import { HELD_ORDER } from "./classes";
 import type { StageItem } from "./dress";
 
@@ -22,6 +22,8 @@ export interface CatalogEntry {
 	m?: string;
 	/** Name, as TF2 shows it. */
 	n: string;
+	/** The item is newer than the converted models: there is no 3D model yet. */
+	nm?: 1;
 	/** primary, secondary, melee, pda, pda2, building, or cosmetic. */
 	s: string;
 	/** Styles that change the model or hide more. */
@@ -42,7 +44,7 @@ export interface ClassCatalog {
 }
 
 export function fetchCatalog(base: string, cls: string): Promise<ClassCatalog> {
-	return fetchJsonOnce<ClassCatalog>(catalogUrl(base, cls));
+	return fetchDataFile<ClassCatalog>(base, catalogFile(cls));
 }
 
 /** The catalog entry of a definition index. */

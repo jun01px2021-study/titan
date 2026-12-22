@@ -18,13 +18,16 @@ export {
 	skinFiles,
 } from "./asset-list";
 export {
+	AssetError,
 	assetBase,
 	catalogUrl,
 	classModelUrl,
 	clipIndexUrl,
 	clipsUrl,
 	DEFAULT_ASSET_BASE,
+	fetchDataFile,
 	iconUrl,
+	isFullUrl,
 	itemModelUrl,
 	skinIndexUrl,
 	skinTextureUrl,
