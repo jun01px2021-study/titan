@@ -76,8 +76,8 @@ void Novus_OnWaveStart()
 	int wave = Mvm_CurrentWave();
 	g_bWaveActive = true;
 	// A new game: first wave seen on this map, another mission, or one restarted at wave 1.
-	bool fresh = Times_OnWaveStart(wave);
-	if (fresh || g_sSessionKey[0] == '\0')
+	bool newGame = Times_OnWaveStart(wave);
+	if (newGame || g_sSessionKey[0] == '\0')
 	{
 		Novus_NewSessionKey();
 	}
