@@ -19,7 +19,7 @@ import { blockedIdsOf, blockersAmong } from "../social/block-checks";
 import { withFolds } from "../support/reported-comments";
 import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
-import { type CommentDoc, hydrate } from "./comment-dto";
+import { type CommentDoc, type CommentThread, hydrate } from "./comment-dto";
 import { findComment } from "./comment-likes";
 import { commentNotFound, ForumError } from "./errors";
 import { extractReplyToken } from "./format";
@@ -93,12 +93,7 @@ export async function listComments(
 			blockedIdsOf(viewer?.id),
 		]);
 		const shown = shownFilter(blocked);
-		const items = await withReplies(
-			root.filter(shown),
-			shown,
-			viewer,
-			thread.authorId
-		);
+		const items = await withReplies(root.filter(shown), shown, viewer, thread);
 		return { items, nextCursor: null, total };
 	}
 	const [docs, total, blocked] = await Promise.all([
@@ -125,7 +120,7 @@ export async function listComments(
 	// stays on the rows read, so a run of them is still paged past.
 	const shown = shownFilter(blocked);
 	const top = pageRows.items.filter(shown);
-	const items = await withReplies(top, shown, viewer, thread.authorId);
+	const items = await withReplies(top, shown, viewer, thread);
 	return { items, nextCursor, total };
 }
 
@@ -162,7 +157,7 @@ async function withReplies(
 	top: CommentDoc[],
 	shown: (d: CommentDoc) => boolean,
 	viewer: Viewer | null,
-	threadAuthorId: ObjectId
+	thread: CommentThread
 ) {
 	const replies = top.length
 		? await ForumCommentModel.find({
@@ -176,7 +171,7 @@ async function withReplies(
 		: [];
 	const dtos = await withFolds(
 		"forum_comment",
-		await hydrate([...top, ...replies], viewer, threadAuthorId),
+		await hydrate([...top, ...replies], viewer, thread),
 		viewer?.id ?? null
 	);
 	const items = dtos.slice(0, top.length);
@@ -351,7 +346,7 @@ export async function createComment(
 		threadId: thread._id,
 		threadTitle: thread.title,
 	});
-	const [dto] = await hydrate([comment], viewer, thread.authorId);
+	const [dto] = await hydrate([comment], viewer, thread);
 	if (!dto) {
 		throw commentNotFound();
 	}

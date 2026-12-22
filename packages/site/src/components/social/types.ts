@@ -143,8 +143,12 @@ export interface FeedComment {
 	/** Written by the author of the post it is under. */
 	byPostAuthor: boolean;
 	canDelete: boolean;
+	/** The viewer wrote it and may change its text (#908). */
+	canEdit?: boolean;
 	canReport: boolean;
 	createdAt: string;
+	/** When it was last edited; the label opens the history (#908). */
+	editedAt?: string | null;
 	/** Folded for this viewer after reports (#201); absent: it shows. */
 	fold?: CommentFold;
 	html: string;

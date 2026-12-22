@@ -28,8 +28,12 @@ export interface FeedComment {
 	/** Written by the author of the post it is under. */
 	byPostAuthor: boolean;
 	canDelete: boolean;
+	/** The viewer wrote it and may change its text (#908). */
+	canEdit: boolean;
 	canReport: boolean;
 	createdAt: string;
+	/** Edited since it was posted: when, with a history to open (#908). */
+	editedAt: string | null;
 	html: string;
 	id: string;
 	likeCount: number;
@@ -46,6 +50,7 @@ export interface CommentLean {
 	_id: ObjectIdT;
 	authorId: ObjectIdT;
 	createdAt: Date;
+	editedAt?: Date | null;
 	/** Imported from the legacy site (its text may still be raw). */
 	legacyId?: unknown;
 	legacyTextFixedAt?: Date | null;
@@ -128,8 +133,10 @@ export async function serializeComments(
 			...marks(c),
 			author: authors.get(authorId) ?? unknownAuthor(authorId),
 			canDelete: isOwner || moderator,
+			canEdit: isOwner,
 			canReport: Boolean(viewer) && !isOwner,
 			createdAt: createdIsoOf(c),
+			editedAt: c.editedAt ? c.editedAt.toISOString() : null,
 			html: renderContentHtml(c, text),
 			id: String(c._id),
 			likeCount: c.likeCount ?? 0,
@@ -165,6 +172,7 @@ export async function serializeHeld(
 		...c,
 		awaitingApproval: true,
 		canDelete: true,
+		canEdit: false,
 		canReport: false,
 		liked: false,
 		likedByPostAuthor: false,

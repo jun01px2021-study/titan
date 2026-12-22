@@ -1,5 +1,5 @@
-// Activity feed posts: reading, writing and editing them. Likes and follows
-// are in ./post-reactions, comments in ./comments.
+// Activity feed posts: reading and writing them. Edits are in ./post-edit,
+// likes and follows in ./post-reactions, comments in ./comments.
 
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { cardLinkOf } from "@hype/contracts/link-cards";
@@ -370,53 +370,6 @@ export async function createPost(
 		text: content,
 	});
 	return result;
-}
-
-/** posts.php submit_edits: owner edits a user post. */
-export async function editPost(
-	viewer: Viewer,
-	postId: string,
-	rawContent: string
-): Promise<void> {
-	const content = cleanText(rawContent, POST_MAX_LENGTH).replaceAll("\r", "");
-	if (!content) {
-		throw emptyContent();
-	}
-	if (!validId(postId)) {
-		throw socialNotFound("Post not found");
-	}
-	// An author who left the guild can no longer write in its posts.
-	const before = await getVisiblePost(postId, viewer, "write");
-	const res = await PostModel.updateOne(
-		{
-			_id: postId,
-			authorId: new ObjectId(viewer.id),
-			deleted: DELETED.visible,
-			kind: "user",
-		},
-		{
-			$set: {
-				editedAt: new Date(),
-				// the edited text is clean even when the post came from the legacy site
-				legacyTextFixedAt: new Date(),
-				message: content,
-				updatedAt: new Date(),
-			},
-		}
-	);
-	if (res.matchedCount === 0) {
-		throw socialNotFound("Post not found");
-	}
-	// Players the edit adds hear about it; the ones told before do not again.
-	await notifyMentions({
-		audience: await guildPostAudience(before),
-		authorId: viewer.id,
-		authorName: viewer.name,
-		context: "post",
-		postId,
-		previous: before.message ?? "",
-		text: content,
-	});
 }
 
 /**

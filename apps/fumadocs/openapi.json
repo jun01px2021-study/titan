@@ -43721,6 +43721,99 @@
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			},
+			"patch": {
+				"operationId": "patch_api_forum_comments_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"comment": {
+											"type": "object",
+											"properties": {"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"}},
+											"required": ["createdAt","html","id"],
+											"additionalProperties": {}
+										}
+									},
+									"required": ["comment"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["forum"],
+				"summary": "Edit a forum comment (its author, or an admin)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"content":{"type":"string","maxLength":20000}},
+								"required": ["content"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/forum/comments/{id}/like": {
@@ -95580,6 +95673,75 @@
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			},
+			"patch": {
+				"operationId": "patch_api_social_comments_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"comment": {
+											"type": "object",
+											"properties": {"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"}},
+											"required": ["createdAt","html","id"],
+											"additionalProperties": {}
+										}
+									},
+									"required": ["comment"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Edit your own comment or reply on a post",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"content":{"type":"string","minLength":1,"maxLength":2000}},
+								"required": ["content"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/social/comments/{id}/like": {
@@ -96077,6 +96239,103 @@
 				"summary": "How many players follow a player, and how many they follow",
 				"parameters": [
 					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				]
+			}
+		},
+		"/api/social/history/{type}/{id}": {
+			"get": {
+				"operationId": "get_api_social_history_type_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"deleted": {"type":"boolean"},
+										"versions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":"string"},
+													"current": {"type":"boolean"},
+													"editor": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"}},
+																"required": ["avatar","id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"message": {"type":"string"},
+													"moderator": {"type":"boolean"},
+													"quick": {"type":"boolean"},
+													"title": {"type":["string","null"]}
+												},
+												"required": ["at","current","editor","message","moderator","quick","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["deleted","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Edit history of a post, comment, forum thread or reply, oldest first",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"in": "path",
+						"name": "type",
+						"required": true,
+						"schema": {"type":"string","enum":["post","comment","thread","reply"]}
+					}
 				]
 			}
 		},

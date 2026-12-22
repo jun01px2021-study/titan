@@ -50,6 +50,7 @@ import {
 	listFeedAfter,
 } from "../../services/social/feed";
 import { approveReply, dropReply } from "../../services/social/pending-replies";
+import { editPost } from "../../services/social/post-edit";
 import { listPostLikers } from "../../services/social/post-likers";
 import {
 	setPostLike,
@@ -59,7 +60,6 @@ import { isDisplayablePost } from "../../services/social/post-visibility";
 import {
 	createPost,
 	deletePost,
-	editPost,
 	getVisiblePost,
 	POST_FIELDS,
 	serializePosts,

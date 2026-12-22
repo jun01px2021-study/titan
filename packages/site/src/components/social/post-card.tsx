@@ -23,6 +23,7 @@ import {
 } from "./announcement-kinds";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { DoubleTapLike } from "./double-tap-like";
+import { EditedLabel } from "./edit-history";
 import type { LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
 import { BotAvatarLink, BotLine } from "./news/bot-mark";
@@ -125,7 +126,11 @@ function PostWhen({ post }: { post: FeedPost }) {
 			<Link className="hover:underline" href={postHref(post.id)}>
 				<TimeAgo date={post.createdAt} />
 			</Link>
-			{post.editedAt ? <span>· edited</span> : null}
+			{post.editedAt && post.deleted === 0 ? (
+				<span>
+					· <EditedLabel date={post.editedAt} id={post.id} type="post" />
+				</span>
+			) : null}
 		</>
 	);
 }

@@ -19,6 +19,7 @@ import { AuthorLiked, PostAuthorBadge } from "./author-marks";
 import { useCommentGestures } from "./comment-gestures";
 import { FoldedRow, PendingRow } from "./comment-rows";
 import { isPendingComment } from "./comment-threads";
+import { EditedLabel } from "./edit-history";
 import { HeldComment } from "./held-comment";
 import { LikeButton } from "./like-button";
 import { TimeAgo } from "./time-ago";
@@ -208,6 +209,8 @@ export interface CommentItemProps {
 	/** A held reply came in: the real comment to show in its place (#788). */
 	onApproved?: (comment: FeedComment) => void;
 	onDeleted: () => void;
+	/** Its author changed the text (#908): the comment as it is now. */
+	onEdited?: (comment: FeedComment) => void;
 	onReply: (comment: FeedComment) => void;
 	/** Who wrote the post (null: a news or system post). */
 	postAuthor: AuthorSummary | null;
@@ -236,6 +239,7 @@ function PostedComment({
 	canReply,
 	onReply,
 	onDeleted,
+	onEdited,
 	threaded = false,
 }: CommentItemProps) {
 	const [menu, setMenu] = useState(false);
@@ -348,6 +352,18 @@ function PostedComment({
 									date={comment.createdAt}
 								/>
 							</span>
+							{comment.editedAt ? (
+								<span className="flex shrink-0 items-center gap-1.5 max-sm:order-2">
+									<span aria-hidden="true" className="max-sm:hidden">
+										·
+									</span>
+									<EditedLabel
+										date={comment.editedAt}
+										id={comment.id}
+										type="comment"
+									/>
+								</span>
+							) : null}
 							<span
 								aria-hidden="true"
 								className="hidden max-sm:order-1 max-sm:block max-sm:basis-full"
@@ -356,6 +372,7 @@ function PostedComment({
 						<CommentMenuSlot
 							comment={comment}
 							onDeleted={onDeleted}
+							onEdited={onEdited}
 							onHide={fold.canHide ? fold.hide : undefined}
 							onOpenChange={setMenu}
 							onReported={fold.reported}

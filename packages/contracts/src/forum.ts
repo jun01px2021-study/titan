@@ -181,7 +181,11 @@ export interface ForumComment {
 	/** Written by the thread's author: an Author badge by the name (#529). */
 	byThreadAuthor?: boolean;
 	canDelete: boolean;
+	/** Its author or an admin: may change its text (#908). */
+	canEdit?: boolean;
 	createdAt: string;
+	/** Edited since it was posted: when (#908). */
+	editedAt?: string | null;
 	/** Folded for this viewer after reports (#201); absent: it shows. */
 	fold?: CommentFold;
 	html: string;
@@ -196,6 +200,8 @@ export interface ForumComment {
 	/** The thread's author liked it (never on their own comments). */
 	likedByThreadAuthor?: boolean;
 	likes: number;
+	/** Raw text for the edit form; only sent with `canEdit`. */
+	message?: string;
 	/** The top-level comment it sits under (null: it is one). */
 	parentId: string | null;
 	/**

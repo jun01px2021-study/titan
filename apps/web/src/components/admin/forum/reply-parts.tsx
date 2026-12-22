@@ -9,6 +9,7 @@ import type { MouseEvent } from "react";
 import { RowCheckbox } from "@/components/admin/bulk/bulk-bar";
 import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { Num } from "@/components/core/num";
+import { EditHistoryButton } from "@/components/social/edit-history";
 import { formatUtcDateTime } from "@/lib/utc";
 
 import {
@@ -228,7 +229,10 @@ function ReplySheetBody({ row }: { row: StaffReplyRow }) {
 					</span>
 				</Fact>
 			</dl>
-			<SiteLink href={row.href} />
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+				<SiteLink href={row.href} />
+				<EditHistoryButton id={row.id} type="reply" />
+			</div>
 		</>
 	);
 }

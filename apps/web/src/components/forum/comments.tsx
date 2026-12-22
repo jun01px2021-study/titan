@@ -1,15 +1,13 @@
 "use client";
 
-import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import { Button } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { FlagIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
+import { ReplyIcon, XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import {
 	ComposerReply,
@@ -17,22 +15,12 @@ import {
 } from "@/components/composer/composer-context";
 import { requestComposerReply } from "@/components/composer/composer-events";
 import { replyPrompt } from "@/components/composer/composer-state";
-import { ConfirmDialog } from "@/components/core/confirm-button";
-import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Num } from "@/components/core/num";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { MoreSkeleton } from "@/components/site/load-more";
-import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
-import { LikeHeart } from "@/components/social/like-heart";
-import { ReportContentDialog } from "@/components/support/report-content-dialog";
-import {
-	HideAgainButton,
-	ReportedNotice,
-	useReportedFold,
-} from "@/components/support/reported-fold";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { announce, moveFocus, scrollBehavior } from "@/lib/a11y";
@@ -41,11 +29,10 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
 import { TAP_AREA } from "@/lib/tap-area";
 import { toast } from "@/lib/toast";
-import { AuthorChip } from "./author-chip";
 import { ClosedNote } from "./closed-note";
-import { ForumMarkdown } from "./forum-markdown";
+import { CommentCard } from "./comment-card";
 import { MarkdownEditor } from "./markdown-editor";
-import { AuthorBadge, AuthorLikedMark, RepliesSection } from "./reply-marks";
+import { RepliesSection } from "./reply-marks";
 import {
 	COMMENTS_PAGE_SIZE,
 	type CommentItem,
@@ -68,162 +55,6 @@ const REPLY_INPUT_ID = "reply-input";
 
 const commentsUrl = (threadId: string) =>
 	`/api/forum/threads/${threadId}/comments`;
-
-function CommentCard({
-	comment,
-	signedIn,
-	isReply,
-	onReply,
-	onChanged,
-}: {
-	comment: CommentItem;
-	signedIn: boolean;
-	isReply?: boolean;
-	onReply: (c: CommentItem) => void;
-	onChanged: () => void;
-}) {
-	const [liked, setLiked] = useState(comment.liked);
-	const [likes, setLikes] = useState(comment.likes);
-	const like = useMutation({
-		mutationFn: (next: boolean) =>
-			api.put<{ liked: boolean; likes: number }>(
-				`/api/forum/comments/${comment.id}/like`,
-				{ liked: next }
-			),
-		// Shown at once, so the heart fills on the tap, not after the server.
-		onMutate: (next) => {
-			const previous = { liked, likes };
-			setLiked(next);
-			setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
-			return previous;
-		},
-		onError: (error, _next, previous) => {
-			if (previous) {
-				setLiked(previous.liked);
-				setLikes(previous.likes);
-			}
-			toast.error(errorMessage(error));
-		},
-		onSuccess: (r) => {
-			setLiked(r.liked);
-			setLikes(r.likes);
-		},
-	});
-	const remove = useMutation({
-		mutationFn: () => api.delete(`/api/forum/comments/${comment.id}`),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: () => {
-			toast.success("Comment deleted.");
-			onChanged();
-		},
-	});
-	const fold = useReportedFold(comment.fold);
-	const replies =
-		comment.replies.length > 0 ? (
-			<div className="mb-3 ml-3 rounded-xl bg-tint px-4">
-				{comment.replies.map((r) => (
-					<CommentCard
-						comment={r}
-						isReply
-						key={r.id}
-						onChanged={onChanged}
-						onReply={onReply}
-						signedIn={signedIn}
-					/>
-				))}
-			</div>
-		) : null;
-	// Reported (#201): folded until "Show anyway"; its replies still show.
-	if (fold.folded && fold.reason) {
-		return (
-			<article
-				className={cn("scroll-mt-20 space-y-2", isReply ? "py-2" : "py-3")}
-				id={`comment-${comment.id}`}
-			>
-				<ReportedNotice onShow={fold.show} reason={fold.reason} />
-				{replies}
-			</article>
-		);
-	}
-	return (
-		<article
-			className={cn("group scroll-mt-20 space-y-2", isReply ? "py-2" : "py-3")}
-			id={`comment-${comment.id}`}
-		>
-			<header className="flex items-center gap-2 text-xs">
-				<AuthorChip author={comment.author} />
-				<AuthorBadge comment={comment} />
-				<span className="text-muted-foreground">
-					<RelativeTime date={comment.createdAt} withTitle />
-				</span>
-				{/* Finger-sized (40px) on phones. */}
-				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
-					<AuthorLikedMark comment={comment} liked={liked} />
-					<Button
-						aria-label={liked ? "Unlike" : "Like"}
-						aria-pressed={liked}
-						className={cn("gap-1 px-1.5", liked && "text-foreground")}
-						disabled={!signedIn}
-						onClick={() => {
-							// Not disabled while saving, so the heart's pop isn't dimmed.
-							if (!like.isPending) {
-								like.mutate(!liked);
-							}
-						}}
-						size="xs"
-						variant="ghost"
-					>
-						<LikeHeart className="size-3.5" liked={liked} />
-						<RollingNumber
-							format={(n) => (n > 0 ? compactNumber(n) : "")}
-							full={(n) => (n > 0 ? fullNumber(n) : "")}
-							value={likes}
-						/>
-					</Button>
-					{signedIn ? (
-						<Button
-							aria-label="Reply"
-							onClick={() => onReply(comment)}
-							size="icon-xs"
-							variant="ghost"
-						>
-							<ReplyIcon />
-						</Button>
-					) : null}
-					{fold.canHide ? <HideAgainButton onHide={fold.hide} /> : null}
-					{signedIn && !comment.canDelete ? (
-						<ReportContentDialog
-							onReported={fold.reported}
-							targetId={comment.id}
-							trigger={
-								<Button aria-label="Report" size="icon-xs" variant="ghost" />
-							}
-							type="forum_comment"
-						>
-							<FlagIcon />
-						</ReportContentDialog>
-					) : null}
-					{comment.canDelete ? (
-						<ConfirmDialog
-							confirmLabel="Delete"
-							description="Your comment will be removed and will no longer be available for viewing. Are you sure you want to continue?"
-							destructive
-							onConfirm={() => remove.mutate()}
-							title="Delete Comment"
-							trigger={
-								<Button aria-label="Delete" size="icon-xs" variant="ghost" />
-							}
-						>
-							<Trash2Icon />
-						</ConfirmDialog>
-					) : null}
-				</div>
-			</header>
-			<ForumMarkdown html={comment.html} />
-			{replies}
-		</article>
-	);
-}
 
 function Composer({
 	threadId,
@@ -426,6 +257,10 @@ export function ThreadComments({
 		}
 		refresh();
 	};
+	const onEdited = (comment: CommentItem) => {
+		setPosted((list) => list.map((c) => (c.id === comment.id ? comment : c)));
+		refresh();
+	};
 	const startReply = (c: CommentItem) => {
 		setReplyTo(c);
 		if (bar) {
@@ -450,6 +285,7 @@ export function ThreadComments({
 							<CommentCard
 								comment={c}
 								onChanged={refresh}
+								onEdited={onEdited}
 								onReply={startReply}
 								signedIn={signedIn}
 							/>

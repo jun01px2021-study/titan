@@ -19,7 +19,7 @@
 //   vote_poll.php               POST   /threads/:id/poll/vote
 //   thread_comment.php          POST   /threads/:id/comments
 //   like_forum_comment.php      POST   /comments/:id/like (toggle; PUT sets state)
-//   delete_forum_comment.php    DELETE /comments/:id
+//   delete_forum_comment.php    DELETE /comments/:id  (+ PATCH in ./forum/comment-edit)
 //   forum.php related feed      GET    /threads/:id/related
 //   forum.php categories        GET    /categories, GET /categories/:id (+ admin CRUD)
 //   load_markdown.php           GET    /emotes, GET /mentions?q=, POST /preview
@@ -77,6 +77,7 @@ import {
 	toggleSubscription,
 } from "../services/forum/threads";
 import { forumCategoryRoutes } from "./forum/categories";
+import { forumCommentEditRoutes } from "./forum/comment-edit";
 import { commentsQuery } from "./forum/comments-query";
 import { categoryParam, feedQuerySchema } from "./forum/feed-query";
 import { forumInsightRoutes } from "./forum/insights";
@@ -159,6 +160,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	.route("/staff", forumStaffRoutes)
 	/* ---- thread views + insights, author and staff only (./forum/insights) --- */
 	.route("/", forumInsightRoutes)
+	.route("/", forumCommentEditRoutes)
 
 	/* -------------------------------- threads ------------------------------- */
 	.get(

@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../lib/http";
 import { blockRoutes } from "./social/blocks";
 import { blogRoutes } from "./social/blog";
+import { editRoutes } from "./social/edits";
 import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
 import { insightRoutes } from "./social/insights";
@@ -22,6 +23,8 @@ import { streakRoutes } from "./social/streaks";
 
 export const socialRoutes = new Hono<AppEnv>()
 	.route("/", feedRoutes)
+	// Edit history and comment edits (#908).
+	.route("/", editRoutes)
 	.route("/", insightRoutes)
 	.route("/", blogRoutes)
 	.route("/", newsRoutes)

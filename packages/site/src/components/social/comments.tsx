@@ -328,6 +328,11 @@ export function Comments({
 				// A held reply was never on the count.
 				onCountChange?.(c.awaitingApproval ? 0 : -1);
 			}}
+			onEdited={(edited) => {
+				setItems((prev) =>
+					prev.map((x) => (x.id === c.id ? { ...x, ...edited } : x))
+				);
+			}}
 			onReply={replyTo}
 			postAuthor={postAuthor}
 			reviewsReplies={gate.reviews}

@@ -20,6 +20,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { newlyMentionedUserIds } from "../core/mention-links";
 import { blockersAmong } from "../social/block-checks";
+import { recordRevision } from "../social/revisions";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
@@ -227,8 +228,26 @@ export async function editThread(
 	}
 	const tagIds = await resolveTagIds(input.tagIds, FORUM_MAX_TAGS);
 	await withTransaction(async (session) => {
+		// Keeps the replaced title and text (#908). Tags, lock and pin are no
+		// edit of the text, and a quick fix adds no "Edited" label.
+		const rewritten =
+			input.title !== thread.title || input.message !== thread.message;
+		const quick = rewritten
+			? (
+					await recordRevision({
+						authorId: thread.authorId,
+						createdAt: thread.createdAt,
+						editorId: viewer.id,
+						message: thread.message ?? "",
+						session,
+						targetId: thread._id,
+						targetType: "thread",
+						title: thread.title,
+					})
+				).quick
+			: true;
 		const set: Record<string, unknown> = {
-			editedAt: new Date(),
+			...(quick ? {} : { editedAt: new Date() }),
 			message: input.message,
 			tagIds,
 			title: input.title,

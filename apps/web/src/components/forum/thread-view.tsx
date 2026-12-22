@@ -38,6 +38,7 @@ import { PopIcon } from "@/components/core/micro/pop-icon";
 import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
+import { EditedLabel } from "@/components/social/edit-history";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
@@ -105,7 +106,12 @@ function ThreadHeaderRow({
 			<span className="text-muted-foreground text-xs">
 				<Num value={thread.author.posts} /> posts ·{" "}
 				<RelativeTime date={thread.createdAt} withTitle />
-				{thread.editedAt ? " · edited" : ""}
+				{thread.editedAt ? (
+					<>
+						{" · "}
+						<EditedLabel date={thread.editedAt} id={thread.id} type="thread" />
+					</>
+				) : null}
 			</span>
 			{/* Phones: 12px apart, so the 40px tap areas do not overlap. */}
 			<div className="ml-auto flex items-center gap-0.5 max-md:gap-3">
