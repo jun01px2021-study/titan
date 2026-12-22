@@ -13,6 +13,9 @@ const chromium =
 export default defineConfig({
 	forbidOnly: true,
 	fullyParallel: false,
+	// A broken app fails every test, most by waiting: stop early, so the job ends
+	// with the errors printed instead of being cut off at its time limit.
+	maxFailures: process.env.CI ? 10 : 0,
 	outputDir: process.env.NATIVE_PROBE_OUT ?? "/tmp/native-probe-results",
 	reporter: [["list"]],
 	retries: 0,
@@ -20,6 +23,7 @@ export default defineConfig({
 	testMatch: "*.spec.ts",
 	timeout: 90_000,
 	use: {
+		actionTimeout: 20_000,
 		baseURL: process.env.NATIVE_WEB_URL ?? "http://localhost:3302",
 		launchOptions: chromium ? { executablePath: chromium } : {},
 		screenshot: "only-on-failure",
