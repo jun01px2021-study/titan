@@ -32,7 +32,10 @@ const put = (cookie: string | null, body: unknown, origin = authEnv.origin) =>
 	});
 
 const storedOf = (userId: string) =>
-	LauncherPacksModel.findOne({ userId }).lean();
+	LauncherPacksModel.findOne({ userId }).lean<{
+		packs: { key: string; version: string }[];
+		reportedAt: Date;
+	}>();
 
 const codeOf = async (res: Response) =>
 	((await res.json()) as { error: { code: string } }).error.code;
