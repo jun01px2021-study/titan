@@ -28,10 +28,10 @@ import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
 import {
 	PHONE_BAR_ITEM as ITEM,
-	PHONE_BAR_PILL as PILL,
 	PhoneBar,
 	PhoneBarFace,
 	PhoneBarIcon,
+	PHONE_BAR_PILL as PILL,
 } from "./phone-bar";
 
 interface Tab {

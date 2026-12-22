@@ -25,7 +25,7 @@ const site = platform();
 let sent: Sent[] = [];
 /** The paths still closed, with what asks. */
 let closed: Map<string, ConfirmReason>;
-let unsubscribe = () => undefined as void;
+let unsubscribe: () => void = () => undefined;
 
 const refusal = (reason: ConfirmReason, action: string) =>
 	Response.json(

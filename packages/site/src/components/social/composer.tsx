@@ -56,7 +56,8 @@ const PictureStrip = dynamic(
 );
 
 /** The page's own composer is where "Post" links lead; a share's is not. */
-const anchorOf = (initialText: string) => initialText ? undefined : COMPOSER_ID;
+const anchorOf = (initialText: string) =>
+	initialText ? undefined : COMPOSER_ID;
 
 /**
  * Activity post composer. About once a week it shows the posting rules before
