@@ -48,7 +48,11 @@ const STEAMID64_ZERO = STEAMID64_BASE.toString();
  * "STEAM_ID_PENDING", account id 0 and garbage.
  */
 export function legacySteamId64(raw: unknown): string | null {
-	if (typeof raw !== "string" && typeof raw !== "number" && typeof raw !== "bigint") {
+	if (
+		typeof raw !== "string" &&
+		typeof raw !== "number" &&
+		typeof raw !== "bigint"
+	) {
 		return null;
 	}
 	const id = tryToSteamId64(typeof raw === "string" ? raw.trim() : raw);
@@ -295,7 +299,11 @@ export function planMarriages<Id, U>(
 			if (!a.targetUserId && tu) {
 				set.targetUserId = tu;
 			}
-			if (score === (a.score ?? 0) && since === a.since && !Object.keys(set).length) {
+			if (
+				score === (a.score ?? 0) &&
+				since === a.since &&
+				!Object.keys(set).length
+			) {
 				plan.unchanged++;
 			} else {
 				plan.merges.push({ _id: a._id, score, set, since });
@@ -307,9 +315,12 @@ export function planMarriages<Id, U>(
 			const player = a ? c.sourceSteamId : c.targetSteamId;
 			plan.conflicts.push({
 				legacyId: c.legacyId,
-				mongoLegacyId: typeof other.legacyId === "string" ? other.legacyId : null,
+				mongoLegacyId:
+					typeof other.legacyId === "string" ? other.legacyId : null,
 				mongoPartner:
-					other.sourceSteamId === player ? other.targetSteamId : other.sourceSteamId,
+					other.sourceSteamId === player
+						? other.targetSteamId
+						: other.sourceSteamId,
 				player,
 			});
 			continue;
@@ -369,7 +380,13 @@ export function planProposals<U>(
 	const plan: ProposalPlan<U> = {
 		inserts: [],
 		rowsRead: rows.length,
-		skipped: { duplicate: 0, invalidId: 0, married: 0, self: 0, sourceHasProposal: 0 },
+		skipped: {
+			duplicate: 0,
+			invalidId: 0,
+			married: 0,
+			self: 0,
+			sourceHasProposal: 0,
+		},
 		unchanged: 0,
 	};
 	const planned = new Map<string, string>();

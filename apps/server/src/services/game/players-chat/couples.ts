@@ -76,7 +76,8 @@ export async function playerCouple(
 		).lean<{ targetSteamId: string }>(),
 	]);
 	const partnerId =
-		row && (row.sourceSteamId === steamId ? row.targetSteamId : row.sourceSteamId);
+		row &&
+		(row.sourceSteamId === steamId ? row.targetSteamId : row.sourceSteamId);
 	const names = await gameNames([
 		...(partnerId ? [partnerId] : []),
 		...incoming.map((p) => p.sourceSteamId),

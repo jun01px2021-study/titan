@@ -264,7 +264,9 @@ export async function divorce(input: {
 		return { removed: false };
 	}
 	const partnerId =
-		row.sourceSteamId === player.steamId ? row.targetSteamId : row.sourceSteamId;
+		row.sourceSteamId === player.steamId
+			? row.targetSteamId
+			: row.sourceSteamId;
 	const partner = await weddingPlayer(partnerId, session);
 	await ActivityModel.create(
 		[
