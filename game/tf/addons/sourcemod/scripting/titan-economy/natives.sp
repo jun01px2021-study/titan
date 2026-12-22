@@ -56,15 +56,6 @@ static void Natives_ReasonLabel(const char[] reason, char[] label, int maxlen)
 	{
 		strcopy(label, maxlen, "Paid Tribute");
 	}
-	// titan-mvm's Escort, Raid and Demolition runs (#1095): the same labels as economy's own.
-	else if (StrEqual(reason, "missionCompleted"))
-	{
-		strcopy(label, maxlen, "Mission Completed");
-	}
-	else if (StrEqual(reason, "waveCompleted"))
-	{
-		strcopy(label, maxlen, "Wave Completed");
-	}
 	else if (StrEqual(reason, "revive"))
 	{
 		strcopy(label, maxlen, "Revived Teammate");

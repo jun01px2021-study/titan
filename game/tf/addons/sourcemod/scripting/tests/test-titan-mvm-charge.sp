@@ -39,6 +39,7 @@ public void OnPluginStart()
 	Tests_Run("Charge_NoticeDue", Test_NoticeDue);
 	Tests_Run("Charge names", Test_Names);
 	Tests_Run("Charge_PickEffects", Test_PickEffects);
+	Tests_Run("Charge_CapXp", Test_CapXp);
 	Tests_End();
 }
 
@@ -190,6 +191,15 @@ void Test_Names()
 	AssertStrEq("tier 3", g_sChargeNames[CHARGE_CHAOS], "Cursed");
 	AssertStrEq("an Australium", g_sChargeArticles[CHARGE_MEGA], "an");
 	AssertStrEq("a Cursed", g_sChargeArticles[CHARGE_CHAOS], "a");
+}
+
+void Test_CapXp()
+{
+	AssertEq("first kill", Charge_CapXp(150, 0, 1000), 150);
+	AssertEq("up to the cap", Charge_CapXp(500, 700, 1000), 300);
+	AssertEq("at the cap", Charge_CapXp(150, 1000, 1000), 0);
+	AssertEq("no cap", Charge_CapXp(500, 5000, 0), 500);
+	AssertEq("nothing to pay", Charge_CapXp(0, 0, 1000), 0);
 }
 
 void Test_PickEffects()

@@ -9,24 +9,19 @@
 // the server writes NovusSession / NovusWave / NovusMissionCompletion).
 //
 // MvM currency stays in game (TF2's own cash); credit/item rewards of waves
-// are economy's (`xp:waveCompleted` …) and never sent from here. Escort, Raid,
-// Demolition (run.sp, #1095) and Civilian (#1096) runs pay capped base XP
-// through economy's TitanEconomy_AwardXP.
+// are economy's (`xp:waveCompleted` …) and never sent from here.
 //
 // Robots scale to the number of human defenders (scale.sp, #615): health and
 // damage, and below 6 defenders smaller waves and fewer robots alive at once
 // (#1073).
 //
-// Players change the mission between waves with !mission (#683), or pick an
-// Escort, Raid or Demolition run there (#1095, titan_mvm_escort / _raid /
-// _demolition), or the Civilian run: keep 3 friendly Engineers alive (#1096,
-// titan_mvm_civilian). Defend the Fort is a team contract of titan-missions
-// now (#1290, sidequest-fort.sp), not a run.
+// Players change the mission between waves with !mission (#683). Escort, Raid,
+// Demolition, Civilian and Defend the Fort are team contracts of titan-missions
+// (sidequest-kinds.sp, #1290, #1503), not missions of this menu.
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
 // entities, novus, upgrade-files, mission-files, mission-files-assets,
-// scale-pure, scale, scale-wave, run-pure, run, run-menu, run-route,
-// run-civilian, run-raid, run-engineers, ma-intel. mission-files puts the custom files of the map's
+// scale-pure, scale, scale-wave, ma-intel. mission-files puts the custom files of the map's
 // missions in the download list and precaches them (#890).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
@@ -89,13 +84,6 @@
 #include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-wave.sp"
-#include "titan-mvm/run-pure.sp"
-#include "titan-mvm/run.sp"
-#include "titan-mvm/run-menu.sp"
-#include "titan-mvm/run-route.sp"
-#include "titan-mvm/run-civilian.sp"
-#include "titan-mvm/run-raid.sp"
-#include "titan-mvm/run-engineers.sp"
 #include "titan-mvm/ma-intel.sp"
 #include "titan-mvm/ma-intel-near.sp"
 #include "titan-mvm/ma-vanilla.sp"
@@ -158,7 +146,6 @@ public void OnPluginStart()
 	Wave_Init();
 	Novus_Init();
 	Scale_Init();
-	Run_Init();
 	MaIntel_Init();
 	MaVanilla_Init();
 	Chaos_Init();
@@ -211,7 +198,6 @@ public void OnMapStart()
 	MissionFiles_OnMapStart();
 	Scale_Reset();
 	Scale_Update();
-	Run_OnMapStart();
 	MaIntel_OnMapStart();
 	Chaos_OnMapStart();
 	Ready_OnMapStart();
@@ -226,14 +212,12 @@ public void OnMapStart()
 
 public void OnConfigsExecuted()
 {
-	Run_OnConfigsExecuted();
 	MaVanilla_OnConfigsExecuted();
 }
 
 public void OnMapEnd()
 {
 	Mission_OnMapEnd();
-	Run_OnMapEnd();
 	Chaos_OnMapEnd();
 	Fast_OnMapEnd();
 	Charge_OnMapEnd();
@@ -247,7 +231,6 @@ public void OnMapEnd()
 public void OnPluginEnd()
 {
 	Scale_Reset();
-	Run_OnPluginEnd();
 	Charge_OnPluginEnd();
 	Boss_OnPluginEnd();
 	Last_OnPluginEnd();
@@ -264,7 +247,6 @@ public void OnClientDisconnect(int client)
 {
 	Novus_OnDisconnect(client);
 	Scale_OnDisconnect(client);
-	Run_OnDisconnect(client);
 	MaIntel_OnDisconnect(client);
 	Chaos_OnDisconnect(client);
 	Fast_OnDisconnect(client);
@@ -317,9 +299,4 @@ public void OnEntityCreated(int entity, const char[] classname)
 public void OnEntityDestroyed(int entity)
 {
 	MaIntel_OnDestroyed(entity);
-}
-
-public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
-{
-	return Civilian_RunCmd(client, buttons, vel, angles);
 }

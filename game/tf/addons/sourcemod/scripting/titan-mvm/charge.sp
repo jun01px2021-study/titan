@@ -331,7 +331,7 @@ static bool Charge_Pay(int client, int baseXp, const char[] reason)
 	}
 	if (baseXp > 0 && GetFeatureStatus(FeatureType_Native, "TitanEconomy_AwardXP") == FeatureStatus_Available)
 	{
-		int pay = Run_Reward(baseXp, g_iChargePaid[client], g_cvChargeXpCap.IntValue);
+		int pay = Charge_CapXp(baseXp, g_iChargePaid[client], g_cvChargeXpCap.IntValue);
 		if (pay > 0)
 		{
 			g_iChargePaid[client] += pay;

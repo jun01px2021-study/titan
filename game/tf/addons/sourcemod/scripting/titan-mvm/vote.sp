@@ -381,15 +381,6 @@ void Vote_Switch(int client, MissionEntry entry)
 	// The admin who switched, or who started the passed vote, gets the menu again (#683).
 	int reopen = client != 0 ? GetClientUserId(client) : g_iVoteBy;
 	Vote_Forget();
-	// An Escort, Raid or Demolition run (run.sp) arms itself; a mission ends any run.
-	if (Run_Switch(client, entry))
-	{
-		if (reopen != 0)
-		{
-			CreateTimer(0.5, Timer_Reopen, reopen, TIMER_FLAG_NO_MAPCHANGE);
-		}
-		return;
-	}
 	delete g_hSwitch;
 	g_iSwitchFor = reopen;
 	g_Switch = entry;
@@ -432,12 +423,6 @@ public Action Timer_SwitchDone(Handle timer)
 		Titan_PrintToChatAll("The mission is now %s.", g_Switch.label);
 	}
 	Vote_Reopen(g_iSwitchFor);
-	return Plugin_Stop;
-}
-
-public Action Timer_Reopen(Handle timer, int userid)
-{
-	Vote_Reopen(userid);
 	return Plugin_Stop;
 }
 

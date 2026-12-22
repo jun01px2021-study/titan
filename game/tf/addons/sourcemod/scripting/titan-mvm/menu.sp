@@ -126,8 +126,6 @@ void Menu_ShowTiers(int client)
 	{
 		menu.AddItem("", "This map has no mission to switch to", ITEMDRAW_DISABLED);
 	}
-	// After the difficulties: their items are found by number (StringToInt("@raid") is 0).
-	Run_MenuItems(menu);
 	if (CommandExists("sm_rtv") || CommandExists("sm_nominate"))
 	{
 		menu.AddItem("map", "Another map");
@@ -290,12 +288,7 @@ static void Menu_Choose(int client, const char[] mission)
 	char running[PLATFORM_MAX_PATH];
 	Mvm_Popfile(running, sizeof(running));
 	MissionEntry entry;
-	bool run = Run_Entry(mission, entry);
-	if (run && !Run_CanPick(client, mission))
-	{
-		return;
-	}
-	if (!run && !Catalog_Find(mission, entry))
+	if (!Catalog_Find(mission, entry))
 	{
 		Titan_PrintToChat(client, "%s is not a mission of this map. Type /mission for the list.", mission);
 	}

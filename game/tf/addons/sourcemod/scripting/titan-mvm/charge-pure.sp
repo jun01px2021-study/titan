@@ -343,3 +343,22 @@ stock void Charge_PickEffects(const int[] tiers, const bool[] has, bool[] give, 
 		}
 	}
 }
+
+/** Base XP to pay now: `want`, but never past `cap` (`paid` so far); cap 0 is no cap. */
+stock int Charge_CapXp(int want, int paid, int cap)
+{
+	if (want <= 0)
+	{
+		return 0;
+	}
+	if (cap <= 0)
+	{
+		return want;
+	}
+	int left = cap - paid;
+	if (left <= 0)
+	{
+		return 0;
+	}
+	return want < left ? want : left;
+}
