@@ -1209,6 +1209,12 @@ static void RemoveNonNetworkedRuntimeAttributesOnEntities() {
 			continue;
 		}
 
+		// titan: at a map change a leaving client still has its player entity, so IsValidEntity
+		// passes, but GetEntityAddress throws for a client slot that is no longer connected
+		if (0 < entity <= MaxClients && !IsClientConnected(entity)) {
+			continue;
+		}
+
 		// iterate runtime attribute list and remove string attributes
 		// implementation straight from TF2Attrib_ListDefIndices, go over there for details
 		Address pAttributeList = GetEntityAttributeList(entity);
