@@ -48,8 +48,24 @@ actions.
 
 The player-facing comparison on `/apply` (moderator vs admin) is
 `apps/web/src/components/apply/staff-roles.ts`; change it with this table.
-Admin applications are open to current moderators only
-(`services/support/submissions/applications.ts`). `/apply` also takes Hero
+Admin comes after moderator: its application is open to current moderators only
+(`services/support/submissions/applications.ts`), and the server also asks for
+a moderator's record (`packages/contracts/src/staff-eligibility.ts`, #1509):
+
+| | Moderator | Admin |
+|---|---|---|
+| Time as a moderator | – | 90 days |
+| Reports, tickets and appeals handled in the last 30 days | – | 2 |
+| Hours on Titan servers | 100 | 300 |
+| Days played in the last 30 days | 8 | 12 |
+| Level | 10 | 50 |
+| Account age | 30 days | 90 days |
+| Discord linked | yes | yes |
+| Time without a ban | 90 days | 180 days |
+
+Time as a moderator counts from `RoleGrant.staffSince`, set when the role is
+given and cleared when it is removed; a role that ran out starts again. Handled
+work is the Team XP ledger's report and appeal rows that were not taken back. `/apply` also takes Hero
 applications (legacy apply.php Hero panel): a community title, not a staff
 role, so it grants no tool in this table and is open to any player who is not
 staff.

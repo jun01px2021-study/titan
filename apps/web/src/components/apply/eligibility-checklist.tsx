@@ -9,6 +9,7 @@ import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
 import Link from "next/link";
 
 const UNIT: Record<EligibilityCheck["unit"], (n: number) => string> = {
+	cases: (n) => String(n),
 	days: (n) => `${n} ${n === 1 ? "day" : "days"}`,
 	hours: (n) => `${n} h`,
 	level: (n) => `Lv ${n}`,

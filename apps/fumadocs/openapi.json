@@ -585,12 +585,12 @@
 																		"have": {"type":"number"},
 																		"key": {
 																			"type": "string",
-																			"enum": ["hours","activeDays","level","accountDays","discord","cleanRecord"]
+																			"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
 																		},
 																		"label": {"type":"string"},
 																		"met": {"type":"boolean"},
 																		"need": {"type":"number"},
-																		"unit": {"type":"string","enum":["hours","days","level","yes"]}
+																		"unit": {"type":"string","enum":["hours","days","level","cases","yes"]}
 																	},
 																	"required": ["detail","have","key","label","met","need","unit"],
 																	"additionalProperties": false
@@ -735,12 +735,12 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
 															"need": {"type":"number"},
-															"unit": {"type":"string","enum":["hours","days","level","yes"]}
+															"unit": {"type":"string","enum":["hours","days","level","cases","yes"]}
 														},
 														"required": ["detail","have","key","label","met","need","unit"],
 														"additionalProperties": false
@@ -1024,12 +1024,12 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
 															"need": {"type":"number"},
-															"unit": {"type":"string","enum":["hours","days","level","yes"]}
+															"unit": {"type":"string","enum":["hours","days","level","cases","yes"]}
 														},
 														"required": ["detail","have","key","label","met","need","unit"],
 														"additionalProperties": false
@@ -1207,12 +1207,12 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
 															"need": {"type":"number"},
-															"unit": {"type":"string","enum":["hours","days","level","yes"]}
+															"unit": {"type":"string","enum":["hours","days","level","cases","yes"]}
 														},
 														"required": ["detail","have","key","label","met","need","unit"],
 														"additionalProperties": false
@@ -118959,12 +118959,12 @@
 															"have": {"type":"number"},
 															"key": {
 																"type": "string",
-																"enum": ["hours","activeDays","level","accountDays","discord","cleanRecord"]
+																"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
 															},
 															"label": {"type":"string"},
 															"met": {"type":"boolean"},
 															"need": {"type":"number"},
-															"unit": {"type":"string","enum":["hours","days","level","yes"]}
+															"unit": {"type":"string","enum":["hours","days","level","cases","yes"]}
 														},
 														"required": ["detail","have","key","label","met","need","unit"],
 														"additionalProperties": false
@@ -119054,12 +119054,12 @@
 													"have": {"type":"number"},
 													"key": {
 														"type": "string",
-														"enum": ["hours","activeDays","level","accountDays","discord","cleanRecord"]
+														"enum": ["moderatorDays","staffCases","hours","activeDays","level","accountDays","discord","cleanRecord"]
 													},
 													"label": {"type":"string"},
 													"met": {"type":"boolean"},
 													"need": {"type":"number"},
-													"unit": {"type":"string","enum":["hours","days","level","yes"]}
+													"unit": {"type":"string","enum":["hours","days","level","cases","yes"]}
 												},
 												"required": ["detail","have","key","label","met","need","unit"],
 												"additionalProperties": false

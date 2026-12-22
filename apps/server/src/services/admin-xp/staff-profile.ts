@@ -262,15 +262,18 @@ export function teamStart(
 	return firstXp && firstXp < utcDayStart(start) ? null : start.toISOString();
 }
 
-/** On the team since: the staff grant or the first staff log, whichever is older. */
+/**
+ * On the team since: the start saved with the role, else the staff grant or
+ * the first staff log, whichever is older.
+ */
 async function staffSince(user: StaffUser): Promise<string | null> {
 	const [grant, firstLog, firstXp] = await Promise.all([
 		RoleGrantModel.findOne(
 			user.steamId
 				? { $or: [{ userId: user._id }, { steamId: user.steamId }] }
 				: { userId: user._id },
-			{ createdAt: 1 }
-		).lean<{ createdAt?: Date }>(),
+			{ createdAt: 1, staffSince: 1 }
+		).lean<{ createdAt?: Date; staffSince?: Date }>(),
 		ServerLogModel.findOne({ actorId: user._id }, { createdAt: 1 })
 			.sort({ createdAt: 1 })
 			.lean<{ createdAt?: Date }>(),
@@ -281,6 +284,9 @@ async function staffSince(user: StaffUser): Promise<string | null> {
 			.sort({ createdAt: 1 })
 			.lean<{ createdAt?: Date }>(),
 	]);
+	if (grant?.staffSince) {
+		return grant.staffSince.toISOString();
+	}
 	const known = [knownDate(grant?.createdAt), knownDate(firstLog?.createdAt)];
 	return teamStart(
 		known.filter((d): d is Date => d !== null),

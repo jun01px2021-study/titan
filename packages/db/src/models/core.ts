@@ -386,6 +386,7 @@ const roleGrantSchema = new Schema(
 		immunity: { default: 0, type: Number }, // flags ":N" suffix (e.g. "rt:2" → 2)
 		nickname: { default: "", type: String }, // nickname
 		servers: { default: undefined, type: [String] }, // (new) where the flags apply in game; unset/["*"] = every server
+		staffSince: { type: Date }, // (new) staff without a break since (#1509); unset for Titan+ only and for roles older than the field
 		steamId: { required: true, type: String, unique: true }, // steamid (one row per player)
 		userId: { ref: "User", type: ObjectId }, // resolved from steamid
 	},
