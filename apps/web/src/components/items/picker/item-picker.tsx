@@ -62,18 +62,25 @@ function Skeleton() {
 
 /** "142 of 300 items", "Picked only" and "Clear filters". */
 function ResultLine<T extends PickerItem>({
+	loading,
 	picker,
 }: {
+	/** The items are on their way: "0 items" would read as "none found". */
+	loading: boolean;
 	picker: ItemPickerState<T>;
 }) {
 	const shown = picker.results.length;
+	let status = `${formatNumberFull(picker.total)} items`;
+	if (loading) {
+		status = "Loading items";
+	} else if (picker.filtered) {
+		status = `${formatNumberFull(shown)} of ${status}`;
+	}
 	const picked = picker.pickedSet.size;
 	return (
 		<div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
 			<span className="tabular-nums" role="status">
-				{picker.filtered
-					? `${formatNumberFull(shown)} of ${formatNumberFull(picker.total)} items`
-					: `${formatNumberFull(picker.total)} items`}
+				{status}
 			</span>
 			{picker.tradableChoice ? (
 				<button
@@ -181,7 +188,10 @@ export function ItemPicker<T extends PickerItem>({
 		<div className={cn("flex min-h-0 flex-col gap-2", className)}>
 			<PickerToolbar picker={picker} />
 			{props.toolbar}
-			<ResultLine picker={picker} />
+			<ResultLine
+				loading={Boolean(props.loading) && !props.items}
+				picker={picker}
+			/>
 			<div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
 				<Results picker={picker} props={props} />
 			</div>
@@ -259,7 +269,10 @@ function DialogBody<T extends PickerItem>({
 				) : null}
 				<PickerToolbar picker={picker} />
 				{props.toolbar}
-				<ResultLine picker={picker} />
+				<ResultLine
+					loading={Boolean(props.loading) && !props.items}
+					picker={picker}
+				/>
 			</DialogHeader>
 			<div className="-mx-1 px-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain">
 				<Results picker={picker} props={props} />

@@ -6,6 +6,7 @@
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
 import type { ClientSession, Id, Owner } from "../inventory/items";
+import { oid } from "../inventory/queries";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 
 /**
@@ -49,6 +50,42 @@ export async function countCopies(
 ): Promise<CopyCounts> {
 	const { kept, plain, total } = await ownedState(owner, itemId, session);
 	return { eligible: plain - kept, protectedCopies: total - (plain - kept) };
+}
+
+/**
+ * `countCopies` for many items at once, plain copies only, by item id (an
+ * item the owner has none of is not in the map). Two reads whatever the
+ * number of items: the shop picker asks for a whole page (#937).
+ */
+export async function countEligible(
+	owner: Owner,
+	itemIds: readonly Id[]
+): Promise<Map<string, number>> {
+	const [rows, equipped] = await Promise.all([
+		InventoryItemModel.aggregate<{ _id: unknown; plain: number }>([
+			// An aggregate is not cast: match the stored ObjectIds.
+			{
+				$match: {
+					itemId: { $in: itemIds.map(oid) },
+					userId: oid(owner.userId),
+					...SINGLE_COPY,
+					$nor: SPECIAL,
+				},
+			},
+			{ $group: { _id: "$itemId", plain: { $sum: 1 } } },
+		]),
+		LoadoutSlotModel.distinct("itemId", {
+			itemId: { $in: [...itemIds] },
+			userId: owner.userId,
+		}),
+	]);
+	const kept = new Set(equipped.map(String));
+	return new Map(
+		rows.map(({ _id, plain }) => {
+			const id = String(_id);
+			return [id, kept.has(id) ? plain - 1 : plain];
+		})
+	);
 }
 
 /**
