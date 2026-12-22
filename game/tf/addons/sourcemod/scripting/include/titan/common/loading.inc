@@ -136,7 +136,6 @@ static stock void Titan_DrawLoading(int client)
 	panel.DrawText(line);
 	if (Titan_LoadingCanCancel(client))
 	{
-		panel.DrawText(" \n ");
 		panel.CurrentKey = TITAN_LOADING_KEY;
 		panel.DrawItem("Cancel");
 	}
