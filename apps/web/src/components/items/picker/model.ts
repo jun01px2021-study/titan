@@ -26,7 +26,10 @@ export interface PickerItem {
 	/** False for a copy that cannot be traded; null or absent when unknown. */
 	tradable?: boolean | null;
 	type?: string | null;
-	/** Value in cents (shop or market price): the value sorts. */
+	/**
+	 * Value in cents (shop or market price), or in any one unit the whole list
+	 * shares: the value sorts. Never shown.
+	 */
 	valueCents?: number | null;
 }
 

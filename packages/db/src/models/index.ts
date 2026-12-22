@@ -128,6 +128,7 @@ export * from "./support";
 export * from "./support-help";
 export * from "./support-submissions";
 export * from "./tf2-creations";
+export * from "./tf2-item-prices";
 export * from "./tf2-trading";
 export * from "./title-grants";
 export * from "./titles";

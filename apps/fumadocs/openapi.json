@@ -76923,6 +76923,15 @@
 																				},
 																				{"type":"null"}
 																			]
+																		},
+																		"marketPrice": {
+																			"type": "object",
+																			"properties": {
+																				"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																				"source": {"type":"string","enum":["sales","listing"]}
+																			},
+																			"required": ["cents","source"],
+																			"additionalProperties": false
 																		}
 																	},
 																	"required": ["gone","inventoryItemId","item"],
@@ -77002,7 +77011,16 @@
 																		{"type":"null"}
 																	]
 																},
-																"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+																"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+																"marketPrice": {
+																	"type": "object",
+																	"properties": {
+																		"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																		"source": {"type":"string","enum":["sales","listing"]}
+																	},
+																	"required": ["cents","source"],
+																	"additionalProperties": false
+																}
 															},
 															"required": ["amount","item","kind"],
 															"additionalProperties": false
@@ -77153,6 +77171,15 @@
 																	},
 																	{"type":"null"}
 																]
+															},
+															"marketPrice": {
+																"type": "object",
+																"properties": {
+																	"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"source": {"type":"string","enum":["sales","listing"]}
+																},
+																"required": ["cents","source"],
+																"additionalProperties": false
 															}
 														},
 														"required": ["gone","inventoryItemId","item"],
@@ -77232,7 +77259,16 @@
 															{"type":"null"}
 														]
 													},
-													"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+													"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+													"marketPrice": {
+														"type": "object",
+														"properties": {
+															"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"source": {"type":"string","enum":["sales","listing"]}
+														},
+														"required": ["cents","source"],
+														"additionalProperties": false
+													}
 												},
 												"required": ["amount","item","kind"],
 												"additionalProperties": false
@@ -77409,6 +77445,15 @@
 																	},
 																	{"type":"null"}
 																]
+															},
+															"marketPrice": {
+																"type": "object",
+																"properties": {
+																	"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"source": {"type":"string","enum":["sales","listing"]}
+																},
+																"required": ["cents","source"],
+																"additionalProperties": false
 															}
 														},
 														"required": ["gone","inventoryItemId","item"],
@@ -77488,7 +77533,16 @@
 															{"type":"null"}
 														]
 													},
-													"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+													"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+													"marketPrice": {
+														"type": "object",
+														"properties": {
+															"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"source": {"type":"string","enum":["sales","listing"]}
+														},
+														"required": ["cents","source"],
+														"additionalProperties": false
+													}
 												},
 												"required": ["amount","item","kind"],
 												"additionalProperties": false
@@ -77666,6 +77720,15 @@
 																	},
 																	{"type":"null"}
 																]
+															},
+															"marketPrice": {
+																"type": "object",
+																"properties": {
+																	"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"source": {"type":"string","enum":["sales","listing"]}
+																},
+																"required": ["cents","source"],
+																"additionalProperties": false
 															}
 														},
 														"required": ["gone","inventoryItemId","item"],
@@ -77745,7 +77808,16 @@
 															{"type":"null"}
 														]
 													},
-													"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+													"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+													"marketPrice": {
+														"type": "object",
+														"properties": {
+															"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"source": {"type":"string","enum":["sales","listing"]}
+														},
+														"required": ["cents","source"],
+														"additionalProperties": false
+													}
 												},
 												"required": ["amount","item","kind"],
 												"additionalProperties": false
@@ -77881,6 +77953,15 @@
 																	},
 																	{"type":"null"}
 																]
+															},
+															"marketPrice": {
+																"type": "object",
+																"properties": {
+																	"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"source": {"type":"string","enum":["sales","listing"]}
+																},
+																"required": ["cents","source"],
+																"additionalProperties": false
 															}
 														},
 														"required": ["gone","inventoryItemId","item"],
@@ -77960,7 +78041,16 @@
 															{"type":"null"}
 														]
 													},
-													"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+													"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+													"marketPrice": {
+														"type": "object",
+														"properties": {
+															"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"source": {"type":"string","enum":["sales","listing"]}
+														},
+														"required": ["cents","source"],
+														"additionalProperties": false
+													}
 												},
 												"required": ["amount","item","kind"],
 												"additionalProperties": false
@@ -78328,6 +78418,15 @@
 																			},
 																			{"type":"null"}
 																		]
+																	},
+																	"marketPrice": {
+																		"type": "object",
+																		"properties": {
+																			"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																			"source": {"type":"string","enum":["sales","listing"]}
+																		},
+																		"required": ["cents","source"],
+																		"additionalProperties": false
 																	}
 																},
 																"required": ["gone","inventoryItemId","item"],
@@ -78407,7 +78506,16 @@
 																	{"type":"null"}
 																]
 															},
-															"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+															"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+															"marketPrice": {
+																"type": "object",
+																"properties": {
+																	"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"source": {"type":"string","enum":["sales","listing"]}
+																},
+																"required": ["cents","source"],
+																"additionalProperties": false
+															}
 														},
 														"required": ["amount","item","kind"],
 														"additionalProperties": false
@@ -78525,6 +78633,15 @@
 																	},
 																	{"type":"null"}
 																]
+															},
+															"marketPrice": {
+																"type": "object",
+																"properties": {
+																	"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"source": {"type":"string","enum":["sales","listing"]}
+																},
+																"required": ["cents","source"],
+																"additionalProperties": false
 															}
 														},
 														"required": ["gone","inventoryItemId","item"],
@@ -78604,7 +78721,16 @@
 															{"type":"null"}
 														]
 													},
-													"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+													"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+													"marketPrice": {
+														"type": "object",
+														"properties": {
+															"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"source": {"type":"string","enum":["sales","listing"]}
+														},
+														"required": ["cents","source"],
+														"additionalProperties": false
+													}
 												},
 												"required": ["amount","item","kind"],
 												"additionalProperties": false
@@ -78839,6 +78965,15 @@
 																				},
 																				{"type":"null"}
 																			]
+																		},
+																		"marketPrice": {
+																			"type": "object",
+																			"properties": {
+																				"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																				"source": {"type":"string","enum":["sales","listing"]}
+																			},
+																			"required": ["cents","source"],
+																			"additionalProperties": false
 																		}
 																	},
 																	"required": ["gone","inventoryItemId","item"],
@@ -78918,7 +79053,16 @@
 																		{"type":"null"}
 																	]
 																},
-																"kind": {"type":"string","enum":["item","credits","gems","offers"]}
+																"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+																"marketPrice": {
+																	"type": "object",
+																	"properties": {
+																		"cents": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																		"source": {"type":"string","enum":["sales","listing"]}
+																	},
+																	"required": ["cents","source"],
+																	"additionalProperties": false
+																}
 															},
 															"required": ["amount","item","kind"],
 															"additionalProperties": false
@@ -122052,6 +122196,23 @@
 													},
 													"iconUrl": {"type":"string"},
 													"name": {"type":"string"},
+													"price": {
+														"type": "object",
+														"properties": {
+															"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"scrap": {"type":"number","minimum":0},
+															"source": {"type":"string","enum":["listings","metal","shop"]},
+															"updatedAt": {
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															}
+														},
+														"required": ["gems","keyScrap","listings","scrap","source"],
+														"additionalProperties": false
+													},
 													"spec": {
 														"type": "object",
 														"properties": {
@@ -122298,6 +122459,23 @@
 																						},
 																						"iconUrl": {"type":"string"},
 																						"name": {"type":"string"},
+																						"price": {
+																							"type": "object",
+																							"properties": {
+																								"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																								"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"scrap": {"type":"number","minimum":0},
+																								"source": {"type":"string","enum":["listings","metal","shop"]},
+																								"updatedAt": {
+																									"type": "string",
+																									"format": "date-time",
+																									"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																								}
+																							},
+																							"required": ["gems","keyScrap","listings","scrap","source"],
+																							"additionalProperties": false
+																						},
 																						"spec": {
 																							"type": "object",
 																							"properties": {
@@ -122370,6 +122548,31 @@
 																										},
 																										"iconUrl": {"type":"string"},
 																										"name": {"type":"string"},
+																										"price": {
+																											"type": "object",
+																											"properties": {
+																												"gems": {
+																													"type": "integer",
+																													"minimum": -9007199254740991,
+																													"maximum": 9007199254740991
+																												},
+																												"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																												"listings": {
+																													"type": "integer",
+																													"minimum": -9007199254740991,
+																													"maximum": 9007199254740991
+																												},
+																												"scrap": {"type":"number","minimum":0},
+																												"source": {"type":"string","enum":["listings","metal","shop"]},
+																												"updatedAt": {
+																													"type": "string",
+																													"format": "date-time",
+																													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																												}
+																											},
+																											"required": ["gems","keyScrap","listings","scrap","source"],
+																											"additionalProperties": false
+																										},
 																										"spec": {
 																											"type": "object",
 																											"properties": {
@@ -122510,6 +122713,23 @@
 																					},
 																					"iconUrl": {"type":"string"},
 																					"name": {"type":"string"},
+																					"price": {
+																						"type": "object",
+																						"properties": {
+																							"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																							"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"scrap": {"type":"number","minimum":0},
+																							"source": {"type":"string","enum":["listings","metal","shop"]},
+																							"updatedAt": {
+																								"type": "string",
+																								"format": "date-time",
+																								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																							}
+																						},
+																						"required": ["gems","keyScrap","listings","scrap","source"],
+																						"additionalProperties": false
+																					},
 																					"spec": {
 																						"type": "object",
 																						"properties": {
@@ -122846,6 +123066,23 @@
 															},
 															"iconUrl": {"type":"string"},
 															"name": {"type":"string"},
+															"price": {
+																"type": "object",
+																"properties": {
+																	"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"scrap": {"type":"number","minimum":0},
+																	"source": {"type":"string","enum":["listings","metal","shop"]},
+																	"updatedAt": {
+																		"type": "string",
+																		"format": "date-time",
+																		"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																	}
+																},
+																"required": ["gems","keyScrap","listings","scrap","source"],
+																"additionalProperties": false
+															},
 															"spec": {
 																"type": "object",
 																"properties": {
@@ -123124,6 +123361,23 @@
 															},
 															"iconUrl": {"type":"string"},
 															"name": {"type":"string"},
+															"price": {
+																"type": "object",
+																"properties": {
+																	"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"scrap": {"type":"number","minimum":0},
+																	"source": {"type":"string","enum":["listings","metal","shop"]},
+																	"updatedAt": {
+																		"type": "string",
+																		"format": "date-time",
+																		"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																	}
+																},
+																"required": ["gems","keyScrap","listings","scrap","source"],
+																"additionalProperties": false
+															},
 															"spec": {
 																"type": "object",
 																"properties": {
@@ -123249,6 +123503,23 @@
 														},
 														"iconUrl": {"type":"string"},
 														"name": {"type":"string"},
+														"price": {
+															"type": "object",
+															"properties": {
+																"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"scrap": {"type":"number","minimum":0},
+																"source": {"type":"string","enum":["listings","metal","shop"]},
+																"updatedAt": {
+																	"type": "string",
+																	"format": "date-time",
+																	"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																}
+															},
+															"required": ["gems","keyScrap","listings","scrap","source"],
+															"additionalProperties": false
+														},
 														"spec": {
 															"type": "object",
 															"properties": {
@@ -123644,6 +123915,23 @@
 												},
 												"iconUrl": {"type":"string"},
 												"name": {"type":"string"},
+												"price": {
+													"type": "object",
+													"properties": {
+														"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+														"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"scrap": {"type":"number","minimum":0},
+														"source": {"type":"string","enum":["listings","metal","shop"]},
+														"updatedAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														}
+													},
+													"required": ["gems","keyScrap","listings","scrap","source"],
+													"additionalProperties": false
+												},
 												"spec": {
 													"type": "object",
 													"properties": {
@@ -123803,6 +124091,23 @@
 												},
 												"iconUrl": {"type":"string"},
 												"name": {"type":"string"},
+												"price": {
+													"type": "object",
+													"properties": {
+														"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+														"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"scrap": {"type":"number","minimum":0},
+														"source": {"type":"string","enum":["listings","metal","shop"]},
+														"updatedAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														}
+													},
+													"required": ["gems","keyScrap","listings","scrap","source"],
+													"additionalProperties": false
+												},
 												"spec": {
 													"type": "object",
 													"properties": {
@@ -124243,6 +124548,23 @@
 												},
 												"iconUrl": {"type":"string"},
 												"name": {"type":"string"},
+												"price": {
+													"type": "object",
+													"properties": {
+														"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+														"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"scrap": {"type":"number","minimum":0},
+														"source": {"type":"string","enum":["listings","metal","shop"]},
+														"updatedAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														}
+													},
+													"required": ["gems","keyScrap","listings","scrap","source"],
+													"additionalProperties": false
+												},
 												"spec": {
 													"type": "object",
 													"properties": {
@@ -124742,6 +125064,23 @@
 													},
 													"iconUrl": {"type":"string"},
 													"name": {"type":"string"},
+													"price": {
+														"type": "object",
+														"properties": {
+															"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"scrap": {"type":"number","minimum":0},
+															"source": {"type":"string","enum":["listings","metal","shop"]},
+															"updatedAt": {
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															}
+														},
+														"required": ["gems","keyScrap","listings","scrap","source"],
+														"additionalProperties": false
+													},
 													"spec": {
 														"type": "object",
 														"properties": {
@@ -125029,6 +125368,23 @@
 															},
 															"iconUrl": {"type":"string"},
 															"name": {"type":"string"},
+															"price": {
+																"type": "object",
+																"properties": {
+																	"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"scrap": {"type":"number","minimum":0},
+																	"source": {"type":"string","enum":["listings","metal","shop"]},
+																	"updatedAt": {
+																		"type": "string",
+																		"format": "date-time",
+																		"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																	}
+																},
+																"required": ["gems","keyScrap","listings","scrap","source"],
+																"additionalProperties": false
+															},
 															"spec": {
 																"type": "object",
 																"properties": {
@@ -125156,6 +125512,23 @@
 															},
 															"iconUrl": {"type":"string"},
 															"name": {"type":"string"},
+															"price": {
+																"type": "object",
+																"properties": {
+																	"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"scrap": {"type":"number","minimum":0},
+																	"source": {"type":"string","enum":["listings","metal","shop"]},
+																	"updatedAt": {
+																		"type": "string",
+																		"format": "date-time",
+																		"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																	}
+																},
+																"required": ["gems","keyScrap","listings","scrap","source"],
+																"additionalProperties": false
+															},
 															"spec": {
 																"type": "object",
 																"properties": {
@@ -125384,6 +125757,23 @@
 															},
 															"iconUrl": {"type":"string"},
 															"name": {"type":"string"},
+															"price": {
+																"type": "object",
+																"properties": {
+																	"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"scrap": {"type":"number","minimum":0},
+																	"source": {"type":"string","enum":["listings","metal","shop"]},
+																	"updatedAt": {
+																		"type": "string",
+																		"format": "date-time",
+																		"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																	}
+																},
+																"required": ["gems","keyScrap","listings","scrap","source"],
+																"additionalProperties": false
+															},
 															"spec": {
 																"type": "object",
 																"properties": {
@@ -126179,6 +126569,23 @@
 																},
 																"iconUrl": {"type":"string"},
 																"name": {"type":"string"},
+																"price": {
+																	"type": "object",
+																	"properties": {
+																		"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																		"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"scrap": {"type":"number","minimum":0},
+																		"source": {"type":"string","enum":["listings","metal","shop"]},
+																		"updatedAt": {
+																			"type": "string",
+																			"format": "date-time",
+																			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																		}
+																	},
+																	"required": ["gems","keyScrap","listings","scrap","source"],
+																	"additionalProperties": false
+																},
 																"spec": {
 																	"type": "object",
 																	"properties": {
@@ -126241,6 +126648,23 @@
 																				},
 																				"iconUrl": {"type":"string"},
 																				"name": {"type":"string"},
+																				"price": {
+																					"type": "object",
+																					"properties": {
+																						"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																						"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"scrap": {"type":"number","minimum":0},
+																						"source": {"type":"string","enum":["listings","metal","shop"]},
+																						"updatedAt": {
+																							"type": "string",
+																							"format": "date-time",
+																							"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																						}
+																					},
+																					"required": ["gems","keyScrap","listings","scrap","source"],
+																					"additionalProperties": false
+																				},
 																				"spec": {
 																					"type": "object",
 																					"properties": {
@@ -126520,6 +126944,23 @@
 													},
 													"iconUrl": {"type":"string"},
 													"name": {"type":"string"},
+													"price": {
+														"type": "object",
+														"properties": {
+															"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"scrap": {"type":"number","minimum":0},
+															"source": {"type":"string","enum":["listings","metal","shop"]},
+															"updatedAt": {
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															}
+														},
+														"required": ["gems","keyScrap","listings","scrap","source"],
+														"additionalProperties": false
+													},
 													"spec": {
 														"type": "object",
 														"properties": {
@@ -126582,6 +127023,23 @@
 																	},
 																	"iconUrl": {"type":"string"},
 																	"name": {"type":"string"},
+																	"price": {
+																		"type": "object",
+																		"properties": {
+																			"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																			"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"scrap": {"type":"number","minimum":0},
+																			"source": {"type":"string","enum":["listings","metal","shop"]},
+																			"updatedAt": {
+																				"type": "string",
+																				"format": "date-time",
+																				"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																			}
+																		},
+																		"required": ["gems","keyScrap","listings","scrap","source"],
+																		"additionalProperties": false
+																	},
 																	"spec": {
 																		"type": "object",
 																		"properties": {
@@ -126974,6 +127432,23 @@
 													},
 													"iconUrl": {"type":"string"},
 													"name": {"type":"string"},
+													"price": {
+														"type": "object",
+														"properties": {
+															"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"scrap": {"type":"number","minimum":0},
+															"source": {"type":"string","enum":["listings","metal","shop"]},
+															"updatedAt": {
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															}
+														},
+														"required": ["gems","keyScrap","listings","scrap","source"],
+														"additionalProperties": false
+													},
 													"spec": {
 														"type": "object",
 														"properties": {
@@ -127036,6 +127511,23 @@
 																	},
 																	"iconUrl": {"type":"string"},
 																	"name": {"type":"string"},
+																	"price": {
+																		"type": "object",
+																		"properties": {
+																			"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																			"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"scrap": {"type":"number","minimum":0},
+																			"source": {"type":"string","enum":["listings","metal","shop"]},
+																			"updatedAt": {
+																				"type": "string",
+																				"format": "date-time",
+																				"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																			}
+																		},
+																		"required": ["gems","keyScrap","listings","scrap","source"],
+																		"additionalProperties": false
+																	},
 																	"spec": {
 																		"type": "object",
 																		"properties": {
@@ -127201,6 +127693,23 @@
 													},
 													"iconUrl": {"type":"string"},
 													"name": {"type":"string"},
+													"price": {
+														"type": "object",
+														"properties": {
+															"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"scrap": {"type":"number","minimum":0},
+															"source": {"type":"string","enum":["listings","metal","shop"]},
+															"updatedAt": {
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															}
+														},
+														"required": ["gems","keyScrap","listings","scrap","source"],
+														"additionalProperties": false
+													},
 													"spec": {
 														"type": "object",
 														"properties": {
@@ -127263,6 +127772,23 @@
 																	},
 																	"iconUrl": {"type":"string"},
 																	"name": {"type":"string"},
+																	"price": {
+																		"type": "object",
+																		"properties": {
+																			"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																			"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"scrap": {"type":"number","minimum":0},
+																			"source": {"type":"string","enum":["listings","metal","shop"]},
+																			"updatedAt": {
+																				"type": "string",
+																				"format": "date-time",
+																				"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																			}
+																		},
+																		"required": ["gems","keyScrap","listings","scrap","source"],
+																		"additionalProperties": false
+																	},
 																	"spec": {
 																		"type": "object",
 																		"properties": {
@@ -127768,6 +128294,23 @@
 													},
 													"iconUrl": {"type":"string"},
 													"name": {"type":"string"},
+													"price": {
+														"type": "object",
+														"properties": {
+															"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"scrap": {"type":"number","minimum":0},
+															"source": {"type":"string","enum":["listings","metal","shop"]},
+															"updatedAt": {
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															}
+														},
+														"required": ["gems","keyScrap","listings","scrap","source"],
+														"additionalProperties": false
+													},
 													"spec": {
 														"type": "object",
 														"properties": {
@@ -127830,6 +128373,23 @@
 																	},
 																	"iconUrl": {"type":"string"},
 																	"name": {"type":"string"},
+																	"price": {
+																		"type": "object",
+																		"properties": {
+																			"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																			"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"scrap": {"type":"number","minimum":0},
+																			"source": {"type":"string","enum":["listings","metal","shop"]},
+																			"updatedAt": {
+																				"type": "string",
+																				"format": "date-time",
+																				"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																			}
+																		},
+																		"required": ["gems","keyScrap","listings","scrap","source"],
+																		"additionalProperties": false
+																	},
 																	"spec": {
 																		"type": "object",
 																		"properties": {
@@ -128458,6 +129018,23 @@
 																},
 																"iconUrl": {"type":"string"},
 																"name": {"type":"string"},
+																"price": {
+																	"type": "object",
+																	"properties": {
+																		"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																		"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"scrap": {"type":"number","minimum":0},
+																		"source": {"type":"string","enum":["listings","metal","shop"]},
+																		"updatedAt": {
+																			"type": "string",
+																			"format": "date-time",
+																			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																		}
+																	},
+																	"required": ["gems","keyScrap","listings","scrap","source"],
+																	"additionalProperties": false
+																},
 																"spec": {
 																	"type": "object",
 																	"properties": {
@@ -128520,6 +129097,23 @@
 																				},
 																				"iconUrl": {"type":"string"},
 																				"name": {"type":"string"},
+																				"price": {
+																					"type": "object",
+																					"properties": {
+																						"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"keyScrap": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																						"listings": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"scrap": {"type":"number","minimum":0},
+																						"source": {"type":"string","enum":["listings","metal","shop"]},
+																						"updatedAt": {
+																							"type": "string",
+																							"format": "date-time",
+																							"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																						}
+																					},
+																					"required": ["gems","keyScrap","listings","scrap","source"],
+																					"additionalProperties": false
+																				},
 																				"spec": {
 																					"type": "object",
 																					"properties": {
