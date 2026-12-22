@@ -1027,7 +1027,7 @@ population
 			Where spawnbot_g1s1a
 			Where spawnbot_g2s0a
 			Where spawnbot_g2s1a
-			WaitBeforeStarting	0
+			WaitBeforeStarting	1
 			WaitBetweenSpawns	1
 			Squad
 			{

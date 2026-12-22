@@ -3,7 +3,8 @@
 
 The game reads tf/custom before tf/scripts, so an archive popfile hides the repo's file of the same name and
 no fix in the repo ever reached a player. Those archive copies move to scripts/population.replaced, which the
-game never reads. Missions only the archive has take the text fixes of game/custom/mvm/mission-fixes.txt.
+game never reads. Missions only the archive has take the text fixes of game/custom/mvm/mission-fixes.txt,
+and their model paths get forward slashes: a server that loaded a/b.mdl crashes on a robot that carries a\\b.mdl.
 
 Run by setup-mission-renames.sh as the tf2 user. Safe to run again: it then changes nothing.
   mission_archive.py <archive scripts/population> <mission-fixes.txt> <repo popfile folder>...
@@ -13,6 +14,7 @@ import re
 import sys
 
 NAME = r"A-Za-z0-9_.\\/\-"
+MODEL = re.compile(rf"[{NAME}]*\\[{NAME}]*\.mdl(?![{NAME}])", re.IGNORECASE)
 
 
 def load(path):
@@ -44,6 +46,7 @@ def fix(text, fixes):
                 code, slashes, comment = "", "//", " titan.tf: " + line.strip() + ("\r" if line.endswith("\r") else "")
                 break
             code = pattern.sub(lambda _: new, code)
+        code = MODEL.sub(lambda m: m[0].replace("\\", "/"), code)
         lines[i] = code + slashes + comment
     return "\n".join(lines)
 

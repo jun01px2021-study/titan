@@ -519,8 +519,8 @@ population
 			WaitForAllDead	ChiefsBots2
 			TotalCurrency	700
 			TotalCount	48
-			MaxActive	24
-			SpawnCount	24
+			MaxActive	18
+			SpawnCount	6
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	6
 			Where	spawnbot_left

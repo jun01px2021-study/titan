@@ -548,6 +548,7 @@ population
 		{
 			TotalCurrency	0
 			TotalCount	300
+			Support	1
 			MaxActive	2
 			SpawnCount	2
 			WaitBeforeStarting	60

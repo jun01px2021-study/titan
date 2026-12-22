@@ -447,7 +447,7 @@ WaveSchedule
 		"mult projectile scale" 1
 		"explosion particle" "blood_impact_red_01"
 		"custom impact sound" "=80|npc/antlion_grub/squashed.wav"
-		"custom projectile model" "models\props_halloween\smlprop_spider.mdl"
+		"custom projectile model" "models/props_halloween/smlprop_spider.mdl"
 		"sticky detonate mode" 0
 		"max pipebombs increased" 0
 	}
@@ -494,7 +494,7 @@ WaveSchedule
 		"special item description" "[DESCRIPTION] big gun means multiple rocket."		
 		"hand scale" 1.33
 		"damage bonus HIDDEN" 1.67
-		"custom projectile model" "models\buildables\sentry3_rockets.mdl" 
+		"custom projectile model" "models/buildables/sentry3_rockets.mdl" 
 		"clip size penalty" 0.5
 		"fire rate penalty" 2
 		"Reload time increased" 1.25
@@ -513,7 +513,7 @@ WaveSchedule
 		"special item description" "[DESCRIPTION] big gun means multiple rocket."		
 		"hand scale" 1.33
 		"damage bonus HIDDEN" 1.67
-		"custom projectile model" "models\buildables\sentry3_rockets.mdl" 
+		"custom projectile model" "models/buildables/sentry3_rockets.mdl" 
 		"clip size penalty" 0.5
 		"fire rate penalty" 2
 		"Reload time increased" 1.25
@@ -2571,7 +2571,7 @@ WaveSchedule
 		    NoFixup 1
 			prop_dynamic
 			{
-                "model" "models\workshop\player\items\pyro\short2014_the_gas_guzzler\short2014_the_gas_guzzler.mdl"
+                "model" "models/workshop/player/items/pyro/short2014_the_gas_guzzler/short2014_the_gas_guzzler.mdl"
                 "origin" "-30 0 -180"
 				"modelscale" "6"
 				"skin" 1
@@ -7120,7 +7120,7 @@ WaveSchedule
 				
 				NoIdleSound 1
 				
-				UseCustomModel "models\empty.mdl"
+				UseCustomModel "models/empty.mdl"
 				SpawnTemplate vortex_troll_model
 				
 				ItemAttributes
@@ -7154,7 +7154,7 @@ WaveSchedule
 					"mod projectile heat aim time" 3
 					"custom kill icon" "purgatory"
 					"collect currency on kill" 1
-					"custom item model" "models\empty.mdl"
+					"custom item model" "models/empty.mdl"
 				}
 				
 				CharacterAttributes

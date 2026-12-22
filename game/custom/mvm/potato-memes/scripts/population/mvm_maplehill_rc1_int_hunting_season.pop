@@ -392,7 +392,7 @@ WaveSchedule
 			prop_dynamic //taunt_killer_joke_soldier
 			{
 				"targetname" "Flyhighmyhomieeagle"
-				"model" "models\player\soldier.mdl"
+				"model" "models/player/soldier.mdl"
 				"modelscale" "1.75"
 				"origin" "0 0 0"
 				"angles" "0 0 0"
@@ -830,7 +830,7 @@ WaveSchedule
                 ItemAttributes
                 {
                     ItemName "The Dragon's Fury"
-                    "custom item model" "models\empty.mdl"
+                    "custom item model" "models/empty.mdl"
                 }
                 ItemAttributes
                 {
@@ -1489,7 +1489,7 @@ WaveSchedule
                 ItemAttributes
                 {
                     ItemName "The Dragon's Fury"
-                    "custom item model" "models\empty.mdl"
+                    "custom item model" "models/empty.mdl"
                 }
                 ItemAttributes
                 {
@@ -1519,7 +1519,7 @@ WaveSchedule
                 ItemAttributes
                 {
                     ItemName "The Dragon's Fury"
-                    "custom item model" "models\empty.mdl"
+                    "custom item model" "models/empty.mdl"
                     "mult_item_meter_charge_rate" 0.5
                     "damage bonus" 0.50
                 }
@@ -1680,8 +1680,8 @@ WaveSchedule
                     ItemName "The Self-Aware Beauty Mark"
                     "effect bar recharge rate increased" 0.10
                     "override projectile type extra" "brick"
-                    "custom projectile model" "models\weapons\c_models\c_bread\c_bread_cornbread.mdl"
-                    "custom item model" "models\weapons\c_models\c_bread\c_bread_cornbread.mdl"
+                    "custom projectile model" "models/weapons/c_models/c_bread/c_bread_cornbread.mdl"
+                    "custom item model" "models/weapons/c_models/c_bread/c_bread_cornbread.mdl"
                 }
 			}
 		}
@@ -2518,8 +2518,8 @@ WaveSchedule
                     ItemAttributes
                     {
                     ItemName "The Self-Aware Beauty Mark"
-                    "custom projectile model" "models\weapons\c_models\c_bread\c_bread_cornbread.mdl"
-                    "custom item model" "models\weapons\c_models\c_bread\c_bread_cornbread.mdl"
+                    "custom projectile model" "models/weapons/c_models/c_bread/c_bread_cornbread.mdl"
+                    "custom item model" "models/weapons/c_models/c_bread/c_bread_cornbread.mdl"
                     "effect bar recharge rate increased" 0.01
                      "override projectile type extra" "brick"
                     }
@@ -2698,7 +2698,7 @@ WaveSchedule
                         ItemName "The Dragon's Fury"
                         "mult_item_meter_charge_rate" 0.6
                         "health regen" 100
-                        "custom item model" "models\empty.mdl"
+                        "custom item model" "models/empty.mdl"
                     }
                     ItemAttributes
                     {

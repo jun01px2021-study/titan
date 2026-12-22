@@ -20,17 +20,17 @@ WaveSchedule
 	CanBotsAttackWhileInSpawnRoom No
 
     PrecacheModel "models/props_lakeside_event/bomb_temp.mdl"
-    PrecacheModel "models\player\items\taunts\bumpercar\parts\bumpercar.mdl"
-    PrecacheModel "models\player\items\taunts\bumpercar\parts\bumpercar_nolights.mdl"
-    PrecacheModel "models\props_halloween\fortune_teller_narrow_full.mdl"
-    PrecacheModel "models\bots\merasmus\merasmas_misfortune_teller.mdl"
+    PrecacheModel "models/player/items/taunts/bumpercar/parts/bumpercar.mdl"
+    PrecacheModel "models/player/items/taunts/bumpercar/parts/bumpercar_nolights.mdl"
+    PrecacheModel "models/props_halloween/fortune_teller_narrow_full.mdl"
+    PrecacheModel "models/bots/merasmus/merasmas_misfortune_teller.mdl"
     PrecacheModel "models/props_viaduct_event/house_hat01.mdl"
-    PrecacheModel "models\props_halloween\carnival_barricade02.mdl"
-    PrecacheModel "models\props_halloween\carnival_barricade01.mdl"
-    PrecacheModel "models\props_halloween\carnival_poster_004.mdl"
-    PrecacheModel "models\props_halloween\carnival_poster_002.mdl"
-    PrecacheModel "models\props_halloween\carnival_poster_001.mdl"
-    PrecacheModel "models\props_frontline\tank_turret.mdl"
+    PrecacheModel "models/props_halloween/carnival_barricade02.mdl"
+    PrecacheModel "models/props_halloween/carnival_barricade01.mdl"
+    PrecacheModel "models/props_halloween/carnival_poster_004.mdl"
+    PrecacheModel "models/props_halloween/carnival_poster_002.mdl"
+    PrecacheModel "models/props_halloween/carnival_poster_001.mdl"
+    PrecacheModel "models/props_frontline/tank_turret.mdl"
     PrecacheModel "models/bots/boss_bot/boss_tank_color.mdl"
 
     PrecacheSound "music/laser_beam_instrumental_intro.mp3"
@@ -105,7 +105,7 @@ WaveSchedule
             "attachment scale" 0.75
             "attachment offset" "0 15 -87"
             "attachment angles" "0 -90 0"
-            "custom item model" "models\props_frontline\tank_turret.mdl"
+            "custom item model" "models/props_frontline/tank_turret.mdl"
             "item color rgb" 1376511
         }
         "Boss Bottle"
@@ -167,8 +167,8 @@ WaveSchedule
             "mult projectile scale" 1.5
             "blast radius decreased" 0.2
             "projectile trail particle" "~rockettrail_airstrike_line"
-            "custom item model" "models\weapons\c_models\c_sticky_jumper\c_sticky_jumper.mdl"
-            "custom projectile model" "models\props_farm\scenes\bananana_peel.mdl"
+            "custom item model" "models/weapons/c_models/c_sticky_jumper/c_sticky_jumper.mdl"
+            "custom projectile model" "models/props_farm/scenes/bananana_peel.mdl"
             "explosion particle" "ExplosionCore_sapperdestroyed"
             "custom weapon fire sound" "=80|weapons\sticky_jumper_shoot.wav"
             "custom impact sound" "=80|misc\banana_slip.wav"
@@ -195,7 +195,7 @@ WaveSchedule
             "mult projectile scale" 2
             "projectile trail particle" "~flaregun_trail_blue"
             "blast radius decreased" 0.2
-            "custom projectile model" "models\workshop\weapons\c_models\c_kingmaker_sticky\w_kingmaker_stickybomb.mdl"
+            "custom projectile model" "models/workshop/weapons/c_models/c_kingmaker_sticky/w_kingmaker_stickybomb.mdl"
             "explosion particle" "gas_can_impact_red"
             "custom kill icon" "bleed_kill"
             "no self effect" 1
@@ -249,7 +249,7 @@ WaveSchedule
             "max pipebombs increased" 24
             "custom weapon fire sound" "=90|mvm\giant_demoman\giant_demoman_grenade_shoot.wav"
             "custom impact sound" "=70|weapons\loose_cannon_explode.wav"
-            "custom projectile model" "models\weapons\w_models\w_stickybomb_d.mdl"
+            "custom projectile model" "models/weapons/w_models/w_stickybomb_d.mdl"
             "custom kill icon" "sticky_resistance"
             "blast dmg to self increased" 0.01
         }
@@ -2582,7 +2582,7 @@ WaveSchedule
                 "targetname" "ramp"
                 "origin" "-381 -1589 432"
                 "angles" "0 180 42"
-                "model" "models\props_doomsday\dd_woodfence_64.mdl"
+                "model" "models/props_doomsday/dd_woodfence_64.mdl"
                 "solid" "6"
                 "fademindist" "1900"
                 "fademaxdist" "2050"
@@ -2594,7 +2594,7 @@ WaveSchedule
                 "targetname" "ramp"
                 "origin" "329 -1589 432"
                 "angles" "0 180 42"
-                "model" "models\props_doomsday\dd_woodfence_64.mdl"
+                "model" "models/props_doomsday/dd_woodfence_64.mdl"
                 "solid" "6"
                 "fademindist" "1900"
                 "fademaxdist" "2050"
@@ -2606,7 +2606,7 @@ WaveSchedule
                 "targetname" "ramp"
                 "origin" "-100 -867 377"
                 "angles" "0 0 45"
-                "model" "models\props_doomsday\dd_woodfence_64.mdl"
+                "model" "models/props_doomsday/dd_woodfence_64.mdl"
                 "solid" "6"
                 "fademindist" "1900"
                 "fademaxdist" "2050"
@@ -2618,7 +2618,7 @@ WaveSchedule
                 "targetname" "ramp"
                 "origin" "-517 2047 465"
                 "angles" "0 0 45"
-                "model" "models\props_doomsday\dd_woodfence_64.mdl"
+                "model" "models/props_doomsday/dd_woodfence_64.mdl"
                 "solid" "6"
                 "fademindist" "1900"
                 "fademaxdist" "2050"
@@ -2630,7 +2630,7 @@ WaveSchedule
                 "targetname" "ramp"
                 "origin" "-517 1952 560"
                 "angles" "0 0 45"
-                "model" "models\props_doomsday\dd_woodfence_64.mdl"
+                "model" "models/props_doomsday/dd_woodfence_64.mdl"
                 "solid" "6"
                 "fademindist" "1900"
                 "fademaxdist" "2050"
@@ -2730,7 +2730,7 @@ WaveSchedule
                 "targetname" "antistuck"
                 "origin" "-625 950 666"
                 "angles" "0 -63 0"
-                "model" "models\props_doomsday\dd_woodfence_short_64.mdl"
+                "model" "models/props_doomsday/dd_woodfence_short_64.mdl"
                 "solid" "6"
                 "fademindist" "1900"
                 "fademaxdist" "2000"
@@ -2743,7 +2743,7 @@ WaveSchedule
                 "targetname" "antistuck"
                 "origin" "-1120 879 612"
                 "angles" "0 4 0"
-                "model" "models\props_doomsday\dd_woodfence_256.mdl"
+                "model" "models/props_doomsday/dd_woodfence_256.mdl"
                 "solid" "6"
                 "fademindist" "1900"
                 "fademaxdist" "2000"
@@ -2756,7 +2756,7 @@ WaveSchedule
                 "targetname" "antistuck"
                 "origin" "-232 1190 490"
                 "angles" "0 40 0"
-                "model" "models\props_doomsday\dd_woodfence_64.mdl"
+                "model" "models/props_doomsday/dd_woodfence_64.mdl"
                 "solid" "6"
                 "fademindist" "1500"
                 "fademaxdist" "1600"
@@ -2769,7 +2769,7 @@ WaveSchedule
                 "targetname" "antistuck"
                 "origin" "183 1223 685"
                 "angles" "0 90 0"
-                "model" "models\props_forest\wood_stairs48.mdl"
+                "model" "models/props_forest/wood_stairs48.mdl"
                 "solid" "6"
                 "fademindist" "1000"
                 "fademaxdist" "1100"
@@ -2781,7 +2781,7 @@ WaveSchedule
                 "targetname" "antistuck"
                 "origin" "76 1223 685"
                 "angles" "0 90 0"
-                "model" "models\props_forest\wood_stairs48.mdl"
+                "model" "models/props_forest/wood_stairs48.mdl"
                 "solid" "6"
                 "fademindist" "1000"
                 "fademaxdist" "1100"
@@ -2793,7 +2793,7 @@ WaveSchedule
                 "targetname" "antistuck"
                 "origin" "-31 1223 685"
                 "angles" "0 90 0"
-                "model" "models\props_forest\wood_stairs48.mdl"
+                "model" "models/props_forest/wood_stairs48.mdl"
                 "solid" "6"
                 "fademindist" "1000"
                 "fademaxdist" "1100"
@@ -2805,7 +2805,7 @@ WaveSchedule
                 "targetname" "antistuck"
                 "origin" "-138 1223 685"
                 "angles" "0 90 0"
-                "model" "models\props_forest\wood_stairs48.mdl"
+                "model" "models/props_forest/wood_stairs48.mdl"
                 "solid" "6"
                 "fademindist" "1000"
                 "fademaxdist" "1100"
@@ -2820,7 +2820,7 @@ WaveSchedule
                 "angles" "0 0 0"
                 "disablereceiveshadows" "1"
                 "disableshadows" "1"
-                "model" "models\props_halloween\fortune_teller_narrow_full.mdl" 
+                "model" "models/props_halloween/fortune_teller_narrow_full.mdl" 
                 "DisableBoneFollowers" "1"
                 "targetname" "merasmus_carnival_body"
                 "origin" "230 -2472 514"
@@ -2830,7 +2830,7 @@ WaveSchedule
                 "angles" "0 90 0"
                 "disablereceiveshadows" "1"
                 "disableshadows" "1"
-                "model" "models\bots\merasmus\merasmas_misfortune_teller.mdl" 
+                "model" "models/bots/merasmus/merasmas_misfortune_teller.mdl" 
                 "DisableBoneFollowers" "1"
                 "targetname" "merasmus_carnival_head"
                 //"defaultanim" "idle"
@@ -2865,7 +2865,7 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models\props_halloween\carnival_barricade02.mdl"
+				"model" "models/props_halloween/carnival_barricade02.mdl"
 				"origin" "-260 -2750 744"
 				"angles" "0 0 0"
 				"solid"	"6"
@@ -2874,7 +2874,7 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models\props_halloween\carnival_barricade01.mdl"
+				"model" "models/props_halloween/carnival_barricade01.mdl"
 				"origin" "-200 -2750 744"
 				"angles" "0 0 0"
 				"solid"	"6"
@@ -2883,7 +2883,7 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models\props_halloween\carnival_poster_004.mdl"
+				"model" "models/props_halloween/carnival_poster_004.mdl"
 				"origin" "191 -258 450"
 				"angles" "0 90 0"
 				"solid"	"0"
@@ -2892,7 +2892,7 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models\props_halloween\carnival_poster_002.mdl"
+				"model" "models/props_halloween/carnival_poster_002.mdl"
 				"origin" "1088 175 633"
 				"angles" "0 180 0"
 				"solid"	"0"
@@ -2901,7 +2901,7 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models\props_halloween\carnival_poster_001.mdl"
+				"model" "models/props_halloween/carnival_poster_001.mdl"
 				"origin" "-509 1439 728"
 				"angles" "0 180 0"
 				"solid"	"0"
@@ -2928,7 +2928,7 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models\props_halloween\halloween_rock002.mdl"
+				"model" "models/props_halloween/halloween_rock002.mdl"
 				"origin" "1224 1515 656"
 				"angles" "0 83 0"
 				"solid"	"6"
@@ -2955,7 +2955,7 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models\props_halloween\skybox_ferris_wheel_x3.mdl"
+				"model" "models/props_halloween/skybox_ferris_wheel_x3.mdl"
 				"origin" "-389 7718 253"
 				"angles" "0 25 0"
 				"solid"	"0"
@@ -4171,7 +4171,7 @@ WaveSchedule
 				}
 
                 MaxVisionRange 250
-                UseCustomModel "models\bots\soldier_boss\bot_soldier_boss.mdl"
+                UseCustomModel "models/bots/soldier_boss/bot_soldier_boss.mdl"
 
                 CharacterAttributes
                 {

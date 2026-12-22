@@ -5919,7 +5919,7 @@ WaveSchedule
 			Skill Expert
 			ClassIcon boss_merasmus_strapped
 			Name "Merasmus"
-			UseCustomModel "models\bots\merasmus\merasmus.mdl"
+			UseCustomModel "models/bots/merasmus/merasmus.mdl"
 
 			UseHumanAnimations 1
 

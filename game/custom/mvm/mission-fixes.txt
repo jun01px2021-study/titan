@@ -76,3 +76,7 @@ mvm_rottenburg_int_robot_horde	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
 mvm_rottenburg_int_giant_grinder_redux	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
 mvm_rottenburg_adv_robot_attack_movement	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
 mvm_mannworks_nor_mecha_duel	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
+
+// The wave stopped for good: 9 robots at once found no room beside its support, spies and engineers
+mvm_rustvalley_rc4_adv_smoked_souls	SpawnCount 9	SpawnCount 3
+mvm_rustvalley_rc4_adv_smoked_souls	MaxActive 15	MaxActive 9

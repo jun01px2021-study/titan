@@ -24,7 +24,7 @@ class ArchiveTest(unittest.TestCase):
 
             put(repo, "mvm_a_int_one.pop", "new")
             put(archive, "mvm_a_Int_One.pop", "old")
-            put(archive, "mvm_a_adv_two.pop", 'ClassIcon  Old_Icon\r\nX "a/lost.wav" // old_icon\r\nold_icon_giant\r\n')
+            put(archive, "mvm_a_adv_two.pop", 'ClassIcon  Old_Icon\r\nX "a/lost.wav" // old_icon\r\nold_icon_giant\r\nM models\\a\\b.mdl // c\\d.mdl\r\n')
             put(top, "fixes.txt", "// note\nmvm_a_adv_two\tclassicon old_icon\tClassIcon new_icon\n*\ta/lost.wav\t-\n")
             for _ in range(2):  # a second run changes nothing
                 mission_archive.main(archive, table, repo)
@@ -35,6 +35,7 @@ class ArchiveTest(unittest.TestCase):
                 self.assertEqual(lines[0], "ClassIcon new_icon")
                 self.assertTrue(lines[1].startswith("//") and "a/lost.wav" in lines[1])
                 self.assertEqual(lines[2], "old_icon_giant")
+                self.assertEqual(lines[3], "M models/a/b.mdl // c\\d.mdl")
 
     def test_the_shipped_table_reads(self):
         self.assertGreater(len(mission_archive.load(TABLE)), 10)

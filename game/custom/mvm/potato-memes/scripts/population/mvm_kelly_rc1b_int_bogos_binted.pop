@@ -14,13 +14,13 @@ population
 	NoRomevisionCosmetics	1 [$SIGSEGV]
 	TextPrintTime	0 [$SIGSEGV]
 	BodyPartScaleSpeed	16 [$SIGSEGV]
-	PrecacheModel "models\props\eban\moai.mdl" [$SIGSEGV]
-	PrecacheModel "models\props\eban\moai_big.mdl" [$SIGSEGV]
-	PrecacheModel "models\dababy_car\lilchewchew_v3.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_halloween\hwn_spellbook_magazine.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_halloween\flask_florence.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_halloween\flask_tub.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_halloween\eyeball_projectile.mdl" [$SIGSEGV]
+	PrecacheModel "models/props/eban/moai.mdl" [$SIGSEGV]
+	PrecacheModel "models/props/eban/moai_big.mdl" [$SIGSEGV]
+	PrecacheModel "models/dababy_car/lilchewchew_v3.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_halloween/hwn_spellbook_magazine.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_halloween/flask_florence.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_halloween/flask_tub.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_halloween/eyeball_projectile.mdl" [$SIGSEGV]
 	CustomUpgradesFile	"mvm_upgrades_tindall_v3.txt" [$SIGSEGV]
 	// Upgrade changes:
 	// Melee resistance added: 20% bonus, 300 cost, 3 points
@@ -1916,7 +1916,7 @@ population
 			ItemAttributes
 			{
 				ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-				"custom projectile model"	"models\props_halloween\hwn_spellbook_magazine.mdl" [$SIGSEGV]
+				"custom projectile model"	"models/props_halloween/hwn_spellbook_magazine.mdl" [$SIGSEGV]
 				"fire rate bonus"			0.75
 				"faster reload rate"		-0.8
 			}
@@ -1947,7 +1947,7 @@ population
 			ItemAttributes
 			{
 				ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-				"custom projectile model"	"models\props_halloween\hwn_spellbook_magazine.mdl" [$SIGSEGV]
+				"custom projectile model"	"models/props_halloween/hwn_spellbook_magazine.mdl" [$SIGSEGV]
 				"fire rate bonus"			0.75
 				"faster reload rate"		-0.8
 			}
@@ -1978,7 +1978,7 @@ population
 			ItemAttributes
 			{
 				ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-				"custom projectile model"	"models\props_halloween\flask_tub.mdl" [$SIGSEGV]
+				"custom projectile model"	"models/props_halloween/flask_tub.mdl" [$SIGSEGV]
 				"fire rate penalty" 	1.5
 				"faster reload rate"	-0.8
 				"damage penalty"		0.5
@@ -2005,7 +2005,7 @@ population
 			ItemAttributes
 			{
 				ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-				"custom projectile model"	"models\props_halloween\flask_tub.mdl" [$SIGSEGV]
+				"custom projectile model"	"models/props_halloween/flask_tub.mdl" [$SIGSEGV]
 				"fire rate penalty" 	1.5
 				"faster reload rate"	-0.8
 				"damage penalty"		0.5
@@ -2036,7 +2036,7 @@ population
 			ItemAttributes
 			{
 				ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-				"custom projectile model"	"models\props_halloween\flask_florence.mdl" [$SIGSEGV]
+				"custom projectile model"	"models/props_halloween/flask_florence.mdl" [$SIGSEGV]
 				"fire rate penalty" 	1.5
 				"faster reload rate"	-0.8
 				"damage penalty"		0.5
@@ -2067,7 +2067,7 @@ population
 			ItemAttributes
 			{
 				ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-				"custom projectile model"	"models\props_halloween\flask_florence.mdl" [$SIGSEGV]
+				"custom projectile model"	"models/props_halloween/flask_florence.mdl" [$SIGSEGV]
 				"fire rate penalty" 	1.5
 				"faster reload rate"	-0.8
 				"damage penalty"		0.5
@@ -2098,7 +2098,7 @@ population
 			ItemAttributes
 			{
 				ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-				"custom projectile model"	"models\props_halloween\flask_florence.mdl" [$SIGSEGV]
+				"custom projectile model"	"models/props_halloween/flask_florence.mdl" [$SIGSEGV]
 				"fire rate penalty" 	1.5
 				"faster reload rate"	-0.8
 				"damage penalty"		0.5
@@ -3761,7 +3761,7 @@ population
 					ItemAttributes
 					{
 						ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-						"custom projectile model"	"models\props_halloween\eyeball_projectile.mdl" [$SIGSEGV]
+						"custom projectile model"	"models/props_halloween/eyeball_projectile.mdl" [$SIGSEGV]
 						"is_passive_weapon"			1
 						"override projectile type"	2	// rockets
 						"faster reload rate"		-0.8
@@ -3809,7 +3809,7 @@ population
 					ItemAttributes
 					{
 						ItemName "Upgradeable TF_WEAPON_GRENADELAUNCHER"
-						"custom projectile model"	"models\props_halloween\eyeball_projectile.mdl" [$SIGSEGV]
+						"custom projectile model"	"models/props_halloween/eyeball_projectile.mdl" [$SIGSEGV]
 						"is_passive_weapon"			1
 						"override projectile type"	2	// rockets
 						"faster reload rate"		-0.8
@@ -7227,7 +7227,7 @@ population
 					Action	Trigger
 				}
 				ClassIcon dababy_car [$SIGSEGV]
-				Model	"models\dababy_car\lilchewchew_v3.mdl" [$SIGSEGV]
+				Model	"models/dababy_car/lilchewchew_v3.mdl" [$SIGSEGV]
 				DisableSmokestack	1 [$SIGSEGV]
 				DisableTracks	1 [$SIGSEGV]
 			}
