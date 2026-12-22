@@ -60,11 +60,21 @@ jobs:
           npm install --no-audit --no-fund playwright-core@1.65.2 | Out-Null
           Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-shots.mjs" .
           $app = Get-ChildItem "$env:LOCALAPPDATA\Titan*\titan-desktop.exe" | Select-Object -First 1
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          # The runner is an administrator: WebView2 reads the machine's policy key.
+          $port = '--remote-debugging-port=9222 --remote-allow-origins=*'
+          $key = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Force $key | Out-Null
+          Set-ItemProperty $key '*' $port
+          Set-ItemProperty $key 'titan-desktop.exe' $port
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $port
           Start-Process $app.FullName
           New-Item -ItemType Directory -Force $env:SHOT_OUT | Out-Null
           node launcher-shots.mjs
           $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
+              Where-Object CommandLine -NotLike '*--type=*' | ForEach-Object CommandLine
+          }
           # The whole screen too, to check the pictures against.
           Add-Type -AssemblyName System.Drawing
           $image = [Drawing.Bitmap]::new(1920, 1080)
