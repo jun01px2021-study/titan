@@ -11,6 +11,11 @@ both to hold it, delete it from both to lift the hold. The new list loads at eac
 change. A test fails when the two differ. For a test of a held map on an empty test server, run
 `sm plugins unload titan-mapfetch` there first.
 
+To let **one** server play a held map again for a watched trial, write the map's name in
+`tf/addons/sourcemod/configs/titan-map-trial.txt` on that server and add the map to that server's map
+cycle. The hold and `missions-pulled.txt` skip it there from the next map change; every other server and the
+site keep the hold. To end the trial, delete the file and the map cycle line.
+
 ```bash
 grep -h 'maps on hold:' tf/addons/sourcemod/logs/L*.log | tail -1   # the list this server loaded
 ```

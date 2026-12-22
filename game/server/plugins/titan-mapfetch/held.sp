@@ -8,6 +8,9 @@
 // packages/contracts/src/held-maps.ts, which the site's consoles and map pools read. To lift a hold:
 // delete both lines. Servers load the new list at their next map change. A test checks that the two
 // lists are the same (scripts/game/held-maps.test.ts).
+//
+// One server may play a map on hold again for a watched trial: configs/titan-map-trial.txt there
+// (titan/common/map-trial).
 
 static const char HELD[][] = {
 	"mvm_ma_ep7_3_v3 it crashes the server",
@@ -23,7 +26,7 @@ int HeldAt(const char[] map)
 	ReplaceString(name, sizeof(name), ".bsp", "", false);
 	for (int i = 0; i < sizeof(HELD); i++)
 	{
-		if (BreakString(HELD[i], held, sizeof(held)) != -1 && SameMap(name, held))
+		if (BreakString(HELD[i], held, sizeof(held)) != -1 && SameMap(name, held) && !Titan_OnMapTrial(held))
 		{
 			return i;
 		}
@@ -118,7 +121,8 @@ void HeldMapStart()
 	{
 		if (BreakString(HELD[i], held, sizeof(held)) != -1)
 		{
-			Format(list, sizeof(list), "%s%s%s", list, list[0] != '\0' ? ", " : "", held);
+			Format(list, sizeof(list), "%s%s%s%s", list, list[0] != '\0' ? ", " : "", held,
+				Titan_OnMapTrial(held) ? " (on trial here, not held)" : "");
 		}
 	}
 	LogMessage("maps on hold: %s", list[0] != '\0' ? list : "none");

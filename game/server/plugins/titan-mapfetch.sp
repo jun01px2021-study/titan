@@ -46,6 +46,7 @@
 #include <titan/version>
 #include <sdktools>
 #include <ripext>
+#include <titan/common/map-trial>
 #include <titan/common/tag>
 #undef REQUIRE_PLUGIN
 #include <mapchooser>

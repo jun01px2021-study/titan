@@ -14,7 +14,10 @@
 // Players change the mission from a menu (catalog.sp, menu.sp, vote.sp).
 //
 // configs/missions-pulled.txt (game/custom/mvm) names missions that are never picked or offered: they crash, hang or
-// stop in a wave (#708). It covers the old servers' missions in tf/custom too, which win over a repo copy.
+// stop in a wave (#708). It covers the old servers' missions in tf/custom too, which win over a repo copy. The missions
+// of a map in configs/titan-map-trial.txt are in play on that one server all the same (#1453).
+
+#include <titan/common/map-trial>
 
 #define POPULATION_PATH "scripts/population/"
 #define RAFMOD_VOTE_WINDOW 10.5
@@ -310,7 +313,7 @@ void Mission_ReadPulled()
 	LogMessage("%d missions are out of play (%s).", g_hPulled.Size, PULLED_PATH);
 }
 
-/** True for a mission of PULLED_PATH, upper and lower case alike. */
+/** True for a mission of PULLED_PATH, upper and lower case alike, unless its map is on trial here. */
 bool Mission_Pulled(const char[] popfile)
 {
 	if (g_hPulled == null)
@@ -321,7 +324,7 @@ bool Mission_Pulled(const char[] popfile)
 	strcopy(key, sizeof(key), popfile);
 	Mission_Lower(key);
 	bool pulled;
-	return g_hPulled.GetValue(key, pulled);
+	return g_hPulled.GetValue(key, pulled) && !Titan_OnMapTrial(popfile);
 }
 
 void Mission_Lower(char[] text)

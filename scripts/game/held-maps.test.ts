@@ -34,6 +34,18 @@ test("the plugin and the site hold the same maps for the same reasons", () => {
 	}
 });
 
+test("a server's trial file lifts the hold and gives the missions back on that server only", () => {
+	expect(PLUGIN).toContain("#include <titan/common/map-trial>");
+	expect(fn(HELD, "int HeldAt(")).toContain("!Titan_OnMapTrial(held)");
+	const mission = readFileSync(
+		join(PLUGINS, "../../tf/addons/sourcemod/scripting/titan-mvm/mission.sp"),
+		"utf8"
+	).replaceAll("\r\n", "\n");
+	expect(fn(mission, "bool Mission_Pulled(")).toContain(
+		"g_hPulled.GetValue(key, pulled) && !Titan_OnMapTrial(popfile)"
+	);
+});
+
 test("staff and the console read why", () => {
 	expect(HELD).toContain('"This map is on hold because %s"');
 	expect(fn(HELD, "bool RefuseHeld(")).toContain("ReplyToCommand(client,");
