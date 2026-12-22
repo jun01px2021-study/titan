@@ -107,12 +107,14 @@ function Answers({ sections }: { sections: Detail["answers"] }) {
 				</p>
 			) : (
 				sections.map((section, i) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: sections are fixed, in the order of the form
 					<section className="grid gap-3" key={`${section.title}-${i}`}>
 						{section.title ? (
 							<h3 className="font-medium text-sm">{section.title}</h3>
 						) : null}
 						<dl className="grid gap-3 text-sm">
 							{section.answers.map((a, j) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: answers are fixed, in the order of the form
 								<div className="grid gap-0.5" key={`${a.label}-${j}`}>
 									{a.label ? (
 										<dt className="text-muted-foreground">{a.label}</dt>
