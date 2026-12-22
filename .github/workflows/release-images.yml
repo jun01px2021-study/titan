@@ -60,6 +60,10 @@ jobs:
               --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf
               --build-arg NEXT_PUBLIC_SITE_URL=https://titan.tf
               --build-arg NEXT_SKIP_TYPECHECK=1
+          # The Discord command bot: every deploy moves it to the same commit when its files changed (#991).
+          - app: discord-bot
+            file: apps/discord-bot/Dockerfile
+            args: ""
     steps:
       # Full commit history without file trees: the build number (HYPE_BUILD) is the commit count, as on the pool.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
