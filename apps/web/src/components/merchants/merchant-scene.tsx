@@ -5,7 +5,8 @@
 // changes his look until it is done again, remembered across pages:
 // - the Quartermaster: five quick clicks (he takes out his Shotgun),
 // - the Broker: press and hold (he puts on his BLU disguise),
-// - the Handler: a double click (he gets out the Jarate).
+// - the Handler: a double click (he gets out the Jarate),
+// - the Vaultkeeper: a double click, a knock (he puts on the Fists of Steel).
 
 import type { Merchant, MerchantId } from "@hype/contracts/merchants";
 import {
@@ -27,6 +28,7 @@ const GESTURES: Record<MerchantId, EggGesture> = {
 	broker: "hold",
 	handler: "double",
 	quartermaster: "taps",
+	vaultkeeper: "double",
 };
 const TAPS = 5;
 const TAPS_MS = 2500;
