@@ -111,8 +111,8 @@ function ThreadHeaderRow({
 					</>
 				) : null}
 			</span>
-			{/* Phones: 12px apart, so the 40px tap areas do not overlap. */}
-			<div className="ml-auto flex items-center gap-0.5 max-md:gap-3">
+			{/* Phones: 16px apart, so the 40px tap areas do not overlap. */}
+			<div className="ml-auto flex items-center gap-0.5 max-md:gap-[16px]">
 				<LazyMenu
 					popup={
 						<ThreadMenu
