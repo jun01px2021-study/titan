@@ -1,10 +1,15 @@
 import { runsOfTag } from "@hype/contracts/name-tags";
+import {
+	parseTitleGradient,
+	titleGradientStyle,
+} from "@hype/contracts/title-gradient";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { ColouredRuns } from "./coloured-text";
 import { siteListFit, type TagShow } from "./name-fit";
 import { ShownWidth } from "./shown-width";
+import { TAG_FILL_DARK, themed } from "./tag-style";
 import type { NameTag, NameTags } from "./types";
 
 /**
@@ -12,6 +17,10 @@ import type { NameTag, NameTags } from "./types";
  * game draws it, on TF2's chat fill in a theme that cannot carry them. The
  * one tag look of the site: profile header, chat, forum, leaderboards,
  * search, friends and the titles page all reach it through `PlayerName`.
+ *
+ * A tag painted with a gradient (a Paint Can, #1357: `tag.gradient`) shows
+ * it the way a gradient title does (worn-title.tsx): the colours clipped to
+ * the letters and moving, on TF2's chat fill in the light theme.
  */
 export function NameTagText({
 	className,
@@ -20,6 +29,24 @@ export function NameTagText({
 	className?: string;
 	tag: NameTag;
 }) {
+	const gradient = parseTitleGradient(tag.gradient);
+	if (gradient) {
+		const look = titleGradientStyle(gradient);
+		return (
+			<span
+				className={cn("rounded-[0.25em] px-[0.3em] dark:px-0", className)}
+				style={{ backgroundColor: themed(TAG_FILL_DARK, null) }}
+			>
+				<span
+					className={cn("flair-name--spectrum flair-anim", look.className)}
+					data-title-gradient={gradient.mode}
+					style={look.style as CSSProperties}
+				>
+					{tag.text}
+				</span>
+			</span>
+		);
+	}
 	return (
 		<ColouredRuns
 			className={className}

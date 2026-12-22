@@ -37,6 +37,7 @@ import {
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
+import { PaintShopNote } from "@/components/paint/paint-shop-note";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useItemReveal } from "@/components/unbox/item-reveal";
 import { rolledLine } from "@/components/unbox/item-reveal-card";
@@ -225,6 +226,7 @@ function ItemBody({
 				</p>
 			) : null}
 			<SoundPackNote item={preview.item} />
+			<PaintShopNote item={item} />
 			<TypeExplanation text={item.typeExplanation} />
 			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
 				<p className="text-muted-foreground text-xs">
