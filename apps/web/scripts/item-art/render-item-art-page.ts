@@ -22,6 +22,13 @@ import { emoteSpray } from "./emote-spray-scene.js";
 import { encoreTicket } from "./encore-ticket-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { grandFinale } from "./grand-finale-scene.js";
+import {
+	gravestoneCommon,
+	gravestoneEpic,
+	gravestoneLegendary,
+	gravestoneRare,
+	gravestoneUncommon,
+} from "./gravestone-scene.js";
 import { hotPotato } from "./hot-potato-scene.js";
 import { composeItem, renderItem } from "./item-art-stage.js";
 import { itemStills } from "./item-art-stills";
@@ -39,6 +46,12 @@ import { renderGlowItem } from "./legend-egg-stage.js";
 import { mapBallot } from "./map-ballot-scene.js";
 import { medalShower } from "./medal-shower-scene.js";
 import { changeClass, giantYourself } from "./mercs-scene.js";
+import {
+	hudTitle,
+	joinMessage,
+	leaveMessage,
+	teamMessage,
+} from "./message-prop-scenes.js";
 import { mvmCashPack } from "./mvm-cash-pack-scene.js";
 import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
@@ -59,6 +72,13 @@ import {
 import { redPacket } from "./red-packet-scene.js";
 import { slenderDisc } from "./slender-disc-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
+import {
+	chatBubble,
+	deadTag,
+	deathCard,
+	divider,
+	spectatorTag,
+} from "./text-prop-scenes.js";
 import { upgradeMusicLostTune } from "./upgrade-music-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
 import {
@@ -132,6 +152,26 @@ const items: Record<string, ItemArt> = {
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,
 };
+/**
+ * The props of the text items (titan#1497), without their words: these belong
+ * in public/art/drawn at 384px, and are drawn only when they are named.
+ */
+const props: Record<string, ItemArt> = {
+	"chat-bubble": chatBubble,
+	"dead-tag": deadTag,
+	"death-card": deathCard,
+	divider,
+	"gravestone-common": gravestoneCommon,
+	"gravestone-epic": gravestoneEpic,
+	"gravestone-legendary": gravestoneLegendary,
+	"gravestone-rare": gravestoneRare,
+	"gravestone-uncommon": gravestoneUncommon,
+	"hud-title": hudTitle,
+	"join-message": joinMessage,
+	"leave-message": leaveMessage,
+	"spectator-tag": spectatorTag,
+	"team-message": teamMessage,
+};
 /** The item on the stage it belongs to. */
 function drawn(item: ItemArt) {
 	if (item.draw) {
@@ -152,7 +192,7 @@ try {
 		Object.keys(items).join()
 	).split(",");
 	const chosen = wanted.map((name) => {
-		const item = items[name];
+		const item = items[name] ?? props[name];
 		if (!item) {
 			throw new Error(`unknown item ${name}`);
 		}
