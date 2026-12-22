@@ -22,6 +22,7 @@ import {
 	NewMessagesMarker,
 	PresenceLine,
 } from "./chat-bubbles";
+import { MapChangeRow } from "./chat-map-change";
 import { ChannelAvatar, ChannelPlayersButton, Composer } from "./chat-parts";
 import { RetryButton } from "./load-error";
 
@@ -137,8 +138,8 @@ export function Conversation({
 	const [farFromBottom, setFarFromBottom] = useState(false);
 	const [retrying, setRetrying] = useState<ReadonlySet<string>>(new Set());
 	const rows = useMemo(
-		() => chatRows(feed.items, feed.events, feed.markerBefore),
-		[feed.items, feed.events, feed.markerBefore]
+		() => chatRows(feed.items, feed.events, feed.markerBefore, feed.maps),
+		[feed.items, feed.events, feed.markerBefore, feed.maps]
 	);
 
 	useLayoutEffect(() => {
@@ -296,6 +297,14 @@ export function Conversation({
 									}
 									if (row.kind === "presence") {
 										return <PresenceLine item={row.item} key={row.item.id} />;
+									}
+									if (row.kind === "map") {
+										return (
+											<MapChangeRow
+												change={row.change}
+												key={`map:${row.change.id}`}
+											/>
+										);
 									}
 									return (
 										<MessageBubbles

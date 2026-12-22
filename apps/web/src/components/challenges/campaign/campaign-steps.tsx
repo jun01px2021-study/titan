@@ -23,6 +23,8 @@ import {
 	type Campaign,
 	type CampaignStep,
 	hasBonus,
+	plusWords,
+	rewardWords,
 } from "./campaign-model";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
@@ -194,6 +196,9 @@ function StepRow({
 	);
 }
 
+/** One bonus reward: its picture with its name and amount under it. */
+const BONUS_REWARD = "flex w-20 flex-col items-end gap-1 text-right sm:w-28";
+
 /** The bonus, always last and set apart: what it needs and what it pays. */
 function BonusRow({ campaign }: { campaign: Campaign }) {
 	const earned = bonusEarned(campaign);
@@ -221,16 +226,18 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 			</div>
 			<ul
 				aria-label="Bonus rewards"
-				className="flex flex-wrap justify-end gap-2"
+				className="flex max-w-[60%] flex-col items-end gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-end"
 			>
 				{rewards.map((r) => (
-					<li key={`${r.itemId}:${r.quantity}`}>
+					<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>
 						<RewardTile reward={r} size={44} tint />
+						<span className="text-xs leading-4">{rewardWords(r)}</span>
 					</li>
 				))}
 				{plusMonths > 0 ? (
-					<li>
-						<PlusTile months={plusMonths} />
+					<li className={BONUS_REWARD}>
+						<PlusTile />
+						<span className="text-xs leading-4">{plusWords(plusMonths)}</span>
 					</li>
 				) : null}
 			</ul>
