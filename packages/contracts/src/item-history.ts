@@ -136,6 +136,8 @@ export const historyItemSchema = z.object({
 	name: z.string(),
 	quality: z.string(),
 	type: z.string(),
+	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
+	effect: z.string().nullable().optional(),
 });
 export type HistoryItem = z.infer<typeof historyItemSchema>;
 

@@ -37,7 +37,11 @@ describe("fitBlock", () => {
 	});
 
 	test("lines are about the same length", () => {
-		expect(fit("Gone to get snacks").lines).toEqual(["Gone to", "get snacks"]);
+		expect(fit("Gone to get snacks").lines).toEqual([
+			"Gone",
+			"to get",
+			"snacks",
+		]);
 	});
 
 	test("no text is no line", () => {

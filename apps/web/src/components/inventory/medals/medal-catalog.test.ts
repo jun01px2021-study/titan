@@ -90,11 +90,11 @@ describe("medal collection", () => {
 		);
 		expect(new Set(all.map((m) => m.id)).size).toBe(all.length);
 		// 48 grades, 25 prestige, 10 season cards, 1 pass, 2 x 7 collector,
-		// 8 rebirths, 7 season medals, 6 rank metals, 2 legacy, and the
+		// 8 rebirths, 7 season medals, 6 rank metals, 3 legacy, and the
 		// families: 5 contributor, 6 donor, 5 years, 3 + 3 Smissmas and Secret
 		// Santa, 5 challenge sets, 6 contract ranks.
 		expect(all.length).toBe(
-			48 + 25 + 10 + 1 + 14 + 8 + 7 + 6 + 2 + 5 + 6 + 5 + 3 + 3 + 5 + 6
+			48 + 25 + 10 + 1 + 14 + 8 + 7 + 6 + 3 + 5 + 6 + 5 + 3 + 3 + 5 + 6
 		);
 		for (const m of all) {
 			expect(m.model).toMatch(MODEL_KEY);

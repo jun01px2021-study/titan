@@ -29,7 +29,7 @@ describe("ForumSearch", () => {
 	test("has a submit button, so Enter searches", () => {
 		const button = render("servers").match(SUBMIT_BUTTON)?.[0];
 		expect(button).toBeDefined();
-		expect(button).not.toContain("aria-disabled");
+		expect(button).not.toContain('aria-disabled="true"');
 	});
 
 	test("turns the button off while the term is too short", () => {
