@@ -55,6 +55,8 @@ export const ITEM_CATEGORIES = [
 	"Player Title",
 	// Titles above Engineer buildings (#1346, @hype/contracts/building-titles).
 	"Building Title",
+	// How a dead body looks in game (#1485, @hype/contracts/death-ragdolls).
+	"Death Ragdoll",
 	// Used on a name tag or title to recolour it (#1357, @hype/contracts/item-paint).
 	"Paint Can",
 	// Looks worn on the website (#933, @hype/contracts/site-items).

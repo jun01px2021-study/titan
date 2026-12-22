@@ -82,7 +82,7 @@ const ITEM_EFFECT_SLOTS: [string, LoadoutSlotSpec][] = [
  */
 export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 	Object.fromEntries([
-		["badge", { category: "Badge", id: 10, label: "Badge" }],
+		same("badge", 10, "Badge"),
 		["nametag", { category: "Name Tag", id: 3, label: "Name Tag" }],
 		// After the name (titan-chat prints `nametag` before it). Any name tag
 		// fits either slot; the same item is never worn in both.
@@ -98,10 +98,7 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 			"ubercharge",
 			{ category: "Ubercharge Reaction", id: 9, label: "Ubercharge Music" },
 		],
-		[
-			"charge",
-			{ category: "Charge Reaction", id: 23, label: "Charge Reaction" },
-		],
+		same("charge", 23, "Charge Reaction"),
 		["mediccry", { category: "Medic Cry", id: 7, label: "Medic Call" }],
 		["deathcry", { category: "Death Cry", id: 15, label: "Death Cry" }],
 		[
@@ -110,6 +107,16 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		],
 		["spawnmusic", { category: "Spawn Music", id: 78, label: "Spawn Music" }],
 		same("upgrademusic", 81, "Upgrade Station Music"),
+		// How a body looks (#1485, @hype/contracts/death-ragdolls): the owner's
+		// own, and those of the players they kill. One item fits both.
+		[
+			"ragdoll",
+			{ category: "Death Ragdoll", id: 82, label: "Death Ragdoll (you)" },
+		],
+		[
+			"killragdoll",
+			{ category: "Death Ragdoll", id: 83, label: "Death Ragdoll (kills)" },
+		],
 		...numbered(
 			"battlecall",
 			"Battle Cry",
@@ -141,10 +148,7 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		["title", { category: "Player Title", id: 77, label: "Title" }],
 		// The title above the owner's Engineer buildings (#1346,
 		// @hype/contracts/building-titles BUILDING_TITLE_SLOT_*), titan-hud.
-		[
-			"buildingtitle",
-			{ category: "Building Title", id: 79, label: "Building Title" },
-		],
+		same("buildingtitle", 79, "Building Title"),
 	]);
 
 export const LOADOUT_SLOT_KEYS = Object.keys(LOADOUT_SLOTS);

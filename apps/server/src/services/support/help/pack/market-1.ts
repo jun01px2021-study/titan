@@ -302,6 +302,7 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 | Consumables, Battle Cries, Emotes, Sprays, REMs, Passive Name Tags, Chat Bubbles | 8 each |
 | Name Tag (before and after your name), Name Paint, Chat Paint, Badge, Trail, Dispenser Music | 1 each |
 | Taunt Music, Ubercharge Music, Charge Reactions, Death Cry, Medic Call | 1 each |
+| Death Ragdoll (your own body, and the players you kill) | 1 each |
 | Prefix Divider, Hud Title, Spectator Tag, \\*DEAD\\* Tag, Join, Join Team and Leave Messages, Death Card, Gravestone Message | 1 each |
 
 ## Random Item slots
@@ -321,6 +322,7 @@ If an equipped item leaves your inventory and it was your last copy, it is unequ
 - \`!loadout\` or \`!lo\` opens your loadout.
 - \`!preset <A-H>\` switches preset.
 - \`!preview <item id>\` previews items such as name tags, paints and battle cries. The inspect window on the website copies the command for you.
+- \`!ragdoll\` opens the slots for how your body looks when you die, and those of the players you kill.
 - \`!refresh\` picks new items for Random Item slots.
 
 Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
@@ -328,7 +330,7 @@ Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inv
 		featured: false,
 		legacy: false,
 		number: 154,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "market-loadout",
 		title: "How do I equip items in my loadout?",
 	},

@@ -15,6 +15,7 @@ import { backfillItemOrigins } from "../services/inventory/item-origin-backfill"
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { ensureMusicItems } from "../services/inventory/music-items";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
+import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { ensureSiteItems } from "../services/inventory/site-items";
@@ -76,8 +77,9 @@ export const ensureCardSeriesJob = defineJob({
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
- * Messages (#255) and the Paint Cans (#1357) are added at once, and so are
- * the website looks (#933), the text items and the shop titles (#932).
+ * Messages (#255), the Death Ragdolls (#1485) and the Paint Cans (#1357) are
+ * added at once, and so are the website looks (#933), the text items and the
+ * shop titles (#932).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -89,6 +91,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureRedPacketItem()) +
 			(await ensureBuildingTitleItems()) +
 			(await ensureGravestoneItems()) +
+			(await ensureRagdollItems()) +
 			(await ensurePaintCanItems()) +
 			(await ensureSiteItems()) +
 			(await ensureTextItemStock()) +

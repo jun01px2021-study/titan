@@ -31,6 +31,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Death Card":
 		"Equip it to show its quote to the player who kills you in game.",
 	"Death Cry": "Equip it to play its sound when you die in game.",
+	"Death Ragdoll":
+		"Equip it to your own body for when you die, to the players you kill, or to both. Their own Death Ragdoll goes first on their body.",
 	"Dispenser Theme":
 		"Equip it to loop its music from every dispenser you build, until the dispenser is gone.",
 	Emote:

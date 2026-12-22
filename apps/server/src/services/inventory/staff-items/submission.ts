@@ -331,6 +331,7 @@ export async function createItemFromSubmission(
 const NEEDS_FUNCTION = new Set([
 	"color",
 	"material",
+	"ragdoll",
 	"sound",
 	"soundSeconds",
 	"sprite",

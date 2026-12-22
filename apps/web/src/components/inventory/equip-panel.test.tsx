@@ -5,7 +5,12 @@
 
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { EquipTargetSelects, presetOptions, slotOptions } from "./equip-panel";
+import {
+	EquipTargetSelects,
+	firstSlot,
+	presetOptions,
+	slotOptions,
+} from "./equip-panel";
 
 const TRAIL = {
 	category: "Trail",
@@ -16,6 +21,20 @@ const TRAIL = {
 const EMOTES = [
 	{ category: "Emote", group: "Emotes", label: "Emote 1", slot: 2 },
 	{ category: "Emote", group: "Emotes", label: "Emote 2", slot: 18 },
+];
+const RAGDOLLS = [
+	{
+		category: "Death Ragdoll",
+		group: "Cosmetics",
+		label: "Death Ragdoll (you)",
+		slot: 82,
+	},
+	{
+		category: "Death Ragdoll",
+		group: "Cosmetics",
+		label: "Death Ragdoll (kills)",
+		slot: 83,
+	},
 ];
 const RAW_VALUE = />\s*(0|16)\s*</;
 const RAW_EMOTE_VALUE = />\s*(2|18)\s*</;
@@ -50,6 +69,18 @@ describe("equip target selects", () => {
 		expect(html).toContain("Loadout C");
 		expect(html).toContain("Emote 2");
 		expect(html).not.toMatch(RAW_EMOTE_VALUE);
+	});
+
+	test("a death ragdoll goes on your body, your kills or both (#1485)", () => {
+		expect(slotOptions(RAGDOLLS).map((o) => o.value)).toEqual([
+			"82",
+			"83",
+			"82,83",
+		]);
+		expect(firstSlot(RAGDOLLS)).toBe("82");
+		expect(firstSlot([TRAIL])).toBe("16");
+		expect(firstSlot(EMOTES)).toBeNull();
+		expect(render("0", "82,83", RAGDOLLS)).toContain("Death Ragdoll (both)");
 	});
 
 	test("no slot picked yet shows the placeholder", () => {
