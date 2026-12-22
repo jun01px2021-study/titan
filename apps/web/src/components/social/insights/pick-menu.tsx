@@ -18,6 +18,7 @@ import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { TAP_AREA } from "@/lib/tap-area";
 
 const ROW =
 	"flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none";
@@ -45,7 +46,7 @@ export function PickMenu<T extends string>({
 	const options = Object.keys(labels) as T[];
 	const buttonProps = {
 		"aria-label": `${title}: ${labels[value]}`,
-		className: cn("gap-1 px-2 text-muted-foreground", className),
+		className: cn("gap-1 px-2 text-muted-foreground", TAP_AREA, className),
 		size: "xs" as const,
 		variant: "ghost" as const,
 	};

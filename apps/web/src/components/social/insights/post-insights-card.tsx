@@ -145,7 +145,7 @@ export function InsightFilters({
 	children?: ReactNode;
 }) {
 	return (
-		<div className="-ml-2 flex flex-wrap gap-1">
+		<div className="-ml-2 flex flex-wrap gap-1 max-md:gap-y-4">
 			{children}
 			<PickMenu
 				labels={AUDIENCE_LABEL}

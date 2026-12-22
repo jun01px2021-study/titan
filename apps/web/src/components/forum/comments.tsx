@@ -39,6 +39,7 @@ import { announce, moveFocus, scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
+import { TAP_AREA } from "@/lib/tap-area";
 import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
 import { ClosedNote } from "./closed-note";
@@ -464,7 +465,7 @@ export function ThreadComments({
 			) : null}
 			{comments.hasNextPage && !comments.isFetchingNextPage ? (
 				<Button
-					className="w-full"
+					className={cn("w-full", TAP_AREA)}
 					data-testid="comments-load-more"
 					onClick={() => comments.fetchNextPage()}
 					variant="outline"

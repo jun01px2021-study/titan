@@ -227,7 +227,8 @@ export function MarkdownEditor({
 					)}
 				>
 					<div className="-mx-1 min-h-0 overflow-hidden px-1">
-						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 pb-0.5">
+						{/* Phones: room for the 40px tap areas of the actions. */}
+						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 pb-0.5 max-md:gap-y-2 max-md:pb-2">
 							<div className="hidden min-w-0 flex-[1_1_16rem] items-center opacity-0 transition-[opacity,display] transition-discrete duration-200 ease-out group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-focus-within/editor:starting:opacity-0 group-has-[[aria-expanded=true]]/editor:flex group-has-[[aria-expanded=true]]/editor:opacity-100 motion-reduce:transition-none">
 								<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none] [&>[role=toolbar]]:flex-nowrap">
 									{toolbar}

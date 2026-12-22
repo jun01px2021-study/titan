@@ -6,6 +6,7 @@ import { ArrowUpIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { useMe } from "@/hooks/use-me";
+import { TAP_AREA } from "@/lib/tap-area";
 
 import { AuthorAvatar } from "./author";
 
@@ -136,7 +137,7 @@ export function CommentBoxActions({
 		<>
 			{hasDraft ? (
 				<Button
-					className="rounded-full"
+					className={cn("rounded-full", TAP_AREA)}
 					onClick={onCancel}
 					size="sm"
 					type="button"
@@ -146,7 +147,10 @@ export function CommentBoxActions({
 				</Button>
 			) : null}
 			<Button
-				className="rounded-full bg-brand px-4 font-bold text-brand-foreground hover:bg-brand/90"
+				className={cn(
+					"rounded-full bg-brand px-4 font-bold text-brand-foreground hover:bg-brand/90",
+					TAP_AREA
+				)}
 				disabled={!canSend || pending}
 				onClick={submit ? undefined : onSend}
 				size="sm"

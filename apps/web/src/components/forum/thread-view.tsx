@@ -12,6 +12,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArchiveIcon,
@@ -39,6 +40,7 @@ import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { api } from "@/lib/api-client";
+import { TAP_AREA } from "@/lib/tap-area";
 import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
 import { type CommentsData, ThreadComments } from "./comments";
@@ -66,7 +68,7 @@ const preloadStaffMenu = preloadChunk(loadStaffMenu);
 const STAFF_TRIGGER = (
 	<Button
 		aria-label="Staff actions"
-		className="ml-1"
+		className={cn("ml-1", TAP_AREA)}
 		size="sm"
 		variant="outline"
 	/>
@@ -105,9 +107,11 @@ function ThreadHeaderRow({
 				<RelativeTime date={thread.createdAt} withTitle />
 				{thread.editedAt ? " · edited" : ""}
 			</span>
-			<div className="ml-auto flex items-center gap-0.5">
+			{/* Phones: 12px apart, so the 40px tap areas do not overlap. */}
+			<div className="ml-auto flex items-center gap-0.5 max-md:gap-3">
 				<Button
 					aria-label="Copy thread link"
+					className={TAP_AREA}
 					onClick={copyLink}
 					size="icon-sm"
 					variant="ghost"
@@ -117,6 +121,7 @@ function ThreadHeaderRow({
 				<Button
 					aria-label="View source"
 					aria-pressed={source}
+					className={TAP_AREA}
 					onClick={() => setSource((s) => !s)}
 					size="icon-sm"
 					variant={source ? "secondary" : "ghost"}
@@ -129,6 +134,7 @@ function ThreadHeaderRow({
 						trigger={
 							<Button
 								aria-label="Report thread"
+								className={TAP_AREA}
 								size="icon-sm"
 								variant="ghost"
 							/>
@@ -149,6 +155,7 @@ function ThreadHeaderRow({
 						trigger={
 							<Button
 								aria-label="Delete thread"
+								className={TAP_AREA}
 								size="icon-sm"
 								variant="ghost"
 							/>
@@ -198,7 +205,9 @@ function ThreadFooterRow({
 					<EmotePicker
 						exclude={usedEmotes}
 						onPick={(e) => actions.react.mutate(e.id)}
-						trigger={<Button size="sm" variant="outline" />}
+						trigger={
+							<Button className={TAP_AREA} size="sm" variant="outline" />
+						}
 					>
 						<SmilePlusIcon />
 						React
@@ -211,6 +220,7 @@ function ThreadFooterRow({
 								<Button
 									aria-label={viewer.subscribed ? "Unsubscribe" : "Subscribe"}
 									aria-pressed={viewer.subscribed}
+									className={TAP_AREA}
 									disabled={actions.subscribe.isPending}
 									onClick={() => actions.subscribe.mutate()}
 									size="icon-sm"
@@ -231,6 +241,7 @@ function ThreadFooterRow({
 				) : null}
 				{viewer.canEdit ? (
 					<Button
+						className={TAP_AREA}
 						nativeButton={false}
 						render={<Link href={`/forum/thread/${id}/edit` as Route} />}
 						size="sm"
