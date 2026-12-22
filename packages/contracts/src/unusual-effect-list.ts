@@ -33,6 +33,20 @@ const BY_ID = new Map(UNUSUAL_EFFECTS.map((effect) => [effect.id, effect]));
 export const unusualEffect = (id: unknown): UnusualEffect | null =>
 	(typeof id === "number" && BY_ID.get(id)) || null;
 
+/**
+ * The effect as the game snapshot sends it, "<kind> <particle system>"
+ * (titan-hud/unusual-pure.sp reads it), or null. The game has a weapon effect
+ * only per weapon model: the Scattergun's stands for all.
+ */
+export function unusualGameSpec(id: unknown): string | null {
+	const effect = unusualEffect(id);
+	if (!effect) {
+		return null;
+	}
+	const suffix = effect.kind === "weapon" ? "_scattergun" : "";
+	return `${effect.kind} ${effect.system}${suffix}`;
+}
+
 /** The effect with this id as clients get it, or null. */
 export function unusualView(id: unknown): UnusualEffectView | null {
 	const effect = unusualEffect(id);

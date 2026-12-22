@@ -16,6 +16,7 @@ export * from "./domains/farm";
 export * from "./domains/items";
 export * from "./domains/items-found";
 export * from "./domains/items-paint";
+export * from "./domains/items-slots";
 export * from "./domains/items-weapons";
 
 // Domain contracts (each domain edits only its own file).

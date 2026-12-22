@@ -316,12 +316,14 @@ export const ProfileSectionSchema = z.object({
 	 * percent on top of every other boost (0 = none). `gradient` is the
 	 * title's gradient (#1343, contracts/title-gradient.ts), "<sweep|pulse>
 	 * <seconds> <RRGGBB>..." with every stop lifted to read on black, "" or
-	 * absent for a solid title.
+	 * absent for a solid title. `unusual` is the effect of an Unusual title
+	 * (#1449), "<hat|taunt|weapon> <particle system>", absent without one.
 	 */
 	title: z.object({
 		color: z.string(),
 		gradient: z.string().optional(),
 		name: z.string(),
+		unusual: z.string().optional(),
 		xpBoostPct: z.number().int().min(0),
 	}),
 	userId: ObjectIdString,

@@ -73,6 +73,7 @@ void Overhead_Remove(int client)
 	g_iOverhead[client] = INVALID_ENT_REFERENCE;
 	g_bOverheadShown[client] = false;
 	g_sOverheadText[client][0] = '\0';
+	Unusual_Remove(client);
 }
 
 void Overhead_ResetClient(int client)
@@ -395,6 +396,7 @@ public Action Timer_Overhead(Handle timer)
 			Overhead_Sent(owner, color);
 		}
 	}
+	Unusual_Tick(origin, viewer);
 	if (++g_iOverheadLogTick >= OVERHEAD_LOG_TICKS)
 	{
 		g_iOverheadLogTick = 0;

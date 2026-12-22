@@ -44,6 +44,7 @@
 #include <titan/common/chat>
 #include <titan/perf>
 #include <titan/common/worldtext>
+#include <titan/common/particle>
 #include <titan/hidden>
 #include <titan/overhead>
 #include <titan/common/shimmer>
@@ -70,6 +71,8 @@
 #include "titan-hud/overhead-letters.sp"
 #include "titan-hud/overhead-size.sp"
 #include "titan-hud/building-titles.sp"
+#include "titan-hud/unusual-pure.sp"
+#include "titan-hud/unusual.sp"
 #include "titan-hud/gravestones-pure.sp"
 #include "titan-hud/gravestones.sp"
 
@@ -145,6 +148,7 @@ public void OnPluginEnd()
 {
 	Overhead_RemoveAll();
 	BTitle_RemoveAll();
+	Unusual_RemoveAll();
 	Grave_RemoveAll();
 }
 

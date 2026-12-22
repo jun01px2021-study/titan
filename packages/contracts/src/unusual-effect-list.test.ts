@@ -2,8 +2,14 @@
 // once, and only titles and building titles can be Unusual.
 import { describe, expect, test } from "bun:test";
 
-import { UNUSUAL_EFFECTS, unusualView } from "./unusual-effect-list";
+import {
+	UNUSUAL_EFFECTS,
+	unusualGameSpec,
+	unusualView,
+} from "./unusual-effect-list";
 import { canBeUnusual, unusualLine, unusualName } from "./unusual-effects";
+
+const GAME_SPEC = /^(hat|taunt|weapon) \w{1,63}$/;
 
 describe("Unusual effect list", () => {
 	test("holds hat, taunt and weapon effects, each id once and named", () => {
@@ -26,6 +32,18 @@ describe("Unusual effect list", () => {
 		expect(unusualView(701)).toEqual({ id: 701, name: "Hot" });
 		for (const id of [undefined, null, 0, -1, 999_999, "13"]) {
 			expect(unusualView(id)).toBeNull();
+		}
+	});
+});
+
+describe("unusualGameSpec", () => {
+	test("kind and system, short enough for the plugin", () => {
+		expect(unusualGameSpec(13)).toBe("hat superrare_burning1");
+		expect(unusualGameSpec(701)).toBe("weapon weapon_unusual_hot_scattergun");
+		expect(unusualGameSpec(null)).toBeNull();
+		for (const { id } of UNUSUAL_EFFECTS) {
+			// unusual-pure.sp: the system in 64 bytes, letters, digits and "_".
+			expect(unusualGameSpec(id)).toMatch(GAME_SPEC);
 		}
 	});
 });

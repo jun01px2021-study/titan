@@ -347,6 +347,8 @@ export const ChestContentsPage = z.object({
 	pages: z.number().int(),
 	/** Items the chest can give. */
 	total: z.number().int(),
+	/** Chance of a title from it to come out Unusual (#1449), ready to show ("5%"); absent when it gives none. */
+	unusual: z.string().optional(),
 });
 export type ChestContentsPage = z.infer<typeof ChestContentsPage>;
 

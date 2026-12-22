@@ -3,13 +3,20 @@
 // the copy on the market.
 import { describe, expect, test } from "bun:test";
 
+import {
+	BUILDING_TITLE_SLOT_ID,
+	BUILDING_TITLE_SLOT_KEY,
+} from "@hype/contracts/building-titles";
 import { unusualEffect } from "@hype/contracts/unusual-effect-list";
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import {
 	BANK_COPY_FIELDS,
 	InventoryItemModel,
 	ITEM_COPY_FIELDS,
+	LoadoutSlotModel,
+	ProfileModel,
 } from "@hype/db";
+import { loadLoadoutSection } from "../game/items/sections";
 import { openChest } from "./chests";
 import {
 	currentOwner,
@@ -77,5 +84,31 @@ describe("an Unusual copy", () => {
 			new Map([[String(unusual), 13]])
 		);
 		expect(await unusualCopies([])).toEqual(new Map());
+	});
+
+	test("gives the game its effect while worn", async () => {
+		const owner = currentOwner();
+		const title = await makeItem({ type: "Building Title" });
+		const [, copy] = await grantItems(owner, title._id, 2);
+		await LoadoutSlotModel.create({
+			itemId: title._id,
+			preset: 0,
+			slot: BUILDING_TITLE_SLOT_ID,
+			userId: owner.userId,
+		});
+		const worn = async () => {
+			const section = await loadLoadoutSection({
+				profile: await ProfileModel.findOne({ userId: owner.userId }).lean(),
+				steamId: owner.steamId,
+				userId: owner.userId,
+			} as unknown as Parameters<typeof loadLoadoutSection>[0]);
+			return section.slots[BUILDING_TITLE_SLOT_KEY];
+		};
+		expect(await worn()).not.toHaveProperty("unusual");
+		await InventoryItemModel.updateOne(
+			{ _id: copy },
+			{ $set: { unusual: 13 } }
+		);
+		expect(await worn()).toMatchObject({ unusual: "hat superrare_burning1" });
 	});
 });
