@@ -288,9 +288,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 						)}
 					</Section>
 
-					{challenge ? (
-						<EventPack pack={challenge} />
-					) : null}
+					{challenge ? <EventPack pack={challenge} /> : null}
 
 					<div className="lg:hidden">
 						<Extras detail={detail} />

@@ -67,8 +67,7 @@ function useOutpostTrades(steamId: string, ownerId: string | null) {
 		queryKey: [...POSTS_KEY, "profile", steamId],
 	});
 	return {
-		pending:
-			Boolean(ownerId) && (tf2.isLoading || titan.isLoading),
+		pending: Boolean(ownerId) && (tf2.isLoading || titan.isLoading),
 		rows: mergeByBump(
 			tf2.data?.items ?? [],
 			titan.data?.items ?? [],

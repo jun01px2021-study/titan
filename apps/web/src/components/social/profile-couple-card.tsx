@@ -10,8 +10,8 @@ import Link from "next/link";
 
 import { AuthorAvatar, AuthorName } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
-import { COUPLES_HREF, togetherLabel } from "@/components/stats/couples-board";
 import { TimeAgo } from "@/components/social/time-ago";
+import { COUPLES_HREF, togetherLabel } from "@/components/stats/couples-board";
 
 /**
  * The profile's couple card (#764): who the player is married to, the couple's

@@ -26,8 +26,8 @@ import {
 	banBoardQuery,
 	banBoardView,
 } from "@/lib/ban-board";
-import { pageMetadata } from "@/lib/seo";
 import type { PageSearchParams } from "@/lib/search-query";
+import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
@@ -73,9 +73,7 @@ function NoBans({ view, total }: { view: BanBoardView; total: number }) {
 		);
 	}
 	if (view.q || view.steamId || view.status !== "all") {
-		return (
-			<NoMatches clearHref={banBoardHref()} query={view.q} what="bans" />
-		);
+		return <NoMatches clearHref={banBoardHref()} query={view.q} what="bans" />;
 	}
 	return (
 		<Empty className="border border-dashed">

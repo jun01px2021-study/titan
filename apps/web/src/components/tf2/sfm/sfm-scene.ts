@@ -16,7 +16,12 @@ import {
 	type UnusualEffectId,
 } from "@hype/tf-stage";
 
-import { crownedKit, type Kit, kitPicks, type WeaponSlot } from "../loadout-kit";
+import {
+	crownedKit,
+	type Kit,
+	kitPicks,
+	type WeaponSlot,
+} from "../loadout-kit";
 import { LEAD, type Mark } from "./sfm-mark";
 import type { Stand } from "./sfm-sets";
 import { type ReelShot, shotKey } from "./sfm-shots";

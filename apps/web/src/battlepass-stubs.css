@@ -132,8 +132,8 @@
 	/* The plate: the rarity's word over the name, or an amount over its unit. */
 	.bp-stub-plate {
 		display: flex;
-		flex-direction: column;
 		flex-shrink: 0;
+		flex-direction: column;
 		gap: 0.1rem;
 		align-items: center;
 		justify-content: center;
@@ -169,8 +169,8 @@
 	.bp-stub-amount {
 		font-family: var(--font-display);
 		font-size: 0.95rem;
-		font-stretch: 125%;
 		font-weight: 900;
+		font-stretch: 125%;
 		font-variant-numeric: tabular-nums;
 		line-height: 1.1;
 	}

@@ -101,7 +101,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 	};
 	return (
 		<div
-			className="pointer-events-none fixed right-[calc(0.75rem+var(--corner-shift,0rem))] bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 flex max-w-[calc(100vw-1.5rem-var(--corner-shift,0rem))] flex-col items-end gap-2 md:right-[calc(max(1rem,var(--rail-pad))+var(--corner-shift,0rem))] md:bottom-4 xl:group-has-data-announcement-rail/shell:hidden print:hidden max-md:[:root:has([data-panel-button])_&]:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-md:[:root:has([data-floating-composer])_&]:bottom-[calc(var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))+4rem)] max-md:[:root:has([data-floating-composer][data-open])_&]:hidden"
+			className="pointer-events-none fixed right-[calc(0.75rem+var(--corner-shift,0rem))] bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 flex max-w-[calc(100vw-1.5rem-var(--corner-shift,0rem))] flex-col items-end gap-2 md:right-[calc(max(1rem,var(--rail-pad))+var(--corner-shift,0rem))] md:bottom-4 xl:group-has-data-announcement-rail/shell:hidden print:hidden max-md:[:root:has([data-floating-composer])_&]:bottom-[calc(var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))+4rem)] max-md:[:root:has([data-floating-composer][data-open])_&]:hidden max-md:[:root:has([data-panel-button])_&]:bottom-[calc(6rem+env(safe-area-inset-bottom))]"
 			data-announcement-float
 		>
 			{open ? (

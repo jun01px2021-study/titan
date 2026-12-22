@@ -69,13 +69,7 @@ function BanTable({ bans, now, words }: ListProps) {
 }
 
 /** One label and value of a phone card. */
-function Fact({
-	label,
-	children,
-}: {
-	label: string;
-	children: ReactNode;
-}) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div className="min-w-0">
 			<dt className="text-muted-foreground text-xs">{label}</dt>

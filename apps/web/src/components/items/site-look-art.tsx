@@ -11,7 +11,7 @@ import { useMe } from "@/hooks/use-me";
  * it with the box it sits in, from a 24 px list icon to the item page.
  */
 const FIT = cn(
-	"scale-[0.4] @min-[2rem]:scale-50 @min-[2.5rem]:scale-[0.62]",
+	"@min-[2.5rem]:scale-[0.62] @min-[2rem]:scale-50 scale-[0.4]",
 	"@min-[3rem]:scale-75 @min-[4rem]:scale-100 @min-[5rem]:scale-125",
 	"@min-[7rem]:scale-[1.75] @min-[9rem]:scale-[2.25]",
 	"@min-[11rem]:scale-[2.75] @min-[14rem]:scale-[3.5]"
@@ -33,7 +33,7 @@ export function SiteLookArt({ id, name }: { id: string; name: string }) {
 			<span
 				aria-hidden="true"
 				className={cn(
-					"-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 w-16",
+					"absolute top-1/2 left-1/2 w-16 -translate-x-1/2 -translate-y-1/2",
 					FIT
 				)}
 			>

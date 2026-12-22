@@ -128,7 +128,9 @@ export const banHasEnded = (
 ): boolean => Boolean(ban.expiresAt && Date.parse(ban.expiresAt) <= now);
 
 /** Where a ban applies: "All servers", or the servers and modes it names. */
-export const banWhereLabel = (ban: Pick<PublicBan, "allServers" | "servers">) =>
+export const banWhereLabel = (
+	ban: Pick<PublicBan, "allServers" | "servers">
+) =>
 	ban.allServers || ban.servers.length === 0
 		? "All servers"
 		: ban.servers.join(", ");

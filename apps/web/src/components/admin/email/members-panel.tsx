@@ -175,13 +175,9 @@ const SORTS: readonly ListSort<StaffEmailMember>[] = [
 ];
 
 const memberText = ({ email, name, nickname, role }: StaffEmailMember) =>
-	[
-		name,
-		nickname,
-		role,
-		email?.address ?? "",
-		email?.destination ?? "",
-	].join(" ");
+	[name, nickname, role, email?.address ?? "", email?.destination ?? ""].join(
+		" "
+	);
 
 /** Owners only: every admin and owner with their address. */
 export function MembersPanel({

@@ -32,8 +32,8 @@ import {
 	lookItemId,
 	PLUS_KIND,
 	SHOP_ORDERS,
-	SITE_LOOK_CATEGORY,
 	type ShopFilters,
+	SITE_LOOK_CATEGORY,
 	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";

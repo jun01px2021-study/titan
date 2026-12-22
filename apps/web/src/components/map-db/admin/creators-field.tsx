@@ -133,8 +133,7 @@ export function CreatorsField({
 						}
 						onChange(finding.key, {
 							name:
-								finding.name.trim() ||
-								user.name.slice(0, MAP_CREATOR_NAME_MAX),
+								finding.name.trim() || user.name.slice(0, MAP_CREATOR_NAME_MAX),
 							steamId: user.steamId,
 						});
 						form.clear(FIELD.creatorName(finding.key));

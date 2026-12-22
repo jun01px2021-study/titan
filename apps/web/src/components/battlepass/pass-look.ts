@@ -179,9 +179,7 @@ export function rewardAmount(
 	if (kind === "credits") {
 		return { unit: "Credits", value: formatNumber(amount) };
 	}
-	return kind === "xpBoost"
-		? { unit: "XP boost", value: `+${amount}%` }
-		: null;
+	return kind === "xpBoost" ? { unit: "XP boost", value: `+${amount}%` } : null;
 }
 
 /** The words for one reward state, for labels. */

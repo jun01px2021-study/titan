@@ -106,9 +106,7 @@ describe("a file read in the page", () => {
 	test("a failure stays, says why, and can be tried again", async () => {
 		let status = 404;
 		const { done, downloads, runTimers } = setup(() =>
-			Promise.resolve(
-				status === 200 ? zip(10) : new Response("no", { status })
-			)
+			Promise.resolve(status === 200 ? zip(10) : new Response("no", { status }))
 		);
 		await downloads.start(FILE);
 		runTimers();
