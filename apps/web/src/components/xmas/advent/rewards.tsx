@@ -135,9 +135,12 @@ export function CollectedStrip({
 			</p>
 		);
 	}
+	// `relative` keeps the tiles' screen reader words (absolute) inside the
+	// strip. Without it they stretch the whole page on a phone, and everything
+	// fixed to the screen (the reveal, the tab bar) grows with it.
 	return (
 		<ul
-			className="flex gap-2 overflow-x-auto rounded-2xl bg-tint p-3"
+			className="relative flex gap-2 overflow-x-auto rounded-2xl bg-tint p-3"
 			ref={strip}
 		>
 			{opened.map((door) => {
