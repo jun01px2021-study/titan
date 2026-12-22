@@ -158,20 +158,5 @@ void Display_Xp(int milli, char[] out, int maxlen)
 /** Legacy FormatProgression: "[cur/span]" inside the current level. */
 void Display_Progression(int score, char[] out, int maxlen)
 {
-	int span;
-	int current;
-	if (score <= 25000)
-	{
-		span = 1000;
-		current = score - (score / span) * span;
-	}
-	else
-	{
-		span = 20000;
-		current = score - 25000 - ((score - 25000) / span) * span;
-	}
-	char cur[24], max[24];
-	Titan_FormatNumber(current, cur, sizeof(cur));
-	Titan_FormatNumber(span, max, sizeof(max));
-	Format(out, maxlen, "[%s/%s]", cur, max);
+	TitanLevel_FormatProgress(score, out, maxlen);
 }

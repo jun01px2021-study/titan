@@ -29,6 +29,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/level>
 #include <titan/version>
 // Not <titan/common/stocks>: its handle.inc menu stock fails -E when unused (foundation include).
 #include <titan/common/entity>
