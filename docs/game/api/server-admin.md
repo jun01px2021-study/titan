@@ -656,6 +656,32 @@ Payload:
       "minimum": 0,
       "maximum": 1000
     },
+    "entities": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "peak": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "count",
+        "limit",
+        "peak"
+      ],
+      "additionalProperties": false
+    },
     "gameVersion": {
       "type": "string",
       "maxLength": 128
@@ -663,6 +689,24 @@ Payload:
     "hostname": {
       "type": "string",
       "maxLength": 512
+    },
+    "lastExit": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        "clean": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "at",
+        "clean"
+      ],
+      "additionalProperties": false
     },
     "locked": {
       "default": false,
@@ -782,6 +826,11 @@ Payload:
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "uptimeS": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 315360000
     }
   },
   "additionalProperties": false

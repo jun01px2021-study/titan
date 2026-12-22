@@ -11,9 +11,15 @@
 #   crash-capture.sh                  ExecStopPost mode (reads SERVICE_RESULT, EXIT_CODE, EXIT_STATUS)
 #   crash-capture.sh --upload <dir>   upload the dumps of an earlier capture folder by hand
 set -u
-R=/srv/titan
+R=${TITAN_ROOT:-/srv/titan}
 S=/srv/tf2/server/tf/addons/sourcemod
 LOGTAG=titan-crash-capture
+
+# How the server process ended, for the next one's heartbeat (titan-server, titantf/titan#412): staff are told of a
+# restart only when this says crash. In $R, where the game user cannot write.
+last_exit() { # $1 = clean | crash
+  echo "$(date +%s) $1" > "$R/last-exit.new" && chmod 644 "$R/last-exit.new" && mv -f "$R/last-exit.new" "$R/last-exit"
+}
 
 upload_dir() { # $1 = capture folder; each dump is sent once (upload.txt lists the ones done)
   local D=$1 n=0 f r ver
@@ -38,16 +44,18 @@ if [ "${1:-}" = --upload ]; then
 fi
 
 # success covers `systemctl stop/restart` (SIGTERM, code=killed status=TERM): a planned stop, not a crash (#1287).
-if [ "${SERVICE_RESULT:-success}" = success ]; then exit 0; fi
+if [ "${SERVICE_RESULT:-success}" = success ]; then last_exit clean; exit 0; fi
 sleep 2   # let journald catch the last console lines
 # A SEGV after a console `quit` or `_restart` is the exit-time crash (#1287: in sigsegv.ext.2.tf2.so on MvM,
 # in the engine on x1000; 0 players), not a gameplay crash. Planned restarts go through titan-tf2-restart.path
 # (systemctl restart, clean); this only happens on a hand-typed quit or the plugin's fallback. No folder, one line.
 if journalctl -u titan-tf2 -n 200 --no-pager -o cat 2>/dev/null | grep -qE 'server_message: "(quit|restart)"'; then
+  last_exit clean
   rm -f "$S"/data/dumps/*.dmp "$S"/data/dumps/*.dmp.txt
   logger -t $LOGTAG "exit-time crash after a console quit, not saved (result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-} when=shutdown)"
   exit 0
 fi
+last_exit crash
 when=play
 ts=$(date -u +%Y%m%dT%H%M%SZ); D=$R/crashes/$ts; mkdir -p "$D"
 journalctl -u titan-tf2 -n 500 --no-pager -o short-iso > "$D/console-last500.log" 2>&1

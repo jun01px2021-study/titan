@@ -365,6 +365,7 @@ plain `next start` keeps working without it.
 - Trade bot: the API's `TRADEBOT_API_TOKEN_SHA256` is the sha256 of the bot's `BOT_API_TOKEN` and `TRADEBOT_HMAC_SECRET` equals its `BOT_HMAC_SECRET` (the compose example shares the bot's secret file); `TRADEBOT_ENABLED=true` plus the bot's trade URL and SteamID turn key payments on.
 - Jobs: the scheduler runs one cron slot once across replicas (Mongo lock + per-slot claim). Run it on one or two replicas only: set `JOBS_ENABLED=false` on the others.
 - Job failures: set `JOBS_ALERT_WEBHOOK_URL` (a Discord webhook for staff/ops): a failed run posts there once per job per hour across all replicas and restarts (claimed on the job's `JobRun`), and again after the job has succeeded in between; jobs raise their own alerts the same way with `ctx.alert` (stuck trade-bot key orders). Every run is a structured event (`action: "job.run"` with duration and result, or `action: "job.failed"` with the error) to alert on in your log platform; `GET /api/jobs` (admin) shows each job's last status, last success, duration, error and `overdue` flag.
+- Game server alerts: the job `game-server-watch` tells staff in the tickets channel (`DISCORD_FEED_CHANNELS`, else `SUPPORT_DISCORD_WEBHOOK_URL`) when a game server misses `SERVER_ALERT_MISSED_HEARTBEATS` heartbeats (3), restarts without a planned stop, or uses `SERVER_ALERT_ENTITY_PERCENT` of its entity limit (90): docs/game/SERVER-STATUS.md "Alerts".
 
 ## Dependency audit
 

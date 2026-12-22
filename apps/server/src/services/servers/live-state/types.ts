@@ -1,5 +1,5 @@
 // Types of the live server state (one `ServerLive` document per server).
-import type { mongoose, ServerLiveSource } from "@hype/db";
+import type { mongoose, ServerLiveSource, ServerRestartCause } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -37,6 +37,23 @@ export interface LiveStamps {
 	versions?: Stamp | null;
 }
 
+/** Entity slots at the last snapshot (#410). */
+export interface LiveEntities {
+	count: number;
+	limit: number;
+	/** Most in use since the snapshot before. */
+	peak: number;
+}
+
+/** The last restart of the server process the snapshots showed (#412). */
+export interface LiveRestart {
+	cause: ServerRestartCause;
+	/** The snapshot that showed it. */
+	seenAt: Date;
+	/** When the new process started. */
+	startedAt: Date;
+}
+
 /** A `ServerLive` document as read with `.lean()` (or a fresh one). */
 export interface LiveState {
 	_id?: ObjectId;
@@ -64,7 +81,14 @@ export interface LiveState {
 	online: boolean;
 	playerList: LivePlayerRow[];
 	players: number;
-	plugin: { at: Date | null; snapshotAt: Date | null; type: string };
+	plugin: {
+		at: Date | null;
+		entities: LiveEntities | null;
+		restart: LiveRestart | null;
+		snapshotAt: Date | null;
+		startedAt: Date | null;
+		type: string;
+	};
 	pluginVersion: string;
 	revision: number;
 	serverId: ObjectId;
@@ -83,8 +107,12 @@ export interface SnapshotInput {
 	bots: number;
 	connecting: number;
 	currentWave: number;
+	/** Entity slots in use, their peak since the last snapshot and the limit (#410). */
+	entities?: { count: number; limit: number; peak: number };
 	gameVersion: string;
 	hostname: string;
+	/** How the process before this one ended (unix seconds; #412). */
+	lastExit?: { at: number; clean: boolean };
 	locked: boolean;
 	map: string;
 	mission: string;
@@ -102,6 +130,8 @@ export interface SnapshotInput {
 	smVersion: string;
 	status: string;
 	totalWaves: number;
+	/** Seconds the server process has run. */
+	uptimeS?: number;
 }
 
 /** One plugin change applied to the live document. */

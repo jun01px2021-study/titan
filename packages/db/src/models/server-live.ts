@@ -26,6 +26,18 @@ export const SERVER_LIVE_MAX_PLAYERS = 101;
 export const SERVER_LIVE_SOURCES = ["a2s", "plugin"] as const;
 export type ServerLiveSource = (typeof SERVER_LIVE_SOURCES)[number];
 
+/**
+ * How the previous server process ended: a planned stop, a crash, no stop at
+ * all (`vanished`: the machine died), or a host that does not say.
+ */
+export const SERVER_RESTART_CAUSES = [
+	"planned",
+	"crashed",
+	"vanished",
+	"unknown",
+] as const;
+export type ServerRestartCause = (typeof SERVER_RESTART_CAUSES)[number];
+
 /** Who last set a part of the document, and the order key of that write. */
 const stampSchema = new Schema(
 	{
@@ -58,6 +70,26 @@ const livePlayerSchema = new Schema(
 
 const tombstoneSchema = new Schema(
 	{ stamp: { required: true, type: stampSchema }, steamId: String },
+	{ _id: false }
+);
+
+/** Entity slots (edicts) in use, their peak since the last snapshot, the limit. */
+const entitiesSchema = new Schema(
+	{
+		count: { required: true, type: Number },
+		limit: { required: true, type: Number },
+		peak: { required: true, type: Number },
+	},
+	{ _id: false }
+);
+
+const restartSchema = new Schema(
+	{
+		cause: { enum: SERVER_RESTART_CAUSES, required: true, type: String },
+		/** The snapshot that showed the restart. */
+		seenAt: { required: true, type: Date },
+		startedAt: { required: true, type: Date },
+	},
 	{ _id: false }
 );
 
@@ -106,8 +138,14 @@ const serverLiveSchema = new Schema(
 				{
 					/** Last plugin event or snapshot applied. */
 					at: { default: null, type: Date },
+					/** Entity slots at the last snapshot (#410); null from older plugins. */
+					entities: { default: null, type: entitiesSchema },
+					/** Last restart of the server process (#412); null until one is seen. */
+					restart: { default: null, type: restartSchema },
 					/** Last full snapshot (reconcile) applied. */
 					snapshotAt: { default: null, type: Date },
+					/** When the running server process started. */
+					startedAt: { default: null, type: Date },
 					/** Type of the last plugin event ("server.player", "heartbeat" ...). */
 					type: { default: "", type: String },
 				},

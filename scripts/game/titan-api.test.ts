@@ -389,7 +389,7 @@ describe("titan-api r4 fixes (source pins)", () => {
 	test("the heartbeat reports the outbox health the contract expects (observability)", async () => {
 		const heartbeat = read("titan-server/heartbeat.sp");
 		const { HeartbeatOutbox } = await import(
-			"../../packages/game-contract/src/domains/server-admin"
+			"../../packages/game-contract/src/domains/server-admin-heartbeat"
 		);
 		for (const key of Object.keys(HeartbeatOutbox.shape)) {
 			expect(heartbeat).toContain(

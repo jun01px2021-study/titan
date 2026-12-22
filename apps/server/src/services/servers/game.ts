@@ -42,8 +42,12 @@ export interface HeartbeatInput {
 	bots: number;
 	connecting: number;
 	currentWave: number;
+	/** Entity slots in use, their peak since the last snapshot and the limit (#410). */
+	entities?: { count: number; limit: number; peak: number };
 	gameVersion: string;
 	hostname: string;
+	/** How the process before this one ended (unix seconds; #412). */
+	lastExit?: { at: number; clean: boolean };
 	locked: boolean;
 	map: string;
 	mission: string;
@@ -61,6 +65,8 @@ export interface HeartbeatInput {
 	smVersion: string;
 	status: string;
 	totalWaves: number;
+	/** Seconds the server process has run. */
+	uptimeS?: number;
 }
 
 /** A heartbeat as a snapshot: SteamIDs as 64-bit, unknown ids dropped. */

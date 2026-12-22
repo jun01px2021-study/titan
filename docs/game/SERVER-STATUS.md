@@ -13,7 +13,7 @@ Decided 1 Dec 2026 (owner seq 2077). Code: `apps/server/src/services/servers/liv
 | --- | --- | --- |
 | A2S poller (job `server-status-poll`) | Liveness, server name, map, players, bots, max players, password, game version; player names, scores and times (A2S_PLAYER) when the plugin has not listed the players recently | Every 15 s, every enabled server in parallel, 1 s timeout per packet, with the challenge handshake |
 | Plugin events (`server.map`, `server.round`, `server.player`) | Map and MvM mission, round state, waves, SteamIDs, teams, classes, names, scores, plugin and SourceMod versions | The moment something changes, through the titan-api outbox |
-| Plugin snapshot (`server.heartbeat`) | Everything above in one event: the reconcile | Every 5 minutes, and 60 s after a map start |
+| Plugin snapshot (`server.heartbeat`) | Everything above in one event: the reconcile; also the entity slots in use, the uptime of the server process and how the one before it ended | Every 5 minutes, and 60 s after a map start |
 | Legacy `POST /heartbeat` | The same snapshot, from plugins deployed before these events | Every 60 s, until every server runs the new plugin |
 
 Steam's Web API (`IGameServersService/GetServerList`) was rejected: it returns a delayed copy of
@@ -70,6 +70,29 @@ XP boosts, the chat server directory and stats sampling (`server_stat` keeps its
 now taken from the live documents) all read the live documents. The admin servers page shows per
 server: online or offline since when, last A2S answer, last plugin event, sources and the A2S
 round-trip time.
+
+## Alerts
+
+The job `game-server-watch` (`game/server-admin/server-watch.ts`) reads the live documents every
+minute and checks each enabled server with a game API key that is not `dev` or suspended:
+
+| Game alert | When | Closed |
+| --- | --- | --- |
+| `serverSilent` | `SERVER_ALERT_MISSED_HEARTBEATS` heartbeats in a row are missing (default 3, plus a minute: 16 min) | At the next heartbeat |
+| `serverCrashed` | The server process started again and the one before it did not stop as planned: it crashed, or the machine died | An hour later |
+| `entitiesHigh` | The most entity slots in use since the last heartbeat reached `SERVER_ALERT_ENTITY_PERCENT` of the engine's limit (default 90) | At the first heartbeat below it |
+
+- **Restarts.** A heartbeat carries `uptimeS`, so a process that started after the previous
+  heartbeat is a restart; a map change or a plugin update keeps the process. `lastExit` says how
+  the old one ended: on every stop `game/server/crash-capture.sh` writes `/srv/titan/last-exit`
+  (`<unix time> clean` or `crash`). A `systemctl` stop or restart, the daily restart and a TF2
+  update are clean and never alert. On a host that does not write the file nothing alerts.
+- **Our own outages.** A heartbeat only counts when it arrives live, so missing ones are not
+  judged until the API has run for 6 minutes.
+- **Posts** (`server-alerts.ts`, for any check of a server) go to the staff tickets channel, the
+  one ticket alerts use: one post per alert, at most one an hour per server and kind (the same
+  claim as job alerts), and what one run finds is one message.
+- A server that is switched off for good must be disabled in the registry; that closes its alerts.
 
 ## Presence
 
