@@ -1,0 +1,48 @@
+// Custom Votes Redux (customvotes, the old MvM and Machine Attacks servers' !votemoneyregen), titantf/titan#593.
+// The plugin loads this file on every map; without it each map start logged "Fatal error encountered parsing
+// translation file". The old servers' wording, colours as in configs/customvotes.cfg.
+"Phrases"
+{
+	"Already Voted"
+	{
+		"en"		"{titangrey}titan.tf | {titanwhite}You have already voted for this."
+	}
+
+	"No Valid Clients"
+	{
+		"en"		"{titangrey}titan.tf | {titanwhite}No players to vote on."
+	}
+
+	"No Votes Remaining"
+	{
+		"en"		"{titangrey}titan.tf | {titanwhite}You cannot start this vote again."
+	}
+
+	"Voting No Longer Available"
+	{
+		"en"		"{titangrey}titan.tf | {titanwhite}This vote is no longer open to players."
+	}
+
+	"Not Enough Valid Clients"
+	{
+		"en"		"{titangrey}titan.tf | {titanwhite}There are not enough players for this vote."
+	}
+
+	"Votes Remaining"
+	{
+		"#format"	"{1:i}"
+		"en"		"{titangrey}titan.tf | {titanwhite}You can start this vote {1} more time(s)."
+	}
+
+	"Vote Delay"
+	{
+		"#format"	"{1:i}"
+		"en"		"{titangrey}titan.tf | {titanwhite}Wait {1} more second(s) before you vote."
+	}
+
+	"Vote Cooldown"
+	{
+		"#format"	"{1:i}"
+		"en"		"{titangrey}titan.tf | {titanwhite}Wait {1} more second(s) before you start this vote again."
+	}
+}

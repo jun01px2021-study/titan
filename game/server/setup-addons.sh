@@ -220,6 +220,7 @@ addons_install() {
 	# TITAN_GAMEMODES=mvm: the settings of the old MvM servers' vote plugins (titantf/titan#593). The
 	# builds are in plugins/disabled/hub, TITAN_HUB_PLUGINS names them.
 	[[ $TITAN_GAMEMODES == mvm ]] && tf2_install "$G/custom/mvm/configs/customvotes.cfg" "$SM/configs/"
+[[ $TITAN_GAMEMODES == mvm ]] && tf2_install "$G/tf/addons/sourcemod/translations/customvotes.phrases.txt" "$SM/translations/"   # it reads them on every map
 	[[ " $TITAN_HUB_PLUGINS " == *" gamevoting "* ]] && tf2_install "$G/tf/cfg/sourcemod/gamevoting.cfg" "$TF/cfg/sourcemod/"
 	# VPhysics (V_TGZ) for trailgun; SourceMod loads it when trailgun asks for it.
 	if [[ -n ${V_TGZ:-} ]]; then
