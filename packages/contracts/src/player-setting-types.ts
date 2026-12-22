@@ -45,6 +45,11 @@ interface BooleanKind {
 	default: boolean;
 	/** The stored value says "hide" or "mute": draw the switch on when it is false. */
 	inverted?: boolean;
+	/**
+	 * The default changed after the database had filled in the old one, so a
+	 * stored value counts only with its write time (every write stamps it).
+	 */
+	needsStamp?: boolean;
 	/** Only does something during a seasonal event. */
 	seasonal?: boolean;
 	type: "boolean";

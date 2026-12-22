@@ -12,6 +12,7 @@ import {
 
 import {
 	chatPrefixOf,
+	isFilledIn,
 	mayPickChatPrefix,
 	type SettingsViewer,
 } from "../../core/player-settings";
@@ -43,7 +44,8 @@ export function settingsBody(
 	for (const key of GAME_SETTING_KEYS) {
 		const v = stored?.[key];
 		const parsed = GameSettingsSchema.shape[key].safeParse(v);
-		out[key] = parsed.success ? parsed.data : DEFAULTS[key];
+		out[key] =
+			parsed.success && !isFilledIn(profile, key) ? parsed.data : DEFAULTS[key];
 	}
 	const prefix = chatPrefixOf(profile);
 	out.chatPrefix = String(prefix);

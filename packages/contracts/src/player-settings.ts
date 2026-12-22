@@ -42,6 +42,7 @@ const flag = <K extends string>(
 	extra: {
 		description?: string;
 		inverted?: boolean;
+		needsStamp?: boolean;
 		seasonal?: boolean;
 	} = {}
 ) => ({ ...extra, default: fallback, key, label, type: "boolean" as const });
@@ -194,9 +195,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re.",
 		}),
-		flag("mvmAutoUpgrade", "MvM Auto-Upgrade", false, {
+		flag("mvmAutoUpgrade", "MvM Auto-Upgrade", true, {
 			description:
-				"In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
+				"In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
+			needsStamp: true,
 		}),
 	]),
 	...rows("hud", GAME, [

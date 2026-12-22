@@ -216,12 +216,32 @@ export function chatPrefixOf(profile: SettingsProfile | null): number {
 	return siteIsNewer ? site : game;
 }
 
+/**
+ * True for a stored value that nobody chose: a setting whose default changed
+ * (`needsStamp`) counts only with its write time. An older release's database
+ * default filled in the value without one; every write path stamps it.
+ */
+export function isFilledIn(
+	profile: SettingsProfile | null,
+	key: string
+): boolean {
+	const setting = LIST.find((row) => row.key === key);
+	return (
+		setting?.type === "boolean" &&
+		setting.needsStamp === true &&
+		stampAt(profile, placeOf(setting.key).stamps) === 0
+	);
+}
+
 function currentValue(
 	profile: SettingsProfile,
 	setting: PlayerSetting & { key: PlayerSettingKey }
 ) {
 	if (setting.key === "chatPrefix") {
 		return chatPrefixOf(profile);
+	}
+	if (isFilledIn(profile, setting.key)) {
+		return setting.default;
 	}
 	const raw = valueAt(profile, placeOf(setting.key).path);
 	return readStored(

@@ -31952,7 +31952,7 @@
 												},
 												"mvmAutoUpgrade": {
 													"type": "boolean",
-													"description": "MvM Auto-Upgrade. In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
@@ -32363,7 +32363,7 @@
 												},
 												"mvmAutoUpgrade": {
 													"type": "boolean",
-													"description": "MvM Auto-Upgrade. In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
@@ -32758,7 +32758,7 @@
 									},
 									"mvmAutoUpgrade": {
 										"type": "boolean",
-										"description": "MvM Auto-Upgrade. In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+										"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 									},
 									"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 									"targetHudSpawn": {

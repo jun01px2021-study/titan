@@ -57,6 +57,26 @@ describe("settings from outside the game", () => {
 		}
 	});
 
+	test("MvM auto-upgrade is on until the player turns it off (#1327)", async () => {
+		const { profileId, settings, sim } = await connected();
+		expect(await settings()).toMatchObject({ mvmAutoUpgrade: true });
+		// The database default of an older release: stored, but nobody chose it.
+		await ProfileModel.updateOne(
+			{ _id: profileId },
+			{ $set: { "gameSettings.mvmAutoUpgrade": false } }
+		);
+		expect(await settings()).toMatchObject({ mvmAutoUpgrade: true });
+		sim.emit("player.settings.set", A, { patch: { mvmAutoUpgrade: 0 } });
+		await sim.flush();
+		expect(await settings()).toMatchObject({ mvmAutoUpgrade: false });
+		await savePlayerSettings(
+			profileId,
+			{ mvmAutoUpgrade: true },
+			new Date(Date.now() + 1000)
+		);
+		expect(await settings()).toMatchObject({ mvmAutoUpgrade: true });
+	});
+
 	test("the snapshot holds the newest chat prefix, None included", async () => {
 		const { profileId, settings, sim } = await connected();
 		expect(await settings()).toMatchObject({ chatPrefix: "1", levelTiers: 1 });

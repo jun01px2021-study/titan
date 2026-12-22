@@ -1,5 +1,5 @@
-// titan-mvm auto-upgrade plans (titantf/titan#817, #1327). Players turn auto-upgrade on in
-// !settings > General (or with !autoupgrade); it is off until they do.
+// titan-mvm auto-upgrade plans (titantf/titan#817, #1327). Auto-upgrade is on for
+// everyone; players turn it off in !settings > General or with !autoupgrade.
 //
 // One step per line: <class> <slot> <upgrade attribute>
 //   class: scout, soldier, pyro, demoman, heavy, engineer, medic, sniper, spy
