@@ -20,8 +20,8 @@ import {
 	type ShownLevelSource,
 } from "../core/shown-level";
 import { runningPassLevel } from "../flair/earn";
+import { listCardSeries } from "../inventory/card-list";
 import { collectionSetCounts } from "../inventory/collection-sections";
-import { listCardSeries } from "../inventory/queries";
 import { playerSeasons } from "../progression/seasons/standing";
 import { cached, clearCache } from "../stats/cache";
 import { socialNotFound } from "./errors";
