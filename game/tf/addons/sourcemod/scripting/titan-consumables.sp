@@ -43,6 +43,8 @@
 // rooms), rtdall (Chaos RTD, Same RTD and Necro Smash Everyone, server-wide
 // RTD rolls through sm_forcertd with a shared cooldown) and giant (Giant
 // Yourself, twice the size for a minute).
+// finale (#1382): the Grand Finale, RTD's Firework perk on every living
+// player at once, once per map, on the rtdall path and cooldown.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -102,6 +104,7 @@
 #include "titan-consumables/classswap.sp"
 #include "titan-consumables/warp.sp"
 #include "titan-consumables/rtdall.sp"
+#include "titan-consumables/finale.sp"
 #include "titan-consumables/giant.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/results_refund.sp"

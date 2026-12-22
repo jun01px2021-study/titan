@@ -23,6 +23,7 @@
 #define RTDALL_SAME "Item_SameRTD"
 #define RTDALL_NECRO "Item_NecroSmashAll"
 #define GIANT_FUNCTION "Item_GiantYourself"
+#define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
 
 bool g_bApi;
 bool g_bHud;
@@ -73,7 +74,7 @@ void Globals_Init()
 	g_cvCashPackMax = CreateConVar("titan_cashpack_max", "0",
 		"Most credits an MvM Cash Pack gives (0 = no upper limit, so x10 and x1000 missions get their full share).", _, true, 0.0);
 	g_cvRtdAllCooldown = CreateConVar("titan_consumables_rtdall_cooldown", "1800",
-		"Seconds after a Chaos RTD, Same RTD or Necro Smash Everyone before anyone on this server can use one of them again (0 = no cooldown).", _, true, 0.0);
+		"Seconds after a Chaos RTD, Same RTD, Necro Smash Everyone or Grand Finale before anyone on this server can use one of them again (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
 	LoadTranslations("common.phrases");
 }
@@ -97,6 +98,7 @@ void Globals_OnMapStart()
 	CashPack_Precache();
 	RtdAll_Precache();
 	Giant_Precache();
+	Finale_Precache();
 }
 
 bool Cons_IsHuman(int client)

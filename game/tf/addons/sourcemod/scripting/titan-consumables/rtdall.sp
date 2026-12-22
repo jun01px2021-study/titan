@@ -9,7 +9,7 @@
 // RTD's own perk list (configs/rtd2_perks.default.cfg) without the perks of
 // `sm_rtd2_disabled` and the Wasted Roll; a random pick only uses perks made
 // for every class and weapon (Chaos also takes the player's class-only perks).
-// The three share one server cooldown (titan_consumables_rtdall_cooldown, from
+// The three and the Grand Finale (finale.sp) share one server cooldown (titan_consumables_rtdall_cooldown, from
 // the last use), and each use is called out to the whole server.
 
 #define RTDALL_NECRO_TOKEN "necromash"
@@ -45,7 +45,7 @@ bool RtdAll_Available()
 }
 
 /** Seconds until anyone on this server can use another server-wide RTD item (0 = now). */
-static int RtdAll_CooldownLeft()
+int RtdAll_CooldownLeft()
 {
 	return Cons_CooldownLeft(s_iRtdAllAt, g_cvRtdAllCooldown);
 }
@@ -136,7 +136,7 @@ static bool RtdAll_SuitsClass(const RtdPerk perk, int cls)
 }
 
 /** The perk with `token`, when RTD has it turned on. */
-static bool RtdAll_FindPerk(const char[] token, RtdPerk perk)
+bool RtdAll_FindPerk(const char[] token, RtdPerk perk)
 {
 	ArrayList perks = RtdAll_Perks();
 	for (int i = 0; i < perks.Length; i++)
@@ -172,7 +172,7 @@ static ArrayList RtdAll_Shuffled(bool everyClass)
 }
 
 /** Living players on RED and BLU (bots included): RTD can only force perks on them. */
-static int RtdAll_Targets(int[] targets)
+int RtdAll_Targets(int[] targets)
 {
 	int count = 0;
 	for (int i = 1; i <= MaxClients; i++)
@@ -235,7 +235,7 @@ bool RtdAll_CheckUsable(int client, const char[] fn)
 }
 
 /** Force `token` on `target` from the server console (RTD logs each force). */
-static void RtdAll_Force(int target, const char[] token)
+void RtdAll_Force(int target, const char[] token)
 {
 	ServerCommand("sm_forcertd #%d %s", GetClientUserId(target), token);
 }
@@ -328,4 +328,10 @@ bool RtdAll_Apply(int client, const char[] fn)
 	PrintCenterTextAll("%s!", item);
 	LogMessage("%s: %L forced %s", item, client, log);
 	return true;
+}
+
+/** A server-wide RTD item went off elsewhere (the Grand Finale, finale.sp): the shared cooldown starts. */
+void RtdAll_MarkUsed()
+{
+	s_iRtdAllAt = GetTime();
 }

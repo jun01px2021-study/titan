@@ -92,7 +92,7 @@ Config file: `cfg/sourcemod/titan-consumables.cfg`.
 | `titan_cashpack_share` | `0.25` | 0 … 10 | Share of the wave's cash an MvM Cash Pack gives: the credits the previous wave dropped (tf_mann_vs_machine_stats m_previousWaveStats), so it follows any money scaling. |
 | `titan_cashpack_min` | `100` | 0 … ∞ | Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash. |
 | `titan_cashpack_max` | `0` | 0 … ∞ | Most credits an MvM Cash Pack gives (0 = no upper limit, so x10 and x1000 missions get their full share). |
-| `titan_consumables_rtdall_cooldown` | `1800` | 0 … ∞ | Seconds after a Chaos RTD, Same RTD or Necro Smash Everyone before anyone on this server can use one of them again (0 = no cooldown). |
+| `titan_consumables_rtdall_cooldown` | `1800` | 0 … ∞ | Seconds after a Chaos RTD, Same RTD, Necro Smash Everyone or Grand Finale before anyone on this server can use one of them again (0 = no cooldown). |
 
 ## titan-cheats
 

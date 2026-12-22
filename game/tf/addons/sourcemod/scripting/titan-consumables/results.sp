@@ -14,7 +14,7 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
 		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, "Item_GlowingDust",
-		"Item_GoldenKey", "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
+		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
 		"Item_MagicCircle", "Item_MapBallot",
@@ -157,6 +157,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	if (RtdAll_Is(fn))
 	{
 		return RtdAll_Apply(client, fn);
+	}
+	if (StrEqual(fn, FINALE_FUNCTION))
+	{
+		return Finale_Apply(client);
 	}
 	if (StrEqual(fn, GIANT_FUNCTION))
 	{

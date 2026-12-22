@@ -10,6 +10,7 @@ import { crumpkinPatch } from "./crumpkin-patch-scene.js";
 import { deflator } from "./deflator-scene.js";
 import { dudNuke } from "./dud-nuke-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
+import { grandFinale } from "./grand-finale-scene.js";
 import { horsemannEgg } from "./horsemann-egg-scene.js";
 import { hotPotato } from "./hot-potato-scene.js";
 import { composeItem, renderItem } from "./item-art-stage.js";
@@ -45,6 +46,7 @@ const items: Record<string, ItemArt> = {
 	deflator,
 	"dud-nuke": dudNuke,
 	"golden-key": goldenKey,
+	"grand-finale": grandFinale,
 	"horsemann-egg": horsemannEgg,
 	"hot-potato": hotPotato,
 	"legend-egg-1": legendEgg1,

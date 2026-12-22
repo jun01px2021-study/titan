@@ -1,7 +1,7 @@
 // titan-consumables: the per-item rules behind the slot gate (Slots_CheckUsable
 // in slots.sp): items whose delivering plugin is missing, the game modes each
 // item is meant for, and the own checks of the #930 and #935 batch items and
-// the MvM items (#1074, #295), and the Giftapult (#276).
+// the MvM items (#1074, #295), the Giftapult (#276) and the Grand Finale (#1382).
 
 /** The MvM Cash Pack and Tour Ticket: their own check replaces the round gate (MvM setup counts). */
 bool Slots_IsMvMItem(const char[] fn)
@@ -110,6 +110,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return RtdAll_CheckUsable(client, fn); // shared server cooldown, RTD perks present
 	}
+	if (StrEqual(fn, FINALE_FUNCTION))
+	{
+		return Finale_CheckUsable(client); // #1382: once per map, not in setup or between MvM waves
+	}
 	if (StrEqual(fn, GIANT_FUNCTION))
 	{
 		return Giant_CheckUsable(client);
@@ -166,7 +170,7 @@ bool Slots_ModeAllows(const char[] fn)
 		// #271, #1340: normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
 		return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
 	}
-	if (RtdAll_Is(fn))
+	if (RtdAll_Is(fn) || StrEqual(fn, FINALE_FUNCTION))
 	{
 		return RtdAll_Available(); // servers that run RTD (sm_forcertd)
 	}

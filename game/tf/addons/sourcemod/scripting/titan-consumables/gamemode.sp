@@ -22,6 +22,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("FF2_GetRoundState");
 	MarkNativeAsOptional("SF2_IsRunning");
 	MarkNativeAsOptional("SF2_GetRoundState");
+	MarkNativeAsOptional("RTD2_Force"); // the Grand Finale (finale.sp)
 	CreateNative("TitanConsumables_LaunchNuke", Native_LaunchNuke);
 	CreateNative("TitanConsumables_TakeEncore", Native_TakeEncore); // titan-effects at round end (encore.sp)
 	return APLRes_Success;

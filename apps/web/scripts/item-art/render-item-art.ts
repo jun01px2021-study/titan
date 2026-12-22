@@ -2,7 +2,8 @@
 // Horsemann Egg, #1050 Golden Key, #1051 Party Popper, #1062 Deflator, #1063
 // Dud Nuke, #1064 Weather Machine, #1065 Party Pack, #1066 Contract Booster,
 // #935 Medal Shower, Pinata, Chat Megaphone, Hot Potato, #1074 MvM Cash
-// Pack and MvM Tour Ticket, #1075 Legend Eggs legend-egg-1 to 7 and #891
+// Pack and MvM Tour Ticket, #1075 Legend Eggs legend-egg-1 to 7, #1382 Grand
+// Finale and #891
 // Crumpkin Patch) into
 // public/art/items/<name>.webp, with a 256px copy for shop tiles in
 // public/art/items-256 (titan#475):
