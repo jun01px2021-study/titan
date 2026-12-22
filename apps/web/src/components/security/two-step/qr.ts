@@ -1,12 +1,14 @@
-// Drawing the QR code the server sends as modules, and reading the setup key
-// out of the `otpauth://` address. No QR encoder lives in the web app.
-import type { QrMatrix } from "./types";
+// Drawing the QR code the server sends as modules. No QR encoder lives in
+// the web app.
+import type { AppSetup } from "@hype/contracts/two-step";
+
+/** Rows of "0" (light) and "1" (dark), without the quiet zone. */
+export type QrMatrix = AppSetup["qr"];
 
 /** Light modules around the code that a scanner needs (QR standard: 4). */
 export const QR_QUIET_ZONE = 4;
 
 const ROW = /^[01]+$/;
-const BASE32 = /^[A-Z2-7]+$/;
 
 /** The matrix is square and holds only "0" and "1". */
 export function isQrMatrix(matrix: QrMatrix | null | undefined): boolean {
@@ -41,23 +43,4 @@ export function qrPath(matrix: QrMatrix): string {
 		}
 	});
 	return parts.join("");
-}
-
-/**
- * The setup key (base32 secret) of an `otpauth://totp/…?secret=…` address,
- * in capitals, or null when the address has none.
- */
-export function setupKeyFromUri(totpURI: string): string | null {
-	const query = totpURI.split("?")[1] ?? "";
-	const secret = new URLSearchParams(query).get("secret")?.toUpperCase() ?? "";
-	return BASE32.test(secret) ? secret : null;
-}
-
-/** The key in groups of four, the way authenticator apps show it. */
-export function groupSetupKey(key: string, group = 4): string[] {
-	const groups: string[] = [];
-	for (let i = 0; i < key.length; i += group) {
-		groups.push(key.slice(i, i + group));
-	}
-	return groups;
 }

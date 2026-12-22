@@ -9,9 +9,9 @@ import { type RefObject, useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 
-import { formatBackupCode, isBackupCode } from "./backup-codes";
 import { CodeBoxes } from "./code-boxes";
 import { CODE_LENGTH, isCompleteCode } from "./code-input";
+import { formatRecoveryCode, isRecoveryCode } from "./recovery-codes";
 
 /**
  * The six boxes with their label and one line under them: the hint, "checking"
@@ -109,8 +109,8 @@ export function AppCodeForm({
 	);
 }
 
-/** One backup code: a plain field that puts the dash in, and a button. */
-export function BackupCodeForm({
+/** One recovery code: a plain field that puts the dash in, and a button. */
+export function RecoveryCodeForm({
 	id,
 	onSubmit,
 	pending,
@@ -131,14 +131,14 @@ export function BackupCodeForm({
 			onSubmit={form.onSubmit(
 				() => onSubmit(value),
 				() => ({
-					[id]: isBackupCode(value)
+					[id]: isRecoveryCode(value)
 						? null
-						: "Enter one full backup code: 10 letters and digits.",
+						: "Enter one full recovery code: 10 letters and digits.",
 				})
 			)}
 		>
 			<label className="block font-medium text-sm" htmlFor={id}>
-				One of your backup codes
+				One of your recovery codes
 			</label>
 			<Input
 				autoCapitalize="characters"
@@ -149,7 +149,7 @@ export function BackupCodeForm({
 				disabled={pending}
 				id={id}
 				onChange={(e) => {
-					setValue(formatBackupCode(e.target.value));
+					setValue(formatRecoveryCode(e.target.value));
 					form.clear(id);
 				}}
 				placeholder="XXXXX-XXXXX"
@@ -165,10 +165,10 @@ export function BackupCodeForm({
 				<FieldError id={`${id}-server`}>{error}</FieldError>
 			) : null}
 			<p className="text-muted-foreground text-xs">
-				Each backup code works once. Capital or small letters both work.
+				Each recovery code works once. Capital or small letters both work.
 			</p>
 			<Button className="w-full" disabled={pending} type="submit">
-				{pending ? "Checking…" : "Use this backup code"}
+				{pending ? "Checking…" : "Use this recovery code"}
 			</Button>
 		</form>
 	);

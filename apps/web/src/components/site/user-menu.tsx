@@ -236,7 +236,7 @@ function AccountDropdown({
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
 					<AccountSubmenus only={["account"]} viewer={me.user} />
-					{hasRole(me.user.role, "mod") ? (
+					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
 						<DropdownMenuItem
 							className={MENU_ROW}
 							onClick={() => router.push("/admin")}
@@ -352,7 +352,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 						onNavigate={close}
 						tileClassName={MENU_TILE}
 					/>
-					{hasRole(me.user.role, "mod") ? (
+					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
 						<Link className={SHEET_ROW} href="/admin" onClick={close}>
 							<span className={MENU_TILE}>
 								<ShieldIcon />

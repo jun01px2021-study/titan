@@ -60,10 +60,11 @@ export function FileRow({
 	const Icon = entryIcon(entry);
 	const folder = entry.type === "directory";
 	const opens = folder || entry.editable;
+	// Without the size: the page asks first, because the server may want a
+	// "confirm it's you" (#484), and hands a large file to the browser then.
 	const file = {
 		href: withQuery(hostApi(id, "/files/download"), { path: entry.path }),
 		name: entry.name,
-		size: entry.size,
 	};
 	const name = (
 		<>

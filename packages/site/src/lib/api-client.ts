@@ -10,6 +10,10 @@
  * key once and pass it on every try:
  *   const key = newIdempotencyKey();
  *   await api.post("/api/x", body, { idempotencyKey: key });
+ *
+ * A staff request the API answers with "confirm it's you" (#484) waits for
+ * the confirmation dialog (./two-step-confirm.ts) and is then sent once more,
+ * with the same key and body. Closing the dialog leaves the refusal.
  */
 import {
 	fetchWithTimeout,
@@ -25,8 +29,10 @@ import {
 	createSingleFlight,
 	mutationFlightKey,
 } from "@hype/contracts/single-flight";
+import { confirmDetailsOf } from "@hype/contracts/two-step";
 
 import { siteFetch } from "@/lib/platform";
+import { askConfirm } from "@/lib/two-step-confirm";
 
 export {
 	ApiError,
@@ -116,10 +122,26 @@ async function send<T>(
 	// Mutations get a deadline of their own: a request the Next proxy (or
 	// the network) never answers must end in an outcome-unknown error the
 	// UI can retry with the same key, not a spinner.
-	const res = isMutation(method)
-		? await fetchWithTimeout(siteFetch, path, requestInit, MUTATION_TIMEOUT_MS)
-		: await siteFetch(path, requestInit);
-	return parseApiResponse<T>(res);
+	const attempt = async () =>
+		parseApiResponse<T>(
+			isMutation(method)
+				? await fetchWithTimeout(
+						siteFetch,
+						path,
+						requestInit,
+						MUTATION_TIMEOUT_MS
+					)
+				: await siteFetch(path, requestInit)
+		);
+	try {
+		return await attempt();
+	} catch (error) {
+		const details = confirmDetailsOf(error);
+		if (details && (await askConfirm(details, isMutation(method)))) {
+			return attempt();
+		}
+		throw error;
+	}
 }
 
 export const api = {

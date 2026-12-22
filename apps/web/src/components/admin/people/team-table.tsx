@@ -29,6 +29,7 @@ import {
 	TeamLevel,
 	TwoStep,
 } from "./team-cells";
+import { TwoStepReset } from "./two-step-reset";
 
 interface TeamTableProps {
 	/** Shows what an owner manages: game rights, the end of a role, edit. */
@@ -84,7 +85,7 @@ function Rows({
 							<TableHead>Role ends</TableHead>
 						</>
 					) : null}
-					<TableHead className="w-20 pr-3">
+					<TableHead className="w-28 pr-3">
 						<span className="sr-only">Actions</span>
 					</TableHead>
 				</TableRow>
@@ -141,6 +142,12 @@ function Rows({
 										<PencilIcon />
 									</Button>
 								) : null}
+								<TwoStepReset
+									canManage={canManage}
+									compact
+									member={m}
+									viewerId={viewerId}
+								/>
 								<Button
 									aria-label={`Team XP of ${m.name}`}
 									nativeButton={false}
@@ -238,6 +245,11 @@ function Cards({
 							</Button>
 						) : null}
 					</div>
+					<TwoStepReset
+						canManage={canManage}
+						member={m}
+						viewerId={viewerId}
+					/>
 				</li>
 			))}
 		</ul>

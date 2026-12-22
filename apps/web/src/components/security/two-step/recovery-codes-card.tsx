@@ -13,7 +13,7 @@ import {
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { backupCodesClipboard, backupCodesFile } from "./backup-codes";
+import { recoveryCodesClipboard, recoveryCodesFile } from "./recovery-codes";
 
 /** Hand the text to the browser as a file download. */
 function downloadText(name: string, text: string) {
@@ -28,22 +28,20 @@ function downloadText(name: string, text: string) {
 }
 
 /**
- * The backup codes, shown once: after the first code turned two-step
- * verification on, and after "Make new codes". The player copies or
- * downloads them and has to say "I saved them" before the page moves on.
+ * The recovery codes, shown once: after the first method was set up, and
+ * after "Make new codes". The person copies or downloads them and has to say
+ * "I saved them" before the page moves on.
  */
-export function BackupCodesCard({
+export function RecoveryCodesCard({
 	codes,
 	accountName,
 	replaced,
-	now,
 	onDone,
 }: {
 	codes: readonly string[];
 	accountName: string;
 	/** These replace an older set (which stopped working). */
 	replaced: boolean;
-	now: number;
 	onDone: () => void;
 }) {
 	const [saved, setSaved] = useState(false);
@@ -51,25 +49,25 @@ export function BackupCodesCard({
 	const { copied, copy } = useCopied();
 	return (
 		<section
-			aria-labelledby="backup-codes-title"
+			aria-labelledby="recovery-codes-title"
 			className="space-y-4 rounded-xl bg-card p-4 sm:p-5"
 		>
 			<div className="space-y-1">
 				<p className="text-muted-foreground text-xs">
 					{replaced
-						? "Your old backup codes stopped working"
-						: "Part 2 of 2 · Two-step verification is on"}
+						? "Your old recovery codes stopped working"
+						: "Last step · Two-step sign-in is on"}
 				</p>
 				<h2
 					className="font-display font-extrabold text-2xl uppercase leading-none"
-					id="backup-codes-title"
+					id="recovery-codes-title"
 				>
-					Save your backup codes
+					Save your recovery codes
 				</h2>
 				<p className="max-w-prose pt-1 text-muted-foreground text-sm">
-					When you cannot use your phone, one of these gets you in. Each code
-					works once. We show them only now, so keep them somewhere safe that is
-					not this device: a password manager, or on paper.
+					When you cannot use your phone or passkey, one of these gets you in.
+					Each code works once. We show them only now, so keep them somewhere
+					safe that is not this device: a password manager, or on paper.
 				</p>
 			</div>
 			<ol className="grid grid-cols-1 gap-2 sm:grid-cols-2" translate="no">
@@ -90,8 +88,8 @@ export function BackupCodesCard({
 			<div className="flex flex-wrap gap-2">
 				<Button
 					onClick={async () => {
-						if (await copy(backupCodesClipboard(codes))) {
-							toast.success("Backup codes copied");
+						if (await copy(recoveryCodesClipboard(codes))) {
+							toast.success("Recovery codes copied");
 						} else {
 							toast.error("Could not copy");
 						}
@@ -104,11 +102,11 @@ export function BackupCodesCard({
 				<Button
 					onClick={() =>
 						downloadText(
-							"titan-backup-codes.txt",
-							backupCodesFile({
+							"titan-recovery-codes.txt",
+							recoveryCodesFile({
 								account: accountName,
 								codes,
-								madeOn: formatDate(now),
+								madeOn: formatDate(new Date()),
 							})
 						)
 					}
@@ -121,11 +119,11 @@ export function BackupCodesCard({
 			<div className="space-y-2 border-border border-t pt-4">
 				<Label className="flex items-start gap-2 font-normal leading-snug">
 					<Checkbox
-						aria-describedby={missing ? "backup-codes-missing" : undefined}
+						aria-describedby={missing ? "recovery-codes-missing" : undefined}
 						aria-invalid={missing || undefined}
 						checked={saved}
 						className="mt-0.5"
-						id="backup-codes-saved"
+						id="recovery-codes-saved"
 						onCheckedChange={(value) => {
 							setSaved(Boolean(value));
 							setMissing(false);
@@ -134,7 +132,7 @@ export function BackupCodesCard({
 					I saved these codes somewhere safe
 				</Label>
 				{missing ? (
-					<FieldError id="backup-codes-missing">
+					<FieldError id="recovery-codes-missing">
 						Tick the box first. These codes are not shown again.
 					</FieldError>
 				) : null}
@@ -144,7 +142,7 @@ export function BackupCodesCard({
 							onDone();
 						} else {
 							setMissing(true);
-							document.getElementById("backup-codes-saved")?.focus();
+							document.getElementById("recovery-codes-saved")?.focus();
 						}
 					}}
 				>

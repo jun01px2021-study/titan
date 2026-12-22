@@ -84,6 +84,11 @@ const PlayerMenu = dynamic(
 	() => import("./social/player-menu").then((m) => m.PlayerMenu),
 	{ ssr: false }
 );
+/** "Confirm it's you" before critical staff actions (#484). */
+const TwoStepHost = dynamic(
+	() => import("./security/two-step/two-step-host").then((m) => m.TwoStepHost),
+	{ ssr: false }
+);
 
 /*
  * The item card of post text and the composers' item picker (#1429): shared
@@ -248,6 +253,7 @@ export default function Providers({
 					<BadgeWindowHost />
 					<PostViewTracker />
 					<PlayerMenu />
+					<TwoStepHost />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>

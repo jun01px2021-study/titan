@@ -34,8 +34,6 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/flair/flair-preview.tsx":
 		"staff preview of flair on a made-up player",
 	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
-	"apps/web/src/components/security/two-step/sign-in-step.tsx":
-		"the account that is signing in, before it is a signed-in player",
 	"apps/web/src/components/staff-profile/staff-actions.tsx":
 		"staff tool: who each action in a staff member's Staff view was on",
 	"apps/web/src/lib/og/thread-card.tsx":

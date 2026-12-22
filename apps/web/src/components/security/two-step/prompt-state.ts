@@ -1,86 +1,54 @@
-// What the code prompt shows for a refused code, and the waiting times it
-// names. Pure: the prompt passes in the failure and the clock.
-import type { VerifyFailure } from "./types";
+// What the "Confirm it's you" form says about a refused check, and how long a
+// pause lasts. Pure: the form passes in the error and the clock.
+import { TWO_STEP_LOCKED } from "@hype/contracts/two-step";
 
-/** Days between a "lost my phone" request and the removal (see HANDOFF). */
-export const RECOVERY_WAIT_DAYS = 7;
-/** A device is remembered for this long (better-auth `trustDeviceMaxAge`). */
-export const REMEMBER_DAYS = 30;
-/** Tries left are named from this number down, not before. */
-const NAME_TRIES_FROM = 3;
+import { ApiError, errorMessage } from "@/lib/api-client";
 
 const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
 
-export type PromptStage =
-	/** The boxes are shown (with or without an error line). */
-	| "entry"
-	/** Too many wrong codes: no entry until the lock ends. */
-	| "locked"
-	/** The sign-in step ran out (time or tries): start again with Steam. */
-	| "expired";
-
-export function promptStage(
-	failure: VerifyFailure | null,
-	now: number
-): PromptStage {
-	if (!failure) {
-		return "entry";
-	}
-	if (failure.code === "ACCOUNT_TEMPORARILY_LOCKED") {
-		const until = failure.lockedUntil
-			? new Date(failure.lockedUntil).getTime()
-			: Number.NaN;
-		// No end time from the server: stay locked, the player tries later.
-		return Number.isNaN(until) || until > now ? "locked" : "entry";
-	}
-	if (
-		failure.code === "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE" ||
-		failure.code === "INVALID_TWO_FACTOR_COOKIE"
-	) {
-		return "expired";
-	}
-	return "entry";
+export interface CheckFailure {
+	/** Codes are paused until then (ms), or null. A passkey still works. */
+	lockedUntil: number | null;
+	message: string;
 }
 
-/** " 2 tries left." once few are left, "" before that or when unknown. */
-export function triesLeftNote(triesLeft: number | undefined): string {
-	if (triesLeft === undefined || triesLeft > NAME_TRIES_FROM || triesLeft < 1) {
-		return "";
-	}
-	return triesLeft === 1 ? " 1 try left." : ` ${triesLeft} tries left.`;
+/** The browser's own passkey errors in plain words, by error name. */
+const PASSKEY_ERRORS: Record<string, string> = {
+	InvalidStateError: "This device already has a passkey for your account.",
+	NotAllowedError: "The passkey window was closed or ran out. Try again.",
+	NotSupportedError: "This device cannot make a passkey for this site.",
+	SecurityError: "This browser does not allow passkeys on this page.",
+};
+
+/** One line for anything that went wrong with a check or a new method. */
+export function twoStepErrorMessage(error: unknown): string {
+	const own = error instanceof Error ? PASSKEY_ERRORS[error.name] : undefined;
+	return own ?? errorMessage(error);
 }
 
-/** The error line under the boxes, or null when there is nothing to say. */
-export function failureMessage(failure: VerifyFailure | null): string | null {
-	if (failure?.code === "INVALID_CODE") {
-		return `That code is not right. Wait for the app to show a new one, then type it.${triesLeftNote(failure.triesLeft)}`;
+function lockedUntilOf(error: unknown): number | null {
+	if (!(error instanceof ApiError && error.code === TWO_STEP_LOCKED)) {
+		return null;
 	}
-	if (failure?.code === "INVALID_BACKUP_CODE") {
-		return `That backup code is not right, or it was used before.${triesLeftNote(failure.triesLeft)}`;
-	}
-	return null;
+	const details = error.details as { lockedUntil?: unknown } | null | undefined;
+	const until = new Date(String(details?.lockedUntil)).getTime();
+	return Number.isNaN(until) ? null : until;
 }
 
-/** "14 minutes", "1 minute", "less than a minute", or "a few minutes". */
-export function lockWait(lockedUntil: string | undefined, now: number): string {
-	const until = lockedUntil ? new Date(lockedUntil).getTime() : Number.NaN;
-	if (Number.isNaN(until)) {
-		return "a few minutes";
-	}
+export const failureOf = (error: unknown): CheckFailure => ({
+	lockedUntil: lockedUntilOf(error),
+	message: twoStepErrorMessage(error),
+});
+
+/** Too many wrong codes, and the pause is not over yet. */
+export const isLocked = (failure: CheckFailure | null, now: number): boolean =>
+	(failure?.lockedUntil ?? 0) > now;
+
+/** "14 minutes", "1 minute", or "less than a minute". */
+export function lockWait(until: number, now: number): string {
 	const minutes = Math.ceil((until - now) / MINUTE_MS);
 	if (minutes <= 0) {
 		return "less than a minute";
 	}
 	return minutes === 1 ? "1 minute" : `${minutes} minutes`;
 }
-
-/** Whole days until a recovery request removes two-step verification. */
-export function recoveryDaysLeft(removesAt: string, now: number): number {
-	const left = new Date(removesAt).getTime() - now;
-	return Number.isNaN(left) ? 0 : Math.max(0, Math.ceil(left / DAY_MS));
-}
-
-/** When a request made at `now` would remove it (ISO). */
-export const recoveryRemovesAt = (now: number): string =>
-	new Date(now + RECOVERY_WAIT_DAYS * DAY_MS).toISOString();

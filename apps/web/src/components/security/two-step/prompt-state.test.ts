@@ -1,113 +1,74 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import { TWO_STEP_LOCKED, WRONG_CODE } from "@hype/contracts/two-step";
+
+import { ApiError } from "@/lib/api-client";
 
 import {
-	failureMessage,
+	failureOf,
+	isLocked,
 	lockWait,
-	promptStage,
-	RECOVERY_WAIT_DAYS,
-	recoveryDaysLeft,
-	recoveryRemovesAt,
-	triesLeftNote,
+	twoStepErrorMessage,
 } from "./prompt-state";
 
-const NOW = Date.UTC(2026, 10, 30, 12);
-const inMinutes = (n: number) => new Date(NOW + n * 60_000).toISOString();
+const NOW = Date.UTC(2026, 11, 22, 12);
+const MINUTE = 60_000;
 
-describe("promptStage", () => {
-	test("no failure and a wrong code keep the boxes", () => {
-		expect(promptStage(null, NOW)).toBe("entry");
-		expect(promptStage({ code: "INVALID_CODE", triesLeft: 2 }, NOW)).toBe(
-			"entry"
-		);
-		expect(promptStage({ code: "INVALID_BACKUP_CODE" }, NOW)).toBe("entry");
+const named = (name: string) => {
+	const error = new Error("The operation either timed out or was not allowed.");
+	error.name = name;
+	return error;
+};
+
+describe("failureOf", () => {
+	test("a wrong code says what the server says and does not lock", () => {
+		const failure = failureOf(new ApiError(400, WRONG_CODE, "Not right."));
+		expect(failure).toEqual({ lockedUntil: null, message: "Not right." });
+		expect(isLocked(failure, NOW)).toBe(false);
 	});
 
-	test("locked until the time the server names", () => {
-		const failure = {
-			code: "ACCOUNT_TEMPORARILY_LOCKED" as const,
-			lockedUntil: inMinutes(15),
-		};
-		expect(promptStage(failure, NOW)).toBe("locked");
-		expect(promptStage(failure, NOW + 15 * 60_000)).toBe("entry");
+	test("too many wrong codes lock until the time the server names", () => {
+		const failure = failureOf(
+			new ApiError(429, TWO_STEP_LOCKED, "Too many wrong codes.", {
+				lockedUntil: new Date(NOW + 15 * MINUTE).toISOString(),
+			})
+		);
+		expect(isLocked(failure, NOW)).toBe(true);
+		expect(isLocked(failure, NOW + 15 * MINUTE)).toBe(false);
 	});
 
-	test("locked with no end time stays locked", () => {
-		expect(promptStage({ code: "ACCOUNT_TEMPORARILY_LOCKED" }, NOW)).toBe(
-			"locked"
-		);
-		expect(
-			promptStage(
-				{ code: "ACCOUNT_TEMPORARILY_LOCKED", lockedUntil: "nonsense" },
-				NOW
-			)
-		).toBe("locked");
-	});
-
-	test("a used-up sign-in step asks to start again", () => {
-		expect(
-			promptStage({ code: "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE" }, NOW)
-		).toBe("expired");
-		expect(promptStage({ code: "INVALID_TWO_FACTOR_COOKIE" }, NOW)).toBe(
-			"expired"
-		);
+	test("without a time only the message is shown", () => {
+		const failure = failureOf(new ApiError(429, TWO_STEP_LOCKED, "Paused."));
+		expect(failure).toEqual({ lockedUntil: null, message: "Paused." });
 	});
 });
 
-describe("triesLeftNote", () => {
-	test("named only when few are left", () => {
-		expect(triesLeftNote(undefined)).toBe("");
-		expect(triesLeftNote(4)).toBe("");
-		expect(triesLeftNote(3)).toBe(" 3 tries left.");
-		expect(triesLeftNote(1)).toBe(" 1 try left.");
-		expect(triesLeftNote(0)).toBe("");
-	});
+test("nothing refused yet is not locked", () => {
+	expect(isLocked(null, NOW)).toBe(false);
 });
 
-describe("failureMessage", () => {
-	test("a wrong app code", () => {
-		expect(failureMessage({ code: "INVALID_CODE", triesLeft: 2 })).toBe(
-			"That code is not right. Wait for the app to show a new one, then type it. 2 tries left."
+describe("twoStepErrorMessage", () => {
+	test("a closed passkey window in plain words", () => {
+		expect(twoStepErrorMessage(named("NotAllowedError"))).toBe(
+			"The passkey window was closed or ran out. Try again."
 		);
 	});
 
-	test("a wrong backup code", () => {
-		expect(failureMessage({ code: "INVALID_BACKUP_CODE" })).toBe(
-			"That backup code is not right, or it was used before."
+	test("a passkey this device already has", () => {
+		expect(twoStepErrorMessage(named("InvalidStateError"))).toContain(
+			"already has a passkey"
 		);
-	});
-
-	test("nothing for the other stages", () => {
-		expect(failureMessage(null)).toBeNull();
-		expect(failureMessage({ code: "ACCOUNT_TEMPORARILY_LOCKED" })).toBeNull();
 	});
 });
 
 describe("lockWait", () => {
 	test("whole minutes, rounded up", () => {
-		expect(lockWait(inMinutes(15), NOW)).toBe("15 minutes");
-		expect(lockWait(inMinutes(13.2), NOW)).toBe("14 minutes");
-		expect(lockWait(inMinutes(1), NOW)).toBe("1 minute");
-		expect(lockWait(inMinutes(0.4), NOW)).toBe("1 minute");
+		expect(lockWait(NOW + 15 * MINUTE, NOW)).toBe("15 minutes");
+		expect(lockWait(NOW + 13.2 * MINUTE, NOW)).toBe("14 minutes");
+		expect(lockWait(NOW + 0.4 * MINUTE, NOW)).toBe("1 minute");
 	});
 
-	test("over or unknown", () => {
-		expect(lockWait(inMinutes(-1), NOW)).toBe("less than a minute");
-		expect(lockWait(undefined, NOW)).toBe("a few minutes");
-	});
-});
-
-describe("recovery", () => {
-	test("a new request waits the full period", () => {
-		expect(recoveryDaysLeft(recoveryRemovesAt(NOW), NOW)).toBe(
-			RECOVERY_WAIT_DAYS
-		);
-	});
-
-	test("days left round up and never go below zero", () => {
-		const removesAt = recoveryRemovesAt(NOW);
-		expect(recoveryDaysLeft(removesAt, NOW + 36 * 3_600_000)).toBe(6);
-		expect(recoveryDaysLeft(removesAt, NOW + 30 * 86_400_000)).toBe(0);
-		expect(recoveryDaysLeft("nonsense", NOW)).toBe(0);
+	test("over", () => {
+		expect(lockWait(NOW - MINUTE, NOW)).toBe("less than a minute");
 	});
 });

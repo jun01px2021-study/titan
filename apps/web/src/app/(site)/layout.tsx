@@ -9,6 +9,7 @@ import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
 import { NotifyLayer } from "@/components/notify/notify-layer";
 import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
 import { SeasonalLayer } from "@/components/seasonal/seasonal-layer";
+import { StaffTwoStepNotice } from "@/components/security/two-step/staff-notice";
 import { AppSidebar } from "@/components/site/app-sidebar";
 import { BottomTabs } from "@/components/site/bottom-tabs";
 import { LookSync } from "@/components/site/look-sync";
@@ -118,6 +119,7 @@ export default async function SiteLayout({
 					>
 						<div className="shell-column mx-auto flex w-full max-w-(--page-max) flex-1 flex-col has-data-shell-wide:max-w-none">
 							<SiteAlertFloat initial={alerts} />
+							{launcher || ingame ? null : <StaffTwoStepNotice />}
 							<main
 								className="flex-1 px-(--page-side) pt-(--page-top) outline-none has-data-page-flush:px-0 has-data-page-flush:pt-0"
 								id={MAIN_CONTENT_ID}

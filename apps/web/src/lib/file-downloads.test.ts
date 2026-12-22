@@ -2,6 +2,8 @@
 
 import { describe, expect, test } from "bun:test";
 
+import { currentConfirm, subscribeConfirm } from "@/lib/two-step-confirm";
+
 import {
 	createDownloads,
 	DOUBLE_CLICK_MS,
@@ -131,6 +133,30 @@ describe("a file read in the page", () => {
 		expect(done.saved).toEqual([]);
 		expect(done.seen.some((state) => state?.phase === "reading")).toBe(false);
 		expect(downloads.get(FILE.href)?.phase).toBe("browser");
+	});
+
+	test("a refused file is asked for again once the person confirmed", async () => {
+		let sent = 0;
+		const refusal = () =>
+			Response.json(
+				{
+					error: {
+						code: "TWO_STEP_REQUIRED",
+						details: { action: null, methods: ["app"], reason: "critical" },
+						message: "Confirm it's you",
+					},
+				},
+				{ status: 403 }
+			);
+		const { done, downloads } = setup(() => {
+			sent += 1;
+			return Promise.resolve(sent === 1 ? refusal() : zip(10));
+		});
+		const stop = subscribeConfirm(() => currentConfirm()?.settle(true));
+		await downloads.start(FILE);
+		stop();
+		expect(sent).toBe(2);
+		expect(done.saved).toEqual(["a.zip:10"]);
 	});
 
 	test("a file built on request takes the server's name and its own words", async () => {
