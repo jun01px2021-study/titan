@@ -11111,7 +11111,7 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "Reset a staff member's two-step sign-in after a lost device",
+				"summary": "Reset a staff member's two-step sign-in after a lost device, or give them time to set it up",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -36884,6 +36884,7 @@
 											"type": ["string","null"]
 										},
 										"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+										"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
 										"passkeys": {
 											"type": "array",
 											"items": {
@@ -36916,7 +36917,7 @@
 										"role": {"type":"string"},
 										"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 									},
-									"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+									"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
 									"additionalProperties": false
 								}
 							}
@@ -36985,6 +36986,7 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37017,7 +37019,7 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
 											"additionalProperties": false
 										}
 									},
@@ -37065,6 +37067,25 @@
 						},
 						"description": "`NOT_FOUND`",
 						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`CONFLICT`",
+						"x-error-codes": ["CONFLICT"]
 					},
 					"default": {
 						"content": {
@@ -37145,8 +37166,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -37219,6 +37240,7 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37251,7 +37273,7 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
 											"additionalProperties": false
 										}
 									},
@@ -37297,8 +37319,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -37597,6 +37619,7 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37629,7 +37652,7 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
 											"additionalProperties": false
 										}
 									},
@@ -37675,8 +37698,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -37773,6 +37796,7 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -37805,7 +37829,7 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
 											"additionalProperties": false
 										}
 									},
@@ -37853,6 +37877,25 @@
 						},
 						"description": "`NOT_FOUND`",
 						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`CONFLICT`",
+						"x-error-codes": ["CONFLICT"]
 					},
 					"default": {
 						"content": {
@@ -37922,8 +37965,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -37996,6 +38039,7 @@
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+												"needsOwner": {"type":"boolean","description":"The time to add a first method is over; an owner allows it"},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -38028,7 +38072,7 @@
 												"role": {"type":"string"},
 												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
 											},
-											"required": ["app","confirmedUntil","enforceAt","freshSignIn","passkeys","recovery","role","state"],
+											"required": ["app","confirmedUntil","enforceAt","freshSignIn","needsOwner","passkeys","recovery","role","state"],
 											"additionalProperties": false
 										}
 									},

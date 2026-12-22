@@ -80,9 +80,9 @@ const setFlag = (user: Person) =>
 		body: { enabled: FLAG_DEFAULT },
 		user,
 	});
-const setRole = (user: Person, target: Person) =>
+const setRole = (user: Person, target: Person, role = "mod") =>
 	call("PUT", `/api/admin/staff/${target.id}`, {
-		body: { nickname: "suite", role: "mod" },
+		body: { nickname: "suite", role },
 		user,
 	});
 const preview = (user: Person) =>
@@ -246,7 +246,7 @@ describe("what asks again", () => {
 		expect(await outcome(bulkTickets(admin, { action: "delete" }))).toBe("200");
 	});
 
-	test("a role change asks every time, for exactly that person", async () => {
+	test("a role change asks every time, for exactly that person and role", async () => {
 		const owner = await makeUser("root");
 		const [first, second] = [await makeUser("user"), await makeUser("user")];
 		await switchRuleOn();
@@ -259,10 +259,10 @@ describe("what asks again", () => {
 			error: { code: string; details: ConfirmDetails };
 		};
 		expect(error.code).toBe("TWO_STEP_REQUIRED");
-		expect(error.details).toMatchObject({
-			action: `PUT /api/admin/staff/${first.id}`,
-			reason: "always",
-		});
+		expect(error.details.reason).toBe("always");
+		expect(error.details.action).toStartWith(
+			`PUT /api/admin/staff/${first.id} #`
+		);
 		// A check for nothing in particular does not open it.
 		expect(await outcome(confirm(owner, one))).toBe("200");
 		const always = "403 TWO_STEP_REQUIRED always";
@@ -272,6 +272,7 @@ describe("what asks again", () => {
 			"200"
 		);
 		expect(await outcome(setRole(owner, second))).toBe(always);
+		expect(await outcome(setRole(owner, first, "admin"))).toBe(always);
 		expect(await outcome(setRole(owner, first))).toBe("200");
 		expect(await outcome(setRole(owner, first))).toBe(always);
 		expect((await UserModel.findById(first.id).lean())?.role).toBe("mod");

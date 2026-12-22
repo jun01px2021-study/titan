@@ -2,7 +2,10 @@
 // the owner's too. Only scripts/two-step.ts calls this, on the server: no
 // route writes the policy.
 import { hasRole, highestRole, type Role } from "@hype/auth";
-import { TWO_STEP_NOTICE_DAYS } from "@hype/contracts/two-step";
+import {
+	TWO_STEP_NOTICE_DAYS,
+	TWO_STEP_SETUP_DAYS,
+} from "@hype/contracts/two-step";
 import {
 	RoleGrantModel,
 	TWO_STEP_POLICY_ID,
@@ -126,7 +129,7 @@ export async function startNotice({
 		// biome-ignore lint/performance/noAwaitInLoops: a handful of people
 		await notify({
 			href: "/settings/security",
-			message: `Staff accounts need two-step sign-in. Add an authenticator app or a passkey in the next ${days} days, or staff tools close for you until you do.`,
+			message: `Staff accounts need two-step sign-in. Add an authenticator app or a passkey in the next ${days} days. After that staff tools close for you, and an owner has to allow the setup.`,
 			recipientId: person.id,
 			title: "Set up two-step sign-in",
 			type: "security.two_step",
@@ -178,7 +181,10 @@ export async function findStaff(steamId: string): Promise<StaffAccount> {
 	return person;
 }
 
-/** Lost device: works for every staff account, the only owner too. */
+/**
+ * Lost device, or out of time to set up: works for every staff account, the
+ * only owner too.
+ */
 export async function resetOnServer(
 	steamId: string,
 	reason: string
@@ -191,8 +197,7 @@ export async function resetOnServer(
 	const result = await resetTwoStep(person.id);
 	await notify({
 		href: "/settings/security",
-		message:
-			"Your two-step sign-in was reset on the server and you were signed out everywhere. Set it up again to use staff tools.",
+		message: `Your two-step sign-in was reset on the server and you were signed out everywhere. Set it up again in the next ${TWO_STEP_SETUP_DAYS} days to use staff tools.`,
 		recipientId: person.id,
 		title: "Two-step sign-in reset",
 		type: "security.two_step",

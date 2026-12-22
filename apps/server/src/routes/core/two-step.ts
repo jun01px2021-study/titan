@@ -4,7 +4,8 @@
 // for idempotent replay: a repeated request gets 409 instead of the codes.
 //
 // What each change asks for:
-// - the first method: a Steam sign-in from the last 10 minutes;
+// - the first method: a Steam sign-in from the last 10 minutes, and once the
+//   notice is over also the setup time a new role or a reset gives;
 // - another method, new recovery codes, removing one of several: a check from
 //   the last 30 minutes;
 // - removing the last method: a check made for exactly that, every time.
@@ -15,7 +16,6 @@ import { z } from "zod";
 import {
 	type AppEnv,
 	HttpError,
-	notFound,
 	objectId,
 	rateLimit,
 	validate,
@@ -48,6 +48,7 @@ import {
 	allowRemoval,
 	failed,
 	METHOD_NAMES,
+	notRemoved,
 	quietUntil,
 	removed,
 	statusOf,
@@ -66,7 +67,13 @@ import {
 } from "./two-step-schemas";
 
 const CONFIRM_ERROR = { code: "TWO_STEP_REQUIRED", status: 403 } as const;
+const OWNER_ERROR = { code: "TWO_STEP_OWNER_NEEDED", status: 403 } as const;
 const WRONG_CODE_ERROR = { code: "WRONG_CODE", status: 400 } as const;
+const REMOVAL_ERRORS = [
+	CONFIRM_ERROR,
+	{ code: "NOT_FOUND", status: 404 },
+	{ code: "CONFLICT", status: 409 },
+] as const;
 
 const changes = rateLimit({
 	key: "core.two-step.change",
@@ -97,7 +104,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/app/start",
 		describe({
-			errors: [CONFIRM_ERROR],
+			errors: [CONFIRM_ERROR, OWNER_ERROR],
 			response: appSetupSchema,
 			summary: "Start setting up an authenticator app",
 			tags: ["core"],
@@ -115,7 +122,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/app/verify",
 		describe({
-			errors: [CONFIRM_ERROR, WRONG_CODE_ERROR],
+			errors: [CONFIRM_ERROR, OWNER_ERROR, WRONG_CODE_ERROR],
 			response: changedSchema,
 			summary: "Switch the authenticator app on with its first code",
 			tags: ["core"],
@@ -134,7 +141,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.delete(
 		"/app",
 		describe({
-			errors: [CONFIRM_ERROR, { code: "NOT_FOUND", status: 404 }],
+			errors: [...REMOVAL_ERRORS],
 			response: changedSchema,
 			summary: "Remove the authenticator app",
 			tags: ["core"],
@@ -143,11 +150,9 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		changes,
 		once,
 		async (c) => {
-			const { userId } = whoOf(c);
-			const row = await loadTwoStep(userId);
-			await allowRemoval(c, Boolean(row?.app));
-			if (!(await removeApp(userId))) {
-				throw notFound("No authenticator app is set up");
+			const { found, last } = await allowRemoval(c, (row) => Boolean(row.app));
+			if (!(await removeApp(whoOf(c).userId, { last }))) {
+				throw notRemoved(found, "No authenticator app is set up");
 			}
 			return c.json(await removed(c, "the authenticator app"));
 		}
@@ -156,7 +161,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/passkeys/options",
 		describe({
-			errors: [CONFIRM_ERROR],
+			errors: [CONFIRM_ERROR, OWNER_ERROR],
 			response: optionsSchema,
 			summary: "Start adding a passkey",
 			tags: ["core"],
@@ -173,7 +178,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/passkeys",
 		describe({
-			errors: [CONFIRM_ERROR, WRONG_CODE_ERROR],
+			errors: [CONFIRM_ERROR, OWNER_ERROR, WRONG_CODE_ERROR],
 			response: changedSchema,
 			summary: "Add the passkey the browser made",
 			tags: ["core"],
@@ -198,7 +203,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.delete(
 		"/passkeys/:id",
 		describe({
-			errors: [CONFIRM_ERROR, { code: "NOT_FOUND", status: 404 }],
+			errors: [...REMOVAL_ERRORS],
 			response: changedSchema,
 			summary: "Remove a passkey",
 			tags: ["core"],
@@ -208,16 +213,13 @@ export const twoStepRoutes = new Hono<AppEnv>()
 		once,
 		validate("param", z.object({ id: objectId })),
 		async (c) => {
-			const { userId } = whoOf(c);
 			const id = c.req.valid("param").id.toLowerCase();
-			const row = await loadTwoStep(userId);
-			await allowRemoval(
-				c,
-				Boolean(row?.passkeys.some((key) => String(key._id) === id))
+			const { found, last } = await allowRemoval(c, (row) =>
+				row.passkeys.some((key) => String(key._id) === id)
 			);
-			const name = await removePasskey(userId, id);
+			const name = await removePasskey(whoOf(c).userId, id, { last });
 			if (name === null) {
-				throw notFound("Passkey not found");
+				throw notRemoved(found, "Passkey not found");
 			}
 			return c.json(await removed(c, `the passkey "${name}"`));
 		}

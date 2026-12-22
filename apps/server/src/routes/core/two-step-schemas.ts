@@ -16,6 +16,9 @@ export const twoStepStatusSchema = z.object({
 	freshSignIn: z
 		.boolean()
 		.describe("Signed in with Steam in the last 10 minutes"),
+	needsOwner: z
+		.boolean()
+		.describe("The time to add a first method is over; an owner allows it"),
 	passkeys: z.array(
 		z.object({
 			createdAt: z.string(),

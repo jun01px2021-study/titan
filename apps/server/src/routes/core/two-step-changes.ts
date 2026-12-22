@@ -4,10 +4,13 @@ import {
 	type ConfirmMethod,
 	RECOVERY_CODE_COUNT,
 	TWO_STEP_QUIET_MINUTES,
+	TWO_STEP_REPLACE_MINUTES,
 	type TwoStepChanged,
 	type TwoStepStatus,
 } from "@hype/contracts/two-step";
+import { log } from "evlog";
 
+import { conflict, errorMessage, notFound } from "../../lib/errors";
 import { isFreshSignIn, requireFreshSignIn } from "../../lib/fresh-sign-in";
 import {
 	type AppContext,
@@ -19,6 +22,7 @@ import { staffActorOf } from "../../lib/staff-audit";
 import {
 	confirmAlways,
 	confirmRequired,
+	ownerNeeded,
 	recentlyConfirmed,
 } from "../../lib/staff-gate";
 import { activeStaff } from "../../services/admin/ban-review-notify";
@@ -87,6 +91,7 @@ export async function statusOf(c: AppContext): Promise<TwoStepStatus> {
 		confirmedUntil: until && until > new Date() ? until.toISOString() : null,
 		enforceAt: gate.enforceAt?.toISOString() ?? null,
 		freshSignIn: isFreshSignIn(c.get("session")),
+		needsOwner: gate.needsOwner,
 		passkeys: (row?.passkeys ?? []).map((key) => ({
 			createdAt: key.createdAt.toISOString(),
 			id: String(key._id),
@@ -119,13 +124,20 @@ async function ownGate(
 	};
 }
 
-/** Before a change: a check when a method exists, else a fresh Steam sign-in. */
+/**
+ * Before a change: a check when a method exists. Else a fresh Steam sign-in,
+ * and once the notice is over also an open setup time: a Steam account alone
+ * never opens staff tools.
+ */
 export async function allowChange(
 	c: AppContext
 ): Promise<StoredTwoStep | null> {
 	const row = await loadTwoStep(whoOf(c).userId);
 	if (!hasMethod(row)) {
 		await requireFreshSignIn(c, () => Promise.resolve());
+		if ((await gateNow(c)).needsOwner) {
+			throw ownerNeeded();
+		}
 		return row;
 	}
 	const gate = await ownGate(c, row);
@@ -135,33 +147,54 @@ export async function allowChange(
 	return row;
 }
 
+/**
+ * The change is made already, and its answer may hold recovery codes that are
+ * shown once: a message that fails must not take the answer away.
+ */
+async function quietly(work: () => Promise<unknown>): Promise<void> {
+	try {
+		await work();
+	} catch (error) {
+		log.error({
+			action: "two_step.message_failed",
+			error: errorMessage(error),
+		});
+	}
+}
+
 /** Staff log entry and a message to the person, who may not have done this. */
 export async function tell(c: AppContext, action: string, message: string) {
-	await logStaffAction(staffActorOf(c), action);
-	await notify({
-		href: "/settings/security",
-		message: `${message} If this was not you, tell an owner now.`,
-		recipientId: currentUser(c).id,
-		title: "Two-step sign-in changed",
-		type: "security.two_step",
-	});
+	await quietly(() => logStaffAction(staffActorOf(c), action));
+	await quietly(() =>
+		notify({
+			href: "/settings/security",
+			message: `${message} If this was not you, tell an owner now.`,
+			recipientId: currentUser(c).id,
+			title: "Two-step sign-in changed",
+			type: "security.two_step",
+		})
+	);
 }
 
 /**
  * The first second step of a staff account rests on the Steam sign-in alone,
- * so every other owner hears about it and can reset it.
+ * so every other owner hears about it and can reset it. When there is no
+ * other owner, the rest of the staff does.
  */
 async function tellOwners(c: AppContext, what: string) {
 	const { userId } = whoOf(c);
-	const owners = (await activeStaff()).filter(
-		(member) => member.root && member.id !== userId
-	);
+	const others = (await activeStaff()).filter((member) => member.id !== userId);
+	const owners = others.filter((member) => member.root);
+	const next =
+		owners.length > 0
+			? "reset it on the Team page and check their Steam account"
+			: "tell them outside the site now: someone may be in their Steam account";
 	await Promise.all(
-		owners.map((owner) =>
+		(owners.length > 0 ? owners : others).map((member) =>
 			notify({
 				href: "/admin/staff",
-				message: `${accountName(c)} set up two-step sign-in with ${what}. If they did not do this, reset it on the Team page and check their Steam account.`,
-				recipientId: owner.id,
+				message: `${accountName(c)} set up two-step sign-in with ${what}. If they did not do this, ${next}.`,
+				recipientId: member.id,
 				title: "A staff member set up two-step sign-in",
 				type: "security.two_step",
 			})
@@ -183,7 +216,7 @@ export async function added(
 	if (!hasMethod(before)) {
 		recoveryCodes = await makeRecoveryCodes(who.userId, { onlyFirst: true });
 		await recordProof(who, null);
-		await tellOwners(c, what);
+		await quietly(() => tellOwners(c, what));
 	}
 	await tell(
 		c,
@@ -193,22 +226,33 @@ export async function added(
 	return { recoveryCodes, status: await statusOf(c) };
 }
 
-/** Removing the last method always asks; the rest needs a recent check. */
+/**
+ * Removing the last method always asks; the rest needs a recent check. The
+ * answer goes to the removal, so two at the same time cannot take both.
+ */
 export async function allowRemoval(
 	c: AppContext,
-	removes: boolean
-): Promise<void> {
+	has: (row: StoredTwoStep) => boolean
+): Promise<{ found: boolean; last: boolean }> {
 	const row = await loadTwoStep(whoOf(c).userId);
-	if (!removes) {
-		return;
+	if (!(row && has(row))) {
+		return { found: false, last: false };
 	}
 	const gate = await ownGate(c, row);
-	if (methodCount(row) <= 1) {
+	const last = methodCount(row) <= 1;
+	if (last) {
 		await confirmAlways(c, gate);
 	} else if (!recentlyConfirmed(gate)) {
 		throw confirmRequired(gate, "critical");
 	}
+	return { found: true, last };
 }
+
+/** Why a removal changed nothing. */
+export const notRemoved = (found: boolean, missing: string): HttpError =>
+	found
+		? conflict("Your two-step sign-in changed at the same time. Try again.")
+		: notFound(missing);
 
 export async function removed(
 	c: AppContext,
@@ -218,7 +262,7 @@ export async function removed(
 	const status = await statusOf(c);
 	const next =
 		status.state === "setup"
-			? "Staff tools stay closed until you add one again."
+			? `Staff tools stay closed until you add one again. You can do that yourself for ${TWO_STEP_REPLACE_MINUTES} minutes; after that an owner has to allow it.`
 			: "Add one again to keep your account safe.";
 	await tell(
 		c,

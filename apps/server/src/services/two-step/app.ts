@@ -78,6 +78,7 @@ export async function finishApp(
 				app: { enabledAt: now, lastStep: step, secretEnc: pending.secretEnc },
 				pendingApp: null,
 				resetAt: null,
+				setupAllowedUntil: null,
 			},
 		}
 	);
@@ -86,10 +87,18 @@ export async function finishApp(
 	}
 }
 
-export const removeApp = async (userId: string): Promise<boolean> =>
-	(
-		await TwoStepModel.updateOne(
-			{ "app.secretEnc": { $exists: true }, userId },
-			{ $set: { app: null, pendingApp: null } }
-		)
-	).modifiedCount === 1;
+/**
+ * False when there was none, or when `last` is false and the other method was
+ * removed at the same moment: only a check made for it removes the last one.
+ */
+export async function removeApp(
+	userId: string,
+	{ last }: { last: boolean }
+): Promise<boolean> {
+	const other = last ? {} : { "passkeys.0": { $exists: true } };
+	const result = await TwoStepModel.updateOne(
+		{ ...other, "app.secretEnc": { $exists: true }, userId },
+		{ $set: { app: null, pendingApp: null } }
+	);
+	return result.modifiedCount === 1;
+}

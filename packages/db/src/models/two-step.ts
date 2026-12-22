@@ -62,6 +62,11 @@ const twoStepSchema = new Schema(
 		recoveryMadeAt: { default: null, type: Date },
 		/** Set when an owner (or the server script) cleared every method. */
 		resetAt: { default: null, type: Date },
+		/**
+		 * Until when a first method may be added once the notice is over: from a
+		 * new staff role, a reset, or the person's own removal of the last one.
+		 */
+		setupAllowedUntil: { default: null, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 	},
 	{ collection: "two_step", timestamps: true }

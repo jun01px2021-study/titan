@@ -13,6 +13,7 @@ import { TWO_STEP_POLICY_ID, TwoStepPolicyModel } from "@hype/db";
 import { isoCBOR } from "@simplewebauthn/server/helpers";
 
 import { forgetStaffPolicy } from "../services/two-step/policy";
+import { allowSetup } from "../services/two-step/store";
 import { totpCode, totpStep } from "../services/two-step/totp";
 import type { TestCall } from "./test-client";
 
@@ -69,11 +70,19 @@ async function answer<T>(pending: Promise<Response>): Promise<T> {
 	return JSON.parse(text) as T;
 }
 
-/** Set up an authenticator app; the first method brings recovery codes. */
+/**
+ * Set up an authenticator app; the first method brings recovery codes. Opens
+ * the setup time first, as a new staff role does; `opened: false` leaves the
+ * account as it is.
+ */
 export async function setUpApp(
 	call: TestCall,
-	user: { cookie: string }
+	user: { cookie: string; id: string },
+	{ opened = true } = {}
 ): Promise<{ recoveryCodes: string[]; secret: Buffer }> {
+	if (opened) {
+		await allowSetup(user.id);
+	}
 	const setup = await answer<AppSetup>(
 		call("POST", `${API}/app/start`, { user })
 	);
@@ -196,10 +205,11 @@ export class SoftPasskey {
 /** Ask for a prompt and answer it with `passkey`. */
 export async function addSoftPasskey(
 	call: TestCall,
-	user: { cookie: string },
+	user: { cookie: string; id: string },
 	passkey: SoftPasskey,
 	name = "Laptop"
 ): Promise<TwoStepChanged> {
+	await allowSetup(user.id);
 	const options = await answer<{ challenge: string }>(
 		call("POST", `${API}/passkeys/options`, { user })
 	);

@@ -6,7 +6,9 @@
  *   bun run --cwd apps/server two-step --enforce-at <date>  move the deadline ("now" works)
  *   bun run --cwd apps/server two-step --off                switch the rule off
  *   bun run --cwd apps/server two-step --reset <SteamID64> --reason "lost phone"
- * In the server image: env-from-files bun dist/two-step.mjs [...]
+ * On the server it runs in a container of its own, never inside the running
+ * API container: that one has no memory to spare, and going over its limit
+ * stops the site (docs/ops/two-step-sign-in.md has the command).
  * Everything but the status is a dry run without --write. Prints counts and
  * roles, never names or SteamIDs. API servers follow within 30 seconds.
  */
@@ -70,6 +72,11 @@ async function printStatus(): Promise<void> {
 		const people = staff.filter((person) => person.role === role);
 		const done = people.filter((person) => person.hasTwoStep).length;
 		say(`${role}: ${done} of ${people.length} have a second step`);
+		if (role === "root" && done === 0) {
+			say(
+				"no owner has a second step yet: an owner who misses the deadline needs --reset here"
+			);
+		}
 	}
 }
 

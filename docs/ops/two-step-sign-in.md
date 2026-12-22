@@ -10,6 +10,13 @@ route. Players are not asked.
   Role changes and two-step resets ask every time. The list is
   `apps/server/src/lib/critical-actions.ts`; a new staff route counts as
   critical until it is listed as routine.
+- It covers the website and the API. Rights inside the game follow the Steam
+  account itself. If somebody's Steam account is taken over, remove their role
+  on the Team page first: that takes their game rights away too.
+- Once the deadline has passed, a Steam sign-in alone cannot set up the first
+  method. That needs an open setup time: 3 days from a new staff role, from an
+  owner's reset or "Allow two-step setup" on the Team page, or from the server
+  step below. Somebody who removes their own last method has 60 minutes.
 - Automated jobs use their own keys (`JOBS_SECRET`, game server tokens, the
   trade bot's signature) and are never asked.
 
@@ -18,30 +25,35 @@ route. Players are not asked.
 1. Use one of the ten recovery codes in the "Confirm it's you" window, then
    add a new method and make new codes.
 2. No codes left: an owner opens the Team page and resets the person's
-   two-step sign-in with a reason. The person is signed out everywhere and
-   sets it up again at the next sign-in.
+   two-step sign-in with a reason, after checking that it is really them. The
+   person is signed out everywhere and has 3 days to set it up again.
 3. An owner lost everything: use the server step below. The site cannot reset
    an owner, so one stolen owner session cannot lock out another owner.
 
 ## The server step (works for the only owner)
 
-Run it in the API server's container, where the database address is already
-set. Without `--write` it only says what it would do.
+Run it in a container of its own, made from the API service: it gets the same
+settings and its own memory. Never use `docker exec` in the running API
+container: a second program there can push it over its memory limit, and the
+site goes down. Run it in the folder of the server's `docker-compose.yml`.
+Without `--write` it only says what it would do.
 
 ```sh
-env-from-files bun dist/two-step.mjs
-env-from-files bun dist/two-step.mjs --reset <SteamID64> --reason "lost phone"
-env-from-files bun dist/two-step.mjs --reset <SteamID64> --reason "lost phone" --write
+two_step() { docker compose run --rm --no-deps -T api bun dist/two-step.mjs "$@"; }
+two_step
+two_step --reset <SteamID64> --reason "lost phone"
+two_step --reset <SteamID64> --reason "lost phone" --write
 ```
 
-After the reset, sign in with Steam and set up a new method within 10 minutes
-of signing in. The reset is written to the staff log.
+It also works for an owner who missed the deadline and never had a second
+step. After the reset, sign in with Steam in the next 3 days and set up a new
+method within 10 minutes of signing in. The reset is written to the staff log.
 
 If the second step itself is broken, switch the rule off for everyone. What
 people set up stays, and the servers follow within 30 seconds.
 
 ```sh
-env-from-files bun dist/two-step.mjs --off --write
+two_step --off --write
 ```
 
 ## Changing `BETTER_AUTH_SECRET`
@@ -54,8 +66,10 @@ reset the accounts that need it, switch it on again.
 
 ## Switching the rule on
 
+Every owner sets up a second step first; the status warns while none has.
+
 ```sh
-env-from-files bun dist/two-step.mjs --start --write
+two_step --start --write
 ```
 
 This gives everyone who is staff at that moment three days and sends them a

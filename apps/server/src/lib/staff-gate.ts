@@ -8,10 +8,12 @@
 //   (lib/critical-actions.ts).
 // - Automated jobs come in with their own key (JOBS_SECRET, game server
 //   tokens) and never reach this: it is about people's sessions only.
+import { createHash } from "node:crypto";
 import { hasRole, type Role } from "@hype/auth";
 import {
 	type ConfirmReason,
 	TWO_STEP_CONFIRM_CODE,
+	TWO_STEP_OWNER_CODE,
 	TWO_STEP_QUIET_MINUTES,
 	TWO_STEP_SETUP_CODE,
 } from "@hype/contracts/two-step";
@@ -31,6 +33,14 @@ export const setupRequired = () =>
 		403,
 		TWO_STEP_SETUP_CODE,
 		"Set up two-step sign-in in your security settings to use staff tools."
+	);
+
+/** The first method of an account whose time to add one is over. */
+export const ownerNeeded = () =>
+	new HttpError(
+		403,
+		TWO_STEP_OWNER_CODE,
+		"The time to set up two-step sign-in is over. Ask an owner to allow it on the Team page."
 	);
 
 export const confirmRequired = (
@@ -66,8 +76,30 @@ export const recentlyConfirmed = (
 	gate.confirmedAt !== null &&
 	now - gate.confirmedAt.getTime() < TWO_STEP_QUIET_MINUTES * 60_000;
 
-/** One action on one target, as the confirmation names it. */
-export const actionOf = (c: Context): string => `${c.req.method} ${c.req.path}`;
+async function bodyOf(c: Context): Promise<Uint8Array> {
+	if (c.req.raw.bodyUsed) {
+		// Hono keeps the copy of whoever read it first.
+		return new Uint8Array(await c.req.arrayBuffer());
+	}
+	// Clone so the route can still read the body.
+	return c.req.raw.body
+		? new Uint8Array(await c.req.raw.clone().arrayBuffer())
+		: new Uint8Array();
+}
+
+/**
+ * One action on one target, as the confirmation names it. The body is part of
+ * it (as a hash): a check for one role does not open another role.
+ */
+export async function actionOf(c: Context): Promise<string> {
+	const action = `${c.req.method} ${c.req.path}`;
+	const body = await bodyOf(c);
+	if (body.length === 0) {
+		return action;
+	}
+	const hash = createHash("sha256").update(body).digest("base64url");
+	return `${action} #${hash.slice(0, 22)}`;
+}
 
 /** Ask every time: only a check made for exactly this request opens it. */
 export async function confirmAlways(
@@ -75,7 +107,7 @@ export async function confirmAlways(
 	gate: StaffGate
 ): Promise<void> {
 	const session = c.get("session");
-	const action = actionOf(c);
+	const action = await actionOf(c);
 	if (!(session && (await takeOnce(session.id, action)))) {
 		throw confirmRequired(gate, "always", action);
 	}

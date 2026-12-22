@@ -6,7 +6,7 @@ import type { ConfirmMethod, StaffGateState } from "@hype/contracts/two-step";
 import { TWO_STEP_POLICY_ID, TwoStepPolicyModel } from "@hype/db";
 
 import { loadProof } from "./proofs";
-import { confirmMethodsOf, hasMethod, loadTwoStep } from "./store";
+import { confirmMethodsOf, hasMethod, loadTwoStep, setupIsOpen } from "./store";
 
 export interface StaffPolicy {
 	enforceAt: Date;
@@ -48,6 +48,8 @@ export interface StaffGate {
 	/** Null while the rule is not switched on: nothing is asked. */
 	enforceAt: Date | null;
 	methods: ConfirmMethod[];
+	/** In `setup` with the time to add a first method over: an owner allows it. */
+	needsOwner: boolean;
 	/** The real role; `user.role` is "user" while the gate is closed. */
 	role: Role;
 	state: StaffGateState;
@@ -91,6 +93,7 @@ export async function staffGateFor(
 			confirmedAt: null,
 			enforceAt: null,
 			methods: [],
+			needsOwner: false,
 			role,
 			state: "ok",
 		};
@@ -103,13 +106,16 @@ export async function staffGateFor(
 		confirmedAt: proof?.confirmedAt ?? null,
 		enforceAt: policy.enforceAt,
 		methods: confirmMethodsOf(row),
+		needsOwner: false,
 		role,
 	};
 	if (hasMethod(row)) {
 		return { ...base, state: proof ? "ok" : "confirm" };
 	}
+	const state = stateWithoutMethod(policy, user, Boolean(row?.resetAt), now);
 	return {
 		...base,
-		state: stateWithoutMethod(policy, user, Boolean(row?.resetAt), now),
+		needsOwner: state === "setup" && !setupIsOpen(row, now),
+		state,
 	};
 }

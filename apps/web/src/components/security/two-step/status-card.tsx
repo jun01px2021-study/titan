@@ -57,19 +57,36 @@ function StepTile({
 	);
 }
 
+/** The time to set it up is over: who opens it again, and how to ask. */
+function WaitForOwner({ owner }: { owner: boolean }) {
+	return (
+		<div className="space-y-1 rounded-lg bg-warning/15 p-3 text-sm">
+			<p className="font-semibold">The time to set this up is over</p>
+			<p>
+				{owner
+					? "As an owner you allow it on the server, with the reset step of the two-step sign-in script. Then sign in with Steam again."
+					: "Ask an owner to allow it on the Team page. You then get 3 days, and sign in with Steam again to start. This keeps out someone who only has your Steam account."}
+			</p>
+		</div>
+	);
+}
+
 /** The first method needs a new Steam sign-in; then the two ways to start. */
 function FirstMethod({
-	fresh,
 	onApp,
 	onPasskey,
 	pending,
+	status,
 }: {
-	fresh: boolean;
 	onApp: () => void;
 	onPasskey: () => void;
 	pending: boolean;
+	status: TwoStepStatus;
 }) {
-	if (!fresh) {
+	if (status.needsOwner) {
+		return <WaitForOwner owner={status.role === "root"} />;
+	}
+	if (!status.freshSignIn) {
 		return (
 			<div className="space-y-2">
 				<Button
@@ -170,10 +187,10 @@ export function StatusCard({
 			</p>
 			{on ? null : (
 				<FirstMethod
-					fresh={status.freshSignIn}
 					onApp={onApp}
 					onPasskey={onPasskey}
 					pending={pending}
+					status={status}
 				/>
 			)}
 			<ol className="grid gap-2 sm:grid-cols-2">

@@ -3,6 +3,7 @@
 // pushed to the online servers it covers (services/admin/staff-sync.ts).
 import { hasRole } from "@hype/auth/lib/roles";
 import { staffInputSchema, staffReasonSchema } from "@hype/contracts/admin";
+import { TWO_STEP_SETUP_DAYS } from "@hype/contracts/two-step";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -29,7 +30,12 @@ import {
 import { queueStaffRefresh } from "../../services/admin/staff-sync";
 import { listTeam } from "../../services/admin/team";
 import { notify } from "../../services/core/notifications";
-import { resetTwoStep } from "../../services/two-step/store";
+import {
+	allowSetup,
+	hasMethod,
+	loadTwoStep,
+	resetTwoStep,
+} from "../../services/two-step/store";
 import { staffListSchema, staffServerChoicesSchema } from "./people-schemas";
 import { actorOf, idParam, loadTarget, targetLabel } from "./shared";
 
@@ -88,6 +94,10 @@ export const staffRoutes = new Hono<AppEnv>()
 				role: body.role,
 				servers: body.servers,
 			});
+			// New staff get time to set up two-step sign-in (#484).
+			if (!hasRole(target.role, "mod")) {
+				await allowSetup(id);
+			}
 			const actor = actorOf(c);
 			await logStaffAction(
 				actor,
@@ -138,8 +148,9 @@ export const staffRoutes = new Hono<AppEnv>()
 	/**
 	 * POST /api/admin/staff/:id/two-step/reset { reason } — root: a lost device.
 	 * Clears every second step and signs the person out everywhere; they set up
-	 * a new one before staff tools open again. An owner's own is reset on the
-	 * server only (scripts/two-step.ts), so one owner session cannot take over
+	 * a new one before staff tools open again. For somebody without a second
+	 * step whose setup time is over it opens that time again. An owner's own is
+	 * reset on the server only (scripts/two-step.ts), so one owner session cannot take over
 	 * another owner.
 	 */
 	.post(
@@ -151,7 +162,8 @@ export const staffRoutes = new Hono<AppEnv>()
 				{ code: "NOT_FOUND", status: 404 },
 			],
 			response: z.object({ ok: z.literal(true), sessions: z.number().int() }),
-			summary: "Reset a staff member's two-step sign-in after a lost device",
+			summary:
+				"Reset a staff member's two-step sign-in after a lost device, or give them time to set it up",
 			tags: ["admin"],
 		}),
 		requireRole("root"),
@@ -179,17 +191,19 @@ export const staffRoutes = new Hono<AppEnv>()
 					"An owner's two-step sign-in can only be reset on the server"
 				);
 			}
+			const had = hasMethod(await loadTwoStep(id));
 			await logStaffAction(
 				actorOf(c),
-				`reset the two-step sign-in of ${targetLabel(target, id)} (${reason})`
+				`${had ? "reset the" : "allowed the setup of"} two-step sign-in of ${targetLabel(target, id)} (${reason})`
 			);
 			const { sessions } = await resetTwoStep(id);
 			await notify({
 				href: "/settings/security",
-				message:
-					"An owner reset your two-step sign-in and signed you out everywhere. Set it up again to use staff tools.",
+				message: had
+					? `An owner reset your two-step sign-in and signed you out everywhere. Set it up again in the next ${TWO_STEP_SETUP_DAYS} days to use staff tools.`
+					: `An owner allowed you to set up two-step sign-in and signed you out everywhere. Do it in the next ${TWO_STEP_SETUP_DAYS} days to use staff tools.`,
 				recipientId: id,
-				title: "Two-step sign-in reset",
+				title: had ? "Two-step sign-in reset" : "Set up two-step sign-in",
 				type: "security.two_step",
 			});
 			return c.json({ ok: true as const, sessions });

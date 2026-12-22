@@ -7,9 +7,15 @@
 export const TWO_STEP_SETUP_CODE = "TWO_STEP_SETUP";
 /** 403: confirm with the second step, then send the same request again. */
 export const TWO_STEP_CONFIRM_CODE = "TWO_STEP_REQUIRED";
+/** 403: the time to add a first method is over, an owner has to allow it. */
+export const TWO_STEP_OWNER_CODE = "TWO_STEP_OWNER_NEEDED";
 
 /** Existing staff get this long from the notice to the day it is required. */
 export const TWO_STEP_NOTICE_DAYS = 3;
+/** A new staff role or a reset gives this long to add the first method. */
+export const TWO_STEP_SETUP_DAYS = 3;
+/** Who removed their own last method can add one again for this long. */
+export const TWO_STEP_REPLACE_MINUTES = 60;
 /** After one check, critical actions on that session stay quiet this long. */
 export const TWO_STEP_QUIET_MINUTES = 30;
 /** A check opens the admin pages on that session for this long. */
@@ -83,6 +89,8 @@ export interface TwoStepStatus {
 	enforceAt: string | null;
 	/** A first method needs a Steam sign-in from the last 10 minutes. */
 	freshSignIn: boolean;
+	/** The time to add a first method is over: an owner has to allow it. */
+	needsOwner: boolean;
 	passkeys: TwoStepPasskey[];
 	/** One-time recovery codes; null before the first method. */
 	recovery: { left: number; madeAt: string; total: number } | null;
