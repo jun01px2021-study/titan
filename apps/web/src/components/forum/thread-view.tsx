@@ -19,19 +19,15 @@ import {
 	BellIcon,
 	BellOffIcon,
 	BookmarkIcon,
-	CodeIcon,
-	FlagIcon,
-	LinkIcon,
 	LockIcon,
 	PencilIcon,
 	ShieldIcon,
 	SmilePlusIcon,
-	Trash2Icon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { lazy, useEffect, useRef, useState } from "react";
-import { ConfirmDialog } from "@/components/core/confirm-button";
+import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { PopIcon } from "@/components/core/micro/pop-icon";
@@ -39,10 +35,8 @@ import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
 import { EditedLabel } from "@/components/social/edit-history";
-import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
-import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
 import { type CommentsData, ThreadComments } from "./comments";
 import { EmotePicker } from "./emote-picker";
@@ -59,6 +53,16 @@ import {
 } from "./use-thread-actions";
 
 export { threadKey } from "./use-thread-actions";
+
+/* Copy link, View source, Report, Delete (#1415), loaded on the first press. */
+const loadThreadMenu = () => import("./thread-menu");
+const ThreadMenu = lazy(() =>
+	loadThreadMenu().then((m) => ({ default: m.ThreadMenu }))
+);
+const preloadThreadMenu = preloadChunk(loadThreadMenu);
+const THREAD_TRIGGER = (
+	<ActionsButton className={TAP_AREA} label="Thread actions" size="icon-sm" />
+);
 
 /* Staff actions (#1172): a chunk of its own, loaded on the first press. */
 const loadStaffMenu = () => import("./staff-thread-menu");
@@ -93,13 +97,6 @@ function ThreadHeaderRow({
 	setSource: (update: (s: boolean) => boolean) => void;
 }) {
 	const { thread, viewer } = detail;
-	const { id } = thread;
-	const copyLink = () => {
-		navigator.clipboard
-			.writeText(`${window.location.origin}/forum/thread/${id}`)
-			.then(() => toast.success("Link copied."))
-			.catch(() => toast.error("Could not copy the link."));
-	};
 	return (
 		<div className="flex flex-wrap items-center gap-3">
 			<AuthorChip author={thread.author} size="md" />
@@ -115,61 +112,19 @@ function ThreadHeaderRow({
 			</span>
 			{/* Phones: 12px apart, so the 40px tap areas do not overlap. */}
 			<div className="ml-auto flex items-center gap-0.5 max-md:gap-3">
-				<Button
-					aria-label="Copy thread link"
-					className={TAP_AREA}
-					onClick={copyLink}
-					size="icon-sm"
-					variant="ghost"
-				>
-					<LinkIcon />
-				</Button>
-				<Button
-					aria-label="View source"
-					aria-pressed={source}
-					className={TAP_AREA}
-					onClick={() => setSource((s) => !s)}
-					size="icon-sm"
-					variant={source ? "secondary" : "ghost"}
-				>
-					<CodeIcon />
-				</Button>
-				{viewer.signedIn && !viewer.isAuthor ? (
-					<ReportContentDialog
-						targetId={id}
-						trigger={
-							<Button
-								aria-label="Report thread"
-								className={TAP_AREA}
-								size="icon-sm"
-								variant="ghost"
-							/>
-						}
-						type="forum_thread"
-					>
-						<FlagIcon />
-					</ReportContentDialog>
-				) : null}
-				{viewer.canDelete && !viewer.canModerate ? (
-					<ConfirmDialog
-						confirmLabel="Delete"
-						description="This thread will be removed and will no longer be available for viewing. Are you sure you want to continue?"
-						destructive
-						hold
-						onConfirm={() => actions.remove.mutate()}
-						title="Delete Thread"
-						trigger={
-							<Button
-								aria-label="Delete thread"
-								className={TAP_AREA}
-								size="icon-sm"
-								variant="ghost"
-							/>
-						}
-					>
-						<Trash2Icon />
-					</ConfirmDialog>
-				) : null}
+				<LazyMenu
+					popup={
+						<ThreadMenu
+							actions={actions}
+							detail={detail}
+							setSource={setSource}
+							source={source}
+							trigger={THREAD_TRIGGER}
+						/>
+					}
+					preload={preloadThreadMenu}
+					trigger={THREAD_TRIGGER}
+				/>
 				{viewer.canModerate ? (
 					<LazyMenu
 						popup={

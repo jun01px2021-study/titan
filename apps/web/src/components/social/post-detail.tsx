@@ -10,7 +10,6 @@ import {
 } from "@hype/ui/components/card";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -97,8 +96,8 @@ function EditPost({ post }: { post: FeedPost }) {
 }
 
 /**
- * The post on its own page. The views and source links belong to it: they
- * sit right under its action row, on the card's own padding (#1221).
+ * The post on its own page. The author's views link belongs to it: it sits
+ * right under its action row, on the card's own padding (#1221).
  */
 function PagePost({
 	post,
@@ -109,7 +108,6 @@ function PagePost({
 	commentCount: number;
 	isAuthor: boolean;
 }) {
-	const viewSource = post.kind === "user" && post.deleted === 0;
 	return (
 		<div>
 			<PostCard
@@ -117,17 +115,9 @@ function PagePost({
 				pageComments={{ count: commentCount }}
 				post={post}
 			/>
-			{isAuthor || viewSource ? (
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 text-muted-foreground text-xs">
-					{isAuthor ? <ViewsLink postId={post.id} /> : null}
-					{viewSource ? (
-						<Link
-							className="hover:underline"
-							href={`/activity/${post.id}?source=1` as Route}
-						>
-							View source
-						</Link>
-					) : null}
+			{isAuthor ? (
+				<div className="flex items-center px-4 text-muted-foreground text-xs">
+					<ViewsLink postId={post.id} />
 				</div>
 			) : null}
 		</div>

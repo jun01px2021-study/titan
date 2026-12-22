@@ -3,7 +3,7 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { EllipsisIcon, ReplyIcon } from "lucide-react";
+import { EllipsisIcon, MessageCircleIcon, ReplyIcon } from "lucide-react";
 import {
 	type ComponentProps,
 	lazy,
@@ -15,6 +15,7 @@ import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Prose } from "@/components/site/prose";
 import { useReportedFold } from "@/components/support/reported-fold";
 import { splitPictures } from "@/lib/picture-attachments";
+import { ROW_BUTTON, ROW_ICON } from "./action-row";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { AuthorLiked, PostAuthorBadge } from "./author-marks";
 import { useCommentGestures } from "./comment-gestures";
@@ -120,7 +121,7 @@ function CommentMenuSlot(props: ComponentProps<typeof CommentMenu>) {
 	);
 }
 
-/** Like and Reply under a comment, and the post author's like mark. */
+/** Like and Reply as the post's own row draws them, and the author's like. */
 function CommentActions({
 	comment,
 	postAuthor,
@@ -138,8 +139,9 @@ function CommentActions({
 	const [authorLiked, setAuthorLiked] = useState(comment.likedByPostAuthor);
 	return (
 		<div
-			className="mt-1 -ml-2 flex items-center gap-1 text-muted-foreground"
+			className="-ml-2 flex items-center gap-1 text-foreground"
 			data-comment-actions=""
+			data-post-actions=""
 		>
 			<LikeButton
 				endpoint={`/api/social/comments/${comment.id}/like`}
@@ -150,17 +152,20 @@ function CommentActions({
 						? setAuthorLiked
 						: undefined
 				}
+				size="row"
 			/>
 			{canReply ? (
 				<Button
 					aria-label={`Reply to ${plainPlayerName(comment.author.name)}`}
+					className={ROW_BUTTON}
 					data-tap=""
 					onClick={() => onReply(comment)}
-					size="xs"
+					size="icon-lg"
+					title="Reply"
 					variant="ghost"
 				>
-					<ReplyIcon className="size-3.5" strokeWidth={2.5} />
-					Reply
+					<MessageCircleIcon className={ROW_ICON} strokeWidth={2} />
+					<span data-quiet-word="">reply</span>
 				</Button>
 			) : null}
 			{postAuthor && authorLiked ? (

@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import {
 	BellIcon,
 	BellOffIcon,
+	CodeIcon,
 	FlagIcon,
 	LinkIcon,
 	PencilIcon,
@@ -80,6 +81,13 @@ function postActions(
 				onSelect: m.onOptions,
 			}
 		),
+		// The words as they were typed: a player's post, for everyone (#1415).
+		...when(post.kind === "user" && post.deleted === 0, {
+			href: `/activity/${post.id}?source=1`,
+			icon: <CodeIcon />,
+			id: "source",
+			label: "View source",
+		}),
 		...when(post.canReport, {
 			icon: <FlagIcon />,
 			id: "report",

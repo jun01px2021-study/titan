@@ -10,6 +10,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { formatCompact, formatNumberFull } from "@/lib/format";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
+import { ROW_BUTTON, ROW_ICON, ROW_TEXT } from "./action-row";
 import { LikeButton, type LikeControl } from "./like-button";
 import { postHref } from "./post-href";
 import type { FeedPost } from "./types";
@@ -64,8 +65,6 @@ async function sharePost(post: Pick<FeedPost, "id" | "author">) {
 	}
 }
 
-const ROUND = "h-9 min-w-9 rounded-full hover:text-foreground";
-
 export function PostActionRow({
 	post,
 	commentCount,
@@ -107,7 +106,11 @@ export function PostActionRow({
 			<Button
 				aria-expanded={commentsOpen}
 				aria-label={commentsLabel(commentCount)}
-				className={cn(ROUND, "gap-1.5 px-[7px]", commentCount > 0 && "pr-2.5")}
+				className={cn(
+					ROW_BUTTON,
+					"gap-1.5 px-[7px]",
+					commentCount > 0 && "pr-2.5"
+				)}
 				data-tap=""
 				onClick={onComment}
 				onPointerDown={onCommentPointerDown}
@@ -115,24 +118,24 @@ export function PostActionRow({
 				title={commentCount > 0 ? commentsLabel(commentCount) : undefined}
 				variant="ghost"
 			>
-				<MessageCircleIcon className="size-[22px]" strokeWidth={2} />
+				<MessageCircleIcon className={ROW_ICON} strokeWidth={2} />
 				<span data-quiet-word="">reply</span>
 				{commentCount > 0 ? (
-					<span className="font-semibold text-[15px] tabular-nums">
+					<span className={cn(ROW_TEXT, "tabular-nums")}>
 						{formatCompact(commentCount)}
 					</span>
 				) : null}
 			</Button>
 			<Button
 				aria-label="Share"
-				className={ROUND}
+				className={ROW_BUTTON}
 				data-tap=""
 				onClick={() => sharePost(post)}
 				size="icon-lg"
 				title="Share"
 				variant="ghost"
 			>
-				<SendIcon className="size-[22px]" strokeWidth={2} />
+				<SendIcon className={ROW_ICON} strokeWidth={2} />
 				<span data-quiet-word="">share</span>
 			</Button>
 			{children}

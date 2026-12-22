@@ -1,16 +1,16 @@
 "use client";
 
-import { compactNumber, fullNumber } from "@hype/contracts/number-format";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import { FlagIcon, ReplyIcon, Trash2Icon } from "lucide-react";
+import { FlagIcon, MessageCircleIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { RelativeTime } from "@/components/site/relative-time";
+import { ROW_BUTTON, ROW_ICON } from "@/components/social/action-row";
 import { EditedLabel } from "@/components/social/edit-history";
-import { LikeHeart } from "@/components/social/like-heart";
+import { RowLike } from "@/components/social/like-button";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import {
 	HideAgainButton,
@@ -129,38 +129,6 @@ export function CommentCard({
 				</span>
 				{/* Finger-sized (40px) on phones. */}
 				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
-					<AuthorLikedMark comment={comment} liked={liked} />
-					<Button
-						aria-label={liked ? "Unlike" : "Like"}
-						aria-pressed={liked}
-						className={cn("gap-1 px-1.5", liked && "text-foreground")}
-						disabled={!signedIn}
-						onClick={() => {
-							// Not disabled while saving, so the heart's pop isn't dimmed.
-							if (!like.isPending) {
-								like.mutate(!liked);
-							}
-						}}
-						size="xs"
-						variant="ghost"
-					>
-						<LikeHeart className="size-3.5" liked={liked} />
-						<RollingNumber
-							format={(n) => (n > 0 ? compactNumber(n) : "")}
-							full={(n) => (n > 0 ? fullNumber(n) : "")}
-							value={likes}
-						/>
-					</Button>
-					{signedIn ? (
-						<Button
-							aria-label="Reply"
-							onClick={() => onReply(comment)}
-							size="icon-xs"
-							variant="ghost"
-						>
-							<ReplyIcon />
-						</Button>
-					) : null}
 					{fold.canHide ? <HideAgainButton onHide={fold.hide} /> : null}
 					{signedIn && !comment.canDelete ? (
 						<ReportContentDialog
@@ -194,6 +162,38 @@ export function CommentCard({
 				</div>
 			</header>
 			<ForumMarkdown html={comment.html} />
+			{/* Like and Reply as a post's own row draws them (#1415). */}
+			<div
+				className="-ml-2 flex items-center gap-1 text-foreground"
+				data-post-actions=""
+			>
+				<RowLike
+					count={likes}
+					disabled={!signedIn}
+					liked={liked}
+					onToggle={() => {
+						// Not disabled while saving, so the heart's pop isn't dimmed.
+						if (!like.isPending) {
+							like.mutate(!liked);
+						}
+					}}
+				/>
+				{signedIn ? (
+					<Button
+						aria-label={`Reply to ${plainPlayerName(comment.author.name)}`}
+						className={ROW_BUTTON}
+						data-tap=""
+						onClick={() => onReply(comment)}
+						size="icon-lg"
+						title="Reply"
+						variant="ghost"
+					>
+						<MessageCircleIcon className={ROW_ICON} strokeWidth={2} />
+						<span data-quiet-word="">reply</span>
+					</Button>
+				) : null}
+				<AuthorLikedMark comment={comment} liked={liked} />
+			</div>
 			{replies}
 		</article>
 	);

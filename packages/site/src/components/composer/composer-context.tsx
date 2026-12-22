@@ -53,6 +53,6 @@ export const BAR_POSITION = [
 	"bottom-[var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))] md:bottom-4",
 ].join(" ");
 
-/** The bar's surface: the bottom bar's popover pill and shadow. */
+/** The bar's surface: the popover pill on a thin line, no shadow (#1415). */
 export const BAR_SURFACE =
-	"rounded-3xl bg-popover p-1.5 text-popover-foreground shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]";
+	"rounded-3xl border border-border bg-popover p-1.5 text-popover-foreground";
