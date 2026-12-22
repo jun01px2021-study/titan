@@ -8,9 +8,10 @@
 import { z } from "zod";
 
 /**
- * While true, players can apply and the trading cards and collection pages
- * show the call for designers. Set it to false to close applications: the
- * position, its banner and its card on /apply go away together.
+ * While true, players can apply, and the trading cards and collection pages
+ * and the in-game chat tips show the call for designers. Set it to false to
+ * close applications: the position, its banner, its card on /apply and its chat
+ * tip (bootstrap section `applications`) go away together.
  */
 export const CARD_DESIGNER_APPLICATIONS_OPEN: boolean = true;
 

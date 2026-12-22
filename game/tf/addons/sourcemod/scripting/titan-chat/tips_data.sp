@@ -15,6 +15,8 @@
 //     {{cmd:<name>}}       the command exists here (its plugin is loaded)
 //     {{map:<text>}}       the map name has <text>
 //     {{date:MMDD-MMDD}}   server date in that window (may wrap the new year)
+//     {{open:<key>}}       the site takes applications for that position now
+//                          (keys: bootstrap section `applications`)
 // Launcher tips (#1441) name only what Titan Launcher installs (its content
 // packs and apps/desktop/src-tauri/src/content/mods/catalog.rs) and end with
 // /launcher. The Machine Attacks one is in the list once for every server and
@@ -64,6 +66,7 @@ char g_sTips[][] =
 	"Breaking a supply faucet pays XP to your whole team. Hold [RELOAD] on it: the bigger it is, the longer it takes and the more it pays.",
 	"{{REG}}One hit on a supply drop counts for at most 100 damage, so get the whole server shooting.",
 	"Gems and XP badges vanish 30 seconds after they drop. Walk over them fast.",
+	"{{open:cardDesigner}}Card designers wanted: draw a card for the Series 7 trading card deck and get your name on it. Apply at `titan.tf/apply?position=card-designer`.",
 	"%DISCORD%",
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"Every 20 minutes you get a roll for a free item: 1 in 30, or 1 in 20 on weekends.",
@@ -114,6 +117,7 @@ char g_sTips[][] =
 	"Set your field of view on every Titan server with `/fov (number)`.",
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"Tune into the `/radio` for game classics. Set its volume with `/radiovol`.",
+	"{{open:cardDesigner}}Card designers wanted: draw a card for the Series 7 trading card deck and get your name on it. Apply at `titan.tf/apply?position=card-designer`.",
 	"Talk to every Titan server at once with `/gc (message)`.",
 	"{{cmd:sm_pets}}Type `/pets` to adopt a cute companion.",
 	"{{cmd:sm_smug}}Type `/smug` to do the Smug Dance. You can walk while it plays; attacking ends it.",

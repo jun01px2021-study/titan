@@ -1312,6 +1312,25 @@ Hot paths: none
 
 ## Server sections
 
+### Server section `applications`
+
+Positions on /apply that take applications now (#897). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardDesigner": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "cardDesigner"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Server section `commands`
 
 Rev of the in-game command reference (`ServerCommand`); the list is `GET /server/commands`.
