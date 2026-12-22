@@ -5,11 +5,14 @@
 // Machine Attacks: the wave); a resupply locker gives their own loadout, so
 // the legend weapon comes back right after. TF2's own dropped copy of the
 // weapon (a death, a feign death, a swap for a weapon on the ground) and of
-// the legend robot's weapon is removed, so the stats never pass on.
+// the legend robot's weapon is removed, so there is only ever one. A swap puts
+// the legend weapon itself on the ground, and so does letting go of it
+// (weapon-letgo.sp, #1468).
 // While it is out it has the size it had on the legend: the hands grow with it
 // and go back to the player's own size after (titan/giant-hands, #1422).
 
 #include <titan/giant-hands>
+#include <titan/letgo>
 
 /** TF2's own dropped copy within this range and time of a death or swap goes. */
 #define WEAPONHOLD_COPY_RANGE    250.0
@@ -17,12 +20,9 @@
 #define WEAPONHOLD_RECENT_MAX    8
 #define WEAPONHOLD_SOUND         "mvm/mvm_bought_upgrade.wav"
 
-/* Who holds a legend weapon (defindex 0 = nobody); checked by user id, so a reused slot is not a holder. */
-static int s_iHeld[MAXPLAYERS + 1];
+/* Who holds which legend weapon (defindex 0 = none); checked by user id, so a reused slot is not a holder. */
+static LegendWeaponItem s_Held[MAXPLAYERS + 1];
 static int s_iHeldUserId[MAXPLAYERS + 1];
-static int s_iHeldClass[MAXPLAYERS + 1];
-static int s_iHeldPower[MAXPLAYERS + 1];
-static float s_fHeldScale[MAXPLAYERS + 1];
 static int s_iHeldWeapon[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 
 /* Deaths whose TF2 dropped-weapon copy must go (defindex 0 = any weapon). */
@@ -62,42 +62,42 @@ void WeaponHold_OnDisconnect(int client)
 static void WeaponHold_Forget(int client)
 {
 	TitanHands_Forget(client);
-	s_iHeld[client] = 0;
+	s_Held[client].defindex = 0;
 	s_iHeldUserId[client] = 0;
 	s_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
 }
 
 bool WeaponHold_IsHolder(int client)
 {
-	return client > 0 && client <= MaxClients && s_iHeld[client] != 0 && IsClientInGame(client)
+	return client > 0 && client <= MaxClients && s_Held[client].defindex > 0 && IsClientInGame(client)
 		&& s_iHeldUserId[client] == GetClientUserId(client);
 }
 
 /**
- * The player takes the weapon on the ground: it replaces their own, with the
+ * The player takes the weapon on the ground (it moves out of `item`): it replaces their own, with the
  * legend's stats, and chat says who took it. False when it could not be made
  * (entity limit): it stays on the ground and the next check tries again.
  */
-bool WeaponHold_Take(int client, int defindex, int classType, int power, float scale, const char[] title, const char[] color)
+bool WeaponHold_Take(int client, LegendWeaponItem item)
 {
-	int weapon = WeaponHold_Give(client, defindex, classType, power);
+	int weapon = WeaponHold_Give(client, item.defindex, item.classType, item.power);
 	if (weapon == -1)
 	{
 		return false;
 	}
-	s_iHeld[client] = defindex;
+	s_Held[client].defindex = 0; // at most one of who had this slot before
+	LegendWeapon_Move(item, s_Held[client]);
 	s_iHeldUserId[client] = GetClientUserId(client);
-	s_iHeldClass[client] = classType;
-	s_iHeldPower[client] = power;
-	s_fHeldScale[client] = scale;
 	s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
-	TitanHands_Carry(client, weapon, scale, true);
+	TitanHands_Carry(client, weapon, s_Held[client].scale, true);
 
 	EmitSoundToAll(WEAPONHOLD_SOUND, client);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	Titan_PrintNamed(0, "\x01%s\x01 picked up the weapon of \x07%s%s\x01!", name, color, title);
+	Titan_PrintNamed(0, "\x01%s\x01 picked up the weapon of \x07%s%s\x01!", name, s_Held[client].color, s_Held[client].title);
 	PrintHintText(client, "Legend weapon: +50 percent damage, faster fire and reload, bigger clip.\nYours until you die, change class or the round ends.");
+	TitanLetGo_Hint(client);
+	LogMessage("legend weapon taken by \"%L\": item %d of %s", client, s_Held[client].defindex, s_Held[client].title);
 	return true;
 }
 
@@ -157,29 +157,67 @@ static int WeaponHold_Give(int client, int defindex, int classType, int power)
 	return item;
 }
 
-/** The holder loses the weapon; alive (round over, unload) they get their own loadout back. */
-static void WeaponHold_Lose(int client, bool died)
+/**
+ * The holder's weapon goes into `item`, not onto the ground, and a living
+ * player gets their own back (their ammo filled up with `refill`).
+ */
+void WeaponHold_TakeAway(int client, LegendWeaponItem item, bool refill)
 {
 	int weapon = EntRefToEntIndex(s_iHeldWeapon[client]);
+	item.defindex = 0;
+	LegendWeapon_Move(s_Held[client], item);
 	WeaponHold_Forget(client);
-	if (died || !IsClientInGame(client) || !IsPlayerAlive(client))
+	if (IsPlayerAlive(client) && weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
 	{
-		return;
+		TitanLetGo_Restore(client, weapon, refill);
 	}
-	if (weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
+}
+
+/** The player has their legend weapon in their hands: they can let go of it. */
+bool WeaponHold_IsOut(int client)
+{
+	int weapon = WeaponHold_IsHolder(client) && IsPlayerAlive(client) ? EntRefToEntIndex(s_iHeldWeapon[client]) : INVALID_ENT_REFERENCE;
+	return weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == weapon;
+}
+
+/**
+ * The player lets go of the legend weapon in their hands (WeaponHold_IsOut): it
+ * lies on the floor under them as it is, and they get their own back. False
+ * when there is no entity room: they keep it.
+ */
+bool WeaponHold_LetGo(int client)
+{
+	int weapon = EntRefToEntIndex(s_iHeldWeapon[client]);
+	if (!WeaponHold_ToGround(client))
 	{
-		TF2_RegeneratePlayer(client);
+		return false;
 	}
+	TitanLetGo_Restore(client, weapon, false);
+	return true;
+}
+
+/** The legend weapon goes from the player to the floor under them. */
+static bool WeaponHold_ToGround(int client)
+{
+	float origin[3];
+	TitanLetGo_Floor(client, origin);
+	if (!WeaponDrop_LetGo(client, origin, s_Held[client]))
+	{
+		return false;
+	}
+	WeaponHold_Forget(client);
+	return true;
 }
 
 /** Round or wave over, or the plugin unloads: every holder gets their own weapons back. */
 void WeaponHold_LoseAll()
 {
+	LegendWeaponItem gone;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (WeaponHold_IsHolder(client))
 		{
-			WeaponHold_Lose(client, false);
+			WeaponHold_TakeAway(client, gone, true);
 		}
 	}
 }
@@ -191,10 +229,10 @@ void WeaponHold_OnDeath(int victim, const float origin[3], bool feign)
 	{
 		return;
 	}
-	WeaponHold_Remember(origin, s_iHeld[victim]);
+	WeaponHold_Remember(origin, s_Held[victim].defindex);
 	if (!feign) // a feign death keeps it
 	{
-		WeaponHold_Lose(victim, true);
+		WeaponHold_Forget(victim);
 	}
 }
 
@@ -206,7 +244,7 @@ public void WeaponHold_OnInventory(Event event, const char[] name, bool dontBroa
 	{
 		return;
 	}
-	if (view_as<int>(TF2_GetPlayerClass(client)) != s_iHeldClass[client])
+	if (view_as<int>(TF2_GetPlayerClass(client)) != s_Held[client].classType)
 	{
 		WeaponHold_Forget(client); // a new class: the legend weapon is gone
 		return;
@@ -219,15 +257,15 @@ public Action Timer_WeaponHoldRegive(Handle timer, any userId)
 {
 	int client = GetClientOfUserId(userId);
 	if (!WeaponHold_IsHolder(client) || !IsPlayerAlive(client)
-		|| view_as<int>(TF2_GetPlayerClass(client)) != s_iHeldClass[client])
+		|| view_as<int>(TF2_GetPlayerClass(client)) != s_Held[client].classType)
 	{
 		return Plugin_Stop;
 	}
-	int weapon = WeaponHold_Give(client, s_iHeld[client], s_iHeldClass[client], s_iHeldPower[client]);
+	int weapon = WeaponHold_Give(client, s_Held[client].defindex, s_Held[client].classType, s_Held[client].power);
 	if (weapon != -1)
 	{
 		s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
-		TitanHands_Carry(client, weapon, s_fHeldScale[client], false);
+		TitanHands_Carry(client, weapon, s_Held[client].scale, false);
 	}
 	return Plugin_Stop;
 }
@@ -281,10 +319,10 @@ public void WeaponHold_CheckDropped(any ref)
 			return;
 		}
 	}
-	// A holder who swapped the legend weapon for one on the ground: the copy goes, so does the holding.
+	// A holder who swapped the legend weapon for one on the ground: the copy goes, the weapon itself lies there.
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!WeaponHold_IsHolder(client) || s_iHeld[client] != defindex)
+		if (!WeaponHold_IsHolder(client) || s_Held[client].defindex != defindex)
 		{
 			continue;
 		}
@@ -297,8 +335,11 @@ public void WeaponHold_CheckDropped(any ref)
 		GetClientAbsOrigin(client, at);
 		if (GetVectorDistance(pos, at) <= WEAPONHOLD_COPY_RANGE)
 		{
-			WeaponHold_Forget(client);
 			RemoveEntity(entity);
+			if (!WeaponHold_ToGround(client))
+			{
+				WeaponHold_Forget(client);
+			}
 			return;
 		}
 	}

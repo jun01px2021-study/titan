@@ -24,6 +24,7 @@ public void OnPluginStart()
 	Tests_Run("LegendWeapon_IsHoldable", Test_IsHoldable);
 	Tests_Run("LegendWeapon_Stats", Test_Stats);
 	Tests_Run("LegendWeapon_CanPick", Test_CanPick);
+	Tests_Run("LegendWeapon_Move", Test_Move);
 	Tests_Run("LegendWeapon_ClassName", Test_ClassName);
 	Tests_End();
 }
@@ -89,6 +90,31 @@ void Test_CanPick()
 	AssertFalse("already holds one", LegendWeapon_CanPick(3, 3, true, false, true, 40.0));
 	AssertFalse("too far", LegendWeapon_CanPick(3, 3, true, false, false, LEGEND_WEAPON_PICKUP_RANGE + 1.0));
 	AssertFalse("no class", LegendWeapon_CanPick(0, 0, true, false, false, 40.0));
+}
+
+/** Drop and pickup (#1468): the same weapon, and only ever one of it. */
+void Test_Move()
+{
+	LegendWeaponItem hands, ground, other;
+	hands.defindex = 205;
+	hands.classType = 3;
+	hands.power = 4;
+	hands.scale = 2.0;
+	strcopy(hands.title, sizeof(LegendWeaponItem::title), "The Larper");
+
+	AssertTrue("dropped", LegendWeapon_Move(hands, ground));
+	AssertEq("not in the hands", hands.defindex, 0);
+	AssertFalse("nothing left to drop again", LegendWeapon_Move(hands, other));
+	AssertTrue("another player takes it", LegendWeapon_Move(ground, other));
+	AssertEq("not on the ground", ground.defindex, 0);
+	AssertEq("weapon", other.defindex, 205);
+	AssertEq("class", other.classType, 3);
+	AssertEq("power", other.power, 4);
+	AssertTrue("size", other.scale == 2.0);
+	AssertStrEq("title", other.title, "The Larper");
+	ground.defindex = 18;
+	AssertFalse("never onto one that is there", LegendWeapon_Move(other, ground));
+	AssertEq("the one there is untouched", ground.defindex, 18);
 }
 
 void Test_ClassName()

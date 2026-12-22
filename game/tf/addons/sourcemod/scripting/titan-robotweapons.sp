@@ -4,7 +4,8 @@
 // (titan_robotweapons_giant_chance). Legend robots drop their own signature
 // weapon (titan-legends, #863) and Sentry Busters drop nothing. The drop is
 // the weapon's stock model, turning and glowing, with a marker and a chat
-// line; the first RED human of the robot's class to walk over it takes it.
+// line for the players who can take it (#1454); the first RED human of the
+// robot's class to walk over it takes it.
 //
 // The weapon keeps the robot's helpful attributes (damage, fire rate, clip,
 // reload...), capped, plus a base boost by source (pure.sp) and a killstreak
@@ -15,15 +16,18 @@
 // warnings at 25% and 10%. At zero it breaks and the player gets their own
 // weapon back. It stays the player's for the map: a death or resupply gives
 // it back (same class), a class change keeps it for when they return. Map
-// change or leaving the server ends it.
+// change or leaving the server ends it. TF2's drop key or !dropweapon puts it
+// back on the ground as it is, for anyone, and the player has their own weapon
+// again (#1468).
 //
 // Server side only: a stock weapon entity with item attributes
 // (tf2attributes), a prop with the stock model, a tf_glow and an annotation.
-// No client file, command or setting is involved. Keeping the weapons in the
+// No client file or setting is involved. Keeping the weapons in the
 // shared inventory across maps and servers is the next step of #894.
 //
 // Modules (titan-robotweapons/*.sp): pure (rules, tested), drop (the weapon
-// on the ground), hold (the weapon in a player's hands, durability).
+// on the ground), hold (the weapon in a player's hands, durability), letgo (the
+// drop key and !dropweapon).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -37,6 +41,7 @@
 #include <titan/common/entity>
 #include <titan/common/tf2>
 #include <titan/giant>
+#include <titan/letgo>
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
 #include <titan/hud>
@@ -44,25 +49,6 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-robotweapons/pure.sp"
-
-/** One robot weapon: what it is, its stats and the durability left. */
-enum struct RobotWeaponItem
-{
-	int defindex;
-	/** Weapon slot (GetPlayerWeaponSlot) it takes, the same for the robot and the player. */
-	int slot;
-	int classType;
-	RobotWeaponSource source;
-	/** Size it had on the robot (1.0 normal, #1422). */
-	float scale;
-	int attrCount;
-	int attrs[ROBOTWEAPON_ATTRS_MAX];
-	float values[ROBOTWEAPON_ATTRS_MAX];
-	int durability;
-	int maxDurability;
-	char classname[64];
-	char title[96];
-}
 
 ConVar g_cvEnabled;
 ConVar g_cvChance;
@@ -73,6 +59,7 @@ bool g_bHud;
 
 #include "titan-robotweapons/drop.sp"
 #include "titan-robotweapons/hold.sp"
+#include "titan-robotweapons/letgo.sp"
 
 public Plugin myinfo =
 {
@@ -82,6 +69,12 @@ public Plugin myinfo =
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	LetGo_MarkOptional();
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -99,6 +92,7 @@ public void OnPluginStart()
 	g_bHud = LibraryExists("titan-hud");
 	Drop_Start();
 	Hold_Start();
+	LetGo_Start();
 }
 
 public void OnLibraryAdded(const char[] name)

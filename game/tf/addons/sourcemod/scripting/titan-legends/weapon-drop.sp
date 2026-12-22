@@ -3,37 +3,45 @@
 // loadout that a player holds (not a shield, builder, sapper or PDA;
 // weapon-pure.sp), or for The Larper (#973) the rocket launcher it fought with
 // (it rolls one at each spawn). The drop is the weapon's own model at the size
-// it had on the legend (#1422), turning and glowing, with a marker over it and a chat line. The first human of the
-// legend's class, on either team, who walks over it takes it with the
-// legend's boosted stats (weapon-hold.sp). A drop nobody takes vanishes after
+// it had on the legend (#1422), turning. A glow, a marker and a chat line are
+// for the players who can take it (titan/ground-weapon, #1454). The first human
+// of the legend's class, on either team, who walks over it takes it with the
+// legend's boosted stats (weapon-hold.sp). A weapon a player let go of
+// (weapon-letgo.sp, #1468) lies here the same way; at most WEAPONDROP_MAX at
+// once (a new one replaces the oldest). A drop nobody takes vanishes after
 // LEGEND_WEAPON_LIFETIME; a round or wave end clears it.
 // Server side only: a stock weapon entity with item attributes (tf2attributes,
 // like the legend's own loadout), a prop with the stock model, a tf_glow and
-// an annotation event. No client file, command or setting is involved.
+// an annotation event. No client file or setting is involved.
 // Root-only `sm_legendweapon` makes the same drop in front of a player for a
 // test (no fight, kill or reward).
+
+#include <titan/ground-weapon>
 
 native bool TF2Econ_GetItemDefinitionString(int defindex, const char[] key, char[] buffer, int maxlen, const char[] defaultValue = "");
 
 #define WEAPONDROP_TICK          0.1
 #define WEAPONDROP_GLOW          "255 200 40 255"
 #define WEAPONDROP_ANNOTATION_ID 86300
+#define WEAPONDROP_LABEL_SECONDS 10.0
+#define WEAPONDROP_MAX           4
 
-/* The weapon lying on the ground (one at a time; a new one replaces it). */
-static bool s_bDrop;
-static int s_iDropGen;
-static int s_iDropProp = INVALID_ENT_REFERENCE;
-static int s_iDropGlow = INVALID_ENT_REFERENCE;
-static int s_iDropDefindex;
-static int s_iDropClass;
-static int s_iDropPower;
-static float s_fDropExpires;
-static int s_iDropAngle;
-/* Its size, and how much higher than a normal weapon it floats (#1422). */
-static float s_fDropScale;
-static float s_fDropLift;
-static char s_sDropTitle[128];
-static char s_sDropColor[8];
+enum struct LegendDrop
+{
+	/** Entity reference, 0 = a free place. */
+	int prop;
+	float expires;
+	int angle;
+	/** How much higher than a normal weapon it floats (#1422). */
+	float lift;
+	/** The player who let go of it (user id) until they step away from it, and when. */
+	int dropper;
+	float droppedAt;
+	LegendWeaponItem item;
+}
+
+static LegendDrop s_Drops[WEAPONDROP_MAX];
+static Handle s_hDropTick;
 
 void WeaponDrop_MarkOptional()
 {
@@ -51,6 +59,7 @@ void WeaponDrop_Start()
 	RegAdminCmd("sm_legendweapon", WeaponDrop_Command, ADMFLAG_CHEATS,
 		"sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward)");
 	WeaponHold_Start();
+	WeaponLetGo_Start();
 }
 
 void WeaponDrop_Precache()
@@ -61,17 +70,19 @@ void WeaponDrop_Precache()
 /** Map end: the map change frees the entities and timers. */
 void WeaponDrop_Reset()
 {
-	s_bDrop = false;
-	s_iDropGen++;
-	s_iDropProp = INVALID_ENT_REFERENCE;
-	s_iDropGlow = INVALID_ENT_REFERENCE;
+	for (int i = 0; i < WEAPONDROP_MAX; i++)
+	{
+		s_Drops[i].prop = 0;
+		s_Drops[i].item.defindex = 0;
+	}
+	s_hDropTick = null;
 	WeaponHold_Reset();
 }
 
-/** Plugin end: the drop goes, holders get their own weapons back. */
+/** Plugin end: the drops go, holders get their own weapons back. */
 void WeaponDrop_Unload()
 {
-	WeaponDrop_Clear();
+	WeaponDrop_ClearAll();
 	WeaponHold_LoseAll();
 }
 
@@ -164,67 +175,142 @@ static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, in
 	{
 		return false;
 	}
-	int defindex = WeaponDrop_Signature(legend, live);
-	char model[PLATFORM_MAX_PATH];
-	if (defindex <= 0 || !WeaponDrop_Model(defindex, model, sizeof(model)) || !Titan_CanSpawnEntity())
+	LegendWeaponItem item;
+	item.defindex = WeaponDrop_Signature(legend, live);
+	if (item.defindex <= 0 || !WeaponDrop_Model(item.defindex, item.model, sizeof(LegendWeaponItem::model)))
 	{
 		return false;
 	}
-	WeaponDrop_Clear();
+	item.classType = legend.classType;
+	item.power = Legends_PowerFromKey(legend.power);
+	item.scale = Titan_GiantWeaponScale(size);
+	Legends_Title(legend, item.title, sizeof(LegendWeaponItem::title));
+	Legends_TeamColor(legend, item.color, sizeof(LegendWeaponItem::color));
+	int i = WeaponDrop_Spawn(origin, item);
+	if (i == -1)
+	{
+		return false;
+	}
+	WeaponDrop_Announce(i, 0);
+	return true;
+}
 
+/**
+ * A player lets go of `item` (it moves out of their hands): it lies at `origin`
+ * for anyone who can take it, for them too once they stepped away. False when
+ * there is no entity room: they still have it.
+ */
+bool WeaponDrop_LetGo(int client, const float origin[3], LegendWeaponItem item)
+{
+	int i = WeaponDrop_Spawn(origin, item);
+	if (i == -1)
+	{
+		return false;
+	}
+	s_Drops[i].dropper = GetClientUserId(client);
+	s_Drops[i].droppedAt = GetGameTime();
+	LogMessage("legend weapon dropped by \"%L\": item %d of %s", client, s_Drops[i].item.defindex, s_Drops[i].item.title);
+	WeaponDrop_Announce(i, client);
+	return true;
+}
+
+/** Put the weapon at `origin`: it moves out of `item`. The drop's index, -1 for no entity room. */
+static int WeaponDrop_Spawn(const float origin[3], LegendWeaponItem item)
+{
+	if (!Titan_CanSpawnEntity())
+	{
+		return -1;
+	}
 	int prop = CreateEntityByName("prop_dynamic_override");
 	if (prop <= MaxClients || !IsValidEntity(prop))
 	{
-		return false;
+		return -1;
 	}
-	PrecacheModel(model);
+	int i = WeaponDrop_FreePlace();
+	WeaponDrop_Clear(i);
+	PrecacheModel(item.model);
 	char target[48];
 	Format(target, sizeof(target), "titan_legend_weapon_%d", prop);
 	DispatchKeyValue(prop, "targetname", target);
-	DispatchKeyValue(prop, "model", model);
+	DispatchKeyValue(prop, "model", item.model);
 	DispatchKeyValue(prop, "solid", "0");
 	DispatchKeyValue(prop, "disableshadows", "1");
 	DispatchSpawn(prop);
-	s_fDropScale = Titan_GiantWeaponScale(size);
-	float height = Titan_SetWeaponSize(prop, s_fDropScale);
-	s_fDropLift = height - TITAN_WEAPON_DROP_HEIGHT;
+	float height = Titan_SetWeaponSize(prop, item.scale);
 	float pos[3];
 	pos[0] = origin[0];
 	pos[1] = origin[1];
 	pos[2] = origin[2] + height;
 	TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
 
-	int glow = CreateEntityByName("tf_glow");
-	if (glow > MaxClients && IsValidEntity(glow))
+	LegendWeapon_Move(item, s_Drops[i].item);
+	s_Drops[i].prop = EntIndexToEntRef(prop);
+	s_Drops[i].expires = GetGameTime() + LEGEND_WEAPON_LIFETIME;
+	s_Drops[i].angle = 0;
+	s_Drops[i].lift = height - TITAN_WEAPON_DROP_HEIGHT;
+	s_Drops[i].dropper = 0;
+	if (s_hDropTick == null)
 	{
-		DispatchKeyValue(glow, "target", target);
-		DispatchKeyValue(glow, "GlowColor", WEAPONDROP_GLOW);
-		DispatchKeyValue(glow, "Mode", "0");
-		DispatchSpawn(glow);
-		AcceptEntityInput(glow, "Enable");
-		s_iDropGlow = EntIndexToEntRef(glow);
+		s_hDropTick = CreateTimer(WEAPONDROP_TICK, Timer_WeaponDropTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	s_bDrop = true;
-	s_iDropGen++;
-	s_iDropProp = EntIndexToEntRef(prop);
-	s_iDropDefindex = defindex;
-	s_iDropClass = legend.classType;
-	s_iDropPower = Legends_PowerFromKey(legend.power);
-	s_fDropExpires = GetGameTime() + LEGEND_WEAPON_LIFETIME;
-	s_iDropAngle = 0;
-	Legends_Title(legend, s_sDropTitle, sizeof(s_sDropTitle));
-	Legends_TeamColor(legend, s_sDropColor, sizeof(s_sDropColor));
-	CreateTimer(WEAPONDROP_TICK, Timer_WeaponDropTick, s_iDropGen, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-
-	char className[16];
-	LegendWeapon_ClassName(s_iDropClass, className, sizeof(className));
-	Titan_PrintPlainAll("\x07%s%s\x01 dropped its signature weapon! The first \x05%s\x01 to grab it fights with the legend's stats.",
-		s_sDropColor, s_sDropTitle, className);
-	char text[64];
+	char className[16], text[64];
+	LegendWeapon_ClassName(s_Drops[i].item.classType, className, sizeof(className));
 	Format(text, sizeof(text), "Legend weapon (%s)", className);
-	WeaponDrop_Annotate(prop, pos, text);
-	return true;
+	TitanGround_Open(i, prop, target, WEAPONDROP_GLOW, WEAPONDROP_ANNOTATION_ID + i, text,
+		WEAPONDROP_LABEL_SECONDS, LEGEND_WEAPON_LIFETIME);
+	return i;
+}
+
+/** A free place for a drop, else the one that vanishes soonest. */
+static int WeaponDrop_FreePlace()
+{
+	int oldest = 0;
+	for (int i = 0; i < WEAPONDROP_MAX; i++)
+	{
+		if (s_Drops[i].prop == 0)
+		{
+			return i;
+		}
+		if (s_Drops[i].expires < s_Drops[oldest].expires)
+		{
+			oldest = i;
+		}
+	}
+	return oldest;
+}
+
+/** The player can take drop `i` from `distance` units away. */
+static bool WeaponDrop_CanTake(int i, int client, float distance)
+{
+	return GetClientTeam(client) >= 2 && LegendWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)),
+		s_Drops[i].item.classType, IsPlayerAlive(client), IsFakeClient(client), WeaponHold_IsHolder(client), distance);
+}
+
+/** Chat tells the players who can take drop `i`, a legend's or the one `dropper` let go of (0 = a legend's). */
+static void WeaponDrop_Announce(int i, int dropper)
+{
+	char className[16], name[TITAN_CHAT_NAME_BYTES];
+	LegendWeapon_ClassName(s_Drops[i].item.classType, className, sizeof(className));
+	if (dropper != 0)
+	{
+		TitanChat_StyledName(dropper, name, sizeof(name), "\x05");
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (client == dropper || !IsClientInGame(client) || !WeaponDrop_CanTake(i, client, 0.0))
+		{
+			continue;
+		}
+		if (dropper == 0)
+		{
+			Titan_PrintPlain(client, "\x07%s%s\x01 dropped its signature weapon! The first \x05%s\x01 to grab it fights with the legend's stats.",
+				s_Drops[i].item.color, s_Drops[i].item.title, className);
+			continue;
+		}
+		Titan_PrintNamed(client, "\x01%s\x01 dropped the weapon of \x07%s%s\x01. The first \x05%s\x01 to grab it has it.",
+			name, s_Drops[i].item.color, s_Drops[i].item.title, className);
+	}
 }
 
 /** A weapon a player of the legend's class holds in a weapon slot. */
@@ -273,117 +359,117 @@ static bool WeaponDrop_Model(int defindex, char[] model, int maxlen)
 	return TF2Econ_GetItemDefinitionString(defindex, "model_player", model, maxlen) && StrContains(model, ".mdl") != -1;
 }
 
-/** A marker over the weapon for everyone, with the distance. */
-static void WeaponDrop_Annotate(int prop, const float pos[3], const char[] text)
+/** Drop `i` goes (taken, vanished, replaced). */
+static void WeaponDrop_Clear(int i)
 {
-	Event event = CreateEvent("show_annotation");
-	if (event == null)
+	if (s_Drops[i].prop == 0)
 	{
 		return;
 	}
-	int visible = 0;
-	for (int client = 1; client <= MaxClients && client < 32; client++)
-	{
-		if (Legends_IsHuman(client))
-		{
-			visible |= 1 << client;
-		}
-	}
-	event.SetFloat("worldPosX", pos[0]);
-	event.SetFloat("worldPosY", pos[1]);
-	event.SetFloat("worldPosZ", pos[2] + 24.0);
-	event.SetInt("id", WEAPONDROP_ANNOTATION_ID);
-	event.SetInt("follow_entindex", prop);
-	event.SetFloat("lifetime", 10.0);
-	event.SetInt("visibilityBitfield", visible);
-	event.SetBool("show_distance", true);
-	event.SetString("text", text);
-	event.SetString("play_sound", "misc/null.wav");
-	event.Fire();
-}
-
-static void WeaponDrop_HideAnnotation()
-{
-	Event event = CreateEvent("hide_annotation");
-	if (event != null)
-	{
-		event.SetInt("id", WEAPONDROP_ANNOTATION_ID);
-		event.Fire();
-	}
-}
-
-/** The weapon on the ground goes (taken, vanished, round over). */
-static void WeaponDrop_Clear()
-{
-	if (!s_bDrop)
-	{
-		return;
-	}
-	s_bDrop = false;
-	s_iDropGen++;
-	int glow = EntRefToEntIndex(s_iDropGlow);
-	if (glow != INVALID_ENT_REFERENCE)
-	{
-		RemoveEntity(glow);
-	}
-	int prop = EntRefToEntIndex(s_iDropProp);
+	TitanGround_Close(i);
+	int prop = EntRefToEntIndex(s_Drops[i].prop);
 	if (prop != INVALID_ENT_REFERENCE)
 	{
 		RemoveEntity(prop);
 	}
-	s_iDropGlow = INVALID_ENT_REFERENCE;
-	s_iDropProp = INVALID_ENT_REFERENCE;
-	WeaponDrop_HideAnnotation();
+	s_Drops[i].prop = 0;
+	s_Drops[i].item.defindex = 0;
 }
 
-/** The drop turns, vanishes when its time is up, and goes to the first player of its class in range. */
-public Action Timer_WeaponDropTick(Handle timer, any gen)
+/** Every drop goes (round over, plugin end). */
+static void WeaponDrop_ClearAll()
 {
-	if (!s_bDrop || gen != s_iDropGen)
+	for (int i = 0; i < WEAPONDROP_MAX; i++)
 	{
-		return Plugin_Stop;
+		WeaponDrop_Clear(i);
 	}
-	int prop = EntRefToEntIndex(s_iDropProp);
-	if (prop == INVALID_ENT_REFERENCE)
-	{
-		WeaponDrop_Clear();
-		return Plugin_Stop;
-	}
-	if (GetGameTime() >= s_fDropExpires)
-	{
-		Titan_PrintPlainAll("The weapon of \x07%s%s\x01 vanished.", s_sDropColor, s_sDropTitle);
-		WeaponDrop_Clear();
-		return Plugin_Stop;
-	}
-	float pos[3], angles[3];
-	GetEntPropVector(prop, Prop_Send, "m_vecOrigin", pos);
-	s_iDropAngle = (s_iDropAngle + 12) % 360;
-	angles[1] = float(s_iDropAngle);
-	TeleportEntity(prop, NULL_VECTOR, angles, NULL_VECTOR);
-	pos[2] -= s_fDropLift; // a bigger weapon is taken from no further away
+}
 
-	for (int client = 1; client <= MaxClients; client++)
+/** The drops turn, vanish when their time is up, and go to the first player of their class in range. */
+public Action Timer_WeaponDropTick(Handle timer)
+{
+	bool any = false;
+	for (int i = 0; i < WEAPONDROP_MAX; i++)
 	{
-		if (!IsClientInGame(client) || GetClientTeam(client) < 2)
+		if (s_Drops[i].prop == 0)
 		{
 			continue;
 		}
-		float at[3];
-		GetClientAbsOrigin(client, at);
-		at[2] += 36.0;
-		if (LegendWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)), s_iDropClass, IsPlayerAlive(client),
-			IsFakeClient(client), WeaponHold_IsHolder(client), GetVectorDistance(pos, at))
-			&& WeaponHold_Take(client, s_iDropDefindex, s_iDropClass, s_iDropPower, s_fDropScale, s_sDropTitle, s_sDropColor))
+		int prop = EntRefToEntIndex(s_Drops[i].prop);
+		if (prop == INVALID_ENT_REFERENCE || GetGameTime() >= s_Drops[i].expires)
 		{
-			WeaponDrop_Clear();
-			return Plugin_Stop;
+			WeaponDrop_Vanish(i);
+			continue;
 		}
+		any = true;
+		float pos[3], angles[3];
+		GetEntPropVector(prop, Prop_Send, "m_vecOrigin", pos);
+		s_Drops[i].angle = (s_Drops[i].angle + 12) % 360;
+		angles[1] = float(s_Drops[i].angle);
+		TeleportEntity(prop, NULL_VECTOR, angles, NULL_VECTOR);
+		pos[2] -= s_Drops[i].lift; // a bigger weapon is taken from no further away
+		TitanGround_Tick(i);
+		WeaponDrop_TryPickup(i, pos);
+	}
+	if (!any)
+	{
+		s_hDropTick = null;
+		return Plugin_Stop;
 	}
 	return Plugin_Continue;
 }
 
+/** Nobody took drop `i`: the players who could are told. */
+static void WeaponDrop_Vanish(int i)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && TitanGround_Sees(i, client))
+		{
+			Titan_PrintPlain(client, "The weapon of \x07%s%s\x01 vanished.", s_Drops[i].item.color, s_Drops[i].item.title);
+		}
+	}
+	WeaponDrop_Clear(i);
+}
+
+/** Who can take drop `i` sees its glow and marker; the first of them in reach takes it. */
+static void WeaponDrop_TryPickup(int i, const float pos[3])
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client))
+		{
+			continue;
+		}
+		TitanGround_See(i, client, WeaponDrop_CanTake(i, client, 0.0));
+		float at[3];
+		GetClientAbsOrigin(client, at);
+		at[2] += 36.0;
+		float distance = GetVectorDistance(pos, at);
+		if (s_Drops[i].dropper != 0 && s_Drops[i].dropper == GetClientUserId(client))
+		{
+			if (TitanLetGo_IsAway(GetGameTime() - s_Drops[i].droppedAt, distance, LEGEND_WEAPON_PICKUP_RANGE))
+			{
+				s_Drops[i].dropper = 0;
+			}
+			continue;
+		}
+		if (WeaponDrop_CanTake(i, client, distance) && WeaponHold_Take(client, s_Drops[i].item))
+		{
+			WeaponDrop_Clear(i);
+			return;
+		}
+	}
+}
+
+/** Holders lose theirs a frame later: the shot that ends a wave is still being fired (WeaponLetGo_DropFrame). */
 public void WeaponDrop_OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
-	WeaponDrop_Clear();
+	WeaponDrop_ClearAll();
+	RequestFrame(WeaponDrop_LoseFrame);
+}
+
+public void WeaponDrop_LoseFrame(any data)
+{
 	WeaponHold_LoseAll();
 }

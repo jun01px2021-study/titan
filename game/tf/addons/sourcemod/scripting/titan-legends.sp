@@ -109,6 +109,7 @@
 #include "titan-legends/weapon-pure.sp"
 #include "titan-legends/weapon-hold.sp"
 #include "titan-legends/weapon-drop.sp"
+#include "titan-legends/weapon-letgo.sp"
 #include "titan-legends/robot-loot.sp"
 #include "titan-legends/target-pure.sp"
 #include "titan-legends/target.sp"
@@ -142,6 +143,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Spawn_MarkOptional();
 	Signature_MarkOptional();
 	WeaponDrop_MarkOptional();
+	WeaponLetGo_RegisterNatives();
 	Egg_RegisterNatives();
 	NeutralLog_RegisterNatives();
 	return APLRes_Success;

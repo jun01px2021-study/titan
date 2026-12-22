@@ -24,6 +24,44 @@ enum RobotWeaponSource
 #define ROBOTWEAPON_WARN_LOW      25
 #define ROBOTWEAPON_WARN_CRITICAL 10
 
+/** One robot weapon: what it is, its stats and the durability left. */
+enum struct RobotWeaponItem
+{
+	int defindex;
+	/** Weapon slot (GetPlayerWeaponSlot) it takes, the same for the robot and the player. */
+	int slot;
+	int classType;
+	RobotWeaponSource source;
+	/** Size it had on the robot (1.0 normal, #1422). */
+	float scale;
+	int attrCount;
+	int attrs[ROBOTWEAPON_ATTRS_MAX];
+	float values[ROBOTWEAPON_ATTRS_MAX];
+	int durability;
+	/** 0 = no weapon here. */
+	int maxDurability;
+	char classname[64];
+	char title[96];
+	/** Its model on the ground. */
+	char model[PLATFORM_MAX_PATH];
+}
+
+/**
+ * The weapon goes from one place (the ground, a player's hands) to another,
+ * with its stats and the durability left. `from` is empty after, so there is
+ * only ever one of it. False when there is none, or `to` already has one.
+ */
+bool RobotWeapon_Move(RobotWeaponItem from, RobotWeaponItem to)
+{
+	if (from.maxDurability <= 0 || to.maxDurability > 0)
+	{
+		return false;
+	}
+	to = from;
+	from.maxDurability = 0;
+	return true;
+}
+
 /**
  * The robot's source, or None when it drops nothing: humans, Sentry Busters
  * and legend robots (titan-legends names them "Legend <numeral> · <name>" and

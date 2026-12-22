@@ -10,6 +10,37 @@
 /** A player this close (units, feet to the weapon) picks it up. */
 #define LEGEND_WEAPON_PICKUP_RANGE 80.0
 
+/** One signature weapon: on the ground or in a player's hands. */
+enum struct LegendWeaponItem
+{
+	/** 0 = no weapon here. */
+	int defindex;
+	int classType;
+	int power;
+	/** Size it had on the legend (1.0 normal, #1422). */
+	float scale;
+	/** The legend's name and colour in chat, and the weapon's model on the ground. */
+	char title[128];
+	char color[8];
+	char model[PLATFORM_MAX_PATH];
+}
+
+/**
+ * The weapon goes from one place (the ground, a player's hands) to another as
+ * it is. `from` is empty after, so there is only ever one of it. False when
+ * there is none, or `to` already has one.
+ */
+bool LegendWeapon_Move(LegendWeaponItem from, LegendWeaponItem to)
+{
+	if (from.defindex <= 0 || to.defindex > 0)
+	{
+		return false;
+	}
+	to = from;
+	from.defindex = 0;
+	return true;
+}
+
 /**
  * A weapon a player holds and uses: a tf_weapon_* entity (or the all-class
  * saxxy), not a wearable (shields, boots, backpacks), builder, sapper, PDA or

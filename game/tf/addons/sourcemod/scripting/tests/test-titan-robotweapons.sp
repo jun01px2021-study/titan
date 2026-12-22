@@ -7,6 +7,7 @@
 
 #include "harness.sp"
 #include "../titan-robotweapons/pure.sp"
+#include <titan/letgo-rules>
 
 public Plugin myinfo =
 {
@@ -28,6 +29,10 @@ public void OnPluginStart()
 	Tests_Run("RobotWeapon_WarningCrossed", Test_Warning);
 	Tests_Run("RobotWeapon_IsHoldable", Test_IsHoldable);
 	Tests_Run("RobotWeapon_CanPick", Test_CanPick);
+	Tests_Run("who sees a drop", Test_WhoSees);
+	Tests_Run("RobotWeapon_Move", Test_Move);
+	Tests_Run("TitanLetGo_IsAway", Test_IsAway);
+	Tests_Run("TitanAmmo_AtMost", Test_AmmoAtMost);
 	Tests_Run("RobotWeapon_AttrValue", Test_AttrValue);
 	Tests_Run("RobotWeapon_Title", Test_Title);
 	Tests_End();
@@ -111,6 +116,85 @@ void Test_CanPick()
 	AssertFalse("bot", RobotWeapon_CanPick(6, 6, 2, true, true, false, 50.0));
 	AssertFalse("already holding one", RobotWeapon_CanPick(6, 6, 2, true, false, true, 50.0));
 	AssertFalse("too far", RobotWeapon_CanPick(6, 6, 2, true, false, false, 200.0));
+}
+
+/** The glow, the marker and the chat line go to who could take the drop from right next to it (#1454). */
+void Test_WhoSees()
+{
+	int classes[] = { 6, 6, 6, 3, 6, 6, 6 };
+	int team[] = { 2, 2, 2, 2, 3, 2, 1 };
+	bool alive[] = { true, true, false, true, true, true, false };
+	bool bot[] = { false, false, false, false, false, true, false };
+	bool holding[] = { false, true, false, false, false, false, false };
+	int sees = 0;
+	for (int i = 0; i < sizeof(classes); i++)
+	{
+		if (RobotWeapon_CanPick(classes[i], 6, team[i], alive[i], bot[i], holding[i], 0.0))
+		{
+			sees |= 1 << i;
+		}
+	}
+	AssertEq("only the living RED Heavy who holds none", sees, 1);
+}
+
+static int Test_Copies(const RobotWeaponItem a, const RobotWeaponItem b, const RobotWeaponItem c)
+{
+	return (a.maxDurability > 0 ? 1 : 0) + (b.maxDurability > 0 ? 1 : 0) + (c.maxDurability > 0 ? 1 : 0);
+}
+
+/** Drop and pickup (#1468): the same weapon, as worn as it was, and only ever one of it. */
+void Test_Move()
+{
+	RobotWeaponItem hands, ground, other;
+	hands.defindex = 202;
+	hands.classType = 6;
+	hands.scale = 1.75;
+	hands.attrCount = 2;
+	hands.attrs[1] = 2;
+	hands.values[1] = 1.3;
+	hands.durability = 123;
+	hands.maxDurability = 900;
+	strcopy(hands.title, sizeof(RobotWeaponItem::title), "Giant Heavy's Minigun");
+
+	AssertTrue("dropped", RobotWeapon_Move(hands, ground));
+	AssertEq("one after the drop", Test_Copies(hands, ground, other), 1);
+	AssertFalse("nothing left to drop again", RobotWeapon_Move(hands, other));
+	AssertEq("one after a second try", Test_Copies(hands, ground, other), 1);
+
+	AssertTrue("another player takes it", RobotWeapon_Move(ground, other));
+	AssertEq("one after the pickup", Test_Copies(hands, ground, other), 1);
+	AssertEq("durability", other.durability, 123);
+	AssertEq("full durability", other.maxDurability, 900);
+	AssertEq("weapon", other.defindex, 202);
+	AssertEq("stat count", other.attrCount, 2);
+	AssertEq("stat", other.attrs[1], 2);
+	AssertTrue("stat value", other.values[1] == 1.3);
+	AssertTrue("size", other.scale == 1.75);
+	AssertStrEq("title", other.title, "Giant Heavy's Minigun");
+
+	ground.maxDurability = 400;
+	ground.durability = 400;
+	AssertFalse("never onto one that is there", RobotWeapon_Move(other, ground));
+	AssertEq("both stay", Test_Copies(hands, ground, other), 2);
+	AssertEq("the one there is untouched", ground.durability, 400);
+}
+
+void Test_IsAway()
+{
+	AssertFalse("right after, on it", TitanLetGo_IsAway(0.1, 10.0, 80.0));
+	AssertFalse("later, still on it", TitanLetGo_IsAway(9.0, 40.0, 80.0));
+	AssertFalse("at the edge", TitanLetGo_IsAway(9.0, 90.0, 80.0));
+	AssertFalse("away at once", TitanLetGo_IsAway(0.5, 300.0, 80.0));
+	AssertTrue("stepped away", TitanLetGo_IsAway(1.5, 110.0, 80.0));
+}
+
+void Test_AmmoAtMost()
+{
+	AssertEq("a full clip goes back to what it was", TitanAmmo_AtMost(6, 2), 2);
+	AssertEq("never more than the clip holds", TitanAmmo_AtMost(6, 9), 6);
+	AssertEq("empty stays empty", TitanAmmo_AtMost(6, 0), 0);
+	AssertEq("no clip before: no limit", TitanAmmo_AtMost(6, -1), 6);
+	AssertEq("no clip now", TitanAmmo_AtMost(-1, 4), -1);
 }
 
 void Test_AttrValue()

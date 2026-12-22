@@ -2,16 +2,21 @@
 // death (MvM, BLU bot, not a legend or Sentry Buster) a roll by source
 // decides; the weapon it held (the active one, else its first holdable one)
 // lies where it fell: its stock model turning (a giant's at the giant's size,
-// #1422), a glow in the source's colour, a marker for every human and a chat line. The first RED human of the
-// robot's class within reach takes it (hold.sp). A drop nobody takes vanishes
+// #1422). A glow in the source's colour, a marker and a chat line are for the
+// players who can take it (titan/ground-weapon, #1454). The first RED human of
+// the robot's class within reach takes it (hold.sp). A weapon a player let go of
+// (letgo.sp, #1468) lies here the same way. A drop nobody takes vanishes
 // after titan_robotweapons_lifetime seconds; at most ROBOTWEAPON_DROPS_MAX lie
 // around at once (a new one replaces the oldest).
 // Root-only `sm_robotweapon` drops a copy of a player's active weapon with the
 // robot or giant stats in front of them, for a test.
 
+#include <titan/ground-weapon>
+
 #define ROBOTWEAPON_DROPS_MAX      6
 #define ROBOTWEAPON_TICK           0.1
 #define ROBOTWEAPON_ANNOTATION_ID  89400
+#define ROBOTWEAPON_LABEL_SECONDS  8.0
 #define ROBOTWEAPON_GLOW_ROBOT     "120 200 255 255"
 #define ROBOTWEAPON_GLOW_GIANT     "255 140 40 255"
 
@@ -19,11 +24,13 @@ enum struct RobotDrop
 {
 	bool active;
 	int prop;
-	int glow;
 	float expires;
 	int angle;
 	/** How much higher than a normal weapon it floats (a giant's, #1422). */
 	float lift;
+	/** The player who let go of it (user id) until they step away from it, and when. */
+	int dropper;
+	float droppedAt;
 	RobotWeaponItem item;
 }
 
@@ -45,6 +52,7 @@ void Drop_Reset()
 	for (int i = 0; i < ROBOTWEAPON_DROPS_MAX; i++)
 	{
 		s_Drops[i].active = false;
+		s_Drops[i].item.maxDurability = 0;
 	}
 	s_hTick = null;
 }
@@ -70,15 +78,18 @@ public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 		return Plugin_Continue;
 	}
 	RobotWeaponItem item;
-	char model[PLATFORM_MAX_PATH];
-	if (!Drop_ItemOf(victim, source, robot, item, model, sizeof(model)))
+	if (!Drop_ItemOf(victim, source, robot, item))
 	{
 		return Plugin_Continue;
 	}
 	item.scale = RobotWeapon_ScaleOf(source, GetEntPropFloat(victim, Prop_Send, "m_flModelScale"));
 	float origin[3];
 	GetClientAbsOrigin(victim, origin);
-	Drop_Spawn(origin, item, model, true);
+	int drop = Drop_Spawn(origin, item);
+	if (drop != -1)
+	{
+		Drop_Announce(drop, 0);
+	}
 	return Plugin_Continue;
 }
 
@@ -87,13 +98,13 @@ public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
  * player can hold, with a model) as an item with its stats and its model on
  * the ground; false for none.
  */
-static bool Drop_ItemOf(int robot, RobotWeaponSource source, const char[] robotName, RobotWeaponItem item, char[] model, int maxlen)
+static bool Drop_ItemOf(int robot, RobotWeaponSource source, const char[] robotName, RobotWeaponItem item)
 {
 	int active = GetEntPropEnt(robot, Prop_Send, "m_hActiveWeapon");
 	for (int i = -1; i <= 2; i++)
 	{
 		int weapon = i == -1 ? active : GetPlayerWeaponSlot(robot, i);
-		if (weapon <= MaxClients || !IsValidEntity(weapon) || !Drop_WorldModel(weapon, model, maxlen))
+		if (weapon <= MaxClients || !IsValidEntity(weapon) || !Drop_WorldModel(weapon, item.model, sizeof(RobotWeaponItem::model)))
 		{
 			continue;
 		}
@@ -195,8 +206,7 @@ public Action Drop_Command(int client, int args)
 	RobotWeapons_ClassName(view_as<int>(TF2_GetPlayerClass(target)), className, sizeof(className));
 	Format(robot, sizeof(robot), "%s%s", source == RobotWeaponSource_Giant ? "Giant " : "", className);
 	RobotWeaponItem item;
-	char model[PLATFORM_MAX_PATH];
-	if (!Drop_ItemOf(target, source, robot, item, model, sizeof(model)))
+	if (!Drop_ItemOf(target, source, robot, item))
 	{
 		ReplyToCommand(client, "That player holds no weapon a robot could drop.");
 		return Plugin_Handled;
@@ -209,7 +219,7 @@ public Action Drop_Command(int client, int args)
 	GetClientAbsOrigin(target, origin);
 	ScaleVector(ahead, 150.0);
 	AddVectors(origin, ahead, origin);
-	if (!Drop_Spawn(origin, item, model, false))
+	if (Drop_Spawn(origin, item) == -1)
 	{
 		ReplyToCommand(client, "The weapon could not be dropped (no entity room).");
 		return Plugin_Handled;
@@ -218,25 +228,45 @@ public Action Drop_Command(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Put the weapon (`model` on the ground) at `origin`; `announce` tells everyone in chat. */
-static bool Drop_Spawn(const float origin[3], const RobotWeaponItem item, const char[] model, bool announce)
+/**
+ * A player lets go of `item` (it moves out of their hands): it lies at `origin`
+ * for anyone who can take it, for them too once they stepped away. False when
+ * there is no entity room: they still have it.
+ */
+bool Drop_LetGo(int client, const float origin[3], RobotWeaponItem item)
+{
+	int i = Drop_Spawn(origin, item);
+	if (i == -1)
+	{
+		return false;
+	}
+	s_Drops[i].dropper = GetClientUserId(client);
+	s_Drops[i].droppedAt = GetGameTime();
+	LogMessage("robot weapon dropped by \"%L\": %s, durability %d/%d", client, s_Drops[i].item.title,
+		s_Drops[i].item.durability, s_Drops[i].item.maxDurability);
+	Drop_Announce(i, client);
+	return true;
+}
+
+/** Put the weapon at `origin`: it moves out of `item`. The drop's index, -1 for no entity room. */
+static int Drop_Spawn(const float origin[3], RobotWeaponItem item)
 {
 	if (!Titan_CanSpawnEntity())
 	{
-		return false;
+		return -1;
 	}
-	int i = Drop_FreeSlot();
-	Drop_Clear(i);
 	int prop = CreateEntityByName("prop_dynamic_override");
 	if (prop <= MaxClients || !IsValidEntity(prop))
 	{
-		return false;
+		return -1;
 	}
-	PrecacheModel(model);
+	int i = Drop_FreeSlot();
+	Drop_Clear(i);
+	PrecacheModel(item.model);
 	char target[48];
 	Format(target, sizeof(target), "titan_robot_weapon_%d", prop);
 	DispatchKeyValue(prop, "targetname", target);
-	DispatchKeyValue(prop, "model", model);
+	DispatchKeyValue(prop, "model", item.model);
 	DispatchKeyValue(prop, "solid", "0");
 	DispatchKeyValue(prop, "disableshadows", "1");
 	DispatchSpawn(prop);
@@ -247,38 +277,58 @@ static bool Drop_Spawn(const float origin[3], const RobotWeaponItem item, const 
 	pos[2] = origin[2] + height;
 	TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
 
-	s_Drops[i].glow = INVALID_ENT_REFERENCE;
-	int glow = CreateEntityByName("tf_glow");
-	if (glow > MaxClients && IsValidEntity(glow))
-	{
-		DispatchKeyValue(glow, "target", target);
-		DispatchKeyValue(glow, "GlowColor", item.source == RobotWeaponSource_Giant ? ROBOTWEAPON_GLOW_GIANT : ROBOTWEAPON_GLOW_ROBOT);
-		DispatchKeyValue(glow, "Mode", "0");
-		DispatchSpawn(glow);
-		AcceptEntityInput(glow, "Enable");
-		s_Drops[i].glow = EntIndexToEntRef(glow);
-	}
+	RobotWeapon_Move(item, s_Drops[i].item);
 	s_Drops[i].active = true;
 	s_Drops[i].prop = EntIndexToEntRef(prop);
 	s_Drops[i].expires = GetGameTime() + g_cvLifetime.FloatValue;
 	s_Drops[i].angle = 0;
 	s_Drops[i].lift = height - TITAN_WEAPON_DROP_HEIGHT;
-	s_Drops[i].item = item;
+	s_Drops[i].dropper = 0;
 	if (s_hTick == null)
 	{
 		s_hTick = CreateTimer(ROBOTWEAPON_TICK, Timer_RobotWeaponTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	char className[16];
-	RobotWeapons_ClassName(item.classType, className, sizeof(className));
-	if (announce)
+	bool giant = s_Drops[i].item.source == RobotWeaponSource_Giant;
+	char className[16], text[64];
+	RobotWeapons_ClassName(s_Drops[i].item.classType, className, sizeof(className));
+	Format(text, sizeof(text), "%s (%s)", giant ? "Giant weapon" : "Robot weapon", className);
+	TitanGround_Open(i, prop, target, giant ? ROBOTWEAPON_GLOW_GIANT : ROBOTWEAPON_GLOW_ROBOT,
+		ROBOTWEAPON_ANNOTATION_ID + i, text, ROBOTWEAPON_LABEL_SECONDS, g_cvLifetime.FloatValue);
+	return i;
+}
+
+/** The player can take drop `i` from `distance` units away. */
+static bool Drop_CanTake(int i, int client, float distance)
+{
+	return RobotWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)), s_Drops[i].item.classType, GetClientTeam(client),
+		IsPlayerAlive(client), IsFakeClient(client), Hold_Has(client), distance);
+}
+
+/** Chat tells the players who can take drop `i`, a robot's or the one `dropper` let go of (0 = a robot's). */
+static void Drop_Announce(int i, int dropper)
+{
+	char className[16], name[TITAN_CHAT_NAME_BYTES];
+	RobotWeapons_ClassName(s_Drops[i].item.classType, className, sizeof(className));
+	if (dropper != 0)
 	{
-		Titan_PrintPlainAll("\x05%s\x01 dropped! The first \x05%s\x01 to grab it keeps it until it wears out.", item.title, className);
+		TitanChat_StyledName(dropper, name, sizeof(name), "\x05");
 	}
-	char text[64];
-	Format(text, sizeof(text), "%s (%s)", item.source == RobotWeaponSource_Giant ? "Giant weapon" : "Robot weapon", className);
-	Drop_Annotate(i, prop, pos, text);
-	return true;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (client == dropper || !IsClientInGame(client) || !Drop_CanTake(i, client, 0.0))
+		{
+			continue;
+		}
+		if (dropper == 0)
+		{
+			Titan_PrintPlain(client, "\x05%s\x01 dropped! The first \x05%s\x01 to grab it keeps it until it wears out.",
+				s_Drops[i].item.title, className);
+			continue;
+		}
+		Titan_PrintNamed(client, "\x01%s\x01 dropped \x05%s\x01 (%d%% durability). The first \x05%s\x01 to grab it keeps it.",
+			name, s_Drops[i].item.title, RobotWeapon_Percent(s_Drops[i].item.durability, s_Drops[i].item.maxDurability), className);
+	}
 }
 
 /** A free drop slot, else the one that vanishes soonest. */
@@ -299,35 +349,6 @@ static int Drop_FreeSlot()
 	return oldest;
 }
 
-/** A marker over the weapon for every human, with the distance. */
-static void Drop_Annotate(int i, int prop, const float pos[3], const char[] text)
-{
-	Event event = CreateEvent("show_annotation");
-	if (event == null)
-	{
-		return;
-	}
-	int visible = 0;
-	for (int client = 1; client <= MaxClients && client < 32; client++)
-	{
-		if (RobotWeapons_IsHuman(client))
-		{
-			visible |= 1 << client;
-		}
-	}
-	event.SetFloat("worldPosX", pos[0]);
-	event.SetFloat("worldPosY", pos[1]);
-	event.SetFloat("worldPosZ", pos[2] + 24.0);
-	event.SetInt("id", ROBOTWEAPON_ANNOTATION_ID + i);
-	event.SetInt("follow_entindex", prop);
-	event.SetFloat("lifetime", 8.0);
-	event.SetInt("visibilityBitfield", visible);
-	event.SetBool("show_distance", true);
-	event.SetString("text", text);
-	event.SetString("play_sound", "misc/null.wav");
-	event.Fire();
-}
-
 /** Drop `i` goes (taken, vanished, replaced). */
 static void Drop_Clear(int i)
 {
@@ -336,21 +357,12 @@ static void Drop_Clear(int i)
 		return;
 	}
 	s_Drops[i].active = false;
-	int glow = EntRefToEntIndex(s_Drops[i].glow);
-	if (glow != INVALID_ENT_REFERENCE)
-	{
-		RemoveEntity(glow);
-	}
+	s_Drops[i].item.maxDurability = 0;
+	TitanGround_Close(i);
 	int prop = EntRefToEntIndex(s_Drops[i].prop);
 	if (prop != INVALID_ENT_REFERENCE)
 	{
 		RemoveEntity(prop);
-	}
-	Event event = CreateEvent("hide_annotation");
-	if (event != null)
-	{
-		event.SetInt("id", ROBOTWEAPON_ANNOTATION_ID + i);
-		event.Fire();
 	}
 }
 
@@ -387,6 +399,7 @@ public Action Timer_RobotWeaponTick(Handle timer)
 		angles[1] = float(s_Drops[i].angle);
 		TeleportEntity(prop, NULL_VECTOR, angles, NULL_VECTOR);
 		pos[2] -= s_Drops[i].lift; // a bigger weapon is taken from no further away
+		TitanGround_Tick(i);
 		Drop_TryPickup(i, pos);
 	}
 	if (!any)
@@ -397,6 +410,7 @@ public Action Timer_RobotWeaponTick(Handle timer)
 	return Plugin_Continue;
 }
 
+/** Who can take drop `i` sees its glow and marker; the first of them in reach takes it. */
 static void Drop_TryPickup(int i, const float pos[3])
 {
 	for (int client = 1; client <= MaxClients; client++)
@@ -405,12 +419,20 @@ static void Drop_TryPickup(int i, const float pos[3])
 		{
 			continue;
 		}
+		TitanGround_See(i, client, Drop_CanTake(i, client, 0.0));
 		float at[3];
 		GetClientAbsOrigin(client, at);
 		at[2] += 36.0;
-		if (RobotWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)), s_Drops[i].item.classType, GetClientTeam(client),
-			IsPlayerAlive(client), IsFakeClient(client), Hold_Has(client), GetVectorDistance(pos, at))
-			&& Hold_Take(client, s_Drops[i].item))
+		float distance = GetVectorDistance(pos, at);
+		if (s_Drops[i].dropper != 0 && s_Drops[i].dropper == GetClientUserId(client))
+		{
+			if (TitanLetGo_IsAway(GetGameTime() - s_Drops[i].droppedAt, distance, ROBOTWEAPON_PICKUP_RANGE))
+			{
+				s_Drops[i].dropper = 0;
+			}
+			continue;
+		}
+		if (Drop_CanTake(i, client, distance) && Hold_Take(client, s_Drops[i].item))
 		{
 			Drop_Clear(i);
 			return;
