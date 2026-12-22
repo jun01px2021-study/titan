@@ -377,6 +377,8 @@ export interface StoreItemLike {
 	price?: number | null;
 	quality?: string | null;
 	sale?: number | null;
+	/** Set on a title the site hands out (staff-items/title-guard.ts). */
+	titleKey?: string | null;
 	type?: string | null;
 }
 

@@ -11,14 +11,26 @@ import { toItemDefView } from "./catalog";
 import { COLLECTION_REWARDS } from "./collection-data";
 import { InventoryError } from "./errors";
 import { consumeAndRelease, type Id, loadOwned, type Owner } from "./items";
+import { isManagedTitle } from "./staff-items/title-guard";
 
-/** slot_item.php: permanently move an item into the collection book (+XP by rarity). */
+/**
+ * slot_item.php: permanently move an item into the collection book (+XP by
+ * rarity). A title the site hands out is refused (#1427): its holder can lose
+ * it again, so it is no part of a permanent record.
+ */
 export function slotIntoCollection(
 	owner: Owner,
 	inventoryId: Id
 ): Promise<SlotResult> {
 	return withTransaction(async (session) => {
 		const { item } = await loadOwned(owner, inventoryId, session);
+		if (isManagedTitle(item)) {
+			throw new InventoryError(
+				409,
+				"TITLE_NOT_COLLECTABLE",
+				"You hold this title for a role, a rank or a result, so it can't go in the collection book."
+			);
+		}
 		const already = await CollectionSlotModel.exists({
 			itemId: item._id,
 			userId: owner.userId,

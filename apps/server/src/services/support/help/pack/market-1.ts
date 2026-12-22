@@ -199,6 +199,8 @@ Related: [Chests docs](https://titan.tf/docs/economy/chests), [Chemistry Sets](/
 
 Each item can be slotted once. Slotting cannot be undone, so make sure you do not want to trade or sell that copy first.
 
+Titles you hold for a role, a rank, a level, a region or a race cannot be slotted and do not count toward the book, because you can lose them again.
+
 ## XP rewards
 
 | Rarity | XP |
@@ -230,7 +232,7 @@ Related: [Collection docs](https://titan.tf/docs/economy/collection). Still stuc
 		featured: false,
 		legacy: false,
 		number: 152,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-22T11:00:00.000Z",
 		slug: "market-collection-book",
 		title: "What is the collection book?",
 	},

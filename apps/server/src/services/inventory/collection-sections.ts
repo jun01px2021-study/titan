@@ -18,6 +18,7 @@ import {
 	COLLECTION_EVENTS,
 } from "./collection-data";
 import { ownedCounts } from "./queries";
+import { isManagedTitle } from "./staff-items/title-guard";
 
 type Id = string | mongoose.Types.ObjectId;
 
@@ -30,9 +31,15 @@ export interface CollectionSectionDef {
 	title: string;
 }
 
-/** Definitions the book never shows. */
-const inCollectionBook = (item: { name?: string | null }): boolean =>
-	item.name !== "Dust";
+/**
+ * Whether the book can hold the definition. Never Dust, and never a title the
+ * site hands out for a role, rank, level, region, race or season (#1427): it
+ * is held for a time, so it is no part of a permanent record.
+ */
+export const inCollectionBook = (item: {
+	name?: string | null;
+	titleKey?: string | null;
+}): boolean => item.name !== "Dust" && !isManagedTitle(item);
 
 const [exLo, exHi] = COLLECTION_CATEGORY_EXCLUDE;
 const [suLo, suHi] = SUPPLY_EXCLUSIVE_RANGE;

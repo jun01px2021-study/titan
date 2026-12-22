@@ -9,7 +9,7 @@ import {
 } from "@hype/db";
 
 import { type ItemDefView, type StoreItemLike, toItemDefView } from "./catalog";
-import { COLLECTION_SECTIONS } from "./collection-sections";
+import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
 import { ownedCounts } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -52,6 +52,7 @@ export async function collectionBook(
 			name: 1,
 			price: 1,
 			quality: 1,
+			titleKey: 1,
 			type: 1,
 		}
 	).lean()) as (StoreItemLike & { _id: ObjectId })[];
@@ -60,6 +61,7 @@ export async function collectionBook(
 		return i === -1 ? ITEM_QUALITIES.length : i;
 	};
 	const views = items
+		.filter(inCollectionBook)
 		.map((i) => ({ def: toItemDefView(i), raw: i }))
 		.sort(
 			(a, b) =>
@@ -107,11 +109,17 @@ export async function collectionBook(
 	};
 }
 
-/** load_available_items_for_collection.php: the owner's copies of an item. */
+/**
+ * load_available_items_for_collection.php: the owner's copies of an item.
+ * None for a definition the book cannot hold.
+ */
 export async function availableForCollection(userId: Id, itemId: Id) {
 	const item = await StoreItemModel.findById(itemId).lean();
 	if (!item) {
 		return null;
+	}
+	if (!inCollectionBook(item)) {
+		return [];
 	}
 	const rows = await InventoryItemModel.find({ itemId, userId })
 		.sort({ _id: 1 })
