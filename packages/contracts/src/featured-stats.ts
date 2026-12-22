@@ -79,8 +79,8 @@ export const currentFeaturedKey = (key: string): string =>
 
 /**
  * With nothing picked: the first six of these that have a value. Longer than
- * six, so a player with no season level or no playtime on record still gets
- * six tiles.
+ * six, so a player with no season level (none is shown before their first past
+ * season, #1323) or no playtime on record still gets six tiles.
  */
 export const FEATURED_STATS_DEFAULT: readonly FeaturedStatKey[] = [
 	"level",

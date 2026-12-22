@@ -13,6 +13,8 @@ import {
 	featuredView,
 	isPrivateStat,
 } from "@hype/contracts/featured-stats";
+import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
+import { seasonLevelShown } from "@hype/contracts/season-level";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { careerLevel, SHOWN_LEVEL_FIELDS } from "../core/shown-level";
@@ -140,6 +142,18 @@ export function profileValues(profile: FeaturedProfile): Values {
 	return values;
 }
 
+/**
+ * The stats read from a player's levels. The season level follows the level
+ * chips (#1323): no value until the player has a past season, because before
+ * that it only repeats the career level.
+ */
+export const levelValues = (levels: PlayerLevelsResponse): Values => ({
+	battlepass: levels.battlepass,
+	cardCollector: levels.cards?.level ?? null,
+	itemCollector: levels.items?.level ?? null,
+	season: seasonLevelShown(levels) ? levels.season : null,
+});
+
 async function sourceValues(
 	source: Source,
 	profile: FeaturedProfile,
@@ -171,12 +185,7 @@ async function sourceValues(
 			};
 		case "levels": {
 			const { body } = await playerLevelsFor(profile.steamId, viewer);
-			return {
-				battlepass: body.battlepass,
-				cardCollector: body.cards?.level ?? null,
-				itemCollector: body.items?.level ?? null,
-				season: body.season,
-			};
+			return levelValues(body);
 		}
 		case "contracts":
 			// Contract runs plus the legacy quests: quests are retired (#1331).

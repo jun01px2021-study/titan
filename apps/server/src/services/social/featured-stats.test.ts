@@ -11,6 +11,7 @@ import {
 } from "@hype/contracts/featured-stats";
 
 import { DomainError } from "../../lib/errors";
+import { levelValues } from "./featured-stats";
 import { checkFeaturedPick } from "./featured-stats-pick";
 
 const PUBLIC = { privateInventory: false };
@@ -131,6 +132,29 @@ describe("default set", () => {
 		expect(featuredKeysOf([], PRIVATE_INVENTORY).keys).toEqual([
 			...FEATURED_STATS_DEFAULT,
 		]);
+	});
+});
+
+describe("season level (#1323)", () => {
+	const LEVELS = {
+		battlepass: null,
+		cards: null,
+		career: 120,
+		items: null,
+		season: 120,
+	};
+
+	test("no value in a player's first season: it repeats the career level", () => {
+		expect(levelValues(LEVELS).season).toBeNull();
+		const view = featuredView(["season", "level"], PUBLIC, {
+			...ALL_SEVEN,
+			...levelValues(LEVELS),
+		});
+		expect(view.tiles.map((tile) => tile.key)).toEqual(["level"]);
+	});
+
+	test("shown once the player has a past season", () => {
+		expect(levelValues({ ...LEVELS, pastSeason: true }).season).toBe(120);
 	});
 });
 
