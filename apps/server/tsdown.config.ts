@@ -24,7 +24,8 @@ export default defineConfig({
 	// (#851, rerunnable, dry run by default); backfill-discord-bans runs the
 	// titan.tf <-> Discord ban sync once (#1361, dry run by default);
 	// collectable-usable-fix turns collectable copies of usable items back into
-	// the plain item (#821, dry run by default).
+	// the plain item (#821, dry run by default); restore-sourcebans-bans puts
+	// the SourceBans bans lifted on 14 Dec 2026 back (#600, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
@@ -33,6 +34,7 @@ export default defineConfig({
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		index: "./src/index.ts",
+		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
 		"sync-indexes": "./src/scripts/sync-indexes.ts",
 	},
