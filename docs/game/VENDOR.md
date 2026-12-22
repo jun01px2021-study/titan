@@ -131,6 +131,10 @@ updater URL. Building these plugins from pinned sources in CI is the next
 step for the active ones (start with `tf2attributes`, `tf_econ_data`,
 `nativevotes`, which have public repositories).
 
+`gamevoting.smx` is no longer what servers run: `game/server/plugins/gamevoting.sp` replaces it, and
+`game/server/plugins/rockthevote.sp` (SourceMod 1.12's, GPL-3.0) replaces the stock plugin, both built by
+`setup-addons.sh`, so AFK players don't count in their votes (titantf/titan#1408).
+
 ## Vendored SourcePawn includes (`game/vendor/includes.json`)
 
 `scripting/include/` holds ~470 files, most of them used only by

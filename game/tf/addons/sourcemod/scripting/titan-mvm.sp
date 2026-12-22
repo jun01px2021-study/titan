@@ -55,6 +55,7 @@
 #include <titan/chat>
 #include <titan/economy>
 #include <idlesystem>
+#include <titan/afk>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>

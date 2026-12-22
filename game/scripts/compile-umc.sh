@@ -25,7 +25,7 @@ mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 for p in "${ALL[@]}"; do
 	[[ -f $SRC/$p.sp ]] || { echo "compile-umc.sh: no source for $p" >&2; exit 2; }
-	(cd "$SRC" && "$SPCOMP" "$p.sp" -i"$SRC/include" -i"$INC" -O2 -v0 -o"$OUT/$p.smx")
+	(cd "$SRC" && "$SPCOMP" "$p.sp" -i"$SRC/include" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -O2 -v0 -o"$OUT/$p.smx")
 	[[ -s $OUT/$p.smx ]] || { echo "compile-umc.sh: no output for $p" >&2; exit 1; }
 done
 echo "compile-umc.sh: ${ALL[*]} -> $OUT"

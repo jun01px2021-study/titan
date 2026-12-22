@@ -16,6 +16,67 @@ static bool g_bIdle[MAXPLAYERS + 1];
 static bool g_bInSpawn[MAXPLAYERS + 1];
 static bool g_bManualAfk[MAXPLAYERS + 1];
 static float g_flManualAfkAt[MAXPLAYERS + 1];
+static float g_flActiveUntil[MAXPLAYERS + 1];   // used a vote without a key press: active until then (#1408)
+static GlobalForward g_hFwdAway;
+static GlobalForward g_hFwdBack;
+
+/** The shared AFK check of every vote (include/titan/afk.inc, #1408). */
+void Idle_CreateNatives()
+{
+	CreateNative("Titan_IsClientAfk", Native_IsClientAfk);
+	CreateNative("Titan_SetClientActive", Native_SetClientActive);
+	g_hFwdAway = new GlobalForward("Titan_OnClientAfk", ET_Ignore, Param_Cell);
+	g_hFwdBack = new GlobalForward("Titan_OnClientBack", ET_Ignore, Param_Cell);
+	RegPluginLibrary("titan-afk");
+}
+
+public any Native_IsClientAfk(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return client > 0 && client <= MaxClients && Players_IsHuman(client) && Idle_IsIdle(client);
+}
+
+public any Native_SetClientActive(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client > 0 && client <= MaxClients && Players_IsHuman(client) && Idle_IsIdle(client))
+	{
+		Idle_MarkActive(client);
+	}
+	return 0;
+}
+
+/** Voting is being there. idlesystem only sees keys, so its answer waits TITAN_AFK_HOLD seconds. */
+static void Idle_MarkActive(int client)
+{
+	if (g_bManualAfk[client] && GetEngineTime() - g_flManualAfkAt[client] <= AFK_MANUAL_GRACE)
+	{
+		return; // `!afk` picked in a menu a moment ago
+	}
+	g_flActiveUntil[client] = GetEngineTime() + TITAN_AFK_HOLD;
+	CreateTimer(TITAN_AFK_HOLD + 0.5, Timer_IdleRecheck, GetClientUserId(client));
+	if (g_bIdle[client])
+	{
+		Idle_SetBack(client);
+	}
+}
+
+public Action Timer_IdleRecheck(Handle timer, any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client > 0 && Players_IsHuman(client) && !g_bIdle[client] && Idle_IsIdle(client))
+	{
+		Idle_SetAway(client);
+	}
+	return Plugin_Stop;
+}
+
+static void Idle_Announce(GlobalForward fwd, int client)
+{
+	Call_StartForward(fwd);
+	Call_PushCell(client);
+	Call_Finish();
+}
 
 void Idle_Init()
 {
@@ -33,6 +94,7 @@ void Idle_OnClientPutInServer(int client)
 	g_bIdle[client] = false;
 	g_bInSpawn[client] = false;
 	g_bManualAfk[client] = false;
+	g_flActiveUntil[client] = 0.0;
 	ArenaAfk_OnClientReset(client);
 }
 
@@ -41,6 +103,7 @@ void Idle_OnDisconnect(int client)
 	g_bIdle[client] = false;
 	g_bInSpawn[client] = false;
 	g_bManualAfk[client] = false;
+	g_flActiveUntil[client] = 0.0;
 	ArenaAfk_OnClientReset(client);
 }
 
@@ -60,7 +123,7 @@ bool Idle_IsIdle(int client)
 	{
 		return true;
 	}
-	return g_bIdleSystem && IdleSys_IsClientIdle(client);
+	return g_bIdleSystem && GetEngineTime() >= g_flActiveUntil[client] && IdleSys_IsClientIdle(client);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -157,6 +220,7 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 /** AFK on: name tag, spawn-room protection on normal modes, `playtime:afk`. */
 static void Idle_SetAway(int client)
 {
+	bool was = g_bIdle[client];
 	g_bIdle[client] = true;
 	char name[MAX_NAME_LENGTH];
 	GetClientName(client, name, sizeof(name));
@@ -170,10 +234,15 @@ static void Idle_SetAway(int client)
 		SetEntProp(client, Prop_Data, "m_takedamage", 0, 1);
 	}
 	ArenaAfk_OnAway(client); // arena modes: sit out in spectator (#1210)
+	if (!was)
+	{
+		Idle_Announce(g_hFwdAway, client);
+	}
 }
 
 static void Idle_SetBack(int client)
 {
+	bool was = g_bIdle[client];
 	g_bIdle[client] = false;
 	g_bManualAfk[client] = false;
 	char name[MAX_NAME_LENGTH];
@@ -187,4 +256,8 @@ static void Idle_SetBack(int client)
 		SetEntProp(client, Prop_Data, "m_takedamage", 2, 1);
 	}
 	ArenaAfk_OnBack(client);
+	if (was)
+	{
+		Idle_Announce(g_hFwdBack, client);
+	}
 }

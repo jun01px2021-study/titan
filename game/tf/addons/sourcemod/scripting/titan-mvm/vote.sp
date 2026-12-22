@@ -143,8 +143,32 @@ bool Vote_IsVoter(int client)
 #endif
 }
 
+/** Defenders whose votes count: the AFK ones do not (#1408). `afk` gets how many those are. */
+int Vote_Active(int &afk)
+{
+	int active;
+	afk = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!IsClientInGame(i) || !Vote_IsVoter(i))
+		{
+			continue;
+		}
+		if (TitanAfk_Is(i))
+		{
+			afk++;
+		}
+		else
+		{
+			active++;
+		}
+	}
+	return active;
+}
+
 void Vote_Start(int client, MissionEntry entry)
 {
+	TitanAfk_Touch(client);
 	bool nativeVote = Vote_Native();
 	int cooldown = RoundToCeil(g_fVoteAllowedAt - GetEngineTime());
 	int delay = nativeVote ? NativeVotes_CheckVoteDelay() : CheckVoteDelay();
@@ -193,7 +217,9 @@ void Vote_Start(int client, MissionEntry entry)
 		Titan_PrintToChat(client, "The vote could not start. Try again in a moment.");
 		return;
 	}
-	LogMessage("%N started a vote for mission '%s' (%d voters).", client, entry.name, count);
+	int afk;
+	int active = Vote_Active(afk);
+	LogMessage("%N started a vote for mission '%s' (%d active players, %d AFK do not count).", client, entry.name, active, afk);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
 	Titan_PrintToChatAll("%s asks to switch the mission to %s: vote now.", name, entry.label);

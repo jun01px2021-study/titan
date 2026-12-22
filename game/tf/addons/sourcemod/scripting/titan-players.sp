@@ -41,6 +41,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
+#include <titan/afk>
 #include <tf2attributes>
 #include <titan/items>
 #define REQUIRE_PLUGIN
@@ -87,6 +88,12 @@ public Plugin myinfo =
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	Idle_CreateNatives();
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {

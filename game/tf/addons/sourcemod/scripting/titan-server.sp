@@ -28,6 +28,8 @@
 #include <sourcemod>
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
+#define TITAN_AFK_WATCH
+#include <titan/afk>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -82,6 +84,7 @@
 #include "titan-server/botquota.sp"
 #include "titan-server/setspawn.sp"
 #include "titan-server/teamguard.sp"
+#include "titan-server/afkvotes.sp"
 
 public Plugin myinfo =
 {
@@ -95,6 +98,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	MarkNativeAsOptional("SteamWorks_SetGameDescription");
+	AfkVotes_MarkOptional();
 	// Newer than some titan-api builds: version.sp checks it before the call.
 	MarkNativeAsOptional("TitanAPI_HasLiveVersion");
 	// Newer than some titan-api builds: plugins.sp checks it before the call.
@@ -127,6 +131,7 @@ public void OnPluginStart()
 	BotQuota_Init();
 	Setspawn_Init();
 	TeamGuard_Init();
+	AfkVotes_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -198,6 +203,7 @@ public void OnConfigsExecuted()
 {
 	Cvars_OnConfigsExecuted();
 	Template_OnConfigsExecuted();
+	AfkVotes_OnConfigsExecuted();
 }
 
 public void OnClientConnected(int client)
@@ -228,6 +234,7 @@ public void OnClientDisconnect(int client)
 	Version_OnClientDisconnect(client);
 	Setspawn_OnClientDisconnect(client);
 	TeamGuard_OnClientDisconnect(client);
+	AfkVotes_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnBootstrap()

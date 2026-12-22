@@ -231,6 +231,14 @@ addons_install() {
 	# builds are in plugins/disabled/hub, TITAN_HUB_PLUGINS names them.
 	[[ $TITAN_GAMEMODES == mvm ]] && tf2_install "$G/custom/mvm/configs/customvotes.cfg" "$SM/configs/"
 	[[ $TITAN_GAMEMODES == mvm ]] && tf2_install "$G/tf/addons/sourcemod/translations/customvotes.phrases.txt" "$SM/translations/"   # it reads them on every map
+	# Votes without the AFK players (#1408): built here over SourceMod's rockthevote and the archive's gamevoting.
+	for p in rockthevote gamevoting; do
+		[[ " $TITAN_SM_STOCK $TITAN_HUB_PLUGINS " == *" $p "* ]] || continue
+		s=$BUILD/sm/addons/sourcemod/scripting
+		"$s/spcomp64" "$G/server/plugins/$p.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$BUILD/$p.smx" >>"$LOG" 2>&1 \
+			|| { say "$p compile FAILED (see $LOG)"; exit 1; }
+		tf2_install "$BUILD/$p.smx" "$SM/plugins/"; [[ $want == *" $p.smx "* ]] || want+="$p.smx "
+	done
 	[[ " $TITAN_HUB_PLUGINS " == *" gamevoting "* ]] && tf2_install "$G/tf/cfg/sourcemod/gamevoting.cfg" "$TF/cfg/sourcemod/"
 	# VPhysics (V_TGZ) for trailgun; SourceMod loads it when trailgun asks for it.
 	if [[ -n ${V_TGZ:-} ]]; then

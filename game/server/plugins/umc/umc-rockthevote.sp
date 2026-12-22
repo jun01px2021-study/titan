@@ -22,6 +22,11 @@ along with this plugin.  If not, see <http://www.gnu.org/licenses/>.
 #include <sourcemod>
 #include <umc-core>
 #include <umc_utils>
+//titan (#1408): AFK players do not count in the vote.
+#undef REQUIRE_PLUGIN
+#define TITAN_AFK_WATCH
+#include <titan/afk>
+#define REQUIRE_PLUGIN
 
 //Plugin Information
 public Plugin:myinfo =
@@ -83,6 +88,7 @@ new Float:rtv_delaystart;
 
 //How many people are required to trigger an RTV.
 new rtv_threshold;
+new bool:rtv_recheck = false; //titan (#1408)
 
 //Flags
 new bool:rtv_completed;  //Has an rtv been completed?
@@ -314,6 +320,7 @@ public OnPluginStart()
 
 	//Initialize rtv array
 	rtv_clients = CreateArray();
+	LogMessage("Loaded: AFK players do not count in rock the vote.");
 
 	//Load the translations file
 	LoadTranslations("ultimate-mapchooser.phrases");
@@ -432,7 +439,7 @@ public OnClientDisconnect_Post(client)
 	UpdateRTVThreshold();
 
 	//Start RTV if we haven't had an RTV already AND the new amount of players on the server as passed the required threshold.
-	if (!rtv_completed && GetArraySize(rtv_clients) >= rtv_threshold)
+	if (!rtv_completed && TitanAfk_Met(ActiveRTVs(), rtv_threshold))
 	{
 		PrintToChatAll("[UMC] %t", "Player Disconnect RTV");
 		StartRTV();
@@ -551,7 +558,7 @@ public Handle_ThresholdChange(Handle:cvar, const String:oldVal[], const String:n
 	UpdateRTVThreshold();
 
 	//Start an RTV if the amount of clients who have RTVd is greater than the new RTV threshold.
-	if (GetArraySize(rtv_clients) >= rtv_threshold)
+	if (TitanAfk_Met(ActiveRTVs(), rtv_threshold))
 	{
 		StartRTV();
 	}
@@ -564,8 +571,12 @@ public Handle_ThresholdChange(Handle:cvar, const String:oldVal[], const String:n
 //Tries to enter the given client into RTV.
 AttemptRTV(client)
 {
+	//titan (#1408): asking for a vote is being back; AFK players' votes and places do not count.
+	TitanAfk_Touch(client);
+	UpdateRTVThreshold();
+
 	//Get the number of clients who have RTV'd.
-	new size = GetArraySize(rtv_clients);
+	new size = ActiveRTVs();
 
 	if (!rtv_enabled || !GetConVarBool(cvar_rtv_enable) || size >= rtv_threshold || client == 0)
 	{
@@ -623,7 +634,9 @@ AttemptRTV(client)
 		//titan (#1285): the phrase takes the name, in team colour; the line is logged too.
 		decl String:name[UMC_CHAT_NAME];
 		UMC_ChatName(client, name, sizeof(name));
-		LogMessage("%N wants to rock the vote (%d more required)", client, rtv_threshold - size);
+		new afk;
+		new active = TitanAfk_Count(afk);
+		LogMessage("%N wants to rock the vote (%d more required; %d active players, %d AFK do not count)", client, rtv_threshold - size, active, afk);
 		for (new i = 1; i <= MaxClients; i++)
 		{
 			if (IsClientInGame(i))
@@ -704,13 +717,82 @@ UpdateRTVThreshold()
 {
 	decl String:flags[64];
 	GetConVarString(cvar_voteflags, flags, sizeof(flags));
-	new count = GetClientWithFlagsCount(flags);
+	new count = 0;
+	for (new i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i) && !TitanAfk_Is(i) && ClientHasAdminFlags(i, flags))
+		{
+			count++;
+		}
+	}
 	rtv_threshold = (count > 1) ? RoundToCeil(float(count) * GetConVarFloat(cvar_rtv_needed)) : 1;
+}
+
+//titan (#1408): RTV entries of the players who are not AFK.
+ActiveRTVs()
+{
+	new votes = 0;
+	for (new i = 0; i < GetArraySize(rtv_clients); i++)
+	{
+		if (!TitanAfk_Is(GetArrayCell(rtv_clients, i)))
+		{
+			votes++;
+		}
+	}
+	return votes;
+}
+
+//titan (#1408): somebody went AFK or came back: count again, and start the vote if that alone meets it.
+public TitanAfk_OnChanged(client, bool:afk)
+{
+	RecountRTV();
+}
+
+RecountRTV()
+{
+	if (!rtv_enabled || !GetConVarBool(cvar_rtv_enable))
+	{
+		return;
+	}
+	UpdateRTVThreshold();
+	if (rtv_completed || rtv_delaystart > 0 || (vote_completed && GetConVarInt(cvar_rtv_postaction) == 1)
+		|| !TitanAfk_Met(ActiveRTVs(), rtv_threshold))
+	{
+		return;
+	}
+	if (!UMC_IsNewVoteAllowed("core"))
+	{
+		if (!rtv_recheck)
+		{
+			rtv_recheck = true;
+			CreateTimer(2.0, Handle_RTVRecheck);
+		}
+		return;
+	}
+	PrintToChatAll("[UMC] %t", "RTV Start");
+	StartRTV();
+}
+
+public Action:Handle_RTVRecheck(Handle:timer)
+{
+	rtv_recheck = false;
+	RecountRTV();
+	return Plugin_Stop;
 }
 
 //Starts an RTV.
 public StartRTV()
 {
+	//titan (#1408): everybody went AFK while this waited for another vote: the RTV starts when one is back.
+	new afk;
+	new active = TitanAfk_Count(afk);
+	if (active < 1)
+	{
+		LogMessage("Rock the vote waits: 0 active players, %d AFK do not count", afk);
+		return;
+	}
+	LogMessage("Rock the vote starts: %d of %d votes needed (%d active players, %d AFK do not count)", ActiveRTVs(), rtv_threshold, active, afk);
+
 	LogUMCMessage("Starting RTV.");
 
 	//Clear the array of clients who have entered RTV.

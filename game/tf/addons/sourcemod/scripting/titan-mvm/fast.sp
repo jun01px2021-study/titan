@@ -188,6 +188,7 @@ public Action Command_FastMode(int client, int args)
 		Titan_PrintToChat(client, "Fast mode can be voted only between waves.");
 		return Plugin_Handled;
 	}
+	TitanAfk_Touch(client);
 	bool nativeVote = LibraryExists(NATIVEVOTES_LIBRARY);
 	if (IsVoteInProgress() || (nativeVote && NativeVotes_IsVoteInProgress()))
 	{
@@ -217,6 +218,9 @@ public Action Command_FastMode(int client, int args)
 	}
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
+	int afk;
+	int active = Vote_Active(afk);
+	LogMessage("%N started a vote to turn Fast mode %s (%d active players, %d AFK do not count).", client, g_bFastVoteOn ? "on" : "off", active, afk);
 	Titan_PrintToChatAll("%s asks to turn Fast mode %s: vote now.", name, g_bFastVoteOn ? "on" : "off");
 	return Plugin_Handled;
 }

@@ -133,6 +133,7 @@ public Action Command_Chaos(int client, int args)
 
 static void Chaos_StartVote(int client)
 {
+	TitanAfk_Touch(client);
 	bool nativeVote = LibraryExists(NATIVEVOTES_LIBRARY);
 	int delay = nativeVote ? NativeVotes_CheckVoteDelay() : CheckVoteDelay();
 	int cooldown = RoundToCeil(g_fChaosVoteAt - GetEngineTime());
@@ -158,10 +159,12 @@ static void Chaos_StartVote(int client)
 		Titan_PrintToChat(client, "The vote could not start. Try again in a moment.");
 		return;
 	}
-	LogMessage("%N started a vote to turn Chaos mode %s (%d voters).", client, g_bChaosVoteTurnsOn ? "on" : "off", count);
+	int afk;
+	int active = Vote_Active(afk);
+	LogMessage("%N started a vote to turn Chaos mode %s (%d active players, %d AFK do not count).", client, g_bChaosVoteTurnsOn ? "on" : "off", active, afk);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintToChatAll("%s asks to turn Chaos mode %s: vote now. Not voting counts as no.", name, g_bChaosVoteTurnsOn ? "on" : "off");
+	Titan_PrintToChatAll("%s asks to turn Chaos mode %s: vote now. Not voting counts as no, unless you are AFK.", name, g_bChaosVoteTurnsOn ? "on" : "off");
 }
 
 static int Chaos_Voters(int[] voters)
@@ -253,10 +256,19 @@ public int Chaos_OnMenu(Menu menu, MenuAction action, int param1, int param2)
 	return 0;
 }
 
+/** The voters are the defenders active at the end, never fewer than voted (#1408). */
+static void Chaos_CountVoters(int cast)
+{
+	int afk;
+	int active = Vote_Active(afk);
+	g_iChaosVoters = active > cast ? active : cast;
+}
+
 static int Chaos_YesOf(int winner, int packed)
 {
 	int votes, total;
 	GetMenuVoteInfo(packed, votes, total);
+	Chaos_CountVoters(total);
 	return Chaos_YesVotes(winner, votes, total);
 }
 

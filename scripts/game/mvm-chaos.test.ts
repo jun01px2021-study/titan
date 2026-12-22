@@ -112,7 +112,10 @@ describe("MvM Chaos mode (#693)", () => {
 		expect(body(pure, "stock bool Chaos_VotePasses(")).toContain(
 			"float(yes) / float(voters) > needed"
 		);
-		// The share is of every defender who could vote, counted when the vote starts.
+		// The share is of the defenders who are not AFK, counted again at the end (#1408).
+		expect(body(chaos, "static void Chaos_CountVoters(")).toContain(
+			"g_iChaosVoters = active > cast ? active : cast;"
+		);
 		expect(body(chaos, "static void Chaos_StartVote(")).toContain(
 			"g_iChaosVoters = count;"
 		);
