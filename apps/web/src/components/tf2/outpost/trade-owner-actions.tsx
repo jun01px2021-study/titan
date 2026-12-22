@@ -1,22 +1,15 @@
 "use client";
 
 // What a trader does with their own trade: bump it back to the top (once
-// per cooldown) and close it.
+// per cooldown) and close it, saying where it sold if they like.
 
 import { BUMP_COOLDOWN_MS, type Listing } from "@hype/contracts/tf2-trading";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@hype/ui/components/alert-dialog";
+import type { CloseAnswer } from "@hype/contracts/trade-close";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { SoldDialog } from "@/components/market/posts/sold-dialog";
 import { bumpTrade, closeTrade } from "@/lib/tf2/trading";
 import { toast } from "@/lib/toast";
 
@@ -52,7 +45,7 @@ export function TradeOwnerActions({ listing }: { listing: Listing }) {
 		},
 	});
 	const close = useMutation({
-		mutationFn: () => closeTrade(listing.id),
+		mutationFn: (answer: CloseAnswer) => closeTrade(listing.id, answer),
 		onError: (error) => toast.error(tradeError(error, "Couldn't close it.")),
 		onSuccess: () => {
 			toast.success("Trade closed.");
@@ -82,24 +75,12 @@ export function TradeOwnerActions({ listing }: { listing: Listing }) {
 			>
 				Close
 			</Button>
-			<AlertDialog onOpenChange={setClosing} open={closing}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Close this trade?</AlertDialogTitle>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Keep it open</AlertDialogCancel>
-						<AlertDialogAction
-							onClick={() => {
-								setClosing(false);
-								close.mutate();
-							}}
-						>
-							Close trade
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
+			<SoldDialog
+				onAnswer={(answer) => close.mutate(answer)}
+				onOpenChange={setClosing}
+				open={closing}
+				title="Close this trade?"
+			/>
 		</>
 	);
 }

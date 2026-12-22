@@ -3,7 +3,7 @@
 //
 //   GET    /mine                the caller's posts of the kind, hidden ones too
 //   GET    /:id                 one post (a hidden one only for owner and mods)
-//   POST   /:id/close           close the caller's post
+//   POST   /:id/close           close the caller's post (body: where it sold, optional)
 //   POST   /:id/bump            back to the top, once per 30 minutes, free
 //   DELETE /:id                 delete the caller's post with its thread
 //   POST   /:id/report          report someone else's post
@@ -32,6 +32,7 @@ import {
 	postDeletedSchema,
 } from "@hype/contracts/tf2-trading/posts";
 import { cursorWindow } from "@hype/contracts/tf2-trading/query";
+import { closeAnswerSchema } from "@hype/contracts/trade-close-schema";
 import type { Tf2PostDoc } from "@hype/db";
 import type { Hono } from "hono";
 import type { ZodType } from "zod";
@@ -149,11 +150,12 @@ export function addPostRoutes<T extends Tf2PostDoc, R>(
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),
+		validate("json", closeAnswerSchema),
 		async (c) => {
 			const actor = actorOf(c);
 			const { id } = c.req.valid("param");
 			const post = await loadOwnPost<T>(kind, id, actor);
-			await closePost(post, tradingDeps().now());
+			await closePost(post, tradingDeps().now(), c.req.valid("json"));
 			return c.json(
 				await presentOne(await loadOwnPost<T>(kind, id, actor), present, actor)
 			);

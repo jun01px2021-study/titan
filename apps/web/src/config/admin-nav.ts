@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 
+import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { TEMPLATES_NAV_ITEM } from "@/components/servers/admin/templates/templates-nav";
 
@@ -393,6 +394,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "admin",
 				title: "Whole economy",
 			},
+			TRADE_CLOSES_NAV_ITEM,
 			{
 				description: "Titan+ paid in TF2 keys through the trade bot",
 				href: "/admin/commerce/key-payments",

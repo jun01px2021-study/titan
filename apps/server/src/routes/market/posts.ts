@@ -9,7 +9,7 @@
 //   GET    /:ref                one post by id or share code (+ offers for the owner)
 //   PATCH  /:id                 replace the caller's open post
 //   POST   /:id/bump            put it on top (once per 60 minutes, free)
-//   POST   /:id/close           close it
+//   POST   /:id/close           close it (body: where it sold, optional)
 //   GET    /:id/offer-context   what an offer from this post may contain
 //   POST   /:id/offers          send a trade offer from this post
 //   POST   /admin/:id/close     staff (mod): close with a reason
@@ -21,6 +21,7 @@
 import { hasRole } from "@hype/auth";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import { idResultSchema, TRADE_MESSAGE_MAX } from "@hype/contracts/market";
+import { closeAnswerSchema } from "@hype/contracts/trade-close-schema";
 import {
 	sendPostOfferSchema,
 	TRADE_POST_STATUSES,
@@ -320,10 +321,12 @@ export const tradePostRoutes = new Hono<AppEnv>()
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),
+		validate("json", closeAnswerSchema),
 		async (c) => {
 			const body: TradePost = await closePost(
 				actorOf(c),
-				c.req.valid("param").id
+				c.req.valid("param").id,
+				c.req.valid("json")
 			);
 			return c.json(body);
 		}

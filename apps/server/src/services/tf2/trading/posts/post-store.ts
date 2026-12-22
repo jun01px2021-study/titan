@@ -11,6 +11,10 @@ import {
 	type PostSort,
 	type PostState,
 } from "@hype/contracts/tf2-trading/posts";
+import {
+	type CloseAnswer,
+	closeAnswerFields,
+} from "@hype/contracts/trade-close";
 import { type Tf2PostDoc, Tf2TradePostModel } from "@hype/db";
 import {
 	type CursorPage,
@@ -139,11 +143,23 @@ export async function enforceLiveCap(
 	}
 }
 
-export async function closePost(post: Tf2PostDoc, now: Date): Promise<void> {
+/** Closes the trader's own post, with where they say it sold (if they do). */
+export async function closePost(
+	post: Tf2PostDoc,
+	now: Date,
+	answer: CloseAnswer = {}
+): Promise<void> {
 	assertLive(post);
 	await Tf2TradePostModel.updateOne(
 		asFilter<Tf2PostDoc>({ _id: post._id, status: LIVE_FILTER }),
-		{ $set: { closedAt: now, status: "closed" } }
+		{
+			$set: {
+				closedAt: now,
+				closedReason: "owner",
+				status: "closed",
+				...closeAnswerFields(answer),
+			},
+		}
 	);
 }
 

@@ -5,6 +5,7 @@
 // which stay in the inventory and are checked again on every read. Credits
 // are integer cents. Value moves only through a TradeOffer tagged with
 // `postId` (./market.ts).
+import { SOLD_VIA, SOLD_VIA_TEXT_MAX } from "@hype/contracts/trade-close";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -75,6 +76,10 @@ const tradePostSchema = new Schema(
 		 * below makes "10 open posts per player" hold under concurrent creates.
 		 */
 		slot: { max: 9, min: 0, type: Number },
+		/** The owner's answer to "Where did it sell?" (closedReason "owner"). */
+		soldVia: { enum: SOLD_VIA, type: String },
+		/** Their words when the answer is "other". */
+		soldViaText: { maxlength: SOLD_VIA_TEXT_MAX, type: String },
 		/** Why staff closed it (shown to the owner). */
 		staffReason: { maxlength: 500, type: String },
 		status: {
@@ -114,6 +119,8 @@ tradePostSchema.index({ steamId: 1, status: 1, bumpedAt: -1, _id: -1 });
 // Sweep: open posts past their expiry, and the walk over open posts in _id order.
 tradePostSchema.index({ status: 1, expiresAt: 1 });
 tradePostSchema.index({ status: 1, _id: 1 });
+// Admin counts: what closed since a date.
+tradePostSchema.index({ status: 1, closedAt: -1 });
 
 export const TradePostModel = defineModel("TradePost", tradePostSchema);
 export type TradePostDoc = InferSchemaType<typeof tradePostSchema>;

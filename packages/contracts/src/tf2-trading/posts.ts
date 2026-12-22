@@ -21,6 +21,10 @@ export const postStatusSchema = z.enum(POST_STATUSES);
 export type PostStatus = z.infer<typeof postStatusSchema>;
 export const LIVE_STATUSES: readonly PostStatus[] = ["open", "bumped"];
 
+/** Who closed a post: its trader, or the listings sweep (items gone). */
+export const POST_CLOSE_REASONS = ["owner", "items_gone"] as const;
+export type PostCloseReason = (typeof POST_CLOSE_REASONS)[number];
+
 /** A post can be bumped once per this period. */
 export const BUMP_COOLDOWN_MS = 30 * 60 * 1000;
 
@@ -68,6 +72,11 @@ export type TraderPage = z.infer<typeof traderPageSchema>;
 export const postSchema = z.object({
 	bumpedAt: z.iso.datetime(),
 	closedAt: z.iso.datetime().nullable(),
+	/**
+	 * Only on a post the site closed: items_gone when every item it offered
+	 * left the trader's backpack. A trader's own close leaves it out.
+	 */
+	closedReason: z.enum(POST_CLOSE_REASONS).optional(),
 	/** Visible comments under the post. */
 	commentCount: z.number().int(),
 	createdAt: z.iso.datetime(),

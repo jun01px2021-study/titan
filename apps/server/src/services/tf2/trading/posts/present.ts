@@ -85,6 +85,10 @@ export function presentPost(post: Tf2PostDoc, context: PostContext): Post {
 	return {
 		bumpedAt: post.bumpedAt.toISOString(),
 		closedAt: post.closedAt?.toISOString() ?? null,
+		// The site closed it. A trader's own close says nothing more.
+		...(post.closedReason === "items_gone"
+			? { closedReason: post.closedReason }
+			: {}),
 		commentCount: post.commentCount,
 		createdAt: post.createdAt.toISOString(),
 		hidden: post.hidden,

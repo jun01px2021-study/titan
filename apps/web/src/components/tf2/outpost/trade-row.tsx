@@ -7,6 +7,7 @@
 // arrow and the wanted items move to the next line together.
 
 import { type Listing, tradeOfferPartner } from "@hype/contracts/tf2-trading";
+import { ITEMS_GONE_LABEL } from "@hype/contracts/trade-close";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -90,7 +91,13 @@ export function TradeRow({
 					prefix="Bumped"
 					withTitle
 				/>
-				{live ? null : <span className={STATE_CHIP}>Closed</span>}
+				{live ? null : (
+					<span className={STATE_CHIP}>
+						{listing.closedReason === "items_gone"
+							? ITEMS_GONE_LABEL
+							: "Closed"}
+					</span>
+				)}
 				{listing.hidden ? (
 					<span className={STATE_CHIP}>
 						Hidden by a moderator

@@ -38,6 +38,7 @@ import type { Price } from "@hype/contracts/tf2-trading/price";
 import mongoose, { Schema, type Types } from "mongoose";
 
 import { defineModel } from "../lib/model";
+import { type PostCloseFields, withPostClose } from "./tf2-post-close";
 
 const { ObjectId } = Schema.Types;
 
@@ -106,7 +107,7 @@ const wantSchema = new Schema<Want>(
 /* Posts: one collection, listings and classifieds as discriminators           */
 /* -------------------------------------------------------------------------- */
 
-export interface Tf2PostDoc {
+export interface Tf2PostDoc extends PostCloseFields {
 	_id: Types.ObjectId;
 	bumpedAt: Date;
 	closedAt: Date | null;
@@ -271,6 +272,7 @@ postSchema.index(indexOf(["assetId", 1], ["status", 1]), {
 	partialFilterExpression: { assetId: { $gt: "" } },
 });
 
+withPostClose(postSchema);
 export const Tf2TradePostModel = defineModel<Schema<Tf2PostDoc>>(
 	"Tf2TradePost",
 	postSchema

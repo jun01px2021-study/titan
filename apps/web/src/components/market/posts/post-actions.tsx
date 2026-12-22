@@ -1,18 +1,19 @@
 "use client";
 
+import type { CloseAnswer } from "@hype/contracts/trade-close";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { ArrowUpToLineIcon, PencilIcon, ShieldXIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { ConfirmButton } from "@/components/core/confirm-button";
 import { CopyButton } from "@/components/core/copy-button";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { api } from "@/lib/api-client";
 
 import { useMarketAction } from "../use-market-action";
+import { SoldDialog } from "./sold-dialog";
 import {
 	postHref,
 	postOfferHref,
@@ -65,9 +66,10 @@ export function BumpButton({ post }: { post: TradePost }) {
 
 /** Bump, Edit and Close for the owner of an open post. */
 export function OwnerActions({ post }: { post: TradePost }) {
+	const [closing, setClosing] = useState(false);
 	const close = useMarketAction(
-		(_: undefined, attempt) =>
-			api.post<TradePost>(`/api/market/posts/${post.id}/close`, undefined, {
+		(answer: CloseAnswer, attempt) =>
+			api.post<TradePost>(`/api/market/posts/${post.id}/close`, answer, {
 				idempotencyKey: attempt.idempotencyKey,
 			}),
 		{ success: () => "Post closed." }
@@ -86,16 +88,21 @@ export function OwnerActions({ post }: { post: TradePost }) {
 					<PencilIcon data-icon="inline-start" />
 					Edit
 				</Link>
-				<ConfirmButton
-					confirmLabel="Close post"
-					description="The post leaves the board and nobody can make an offer from it any more. Your items, credits and gems are not affected. Offers you already received stay in your trade offers."
+				<Button
 					disabled={close.isPending}
-					onConfirm={() => close.mutate(undefined)}
-					title="Close this trade post?"
+					onClick={() => setClosing(true)}
+					size="sm"
 					variant="secondary"
 				>
 					Close
-				</ConfirmButton>
+				</Button>
+				<SoldDialog
+					description="The post leaves the board and nobody can make an offer from it any more. Your items, credits and gems are not affected. Offers you already received stay in your trade offers."
+					onAnswer={(answer) => close.mutate(answer)}
+					onOpenChange={setClosing}
+					open={closing}
+					title="Close this trade post?"
+				/>
 			</div>
 			<p className="text-muted-foreground text-xs">
 				One bump per post every 60 minutes. Bumps are free and cannot be bought.

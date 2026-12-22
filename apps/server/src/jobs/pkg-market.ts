@@ -1,6 +1,7 @@
 // Work package: market. Extra scheduled jobs owned by this package (append here).
 import { expireOffers } from "../services/market/trades";
 import { expireBuyOrdersJob, marketDailyBucketsJob } from "./market-exchange";
+import { tf2ListingsSweepJob } from "./tf2-listings-sweep";
 import { tradePostsSweepJob } from "./trade-posts-sweep";
 import { defineJob, type Job } from "./types";
 
@@ -22,6 +23,7 @@ export const expireTradeOffersJob = defineJob({
 export const marketJobs: Job[] = [
 	expireTradeOffersJob,
 	tradePostsSweepJob,
+	tf2ListingsSweepJob,
 	expireBuyOrdersJob,
 	marketDailyBucketsJob,
 ];

@@ -3,6 +3,10 @@
 // `trade_posts` collection. What a post stores is built in
 // ./trade-post-fields.ts.
 import {
+	type CloseAnswer,
+	closeAnswerFields,
+} from "@hype/contracts/trade-close";
+import {
 	TRADE_POST_EXPIRY_DAYS,
 	TRADE_POST_MAX_OPEN,
 	TRADE_POST_MAX_POSTS_PER_ITEM,
@@ -257,16 +261,20 @@ export const closeUpdate = (
 	$unset: { slot: 1 },
 });
 
-/** Close the caller's own post. Closing a closed post returns it unchanged. */
+/**
+ * Close the caller's own post, with where they say it sold (if they do).
+ * Closing a closed post returns it unchanged.
+ */
 export async function closePost(
 	actor: Actor,
 	postId: Id,
+	answer: CloseAnswer = {},
 	now = new Date()
 ): Promise<TradePost> {
 	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
 	await TradePostModel.updateOne(
 		{ ...filter, status: "open" },
-		closeUpdate("owner", now)
+		closeUpdate("owner", now, { ...closeAnswerFields(answer) })
 	);
 	return readOwn(actor, filter._id);
 }

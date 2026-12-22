@@ -29,6 +29,7 @@ import {
 	TF2_TRADING_STATUS_PATH,
 	type TradingStatus,
 } from "@hype/contracts/tf2-trading/status";
+import type { CloseAnswer } from "@hype/contracts/trade-close";
 
 import { api } from "@/lib/api-client";
 
@@ -90,8 +91,9 @@ export function createTrade(input: ListingInput): Promise<Listing> {
 	return api.post<Listing>(LISTINGS, input);
 }
 
-export function closeTrade(id: string): Promise<Listing> {
-	return api.post<Listing>(`${listing(id)}/close`);
+/** Closes your own trade, with where it sold when you said so. */
+export function closeTrade(id: string, answer: CloseAnswer): Promise<Listing> {
+	return api.post<Listing>(`${listing(id)}/close`, answer);
 }
 
 /** Back to the top of the board, once per 30 minutes. */

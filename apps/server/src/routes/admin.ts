@@ -32,6 +32,7 @@
 //   /feeds/*                      admin   news feeds (RSS bots), see ./admin/feeds.ts
 //   GET    /ledger/:id, /ledger/:id/chart  admin  any player's ledger, see ./admin/ledger.ts
 //   GET    /economy, /economy/ledger       admin  the whole economy, by country, see ./admin/economy.ts
+//   GET    /trade-closes                 admin  how Outpost posts closed, per week, see ./admin/trade-closes.ts
 //   GET    /email                        admin   staff email (handle@titan.tf → own inbox, Cloudflare Email Routing)
 //   PUT|DELETE /email/me, POST /email/me/sync|resend           admin  own address
 //   PUT|DELETE /email/users/:userId, POST …/sync|resend       root   anyone's address
@@ -67,6 +68,7 @@ import { isRoot } from "./admin/shared";
 import { staffRoutes } from "./admin/staff";
 import { staffProfileRoutes } from "./admin/staff-profile";
 import { ticketAdminRoutes } from "./admin/tickets";
+import { tradeClosesAdminRoutes } from "./admin/trade-closes";
 import { usersRoutes } from "./admin/users";
 
 export const adminRoutes = new Hono<AppEnv>()
@@ -123,4 +125,5 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", ledgerAdminRoutes)
 	.route("/", economyAdminRoutes)
 	.route("/", ticketAdminRoutes)
+	.route("/", tradeClosesAdminRoutes)
 	.route("/", emailRoutes);

@@ -276,6 +276,19 @@ describe("limits", () => {
 		).rejects.toMatchObject({ code: "ITEM_POST_LIMIT" });
 	});
 
+	test("a close keeps where it sold; closing again changes nothing", async () => {
+		const poster = await makeUser("seller");
+		const hat = await ownItem(poster, "Sold Hat");
+		const post = await createPost(poster, input({ hasItems: [hat.inv] }));
+		await closePost(poster, post.id, { soldVia: "scrap_tf" });
+		await closePost(poster, post.id, { soldVia: "not_sold" });
+		expect(await TradePostModel.findById(post.id).lean()).toMatchObject({
+			closedReason: "owner",
+			soldVia: "scrap_tf",
+			status: "closed",
+		});
+	});
+
 	test("only the owner can edit, bump or close a post", async () => {
 		const poster = await makeUser("poster");
 		const stranger = await makeUser("stranger");

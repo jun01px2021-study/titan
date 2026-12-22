@@ -1,5 +1,6 @@
 "use client";
 
+import { ITEMS_GONE_LABEL } from "@hype/contracts/trade-close";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
@@ -21,7 +22,7 @@ import {
 
 const CLOSE_REASON: Record<TradePostCloseReason, string> = {
 	expired: "Expired after 14 days without a bump",
-	items_gone: "Closed: the items left the inventory",
+	items_gone: ITEMS_GONE_LABEL,
 	owner: "Closed by the poster",
 	staff: "Closed by a moderator",
 };

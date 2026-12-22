@@ -139,6 +139,43 @@ describe("POST /:kind/:id/close", () => {
 	);
 
 	test.each(KINDS)(
+		"keeps where the owner of /%s says it sold, and shows it to nobody",
+		async (kind) => {
+			const owner = await makeUser();
+			const post = await newPost(kind, owner);
+			const res = await onPost("POST", kind, post, owner, "/close", {
+				body: { soldVia: "other", soldViaText: "  a friend  " },
+			});
+			const closed = expectPost(kind, await ok<AnyPost>(res));
+			expect(closed).toEqual({
+				...post,
+				closedAt: expect.any(String),
+				status: "closed",
+			});
+			expect(
+				await db.Tf2TradePostModel.findById(post.id).lean()
+			).toMatchObject({
+				closedReason: "owner",
+				soldVia: "other",
+				soldViaText: "a friend",
+			});
+		}
+	);
+
+	test.each(KINDS)(
+		"refuses an unknown answer on /%s and leaves the post open",
+		async (kind) => {
+			const owner = await makeUser();
+			const post = await newPost(kind, owner);
+			const res = await onPost("POST", kind, post, owner, "/close", {
+				body: { soldVia: "somewhere" },
+			});
+			expect(res.status).toBe(400);
+			expect((await readPost(kind, post)).status).toBe("open");
+		}
+	);
+
+	test.each(KINDS)(
 		"409 POST_CLOSED on /%s when closed already",
 		async (kind) => {
 			const owner = await makeUser();
