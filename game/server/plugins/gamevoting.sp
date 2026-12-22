@@ -18,7 +18,7 @@
 #define VOTE_KICK 1
 #define VOTE_MUTE 2
 #define VOTE_KINDS 3
-#define VOTE_LEAST 3   // upstream's floor: one or two players alone punish nobody
+#define VOTE_LEAST 3   // one or two players alone punish nobody
 
 static const char KINDS[][] = { "ban", "kick", "mute" };
 
@@ -216,12 +216,12 @@ int CountVotes(int kind, int userid)
 	return votes;
 }
 
-/** Upstream's rule on the active players: percent rounded down, below 2 it is 3. */
+/** Percent of the active players, rounded down, and never below three votes. */
 int VotesNeeded(int kind)
 {
 	int afk;
 	int needed = TitanAfk_Count(afk) * g_cvPercent[kind].IntValue / 100;
-	return needed < 2 ? VOTE_LEAST : needed;
+	return needed < VOTE_LEAST ? VOTE_LEAST : needed;
 }
 
 /** Act on every vote that is met now. */
