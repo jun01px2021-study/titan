@@ -30,7 +30,8 @@ StringMap g_hMaIntelForceDrop;
 int g_iMaIntelCarrier[MA_INTEL_ENTITIES];  // userid of the player carrying the flag (0 none)
 int g_iMaIntelPick[MA_INTEL_ENTITIES];     // serial of the current carry (0 none)
 float g_fMaIntelNext[MA_INTEL_ENTITIES];   // game time the flag can be taken again
-bool g_bMaIntelHooked[MA_INTEL_ENTITIES];  // a RED flag of a Machine Attacks map (ma-intel-near.sp checks these)
+bool g_bMaIntelHooked[MA_INTEL_ENTITIES];  // a flag of a Machine Attacks map (ma-intel-near.sp checks these)
+bool g_bMaIntelSeen[MA_INTEL_ENTITIES];    // logged as a RED flag the humans can take
 int g_iMaIntelCarry[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 int g_iMaIntelSerial;
 
@@ -144,11 +145,13 @@ public void MaIntel_SpawnPost(int flag)
 	MaIntel_Hook(flag);
 }
 
-/** RED flags of Machine Attacks maps only: the robots' bomb is BLU. */
+/**
+ * Every flag of a Machine Attacks map. Its team can't be checked here: TF2 sets it in Activate, after
+ * SpawnPost, so each flag still has no team now. MaIntel_TryPick leaves the robots' BLU bomb alone.
+ */
 void MaIntel_Hook(int flag)
 {
-	if (flag <= MaxClients || flag >= MA_INTEL_ENTITIES || GetEntProp(flag, Prop_Send, "m_iTeamNum") != view_as<int>(TFTeam_Red)
-		|| !Mvm_MapContains("mvm_ma_"))
+	if (flag <= MaxClients || flag >= MA_INTEL_ENTITIES || !Mvm_MapContains("mvm_ma_"))
 	{
 		return;
 	}
@@ -156,6 +159,7 @@ void MaIntel_Hook(int flag)
 	g_iMaIntelPick[flag] = 0;
 	g_fMaIntelNext[flag] = 0.0;
 	g_bMaIntelHooked[flag] = true;
+	g_bMaIntelSeen[flag] = false;
 	SDKHook(flag, SDKHook_Touch, MaIntel_Touch);
 }
 

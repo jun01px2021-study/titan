@@ -1,6 +1,7 @@
 // titan-mvm: the Machine Attacks buff intel without trusting touch (#987, reopened 22 Dec).
 //
-// The flag's Touch hook (ma-intel.sp) never logged a pickup on the live servers, so on mvm_ma_ maps a
+// The Touch hook (ma-intel.sp) never logged a pickup on the live servers: it checked the flag's team at
+// spawn, before TF2 sets it, and skipped every flag. Touch may still miss a flag, so on mvm_ma_ maps a
 // repeating 0.2 s check also picks a RED flag up for a living RED human standing on it (within
 // MA_INTEL_NEAR_PICK units across, and between 40 below and 80 above the flag). Same rules as a touch
 // (MaIntel_TryPick), and the pickup log line says which way it came ("by touch" or "by distance").
@@ -42,9 +43,17 @@ public Action MaIntelNear_Timer(Handle timer, int gen)
 	int flag = -1;
 	while ((flag = FindEntityByClassname(flag, "item_teamflag")) != -1)
 	{
-		if (flag <= MaxClients || flag >= MA_INTEL_ENTITIES || !g_bMaIntelHooked[flag] || g_iMaIntelCarrier[flag] != 0)
+		if (flag <= MaxClients || flag >= MA_INTEL_ENTITIES || !g_bMaIntelHooked[flag] || g_iMaIntelCarrier[flag] != 0
+			|| GetEntProp(flag, Prop_Send, "m_iTeamNum") != view_as<int>(TFTeam_Red))
 		{
 			continue;
+		}
+		if (!g_bMaIntelSeen[flag])
+		{
+			g_bMaIntelSeen[flag] = true;
+			char spawned[64];
+			GetEntPropString(flag, Prop_Data, "m_iName", spawned, sizeof(spawned));
+			LogMessage("Machine Attacks buff intel (#987): RED flag %s is out, humans can take it", spawned);
 		}
 		float at[3];
 		GetEntPropVector(flag, Prop_Data, "m_vecAbsOrigin", at);
