@@ -47013,7 +47013,8 @@
 													"id": {"type":"string"},
 													"map": {"type":"string"},
 													"name": {"type":"string"},
-													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
 												"required": ["color","date","height","id","name","width"],
 												"additionalProperties": false
@@ -47056,7 +47057,7 @@
 					}
 				},
 				"tags": ["gallery"],
-				"summary": "One page of a picture wall (weare or history), newest first, with the totals per year",
+				"summary": "One page of a picture wall (weare or history), newest first (or last added first with order=added), with the totals per year",
 				"parameters": [
 					{
 						"in": "path",
@@ -47076,6 +47077,7 @@
 						"required": false,
 						"schema": {"default":500,"type":"integer","minimum":1,"maximum":1000}
 					},
+					{"in":"query","name":"order","required":false,"schema":{"type":"string","const":"added"}},
 					{
 						"in": "query",
 						"name": "year",
@@ -47106,7 +47108,8 @@
 										"rejectReason": {"type":["string","null"]},
 										"showName": {"type":"boolean"},
 										"status": {"type":"string","enum":["pending","accepted","rejected"]},
-										"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
 									"required": [
 										"caption",
@@ -47120,7 +47123,8 @@
 										"rejectReason",
 										"showName",
 										"status",
-										"width"
+										"width",
+										"year"
 									],
 									"additionalProperties": false
 								}
@@ -47301,7 +47305,7 @@
 				},
 				"tags": ["gallery"],
 				"summary": "Send a TF2 screenshot in for the We Are Titan wall",
-				"description": "Multipart: \"file\" (JPG, PNG or still WebP, read by its bytes, at most 8 MB, 1280×720 to 7680 pixels a side), \"caption\" and \"map\" (optional), \"own\"=true, \"showName\"=false to stay unnamed on the wall. Kept privately as WebP without metadata until staff decide. 5 a day (UTC).",
+				"description": "Multipart: \"file\" (JPG, PNG or still WebP, read by its bytes, at most 8 MB, 1280×720 to 7680 pixels a side), \"year\" (the one year it was taken, 2007 to now), \"caption\" and \"map\" (optional), \"own\"=true, \"showName\"=false to stay unnamed on the wall. Kept privately as WebP without metadata until staff decide. 5 a day (UTC).",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -47321,9 +47325,10 @@
 									"file": {},
 									"map": {"type":"string","maxLength":100},
 									"own": {"type":"string","enum":["true","on"]},
-									"showName": {"type":"string","enum":["true","false"]}
+									"showName": {"type":"string","enum":["true","false"]},
+									"year": {"type":"string","pattern":"^\\d{4}$"}
 								},
-								"required": ["file","own"]
+								"required": ["file","own","year"]
 							}
 						}
 					},
@@ -47523,6 +47528,7 @@
 													"showName": {"type":"boolean"},
 													"status": {"type":"string","enum":["pending","accepted","rejected"]},
 													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"decidedBy": {
 														"anyOf": [
@@ -47577,6 +47583,7 @@
 													"showName",
 													"status",
 													"width",
+													"year",
 													"bytes",
 													"decidedBy",
 													"fileName",
@@ -47665,6 +47672,7 @@
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
 												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"decidedBy": {
 													"anyOf": [
@@ -47719,6 +47727,7 @@
 												"showName",
 												"status",
 												"width",
+												"year",
 												"bytes",
 												"decidedBy",
 												"fileName",
@@ -47850,7 +47859,7 @@
 				},
 				"tags": ["gallery"],
 				"summary": "Accept a screenshot submission onto the We Are Titan wall",
-				"description": "Writes the wall's widths and original to the public bucket and adds the picture to the weare wall. caption/map: null clears, absent keeps the player's.",
+				"description": "Writes the wall's widths and original to the public bucket and adds the picture to the weare wall. caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -47869,7 +47878,8 @@
 								"properties": {
 									"caption": {"anyOf":[{"type":"string","maxLength":400},{"type":"null"}]},
 									"map": {"anyOf":[{"type":"string","maxLength":100},{"type":"null"}]},
-									"showName": {"type":"boolean"}
+									"showName": {"type":"boolean"},
+									"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 								}
 							}
 						}
@@ -47905,6 +47915,7 @@
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
 												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"decidedBy": {
 													"anyOf": [
@@ -47959,6 +47970,7 @@
 												"showName",
 												"status",
 												"width",
+												"year",
 												"bytes",
 												"decidedBy",
 												"fileName",
@@ -48404,7 +48416,8 @@
 													"rejectReason": {"type":["string","null"]},
 													"showName": {"type":"boolean"},
 													"status": {"type":"string","enum":["pending","accepted","rejected"]},
-													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
 												"required": [
 													"caption",
@@ -48418,7 +48431,8 @@
 													"rejectReason",
 													"showName",
 													"status",
-													"width"
+													"width",
+													"year"
 												],
 												"additionalProperties": false
 											}
@@ -50680,6 +50694,129 @@
 					}
 				},
 				"tags": ["game"],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/paint": {
+			"post": {
+				"operationId": "post_api_game_v1_paint",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"itemId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+										"line": {"type":"string"},
+										"message": {"type":"string"},
+										"paint": {"type":"string"},
+										"spec": {"type":"string"}
+									},
+									"required": ["itemId","line","message","paint","spec"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_PAINT_CAN`; `INVALID_PAINT`",
+						"x-error-codes": ["NOT_A_PAINT_CAN","INVALID_PAINT"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_PAINTABLE`; `ITEM_WRAPPED`",
+						"x-error-codes": ["NOT_PAINTABLE","ITEM_WRAPPED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Paint a name tag or title with a Paint Can",
+				"description": "Paints one of the player's name tags or titles (`itemId`) with one of their Paint Cans (`canId`), which is used up; the paint replaces any paint the item had. The Custom Paint Can needs `spec`. The player must be on the calling server. `line` is the item's new \"Paint Color: ...\" line; errors answer { error: { code, message } }.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"canId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+									"itemId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+									"spec": {"type":"string","maxLength":200},
+									"steamId": {"type":"string"}
+								},
+								"required": ["canId","itemId","steamId"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -110480,7 +110617,7 @@
 															},
 															"held": {"type":"string","enum":["primary","secondary","melee"]},
 															"items": {
-																"maxItems": 9,
+																"maxItems": 10,
 																"type": "array",
 																"items": {
 																	"type": "object",
@@ -110492,7 +110629,7 @@
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {
 																			"type": "string",
-																			"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+																			"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 																		},
 																		"style": {"type":"integer","minimum":0,"maximum":64},
 																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -110635,7 +110772,7 @@
 												},
 												"held": {"type":"string","enum":["primary","secondary","melee"]},
 												"items": {
-													"maxItems": 9,
+													"maxItems": 10,
 													"type": "array",
 													"items": {
 														"type": "object",
@@ -110647,7 +110784,7 @@
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
-																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -110787,7 +110924,7 @@
 											},
 											"held": {"type":"string","enum":["primary","secondary","melee"]},
 											"items": {
-												"maxItems": 9,
+												"maxItems": 10,
 												"type": "array",
 												"items": {
 													"type": "object",
@@ -110799,7 +110936,7 @@
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
-															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -110965,7 +111102,7 @@
 												},
 												"held": {"type":"string","enum":["primary","secondary","melee"]},
 												"items": {
-													"maxItems": 9,
+													"maxItems": 10,
 													"type": "array",
 													"items": {
 														"type": "object",
@@ -110977,7 +111114,7 @@
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
-																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -111119,7 +111256,7 @@
 												},
 												"held": {"type":"string","enum":["primary","secondary","melee"]},
 												"items": {
-													"maxItems": 9,
+													"maxItems": 10,
 													"type": "array",
 													"items": {
 														"type": "object",
@@ -111131,7 +111268,7 @@
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
-																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -111296,7 +111433,7 @@
 											},
 											"held": {"type":"string","enum":["primary","secondary","melee"]},
 											"items": {
-												"maxItems": 9,
+												"maxItems": 10,
 												"type": "array",
 												"items": {
 													"type": "object",
@@ -111308,7 +111445,7 @@
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
-															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -111392,7 +111529,7 @@
 												},
 												"held": {"type":"string","enum":["primary","secondary","melee"]},
 												"items": {
-													"maxItems": 9,
+													"maxItems": 10,
 													"type": "array",
 													"items": {
 														"type": "object",
@@ -111404,7 +111541,7 @@
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {
 																"type": "string",
-																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+																"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -111809,7 +111946,7 @@
 															},
 															"held": {"type":"string","enum":["primary","secondary","melee"]},
 															"items": {
-																"maxItems": 9,
+																"maxItems": 10,
 																"type": "array",
 																"items": {
 																	"type": "object",
@@ -111821,7 +111958,7 @@
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {
 																			"type": "string",
-																			"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+																			"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 																		},
 																		"style": {"type":"integer","minimum":0,"maximum":64},
 																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -111958,7 +112095,7 @@
 															},
 															"held": {"type":"string","enum":["primary","secondary","melee"]},
 															"items": {
-																"maxItems": 9,
+																"maxItems": 10,
 																"type": "array",
 																"items": {
 																	"type": "object",
@@ -111970,7 +112107,7 @@
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {
 																			"type": "string",
-																			"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+																			"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 																		},
 																		"style": {"type":"integer","minimum":0,"maximum":64},
 																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -113473,7 +113610,7 @@
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
-															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},
@@ -113671,7 +113808,7 @@
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {
 															"type": "string",
-															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic"]
+															"enum": ["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]
 														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},

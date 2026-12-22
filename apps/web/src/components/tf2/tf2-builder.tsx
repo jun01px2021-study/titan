@@ -185,9 +185,7 @@ export function Tf2Builder() {
 					<SkeletonOf
 						data={listState === "loading" ? null : catalog}
 						error={
-							listState === "failed" ? (
-								<CatalogFailed slot={at} />
-							) : undefined
+							listState === "failed" ? <CatalogFailed slot={at} /> : undefined
 						}
 						label="Opening the backpack"
 						sample={SAMPLE_CATALOG}

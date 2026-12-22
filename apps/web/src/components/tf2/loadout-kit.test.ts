@@ -24,7 +24,12 @@ const CATALOG: ClassCatalog = {
 	class: "soldier",
 	items: {
 		"18": { i: "rocket", m: "rocket", n: "Rocket Launcher", s: "primary" },
-		"378": { i: "team_captain", m: "captain", n: "Team Captain", s: "cosmetic" },
+		"378": {
+			i: "team_captain",
+			m: "captain",
+			n: "Team Captain",
+			s: "cosmetic",
+		},
 		"379": { n: "Unfinished Hat", s: "cosmetic" },
 		"999": { n: "Newest Hat", nm: 1, s: "cosmetic" },
 	},
