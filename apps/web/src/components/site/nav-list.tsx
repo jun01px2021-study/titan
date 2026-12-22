@@ -37,7 +37,7 @@ import { openCustomise } from "@/hooks/use-nav-layout";
 import { usePrimaryNav } from "@/hooks/use-primary-nav";
 
 import { CommandMenu } from "./command-menu";
-import { FestiveNav } from "./festive-nav";
+import { FestiveNav, useOnFestiveRow } from "./festive-nav";
 import { IntentLink } from "./intent-link";
 import { Children, useGroup } from "./nav-children";
 import { DrillButton, type DrillLevel, DrillStep } from "./nav-drill";
@@ -131,6 +131,7 @@ function Row({
 	const flags = useFlags();
 	const group = useGroup(pathname);
 	const search = useOpenQuery();
+	const onFestiveRow = useOnFestiveRow(pathname);
 	const rail = mode === "rail";
 	const rowClass = rowClassFor(mode, small);
 	const icon = (active: boolean) => {
@@ -168,7 +169,8 @@ function Row({
 		item.children ?? [],
 		(child) => !child.paletteOnly && isNavVisible(child, viewer, flags)
 	);
-	const inSection = isInSection(item, pathname, viewer, flags);
+	const inSection =
+		!onFestiveRow && isInSection(item, pathname, viewer, flags);
 	const exact = pathname === item.href;
 	// A row with pages under it (#893): in the rail a tree under it, open on
 	// the open page's trail, and flyouts while it is shut; in the phone
