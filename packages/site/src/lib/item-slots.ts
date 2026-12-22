@@ -10,6 +10,8 @@ import type { ComponentType } from "react";
 
 /** An item in a text, as the server read it with the page. */
 export interface ItemCardProps {
+	/** Its colour or text, for the items drawn from it (a name tag); or "". */
+	fn: string;
 	/** The page it opens: a copy, a shop, the market or the catalog. */
 	href: string;
 	/** The item's definition; empty when the text may not say (a present). */

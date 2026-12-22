@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { EVENTS_NAV } from "@/components/events/events-nav-items";
+import { LEADERBOARD_NAV } from "@/components/stats/leaderboard-nav";
+
 import {
 	ACCOUNT_MENU_HREFS,
 	ACCOUNT_MENU_ROWS,
@@ -127,6 +130,43 @@ describe("site navigation", () => {
 		expect(titan2?.title).toBe("TITAN 2.0");
 		for (const href of ["/leaderboards", "/chat", "/maps", "/events"]) {
 			expect(primaryNav.map((item) => item.href as string)).not.toContain(href);
+		}
+	});
+
+	test("the sidebar lists the boards and the events pages as their tabs do (#1334)", () => {
+		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
+		const under = (href: string) =>
+			(community?.children?.find((c) => c.href === href)?.pages ?? []).map(
+				(page): [string, string] => [page.title, page.href]
+			);
+		// Overall is the Stats row itself; Guilds has a row of its own.
+		const boards = LEADERBOARD_NAV.filter(
+			(tab) => tab.href !== "/leaderboards" && tab.href !== "/guilds"
+		).map((tab) => [tab.title, tab.href]);
+		expect(under("/leaderboards").slice(0, boards.length)).toEqual(
+			boards as [string, string][]
+		);
+		const events = EVENTS_NAV.filter(
+			(tab) => tab.href !== "/events" && !tab.staff
+		).map((tab): [string, string] => [tab.label, tab.href]);
+		expect(under("/events").slice(0, events.length)).toEqual(events);
+	});
+
+	test("Advent Calendar and Secret Santa are not under Events, search still finds them (#1334)", () => {
+		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
+		const events = community?.children?.find((c) => c.href === "/events");
+		const shown = (events?.pages ?? [])
+			.filter((page) => !page.paletteOnly)
+			.map((page) => page.href);
+		expect(shown).toContain("/events/seasonal");
+		// The command palette lists every child of the catalog.
+		const catalog = navGroups
+			.flatMap((group) => group.items)
+			.find((item) => item.href === "/events");
+		for (const href of ["/advent", "/secret-santa"]) {
+			expect(shown).not.toContain(href);
+			const page = catalog?.children?.find((c) => c.href === href);
+			expect(page?.keywords).toContain("christmas");
 		}
 	});
 

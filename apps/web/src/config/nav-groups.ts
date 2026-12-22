@@ -32,6 +32,7 @@ import {
 
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
+import { LEADERBOARD_CHILDREN } from "./leaderboard-pages";
 import { MARKET_CHILDREN } from "./market-pages";
 import { eventsNavItem } from "./nav-events";
 import { siteNavGroups } from "./nav-groups-site";
@@ -116,31 +117,12 @@ export const navGroups: NavGroup[] = [
 			},
 			{
 				children: [
-					{
-						href: "/leaderboards/seasons",
-						keywords: ["season", "season xp", "season level"],
-						title: "Seasons",
-					},
-					{ href: "/leaderboards/activity", title: "Activity" },
-					{ href: "/leaderboards/arcade", title: "Arcade" },
-					{ href: "/leaderboards/countries", title: "Countries" },
-					{ href: "/leaderboards/dodgeball", title: "Dodgeball" },
+					// The boards: the same list as the tabs on their pages (#1334).
+					...LEADERBOARD_CHILDREN,
 					{
 						href: "/titles",
 						keywords: ["title of the day", "region owners"],
 						title: "Titles",
-					},
-					{
-						href: "/leaderboards/titles",
-						keywords: ["titles leaderboard", "most titles"],
-						title: "Most titles",
-					},
-					// A tab of the Overall board (was the /couples page); the
-					// command palette lists it, the menus do not.
-					{
-						href: "/leaderboards?tab=couples",
-						keywords: ["couples", "weddings", "marriage"],
-						title: "Couples",
 					},
 				],
 				href: "/leaderboards",
