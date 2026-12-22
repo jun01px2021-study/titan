@@ -15,7 +15,7 @@ import {
 import { seasonsText } from "./medal-seasons";
 
 const MODEL_KEY =
-	/^(career:[0-5]:[1-8]|prestige:[0-4]:[1-5]|season:(plain|bronze|silver|gold|spectrum):[0-5]|pass:number|collector:(items|cards):[0-5]:[01]|rebirth:(1|2|3|4|5|10|25|50)|season-end:(top1|top10|top100|level5|level15|level30|level50)(:xmas)?|season-rank:(australium|gold|silver|bronze|steel|tin)(:xmas)?|legacy:[12]|contributor:[1-5]|donor:[1-6]|years:(1|3|5|7|10)|smissmas:(1|12|25)|secret-santa:(joined|gave|opened)|challenges:(1|5|10|25|50)|contracts:(s|ss|sss|grand|year10|year100))$/;
+	/^(career:[0-5]:[1-8]|prestige:[0-4]:[1-5]|season:(plain|bronze|silver|gold|spectrum):[0-5]|pass:number|collector:(items|cards):[0-5]:[01]|rebirth:(1|2|3|4|5|10|25|50)|season-end:(top1|top10|top100|level5|level15|level30|level50)(:xmas)?|season-rank:(australium|gold|silver|bronze|steel|tin)(:xmas)?|legacy:[123]|contributor:[1-5]|donor:[1-6]|years:(1|3|5|7|10)|smissmas:(1|12|25)|secret-santa:(joined|gave|opened)|challenges:(1|5|10|25|50)|contracts:(s|ss|sss|grand|year10|year100))$/;
 
 const season = (number: number, startsAt: string): SeasonDto => ({
 	endsAt: "",
