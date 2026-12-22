@@ -35,7 +35,7 @@ export function MissionEditor({
 	const setWaves = (next: Wave[]) => change({ ...mission, waves: next });
 	const at = Math.max(
 		0,
-		waves.findIndex((wave) => wave.id === picked)
+		waves.findIndex((other) => other.id === picked)
 	);
 	const wave = waves[at];
 	const add = (next: Wave, after: number) => {

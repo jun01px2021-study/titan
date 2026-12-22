@@ -119,6 +119,12 @@ async function attempt(run: PublishRun, step: PublishStep): Promise<Outcome> {
 
 type RowResult = "finished" | "gaveUp" | "open";
 
+/** Nothing sent yet: staff may have added the file by hand since the check. */
+const checksAgain = (row: WorkshopPublishRow): boolean =>
+	row.wanted !== "removed" &&
+	row.path !== "" &&
+	!(row.fastdlAt || row.launcherAt);
+
 /** One pass over a row's unfinished steps. */
 async function workOff(
 	first: WorkshopPublishRow,
@@ -128,13 +134,7 @@ async function workOff(
 	const removing = first.wanted === "removed";
 	const failures: string[] = [];
 	let refused = false;
-	// Nothing sent yet: staff may have added the file by hand since the check.
-	const recheck = !(
-		removing ||
-		first.path === "" ||
-		first.fastdlAt ||
-		first.launcherAt
-	);
+	const recheck = checksAgain(first);
 	for (const { after, id, step } of removing ? UNDO : PUBLISH) {
 		const { steps } = run.row;
 		const ready = after.every((need) => settled(steps[need].state));

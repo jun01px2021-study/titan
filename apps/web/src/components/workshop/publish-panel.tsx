@@ -15,6 +15,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { errorMessage } from "./client";
 
@@ -44,13 +45,12 @@ export function PublishPanel({
 	const { data: view } = useQuery({
 		queryFn: () => api.get<WorkshopPublishView>(path),
 		queryKey: key,
-		refetchInterval: (query) => {
-			const now = query.state.data;
+		refetchInterval: livePoll<WorkshopPublishView>((now) => {
 			if (!now?.running) {
 				return false;
 			}
 			return now.canRetry ? STUCK_MS : RUNNING_MS;
-		},
+		}),
 	});
 	const retry = useMutation({
 		mutationFn: () => api.post<WorkshopPublishView>(`${path}/retry`),

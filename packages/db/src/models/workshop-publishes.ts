@@ -9,7 +9,7 @@ import {
 	type WorkshopPublishState,
 	type WorkshopPublishStepId,
 } from "@hype/contracts/workshop-publish";
-import { type mongoose, Schema } from "mongoose";
+import { Schema, type Types } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
@@ -28,12 +28,12 @@ export type WorkshopPublishSteps = Record<
 
 /** One row, as `.lean<WorkshopPublishRow>()` reads it. */
 export interface WorkshopPublishRow {
-	_id: mongoose.Types.ObjectId;
+	_id: Types.ObjectId;
 	attempts: number;
 	checkedAt: Date | null;
 	fastdlAt: Date | null;
 	heldPrice: number | null;
-	itemId: mongoose.Types.ObjectId;
+	itemId: Types.ObjectId;
 	launcherAt: Date | null;
 	open: boolean;
 	packOwned: boolean;
@@ -42,8 +42,8 @@ export interface WorkshopPublishRow {
 	retired: boolean;
 	sha256: string;
 	steps: WorkshopPublishSteps;
-	submissionId: mongoose.Types.ObjectId;
-	uploadId: mongoose.Types.ObjectId | null;
+	submissionId: Types.ObjectId;
+	uploadId: Types.ObjectId | null;
 	wanted: "published" | "removed";
 }
 

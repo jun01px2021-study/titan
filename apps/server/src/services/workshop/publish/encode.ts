@@ -71,4 +71,5 @@ export const compressBz2 = (bytes: Bytes): Promise<Bytes> =>
 
 /** Starts with an MPEG audio frame. */
 export const isMp3 = (bytes: Uint8Array): boolean =>
+	// biome-ignore lint/suspicious/noBitwiseOperators: a frame starts with 11 set bits
 	bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe0) === 0xe0;

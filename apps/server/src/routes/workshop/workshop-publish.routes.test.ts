@@ -79,7 +79,11 @@ const memoryBucket = (objects: Stored): CreateOnlyBucket => ({
 const fastdl: Stored = new Map();
 const launcher: Stored = new Map();
 /** Which buckets have their setting, and whether files are served. */
-const set = { fastdl: true, launcher: true, served: true };
+const set: Record<"fastdl" | "launcher" | "served", boolean> = {
+	fastdl: true,
+	launcher: true,
+	served: true,
+};
 const uploads = new Map<string, Uint8Array<ArrayBuffer>>();
 const alerts: string[] = [];
 

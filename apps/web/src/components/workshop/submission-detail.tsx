@@ -159,6 +159,7 @@ function ItemCard({ detail }: { detail: WorkshopDetail }) {
 
 export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 	const { id } = initial.submission;
+	const { data: me } = useMe();
 	const { detail, refresh } = useWorkshopDetail({
 		id,
 		initial,

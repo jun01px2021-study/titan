@@ -179,7 +179,47 @@ function ModeAlert({ mode }: { mode: InventoryMode }) {
 	) : null;
 }
 
-/** inventory.php + load_inventory_items.php */
+/** Search and sort are the grid's; the Chests view has neither. */
+function SearchAndSort({
+	hidden,
+	onOrder,
+	onSearch,
+	order,
+	search,
+}: {
+	hidden: boolean;
+	onOrder: (order: number) => void;
+	onSearch: (search: string) => void;
+	order: number;
+	search: string;
+}) {
+	return (
+		<>
+			<div className={cn("relative min-w-56 flex-1", hidden && "hidden")}>
+				<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
+				<Input
+					aria-label="Search items"
+					className="pl-8"
+					onChange={(e) => onSearch(e.target.value)}
+					placeholder="Search items…"
+					value={search}
+				/>
+			</div>
+			<OptionSelect
+				aria-label="Sort items"
+				className={cn("w-48", hidden && "hidden")}
+				onValueChange={(v) => onOrder(Number(v))}
+				options={INVENTORY_ORDERS.map(([value, label]) => ({
+					label,
+					value: String(value),
+				}))}
+				placeholder="Sort"
+				value={String(order)}
+			/>
+		</>
+	);
+}
+
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
 
@@ -225,8 +265,7 @@ export function InventoryBrowser({
 		order === INVENTORY_FIRST_PAGE.order &&
 		!debouncedSearch;
 	const query = useInfiniteQuery({
-		// Cosmetics are not backpack rows: they come from the Flair API.
-		// The Chests view reads its own list.
+		// Cosmetics come from the Flair API, chests from their own list.
 		enabled: !(cosmetics || chests),
 		getNextPageParam: (last: InventoryPage) =>
 			last.page < last.pages ? last.page + 1 : undefined,
@@ -285,27 +324,12 @@ export function InventoryBrowser({
 			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
 			<div className="mb-3 flex flex-wrap items-center gap-2">
-				{/* Search and sort are the grid's; the Chests view has neither. */}
-				<div className={cn("relative min-w-56 flex-1", chests && "hidden")}>
-					<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-					<Input
-						aria-label="Search items"
-						className="pl-8"
-						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Search items…"
-						value={search}
-					/>
-				</div>
-				<OptionSelect
-					aria-label="Sort items"
-					className={cn("w-48", chests && "hidden")}
-					onValueChange={(v) => setOrder(Number(v))}
-					options={INVENTORY_ORDERS.map(([value, label]) => ({
-						label,
-						value: String(value),
-					}))}
-					placeholder="Sort"
-					value={String(order)}
+				<SearchAndSort
+					hidden={chests}
+					onOrder={setOrder}
+					onSearch={setSearch}
+					order={order}
+					search={search}
 				/>
 				<CategorySheetButton
 					categories={categories}
