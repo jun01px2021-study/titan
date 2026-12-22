@@ -5,6 +5,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 #include <sdktools>
 #include <nativevotes>
 
@@ -16,7 +17,7 @@ public Plugin myinfo =
 	name        = "Vote To Jump Wave",
 	author      = "myst",
 	description = "Adds a command that allows players to vote to jump to a wave.",
-	version     = "1.0",
+	version     = TITAN_VERSION,
 	url         = "http://www.sourcemod.net"
 };
 

@@ -5,6 +5,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 #include <sdktools>
 #include <sdkhooks>
 
@@ -15,7 +16,7 @@ public Plugin myinfo =
 	name        = "Titan.TF - Headshots",
 	author      = "myst",
 	description = "Critical damage for hitscan headshots on MvM robots",
-	version     = "1.1",
+	version     = TITAN_VERSION,
 	url         = "https://titan.tf"
 };
 

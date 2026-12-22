@@ -12,6 +12,7 @@
 // unload_gamemodes.cfg unloads it after. Built by game/server/setup.sh with TITAN_GAMEMODES=1.
 
 #include <sourcemod>
+#include <titan/version>
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -20,7 +21,7 @@ public Plugin myinfo = {
 	name = "Sandbox: no Updater",
 	author = "titan.tf",
 	description = "Lets TF2Sandbox-AIO load without the Updater plugin; updates nothing",
-	version = "1.0.0",
+	version = TITAN_VERSION,
 	url = "https://github.com/titantf/titan"
 };
 

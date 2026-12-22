@@ -208,7 +208,7 @@ addons_install() {
 		tf2_install "$G"/tf/addons/sourcemod/configs/x10.{default,vshff2}.txt "$SM/configs/"
 		# The bots' walking plugin, built here (plugins/vshbots_move.sp): deathrun's copy has the same bug.
 		s=$BUILD/sm/addons/sourcemod/scripting
-		"$s/spcomp64" "$G/server/plugins/vshbots_move.sp" -i"$s/include" -E -O2 -v0 -o"$f/vshbots_move.smx" >>"$LOG" 2>&1 \
+		"$s/spcomp64" "$G/server/plugins/vshbots_move.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/vshbots_move.smx" >>"$LOG" 2>&1 \
 			|| { say "vshbots_move compile FAILED (see $LOG)"; exit 1; }
 		tf2_install "$f/vshbots_move.smx" "$d/freakfortress/"; tf2_install "$f/vshbots_move.smx" "$d/deathrun/"
 	fi
@@ -252,7 +252,7 @@ addons_install() {
 		tf2_install "$M_GG" "$SM/plugins/disabled/gungame/"
 		tf2_install "$M_GG_DATA" "$SM/data/"; tf2_install "$M_GG_GD" "$SM/gamedata/"
 		s=$BUILD/sm/addons/sourcemod/scripting
-		"$s/spcomp64" "$G/server/plugins/steamtools-noop.sp" -i"$s/include" -E -O2 -v0 -o"$x/steamtools-noop.smx" >>"$LOG" 2>&1 \
+		"$s/spcomp64" "$G/server/plugins/steamtools-noop.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$x/steamtools-noop.smx" >>"$LOG" 2>&1 \
 			|| { say "steamtools-noop compile FAILED (see $LOG)"; exit 1; }
 		tf2_install "$x/steamtools-noop.smx" "$SM/plugins/disabled/"
 	fi

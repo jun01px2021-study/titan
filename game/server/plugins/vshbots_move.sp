@@ -9,6 +9,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 #include <sdktools>
 #include <sdkhooks>
 
@@ -19,7 +20,7 @@ public Plugin myinfo =
 	name        = "Titan.TF - VSH/FF2 Bots: Movement",
 	author      = "myst",
 	description = "",
-	version     = "1.1",
+	version     = TITAN_VERSION,
 	url         = ""
 };
 

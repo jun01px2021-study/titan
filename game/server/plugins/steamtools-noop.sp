@@ -11,6 +11,7 @@
 // game/server/setup-addons.sh with TITAN_GAMEMODES=1 on x1000.
 
 #include <sourcemod>
+#include <titan/version>
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -19,7 +20,7 @@ public Plugin myinfo = {
 	name = "Portal gun: no SteamTools",
 	author = "titan.tf",
 	description = "Lets portalmod_gun run without SteamTools; sets no game description",
-	version = "1.0.0",
+	version = TITAN_VERSION,
 	url = "https://github.com/titantf/titan"
 };
 

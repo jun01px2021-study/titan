@@ -6,6 +6,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 #include <sdktools>
 #include <dhooks>
 
@@ -23,7 +24,7 @@ public Plugin myinfo =
 	name        = "Titan.TF - Machine Attacks Subtitles",
 	author      = "myst",
 	description = "Translated map messages, also in chat",
-	version     = "1.1",
+	version     = TITAN_VERSION,
 	url         = "https://titan.tf"
 };
 

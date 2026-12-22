@@ -39,6 +39,8 @@ The published build (Admin, Servers, Builds; the build each server compares its 
 by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5
 minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. Every titan plugin, including
 the server's own ones in `game/server/plugins/` (titan-lock, titan-ware, titan-chattag, ...), carries that number.
+Third-party plugins keep their upstream version, and the old Hub's builds without source here (resize, votemute,
+betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
 
 - Install: `sudo sh game/server/plugin-pull-install.sh <instance> github <plugins dir>`. Timer and updates
   start off. It also puts the GitHub CLI (pinned by sha256) into `/usr/local/lib/plugin-pull`. List the repos in
