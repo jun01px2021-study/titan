@@ -24,17 +24,45 @@ const SIZES = {
 	"1440": { height: 900, width: 1440 },
 } as const;
 
-function serverScript(name: string, args: readonly string[]): string {
-	const result = spawnSync("bun", [`src/scripts/${name}.ts`, ...args], {
+/** Ends the days new staff get to set up, for everybody who has them. */
+const END_SETUP_TIME = `
+	const { ENV } = await import("./src/env.server");
+	const { assertTestSessionsAllowed } = await import(
+		"./src/scripts/lib/test-session"
+	);
+	assertTestSessionsAllowed(ENV);
+	const { createDb, mongoose, TwoStepModel } = await import("@hype/db");
+	await createDb();
+	const { modifiedCount } = await TwoStepModel.updateMany(
+		{ setupAllowedUntil: { $gt: new Date() } },
+		{ $set: { setupAllowedUntil: new Date(Date.now() - 1000) } }
+	);
+	await mongoose.disconnect();
+	console.log("ended " + modifiedCount);
+	process.exit(0);
+`;
+
+function inServer(what: string, args: readonly string[]): string {
+	const result = spawnSync("bun", args, {
 		cwd: SERVER_DIR,
 		encoding: "utf8",
 		env: { ...process.env, HYPE_TEST_SESSIONS: "true" },
 	});
 	if (result.status !== 0) {
-		throw new Error(`${name} ${args[0]}: ${result.stdout}${result.stderr}`);
+		throw new Error(`${what}: ${result.stdout}${result.stderr}`);
 	}
 	return result.stdout;
 }
+
+const serverScript = (name: string, args: readonly string[]): string =>
+	inServer(`${name} ${args[0]}`, [`src/scripts/${name}.ts`, ...args]);
+
+/**
+ * The demo data makes its staff minutes before this walk, so they still have
+ * the days that new staff get. This makes them staff of long ago.
+ */
+export const endSetupTime = (): string =>
+	inServer("end the setup time", ["-e", END_SETUP_TIME]);
 
 /** The script an owner runs on the server (scripts/two-step.ts), for real. */
 export const twoStepScript = (...args: string[]): string =>

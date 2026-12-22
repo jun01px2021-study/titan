@@ -9,6 +9,7 @@ import { routeDemoCdn } from "../fixtures";
 import {
 	AuthenticatorApp,
 	addPasskeyDevice,
+	endSetupTime,
 	expectState,
 	shoot,
 	signIn,
@@ -23,6 +24,7 @@ const SECURITY = "/settings/security";
 const RECOVERY_CODE = /^[A-Z0-9]{5}-[A-Z0-9]{5}$/;
 const CONSOLE = /^[^?]+\/admin(?:\/|$)/;
 const TO_CHECK = /\/two-step\?next=/;
+const ENDED_SOME = /ended [1-9]/;
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
@@ -123,6 +125,7 @@ test("the notice: tools stay open and staff set up a second step", async () => {
 });
 
 test("the deadline: a new sign-in asks for the second step", async () => {
+	expect(endSetupTime()).toMatch(ENDED_SOME);
 	twoStepScript("--enforce-at", "now");
 	await signIn(owner.context, OWNER.key);
 	await expectState(owner.page, "confirm");
