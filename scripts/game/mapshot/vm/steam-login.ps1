@@ -1,12 +1,15 @@
-# Signs the capture VM's Steam in with the Steam BOT account and fetches the
-# TF2 client, for the map capture rig (titantf/titan#969). Never the
-# owner's main account. Reads three lines on stdin: account name, password
-# and the bot's Steam Guard shared secret (base64). They never go on a
+# Signs the capture VM's Steam in with a Steam account of the rig's own and
+# fetches the TF2 client, for the map capture rig (titantf/titan#969). Never
+# the owner's account or one that another titan service uses. The rig has no
+# account of its own yet, so this script stops at once; take the stop out when
+# it has one. Reads three lines on stdin: account name, password and that
+# account's Steam Guard shared secret (base64). They never go on a
 # command line or into a log: this script hands them through a named pipe to
 # steam-desktop.ps1, which runs inside the signed-in desktop (desktop.ps1).
 #
 #   (name; password; shared secret) | ssh <admin>@<vm> powershell -NoProfile -File C:\rig\src\scripts\game\mapshot\vm\steam-login.ps1
 $ErrorActionPreference = "Stop"
+throw "steam-login: switched off, the capture rig has no Steam account of its own yet"
 $Vm = "C:\rig\src\scripts\game\mapshot\vm"
 
 $user = [Console]::In.ReadLine()

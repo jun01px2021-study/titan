@@ -1,4 +1,4 @@
-# The desktop half of steam-login.ps1: takes the bot account from the pipe,
+# The desktop half of steam-login.ps1: takes the rig's account from the pipe,
 # starts Steam signed in with it and answers Steam Guard with the code from
 # the shared secret. Logs what it sees (window titles), never the account.
 $ErrorActionPreference = "Stop"
