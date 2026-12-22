@@ -57,6 +57,8 @@ export * from "./item-history";
 export * from "./items";
 // Scheduler: delayed job queue (apps/server/src/jobs/queue).
 export * from "./jobs";
+// The content packs a launcher reported (#1442), one row per player.
+export * from "./launcher-packs";
 // Legend badges (#870), granted when a legend falls.
 export * from "./legend-badges";
 export * from "./legends";

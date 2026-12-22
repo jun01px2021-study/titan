@@ -30,6 +30,7 @@ import { emailSettingsRoutes, emailUnsubscribeRoutes } from "./core/email";
 import { emailHatRoutes } from "./core/email-hat";
 import { flagsRoutes } from "./core/flags";
 import { homeRoutes } from "./core/home";
+import { launcherPacksRoutes } from "./core/launcher-packs";
 import { legacyLinkRoutes } from "./core/legacy-links";
 import { notificationsRoutes } from "./core/notifications";
 import { playerSettingsRoutes } from "./core/player-settings";
@@ -136,6 +137,7 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/email", emailHatRoutes)
 	.route("/settings", settingsRoutes)
 	.route("/player-settings", playerSettingsRoutes)
+	.route("/launcher-packs", launcherPacksRoutes)
 	.route("/settings", connectionsRoutes)
 	.route("/seen-badges", seenBadgesRoutes)
 	.route("/sessions", sessionsRoutes)
