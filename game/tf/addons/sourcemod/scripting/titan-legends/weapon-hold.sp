@@ -6,6 +6,10 @@
 // the legend weapon comes back right after. TF2's own dropped copy of the
 // weapon (a death, a feign death, a swap for a weapon on the ground) and of
 // the legend robot's weapon is removed, so the stats never pass on.
+// While it is out it has the size it had on the legend: the hands grow with it
+// and go back to the player's own size after (titan/giant-hands, #1422).
+
+#include <titan/giant-hands>
 
 /** TF2's own dropped copy within this range and time of a death or swap goes. */
 #define WEAPONHOLD_COPY_RANGE    250.0
@@ -18,6 +22,7 @@ static int s_iHeld[MAXPLAYERS + 1];
 static int s_iHeldUserId[MAXPLAYERS + 1];
 static int s_iHeldClass[MAXPLAYERS + 1];
 static int s_iHeldPower[MAXPLAYERS + 1];
+static float s_fHeldScale[MAXPLAYERS + 1];
 static int s_iHeldWeapon[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 
 /* Deaths whose TF2 dropped-weapon copy must go (defindex 0 = any weapon). */
@@ -49,8 +54,14 @@ void WeaponHold_Reset()
 	}
 }
 
+void WeaponHold_OnDisconnect(int client)
+{
+	WeaponHold_Forget(client);
+}
+
 static void WeaponHold_Forget(int client)
 {
+	TitanHands_Forget(client);
 	s_iHeld[client] = 0;
 	s_iHeldUserId[client] = 0;
 	s_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
@@ -67,7 +78,7 @@ bool WeaponHold_IsHolder(int client)
  * legend's stats, and chat says who took it. False when it could not be made
  * (entity limit): it stays on the ground and the next check tries again.
  */
-bool WeaponHold_Take(int client, int defindex, int classType, int power, const char[] title, const char[] color)
+bool WeaponHold_Take(int client, int defindex, int classType, int power, float scale, const char[] title, const char[] color)
 {
 	int weapon = WeaponHold_Give(client, defindex, classType, power);
 	if (weapon == -1)
@@ -78,7 +89,9 @@ bool WeaponHold_Take(int client, int defindex, int classType, int power, const c
 	s_iHeldUserId[client] = GetClientUserId(client);
 	s_iHeldClass[client] = classType;
 	s_iHeldPower[client] = power;
+	s_fHeldScale[client] = scale;
 	s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
+	TitanHands_Carry(client, weapon, scale, true);
 
 	EmitSoundToAll(WEAPONHOLD_SOUND, client);
 	char name[TITAN_CHAT_NAME_BYTES];
@@ -198,6 +211,7 @@ public void WeaponHold_OnInventory(Event event, const char[] name, bool dontBroa
 		WeaponHold_Forget(client); // a new class: the legend weapon is gone
 		return;
 	}
+	TitanHands_Forget(client);
 	CreateTimer(0.2, Timer_WeaponHoldRegive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -213,6 +227,7 @@ public Action Timer_WeaponHoldRegive(Handle timer, any userId)
 	if (weapon != -1)
 	{
 		s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
+		TitanHands_Carry(client, weapon, s_fHeldScale[client], false);
 	}
 	return Plugin_Stop;
 }

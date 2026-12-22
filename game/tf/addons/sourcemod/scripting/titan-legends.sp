@@ -298,6 +298,7 @@ public void OnClientDisconnect(int client)
 {
 	Fight_OnDisconnect(client);
 	Neutral_OnDisconnect(client);
+	WeaponHold_OnDisconnect(client);
 }
 
 public void OnPluginEnd()

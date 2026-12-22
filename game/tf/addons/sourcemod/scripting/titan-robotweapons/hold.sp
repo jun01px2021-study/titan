@@ -11,6 +11,10 @@
 // return. One robot weapon per player at a time.
 // TF2's own dropped copy of it (a death, a swap for a weapon on the ground)
 // is removed, so the stats never pass on.
+// A giant's weapon keeps its giant size while it is out: the hands grow with
+// it and go back to the player's own size after (titan/giant-hands, #1422).
+
+#include <titan/giant-hands>
 
 #define ROBOTHOLD_USE_GAP         0.25
 #define ROBOTHOLD_ACTIVE_SECONDS  5
@@ -36,6 +40,7 @@ void Hold_Start()
 	HookEvent("post_inventory_application", Hold_OnInventory);
 	HookEvent("player_hurt", Hold_OnPlayerHurt);
 	HookEvent("player_death", Hold_OnPlayerDeath);
+	HookEvent("teamplay_round_start", Hold_OnRoundStart, EventHookMode_PostNoCopy);
 	CreateTimer(1.0, Timer_RobotHoldSecond, _, TIMER_REPEAT);
 }
 
@@ -56,6 +61,7 @@ void Hold_Reset()
 
 void Hold_Forget(int client)
 {
+	TitanHands_Forget(client);
 	if (s_bHeld[client] && g_bHud && client > 0 && IsClientInGame(client))
 	{
 		TitanHud_ClearPanel(client, ROBOTHOLD_PANEL_OWNER);
@@ -102,6 +108,7 @@ bool Hold_Take(int client, const RobotWeaponItem item)
 	s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
 	s_iActiveSeconds[client] = 0;
 	Titan_SwitchToSlot(client, item.slot);
+	TitanHands_Carry(client, weapon, item.scale, true);
 
 	EmitSoundToAll(ROBOTHOLD_SOUND_TAKE, client);
 	char name[TITAN_CHAT_NAME_BYTES];
@@ -294,6 +301,7 @@ public void Hold_OnInventory(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	s_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
+	TitanHands_Forget(client);
 	Hold_Panel(client);
 	if (view_as<int>(TF2_GetPlayerClass(client)) == s_Held[client].classType)
 	{
@@ -312,6 +320,7 @@ public Action Timer_RobotHoldRegive(Handle timer, any userId)
 	if (weapon != -1)
 	{
 		s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
+		TitanHands_Carry(client, weapon, s_Held[client].scale, false);
 	}
 	return Plugin_Stop;
 }
@@ -321,8 +330,18 @@ public void Hold_OnPlayerDeath(Event event, const char[] name, bool dontBroadcas
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	if (Hold_Has(victim))
 	{
+		TitanHands_Rest(victim);
 		GetClientAbsOrigin(victim, s_fDeathPos[victim]);
 		s_fDeathAt[victim] = GetGameTime();
+	}
+}
+
+/** A new round: the hands start at the player's own size; they grow again while the weapon is out. */
+public void Hold_OnRoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		TitanHands_Rest(client);
 	}
 }
 

@@ -1,8 +1,8 @@
 // titan-robotweapons: the weapon a killed robot drops (#894). On a robot's
 // death (MvM, BLU bot, not a legend or Sentry Buster) a roll by source
 // decides; the weapon it held (the active one, else its first holdable one)
-// lies where it fell: its stock model turning, a glow in the source's colour,
-// a marker for every human and a chat line. The first RED human of the
+// lies where it fell: its stock model turning (a giant's at the giant's size,
+// #1422), a glow in the source's colour, a marker for every human and a chat line. The first RED human of the
 // robot's class within reach takes it (hold.sp). A drop nobody takes vanishes
 // after titan_robotweapons_lifetime seconds; at most ROBOTWEAPON_DROPS_MAX lie
 // around at once (a new one replaces the oldest).
@@ -22,6 +22,8 @@ enum struct RobotDrop
 	int glow;
 	float expires;
 	int angle;
+	/** How much higher than a normal weapon it floats (a giant's, #1422). */
+	float lift;
 	RobotWeaponItem item;
 }
 
@@ -73,6 +75,7 @@ public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 	{
 		return Plugin_Continue;
 	}
+	item.scale = RobotWeapon_ScaleOf(source, GetEntPropFloat(victim, Prop_Send, "m_flModelScale"));
 	float origin[3];
 	GetClientAbsOrigin(victim, origin);
 	Drop_Spawn(origin, item, model, true);
@@ -198,6 +201,7 @@ public Action Drop_Command(int client, int args)
 		ReplyToCommand(client, "That player holds no weapon a robot could drop.");
 		return Plugin_Handled;
 	}
+	item.scale = RobotWeapon_ScaleOf(source, TITAN_GIANT_DEFAULT_SCALE);
 	float eyes[3], ahead[3], origin[3];
 	GetClientEyeAngles(target, eyes);
 	eyes[0] = 0.0;
@@ -236,10 +240,11 @@ static bool Drop_Spawn(const float origin[3], const RobotWeaponItem item, const 
 	DispatchKeyValue(prop, "solid", "0");
 	DispatchKeyValue(prop, "disableshadows", "1");
 	DispatchSpawn(prop);
+	float height = Titan_SetWeaponSize(prop, item.scale);
 	float pos[3];
 	pos[0] = origin[0];
 	pos[1] = origin[1];
-	pos[2] = origin[2] + 36.0;
+	pos[2] = origin[2] + height;
 	TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
 
 	s_Drops[i].glow = INVALID_ENT_REFERENCE;
@@ -257,6 +262,7 @@ static bool Drop_Spawn(const float origin[3], const RobotWeaponItem item, const 
 	s_Drops[i].prop = EntIndexToEntRef(prop);
 	s_Drops[i].expires = GetGameTime() + g_cvLifetime.FloatValue;
 	s_Drops[i].angle = 0;
+	s_Drops[i].lift = height - TITAN_WEAPON_DROP_HEIGHT;
 	s_Drops[i].item = item;
 	if (s_hTick == null)
 	{
@@ -380,6 +386,7 @@ public Action Timer_RobotWeaponTick(Handle timer)
 		s_Drops[i].angle = (s_Drops[i].angle + 12) % 360;
 		angles[1] = float(s_Drops[i].angle);
 		TeleportEntity(prop, NULL_VECTOR, angles, NULL_VECTOR);
+		pos[2] -= s_Drops[i].lift; // a bigger weapon is taken from no further away
 		Drop_TryPickup(i, pos);
 	}
 	if (!any)

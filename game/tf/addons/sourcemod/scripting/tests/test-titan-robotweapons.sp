@@ -22,6 +22,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-robotweapons");
 	Tests_Run("RobotWeapon_SourceOf", Test_SourceOf);
 	Tests_Run("RobotWeapon_Chance", Test_Chance);
+	Tests_Run("RobotWeapon_ScaleOf", Test_ScaleOf);
 	Tests_Run("RobotWeapon_Durability", Test_Durability);
 	Tests_Run("RobotWeapon_WearName", Test_WearName);
 	Tests_Run("RobotWeapon_WarningCrossed", Test_Warning);
@@ -48,6 +49,12 @@ void Test_Chance()
 	AssertTrue("giant", RobotWeapon_Chance(RobotWeaponSource_Giant, 0.03, 0.25) == 0.25);
 	AssertTrue("none", RobotWeapon_Chance(RobotWeaponSource_None, 1.0, 1.0) == 0.0);
 	AssertTrue("clamped", RobotWeapon_Chance(RobotWeaponSource_Giant, 0.0, 3.0) == 1.0);
+}
+
+void Test_ScaleOf()
+{
+	AssertTrue("a giant's weapon keeps its size", RobotWeapon_ScaleOf(RobotWeaponSource_Giant, 1.75) == 1.75);
+	AssertTrue("a robot's weapon is normal", RobotWeapon_ScaleOf(RobotWeaponSource_Robot, 1.3) == 1.0);
 }
 
 void Test_Durability()

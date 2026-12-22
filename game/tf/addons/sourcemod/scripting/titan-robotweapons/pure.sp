@@ -3,6 +3,8 @@
 // use a weapon takes before it breaks and its TF2 wear name. No game state
 // here; tests in tests/test-titan-robotweapons.sp.
 
+#include <titan/giant>
+
 /** Where a dropped weapon came from. Legends drop their own (titan-legends, #863). */
 enum RobotWeaponSource
 {
@@ -56,6 +58,12 @@ float RobotWeapon_Chance(RobotWeaponSource source, float robot, float giant)
 static float RobotWeapon_Clamp01(float value)
 {
 	return value < 0.0 ? 0.0 : (value > 1.0 ? 1.0 : value);
+}
+
+/** The size a dropped weapon keeps (#1422): a giant's own (`robotScale`), a regular robot's is normal. */
+float RobotWeapon_ScaleOf(RobotWeaponSource source, float robotScale)
+{
+	return source == RobotWeaponSource_Giant ? Titan_GiantWeaponScale(robotScale) : 1.0;
 }
 
 /** Durability of a fresh weapon from `source`: giant weapons last longer. */

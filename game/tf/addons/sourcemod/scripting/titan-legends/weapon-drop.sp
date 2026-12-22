@@ -2,8 +2,8 @@
 // dies, its signature weapon drops where it fell: the first weapon of its
 // loadout that a player holds (not a shield, builder, sapper or PDA;
 // weapon-pure.sp), or for The Larper (#973) the rocket launcher it fought with
-// (it rolls one at each spawn). The drop is the weapon's own model, turning
-// and glowing, with a marker over it and a chat line. The first human of the
+// (it rolls one at each spawn). The drop is the weapon's own model at the size
+// it had on the legend (#1422), turning and glowing, with a marker over it and a chat line. The first human of the
 // legend's class, on either team, who walks over it takes it with the
 // legend's boosted stats (weapon-hold.sp). A drop nobody takes vanishes after
 // LEGEND_WEAPON_LIFETIME; a round or wave end clears it.
@@ -29,6 +29,9 @@ static int s_iDropClass;
 static int s_iDropPower;
 static float s_fDropExpires;
 static int s_iDropAngle;
+/* Its size, and how much higher than a normal weapon it floats (#1422). */
+static float s_fDropScale;
+static float s_fDropLift;
 static char s_sDropTitle[128];
 static char s_sDropColor[8];
 
@@ -110,7 +113,7 @@ public Action WeaponDrop_Command(int client, int args)
 		GetClientAbsOrigin(target, origin);
 		ScaleVector(ahead, 150.0);
 		AddVectors(origin, ahead, origin);
-		if (!WeaponDrop_FromLegend(origin, g_Legends[i], 0))
+		if (!WeaponDrop_FromLegend(origin, g_Legends[i], 0, LEGENDS_MODEL_SCALE))
 		{
 			ReplyToCommand(client, "That legend has no weapon a player can hold (or tf_econ_data / tf2attributes is missing).");
 			return Plugin_Handled;
@@ -146,7 +149,7 @@ public Action WeaponDrop_OnPlayerDeath(Event event, const char[] name, bool dont
 			{
 				live = Titan_GetWeaponIndex(GetPlayerWeaponSlot(victim, 0));
 			}
-			WeaponDrop_FromLegend(origin, g_Boss[slot], live);
+			WeaponDrop_FromLegend(origin, g_Boss[slot], live, GetEntPropFloat(victim, Prop_Send, "m_flModelScale"));
 		}
 		return Plugin_Continue;
 	}
@@ -154,8 +157,8 @@ public Action WeaponDrop_OnPlayerDeath(Event event, const char[] name, bool dont
 	return Plugin_Continue;
 }
 
-/** Drop the legend's signature weapon at `origin`; `live` is a weapon it held to prefer (0 = none). */
-static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, int live)
+/** Drop the legend's signature weapon at `origin`; `live` is a weapon it held to prefer (0 = none), `size` the legend's model scale. */
+static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, int live, float size)
 {
 	if (!g_bEcon || !g_bAttrib)
 	{
@@ -182,10 +185,13 @@ static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, in
 	DispatchKeyValue(prop, "solid", "0");
 	DispatchKeyValue(prop, "disableshadows", "1");
 	DispatchSpawn(prop);
+	s_fDropScale = Titan_GiantWeaponScale(size);
+	float height = Titan_SetWeaponSize(prop, s_fDropScale);
+	s_fDropLift = height - TITAN_WEAPON_DROP_HEIGHT;
 	float pos[3];
 	pos[0] = origin[0];
 	pos[1] = origin[1];
-	pos[2] = origin[2] + 36.0;
+	pos[2] = origin[2] + height;
 	TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
 
 	int glow = CreateEntityByName("tf_glow");
@@ -354,6 +360,7 @@ public Action Timer_WeaponDropTick(Handle timer, any gen)
 	s_iDropAngle = (s_iDropAngle + 12) % 360;
 	angles[1] = float(s_iDropAngle);
 	TeleportEntity(prop, NULL_VECTOR, angles, NULL_VECTOR);
+	pos[2] -= s_fDropLift; // a bigger weapon is taken from no further away
 
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -366,7 +373,7 @@ public Action Timer_WeaponDropTick(Handle timer, any gen)
 		at[2] += 36.0;
 		if (LegendWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)), s_iDropClass, IsPlayerAlive(client),
 			IsFakeClient(client), WeaponHold_IsHolder(client), GetVectorDistance(pos, at))
-			&& WeaponHold_Take(client, s_iDropDefindex, s_iDropClass, s_iDropPower, s_sDropTitle, s_sDropColor))
+			&& WeaponHold_Take(client, s_iDropDefindex, s_iDropClass, s_iDropPower, s_fDropScale, s_sDropTitle, s_sDropColor))
 		{
 			WeaponDrop_Clear();
 			return Plugin_Stop;

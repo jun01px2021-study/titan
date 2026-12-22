@@ -445,7 +445,10 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   faster fire (50% for an `arrowVolley` legend), +50% clip, 30% faster reload, a medigun +50%
   heal and uber rate, plus a killstreak sheen. They keep it until they die, change class or
   the round or wave ends; a resupply gives it back. TF2's own dropped copies are removed, so
-  the stats never pass on. A drop nobody takes vanishes after 60 s. Root-only
+  the stats never pass on. A drop nobody takes vanishes after 60 s. It keeps the size it had
+  on the legend (#1422, `include/titan/giant-hands.inc`): on the ground, and while it is out
+  the holder's hands grow with it (`m_flHandScale`, looks only) and then go back to their
+  own size. First person stays normal: TF2 sends no size for view models. Root-only
   `sm_legendweapon <legend number 1-7> <player>` makes the same drop in front of a player for
   a test (no fight, kill or reward).
 - Robot loot (#863, `titan-legends/robot-loot.sp`): right after `legend.killed` the plugin

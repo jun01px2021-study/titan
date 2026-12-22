@@ -8,7 +8,8 @@
 //
 // The weapon keeps the robot's helpful attributes (damage, fire rate, clip,
 // reload...), capped, plus a base boost by source (pure.sp) and a killstreak
-// sheen. It wears out with use, Minecraft style: shots, hits and time held
+// sheen, and a giant's weapon its giant size (#1422). It wears out with use,
+// Minecraft style: shots, hits and time held
 // cost durability, giant weapons last longer, the side panel shows the TF2
 // wear name (Factory New ... Battle Scarred) and the durability left, with
 // warnings at 25% and 10%. At zero it breaks and the player gets their own
@@ -52,6 +53,8 @@ enum struct RobotWeaponItem
 	int slot;
 	int classType;
 	RobotWeaponSource source;
+	/** Size it had on the robot (1.0 normal, #1422). */
+	float scale;
 	int attrCount;
 	int attrs[ROBOTWEAPON_ATTRS_MAX];
 	float values[ROBOTWEAPON_ATTRS_MAX];
