@@ -44,6 +44,7 @@ export const SHOP_CATEGORIES = [
 	"Spectator Tag",
 	"Dead Tag",
 	"Chat Bubble",
+	"Gravestone Message",
 	// Shown above the owner's Engineer buildings (./building-titles, #1346).
 	"Building Title",
 	// Used on a name tag or title to recolour it (./item-paint, #1357).

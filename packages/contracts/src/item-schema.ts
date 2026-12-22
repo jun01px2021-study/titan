@@ -36,6 +36,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	Emote:
 		"Express yourself on the battlefield. Equip it to an emote slot, then show it above your head in game by typing em in the console.",
 	"Event Coin": "A keepsake from a community event.",
+	"Gravestone Message":
+		"Equip it to leave a gravestone with its message where you die in game. Players who aim at the stone read it.",
 	"Hud Title":
 		"Equip it to show its title on the target HUD of teammates who aim at you in game.",
 	"Join Message":

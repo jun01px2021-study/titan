@@ -49,6 +49,7 @@ export const ITEM_CATEGORIES = [
 	"Spectator Tag",
 	"Dead Tag",
 	"Chat Bubble",
+	"Gravestone Message",
 	// Titles as items (#945); shown to players as "Title".
 	"Player Title",
 	// Titles above Engineer buildings (#1346, @hype/contracts/building-titles).

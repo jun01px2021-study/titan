@@ -1,7 +1,7 @@
 // titan-items: loadout slots (keys of the contract's LOADOUT_SLOTS) and the
 // per-player cache of the `loadout` snapshot section (legacy g_liItem).
 
-#define SLOT_COUNT 79
+#define SLOT_COUNT 80
 #define MENU_SLOTS 114
 
 /** Every slot key, the index used by the cache arrays. */
@@ -18,8 +18,9 @@ static const char g_SlotKeys[SLOT_COUNT][] =
 	"prefixdivider", "hudtitle", "joinmessage", "jointeammessage", "leavemessage", "deathcard", "spectatortag", "deadtag",
 	"chatbubble1", "chatbubble2", "chatbubble3", "chatbubble4", "chatbubble5", "chatbubble6", "chatbubble7", "chatbubble8",
 	// the title shown in chat and the level HUD (#945, slot 77), spawn music (#305, slot 78),
-	// the title above the Engineer's buildings (#1346, slot 79, titan-hud)
-	"title", "spawnmusic", "buildingtitle"
+	// the title above the Engineer's buildings (#1346, slot 79, titan-hud),
+	// the message on the owner's gravestone (#255, slot 80, titan-hud)
+	"title", "spawnmusic", "buildingtitle", "gravestone"
 };
 
 /**
@@ -47,7 +48,7 @@ static const char g_MenuSlots[MENU_SLOTS][] =
 	"passivenametag1|Passive Name Tag 1|Name Tag", "passivenametag2|Passive Name Tag 2|Name Tag", "passivenametag3|Passive Name Tag 3|Name Tag", "passivenametag4|Passive Name Tag 4|Name Tag", "passivenametag5|Passive Name Tag 5|Name Tag", "passivenametag6|Passive Name Tag 6|Name Tag",
 	"passivenametag7|Passive Name Tag 7|Name Tag", "passivenametag8|Passive Name Tag 8|Name Tag", "", "", "", "",
 	"prefixdivider|Prefix Divider|Prefix Divider", "hudtitle|Hud Title|Hud Title", "joinmessage|Join Message|Join Message", "jointeammessage|Join Team Message|Join Team Message", "leavemessage|Leave Message|Leave Message", "deathcard|Death Card|Death Card",
-	"spectatortag|Spectator Tag|Spectator Tag", "deadtag|*DEAD* Tag|Dead Tag", "", "", "", "",
+	"spectatortag|Spectator Tag|Spectator Tag", "deadtag|*DEAD* Tag|Dead Tag", "gravestone|Gravestone Message|Gravestone Message", "", "", "",
 	"chatbubble1|Chat Bubble 1|Chat Bubble", "chatbubble2|Chat Bubble 2|Chat Bubble", "chatbubble3|Chat Bubble 3|Chat Bubble", "chatbubble4|Chat Bubble 4|Chat Bubble", "chatbubble5|Chat Bubble 5|Chat Bubble", "chatbubble6|Chat Bubble 6|Chat Bubble",
 	"chatbubble7|Chat Bubble 7|Chat Bubble", "chatbubble8|Chat Bubble 8|Chat Bubble", "", "", "", ""
 };

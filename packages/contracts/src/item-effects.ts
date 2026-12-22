@@ -1,8 +1,8 @@
 // The text-carrying item types: Prefix Divider, Hud Title, Join, Join Team
-// and Leave Message, Death Card, Spectator Tag and Dead Tag (owner seq 2119)
-// and Chat Bubble (owner seq 2286). One registry: the server's loadout slots,
-// the game contract's slot keys, the web and the generated SourcePawn include
-// (`bun run game:gen-sp`) all read ITEM_EFFECTS. Limits agreed with Designer
+// and Leave Message, Death Card, Spectator Tag and Dead Tag (owner seq 2119),
+// Chat Bubble (owner seq 2286) and Gravestone Message (#255). One registry:
+// the server's loadout slots, the game contract's slot keys, the web and the
+// generated SourcePawn include (`bun run game:gen-sp`) all read ITEM_EFFECTS. Limits agreed with Designer
 // on 1 Dec 2026. The checks of a function or a text are in
 // item-effect-functions.ts.
 //
@@ -37,6 +37,8 @@ export interface ItemEffectSpec {
 	personal: boolean;
 	/** Placeholders the text may use. */
 	placeholders: readonly ("name" | "team")[];
+	/** Only Titan+ members write their own text; it is kept but not shown while Titan+ is off. */
+	plusText?: boolean;
 	/** Placeholders the text must use. */
 	required: readonly ("name" | "team")[];
 	/** Loadout slots of the type (one, or the eight Chat Bubble quick slots). */
@@ -53,6 +55,7 @@ export const ITEM_MESSAGE_MAX = 64;
 export const DEATH_QUOTE_MAX = 80;
 export const ITEM_TAG_MAX = 10;
 export const CHAT_BUBBLE_MAX = 32;
+export const GRAVESTONE_MESSAGE_MAX = 64;
 
 /** A player's Join Team Message shows at most once per this many seconds. */
 export const TEAM_MESSAGE_COOLDOWN_SECONDS = 30;
@@ -66,6 +69,10 @@ export const CHAT_BUBBLE_SECONDS = 4;
 export const CHAT_BUBBLE_COOLDOWN_SECONDS = 5;
 /** Players farther away than this (Hammer units) do not see a bubble. */
 export const CHAT_BUBBLE_RANGE = 1200;
+/** How long a gravestone stands where its owner died. */
+export const GRAVESTONE_SECONDS = 20;
+/** Gravestones standing at once on one server; a new one takes the oldest one's place. */
+export const GRAVESTONE_SERVER_CAP = 12;
 
 /** Symbols a Prefix Divider may use (each renders in the TF2 chat font). */
 export const DIVIDER_SYMBOLS = [
@@ -210,6 +217,18 @@ export const ITEM_EFFECTS: readonly ItemEffectSpec[] = [
 		slots: CHAT_BUBBLE_SLOTS,
 		type: "Chat Bubble",
 		where: `In game, above your head for players within ${CHAT_BUBBLE_RANGE} units when you use it from the !cb menu, and in chat.`,
+	},
+	{
+		...TEXT,
+		group: "Messages",
+		kind: "text",
+		label: "Gravestone Message",
+		maxLength: GRAVESTONE_MESSAGE_MAX,
+		plusText: true,
+		slots: one("gravestone", "Gravestone Message", 80),
+		type: "Gravestone Message",
+		where:
+			"In game, on the gravestone that stands where you die, for players who aim at it.",
 	},
 ];
 

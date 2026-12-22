@@ -18,6 +18,7 @@ export const gameSettingsSchema = new Schema(
 		dropXp: { default: 1, type: Number }, // dropxp
 		fov: { default: 0, max: 130, min: 0, type: Number }, // (new) field of view on every server, 0 = the game's own
 		globalChat: { default: true, type: Boolean }, // globalchat
+		gravestones: { default: true, type: Boolean }, // (new) players' gravestones shown (#255)
 		helpMenu: { default: true, type: Boolean }, // helpmenu
 		hideChat: { default: false, type: Boolean }, // hidechat
 		hideEffects: { default: false, type: Boolean }, // hideeffects

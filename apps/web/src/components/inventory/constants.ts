@@ -36,6 +36,7 @@ export const ITEM_CATEGORIES = [
 	"Spectator Tag",
 	"Dead Tag",
 	"Chat Bubble",
+	"Gravestone Message",
 	"Building Title",
 	"Site Look",
 ] as const;

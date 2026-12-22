@@ -168,6 +168,9 @@ export const PLAYER_SETTINGS = [
 			description: "Show sprays and spray items of other players.",
 			inverted: true,
 		}),
+		flag("gravestones", "Gravestones", true, {
+			description: "Show the gravestones of other players and their messages.",
+		}),
 		flag("helpMenu", "Today Feed", true, {
 			description: "Show the Today feed when you connect.",
 		}),

@@ -98,6 +98,8 @@ export const gameSettingsSchema = z
 		// Field of view on every server; 0 = the game's own, under 20 counts as 0
 		fov: z.number().int().min(0).max(130),
 		globalChat: z.boolean(),
+		// Players' gravestones and their messages (#255)
+		gravestones: z.boolean(),
 		// General
 		helpMenu: z.boolean(),
 		hideChat: z.boolean(),

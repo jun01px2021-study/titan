@@ -5,6 +5,7 @@ import { ensureBuildingTitleItems } from "../services/inventory/building-title-i
 import { ensureCardSeries } from "../services/inventory/card-series";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
+import { ensureGravestoneItems } from "../services/inventory/gravestone-items";
 import { renameOldTypePrefixes } from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
@@ -68,8 +69,9 @@ export const ensureCardSeriesJob = defineJob({
  * ("Battle Call: X" -> "Battle Cry: X", #846). The meme sound items (#1267)
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
- * given during the festival. The building titles (#1346) and the Paint Cans
- * (#1357) are added at once, and so are the website looks (#933).
+ * given during the festival. The building titles (#1346), the Gravestone
+ * Messages (#255) and the Paint Cans (#1357) are added at once, and so are
+ * the website looks (#933).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -80,6 +82,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureMusicItems()) +
 			(await ensureRedPacketItem()) +
 			(await ensureBuildingTitleItems()) +
+			(await ensureGravestoneItems()) +
 			(await ensurePaintCanItems()) +
 			(await ensureSiteItems());
 		if (added > 0) {

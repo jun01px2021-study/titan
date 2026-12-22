@@ -44,6 +44,13 @@ const numbered = (
 		{ category, id, label: `${label} ${i + 1}` },
 	]);
 
+/** One slot whose label is its category. */
+const same = (
+	key: string,
+	id: number,
+	label: string
+): [string, LoadoutSlotSpec] => [key, { category: label, id, label }];
+
 /**
  * Slots of the text item types, equal to `ITEM_EFFECTS` of
  * @hype/contracts/item-effects (pinned by apps/server
@@ -51,25 +58,13 @@ const numbered = (
  * @hype/contracts).
  */
 const ITEM_EFFECT_SLOTS: [string, LoadoutSlotSpec][] = [
-	[
-		"prefixdivider",
-		{ category: "Prefix Divider", id: 61, label: "Prefix Divider" },
-	],
-	["hudtitle", { category: "Hud Title", id: 62, label: "Hud Title" }],
-	["joinmessage", { category: "Join Message", id: 63, label: "Join Message" }],
-	[
-		"jointeammessage",
-		{ category: "Join Team Message", id: 64, label: "Join Team Message" },
-	],
-	[
-		"leavemessage",
-		{ category: "Leave Message", id: 65, label: "Leave Message" },
-	],
-	["deathcard", { category: "Death Card", id: 66, label: "Death Card" }],
-	[
-		"spectatortag",
-		{ category: "Spectator Tag", id: 67, label: "Spectator Tag" },
-	],
+	same("prefixdivider", 61, "Prefix Divider"),
+	same("hudtitle", 62, "Hud Title"),
+	same("joinmessage", 63, "Join Message"),
+	same("jointeammessage", 64, "Join Team Message"),
+	same("leavemessage", 65, "Leave Message"),
+	same("deathcard", 66, "Death Card"),
+	same("spectatortag", 67, "Spectator Tag"),
 	["deadtag", { category: "Dead Tag", id: 68, label: "*DEAD* Tag" }],
 	...numbered(
 		"chatbubble",
@@ -77,6 +72,7 @@ const ITEM_EFFECT_SLOTS: [string, LoadoutSlotSpec][] = [
 		"Chat Bubble",
 		[69, 70, 71, 72, 73, 74, 75, 76]
 	),
+	same("gravestone", 80, "Gravestone Message"),
 ];
 
 /**

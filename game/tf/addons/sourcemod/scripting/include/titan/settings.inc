@@ -156,6 +156,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "pyroVision", "Pyrovision", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0 },
 	{ "hideEffects", "Particle Effects", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, true, 0, 0, 0, "", 0, 0 },
 	{ "hideSprays", "Other Players' Sprays", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, true, 0, 0, 0, "", 0, 0 },
+	{ "gravestones", "Gravestones", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "helpMenu", "Today Feed", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "snow", "Snow/Fog", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "fov", "Field of View", 0, TitanSetting_Integer, TitanAccess_Everyone, 0, false, 0, 130, 5, "", 0, 0 },

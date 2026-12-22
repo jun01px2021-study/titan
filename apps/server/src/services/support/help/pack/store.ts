@@ -370,7 +370,9 @@ When you play on a Titan server, type \`!cb\` and press the slot number to use o
 
 ## Other text slots
 
-Your loadout also has slots for other text items: **Prefix Divider**, **Spectator Tag**, **\\*DEAD\\* Tag**, **Hud Title**, **Death Card**, **Join Message**, **Join Team Message** and **Leave Message**. They take items of those types that you own. These types are not sold in the item shop.
+Your loadout also has slots for other text items: **Prefix Divider**, **Spectator Tag**, **\\*DEAD\\* Tag**, **Hud Title**, **Death Card**, **Join Message**, **Join Team Message**, **Leave Message** and **Gravestone Message**. They take items of those types that you own. Only Gravestone Messages are sold in the item shop.
+
+A **Gravestone Message** leaves a small gravestone where you die in game; players who aim at it read your name and message. On a blank one, Titan+ members write their own text in the [Inventory](/inventory).
 
 Everything you show in chat is public, and the server rules apply to it.
 

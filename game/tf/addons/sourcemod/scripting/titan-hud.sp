@@ -21,7 +21,8 @@
 // (Hud Title and Death Card items, include/titan/item-effects.inc) and overhead
 // (the worn title above the head, #945), event-host (the Event host role over
 // the host's head while their event runs on this server, #836), building-titles
-// (the worn Building Title above the owner's Engineer buildings, #1346).
+// (the worn Building Title above the owner's Engineer buildings, #1346),
+// gravestones (a gravestone with the owner's message where they die, #255).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -34,6 +35,7 @@
 #include <titan/api>
 #include <titan/level>
 #include <titan/item-effects>
+#include <titan/spots>
 #include <titan/version>
 #include <titan/common/number>
 #include <titan/common/chat>
@@ -58,6 +60,8 @@
 #include "titan-hud/overhead.sp"
 #include "titan-hud/overhead-letters.sp"
 #include "titan-hud/building-titles.sp"
+#include "titan-hud/gravestones-pure.sp"
+#include "titan-hud/gravestones.sp"
 
 public Plugin myinfo =
 {
@@ -90,10 +94,12 @@ public void OnPluginStart()
 	HookEvent("player_builtobject", Event_BTitleBuilt);
 	HookEvent("player_dropobject", Event_BTitleBuilt);
 	HookEvent("player_carryobject", Event_BTitleCarried);
+	HookEvent("teamplay_round_start", Event_GraveRoundStart, EventHookMode_PostNoCopy);
 
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Hud_ResetClient(client);
+		Grave_ResetClient(client);
 		if (Hud_IsHuman(client))
 		{
 			Hud_CreateSync(client);
@@ -102,6 +108,7 @@ public void OnPluginStart()
 			{
 				Cache_Load(client);
 				Overhead_Update(client);
+				Grave_Load(client);
 			}
 		}
 	}
@@ -117,6 +124,7 @@ public void OnMapStart()
 	CreateTimer(OVERHEAD_TICK, Timer_Overhead, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(EVENT_HOST_TICK, Timer_EventHost, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(BTITLE_TICK, Timer_BuildingTitles, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	Grave_OnMapStart();
 	EventHost_Load();
 }
 
@@ -124,6 +132,7 @@ public void OnPluginEnd()
 {
 	Overhead_RemoveAll();
 	BTitle_RemoveAll();
+	Grave_RemoveAll();
 }
 
 public void OnEntityDestroyed(int entity)
@@ -161,6 +170,7 @@ public void OnClientPutInServer(int client)
 	EventHost_Reset(client);
 	Overhead_ResetClient(client);
 	BTitle_ResetClient(client);
+	Grave_ResetClient(client);
 	Cards_Reset(client);
 	if (!IsFakeClient(client))
 	{
@@ -175,6 +185,7 @@ public void OnClientDisconnect(int client)
 	Hud_ResetClient(client);
 	Overhead_ResetClient(client);
 	BTitle_ResetClient(client);
+	Grave_ResetClient(client);
 	Cards_Reset(client);
 	Panel_ClearClient(client);
 	// Another client may be viewing this one: drop stale target references.
@@ -191,6 +202,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
 	Overhead_Update(client);
+	Grave_Load(client);
 }
 
 /** The bootstrap refreshed (every 5 minutes): new event hosts list (#836). */
@@ -202,6 +214,10 @@ public void TitanAPI_OnBootstrap()
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
 	Cache_OnSection(client, section);
+	if (StrEqual(section, "loadout") || StrEqual(section, "settings"))
+	{
+		Grave_Load(client);
+	}
 }
 
 public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
@@ -225,6 +241,7 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 		Overhead_OnDeath(event, client);
 	}
 	Cards_OnDeath(event);
+	Grave_OnDeath(event);
 }
 
 public void Event_PlayerHurt(Event event, const char[] name, bool dontBroadcast)

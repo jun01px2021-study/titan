@@ -106,4 +106,18 @@ export function register(): void {
 		keyOf: steamIdKey,
 		sections: ["loadout"],
 	});
+	// A player's own Gravestone Message shows only while Titan+ is on (#255).
+	registerRevWatch({
+		collection: "profiles",
+		fields: ["plusUntil"],
+		keyOf: steamIdKey,
+		sections: ["loadout"],
+	});
+	// The owner's own text of a blank text item, written or removed.
+	registerRevWatch({
+		beforeImage: true,
+		collection: "item_texts",
+		keyOf: userIdKey,
+		sections: ["loadout"],
+	});
 }

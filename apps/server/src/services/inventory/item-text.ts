@@ -6,6 +6,8 @@
 // everything here: ownership of a copy, that the item is blank, and the
 // shared checks (length, plain text, blocklist). The loadout snapshot checks
 // the stored text again, so a rule tightened later also hides old texts.
+// A `plusText` type (Gravestone Message, #255) takes and shows its owner's text
+// only while they have Titan+; the text itself is kept for when it is back.
 import {
 	effectiveEffectFunction,
 	effectTextMessage,
@@ -18,8 +20,9 @@ import {
 	itemEffectOf,
 } from "@hype/contracts/item-effects";
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
-import { ItemTextModel, type mongoose } from "@hype/db";
+import { ItemTextModel, type mongoose, ProfileModel } from "@hype/db";
 
+import { isPlusActive } from "../core/badges";
 import { InventoryError } from "./errors";
 import { type Id, loadOwned, type Owner } from "./items";
 
@@ -31,6 +34,8 @@ export interface ItemTextView {
 	/** The function the game shows now ("" when nothing shows). */
 	function: string;
 	itemId: string;
+	/** The owner's text is not taken or shown until they have Titan+. */
+	needsPlus: boolean;
 	/** The owner's own text (null when they have none). */
 	text: string | null;
 }
@@ -95,6 +100,23 @@ function checkedText(spec: ItemEffectSpec, raw: string): string {
 	return text;
 }
 
+/** Whether the user has Titan+ right now. */
+async function hasActivePlus(
+	userId: Id,
+	session?: mongoose.ClientSession
+): Promise<boolean> {
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ plusUntil: 1 },
+		session ? { session } : {}
+	).lean();
+	return isPlusActive(profile?.plusUntil);
+}
+
+/** Whether a type's own text is off for this user, because it needs Titan+. */
+const lacksPlus = async (userId: Id, spec: ItemEffectSpec): Promise<boolean> =>
+	spec.plusText === true && !(await hasActivePlus(userId));
+
 /** Set the owner's text of a blank item (by one of their copies). */
 export async function setItemText(
 	owner: Owner,
@@ -102,6 +124,13 @@ export async function setItemText(
 	raw: string
 ): Promise<ItemTextView> {
 	const { item, spec } = await blankItemOf(owner, inventoryId);
+	if (await lacksPlus(owner.userId, spec)) {
+		throw new InventoryError(
+			403,
+			"PLUS_REQUIRED",
+			`Only Titan+ members write their own ${spec.label}.`
+		);
+	}
 	const text = checkedText(spec, raw);
 	await ItemTextModel.updateOne(
 		{ itemId: item._id, userId: owner.userId },
@@ -115,6 +144,7 @@ export async function setItemText(
 		editable: true,
 		function: effectiveEffectFunction(spec, item.function, text),
 		itemId: String(item._id),
+		needsPlus: false,
 		text,
 	};
 }
@@ -124,9 +154,15 @@ export async function clearItemText(
 	owner: Owner,
 	inventoryId: Id
 ): Promise<ItemTextView> {
-	const { item } = await blankItemOf(owner, inventoryId);
+	const { item, spec } = await blankItemOf(owner, inventoryId);
 	await ItemTextModel.deleteOne({ itemId: item._id, userId: owner.userId });
-	return { editable: true, function: "", itemId: String(item._id), text: null };
+	return {
+		editable: true,
+		function: "",
+		itemId: String(item._id),
+		needsPlus: await lacksPlus(owner.userId, spec),
+		text: null,
+	};
 }
 
 /** What an owned text item shows, and the owner's own text of a blank one. */
@@ -143,10 +179,16 @@ export async function getItemText(
 			).lean()
 		: null;
 	const text = row?.text ?? null;
+	const needsPlus = editable && (await lacksPlus(owner.userId, spec));
 	return {
 		editable,
-		function: effectiveEffectFunction(spec, item.function, text),
+		function: effectiveEffectFunction(
+			spec,
+			item.function,
+			needsPlus ? null : text
+		),
 		itemId: String(item._id),
+		needsPlus,
 		text,
 	};
 }
@@ -159,7 +201,8 @@ interface DefLike {
 
 /**
  * The function each text item of `defs` shows for `userId`, keyed by item id
- * (other items are left out). One read for the owner's texts.
+ * (other items are left out). One read for the owner's texts, and one for
+ * their Titan+ when a text needs it.
  */
 export async function effectFunctionsFor(
 	userId: Id,
@@ -181,9 +224,13 @@ export async function effectFunctionsFor(
 		session ? { session } : {}
 	).lean();
 	const textOf = new Map(texts.map((t) => [String(t.itemId), t.text]));
+	const plus =
+		effects.some((e) => e.spec.plusText && textOf.has(String(e.def._id))) &&
+		(await hasActivePlus(userId, session));
 	for (const { def, spec } of effects) {
 		const id = String(def._id);
-		out.set(id, effectiveEffectFunction(spec, def.function, textOf.get(id)));
+		const text = spec.plusText && !plus ? undefined : textOf.get(id);
+		out.set(id, effectiveEffectFunction(spec, def.function, text));
 	}
 	return out;
 }

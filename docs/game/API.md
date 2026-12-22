@@ -424,6 +424,21 @@ Payload:
             }
           ]
         },
+        "gravestones": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "helpMenu": {
           "anyOf": [
             {
@@ -1516,6 +1531,9 @@ Hot paths: none
     "globalChat": {
       "type": "boolean"
     },
+    "gravestones": {
+      "type": "boolean"
+    },
     "helpMenu": {
       "type": "boolean"
     },
@@ -1684,6 +1702,7 @@ Hot paths: none
     "dropXp",
     "fov",
     "globalChat",
+    "gravestones",
     "helpMenu",
     "hideChat",
     "hideEffects",

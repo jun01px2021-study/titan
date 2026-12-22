@@ -40,6 +40,7 @@ export const GAME_SETTINGS_SHAPE = {
 	dropXp: small,
 	fov: z.number().int().min(0).max(130),
 	globalChat: flag,
+	gravestones: flag,
 	helpMenu: flag,
 	hideChat: flag,
 	hideEffects: flag,

@@ -29883,6 +29883,7 @@
 								"Spectator Tag",
 								"Dead Tag",
 								"Chat Bubble",
+								"Gravestone Message",
 								"Building Title",
 								"Paint Can",
 								"Site Look"
@@ -33351,6 +33352,10 @@
 													"type": "boolean",
 													"description": "Other Players' Sprays. Show sprays and spray items of other players. True is off. Used by: game."
 												},
+												"gravestones": {
+													"type": "boolean",
+													"description": "Gravestones. Show the gravestones of other players and their messages. Used by: game."
+												},
 												"helpMenu": {
 													"type": "boolean",
 													"description": "Today Feed. Show the Today feed when you connect. Used by: game."
@@ -33588,6 +33593,7 @@
 												"pyroVision",
 												"hideEffects",
 												"hideSprays",
+												"gravestones",
 												"helpMenu",
 												"snow",
 												"fov",
@@ -33762,6 +33768,10 @@
 													"type": "boolean",
 													"description": "Other Players' Sprays. Show sprays and spray items of other players. True is off. Used by: game."
 												},
+												"gravestones": {
+													"type": "boolean",
+													"description": "Gravestones. Show the gravestones of other players and their messages. Used by: game."
+												},
 												"helpMenu": {
 													"type": "boolean",
 													"description": "Today Feed. Show the Today feed when you connect. Used by: game."
@@ -33999,6 +34009,7 @@
 												"pyroVision",
 												"hideEffects",
 												"hideSprays",
+												"gravestones",
 												"helpMenu",
 												"snow",
 												"fov",
@@ -34156,6 +34167,10 @@
 									"hideSprays": {
 										"type": "boolean",
 										"description": "Other Players' Sprays. Show sprays and spray items of other players. True is off. Used by: game."
+									},
+									"gravestones": {
+										"type": "boolean",
+										"description": "Gravestones. Show the gravestones of other players and their messages. Used by: game."
 									},
 									"helpMenu": {
 										"type": "boolean",
@@ -35902,6 +35917,7 @@
 									"dropXp": {"type":"integer","minimum":0,"maximum":3},
 									"fov": {"type":"integer","minimum":0,"maximum":130},
 									"globalChat": {"type":"boolean"},
+									"gravestones": {"type":"boolean"},
 									"helpMenu": {"type":"boolean"},
 									"hideChat": {"type":"boolean"},
 									"hideEffects": {"type":"boolean"},
@@ -65828,9 +65844,10 @@
 										"editable": {"type":"boolean"},
 										"function": {"type":"string"},
 										"itemId": {"type":"string"},
+										"needsPlus": {"type":"boolean"},
 										"text": {"type":["string","null"]}
 									},
-									"required": ["editable","function","itemId","text"],
+									"required": ["editable","function","itemId","needsPlus","text"],
 									"additionalProperties": false
 								}
 							}
@@ -65914,9 +65931,10 @@
 										"editable": {"type":"boolean"},
 										"function": {"type":"string"},
 										"itemId": {"type":"string"},
+										"needsPlus": {"type":"boolean"},
 										"text": {"type":["string","null"]}
 									},
-									"required": ["editable","function","itemId","text"],
+									"required": ["editable","function","itemId","needsPlus","text"],
 									"additionalProperties": false
 								}
 							}
@@ -66000,9 +66018,10 @@
 										"editable": {"type":"boolean"},
 										"function": {"type":"string"},
 										"itemId": {"type":"string"},
+										"needsPlus": {"type":"boolean"},
 										"text": {"type":["string","null"]}
 									},
-									"required": ["editable","function","itemId","text"],
+									"required": ["editable","function","itemId","needsPlus","text"],
 									"additionalProperties": false
 								}
 							}
@@ -66027,6 +66046,25 @@
 						},
 						"description": "`NOT_A_TEXT_ITEM`; `NOT_BLANK`; `INVALID_TEXT`",
 						"x-error-codes": ["NOT_A_TEXT_ITEM","NOT_BLANK","INVALID_TEXT"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLUS_REQUIRED`",
+						"x-error-codes": ["PLUS_REQUIRED"]
 					},
 					"404": {
 						"content": {
@@ -66068,7 +66106,7 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Write your own text on a blank text item",
-				"description": "Sets the text a blank title, tag, message or death card shows in game. Checked against the type's length, plain text rules and the staff imitation blocklist.",
+				"description": "Sets the text a blank title, tag, message, death card or gravestone shows in game. Checked against the type's length, plain text rules and the staff imitation blocklist. Only Titan+ members write a Gravestone Message.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
 				],

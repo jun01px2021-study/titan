@@ -1,9 +1,10 @@
 ---
 title: Text items & chat bubbles
-description: Prefix Dividers, Hud Titles, join and leave messages, Death Cards, Spectator and *DEAD* Tags, and Chat Bubbles you use with !cb.
+description: Prefix Dividers, Hud Titles, join and leave messages, Death Cards, Gravestone Messages, Spectator and *DEAD* Tags, and Chat Bubbles you use with !cb.
 ---
 
-Text items put your own words into the game: in chat, on the HUD and above your head.
+Text items put your own words into the game: in chat, on the HUD, on your gravestone and
+above your head.
 Equip them on the <SiteLink href="/loadout">loadout</SiteLink> page like any other item.
 Each type has one slot per preset, except Chat Bubbles, which have eight.
 
@@ -19,6 +20,7 @@ Each type has one slot per preset, except Chat Bubbles, which have eight.
 | Death Card | On the screen of the player who kills you, for 4 seconds. Killers with the target HUD off get it as one chat line. | 80 characters |
 | Spectator Tag | In chat, in front of your name while you spectate. | 10 characters |
 | \*DEAD\* Tag | In chat, instead of \*DEAD\* in front of your name while you are dead. | 10 characters |
+| Gravestone Message | On the gravestone that stands where you die, for players who aim at it. | 64 characters |
 | Chat Bubble | Above your head and in chat when you use it with `!cb`. | 32 characters |
 
 Every text has one colour from a fixed palette that reads well on the dark game chat and HUD.
@@ -43,6 +45,9 @@ Some items come without text. Open the item in your
 Your text shows only while you own and equip a copy, and you can change or remove it at any
 time. Prefix Dividers and Chat Bubbles are never blank.
 
+Writing on a blank Gravestone Message needs <SiteLink href="/plus">Titan+</SiteLink>. When
+your Titan+ ends, your text is kept but not shown, and it shows again when you renew.
+
 Your text must follow the same rules as staff texts. The server checks it when you save it
 and again every time the game loads your loadout:
 
@@ -55,6 +60,20 @@ and again every time the game loads your loadout:
   Text items are public. The [rules](/docs/rules) apply to everything you write, and staff
   can remove texts that break them.
 </Callout>
+
+## Gravestones
+
+With a Gravestone Message equipped, a small gravestone stands where you die. Players who aim
+at it read your name and your message. Ready-made messages are in the
+<SiteLink href="/shop">item shop</SiteLink>, and some drop from chests and supply drops.
+
+- A gravestone stands for **20 seconds**. You have one at a time: your next death moves it.
+- A server has at most **12** at once; a new one takes the place of the oldest.
+- It blocks nothing: players, shots, buildings and robots go straight through it.
+- None appears in a spawn room, on an objective or in mid-air, and bots never leave one.
+
+Don't want to see them? Turn off **Gravestones** in your
+[in-game settings](/docs/getting-started/in-game-settings).
 
 ## Chat Bubbles
 

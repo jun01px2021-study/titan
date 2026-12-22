@@ -119,8 +119,9 @@ export type FoundEntry = InferSchemaType<typeof foundEntrySchema>;
 /* ItemText: a player's own text for a blank text item (new).                  */
 /* -------------------------------------------------------------------------- */
 // Hud Title, Join, Join Team and Leave Message, Death Card, Spectator and Dead
-// Tag items whose function has no text (`#RRGGBB|`) show their owner's text
-// (@hype/contracts/item-effects). One text per player per item definition; it
+// Tag and Gravestone Message items whose function has no text (`#RRGGBB|`) show
+// their owner's text (@hype/contracts/item-effects). One text per player per
+// item definition; it
 // only shows while the player owns and equips a copy. Written only by
 // apps/server services/inventory/item-text.ts after the shared checks.
 const itemTextSchema = new Schema(

@@ -31,6 +31,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Hud Title", "#4BDEFF|Champion", "Champion", "effect"],
 	["Hud Title", "#4BDEFF|", "Blank Title", "effect"],
 	["Death Card", "#FFFFFF|Nice shot", "Nice Shot", "effect"],
+	["Gravestone Message", "#FFFFFF|Told you so", "Told You So", "effect"],
 	["Limited Chat Bubble", "#FFFFFF|Merry Smissmas!", "Smissmas", "effect"],
 	["Battle Call", "charge_now", "Charge", "sound"],
 	["Death Cry", "wilhelm", "Wilhelm", "sound"],
