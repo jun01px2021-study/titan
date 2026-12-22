@@ -163,7 +163,11 @@ static void Hold_Wear(int client, int amount)
 	s_Held[client].durability -= amount;
 	if (s_Held[client].durability <= 0)
 	{
-		Hold_Break(client);
+		// Not now: a shot or a hit can be what wore it out, and TF2 is still
+		// firing the weapon. Taking it away mid-shot leaves it with no owner,
+		// and the server crashes in CTFWeaponBase::GetSpreadAngles.
+		s_Held[client].durability = 0;
+		RequestFrame(Hold_BreakFrame, GetClientUserId(client));
 		return;
 	}
 	int after = RobotWeapon_Percent(s_Held[client].durability, s_Held[client].maxDurability);
@@ -187,6 +191,16 @@ static void Hold_Use(int client)
 	{
 		s_fLastUse[client] = now;
 		Hold_Wear(client, 1);
+	}
+}
+
+/** The frame after the last use: the shot is over, so the weapon can go. */
+public void Hold_BreakFrame(any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (Hold_Has(client) && s_Held[client].durability <= 0)
+	{
+		Hold_Break(client);
 	}
 }
 
