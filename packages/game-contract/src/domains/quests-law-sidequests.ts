@@ -23,8 +23,12 @@ export const SIDEQUESTS = {
 	maxSeconds: 1800,
 	/** Highest base XP per contributor (`titan_sidequests_xp` and the per-kind `_xp` are clamped to it). */
 	maxXp: 2000,
-	/** Shortest run that can be rewarded. */
-	minSeconds: 15,
+	/**
+	 * Shortest run that can be rewarded. Real wins take as little as 7 s (a
+	 * giant killed at once, a supply run won in 9 s), so this only stops a win
+	 * sent with the start.
+	 */
+	minSeconds: 3,
 	/** Rewarded side quests per player per hour (more are recorded, not paid). */
 	perPlayerPerHour: 4,
 } as const;

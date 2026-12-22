@@ -158,6 +158,33 @@ describe("team contracts in the contract history (#1251)", () => {
 		expect([await scoreOf(A), await scoreOf(B)]).toEqual(scores);
 	});
 
+	test("a win within seconds is paid, one sent with its start is not", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		const quick = await complete(sim, {
+			contributors: [A],
+			kind: "giant",
+			outcome: "won",
+			runKey: "sq-quick",
+			startedAt: sim.now() - 7,
+			xp: 100,
+		});
+		expect(quick?.status).toBe("applied");
+		expect(await ContractRunModel.countDocuments({})).toBe(1);
+
+		const instant = await complete(sim, {
+			contributors: [A],
+			kind: "giant",
+			outcome: "won",
+			runKey: "sq-instant",
+			startedAt: sim.now(),
+			xp: 100,
+		});
+		expect(instant?.status).toBe("rejected");
+		expect(instant?.code).toBe("EXPIRED");
+		expect(await ContractRunModel.countDocuments({})).toBe(1);
+	});
+
 	test("a failed run pays nothing and adds nothing to the history", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, A, B);
