@@ -64,6 +64,9 @@ const LAST_PLACE: Record<string, number> = {
 	tin: 100,
 };
 
+/** The first level of the last collector rank: the Completionist's colour. */
+const TOP_COLLECTOR_LEVEL = 25;
+
 /** The drawing of a medal as an item: nobody's level, month or season on it. */
 function drawing(medal: Medal): ReactElement {
 	const { art } = medal;
@@ -92,7 +95,7 @@ function drawing(medal: Medal): ReactElement {
 		return createElement(LevelBadge, {
 			complete: true,
 			kind: art.of,
-			level: art.value,
+			level: TOP_COLLECTOR_LEVEL,
 			showNumber: false,
 			size: DRAWN,
 		});
