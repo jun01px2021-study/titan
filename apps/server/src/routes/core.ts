@@ -22,6 +22,7 @@ import { playingOf } from "../services/social/playing";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
 import { avatarRoutes } from "./core/avatar";
+import { banAppealRoutes } from "./core/ban-appeal";
 import { banBoardRoutes } from "./core/bans";
 import { clientErrorRoutes } from "./core/client-errors";
 import { connectionsRoutes } from "./core/connections";
@@ -144,7 +145,9 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/search", searchRoutes)
 	.route("/legacy", legacyLinkRoutes)
 	.route("/flags", flagsRoutes)
-	// The public Ban Board (#433); /bans/status and /bans/appeal are in home.
+	// The public Ban Board (#433) and a banned player's own appeal (#1474);
+	// /bans/status is in home.
 	.route("/bans", banBoardRoutes)
+	.route("/bans", banAppealRoutes)
 	.route("/", clientErrorRoutes)
 	.route("/", homeRoutes);

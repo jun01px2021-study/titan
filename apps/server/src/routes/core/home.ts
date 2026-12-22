@@ -24,14 +24,11 @@ import {
 	type AppEnv,
 	currentProfile,
 	currentUser,
-	HttpError,
 	objectId,
 	rateLimit,
 	requireUser,
 	validate,
 } from "../../lib/http";
-import { describe } from "../../lib/route-meta";
-import { cleanText } from "../../lib/sanitize";
 import { getActiveBan } from "../../services/core/bans";
 import {
 	findBirthdaysToday,
@@ -50,11 +47,7 @@ import {
 import { toUserHits, USER_HIT_FIELDS } from "../../services/core/search";
 import { isPlus } from "../../services/core/settings";
 import { cached } from "../../services/stats/cache";
-import { MAX_TEXT } from "../../services/support/constants";
-import {
-	createBanAppeal,
-	latestBanAppeal,
-} from "../../services/support/tickets";
+import { latestBanAppeal } from "../../services/support/ban-appeals";
 import { homeTitles } from "../../services/titles/page";
 
 const DAY = 86_400_000;
@@ -317,69 +310,6 @@ export const homeRoutes = new Hono<AppEnv>()
 				},
 				banned: true,
 			});
-		}
-	)
-	/**
-	 * POST /api/core/bans/appeal { token?, message } → { number, created } —
-	 * ban appeal. A banned player can not sign in, so the ban token (SteamID
-	 * verified by Steam OpenID at the refused sign-in) is the credential; a
-	 * session the ban locked out (#835) appeals for its own account without
-	 * one. The appeal is an ordinary "Appeal a Ban" support ticket.
-	 */
-	.post(
-		"/bans/appeal",
-		describe({ status: 201 }),
-		rateLimit({
-			by: "ip",
-			ipv6Prefix: 56,
-			key: "core.ban-appeal",
-			max: 5,
-			windowMs: 10 * 60_000,
-		}),
-		validate(
-			"json",
-			z.object({
-				message: z
-					.string()
-					.max(MAX_TEXT * 2)
-					.transform((s) => cleanText(s.replace(/\r/g, ""), MAX_TEXT))
-					.pipe(
-						z.string().min(20, "Tell us why the ban is wrong").max(MAX_TEXT)
-					),
-				token: z.string().max(128).optional(),
-			})
-		),
-		async (c) => {
-			const { message, token } = c.req.valid("json");
-			const own = c.get("user")?.steamId;
-			const ownId = typeof own === "string" && own ? own : null;
-			const steamId = token
-				? verifyBanToken(ENV.BETTER_AUTH_SECRET, token)
-				: ownId;
-			if (!steamId) {
-				throw new HttpError(
-					401,
-					"BAN_TOKEN_INVALID",
-					"This link expired. Sign in with Steam again to see your ban."
-				);
-			}
-			const [user, ban] = await Promise.all([
-				UserModel.findOne({ steamId }).select({ _id: 1, name: 1 }).lean(),
-				getActiveBan(steamId),
-			]);
-			if (!(user && ban)) {
-				throw new HttpError(409, "NOT_BANNED", "This account is not banned");
-			}
-			const result = await createBanAppeal(
-				{
-					name: user.name,
-					role: "user",
-					steamId,
-					userId: String(user._id),
-				},
-				message
-			);
-			return c.json(result, result.created ? 201 : 200);
 		}
 	)
 	/**

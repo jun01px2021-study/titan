@@ -32397,6 +32397,97 @@
 			}
 		},
 		"/api/core/bans/appeal": {
+			"get": {
+				"operationId": "get_api_core_bans_appeal",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"appeal": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"canReply": {"type":"boolean"},
+														"createdAt": {"type":"string"},
+														"messages": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"author": {"type":"string"},
+																	"createdAt": {"type":"string"},
+																	"html": {"type":"string"},
+																	"id": {"type":"string"},
+																	"staff": {"type":"boolean"}
+																},
+																"required": ["author","createdAt","html","id","staff"],
+																"additionalProperties": false
+															}
+														},
+														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"statusLabel": {"type":"string"}
+													},
+													"required": ["canReply","createdAt","messages","number","status","statusLabel"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["appeal"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`BAN_TOKEN_INVALID`",
+						"x-error-codes": ["BAN_TOKEN_INVALID"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Your latest ban appeal with the staff replies, or null. Needs the ban token of a refused sign-in or your own session.",
+				"parameters": [{"in":"query","name":"token","required":false,"schema":{"type":"string","maxLength":128}}]
+			},
 			"post": {
 				"operationId": "post_api_core_bans_appeal",
 				"responses": {
@@ -32428,6 +32519,124 @@
 								"type": "object",
 								"properties": {"message":{"type":"string","maxLength":16000},"token":{"type":"string","maxLength":128}},
 								"required": ["message"]
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/core/bans/appeal/replies": {
+			"post": {
+				"operationId": "post_api_core_bans_appeal_replies",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"replyId": {"type":"string"},
+										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"statusLabel": {"type":"string"}
+									},
+									"required": ["number","replyId","status","statusLabel"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`BAN_TOKEN_INVALID`",
+						"x-error-codes": ["BAN_TOKEN_INVALID"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_BANNED`; `APPEAL_CLOSED`",
+						"x-error-codes": ["NOT_BANNED","APPEAL_CLOSED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Answer on your own open ban appeal",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"message": {"type":"string","maxLength":16000},
+									"number": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647},
+									"token": {"type":"string","maxLength":128}
+								},
+								"required": ["message","number"]
 							}
 						}
 					},

@@ -150,12 +150,13 @@ async function settle(
 			session
 		);
 	}
+	// The player reads this one: no vote count and no staff note (#1474).
 	const mail = doc.ticketNumber
 		? await postAppealDecision(
 				doc.ticketNumber,
 				lifted
-					? `Staff reviewed your appeal and lifted your ban. ${how}`
-					: `Staff reviewed your appeal and kept your ban. ${how}`,
+					? "Staff reviewed your appeal and lifted your ban."
+					: "Staff reviewed your appeal and kept your ban.",
 				session
 			)
 		: null;

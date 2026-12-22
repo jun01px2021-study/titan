@@ -16,17 +16,21 @@ export const bansArticles: HelpPackArticle[] = [
 
 Your appeal becomes an **Appeal a Ban** support ticket and goes to a staff vote.
 
+## Read the answer and reply
+
+Your appeal stays on the ban page under **Your appeal**, with what staff answered. While it is open, write under **Reply to staff** and choose **Send reply**. After the decision you can still read it there.
+
 ## How the vote works
 
 - Staff vote to keep your ban or to lift it, each with a reason. The staff member who banned you can't vote.
 - A side wins when enough staff agree: 30% of the staff who can vote, and at least 2 of them.
-- The result is posted on your ticket with the vote count, and you get an email. If the ban is lifted, you can sign in again.
+- The result is posted on your appeal, and you get an email. If the ban is lifted, you can sign in again.
 
 ## Good to know
 
-- The appeal link from the refused sign-in works for 1 hour. If it runs out, sign in with Steam again to get a fresh one.
-- You can have one open appeal at a time. If you try again while one is open, the page tells you which appeal is already open.
-- Once your ban is lifted, you can read the staff reply under [Tickets](/tickets).
+- The link from the refused sign-in works for 1 hour. If it runs out, sign in with Steam again to get a fresh one.
+- You can have one open appeal at a time. To add something, reply on it.
+- Once your ban is lifted, your appeal is under [Tickets](/tickets) too.
 - If you can still sign in (for example after a ban has ended), you can open an **Appeal a Ban** ticket yourself at [/tickets/new](/tickets/new).
 - Do not use another account to get around a ban. That breaks the [rules](/rules).
 
@@ -41,7 +45,7 @@ Related: [What does a website ban do?](/help) · [Bans docs](https://titan.tf/do
 		featured: true,
 		legacy: true,
 		number: 13,
-		revised: "2026-12-13T12:00:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "bans-how-to-appeal-a-ban",
 		title: "How and where can I appeal a ban?",
 	},
