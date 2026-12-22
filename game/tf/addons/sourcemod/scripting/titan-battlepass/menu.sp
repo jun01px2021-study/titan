@@ -61,7 +61,7 @@ public int Menu_BattlePassHandler(Menu menu, MenuAction action, int client, int 
 		{
 			char url[256];
 			g_cvWebUrl.GetString(url, sizeof(url));
-			Titan_ShowMOTD(client, "Battle Pass", url);
+			Titan_ShowSite(client, "Battle Pass", url);
 		}
 		else if (StrEqual(info, "track"))
 		{

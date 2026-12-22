@@ -35,7 +35,7 @@
 #include <titan/common/tf2>
 #include <titan/common/particle>
 #include <titan/common/chat>
-#include <titan/common/motd>
+#include <titan/site>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
 #include <titan/tracking>

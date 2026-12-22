@@ -94,6 +94,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Idle_CreateNatives();
+	Motd_CreateNatives();
 	return APLRes_Success;
 }
 

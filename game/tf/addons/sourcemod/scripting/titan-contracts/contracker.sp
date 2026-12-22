@@ -12,7 +12,7 @@
 
 #include <titan/menu>
 #include <titan/common/wrap>
-#include <titan/common/motd>
+#include <titan/site>
 
 #define CONTRACTS_GUILD_URL "https://titan.tf/guilds"
 
@@ -244,7 +244,7 @@ public int ConTracker_GuildHandler(Menu menu, MenuAction action, int client, int
 {
 	if (action == MenuAction_Select)
 	{
-		Titan_ShowMOTD(client, "Guild contracts", CONTRACTS_GUILD_URL);
+		Titan_ShowSite(client, "Guild contracts", CONTRACTS_GUILD_URL);
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{

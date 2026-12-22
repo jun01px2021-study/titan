@@ -43,7 +43,7 @@
 #include <titan/common/chat>
 #include <titan/common/loading>
 #include <titan/common/entity>
-#include <titan/common/motd>
+#include <titan/site>
 #include <titan/common/number>
 #include <titan/common/string>
 #include <titan/common/time>

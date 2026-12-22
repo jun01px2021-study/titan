@@ -144,7 +144,7 @@ public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item
 		{
 			char url[256];
 			g_cvWebUrl.GetString(url, sizeof(url));
-			Titan_ShowMOTD(client, "Daily contracts", url);
+			Titan_ShowSite(client, "Daily contracts", url);
 		}
 		else if (StrEqual(info, "side"))
 		{

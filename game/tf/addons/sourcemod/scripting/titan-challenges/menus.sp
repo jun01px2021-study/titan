@@ -89,7 +89,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		{
 			char url[256];
 			g_cvWebUrl.GetString(url, sizeof(url));
-			Titan_ShowMOTD(client, "Campaign contracts", url);
+			Titan_ShowSite(client, "Campaign contracts", url);
 		}
 		else if (StrEqual(item, "Community"))
 		{
