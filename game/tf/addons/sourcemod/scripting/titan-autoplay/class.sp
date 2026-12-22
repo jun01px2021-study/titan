@@ -64,11 +64,6 @@ bool Class_NeedsAmmo(int client)
 	return weapon > MaxClients && Class_Rounds(client, weapon) == 0;
 }
 
-int Class_Metal(int client)
-{
-	return GetEntProp(client, Prop_Send, "m_iAmmo", _, 3);
-}
-
 /** This player's building of a kind, -1 without one. */
 static int Class_Building(int client, const char[] classname)
 {

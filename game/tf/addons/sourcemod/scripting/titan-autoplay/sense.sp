@@ -232,3 +232,9 @@ int Sense_Pickup(const float from[3], const char[] kind, float range)
 	}
 	return best;
 }
+
+/** Metal an Engineer carries. */
+int Class_Metal(int client)
+{
+	return GetEntProp(client, Prop_Send, "m_iAmmo", _, 3);
+}

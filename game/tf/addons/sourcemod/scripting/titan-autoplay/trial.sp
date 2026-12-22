@@ -4,6 +4,8 @@
 // player would be. The log gets the time per tick of both, what autoplay itself
 // costs, and whether the driven bots got anywhere.
 
+#define TRIAL_MAX_DEFENDERS 10
+
 enum TrialPhase
 {
 	Trial_Off = 0,
@@ -91,6 +93,8 @@ public Action Command_Trial(int args)
 	bool mvm = Goal_IsMvM();
 	if (mvm)
 	{
+		// 22 of the 32 slots belong to the robots
+		s_iBots = s_iBots > TRIAL_MAX_DEFENDERS ? TRIAL_MAX_DEFENDERS : s_iBots;
 		ServerCommand("tf_bot_add %d red noquota", s_iBots);
 	}
 	else
