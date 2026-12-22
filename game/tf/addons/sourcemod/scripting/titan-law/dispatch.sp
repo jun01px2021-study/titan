@@ -32,7 +32,8 @@ static bool Law_IsInternal(const char[] code)
 /**
  * Fire one law module for `client` (a human). `client2` is the other player
  * (victim, patient, …) or 0, `extra` the custom kill / damage type or -1.
- * Returns true when it was dispatched.
+ * Returns true when it was dispatched. Nothing counts while the server plays
+ * for the client (#1417).
  */
 bool Law_Fire(int client, int client2, const char[] code, int points = 1, int extra = -1)
 {
@@ -41,7 +42,7 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 		return false;
 	}
 	bool internal = Law_IsInternal(code);
-	if (!internal && points <= 0)
+	if (!internal && (points <= 0 || TitanAutoplay_Is(client)))
 	{
 		return false;
 	}

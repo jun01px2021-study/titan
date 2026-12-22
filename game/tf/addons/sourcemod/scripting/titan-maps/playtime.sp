@@ -80,10 +80,16 @@ void PlayTime_ResetClient(int client)
 	g_PlayTime[client].Reset();
 }
 
-/** After a plugin reload: open a segment for everyone already playing. */
+/** Keeps the seconds so far and counts none until the next PlayTime_OnLateLoad or own spawn. */
+void PlayTime_Pause(int client)
+{
+	g_PlayTime[client].Open(0, 0, GetEngineTime());
+}
+
+/** After a plugin reload, and when a player takes over from the server: open a segment. */
 void PlayTime_OnLateLoad(int client)
 {
-	if (Maps_IsHuman(client) && IsPlayerAlive(client))
+	if (Maps_IsHuman(client) && IsPlayerAlive(client) && !TitanAutoplay_Is(client))
 	{
 		g_PlayTime[client].Open(GetClientTeam(client), view_as<int>(TF2_GetPlayerClass(client)), GetEngineTime());
 	}
@@ -94,7 +100,7 @@ public void Event_PlayTimeSpawn(Event event, const char[] name, bool dontBroadca
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (Maps_IsHuman(client))
 	{
-		g_PlayTime[client].Open(event.GetInt("team"), event.GetInt("class"), GetEngineTime());
+		g_PlayTime[client].Open(event.GetInt("team"), TitanAutoplay_Is(client) ? 0 : event.GetInt("class"), GetEngineTime());
 	}
 }
 

@@ -105,10 +105,14 @@ static void Floor_KillOnPickup(int entity, float lifetime)
 	Titan_KillEntityIn(entity, lifetime);
 }
 
-/** Valid human toucher, alive and visible, after the spawn grace time. */
+/**
+ * Valid human toucher, alive and visible, after the spawn grace time. A player
+ * the server plays for leaves loot on the floor for the others (#1417).
+ */
 static bool Floor_CanPickup(int entity, int client, bool humansOnly = true)
 {
-	if (!Titan_IsValidClient(client, !humansOnly) || !IsPlayerAlive(client) || Titan_IsInvisible(client))
+	if (!Titan_IsValidClient(client, !humansOnly) || !IsPlayerAlive(client) || Titan_IsInvisible(client)
+		|| (humansOnly && TitanAutoplay_Is(client)))
 	{
 		return false;
 	}
@@ -261,7 +265,7 @@ void Floor_SpawnXpVial(const float pos[3], int source)
 public Action Hook_XpVialTouch(int entity, int client)
 {
 	if (!Titan_IsValidClient(client, false) || !IsPlayerAlive(client) || Titan_IsInvisible(client)
-		|| GetEngineTime() - g_flSpawnedAt[entity] < 2.0)
+		|| GetEngineTime() - g_flSpawnedAt[entity] < 2.0 || TitanAutoplay_Is(client))
 	{
 		return Plugin_Handled;
 	}

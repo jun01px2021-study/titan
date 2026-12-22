@@ -46,7 +46,7 @@ void Combat_OnRoundStart()
 JSONObject Combat_Side(int client)
 {
 	char steamId[24];
-	if (!Maps_IsTracked(client) || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+	if (!Maps_Earns(client) || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
 		return null;
 	}
@@ -103,7 +103,7 @@ void Combat_AddRow(int victim, int killer, int assister)
 		g_iLifeKills[killer]++;
 	}
 	char assisterId[24];
-	if (assister <= 0 || assister == victim || !Maps_IsTracked(assister) || !TitanAPI_GetSteamId64(assister, assisterId, sizeof(assisterId)))
+	if (assister <= 0 || assister == victim || !Maps_Earns(assister) || !TitanAPI_GetSteamId64(assister, assisterId, sizeof(assisterId)))
 	{
 		assisterId[0] = '\0';
 	}

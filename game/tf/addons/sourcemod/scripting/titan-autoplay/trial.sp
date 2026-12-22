@@ -5,11 +5,14 @@
 // costs, and whether the driven bots got anywhere.
 
 #define TRIAL_MAX_DEFENDERS 10
+/** Seconds of a started wave before the stretches begin: the robots walk in. */
+#define TRIAL_WAVE_WALK 15.0
 
 enum TrialPhase
 {
 	Trial_Off = 0,
 	Trial_Join,
+	Trial_Wave,
 	Trial_Stock,
 	Trial_Driven
 };
@@ -31,6 +34,7 @@ static int s_iDeaths;
 static int s_iCaps;
 static float s_flWalked;
 static float s_vLast[MAXPLAYERS + 1][3];
+static int s_iMinPlayers = -1; // tf_mvm_min_players_to_start before the trial
 
 void Trial_Init()
 {
@@ -42,7 +46,19 @@ void Trial_Init()
 
 void Trial_OnMapStart()
 {
+	Trial_Restore();
+}
+
+/** No trial runs; TF2's own rule for starting a wave is back. */
+void Trial_Restore()
+{
 	s_Phase = Trial_Off;
+	ConVar least = FindConVar("tf_mvm_min_players_to_start");
+	if (s_iMinPlayers >= 0 && least != null)
+	{
+		least.IntValue = s_iMinPlayers;
+	}
+	s_iMinPlayers = -1;
 }
 
 /** Is this bot driven for the measuring run? */
@@ -157,10 +173,27 @@ void Trial_Frame()
 	{
 		case Trial_Join:
 		{
-			if (Goal_IsMvM())
+			Trial_Classes();
+			if (!Goal_IsMvM())
 			{
-				GameRules_SetPropFloat("m_flRestartRoundTime", GetGameTime() + 3.0);
+				Trial_Begin(Trial_Stock);
+				return;
 			}
+			// TF2 counts humans only before it lets a wave start.
+			ConVar least = FindConVar("tf_mvm_min_players_to_start");
+			if (least != null && s_iMinPlayers < 0)
+			{
+				s_iMinPlayers = least.IntValue;
+				least.IntValue = 0;
+			}
+			GameRules_SetPropFloat("m_flRestartRoundTime", GetGameTime() + 1.0);
+			s_Phase = Trial_Wave;
+			s_flUntil = now + TRIAL_WAVE_WALK;
+		}
+		case Trial_Wave:
+		{
+			int res = FindEntityByClassname(-1, "tf_objective_resource");
+			LogMessage("trial wave %s, %d robots", res != -1 && GetEntProp(res, Prop_Send, "m_bMannVsMachineBetweenWaves") == 0 ? "runs" : "did not start", Trial_Robots());
 			Trial_Begin(Trial_Stock);
 		}
 		case Trial_Stock:
@@ -181,6 +214,34 @@ void Trial_Frame()
 			Trial_End("done");
 		}
 	}
+}
+
+/** Bots TF2 left without a class get one, so everybody of the trial plays. */
+static void Trial_Classes()
+{
+	int given;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (Trial_IsBot(i) && TF2_GetPlayerClass(i) == TFClass_Unknown)
+		{
+			TFClassType class = view_as<TFClassType>(1 + given % 9);
+			SetEntProp(i, Prop_Send, "m_iDesiredPlayerClass", view_as<int>(class));
+			TF2_SetPlayerClass(i, class);
+			TF2_RespawnPlayer(i);
+			given++;
+		}
+	}
+	LogMessage("trial gave %d bots a class", given);
+}
+
+static int Trial_Robots()
+{
+	int count;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		count += IsClientInGame(i) && Goal_IsMvM() && GetClientTeam(i) == view_as<int>(TFTeam_Blue) && IsPlayerAlive(i) ? 1 : 0;
+	}
+	return count;
 }
 
 static void Trial_Begin(TrialPhase phase)
@@ -209,14 +270,15 @@ static void Trial_Begin(TrialPhase phase)
 
 static void Trial_Report(const char[] name)
 {
-	int playing = 0;
+	int playing, alive;
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		playing += Trial_IsBot(i) ? 1 : 0;
+		alive += Trial_IsBot(i) && IsPlayerAlive(i) ? 1 : 0;
 	}
 	float ticks = float(s_iTicks > 0 ? s_iTicks : 1);
-	LogMessage("trial %s: bots=%d ticks=%d tickrate=%.1f late=%d worst gap=%.1fms | autoplay %.3fms/tick, worst tick %.2fms | routes %d (failed %d) avg %.2fms max %.2fms | walked %.0f per bot, kills %d deaths %d caps %d stuck %d",
-		name, playing, s_iTicks, ticks / (GetEngineTime() - s_flStart), s_iLateFrames, s_flWorstGap * 1000.0,
+	LogMessage("trial %s: bots=%d alive=%d robots=%d ticks=%d tickrate=%.1f late=%d worst gap=%.1fms | autoplay %.3fms/tick, worst tick %.2fms | routes %d (failed %d) avg %.2fms max %.2fms | walked %.0f per bot, kills %d deaths %d caps %d stuck %d",
+		name, playing, alive, Trial_Robots(), s_iTicks, ticks / (GetEngineTime() - s_flStart), s_iLateFrames, s_flWorstGap * 1000.0,
 		s_flOwnMs / ticks, s_flOwnWorst, g_iNavAsks, g_iNavFails, g_iNavAsks > 0 ? g_flNavMs / float(g_iNavAsks) : 0.0, g_flNavMaxMs,
 		s_flWalked / float(playing > 0 ? playing : 1), s_iKills, s_iDeaths, s_iCaps, g_iStuckCount);
 	if (StrEqual(name, "driven"))
@@ -236,7 +298,7 @@ static void Trial_Report(const char[] name)
 
 static void Trial_End(const char[] why)
 {
-	s_Phase = Trial_Off;
+	Trial_Restore();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Trial_IsBot(i))

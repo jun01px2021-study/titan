@@ -46,6 +46,7 @@
 #include <titan/legends>
 #include <titan/items>
 #include <titan/afk>
+#include <titan/autoplay>
 
 #include "titan-economy/pure.sp"
 #include "titan-economy/globals.sp"

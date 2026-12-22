@@ -17,7 +17,8 @@
  */
 int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason, const char[] label, bool afkVictim = false)
 {
-	if (!Economy_IsHuman(client) || baseMilli <= 0 || !g_bApi)
+	// No XP for what the server plays for an AFK player (#1417).
+	if (!Economy_IsHuman(client) || baseMilli <= 0 || !g_bApi || TitanAutoplay_Is(client))
 	{
 		return 0;
 	}

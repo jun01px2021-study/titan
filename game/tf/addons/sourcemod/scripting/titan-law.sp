@@ -36,6 +36,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <titan/lawextra>
+#include <titan/autoplay>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-law/globals.sp"

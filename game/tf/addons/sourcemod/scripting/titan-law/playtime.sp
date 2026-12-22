@@ -1,7 +1,7 @@
 // `play_time`: one point for every full minute a human is on RED or BLU, AFK
 // or not (#799). A second counts when it is seen, so map loads, a stalled
-// server and time in spectator add nothing; they pause the minute, they do
-// not reset it.
+// server, time in spectator and time the server plays for an AFK player
+// (#1417) add nothing; they pause the minute, they do not reset it.
 //
 // The seconds belong to the userid in the slot, not to the connection: every
 // map change disconnects and reconnects each client with the same userid, so
@@ -38,7 +38,7 @@ public Action Playtime_Tick(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!QL_IsHuman(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red))
+		if (!QL_IsHuman(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red) || TitanAutoplay_Is(client))
 		{
 			continue;
 		}

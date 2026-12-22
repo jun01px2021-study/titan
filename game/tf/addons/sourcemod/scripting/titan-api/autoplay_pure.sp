@@ -1,0 +1,124 @@
+// titan-api: which events and counters an AFK player earns nothing from while
+// the server plays for them (titantf/titan#1417). Pure like pure.sp: the
+// caller hands over the SteamID64s being played for, so tests/test-titan-api.sp
+// runs these functions as they are. Needs <sourcemod> and <ripext>.
+
+/** The player's own events that pay out, so they are not sent while the server plays. */
+static const char s_sEarnedTypes[][] = {
+	"economy.loot", "dodgeball.kill", "dodgeball.speed", "challenges.quick.win", "casino.bounty.claim"
+};
+
+/** Lists of players inside a server event: SteamID64s, or rows with a `steamId`. */
+static const char s_sPlayerLists[][] = {
+	"players", "hitters", "participants", "contributors", "winners", "cappers"
+};
+
+/** Server events that mean nothing once nobody is left in their list. */
+static const char s_sNeedsPlayers[][] = {
+	"mvm.mission.complete", "mvm.challenge.complete", "mvm.wave", "legend.loot",
+	"seasonal.boss.defeated", "missions.complete", "minigames.target.win"
+};
+
+/** Does this event of one player pay something they had to play for? */
+bool Autoplay_IsEarnedType(const char[] type)
+{
+	return Autoplay_InList(type, s_sEarnedTypes, sizeof(s_sEarnedTypes));
+}
+
+/** Time on the server still counts; XP, stats and every kind of progress do not. */
+bool Autoplay_CounterCounts(const char[] key)
+{
+	return strncmp(key, "playtime:", 9) == 0;
+}
+
+/**
+ * Takes the players in `playing` (SteamID64 keys) out of a server event.
+ * Returns false when the event must not be sent at all.
+ */
+bool Autoplay_StripPayload(const char[] type, JSONObject payload, StringMap playing)
+{
+	char steamId[32];
+	if (StrEqual(type, "minigames.target.win") && Autoplay_KeyPlays(payload, "killerSteamId", steamId, sizeof(steamId), playing))
+	{
+		return false;
+	}
+	if (StrEqual(type, "legend.killed") && Autoplay_KeyPlays(payload, "killer", steamId, sizeof(steamId), playing))
+	{
+		payload.SetNull("killer");
+		Autoplay_RemoveKey(payload, "killerClass");
+		Autoplay_RemoveKey(payload, "killerWeapon");
+		Autoplay_RemoveKey(payload, "killerTeam");
+	}
+	for (int i = 0; i < sizeof(s_sPlayerLists); i++)
+	{
+		if (!payload.HasKey(s_sPlayerLists[i]) || payload.IsNull(s_sPlayerLists[i]))
+		{
+			continue;
+		}
+		// The handle shares the payload's own list, so removing here changes the event.
+		JSONArray list = view_as<JSONArray>(payload.Get(s_sPlayerLists[i]));
+		int removed = Autoplay_StripList(list, playing);
+		int left = list.Length;
+		delete list;
+		if (removed > 0 && left == 0 && Autoplay_InList(type, s_sNeedsPlayers, sizeof(s_sNeedsPlayers)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+static int Autoplay_StripList(JSONArray list, StringMap playing)
+{
+	int removed = 0;
+	char steamId[32];
+	for (int i = list.Length - 1; i >= 0; i--)
+	{
+		if (list.IsNull(i))
+		{
+			continue;
+		}
+		if (!list.GetString(i, steamId, sizeof(steamId)))
+		{
+			JSONObject row = view_as<JSONObject>(list.Get(i));
+			bool known = row.GetString("steamId", steamId, sizeof(steamId));
+			delete row;
+			if (!known)
+			{
+				continue;
+			}
+		}
+		if (playing.ContainsKey(steamId))
+		{
+			list.Remove(i);
+			removed++;
+		}
+	}
+	return removed;
+}
+
+static bool Autoplay_KeyPlays(JSONObject payload, const char[] key, char[] steamId, int maxlen, StringMap playing)
+{
+	return payload.HasKey(key) && !payload.IsNull(key) && payload.GetString(key, steamId, maxlen)
+		&& playing.ContainsKey(steamId);
+}
+
+static void Autoplay_RemoveKey(JSONObject payload, const char[] key)
+{
+	if (payload.HasKey(key))
+	{
+		payload.Remove(key);
+	}
+}
+
+static bool Autoplay_InList(const char[] value, const char[][] list, int count)
+{
+	for (int i = 0; i < count; i++)
+	{
+		if (StrEqual(value, list[i]))
+		{
+			return true;
+		}
+	}
+	return false;
+}

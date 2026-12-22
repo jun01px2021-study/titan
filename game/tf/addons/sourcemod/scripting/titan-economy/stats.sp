@@ -116,8 +116,13 @@ public Action Timer_StatsFlush(Handle timer)
 	return Plugin_Continue;
 }
 
+/** Not while the server plays for the client (#1417): the sum would go out once they are back. */
 static void Stats_Add(int client, int slot, int amount)
 {
+	if (TitanAutoplay_Is(client))
+	{
+		return;
+	}
 	int room = STATS_PENDING_MAX - s_iPending[client][slot];
 	s_iPending[client][slot] += amount < room ? amount : room;
 }

@@ -58,6 +58,12 @@ bool Maps_IsTracked(int client)
 	return g_bApi && Maps_IsHuman(client) && TitanAPI_IsPlayerLoaded(client);
 }
 
+/** A tracked human playing themselves: nothing counts while the server plays for them (#1417). */
+bool Maps_Earns(int client)
+{
+	return Maps_IsTracked(client) && !TitanAutoplay_Is(client);
+}
+
 bool Maps_IsPlayingTeam(int team)
 {
 	return team == MAPS_TEAM_RED || team == MAPS_TEAM_BLU;

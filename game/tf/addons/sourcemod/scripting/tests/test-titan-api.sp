@@ -13,12 +13,13 @@
 
 #include "harness.sp"
 #include "../titan-api/pure.sp"
+#include "../titan-api/autoplay_pure.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan tests: titan-api",
 	author = "Titan",
-	description = "SourceMod tests of titan-api/pure.sp",
+	description = "SourceMod tests of titan-api/pure.sp and autoplay_pure.sp",
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
@@ -41,6 +42,9 @@ public void OnPluginStart()
 	Tests_Run("EffectiveStatus", Test_EffectiveStatus);
 	Tests_Run("Counters_BuildPayload", Test_CountersPayload);
 	Tests_Run("Counters_BuildPayload cap", Test_CountersPayloadCap);
+	Tests_Run("Autoplay earned types and counters", Test_AutoplayEarned);
+	Tests_Run("Autoplay_StripPayload lists", Test_AutoplayLists);
+	Tests_Run("Autoplay_StripPayload killers", Test_AutoplayKillers);
 	Tests_End();
 }
 
@@ -289,4 +293,55 @@ void Test_CountersPayloadCap()
 	AssertEq("at most 200 counters per event", included.Length, 200);
 	delete counters;
 	delete included;
+}
+
+/* ---------------- nothing earned while the server plays (#1417) ------------- */
+
+/** A payload from text, the players "1" and "3" being played for; the JSON it leaves goes in s_Payload. */
+static bool Strip(const char[] type, const char[] json)
+{
+	StringMap playing = new StringMap();
+	playing.SetValue("1", 1);
+	playing.SetValue("3", 3);
+	JSONObject payload = JSONObject.FromString(json);
+	bool allowed = Autoplay_StripPayload(type, payload, playing);
+	payload.ToString(s_Payload, sizeof(s_Payload), JSON_COMPACT | JSON_SORT_KEYS);
+	delete payload;
+	delete playing;
+	return allowed;
+}
+
+void Test_AutoplayEarned()
+{
+	AssertTrue("loot pays", Autoplay_IsEarnedType("economy.loot"));
+	AssertTrue("dodgeball kill pays", Autoplay_IsEarnedType("dodgeball.kill"));
+	AssertFalse("chat goes out", Autoplay_IsEarnedType("chat.message"));
+	AssertFalse("own play time before the takeover goes out", Autoplay_IsEarnedType("maps.playtime"));
+	AssertFalse("counters queued before the takeover go out", Autoplay_IsEarnedType("counters.delta"));
+	AssertTrue("time on the server counts", Autoplay_CounterCounts("playtime:seconds"));
+	AssertFalse("no XP", Autoplay_CounterCounts("xp:kill"));
+	AssertFalse("no stats", Autoplay_CounterCounts("stat:kills"));
+}
+
+void Test_AutoplayLists()
+{
+	AssertTrue("others keep the mission", Strip("mvm.mission.complete", "{\"players\":[\"1\",\"2\",\"3\"]}"));
+	AssertTrue("only the real player is left", StrEqual(s_Payload, "{\"players\":[\"2\"]}"));
+	AssertFalse("nobody played the mission", Strip("mvm.mission.complete", "{\"players\":[\"1\",\"3\"]}"));
+	AssertTrue("rows", Strip("mvm.wave", "{\"players\":[{\"steamId\":\"3\"},{\"steamId\":\"4\"}]}"));
+	AssertTrue("only the real row is left", StrEqual(s_Payload, "{\"players\":[{\"steamId\":\"4\"}]}"));
+	AssertTrue("a round without players still ended", Strip("maps.round.end", "{\"players\":[{\"steamId\":\"1\"}]}"));
+	AssertTrue("empty list", StrEqual(s_Payload, "{\"players\":[]}"));
+	AssertTrue("an empty list stays as it was", Strip("mvm.wave", "{\"players\":[]}"));
+	AssertTrue("events without players", Strip("maps.kills", "{\"kills\":[]}"));
+}
+
+void Test_AutoplayKillers()
+{
+	AssertTrue("the legend still died", Strip("legend.killed", "{\"killer\":\"1\",\"killerClass\":3,\"legend\":\"x\"}"));
+	AssertTrue("without a killer", StrEqual(s_Payload, "{\"killer\":null,\"legend\":\"x\"}"));
+	AssertTrue("a real killer stays", Strip("legend.killed", "{\"killer\":\"2\",\"killerClass\":3}"));
+	AssertTrue("with the class", StrEqual(s_Payload, "{\"killer\":\"2\",\"killerClass\":3}"));
+	AssertTrue("no killer at all", Strip("legend.killed", "{\"killer\":null}"));
+	AssertFalse("target shot by the server", Strip("minigames.target.win", "{\"killerSteamId\":\"3\",\"winners\":[\"2\"]}"));
 }

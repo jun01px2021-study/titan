@@ -46,6 +46,7 @@
 #include <titan/law>
 #include <titan/spots>
 #include <titan/items>
+#include <titan/autoplay>
 #include <idlesystem>
 
 #include "titan-supply/globals.sp"

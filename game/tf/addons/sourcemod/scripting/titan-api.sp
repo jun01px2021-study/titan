@@ -23,14 +23,19 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
+#undef REQUIRE_PLUGIN
+#include <titan/autoplay>
+#define REQUIRE_PLUGIN
 
 #include "titan-api/pure.sp"
+#include "titan-api/autoplay_pure.sp"
 #include "titan-api/globals.sp"
 #include "titan-api/util.sp"
 #include "titan-api/sha256.sp"
 #include "titan-api/config.sp"
 #include "titan-api/store.sp"
 #include "titan-api/wal.sp"
+#include "titan-api/autoplay.sp"
 #include "titan-api/outbox.sp"
 #include "titan-api/counters.sp"
 #include "titan-api/players.sp"

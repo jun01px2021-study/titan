@@ -51,7 +51,7 @@ static void Counters_FreeInFlight(int client)
 
 void Counters_Add(int client, const char[] key, int delta)
 {
-	if (delta == 0 || g_Counters[client] == null)
+	if (delta == 0 || g_Counters[client] == null || (TitanAutoplay_Is(client) && !Autoplay_CounterCounts(key)))
 	{
 		return;
 	}

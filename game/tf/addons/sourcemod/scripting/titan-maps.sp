@@ -32,6 +32,9 @@
 #include <titan/common/chat>
 #include <titan/common/tf2>
 #include <titan/events/maps>
+#undef REQUIRE_PLUGIN
+#include <titan/autoplay>
+#define REQUIRE_PLUGIN
 
 #include "titan-maps/globals.sp"
 #include "titan-maps/bsp.sp"
@@ -125,6 +128,17 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 	}
 	Combat_EndLife(client);
 	PlayTime_OnLeave(client);
+}
+
+/** The server plays for an AFK player (#1417): their time here stops counting until they are back. */
+public void Titan_OnAutoplayStart(int client)
+{
+	PlayTime_Pause(client);
+}
+
+public void Titan_OnAutoplayStop(int client)
+{
+	PlayTime_OnLateLoad(client);
 }
 
 public void OnClientDisconnect(int client)

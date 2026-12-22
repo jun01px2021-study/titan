@@ -108,6 +108,7 @@ public void OnPluginEnd()
 	{
 		Autoplay_Stop(i, "plugin ends");
 	}
+	Trial_Restore();
 	Nav_Cleanup();
 }
 
@@ -147,6 +148,8 @@ public void OnClientDisconnect(int client)
 public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
 {
 	Autoplay_ReadMode();
+	// titan-modes knows the mode a moment after the map's configs.
+	LogMessage("autoplay mode=%s on=%d", s_sMode[0] != '\0' ? s_sMode : "none", s_bModeOn);
 }
 
 /** Autoplay plays the modes it has a behaviour for, minus titan_autoplay_modes_off. */

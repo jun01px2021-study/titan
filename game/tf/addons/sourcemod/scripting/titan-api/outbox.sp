@@ -282,7 +282,7 @@ bool Outbox_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 		LogError("%s %s: server-scoped events need client 0 and TitanEmit_ServerScoped", PLUGIN_TAG, type);
 		return false;
 	}
-	if (client != 0 && !IsHumanClient(client))
+	if ((client != 0 && !IsHumanClient(client)) || !Autoplay_AllowEvent(client, type, payload))
 	{
 		return false;
 	}
