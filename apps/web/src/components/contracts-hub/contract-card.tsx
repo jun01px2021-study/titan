@@ -29,8 +29,8 @@ const FRAME: Record<DisplayState, string> = {
 	claimed: "bg-card",
 	ended: "bg-card",
 	late: "bg-card ring-2 ring-destructive/50",
-	locked: "border-dashed border-border bg-transparent",
-	offered: "border-dashed border-border bg-transparent",
+	locked: "bg-tint",
+	offered: "bg-tint",
 	ready: "bg-card ring-2 ring-success/60",
 };
 
@@ -207,7 +207,7 @@ export function ContractCard({
 		<article
 			aria-label={title}
 			className={cn(
-				"relative flex flex-col overflow-hidden rounded-2xl border",
+				"relative flex flex-col overflow-hidden rounded-2xl",
 				FRAME[state],
 				!open && "opacity-80"
 			)}

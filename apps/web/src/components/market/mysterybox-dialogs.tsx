@@ -149,7 +149,7 @@ export function CreateMysteryboxDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{empty ? (
-					<div className="rounded-md border border-dashed p-6 text-center text-sm">
+					<div className="rounded-md bg-tint p-6 text-center text-sm">
 						<p className="font-medium">No items in your inventory.</p>
 						<p className="mt-1 text-muted-foreground">
 							Mystery boxes are made from items in your inventory.

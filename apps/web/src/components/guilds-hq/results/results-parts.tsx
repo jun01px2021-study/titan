@@ -50,7 +50,7 @@ export function Tile({
 	title: string;
 }) {
 	return (
-		<section className="flex h-full flex-col rounded-2xl border bg-card p-4">
+		<section className="flex h-full flex-col rounded-2xl bg-card p-4">
 			<h2 className="mb-3 font-display font-extrabold text-lg uppercase leading-none">
 				{title}
 			</h2>

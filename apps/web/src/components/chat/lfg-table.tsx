@@ -24,7 +24,7 @@ export function LfgTable({
 	words?: readonly string[];
 }) {
 	return (
-		<div className="overflow-x-auto rounded-lg border">
+		<div className="overflow-x-auto rounded-lg bg-tint">
 			<Table>
 				<TableHeader>
 					<TableRow>

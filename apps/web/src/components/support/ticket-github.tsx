@@ -57,7 +57,7 @@ export function TicketGithubPanel({
 	return (
 		<section
 			aria-label="GitHub issue"
-			className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+			className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tint p-4"
 		>
 			<div className="min-w-0 space-y-1 text-sm">
 				<div className="flex flex-wrap items-center gap-2">

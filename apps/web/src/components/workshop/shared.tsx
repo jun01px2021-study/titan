@@ -158,7 +158,7 @@ export function StatChip({
 	icon?: ReactNode;
 }) {
 	return (
-		<div className="flex min-w-24 flex-col gap-0.5 rounded-lg border px-3 py-2">
+		<div className="flex min-w-24 flex-col gap-0.5 rounded-lg bg-tint px-3 py-2">
 			<span className="flex items-center gap-1 text-muted-foreground text-xs">
 				{icon}
 				{label}

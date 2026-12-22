@@ -84,7 +84,7 @@ export function PlusView({
 	const plan = (
 		<>
 			{status?.firstTimeOffer || !status ? (
-				<div className="mb-6 rounded-lg border border-dashed p-4 text-sm">
+				<div className="mb-6 rounded-lg bg-tint p-4 text-sm">
 					<strong>Never subscribed to Titan+ before?</strong>{" "}
 					<span className="text-muted-foreground">
 						Your first subscription comes with one extra month for free.

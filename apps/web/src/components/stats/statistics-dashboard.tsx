@@ -212,11 +212,11 @@ function Players({ p }: { p: StatisticsData["players"] }) {
 	return (
 		<div className="space-y-6">
 			<div className="grid gap-4 lg:grid-cols-2">
-				<div className="rounded-lg border p-3">
+				<div className="rounded-lg bg-tint p-3">
 					<div className="mb-2 font-medium text-xs">Daily peak, all time</div>
 					<AreaChart data={p.daily} series={both} title="Daily peak" />
 				</div>
-				<div className="rounded-lg border p-3">
+				<div className="rounded-lg bg-tint p-3">
 					<div className="mb-2 font-medium text-xs">Last 24 hours</div>
 					<AreaChart
 						data={p.last24h}

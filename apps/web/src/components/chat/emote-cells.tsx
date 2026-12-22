@@ -79,7 +79,7 @@ export function Section({
 	return (
 		<section className="space-y-2">
 			<h2 className={cn("font-semibold text-sm", className)}>{title}</h2>
-			<div className="overflow-x-auto rounded-lg border">{children}</div>
+			<div className="overflow-x-auto rounded-lg bg-tint">{children}</div>
 		</section>
 	);
 }

@@ -162,7 +162,7 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 			</div>
 
 			{shown.length === 0 ? (
-				<p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
+				<p className="rounded-lg bg-tint p-8 text-center text-muted-foreground text-sm">
 					{emptyText(show, rarity)}
 				</p>
 			) : (
@@ -237,9 +237,9 @@ function MedalTile({ medal, onOpen }: { medal: Medal; onOpen: () => void }) {
 		<button
 			aria-label={`${medal.name}, ${medalRarity(medal.id)}, ${medal.earned ? "earned" : `not earned. ${medal.how}`}`}
 			className={cn(
-				"group/medal relative flex h-full w-full flex-col items-center gap-2 rounded-xl border p-2 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+				"group/medal relative flex h-full w-full flex-col items-center gap-2 rounded-xl p-2 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 				medal.earned
-					? "border-brand/40 bg-card hover:bg-muted/60"
+					? "bg-card hover:bg-muted/60"
 					: "bg-muted/30 hover:bg-muted/60"
 			)}
 			data-earned={medal.earned ? "" : undefined}

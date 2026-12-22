@@ -92,7 +92,7 @@ export function AdminOrdersQueue() {
 							shown={rows.length}
 							total={queue.items.length}
 						/>
-						<div className="rounded-lg border">
+						<div className="rounded-lg bg-tint">
 							<Table>
 								<TableHeader>
 									<TableRow>
@@ -226,7 +226,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 				const rows = filterOrders(shown.orders, filter);
 				return (
 					<div className="space-y-4">
-						<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+						<div className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-3">
 							<Avatar className="size-10">
 								<AvatarImage alt="" src={avatarAt(shown.user.avatar, 40)} />
 								<ClassAvatarFallback seed={shown.user.name} />
@@ -266,7 +266,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 								total={shown.orders.length}
 							/>
 						) : null}
-						<div className="rounded-lg border">
+						<div className="rounded-lg bg-tint">
 							<Table>
 								<TableHeader>
 									<TableRow>

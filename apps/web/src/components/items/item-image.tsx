@@ -204,18 +204,22 @@ function useItemArt({
 	const brand = brandCardOf(image, alt, effect?.fn);
 	if (brand) {
 		return (
-			<span className={cn("block size-full", className)}>
+			<span className={cn("block size-full select-none", className)}>
 				<BrandCard label={alt} spec={brand} />
 			</span>
 		);
 	}
 	const own = ownArt(effect, alt, image);
 	if (own) {
-		return <span className={cn("block size-full", className)}>{own}</span>;
+		return (
+			<span className={cn("block size-full select-none", className)}>
+				{own}
+			</span>
+		);
 	}
 	if (kind) {
 		return (
-			<span className={cn("block size-full", className)}>
+			<span className={cn("block size-full select-none", className)}>
 				<GeneratedItemArt
 					color={tagColor}
 					kind={kind}

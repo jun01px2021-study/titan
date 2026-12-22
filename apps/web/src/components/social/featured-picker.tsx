@@ -85,7 +85,7 @@ function Chosen({
 	};
 	if (picked.length === 0) {
 		return (
-			<p className="rounded-xl border border-dashed px-3 py-4 text-center text-muted-foreground text-sm">
+			<p className="rounded-xl bg-tint px-3 py-4 text-center text-muted-foreground text-sm">
 				{empty}
 			</p>
 		);
@@ -158,10 +158,10 @@ function Choice({
 		<button
 			aria-pressed={picked}
 			className={cn(
-				"flex w-full min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+				"flex w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
 				picked
-					? "border-foreground bg-muted"
-					: "hover:bg-muted disabled:hover:bg-transparent"
+					? "bg-muted ring-2 ring-foreground ring-inset"
+					: "bg-tint hover:bg-muted disabled:hover:bg-tint"
 			)}
 			disabled={full && !picked}
 			onClick={() => onToggle(option)}

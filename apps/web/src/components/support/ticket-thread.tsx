@@ -27,7 +27,7 @@ export function TicketThreadView({ thread }: { thread: TicketThread }) {
 				<TicketStatusBadge label={ticket.statusLabel} status={ticket.status} />
 			</div>
 			{ticket.status === 0 ? (
-				<div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-muted-foreground text-sm">
+				<div className="flex items-start gap-2 rounded-lg bg-tint p-3 text-muted-foreground text-sm">
 					<LockIcon className="mt-0.5 size-4 shrink-0" />
 					<p>
 						<strong className="text-foreground">This case is closed.</strong> If

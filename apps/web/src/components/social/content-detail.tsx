@@ -193,7 +193,7 @@ export function RelatedCard({
 }) {
 	return (
 		<Link
-			className="flex items-center gap-3 rounded-lg border p-2 transition-colors hover:bg-muted/40"
+			className="flex items-center gap-3 rounded-lg bg-tint p-2 transition-colors hover:bg-tint-strong"
 			href={href}
 		>
 			{banner ? (

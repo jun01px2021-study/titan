@@ -43,7 +43,7 @@ export default async function RaidsPage() {
 			<div className="grid gap-5 lg:grid-cols-[1fr_280px]">
 				<div className="space-y-5">
 					{data.current ? (
-						<section className="rounded-lg border bg-foreground p-6 text-background">
+						<section className="rounded-lg bg-foreground p-6 text-background">
 							<p className="flex items-center gap-2 text-background/70 text-xs uppercase tracking-wider">
 								<SwordsIcon className="size-4" /> Today's raid ·{" "}
 								{data.current.day}
@@ -77,7 +77,7 @@ export default async function RaidsPage() {
 					{data.scheduled.length > 0 ? (
 						<section>
 							<h2 className="mb-2 font-semibold text-sm">Scheduled raids</h2>
-							<ul className="divide-y rounded-lg border">
+							<ul className="divide-y rounded-lg bg-tint">
 								{data.scheduled.map((r) => (
 									<li
 										className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
@@ -116,7 +116,7 @@ export default async function RaidsPage() {
 					<section>
 						<h2 className="mb-2 font-semibold text-sm">Previous raids</h2>
 						{data.history.length > 1 ? (
-							<ul className="divide-y rounded-lg border">
+							<ul className="divide-y rounded-lg bg-tint">
 								{data.history.slice(1).map((r) => (
 									<li
 										className="flex items-center justify-between px-3 py-2 text-sm"
@@ -134,7 +134,7 @@ export default async function RaidsPage() {
 						)}
 					</section>
 				</div>
-				<aside className="rounded-lg border p-3">
+				<aside className="rounded-lg bg-tint p-3">
 					<h2 className="mb-2 font-semibold text-sm">Raid rotation</h2>
 					<div className="flex flex-wrap gap-1">
 						{data.pool.map((g) => (

@@ -31,7 +31,7 @@ export function PackList({ options }: { options: FactoryOptions }) {
 		return <p className="text-muted-foreground text-sm">No campaigns yet.</p>;
 	}
 	return (
-		<ul className="divide-y rounded-lg border">
+		<ul className="divide-y rounded-lg bg-tint">
 			{options.sets.map((s) => (
 				<li className="flex items-center gap-3 px-3 py-2" key={s.id}>
 					<div className="min-w-0 flex-1">

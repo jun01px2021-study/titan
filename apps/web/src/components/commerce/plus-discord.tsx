@@ -65,7 +65,7 @@ export function PlusDiscordRow({
 	}
 	return (
 		<div
-			className={`flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm ${className ?? ""}`}
+			className={`flex flex-wrap items-center gap-3 rounded-lg bg-tint p-4 text-sm ${className ?? ""}`}
 			data-testid="plus-discord"
 		>
 			<DiscordIcon className="size-5 shrink-0" />

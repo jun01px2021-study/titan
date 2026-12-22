@@ -52,7 +52,7 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 			{insights.isError && !data ? (
 				<p className="text-muted-foreground text-sm">Couldn't load insights.</p>
 			) : null}
-			<section className="space-y-3 rounded-2xl border p-4">
+			<section className="space-y-3 rounded-2xl bg-tint p-4">
 				<h2 className="font-semibold">Views over time</h2>
 				{data ? (
 					<>
@@ -70,7 +70,7 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 					</>
 				) : null}
 			</section>
-			<section className="flex items-center justify-between gap-3 rounded-2xl border p-4">
+			<section className="flex items-center justify-between gap-3 rounded-2xl bg-tint p-4">
 				<div>
 					<h2 className="font-semibold">Activity</h2>
 					<p className="text-muted-foreground text-sm">

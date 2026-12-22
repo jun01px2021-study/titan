@@ -110,7 +110,7 @@ function DetailsSections({
 				<Field label="Tags">
 					<TagsInput onChange={(v) => set("tags", v)} value={form.tags} />
 				</Field>
-				<div className="flex items-start justify-between gap-4 rounded-lg border p-3">
+				<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3">
 					<div className="space-y-0.5">
 						<Label htmlFor="ws-creator">I am the creator</Label>
 						<p className="text-muted-foreground text-xs">

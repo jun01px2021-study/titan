@@ -146,7 +146,7 @@ function Chosen({
 	};
 	if (keys.length === 0) {
 		return (
-			<p className="rounded-xl border border-dashed px-3 py-4 text-center text-muted-foreground text-sm">
+			<p className="rounded-xl bg-tint px-3 py-4 text-center text-muted-foreground text-sm">
 				Nothing picked: your profile shows the default set.
 			</p>
 		);
@@ -239,10 +239,10 @@ function Choices({
 										<button
 											aria-pressed={picked}
 											className={cn(
-												"flex w-full min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+												"flex w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
 												picked
-													? "border-foreground bg-muted"
-													: "hover:bg-muted disabled:hover:bg-transparent"
+													? "bg-muted ring-1 ring-foreground"
+													: "bg-tint hover:bg-tint-strong disabled:hover:bg-tint"
 											)}
 											disabled={off}
 											onClick={() => onToggle(stat.key)}

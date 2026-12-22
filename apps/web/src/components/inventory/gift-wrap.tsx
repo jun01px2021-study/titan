@@ -73,7 +73,7 @@ function PresentActions({
 }) {
 	const unwrap = useGiftWrapAction(id, "unwrap", onDone);
 	return (
-		<div className="space-y-2 rounded-md border p-3 text-sm">
+		<div className="space-y-2 rounded-md bg-tint p-3 text-sm">
 			<p className="flex items-center gap-1.5 font-medium">
 				<GiftIcon className="size-4 text-brand-text" />
 				{wrap.self ? "You wrapped this as a present" : presentFrom(wrap)}

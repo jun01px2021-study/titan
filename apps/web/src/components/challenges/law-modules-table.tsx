@@ -69,7 +69,7 @@ export function LawModulesTable({
 			{rows.length === 0 ? (
 				<NoMatches clearHref={PATH} query={query} what="modules" />
 			) : (
-				<div className="rounded-lg border">
+				<div className="rounded-lg bg-tint">
 					<Table>
 						<TableHeader>
 							<TableRow>

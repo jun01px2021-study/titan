@@ -110,7 +110,7 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 		return <p className="text-muted-foreground text-sm">No subscribers yet.</p>;
 	}
 	return (
-		<div className="divide-y rounded-lg border">
+		<div className="divide-y rounded-lg bg-tint">
 			{rows.map((r) => (
 				<PlayerLink
 					className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50"

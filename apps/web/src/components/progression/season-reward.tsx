@@ -77,7 +77,7 @@ export function SeasonRewardsView({
 				return (
 					<section
 						aria-label={`${season.label} reward`}
-						className="flex flex-wrap items-center gap-4 rounded-lg border p-3"
+						className="flex flex-wrap items-center gap-4 rounded-lg bg-tint p-3"
 						data-season-reward={item.id}
 						key={item.id}
 					>

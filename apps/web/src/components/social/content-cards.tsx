@@ -83,7 +83,7 @@ function CardShell({
 }) {
 	return (
 		<Link
-			className="group relative block rounded-lg border bg-card transition-colors hover:bg-muted/40"
+			className="group relative block rounded-lg bg-card transition-colors hover:bg-muted/40"
 			href={href}
 		>
 			<SnowCap />

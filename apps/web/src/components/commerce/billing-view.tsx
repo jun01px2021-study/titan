@@ -290,7 +290,7 @@ function Section({
 	return (
 		<section className="space-y-2">
 			<h2 className="font-semibold">{title}</h2>
-			<div className="rounded-lg border">
+			<div className="rounded-lg bg-tint">
 				{children ?? (
 					<p className="p-3 text-muted-foreground text-sm">{empty}</p>
 				)}

@@ -203,7 +203,7 @@ export function CartView() {
 			>
 				{(shown) => (
 					<div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-						<div className="divide-y rounded-lg border">
+						<div className="divide-y rounded-lg bg-tint">
 							{shown.lines.map((line) => (
 								<CartLineRow
 									key={line.item.id}

@@ -163,7 +163,7 @@ function TaskEditor({
 			) : null}
 			{rows.map((row, i) => (
 				<fieldset
-					className="grid gap-2 rounded-md border p-3 sm:grid-cols-2"
+					className="grid gap-2 rounded-md bg-tint p-3 sm:grid-cols-2"
 					key={row.key}
 				>
 					<legend className="px-1 text-muted-foreground text-xs">

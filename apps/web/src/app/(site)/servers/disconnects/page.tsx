@@ -55,7 +55,7 @@ export default async function DisconnectsPage() {
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="rounded-lg border">
+				<div className="rounded-lg bg-tint">
 					<Table>
 						<TableHeader>
 							<TableRow>

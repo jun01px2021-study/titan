@@ -124,7 +124,7 @@ export function EquipPanel({
 		},
 	});
 	return (
-		<div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
+		<div className="grid gap-2 rounded-lg bg-tint p-3 sm:grid-cols-2">
 			<EquipTargetSelects
 				onPreset={setPreset}
 				onSlot={setSlot}

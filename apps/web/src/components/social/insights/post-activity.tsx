@@ -36,7 +36,7 @@ const SORT_LABEL: Record<PostActivitySort, string> = {
 function Preview({ post }: { post: FeedPost }) {
 	const text = htmlToPlainText(post.html);
 	return (
-		<div className="flex gap-2.5 rounded-xl border p-3">
+		<div className="flex gap-2.5 rounded-xl bg-tint p-3">
 			{post.author ? <AuthorAvatar author={post.author} size="sm" /> : null}
 			<div className="min-w-0">
 				<p className="font-semibold text-sm">{post.author?.name}</p>

@@ -210,7 +210,7 @@ export function ServerEditForm({
 							Currently {dateTime(server.nextPaymentAt)}.
 						</FieldDescription>
 					</Field>
-					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tint p-3 text-sm">
 						<span className="text-muted-foreground">
 							Mark the current cycle as paid: push the next payment by one{" "}
 							{server.plan.toLowerCase()} period (

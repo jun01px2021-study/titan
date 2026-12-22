@@ -38,8 +38,8 @@ export function CommunityTiers({
 				{COMMUNITY_REWARD_TIERS.map((tier) => (
 					<li
 						className={cn(
-							"min-w-0 rounded-xl border bg-card p-3 text-sm",
-							tier === mine && "border-primary ring-1 ring-primary"
+							"min-w-0 rounded-xl bg-card p-3 text-sm",
+							tier === mine && "ring-1 ring-primary"
 						)}
 						key={tier.from}
 					>

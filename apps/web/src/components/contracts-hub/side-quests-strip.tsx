@@ -46,7 +46,7 @@ export function SideQuestsStrip({
 	return (
 		<section
 			aria-label="Side objectives running now"
-			className={cn("rounded-lg border bg-card p-3 text-sm", className)}
+			className={cn("rounded-lg bg-card p-3 text-sm", className)}
 			data-side-quests=""
 		>
 			<h2 className="mb-2 font-semibold">Side objectives running now</h2>

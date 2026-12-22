@@ -61,7 +61,7 @@ export function AdminServerList({
 			: undefined;
 	return (
 		<div className="space-y-3">
-			<div className="overflow-hidden rounded-lg border">
+			<div className="overflow-hidden rounded-lg bg-tint">
 				<Table>
 					<TableHeader>
 						<TableRow>

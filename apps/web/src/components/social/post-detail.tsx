@@ -164,7 +164,7 @@ export function PostDetail({
 				) : null}
 				{mode === "edit" ? <EditPost post={post} /> : null}
 				{mode === "source" ? (
-					<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 font-mono text-xs">
+					<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-muted p-3 font-mono text-xs">
 						{post.message}
 					</pre>
 				) : null}

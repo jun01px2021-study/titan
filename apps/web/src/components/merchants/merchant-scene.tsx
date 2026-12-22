@@ -173,12 +173,12 @@ export function MerchantScene({
 			>
 				{said ? (
 					<p
-						className="motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl border bg-card px-3 py-2 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base"
+						className="motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl bg-card px-3 py-2 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base"
 						key={said.n}
 					>
 						<span
 							aria-hidden="true"
-							className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 border-b border-l bg-card"
+							className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-card"
 						/>
 						<span className="block font-display font-extrabold text-muted-foreground text-xs uppercase tracking-wide">
 							{merchant.name}

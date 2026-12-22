@@ -44,7 +44,7 @@ export function ThreadRows({
 	search?: boolean;
 }) {
 	return (
-		<div className="relative overflow-hidden rounded-xl border bg-card">
+		<div className="relative overflow-hidden rounded-xl bg-card">
 			<SnowCap />
 			{threads.map((thread) => (
 				<ThreadCard

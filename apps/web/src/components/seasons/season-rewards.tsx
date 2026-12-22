@@ -120,7 +120,7 @@ function YourPlace({
 }) {
 	const { rank, text } = placeLine(mine, paid, season);
 	return (
-		<div className="flex items-center gap-4 rounded-xl border bg-card p-4">
+		<div className="flex items-center gap-4 rounded-xl bg-card p-4">
 			{rank ? <SeasonRankBadge rank={rank} season={season} size="md" /> : null}
 			<p className="text-sm">
 				<span className="block font-semibold">Your place</span>
@@ -173,8 +173,8 @@ export function SeasonRewards({
 					return (
 						<li
 							className={cn(
-								"flex items-center gap-3 rounded-xl border bg-card p-3",
-								mineHere && "border-primary ring-1 ring-primary"
+								"flex items-center gap-3 rounded-xl bg-card p-3",
+								mineHere && "ring-1 ring-primary"
 							)}
 							key={t.from}
 						>

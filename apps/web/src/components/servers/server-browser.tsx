@@ -125,7 +125,7 @@ export function ServerBrowser({
 		<div className="space-y-4">
 			<RegionCards active={region} regions={data.regions} />
 			{data.dailyRaid ? (
-				<div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+				<div className="flex flex-wrap items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm">
 					<ZapIcon className="size-4" />
 					<span>
 						Play on servers running{" "}
@@ -190,7 +190,7 @@ function RegionCards({
 				return (
 					<Link
 						className={cn(
-							"group rounded-lg border p-3 transition-colors hover:bg-muted/50",
+							"group rounded-lg bg-tint p-3 transition-colors hover:bg-tint-strong",
 							isActive && "bg-brand/15 hover:bg-brand/20"
 						)}
 						href={(r.slug ? `/servers/${r.slug}` : "/servers") as Route}

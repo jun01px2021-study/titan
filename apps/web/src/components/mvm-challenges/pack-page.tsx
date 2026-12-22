@@ -69,7 +69,7 @@ function MissionCard({ mission }: { mission: MissionView }) {
 	return (
 		<section
 			aria-labelledby={titleId}
-			className="scroll-mt-20 rounded-2xl border bg-card p-4 sm:p-5"
+			className="scroll-mt-20 rounded-2xl bg-card p-4 sm:p-5"
 			id={mission.id}
 		>
 			<div className="mb-3 space-y-0.5">
@@ -94,7 +94,7 @@ function HowItWorks({ note }: { note?: string }) {
 	return (
 		<section
 			aria-labelledby="how-challenges-work"
-			className="rounded-2xl border bg-card p-4 sm:p-6"
+			className="rounded-2xl bg-card p-4 sm:p-6"
 		>
 			<h2 className="font-semibold text-lg" id="how-challenges-work">
 				How challenges work

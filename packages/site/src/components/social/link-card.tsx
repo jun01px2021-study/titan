@@ -183,9 +183,9 @@ function CardBody({
 	return (
 		<CardLink
 			className={cn(
-				"flex overflow-hidden rounded-2xl border border-border bg-background text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+				"flex overflow-hidden rounded-2xl bg-tint text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 				large ? "flex-col" : "flex-row",
-				inert ? "" : "hover:bg-muted/60"
+				inert ? "" : "hover:bg-tint-strong"
 			)}
 			href={href}
 			inert={inert}

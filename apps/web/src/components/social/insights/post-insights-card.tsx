@@ -95,7 +95,7 @@ export function MetricList<K extends string>({
 				<div
 					className={cn(
 						"flex items-baseline justify-between gap-2",
-						tiles ? "flex-col rounded-xl border p-3" : "py-1.5"
+						tiles ? "flex-col rounded-xl bg-tint p-3" : "py-1.5"
 					)}
 					key={key}
 				>
