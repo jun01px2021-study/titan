@@ -14,7 +14,9 @@
 import { COLLECTOR_RANKS } from "./collector-levels";
 import { CLASS_TIERS } from "./contract-time";
 import { LEGACY_BADGE_TITAN1, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
+import type { ItemQuality } from "./items";
 import type { MedalProgress } from "./medal-progress";
+import { medalRarity } from "./medal-rarity";
 import type { PlayerLevelsResponse } from "./player-levels";
 import type { SeasonBadgeKind } from "./progression";
 import { REBIRTH_BADGES } from "./rebirth";
@@ -94,6 +96,8 @@ export interface MedalItemDef {
 	/** The collection's medal id (`?medal=` on /inventory/medals). */
 	id: string;
 	name: string;
+	/** Its rarity (medal-rarity.ts), never Common. */
+	quality: ItemQuality;
 }
 
 const GRADES = [
@@ -167,7 +171,7 @@ const def = (
 	id: string,
 	name: string,
 	earned: MedalItemDef["earned"]
-): MedalItemDef => ({ earned, family, id, name });
+): MedalItemDef => ({ earned, family, id, name, quality: medalRarity(id) });
 
 function careerDefs(): MedalItemDef[] {
 	const out: MedalItemDef[] = [];

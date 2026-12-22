@@ -4,6 +4,7 @@
 
 import { hasRole } from "@hype/auth";
 import { CRAFTED_ONLY_QUALITIES } from "@hype/contracts/items";
+import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -48,7 +49,8 @@ type ObjectIdT = mongoose.Types.ObjectId;
 export const BADGE_SLOT = 10;
 /**
  * Featured items: Mythic / Titanium quality or Badge type (legacy), plus the
- * crafted-only Chemistry Set rarities (Holy, Divine, Grand).
+ * crafted-only Chemistry Set rarities (Holy, Divine, Grand). Medals are left
+ * out: a profile has its own medal shelves (#1478).
  */
 export const FEATURED_QUALITIES: string[] = [
 	"Mythic",
@@ -206,6 +208,7 @@ async function featuredItems(userId: ObjectIdT): Promise<ItemCard[]> {
 			{ quality: { $in: FEATURED_QUALITIES } },
 			{ type: { $in: FEATURED_TYPES } },
 		],
+		type: { $ne: MEDAL_ITEM_TYPE },
 	})
 		.select("name image quality type")
 		.lean();

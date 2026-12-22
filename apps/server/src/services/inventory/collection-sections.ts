@@ -3,6 +3,7 @@
 // (./collection-book.ts) and the light per-section counts the collector level
 // needs (GET /api/social/profiles/:steamId/levels), so both count the same.
 import type { CollectorSet } from "@hype/contracts/collector-levels";
+import { isMedalItemType } from "@hype/contracts/medal-items";
 import { CollectionSlotModel, type mongoose } from "@hype/db";
 
 import {
@@ -34,12 +35,15 @@ export interface CollectionSectionDef {
 /**
  * Whether the book can hold the definition. Never Dust, and never a title the
  * site hands out for a role, rank, level, region, race or season (#1427): it
- * is held for a time, so it is no part of a permanent record.
+ * is held for a time, so it is no part of a permanent record. Never a medal
+ * (#1478): medals have their own collection and count for nothing here.
  */
 export const inCollectionBook = (item: {
 	name?: string | null;
 	titleKey?: string | null;
-}): boolean => item.name !== "Dust" && !isManagedTitle(item);
+	type?: string | null;
+}): boolean =>
+	item.name !== "Dust" && !isManagedTitle(item) && !isMedalItemType(item.type);
 
 const [exLo, exHi] = COLLECTION_CATEGORY_EXCLUDE;
 const [suLo, suHi] = SUPPLY_EXCLUSIVE_RANGE;

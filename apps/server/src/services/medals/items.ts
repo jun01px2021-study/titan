@@ -80,7 +80,7 @@ export async function ensureMedalDefinition(
 			medalKey: medal.id,
 			name: medal.name,
 			price: 0,
-			quality: "Common",
+			quality: medal.quality,
 			type: MEDAL_ITEM_TYPE,
 		});
 		invalidateItemCaches();

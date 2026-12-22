@@ -33,6 +33,7 @@ const { assertMarketable, giftBlockReason } = await import(
 const { ensureMedalDefinition, refreshMedalItems, syncMedalItems } =
 	await import("./items");
 const { MEDAL_LOCKED_MESSAGE } = await import("./locked");
+const { alignMedalRarities } = await import("./rarity");
 const { makePlayer } = await import("../titles/testing");
 
 // Every player has career level 1 or more, so every player earns this one.
@@ -73,6 +74,7 @@ describe("ensureMedalDefinition", () => {
 			medalKey: FIRST,
 			name: "Civilian I",
 			price: 0,
+			quality: "Uncommon",
 			type: MEDAL_ITEM_TYPE,
 		});
 		const again = await ensureMedalDefinition(def);
@@ -135,6 +137,48 @@ describe("syncMedalItems", () => {
 		expect(
 			await MedalGrantModel.countDocuments({ userId: player.userId })
 		).toBe(0);
+	});
+});
+
+describe("alignMedalRarities", () => {
+	test("changes the rarity in place: same copies, serials and grants", async () => {
+		const player = await makePlayer();
+		await syncMedalItems(player.userId);
+		// As the medals were before #1478.
+		await StoreItemModel.updateMany(
+			{ type: MEDAL_ITEM_TYPE },
+			{ $set: { quality: "Common" } }
+		);
+		await StoreItemModel.create({
+			name: "Hat",
+			price: 100,
+			quality: "Common",
+			type: "Cosmetic",
+		});
+		const held = () =>
+			Promise.all([
+				InventoryItemModel.find({}).sort({ _id: 1 }).lean(),
+				MedalGrantModel.find({}).sort({ _id: 1 }).lean(),
+			]);
+		const before = await held();
+		const medals = await StoreItemModel.countDocuments({
+			type: MEDAL_ITEM_TYPE,
+		});
+		expect(medals).toBeGreaterThanOrEqual(1);
+
+		expect(await alignMedalRarities()).toEqual({ updated: medals });
+		expect(await held()).toEqual(before);
+		const items = await StoreItemModel.find({ type: MEDAL_ITEM_TYPE }).lean();
+		for (const item of items) {
+			expect(item.quality as string | undefined).toBe(
+				medalItemDef(item.medalKey ?? "")?.quality
+			);
+		}
+		const hat = await StoreItemModel.findOne({ name: "Hat" }).lean();
+		expect(hat?.quality).toBe("Common");
+
+		expect(await alignMedalRarities()).toEqual({ updated: 0 });
+		expect((await syncMedalItems(player.userId)).granted).toBe(0);
 	});
 });
 

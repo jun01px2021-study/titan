@@ -16,6 +16,7 @@ import { syncRoleGrant } from "../services/core/roles";
 import { syncContributorLevels } from "../services/github/contributor-levels";
 import { syncContributors } from "../services/github/contributors";
 import { catchUpMedals } from "../services/medals/catch-up";
+import { alignMedalRarities } from "../services/medals/rarity";
 import { runTitleAwards } from "../services/titles/award";
 import { giveTitlesTheirPicture } from "../services/titles/item-art";
 import { backfillTitleItemInfo } from "../services/titles/item-info";
@@ -285,7 +286,8 @@ export const syncRoleTitles = defineJob({
  * Item pictures and descriptions (#1078, services/commerce/item-gaps.ts):
  * gives items without a picture or description the one their kind has, so
  * the catalog, shop, inventory and collection book show no "?". What staff
- * uploaded or wrote is kept. Idempotent.
+ * uploaded or wrote is kept. The medals also get the rarity of their medal
+ * (#1478, services/medals/rarity.ts), in place. Idempotent.
  */
 export const fillItemGapsJob = defineJob({
 	name: "items-fill-gaps",
@@ -294,7 +296,11 @@ export const fillItemGapsJob = defineJob({
 		if (result.updated > 0) {
 			ctx.log("items given their picture or description", { ...result });
 		}
-		return result;
+		const medals = await alignMedalRarities();
+		if (medals.updated > 0) {
+			ctx.log("medals given their rarity", { ...medals });
+		}
+		return { ...result, medalRarities: medals.updated };
 	},
 	schedule: "*/15 * * * *",
 });
