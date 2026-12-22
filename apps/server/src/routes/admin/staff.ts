@@ -4,6 +4,7 @@
 import { hasRole } from "@hype/auth/lib/roles";
 import { staffInputSchema, staffReasonSchema } from "@hype/contracts/admin";
 import { Hono } from "hono";
+import { z } from "zod";
 
 import {
 	type AppEnv,
@@ -27,6 +28,8 @@ import {
 } from "../../services/admin/staff";
 import { queueStaffRefresh } from "../../services/admin/staff-sync";
 import { listTeam } from "../../services/admin/team";
+import { notify } from "../../services/core/notifications";
+import { resetTwoStep } from "../../services/two-step/store";
 import { staffListSchema, staffServerChoicesSchema } from "./people-schemas";
 import { actorOf, idParam, loadTarget, targetLabel } from "./shared";
 
@@ -130,5 +133,65 @@ export const staffRoutes = new Hono<AppEnv>()
 				userId: actor.id,
 			});
 			return c.json({ ok: true, refreshed: refreshed.length });
+		}
+	)
+	/**
+	 * POST /api/admin/staff/:id/two-step/reset { reason } — root: a lost device.
+	 * Clears every second step and signs the person out everywhere; they set up
+	 * a new one before staff tools open again. An owner's own is reset on the
+	 * server only (scripts/two-step.ts), so one owner session cannot take over
+	 * another owner.
+	 */
+	.post(
+		"/staff/:id/two-step/reset",
+		describe({
+			errors: [
+				{ code: "CANNOT_MODIFY_SELF", status: 400 },
+				{ code: "OWNER_RESET_ON_SERVER", status: 403 },
+				{ code: "NOT_FOUND", status: 404 },
+			],
+			response: z.object({ ok: z.literal(true), sessions: z.number().int() }),
+			summary: "Reset a staff member's two-step sign-in after a lost device",
+			tags: ["admin"],
+		}),
+		requireRole("root"),
+		idempotent(),
+		validate("param", idParam),
+		validate("json", staffReasonSchema),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const { reason } = c.req.valid("json");
+			if (id.toLowerCase() === currentUser(c).id) {
+				throw new HttpError(
+					400,
+					"CANNOT_MODIFY_SELF",
+					"You cannot reset your own two-step sign-in here"
+				);
+			}
+			const target = await loadTarget(id);
+			if (!hasRole(target.role, "mod")) {
+				throw badRequest("This player has no staff role");
+			}
+			if (hasRole(target.role, "root")) {
+				throw new HttpError(
+					403,
+					"OWNER_RESET_ON_SERVER",
+					"An owner's two-step sign-in can only be reset on the server"
+				);
+			}
+			await logStaffAction(
+				actorOf(c),
+				`reset the two-step sign-in of ${targetLabel(target, id)} (${reason})`
+			);
+			const { sessions } = await resetTwoStep(id);
+			await notify({
+				href: "/settings/security",
+				message:
+					"An owner reset your two-step sign-in and signed you out everywhere. Set it up again to use staff tools.",
+				recipientId: id,
+				title: "Two-step sign-in reset",
+				type: "security.two_step",
+			});
+			return c.json({ ok: true as const, sessions });
 		}
 	);

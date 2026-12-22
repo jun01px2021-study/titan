@@ -5,7 +5,7 @@ import { NotificationModel } from "@hype/db";
 import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
 import { type Context, Hono } from "hono";
 
-import { banLockoutOf } from "../lib/ban-gate";
+import { requestBanLockout } from "../lib/ban-gate";
 import {
 	type AppEnv,
 	currentUser,
@@ -39,6 +39,7 @@ import { searchRoutes } from "./core/search";
 import { seenBadgesRoutes } from "./core/seen-badges";
 import { sessionsRoutes } from "./core/sessions";
 import { settingsRoutes } from "./core/settings";
+import { twoStepRoutes } from "./core/two-step";
 
 /** Balances object from a profile (`credits` in cents). */
 export const balancesOf = (profile: ProfileDoc | null) =>
@@ -50,10 +51,11 @@ export const balancesOf = (profile: ProfileDoc | null) =>
 async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const user = currentUser(c);
 	const profile = c.get("profile");
+	const gate = c.get("staffGate");
 	const { level, progress } = shownLevel(profile);
 	const [ban, newItems, unreadNotifications, unviewedNotifications] =
 		await Promise.all([
-			banLockoutOf(user),
+			requestBanLockout(c),
 			// The count on the Inventory row (#226).
 			newCopyCount(user.id),
 			NotificationModel.countDocuments({ read: false, recipientId: user.id }),
@@ -72,12 +74,22 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		newItems,
 		// The launcher's "Playing on" line (#758): the game session's status.
 		playing: profile ? playingOf(profile) : null,
-		plus: isPlus(profile, user.role),
+		plus: isPlus(profile, gate?.role ?? user.role),
 		profile: profile ? toMeProfileDto(profile) : null,
 		...rebirthsOf(profile),
 		seenBadges: seenBadgesOf(profile),
 		// The launcher shows every time in this zone (#960); unset is null.
 		timezone: profile?.settings?.timezone || null,
+		// Staff only (#484): `user.role` below is "user" while the gate is closed.
+		...(gate
+			? {
+					twoStep: {
+						enforceAt: gate.enforceAt?.toISOString() ?? null,
+						role: gate.role,
+						state: gate.state,
+					},
+				}
+			: {}),
 		unreadNotifications,
 		unviewedNotifications,
 		user: {
@@ -126,6 +138,7 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/settings", connectionsRoutes)
 	.route("/seen-badges", seenBadgesRoutes)
 	.route("/sessions", sessionsRoutes)
+	.route("/two-step", twoStepRoutes)
 	.route("/account", accountDataRoutes)
 	.route("/referrals", referralsRoutes)
 	.route("/search", searchRoutes)

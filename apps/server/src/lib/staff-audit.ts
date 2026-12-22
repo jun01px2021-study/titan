@@ -27,7 +27,12 @@ const MUTATING = new Set(["DELETE", "PATCH", "POST", "PUT"]);
  * Staff POST routes that change nothing (renders, previews): no audit row,
  * or every keystroke of an editor would flood /admin/logs.
  */
-export const READ_ONLY_STAFF_ROUTES = new Set(["POST /api/admin/preview"]);
+export const READ_ONLY_STAFF_ROUTES = new Set([
+	"POST /api/admin/preview",
+	"POST /api/core/two-step/app/start",
+	"POST /api/core/two-step/confirm/options",
+	"POST /api/core/two-step/passkeys/options",
+]);
 
 // biome-ignore lint/complexity/noBannedTypes: keyed by middleware function identity
 const audited = new WeakSet<Function>();

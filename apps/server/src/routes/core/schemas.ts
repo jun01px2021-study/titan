@@ -1,6 +1,7 @@
 // Response schemas (documentation only) for the external core surfaces in
 // `/api/openapi.json`. Types for clients live in `@hype/contracts/core`.
 import { AGE_BRACKETS } from "@hype/contracts/age";
+import { STAFF_GATE_STATES } from "@hype/contracts/two-step";
 import { z } from "zod";
 
 const balances = z.object({
@@ -81,6 +82,16 @@ export const meResponse = z.object({
 		.nullable()
 		.optional()
 		.describe('Zone picked in settings ("Asia/Singapore"); null when unset'),
+	twoStep: z
+		.object({
+			enforceAt: z.string().nullable(),
+			role: z
+				.string()
+				.describe('The real role: user.role is "user" while staff tools are closed'),
+			state: z.enum(STAFF_GATE_STATES),
+		})
+		.optional()
+		.describe("Two-step sign-in; staff accounts only"),
 	unreadNotifications: z.number().int(),
 	unviewedNotifications: z.number().int(),
 	user: z.object({

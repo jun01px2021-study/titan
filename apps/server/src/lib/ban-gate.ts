@@ -112,9 +112,15 @@ export async function banLockoutOf(
 	return ban;
 }
 
-/** The lockout of the signed-in user of this request (null when signed out). */
-export const requestBanLockout = (c: Context<AppEnv>) =>
-	banLockoutOf(c.get("user") as LockUser | null);
+/**
+ * The lockout of the signed-in user of this request (null when signed out).
+ * Staff who still have to pass two-step sign-in count as staff: their session
+ * only carries the player role until then.
+ */
+export const requestBanLockout = async (
+	c: Context<AppEnv>
+): Promise<MeBan | null> =>
+	c.get("staffGate") ? null : await banLockoutOf(c.get("user") as LockUser | null);
 
 /** 403 BANNED for a locked account outside `BAN_OPEN_PATHS` (file header). */
 export const banGate = createMiddleware<AppEnv>(async (c, next) => {

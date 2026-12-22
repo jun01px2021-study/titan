@@ -7,6 +7,7 @@ import type { ContributorTitleMode } from "./linked-accounts";
 import type { NameTags } from "./name-tags";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
+import type { MeTwoStep } from "./two-step";
 
 export interface Balances {
 	/** Integer cents. Format with `formatCredits`. */
@@ -119,6 +120,11 @@ export interface Me {
 	seenBadges: string[];
 	/** The zone picked in settings ("Asia/Singapore"), null when unset (#960). */
 	timezone?: string | null;
+	/**
+	 * Two-step sign-in, staff accounts only (#484). While staff tools are
+	 * closed `user.role` is "user"; the real role is in here.
+	 */
+	twoStep?: MeTwoStep;
 	unreadNotifications: number;
 	unviewedNotifications: number;
 	user: MeUser;

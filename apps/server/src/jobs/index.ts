@@ -20,6 +20,7 @@ import {
 import { idempotent } from "../lib/idempotency";
 import { describe, tagRoute } from "../lib/route-meta";
 import { markStaffAudited, staffAuditTrail } from "../lib/staff-audit";
+import { closedGateError, confirmCritical } from "../lib/staff-gate";
 import { type LiveJobs, startLiveJobs } from "./live";
 import { requeueDead } from "./queue/store";
 import { findJob, jobs } from "./registry";
@@ -141,24 +142,29 @@ export const jobsRoutes = new Hono<AppEnv>()
 	.use(
 		markStaffAudited(
 			tagRoute<MiddlewareHandler<AppEnv>>(
-				(c, next) => {
+				async (c, next) => {
 					const header = c.req.header("authorization") ?? "";
 					const token = header.startsWith("Bearer ") ? header.slice(7) : "";
 					if (token) {
 						if (!(ENV.JOBS_SECRET && safeEqual(token, ENV.JOBS_SECRET))) {
 							throw unauthorized("Invalid job token");
 						}
-						return next();
+						await next();
+						return;
 					}
 					const user = c.get("user");
 					if (!user) {
 						throw unauthorized();
 					}
 					if (!hasRole(user.role, "admin")) {
-						throw new HttpError(403, "FORBIDDEN", "Admin only");
+						throw (
+							closedGateError(c.get("staffGate") ?? null, "admin") ??
+							new HttpError(403, "FORBIDDEN", "Admin only")
+						);
 					}
+					await confirmCritical(c);
 					// A staff member's manual run goes to the staff log.
-					return staffAuditTrail(c, next);
+					await staffAuditTrail(c, next);
 				},
 				{ kind: "auth", role: "admin", schemes: ["bearer", "session"] }
 			)

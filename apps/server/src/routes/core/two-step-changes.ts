@@ -1,0 +1,219 @@
+// What every change of /api/core/two-step (./two-step.ts) goes through: who may
+// change it, the staff log entry, the message to the person, the new status.
+import {
+	type ConfirmMethod,
+	RECOVERY_CODE_COUNT,
+	TWO_STEP_QUIET_MINUTES,
+	type TwoStepChanged,
+	type TwoStepStatus,
+} from "@hype/contracts/two-step";
+
+import { isFreshSignIn, requireFreshSignIn } from "../../lib/fresh-sign-in";
+import {
+	type AppContext,
+	currentUser,
+	HttpError,
+	unauthorized,
+} from "../../lib/http";
+import { staffActorOf } from "../../lib/staff-audit";
+import {
+	confirmAlways,
+	confirmRequired,
+	recentlyConfirmed,
+} from "../../lib/staff-gate";
+import { logStaffAction } from "../../services/admin/logs";
+import { notify } from "../../services/core/notifications";
+import { LOCK_MINUTES, WrongTwoStepCode } from "../../services/two-step/checks";
+import { type StaffGate, staffGateFor } from "../../services/two-step/policy";
+import { loadProof, recordProof } from "../../services/two-step/proofs";
+import {
+	clearIfNoMethod,
+	confirmMethodsOf,
+	hasMethod,
+	loadTwoStep,
+	makeRecoveryCodes,
+	methodCount,
+	recoveryLeft,
+	type StoredTwoStep,
+} from "../../services/two-step/store";
+
+export const METHOD_NAMES: Record<ConfirmMethod, string> = {
+	app: "authenticator app",
+	passkey: "passkey",
+	recovery: "recovery code",
+};
+
+export const whoOf = (c: AppContext) => {
+	const session = c.get("session");
+	if (!session) {
+		throw unauthorized();
+	}
+	return { sessionId: session.id, userId: currentUser(c).id };
+};
+
+export const quietUntil = (confirmedAt: Date) =>
+	new Date(confirmedAt.getTime() + TWO_STEP_QUIET_MINUTES * 60_000);
+
+export const accountName = (c: AppContext): string =>
+	c.get("profile")?.name || currentUser(c).name || "titan.tf";
+
+/**
+ * The gate as it is now: a change in this request moved it. The role comes
+ * from the gate, because `user.role` is "user" while it is closed.
+ */
+async function gateNow(c: AppContext): Promise<StaffGate> {
+	const before = c.get("staffGate") as StaffGate;
+	const { sessionId, userId } = whoOf(c);
+	const user = currentUser(c);
+	const steamId = (user.steamId as string | null | undefined) ?? null;
+	const now = await staffGateFor(
+		{ id: userId, role: before.role, steamId },
+		sessionId
+	);
+	return now ?? before;
+}
+
+export async function statusOf(c: AppContext): Promise<TwoStepStatus> {
+	const { sessionId, userId } = whoOf(c);
+	const [gate, row, proof] = await Promise.all([
+		gateNow(c),
+		loadTwoStep(userId),
+		loadProof(sessionId, userId),
+	]);
+	const until = proof ? quietUntil(proof.confirmedAt) : null;
+	return {
+		app: row?.app ? { enabledAt: row.app.enabledAt.toISOString() } : null,
+		confirmedUntil: until && until > new Date() ? until.toISOString() : null,
+		enforceAt: gate.enforceAt?.toISOString() ?? null,
+		freshSignIn: isFreshSignIn(c.get("session")),
+		passkeys: (row?.passkeys ?? []).map((key) => ({
+			createdAt: key.createdAt.toISOString(),
+			id: String(key._id),
+			lastUsedAt: key.lastUsedAt?.toISOString() ?? null,
+			name: key.name,
+		})),
+		recovery: row?.recoveryMadeAt
+			? {
+					left: recoveryLeft(row),
+					madeAt: row.recoveryMadeAt.toISOString(),
+					total: RECOVERY_CODE_COUNT,
+				}
+			: null,
+		role: gate.role,
+		state: gate.state,
+	};
+}
+
+/** The gate with the account's own methods and check, also while it is off. */
+async function ownGate(
+	c: AppContext,
+	row: StoredTwoStep | null
+): Promise<StaffGate> {
+	const { sessionId, userId } = whoOf(c);
+	const proof = await loadProof(sessionId, userId);
+	return {
+		...(c.get("staffGate") as StaffGate),
+		confirmedAt: proof?.confirmedAt ?? null,
+		methods: confirmMethodsOf(row),
+	};
+}
+
+/** Before a change: a check when a method exists, else a fresh Steam sign-in. */
+export async function allowChange(c: AppContext): Promise<StoredTwoStep | null> {
+	const row = await loadTwoStep(whoOf(c).userId);
+	if (!hasMethod(row)) {
+		await requireFreshSignIn(c, () => Promise.resolve());
+		return row;
+	}
+	const gate = await ownGate(c, row);
+	if (!recentlyConfirmed(gate)) {
+		throw confirmRequired(gate, "critical");
+	}
+	return row;
+}
+
+/** Staff log entry and a message to the person, who may not have done this. */
+export async function tell(c: AppContext, action: string, message: string) {
+	await logStaffAction(staffActorOf(c), action);
+	await notify({
+		href: "/settings/security",
+		message: `${message} If this was not you, tell an owner now.`,
+		recipientId: currentUser(c).id,
+		title: "Two-step sign-in changed",
+		type: "security.two_step",
+	});
+}
+
+/**
+ * After a method was added: the first one brings recovery codes, and counts
+ * as this session's check (the person just used it).
+ */
+export async function added(
+	c: AppContext,
+	before: StoredTwoStep | null,
+	what: string
+): Promise<TwoStepChanged> {
+	const who = whoOf(c);
+	let recoveryCodes: string[] | null = null;
+	if (!hasMethod(before)) {
+		recoveryCodes = await makeRecoveryCodes(who.userId, { onlyFirst: true });
+		await recordProof(who, null);
+	}
+	await tell(
+		c,
+		`added ${what} to their two-step sign-in`,
+		`You added ${what} to your account.`
+	);
+	return { recoveryCodes, status: await statusOf(c) };
+}
+
+/** Removing the last method always asks; the rest needs a recent check. */
+export async function allowRemoval(c: AppContext, removes: boolean): Promise<void> {
+	const row = await loadTwoStep(whoOf(c).userId);
+	if (!removes) {
+		return;
+	}
+	const gate = await ownGate(c, row);
+	if (methodCount(row) <= 1) {
+		await confirmAlways(c, gate);
+	} else if (!recentlyConfirmed(gate)) {
+		throw confirmRequired(gate, "critical");
+	}
+}
+
+export async function removed(c: AppContext, what: string): Promise<TwoStepChanged> {
+	const last = await clearIfNoMethod(whoOf(c).userId);
+	await tell(
+		c,
+		`removed ${what} from their two-step sign-in${last ? " (their last method)" : ""}`,
+		last
+			? `You removed ${what}, your last second step. Staff tools stay closed until you add one again.`
+			: `You removed ${what} from your account.`
+	);
+	return { recoveryCodes: null, status: await statusOf(c) };
+}
+
+/** A failed check goes to the staff log; a pause also to the person. */
+export async function failed(
+	c: AppContext,
+	kind: ConfirmMethod,
+	error: unknown
+): Promise<never> {
+	const wrong = error instanceof HttpError && error.code === "WRONG_CODE";
+	if (wrong) {
+		await logStaffAction(
+			staffActorOf(c),
+			`failed a two-step check (${METHOD_NAMES[kind]})`
+		);
+	}
+	if (error instanceof WrongTwoStepCode && error.paused) {
+		await notify({
+			href: "/settings/security",
+			message: `Too many wrong codes were typed for your account, so codes are paused for ${LOCK_MINUTES} minutes. If this was not you, someone is signed in as you: sign out your other devices and tell an owner.`,
+			recipientId: currentUser(c).id,
+			title: "Wrong two-step codes",
+			type: "security.two_step",
+		});
+	}
+	throw error;
+}

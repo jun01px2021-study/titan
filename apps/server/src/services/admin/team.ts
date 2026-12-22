@@ -8,6 +8,7 @@ import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 
 import { summariesOf } from "../admin-xp/summary";
 import { type AvatarFields, steamPictureOf } from "../core/avatar-choice";
+import { withTwoStep } from "../two-step/store";
 import { staffGrantsBySteamId } from "./staff";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -27,7 +28,8 @@ type Grants = Awaited<ReturnType<typeof staffGrantsBySteamId>>;
 /** The settings of a role; one set without a grant has no flags and never ends. */
 function grantOf(
 	grants: Grants,
-	steamId: string | null | undefined
+	steamId: string | null | undefined,
+	twoStep: boolean
 ): TeamGrant {
 	const grant = steamId ? grants.get(steamId) : undefined;
 	return {
@@ -35,6 +37,7 @@ function grantOf(
 		flags: grant?.flags ?? "",
 		nickname: grant?.nickname ?? "",
 		servers: grant?.servers ?? ["*"],
+		twoStep,
 	};
 }
 
@@ -49,13 +52,14 @@ export async function listTeam(
 	)
 		.sort({ name: 1 })
 		.lean<StaffUser[]>();
-	const [profiles, summaries, grants] = await Promise.all([
+	const [profiles, summaries, grants, secured] = await Promise.all([
 		ProfileModel.find(
 			{ userId: { $in: users.map((u) => u._id) } },
 			{ avatar: 1, avatarChoice: 1, name: 1, steamAvatar: 1, userId: 1 }
 		).lean<StaffProfile[]>(),
 		summariesOf(users, now),
 		manage ? staffGrantsBySteamId(users.flatMap((u) => u.steamId || [])) : null,
+		manage ? withTwoStep(users.map((u) => u._id)) : null,
 	]);
 	const profileOf = new Map(profiles.map((p) => [String(p.userId), p]));
 	return users.flatMap((user, i) => {
@@ -67,7 +71,11 @@ export async function listTeam(
 		const profile = profileOf.get(id);
 		const { level, nextLevelXp, rank, rankName, today, xp } = standing;
 		return {
-			...(grants ? { grant: grantOf(grants, user.steamId) } : {}),
+			...(grants
+				? {
+						grant: grantOf(grants, user.steamId, secured?.has(id) ?? false),
+					}
+				: {}),
 			id,
 			image: (profile && steamPictureOf(profile)) || user.image || null,
 			level,

@@ -133,6 +133,7 @@ export * from "./title-grants";
 export * from "./titles";
 export * from "./trade-posts";
 export * from "./tradebot";
+export * from "./two-step";
 export * from "./unreleased";
 export * from "./updates";
 export * from "./wardrobe";

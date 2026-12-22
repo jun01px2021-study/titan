@@ -138,6 +138,10 @@ export const EXPORT_SKIP = new Set<string>([
 	"account_exports",
 	"idempotency_records",
 	"rate_limits",
+	// Sign-in secrets of staff accounts (#484).
+	"two_step",
+	"two_step_challenges",
+	"two_step_proofs",
 	"verification",
 ]);
 

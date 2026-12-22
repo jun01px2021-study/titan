@@ -25,7 +25,9 @@ export default defineConfig({
 	// titan.tf <-> Discord ban sync once (#1361, dry run by default);
 	// collectable-usable-fix turns collectable copies of usable items back into
 	// the plain item (#821, dry run by default); restore-sourcebans-bans puts
-	// the SourceBans bans lifted on 14 Dec 2026 back (#600, dry run by default).
+	// the SourceBans bans lifted on 14 Dec 2026 back (#600, dry run by default);
+	// two-step switches staff two-step sign-in on or off and resets a lost
+	// device, the owner's too (#484, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
@@ -37,6 +39,7 @@ export default defineConfig({
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
 		"sync-indexes": "./src/scripts/sync-indexes.ts",
+		"two-step": "./src/scripts/two-step.ts",
 	},
 	format: "esm",
 	outDir: "./dist",
