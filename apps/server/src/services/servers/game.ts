@@ -4,6 +4,11 @@
 // with a random Bearer token whose sha256 is stored on GameServer.apiKeyHash
 // (./tokens.ts).
 import {
+	isSecretRcon,
+	redactRcon,
+	redactRconOutput,
+} from "@hype/contracts/staff-rcon";
+import {
 	GAME_VERSION_KEY,
 	GameVersionModel,
 	HeartbeatSeedModel,
@@ -299,6 +304,13 @@ export async function claimRconCommands(
 			break;
 		}
 		claimed.push({ command: doc.command, id: String(doc._id) });
+		// The server has it now: a password in it is not kept any longer.
+		if (isSecretRcon(doc.command)) {
+			await RconCommandModel.updateOne(
+				{ _id: doc._id },
+				{ $set: { command: redactRcon(doc.command) } }
+			);
+		}
 	}
 	return claimed;
 }
@@ -325,7 +337,7 @@ export async function ackRconCommand(
 ) {
 	const res = await RconCommandModel.updateOne(
 		{ _id: commandId, issued: true, response: UNANSWERED, serverId },
-		{ $set: { response } }
+		{ $set: { response: redactRconOutput(response) } }
 	);
 	return res.matchedCount === 1;
 }

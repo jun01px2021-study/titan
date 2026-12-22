@@ -3,6 +3,7 @@
 // not a moderation tool — see docs/staff-roles.md. Staff whose grant is
 // limited to some servers see and reach only those (docs/game/STAFF-SYNC.md).
 
+import { redactRcon, redactRconOutput } from "@hype/contracts/staff-rcon";
 import { GameServerModel, ProfileModel, RconCommandModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -32,7 +33,7 @@ export const rconRoutes = new Hono<AppEnv>()
 	/* --------------------------------- RCON --------------------------------- */
 	/**
 	 * GET /rcon — online servers for the picker (live state, region DESC,
-	 * hostname ASC) + the 10 most recent staff commands.
+	 * hostname ASC) + the 10 most recent staff commands, secrets hidden.
 	 */
 	.get("/rcon", requireRole("admin"), async (c) => {
 		const scope = await staffServerScope({
@@ -93,7 +94,7 @@ export const rconRoutes = new Hono<AppEnv>()
 				const node = nodeById.get(String(r.serverId));
 				const issuer = issuerById.get(String(r.issuerUserId));
 				return {
-					command: r.command,
+					command: redactRcon(r.command),
 					createdAt: r.createdAt,
 					id: r.legacyId ?? String(r._id).slice(-6),
 					issued: r.issued,
@@ -110,7 +111,7 @@ export const rconRoutes = new Hono<AppEnv>()
 								profileId: null,
 								steamId: r.issuerSteamId ?? "",
 							},
-					response: r.response,
+					response: r.response ? redactRconOutput(r.response) : r.response,
 					server: node
 						? { address: node.address, label: serverLabel(node) }
 						: null,
@@ -158,6 +159,7 @@ export const rconRoutes = new Hono<AppEnv>()
 				issuerUserId: user.id,
 				serverId,
 			});
+			// The log keeps that a password was set, never the password itself.
 			// Legacy audit row: "<name> <steamid><>" ran remote command "<cmd>" on Server #<id>
 			await logStaffAction(
 				{
@@ -165,7 +167,7 @@ export const rconRoutes = new Hono<AppEnv>()
 					name: profile.name || user.name,
 					steamId: profile.steamId,
 				},
-				`ran remote command "${command}" on Server #${server.legacyId ?? serverId}`,
+				`ran remote command "${redactRcon(command)}" on Server #${server.legacyId ?? serverId}`,
 				{ hostname: "RCON" }
 			);
 			return c.json(

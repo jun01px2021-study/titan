@@ -103998,6 +103998,136 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/servers/admin/rcon/catalog": {
+			"get": {
+				"operationId": "get_api_servers_admin_rcon_catalog",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"entries": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"args": {"type":"string"},
+													"defaultValue": {"type":["string","null"]},
+													"description": {"type":"string"},
+													"missing": {"type":"boolean"},
+													"name": {"type":"string"},
+													"source": {"type":"string","enum":["sourcemod","tf2","titan"]},
+													"values": {"type":"array","items":{"type":"string"}}
+												},
+												"required": ["args","defaultValue","description","missing","name","source","values"],
+												"additionalProperties": false
+											}
+										},
+										"maps": {"type":"array","items":{"type":"string"}}
+									},
+									"required": ["entries","maps"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Console commands, settings and maps for one server",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "serverId",
+						"required": true,
+						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/rcon/context": {
+			"get": {
+				"operationId": "get_api_servers_admin_rcon_context",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"players": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"name":{"type":"string"},"steam3":{"type":"string"}},
+												"required": ["name","steam3"],
+												"additionalProperties": false
+											}
+										},
+										"recent": {"type":"array","items":{"type":"string"}}
+									},
+									"required": ["players","recent"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Players on one server and your own last console commands",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "serverId",
+						"required": true,
+						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/servers/admin/registry": {
 			"get": {
 				"operationId": "get_api_servers_admin_registry",

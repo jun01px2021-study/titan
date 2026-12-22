@@ -1,5 +1,6 @@
 // Staff tooling for the servers package (/api/servers/admin/*):
-// RCON queue (./admin/rcon); in-game news, plugin version, commands, newest
+// RCON queue (./admin/rcon) and what its box suggests
+// (./admin/rcon-suggestions); in-game news, plugin version, commands, newest
 // maps, map requests (./admin/content); server registry + plugin tokens,
 // integration config (./admin/registry); the machines the servers run on:
 // status, console, power, files, backups (./admin/hosts, ./admin/hosts-files);
@@ -23,12 +24,14 @@ import { mapPoolRoutes } from "./admin/map-pools";
 import { missionPoolRoutes } from "./admin/mission-pools";
 import { pluginRoutes } from "./admin/plugins";
 import { rconRoutes } from "./admin/rcon";
+import { rconSuggestionRoutes } from "./admin/rcon-suggestions";
 import { registryRoutes } from "./admin/registry";
 import { sponsorRoutes } from "./admin/sponsors";
 import { templateRoutes } from "./admin/templates";
 
 export const adminRoutes = new Hono<AppEnv>()
 	.route("/", rconRoutes)
+	.route("/", rconSuggestionRoutes)
 	.route("/", contentRoutes)
 	.route("/", registryRoutes)
 	.route("/", sponsorRoutes)
