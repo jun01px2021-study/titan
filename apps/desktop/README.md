@@ -291,10 +291,11 @@ instead); symlinks are reported, not followed.
 
 A pack can also be built from what a game server loads instead of from folders:
 `mode-ff2=ff2:<server>/tf/addons/sourcemod` is the Freak Fortress pack, and
-`<key>=mode:<server>/tf/addons/sourcemod` a game-mode pack (`mode-vsh`,
-`mode-szf`, …, or `all`) from `src/services/content/mode-packs.ts`. A game-mode
-pack holds the mode's maps plus the models, materials, sounds and particles its
-plugins and configs name, with each model's companion files and textures:
+`<key>=mode:<server>/tf/addons/sourcemod` a game-mode pack (`mode-mvm`,
+`mode-vsh`, `mode-szf`, …, or `all`) from `src/services/content/mode-packs.ts`.
+A game-mode pack holds the mode's maps plus the models, materials, sounds and
+particles its plugins, configs, plugin sources and file lists in this repo
+name, with each model's companion files and textures:
 
 ```sh
 bun apps/server/scripts/build-content-manifest.ts \
@@ -304,10 +305,13 @@ bun apps/server/scripts/build-content-manifest.ts \
 ```
 
 Stock TF2 files and files of `core`, `mode-mvm` and (for `mode-vsh`) `mode-ff2`
-are left out; with `--dry-run`, pass those packs' live manifests and the pack's
+are left out (`mode-mvm` itself leaves out only `core`); with `--dry-run`, pass those packs' live manifests and the pack's
 own with `--published <file>`. The run lists the files that are named but not
 under the root. `modes.json` lists what to upload for each pack. Maps that the
-root lacks stay as published.
+root lacks stay as published. `mode-mvm` has no maps (they are `maps-mvm` and
+`maps-ma`), and keeps every published file the root lacks, unless `core` has the
+same file. Its file lists are in `game/custom/mvm/`; an MvM server's `tf` folder
+has their files in `custom/`, where the build looks too.
 
 Every pack has a `target`: `tf` (default, `tf/custom/titan-<key>/`) or
 `pictures` (the player's Pictures folder, never TF2). `GET /api/content/packs`

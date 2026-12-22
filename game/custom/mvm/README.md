@@ -71,7 +71,10 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
 - `mission-assets.txt`: every wave bar icon, warning sound and model the played missions name (with the
   templates they use and the files they `#base`), and where players get it: TF2, the `core` or `mode-mvm`
   pack, `potato-memes/content.txt`, the map's own bsp, or `mode-mvm-additions.txt` (files on
-  FastDL from known sources, and in the `mode-mvm` pack from its next build).
+  FastDL from known sources). The `mode-mvm` pack build reads this list and the
+  additions, so a file added to one of them is in the pack from its next build
+  (`apps/server/scripts/build-content-manifest.ts`, titantf/titan#554). The Memes vs Machines files
+  (546 MB) stay out of the pack: players get them per map from the FastDL.
   `bun run game:test` fails when a mission names a file the list lacks (titantf/titan#805); rewrite it with
   `scripts/game/mvm-assets-gen.ts`, which also fetches the additions for a pack build (`--fetch`).
 - `mission-fixes.txt`: text fixes for the missions that only the old servers' archive has
