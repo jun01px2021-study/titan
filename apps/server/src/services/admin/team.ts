@@ -58,10 +58,14 @@ export async function listTeam(
 		manage ? staffGrantsBySteamId(users.flatMap((u) => u.steamId || [])) : null,
 	]);
 	const profileOf = new Map(profiles.map((p) => [String(p.userId), p]));
-	return users.map((user, i) => {
+	return users.flatMap((user, i) => {
+		const standing = summaries[i];
+		if (!standing) {
+			return [];
+		}
 		const id = String(user._id);
 		const profile = profileOf.get(id);
-		const { level, nextLevelXp, rank, rankName, today, xp } = summaries[i];
+		const { level, nextLevelXp, rank, rankName, today, xp } = standing;
 		return {
 			...(grants ? { grant: grantOf(grants, user.steamId) } : {}),
 			id,

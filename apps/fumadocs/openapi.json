@@ -10351,21 +10351,56 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"expiresAt": {"description":"End of the role; null = permanent","type":["string","null"]},
-													"flags": {"type":"string","description":"SourceMod flags, \"abc:80\" (80 = immunity)"},
-													"id": {"type":"string"},
-													"image": {"type":["string","null"]},
-													"name": {"type":"string"},
-													"nickname": {"type":"string"},
-													"role": {"type":"string"},
-													"servers": {
-														"type": "array",
-														"items": {"type":"string"},
-														"description": "Where the in-game flags apply: [\"*\"] every server, else server ids and tag:<mode>"
+													"grant": {
+														"description": "The role's settings; only for owners",
+														"type": "object",
+														"properties": {
+															"expiresAt": {"description":"End of the role; null = permanent","type":["string","null"]},
+															"flags": {"type":"string","description":"SourceMod flags, \"abc:80\" (80 = immunity)"},
+															"nickname": {"type":"string"},
+															"servers": {
+																"type": "array",
+																"items": {"type":"string"},
+																"description": "Where the in-game flags apply: [\"*\"] every server, else server ids and tag:<mode>"
+															},
+															"twoStep": {"description":"Two-step sign-in is set up; missing when not known","type":"boolean"}
+														},
+														"required": ["expiresAt","flags","nickname","servers"],
+														"additionalProperties": false
 													},
-													"steamId": {"type":"string"}
+													"id": {"type":"string"},
+													"image": {"description":"Steam picture","type":["string","null"]},
+													"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"nextLevelXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"rank": {"type":"string","enum":["recruit","warden","sentinel","marshal","overseer","paragon"]},
+													"rankName": {"type":"string"},
+													"role": {"type":"string"},
+													"steamId": {"type":"string"},
+													"today": {
+														"type": "object",
+														"properties": {
+															"cap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["cap","xp"],
+														"additionalProperties": false
+													},
+													"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
-												"required": ["expiresAt","flags","id","image","name","nickname","role","servers","steamId"],
+												"required": [
+													"id",
+													"image",
+													"level",
+													"name",
+													"nextLevelXp",
+													"rank",
+													"rankName",
+													"role",
+													"steamId",
+													"today",
+													"xp"
+												],
 												"additionalProperties": false
 											}
 										}
@@ -10397,9 +10432,9 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "List staff (root)",
+				"summary": "The team: every staff member with their Team levels; owners also get each role's settings",
 				"security": [{"session":[]}],
-				"x-required-role": "root"
+				"x-required-role": "mod"
 			}
 		},
 		"/api/admin/staff-profile/{userId}": {
