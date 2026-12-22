@@ -1,10 +1,17 @@
 "use client";
 
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsScroller,
+	TabsTrigger,
+} from "@hype/ui/components/tabs";
 import type { Route } from "next";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
@@ -19,7 +26,14 @@ import { MyOrders } from "./my-orders";
 import { OfferGrid } from "./offer-grid";
 import { SectionTitle } from "./section-title";
 import { ExpPacksShelf, GiftsShelf, Shelf } from "./standing-shelves";
-import { ORDERS, WaitingStrip } from "./waiting-strip";
+import {
+	SUPPLY_TAB_LABELS,
+	type SupplyTab,
+	supplyTabFrom,
+	supplyTabs,
+	withSupplyTab,
+} from "./supply-tabs";
+import { WaitingStrip } from "./waiting-strip";
 
 const DOCS = docsUrl("economy/supply-store") as Route;
 
@@ -42,73 +56,156 @@ function Intro() {
 	);
 }
 
-/** The shelves under the daily ones: exclusives, then always in stock. */
-function Shelves({
+type ShelfProps = {
+	page: SupplyPage;
+	offers: SupplyOffer[];
+	onOrder: (offer: SupplyOffer) => void;
+	onExpire: () => void;
+};
+
+/** The Exclusives tab. */
+function Exclusives({ page, offers, onOrder, onExpire }: ShelfProps) {
+	return (
+		<section aria-labelledby="supply-exclusives" className="space-y-4">
+			<SectionTitle
+				id="supply-exclusives"
+				lead="Limited by stock or by time. Sold out and ended drops stay here for a day."
+				title="Exclusives"
+			/>
+			{offers.length > 0 ? (
+				<OfferGrid
+					offers={offers}
+					onExpire={onExpire}
+					onOrder={onOrder}
+					priority
+					serverNow={page.now}
+				/>
+			) : (
+				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+					No exclusive drops right now. The next one shows up here a week before
+					it opens.
+				</p>
+			)}
+		</section>
+	);
+}
+
+/** The Always in stock tab: supply goods, EXP packs and gifts. */
+function Standing({ page, offers, onOrder, onExpire }: ShelfProps) {
+	return (
+		<section aria-labelledby="supply-standing" className="space-y-6">
+			<SectionTitle
+				id="supply-standing"
+				lead="No stock count and no end date."
+				title="Always in stock"
+			/>
+			{offers.length > 0 ? (
+				<Shelf
+					description="Standing orders from the Titan depot."
+					title="Supply goods"
+				>
+					<OfferGrid
+						compact
+						offers={offers}
+						onExpire={onExpire}
+						onOrder={onOrder}
+						serverNow={page.now}
+					/>
+				</Shelf>
+			) : null}
+			<ExpPacksShelf />
+			<GiftsShelf />
+		</section>
+	);
+}
+
+/** The My orders tab, for a signed-in player. */
+function Orders() {
+	return (
+		<section aria-labelledby="supply-orders" className="space-y-4">
+			<SectionTitle
+				id="supply-orders"
+				lead="What you ordered here. A waiting order can be cancelled for a full refund until it arrives."
+				title="My orders"
+			/>
+			<MyOrders
+				empty={
+					<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+						You have not ordered anything yet. Pick a crate on another tab and
+						it is tracked here until it arrives.
+					</p>
+				}
+				preview
+			/>
+		</section>
+	);
+}
+
+/** The store's parts, one tab each; the open one is in the address bar. */
+function SupplyTabs({
 	page,
-	rest,
-	daily,
+	signedIn,
 	onOrder,
 	onExpire,
 }: {
 	page: SupplyPage;
-	rest: SupplyOffer[];
-	/** A daily shelf is shown above: no "nothing here" note for exclusives. */
-	daily: boolean;
+	signedIn: boolean;
 	onOrder: (offer: SupplyOffer) => void;
 	onExpire: () => void;
 }) {
-	const exclusives = rest.filter(isExclusive);
-	const standing = rest.filter((o) => !isExclusive(o));
+	const split = splitDaily(page);
+	const tabs = supplyTabs({
+		daily: Boolean(split.drop || split.deals),
+		signedIn,
+	});
+	const tab = supplyTabFrom(useSearchParams().get("tab"), tabs);
+	const waiting = page.waiting?.count ?? 0;
+	const shelf = { onExpire, onOrder, page };
 	return (
-		<>
-			{exclusives.length > 0 || !daily ? (
-				<section aria-labelledby="supply-exclusives" className="space-y-4">
-					<SectionTitle
-						id="supply-exclusives"
-						lead="Limited by stock or by time. Sold out and ended drops stay here for a day."
-						title="Exclusives"
-					/>
-					{exclusives.length > 0 ? (
-						<OfferGrid
-							offers={exclusives}
-							onExpire={onExpire}
-							onOrder={onOrder}
-							priority={!daily}
-							serverNow={page.now}
-						/>
-					) : (
-						<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-							No exclusive drops right now. The next one shows up here a week
-							before it opens.
-						</p>
-					)}
-				</section>
-			) : null}
-
-			<section aria-labelledby="supply-standing" className="space-y-6">
-				<SectionTitle
-					id="supply-standing"
-					lead="No stock count and no end date."
-					title="Always in stock"
+		<Tabs
+			className="gap-6"
+			onValueChange={(next) => {
+				const { pathname, search } = window.location;
+				const query = withSupplyTab(search, next as SupplyTab, tabs);
+				window.history.replaceState(null, "", `${pathname}${query}`);
+			}}
+			value={tab}
+		>
+			<TabsScroller className="page-bleed max-w-none md:[--page-gutter:1.5rem]">
+				<TabsList
+					aria-label="Supply Store"
+					className="group-data-horizontal/tabs:h-10"
+				>
+					{tabs.map((name) => (
+						<TabsTrigger className="px-3" key={name} value={name}>
+							{SUPPLY_TAB_LABELS[name]}
+							{name === "orders" && waiting > 0 ? (
+								<span className="text-muted-foreground tabular-nums">
+									{waiting}
+								</span>
+							) : null}
+						</TabsTrigger>
+					))}
+				</TabsList>
+			</TabsScroller>
+			<TabsContent className="space-y-10" value="daily">
+				<DailyShelves {...shelf} split={split} />
+			</TabsContent>
+			<TabsContent value="exclusives">
+				<Exclusives {...shelf} offers={split.rest.filter(isExclusive)} />
+			</TabsContent>
+			<TabsContent value="stock">
+				<Standing
+					{...shelf}
+					offers={split.rest.filter((o) => !isExclusive(o))}
 				/>
-				{standing.length > 0 ? (
-					<Shelf
-						description="Standing orders from the Titan depot."
-						title="Supply goods"
-					>
-						<OfferGrid
-							compact
-							offers={standing}
-							onExpire={onExpire}
-							onOrder={onOrder}
-							serverNow={page.now}
-						/>
-					</Shelf>
-				) : null}
-				<ExpPacksShelf />
-				<GiftsShelf />
-			</section>
-		</>
+			</TabsContent>
+			{signedIn ? (
+				<TabsContent value="orders">
+					<Orders />
+				</TabsContent>
+			) : null}
+		</Tabs>
 	);
 }
 
@@ -121,25 +218,13 @@ export function SupplyView({ initial }: { initial?: SupplyPage }) {
 	const reload = () => {
 		refetch();
 	};
-	const split = page ? splitDaily(page) : null;
 	// Always the offer as the server last described it (price, stock, state).
 	const selected = page?.offers.find((o) => o.id === selectedId) ?? null;
 	const order = (offer: SupplyOffer) => setSelectedId(offer.id);
 	return (
-		<PageContainer className="space-y-10">
+		<PageContainer className="space-y-8">
 			<div className="space-y-4">
 				<PageHeader
-					actions={
-						signedIn ? (
-							<Button
-								nativeButton={false}
-								render={<Link href={ORDERS} />}
-								variant="outline"
-							>
-								My orders
-							</Button>
-						) : null
-					}
 					className="pb-0"
 					description={<Intro />}
 					title="Supply Store"
@@ -164,40 +249,14 @@ export function SupplyView({ initial }: { initial?: SupplyPage }) {
 				</div>
 			)}
 
-			{page && split ? (
+			{page ? (
 				<>
-					<DailyShelves
+					<SupplyTabs
 						onExpire={reload}
 						onOrder={order}
 						page={page}
-						split={split}
+						signedIn={signedIn}
 					/>
-					<Shelves
-						daily={Boolean(split.drop || split.deals)}
-						onExpire={reload}
-						onOrder={order}
-						page={page}
-						rest={split.rest}
-					/>
-
-					{signedIn ? (
-						<section aria-labelledby="supply-orders" className="space-y-4">
-							<SectionTitle
-								id="supply-orders"
-								lead="What you ordered here. A waiting order can be cancelled for a full refund until it arrives."
-								title="My orders"
-							/>
-							<MyOrders
-								empty={
-									<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-										You have not ordered anything yet. Pick a crate above and it
-										is tracked here until it arrives.
-									</p>
-								}
-								preview
-							/>
-						</section>
-					) : null}
 					<BuyDialog
 						offer={selected}
 						onClose={() => setSelectedId(null)}

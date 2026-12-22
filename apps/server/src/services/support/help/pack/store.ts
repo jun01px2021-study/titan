@@ -288,10 +288,12 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop), [Loadout](/loadout). N
 		category: "store",
 		content: `The [Supply Store](/supply) sells limited goods from Titan itself. You pay when you order, and the goods arrive in your inventory at the offer's delivery time.
 
-## The shelves
+## The tabs
 
+- **Daily**: the daily drop and the daily deals, new at 00:00 UTC.
 - **Exclusives**: offers limited by stock or by time. A new one shows here a week before it opens. When the shelf is empty, nothing exclusive is on sale.
 - **Always in stock**: offers without a stock count or end date, next to EXP packs and gifts.
+- **My orders**: what you ordered, when signed in.
 
 Each offer card shows its price in credits or gems, the stock left, when it ends, how many you can hold and when it arrives.
 
