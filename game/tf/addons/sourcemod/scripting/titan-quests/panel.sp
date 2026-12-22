@@ -1,12 +1,14 @@
-// titan-quests: side panel blocks in Auto mode (#1419), drawn by titan-hud
-// (optional) through TitanHud_OfferPanelLine. In Manual mode quests are not on
-// the side panel.
+// titan-quests: side panel lines, drawn by titan-hud (optional). Manual mode
+// (#1269): the daily contracts on the player's tracked list (#748, the
+// `tracking` section the website changes too) in that order, one short line
+// each: "★ Kill 10 robots as Heavy 3/10", through TitanHud_SetPanelLine at the
+// place of the first one in the list. Auto mode (#1419): one block each through
+// TitanHud_OfferPanelLine, tracked or able to progress here. A tracked one
+// always shows (#1269): where it cannot progress, it says so.
 
 #define PANEL_OWNER "quests"
 #define PANEL_WRAP 34            // bytes per line, as the Team Contract objectives
 #define PANEL_HERE_SECONDS 10.0  // the map part of "can progress here" is kept this long
-
-bool g_bHud;
 
 static bool s_bLocal[(MAXPLAYERS + 1) * QUESTS_MAX];
 static float s_fLocalAt[MAXPLAYERS + 1];
@@ -35,12 +37,89 @@ static void Panel_CheckLocal(int client)
 
 void Panel_Refresh(int client)
 {
-	if (!g_bHud || !QL_IsHuman(client) || !g_bLoaded[client]
-		|| GetFeatureStatus(FeatureType_Native, "TitanHud_IsPanelAuto") != FeatureStatus_Available
-		|| !TitanHud_IsPanelAuto(client))
+	if (!g_bHud || !QL_IsHuman(client))
 	{
 		return;
 	}
+	if (GetFeatureStatus(FeatureType_Native, "TitanHud_IsPanelAuto") != FeatureStatus_Available
+		|| !TitanHud_IsPanelAuto(client))
+	{
+		Panel_Lines(client);
+		return;
+	}
+	TitanHud_ClearPanel(client, PANEL_OWNER);
+	if (g_bLoaded[client])
+	{
+		Panel_Offer(client);
+	}
+}
+
+/** Manual mode: the tracked daily contracts, in the player's order. */
+static void Panel_Lines(int client)
+{
+	char text[512];
+	text[0] = '\0';
+	int top = -1;
+	int count = g_bLoaded[client] ? TitanTracking_Count(client) : 0;
+	if (count < 0)
+	{
+		// No `tracking` section yet: the pinned ones, as before #748.
+		for (int slot = 0; slot < QUESTS_MAX; slot++)
+		{
+			int index = Quest_Index(client, slot);
+			if (g_Quest[index].used && g_Quest[index].pinned)
+			{
+				Panel_Add(index, text, sizeof(text));
+				top = 0;
+			}
+		}
+	}
+	else
+	{
+		char kind[16], id[40];
+		for (int i = 0; i < count; i++)
+		{
+			if (!TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) || !StrEqual(kind, "quest"))
+			{
+				continue;
+			}
+			for (int slot = 0; slot < QUESTS_MAX; slot++)
+			{
+				int index = Quest_Index(client, slot);
+				if (g_Quest[index].used && StrEqual(g_Quest[index].id, id))
+				{
+					Panel_Add(index, text, sizeof(text));
+					top = top == -1 ? i : top;
+				}
+			}
+		}
+	}
+	// A changed place leaves the old line behind: clear first.
+	TitanHud_ClearPanel(client, PANEL_OWNER);
+	if (top >= 0)
+	{
+		StrCat(text, sizeof(text), " \n");
+		TitanHud_SetPanelLine(client, PANEL_OWNER, TITAN_TRACK_ORDER(top), text);
+	}
+}
+
+/** Append "★ <description> 3/10", cut to one line of the panel. */
+static void Panel_Add(int index, char[] text, int maxlen)
+{
+	char line[128], name[64], progress[16], goal[16], count[40];
+	QL_Number(g_Quest[index].progress, progress, sizeof(progress));
+	QL_Number(g_Quest[index].goal, goal, sizeof(goal));
+	FormatEx(count, sizeof(count), "%s/%s", progress, goal);
+	// "★ " and " 3/10" share the line's width with the name.
+	int width = TITAN_MENU_WIDTH - 3 - strlen(count);
+	TitanMenu_Fit(name, sizeof(name), g_Quest[index].description, width < 12 ? 12 : width);
+	FormatEx(line, sizeof(line), "★ %s %s\n", name, count);
+	StrCat(text, maxlen, line);
+}
+
+/** Auto mode: every tracked daily contract, and the ones that can progress here. */
+static void Panel_Offer(int client)
+{
 	Panel_CheckLocal(client);
 	int ranks[QUESTS_MAX] = { -1, ... };
 	int tracked = TitanTracking_Count(client);
@@ -77,9 +156,9 @@ void Panel_Refresh(int client)
 		Titan_Wrap(g_Quest[index].description, name, sizeof(name), PANEL_WRAP, 2);
 		QL_Number(g_Quest[index].progress, have, sizeof(have));
 		QL_Number(g_Quest[index].goal, goal, sizeof(goal));
-		FormatEx(text, sizeof(text), "%s\n%s/%s\n \n", name, have, goal);
+		FormatEx(text, sizeof(text), "%s\n%s/%s%s\n \n", name, have, goal, s_bLocal[index] ? "" : "\nNot on this map");
 		int percent = g_Quest[index].goal > 0
 			? RoundToFloor(float(g_Quest[index].progress) * 100.0 / float(g_Quest[index].goal)) : 0;
-		TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Quest[index].id, ranks[slot], percent, here, text);
+		TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Quest[index].id, ranks[slot], percent, here || ranks[slot] >= 0, text);
 	}
 }

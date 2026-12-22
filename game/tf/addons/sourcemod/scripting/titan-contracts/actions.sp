@@ -187,22 +187,20 @@ void Actions_CancelMenu(int client)
 		return;
 	}
 	Menu menu = new Menu(Actions_CancelHandler);
-	Titan_MenuTitle(menu, "Are you sure you want to cancel this contract?");
 	EmitSoundToClient(client, SND_CYOA_OPEN);
-	int fee = Contracts_AbandonFee(client);
-	char charge[24], line[256];
-	Titan_FormatCredits(fee, charge, sizeof(charge));
-	if (Contracts_Credits(client) >= fee)
+	// Side contracts cost nothing to drop (contracts.ts on the server).
+	int fee = ConTracker_IsSide(client) ? 0 : Contracts_AbandonFee(client);
+	bool enough = Contracts_Credits(client) >= fee;
+	char about[256], charge[24];
+	Titan_WrapText(g_Contract[client].name, about, sizeof(about), TITAN_MENU_WIDTH);
+	if (fee > 0)
 	{
-		Format(line, sizeof(line), "Cancel %s (%s)\n  - You will be charged for cancelling this contract.", g_Contract[client].name, charge);
-		menu.AddItem(g_Contract[client].runId, line);
+		Titan_FormatCredits(fee, charge, sizeof(charge));
+		Format(about, sizeof(about), "%s\nFee: %s%s", about, charge, enough ? "" : "\nNot enough credits.");
 	}
-	else
-	{
-		Format(line, sizeof(line), "Cancel %s (%s)\n  - You do not have enough credits to cancel this contract.", g_Contract[client].name, charge);
-		menu.AddItem(g_Contract[client].runId, line, ITEMDRAW_DISABLED);
-	}
-	menu.AddItem("Back", "Go Back");
+	TitanMenu_SetTitle(menu, "Cancel this contract?", about);
+	menu.AddItem(g_Contract[client].runId, "Yes, cancel it", enough ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem("Back", "No, keep it");
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
 }

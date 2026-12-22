@@ -1,7 +1,8 @@
 // titan-challenges: side panel lines (legacy titan/panel.sp pinned-challenge
-// block): tracked challenges that can progress on this map, with progress and
-// time left, in the order of the player's tracked list (#748, the `tracking`
-// section; `pinned` mirrors it). Drawn by titan-hud (optional) through
+// block): the tracked campaign contracts with progress and time left, in the
+// order of the player's tracked list (#748, the `tracking` section; `pinned`
+// mirrors it). Tracked means shown (#1269): one that cannot progress on this
+// map stays in the panel and says so. Drawn by titan-hud (optional) through
 // TitanHud_SetPanelLine. On an Auto panel (#1419) every tracked challenge and
 // the few closest to complete here are offered instead, one block each.
 
@@ -32,7 +33,7 @@ void Panel_Refresh(int client)
 		{
 			ChallengeSlot slot;
 			g_hSlots[client].GetArray(i, slot, sizeof(slot));
-			if (slot.pinned && Panel_Add(client, slot, text, sizeof(text)))
+			if (slot.pinned && Panel_Block(client, slot, text, sizeof(text)))
 			{
 				top = 0;
 			}
@@ -45,7 +46,7 @@ void Panel_Refresh(int client)
 		{
 			ChallengeSlot slot;
 			if (TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) && StrEqual(kind, "challenge")
-				&& Cache_Find(client, id, slot) != -1 && Panel_Add(client, slot, text, sizeof(text)) && top == -1)
+				&& Cache_Find(client, id, slot) != -1 && Panel_Block(client, slot, text, sizeof(text)) && top == -1)
 			{
 				top = i;
 			}
@@ -105,7 +106,7 @@ static void Panel_Offer(int client)
 		if (index != -1)
 		{
 			tracked[trackedCount++] = index;
-			Panel_OfferSlot(client, slot, i, Panel_IsHere(client, slot));
+			Panel_OfferSlot(client, slot, i, true); // tracked means shown (#1269)
 		}
 	}
 	// The best few by the snapshot's progress: no titan-api call per challenge.
@@ -147,28 +148,23 @@ static void Panel_Offer(int client)
 	}
 }
 
-/** Append one challenge block if it can progress here and is still running. */
-static bool Panel_Add(int client, ChallengeSlot slot, char[] text, int maxlen)
-{
-	return slot.local && Panel_Block(client, slot, text, maxlen);
-}
-
 /** Append the block of one challenge that is still running. */
 static bool Panel_Block(int client, ChallengeSlot slot, char[] text, int maxlen)
 {
-	char progress[16], goal[16], left[32];
+	char progress[16], goal[16], left[32], where[24];
+	strcopy(where, sizeof(where), slot.local ? "" : "\nNot on this map");
 	int now = g_bApi ? TitanAPI_Now() : GetTime();
 	Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
 	Objective_Number(slot.goal, goal, sizeof(goal));
 	if (slot.expiresAt > 0 && slot.expiresAt > now)
 	{
 		Objective_TimeToString(slot.expiresAt - now, left, sizeof(left));
-		Format(text, maxlen, "%s%s\n%s/%s\n(%s)\n \n", text, slot.name, progress, goal, left);
+		Format(text, maxlen, "%s%s\n%s/%s%s\n(%s)\n \n", text, slot.name, progress, goal, where, left);
 		return true;
 	}
 	if (slot.expiresAt == 0)
 	{
-		Format(text, maxlen, "%s%s\n%s/%s\n \n", text, slot.name, progress, goal);
+		Format(text, maxlen, "%s%s\n%s/%s%s\n \n", text, slot.name, progress, goal, where);
 		return true;
 	}
 	return false;

@@ -40,6 +40,8 @@
 #include <titan/events/challenges-contracts>
 #include <titan/tracking>
 #include <titan/perf>
+#include <titan/menu>
+#include <titan/common/wrap>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
@@ -179,6 +181,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	}
 	else if (StrEqual(section, "tracking"))
 	{
+		Cache_OnTrackingUpdated(client);
 		Panel_Refresh(client);
 	}
 }

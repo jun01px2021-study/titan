@@ -663,7 +663,7 @@
 		"alias": "!q, !quest, !quests",
 		"category": "Your contracts (pool)",
 		"command": "!mycontracts",
-		"description": "Show your contracts."
+		"description": "Open your daily contracts."
 	},
 	{
 		"alias": "!battlepasses",
@@ -699,7 +699,7 @@
 		"alias": "!cha, !challenge",
 		"category": "Challenges",
 		"command": "!challenges",
-		"description": "Open the challenges menu."
+		"description": "Open your campaign contracts."
 	},
 	{
 		"alias": "",
@@ -711,7 +711,7 @@
 		"alias": "!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs",
 		"category": "Contracts",
 		"command": "!contracker",
-		"description": "Open the ConTracker: take contracts for rewards."
+		"description": "Open the contracts menu."
 	},
 	{
 		"alias": "!mg, !mini, !minigame, !minigames, !game, !games, !arcade",

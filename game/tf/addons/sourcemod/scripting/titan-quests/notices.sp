@@ -18,7 +18,7 @@ void Notices_Handle(int client, const char[] kind, JSONObject data)
 	}
 	else if (StrEqual(kind, "quests.replaced"))
 	{
-		PrintHintText(client, "> NEW CONTRACT! Type !mycontracts to view.");
+		PrintHintText(client, "> NEW DAILY CONTRACT! Type !quest to view.");
 		EmitSoundToClient(client, QUEST_SOUND_ALERT);
 		CreateTimer(1.0, Timer_ReopenQuests, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	}
@@ -64,11 +64,11 @@ static void Notices_Dropped(int client, JSONObject data)
 {
 	if (data.GetInt("replaced") > 0)
 	{
-		PrintHintText(client, "> NEW CONTRACT! An outdated contract was replaced automatically for you.\nType !mycontracts to view.");
+		PrintHintText(client, "> NEW DAILY CONTRACT! An outdated one was replaced for you.\nType !quest to view.");
 	}
 	else
 	{
-		PrintHintText(client, "> NEW CONTRACT! Type !mycontracts to view.");
+		PrintHintText(client, "> NEW DAILY CONTRACT! Type !quest to view.");
 	}
 	EmitSoundToClient(client, QUEST_SOUND_ALERT);
 }

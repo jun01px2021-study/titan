@@ -2,7 +2,8 @@
 // setting `jobStats`), drawn by titan-hud (optional) through TitanHud_SetPanelLine.
 // Only a tracked contract shows, at its place in the player's tracked list
 // (#748). On an Auto panel (#1419) the contract is offered with or without
-// tracking, as a shorter block so that more fits next to it.
+// tracking, as a shorter block so that more fits next to it. A tracked one
+// always shows (#1269): where it cannot progress, it says so.
 
 #define PANEL_OWNER "contracts"
 
@@ -114,6 +115,6 @@ static void Panel_Offer(int client, int rank)
 		Format_Progress(client, progress, sizeof(progress), bar, sizeof(bar));
 		FormatEx(state, sizeof(state), "%s(%s%s)", progress, left <= 0 ? "Overdue " : "", time);
 	}
-	FormatEx(block, sizeof(block), "%s %s\n%s%s\n \n", g_Contract[client].name, stars, objective, state);
-	TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Contract[client].runId, rank, percent, here, block);
+	FormatEx(block, sizeof(block), "%s %s\n%s%s%s\n \n", g_Contract[client].name, stars, objective, state, here ? "" : "\nNot here or not as this class");
+	TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Contract[client].runId, rank, percent, here || rank >= 0, block);
 }

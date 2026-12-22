@@ -86,10 +86,10 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !cheats||List your active cheat codes and the server's shared cheat code|Cheat codes
 !rq <message>||Report the contract chosen in the !mycontracts menu: !rq <message>|Your contracts (pool)
 !cqr||Cancel a contract report.|Your contracts (pool)
-!mycontracts|!q, !quest, !quests|Show your contracts.|Your contracts (pool)
+!mycontracts|!q, !quest, !quests|Open your daily contracts.|Your contracts (pool)
 !battlepass|!battlepasses|Show your battle pass.|Battle pass
-!challenges|!cha, !challenge|Open the challenges menu.|Challenges
-!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the ConTracker: take contracts for rewards.|Contracts
+!challenges|!cha, !challenge|Open your campaign contracts.|Challenges
+!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the contracts menu.|Contracts
 !casino|!mg, !mini, !minigame, !minigames, !game, !games, !arcade|Open the casino|In-game casino
 !jackpot <amount>|!dep, !deposit, !jp, !jack, !pot|Deposit credits into the jackpot: !jackpot <amount>|In-game casino
 !coinflip|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel|In-game casino

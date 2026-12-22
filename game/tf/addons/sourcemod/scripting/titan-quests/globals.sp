@@ -45,7 +45,9 @@ int g_iMilestone[MAXPLAYERS + 1];
 
 /** gameSettings.questNotifications (legacy g_sSettings.bQuests). */
 bool g_bNotify[MAXPLAYERS + 1];
-bool g_bSyncNotify[MAXPLAYERS + 1];
+
+/** titan-hud is loaded: pinned daily contracts go on its side panel (#1269). */
+bool g_bHud;
 
 /** Quest being reported with !rq (Quest definition id), "" when none. */
 char g_sReportQuest[MAXPLAYERS + 1][QUEST_ID_LEN];

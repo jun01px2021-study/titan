@@ -60,6 +60,7 @@ void Cache_Load(int client)
 	Cache_String(client, "contracts.active.name", c.name, sizeof(c.name));
 	Cache_String(client, "contracts.active.description", c.description, sizeof(c.description));
 	Cache_String(client, "contracts.active.author", c.author, sizeof(c.author));
+	Cache_String(client, "contracts.active.category", c.category, sizeof(c.category));
 	char kind[16];
 	Cache_String(client, "contracts.active.kind", kind, sizeof(kind));
 	c.scoreMode = StrEqual(kind, "score");

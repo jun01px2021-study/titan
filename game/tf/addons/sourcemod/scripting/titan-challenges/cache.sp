@@ -43,6 +43,31 @@ static bool Cache_GetBool(int client, int index, const char[] field)
 	return value;
 }
 
+/**
+ * On the player's tracked list (#748), so ★ is exactly what the side panel
+ * shows (#1269); the `pinned` field before the `tracking` section is there.
+ */
+static bool Cache_Tracked(int client, int index, const char[] id)
+{
+	if (TitanTracking_Count(client) >= 0)
+	{
+		return TitanTracking_Is(client, "challenge", id);
+	}
+	return Cache_GetBool(client, index, "pinned");
+}
+
+/** The tracked list changed (the site or another menu): the stars follow it. */
+void Cache_OnTrackingUpdated(int client)
+{
+	for (int i = 0; g_bApi && i < Cache_Count(client); i++)
+	{
+		ChallengeSlot slot;
+		g_hSlots[client].GetArray(i, slot, sizeof(slot));
+		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
+		g_hSlots[client].SetArray(i, slot, sizeof(slot));
+	}
+}
+
 /** Rebuild every objective of `client` from the snapshot (filters compiled once). */
 void Cache_Load(int client)
 {
@@ -72,7 +97,7 @@ void Cache_Load(int client)
 		slot.goal = Cache_GetInt(client, i, "goal");
 		slot.progress = Cache_GetInt(client, i, "progress");
 		slot.expiresAt = Cache_GetInt(client, i, "expiresAt");
-		slot.pinned = Cache_GetBool(client, i, "pinned");
+		slot.pinned = Cache_Tracked(client, i, slot.id);
 		slot.filter = -1;
 		slot.local = false;
 
@@ -102,14 +127,6 @@ void Cache_Load(int client)
 /** Same objectives in the same order: patch progress/pinned only (hot patches). */
 void Cache_OnSectionUpdated(int client)
 {
-	if (g_bSyncRequested[client])
-	{
-		g_bSyncRequested[client] = false;
-		if (Challenges_Setting(client, "syncNotifications"))
-		{
-			PrintHintText(client, "Challenges Synced.");
-		}
-	}
 	if (g_hSlots[client] == null)
 	{
 		Cache_Load(client);
@@ -133,7 +150,7 @@ void Cache_OnSectionUpdated(int client)
 			return;
 		}
 		slot.progress = Cache_GetInt(client, slot.index, "progress");
-		slot.pinned = Cache_GetBool(client, slot.index, "pinned");
+		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
 		if (slot.progress < slot.goal)
 		{
 			slot.completing = false;

@@ -22,7 +22,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	Objective_ChatName(client, who, sizeof(who));
 
 	EmitSoundToClient(client, SND_CHALLENGE_COMPLETE);
-	Titan_PrintNamed(0, "%s completed '%s' challenge from the '%s' challenge pack", who, name, setName);
+	Titan_PrintNamed(0, "%s completed the campaign contract '%s' from '%s'", who, name, setName);
 	Rewards_Add(client, data, "rewards", false);
 
 	if (data.HasKey("set") && !data.IsNull("set"))
@@ -33,7 +33,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 			char pack[128];
 			set.GetString("name", pack, sizeof(pack));
 			TitanAPI_SanitizeRemoteText(pack, sizeof(pack));
-			Titan_PrintNamed(0, "%s completed '%s' challenge pack", who, pack);
+			Titan_PrintNamed(0, "%s completed the campaign pack '%s'", who, pack);
 			Rewards_Add(client, set, "rewards", true);
 			delete set;
 		}
