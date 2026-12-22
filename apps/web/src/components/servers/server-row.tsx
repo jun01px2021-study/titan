@@ -38,8 +38,12 @@ import { serverHref, serverName } from "./utils";
 /** Faces shown before the rest fold into "+N". */
 const MAX_FACES = 9;
 
-/** Column template shared by the rows and the list header (md and up). */
-export const ROW_GRID = "md:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_auto]";
+/**
+ * Column template shared by the rows and the list header. It follows the
+ * list's own width, not the screen's: beside the menu a tablet has no room for
+ * four columns, and the names shrank to "Mac...".
+ */
+export const ROW_GRID = "@3xl:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_auto]";
 
 function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
 	return (
@@ -240,16 +244,16 @@ export function ServerRow({
 	return (
 		<li
 			className={cn(
-				"server-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 px-4 py-3 md:gap-x-4",
+				"server-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 px-4 py-3 @3xl:gap-x-4",
 				ROW_GRID,
 				dead && "text-muted-foreground"
 			)}
 			data-mode={row.mode.key}
 		>
-			<div className="flex min-w-0 items-center gap-3 md:order-1">
+			<div className="flex min-w-0 items-center gap-3 @3xl:order-1">
 				{favorites ? (
 					<FavoriteStar
-						className="-my-1.5 -mr-1.5 -ml-3 md:-mr-1 md:-ml-2"
+						className="-my-1.5 -mr-1.5 -ml-3 @3xl:-mr-1 @3xl:-ml-2"
 						on={favorites.ids.has(server.serverId)}
 						seed={{ address: server.address, name: serverName(server) }}
 						serverId={server.serverId}
@@ -325,21 +329,21 @@ export function ServerRow({
 				</div>
 			</div>
 
-			<div className="md:order-4">
+			<div className="@3xl:order-4">
 				{dead ? null : (
 					<PingMeter
-						className="justify-end md:justify-start"
+						className="justify-end @3xl:justify-start"
 						ping={row.ping}
 						quiet={quietPing}
 					/>
 				)}
 			</div>
 
-			<div className="min-w-0 md:order-3">
+			<div className="min-w-0 @3xl:order-3">
 				{dead ? null : <Seats row={row} />}
 			</div>
 
-			<div className="flex items-center justify-end gap-1 md:order-5">
+			<div className="flex items-center justify-end gap-1 @3xl:order-5">
 				<ConnectButton
 					href={server.connectUrl}
 					label={server.alias || server.address}
@@ -365,13 +369,13 @@ export function ServerRow({
 	);
 }
 
-/** The column names above the rows (md and up; a phone row labels itself). */
+/** The column names above the rows (wide lists; a narrow row labels itself). */
 export function ServerListHeader() {
 	return (
 		<div
 			aria-hidden="true"
 			className={cn(
-				"hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs md:grid",
+				"hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs @3xl:grid",
 				ROW_GRID
 			)}
 		>

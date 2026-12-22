@@ -92,7 +92,7 @@ function ReplyBarRow({
 	return (
 		<div className="flex flex-wrap items-center gap-2 px-4">
 			{/* The pill is as wide as the two menus, no wider (#1415). */}
-			<div className="flex items-center rounded-full bg-muted/50">
+			<div className="flex items-center rounded-full bg-tint">
 				<PickMenu
 					icon={<ArrowDownUpIcon aria-hidden className={ROW_ICON} />}
 					labels={REPLY_SORT_LABEL}
