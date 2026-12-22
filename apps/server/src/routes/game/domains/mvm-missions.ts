@@ -45,7 +45,7 @@ export const mvmMissionsGameRoutes = new Hono<GameEnv>()
 		"/mvm/missions/file",
 		describe({
 			response: MvmMissionFileResponse,
-			summary: "One part of a mission file that titan keeps",
+			summary: "One part of a mission file that Titan keeps",
 			tags: ["game"],
 		}),
 		perServerLimit("game.mvm.missions.file", 300),
