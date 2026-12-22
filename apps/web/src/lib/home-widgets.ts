@@ -91,7 +91,7 @@ export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 
 /** The names in the Customise list. */
 export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
-	advent: "Advent calendar",
+	advent: "Advent Calendar",
 	chat: "Chat",
 	community: "Community contract",
 	drops: "Recent drops",

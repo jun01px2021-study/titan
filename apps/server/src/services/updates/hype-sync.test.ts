@@ -211,7 +211,7 @@ describe("syncHypeRecords", () => {
 		expect(pages.map((r) => [r.title, r.date.toISOString(), r.major])).toEqual([
 			["Secret Santa 2025", day("2025-11-20").toISOString(), true],
 			[LEGENDS_PAGE.title, day("2026-11-10").toISOString(), true],
-			["Advent calendar 2026", day("2026-12-01").toISOString(), true],
+			["Advent Calendar 2026", day("2026-12-01").toISOString(), true],
 		]);
 		expect(pages[2]?.summary).toBe(
 			"25 doors, one a day from 1 December: open each for a reward."

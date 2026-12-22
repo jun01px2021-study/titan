@@ -189,7 +189,7 @@ async function seasonalRows(now: Date): Promise<Row[]> {
 			.lean(),
 	]);
 	const advent: Row[] = calendars.map((c) => {
-		const title = `Advent calendar ${c.year}`;
+		const title = `Advent Calendar ${c.year}`;
 		return {
 			...base,
 			cover: null,

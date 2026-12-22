@@ -161,7 +161,7 @@ async function adventRows(now: Date): Promise<EventDate[]> {
 		href: "/advent",
 		key: `advent:${a.year}`,
 		kind: "advent",
-		label: `Advent calendar ${a.year}`,
+		label: `Advent Calendar ${a.year}`,
 		locked: null,
 		note: "The keepsake wall comes down at the end. Doors keep their own days.",
 		startsAt: iso(a.liveAt),
@@ -308,7 +308,7 @@ export async function setEventDate(
 			);
 			await logStaffAction(
 				actor,
-				`moved the close of the ${year} advent calendar from ${calendar.closesAt.toISOString()} to ${endsAt.toISOString()}. Reason: ${why}`,
+				`moved the close of the ${year} Advent Calendar from ${calendar.closesAt.toISOString()} to ${endsAt.toISOString()}. Reason: ${why}`,
 				{ session }
 			);
 			return {

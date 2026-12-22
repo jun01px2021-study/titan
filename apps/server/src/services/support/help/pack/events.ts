@@ -54,7 +54,7 @@ Related: [What are the types of events?](/help/article/17), [Events docs](https:
 	},
 	{
 		category: "events",
-		content: `The advent calendar has 25 doors, one for each day from 1 to 25 December. To open a door, play 30 minutes on a Titan server on that door's day, then open it on the [Advent](/advent) page.
+		content: `The Advent Calendar has 25 doors, one for each day from 1 to 25 December. To open a door, play 30 minutes on a Titan server on that door's day, then open it on the [Advent](/advent) page.
 
 ## Opening a door
 
@@ -83,14 +83,14 @@ Rewards other than credits need at least **5 hours** of total play on Titan serv
 - Banned accounts cannot open doors.
 - Other players cannot see which doors you opened.
 
-Related: [Advent calendar docs](https://titan.tf/docs/community/advent-calendar), [What are the types of events?](/help/article/17). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Advent Calendar docs](https://titan.tf/docs/community/advent-calendar), [What are the types of events?](/help/article/17). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 180,
 		revised: "2026-12-19T09:00:00.000Z",
 		slug: "events-how-does-the-advent-calendar-work",
-		title: "How does the advent calendar work?",
+		title: "How does the Advent Calendar work?",
 	},
 	{
 		category: "events",
@@ -113,7 +113,7 @@ Every day at 00:01 UTC one game mode is picked as the daily raid. When you play 
 
 Some events come back at the same time every year:
 
-- **Advent calendar** (1 to 25 December): open one door a day on the [Advent](/advent) page by playing 30 minutes that day.
+- **Advent Calendar** (1 to 25 December): open one door a day on the [Advent](/advent) page by playing 30 minutes that day.
 - **Christmas**: a recurring system event on the [Events](/events) calendar over the winter holidays.
 - **Temperature of Love** (February): once a day, you get 5 gems for each like on the posts you made in the last 24 hours.
 

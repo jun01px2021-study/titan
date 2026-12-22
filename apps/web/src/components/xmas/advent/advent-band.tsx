@@ -59,7 +59,7 @@ export function AdventBand({
 		>
 			<WindowMark lit={Boolean(ready)} />
 			<span className="line-clamp-2 min-w-0 flex-1 text-sm">
-				<span className="font-bold">Advent calendar:</span>{" "}
+				<span className="font-bold">Advent Calendar:</span>{" "}
 				<span className="text-muted-foreground">{line}</span>
 			</span>
 			<ArrowRightIcon

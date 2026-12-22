@@ -66,10 +66,10 @@ export interface LedgerReasonRule {
  */
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	admin: { group: "staff", text: "Balance adjusted by staff" },
-	"advent.door": { group: "rewards", text: "Advent calendar door" },
+	"advent.door": { group: "rewards", text: "Advent Calendar door" },
 	"advent.keepsake": {
 		group: "rewards",
-		text: "Advent calendar streak keepsake",
+		text: "Advent Calendar streak keepsake",
 	},
 	"casino.lottery.reset": {
 		group: "casino",

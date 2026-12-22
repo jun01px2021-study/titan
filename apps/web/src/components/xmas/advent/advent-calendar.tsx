@@ -225,7 +225,7 @@ export function AdventCalendar({ initial }: { initial: AdventState | null }) {
 			<QueryError
 				error={query.error}
 				onRetry={() => query.refetch()}
-				title="Couldn't load the advent calendar"
+				title="Couldn't load the Advent Calendar"
 			/>
 		) : (
 			<Skeleton className="aspect-[1200/640] w-full rounded-3xl" />
@@ -235,7 +235,7 @@ export function AdventCalendar({ initial }: { initial: AdventState | null }) {
 	if (!calendar) {
 		return (
 			<p className="rounded-3xl bg-card p-6 text-[15px] text-muted-foreground">
-				There is no advent calendar right now.
+				There is no Advent Calendar right now.
 			</p>
 		);
 	}

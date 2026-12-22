@@ -120,7 +120,7 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 					className="font-semibold text-brand-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 					href={docsUrl("community/advent-calendar") as Route}
 				>
-					Advent calendar rules in the docs
+					Advent Calendar rules in the docs
 				</Link>
 			</p>
 		</section>

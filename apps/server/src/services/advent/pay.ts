@@ -90,7 +90,7 @@ async function payPlus(
 	await notifyPlusGift(
 		userId,
 		until,
-		`Door ${day} of the advent calendar gave you ${span} of Titan+.`,
+		`Door ${day} of the Advent Calendar gave you ${span} of Titan+.`,
 		session
 	);
 }

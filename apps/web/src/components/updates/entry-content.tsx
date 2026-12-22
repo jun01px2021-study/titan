@@ -24,7 +24,7 @@ type Ref = NonNullable<UpdateEntry["ref"]>;
 
 /** The button text that opens a referenced record's own page. */
 const OPEN_LABEL: Record<Ref["kind"], (ref: Ref) => string> = {
-	advent: () => "Open the Advent calendar",
+	advent: () => "Open the Advent Calendar",
 	blog: () => "Open the blog post",
 	calendar: () => "Open the calendar post",
 	event: () => "Open the event",

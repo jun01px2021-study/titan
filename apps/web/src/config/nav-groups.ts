@@ -151,7 +151,7 @@ export const navGroups: NavGroup[] = [
 					{
 						href: "/advent",
 						keywords: ["christmas", "december", "doors"],
-						title: "Advent calendar",
+						title: "Advent Calendar",
 					},
 					{
 						href: "/secret-santa",

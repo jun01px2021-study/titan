@@ -18,20 +18,20 @@ export class AdventError extends DomainError {
 }
 
 export const adventNotFound = () =>
-	new AdventError(404, "ADVENT_NOT_FOUND", "There is no advent calendar");
+	new AdventError(404, "ADVENT_NOT_FOUND", "There is no Advent Calendar");
 
 export const adventNotLive = () =>
 	new AdventError(
 		409,
 		"ADVENT_NOT_LIVE",
-		"The advent calendar has not started yet"
+		"The Advent Calendar has not started yet"
 	);
 
 export const adventOver = () =>
 	new AdventError(
 		409,
 		"ADVENT_OVER",
-		"The advent calendar is over. Nothing can be opened now."
+		"The Advent Calendar is over. Nothing can be opened now."
 	);
 
 export const adventBanned = () =>

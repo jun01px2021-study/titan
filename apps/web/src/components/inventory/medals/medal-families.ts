@@ -116,9 +116,9 @@ function yearsGroup(years: number | null): MedalGroup {
 }
 
 const ADVENT_HOW: Record<number, string> = {
-	1: "Open a door of the Smissmas advent calendar.",
-	12: "Open 12 doors of the advent calendar in one Smissmas.",
-	25: "Open all 25 doors of the advent calendar in one Smissmas.",
+	1: "Open a door of the Smissmas Advent Calendar.",
+	12: "Open 12 doors of the Advent Calendar in one Smissmas.",
+	25: "Open all 25 doors of the Advent Calendar in one Smissmas.",
 };
 
 function smissmasGroup(p: MedalProgress | null): MedalGroup {
@@ -126,7 +126,7 @@ function smissmasGroup(p: MedalProgress | null): MedalGroup {
 	return group(
 		"smissmas",
 		"Smissmas",
-		"The advent calendar on the home page, every December: the year you first did it is struck on the medal.",
+		"The Advent Calendar on the home page, every December: the year you first did it is struck on the medal.",
 		ADVENT_STEPS.map((need) => {
 			const first = years.find((y) => y.doors >= need) ?? null;
 			return kit(

@@ -40,11 +40,11 @@ export const SECTION_CARDS = {
 		title: "Community feed",
 	},
 	advent: {
-		alt: "Titan's advent calendar",
+		alt: "Titan's Advent Calendar",
 		kind: "Event",
 		line: "One door a day until Christmas: play 30 minutes on a Titan server to open it.",
 		picture: `${SCENES}/fireplace.webp`,
-		title: "Advent calendar",
+		title: "Advent Calendar",
 	},
 	arcade: {
 		alt: "Titan's arcade: lottery, coinflips, jackpot and more",

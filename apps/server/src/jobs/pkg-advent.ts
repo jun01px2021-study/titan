@@ -18,11 +18,11 @@ export const adventEnsureCalendarJob = defineJob({
 			});
 		}
 		if (result.created) {
-			ctx.log("advent calendar created", { ...result });
+			ctx.log("Advent Calendar created", { ...result });
 			if (result.missingItems?.length) {
 				await ctx.alert(
 					"advent-missing-items",
-					`Advent calendar ${result.year}: store items ${result.missingItems.join(", ")} are not in the catalogue. Their doors pay credits instead.`,
+					`Advent Calendar ${result.year}: store items ${result.missingItems.join(", ")} are not in the catalogue. Their doors pay credits instead.`,
 					{ missingItems: result.missingItems }
 				);
 			}
