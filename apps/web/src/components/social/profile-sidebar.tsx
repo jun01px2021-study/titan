@@ -17,6 +17,7 @@ import { ItemTile } from "@/components/inventory/item-tile";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { contributorLevelOf } from "@/components/social/contributor-level-chip";
 import { donorLevelOf } from "@/components/social/donor-level-chip";
+import { FeaturedItemsCard } from "@/components/social/featured-items-card";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
 import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
@@ -209,62 +210,40 @@ export function ProfileSidebar({
 					)}
 				</CardContent>
 			</Card>
-			<Card size="sm">
-				<CardHeader>
-					<CardTitle>Featured Items</CardTitle>
-				</CardHeader>
-				<CardContent className="space-y-3">
-					{profile.featuredItems.length === 0 ? (
-						<p className="text-muted-foreground text-sm">
-							No featured items yet
-						</p>
-					) : (
-						<div className="grid grid-cols-4 gap-1.5">
-							{profile.featuredItems.map((item) => (
-								<ItemTile
-									item={{ ...item, itemId: item.id }}
-									key={item.id}
-									size="sm"
-								/>
-							))}
-						</div>
-					)}
-					<div className="flex gap-2">
-						<Button
-							className="flex-1"
-							nativeButton={false}
-							render={<Link href={`/inventory/${user.steamId}` as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							Inventory
-						</Button>
-						<Button
-							className="flex-1"
-							nativeButton={false}
-							render={<Link href={`/collection/${user.steamId}` as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							Collection
-						</Button>
-					</div>
-					{/* The player's public workshop collections (lists of submissions). */}
+			<FeaturedItemsCard initial={profile.featuredItems} own={profile.isOwner}>
+				<div className="flex gap-2">
 					<Button
-						className="w-full"
+						className="flex-1"
 						nativeButton={false}
-						render={
-							<Link
-								href={`/workshop/collections?by=${user.steamId}` as Route}
-							/>
-						}
+						render={<Link href={`/inventory/${user.steamId}` as Route} />}
 						size="sm"
 						variant="outline"
 					>
-						Workshop collections
+						Inventory
 					</Button>
-				</CardContent>
-			</Card>
+					<Button
+						className="flex-1"
+						nativeButton={false}
+						render={<Link href={`/collection/${user.steamId}` as Route} />}
+						size="sm"
+						variant="outline"
+					>
+						Collection
+					</Button>
+				</div>
+				{/* The player's public workshop collections (lists of submissions). */}
+				<Button
+					className="w-full"
+					nativeButton={false}
+					render={
+						<Link href={`/workshop/collections?by=${user.steamId}` as Route} />
+					}
+					size="sm"
+					variant="outline"
+				>
+					Workshop collections
+				</Button>
+			</FeaturedItemsCard>
 		</div>
 	);
 }

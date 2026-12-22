@@ -81782,6 +81782,247 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/me/featured-items": {
+			"get": {
+				"operationId": "get_api_me_featured_items",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"choices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["id","image","name","quality","type"],
+												"additionalProperties": false
+											},
+											"description": "Every item you have that can be featured, the rarest first"
+										},
+										"items": {
+											"type": "array",
+											"items": {"type":"string"},
+											"description": "Your choice in order; empty means the automatic set"
+										},
+										"shown": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["id","image","name","quality","type"],
+												"additionalProperties": false
+											},
+											"description": "What your profile shows now"
+										}
+									},
+									"required": ["choices","items","shown"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Your featured items",
+				"description": "Your featured items: the saved choice in order (empty: the automatic set, the rarest first), every item you have that can be featured, and what your profile shows now.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_me_featured_items",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"choices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["id","image","name","quality","type"],
+												"additionalProperties": false
+											},
+											"description": "Every item you have that can be featured, the rarest first"
+										},
+										"items": {
+											"type": "array",
+											"items": {"type":"string"},
+											"description": "Your choice in order; empty means the automatic set"
+										},
+										"shown": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["id","image","name","quality","type"],
+												"additionalProperties": false
+											},
+											"description": "What your profile shows now"
+										}
+									},
+									"required": ["choices","items","shown"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`RATE_LIMITED`",
+						"x-error-codes": ["RATE_LIMITED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Save your featured items",
+				"description": "Replaces your featured items: at most 24 item ids, each once, in the order the card shows them. None is the automatic set. Badges and items of Mythic rarity or above can be featured. A repeat, or an item you don't have or that can't be featured (details.items), is 400 VALIDATION_ERROR and saves nothing.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"items": {"maxItems":24,"type":"array","items":{"type":"string","minLength":24,"maxLength":24}}
+								},
+								"required": ["items"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/me/featured-stats": {
 			"get": {
 				"operationId": "get_api_me_featured_stats",

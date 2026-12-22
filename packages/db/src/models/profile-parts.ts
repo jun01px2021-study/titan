@@ -63,6 +63,8 @@ export const siteSettingsSchema = new Schema(
 	{
 		dark: { default: 0, type: Number }, // dark (0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan, 5 Navy)
 		darkSidebar: { default: false, type: Boolean }, // dark_sidebar
+		/** (new) Featured item ids in card order (#1430, @hype/contracts/featured-items); absent is the automatic set. */
+		featuredItems: { default: undefined, type: [String] },
 		/** (new) Featured stat keys in hero order (#963, @hype/contracts/featured-stats); absent is the default set. */
 		featuredStats: { default: undefined, type: [String] },
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)

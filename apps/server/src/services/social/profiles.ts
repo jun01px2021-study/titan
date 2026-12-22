@@ -3,8 +3,7 @@
 // ./directory, the activity score in ./activity-score.
 
 import { hasRole } from "@hype/auth";
-import { CRAFTED_ONLY_QUALITIES } from "@hype/contracts/items";
-import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
+import type { FeaturedItem } from "@hype/contracts/featured-items";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -18,7 +17,6 @@ import { renderContentMarkdown, resolveMentions } from "../core/format";
 
 import { factionTagOfUser } from "../factions/tags";
 import { guildTagOfUser } from "../guilds/tags";
-import { itemImageUrl } from "../inventory/catalog";
 import { loadNameTags } from "../inventory/name-tags";
 import { cached, clearCache } from "../stats/cache";
 import { contractRunsOf } from "../stats/contracts-done";
@@ -32,6 +30,7 @@ import {
 import { type AuthorSummary, toAuthorSummary } from "./authors";
 import { ONLINE_WINDOW_MS } from "./directory";
 import { socialNotFound } from "./errors";
+import { featuredItems, toFeaturedItem } from "./featured-items";
 import { isObjectIdString } from "./ids";
 import { playtimeOf } from "./profile-analysis";
 import { buildStats, type ProfileStats } from "./profile-career";
@@ -47,18 +46,6 @@ type ObjectIdT = mongoose.Types.ObjectId;
 
 /** Badge showcase loadout slot (legacy store_loadout loadoutid = 10). */
 export const BADGE_SLOT = 10;
-/**
- * Featured items: Mythic / Titanium quality or Badge type (legacy), plus the
- * crafted-only Chemistry Set rarities (Holy, Divine, Grand). Medals are left
- * out: a profile has its own medal shelves (#1478).
- */
-export const FEATURED_QUALITIES: string[] = [
-	"Mythic",
-	...CRAFTED_ONLY_QUALITIES,
-	"Titanium",
-];
-export const FEATURED_TYPES = ["Badge"];
-
 const DIGITS_RE = /^\d+$/;
 const COUNTRY_PREFIX_RE = /^([A-Z]{2}) - /;
 
@@ -175,67 +162,10 @@ export function presenceOf(
 	};
 }
 
-export interface ItemCard {
-	id: string;
-	image: string;
-	name: string;
-	quality: string;
-	type: string;
-}
-
-const toItemCard = (i: {
-	_id: ObjectIdT;
-	image?: string;
-	name: string;
-	quality?: string;
-	type?: string;
-}): ItemCard => ({
-	id: String(i._id),
-	image: itemImageUrl(i.image),
-	name: i.name,
-	quality: i.quality ?? "",
-	type: i.type ?? "",
-});
-
-/**
- * Mythic / Titanium / Badge items the player owns. The featured definitions
- * are a small, indexed set ({quality}, {type, name}), so only the owner's rows
- * of those items are read (the old distinct read every row of the backpack).
- */
-async function featuredItems(userId: ObjectIdT): Promise<ItemCard[]> {
-	const featured = await StoreItemModel.find({
-		$or: [
-			{ quality: { $in: FEATURED_QUALITIES } },
-			{ type: { $in: FEATURED_TYPES } },
-		],
-		type: { $ne: MEDAL_ITEM_TYPE },
-	})
-		.select("name image quality type")
-		.lean();
-	if (featured.length === 0) {
-		return [];
-	}
-	const owned = new Set(
-		(
-			await InventoryItemModel.distinct("itemId", {
-				itemId: { $in: featured.map((i) => i._id) },
-				// Emptied stacks are deleted in the same transaction; legacy rows
-				// may still carry 0.
-				quantity: { $gt: 0 },
-				userId,
-			})
-		).map(String)
-	);
-	return featured
-		.filter((i) => owned.has(String(i._id)))
-		.slice(0, 48)
-		.map(toItemCard);
-}
-
 async function badgeShowcase(
 	userId: ObjectIdT,
 	preset: number
-): Promise<ItemCard | null> {
+): Promise<FeaturedItem | null> {
 	const slot = await LoadoutSlotModel.findOne({
 		preset,
 		slot: BADGE_SLOT,
@@ -253,13 +183,13 @@ async function badgeShowcase(
 	const item = await StoreItemModel.findById(slot.itemId)
 		.select("name image quality type")
 		.lean();
-	return item ? toItemCard(item) : null;
+	return item ? toFeaturedItem(item) : null;
 }
 
 export interface ProfileView {
 	activity: ActivityCounts & { score: number };
 	background: string;
-	badgeShowcase: ItemCard | null;
+	badgeShowcase: FeaturedItem | null;
 	bio: { html: string; markdown: string };
 	canComment: boolean;
 	canEdit: boolean;
@@ -274,7 +204,7 @@ export interface ProfileView {
 	enlisted: { at: string | null; generation: 1 | 2 | 3 };
 	/** The player's faction tag chip (links to /factions/<tag>); null when in none. */
 	faction: { color: string; name: string; tag: string } | null;
-	featuredItems: ItemCard[];
+	featuredItems: FeaturedItem[];
 	/** The player's guild tag chip (links to /guilds/<tag>); null when in none. */
 	guild: { color: string; name: string; tag: string } | null;
 	isOwner: boolean;
@@ -396,7 +326,7 @@ export async function getProfileView(
 		linked,
 	] = await Promise.all([
 		profileAggregates(profile, isOwner),
-		featuredItems(profile.userId),
+		featuredItems(profile.userId, profile.settings?.featuredItems),
 		badgeShowcase(profile.userId, profile.gameSettings?.loadoutPreset ?? 0),
 		guildTagOfUser(profile.userId),
 		factionTagOfUser(profile.userId),
