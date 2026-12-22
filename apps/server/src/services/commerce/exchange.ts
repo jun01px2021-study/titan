@@ -54,9 +54,9 @@ export interface ExchangeOrderLean {
 	/** Set once staff handed the withdrawal to the trade bot. */
 	payout?: {
 		offerIds?: string[] | null;
-		reason?: string;
+		reason?: string | null;
 		state: ExchangePayoutState;
-		tradeOfferId?: string;
+		tradeOfferId?: string | null;
 	} | null;
 	priceCents?: number;
 	status: ExchangeOrderStatus;
