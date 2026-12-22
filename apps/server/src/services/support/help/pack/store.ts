@@ -364,7 +364,7 @@ You can wear one tag before your name and one after it, but not the same tag in 
 
 ## Chat bubbles
 
-Chat bubbles are short ready-made phrases that pop up above your head and in chat. Every player gets a few for free: press **Get free bubbles** in the **Chat Bubbles** group of your [Loadout](/loadout), then put up to 8 in the numbered slots.
+Chat bubbles are short ready-made phrases that pop up above your head and in chat. Buy them in the [item shop](/shop), then put up to 8 in the numbered slots of the **Chat Bubbles** group of your [Loadout](/loadout).
 
 When you play on a Titan server, type \`!cb\` and press the slot number to use one. Key 9 lists every bubble you own. You can also bind one, for example \`bind f1 "sm_cb 1"\`.
 
@@ -381,7 +381,7 @@ Related: [Text items docs](https://titan.tf/docs/economy/text-items), [Inventory
 		featured: false,
 		legacy: false,
 		number: 145,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-22T17:30:00.000Z",
 		slug: "store-text-items",
 		title: "How do name tags, name paints and chat bubbles work?",
 	},
