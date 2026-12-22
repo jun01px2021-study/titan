@@ -42,8 +42,8 @@
 // stays at 0 with humans on (admin.log mvmStalled, #411).
 // cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
-// charge-pure, charge-boost, charge-chaos and charge-storm (Overcharged, gold Megacharged
-// and purple Chaos robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
+// charge-pure, charge-look, charge-boost, charge-chaos and charge-storm (Overclocked, gold
+// Australium and purple Cursed robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
 // (robots stuck in a wall), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
 // !mvmmod).
@@ -107,6 +107,7 @@
 #include "titan-mvm/cash.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
+#include "titan-mvm/charge-look.sp"
 #include "titan-mvm/charge-boost.sp"
 #include "titan-mvm/charge-chaos.sp"
 #include "titan-mvm/charge-storm.sp"
@@ -241,6 +242,7 @@ public void OnPluginEnd()
 {
 	Scale_Reset();
 	Run_OnPluginEnd();
+	Charge_OnPluginEnd();
 	Boss_OnPluginEnd();
 	Last_OnPluginEnd();
 	Mods_OnPluginEnd();

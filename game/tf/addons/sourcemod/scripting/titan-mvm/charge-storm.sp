@@ -1,6 +1,6 @@
 // titan-mvm: the Overcharge Storm (#883, from Renown's surges.inc, AGPL-3.0, without its
 // network-wide schedule from the Renown API). While a Storm is on, 3x as many robots spawn
-// charged (at most 60%), more of them Megacharged and Chaos (70 / 22 / 8), and their kill XP
+// charged (at most 60%), more of them Australium and Cursed (70 / 22 / 8), and their kill XP
 // is half again. It starts as a random wave event (titan_mvm_storm_chance at a wave start from
 // wave 2, until the wave ends) or by an admin with sm_overchargestorm, for a time.
 

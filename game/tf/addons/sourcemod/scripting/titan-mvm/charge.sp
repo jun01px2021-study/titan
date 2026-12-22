@@ -1,7 +1,7 @@
 // titan-mvm: charged robots (#883, ported from Renown's charge.inc and charge_look.inc,
 // AGPL-3.0). On mvm_ maps (not Machine Attacks or the other special maps) some robots spawn
-// Overcharged (blue), Megacharged (gold) or Chaos (purple, charge-chaos.sp): more health,
-// damage and size, a tint and a stock Unusual effect. The chance grows each wave, drops for
+// Overclocked (blue), Australium (gold) or Cursed (purple, charge-chaos.sp): more health,
+// damage and size, and a look per tier (charge-look.sp). The chance grows each wave, drops for
 // fewer defenders (titan's defender cut) and triples in an Overcharge Storm (charge-storm.sp).
 // Sentry Busters, boss bar robots and titan-legends' legends are never charged. A defender who
 // destroys one gets titan-economy XP (giantKill, half as giantAssist), capped a map.
@@ -12,7 +12,7 @@
 // titan-mvm.sp calls Charge_Init, Charge_OnMapStart, Charge_OnMapEnd and Charge_OnDisconnect.
 
 #define CHARGE_APPLY_DELAY 0.3      // after the spawn: the popfile, the scaling and legends are done
-#define CHARGE_NOTICE_SECONDS 10.0  // one Megacharged line at most this often
+#define CHARGE_NOTICE_SECONDS 10.0  // one Australium line at most this often
 
 ConVar g_cvCharge;
 ConVar g_cvChargeChance;
@@ -27,21 +27,21 @@ int g_iChargeMaxHealth[MAXPLAYERS + 1];
 bool g_bChargeGiant[MAXPLAYERS + 1];
 static bool g_bChargeRolled[MAXPLAYERS + 1];
 static float g_fChargeBaseScale[MAXPLAYERS + 1];
-static int g_iChargeParticle[MAXPLAYERS + 1];
 static int g_iChargePaid[MAXPLAYERS + 1];
 static float g_fChargeNoticeAt;
 
 void Charge_Init()
 {
-	g_cvCharge = CreateConVar("titan_mvm_charge", "1", "Charged robots (#883): some robots of mvm_ maps spawn Overcharged, Megacharged or Chaos, with more health, damage and size (0 off)", _, true, 0.0, true, 1.0);
+	g_cvCharge = CreateConVar("titan_mvm_charge", "1", "Charged robots (#883): some robots of mvm_ maps spawn Overclocked, Australium or Cursed, with more health, damage and size (0 off)", _, true, 0.0, true, 1.0);
 	g_cvChargeChance = CreateConVar("titan_mvm_charge_chance", "15", "Percent of robots charged on wave 1 with 6 or more defenders", _, true, 0.0, true, 100.0);
 	g_cvChargeStep = CreateConVar("titan_mvm_charge_step", "1.5", "Percent more charged robots each wave after the first", _, true, 0.0, true, 20.0);
 	g_cvChargeMax = CreateConVar("titan_mvm_charge_max", "30", "Most percent of robots charged on a wave (an Overcharge Storm triples it, at most 60)", _, true, 0.0, true, 100.0);
 	g_cvChargeDefenders = CreateConVar("titan_mvm_charge_defenders", "10", "Percent fewer charged robots per defender below 6 (never under a quarter)", _, true, 0.0, true, 15.0);
-	g_cvChargeXp = CreateConVar("titan_mvm_charge_xp", "5", "Base XP for destroying an Overcharged robot: Megacharged 3x, Chaos 6x, half to the assister (titan-economy giantKill and giantAssist)", _, true, 0.0, true, 100.0);
+	g_cvChargeXp = CreateConVar("titan_mvm_charge_xp", "5", "Base XP for destroying an Overclocked robot: Australium 3x, Cursed 6x, half to the assister (titan-economy giantKill and giantAssist)", _, true, 0.0, true, 100.0);
 	g_cvChargeXpCap = CreateConVar("titan_mvm_charge_xp_cap", "150", "Most base XP one defender gets from charged robots a map (0 no cap)", _, true, 0.0, true, 5000.0);
 	HookEvent("player_spawn", Event_ChargeSpawn);
 	HookEvent("player_death", Event_ChargeDeath);
+	Look_Init();
 	Trait_Init();
 	Storm_Init();
 	CreateTimer(1.0, Timer_ChargeTick, _, TIMER_REPEAT);
@@ -57,16 +57,13 @@ void Charge_Init()
 
 void Charge_OnMapStart()
 {
-	for (int tier = CHARGE_OVER; tier < CHARGE_TIERS; tier++)
-	{
-		Titan_PrecacheParticle(g_sChargeParticles[tier]);
-	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Charge_Forget(client);
 		g_iChargePaid[client] = 0;
 	}
 	g_fChargeNoticeAt = 0.0;
+	Look_OnMapStart();
 	Trait_OnMapStart();
 	Storm_OnMapStart();
 }
@@ -78,6 +75,18 @@ void Charge_OnMapEnd()
 		Charge_Forget(client);
 	}
 	Storm_OnMapEnd();
+}
+
+/** Plugin unload or reload: no outline, effect or tint stays behind without its owner. */
+void Charge_OnPluginEnd()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client))
+		{
+			Charge_Clear(client, true);
+		}
+	}
 }
 
 void Charge_OnDisconnect(int client)
@@ -167,7 +176,7 @@ public Action Timer_ChargeRoll(Handle timer, int userid)
 	return Plugin_Stop;
 }
 
-/** Charges a living robot: health, size, look, fire rate and speed, then the Chaos traits. */
+/** Charges a living robot: health, size, look, fire rate and speed, then the Cursed traits. */
 void Charge_Apply(int client, int tier)
 {
 	if (!Charge_ValidTier(tier))
@@ -184,14 +193,15 @@ void Charge_Apply(int client, int tier)
 
 	g_fChargeBaseScale[client] = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
 	Charge_SetScale(client, Charge_Scale(g_fChargeBaseScale[client], tier, giant));
-	SetEntityRenderColor(client, g_iChargeColor[tier][0], g_iChargeColor[tier][1], g_iChargeColor[tier][2], 255);
-	Charge_Attach(client, g_sChargeParticles[tier]);
 	Charge_Boost(client, tier);
 	if (tier == CHARGE_CHAOS)
 	{
 		Trait_Roll(client);
 	}
-	Charge_Announce(client, tier);
+	char label[32];
+	Charge_ClassName(client, label, sizeof(label));
+	Look_Start(client, tier, label);
+	Charge_Announce(client, tier, label);
 }
 
 /**
@@ -202,11 +212,10 @@ void Charge_Clear(int client, bool alive)
 {
 	int tier = g_iChargeTier[client];
 	Trait_Clear(client, alive);
-	Charge_KillParticle(client);
+	Look_Clear(client, tier);
 	if (tier != CHARGE_NONE && IsClientInGame(client))
 	{
 		SDKUnhook(client, SDKHook_GetMaxHealth, Charge_OnGetMaxHealth);
-		Charge_Untint(client, tier);
 		Charge_Unboost(client, tier);
 		if (alive && IsPlayerAlive(client))
 		{
@@ -223,7 +232,7 @@ static void Charge_Forget(int client)
 	g_iChargeMaxHealth[client] = 0;
 	g_bChargeGiant[client] = false;
 	g_fChargeBaseScale[client] = 1.0;
-	g_iChargeParticle[client] = INVALID_ENT_REFERENCE;
+	Look_Forget(client);
 	Charge_ForgetBoost(client);
 	Trait_Forget(client);
 }
@@ -295,7 +304,7 @@ public void Event_ChargeDeath(Event event, const char[] name, bool dontBroadcast
 	Charge_Reward(tier, storm, label, GetClientOfUserId(event.GetInt("attacker")), GetClientOfUserId(event.GetInt("assister")));
 }
 
-/** XP to the defender who destroyed it and half to the assister; Megacharged and Chaos kills are named. */
+/** XP to the defender who destroyed it and half to the assister; Australium and Cursed kills are named. */
 static void Charge_Reward(int tier, bool storm, const char[] label, int attacker, int assister)
 {
 	int xp = Charge_KillXp(g_cvChargeXp.IntValue, tier, storm);
@@ -310,7 +319,7 @@ static void Charge_Reward(int tier, bool storm, const char[] label, int attacker
 	}
 	char who[256];
 	TitanChat_StyledName(attacker, who, sizeof(who));
-	Titan_PrintNamed(0, "\x01%s%s destroyed a %s%s %s%s", TITAN_COLOR_DEFAULT, who, g_sChargeChat[tier], g_sChargeNames[tier], label, TITAN_COLOR_DEFAULT);
+	Titan_PrintNamed(0, "\x01%s%s destroyed %s %s%s %s%s", TITAN_COLOR_DEFAULT, who, g_sChargeArticles[tier], g_sChargeChat[tier], g_sChargeNames[tier], label, TITAN_COLOR_DEFAULT);
 }
 
 /** Pays a defender on RED at most titan_mvm_charge_xp_cap base XP a map; false for anyone else. */
@@ -332,7 +341,7 @@ static bool Charge_Pay(int client, int baseXp, const char[] reason)
 	return true;
 }
 
-/** Every second: robots that became exempt lose the charge, Chaos traits tick, a Storm may end. */
+/** Every second: robots that became exempt lose the charge, the look and the Cursed traits tick, a Storm may end. */
 public Action Timer_ChargeTick(Handle timer)
 {
 	float now = GetGameTime();
@@ -349,19 +358,19 @@ public Action Timer_ChargeTick(Handle timer)
 			continue;
 		}
 		Trait_Tick(client, now);
+		Look_Refresh(client);
 	}
+	Look_ShareParticles();
 	return Plugin_Continue;
 }
 
-/** "Megacharged Heavy: 4.5x health" in gold, at most one every 10 s; Chaos always, with its traits. */
-static void Charge_Announce(int client, int tier)
+/** "Australium Heavy: 4.5x health" in gold, at most one every 10 s; Cursed always, with its traits. */
+static void Charge_Announce(int client, int tier, const char[] label)
 {
 	if (tier < CHARGE_MEGA)
 	{
 		return;
 	}
-	char label[32];
-	Charge_ClassName(client, label, sizeof(label));
 	if (tier == CHARGE_CHAOS)
 	{
 		char traits[96];
@@ -397,38 +406,4 @@ static void Charge_SetScale(int client, float scale)
 	FormatEx(value, sizeof(value), "%.3f 0", scale > 0.0 ? scale : 1.0);
 	SetVariantString(value);
 	AcceptEntityInput(client, "SetModelScale");
-}
-
-/** A stock Unusual effect at head height that follows the robot. No outline: not seen through walls. */
-static void Charge_Attach(int client, const char[] effect)
-{
-	float eye[3];
-	GetClientEyePosition(client, eye);
-	int particle = Titan_CreateParticleAt(effect, eye);
-	if (particle != -1)
-	{
-		Titan_SetParent(client, particle);
-		g_iChargeParticle[client] = EntIndexToEntRef(particle);
-	}
-}
-
-static void Charge_KillParticle(int client)
-{
-	int particle = EntRefToEntIndex(g_iChargeParticle[client]);
-	if (particle > MaxClients && IsValidEntity(particle))
-	{
-		AcceptEntityInput(particle, "Kill");
-	}
-	g_iChargeParticle[client] = INVALID_ENT_REFERENCE;
-}
-
-/** Back to white, unless something else (a legend) has painted the robot since. */
-static void Charge_Untint(int client, int tier)
-{
-	int r, g, b, a;
-	GetEntityRenderColor(client, r, g, b, a);
-	if (r == g_iChargeColor[tier][0] && g == g_iChargeColor[tier][1] && b == g_iChargeColor[tier][2])
-	{
-		SetEntityRenderColor(client, 255, 255, 255, a);
-	}
 }

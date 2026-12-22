@@ -1,6 +1,6 @@
 // Tests of the pure rules of titan-mvm's charged robots (titan-mvm/charge-pure.sp, #883): the
 // chance per wave and per defender count, the Overcharge Storm, the tier of a roll, the health,
-// damage, size and fire rate factors, the exemptions, the Chaos traits and their heals, the
+// damage, size and fire rate factors, the exemptions, the Cursed traits and their heals, the
 // Volatile blast and the kill XP. Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -37,6 +37,8 @@ public void OnPluginStart()
 	Tests_Run("Charge_BlastDamage", Test_Blast);
 	Tests_Run("Charge_KillXp", Test_KillXp);
 	Tests_Run("Charge_NoticeDue", Test_NoticeDue);
+	Tests_Run("Charge names", Test_Names);
+	Tests_Run("Charge_PickEffects", Test_PickEffects);
 	Tests_End();
 }
 
@@ -73,23 +75,23 @@ void Test_StormPerMille()
 
 void Test_ForRoll()
 {
-	AssertEq("low roll Overcharged", Charge_ForRoll(1, false, true), CHARGE_OVER);
-	AssertEq("85 Overcharged", Charge_ForRoll(85, false, true), CHARGE_OVER);
-	AssertEq("86 Megacharged", Charge_ForRoll(86, false, true), CHARGE_MEGA);
-	AssertEq("97 Megacharged", Charge_ForRoll(97, false, true), CHARGE_MEGA);
-	AssertEq("98 Chaos", Charge_ForRoll(98, false, true), CHARGE_CHAOS);
-	AssertEq("Chaos off is Megacharged", Charge_ForRoll(100, false, false), CHARGE_MEGA);
-	AssertEq("storm 71 Megacharged", Charge_ForRoll(71, true, true), CHARGE_MEGA);
-	AssertEq("storm 93 Chaos", Charge_ForRoll(93, true, true), CHARGE_CHAOS);
+	AssertEq("low roll Overclocked", Charge_ForRoll(1, false, true), CHARGE_OVER);
+	AssertEq("85 Overclocked", Charge_ForRoll(85, false, true), CHARGE_OVER);
+	AssertEq("86 Australium", Charge_ForRoll(86, false, true), CHARGE_MEGA);
+	AssertEq("97 Australium", Charge_ForRoll(97, false, true), CHARGE_MEGA);
+	AssertEq("98 Cursed", Charge_ForRoll(98, false, true), CHARGE_CHAOS);
+	AssertEq("Cursed off is Australium", Charge_ForRoll(100, false, false), CHARGE_MEGA);
+	AssertEq("storm 71 Australium", Charge_ForRoll(71, true, true), CHARGE_MEGA);
+	AssertEq("storm 93 Cursed", Charge_ForRoll(93, true, true), CHARGE_CHAOS);
 }
 
 void Test_HealthFactor()
 {
-	AssertEq("Overcharged 2x", Milli(Charge_HealthFactor(CHARGE_OVER, false)), 2000);
-	AssertEq("Megacharged 4.5x", Milli(Charge_HealthFactor(CHARGE_MEGA, false)), 4500);
+	AssertEq("Overclocked 2x", Milli(Charge_HealthFactor(CHARGE_OVER, false)), 2000);
+	AssertEq("Australium 4.5x", Milli(Charge_HealthFactor(CHARGE_MEGA, false)), 4500);
 	AssertEq("giant capped 3x", Milli(Charge_HealthFactor(CHARGE_MEGA, true)), 3000);
 	AssertEq("giant damage capped", Milli(Charge_DamageFactor(CHARGE_MEGA, true)), 1500);
-	AssertEq("Overcharged damage", Milli(Charge_DamageFactor(CHARGE_OVER, false)), 1300);
+	AssertEq("Overclocked damage", Milli(Charge_DamageFactor(CHARGE_OVER, false)), 1300);
 	AssertEq("no tier", Milli(Charge_HealthFactor(CHARGE_NONE, false)), 1000);
 }
 
@@ -102,8 +104,8 @@ void Test_MaxHealth()
 
 void Test_Scale()
 {
-	AssertEq("Overcharged", Milli(Charge_Scale(1.0, CHARGE_OVER, false)), 1300);
-	AssertEq("Megacharged capped", Milli(Charge_Scale(1.2, CHARGE_MEGA, false)), 1900);
+	AssertEq("Overclocked", Milli(Charge_Scale(1.0, CHARGE_OVER, false)), 1300);
+	AssertEq("Australium capped", Milli(Charge_Scale(1.2, CHARGE_MEGA, false)), 1900);
 	AssertEq("giant capped", Milli(Charge_Scale(1.75, CHARGE_MEGA, true)), 2200);
 	AssertEq("bigger than the cap keeps it", Milli(Charge_Scale(2.5, CHARGE_OVER, true)), 2500);
 	AssertEq("no scale is 1", Milli(Charge_Scale(0.0, CHARGE_NONE, false)), 1000);
@@ -111,7 +113,7 @@ void Test_Scale()
 
 void Test_FireRate()
 {
-	AssertEq("Megacharged on plain", Milli(Charge_FireRateValue(1.0, CHARGE_MEGA)), 769);
+	AssertEq("Australium on plain", Milli(Charge_FireRateValue(1.0, CHARGE_MEGA)), 769);
 	AssertEq("on top of the popfile", Milli(Charge_FireRateValue(0.5, CHARGE_OVER)), 455);
 	AssertEq("no tier", Milli(Charge_FireRateValue(0.8, CHARGE_NONE)), 800);
 }
@@ -167,9 +169,9 @@ void Test_Blast()
 
 void Test_KillXp()
 {
-	AssertEq("Overcharged", Charge_KillXp(5, CHARGE_OVER, false), 5);
-	AssertEq("Megacharged 3x", Charge_KillXp(5, CHARGE_MEGA, false), 15);
-	AssertEq("Chaos 6x", Charge_KillXp(5, CHARGE_CHAOS, false), 30);
+	AssertEq("Overclocked", Charge_KillXp(5, CHARGE_OVER, false), 5);
+	AssertEq("Australium 3x", Charge_KillXp(5, CHARGE_MEGA, false), 15);
+	AssertEq("Cursed 6x", Charge_KillXp(5, CHARGE_CHAOS, false), 30);
 	AssertEq("storm half again", Charge_KillXp(10, CHARGE_OVER, true), 15);
 	AssertEq("no tier", Charge_KillXp(5, CHARGE_NONE, false), 0);
 }
@@ -179,4 +181,31 @@ void Test_NoticeDue()
 	AssertTrue("first", Charge_NoticeDue(5.0, 0.0, 10.0));
 	AssertFalse("too soon", Charge_NoticeDue(5.0, 12.0, 10.0));
 	AssertTrue("left from the last map", Charge_NoticeDue(5.0, 400.0, 10.0));
+}
+
+void Test_Names()
+{
+	AssertStrEq("tier 1", g_sChargeNames[CHARGE_OVER], "Overclocked");
+	AssertStrEq("tier 2", g_sChargeNames[CHARGE_MEGA], "Australium");
+	AssertStrEq("tier 3", g_sChargeNames[CHARGE_CHAOS], "Cursed");
+	AssertStrEq("an Australium", g_sChargeArticles[CHARGE_MEGA], "an");
+	AssertStrEq("a Cursed", g_sChargeArticles[CHARGE_CHAOS], "a");
+}
+
+void Test_PickEffects()
+{
+	int tiers[6] = { CHARGE_NONE, CHARGE_OVER, CHARGE_OVER, CHARGE_CHAOS, CHARGE_MEGA, CHARGE_OVER };
+	bool has[6] = { false, false, true, false, false, false };
+	bool give[6];
+	Charge_PickEffects(tiers, has, give, 6, 3);
+	AssertTrue("Cursed first", give[3]);
+	AssertTrue("then Australium", give[4]);
+	AssertTrue("the Overclocked robot that has one keeps it", give[2]);
+	AssertFalse("no more than the most", give[1]);
+	AssertFalse("not a plain robot", give[0]);
+	Charge_PickEffects(tiers, has, give, 6, 1);
+	AssertTrue("one goes to Cursed", give[3]);
+	AssertFalse("taken from Overclocked", give[2]);
+	Charge_PickEffects(tiers, has, give, 6, 0);
+	AssertFalse("0 is off", give[3]);
 }
