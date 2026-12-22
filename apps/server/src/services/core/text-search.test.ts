@@ -5,12 +5,13 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { ForumThreadModel, mongoose, PostModel, ProfileModel } from "@hype/db";
 
-import { globalSearch, searchUsers } from "./search";
+import { commonPrefixMatches, globalSearch, searchUsers } from "./search";
 import "./search-providers";
 import { testDatabaseUrl } from "../../testing/db";
 import { profileOps } from "../../testing/profiler";
 import {
 	caseInsensitivePrefix,
+	orWhenSlow,
 	SearchBusy,
 	searchesRunning,
 	withSearchSlot,
@@ -154,6 +155,29 @@ describe("searchUsers", () => {
 			expect(op.docsExamined ?? 0).toBeLessThan(20);
 			expect(op.keysExamined ?? 0).toBeLessThan(50);
 		}
+	});
+});
+
+describe("a start that very many names share (#1056)", () => {
+	test("reads from the highest score down, and keeps the exact name", async () => {
+		const names = (await commonPrefixMatches("filler", 3)).map((p) => p.name);
+		expect(names).toEqual([
+			`filler ${FILLER - 1}`,
+			`filler ${FILLER - 2}`,
+			`filler ${FILLER - 3}`,
+		]);
+		const exact = await commonPrefixMatches("zebra ONE", 3);
+		expect(exact[0]?.name).toBe("Zebra One");
+	});
+
+	test("only a query past its time limit uses the fallback", async () => {
+		const slow = () =>
+			Promise.reject(Object.assign(new Error("too slow"), { code: 50 }));
+		expect(await orWhenSlow<string>(slow, () => "other")).toBe("other");
+		const broken = () => Promise.reject(new Error("down"));
+		await expect(orWhenSlow<string>(broken, () => "other")).rejects.toThrow(
+			"down"
+		);
 	});
 });
 

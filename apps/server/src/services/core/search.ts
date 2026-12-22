@@ -18,8 +18,10 @@ import { levelTag, type ShownLevelSource } from "./shown-level";
 import {
 	CASE_INSENSITIVE,
 	collatedPrefix,
+	escapeText,
 	FOLDED,
 	foldedPrefix,
+	orWhenSlow,
 	SEARCH_MAX_TIME_MS,
 	withSearchSlot,
 } from "./text-search";
@@ -120,6 +122,38 @@ const foldName = (name: string) =>
 	name.normalize("NFD").replace(MARKS_RE, "").toLowerCase().trim();
 
 /**
+ * Names that start with `term` when very many do ("a", "the"): sorting them
+ * all by score takes too long, so this reads the players from the highest
+ * score down until it has enough (soon, because the start is common), plus the
+ * players named exactly that.
+ */
+export async function commonPrefixMatches(term: string, take: number) {
+	const [exact, top] = await Promise.all([
+		ProfileModel.find({ name: term })
+			.collation(FOLDED)
+			.select(USER_HIT_FIELDS)
+			.limit(take)
+			.maxTimeMS(SEARCH_MAX_TIME_MS)
+			.lean(),
+		orWhenSlow(
+			() =>
+				ProfileModel.find({
+					name: { $options: "i", $regex: `^${escapeText(term)}` },
+				})
+					.hint({ score: -1, _id: 1 })
+					.select(USER_HIT_FIELDS)
+					.sort({ score: -1 })
+					.limit(take)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean()
+					.exec(),
+			() => []
+		),
+	]);
+	return [...exact, ...top];
+}
+
+/**
  * Player autocomplete (legacy search.php / search_mentions.php /
  * search_recipients.php): name or username starts with q (legacy: name
  * contains q — a full scan per keystroke), ORDER BY score DESC,
@@ -144,20 +178,30 @@ export async function searchUsers(
 	const take = Math.max(limit * 4, 20);
 	const [byName, byUsername] = await Promise.all([
 		// Case and accents ignored (`name_folded`): "jose" finds "José".
-		ProfileModel.find({ name: foldedPrefix(term) })
-			.collation(FOLDED)
-			.select(USER_HIT_FIELDS)
-			.sort({ score: -1 })
-			.limit(take)
-			.maxTimeMS(SEARCH_MAX_TIME_MS)
-			.lean(),
-		ProfileModel.find({ username: collatedPrefix(term) })
-			.collation(CASE_INSENSITIVE)
-			.select(USER_HIT_FIELDS)
-			.sort({ score: -1 })
-			.limit(take)
-			.maxTimeMS(SEARCH_MAX_TIME_MS)
-			.lean(),
+		orWhenSlow(
+			() =>
+				ProfileModel.find({ name: foldedPrefix(term) })
+					.collation(FOLDED)
+					.select(USER_HIT_FIELDS)
+					.sort({ score: -1 })
+					.limit(take)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean()
+					.exec(),
+			() => commonPrefixMatches(term, take)
+		),
+		orWhenSlow(
+			() =>
+				ProfileModel.find({ username: collatedPrefix(term) })
+					.collation(CASE_INSENSITIVE)
+					.select(USER_HIT_FIELDS)
+					.sort({ score: -1 })
+					.limit(take)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean()
+					.exec(),
+			() => []
+		),
 	]);
 	const candidates = [...byName, ...byUsername];
 	const seen = new Set<string>();
