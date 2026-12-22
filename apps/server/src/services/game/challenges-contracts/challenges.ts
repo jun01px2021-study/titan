@@ -34,6 +34,7 @@ import type {
 import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import { keepForServer } from "./game-fit";
 import { filterOf } from "./law";
+import { setTracked } from "./player-tracking";
 import { grantResolved, resolveRewards } from "./rewards";
 
 type Id = mongoose.Types.ObjectId;
@@ -191,16 +192,13 @@ export async function applyPin(
 	ctx: EventCtx,
 	payload: z.infer<(typeof challengesPin)["payload"]>
 ) {
-	const updated = await UserChallengeModel.findOneAndUpdate(
-		{ _id: payload.userChallengeId, status: "active", userId: ctx.userId },
-		{ $set: { pinned: payload.pinned } },
-		{ projection: { pinned: 1 }, returnDocument: "after", session: ctx.session }
-	).lean();
-	if (!updated) {
-		ctx.reject("NOT_FOUND", "No such active challenge");
-	}
-	ctx.touch(ctx.steamId as string, "challenges");
-	return { pinned: updated.pinned, userChallengeId: payload.userChallengeId };
+	// A pin is tracking on the side panel (#748): one list with the rest.
+	const done = await setTracked(
+		ctx,
+		{ id: payload.userChallengeId, kind: "challenge" },
+		payload.pinned
+	);
+	return { pinned: done.tracked, userChallengeId: payload.userChallengeId };
 }
 
 /* --------------------------------- counters -------------------------------- */

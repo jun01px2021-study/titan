@@ -28,6 +28,7 @@ import {
 	type QuestsSection,
 	QuestsSectionSchema,
 } from "@hype/game-contract";
+import { setTracked } from "../challenges-contracts/player-tracking";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -561,23 +562,14 @@ export async function pinQuest(
 	ctx: EventCtx,
 	payload: { pinned: boolean; playerQuestId: string }
 ) {
-	const owner = requireOwner(ctx);
-	const res = await PlayerQuestModel.updateOne(
-		{
-			...ownerFilter(owner),
-			_id: toId(payload.playerQuestId),
-			status: QUEST_STATUS.active,
-		},
-		{ $set: { pinned: payload.pinned } },
-		{ session: ctx.session }
+	requireOwner(ctx);
+	// A pin is tracking on the side panel (#748): one list with the rest.
+	const done = await setTracked(
+		ctx,
+		{ id: payload.playerQuestId, kind: "quest" },
+		payload.pinned
 	);
-	if (res.matchedCount === 0) {
-		ctx.reject("NOT_FOUND", "Not one of your active quests");
-	}
-	if (res.modifiedCount > 0) {
-		ctx.touch(owner.steamId, "quests");
-	}
-	return { pinned: payload.pinned, playerQuestId: payload.playerQuestId };
+	return { pinned: done.tracked, playerQuestId: payload.playerQuestId };
 }
 
 export async function replaceQuest(

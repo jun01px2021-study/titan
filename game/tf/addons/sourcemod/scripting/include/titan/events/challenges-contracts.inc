@@ -35,6 +35,11 @@
 #define TITAN_EV_CONTRACTS_TURN_IN_CLASS "value"
 #define TITAN_EV_CONTRACTS_TURN_IN_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
+// tracking.set [progress], v1
+#define TITAN_EV_TRACKING_SET "tracking.set"
+#define TITAN_EV_TRACKING_SET_CLASS "progress"
+#define TITAN_EV_TRACKING_SET_FLAGS TitanEmit_Default
+
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
 #define TITAN_COUNTER_CHALLENGE "challenge"
 #define TITAN_COUNTER_COMMUNITY "community"

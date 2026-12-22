@@ -85,6 +85,12 @@ export const SNAPSHOT_SECTIONS = {
 		visibility: "public",
 	},
 	stats: { hotPaths: ["stats.*"], owner: "economy", visibility: "public" },
+	/** What the player tracks on the in-game side panel, in order (#748). */
+	tracking: {
+		hotPaths: [],
+		owner: "challenges-contracts",
+		visibility: "private",
+	},
 	wallet: { hotPaths: ["wallet.*"], owner: "economy", visibility: "private" },
 } as const satisfies Record<string, ReservedSection>;
 

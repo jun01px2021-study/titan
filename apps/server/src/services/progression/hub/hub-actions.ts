@@ -26,6 +26,7 @@ import {
 	applyAccept,
 	applyTurnIn,
 } from "../../game/challenges-contracts/contracts";
+import { trackNewRun } from "../../game/challenges-contracts/player-tracking";
 import { runSiteAction, SiteActionError } from "../../game/core/site-ctx";
 import {
 	pinQuest,
@@ -80,12 +81,16 @@ export async function takeContract(
 				type: "site.contracts.accept",
 				userId,
 			},
-			(ctx) =>
-				applyAccept(ctx, {
+			async (ctx) => {
+				const run = await applyAccept(ctx, {
 					contractId,
 					// The event needs an id; a guild pick never reads it.
 					offerId: String(group?.offerId ?? contractId),
-				})
+				});
+				// Tracked on the side panel when the player keeps that on (#748).
+				await trackNewRun(ctx, run.runId);
+				return run;
+			}
 		);
 		return {
 			deadline: new Date(result.deadline * 1000),

@@ -18,6 +18,7 @@
 //   GET  /seasons/players/:steamId     a player's season level, past standings, badges
 //   GET  /seasons/:number/leaderboard  top 100 (global or ?country=XX), live or frozen
 //   GET  /seasons/:number/countries    countries with players in the season
+//   /tracking/*                        the side panel tracked list (#748)
 //   /admin/*                           admin tooling (quests, campaigns, contracts)
 import { Hono } from "hono";
 
@@ -30,11 +31,13 @@ import { hubRoutes } from "./progression/hub";
 import { questsRoutes } from "./progression/quests";
 import { seasonsRoutes } from "./progression/seasons";
 import { sidequestsRoutes } from "./progression/sidequests";
+import { trackingRoutes } from "./progression/tracking";
 
 export const progressionRoutes = new Hono<AppEnv>()
 	.route("/quests", questsRoutes)
 	.route("/contracts", contractsRoutes)
 	.route("/hub", hubRoutes)
+	.route("/tracking", trackingRoutes)
 	.route("/sidequests", sidequestsRoutes)
 	.route("/dailies", dailiesRoutes)
 	.route("/battlepass", battlepassRoutes)

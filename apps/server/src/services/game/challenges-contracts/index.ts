@@ -3,11 +3,11 @@
 // Registers (called once by ../index.ts):
 // - events `challenges.pin`, `challenges.quick.win` [value],
 //   `contracts.accept` (imm), `contracts.abandon` (imm) [value],
-//   `contracts.turnIn` (imm) [value];
+//   `contracts.turnIn` (imm) [value], `tracking.set` (#748);
 // - counter prefixes `challenge`, `community`, `contract` (ids must belong to
 //   the event's user; others are returned in `ignored`);
-// - snapshot sections `challenges`, `contracts` (private), `community`
-//   (public) and the server section `community`;
+// - snapshot sections `challenges`, `contracts`, `tracking` (private),
+//   `community` (public) and the server section `community`;
 // - rev watches so website / job changes reach the game;
 // - a players-chat `onPlaytime` listener: played seconds of the open contract.
 // Reads live in routes/game/domains/challenges-contracts.ts; the overdue job in ./jobs.ts.
@@ -21,6 +21,8 @@ import {
 	contractsAbandon,
 	contractsAccept,
 	contractsTurnIn,
+	TrackingSectionSchema,
+	trackingSet,
 } from "@hype/game-contract";
 
 import {
@@ -49,6 +51,11 @@ import {
 	applyTurnIn,
 	loadContractsSection,
 } from "./contracts";
+import {
+	loadTrackingSection,
+	setTracked,
+	trackNewRun,
+} from "./player-tracking";
 import { applyQuickWin } from "./quick";
 
 export {
@@ -73,9 +80,16 @@ export function register(): void {
 	registerEvent(challengesQuickWin, (ctx, payload) =>
 		applyQuickWin(ctx, payload)
 	);
-	registerEvent(contractsAccept, (ctx, payload) => applyAccept(ctx, payload));
+	registerEvent(contractsAccept, async (ctx, payload) => {
+		const result = await applyAccept(ctx, payload);
+		await trackNewRun(ctx, result.runId);
+		return result;
+	});
 	registerEvent(contractsAbandon, (ctx, payload) => applyAbandon(ctx, payload));
 	registerEvent(contractsTurnIn, (ctx, payload) => applyTurnIn(ctx, payload));
+	registerEvent(trackingSet, (ctx, { id, kind, tracked }) =>
+		setTracked(ctx, { id, kind }, tracked)
+	);
 
 	registerCounterPrefix("challenge", applyChallengeCounters);
 	registerCounterPrefix("community", applyCommunityCounters);
@@ -96,6 +110,10 @@ export function register(): void {
 	registerSnapshotSection("community", {
 		load: loadCommunitySection,
 		schema: CommunitySectionSchema,
+	});
+	registerSnapshotSection("tracking", {
+		load: loadTrackingSection,
+		schema: TrackingSectionSchema,
 	});
 	registerServerSection("community", {
 		load: () => loadCommunityServerSection(),
@@ -120,6 +138,11 @@ export function register(): void {
 		],
 		keyOf: userKey,
 		sections: ["contracts"],
+	});
+	registerRevWatch({
+		collection: "player_trackings",
+		keyOf: userKey,
+		sections: ["tracking"],
 	});
 	registerRevWatch({
 		collection: "community_challenge_contributions",
