@@ -6,6 +6,8 @@
 # is why this runs here and not on a dev PC. Read-only token, no secrets.
 #   gh workflow run item-art.yml -f items="medal-shower mvm-cash-pack"
 #   gh run download <run id> -n item-art
+# With medals=true it draws the medal items instead (titan#1078,
+# apps/web/scripts/medal-art, for public/art/medals).
 name: Item art
 
 on:
@@ -15,6 +17,11 @@ on:
         description: "Item names split by spaces (empty draws every item)"
         required: false
         default: "medal-shower mvm-cash-pack"
+      medals:
+        description: "Draw the medal items (public/art/medals) instead"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -45,10 +52,14 @@ jobs:
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
       - name: Render
+        if: ${{ !inputs.medals }}
         env:
           ITEMS: ${{ inputs.items }}
         # ITEMS is split into names on purpose.
         run: bun apps/web/scripts/item-art/render-item-art.ts --out "$RUNNER_TEMP/item-art" $ITEMS
+      - name: Render medals
+        if: ${{ inputs.medals }}
+        run: bun apps/web/scripts/medal-art/render-medal-art.ts --out "$RUNNER_TEMP/item-art/medals"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: item-art
