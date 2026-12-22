@@ -43,6 +43,7 @@ const { ACCOUNT_DELETION_WAIT_DAYS } = await import(
 );
 const { createProfileUser } = await import("../../../testing/session-users");
 const {
+	blockersOf,
 	CANCELLED_KEEP_DAYS,
 	cancelDeletion,
 	HOLD_MS,
@@ -70,7 +71,6 @@ async function makeUser(role = "user") {
 type User = Awaited<ReturnType<typeof makeUser>>;
 
 const actor = (user: User) => ({
-	role: user.role,
 	steamId: user.steamId,
 	userId: user.id,
 });
@@ -282,6 +282,15 @@ describe("run", () => {
 		const row = await AccountDeletionModel.findById(pending.id).lean();
 		expect(row?.heldReason).toBe("banned");
 		expect(await UserModel.exists({ _id: user.id })).not.toBeNull();
+	});
+
+	test("staff cannot book one, whatever their session counts as", async () => {
+		const user = await makeUser("mod");
+		await expect(requestDeletion(actor(user))).rejects.toMatchObject({
+			code: "ACCOUNT_BLOCKED",
+		});
+		expect(await blockersOf(user.id)).toMatchObject([{ code: "staff-role" }]);
+		expect(await AccountDeletionModel.countDocuments({})).toBe(0);
 	});
 
 	test("a staff role given after the request puts the run off", async () => {

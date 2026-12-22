@@ -56,6 +56,8 @@ const twoStepSchema = new Schema(
 		/** Checks since the last right one; counted before the code is read. */
 		failures: { default: 0, type: Number },
 		lockedUntil: { default: null, type: Date },
+		/** When an owner role was last taken away: see `ownerLately` in store.ts. */
+		ownerSteppedDownAt: { default: null, type: Date },
 		passkeys: { default: [], type: [passkeySchema] },
 		pendingApp: { default: null, type: pendingAppSchema },
 		recoveryCodes: { default: [], type: [recoveryCodeSchema] },

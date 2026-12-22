@@ -28,7 +28,8 @@ route. Players are not asked.
    two-step sign-in with a reason, after checking that it is really them. The
    person is signed out everywhere and has 3 days to set it up again.
 3. An owner lost everything: use the server step below. The site cannot reset
-   an owner, so one stolen owner session cannot lock out another owner.
+   an owner, so one stolen owner session cannot lock out another owner. That
+   stays so for 7 days after somebody stops being an owner.
 
 ## The server step (works for the only owner)
 
@@ -75,3 +76,5 @@ two_step --start --write
 This gives everyone who is staff at that moment three days and sends them a
 message. Anyone who becomes staff later sets it up before their first staff
 page. Move the deadline with `--enforce-at <date>` or `--enforce-at now`.
+After a move to a later date, somebody whose own 3 days ran out before has no
+"Allow two-step setup" button until that date: use `--reset` for them.

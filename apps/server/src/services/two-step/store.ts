@@ -33,6 +33,7 @@ export interface StoredTwoStep {
 	app: { enabledAt: Date; lastStep: number; secretEnc: string } | null;
 	failures: number;
 	lockedUntil: Date | null;
+	ownerSteppedDownAt?: Date | null;
 	passkeys: StoredPasskey[];
 	pendingApp: { createdAt: Date; secretEnc: string } | null;
 	recoveryCodes: { hash: string; usedAt: Date | null }[];
@@ -115,6 +116,29 @@ export async function allowSetup(
 		{ upsert: true }
 	);
 }
+
+/** So long after an owner role ends, a reset still needs the server. */
+export const OWNER_LATELY_DAYS = 7;
+
+/** Written before an owner role is taken away. */
+export async function markOwnerSteppedDown(
+	userId: string,
+	now = new Date()
+): Promise<void> {
+	await TwoStepModel.updateOne(
+		{ userId },
+		{ $set: { ownerSteppedDownAt: now } },
+		{ upsert: true }
+	);
+}
+
+/** The account was an owner in the last days: still reset on the server only. */
+export const ownerLately = (row: StoredTwoStep | null, now: Date): boolean =>
+	Boolean(
+		row?.ownerSteppedDownAt &&
+			now.getTime() - row.ownerSteppedDownAt.getTime() <
+				OWNER_LATELY_DAYS * 86_400_000
+	);
 
 const NOTHING_SET_UP = {
 	app: null,

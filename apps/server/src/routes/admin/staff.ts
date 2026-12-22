@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import {
+	type AppContext,
 	type AppEnv,
 	badRequest,
 	currentUser,
@@ -34,10 +35,20 @@ import {
 	allowSetup,
 	hasMethod,
 	loadTwoStep,
+	markOwnerSteppedDown,
+	OWNER_LATELY_DAYS,
+	ownerLately,
 	resetTwoStep,
 } from "../../services/two-step/store";
 import { staffListSchema, staffServerChoicesSchema } from "./people-schemas";
 import { actorOf, idParam, loadTarget, targetLabel } from "./shared";
+
+/** Ids are hex: the same account may come in capital letters. */
+function refuseSelf(c: AppContext, id: string, message: string): void {
+	if (id.toLowerCase() === currentUser(c).id) {
+		throw new HttpError(400, "CANNOT_MODIFY_SELF", message);
+	}
+}
 
 export const staffRoutes = new Hono<AppEnv>()
 	/** GET /api/admin/staff — mod+: the team with levels; root also gets each role's settings. */
@@ -76,17 +87,14 @@ export const staffRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const body = c.req.valid("json");
-			if (id === currentUser(c).id) {
-				throw new HttpError(
-					400,
-					"CANNOT_MODIFY_SELF",
-					"You cannot change your own role"
-				);
-			}
+			refuseSelf(c, id, "You cannot change your own role");
 			if (body.expiresAt && body.expiresAt.getTime() <= Date.now()) {
 				throw badRequest("Expiry must be in the future");
 			}
 			const target = await loadTarget(id);
+			if (hasRole(target.role, "root") && body.role !== "root") {
+				await markOwnerSteppedDown(id);
+			}
 			const staff = await upsertStaff(id, target.steamId, {
 				expiresAt: body.expiresAt ?? null,
 				flags: body.flags ?? DEFAULT_STAFF_FLAGS,
@@ -124,14 +132,11 @@ export const staffRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const { reason } = c.req.valid("json");
-			if (id === currentUser(c).id) {
-				throw new HttpError(
-					400,
-					"CANNOT_MODIFY_SELF",
-					"You cannot change your own role"
-				);
-			}
+			refuseSelf(c, id, "You cannot change your own role");
 			const target = await loadTarget(id);
+			if (hasRole(target.role, "root")) {
+				await markOwnerSteppedDown(id);
+			}
 			const servers = await removeStaff(id, target.steamId);
 			const actor = actorOf(c);
 			await logStaffAction(
@@ -150,8 +155,8 @@ export const staffRoutes = new Hono<AppEnv>()
 	 * Clears every second step and signs the person out everywhere; they set up
 	 * a new one before staff tools open again. For somebody without a second
 	 * step whose setup time is over it opens that time again. An owner's own is
-	 * reset on the server only (scripts/two-step.ts), so one owner session cannot take over
-	 * another owner.
+	 * reset on the server only (scripts/two-step.ts), also for some days after
+	 * they stepped down, so one owner session cannot take over another owner.
 	 */
 	.post(
 		"/staff/:id/two-step/reset",
@@ -173,13 +178,7 @@ export const staffRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const { reason } = c.req.valid("json");
-			if (id.toLowerCase() === currentUser(c).id) {
-				throw new HttpError(
-					400,
-					"CANNOT_MODIFY_SELF",
-					"You cannot reset your own two-step sign-in here"
-				);
-			}
+			refuseSelf(c, id, "You cannot reset your own two-step sign-in here");
 			const target = await loadTarget(id);
 			if (!hasRole(target.role, "mod")) {
 				throw badRequest("This player has no staff role");
@@ -191,7 +190,15 @@ export const staffRoutes = new Hono<AppEnv>()
 					"An owner's two-step sign-in can only be reset on the server"
 				);
 			}
-			const had = hasMethod(await loadTwoStep(id));
+			const row = await loadTwoStep(id);
+			if (ownerLately(row, new Date())) {
+				throw new HttpError(
+					403,
+					"OWNER_RESET_ON_SERVER",
+					`This person was an owner in the last ${OWNER_LATELY_DAYS} days. Their two-step sign-in can only be reset on the server`
+				);
+			}
+			const had = hasMethod(row);
 			await logStaffAction(
 				actorOf(c),
 				`${had ? "reset the" : "allowed the setup of"} two-step sign-in of ${targetLabel(target, id)} (${reason})`

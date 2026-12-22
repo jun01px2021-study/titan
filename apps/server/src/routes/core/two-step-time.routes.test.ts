@@ -164,6 +164,52 @@ describe("lost device", () => {
 		expect(await errorCode(await reset(admin, other))).toBe("FORBIDDEN");
 	});
 
+	test("an owner who just stepped down is still reset on the server", async () => {
+		const owner = await makeUser("root");
+		const { recoveryCodes } = await setUpApp(call, owner);
+		const other = await makeUser("root");
+		await setUpApp(call, other);
+		const down = await confirmed(owner, recoveryCodes[0] ?? "", () =>
+			call("PUT", `/api/admin/staff/${other.id}`, {
+				body: { nickname: "suite", role: "admin" },
+				user: owner,
+			})
+		);
+		expect(down.status).toBe(200);
+		const early = await confirmed(owner, recoveryCodes[1] ?? "", () =>
+			reset(owner, other)
+		);
+		expect(await errorCode(early)).toBe("OWNER_RESET_ON_SERVER");
+
+		// Eight days later it is a staff member like any other.
+		await TwoStepModel.updateOne(
+			{ userId: other.id },
+			{ $set: { ownerSteppedDownAt: new Date(Date.now() - 8 * 86_400_000) } }
+		);
+		const later = await confirmed(owner, recoveryCodes[2] ?? "", () =>
+			reset(owner, other)
+		);
+		expect(later.status).toBe(200);
+	});
+
+	test("an own id in capital letters is still their own", async () => {
+		const owner = await makeUser("root");
+		const { recoveryCodes } = await setUpApp(call, owner);
+		const path = `/api/admin/staff/${owner.id.toUpperCase()}`;
+		const change = await confirmed(owner, recoveryCodes[0] ?? "", () =>
+			call("PUT", path, {
+				body: { nickname: "suite", role: "mod" },
+				user: owner,
+			})
+		);
+		expect(await errorCode(change)).toBe("CANNOT_MODIFY_SELF");
+		const removal = await confirmed(owner, recoveryCodes[1] ?? "", () =>
+			call("DELETE", path, { body: { reason: "suite" }, user: owner })
+		);
+		expect(await errorCode(removal)).toBe("CANNOT_MODIFY_SELF");
+		expect(await adminOpen(owner)).toBe(true);
+	});
+
 	test("the server script brings the only owner back in", async () => {
 		const owner = await makeUser("root");
 		await setUpApp(call, owner);

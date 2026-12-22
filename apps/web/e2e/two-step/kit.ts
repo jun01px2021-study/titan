@@ -131,7 +131,6 @@ export async function shoot(page: Page, name: string) {
 	mkdirSync(SHOTS, { recursive: true });
 	for (const theme of ["dark", "light"] as const) {
 		// As another tab would tell it: the page keeps its state.
-		// biome-ignore lint/performance/noAwaitInLoops: one window, one at a time
 		await page.evaluate((value) => {
 			window.localStorage.setItem("theme", value);
 			window.dispatchEvent(
@@ -140,7 +139,6 @@ export async function shoot(page: Page, name: string) {
 		}, theme);
 		await expect(page.locator("html")).toHaveClass(new RegExp(theme));
 		for (const [width, size] of Object.entries(SIZES)) {
-			// biome-ignore lint/performance/noAwaitInLoops: one window, one at a time
 			await page.setViewportSize(size);
 			await page.waitForTimeout(400);
 			await page.screenshot({

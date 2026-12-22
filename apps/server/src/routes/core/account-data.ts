@@ -60,13 +60,11 @@ interface AccountUser {
 	createdAt?: Date | string | null;
 	id: string;
 	name?: string | null;
-	role?: string | null;
 	steamId?: string | null;
 }
 
 /** The account asking; the SteamID from the profile when the user row has none. */
 const actorOf = (user: AccountUser, profileSteamId?: string | null) => ({
-	role: user.role,
 	steamId: user.steamId ?? profileSteamId ?? null,
 	userId: user.id,
 });
@@ -83,7 +81,7 @@ export const accountDataRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c) as AccountUser;
 			const [blockers, pending] = await Promise.all([
-				blockersOf(actorOf(user)),
+				blockersOf(user.id),
 				pendingDeletionOf(user.id),
 			]);
 			return c.json(

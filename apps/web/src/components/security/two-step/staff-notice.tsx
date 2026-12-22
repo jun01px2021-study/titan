@@ -41,7 +41,7 @@ function noticeOf({ enforceAt, state }: MeTwoStep): Notice | null {
 			return {
 				action: "Set it up",
 				href: SECURITY_HREF,
-				text: "Set up an authenticator app or a passkey to open it. The rest of the site works as before.",
+				text: "Set up an authenticator app or a passkey to open it. If your time to set it up is over, an owner has to allow it first. The rest of the site works as before.",
 				title: "The staff console is closed for you",
 			};
 		case "confirm":
@@ -124,8 +124,9 @@ export function StaffTwoStepBlocked() {
 				</Link>
 			</div>
 			<p className="max-w-md text-muted-foreground text-xs">
-				Your role and everything else on the site are unchanged. The console
-				opens again as soon as it is on.
+				If your time to set it up is over, an owner has to allow it first. Your
+				role and everything else on the site are unchanged. The console opens
+				again as soon as it is on.
 			</p>
 		</div>
 	);
