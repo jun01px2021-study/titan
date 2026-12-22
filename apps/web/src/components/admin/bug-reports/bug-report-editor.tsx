@@ -76,8 +76,7 @@ const statusOf = (status: number): BugReportSetStatus => {
 
 const draftOf = (b: BugReportDetail): Draft => ({
 	area: b.area ?? "",
-	category:
-		BUG_REPORT_CATEGORIES.find((c) => c === b.category) ?? "Bug Report",
+	category: BUG_REPORT_CATEGORIES.find((c) => c === b.category) ?? "Bug Report",
 	issue: b.issue ? `#${b.issue.number}` : "",
 	message: b.message,
 	reporter: null,

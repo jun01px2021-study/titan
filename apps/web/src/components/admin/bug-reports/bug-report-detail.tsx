@@ -121,9 +121,7 @@ export function BugReportDetailView({
 						<span className={quiet}>Not set</span>
 					)}
 				</Fact>
-				<Fact label="Area">
-					{b.area ? BUG_AREA_LABELS[b.area] : notSet}
-				</Fact>
+				<Fact label="Area">{b.area ? BUG_AREA_LABELS[b.area] : notSet}</Fact>
 				<Fact label="GitHub issue">
 					<IssueText report={b} />
 				</Fact>

@@ -102296,6 +102296,758 @@
 				"tags": ["stats"]
 			}
 		},
+		"/api/support/admin/bug-reports": {
+			"get": {
+				"operationId": "get_api_support_admin_bug_reports",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"area": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": ["website","forum","discord","servers","gamemodes","mvm","items","quests","other"]
+															},
+															{"type":"null"}
+														]
+													},
+													"category": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"issue": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"url": {"type":"string"}
+																},
+																"required": ["number","url"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"lastReplyAt": {"type":["string","null"]},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"replyCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"reporter": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":"string"},
+															"id": {"type":"string"},
+															"name": {"type":"string"},
+															"steamId": {"type":["string","null"]}
+														},
+														"required": ["avatar","id","name","steamId"],
+														"additionalProperties": false
+													},
+													"severity": {"anyOf":[{"type":"string","enum":["low","medium","high","critical"]},{"type":"null"}]},
+													"source": {"type":"string"},
+													"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"statusLabel": {"type":"string"},
+													"subject": {"type":"string"}
+												},
+												"required": [
+													"area",
+													"category",
+													"createdAt",
+													"issue",
+													"lastReplyAt",
+													"number",
+													"replyCount",
+													"reporter",
+													"severity",
+													"source",
+													"status",
+													"statusLabel",
+													"subject"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]},
+										"reporter": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"avatar": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"steamId": {"type":["string","null"]}
+													},
+													"required": ["avatar","id","name","steamId"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["items","nextCursor","reporter"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_CURSOR`",
+						"x-error-codes": ["INVALID_CURSOR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "Bug reports (tickets of the Bugs group), newest first, with status, severity, area, reporter and linked issue filters",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "area",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": ["website","forum","discord","servers","gamemodes","mvm","items","quests","other","unset"]
+						}
+					},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{
+						"in": "query",
+						"name": "issue",
+						"required": false,
+						"schema": {"type":"string","enum":["linked","none"]}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":25,"type":"integer","minimum":1,"maximum":100}
+					},
+					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},
+					{
+						"in": "query",
+						"name": "reporter",
+						"required": false,
+						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+					},
+					{
+						"in": "query",
+						"name": "severity",
+						"required": false,
+						"schema": {"type":"string","enum":["low","medium","high","critical","unset"]}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {"default":"newest","type":"string","enum":["newest","oldest"]}
+					},
+					{
+						"in": "query",
+						"name": "status",
+						"required": false,
+						"schema": {"default":"open","type":"string","enum":["open","needs-reply","waiting","closed","all"]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_support_admin_bug_reports",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"number":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"required": ["number"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_ISSUE`",
+						"x-error-codes": ["INVALID_ISSUE"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "Log a bug report for a player (staff log)",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"area": {
+										"default": null,
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": ["website","forum","discord","servers","gamemodes","mvm","items","quests","other"]
+											},
+											{"type":"null"}
+										]
+									},
+									"category": {
+										"default": "Bug Report",
+										"type": "string",
+										"enum": [
+											"Bug Report",
+											"General Bug",
+											"Website Bug",
+											"Forum Bug",
+											"Mann vs Machine Bug",
+											"Server Bug",
+											"Gamemode Bug",
+											"Item/Loot Bug",
+											"Quest Bug",
+											"Item Bug"
+										]
+									},
+									"issue": {"default":"","type":"string","maxLength":200},
+									"message": {"type":"string","minLength":1,"maxLength":8000},
+									"reporterId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+									"severity": {
+										"default": null,
+										"anyOf": [{"type":"string","enum":["low","medium","high","critical"]},{"type":"null"}]
+									},
+									"subject": {"type":"string","minLength":1,"maxLength":150}
+								},
+								"required": ["message","reporterId","subject"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/support/admin/bug-reports/{number}": {
+			"delete": {
+				"operationId": "delete_api_support_admin_bug_reports_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`REPORT_APPROVED`",
+						"x-error-codes": ["REPORT_APPROVED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "Delete a bug report with its replies and files (admin, staff log)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"get": {
+				"operationId": "get_api_support_admin_bug_reports_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"area": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": ["website","forum","discord","servers","gamemodes","mvm","items","quests","other"]
+												},
+												{"type":"null"}
+											]
+										},
+										"category": {"type":"string"},
+										"createdAt": {"type":"string"},
+										"issue": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"url": {"type":"string"}
+													},
+													"required": ["number","url"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"lastReplyAt": {"type":["string","null"]},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"replyCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"reporter": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"severity": {"anyOf":[{"type":"string","enum":["low","medium","high","critical"]},{"type":"null"}]},
+										"source": {"type":"string"},
+										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"statusLabel": {"type":"string"},
+										"subject": {"type":"string"},
+										"issueSkip": {"type":["string","null"]},
+										"message": {"type":"string"}
+									},
+									"required": [
+										"area",
+										"category",
+										"createdAt",
+										"issue",
+										"lastReplyAt",
+										"number",
+										"replyCount",
+										"reporter",
+										"severity",
+										"source",
+										"status",
+										"statusLabel",
+										"subject",
+										"issueSkip",
+										"message"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "One bug report with its severity, area and linked issue",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"patch": {
+				"operationId": "patch_api_support_admin_bug_reports_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"area": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": ["website","forum","discord","servers","gamemodes","mvm","items","quests","other"]
+												},
+												{"type":"null"}
+											]
+										},
+										"category": {"type":"string"},
+										"createdAt": {"type":"string"},
+										"issue": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"url": {"type":"string"}
+													},
+													"required": ["number","url"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"lastReplyAt": {"type":["string","null"]},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"replyCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"reporter": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"severity": {"anyOf":[{"type":"string","enum":["low","medium","high","critical"]},{"type":"null"}]},
+										"source": {"type":"string"},
+										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"statusLabel": {"type":"string"},
+										"subject": {"type":"string"},
+										"issueSkip": {"type":["string","null"]},
+										"message": {"type":"string"}
+									},
+									"required": [
+										"area",
+										"category",
+										"createdAt",
+										"issue",
+										"lastReplyAt",
+										"number",
+										"replyCount",
+										"reporter",
+										"severity",
+										"source",
+										"status",
+										"statusLabel",
+										"subject",
+										"issueSkip",
+										"message"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_ISSUE`",
+						"x-error-codes": ["INVALID_ISSUE"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "Edit a bug report: subject, description, category, severity, area, linked issue, status (staff log)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"area": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": ["website","forum","discord","servers","gamemodes","mvm","items","quests","other"]
+											},
+											{"type":"null"}
+										]
+									},
+									"category": {
+										"type": "string",
+										"enum": [
+											"Bug Report",
+											"General Bug",
+											"Website Bug",
+											"Forum Bug",
+											"Mann vs Machine Bug",
+											"Server Bug",
+											"Gamemode Bug",
+											"Item/Loot Bug",
+											"Quest Bug",
+											"Item Bug"
+										]
+									},
+									"issue": {"type":"string","maxLength":200},
+									"message": {"type":"string","minLength":1,"maxLength":8000},
+									"severity": {"anyOf":[{"type":"string","enum":["low","medium","high","critical"]},{"type":"null"}]},
+									"status": {"type":"string","enum":["open","waiting","closed"]},
+									"subject": {"type":"string","minLength":1,"maxLength":150}
+								}
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/support/admin/help": {
 			"get": {
 				"operationId": "get_api_support_admin_help",

@@ -78,9 +78,9 @@ describe("bug reports (#1363)", () => {
 		expect(parseBugIssue("https://github.com/titantf/titan/issues/1363")).toBe(
 			1363
 		);
-		expect(parseBugIssue("github.com/titantf/titan/issues/7#issuecomment-1")).toBe(
-			7
-		);
+		expect(
+			parseBugIssue("github.com/titantf/titan/issues/7#issuecomment-1")
+		).toBe(7);
 		expect(parseBugIssue("https://github.com/other/repo/issues/3")).toBeNull();
 		expect(parseBugIssue("https://github.com/titantf/titan/pull/3")).toBeNull();
 		expect(parseBugIssue("soon")).toBeNull();
@@ -92,9 +92,9 @@ describe("bug reports (#1363)", () => {
 		const player = await playerNamed("ann");
 		expect((await call("GET", BASE, { user: player })).status).toBe(403);
 		const n = await ticket();
-		expect(
-			(await call("GET", `${BASE}/${n}`, { user: player })).status
-		).toBe(403);
+		expect((await call("GET", `${BASE}/${n}`, { user: player })).status).toBe(
+			403
+		);
 		expect(
 			(await call("DELETE", `${BASE}/${n}`, { user: player })).status
 		).toBe(403);
@@ -164,8 +164,7 @@ describe("bug reports (#1363)", () => {
 		});
 		expect(numbersOf(await list(`q=${general}`))).toEqual([]);
 		expect(
-			(await call("GET", `${BASE}?severity=urgent`, { user: staff.mod }))
-				.status
+			(await call("GET", `${BASE}?severity=urgent`, { user: staff.mod })).status
 		).toBe(400);
 	});
 

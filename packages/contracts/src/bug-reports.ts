@@ -195,9 +195,7 @@ export const bugReportRowSchema = z.object({
 	category: z.string(),
 	createdAt: z.string(),
 	/** Linked titantf/titan issue; null = none yet. */
-	issue: z
-		.object({ number: z.number().int(), url: z.string() })
-		.nullable(),
+	issue: z.object({ number: z.number().int(), url: z.string() }).nullable(),
 	lastReplyAt: z.string().nullable(),
 	number: z.number().int(),
 	replyCount: z.number().int(),
