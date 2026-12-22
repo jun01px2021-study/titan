@@ -114,6 +114,17 @@ beforeAll(async () => {
 			m.createIndexes()
 		)
 	);
+	// The staff member's own account: their name is read from it.
+	const now = new Date();
+	await UserModel.collection.insertOne({
+		_id: new mongoose.Types.ObjectId(mod.id),
+		createdAt: now,
+		email: `${mod.steamId}@steam.invalid`,
+		emailVerified: false,
+		name: mod.name,
+		steamId: mod.steamId,
+		updatedAt: now,
+	});
 }, 120_000);
 
 beforeEach(async () => {
