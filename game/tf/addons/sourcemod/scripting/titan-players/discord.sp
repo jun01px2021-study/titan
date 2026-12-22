@@ -1,8 +1,12 @@
 // titan-players: Discord invite (legacy titan/discord.sp + titan/query.sp:169-175,
 // row 107). 20 s after a player's first ever join (`social.discordInvited`
-// false) the invite loads in a hidden MOTD and `players.discordInvited` is
-// sent (idempotent flag on the server). The same first join gets the chat line
-// that points new players to !help (help_guide.sp, #1192).
+// false) the invite goes to chat and `players.discordInvited` is sent
+// (idempotent flag on the server). The same first join gets the chat line that
+// points new players to !help (help_guide.sp, #1192).
+// #1262: legacy loaded discord.gg in a hidden MOTD: ~3.8 MB and 83 scripts
+// (13 MB unpacked) in the game's browser 20 s into a new player's first game,
+// and a hidden load replaces whatever the panel holds, so it also closed the
+// join welcome page. A chat link costs nothing and opens only when clicked.
 
 static ConVar g_cvDiscordUrl;
 static Handle g_hInviteTimer[MAXPLAYERS + 1];
@@ -54,7 +58,7 @@ public Action Timer_DiscordInvite(Handle timer, int userid)
 	{
 		return Plugin_Stop;
 	}
-	Players_HiddenUrl(client, url);
+	PrintToChat(client, "%s Join our Discord: %s%s", CHAT_TAG, C_BLUE, url);
 	JSONObject payload = new JSONObject();
 	TitanAPI_Emit(client, TITAN_EV_PLAYERS_DISCORD_INVITED, payload, TITAN_EV_PLAYERS_DISCORD_INVITED_FLAGS);
 	delete payload;
