@@ -52,6 +52,8 @@ export interface InventoryRow extends ItemDefView, CopyMarks {
 	id: string;
 	/** This copy's level (absent when grouped or the item has no level). */
 	level?: number | null;
+	/** Arrived since its owner last looked (#226); sent to the owner only. */
+	unseen?: boolean;
 }
 
 export interface ListInventoryInput {
@@ -61,6 +63,8 @@ export interface ListInventoryInput {
 	order: number;
 	page: number;
 	search?: string;
+	/** Only the copies their owner has not looked at yet (#226). */
+	unseen?: boolean;
 }
 
 export const RARITY_HIGH_FIRST = [...ITEM_QUALITIES].reverse();
@@ -175,6 +179,7 @@ interface CopyRow extends MarkRead {
 	favourite?: boolean;
 	itemId: ObjectId;
 	level?: number | null;
+	unseen?: boolean;
 }
 
 /** `limit` copies of a tie class, skipping `skip`, newest (or oldest) first. */
@@ -200,6 +205,7 @@ function classCopies(
 		origin: 1,
 		paint: 1,
 		serial: 1,
+		unseen: 1,
 		wrap: 1,
 	})
 		.sort({ _id: dir })
@@ -217,6 +223,7 @@ interface PageRow extends MarkRead {
 	id: string;
 	item: CatalogItem;
 	level?: number | null;
+	unseen?: boolean;
 }
 
 interface PageQuery {
@@ -334,12 +341,23 @@ function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 				origin: copy.origin ?? null,
 				paint: copy.paint ?? null,
 				serial: copy.serial ?? null,
+				unseen: copy.unseen === true,
 				wrap: copy.wrap ?? null,
 			});
 		}
 	}
 	return rows;
 }
+
+/** Only the owner is told which of their copies are new (#226). */
+const newMark = (
+	row: { unseen?: boolean | null },
+	ownerId: Id,
+	viewer: HistoryViewer | null
+) =>
+	row.unseen && viewer && String(viewer.id) === String(ownerId)
+		? { unseen: true }
+		: {};
 
 /** load_inventory_items.php as a paginated JSON list (`viewer`: gift givers). */
 export async function listInventory(
@@ -352,6 +370,9 @@ export async function listInventory(
 	const sellOrDelete = input.mode === "sell" || input.mode === "delete";
 	if (sellOrDelete) {
 		match.favourite = false;
+	}
+	if (input.unseen) {
+		match.unseen = true;
 	}
 	const category =
 		input.category && input.category !== "Any"
@@ -386,6 +407,7 @@ export async function listInventory(
 		id: row.id,
 		...(row.level === undefined ? {} : { level: row.level }),
 		...shownMarks(marks[index]),
+		...newMark(row, userId, viewer),
 	}));
 	return {
 		items,
@@ -440,6 +462,7 @@ export async function inspectItem(
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
 			wrap: marks?.wrap ?? null,
+			...newMark(row, row.userId, viewer),
 		} satisfies InventoryRow,
 		ownerId: String(row.userId),
 	};

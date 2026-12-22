@@ -19,6 +19,7 @@ import {
 	label,
 	type Mode,
 	order,
+	QuietCount,
 	RowIcon,
 } from "@/components/site/nav-row";
 import { MAIN_TABS } from "@/config/main-tabs";
@@ -97,6 +98,7 @@ function rowClassFor(mode: Mode, small: boolean): string {
 }
 
 function Row({
+	count = 0,
 	index,
 	item,
 	mode,
@@ -106,6 +108,8 @@ function Row({
 	small = false,
 	viewer,
 }: {
+	/** New things behind the row (your new items, #226): the badge on its icon. */
+	count?: number;
 	index: number;
 	item: NavEntry;
 	mode: Mode;
@@ -125,8 +129,9 @@ function Row({
 		const glyph = (
 			<RowIcon
 				active={active}
+				badge={count || undefined}
 				icon={item.icon}
-				mark={rail ? newDot(item) : undefined}
+				mark={rail && !count ? newDot(item) : undefined}
 				small={small}
 			/>
 		);
@@ -179,6 +184,12 @@ function Row({
 		>
 			{icon(inSection)}
 			<span className={label(mode)}>{item.title}</span>
+			<QuietCount count={count} rail={rail} />
+			{count > 0 ? (
+				<span className="sr-only">
+					, {count} new {count === 1 ? "item" : "items"}
+				</span>
+			) : null}
 			{newWord(item, rail)}
 		</IntentLink>
 	);
@@ -348,6 +359,7 @@ export function NavList({
 				))}
 				{primary.map((item, index) => (
 					<Row
+						count={item.href === "/inventory" ? me?.newItems : undefined}
 						index={place(index)}
 						item={item}
 						key={item.href}

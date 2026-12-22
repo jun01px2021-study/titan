@@ -123,6 +123,7 @@ export async function createCopies(
 				quantity: 1,
 				serial: serials.shift() as number,
 				steamId: g.owner.steamId,
+				unseen: true,
 				userId: g.owner.userId,
 				...(g.weapon ? { weapon: g.weapon } : {}),
 			};
@@ -307,6 +308,7 @@ export async function handOver(
 				loadoutSlot: null,
 				...(how.origin ? { origin: how.origin } : {}),
 				steamId: to.steamId ?? undefined,
+				unseen: true,
 				userId: to.userId,
 			},
 		},
@@ -393,8 +395,17 @@ export async function moveToMarket(
 		session
 	);
 	// Everything but the identity of the row and its owner stays with the copy.
-	const { _id, userId, steamId, itemId, createdAt, updatedAt, __v, ...rest } =
-		removed as unknown as Record<string, unknown>;
+	const {
+		_id,
+		userId,
+		steamId,
+		itemId,
+		createdAt,
+		unseen,
+		updatedAt,
+		__v,
+		...rest
+	} = removed as unknown as Record<string, unknown>;
 	return {
 		row: removed,
 		snapshot: { ...rest, inventoryItemId: String(_id), serial },
@@ -468,6 +479,7 @@ export async function moveFromMarket(
 				...(level === undefined ? {} : { level }),
 				serial,
 				steamId: to.steamId ?? undefined,
+				...(sold ? { unseen: true } : {}),
 				userId: to.userId,
 			},
 		],

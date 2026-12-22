@@ -35,6 +35,8 @@ export interface TileItem {
 	serial?: number | null;
 	type?: string | null;
 	typeExplanation?: string | null;
+	/** Arrived since you last looked (#226): draws the "New" mark. */
+	unseen?: boolean;
 	/** A Gift Wrap present (#1351): shown as the present unless you wrapped it. */
 	wrap?: ItemWrapView | null;
 }
@@ -143,10 +145,16 @@ export function ItemTile({
 	// A present someone else wrapped hides what is inside, its card too.
 	const hidden = item !== copy;
 	const Tag = interactive ? "button" : "span";
-	const label = `${item.quality} ${plainText(item.name)}`;
+	const label = [
+		`${item.quality} ${plainText(item.name)}`,
+		item.gift ? giftLabel(item.gift) : null,
+		copy.unseen ? "new" : null,
+	]
+		.filter(Boolean)
+		.join(", ");
 	return (
 		<Tag
-			aria-label={item.gift ? `${label}, ${giftLabel(item.gift)}` : label}
+			aria-label={label}
 			className={cn(
 				"item-frame group relative flex aspect-square items-center justify-center overflow-hidden p-1.5 disabled:cursor-not-allowed disabled:opacity-50",
 				size === "sm" && "size-14",
@@ -169,9 +177,18 @@ export function ItemTile({
 				priority={priority}
 				src={item.image}
 			/>
-			{item.limited ? (
-				<span className="absolute top-0.5 left-0.5 rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
-					Ltd
+			{copy.unseen || item.limited ? (
+				<span className="absolute top-0.5 left-0.5 flex items-center gap-0.5">
+					{copy.unseen ? (
+						<span className="inline-flex h-4 items-center rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground leading-none">
+							New
+						</span>
+					) : null}
+					{item.limited ? (
+						<span className="rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
+							Ltd
+						</span>
+					) : null}
 				</span>
 			) : null}
 			{/* Pops in when favourited from the grid (quick favourite). */}

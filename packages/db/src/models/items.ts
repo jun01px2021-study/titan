@@ -273,6 +273,12 @@ const inventoryItemSchema = new Schema(
 		 */
 		serial: { min: 1, type: Number },
 		steamId: { type: String }, // steamid (denormalized)
+		/**
+		 * True while its owner has not looked at this copy since it came to them
+		 * (#226); absent once seen. It belongs to the owner, not to the copy, so
+		 * it is not in ITEM_COPY_FIELDS: the item gateway sets it on arrival.
+		 */
+		unseen: { type: Boolean },
 		userId: { ref: "User", required: true, type: ObjectId }, // owner (prefix of {userId,…} indexes)
 		/** A kept MvM weapon (keptWeaponSchema, #1348); absent otherwise. Carried like the serial. */
 		weapon: { default: undefined, type: keptWeaponSchema },
@@ -332,6 +338,11 @@ inventoryItemSchema.index({ userId: 1, _id: -1 });
 inventoryItemSchema.index({ itemId: 1, userId: 1, quantity: 1 });
 // Same for the quick sell/delete views (favourite: false) and favourite lookups.
 inventoryItemSchema.index({ userId: 1, favourite: 1, itemId: 1, _id: -1 });
+// The new items of one player: their count (every /me) and the "new" filter.
+inventoryItemSchema.index(
+	{ userId: 1, unseen: 1, itemId: 1, _id: -1 },
+	{ partialFilterExpression: { unseen: true } }
+);
 inventoryItemSchema.plugin(legacyPlugin);
 export const InventoryItemModel = defineModel(
 	"InventoryItem",

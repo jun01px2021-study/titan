@@ -32896,6 +32896,12 @@
 										},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
+										"newItems": {
+											"description": "Inventory items the player has not looked at yet",
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
 										"playing": {
 											"description": "The game server the player is on right now; null when none",
 											"anyOf": [
@@ -36482,6 +36488,12 @@
 												},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
+												"newItems": {
+													"description": "Inventory items the player has not looked at yet",
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
 												"playing": {
 													"description": "The game server the player is on right now; null when none",
 													"anyOf": [
@@ -66629,6 +66641,66 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/items/seen": {
+			"post": {
+				"operationId": "post_api_inventory_items_seen",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"updated":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"required": ["updated"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Mark new items as seen",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"ids": {
+										"minItems": 1,
+										"maxItems": 200,
+										"type": "array",
+										"items": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+									}
+								}
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/loadout": {
 			"get": {
 				"operationId": "get_api_inventory_loadout",
@@ -67150,7 +67222,8 @@
 						"required": false,
 						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
 					},
-					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}}
+					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}},
+					{"in":"query","name":"unseen","required":false,"schema":{"type":"string","enum":["1"]}}
 				]
 			}
 		},

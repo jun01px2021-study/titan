@@ -61,16 +61,22 @@ import {
 	inventoryCategories,
 	withCategory,
 } from "./category-url";
-import { INVENTORY_FIRST_PAGE, INVENTORY_ORDERS } from "./constants";
+import { INVENTORY_ORDERS } from "./constants";
+import {
+	type GridView,
+	isFirstView,
+	nextPageOf,
+	pageParams,
+} from "./grid-view";
 import {
 	INVENTORY_KEY,
 	toastError,
 	useDebounced,
 	useInvalidateInventory,
 } from "./hooks";
-
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
 import { LoadMoreItems } from "./load-more-items";
+import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
 
 /* The inspect dialog (and its owner actions) loads the first time it opens. */
@@ -116,8 +122,6 @@ const MODES: {
 		mode: "group",
 	},
 ];
-
-const PAGE_SIZE = INVENTORY_FIRST_PAGE.limit;
 
 /** What a click on an item does in the quick modes. */
 function useQuickAction(mode: InventoryMode) {
@@ -223,6 +227,8 @@ function SearchAndSort({
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
 
+/** inventory.php + load_inventory_items.php */
+
 export function InventoryBrowser({
 	user,
 	mode = "inspect",
@@ -259,39 +265,31 @@ export function InventoryBrowser({
 	const [inspecting, setInspecting] = useState<string | null>(null);
 	const inspectMounted = useOpenedOnce(inspecting !== null);
 	const debouncedSearch = useDebounced(search, 400);
+	// Items that arrived since you last looked (#226).
+	const fresh = useNewItems(isMine && mode === "inspect", setInspecting);
 
-	const isDefaultView =
-		category === INVENTORY_FIRST_PAGE.category &&
-		order === INVENTORY_FIRST_PAGE.order &&
-		!debouncedSearch;
+	const view: GridView = {
+		category,
+		fresh: fresh.only,
+		mode,
+		order,
+		search: debouncedSearch,
+	};
 	const query = useInfiniteQuery({
 		// Cosmetics come from the Flair API, chests from their own list.
 		enabled: !(cosmetics || chests),
-		getNextPageParam: (last: InventoryPage) =>
-			last.page < last.pages ? last.page + 1 : undefined,
+		getNextPageParam: nextPageOf,
 		initialData:
-			initialPage && isDefaultView
+			initialPage && isFirstView(view)
 				? { pageParams: [1], pages: [initialPage] }
 				: undefined,
 		initialPageParam: 1,
 		queryFn: ({ pageParam }) =>
 			api.get<InventoryPage>(
 				`/api/inventory/users/${encodeURIComponent(user)}/items`,
-				{
-					category,
-					limit: PAGE_SIZE,
-					mode,
-					order,
-					page: pageParam,
-					search: debouncedSearch || undefined,
-				}
+				pageParams(view, pageParam)
 			),
-		queryKey: [
-			...INVENTORY_KEY,
-			"items",
-			user,
-			{ category, mode, order, search: debouncedSearch },
-		],
+		queryKey: [...INVENTORY_KEY, "items", user, view],
 		// `initialData` is optional: the result can still be pending.
 	}) as UseInfiniteQueryResult<InfiniteData<InventoryPage>>;
 
@@ -307,7 +305,7 @@ export function InventoryBrowser({
 	const resultLabel = resultText(categoryName, debouncedSearch, first?.total);
 	const inspects = mode === "inspect" || !owner?.isOwner;
 	const pick = (row: InventoryRow) =>
-		inspects ? setInspecting(row.id) : quick.mutate(row);
+		inspects ? fresh.inspect(row.id, row.unseen === true) : quick.mutate(row);
 
 	if (error?.status === 403 || error?.status === 404) {
 		return <InventoryUnavailable error={error} />;
@@ -353,13 +351,14 @@ export function InventoryBrowser({
 			) : null}
 			{chests ? (
 				<ArcadeAgeGate stay>
-					<ChestOpener onInspect={setInspecting} />
+					<ChestOpener onInspect={(id) => fresh.inspect(id, fresh.count > 0)} />
 				</ArcadeAgeGate>
 			) : null}
 			{cosmetics || chests ? null : (
 				<>
-					<div className="mb-2 text-muted-foreground text-xs">
-						{resultLabel}
+					<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+						<span className="text-muted-foreground text-xs">{resultLabel}</span>
+						<NewItemsBar items={fresh} />
 					</div>
 					<QueryState
 						empty={

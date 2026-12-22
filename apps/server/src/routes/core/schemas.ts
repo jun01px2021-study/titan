@@ -34,6 +34,11 @@ export const meResponse = z.object({
 		),
 	level: z.number().int(),
 	levelProgress: z.number().describe("0 to 1 inside the level"),
+	newItems: z
+		.number()
+		.int()
+		.optional()
+		.describe("Inventory items the player has not looked at yet"),
 	playing: z
 		.object({
 			address: z.string(),

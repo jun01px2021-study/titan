@@ -121,6 +121,7 @@ export {
 	NAME_TAG_PROFILE_FIELD,
 	type NameTagOwner,
 } from "./name-tags";
+export { markCopiesSeen, newCopyCount } from "./new-copies";
 export * from "./queries";
 export { type SortDir, sortSpec } from "./sort";
 export { STAKE_LIST_MAX, type StakeableRow, stakeableRows } from "./stakeable";

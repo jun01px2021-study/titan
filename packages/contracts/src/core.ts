@@ -101,6 +101,11 @@ export interface Me {
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;
 	/**
+	 * Inventory items that arrived since the player last looked at them (#226).
+	 * Absent from an older server.
+	 */
+	newItems?: number;
+	/**
 	 * The game server this player is on right now (#758), from the game
 	 * session (the profile's "Playing on" status); null when not in a game.
 	 * Absent from an older server.

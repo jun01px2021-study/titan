@@ -17,6 +17,7 @@ import { toMeProfileDto } from "../services/core/dto";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
+import { newCopyCount } from "../services/inventory/new-copies";
 import { playingOf } from "../services/social/playing";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
@@ -50,14 +51,17 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const user = currentUser(c);
 	const profile = c.get("profile");
 	const { level, progress } = shownLevel(profile);
-	const [ban, unreadNotifications, unviewedNotifications] = await Promise.all([
-		banLockoutOf(user),
-		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
-		NotificationModel.countDocuments({
-			recipientId: user.id,
-			viewed: false,
-		}),
-	]);
+	const [ban, newItems, unreadNotifications, unviewedNotifications] =
+		await Promise.all([
+			banLockoutOf(user),
+			// The count on the Inventory row (#226).
+			newCopyCount(user.id),
+			NotificationModel.countDocuments({ read: false, recipientId: user.id }),
+			NotificationModel.countDocuments({
+				recipientId: user.id,
+				viewed: false,
+			}),
+		]);
 	return {
 		age: ageStatusOf(user),
 		balances: balancesOf(profile),
@@ -65,6 +69,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		ban,
 		level,
 		levelProgress: progress,
+		newItems,
 		// The launcher's "Playing on" line (#758): the game session's status.
 		playing: profile ? playingOf(profile) : null,
 		plus: isPlus(profile, user.role),

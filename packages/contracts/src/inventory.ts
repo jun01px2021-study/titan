@@ -50,6 +50,11 @@ export interface InventoryRow extends ItemDef {
 	 * someone else wrapped (its history names the item inside).
 	 */
 	serial?: number | null;
+	/**
+	 * True while the owner has not opened this copy since it arrived (#226).
+	 * Sent to the owner only, on single copies; absent otherwise.
+	 */
+	unseen?: boolean;
 	/** Set when this copy is a Gift Wrap present (#1351); single copies only. */
 	wrap?: ItemWrapView | null;
 }

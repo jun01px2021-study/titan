@@ -145,6 +145,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 		reason: "the favourite flag: no owner, no create, no delete",
 		writes: ["InventoryItemModel.updateOne", "InventoryItemModel.updateMany"],
 	},
+	"services/inventory/new-copies.ts": {
+		reason:
+			'clears the owner\'s own "new" marker (#226): no owner, no create, no delete',
+		writes: ["InventoryItemModel.updateMany"],
+	},
 	"services/inventory/loadout.ts": {
 		reason:
 			"the equipped (or remembered) slot of rows their owner holds: no owner change",
