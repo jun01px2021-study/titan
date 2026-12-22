@@ -364,6 +364,46 @@ function chestOpen() {
 	};
 }
 
+/** A test wallet's closing balances for 30 days, ending on `balance`. */
+const walletSeries = (balance) =>
+	Array.from({ length: 30 }, (_, day) =>
+		Math.round(balance * (0.55 + (0.45 * day) / 29 + 0.04 * Math.sin(day)))
+	).with(-1, balance);
+
+const testWallet = (currency, balance, change24h) => ({
+	balance,
+	change24h,
+	currency,
+	series: walletSeries(balance),
+});
+
+/** The balance chip's wallet ("refetch" first, then press the chip). */
+const wallet = () => ({
+	reads: {
+		"/api/commerce/tickets": () => ({
+			balance: 3,
+			earned: 8,
+			plusLifetime: false,
+			plusUntil: null,
+			settings: { perReport: 1, perWorkshop: 3, redeemCost: 10, redeemDays: 7 },
+			spent: 5,
+		}),
+		"/api/commerce/wallets": () => ({
+			days: 30,
+			wallets: [
+				testWallet("credits", 5_000_000, 125_000),
+				testWallet("gems", 640, 40),
+				testWallet("luckycoins", 1200, -300),
+			],
+		}),
+		"/api/core/viewer": () => ({
+			...TEST_VIEWER,
+			balances: { credits: 5_000_000, gems: 640, luckycoins: 1200, tokens: 0 },
+		}),
+	},
+	writes: [],
+});
+
 export const FIXTURES = {
 	"advent-card": advent([adventItem("card")]),
 	"advent-opened": advent([adventItem("unusual")], true),
@@ -375,6 +415,7 @@ export const FIXTURES = {
 	santa: santa(["unusual", "strange", "card"]),
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"shop-buy": shopBuy,
+	wallet,
 };
 
 /** The named sets ("advent-token santa") as one; an unknown name throws. */
