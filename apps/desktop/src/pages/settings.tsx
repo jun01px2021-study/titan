@@ -39,7 +39,7 @@ import {
 } from "../lib/queries";
 import { setSeasonalEffects, useSeasonalEffects } from "../lib/season-effects";
 import { SETTINGS, type SettingKey } from "../lib/settings-index";
-import { pickFolder } from "../lib/tauri";
+import { errorMessage, pickFolder } from "../lib/tauri";
 import type { PcSetting } from "../lib/types";
 import { updateDescription, useUpdateStatus } from "../lib/updates";
 

@@ -3,9 +3,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
 import { LockIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
-import { useFavorites } from "../lib/favorites";
 import { useConnection } from "../lib/connection";
+import { useFavorites } from "../lib/favorites";
 import { formatNumber } from "../lib/format";
 import { fillOf, topServers } from "../lib/home";
 import { serverArt } from "../lib/map-art";

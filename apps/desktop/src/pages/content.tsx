@@ -17,8 +17,8 @@ import {
 } from "../components/downloads-head";
 import { BrandKitItem } from "../components/extras-section";
 import { useInstalls } from "../components/install-provider";
-import { isPackRunning } from "../components/pack-controls";
 import { LoadError } from "../components/load-error";
+import { isPackRunning } from "../components/pack-controls";
 import { PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
 import { type Retryable, useRetry } from "../lib/connection";
@@ -106,9 +106,7 @@ function Notices({
 					<WifiOffIcon />
 					<AlertTitle>Can't reach Titan</AlertTitle>
 					<AlertDescription>
-						<p>
-							{offlineReason} What you already downloaded still works.
-						</p>
+						<p>{offlineReason} What you already downloaded still works.</p>
 						<DlButton
 							disabled={busy}
 							icon={<RefreshCwIcon />}

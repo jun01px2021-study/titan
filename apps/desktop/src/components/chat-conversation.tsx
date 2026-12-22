@@ -4,11 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-	ArrowDownIcon,
-	ArrowLeftIcon,
-	LoaderCircleIcon,
-} from "lucide-react";
+import { ArrowDownIcon, ArrowLeftIcon, LoaderCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
