@@ -1,7 +1,7 @@
 // Outpost-style trade listings: haves verified against the owner's Steam
 // backpack by asset id, wants checked against the item catalog. Keys and
-// metal only: a want is an item, a price in keys and metal, or a short text
-// held to the offer rule.
+// metal only: a want is so many of an item (keys and metal are items too), or
+// a short text held to the offer rule.
 
 import type { OwnedItem } from "@hype/contracts/tf2-trading/items";
 import {
@@ -29,6 +29,7 @@ import {
 	type FieldFilter,
 	type ItemSearch,
 	isOpenSearch,
+	namesItem,
 	satisfiesFilter,
 } from "../items/spec-query";
 import { assertMaxItems, assertMaxLength } from "../limits";
@@ -63,6 +64,7 @@ function resolveWants(catalog: Catalog, wants: readonly WantInput[]): Want[] {
 			? {
 					item: describeSpec(catalog, want.spec, `wants.${index}.spec`),
 					kind: "item",
+					quantity: want.quantity ?? 1,
 				}
 			: want
 	);
@@ -217,7 +219,9 @@ export async function verifyHavesStillOwned(
  * The browse filter, as the Outpost search read. side=have (default) finds
  * listings with a have that satisfies the search; side=want finds listings
  * with an item want the searched item would satisfy (attributes the search
- * leaves out match any want); side=any finds either.
+ * leaves out match any want); side=any finds either. A search that names no
+ * item (an effect or a quality alone) finds only wants that ask for it: every
+ * want without an effect would take one.
  */
 export function listingBrowseFilter(
 	query: Pick<ListingBrowse, "ownerId" | "side" | "state">,
@@ -228,11 +232,10 @@ export function listingBrowseFilter(
 		return filter;
 	}
 	const have = { haves: { $elemMatch: satisfiesFilter("", search) } };
-	const want = {
-		wants: {
-			$elemMatch: { kind: "item", ...acceptsFilter("item", search, "any") },
-		},
-	};
+	const wanted = namesItem(search)
+		? acceptsFilter("item", search, "any")
+		: satisfiesFilter("item", search);
+	const want = { wants: { $elemMatch: { kind: "item", ...wanted } } };
 	if (query.side === "any") {
 		return { ...filter, $or: [have, want] };
 	}

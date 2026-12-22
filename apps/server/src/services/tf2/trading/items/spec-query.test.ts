@@ -13,6 +13,7 @@ import {
 	acceptsFilter,
 	type FieldFilter,
 	isOpenSearch,
+	namesItem,
 	pickItemFilter,
 	satisfiesFilter,
 } from "./spec-query";
@@ -61,6 +62,43 @@ describe("isOpenSearch", () => {
 		// A name that stands for no item still narrows the list (to nothing).
 		expect(isOpenSearch({ defindexes: [], filter: {} })).toBe(false);
 		expect(isOpenSearch({ defindexes: [CAPTAIN], filter: {} })).toBe(false);
+		expect(isOpenSearch({ effects: [BURNING], filter: {} })).toBe(false);
+	});
+});
+
+describe("namesItem", () => {
+	test("an item by defindex or by name, not an effect or a quality", () => {
+		expect(namesItem({ filter: { defindex: CAPTAIN } })).toBe(true);
+		expect(namesItem({ defindexes: [], filter: {} })).toBe(true);
+		expect(
+			namesItem({ effects: [BURNING], filter: { quality: "unusual" } })
+		).toBe(false);
+	});
+});
+
+describe("an effect the game has twice under one name", () => {
+	const search = {
+		effects: [BURNING, SCORCHING],
+		filter: { effect: BURNING },
+	};
+
+	test("either id satisfies it, and an open requirement accepts it", () => {
+		expect(satisfiesFilter("item", search)).toEqual({
+			"item.spec.effect": { $in: [BURNING, SCORCHING] },
+		});
+		expect(acceptsFilter("item", search, "any")).toEqual({
+			"item.spec.effect": { $in: [null, BURNING, SCORCHING] },
+		});
+	});
+
+	test("no effect left to search for matches nothing", () => {
+		const nothing = { effects: [], filter: {} };
+		expect(satisfiesFilter("item", nothing)).toEqual({
+			"item.spec.effect": { $in: [] },
+		});
+		expect(acceptsFilter("item", nothing, "any")).toEqual({
+			"item.spec.effect": { $in: [] },
+		});
 	});
 });
 

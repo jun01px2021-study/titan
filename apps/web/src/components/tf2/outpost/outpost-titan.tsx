@@ -117,7 +117,7 @@ export function BothTrades({
 	meId: string | null;
 	q: string;
 }) {
-	const trades = useOpenTrades({ q, side: "any" });
+	const trades = useOpenTrades({ effect: null, q, quality: "", side: "any" });
 	const words = q.trim();
 	const params = words ? { q: words } : {};
 	const posts = useCursorList<TradePost>({
@@ -230,8 +230,8 @@ export function PostChooser({ onTf2 }: { onTf2: (() => void) | null }) {
 						<KindBadge kind="tf2" />
 						<span className="font-semibold text-base">Post a TF2 trade</span>
 						<span className="font-normal text-muted-foreground text-sm">
-							Items from your TF2 backpack, keys and metal. The trade itself
-							happens in Steam.
+							Items from your TF2 backpack for any TF2 items you want, keys and
+							metal too. The trade itself happens in Steam.
 						</span>
 					</button>
 				) : null}

@@ -10,20 +10,20 @@
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import { ArrowLeftIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { MyPosts } from "@/components/market/posts/my-posts";
 import { PageHeader } from "@/components/site/page-header";
-import { QueryError } from "@/components/site/query-state";
-import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { Choice } from "../choice";
 import { BookmarksList } from "./bookmarks-list";
+import { OneTrade } from "./one-trade";
 import {
+	ANY_LOOK,
 	type GoTo,
 	MAX_ITEM_SEARCH,
 	type OutpostAddress,
@@ -31,8 +31,7 @@ import {
 	type OutpostShow,
 	useOutpostAddress,
 } from "./outpost-address";
-import { KindChoice, PICK, SideChoice } from "./outpost-choices";
-import { SAMPLE_TRADE } from "./outpost-sample";
+import { KindChoice, LookChoice, PICK, SideChoice } from "./outpost-choices";
 import {
 	BothTrades,
 	NEW_POST_HREF,
@@ -42,9 +41,8 @@ import {
 import { PostTrade } from "./post-trade";
 import { KIND_NAMES, KindBadge, type TradeKind } from "./trade-kind";
 import { TradeList } from "./trade-list";
-import { TradeRow } from "./trade-row";
 import { type Bookmarks, useBookmarks } from "./use-bookmarks";
-import { useMyTrades, useOpenTrades, useTrade } from "./use-trades";
+import { useMyTrades, useOpenTrades } from "./use-trades";
 
 const POST_HREF = "/market?tab=tf2&show=post";
 const TYPING_PAUSE_MS = 300;
@@ -103,13 +101,15 @@ function OpenTrades({
 			TYPING_PAUSE_MS
 		);
 	};
-	const searching = address.item !== "";
+	const searching =
+		address.item !== "" ||
+		(kind === "tf2" && (address.quality !== "" || address.effect !== null));
 	const clear = (
 		<Button
 			onClick={() => {
 				window.clearTimeout(pause.current);
 				setTyped("");
-				goTo({ item: "", side: "any" }, "replace");
+				goTo({ ...ANY_LOOK, item: "", side: "any" }, "replace");
 			}}
 			size="sm"
 			variant="secondary"
@@ -135,12 +135,19 @@ function OpenTrades({
 						className="h-9 pl-8"
 						maxLength={MAX_ITEM_SEARCH}
 						onChange={(event) => type(event.target.value)}
-						placeholder="Search items"
+						placeholder={
+							kind === "tf2" ? "Search items and effects" : "Search items"
+						}
 						type="search"
 						value={typed}
 					/>
 				</div>
-				{kind === "tf2" ? <SideChoice goTo={goTo} side={address.side} /> : null}
+				{kind === "tf2" ? (
+					<>
+						<LookChoice address={address} goTo={goTo} />
+						<SideChoice goTo={goTo} side={address.side} />
+					</>
+				) : null}
 			</div>
 			{kind === "tf2" ? (
 				<Tf2Trades
@@ -172,7 +179,7 @@ function Tf2Trades({
 	meId: string | null;
 	search: OutpostAddress;
 }) {
-	const query = useOpenTrades({ q: search.item, side: search.side });
+	const query = useOpenTrades({ ...search, q: search.item });
 	return (
 		<TradeList bookmarks={bookmarks} empty={empty} meId={meId} query={query} />
 	);
@@ -253,58 +260,6 @@ function MyTrades({
 	);
 }
 
-/** One trade on its own, with its comments open: what a shared link shows. */
-function OneTrade({
-	bookmarks,
-	goTo,
-	id,
-	meId,
-}: {
-	bookmarks: Bookmarks;
-	goTo: GoTo;
-	id: string;
-	meId: string | null;
-}) {
-	const trade = useTrade(id);
-	return (
-		<div className="space-y-4">
-			<Button
-				onClick={() => goTo({ show: "open", trade: "" })}
-				size="sm"
-				variant="secondary"
-			>
-				<ArrowLeftIcon aria-hidden data-icon="inline-start" />
-				All trades
-			</Button>
-			<SkeletonOf
-				data={trade.data}
-				error={
-					trade.error ? (
-						<QueryError
-							className="rounded-xl bg-card"
-							error={trade.error}
-							onRetry={() => trade.refetch()}
-							title="Couldn't load this trade"
-						/>
-					) : undefined
-				}
-				label="Loading the trade"
-				sample={SAMPLE_TRADE}
-			>
-				{(listing) => (
-					<TradeRow
-						bookmarks={bookmarks}
-						key={listing.id}
-						listing={listing}
-						meId={meId}
-						talking
-					/>
-				)}
-			</SkeletonOf>
-		</div>
-	);
-}
-
 /**
  * `tf2` says whether the server has TF2 trading switched on: while it is off
  * the Outpost still holds the titan trade posts, on their own.
@@ -327,6 +282,8 @@ export function Outpost({ tf2 }: { tf2: boolean }) {
 		goTo({
 			kind: next,
 			trade: "",
+			// The quality and effect filters are for TF2 trades alone.
+			...(next === "tf2" ? {} : ANY_LOOK),
 			...(next === "titan" || kind === "titan"
 				? { item: "", side: "any" as const }
 				: {}),

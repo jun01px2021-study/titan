@@ -1,16 +1,9 @@
 "use client";
 
-// The Wants side's two kinds that are not an item: a price in keys and
-// metal, or offers in the trader's own words. The item kind is the shared
-// item picker in want-dialog.tsx.
+// The Wants side's kind that is not an item: offers in the trader's own
+// words. The item kind is the shared item picker in want-dialog.tsx.
 
-import {
-	MAX_OFFERS_TEXT,
-	MAX_PRICE_KEYS,
-	priceSchema,
-	refinedToScrap,
-	tradeTextSchema,
-} from "@hype/contracts/tf2-trading";
+import { MAX_OFFERS_TEXT, tradeTextSchema } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -25,56 +18,6 @@ function Problem({ children }: { children: ReactNode }) {
 			{children}
 		</p>
 	) : null;
-}
-
-export function PriceWant({ onPick }: { onPick: (want: DraftWant) => void }) {
-	const [keys, setKeys] = useState("");
-	const [refined, setRefined] = useState("");
-	const [problem, setProblem] = useState("");
-	const submit = (event: FormEvent) => {
-		event.preventDefault();
-		const scrap = refined.trim() ? refinedToScrap(refined) : 0;
-		if (scrap === undefined) {
-			setProblem("Write metal in refined, as in 1.33 or 0.11.");
-			return;
-		}
-		const price = priceSchema.safeParse({
-			keys: keys.trim() ? Number(keys) : 0,
-			scrap,
-		});
-		if (!price.success) {
-			setProblem("Name at least one key or some metal.");
-			return;
-		}
-		onPick({ kind: "currency", price: price.data });
-	};
-	return (
-		<form className="space-y-3" onSubmit={submit}>
-			<div className="grid grid-cols-2 gap-2">
-				<Input
-					aria-label="Keys"
-					autoFocus
-					inputMode="numeric"
-					max={MAX_PRICE_KEYS}
-					min={0}
-					onChange={(event) => setKeys(event.target.value)}
-					placeholder="Keys"
-					step={1}
-					type="number"
-					value={keys}
-				/>
-				<Input
-					aria-label="Refined metal"
-					inputMode="decimal"
-					onChange={(event) => setRefined(event.target.value)}
-					placeholder="Refined, as in 1.33"
-					value={refined}
-				/>
-			</div>
-			<Problem>{problem}</Problem>
-			<Button type="submit">Add price</Button>
-		</form>
-	);
 }
 
 export function OffersWant({ onPick }: { onPick: (want: DraftWant) => void }) {

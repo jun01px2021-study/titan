@@ -1,0 +1,155 @@
+"use client";
+
+// The second step of a wanted item: how many of it, and for a weapon or a
+// cosmetic which quality and unusual effect. Opens after the item picker, and
+// again from the item's slot to change it.
+
+import { effectKindOf, MAX_WANT_QUANTITY } from "@hype/contracts/tf2-trading";
+import { Button } from "@hype/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "@hype/ui/components/dialog";
+import { Input } from "@hype/ui/components/input";
+import { Label } from "@hype/ui/components/label";
+import { OptionSelect } from "@hype/ui/components/option-select";
+import { type FormEvent, useId, useMemo, useState } from "react";
+
+import { EffectSelect } from "./effect-select";
+import { type DraftItemWant, wantedItem } from "./post-draft";
+import { QUALITY_OPTIONS, qualityColor, qualityOf } from "./qualities";
+import { TradeTile } from "./trade-tile";
+
+/** The quantity as typed; undefined when it is not one the board takes. */
+function readQuantity(text: string): number | undefined {
+	const quantity = Number(text);
+	return Number.isInteger(quantity) &&
+		quantity >= 1 &&
+		quantity <= MAX_WANT_QUANTITY
+		? quantity
+		: undefined;
+}
+
+export function WantOptions({
+	onBack,
+	onClose,
+	onSave,
+	want: first,
+}: {
+	/** Back to the item picker; left out when a filled slot is changed. */
+	onBack?: () => void;
+	onClose: () => void;
+	onSave: (want: DraftItemWant) => void;
+	want: DraftItemWant;
+}) {
+	const id = useId();
+	const [want, setWant] = useState(first);
+	const [quantity, setQuantity] = useState(String(first.quantity));
+	const [problem, setProblem] = useState("");
+	const effectKind = effectKindOf(want.item.kind);
+	const kinds = useMemo(() => (effectKind ? [effectKind] : []), [effectKind]);
+	const shown = wantedItem(want);
+	const submit = (event: FormEvent) => {
+		event.preventDefault();
+		const count = readQuantity(quantity);
+		if (count === undefined) {
+			setProblem(`Write a whole number from 1 to ${MAX_WANT_QUANTITY}.`);
+			return;
+		}
+		onSave({ ...want, quantity: count });
+	};
+	return (
+		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
+			<DialogContent className="sm:max-w-md">
+				<DialogHeader>
+					<div className="flex items-center gap-3 pr-8">
+						<TradeTile
+							className="w-14 shrink-0"
+							src={shown.iconUrl}
+							tone={qualityColor(shown.spec.quality)}
+						/>
+						<DialogTitle className="min-w-0 break-words">
+							{shown.name}
+						</DialogTitle>
+					</div>
+				</DialogHeader>
+				<form className="space-y-4" onSubmit={submit}>
+					<div className="space-y-1.5">
+						<Label htmlFor={`${id}-quantity`}>Quantity</Label>
+						<Input
+							aria-describedby={problem ? `${id}-problem` : undefined}
+							aria-invalid={problem ? true : undefined}
+							id={`${id}-quantity`}
+							inputMode="numeric"
+							max={MAX_WANT_QUANTITY}
+							min={1}
+							onChange={(event) => {
+								setQuantity(event.target.value);
+								setProblem("");
+							}}
+							onFocus={(event) => event.target.select()}
+							step={1}
+							type="number"
+							value={quantity}
+						/>
+						{problem ? (
+							<p
+								className="text-destructive text-sm"
+								id={`${id}-problem`}
+								role="alert"
+							>
+								{problem}
+							</p>
+						) : null}
+					</div>
+					{effectKind ? (
+						<div className="grid gap-4 sm:grid-cols-2">
+							<div className="min-w-0 space-y-1.5">
+								<Label htmlFor={`${id}-quality`}>Quality</Label>
+								<OptionSelect
+									id={`${id}-quality`}
+									onValueChange={(next) => {
+										const quality = qualityOf(next) || null;
+										setWant({
+											...want,
+											// Only an Unusual has an effect.
+											effect: quality === "unusual" ? want.effect : null,
+											quality,
+										});
+									}}
+									options={QUALITY_OPTIONS}
+									value={want.quality ?? ""}
+								/>
+							</div>
+							<div className="min-w-0 space-y-1.5">
+								<Label htmlFor={`${id}-effect`}>Unusual effect</Label>
+								<EffectSelect
+									id={`${id}-effect`}
+									kinds={kinds}
+									onPick={(effect) =>
+										setWant({
+											...want,
+											effect,
+											quality: effect ? "unusual" : want.quality,
+										})
+									}
+									value={want.effect?.id ?? null}
+								/>
+							</div>
+						</div>
+					) : null}
+					<div className="flex flex-wrap gap-2">
+						<Button type="submit">{onBack ? "Add item" : "Save"}</Button>
+						{onBack ? (
+							<Button onClick={onBack} type="button" variant="secondary">
+								Pick another item
+							</Button>
+						) : null}
+					</div>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}

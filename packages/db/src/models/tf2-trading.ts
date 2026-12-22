@@ -92,12 +92,12 @@ const priceSchema = new Schema<Price>(
 	{ _id: false }
 );
 
-/** One sub-document for the three kinds of want; `kind` says which fields are set. */
+/** One sub-document for both kinds of want; `kind` says which fields are set. */
 const wantSchema = new Schema<Want>(
 	{
 		item: { type: describedItemSchema },
 		kind: { enum: WANT_KINDS, required: true, type: String },
-		price: { type: priceSchema },
+		quantity: { min: 1, type: Number },
 		text: { type: String },
 	},
 	{ _id: false }

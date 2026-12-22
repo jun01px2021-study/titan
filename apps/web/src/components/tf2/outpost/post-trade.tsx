@@ -5,11 +5,7 @@
 // trade offer link. The board keeps the post; the trade itself happens in
 // Steam, through that link.
 
-import {
-	formatPrice,
-	MAX_NOTE_LENGTH,
-	type OwnedItem,
-} from "@hype/contracts/tf2-trading";
+import { MAX_NOTE_LENGTH, type OwnedItem } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
@@ -29,6 +25,7 @@ import {
 	SIDE_MAX,
 	shownWant,
 	type TradeDraft,
+	wantedItem,
 	withWant,
 } from "./post-draft";
 import { Slot, SlotGrid } from "./slot-grid";
@@ -36,6 +33,7 @@ import { tradeError } from "./trade-errors";
 import { TradeItem } from "./trade-items";
 import { refreshTrades } from "./use-trades";
 import { WantDialog } from "./want-dialog";
+import { WantOptions } from "./want-options";
 
 const STEAM_LINK_HELP =
 	"https://steamcommunity.com/my/tradeoffers/privacy#trade_offer_access_url";
@@ -43,10 +41,7 @@ const STEAM_LINK_HELP =
 const IN_SLOT = "w-full sm:w-full";
 
 function wantName(want: DraftWant): string {
-	if (want.kind === "item") {
-		return want.item.name;
-	}
-	return want.kind === "currency" ? "the price" : "the offers";
+	return want.kind === "item" ? wantedItem(want).name : "the offers";
 }
 
 function FieldProblem({ children, id }: { children: ReactNode; id: string }) {
@@ -57,17 +52,28 @@ function FieldProblem({ children, id }: { children: ReactNode; id: string }) {
 	) : null;
 }
 
-/** A wanted price or wanted offers in one slot: the words, on a plate. */
-function WantSlot({ want }: { want: DraftWant }) {
+/** A wanted item, which opens to be changed, or wanted offers on a plate. */
+function WantSlot({
+	onChange,
+	want,
+}: {
+	onChange: () => void;
+	want: DraftWant;
+}) {
 	const shown = shownWant(want);
 	if (shown.kind === "item") {
-		return <TradeItem className={IN_SLOT} item={shown.item} />;
+		return (
+			<TradeItem
+				className={IN_SLOT}
+				item={shown.item}
+				onChange={onChange}
+				quantity={shown.quantity}
+			/>
+		);
 	}
 	return (
 		<span className="flex aspect-square w-full items-center justify-center rounded-[min(16%,15px)] bg-muted p-1.5 text-center font-semibold text-xs leading-tight">
-			<span className="line-clamp-3 break-words">
-				{shown.kind === "currency" ? formatPrice(shown.price) : shown.text}
-			</span>
+			<span className="line-clamp-3 break-words">{shown.text}</span>
 		</span>
 	);
 }
@@ -85,6 +91,9 @@ export function PostTrade({
 	const [problems, setProblems] = useState<DraftProblems>({});
 	const [failed, setFailed] = useState("");
 	const [picking, setPicking] = useState<"haves" | "wants" | null>(null);
+	/** The slot of the wanted item being changed. */
+	const [changing, setChanging] = useState<number | null>(null);
+	const changed = changing === null ? undefined : draft.wants[changing];
 	const post = useMutation({
 		mutationFn: createTrade,
 		onError: (error) =>
@@ -171,7 +180,7 @@ export function PostTrade({
 						>
 							{draft.wants.map((want, index) => (
 								<Slot
-									// biome-ignore lint/suspicious/noArrayIndexKey: wants have no id; the list only changes by adding at the end or removing one
+									// biome-ignore lint/suspicious/noArrayIndexKey: wants have no id; a want keeps its place until one is removed
 									key={`${want.kind}-${index}`}
 									name={wantName(want)}
 									onRemove={() =>
@@ -180,7 +189,7 @@ export function PostTrade({
 										})
 									}
 								>
-									<WantSlot want={want} />
+									<WantSlot onChange={() => setChanging(index)} want={want} />
 								</Slot>
 							))}
 						</SlotGrid>
@@ -258,6 +267,16 @@ export function PostTrade({
 				}}
 				open={picking === "wants"}
 			/>
+			{changing !== null && changed?.kind === "item" ? (
+				<WantOptions
+					onClose={() => setChanging(null)}
+					onSave={(want) => {
+						change({ wants: withWant(draft.wants, want, changing) });
+						setChanging(null);
+					}}
+					want={changed}
+				/>
+			) : null}
 		</>
 	);
 }

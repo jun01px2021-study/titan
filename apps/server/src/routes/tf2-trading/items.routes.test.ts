@@ -126,7 +126,14 @@ describe("GET /items/attributes", () => {
 			catalogAttributesSchema,
 			await ok<CatalogAttributes>(res)
 		);
-		expect(body.effects).toContainEqual({ id: 13, name: "Burning Flames" });
+		// One entry per name, and none for an effect without a name.
+		expect(body.effects).toEqual([
+			{ id: 13, kind: "hat", name: "Burning Flames" },
+			{ id: 38, kind: "hat", name: "Cloudy Moon" },
+			{ id: 701, kind: "weapon", name: "Hot" },
+			{ id: 14, kind: "hat", name: "Scorching Flames" },
+			{ id: 3001, kind: "taunt", name: "Showstopper" },
+		]);
 		expect(body.qualities).toContainEqual({ id: 5, name: "unusual" });
 		expect(body.killstreakTiers.map((tier) => tier.tier)).toEqual([1, 2, 3]);
 		expect(body.paints.length).toBeGreaterThan(0);

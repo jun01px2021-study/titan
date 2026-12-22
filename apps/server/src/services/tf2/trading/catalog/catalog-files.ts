@@ -3,6 +3,7 @@
 // effects.json: unusual effects) through the shared TF2 file source, and
 // checks each against its shape.
 
+import type { EffectKind } from "@hype/contracts/tf2-items/skin";
 import {
 	TF2_CLASSES,
 	type Tf2Class,
@@ -131,6 +132,20 @@ export function readTradeGoods(files: CatalogFiles): CatalogItem[] {
 			name: good.name,
 			slot: null,
 		}));
+}
+
+/** The effects of unusual weapons: Hot, Isotope, Cool and Energy Orb. */
+const WEAPON_EFFECTS = { first: 701, last: 704 };
+const FIRST_TAUNT_EFFECT = 3001;
+
+/** What an effect belongs to, by the id ranges of the game's item schema. */
+export function effectKind(id: number): EffectKind {
+	if (id >= FIRST_TAUNT_EFFECT) {
+		return "taunt";
+	}
+	return id >= WEAPON_EFFECTS.first && id <= WEAPON_EFFECTS.last
+		? "weapon"
+		: "hat";
 }
 
 /** Unusual effect names by id, without the game's "Invalid Particle" (id 0). */

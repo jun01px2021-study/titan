@@ -2,7 +2,7 @@
 // (`/api/tf2/trading`, the routes in apps/server/src/routes/tf2-trading).
 // Every Outpost screen reads and writes through these calls and nothing
 // else; the bodies and answers are the shared contract's, so the server
-// checks them again. Trades are keys and metal only: the board never moves an
+// checks them again. Trades are for items, keys and metal only: the board never moves an
 // item or sends a trade offer.
 
 import type { CursorPage } from "@hype/contracts/pagination";
@@ -12,6 +12,7 @@ import type {
 	BookmarkImportResult,
 	BookmarkState,
 	BumpResult,
+	CatalogAttributes,
 	CatalogItem,
 	CatalogSearch,
 	CommentDeleted,
@@ -20,6 +21,7 @@ import type {
 	ListingInput,
 	ListingSide,
 	PostState,
+	Quality,
 	Report,
 	ReportInput,
 	TradeComment,
@@ -50,8 +52,11 @@ export function tradingStatus(): Promise<TradingStatus> {
 
 export interface ListTradesQuery {
 	cursor?: string;
-	/** Words of an item's name. */
+	/** An unusual effect, by id. */
+	effect?: number;
+	/** Words of an item's or an unusual effect's name. */
 	q?: string;
+	quality?: Quality;
 	/** Which side the search looks at: have (default), want or any. */
 	side?: ListingSide;
 	/** live (default) or closed. */
@@ -64,7 +69,9 @@ export function listTrades(
 ): Promise<CursorPage<Listing>> {
 	return api.get<CursorPage<Listing>>(LISTINGS, {
 		cursor: query.cursor,
+		effect: query.effect,
 		q: query.q,
+		quality: query.quality,
 		side: query.side,
 		state: query.state,
 	});
@@ -86,7 +93,7 @@ export function getTrade(id: string): Promise<Listing> {
 	return api.get<Listing>(listing(id));
 }
 
-/** Posts a trade: haves from the caller's own backpack, wants in keys and metal. */
+/** Posts a trade: haves from the caller's own backpack, wants by item and quantity. */
 export function createTrade(input: ListingInput): Promise<Listing> {
 	return api.post<Listing>(LISTINGS, input);
 }
@@ -173,6 +180,11 @@ export function searchCatalog(query: CatalogSearch): Promise<CatalogItem[]> {
 		q: query.q,
 		slot: query.slot,
 	});
+}
+
+/** Every quality, unusual effect, paint and killstreak tier an item can have. */
+export function itemAttributes(): Promise<CatalogAttributes> {
+	return api.get<CatalogAttributes>(`${ITEMS}/attributes`);
 }
 
 export async function reportTrade(

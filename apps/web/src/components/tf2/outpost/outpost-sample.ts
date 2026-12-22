@@ -48,8 +48,8 @@ function sampleListing(index: number): Listing {
 		status: "open",
 		tradeOfferUrl: "",
 		wants: [
-			{ kind: "currency", price: { keys: 2, scrap: 0 } },
-			{ item: sampleOwned(3), kind: "item" },
+			{ item: sampleOwned(3), kind: "item", quantity: 2 },
+			{ item: sampleOwned(4), kind: "item", quantity: 1 },
 		],
 	};
 }

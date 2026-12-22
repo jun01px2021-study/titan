@@ -7,6 +7,7 @@ import {
 	type ItemFilter,
 	itemFilterSchema,
 	SPEC_ATTRIBUTES,
+	type SpecAttribute,
 } from "@hype/contracts/tf2-trading/item-spec";
 
 /** A MongoDB filter built field by field, dotted paths included. */
@@ -22,6 +23,11 @@ const ITEM_FILTER_KEYS = Object.keys(
  */
 export interface ItemSearch {
 	defindexes?: readonly number[];
+	/**
+	 * The effect ids the search stands for: the game has some effects twice
+	 * under one name. Undefined when no effect was searched.
+	 */
+	effects?: readonly number[];
 	filter: ItemFilter;
 }
 
@@ -39,8 +45,29 @@ export function pickItemFilter(query: ItemFilter): ItemFilter {
 /** True when the search narrows nothing: every post matches. */
 export function isOpenSearch(search: ItemSearch): boolean {
 	return (
-		search.defindexes === undefined && Object.keys(search.filter).length === 0
+		search.defindexes === undefined &&
+		search.effects === undefined &&
+		Object.keys(search.filter).length === 0
 	);
+}
+
+/** True when the search is for certain items, by defindex or by name. */
+export function namesItem(search: ItemSearch): boolean {
+	return (
+		search.defindexes !== undefined || search.filter.defindex !== undefined
+	);
+}
+
+/** The values an attribute may have; undefined when the search leaves it out. */
+function wantedValues(
+	search: ItemSearch,
+	field: SpecAttribute
+): readonly unknown[] | undefined {
+	if (field === "effect" && search.effects) {
+		return search.effects;
+	}
+	const value = search.filter[field];
+	return value === undefined ? undefined : [value];
 }
 
 function path(prefix: string, field: string): string {
@@ -72,9 +99,10 @@ export function satisfiesFilter(
 		query[path(prefix, "spec.defindex")] = defindex;
 	}
 	for (const field of SPEC_ATTRIBUTES) {
-		const value = search.filter[field];
-		if (value !== undefined) {
-			query[path(prefix, `spec.${field}`)] = value;
+		const values = wantedValues(search, field);
+		if (values) {
+			query[path(prefix, `spec.${field}`)] =
+				values.length === 1 ? values[0] : { $in: [...values] };
 		}
 	}
 	if (search.filter.class) {
@@ -105,11 +133,11 @@ export function acceptsFilter(
 		query[path(prefix, "spec.defindex")] = defindex;
 	}
 	for (const field of SPEC_ATTRIBUTES) {
-		const value = search.filter[field];
+		const values = wantedValues(search, field);
 		const key = path(prefix, `spec.${field}`);
-		if (value !== undefined) {
+		if (values) {
 			// The requirement leaves the attribute open or asks for this value.
-			query[key] = { $in: [null, value] };
+			query[key] = { $in: values.length > 0 ? [null, ...values] : [] };
 		} else if (unset === "absent") {
 			query[key] = null;
 		}

@@ -8,6 +8,7 @@ import type {
 	Listing,
 	ListingSide,
 	PostState,
+	Quality,
 } from "@hype/contracts/tf2-trading";
 import {
 	type InfiniteData,
@@ -16,13 +17,21 @@ import {
 	useQuery,
 } from "@tanstack/react-query";
 
-import { getTrade, listTrades, myTrades } from "@/lib/tf2/trading";
+import {
+	getTrade,
+	itemAttributes,
+	listTrades,
+	myTrades,
+} from "@/lib/tf2/trading";
 
 export const OUTPOST_KEY = ["tf2", "outpost"] as const;
 export const TRADES_KEY = [...OUTPOST_KEY, "trades"] as const;
 
 export interface TradeSearch {
+	/** An unusual effect by id; null for any. */
+	effect: number | null;
 	q: string;
+	quality: Quality | "";
 	side: ListingSide;
 }
 
@@ -35,20 +44,34 @@ export function rowsOf<T>(
 	return data?.pages.flatMap((page) => page.items) ?? [];
 }
 
-/** Open trades, last bumped first, searched by item name on one side. */
+/** The unusual effects, by name. */
+export function useEffects() {
+	return useQuery({
+		queryFn: itemAttributes,
+		queryKey: [...OUTPOST_KEY, "attributes"],
+		select: (attributes) => attributes.effects,
+		staleTime: 60 * 60_000,
+	});
+}
+
+/** Open trades, last bumped first, searched by item on one side. */
 export function useOpenTrades(search: TradeSearch) {
+	const { effect, quality } = search;
 	const q = search.q.trim();
+	// The side only means something next to an item search.
+	const side = q || quality || effect !== null ? search.side : undefined;
 	return useInfiniteQuery({
 		getNextPageParam: nextCursor<Listing>,
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			listTrades({
 				cursor: pageParam ?? undefined,
+				effect: effect ?? undefined,
 				q: q || undefined,
-				// The side only means something next to an item search.
-				side: q ? search.side : undefined,
+				quality: quality || undefined,
+				side,
 			}),
-		queryKey: [...TRADES_KEY, "open", q, q ? search.side : "any"],
+		queryKey: [...TRADES_KEY, "open", q, quality, effect, side ?? "any"],
 	});
 }
 

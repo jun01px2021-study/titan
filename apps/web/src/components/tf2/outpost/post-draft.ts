@@ -4,22 +4,37 @@
 
 import {
 	type CatalogItem,
+	type DescribedItem,
+	type ItemSpec,
 	type ListingInput,
 	listingInputSchema,
 	MAX_LISTING_HAVES,
 	MAX_LISTING_WANTS,
 	type OwnedItem,
-	type Price,
 	type Quality,
 	specDisplayName,
 	type Want,
 	type WantInput,
 } from "@hype/contracts/tf2-trading";
 
-export type DraftWant =
-	| { item: CatalogItem; kind: "item"; quality: Quality | null }
-	| { kind: "currency"; price: Price }
-	| { kind: "offers"; text: string };
+/** So many of a catalog item; no quality or effect means any. */
+export interface DraftItemWant {
+	effect: { id: number; name: string } | null;
+	item: CatalogItem;
+	kind: "item";
+	quality: Quality | null;
+	quantity: number;
+}
+export type DraftWant = DraftItemWant | { kind: "offers"; text: string };
+
+/** One of an item, as it is picked. */
+export const oneOf = (item: CatalogItem): DraftItemWant => ({
+	effect: null,
+	item,
+	kind: "item",
+	quality: null,
+	quantity: 1,
+});
 
 export interface TradeDraft {
 	haves: readonly OwnedItem[];
@@ -53,49 +68,48 @@ export function slotCount(filled: number, max: number): number {
 	return Math.min(max, rows * SLOTS_PER_ROW);
 }
 
-function wantInput(want: DraftWant): WantInput {
-	if (want.kind !== "item") {
-		return want;
-	}
+function specOf({ effect, item, quality }: DraftItemWant): ItemSpec {
 	return {
-		kind: "item",
-		spec: {
-			defindex: want.item.defindex,
-			...(want.quality ? { quality: want.quality } : {}),
-		},
+		defindex: item.defindex,
+		...(effect ? { effect: effect.id } : {}),
+		...(quality ? { quality } : {}),
+	};
+}
+
+function wantInput(want: DraftWant): WantInput {
+	return want.kind === "item"
+		? { kind: "item", quantity: want.quantity, spec: specOf(want) }
+		: want;
+}
+
+/** A wanted item with the name and picture the board will give it. */
+export function wantedItem(want: DraftItemWant): DescribedItem {
+	const spec = specOf(want);
+	return {
+		classes: want.item.classes,
+		iconUrl: want.item.iconUrl,
+		name: specDisplayName(spec, want.item.name, want.effect?.name),
+		spec,
 	};
 }
 
 /** A draft's want as the board will show it once posted. */
 export function shownWant(want: DraftWant): Want {
-	if (want.kind !== "item") {
-		return want;
-	}
-	const spec = {
-		defindex: want.item.defindex,
-		...(want.quality ? { quality: want.quality } : {}),
-	};
-	return {
-		item: {
-			classes: want.item.classes,
-			iconUrl: want.item.iconUrl,
-			name: specDisplayName(spec, want.item.name),
-			spec,
-		},
-		kind: "item",
-	};
+	return want.kind === "item"
+		? { item: wantedItem(want), kind: "item", quantity: want.quantity }
+		: want;
 }
 
-/** Adds a want; a second price replaces the first, as a trade names one. */
+/** Puts a want in the slot `at`, or adds it after the others. */
 export function withWant(
 	wants: readonly DraftWant[],
-	want: DraftWant
+	want: DraftWant,
+	at: number = wants.length
 ): readonly DraftWant[] {
-	const rest =
-		want.kind === "currency"
-			? wants.filter((other) => other.kind !== "currency")
-			: wants;
-	return [...rest, want].slice(0, MAX_LISTING_WANTS);
+	return [...wants.slice(0, at), want, ...wants.slice(at + 1)].slice(
+		0,
+		MAX_LISTING_WANTS
+	);
 }
 
 const WORDS: Readonly<Record<DraftField, string>> = {

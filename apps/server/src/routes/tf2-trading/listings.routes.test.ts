@@ -168,7 +168,7 @@ describe("POST /listings", () => {
 		);
 	});
 
-	test("201: the caller's own items for keys and metal, exact shape", async () => {
+	test("201: the caller's own items for items in quantities, exact shape", async () => {
 		const owner = await makeUser();
 		const [assetId = ""] = stock(owner);
 		const res = await createListing(
@@ -176,7 +176,11 @@ describe("POST /listings", () => {
 			listingInput(owner, [assetId], {
 				note: "Clean Scattergun, under < 2 keys & no low balls",
 				wants: [
-					{ kind: "currency", price: { keys: 1, scrap: 12 } },
+					{
+						kind: "item",
+						quantity: 3,
+						spec: { defindex: DEFINDEX.refined },
+					},
 					{ kind: "item", spec: { defindex: DEFINDEX.teamCaptain } },
 					{ kind: "offers", text: "any craft hat" },
 				],
@@ -203,7 +207,16 @@ describe("POST /listings", () => {
 			status: "open",
 			tradeOfferUrl: offerLink(owner.steamId),
 			wants: [
-				{ kind: "currency", price: { keys: 1, scrap: 12 } },
+				{
+					item: {
+						classes: [],
+						iconUrl: expect.any(String),
+						name: "Refined Metal",
+						spec: { defindex: DEFINDEX.refined },
+					},
+					kind: "item",
+					quantity: 3,
+				},
 				{
 					item: {
 						classes: expect.any(Array),
@@ -212,6 +225,7 @@ describe("POST /listings", () => {
 						spec: { defindex: DEFINDEX.teamCaptain },
 					},
 					kind: "item",
+					quantity: 1,
 				},
 				{ kind: "offers", text: "any craft hat" },
 			],
@@ -247,10 +261,15 @@ describe("POST /listings", () => {
 			}),
 			listingInput(owner, [one], { note: "x".repeat(MAX_NOTE_LENGTH + 1) }),
 			listingInput(owner, [one], {
-				wants: [{ kind: "currency", price: { keys: 0, scrap: 0, usd: 20 } }],
+				wants: [{ kind: "item", spec: { defindex: DEFINDEX.key }, usd: 20 }],
 			}),
 			listingInput(owner, [one], {
-				wants: [{ kind: "currency", price: { keys: 0, scrap: 0 } }],
+				wants: [
+					{ kind: "item", quantity: 0, spec: { defindex: DEFINDEX.key } },
+				],
+			}),
+			listingInput(owner, [one], {
+				wants: [{ kind: "currency", price: { keys: 1, scrap: 0 } }],
 			}),
 			listingInput(owner, [one], {
 				wants: [{ kind: "offers", text: "paypal only" }],
@@ -376,13 +395,26 @@ describe("PATCH /listings/:id", () => {
 		board.advance(60_000);
 		const res = await edit(owner, listing.id, {
 			note: "Price lowered",
-			wants: [{ kind: "currency", price: { keys: 0, scrap: 27 } }],
+			wants: [
+				{ kind: "item", quantity: 3, spec: { defindex: DEFINDEX.refined } },
+			],
 		});
 		const updated = expectShape(listingSchema, await ok<Listing>(res));
 		expect(updated).toEqual({
 			...listing,
 			note: "Price lowered",
-			wants: [{ kind: "currency", price: { keys: 0, scrap: 27 } }],
+			wants: [
+				{
+					item: {
+						classes: [],
+						iconUrl: expect.any(String),
+						name: "Refined Metal",
+						spec: { defindex: DEFINDEX.refined },
+					},
+					kind: "item",
+					quantity: 3,
+				},
+			],
 		});
 	});
 

@@ -1,14 +1,13 @@
 "use client";
 
 // The Wants side's picker: any TF2 item from the catalog in the site's
-// shared item picker (#937), searched on the server, in a quality or any;
-// a price in keys and metal; or offers in the trader's own words.
+// shared item picker (#937), searched on the server (keys and metal are items
+// too), then how many of it and in which quality and effect; or offers in the
+// trader's own words.
 
 import {
+	type CatalogItem,
 	MAX_CATALOG_RESULTS,
-	QUALITIES,
-	QUALITY_NAMES,
-	type Quality,
 } from "@hype/contracts/tf2-trading";
 import {
 	Dialog,
@@ -16,7 +15,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { OptionSelect } from "@hype/ui/components/option-select";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
@@ -26,24 +24,19 @@ import { searchCatalog } from "@/lib/tf2/trading";
 import { Choice } from "../choice";
 import { MAX_ITEM_SEARCH } from "./outpost-address";
 import { type CatalogPickerItem, catalogItem } from "./picker-items";
-import type { DraftWant } from "./post-draft";
+import { type DraftWant, oneOf } from "./post-draft";
 import { tradeError } from "./trade-errors";
 import { OUTPOST_KEY } from "./use-trades";
-import { OffersWant, PriceWant } from "./want-forms";
+import { OffersWant } from "./want-forms";
+import { WantOptions } from "./want-options";
 
 const KINDS = [
 	{ id: "item", name: "Item" },
-	{ id: "currency", name: "Keys and metal" },
 	{ id: "offers", name: "Offers" },
 ] as const;
 type Kind = (typeof KINDS)[number]["id"];
 
 const NO_PICKS: readonly string[] = [];
-
-const QUALITY_OPTIONS = [
-	{ label: "Any quality", value: "" },
-	...QUALITIES.map((id) => ({ label: QUALITY_NAMES[id], value: id })),
-];
 
 function KindChoices({
 	kind,
@@ -87,11 +80,10 @@ function ItemWant({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	onPick: (want: DraftWant) => void;
+	onPick: (item: CatalogItem) => void;
 	onKind: (kind: Kind) => void;
 }) {
 	const [q, setQ] = useState("");
-	const [quality, setQuality] = useState<Quality | "">("");
 	const found = useQuery({
 		enabled: open,
 		queryFn: () =>
@@ -100,13 +92,13 @@ function ItemWant({
 		staleTime: 5 * 60_000,
 	});
 	const items = useMemo(
-		() => found.data?.map((item) => catalogItem(item, quality)),
-		[found.data, quality]
+		() => found.data?.map((item) => catalogItem(item, "")),
+		[found.data]
 	);
 	const note = resultNote(q, found.data?.length);
 	return (
 		<ItemPickerDialog
-			description="Search every TF2 item. Pick the quality first, or keep any quality."
+			description="Search every TF2 item, keys and metal too. Then say how many you want."
 			empty={
 				<p className="text-muted-foreground text-sm">No item by that name.</p>
 			}
@@ -116,25 +108,13 @@ function ItemWant({
 			onOpenChange={onOpenChange}
 			onRetry={() => found.refetch()}
 			onSearch={(search) => setQ(search.slice(0, MAX_ITEM_SEARCH))}
-			onToggle={(item: CatalogPickerItem) =>
-				onPick({ item: item.catalog, kind: "item", quality: quality || null })
-			}
+			onToggle={(item: CatalogPickerItem) => onPick(item.catalog)}
 			open={open}
 			picked={NO_PICKS}
 			title="What you want"
 			toolbar={
 				<div className="space-y-2">
-					<div className="flex flex-wrap items-center justify-between gap-2">
-						<KindChoices kind="item" onKind={onKind} />
-						<OptionSelect
-							aria-label="Quality you want"
-							onValueChange={(next) =>
-								setQuality(QUALITIES.find((known) => known === next) ?? "")
-							}
-							options={QUALITY_OPTIONS}
-							value={quality}
-						/>
-					</div>
+					<KindChoices kind="item" onKind={onKind} />
 					{found.error ? (
 						<p className="text-destructive text-sm" role="alert">
 							{tradeError(found.error, "Couldn't search the items.")}
@@ -162,12 +142,29 @@ export function WantDialog({
 	open: boolean;
 }) {
 	const [kind, setKind] = useState<Kind>("item");
+	const [chosen, setChosen] = useState<CatalogItem | null>(null);
+	if (chosen && open) {
+		return (
+			<WantOptions
+				onBack={() => setChosen(null)}
+				onClose={() => {
+					setChosen(null);
+					onOpenChange(false);
+				}}
+				onSave={(want) => {
+					setChosen(null);
+					onPick(want);
+				}}
+				want={oneOf(chosen)}
+			/>
+		);
+	}
 	if (kind === "item") {
 		return (
 			<ItemWant
 				onKind={setKind}
 				onOpenChange={onOpenChange}
-				onPick={onPick}
+				onPick={setChosen}
 				open={open}
 			/>
 		);
@@ -179,11 +176,7 @@ export function WantDialog({
 					<DialogTitle>What you want</DialogTitle>
 				</DialogHeader>
 				<KindChoices kind={kind} onKind={setKind} />
-				{kind === "currency" ? (
-					<PriceWant onPick={onPick} />
-				) : (
-					<OffersWant onPick={onPick} />
-				)}
+				<OffersWant onPick={onPick} />
 			</DialogContent>
 		</Dialog>
 	);

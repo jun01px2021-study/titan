@@ -2,14 +2,22 @@
 
 // Where the Outpost is, kept in the page link next to the market's own
 // `tab`: which list is open, which kind of items (#1356: titan trade posts
-// live here too), the item search and its side, or one TF2 trade.
+// live here too), the item search with its quality, unusual effect and side,
+// or one TF2 trade.
 //
 //   /market?tab=tf2&item=team+captain&side=want
+//   /market?tab=tf2&kind=tf2&itemQuality=unusual&itemEffect=13
 //   /market?tab=tf2&kind=titan&show=mine
 //   /market?tab=tf2&trade=<id>
 
-import { LISTING_SIDES, type ListingSide } from "@hype/contracts/tf2-trading";
+import {
+	LISTING_SIDES,
+	type ListingSide,
+	type Quality,
+} from "@hype/contracts/tf2-trading";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { qualityOf } from "./qualities";
 
 export const OUTPOST_SHOWS = ["open", "bookmarks", "mine", "post"] as const;
 export type OutpostShow = (typeof OUTPOST_SHOWS)[number];
@@ -39,9 +47,13 @@ const BOARD_KEYS = [
 ] as const;
 
 export interface OutpostAddress {
+	/** The unusual effect TF2 trades are searched for, by id; null for any. */
+	effect: number | null;
 	/** Words of an item name the lists are searched for. */
 	item: string;
 	kind: OutpostKind;
+	/** The quality TF2 trades are searched for; empty for any. */
+	quality: Quality | "";
 	show: OutpostShow;
 	/** The side of a trade the search looks at; any by default. */
 	side: ListingSide;
@@ -49,12 +61,25 @@ export interface OutpostAddress {
 	trade: string;
 }
 
-const KEYS = ["show", "kind", "item", "side", "trade"] as const;
+const KEYS = [
+	"show",
+	"kind",
+	"item",
+	"itemQuality",
+	"itemEffect",
+	"side",
+	"trade",
+] as const;
 const TRADE_ID = /^[a-f\d]{24}$/i;
+const EFFECT_ID = /^[1-9]\d{0,5}$/;
 /** The longest item search the board takes. */
 export const MAX_ITEM_SEARCH = 60;
 
+/** The filters only TF2 trades have, unset. */
+export const ANY_LOOK = { effect: null, quality: "" } as const;
+
 export const OUTPOST_HOME: OutpostAddress = {
+	...ANY_LOOK,
 	item: "",
 	kind: "both",
 	show: "open",
@@ -68,9 +93,12 @@ export function readOutpost(search: string): OutpostAddress {
 	const kind = query.get("kind") ?? "";
 	const side = query.get("side") ?? "";
 	const trade = query.get("trade") ?? "";
+	const effect = query.get("itemEffect") ?? "";
 	return {
+		effect: EFFECT_ID.test(effect) ? Number(effect) : null,
 		item: (query.get("item") ?? "").slice(0, MAX_ITEM_SEARCH),
 		kind: OUTPOST_KINDS.find((known) => known === kind) ?? "both",
+		quality: qualityOf(query.get("itemQuality")),
 		show: OUTPOST_SHOWS.find((known) => known === show) ?? "open",
 		side: LISTING_SIDES.find((known) => known === side) ?? "any",
 		trade: TRADE_ID.test(trade) ? trade : "",
@@ -100,6 +128,12 @@ export function writeOutpost(address: OutpostAddress, search = ""): string {
 	}
 	if (address.item) {
 		query.set("item", address.item);
+	}
+	if (address.quality) {
+		query.set("itemQuality", address.quality);
+	}
+	if (address.effect !== null) {
+		query.set("itemEffect", String(address.effect));
 	}
 	if (address.side !== "any") {
 		query.set("side", address.side);

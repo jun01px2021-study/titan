@@ -149,7 +149,7 @@ describe("request schemas take only their own fields", () => {
 	const listing = {
 		haves: ["1001"],
 		tradeOfferUrl: LINK,
-		wants: [{ kind: "currency", price: { keys: 1, scrap: 0 } }],
+		wants: [{ kind: "item", quantity: 1, spec: { defindex: 5021 } }],
 	};
 	const buy = {
 		intent: "buy",
@@ -220,13 +220,19 @@ describe("request schemas take only their own fields", () => {
 		expect(
 			accepts(
 				listingInputSchema,
-				withWant({ kind: "currency", price: { keys: 0, scrap: 0, usd: 20 } })
+				withWant({ kind: "item", quantity: 0, spec: { defindex: 5021 } })
 			)
 		).toBe(false);
 		expect(
 			accepts(
 				listingInputSchema,
-				withWant({ kind: "currency", price: { keys: 1, scrap: 0 }, usd: 20 })
+				withWant({ kind: "item", spec: { defindex: 5021 }, usd: 20 })
+			)
+		).toBe(false);
+		expect(
+			accepts(
+				listingInputSchema,
+				withWant({ kind: "currency", price: { keys: 1, scrap: 0 } })
 			)
 		).toBe(false);
 		expect(

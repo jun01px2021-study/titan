@@ -272,7 +272,7 @@ export const listingInput = (
 ) => ({
 	haves,
 	tradeOfferUrl: offerLink(owner.steamId),
-	wants: [{ kind: "currency", price: { keys: 1, scrap: 0 } }],
+	wants: [{ kind: "item", spec: { defindex: DEFINDEX.key } }],
 	...extra,
 });
 

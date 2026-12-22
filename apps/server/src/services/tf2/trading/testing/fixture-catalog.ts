@@ -51,7 +51,15 @@ export const DEFINDEX = {
 } as const;
 
 /** Unusual effect ids of the fixture. */
-export const EFFECT = { burningFlames: 13, scorchingFlames: 14 } as const;
+export const EFFECT = {
+	burningFlames: 13,
+	/** One of the effects the game has twice under one name. */
+	cloudyMoon: 38,
+	cloudyMoonAgain: 39,
+	hot: 701,
+	scorchingFlames: 14,
+	showstopper: 3001,
+} as const;
 
 const CLASS_ITEMS: Partial<Record<Tf2Class, Record<string, unknown>>> = {
 	heavy: { 126: BILLS_HAT, 378: TEAM_CAPTAIN },
@@ -87,8 +95,13 @@ const TRADE_GOODS = {
 
 const EFFECTS = {
 	0: "Invalid Particle",
+	1: "Particle 1",
 	13: "Burning Flames",
 	14: "Scorching Flames",
+	38: "Cloudy Moon",
+	39: "Cloudy Moon",
+	701: "Hot",
+	3001: "Showstopper",
 };
 
 /** The fixture's files by name, every class file present. */

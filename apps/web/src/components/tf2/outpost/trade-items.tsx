@@ -1,13 +1,8 @@
 // The two sides of a trade as TF2 Outpost drew them: a row of item pictures.
-// A wanted price is a plate of keys and metal, wanted offers a plate of the
-// trader's own words.
+// A wanted item says how many of it, wanted offers are a plate of the trader's
+// own words.
 
-import {
-	type DescribedItem,
-	type Price,
-	scrapToRefined,
-	type Want,
-} from "@hype/contracts/tf2-trading";
+import type { DescribedItem, Want } from "@hype/contracts/tf2-trading";
 import {
 	Tooltip,
 	TooltipContent,
@@ -24,16 +19,28 @@ export const TILE = "w-14 shrink-0 sm:w-16";
 const PLATE =
 	"flex h-14 shrink-0 flex-col items-center justify-center rounded-[min(16%,15px)] bg-muted px-3 text-center leading-none sm:h-16";
 
+/** "3x Refined Metal"; one of an item is just its name. */
+export function countedName(name: string, quantity: number): string {
+	return quantity > 1 ? `${quantity}x ${name}` : name;
+}
+
 /** One item of a trade: its picture in its quality colour, named on hover. */
 export function TradeItem({
 	className,
 	item,
+	onChange,
+	quantity = 1,
 }: {
 	className?: string;
 	item: DescribedItem;
+	/** Opens what can be changed about it; the tile is then a real button. */
+	onChange?: () => void;
+	quantity?: number;
 }) {
 	const tone = qualityColor(item.spec.quality);
 	const notes = specNotes(item.spec);
+	const name = countedName(item.name, quantity);
+	const label = [name, ...notes].join(", ");
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -41,54 +48,34 @@ export function TradeItem({
 					// A button so the keyboard reaches the item's name: it is
 					// only written in the tooltip.
 					<button
-						aria-label={[item.name, ...notes].join(", ")}
+						aria-label={onChange ? `Change ${label}` : label}
 						className={cn(
 							TILE,
-							"cursor-default rounded-[min(16%,15px)] outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							"rounded-[min(16%,15px)] outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							onChange ? "cursor-pointer" : "cursor-default",
 							className
 						)}
+						onClick={onChange}
 						type="button"
 					/>
 				}
 			>
-				<TradeTile paint={item.spec.paint} src={item.iconUrl} tone={tone} />
+				<TradeTile
+					paint={item.spec.paint}
+					quantity={quantity}
+					src={item.iconUrl}
+					tone={tone}
+				/>
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64">
 				<p className="font-semibold" style={{ color: tone }}>
-					{item.name}
+					{name}
 				</p>
 				{notes.length > 0 ? (
 					<p className="text-xs opacity-80">{notes.join(" · ")}</p>
 				) : null}
 			</TooltipContent>
 		</Tooltip>
-	);
-}
-
-function Amount({ children, unit }: { children: ReactNode; unit: string }) {
-	return (
-		<span className={cn(PLATE, "min-w-14 sm:min-w-16")}>
-			<b className="font-display font-extrabold text-xl tabular-nums">
-				{children}
-			</b>
-			<span className="mt-1 font-medium text-muted-foreground text-xs">
-				{unit}
-			</span>
-		</span>
-	);
-}
-
-/** Keys and metal as traders write them: "2 keys", "1.33 ref". */
-export function PricePlates({ price }: { price: Price }) {
-	return (
-		<>
-			{price.keys > 0 ? (
-				<Amount unit={price.keys === 1 ? "key" : "keys"}>{price.keys}</Amount>
-			) : null}
-			{price.scrap > 0 ? (
-				<Amount unit="ref">{scrapToRefined(price.scrap)}</Amount>
-			) : null}
-		</>
 	);
 }
 
@@ -108,10 +95,7 @@ export function OffersPlate({ text }: { text: string }) {
 
 export function WantTile({ want }: { want: Want }) {
 	if (want.kind === "item") {
-		return <TradeItem item={want.item} />;
-	}
-	if (want.kind === "currency") {
-		return <PricePlates price={want.price} />;
+		return <TradeItem item={want.item} quantity={want.quantity} />;
 	}
 	return <OffersPlate text={want.text} />;
 }

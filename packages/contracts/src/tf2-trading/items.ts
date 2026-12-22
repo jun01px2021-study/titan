@@ -3,6 +3,7 @@
 // trade goods: keys, metal, crates and tools).
 
 import { z } from "zod";
+import { EFFECT_KINDS, type EffectKind } from "../tf2-items/skin";
 import { objectIdSchema, steamId64Schema } from "../tf2-shared/ids";
 import {
 	defindexSchema,
@@ -99,6 +100,14 @@ export const CATALOG_KINDS = [
 export const catalogKindSchema = z.enum(CATALOG_KINDS);
 export type CatalogKind = z.infer<typeof catalogKindSchema>;
 
+/** The unusual effects items of a kind can have; null when they have none. */
+export function effectKindOf(kind: CatalogKind): EffectKind | null {
+	if (kind === "cosmetic") {
+		return "hat";
+	}
+	return kind === "weapon" ? "weapon" : null;
+}
+
 export const catalogItemSchema = z.object({
 	/** Empty for trade goods, which no class equips. */
 	classes: z.array(tf2ClassSchema),
@@ -133,7 +142,14 @@ export const defindexParamSchema = z
 
 /** Everything a filter bar needs to offer: qualities, effects, paints. */
 export const catalogAttributesSchema = z.object({
-	effects: z.array(z.object({ id: z.number().int(), name: z.string() })),
+	/** One entry per name; a search for it finds every effect of that name. */
+	effects: z.array(
+		z.object({
+			id: z.number().int(),
+			kind: z.enum(EFFECT_KINDS),
+			name: z.string(),
+		})
+	),
 	killstreakTiers: z.array(
 		z.object({ name: z.string(), tier: z.number().int() })
 	),

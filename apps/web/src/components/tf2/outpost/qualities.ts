@@ -1,8 +1,13 @@
 // TF2's own item colours, by quality: the colour an item's name and frame
 // take in the game's backpack.
 
-import type { ItemSpec, Quality } from "@hype/contracts/tf2-trading";
-import { paintById } from "@hype/contracts/tf2-trading";
+import {
+	type ItemSpec,
+	paintById,
+	QUALITIES,
+	QUALITY_NAMES,
+	type Quality,
+} from "@hype/contracts/tf2-trading";
 
 /** TF2's Unique yellow, the colour of every item that is not special. */
 export const TF2_UNIQUE = "#e7b53b";
@@ -21,6 +26,17 @@ export const QUALITY_COLOR: Readonly<Record<Quality, string>> = {
 	valve: "#a50f79",
 	vintage: "#476291",
 };
+
+/** The qualities to pick from, any first. */
+export const QUALITY_OPTIONS = [
+	{ label: "Any quality", value: "" },
+	...QUALITIES.map((id) => ({ label: QUALITY_NAMES[id], value: id })),
+];
+
+/** A picked option as a quality; "" for any. */
+export function qualityOf(value: string | null): Quality | "" {
+	return QUALITIES.find((known) => known === value) ?? "";
+}
 
 /** The colour of an item of this quality; the yellow of a Unique for none. */
 export function qualityColor(quality: Quality | undefined): string {

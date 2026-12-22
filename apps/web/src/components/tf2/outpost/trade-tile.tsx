@@ -14,12 +14,15 @@ import { KindMark } from "./trade-kind";
 export function TradeTile({
 	className,
 	paint,
+	quantity = 1,
 	src,
 	tone = TF2_UNIQUE,
 }: {
 	className?: string;
 	/** The paint on it, as 0xRRGGBB. */
 	paint?: number;
+	/** How many of it are wanted; written on the tile when more than one. */
+	quantity?: number;
 	/** The picture's own address. */
 	src: string;
 	/** The item's quality colour; the yellow of a Unique when left out. */
@@ -54,6 +57,14 @@ export function TradeTile({
 					style={{ backgroundColor: paintCss(paint) }}
 				/>
 			)}
+			{quantity > 1 ? (
+				<span
+					aria-hidden
+					className="pointer-events-none absolute top-0.5 left-0.5 rounded-sm bg-background/85 px-1 font-bold text-foreground text-xs tabular-nums leading-4"
+				>
+					{quantity}x
+				</span>
+			) : null}
 			<KindMark kind="tf2" />
 		</span>
 	);

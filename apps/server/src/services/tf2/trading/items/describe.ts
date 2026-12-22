@@ -3,7 +3,10 @@
 // through here; the backpack reader describes those from Steam's own data.
 
 import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
-import type { DescribedItem } from "@hype/contracts/tf2-trading/items";
+import {
+	type DescribedItem,
+	effectKindOf,
+} from "@hype/contracts/tf2-trading/items";
 import { specDisplayName } from "@hype/contracts/tf2-trading/naming";
 import { paintById } from "@hype/contracts/tf2-trading/paints";
 
@@ -38,6 +41,12 @@ export function describeSpec(
 		spec.quality !== "unusual"
 	) {
 		throw invalidInput("Only unusual items have an unusual effect", path);
+	}
+	if (
+		spec.effect !== undefined &&
+		catalog.effectKind(spec.effect) !== effectKindOf(item.kind)
+	) {
+		throw invalidInput(`${item.name} cannot have ${effectName}`, path);
 	}
 	if (spec.paint !== undefined && !paintById(spec.paint)) {
 		throw invalidInput(`Unknown paint ${spec.paint}`, path);
