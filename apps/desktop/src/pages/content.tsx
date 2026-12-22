@@ -21,7 +21,7 @@ import { LoadError } from "../components/load-error";
 import { isPackRunning } from "../components/pack-controls";
 import { PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
-import { type Retryable, useRetry } from "../lib/connection";
+import { type Retryable, useConnection, useRetry } from "../lib/connection";
 import { NO_PACKS } from "../lib/empty-states";
 import { BRAND_KIT } from "../lib/extras";
 import { formatNumber } from "../lib/format";
@@ -99,9 +99,11 @@ function Notices({
 	tf2Found: boolean;
 }) {
 	const { busy, retry } = useRetry(query);
+	// Offline, the banner above the page says it and has the Retry.
+	const online = useConnection().state === "online";
 	return (
 		<>
-			{offlineReason ? (
+			{offlineReason && online ? (
 				<Alert className="mb-4 rounded-2xl border-0 bg-card" role="alert">
 					<WifiOffIcon />
 					<AlertTitle>Can't reach Titan</AlertTitle>

@@ -19,7 +19,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useBackOnline } from "../lib/connection";
+import { useBackOnline, useConnection } from "../lib/connection";
 import { goBack } from "../lib/nav-history";
 import { useCustomising } from "../lib/nav-layout-store";
 import { useServerPings } from "../lib/pings";
@@ -257,6 +257,7 @@ export function SitePage({
 		}
 	}, [again, phase]);
 	useBackOnline(onBack);
+	const down = useConnection().state === "down";
 
 	usePlacement(slot, phase === "ready" && !customising);
 
@@ -323,10 +324,13 @@ export function SitePage({
 					{phase === "offline" ? (
 						<div className="max-w-sm px-8 text-center" role="alert">
 							<CloudOffIcon className="mx-auto size-8 text-muted-foreground" />
-							<p className="mt-4 font-semibold">Can't reach titan.tf</p>
+							<p className="mt-4 font-semibold">
+								{down ? "titan.tf is down right now" : "Can't reach titan.tf"}
+							</p>
 							<p className="mt-1 text-muted-foreground text-sm">
-								Check your internet. The page opens by itself once titan.tf
-								answers.
+								{down
+									? "It's not your internet. The page opens by itself once titan.tf is back."
+									: "Check your internet. The page opens by itself once titan.tf answers."}
 							</p>
 							<Button
 								className="mt-5 rounded-full"

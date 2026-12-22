@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 
 import { PageBody, PageHeader } from "../components/page";
-import { useBackOnline } from "../lib/connection";
+import { useBackOnline, useConnection } from "../lib/connection";
 import { useEvent, useSettings } from "../lib/queries";
 import { setSiteOrigin } from "../site/links";
 import { installLauncherPlatform } from "../site/platform";
@@ -36,6 +36,9 @@ const siteQueries = new QueryClient({
 
 export function FeedPage() {
 	const siteUrl = useSettings().data?.siteUrl;
+	// Out of reach, who is signed in is unknown to the feed: its composer would
+	// ask a signed-in player to sign in.
+	const online = useConnection().state === "online";
 	useEffect(() => {
 		if (siteUrl) {
 			setSiteOrigin(siteUrl);
@@ -58,7 +61,7 @@ export function FeedPage() {
 			<PageBody className="site-feed">
 				<div className="mx-auto w-full max-w-2xl">
 					<QueryClientProvider client={siteQueries}>
-						<ActivityFeed showComposer showScope />
+						<ActivityFeed showComposer={online} showScope />
 					</QueryClientProvider>
 				</div>
 			</PageBody>

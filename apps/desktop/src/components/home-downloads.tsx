@@ -5,6 +5,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { DownloadIcon, RefreshCwIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useConnection } from "../lib/connection";
 import { formatNumber } from "../lib/format";
 import { diskShares } from "../lib/home";
 import { isMod } from "../lib/mods";
@@ -91,6 +92,7 @@ function useDownloadsSummary() {
 	const content = useContent();
 	const progress = useContentProgress();
 	const installs = useInstalls();
+	const online = useConnection().state === "online";
 	const { data } = content;
 	// A HUD or mod counts once it is installed; nobody is missing the others.
 	const packs = (data?.packs ?? []).filter((p) => p.local || !isMod(p.key));
@@ -109,7 +111,16 @@ function useDownloadsSummary() {
 
 	let note: string | null = null;
 	if (data?.offlineReason) {
-		note = data.offlineReason;
+		// The banner says what is wrong; a second error here reads as a failed
+		// download under the disk bar.
+		if (online) {
+			note = data.offlineReason;
+		} else {
+			note =
+				installed.length > 0
+					? "New updates show here once you're back online."
+					: "You can install packs once you're back online.";
+		}
 	} else if (data && !tf2) {
 		note = "TF2 not found. Choose its folder above to install content.";
 	}

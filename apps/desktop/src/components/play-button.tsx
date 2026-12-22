@@ -66,6 +66,14 @@ function RailPlay({ play }: { play: ReturnType<typeof usePlay> }) {
 	);
 }
 
+/** The game's name, short until the sidebar is wide enough for all of it. */
+const GameName = () => (
+	<>
+		<span className="@max-[19rem]:hidden">Team Fortress 2</span>
+		<span className="@max-[19rem]:inline hidden">TF2</span>
+	</>
+);
+
 /**
  * The sidebar's one big button: PLAY starts TF2. While TF2 runs it is
  * PLAYING, with Stop beside the word, which closes the game like its X. The
@@ -80,6 +88,7 @@ export function PlayButton({ rail = false }: { rail?: boolean }) {
 	if (!running) {
 		return (
 			<button
+				aria-label="Play Team Fortress 2"
 				className={`ln-play ${BLOCK}`}
 				data-hold-tip=""
 				disabled={launching}
@@ -93,7 +102,7 @@ export function PlayButton({ rail = false }: { rail?: boolean }) {
 				<span className="min-w-0">
 					<span className={TITLE}>Play</span>
 					<span className="mt-1 block truncate text-[12px] opacity-80">
-						Team Fortress 2
+						<GameName />
 					</span>
 				</span>
 			</button>
@@ -106,7 +115,7 @@ export function PlayButton({ rail = false }: { rail?: boolean }) {
 					{stopping ? "Closing" : "Playing"}
 				</span>
 				<span className="mt-1 block truncate text-[12px] text-muted-foreground">
-					Team Fortress 2
+					<GameName />
 				</span>
 			</div>
 			{canStop ? (

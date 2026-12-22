@@ -61,6 +61,7 @@ export function mockListen<E extends keyof Events>(
  *   answer isn't saved;
  * - `banned`, `ban-permanent`, `ban-lifts`, `ban-lands`: see mock-ban.ts;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
+ * - `pack-damaged`: Verify finds a file missing;
  * - `account-offline`: a session exists but the API is unreachable;
  * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
  * - `split-pack`, `catalog`, `pictures`, `nothing-installed`: see mock-packs.ts;
@@ -462,13 +463,14 @@ const impl: Impl = {
 				});
 			}
 			emit("content://progress", { ...base, phase: "done" });
+			const damaged = scenarios.has("pack-damaged");
 			return {
 				checked: files,
 				corrupted: [],
 				extra: [],
 				key,
-				missing: [],
-				ok: true,
+				missing: damaged ? ["materials/titan/logo.vtf"] : [],
+				ok: !damaged,
 			};
 		}),
 };
