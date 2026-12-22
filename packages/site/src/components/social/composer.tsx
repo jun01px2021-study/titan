@@ -55,6 +55,9 @@ const PictureStrip = dynamic(
 	{ ssr: false }
 );
 
+/** The page's own composer is where "Post" links lead; a share's is not. */
+const anchorOf = (initialText: string) => initialText ? undefined : COMPOSER_ID;
+
 /**
  * Activity post composer. About once a week it shows the posting rules before
  * a post goes out: one "Agree and post" button, remembered in this browser.
@@ -199,7 +202,7 @@ export function Composer({
 				className
 			)}
 			data-quiet-flat=""
-			id={initialText ? undefined : COMPOSER_ID}
+			id={anchorOf(initialText)}
 			{...pictures.dropZone}
 		>
 			<AuthorAvatar

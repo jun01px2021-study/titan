@@ -173,6 +173,18 @@ async function loadDefinitions(
 	return found;
 }
 
+/** What a page shows: its item, hidden in a present, or a private copy's. */
+function shownItem(
+	item: LinkedItem | undefined,
+	copy: CopyState | undefined
+): LinkedItem | undefined {
+	if (copy?.wrapped) {
+		return PRESENT;
+	}
+	const ownerId = copy?.privateOwner;
+	return item && ownerId ? { ...item, ownerId } : item;
+}
+
 /** Finds the items the texts name (one or two indexed queries, or none). */
 export async function lookupItems(
 	texts: readonly string[]
@@ -207,12 +219,9 @@ export async function lookupItems(
 	const directory = new Map<string, LinkedItem>();
 	for (const [href, target] of targets) {
 		const copy = target.place === "copy" ? copies.get(target.ref) : undefined;
-		const item = definitions.get(refOf(target) ?? "");
-		if (copy?.wrapped) {
-			directory.set(href, PRESENT);
-		} else if (item) {
-			const ownerId = copy?.privateOwner;
-			directory.set(href, ownerId ? { ...item, ownerId } : item);
+		const item = shownItem(definitions.get(refOf(target) ?? ""), copy);
+		if (item) {
+			directory.set(href, item);
 		}
 	}
 	return directory;
