@@ -361,6 +361,20 @@ export function MarkdownEditor({
 		// The row stays open while there is text so Post is always reachable;
 		// the tools inside it only show while the editor has focus.
 		const rowOpen = value.length > 0 || asking || Boolean(pictures);
+		const actionRow = (
+			// biome-ignore lint/a11y/noNoninteractiveElementInteractions: it only keeps the focus where it is; the buttons inside do the work
+			// biome-ignore lint/a11y/noStaticElementInteractions: same
+			<div
+				className="ml-auto flex shrink-0 items-center gap-2"
+				onMouseDown={keepFocus}
+			>
+				{/* Only worth showing once the limit is in sight. */}
+				{maxLength && value.length >= maxLength * 0.8
+					? counter("text-[11px]")
+					: null}
+				{actions}
+			</div>
+		);
 		return (
 			<div className={cn("group/editor", className)}>
 				<RichEditor
@@ -393,17 +407,7 @@ export function MarkdownEditor({
 									{toolButtons}
 								</div>
 							</div>
-							{/* biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus where it is; the buttons inside do the work */}
-							<div
-								className="ml-auto flex shrink-0 items-center gap-2"
-								onMouseDown={keepFocus}
-							>
-								{/* Only worth showing once the limit is in sight. */}
-								{maxLength && value.length >= maxLength * 0.8
-									? counter("text-[11px]")
-									: null}
-								{actions}
-							</div>
+							{actionRow}
 						</div>
 					</div>
 				</div>

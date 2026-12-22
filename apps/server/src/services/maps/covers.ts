@@ -101,5 +101,4 @@ async function loadCovers(): Promise<Map<string, string>> {
 const COVERS_CACHE = "maps:list:covers";
 
 /** Every map's picture, shared by the server list and /api/maps/covers. */
-export const mapCovers = () =>
-	cached(COVERS_CACHE, COVERS_TTL_MS, loadCovers);
+export const mapCovers = () => cached(COVERS_CACHE, COVERS_TTL_MS, loadCovers);

@@ -230,10 +230,7 @@ export function ContractDesigner({
 				<div
 					className={cn("space-y-4", view === "preview" && "hidden lg:block")}
 				>
-					<TemplatePicker
-						modules={options.modules}
-						onPick={startFrom}
-					/>
+					<TemplatePicker modules={options.modules} onPick={startFrom} />
 					<DesignerFields
 						draft={draft}
 						onChange={changeDraft}

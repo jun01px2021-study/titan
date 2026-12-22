@@ -257,7 +257,10 @@ export function EventForm({
 						known={known}
 						onOpen={setDialog}
 						onRemove={(id) =>
-							set("contractIds", values.contractIds.filter((c) => c !== id))
+							set(
+								"contractIds",
+								values.contractIds.filter((c) => c !== id)
+							)
 						}
 					/>
 				</Section>

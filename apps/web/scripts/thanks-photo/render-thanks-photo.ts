@@ -103,7 +103,10 @@ try {
 	await page.evaluate("window.cheer()");
 
 	const photo: Record<string, unknown> = {};
-	for (const [size, { height, small, width }] of Object.entries(SIZES)) {
+	const shoot = async (
+		size: string,
+		{ height, small, width }: (typeof SIZES)[keyof typeof SIZES]
+	) => {
 		const still = (await page.evaluate(
 			`window.still(${width}, ${height})`
 		)) as Still;
@@ -128,6 +131,10 @@ try {
 			({ tall, x, y }) => x < 0.01 || x > 0.99 || y < 0 || y + tall > 1
 		).length;
 		console.log(`${size}: ${width * 2}x${height * 2}, ${cut} cut off`);
+	};
+	for (const [size, shape] of Object.entries(SIZES)) {
+		// biome-ignore lint/performance/noAwaitInLoops: one page with one canvas, so one size at a time
+		await shoot(size, shape);
 	}
 	writeFileSync(join(out, "photo.json"), JSON.stringify(photo));
 } finally {

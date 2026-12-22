@@ -157,6 +157,25 @@ const sameTime = (a?: Date | null, b?: Date | null) =>
 	(a ? Math.floor(a.getTime() / 60_000) : null) ===
 	(b ? Math.floor(b.getTime() / 60_000) : null);
 
+type Schedule = Pick<
+	EventLean,
+	"endAt" | "repeatEnd" | "repeatInterval" | "startAt"
+>;
+
+const sameSchedule = (a: Schedule, b: Schedule) =>
+	a.repeatInterval === b.repeatInterval &&
+	sameTime(a.repeatEnd, b.repeatEnd) &&
+	sameTime(a.startAt, b.startAt) &&
+	sameTime(a.endAt, b.endAt);
+
+/** The event itself, or the series root when it is one of its occurrences. */
+async function mustLoadRoot(id: string, session: Session): Promise<EventLean> {
+	const target = await mustLoad(id, session);
+	return target.parentId
+		? await mustLoad(String(target.parentId), session)
+		: target;
+}
+
 async function purgeChildren(rootId: ObjectIdT, session: Session) {
 	const children = await EventModel.find({ parentId: rootId }, { _id: 1 })
 		.session(session)
@@ -228,10 +247,7 @@ export async function updateEvent(
 	input: EventInput
 ): Promise<EventLean> {
 	return await withTransaction(async (session) => {
-		const target = await mustLoad(id, session);
-		const root = target.parentId
-			? await mustLoad(String(target.parentId), session)
-			: target;
+		const root = await mustLoadRoot(id, session);
 		if (!canEdit(actor, root)) {
 			throw new EventError("FORBIDDEN", "You cannot edit this event");
 		}
@@ -263,11 +279,12 @@ export async function updateEvent(
 			...(staff || root.deleted ? {} : { pending: true }),
 		};
 
-		const scheduleChanged =
-			repeatInterval !== root.repeatInterval ||
-			!sameTime(repeatEnd, root.repeatEnd) ||
-			!sameTime(input.startAt, root.startAt) ||
-			!sameTime(input.endAt, root.endAt);
+		const scheduleChanged = !sameSchedule(root, {
+			endAt: input.endAt,
+			repeatEnd,
+			repeatInterval,
+			startAt: input.startAt,
+		});
 
 		const updated = await EventModel.findOneAndUpdate(
 			{ _id: root._id },
