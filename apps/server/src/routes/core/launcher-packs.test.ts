@@ -31,6 +31,7 @@ const put = (cookie: string | null, body: unknown, origin = authEnv.origin) =>
 		method: "PUT",
 	});
 
+/** The stored report, typed as plain values so `toEqual` takes plain packs. */
 const storedOf = (userId: string) =>
 	LauncherPacksModel.findOne({ userId }).lean<{
 		packs: { key: string; version: string }[];
