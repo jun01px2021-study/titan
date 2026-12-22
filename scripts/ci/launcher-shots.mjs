@@ -4,7 +4,9 @@
 // page area: it is shot too (`-site`), and places.json says where it sits.
 // SHOT_WEB=true adds the same page in Edge (`-web`), to compare them.
 // `launcher-shots.mjs theme light` only switches the theme and goes home
-// (launcher-desktop-shots.ps1).
+// (launcher-desktop-shots.ps1). `launcher-shots.mjs update` waits until the
+// launcher (UPDATE_FROM) has downloaded the new release by itself, presses its
+// "Restart to update" and expects UPDATE_TO to open.
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
@@ -17,13 +19,15 @@ const [WIDTH, HEIGHT] = (process.env.SHOT_SIZE || "1180x760")
 const SCALE = 2;
 const PORT = "http://127.0.0.1:9222";
 const START_MS = 60_000;
+/** The first check comes 20 s after the start, then the download. */
+const UPDATE_MS = 240_000;
 const SETTLE_MS = 5000;
 const SITE_SETTLE_MS = 9000;
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-async function until(what, read) {
-	const end = Date.now() + START_MS;
+async function until(what, read, wait = START_MS) {
+	const end = Date.now() + wait;
 	let last;
 	while (Date.now() < end) {
 		try {
@@ -39,16 +43,13 @@ async function until(what, read) {
 	throw new Error(`${what} did not show: ${last ?? "timeout"}`);
 }
 
-const browser = await until("the launcher", () =>
-	chromium.connectOverCDP(PORT)
-);
+let browser = await until("the launcher", () => chromium.connectOverCDP(PORT));
 const pages = () => browser.contexts().flatMap((context) => context.pages());
 const find = (test) => pages().find((page) => test(new URL(page.url())));
 const isSite = (url) => url.hostname === "titan.tf";
 
-const main = await until("the window", () =>
-	find((url) => url.hostname === "tauri.localhost")
-);
+const isWindow = (url) => url.hostname === "tauri.localhost";
+let main = await until("the window", () => find(isWindow));
 
 /** Rust keeps the theme: the stored one only counts until Rust has one. */
 async function show(theme, hash) {
@@ -116,7 +117,50 @@ async function shoot(page, file, size) {
 	console.log(file, size);
 }
 
+const updateStatus = () =>
+	main.evaluate(() => window.__TAURI_INTERNALS__.invoke("update_status"));
+
+/** The update a player gets, from the prompt to the new version's window. */
+async function update(from, to) {
+	const before = await updateStatus();
+	if (before.currentVersion !== from) {
+		throw new Error(`runs ${before.currentVersion}, not ${from}`);
+	}
+	const ready = await until(
+		"the downloaded update",
+		async () => {
+			const now = await updateStatus();
+			return now.phase === "ready" && now;
+		},
+		UPDATE_MS
+	);
+	if (ready.version !== to) {
+		throw new Error(`offers ${ready.version}, not ${to}`);
+	}
+	await sleep(SETTLE_MS);
+	const size = { height: HEIGHT, width: WIDTH };
+	await shoot(main, "update-1-ready", size);
+	await main.getByRole("button", { name: "Restart to update" }).click();
+	await until(
+		`version ${to}`,
+		async () => {
+			browser = await chromium.connectOverCDP(PORT);
+			main = find(isWindow);
+			return main && (await updateStatus()).currentVersion === to;
+		},
+		UPDATE_MS
+	);
+	await sleep(SETTLE_MS);
+	await shoot(main, "update-2-done", size);
+	console.log(`::notice::the launcher updated itself from ${from} to ${to}`);
+}
+
 const [, , mode, onlyTheme] = process.argv;
+if (mode === "update") {
+	await update(process.env.UPDATE_FROM, process.env.UPDATE_TO);
+	await browser.close();
+	process.exit(0);
+}
 if (mode === "theme") {
 	await show(onlyTheme, "home");
 	await browser.close();

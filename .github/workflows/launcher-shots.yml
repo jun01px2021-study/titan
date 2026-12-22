@@ -5,8 +5,11 @@
 # `desktop` adds proof pictures for launcher issues: the real window and tray
 # icon at 100% and 150% display scale on a dark and a light taskbar
 # (scripts/ci/launcher-desktop-shots.ps1), and each site page in Edge beside it.
+# `from` proves the update players get: it installs that older release, lets it
+# find and install the new one by itself, and only then takes the pictures.
 #
 #   gh workflow run launcher-shots.yml -f pages="home site/servers downloads"
+#   gh workflow run launcher-shots.yml -f from=0.2.24
 name: Launcher shots
 
 on:
@@ -18,6 +21,9 @@ on:
       size:
         description: "Window size"
         default: "1180x760"
+      from:
+        description: "Older release to install first and update from, e.g. 0.2.24"
+        default: ""
       desktop:
         description: "Also the window and tray at 100% and 150%, and site pages in Edge"
         type: boolean
@@ -40,11 +46,18 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Released launcher and an empty game folder
         shell: pwsh
+        env:
+          FROM: ${{ inputs.from }}
         run: |
           $feed = Invoke-RestMethod https://downloads.titan.tf/launcher/latest.json
           $url = $feed.platforms.'windows-x86_64'.url
           if ($url -notlike 'https://downloads.titan.tf/*') { throw "unexpected address $url" }
           Write-Host "::notice::Titan Launcher $($feed.version)"
+          if ($env:FROM) {
+            if ($env:FROM -notmatch '^\d+\.\d+\.\d+$' -or $env:FROM -eq $feed.version) { throw "$env:FROM is not an older release" }
+            $url = $url.Replace($feed.version, $env:FROM)
+            "UPDATE_TO=$($feed.version)" >> $env:GITHUB_ENV
+          }
           Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\setup.exe"
           Start-Process "$env:RUNNER_TEMP\setup.exe" -ArgumentList '/S' -Wait
           $steam = 'C:\Steam'
@@ -63,6 +76,7 @@ jobs:
           SHOT_PAGES: ${{ inputs.pages }}
           SHOT_SIZE: ${{ inputs.size }}
           SHOT_WEB: ${{ inputs.desktop }}
+          UPDATE_FROM: ${{ inputs.from }}
         run: |
           $run = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots-run"
           Set-Location $run
@@ -79,6 +93,13 @@ jobs:
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $port
           Start-Process $app.FullName
           New-Item -ItemType Directory -Force $env:SHOT_OUT | Out-Null
+          if ($env:UPDATE_TO) {
+            node launcher-shots.mjs update
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $apps = @(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -Like 'Titan*')
+            $apps | ForEach-Object { Write-Host "::notice::Windows lists $($_.DisplayName) $($_.DisplayVersion)" }
+            if ($apps.Count -ne 1 -or $apps[0].DisplayVersion -ne $env:UPDATE_TO) { throw "expected one app, version $env:UPDATE_TO" }
+          }
           node launcher-shots.mjs
           $code = $LASTEXITCODE
           if ($code -ne 0) {
