@@ -30026,6 +30026,7 @@
 								"Trail",
 								"Dispenser Theme",
 								"Spawn Music",
+								"Upgrade Station Music",
 								"Weapon",
 								"Trading Card",
 								"Chest",
@@ -33587,10 +33588,15 @@
 												"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Mission Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
+												"sidePanel": {
+													"type": "number",
+													"enum": [0,1],
+													"description": "Side Panel. Auto shows what matters most right now, Manual only what you track. Used by: game."
+												},
 												"panelMode": {
 													"type": "number",
 													"enum": [0,1],
-													"description": "Side Panel. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+													"description": "Side Panel Pages. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
 												},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 												"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
@@ -33801,6 +33807,7 @@
 												"challengeNotifications",
 												"missionProgress",
 												"jobProgress",
+												"sidePanel",
 												"panelMode",
 												"panelInterval",
 												"spectators",
@@ -34011,10 +34018,15 @@
 												"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Mission Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
+												"sidePanel": {
+													"type": "number",
+													"enum": [0,1],
+													"description": "Side Panel. Auto shows what matters most right now, Manual only what you track. Used by: game."
+												},
 												"panelMode": {
 													"type": "number",
 													"enum": [0,1],
-													"description": "Side Panel. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+													"description": "Side Panel Pages. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
 												},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 												"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
@@ -34225,6 +34237,7 @@
 												"challengeNotifications",
 												"missionProgress",
 												"jobProgress",
+												"sidePanel",
 												"panelMode",
 												"panelInterval",
 												"spectators",
@@ -34419,10 +34432,15 @@
 									"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
 									"missionProgress": {"type":"boolean","description":"Mission Progress. Used by: game."},
 									"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
+									"sidePanel": {
+										"type": "number",
+										"enum": [0,1],
+										"description": "Side Panel. Auto shows what matters most right now, Manual only what you track. Used by: game."
+									},
 									"panelMode": {
 										"type": "number",
 										"enum": [0,1],
-										"description": "Side Panel. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+										"description": "Side Panel Pages. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
 									},
 									"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 									"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
@@ -36152,6 +36170,7 @@
 									"respawnEffectUntilDeath": {"type":"boolean"},
 									"roundNotifications": {"type":"boolean"},
 									"shortChatPrefix": {"type":"boolean"},
+									"sidePanel": {"type":"integer","minimum":0,"maximum":1},
 									"snow": {"type":"boolean"},
 									"spectators": {"type":"integer","minimum":0,"maximum":2},
 									"supplyFaucets": {"type":"boolean"},
@@ -68220,7 +68239,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":80}
+						"schema": {"type":"integer","minimum":1,"maximum":81}
 					}
 				],
 				"security": [{"session":[]}],
@@ -68261,7 +68280,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":80}
+						"schema": {"type":"integer","minimum":1,"maximum":81}
 					}
 				],
 				"requestBody": {

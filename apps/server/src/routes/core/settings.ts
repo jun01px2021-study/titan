@@ -124,6 +124,8 @@ function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		...stored,
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
+		// Side panel: only a choice is stored, so a missing value reads as Auto (#1419).
+		sidePanel: stored?.sidePanel ?? 1,
 	};
 }
 

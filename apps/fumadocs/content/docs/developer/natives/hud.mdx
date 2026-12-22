@@ -43,12 +43,26 @@ Whether the client's side panel is on Auto (setting `sidePanel`): titan-hud pick
 native bool TitanHud_IsPanelAuto(int client);
 ```
 
-### `TitanHud_OfferPanelLine`
-
-Offer one contract, quest or challenge (`id`) of `owner` to an Auto panel, for the next redraw only: call it from TitanHud_OnPanelRefresh. `rank` is its place in the player's tracked list (-1 when not tracked), `percent` how far it is (0 to 100), `here` whether it can progress in this mode, map and class. `text` is one block that ends in a blank line. Does nothing on Manual.
+Example:
 
 ```c
-native void TitanHud_OfferPanelLine(int client, const char[] owner, const char[] id, int rank, int percent, bool here, const char[] text);
+bool isPanelAuto = TitanHud_IsPanelAuto(client);
+```
+
+### `TitanHud_OfferPanelLine`
+
+Offer one contract, quest or challenge (`id`) of `owner` to an Auto panel, for the next redraw only: call it from TitanHud\_OnPanelRefresh. `rank` is its place in the player's tracked list (-1 when not tracked), `percent` how far it is (0 to 100), `here` whether it can progress in this mode, map and class. `text` is one block that ends in a blank line. Does nothing on Manual.
+
+```c
+native void TitanHud_OfferPanelLine(
+	int client,
+	const char[] owner,
+	const char[] id,
+	int rank,
+	int percent,
+	bool here,
+	const char[] text
+);
 ```
 
 ### `TitanHud_AddLevelXp`
