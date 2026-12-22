@@ -90,19 +90,25 @@ export interface PriceTotal {
  * when none has one: then there is no total to show.
  */
 export function totalPrice(lines: readonly PriceLine[]): PriceTotal | null {
-	let total: PriceTotal | null = null;
-	let unpriced = 0;
-	for (const { price, quantity } of lines) {
-		if (price) {
-			total = {
-				gems: (total?.gems ?? 0) + price.gems * quantity,
-				keyScrap: price.keyScrap,
-				scrap: (total?.scrap ?? 0) + price.scrap * quantity,
-				unpriced: 0,
-			};
-		} else {
-			unpriced += quantity;
-		}
+	const priced = lines.flatMap(({ price, quantity }) =>
+		price ? [{ price, quantity }] : []
+	);
+	const [first] = priced;
+	if (!first) {
+		return null;
 	}
-	return total ? { ...total, unpriced } : null;
+	const count = (some: readonly PriceLine[]) =>
+		some.reduce((sum, { quantity }) => sum + quantity, 0);
+	return {
+		gems: priced.reduce(
+			(sum, line) => sum + line.price.gems * line.quantity,
+			0
+		),
+		keyScrap: first.price.keyScrap,
+		scrap: priced.reduce(
+			(sum, line) => sum + line.price.scrap * line.quantity,
+			0
+		),
+		unpriced: count(lines) - count(priced),
+	};
 }

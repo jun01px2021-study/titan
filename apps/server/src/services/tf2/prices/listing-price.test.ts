@@ -141,7 +141,10 @@ describe("other copies", () => {
 	test("saying there is no paint or part keeps it plain", () => {
 		const details = "Buying for 2 ref. No paint, no parts and no spells";
 		expect(
-			priceOfListings(PLAIN.map(() => listing(2, { details })), wanted())
+			priceOfListings(
+				PLAIN.map(() => listing(2, { details })),
+				wanted()
+			)
 		).toEqual({ listings: 3, scrap: 18 });
 	});
 });

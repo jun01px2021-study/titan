@@ -125,9 +125,7 @@ async function queue(
 	const due = [...targets.values()].filter(({ key }) => {
 		const row = rows.get(key);
 		return (
-			!row ||
-			row.priority > priority ||
-			row.expiresAt.getTime() < renewBefore
+			!row || row.priority > priority || row.expiresAt.getTime() < renewBefore
 		);
 	});
 	if (due.length === 0) {
