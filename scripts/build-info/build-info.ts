@@ -100,7 +100,6 @@ export function publicEnvLines(info: BuildInfo): string {
 		NEXT_PUBLIC_BUILD_SOURCE: info.source ?? "",
 		// ISO 8601 with no spaces: the footer's build time.
 		NEXT_PUBLIC_BUILD_TIME: info.builtAt,
-		NEXT_PUBLIC_BUILD_VERSION: info.version ?? "",
 	};
 	// Every value matches a strict pattern above: nothing to quote.
 	return Object.entries(values)

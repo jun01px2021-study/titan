@@ -57,7 +57,7 @@ describe("build info", () => {
 			version: "0.1.0",
 		});
 		expect(publicEnvLines(info)).toBe(
-			`export NEXT_PUBLIC_BUILD_COMMIT=${SHA}\nexport NEXT_PUBLIC_BUILD_NUMBER=2212\nexport NEXT_PUBLIC_BUILD_SOURCE=titantf/hype\nexport NEXT_PUBLIC_BUILD_TIME=${NOW.toISOString()}\nexport NEXT_PUBLIC_BUILD_VERSION=0.1.0\n`
+			`export NEXT_PUBLIC_BUILD_COMMIT=${SHA}\nexport NEXT_PUBLIC_BUILD_NUMBER=2212\nexport NEXT_PUBLIC_BUILD_SOURCE=titantf/hype\nexport NEXT_PUBLIC_BUILD_TIME=${NOW.toISOString()}\n`
 		);
 	});
 

@@ -1,7 +1,13 @@
 import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "@/lib/api-client";
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const SOURCE_RE = /^[\w.-]+\/[\w.-]+$/;
+const RELEASES = "https://github.com/titantf/titan/releases/tag";
+const LINK =
+	"rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * The build this site runs, stamped by the image build (apps/web/Dockerfile,
@@ -13,7 +19,6 @@ const BUILD = {
 	number: process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "",
 	source: process.env.NEXT_PUBLIC_BUILD_SOURCE ?? "",
 	time: process.env.NEXT_PUBLIC_BUILD_TIME ?? "",
-	version: process.env.NEXT_PUBLIC_BUILD_VERSION ?? "",
 };
 
 /**
@@ -30,7 +35,37 @@ function buildTime(iso: string): string | null {
 }
 
 /**
- * "Version 0.1.0 · Build 357e37d · Built 2026-12-13 01:40 UTC": the short
+ * The latest titan release on GitHub, linked to its page: the build the game
+ * servers run too (titantf/titan#1072). Read when the menu opens, so a new
+ * release shows without a site deploy; no answer leaves the line without it.
+ */
+function ReleaseVersion() {
+	const { data } = useQuery({
+		queryFn: () =>
+			api.get<{ buildName: string; version: string }>("/api/servers/version"),
+		queryKey: ["servers", "version"],
+		staleTime: 5 * 60_000,
+	});
+	if (!data?.buildName) {
+		return null;
+	}
+	return (
+		<>
+			<a
+				className={LINK}
+				href={`${RELEASES}/${encodeURIComponent(data.buildName)}`}
+				rel="noopener"
+				target="_blank"
+			>
+				Version {data.version}
+			</a>
+			{" · "}
+		</>
+	);
+}
+
+/**
+ * "Version 3.1.0.377 · Build 357e37d · Built 2026-12-13 01:40 UTC": the short
  * commit (as GET /api/version and /version.json give it) links to the commit
  * on GitHub. Shown at the foot of the account menu (menu-fine-print.tsx).
  */
@@ -43,7 +78,7 @@ export function BuildStamp({ className }: { className?: string }) {
 	const built = buildTime(BUILD.time);
 	const commit = SOURCE_RE.test(BUILD.source) ? (
 		<a
-			className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+			className={LINK}
 			href={`https://github.com/${BUILD.source}/commit/${BUILD.commit}`}
 			rel="noopener"
 			target="_blank"
@@ -59,7 +94,7 @@ export function BuildStamp({ className }: { className?: string }) {
 			className={cn("font-mono tabular-nums", className)}
 			data-build-stamp=""
 		>
-			{BUILD.version ? `Version ${BUILD.version} · ` : null}
+			<ReleaseVersion />
 			{commit}
 			{built ? (
 				<>

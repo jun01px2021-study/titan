@@ -1,7 +1,8 @@
 // GET /api/version: the build the site runs (services/site-version.ts). Check
 // it after a deploy: `commit` is the API image's commit, `components` the
-// API's, the web app's and the docs' builds. The web app answers the same at
-// /version.json (a rewrite in apps/web/next.config.ts). Never cached.
+// API's, the web app's and the docs' builds, `version` the latest titan release
+// on GitHub. The web app answers the same at /version.json (a rewrite in
+// apps/web/next.config.ts). Never cached.
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";

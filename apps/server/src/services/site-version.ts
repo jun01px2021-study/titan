@@ -2,12 +2,15 @@
 // builds of the web and docs apps. Each image carries a build-info.json written
 // at build time from the real commit (scripts/build-info): the API's next to
 // its dist/, the web's and the docs' in their public/ folders. Nothing here asks
-// git; an image built without a commit says so with `commit: null`.
+// git; an image built without a commit says so with `commit: null`. The version
+// on top is the latest titan release on GitHub (titantf/titan#1072), the one the
+// game servers and the account menu name; no package.json sets it.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
 import { SITE_ORIGIN } from "../lib/site";
+import { getGameVersion } from "./servers/game";
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const SOURCE_RE = /^[\w.-]+\/[\w.-]+$/;
@@ -57,7 +60,7 @@ export const siteVersionSchema = z.object({
 	source: z.string().nullable(),
 	/** The commit on GitHub. */
 	url: z.string().nullable(),
-	/** Site version: the web app's package.json version, as the footer shows it. */
+	/** Latest titan release on GitHub (3.1.0.N), as the account menu shows it. */
 	version: z.string().nullable(),
 });
 export type SiteVersion = z.infer<typeof siteVersionSchema>;
@@ -107,10 +110,25 @@ async function fetchBuild(origin: string): Promise<BuildFile | string> {
 	}
 }
 
+/**
+ * The plugins-stable release, kept by the published-build-sync job
+ * (servers/stable-build.ts). Null before its first run, and when the database
+ * does not answer: the builds below must still be readable then.
+ */
+async function releaseVersion(): Promise<string | null> {
+	try {
+		const release = await getGameVersion();
+		return release.buildName ? release.version : null;
+	} catch {
+		return null;
+	}
+}
+
 async function readSiteVersion(): Promise<SiteVersion> {
-	const [server, web] = await Promise.all([
+	const [server, web, version] = await Promise.all([
 		ownBuild(),
 		fetchBuild(SITE_ORIGIN),
+		releaseVersion(),
 	]);
 	const docsUrl = typeof web === "string" ? null : (web.docsUrl ?? null);
 	const docs =
@@ -133,9 +151,7 @@ async function readSiteVersion(): Promise<SiteVersion> {
 		source,
 		url:
 			commit && source ? `https://github.com/${source}/commit/${commit}` : null,
-		// The API has no package version of its own; the site's is the web app's.
-		version:
-			(typeof web === "string" ? null : web.version) ?? server?.version ?? null,
+		version,
 	};
 }
 
