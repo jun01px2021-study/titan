@@ -103850,6 +103850,38 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/servers/join": {
+			"get": {
+				"operationId": "get_api_servers_join",
+				"responses": {
+					"302": {"description":"Redirect","headers":{"Location":{"schema":{"type":"string"}}}},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Join a server by its titan.tf name",
+				"description": "Redirects to steam://connect/<ip:port> of a titan.tf server name, because Steam can't join by name.",
+				"parameters": [
+					{"in":"query","name":"address","required":true,"schema":{"type":"string","maxLength":260}}
+				]
+			}
+		},
 		"/api/servers/maps": {
 			"get": {
 				"operationId": "get_api_servers_maps",

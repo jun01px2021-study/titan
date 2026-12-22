@@ -22,6 +22,7 @@ import { useLauncherPings } from "@/lib/launcher-pings";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
+import { steamConnectUrl } from "@/lib/steam-connect";
 
 import { pingTargets, type Row, toRows } from "./browser-model";
 import type { LobbyMe } from "./lobby/you-figure";
@@ -77,7 +78,7 @@ export function ServerLobby({
 	// Discord seed links: /servers?connect=<host:port> opens Steam.
 	useEffect(() => {
 		if (connect && CONNECT_RE.test(connect)) {
-			window.location.href = `steam://connect/${connect}`;
+			window.location.href = steamConnectUrl(connect);
 		}
 	}, [connect]);
 

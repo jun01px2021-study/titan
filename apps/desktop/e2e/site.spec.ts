@@ -141,6 +141,16 @@ test("Connect on the page joins a listed server at once", async ({ page }) => {
 	await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
+test("a join that never starts TF2 says so (#1457)", async ({ page }) => {
+	await open(page, "site/activity", [
+		"no-auto-update",
+		"site-join",
+		"join-stuck",
+	]);
+	await expect(page.getByText("TF2 hasn't started yet.")).toBeVisible();
+	expect(await seriousViolations(page)).toEqual([]);
+});
+
 test("a link to a server that isn't listed asks first", async ({ page }) => {
 	await open(page, "site/activity", ["no-auto-update", "site-join-other"]);
 	const root = page.locator("html");

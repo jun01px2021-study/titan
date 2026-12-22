@@ -23,6 +23,7 @@ import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
 import { WornCardSlot } from "@/components/worn-look/worn-card-slot";
+import { steamConnectUrl } from "@/lib/steam-connect";
 import { steamProfileUrl } from "./profile-links";
 
 function PresenceText({ presence }: { presence: Presence }) {
@@ -90,7 +91,7 @@ function JoinButton({ presence, name }: { presence: Presence; name: string }) {
 			render={
 				<a
 					aria-label="Join game"
-					href={`steam://connect/${presence.serverIp}`}
+					href={steamConnectUrl(presence.serverIp)}
 					title={`Connect to ${name}'s ${last}game at ${presence.serverIp}`}
 				/>
 			}

@@ -25,6 +25,7 @@ import { load } from "@/components/support/server-api";
 import { ServerStatusBadge } from "@/components/support/status-badge";
 import { parseRouteNumber } from "@/lib/route-params";
 import { NOINDEX } from "@/lib/seo";
+import { steamConnectUrl } from "@/lib/steam-connect";
 
 export const metadata: Metadata = { ...NOINDEX, title: "Sponsored server" };
 
@@ -65,7 +66,7 @@ export default async function ServerPage({
 						{s.ip && s.status === "active" ? (
 							<a
 								className={buttonVariants({ size: "sm", variant: "outline" })}
-								href={`steam://connect/${s.ip}`}
+								href={steamConnectUrl(s.ip)}
 							>
 								<PlayIcon /> Connect
 							</a>

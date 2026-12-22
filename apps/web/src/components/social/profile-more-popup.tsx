@@ -20,6 +20,7 @@ import { useSendInvite } from "@/components/guilds/use-send-invite";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { useViewerSteamId } from "@/components/social/follow-queries";
 import { useInviteTag } from "@/hooks/use-my-guild";
+import { steamConnectUrl } from "@/lib/steam-connect";
 import { toast } from "@/lib/toast";
 
 import { BlockConfirmDialog, useBlockAction } from "./block-menu";
@@ -72,7 +73,7 @@ export function ProfileMorePopup({
 			id: "join",
 			label: `Join ${name}'s game`,
 			onSelect: () => {
-				window.location.href = `steam://connect/${serverIp}`;
+				window.location.href = steamConnectUrl(serverIp);
 			},
 		}),
 		{

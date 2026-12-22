@@ -38,6 +38,7 @@ import type { LiveState } from "./live-state/types";
 import { loadRotations } from "./rotations";
 import { LISTED_SERVERS } from "./servers-live";
 import { type ListedSponsor, listedServerSponsors } from "./sponsored/listed";
+import { steamLink, steamLinks } from "./steam-link";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -214,8 +215,15 @@ const dailyRaidMatches = (raid: DailyRaidInfo | null, hostname: string) => {
 	return new RegExp(`\\b${escaped}\\b`, "i").test(hostname);
 };
 
+/** The steam://connect link of each server (./steam-link). */
+async function connectLinks(nodes: readonly ServerNode[]) {
+	const links = await steamLinks(nodes.map(connectTarget));
+	return (node: ServerNode) => links.get(connectTarget(node)) ?? "";
+}
+
 function toView(
 	node: ServerNode,
+	connectUrl: string,
 	doc: LiveState | undefined,
 	ping: PingDoc | undefined,
 	players: LivePlayer[],
@@ -223,11 +231,10 @@ function toView(
 	rotation: ServerRotation | undefined,
 	sponsor: ListedSponsor | null | undefined
 ): ServerView {
-	const target = connectTarget(node);
 	return {
 		address: node.address,
 		alias: node.alias,
-		connectUrl: `steam://connect/${target}`,
+		connectUrl,
 		countryId: shownCountryId(node),
 		dailyRaid: ping ? dailyRaidMatches(raid, ping.hostname) : false,
 		featured: node.featured,
@@ -299,7 +306,10 @@ export async function getServerViews(
 		// A picture that cannot be read never takes the server list down.
 		mapCovers().catch(() => new Map<string, string>()),
 	]);
-	const docs = await loadLive(nodes.map((n) => n._id));
+	const [docs, linkOf] = await Promise.all([
+		loadLive(nodes.map((n) => n._id)),
+		connectLinks(nodes),
+	]);
 	const pings = liveRowsOf(docs.values(), new Date(now));
 	const players = withPlayers
 		? await loadPlayers(pings, now)
@@ -325,6 +335,7 @@ export async function getServerViews(
 		views.push(
 			toView(
 				node,
+				linkOf(node),
 				docs.get(String(node._id)),
 				ping,
 				list,
@@ -339,6 +350,7 @@ export async function getServerViews(
 			views.push(
 				toView(
 					node,
+					linkOf(node),
 					docs.get(String(node._id)),
 					undefined,
 					[],
@@ -367,7 +379,7 @@ export async function serverConnectUrl(id: string): Promise<string | null> {
 	const node = await GameServerModel.findOne({ _id: id, ...LISTED_SERVERS })
 		.select("address alias")
 		.lean<Pick<ServerNode, "address" | "alias"> | null>();
-	return node ? `steam://connect/${connectTarget(node)}` : null;
+	return node ? await steamLink(connectTarget(node)) : null;
 }
 
 /* ------------------------------- navbar menu ------------------------------ */
@@ -388,7 +400,7 @@ export interface TopServerItem {
 /**
  * Legacy load_topservers.php: Quick Join = up to 5 servers with
  * players < slots and (players > 0 or connecting > 0); Chill Zone = up to 5
- * servers tagged 'afk'. Join link is steam://connect/<serverip>.
+ * servers tagged 'afk'.
  */
 /**
  * The country code players see: a legacy US state code ("VA", Vatican City
@@ -411,10 +423,13 @@ export async function getTopServers(now = Date.now()) {
 	const nodes = await GameServerModel.find(LISTED_SERVERS)
 		.select(NODE_FIELDS)
 		.lean<ServerNode[]>();
-	const pings = await getLivePings(
-		now,
-		nodes.map((n) => n._id)
-	);
+	const [pings, links] = await Promise.all([
+		getLivePings(
+			now,
+			nodes.map((n) => n._id)
+		),
+		steamLinks(nodes.map((n) => n.address)),
+	]);
 	const byId = new Map(nodes.map((n) => [String(n._id), n]));
 	const items: (TopServerItem & { tags: string[] })[] = [];
 	for (const p of pings) {
@@ -425,7 +440,7 @@ export async function getTopServers(now = Date.now()) {
 		items.push({
 			address: n.address,
 			connecting: p.connecting,
-			connectUrl: `steam://connect/${n.address}`,
+			connectUrl: links.get(n.address) ?? "",
 			countryId: shownCountryId(n),
 			flagId: n.flagId,
 			hostname: cleanHostname(p.hostname),

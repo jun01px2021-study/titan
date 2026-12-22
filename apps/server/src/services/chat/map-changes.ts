@@ -12,6 +12,7 @@ import { ChatMapChangeModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 import { mapMode } from "../game/server-admin/hop-modes";
 import { mapKey } from "../maps/keys";
 import { loadEntryFacts, type MapEntryFacts } from "../maps/list-sources";
+import { steamLinks } from "../servers/steam-link";
 import { CHANNEL_PAGE_LIMIT } from "./format";
 import {
 	type ChatServerNames,
@@ -178,9 +179,15 @@ export async function mapChangesIn(
 	return mapChangeDtos(rows, global);
 }
 
+const targetOf = (row: MapChangeRow) => row.connect || row.channel;
+
 /** The server part of a global line: its name as Global shows it and its link. */
-const lineServer = (row: MapChangeRow, names: ChatServerNames) => ({
-	connectUrl: `steam://connect/${row.connect || row.channel}`,
+const lineServer = (
+	row: MapChangeRow,
+	names: ChatServerNames,
+	links: ReadonlyMap<string, string>
+) => ({
+	connectUrl: links.get(targetOf(row)) ?? "",
 	name: serverLabel(names.get(row.channel), row.serverName),
 });
 
@@ -196,9 +203,10 @@ export async function mapChangeDtos(
 		return [];
 	}
 	const keys = [...new Set(rows.map((r) => mapKey(r.map)))];
-	const [facts, names] = await Promise.all([
+	const [facts, names, links] = await Promise.all([
 		loadEntryFacts(keys).catch(() => new Map<string, MapEntryFacts>()),
 		global ? chatServerNames() : new Map<string, never>(),
+		steamLinks(global ? rows.map(targetOf) : []),
 	]);
 	return rows.map((r) => {
 		const cover = facts.get(mapKey(r.map))?.cover ?? null;
@@ -207,7 +215,7 @@ export async function mapChangeDtos(
 			id: String(r._id),
 			map: r.map,
 			mode: mapMode(r.map),
-			...(global ? { server: lineServer(r, names) } : {}),
+			...(global ? { server: lineServer(r, names, links) } : {}),
 			thumbnail: cover ? { tint: cover.tint, url: cover.url } : null,
 		};
 	});

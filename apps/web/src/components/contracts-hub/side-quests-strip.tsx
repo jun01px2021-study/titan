@@ -5,6 +5,8 @@ import {
 } from "@hype/contracts/sidequests";
 import { cn } from "@hype/ui/lib/utils";
 
+import { steamConnectUrl } from "@/lib/steam-connect";
+
 /** "for RED", or "RED vs BLU race" for a race (#941). */
 function teamLabel(team: RunningSideQuest["team"]): string {
 	return team === "both" ? "RED vs BLU race" : `for ${team.toUpperCase()}`;
@@ -65,7 +67,7 @@ export function SideQuestsStrip({
 						</span>
 						<a
 							className="font-medium underline underline-offset-2"
-							href={`steam://connect/${q.connect}`}
+							href={steamConnectUrl(q.connect)}
 						>
 							Join
 						</a>

@@ -210,6 +210,8 @@ export interface BackupProgress {
 export interface Server {
 	address: string;
 	alias: string;
+	/** The site's `steam://connect/` link, with a numeric address. */
+	connectUrl?: string;
 	countryId: string;
 	/** Runs today's daily raid gamemode (Home's raid card joins it). */
 	dailyRaid?: boolean;
@@ -480,6 +482,8 @@ export interface Events extends ConnectionEvents, QueueEvents {
 	"custom://backup": BackupProgress;
 	/** Saved favourites changed outside a toggle (repaired from the server list). */
 	"favorites://changed": FavoriteServer[];
+	/** A join or start went wrong after the click was answered (join.rs). */
+	"launcher://problem": string;
 	/** Settings changed on the titan.tf account. */
 	"settings://changed": Settings;
 	/** A page inside the launcher wants to join this server. */

@@ -52,6 +52,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { steamConnectUrl } from "@/lib/steam-connect";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
 import type {
@@ -103,7 +104,7 @@ export function ServerBrowser({
 	// Discord seed links: /servers?connect=<host:port> opens Steam.
 	useEffect(() => {
 		if (connect && CONNECT_RE.test(connect)) {
-			window.location.href = `steam://connect/${connect}`;
+			window.location.href = steamConnectUrl(connect);
 		}
 	}, [connect]);
 

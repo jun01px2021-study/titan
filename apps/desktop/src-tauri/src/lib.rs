@@ -5,7 +5,8 @@
 //! - `tf2`      TF2 install validation / folders
 //! - `content`  Titan content packs (manifest diffing, downloads, atomic installs)
 //! - `custom`   `tf/custom` manager (types, conflicts, enable/disable, backups)
-//! - `launcher` server list, steam:// connect + launch
+//! - `launcher` server list, steam:// links
+//! - `join`     joining a server and starting TF2, logged step by step (#1457)
 //! - `ping`     A2S ping to each server from this PC (#942)
 //! - `favorites` saved favourite servers, repaired from the server list
 //! - `favorite_sync` the same favourites on the signed-in titan.tf account
@@ -42,6 +43,7 @@ pub mod favorites;
 mod friendly;
 pub mod fsutil;
 pub mod idle;
+pub mod join;
 pub mod launcher;
 pub mod live;
 pub mod live_events;
