@@ -138,6 +138,7 @@ describe("PATCH /comments/:id", () => {
 				...comment,
 				body: "Would you take 3 keys & a < 1 ref?",
 				editedAt: expect.any(String),
+				html: "<p>Would you take 3 keys &amp; a &lt; 1 ref?</p>\n",
 			});
 			expect((await threadPage(kind, post)).items).toEqual([edited]);
 			expect((await readPost(kind, post)).commentCount).toBe(1);

@@ -6,6 +6,7 @@ import {
 	BanModel,
 	ChatMessageModel,
 	FeatureFlagModel,
+	GameServerModel,
 	mongoose,
 	RateLimitModel,
 } from "@hype/db";
@@ -179,6 +180,11 @@ describe("auto cross-server chat (#813)", () => {
 		const one = await createSimServer(app, {
 			name: "Titan.TF [EU] | Machine Attacks",
 		});
+		// The tag's place code is the registry's (default "SEA"), not the hostname's.
+		await GameServerModel.updateOne(
+			{ _id: one.serverId },
+			{ $set: { region: "EU" } }
+		);
 		const two = await createSimServer(app, { name: "Titan.TF | Two" });
 		one.connect(A, "Alpha");
 		two.connect(B, "Bravo");
