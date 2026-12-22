@@ -22,6 +22,7 @@ import { forumJobs } from "./pkg-forum";
 import { gameJobs } from "./pkg-game";
 import { guildsJobs } from "./pkg-guilds";
 import { inventoryJobs } from "./pkg-inventory";
+import { jobPoolJobs } from "./pkg-job-pool";
 import { marketJobs } from "./pkg-market";
 import { progressionJobs } from "./pkg-progression";
 import { pushJobs } from "./pkg-push";
@@ -58,6 +59,7 @@ export const jobs: readonly Job[] = [
 	...chatJobs,
 	...challengesJobs,
 	...progressionJobs,
+	...jobPoolJobs,
 	...eventsJobs,
 	...workshopJobs,
 	...serversJobs,

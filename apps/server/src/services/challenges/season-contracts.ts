@@ -16,12 +16,14 @@ export const DAILY_OFFER_SECONDS = 86_400;
 
 /**
  * The daily contracts: enabled staff contracts whose offer on the board lasts
- * at most a day. Player jobs never count (their authors would set the work).
+ * at most a day. Player jobs never count (their authors would set the work),
+ * nor do the job pool's own jobs (`origin`: #853, #1411), which come and go.
  */
 export const DAILY_CONTRACT_FILTER = {
 	...STAFF_CONTRACT_FILTER,
 	enabled: true,
 	expireSeconds: { $gt: 0, $lte: DAILY_OFFER_SECONDS },
+	origin: null,
 } as const;
 
 export interface EnsureSeasonTagResult {

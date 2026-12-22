@@ -161,6 +161,26 @@ describe("picking", () => {
 	});
 });
 
+describe("guild contracts (#853)", () => {
+	test("once there are any, only they can be picked, and staff jobs stay out", async () => {
+		const { guild, officer } = await crew();
+		const staff = await staffContract();
+		const own = await staffContract({ name: "War Council", origin: "guild" });
+		try {
+			const res = await call("GET", `/${guild.tag}/contracts/pool`, officer);
+			const pool = (await res.json()) as { items: { contractId: string }[] };
+			expect(pool.items.map((i) => i.contractId)).toEqual([own]);
+			const refused = await pick(guild.tag, officer, staff);
+			expect(refused.status).toBe(404);
+			expect(await errorCode(refused)).toBe("GUILD_CONTRACT_NOT_IN_POOL");
+			expect((await pick(guild.tag, officer, own)).status).toBe(200);
+		} finally {
+			// The other tests pick from the staff contracts.
+			await ContractModel.deleteOne({ _id: own });
+		}
+	});
+});
+
 describe("who may pick and pin", () => {
 	test("members see the week but cannot pick, pin or list the pool", async () => {
 		const { guild, member, officer } = await crew();

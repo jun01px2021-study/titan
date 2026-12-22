@@ -83,6 +83,8 @@ export * from "./player-contracts";
 // What each player tracks on the in-game side panel, in order (#748).
 export * from "./player-tracking";
 export * from "./progression";
+// Quests, quest drops and quest reports.
+export * from "./quests";
 export * from "./rebirths";
 export * from "./revisions";
 export * from "./reward-tickets";
