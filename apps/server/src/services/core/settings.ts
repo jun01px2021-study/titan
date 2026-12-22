@@ -165,7 +165,6 @@ export const gameSettingsSchema = z
 		snow: z.boolean(),
 		spectators: zeroTo(2),
 		supplyFaucets: z.boolean(),
-		syncNotifications: z.boolean(),
 		tankNotifications: z.boolean(),
 		targetHud: z.boolean(),
 		targetHudSpawn: z.boolean(),

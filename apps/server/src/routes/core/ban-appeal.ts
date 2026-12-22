@@ -27,7 +27,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { hitMongo } from "../../lib/rate-limit";
-import { describe } from "../../lib/route-meta";
+import { describe, documentAuth } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { text } from "../../lib/text-schemas";
 import { getActiveBan } from "../../services/core/bans";
@@ -95,6 +95,8 @@ export const banAppealRoutes = new Hono<AppEnv>()
 				"Your latest ban appeal with the staff replies, or null. Needs the ban token of a refused sign-in or your own session.",
 			tags: ["core"],
 		}),
+		// Checked in the handler: a ban token stands in for the session.
+		documentAuth({ role: "user", schemes: ["session"] }),
 		rateLimit({
 			by: "ip",
 			key: "core.ban-appeal-read",

@@ -204,7 +204,6 @@ export const PLAYER_SETTINGS = [
 		pick("dropXp", "XP", 1, DROPS),
 		pick("dropGems", "Gems", 1, DROPS),
 		pick("dropLucky", "Lucky Coins", 1, DROPS),
-		flag("syncNotifications", "Syncs", true),
 		flag("questNotifications", "Contract Progress", true),
 		flag("challengeNotifications", "Challenge Progress", true),
 		flag("missionProgress", "Mission Progress", true),

@@ -78,7 +78,6 @@ export const GAME_SETTINGS_SHAPE = {
 	snow: flag,
 	spectators: small,
 	supplyFaucets: flag,
-	syncNotifications: flag,
 	tankNotifications: flag,
 	targetHud: flag,
 	targetHudColor: z.string().max(16),

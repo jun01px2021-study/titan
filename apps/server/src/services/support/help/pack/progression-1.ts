@@ -28,14 +28,14 @@ When a community challenge is running, everyone works together towards one share
 
 ## In game
 
-Type \`!challenges\` (or \`!challenge\`, \`!cha\`) to force a sync, see the community challenge, and pin challenges. If a challenge does not track, force a sync first. The [LAW modules](/challenges/law-modules) page lists the trackers each challenge uses.
+Type \`!challenges\` (or \`!challenge\`, \`!cha\`) to see your challenges and the community challenge, and to track them on the side panel. Progress updates on its own. If a challenge does not track, check that it is under On this map. The [LAW modules](/challenges/law-modules) page lists the trackers each challenge uses.
 
 Related: [Challenges docs](https://titan.tf/docs/progression/challenges). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 121,
-		revised: "2026-12-16T00:00:00.000Z",
+		revised: "2026-12-23T00:00:00.000Z",
 		slug: "progression-how-do-challenges-work",
 		title: "How do challenges work?",
 	},

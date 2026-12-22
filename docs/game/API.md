@@ -887,21 +887,6 @@ Payload:
             }
           ]
         },
-        "syncNotifications": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "number",
-              "const": 0
-            },
-            {
-              "type": "number",
-              "const": 1
-            }
-          ]
-        },
         "tankNotifications": {
           "anyOf": [
             {
@@ -1685,9 +1670,6 @@ Hot paths: none
     "supplyFaucets": {
       "type": "boolean"
     },
-    "syncNotifications": {
-      "type": "boolean"
-    },
     "tankNotifications": {
       "type": "boolean"
     },
@@ -1773,7 +1755,6 @@ Hot paths: none
     "snow",
     "spectators",
     "supplyFaucets",
-    "syncNotifications",
     "tankNotifications",
     "targetHud",
     "targetHudColor",
