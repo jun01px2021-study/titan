@@ -74031,6 +74031,52 @@
 				]
 			}
 		},
+		"/api/maps/covers": {
+			"get": {
+				"operationId": "get_api_maps_covers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"covers": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {"type":"string"}
+										}
+									},
+									"required": ["covers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["maps"],
+				"summary": "Every map's picture, by lower-case BSP name"
+			}
+		},
 		"/api/maps/next-update": {
 			"get": {
 				"operationId": "get_api_maps_next_update",

@@ -5,7 +5,7 @@
  * colour of a mode lives in servers.css (`[data-mode]`). Pure
  * (bun-tested in modes.test.ts).
  */
-import { mapPicture } from "./map-pictures";
+import { mapCover, mapPicture } from "./map-pictures";
 import type { ServerView } from "./types";
 
 export type ModeKey =
@@ -136,16 +136,18 @@ export function thumbnailsByMap(
 const NO_THUMBNAILS: ReadonlyMap<string, string> = new Map();
 
 /**
- * A server's cover: the staff thumbnail of its map when set, else the site's
- * own picture of that map (map-pictures.ts), else its mode's.
+ * A server's cover: its map's picture from the maps database (sent with the
+ * server, or looked up in `covers`), else the site's stock picture of that
+ * map (map-pictures.ts), else its mode's.
  */
 export function coverOf(
 	server: Pick<ServerView, "tags" | "state">,
-	thumbnails: ReadonlyMap<string, string> = NO_THUMBNAILS
+	covers: ReadonlyMap<string, string> = NO_THUMBNAILS
 ): string {
 	const map = server.state?.map;
 	return (
-		(map && thumbnails.get(map)) ||
+		server.state?.mapCover ||
+		mapCover(covers, map) ||
 		mapPicture(map) ||
 		modeCover(modeOf(server).key)
 	);

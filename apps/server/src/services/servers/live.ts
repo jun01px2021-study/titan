@@ -19,6 +19,7 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { hasPlus } from "../core/badges";
 import { levelTag } from "../core/shown-level";
+import { coverFor, mapCovers } from "../maps/covers";
 import { countryCodeOf } from "./countries";
 import {
 	cleanHostname,
@@ -121,6 +122,8 @@ export interface ServerView {
 		hostnameRaw: string;
 		locked: boolean;
 		map: string;
+		/** The map's picture (../maps/covers); absent when it has none. */
+		mapCover?: string;
 		mapName: string;
 		/** When the map came on (ISO); null when its start was not seen. */
 		mapSince: string | null;
@@ -287,12 +290,14 @@ export async function getServerViews(
 	statusKnown: boolean;
 	views: ServerView[];
 }> {
-	const [nodes, raid, rotations] = await Promise.all([
+	const [nodes, raid, rotations, covers] = await Promise.all([
 		GameServerModel.find(LISTED_SERVERS)
 			.select(NODE_FIELDS)
 			.lean<ServerNode[]>(),
 		getDailyRaid(),
 		loadRotations(),
+		// A picture that cannot be read never takes the server list down.
+		mapCovers().catch(() => new Map<string, string>()),
 	]);
 	const docs = await loadLive(nodes.map((n) => n._id));
 	const pings = liveRowsOf(docs.values(), new Date(now));
@@ -342,6 +347,12 @@ export async function getServerViews(
 					sponsorOf(node)
 				)
 			);
+		}
+	}
+	for (const { state } of views) {
+		const cover = state && coverFor(covers, state.map);
+		if (state && cover) {
+			state.mapCover = cover;
 		}
 	}
 	const statusKnown =

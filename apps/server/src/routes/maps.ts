@@ -1,13 +1,16 @@
 // Work package: maps (map database). Mounted at /api/maps by ./index.ts.
 //   GET /api/maps         the map list: search, mode chips, sorts, cursor pages
+//   GET /api/maps/covers  every map's picture by name
 //   GET /api/maps/:name   one map's page: pictures, numbers, people, heatmap
-// Both are public reads, the same for everybody (@hype/contracts/
+// All are public reads, the same for everybody (@hype/contracts/
 // public-reads). The cards are built in services/maps/list.ts, the page in
 // services/maps/detail.ts.
 import {
+	type MapCovers,
 	type MapDetail,
 	type MapList,
 	type MapNextUpdate,
+	mapCoversSchema,
 	mapDetailSchema,
 	mapListQuerySchema,
 	mapListSchema,
@@ -24,6 +27,7 @@ import {
 	validate,
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
+import { mapCovers } from "../services/maps/covers";
 import { getMapDetail } from "../services/maps/detail";
 import { listMaps } from "../services/maps/list";
 import { getNextMapUpdate } from "../services/maps/next-update";
@@ -71,6 +75,24 @@ export const mapsRoutes = new Hono<AppEnv>()
 		mapsReadLimit,
 		async (c) => {
 			const body: MapNextUpdate = await getNextMapUpdate();
+			cacheFor(c, MAP_LIST_CACHE_SECONDS, {
+				staleWhileRevalidate: MAP_LIST_CACHE_SECONDS * 2,
+			});
+			return c.json(body);
+		}
+	)
+	// Before "/:name": "covers" is not a map.
+	.get(
+		"/covers",
+		describe({
+			response: mapCoversSchema,
+			summary: "Every map's picture, by lower-case BSP name",
+		}),
+		mapsReadLimit,
+		async (c) => {
+			const body: MapCovers = {
+				covers: Object.fromEntries(await mapCovers()),
+			};
 			cacheFor(c, MAP_LIST_CACHE_SECONDS, {
 				staleWhileRevalidate: MAP_LIST_CACHE_SECONDS * 2,
 			});

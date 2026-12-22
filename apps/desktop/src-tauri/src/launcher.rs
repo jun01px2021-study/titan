@@ -33,6 +33,9 @@ pub struct ServerState {
     pub locked: bool,
     #[serde(default)]
     pub status: String,
+    /// The map's picture from the maps database; None when it has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map_cover: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

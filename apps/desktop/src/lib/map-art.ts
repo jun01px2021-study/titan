@@ -1,8 +1,8 @@
 // A server row's picture on Home, the way the website's server list picks
-// it (apps/web servers/modes.ts `coverOf`): the site's own picture of the
-// map, else the cover of the server's mode. The files are bundled from
-// apps/web/public at build time, so there is no second copy in the repo and
-// they show offline.
+// it (apps/web servers/modes.ts `coverOf`): the map's picture from the maps
+// database, else the stock picture of the map, else the cover of the
+// server's mode. The stock files are bundled from apps/web/public at build
+// time, so there is no second copy in the repo and they show offline.
 import {
 	mapFileName,
 	mapPicture,
@@ -28,11 +28,11 @@ export const bundled = (path: string | null): string | null =>
 	path ? (FILES[`${PUBLIC}${path}`] ?? null) : null;
 
 /**
- * The picture of a server's map, else of its mode, else null. The map's own
+ * The bundled picture of a server's map, else of its mode, else null. The
  * loading-screen shot comes first: the site's main menu pictures of 2Fort
  * and Upward are faded sepia, too pale at row size.
  */
-export function serverArt(
+export function stockArt(
 	server: Pick<Server, "state" | "tags">
 ): string | null {
 	const map = server.state?.map;
@@ -49,3 +49,12 @@ export function serverArt(
 		bundled(modeCover(modeOf(view).key))
 	);
 }
+
+/**
+ * A server's picture: its map's from the maps database (`state.mapCover`,
+ * sent by the API), else the bundled one (`stockArt`), which also stands in
+ * while the first cannot load.
+ */
+export const serverArt = (
+	server: Pick<Server, "state" | "tags">
+): string | null => server.state?.mapCover ?? stockArt(server);

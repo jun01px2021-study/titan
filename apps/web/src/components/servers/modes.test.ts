@@ -61,9 +61,20 @@ describe("covers", () => {
 		{ map: "pl_upward", thumbnailUrl: "" },
 	]);
 
-	test("the staff thumbnail of the map wins", () => {
+	test("the map's picture from the database wins", () => {
 		expect(coverOf(server(1, { map: "koth_harvest" }), thumbs)).toBe(
 			"https://cdn.example/harvest.jpg"
+		);
+	});
+
+	test("the picture sent with the server needs no lookup", () => {
+		const row = server(1, { map: "ctf_2fort" });
+		const state = row.state && {
+			...row.state,
+			mapCover: "https://media.titan.tf/2fort.webp",
+		};
+		expect(coverOf({ ...row, state })).toBe(
+			"https://media.titan.tf/2fort.webp"
 		);
 	});
 

@@ -5,6 +5,7 @@ import {
 	MAP_PICTURES,
 	mapBackdrop,
 	mapBaseName,
+	mapCover,
 	mapFileName,
 	mapPicture,
 } from "./map-pictures";
@@ -60,12 +61,21 @@ describe("mapPicture", () => {
 describe("mapBackdrop", () => {
 	const none = new Map<string, string>();
 
-	test("a staff thumbnail of the map wins", () => {
-		const thumbs = new Map([["ctf_2fort", "https://cdn.example/2fort.jpg"]]);
-		expect(mapBackdrop("ctf_2fort", thumbs)).toEqual({
+	test("the map's picture from the database wins", () => {
+		const covers = new Map([["ctf_2fort", "https://cdn.example/2fort.jpg"]]);
+		expect(mapBackdrop("ctf_2fort", covers)).toEqual({
 			kind: "picture",
 			src: "https://cdn.example/2fort.jpg",
 		});
+	});
+
+	test("found by a workshop or mixed-case name", () => {
+		const covers = new Map([["pl_upward", "https://cdn.example/up.jpg"]]);
+		expect(mapCover(covers, "workshop/PL_Upward.ugc123")).toBe(
+			"https://cdn.example/up.jpg"
+		);
+		expect(mapCover(covers, "cp_none")).toBeNull();
+		expect(mapCover(covers, null)).toBeNull();
 	});
 
 	test("a map with a main menu picture gets it at every width", () => {

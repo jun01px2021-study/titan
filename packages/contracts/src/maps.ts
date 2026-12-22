@@ -344,3 +344,13 @@ export const mapNextUpdateBodySchema = z.object({
 	note: z.string().trim().max(140).default(""),
 });
 export type MapNextUpdateBody = z.infer<typeof mapNextUpdateBodySchema>;
+
+/**
+ * GET /api/maps/covers: every map's picture (#1458), by lower-case BSP name:
+ * the map database's cover, else the library thumbnail. Maps with neither are
+ * absent.
+ */
+export const mapCoversSchema = z.object({
+	covers: z.record(z.string(), z.string()),
+});
+export type MapCovers = z.infer<typeof mapCoversSchema>;

@@ -227,6 +227,8 @@ export interface Server {
 		hostname: string;
 		locked: boolean;
 		map: string;
+		/** The map's picture from the maps database; absent when none. */
+		mapCover?: string;
 		mapName: string;
 		players: number;
 		slots: number;

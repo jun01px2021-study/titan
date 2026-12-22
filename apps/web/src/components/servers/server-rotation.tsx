@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
-import { mapPicture } from "./map-pictures";
+import { mapCover, mapPicture } from "./map-pictures";
 import { MODES, modeCover, modeOf } from "./modes";
 import {
 	filterRotation,
@@ -115,7 +115,7 @@ function MapTile({
 				title={map}
 			>
 				<span className="relative block">
-					{/* biome-ignore lint/performance/noImgElement: staff thumbnails live on any https host staff choose */}
+					{/* biome-ignore lint/performance/noImgElement: map pictures live on media.titan.tf or a host staff choose */}
 					<img
 						alt=""
 						className="aspect-video w-full rounded-md bg-muted object-cover"
@@ -168,7 +168,9 @@ export function RotationGrid({
 		const lower = map.toLowerCase();
 		const mode = MODES.find((m) => m.prefixes.some((p) => lower.startsWith(p)));
 		return (
-			thumbnails.get(map) || mapPicture(map) || modeCover(mode?.key ?? fallback)
+			mapCover(thumbnails, map) ||
+			mapPicture(map) ||
+			modeCover(mode?.key ?? fallback)
 		);
 	};
 	const markOf = (map: string) => {

@@ -31,6 +31,7 @@ import { livePoll } from "@/lib/query-policy";
 
 import { announceJoin } from "../announce-join";
 import { bestRow, type Row } from "../browser-model";
+import { mapCover, mapPicture } from "../map-pictures";
 import { serverName } from "../utils";
 import {
 	legendJoinRow,
@@ -247,7 +248,7 @@ function RaidCard({
 }) {
 	const best = bestRow(rows);
 	const map = best?.server.state?.map ?? rows[0]?.server.state?.map;
-	const thumb = map ? (thumbnails.get(map) ?? null) : null;
+	const thumb = mapCover(thumbnails, map) ?? mapPicture(map);
 	const servers = rows.length > 0 ? rows.length : raid.servers;
 	const bonus = `${raid.multiplier}X gems and XP`;
 	const meta = metaLine([
@@ -401,7 +402,7 @@ export function LiveNow({
 	seed: PlayLive | null;
 	/** Signed in: also read the viewer's own damage and points. */
 	signedIn: boolean;
-	/** Staff map thumbnails by map, for the raid's picture. */
+	/** Map pictures by map name, for the raid's picture. */
 	thumbnails: ReadonlyMap<string, string>;
 }) {
 	const feed = useLiveFeed(seed);
