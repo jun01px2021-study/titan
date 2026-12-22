@@ -435,9 +435,7 @@ export function LiveNow({
 					thumbnails={thumbnails}
 				/>
 			) : null}
-			{cards.goal ? (
-				<GoalCard mine={mine} now={now} week={cards.goal} />
-			) : null}
+			{cards.goal ? <GoalCard mine={mine} now={now} week={cards.goal} /> : null}
 		</section>
 	);
 }

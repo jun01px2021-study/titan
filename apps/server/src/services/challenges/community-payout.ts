@@ -20,7 +20,10 @@ import {
 	communityRewardText,
 	communityRewardTier,
 } from "@hype/contracts/community-rewards";
-import { placeText, type SeasonChestTier } from "@hype/contracts/season-rewards";
+import {
+	placeText,
+	type SeasonChestTier,
+} from "@hype/contracts/season-rewards";
 import {
 	CommunityChallengeContributionModel,
 	CommunityChallengeWeekModel,

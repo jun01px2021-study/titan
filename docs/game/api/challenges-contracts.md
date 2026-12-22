@@ -334,6 +334,78 @@ Result:
 }
 ```
 
+### `tracking.set`
+
+Track (`tracked: true`) or untrack one of the player's open contracts, active quests or challenges, or the Team Contract (`kind: "team"`, `id: "team"`), from an in-game menu. Tracked items show on the side panel in the player's order (`tracking` section); untracked ones still count progress. `TRACK_LIMIT` when 4 are already tracked; `NOT_FOUND` when the item is not the player's or no longer open.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | no | – | player | 1 | 60/min per player | 30 d, payload 24 h | titan-contracts |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "contract",
+        "quest",
+        "challenge",
+        "team"
+      ]
+    },
+    "tracked": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "tracked"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "contract",
+        "quest",
+        "challenge",
+        "team"
+      ]
+    },
+    "tracked": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "tracked"
+  ]
+}
+```
+
 ## Counter prefixes
 
 | prefix | examples | owned id | cap | description |
@@ -2239,6 +2311,60 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
   },
   "required": [
     "active"
+  ]
+}
+```
+
+### Section `tracking` (private)
+
+What the player tracks on the side panel: at most 4 open contracts, quests, challenges and the Team Contract (`team`), in the player's order. Plugins draw only tracked items; untracked ones still count. Changed by `tracking.set`, the legacy pins and the website.
+
+Hot paths: none
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "autoTrack": {
+      "type": "boolean"
+    },
+    "items": {
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contract",
+              "quest",
+              "challenge",
+              "team"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      }
+    },
+    "max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "autoTrack",
+    "items",
+    "max"
   ]
 }
 ```

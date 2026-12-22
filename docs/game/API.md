@@ -102,6 +102,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `store.purchase` | [store](./api/store.md) | `value` | yes |
 | `store.use` | [store](./api/store.md) | `value` | yes |
 | `support.report` | [players-chat](./api/players-chat.md) | `social` | yes |
+| `tracking.set` | [challenges-contracts](./api/challenges-contracts.md) | `progress` | no |
 
 ## Limits
 

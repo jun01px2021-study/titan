@@ -51,8 +51,8 @@ function Part({
 			<>
 				<p className="flex flex-wrap items-baseline gap-x-3 font-semibold text-sm tabular-nums">
 					<span>
-						<Num value={you.points} />{" "}
-						{you.points === 1 ? "point" : "points"} from you
+						<Num value={you.points} /> {you.points === 1 ? "point" : "points"}{" "}
+						from you
 					</span>
 					{you.rank ? (
 						<span className="text-brand-text">

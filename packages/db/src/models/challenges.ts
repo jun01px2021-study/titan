@@ -416,7 +416,11 @@ export type CommunityChallengeContribution = InferSchemaType<
 /* -------------------------------------------------------------------------- */
 /* CommunityReward: what a player is owed when a week ends, by place (#1406)   */
 /* -------------------------------------------------------------------------- */
-export const COMMUNITY_REWARD_STATUSES = ["pending", "paid", "skipped"] as const;
+export const COMMUNITY_REWARD_STATUSES = [
+	"pending",
+	"paid",
+	"skipped",
+] as const;
 export const COMMUNITY_REWARD_SKIPS = [
 	"banned",
 	"deleted",

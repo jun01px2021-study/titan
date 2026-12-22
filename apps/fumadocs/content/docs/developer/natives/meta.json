@@ -1,6 +1,7 @@
 {
   "pages": [
     "index",
+    "afk",
     "api",
     "api-2",
     "chat",

@@ -241,7 +241,9 @@ describe("community contract rewards by place", () => {
 			[90, 80, 70, 70, 60].map((points) => ({ goalChest: true, points }))
 		);
 		await settleCommunityWeeks();
-		const gems = await Promise.all(helpers.map(async (h) => (await got(h)).gems));
+		const gems = await Promise.all(
+			helpers.map(async (h) => (await got(h)).gems)
+		);
 		expect(gems).toEqual([1000, 1000, 1000, 1000, 400]);
 	});
 
