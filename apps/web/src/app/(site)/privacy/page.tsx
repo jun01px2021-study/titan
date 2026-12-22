@@ -9,12 +9,14 @@ import {
 	MailLink,
 	PRIVACY_EMAIL,
 } from "@/components/core/legal-document";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"What titan stores about you, why, for how long, who else receives it, the cookies we set and what you can do about it.",
+	path: "/privacy",
 	title: "Privacy Policy",
-};
+});
 
 const SECTIONS: LegalDocSection[] = [
 	{

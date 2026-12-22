@@ -4,12 +4,14 @@ import { redirect } from "next/navigation";
 import { ActivityFeed } from "@/components/social/feed";
 import { feedTab } from "@/components/social/feed-tabs";
 import { Timeline } from "@/components/social/timeline";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description: "Posts, events and announcements from the community.",
+	path: "/activity",
 	title: "Home",
-};
+});
 
 /**
  * The feed is Home. Signed in, `/` already shows it, so this sends you there.

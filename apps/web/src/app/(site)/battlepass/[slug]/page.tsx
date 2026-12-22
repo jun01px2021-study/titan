@@ -13,6 +13,7 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 import { searchQueryOf } from "@/lib/search-query";
+import { pageMetadata } from "@/lib/seo";
 
 const SLUG = /^[a-z0-9-_]{1,64}$/i;
 
@@ -28,11 +29,13 @@ async function load(slug: string) {
 export async function generateMetadata({
 	params,
 }: PageProps<"/battlepass/[slug]">): Promise<Metadata> {
-	const detail = await load((await params).slug);
-	return {
+	const { slug } = await params;
+	const detail = await load(slug);
+	return pageMetadata({
 		description: "Look through the rewards from different battle passes.",
+		path: `/battlepass/${slug}`,
 		title: detail ? `${detail.campaign.name} · Battle Pass` : "Battle Pass",
-	};
+	});
 }
 
 export default async function BattlepassCampaignPage({

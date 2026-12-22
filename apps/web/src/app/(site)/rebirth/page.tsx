@@ -10,15 +10,17 @@ import { RebirthView } from "@/components/rebirth/rebirth-view";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const ABOUT =
 	"Start your level over for a permanent career XP boost, a badge and a mark on your level.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description: ABOUT,
+	path: "/rebirth",
 	title: "Rebirth",
-};
+});
 
 export default async function RebirthPage() {
 	const me = await getMe();
