@@ -1,29 +1,13 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { Card } from "@hype/ui/components/card";
-import {
-	Empty,
-	EmptyContent,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupButton,
-	InputGroupInput,
-} from "@hype/ui/components/input-group";
-import { Kbd } from "@hype/ui/components/kbd";
-import { ChevronRightIcon, SearchIcon, SearchXIcon, XIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { isSubmitEnter } from "@/lib/keys";
+import { reveal } from "@/lib/reveal-anchor";
 import {
 	entryHref,
 	type Range,
@@ -32,83 +16,12 @@ import {
 } from "@/lib/settings-index";
 import { onRevealSetting, takeRevealSetting } from "@/lib/settings-reveal";
 
-/** How long a row found by the search stays lit after the jump. */
-const FLASH_MS = 1800;
-const FLASH = [
-	"rounded-md",
-	"bg-brand/10",
-	"outline-2",
-	"outline-brand/50",
-	"outline-offset-2",
-];
-/** How long to wait for a page's settings to load before giving up. */
-const WAIT_MS = 5000;
-/** Without its row (not shown to this player), the card is shown instead. */
-const CARD_AFTER_MS = 800;
-
-/** The query in the address bar, so Back and Forward bring the results back. */
-const queryInUrl = () =>
-	new URLSearchParams(window.location.search).get("q") ?? "";
-
-function writeQuery(query: string) {
-	const url = new URL(window.location.href);
-	if (query) {
-		url.searchParams.set("q", query);
-		url.hash = "";
-	} else {
-		url.searchParams.delete("q");
-	}
-	window.history.replaceState(window.history.state, "", url);
-}
-
-const isTyping = (target: EventTarget | null) =>
-	target instanceof HTMLElement &&
-	(target.isContentEditable ||
-		["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
-
-/** A field lights up as a whole, not just its box. */
-const flashTarget = (element: HTMLElement) =>
-	["INPUT", "TEXTAREA"].includes(element.tagName)
-		? (element.closest<HTMLElement>("form, .space-y-1\\.5") ??
-			element.parentElement ??
-			element)
-		: element;
-
-/** Scrolls to a setting once its page has drawn it, and lights it up. */
-function reveal(target: Pick<SettingsEntry, "anchor" | "card">) {
-	const started = performance.now();
-	let frame = 0;
-	let flash: ReturnType<typeof setTimeout> | undefined;
-	const tick = () => {
-		const waited = performance.now() - started;
-		const row = target.anchor ? document.getElementById(target.anchor) : null;
-		const shown = row?.offsetParent ? row : null;
-		const card =
-			!shown && target.card && waited > CARD_AFTER_MS
-				? document.getElementById(target.card)
-				: null;
-		const element = shown ?? card;
-		if (!element) {
-			if (waited < WAIT_MS) {
-				frame = requestAnimationFrame(tick);
-			}
-			return;
-		}
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		element.scrollIntoView({
-			behavior: still ? "auto" : "smooth",
-			block: "center",
-		});
-		const lit = flashTarget(element);
-		lit.classList.add(...FLASH);
-		flash = setTimeout(() => lit.classList.remove(...FLASH), FLASH_MS);
-	};
-	frame = requestAnimationFrame(tick);
-	return () => {
-		cancelAnimationFrame(frame);
-		clearTimeout(flash);
-	};
-}
+import {
+	NoSettingsMatch,
+	queryInUrl,
+	SettingsSearchBox,
+	writeQuery,
+} from "./settings-search-box";
 
 /** A text with the matched parts marked. */
 function Marked({ ranges, text }: { ranges: Range[]; text: string }) {
@@ -176,22 +89,6 @@ export function SettingsSearch({ children }: { children: ReactNode }) {
 
 	useEffect(() => (target ? reveal(target) : undefined), [target]);
 
-	useEffect(() => {
-		const onKey = (event: KeyboardEvent) => {
-			if (
-				event.key === "/" &&
-				!(event.metaKey || event.ctrlKey || event.altKey) &&
-				!isTyping(event.target)
-			) {
-				event.preventDefault();
-				input.current?.focus();
-				input.current?.select();
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
-
 	const change = (next: string) => {
 		setQuery(next);
 		writeQuery(next.trim() ? next : "");
@@ -204,77 +101,31 @@ export function SettingsSearch({ children }: { children: ReactNode }) {
 
 	return (
 		<>
-			<search className="w-full">
-				<InputGroup className="h-10 sm:h-9">
-					<InputGroupAddon>
-						<SearchIcon aria-hidden="true" />
-					</InputGroupAddon>
-					<InputGroupInput
-						aria-label="Search settings"
-						autoComplete="off"
-						enterKeyHint="search"
-						onChange={(event) => change(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Escape" && query) {
-								event.preventDefault();
-								change("");
-							} else if (event.key === "Escape") {
-								event.currentTarget.blur();
-							} else if (isSubmitEnter(event) && first) {
-								event.preventDefault();
+			<SettingsSearchBox
+				inputRef={input}
+				onChange={change}
+				onEnter={
+					first
+						? () => {
 								open(first);
 								router.push(entryHref(first) as Route);
 							}
-						}}
-						placeholder="Search settings"
-						ref={input}
-						value={query}
-					/>
-					<InputGroupAddon align="inline-end">
-						{query ? (
-							<InputGroupButton
-								aria-label="Clear search"
-								onClick={() => {
-									change("");
-									input.current?.focus();
-								}}
-								size="icon-xs"
-							>
-								<XIcon />
-							</InputGroupButton>
-						) : (
-							<Kbd className="max-md:hidden">/</Kbd>
-						)}
-					</InputGroupAddon>
-				</InputGroup>
-			</search>
+						: undefined
+				}
+				query={query}
+			/>
 			<p aria-live="polite" className="sr-only" role="status">
 				{searching ? `${count} ${count === 1 ? "setting" : "settings"}` : ""}
 			</p>
 			{searching && count === 0 ? (
-				<Empty className="border">
-					<EmptyHeader>
-						<EmptyMedia variant="icon">
-							<SearchXIcon />
-						</EmptyMedia>
-						<EmptyTitle>No settings match “{query.trim()}”</EmptyTitle>
-						<EmptyDescription>
-							Try another word, like volume, privacy or theme.
-						</EmptyDescription>
-					</EmptyHeader>
-					<EmptyContent>
-						<Button
-							onClick={() => {
-								change("");
-								input.current?.focus();
-							}}
-							size="sm"
-							variant="outline"
-						>
-							Clear search
-						</Button>
-					</EmptyContent>
-				</Empty>
+				<NoSettingsMatch
+					hint="Try another word, like volume, privacy or theme."
+					onClear={() => {
+						change("");
+						input.current?.focus();
+					}}
+					query={query}
+				/>
 			) : null}
 			{searching && count > 0 ? (
 				<Card className="gap-0 py-2" size="sm">
