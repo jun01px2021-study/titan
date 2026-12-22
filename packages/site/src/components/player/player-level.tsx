@@ -9,16 +9,30 @@ import { RoleMark } from "@/components/social/role-mark";
 import { type LevelTag, usePlayerLevel } from "./player-levels";
 
 /** The staff or Titan+ symbol of what was read; nothing for other players. */
-function RoleSymbol({ tag }: { tag: LevelTag | null | undefined }) {
-	return tag?.badge ? <RoleMark kind={roleMarkOf(tag.badge)} /> : null;
+function RoleSymbol({
+	className,
+	tag,
+}: {
+	className?: string;
+	tag: LevelTag | null | undefined;
+}) {
+	return tag?.badge ? (
+		<RoleMark className={className} kind={roleMarkOf(tag.badge)} />
+	) : null;
 }
 
 /**
  * Only the staff or Titan+ symbol beside a name (#1502), for a row that shows
  * the level elsewhere. Read by `steamId` with the levels of the other rows.
  */
-export function PlayerRole({ steamId }: { steamId?: string | null }) {
-	return <RoleSymbol tag={usePlayerLevel(steamId)} />;
+export function PlayerRole({
+	className,
+	steamId,
+}: {
+	className?: string;
+	steamId?: string | null;
+}) {
+	return <RoleSymbol className={className} tag={usePlayerLevel(steamId)} />;
 }
 
 /**

@@ -17,6 +17,7 @@ import {
 import { SupportActions } from "@/components/apply/support-actions";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerRole } from "@/components/player/player-level";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
@@ -87,6 +88,7 @@ export default async function CandidatePage({
 										level={c.person.level}
 										rebirths={c.person.rebirths}
 									/>
+									<PlayerRole steamId={c.person.steamId} />
 									<span>· {candidateFacts(c).join(" · ")}</span>
 								</p>
 							</div>
@@ -166,6 +168,7 @@ export default async function CandidatePage({
 										<div className="min-w-0">
 											<p className="flex items-center gap-1.5 font-medium text-sm">
 												<span className="truncate">{s.person.name}</span>
+												<PlayerRole steamId={s.person.steamId} />
 												<CareerLevelChip
 													level={s.person.level}
 													rebirths={s.person.rebirths}

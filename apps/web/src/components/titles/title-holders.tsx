@@ -10,6 +10,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -149,6 +150,7 @@ export function Holder({
 			>
 				{player.name}
 			</PlayerName>
+			<PlayerRole steamId={player.steamId} />
 		</PlayerLink>
 	);
 }
