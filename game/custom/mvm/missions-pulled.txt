@@ -18,6 +18,7 @@ mvm_isolation_rc3_rev_exp_desolated_death // reverse
 mvm_legerdemain_a6e_rev_adv_castle_crush // reverse
 mvm_rottenburg_rev_int_breaking_walls // reverse
 mvm_rottenburg_rev_int_spanner_switchup // reverse
+mvm_rustvalley_rc4_exp_rev_reclamation // reverse; waves 1 to 3 stuck
 mvm_sequoia_rc4_rev_adv_deforestation // reverse
 mvm_sequoia_rc4_rev_exp_woodland_pollution // reverse
 mvm_steep_rc3a_rev_adv_sentinel_searing // reverse
@@ -77,6 +78,12 @@ mvm_trainnco_final_nor_normal // 30 of its 53 robots
 mvm_repel_a2_adv_manner_of_compete // robot_mvm_repel.pop, 22 of 60 robots
 mvm_repel_a2_int_unchecked_traceback // robot_mvm_repel.pop, 8 of 39 robots
 mvm_repel_a2_nor_aatest // robot_mvm_repel.pop, 2 of 6 robots; the maker's test
+
+// Nobody can win them: a robot or tank that has to die has at least 100 million health, hours of fire from a full team.
+mvm_bigrock_exp_survival_v3 // tanks of 50 million to 7.5 billion health, and 75 giants of 30 million
+mvm_coaltown_exp_boss_survival // a boss of 350 million health, after 325 bosses of 600,000 to 10 million
+mvm_decoy_int_uberboss_v2 // bosses of 50 and 100 million health
+mvm_mannworks_exp_engraveled_tanks_v2 // two tanks of 1 billion health
 
 // Not missions: files for people who make missions.
 mvm_steep_templates // a list of robot templates

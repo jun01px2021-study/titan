@@ -242,6 +242,8 @@ def play(slot, job, attempt):
         return dict(job, status="FAIL", why=why, attempt=attempt, map_loads=False, peak_mb=0, minutes=0, errors={}), ""
     plugin = "story-test.smx" if story else "mission-test.smx"
     shutil.copy(f"{ROOT}/plugins/{plugin}", f"{d}/up/tf/addons/sourcemod/plugins/")
+    if os.path.exists(f"{ROOT}/plugins/titan-mvm.smx"):  # the live plugin loads the missions' models; an older one does not (#708)
+        shutil.copy(f"{ROOT}/plugins/titan-mvm.smx", f"{d}/up/tf/addons/sourcemod/plugins/")
     if job.get("talk"):  # #715: the map with its shorter talk timing (titan-matalk and its file)
         os.makedirs(f"{d}/up/tf/addons/sourcemod/configs/ma-talk")
         shutil.copy(f"{ROOT}/plugins/titan-matalk.smx", f"{d}/up/tf/addons/sourcemod/plugins/")

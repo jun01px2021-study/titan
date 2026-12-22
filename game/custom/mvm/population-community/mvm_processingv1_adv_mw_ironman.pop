@@ -113,7 +113,7 @@ WaveSchedule
 		
 		StartWaveOutput
 		{
-			Target bombpath_arrows_clear_relay_ironman
+			Target wave_start_relay_ironman
 			Action Trigger
 		}
 		
@@ -315,7 +315,7 @@ WaveSchedule
 		
 		StartWaveOutput
 		{
-			Target bombpath_arrows_clear_relay_ironman
+			Target wave_start_relay_ironman
 			Action Trigger
 		}
 		
@@ -561,7 +561,7 @@ WaveSchedule
 		
 		StartWaveOutput
 		{
-			Target bombpath_arrows_clear_relay_ironman
+			Target wave_start_relay_ironman
 			Action Trigger
 		}
 		
@@ -715,7 +715,7 @@ WaveSchedule
 				Health 20000
 				Speed 75
 				Name "tankboss_left"
-				StartingPathTrackNode "boss_path1"
+				StartingPathTrackNode "boss_path_1"
 				
 				OnBombDroppedOutput
 				{

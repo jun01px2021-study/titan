@@ -5,7 +5,8 @@
 
 Environment: AZ (the Azure CLI command), GROUP (resource group of the test machines), STORE and STORE_GROUP (the
 storage account with the containers "files" and "results"), OWNER, SSH_KEY (a public key file), PLUGINS (a folder
-with mission-test.smx and story-test.smx, and titan-matalk.smx for "talk" missions). "files" holds base.tar.zst (the
+with mission-test.smx and story-test.smx, titan-matalk.smx for "talk" missions, and the
+live server's titan-mvm.smx when the copied server's is older). "files" holds base.tar.zst (the
 MvM server without maps and secrets) and maps.tar; BASE_TAR and MAPS_TAR name others there. MATALK is the folder of the
 ma-talk files (default game/custom/mvm/ma-talk). LOCATION is the Azure region of the machines (US or Europe:
 build and test machines stay out of Asia). REPO_REF (default origin/main) is the commit whose missions go over the copied
@@ -32,7 +33,8 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_FILES = ["game/server/setup-mission-renames.sh", "game/custom/mvm/mission-renames.txt", "game/custom/mvm/missions-pulled.txt",
               "game/custom/mvm/population", "game/custom/mvm/population-community", "game/custom/mvm/potato-memes", "game/custom/mvm/scripts",
-              "game/server/mission_archive.py", "game/custom/mvm/mission-fixes.txt"]
+              "game/server/mission_archive.py", "game/custom/mvm/mission-fixes.txt",
+              "game/tf/addons/sourcemod/gamedata/tf2.titan.txt"]
 E = os.environ
 
 
@@ -76,8 +78,8 @@ def main():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         tar.add(f"{HERE}/run.py", "run.py")
-        for p in ("mission-test.smx", "story-test.smx", "titan-matalk.smx"):
-            if os.path.exists(os.path.join(E["PLUGINS"], p)) or p != "titan-matalk.smx":
+        for p in ("mission-test.smx", "story-test.smx", "titan-matalk.smx", "titan-mvm.smx"):
+            if os.path.exists(os.path.join(E["PLUGINS"], p)) or p in ("mission-test.smx", "story-test.smx"):
                 tar.add(os.path.join(E["PLUGINS"], p), f"plugins/{p}")
         talk = E.get("MATALK", f"{HERE}/../../custom/mvm/ma-talk")  # the maps' talk timing files (#715)
         for m in {x["map"] for x in missions if x.get("talk")}:

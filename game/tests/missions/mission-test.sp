@@ -18,6 +18,7 @@ public Plugin myinfo = { name = "titan mission test", author = "titan.tf", descr
 #define PUPPETS 3
 #define WALKED 350.0 // this far from its first position, a robot has left its spawn
 #define HATCH 1000.0 // a bomb carrier dies at this distance from the hatch
+#define POINT 500.0 // a robot dies at this distance from a map's only control point
 #define CLASS_NORMAL 1 // m_nMannVsMachineWaveClassFlags: this robot has to die before the wave ends
 
 char g_mission[PLATFORM_MAX_PATH], g_map[PLATFORM_MAX_PATH], g_before[PLATFORM_MAX_PATH];
@@ -300,6 +301,27 @@ bool AtHatch(int c, const float at[3])
 	return false;
 }
 
+// On a map with one control point its capture wins the round for the robots, and nobody defends it (#708: pitfight).
+int OnlyPoint(float at[3])
+{
+	int e = FindEntityByClassname(-1, "team_control_point");
+	if (e == -1 || FindEntityByClassname(e, "team_control_point") != -1) return -1;
+	GetEntPropVector(e, Prop_Data, "m_vecAbsOrigin", at);
+	return e;
+}
+
+// This map pauses the robots until the defenders have built their walls and hit a button (#708: sanctum fortress fpstd).
+void StartWave()
+{
+	int e = -1;
+	char n[64];
+	while ((e = FindEntityByClassname(e, "logic_relay")) != -1)
+	{
+		GetEntPropString(e, Prop_Data, "m_iName", n, sizeof(n));
+		if (StrEqual(n, "startinglogicwave")) AcceptEntityInput(e, "Trigger"); // does nothing once the wave runs
+	}
+}
+
 // A tank is destroyed once it has driven a little way, or after 30 seconds.
 void Tanks(int by)
 {
@@ -339,6 +361,8 @@ void Robots()
 	// In a real game support robots live for a while. When the wave does not move on, they are held alive for a
 	// minute at a time, so that they do not take every free slot again and again.
 	bool hold = idle > 45 && (idle / 45) % 2 == 1;
+	float spot[3];
+	int point = OnlyPoint(spot);
 	for (int c = 1; c <= MaxClients; c++)
 	{
 		if (!IsClientInGame(c) || !IsRobot(c)) continue;
@@ -359,8 +383,12 @@ void Robots()
 		}
 		if (!g_walked[c] && GetVectorDistance(at, g_from[c]) > WALKED) { g_walked[c] = true; g_moved++; }
 		if (AtHatch(c, at)) continue;
+		if (point != -1 && g_walked[c] && GetVectorDistance(at, spot) < POINT) { Kill(c, by); continue; }
 		bool support = IsSupport(c);
 		if (support && hold) { SetEntityMoveType(c, MOVETYPE_NONE); continue; }
+		// This support robot stands for a reactor: the map gives the wave to the robots when it dies (#708: nebulus).
+		char called[MAX_NAME_LENGTH];
+		if (support && GetClientName(c, called, sizeof(called)) && StrContains(called, "Meltdown") == 0) continue;
 		float wait = g_wave == 1 && g_moved < 10 ? 25.0 : 8.0;
 		if (support ? age > 20.0 : (g_walked[c] && age > 3.0) || age > wait) Kill(c, by);
 	}
@@ -451,6 +479,7 @@ Action Tick(Handle timer)
 	int left = Left();
 	if (left < g_min) { g_min = left; g_last = g_t; }
 	int idle = g_t - g_last;
+	if (idle > 20 && idle % 10 == 0) StartWave();
 	if (idle > 90 && idle % 4 == 0) Explore();
 	if (g_t % 60 == 0) Say("AT %d wave=%d/%d left=%d spawned=%d walked=%d idle=%d", g_t, g_wave, g_waves, left, g_spawned, g_moved, idle);
 	if (idle <= g_stuck) return Plugin_Continue;

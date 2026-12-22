@@ -77,6 +77,10 @@ mvm_rottenburg_int_giant_grinder_redux	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapon
 mvm_rottenburg_adv_robot_attack_movement	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
 mvm_mannworks_nor_mecha_duel	T_TFBot_D_I_L_3	T_TFBot_Giant_Heavyweapons
 
-// The wave stopped for good: 9 robots at once found no room beside its support, spies and engineers
+// The wave stopped for good. The end of the sticky tank opens the forward upgrade station, which pauses every robot
+// spawn until the next group starts, and that group waited for the tank's 60 escorts, which could no longer come. The
+// escorts are a group of their own now, so the next group starts, ends the pause and the late escorts still come. They
+// come 3 at a time: 9 at once found no room beside the support, spies and engineers.
+mvm_rustvalley_rc4_adv_smoked_souls	WaitForAllSpawned phase4	WaitForAllSpawned "phase4" Name escorts
 mvm_rustvalley_rc4_adv_smoked_souls	SpawnCount 9	SpawnCount 3
 mvm_rustvalley_rc4_adv_smoked_souls	MaxActive 15	MaxActive 9
