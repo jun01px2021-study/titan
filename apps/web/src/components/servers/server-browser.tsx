@@ -53,6 +53,7 @@ import { api } from "@/lib/api-client";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { steamConnectUrl } from "@/lib/steam-connect";
+import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
 import type {
@@ -327,10 +328,7 @@ function ServerRow({ server }: { server: ServerView }) {
 			</TableCell>
 			<TableCell className="whitespace-nowrap">
 				{s ? (
-					<Link
-						className="hover:underline"
-						href={`/maps/${encodeURIComponent(s.map)}` as Route}
-					>
+					<Link className="hover:underline" href={mapHref(s.map)}>
 						{s.mapName}
 					</Link>
 				) : (

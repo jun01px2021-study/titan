@@ -12,7 +12,8 @@
  *
  * It also writes ./mission-renames.json from game/custom/mvm/mission-renames.txt
  * (the old names of renamed missions, titantf/titan#1151), and the list of the
- * missions only the servers have (./archive-missions).
+ * missions only the servers have (./archive-missions), and the names of the
+ * Workshop maps in the Hub's map cycle (./workshop-names).
  *
  * Run it after adding, removing or renaming popfiles. `--check` writes nothing
  * and exits 1 when a committed file is out of date.
@@ -40,6 +41,12 @@ import {
 	readRenames,
 	renderRenames,
 } from "./mission-renames";
+import {
+	readWorkshopNames,
+	renderWorkshopNames,
+	WORKSHOP_CYCLE_PATH,
+	WORKSHOP_NAMES_PATH,
+} from "./workshop-names";
 
 export const MISSIONS_PATH =
 	"apps/server/src/services/servers/map-pools/missions.json";
@@ -285,6 +292,12 @@ if (import.meta.main) {
 		{
 			path: RENAMES_JSON_PATH,
 			text: renderRenames(renameMaps, readRenames(renamesText)),
+		},
+		{
+			path: WORKSHOP_NAMES_PATH,
+			text: renderWorkshopNames(
+				readWorkshopNames(readFileSync(join(ROOT, WORKSHOP_CYCLE_PATH), "utf8"))
+			),
 		},
 	];
 	let stale = false;

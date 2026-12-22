@@ -17,7 +17,6 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
@@ -32,6 +31,7 @@ import { api } from "@/lib/api-client";
 import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { locationOf } from "./locations";
+import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { NowAndNext } from "./server-now-next";
 import { LineChart } from "./sparkline-chart";
@@ -74,10 +74,7 @@ function ServerFacts({ server }: { server: ServerView }) {
 						label="Map"
 						value={
 							s ? (
-								<Link
-									className="hover:underline"
-									href={`/maps/${encodeURIComponent(s.map)}` as Route}
-								>
+								<Link className="hover:underline" href={mapHref(s.map)}>
 									{s.map}
 								</Link>
 							) : (

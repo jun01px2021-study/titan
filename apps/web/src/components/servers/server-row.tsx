@@ -21,6 +21,7 @@ import { FavoriteStar } from "./favorite-toggle";
 import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
 import { PlayerFace } from "./player-faces";
+import { mapHref } from "./rotation-model";
 import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
@@ -304,7 +305,7 @@ export function ServerRow({
 						<p className="truncate text-muted-foreground text-xs">
 							<Link
 								className="hover:text-foreground hover:underline"
-								href={`/maps/${encodeURIComponent(s.map)}` as Route}
+								href={mapHref(s.map)}
 							>
 								{s.mapName}
 							</Link>

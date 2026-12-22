@@ -35,6 +35,7 @@ import { type LiveRow, liveRows, liveRowsOf } from "./live-state/read";
 import { pollerActive } from "./live-state/state";
 import { loadLive } from "./live-state/store";
 import type { LiveState } from "./live-state/types";
+import { workshopMapName } from "./map-pools/workshop-names";
 import { loadRotations } from "./rotations";
 import { LISTED_SERVERS } from "./servers-live";
 import { type ListedSponsor, listedServerSponsors } from "./sponsored/listed";
@@ -265,7 +266,7 @@ function toView(
 					mapSince: isoOrNull(ping.mapSince),
 					mission: ping.mission,
 					missionName: prettyMissionName(ping.mission),
-					nextMap: ping.nextMap,
+					nextMap: ping.nextMap && workshopMapName(ping.nextMap),
 					pingId: String(ping._id),
 					players: ping.players,
 					pluginVersion: ping.pluginVersion,

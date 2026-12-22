@@ -14,6 +14,7 @@ import {
 	hourSeries,
 	pickJoinServer,
 	serversOnMap,
+	serversRotating,
 } from "./view-model";
 
 const shot = (id: string, kind: MapShot["kind"]): MapShot => ({
@@ -83,11 +84,35 @@ describe("serversOnMap", () => {
 				on("a", "koth_lakeside_final"),
 				on("b", "KOTH_Lakeside_Final"),
 				on("c", "cp_badlands"),
+				on("d", "workshop/koth_lakeside_final.ugc12"),
 				on("dead", null),
 			],
 			"koth_lakeside_final"
 		);
-		expect(picked.map((s) => s.serverId)).toEqual(["a", "b"]);
+		expect(picked.map((s) => s.serverId)).toEqual(["a", "b", "d"]);
+	});
+});
+
+describe("serversRotating", () => {
+	test("servers whose rotation has the map, in the list's order", () => {
+		const servers = ["a", "b", "c"].map(
+			(serverId) => ({ serverId }) as unknown as ServerView
+		);
+		const plays = (serverId: string, maps: string[]) => ({
+			groups: [{ maps, name: null }],
+			name: "Pool",
+			serverId,
+		});
+		const picked = serversRotating(
+			servers,
+			[
+				plays("c", ["gg_badworks_v18"]),
+				plays("b", ["cp_badlands"]),
+				plays("a", ["cp_badlands", "GG_Badworks_v18"]),
+			],
+			"gg_badworks_v18"
+		);
+		expect(picked.map((s) => s.serverId)).toEqual(["a", "c"]);
 	});
 });
 
