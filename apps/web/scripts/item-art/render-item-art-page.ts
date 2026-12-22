@@ -4,18 +4,8 @@
 // message. An item with load()
 // fetches its real model or renders first (titan#1130); one with draw() is
 // made of finished 2D renders and goes through composeItem().
-import { chatMegaphone } from "./chat-megaphone-scene.js";
-import { contractBooster } from "./contract-booster-scene.js";
-import { crumpkinPatch } from "./crumpkin-patch-scene.js";
-import { deflator } from "./deflator-scene.js";
-import { dudNuke } from "./dud-nuke-scene.js";
-import { goldenKey } from "./golden-key-scene.js";
-import { grandFinale } from "./grand-finale-scene.js";
-import { horsemannEgg } from "./horsemann-egg-scene.js";
-import { hotPotato } from "./hot-potato-scene.js";
-import { composeItem, renderItem } from "./item-art-stage.js";
-import { itemStills } from "./item-art-stills";
 import {
+	horsemannEgg,
 	legendEgg1,
 	legendEgg2,
 	legendEgg3,
@@ -23,15 +13,41 @@ import {
 	legendEgg5,
 	legendEgg6,
 	legendEgg7,
-} from "./legend-egg-scene.js";
+} from "./boss-egg-scene.js";
+import {
+	mvmCashPackHuge,
+	mvmCashPackJackpot,
+	mvmCashPackLarge,
+} from "./cash-piles-scene.js";
+import { chatMegaphone } from "./chat-megaphone-scene.js";
+import { contractBooster } from "./contract-booster-scene.js";
+import { crumpkinPatch } from "./crumpkin-patch-scene.js";
+import { deflator } from "./deflator-scene.js";
+import { chaosRtd, sameRtd } from "./dice-scene.js";
+import { dudNuke } from "./dud-nuke-scene.js";
+import { encoreTicket } from "./encore-ticket-scene.js";
+import { goldenKey } from "./golden-key-scene.js";
+import { grandFinale } from "./grand-finale-scene.js";
+import { hotPotato } from "./hot-potato-scene.js";
+import { composeItem, renderItem } from "./item-art-stage.js";
+import { itemStills } from "./item-art-stills";
+import { juggernautDisc } from "./juggernaut-disc-scene.js";
 import { mapBallot } from "./map-ballot-scene.js";
 import { medalShower } from "./medal-shower-scene.js";
+import { changeClass, giantYourself } from "./mercs-scene.js";
 import { mvmCashPack } from "./mvm-cash-pack-scene.js";
-import { mvmTourTicket } from "./mvm-tour-ticket-scene.js";
 import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
 import { pinata } from "./pinata-scene.js";
+import { redPacket } from "./red-packet-scene.js";
+import { randomTeleport } from "./teleport-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
+import {
+	giftapult,
+	giftWrap,
+	mvmTourTicket,
+	necroSmashEveryone,
+} from "./wiki-icon-scene.js";
 
 interface ItemArt {
 	draw?: unknown;
@@ -40,15 +56,22 @@ interface ItemArt {
 }
 
 const items: Record<string, ItemArt> = {
+	"change-class": changeClass,
+	"chaos-rtd": chaosRtd,
 	"chat-megaphone": chatMegaphone,
 	"contract-booster": contractBooster,
 	"crumpkin-patch": crumpkinPatch,
 	deflator,
 	"dud-nuke": dudNuke,
+	"encore-ticket": encoreTicket,
+	"giant-yourself": giantYourself,
+	"gift-wrap": giftWrap,
+	giftapult,
 	"golden-key": goldenKey,
 	"grand-finale": grandFinale,
 	"horsemann-egg": horsemannEgg,
 	"hot-potato": hotPotato,
+	"juggernaut-disc": juggernautDisc,
 	"legend-egg-1": legendEgg1,
 	"legend-egg-2": legendEgg2,
 	"legend-egg-3": legendEgg3,
@@ -59,10 +82,17 @@ const items: Record<string, ItemArt> = {
 	"map-ballot": mapBallot,
 	"medal-shower": medalShower,
 	"mvm-cash-pack": mvmCashPack,
+	"mvm-cash-pack-huge": mvmCashPackHuge,
+	"mvm-cash-pack-jackpot": mvmCashPackJackpot,
+	"mvm-cash-pack-large": mvmCashPackLarge,
 	"mvm-tour-ticket": mvmTourTicket,
+	"necro-smash-everyone": necroSmashEveryone,
 	"party-pack": partyPack,
 	"party-popper": partyPopper,
 	pinata,
+	"random-teleport": randomTeleport,
+	"red-packet": redPacket,
+	"same-rtd": sameRtd,
 	"weather-machine": weatherMachine,
 };
 const result = window as unknown as {

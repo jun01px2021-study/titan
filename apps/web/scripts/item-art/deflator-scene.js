@@ -5,8 +5,6 @@
 //            gauge whose needle has dropped to the bottom
 //   hose     a black hose curling from the foot of the pump to a tiny,
 //            sagging head-shaped balloon with a sleepy face
-//
-// 2D touches: inward arrows round the balloon (it shrinks) and a sparkle.
 import {
 	CatmullRomCurve3,
 	CylinderGeometry,
@@ -20,7 +18,7 @@ import {
 	Vector2,
 	Vector3,
 } from "three";
-import { canvas2d, colorTexture, sparkle } from "./item-art-stage.js";
+import { canvas2d, colorTexture } from "./item-art-stage.js";
 
 /** Pump body: radius and height (centred on its own origin). */
 const PUMP = { h: 1.25, r: 0.2, x: -0.42 };
@@ -203,32 +201,6 @@ function buildBalloon() {
 	return balloon;
 }
 
-/** An arrow pointing from (x, y) towards the centre at angle a. */
-function inwardArrow(ctx, cx, cy, a, from, to, s) {
-	const x0 = cx + Math.cos(a) * from;
-	const y0 = cy + Math.sin(a) * from;
-	const x1 = cx + Math.cos(a) * to;
-	const y1 = cy + Math.sin(a) * to;
-	ctx.save();
-	ctx.lineCap = "round";
-	ctx.lineJoin = "round";
-	ctx.strokeStyle = "rgba(255, 246, 220, 0.95)";
-	ctx.shadowColor = "rgba(60, 20, 0, 0.6)";
-	ctx.shadowBlur = 6 * s;
-	ctx.lineWidth = 9 * s;
-	ctx.beginPath();
-	ctx.moveTo(x0, y0);
-	ctx.lineTo(x1, y1);
-	const head = 18 * s;
-	for (const side of [-1, 1]) {
-		const b = a + side * 0.6;
-		ctx.moveTo(x1, y1);
-		ctx.lineTo(x1 + Math.cos(b) * head, y1 + Math.sin(b) * head);
-	}
-	ctx.stroke();
-	ctx.restore();
-}
-
 export const deflator = {
 	build() {
 		const item = new Group();
@@ -236,15 +208,5 @@ export const deflator = {
 		return item;
 	},
 	fit: 0.8,
-	glow: [120, 190, 255],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const [cx, cy] = at(BALLOON);
-		for (const a of [-2.4, -0.8, 0.8]) {
-			inwardArrow(ctx, cx, cy, a, 118 * s, 72 * s, s);
-		}
-		const [gx, gy] = at(new Vector3(PUMP.x - 0.3, PUMP.h / 2 + 0.5, 0.1));
-		sparkle(ctx, gx, gy, 26 * s);
-	},
 	pose: { x: 0.12, y: -0.35, z: 0 },
 };

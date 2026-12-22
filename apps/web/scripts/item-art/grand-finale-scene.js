@@ -3,8 +3,6 @@
 //
 //   rocket    a fat firework rocket: striped paper tube, gold foil bands, a
 //             red nose cone with a gold tip, a wooden guide stick and a nozzle
-//   bursts    three firework bursts in the sky behind it (drawn under the
-//             model), and the rainbow spark trail RTD's Firework perk leaves
 import {
 	ConeGeometry,
 	CylinderGeometry,
@@ -13,21 +11,11 @@ import {
 	MeshPhysicalMaterial,
 	SphereGeometry,
 	TorusGeometry,
-	Vector3,
 } from "three";
-import { canvas2d, colorTexture, noise, sparkle } from "./item-art-stage.js";
+import { canvas2d, colorTexture } from "./item-art-stage.js";
 
 const TUBE = { length: 1.05, radius: 0.27 };
 const NOSE = 0.52;
-const TAIL = new Vector3(0, -TUBE.length / 2 - 0.12, 0);
-const TRAIL = [
-	"255, 96, 84",
-	"255, 176, 64",
-	"255, 236, 110",
-	"110, 230, 130",
-	"96, 170, 255",
-	"206, 120, 255",
-];
 
 const paint = (color, extra = {}) =>
 	new MeshPhysicalMaterial({
@@ -100,110 +88,8 @@ function buildRocket() {
 	return rocket;
 }
 
-/** A burst's outer and inner streaks; the inner ones sit half a step round. */
-const BURST_RINGS = [
-	{ count: 20, reach: 0.88, turn: 0 },
-	{ count: 12, reach: 0.55, turn: 0.5 },
-];
-
-/** One firework burst: tapered streaks with a bright bead at the end of each. */
-function burst(ctx, x, y, r, color, seed) {
-	const rand = noise(seed);
-	ctx.save();
-	ctx.globalCompositeOperation = "lighter";
-	const core = ctx.createRadialGradient(x, y, 0, x, y, r * 0.7);
-	core.addColorStop(0, `rgba(${color}, 0.55)`);
-	core.addColorStop(1, `rgba(${color}, 0)`);
-	ctx.fillStyle = core;
-	ctx.fillRect(x - r, y - r, r * 2, r * 2);
-	ctx.lineCap = "round";
-	for (const ring of BURST_RINGS) {
-		for (let i = 0; i < ring.count; i += 1) {
-			const a = ((i + ring.turn) / ring.count) * Math.PI * 2;
-			const reach = r * ring.reach * (0.9 + rand() * 0.2);
-			const [dx, dy] = [Math.cos(a), Math.sin(a)];
-			const line = ctx.createLinearGradient(
-				x,
-				y,
-				x + dx * reach,
-				y + dy * reach
-			);
-			line.addColorStop(0.15, `rgba(${color}, 0)`);
-			line.addColorStop(1, `rgba(${color}, 1)`);
-			ctx.strokeStyle = line;
-			ctx.lineWidth = r * 0.035;
-			ctx.beginPath();
-			ctx.moveTo(x + dx * r * 0.12, y + dy * r * 0.12);
-			ctx.lineTo(x + dx * reach, y + dy * reach);
-			ctx.stroke();
-			ctx.fillStyle = "rgba(255, 250, 230, 0.95)";
-			ctx.beginPath();
-			ctx.arc(x + dx * reach, y + dy * reach, r * 0.034, 0, Math.PI * 2);
-			ctx.fill();
-		}
-	}
-	ctx.restore();
-}
-
-/** The rainbow exhaust: soft coloured bands, then loose sparks. */
-function trail(ctx, at, size) {
-	const [x, y] = at(TAIL);
-	const [nx, ny] = at(TAIL.clone().add(new Vector3(0, -1, 0)));
-	const len = Math.hypot(nx - x, ny - y);
-	const [dx, dy] = [(nx - x) / len, (ny - y) / len];
-	const reach = size * 0.3;
-	const rand = noise(1382);
-	ctx.save();
-	ctx.globalCompositeOperation = "lighter";
-	ctx.lineCap = "round";
-	TRAIL.forEach((color, i) => {
-		const side = (i - (TRAIL.length - 1) / 2) * size * 0.02;
-		const [ex, ey] = [
-			x + dx * reach - dy * side * 2,
-			y + dy * reach + dx * side * 2,
-		];
-		const fade = ctx.createLinearGradient(x, y, ex, ey);
-		fade.addColorStop(0, `rgba(${color}, 0.95)`);
-		fade.addColorStop(1, `rgba(${color}, 0)`);
-		ctx.strokeStyle = fade;
-		ctx.lineWidth = size * 0.024;
-		ctx.beginPath();
-		ctx.moveTo(x - dy * side * 0.5, y + dx * side * 0.5);
-		ctx.lineTo(ex, ey);
-		ctx.stroke();
-	});
-	for (let i = 0; i < 36; i += 1) {
-		const t = 0.2 + rand() * 0.85;
-		const off = (rand() - 0.5) * size * 0.2 * t;
-		ctx.fillStyle = `rgba(${TRAIL[i % TRAIL.length]}, ${1.05 - t * 0.7})`;
-		ctx.beginPath();
-		ctx.arc(
-			x + dx * reach * t - dy * off,
-			y + dy * reach * t + dx * off,
-			size * (0.003 + rand() * 0.004),
-			0,
-			Math.PI * 2
-		);
-		ctx.fill();
-	}
-	ctx.restore();
-}
-
 export const grandFinale = {
 	build: buildRocket,
 	fit: 0.74,
-	glow: [255, 181, 46],
-	overlay(ctx, at, size) {
-		const [x, y] = at(new Vector3(-0.12, 0.42, TUBE.radius));
-		sparkle(ctx, x, y, size * 0.05);
-		sparkle(ctx, size * 0.88, size * 0.6, size * 0.035);
-		sparkle(ctx, size * 0.14, size * 0.52, size * 0.03);
-	},
 	pose: { x: 0.28, y: -0.35, z: -0.5 },
-	underlay(ctx, at, size) {
-		burst(ctx, size * 0.27, size * 0.27, size * 0.23, "96, 176, 255", 11);
-		burst(ctx, size * 0.79, size * 0.74, size * 0.17, "214, 116, 255", 23);
-		burst(ctx, size * 0.8, size * 0.22, size * 0.17, "255, 190, 70", 37);
-		trail(ctx, at, size);
-	},
 };

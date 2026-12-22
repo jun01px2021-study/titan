@@ -2,15 +2,11 @@
 // (item-art-stage.js).
 //
 //   box      a purple present with gold polka dots, a gold ribbon both ways
-//            and a big two-loop bow; the lid has popped up a little
+//            and a big two-loop bow
 //   tag      a cream tag on a string reading "+XP" in the display font
-//   burst    confetti flying out from under the lid
-//
-// 2D touches: two sparkles.
 import {
 	BoxGeometry,
 	CatmullRomCurve3,
-	CylinderGeometry,
 	DoubleSide,
 	ExtrudeGeometry,
 	Group,
@@ -22,12 +18,11 @@ import {
 	TubeGeometry,
 	Vector3,
 } from "three";
-import { canvas2d, colorTexture, noise, sparkle } from "./item-art-stage.js";
+import { canvas2d, colorTexture } from "./item-art-stage.js";
 
 /** The box (centred) and the lid lifted off it. */
-const BOX = { d: 0.95, h: 0.78, lift: 0.16, lidH: 0.2, w: 0.95 };
+const BOX = { d: 0.95, h: 0.78, lift: 0, lidH: 0.2, w: 0.95 };
 const TOP = BOX.h / 2 + BOX.lift + BOX.lidH;
-const PALETTE = [0xd0_3a_32, 0xf2_b8_3a, 0x4f_86_c0, 0x6c_b8_4a, 0xe8_6a_b0];
 
 const paint = (color, extra = {}) =>
 	new MeshPhysicalMaterial({
@@ -192,47 +187,12 @@ function buildTag(font) {
 	return tag;
 }
 
-function buildConfetti() {
-	const burst = new Group();
-	const rand = noise(1065);
-	const strip = new CylinderGeometry(1, 1, 1, 4, 1);
-	const dot = new CylinderGeometry(1, 1, 1, 20, 1);
-	for (let i = 0; i < 44; i += 1) {
-		const a = rand() * Math.PI * 2;
-		const out = 0.45 + rand() * 0.55;
-		const piece = new Mesh(
-			rand() < 0.35 ? dot : strip,
-			paint(PALETTE[Math.floor(rand() * PALETTE.length)], {
-				side: DoubleSide,
-			})
-		);
-		const size = 0.04 + rand() * 0.025;
-		piece.scale.set(size * 0.7, 0.008, size * 1.4);
-		piece.position.set(
-			Math.cos(a) * out,
-			BOX.h / 2 + 0.05 + rand() * 0.75,
-			Math.sin(a) * out * 0.8
-		);
-		piece.rotation.set(rand() * 6.3, rand() * 6.3, rand() * 6.3);
-		burst.add(piece);
-	}
-	return burst;
-}
-
 export const partyPack = {
 	build(font) {
 		const item = new Group();
-		item.add(buildBox(), buildTag(font), buildConfetti());
+		item.add(buildBox(), buildTag(font));
 		return item;
 	},
 	fit: 0.8,
-	glow: [220, 150, 255],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const [x1, y1] = at(new Vector3(-0.3, TOP + 0.05, 0.3));
-		sparkle(ctx, x1, y1, 30 * s);
-		const [x2, y2] = at(new Vector3(-0.45, -0.25, BOX.d / 2));
-		sparkle(ctx, x2, y2, 20 * s);
-	},
 	pose: { x: 0.3, y: -0.55, z: 0 },
 };

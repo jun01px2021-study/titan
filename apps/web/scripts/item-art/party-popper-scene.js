@@ -4,8 +4,8 @@
 //   cone      a chunky paper cone with spiral stripes in red, gold and blue,
 //             a gold foil rim round the mouth and a pull string with a ring
 //             hanging from the tip
-//   burst     confetti (strips and dots) and curly streamers bursting out
-//             of the mouth, over a soft flash drawn behind the model
+//   burst     confetti (strips and dots) and curly streamers coming out
+//             of the mouth
 import {
 	BackSide,
 	BufferGeometry,
@@ -182,10 +182,9 @@ function buildBurst() {
 	const burst = new Group();
 	const rand = noise(1051);
 	const streamers = [
-		[0.2, 0.42, 1.35, 3.2, 0.07],
-		[1.9, 0.5, 1.2, 2.6, 0.07],
-		[3.6, 0.38, 1.4, 3, 0.07],
-		[5.0, 0.55, 1.05, 2.4, 0.06],
+		[0.2, 0.42, 0.85, 1.8, 0.1],
+		[1.9, 0.5, 0.75, 1.5, 0.1],
+		[3.6, 0.38, 0.9, 1.7, 0.1],
 	];
 	streamers.forEach(([phi, tilt, len, turns, w], i) => {
 		burst.add(
@@ -197,10 +196,10 @@ function buildBurst() {
 	});
 	const strip = new CylinderGeometry(1, 1, 1, 4, 1);
 	const dot = new CylinderGeometry(1, 1, 1, 20, 1);
-	for (let i = 0; i < 70; i += 1) {
+	for (let i = 0; i < 16; i += 1) {
 		const phi = rand() * Math.PI * 2;
 		const tilt = Math.sqrt(rand()) * 0.75;
-		const dist = 0.25 + rand() * 1.3;
+		const dist = 0.2 + rand() * 0.6;
 		const d = new Vector3(
 			Math.sin(tilt) * Math.cos(phi),
 			Math.cos(tilt),
@@ -211,7 +210,7 @@ function buildBurst() {
 			isDot ? dot : strip,
 			paint(PALETTE[Math.floor(rand() * PALETTE.length)])
 		);
-		const size = 0.045 + rand() * 0.025;
+		const size = 0.07 + rand() * 0.03;
 		if (isDot) {
 			piece.scale.set(size, 0.008, size);
 		} else {
@@ -231,27 +230,5 @@ export const partyPopper = {
 		return popper;
 	},
 	fit: 0.84,
-	glow: [255, 180, 110],
 	pose: { x: 0.35, y: 0, z: -0.62 },
-	underlay(ctx, at, size) {
-		// A soft flash with short rays where the burst leaves the mouth.
-		const [x, y] = at(MOUTH.clone().add(new Vector3(0, 0.35, 0)));
-		const r = size * 0.22;
-		ctx.save();
-		ctx.filter = `blur(${size / 160}px)`;
-		const flash = ctx.createRadialGradient(x, y, 0, x, y, r);
-		flash.addColorStop(0, "rgba(255, 244, 196, 0.8)");
-		flash.addColorStop(0.4, "rgba(255, 210, 120, 0.35)");
-		flash.addColorStop(1, "rgba(255, 190, 100, 0)");
-		ctx.fillStyle = flash;
-		ctx.beginPath();
-		for (let i = 0; i < 24; i += 1) {
-			const a = (i / 24) * Math.PI * 2;
-			const d = i % 2 ? r * 0.45 : r;
-			ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-		}
-		ctx.closePath();
-		ctx.fill();
-		ctx.restore();
-	},
 };
