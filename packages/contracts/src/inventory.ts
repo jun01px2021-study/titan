@@ -37,6 +37,12 @@ export interface InventoryRow extends ItemDef {
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;
+	/**
+	 * Serial of this copy (links to `/item/<serial>`). Absent or null on
+	 * grouped rows, until the history has seen the copy, and on a present
+	 * someone else wrapped (its history names the item inside).
+	 */
+	serial?: number | null;
 	/** Set when this copy is a Gift Wrap present (#1351); single copies only. */
 	wrap?: ItemWrapView | null;
 }
@@ -81,7 +87,7 @@ export interface InspectResult {
 	} | null;
 	item: InventoryRow;
 	owner: InventoryOwner;
-	/** Serial of this copy (links to `/item/<serial>`); null until the history has seen it. */
+	/** The same as `item.serial`. */
 	serial?: number | null;
 }
 

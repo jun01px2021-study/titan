@@ -28,6 +28,8 @@ export interface TileItem {
 	limited?: boolean;
 	name: string;
 	quality: string;
+	/** Serial of this copy: the preview card links to its history (#1402). */
+	serial?: number | null;
 	type?: string | null;
 	typeExplanation?: string | null;
 	/** A Gift Wrap present (#1351): shown as the present unless you wrapped it. */
@@ -81,6 +83,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	limited: item.limited ?? null,
 	name: item.name,
 	quality: item.quality,
+	serial: item.serial ?? null,
 	type: item.type ?? null,
 	typeExplanation: item.typeExplanation ?? null,
 });

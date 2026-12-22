@@ -7,7 +7,7 @@ import {
 	fragmentOpenSchema,
 } from "@hype/contracts/inventory-schemas";
 import { MAX_PAGE } from "@hype/contracts/pagination";
-import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
+import { ProfileModel, StoreItemModel } from "@hype/db";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -156,14 +156,11 @@ export const itemRoutes = new Hono<AppEnv>()
 		if (owner.privateInventory && !owner.isOwner) {
 			throw notFound("This item does not exist.");
 		}
-		const copy = await InventoryItemModel.findById(result.item.id, {
-			serial: 1,
-		}).lean<{ serial?: number | null }>();
 		return c.json({
 			actions: owner.isOwner ? result.actions : null,
 			item: result.item,
 			owner,
-			serial: copy?.serial ?? null,
+			serial: result.item.serial,
 		});
 	})
 

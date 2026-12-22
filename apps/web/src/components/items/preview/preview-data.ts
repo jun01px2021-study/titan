@@ -38,6 +38,8 @@ export interface PreviewItem {
 	limited?: boolean | null;
 	name: string;
 	quality?: string | null;
+	/** Serial of this copy, when the place shows one: links to its history. */
+	serial?: number | null;
 	/** A TF2 item from the TF2 builder (no site quality, level or function). */
 	tf2?: Tf2PreviewItem | null;
 	type?: string | null;

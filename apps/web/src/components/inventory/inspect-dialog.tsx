@@ -44,13 +44,9 @@ import {
 	type RevealOptions,
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
-import {
-	brandCardOf,
-	giftValue,
-	valueLabel,
-} from "@/components/items/brand-cards/spec";
 import { GiftGlyph } from "@/components/items/gift-badge";
 import { giftLine } from "@/components/items/gift-line";
+import { ItemHistoryLink } from "@/components/items/history/history-link";
 import { itemFrame } from "@/components/items/item-image";
 import {
 	itemKindLabel,
@@ -77,6 +73,7 @@ import { GiftWrapPanel } from "./gift-wrap";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
+import { redeemReveal } from "./redeem-reveal";
 import type {
 	ChestResult,
 	FragmentOpenResult,
@@ -195,26 +192,8 @@ export function InspectDialog({
 	);
 }
 
-/** What the reveal says when one of our own cards is used from the inventory. */
-function redeemReveal(
-	item: InventoryRow,
-	message: string
-): RevealOptions | null {
-	const spec = brandCardOf(item.image, item.name, item.function);
-	if (!spec) {
-		return null;
-	}
-	const value =
-		spec.kind === "gift" ? giftValue(item.name, item.function) : null;
-	let title = "Titan+ unlocked";
-	if (spec.kind === "gift") {
-		title =
-			value === null ? "Gift card redeemed" : `${valueLabel(value)} added`;
-	}
-	return { line: message, quality: item.quality, spec, title };
-}
-
-function InspectBody({
+/** The window's content (exported for its test). */
+export function InspectBody({
 	item,
 	actions,
 	onDone,
@@ -282,6 +261,7 @@ function InspectBody({
 			) : null}
 			<SoundPackNote item={preview.item} />
 			<TypeExplanation text={item.typeExplanation} />
+			<ItemHistoryLink className="w-fit" serial={item.serial} />
 			{actions ? <ChemistryInventoryLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}

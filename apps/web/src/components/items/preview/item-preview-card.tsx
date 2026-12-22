@@ -14,6 +14,7 @@ import type { CSSProperties } from "react";
 
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { GiftGlyph } from "../gift-badge";
+import { ItemHistoryLink } from "../history/history-link";
 import { ItemImg } from "../item-image";
 import { ItemPreview } from "./item-preview";
 import {
@@ -111,6 +112,11 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			<div className="item-tip-game empty:hidden">
 				<ItemPreview accent={color} compact item={item} />
 			</div>
+			{/* This copy's own page (#1402); nothing without a serial. */}
+			<ItemHistoryLink
+				className="item-tip-extra mx-auto flex w-fit py-1 text-[#ebe2ca] text-xs"
+				serial={item.serial}
+			/>
 			{item.itemId && !item.tf2 ? (
 				// The item's public page: every way to get it (#1078).
 				<Link

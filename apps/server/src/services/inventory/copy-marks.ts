@@ -1,6 +1,7 @@
 // What the inventory list and the inspect view show on one copy besides its
 // definition: its gift origin ("Gifted by <player>", ./item-gifts.ts) and,
-// for a Gift Wrap present (#1351), who wrapped it. Read side only; wrapping
+// for a Gift Wrap present (#1351), who wrapped it; and the serial that links
+// it to its history page (#1402). Read side only; wrapping
 // and unwrapping are in ./gift-wrap.ts.
 import {
 	GIFT_WRAP_FUNCTION,
@@ -23,7 +24,18 @@ export interface WrapRead {
 /** The per-copy fields a mark is read from. */
 export interface MarkRead {
 	origin?: OriginRead | null;
+	serial?: number | null;
 	wrap?: WrapRead | null;
+}
+
+/** The marks of one copy as the API sends them. */
+export interface CopyMarks {
+	/** How this copy was given (#1053). */
+	gift?: ItemGiftView | null;
+	/** Its history page, `/item/<serial>` (#1402). */
+	serial?: number | null;
+	/** A Gift Wrap present (#1351). */
+	wrap?: ItemWrapView | null;
 }
 
 /**
@@ -58,11 +70,15 @@ export async function wrapViews(
 	);
 }
 
-/** Gift origin and Gift Wrap of each copy, in order, as `viewer` sees them. */
+/**
+ * Gift origin, serial and Gift Wrap of each copy, in order, as `viewer` sees
+ * them. A present someone else wrapped has no serial: its history page names
+ * the item inside.
+ */
 export async function copyMarks(
 	rows: readonly MarkRead[],
 	viewer: HistoryViewer | null
-): Promise<{ gift: ItemGiftView | null; wrap: ItemWrapView | null }[]> {
+): Promise<CopyMarks[]> {
 	const [gifts, wraps] = await Promise.all([
 		giftViews(
 			rows.map((r) => r.origin),
@@ -70,11 +86,23 @@ export async function copyMarks(
 		),
 		wrapViews(rows, viewer),
 	]);
-	return rows.map((_, i) => ({
-		gift: gifts[i] ?? null,
-		wrap: wraps[i] ?? null,
-	}));
+	return rows.map((row, i) => {
+		const wrap = wraps[i] ?? null;
+		const hidden = wrap !== null && !wrap.self;
+		return {
+			gift: gifts[i] ?? null,
+			serial: hidden ? null : (row.serial ?? null),
+			wrap,
+		};
+	});
 }
+
+/** Only the marks a copy has: the list leaves the others out. */
+export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
+	...(marks?.gift ? { gift: marks.gift } : {}),
+	...(marks?.serial ? { serial: marks.serial } : {}),
+	...(marks?.wrap ? { wrap: marks.wrap } : {}),
+});
 
 /**
  * The Gift Wrap is used from the item it wraps (the inspect view's Wrap
