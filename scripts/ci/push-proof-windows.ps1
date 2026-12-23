@@ -95,7 +95,8 @@ function Find-Toast([string]$title) {
 switch ($Do) {
   'prepare' {
     $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
-    New-Item -Force $key | Out-Null
+    # Not -Force on a key that is there: it deletes and makes it anew, which fails.
+    if (-not (Test-Path $key)) { New-Item -Force $key | Out-Null }
     Set-ItemProperty $key ToastEnabled 1 -Type DWord
     [Proof]::Keep(60)
   }
