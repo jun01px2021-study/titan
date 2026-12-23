@@ -299,8 +299,10 @@ void OffsetLocation(float pos[3])
 	pos[1] += GetRandomFloat(-128.0, 128.0);
 }
 
-/** Removes the player's pet and particle when they still exist; never touches an entity by an old index. */
-void KillPet(int client, bool effect)
+/** Removes the player's pet and particle when they still exist; never touches an entity by an old index.
+    ending: from OnPluginEnd. A walking pet then stays for CBaseNPC, which removes it with its factory right after.
+    "Kill" only marks it, and the server crashed when it deleted the pet after the factory was gone (#1767). */
+void KillPet(int client, bool effect, bool ending = false)
 {
 	int pet = PetEntity(client);
 	Acts_Remove(client);
@@ -312,7 +314,8 @@ void KillPet(int client, bool effect)
 			GetEntPropVector(pet, Prop_Send, "m_vecOrigin", pos);
 			ParticleAt("ExplosionCore_MidAir", pos);
 		}
-		AcceptEntityInput(pet, "Kill");
+		if (!ending || !Npc_Owns(pet))
+			AcceptEntityInput(pet, "Kill");
 	}
 	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
 	if (particle > MaxClients)

@@ -39,7 +39,7 @@ one in `plugins/disabled/slender/` and loads with the next Slender map.
 `setup-addons.sh` builds it on every run with `TITAN_MODE=x1000` and `TITAN_GAMEMODES=1` (the
 pinned compiler) into `plugins/disabled/slender/sf2.smx`, which `map-cfg/slender/slender_.cfg` loads
 on `slender_` maps. The x1000 servers run the 32-bit `srcds_run`, so the extensions are the 32-bit
-builds (CBaseNPC 1.15.4.128, titantf's fork, #1289) of the pinned CBaseNPC and CollisionHook releases, each with its gamedata. The `Slender Fortress`
+builds (CBaseNPC 1.15.4.129, titantf's fork, #1289) of the pinned CBaseNPC and CollisionHook releases, each with its gamedata. The `Slender Fortress`
 group of `game/custom/hub/umc_mapcycle.txt` puts one `slender_` map in each map vote; the maps, the
 FastDL content and the credits are in `docs/game/SLENDER.md`.
 

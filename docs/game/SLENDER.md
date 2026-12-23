@@ -19,7 +19,7 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - The server's own disk: `setup-slender.sh` puts the boss models and the mode's own overlays and sounds of
   `game/server/slender-files.txt` (305 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
   or attack (#1289); its materials and sounds stay on FastDL only.
-- Extension: CBaseNPC 1.15.4.128 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1`.
+- Extension: CBaseNPC 1.15.4.129 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1`.
 - Downloads: maps, navs and boss files are on FastDL (the release `content-20261221-sf2` added the ones
   that were missing). On 21 Dec every file sf2.smx puts in the downloads table (its own and those of all 242
   boss profiles, about 4,500 that stock TF2 lacks) was on FastDL; profile entries for files that never

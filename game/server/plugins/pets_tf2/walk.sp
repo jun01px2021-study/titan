@@ -101,7 +101,14 @@ void Npc_Frame()
 	g_PathBudget = 0;
 }
 
-/** OnPluginEnd, after the pets are gone: frees the path followers. */
+/** This pet comes from the CBaseNPC factory (walking, or changed from walking to flying). */
+bool Npc_Owns(int pet)
+{
+	char name[32];
+	return GetEntityClassname(pet, name, sizeof name) && StrEqual(name, NPC_CLASSNAME);
+}
+
+/** OnPluginEnd: frees the path followers. The extension removes the pets of g_Factory after this. */
 void Npc_PluginEnd()
 {
 	if (!g_NpcLoaded)

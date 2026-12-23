@@ -208,7 +208,7 @@ public void OnPluginStart()
 public void OnPluginEnd()
 {
 	for (int i = 1; i <= MaxClients; i++)
-		KillPet(i, false);
+		KillPet(i, false, true);
 	Npc_PluginEnd();
 }
 
