@@ -161,7 +161,7 @@ export function ItemEditor({
 	submissionId?: string | null;
 }) {
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			{itemId ? (
 				<EditItem id={itemId} isRoot={isRoot} />
 			) : (

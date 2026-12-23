@@ -36,7 +36,7 @@ export default async function EditInvoicePage({
 		notFound();
 	}
 	return (
-		<PageContainer className="max-w-3xl">
+		<PageContainer>
 			<Link
 				className={buttonVariants({
 					className: "mb-3 -ml-2",

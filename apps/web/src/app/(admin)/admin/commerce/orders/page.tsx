@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Gem orders" };
 export default async function CommerceOrdersPage() {
 	const me = await requireAdminRole("admin", "/admin/commerce/orders");
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<PageHeader
 				description="Metal orders waiting for a confirmation, then pending and failed delivery orders grouped per player. Refreshes every 20 seconds."
 				title="Orders"

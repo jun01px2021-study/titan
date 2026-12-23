@@ -174,7 +174,6 @@ export function PoolEditor({
 					{canEdit ? <DeletePool inUse={inUse} pool={pool} /> : null}
 				</>
 			}
-			className="max-w-6xl"
 			description={`${countLabel(pool.mapCount, "map")}, version ${pool.revision}. ${
 				canEdit
 					? "Servers get your changes after you save."

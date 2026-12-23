@@ -141,7 +141,7 @@ export default async function AdminTicketPage({
 		await openInSection(res.data, n, Boolean((await searchParams).thread));
 	}
 	return (
-		<PageContainer className="max-w-4xl">
+		<PageContainer>
 			<Link
 				className={buttonVariants({
 					className: "mb-3 -ml-2",

@@ -20,7 +20,7 @@ export default async function ChemistryAdminPage() {
 	const me = await requireAdminRole("admin", "/admin/chemistry");
 	const isRoot = hasRole(me.user.role, "root");
 	return (
-		<PageContainer className="max-w-6xl">
+		<PageContainer>
 			<PageHeader
 				description="Players' Chemistry Sets, and set grants for events and prizes."
 				title="Chemistry Sets"

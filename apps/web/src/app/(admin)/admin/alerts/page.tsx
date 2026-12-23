@@ -14,7 +14,7 @@ export default async function AdminAlertsPage() {
 	await requireAdminRole("admin", "/admin/alerts");
 	const alerts = await apiGetForPage<SiteAlerts>("/api/admin/alerts");
 	return (
-		<PageContainer className="max-w-5xl space-y-8">
+		<PageContainer className="space-y-8">
 			<PageHeader
 				description="Saving an alert shows it again to everyone who dismissed the previous one."
 				title="Alerts"

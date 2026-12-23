@@ -17,7 +17,7 @@ export default async function AdminLogsPage({
 	await requireAdminRole("admin", "/admin/logs");
 	const { actor } = await searchParams;
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<PageHeader
 				description="Moderation, RCON and website staff actions from every server."
 				title="Staff audit log"

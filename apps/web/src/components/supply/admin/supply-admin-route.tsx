@@ -13,7 +13,7 @@ import { SupplyAdmin } from "./supply-admin";
 export async function SupplyAdminRoute({ tab }: { tab: SupplyAdminTab }) {
 	const me = await requireAdminRole("admin", SUPPLY_ADMIN_PAGES[tab].path);
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<PageHeader
 				description="Offers Titan sells on /supply, the orders waiting for delivery and the daily drop. Every change is written to the staff audit log."
 				title="Supply Store"

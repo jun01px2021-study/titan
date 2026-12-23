@@ -16,7 +16,7 @@ export default async function TicketSettingsPage() {
 		notFound();
 	}
 	return (
-		<PageContainer className="max-w-3xl">
+		<PageContainer>
 			<PageHeader
 				description="Players earn tickets when staff approve their reports and accept their workshop items, and spend them only on Titan+ time. Grant or remove tickets for one player from their user page."
 				title="Reward tickets"

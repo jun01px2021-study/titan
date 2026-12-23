@@ -29,7 +29,7 @@ export default async function BanReviewPage({
 		{ callbackURL: `/admin/ban-reviews/${id}` }
 	);
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<BackLink href="/admin/ban-reviews">Ban reviews</BackLink>
 			<BanReviewDetailView initial={review} viewerRole={me.user.role} />
 		</PageContainer>

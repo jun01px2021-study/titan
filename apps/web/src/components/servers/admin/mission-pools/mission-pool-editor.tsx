@@ -128,7 +128,6 @@ export function MissionPoolEditor({
 					{canEdit && !inUse(pool) ? <DeletePool pool={pool} /> : null}
 				</>
 			}
-			className="max-w-6xl"
 			description={`Version ${pool.revision}. ${
 				canEdit
 					? "Servers use what you save from their next map on."

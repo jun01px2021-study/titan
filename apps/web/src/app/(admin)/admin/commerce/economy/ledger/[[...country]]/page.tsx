@@ -80,7 +80,6 @@ export default async function AdminEconomyLedgerPage({
 					) : null}
 				</>
 			}
-			className="max-w-7xl"
 			description={
 				country
 					? `Every change to the XP, credits, gems and lucky coins of players in ${country}, newest first. Open a player to see only theirs.`

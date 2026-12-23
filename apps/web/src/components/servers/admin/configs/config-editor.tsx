@@ -196,7 +196,6 @@ export function ConfigEditor({
 					{canEdit && isPack ? <DeletePack pack={config} /> : null}
 				</>
 			}
-			className="max-w-6xl"
 			description={`${version} Game servers do not read this yet: each keeps its own files until it is switched over.${
 				canEdit ? "" : " Only admins can change a config."
 			}`}

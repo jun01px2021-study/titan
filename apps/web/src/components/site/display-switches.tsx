@@ -2,10 +2,12 @@
 
 import { DropdownMenuSwitchItem } from "@hype/ui/components/dropdown-menu";
 import { Switch } from "@hype/ui/components/switch";
-import { MusicIcon, PanelLeftIcon } from "lucide-react";
+import { cn } from "@hype/ui/lib/utils";
+import { MusicIcon, PanelLeftDashedIcon, PanelLeftIcon } from "lucide-react";
 
 import { MUSIC_TOGGLE_ATTR } from "@/components/seasonal/music/music-setting";
 import { useMusicToggle } from "@/components/seasonal/music/music-toggle";
+import { useLook } from "@/hooks/use-look";
 import { setRailKeptOpen, useRailKeptOpen } from "@/hooks/use-rail-kept-open";
 
 /** Marks the music switch: its own press does not also start the music. */
@@ -13,9 +15,10 @@ const MUSIC = { [MUSIC_TOGGLE_ATTR]: "" };
 
 /**
  * Desktop account and Explore menus: "Christmas music" (while the season is
- * on) and "Keep sidebar open" as switch rows under Theme and Accent colour,
- * label left, switch right (#1218). They were loose rows at the foot of the
- * rail before.
+ * on), "Keep sidebar open" and, on a window wide enough for it, "Menu beside
+ * the page" as switch rows under Theme and Accent colour, label left, switch
+ * right (#1218). The staff console has the same menu, so each is one setting
+ * for both (#1665).
  */
 export function DisplaySwitchItems({
 	rowClassName,
@@ -26,6 +29,7 @@ export function DisplaySwitchItems({
 }) {
 	const music = useMusicToggle();
 	const keptOpen = useRailKeptOpen();
+	const { look, setLook } = useLook();
 	return (
 		<>
 			{music ? (
@@ -51,6 +55,19 @@ export function DisplaySwitchItems({
 				</span>
 				Keep sidebar open
 			</DropdownMenuSwitchItem>
+			{look.fullWidth || look.quiet ? null : (
+				<DropdownMenuSwitchItem
+					checked={look.navDock}
+					// The width it needs (src/site-looks.css).
+					className={cn(rowClassName, "max-[90rem]:hidden")}
+					onCheckedChange={(navDock) => setLook({ navDock })}
+				>
+					<span className={tileClassName}>
+						<PanelLeftDashedIcon aria-hidden="true" />
+					</span>
+					Menu beside the page
+				</DropdownMenuSwitchItem>
+			)}
 		</>
 	);
 }

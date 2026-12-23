@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 /**
- * One staff console page: wide container, display title, optional count chip
- * and actions. Sections are separated by fills and space, never by lines.
+ * One staff console page: the site's page container, display title, optional
+ * count chip and actions. No page sets its own width. Sections are separated by fills and space, never by lines.
  */
 export function StaffPage({
 	title,
@@ -24,7 +24,7 @@ export function StaffPage({
 	className?: string;
 }) {
 	return (
-		<PageContainer className={cn("max-w-7xl", className)}>
+		<PageContainer className={className}>
 			<PageHeader
 				actions={actions}
 				badge={badge}

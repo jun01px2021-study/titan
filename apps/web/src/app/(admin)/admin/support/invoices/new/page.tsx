@@ -26,7 +26,7 @@ export default async function NewInvoicePage() {
 		body = <InvoiceForm orders={res.data.items} />;
 	}
 	return (
-		<PageContainer className="max-w-3xl">
+		<PageContainer>
 			<PageHeader
 				description="The sponsor is notified when the invoice is issued."
 				title="New Invoice"

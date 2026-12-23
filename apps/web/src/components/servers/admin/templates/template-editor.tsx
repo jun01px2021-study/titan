@@ -147,7 +147,6 @@ export function TemplateEditor({
 					) : null}
 				</>
 			}
-			className="max-w-6xl"
 			description={`Revision ${template.revision}, on ${countLabel(servers.length, "server")}. ${
 				canEdit
 					? "Servers get your changes at their next map change after you save."

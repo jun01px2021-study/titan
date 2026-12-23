@@ -11,7 +11,7 @@ import { AdminKeyPayments } from "./admin-key-payments";
 export async function KeyPaymentsRoute({ tab }: { tab: KeyPaymentTab }) {
 	await requireAdminRole("admin", KEY_PAYMENT_PAGES[tab].path);
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<PageHeader
 				description="Trade bot orders (TF2 keys → Titan+) and the ledger of received keys."
 				title="Key payments"

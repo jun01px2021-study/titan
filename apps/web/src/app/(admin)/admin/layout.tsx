@@ -1,4 +1,4 @@
-import { SidebarInset } from "@hype/ui/components/sidebar";
+import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
@@ -9,7 +9,12 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { HashReveal } from "@/components/admin/search/hash-reveal";
 import { StaffTwoStepNotice } from "@/components/security/two-step/staff-notice";
 import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
-import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
+import {
+	RailBalance,
+	SHELL_MEASURES,
+	ShellColumn,
+} from "@/components/site/shell-column";
+import { SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
 import { TopBar } from "@/components/site/top-bar";
 import { RAIL_OPEN_COOKIE } from "@/lib/nav-layout";
@@ -23,8 +28,10 @@ export const metadata: Metadata = {
  * Admin console shell: staff only (mod+); pages narrow further. From `md`
  * the navigation is the site's rail (AdminSidebar, src/rail.css): its place
  * in the row (`rail-room`) widens with it, so the page gives way to it as on
- * the site, and `--rail-pad` is its gap to the screen edge, as in the site
- * layout. Console pages take the rest of the width (no `rail-balance`).
+ * the site. The page column is the site's own (ShellColumn), so every page has
+ * the site's width and "Full width" and "Menu beside the page" place it here
+ * too (#1665). Each page uses PageContainer or StaffPage and sets no width of
+ * its own (admin-containers.test.ts).
  * Whether the rail is kept open is the site's own setting
  * (RailSidebarProvider, the "Keep sidebar open" cookie): the account menu's
  * switch or Ctrl/Cmd+B on either side keeps both rails open or closes both
@@ -48,24 +55,23 @@ export default async function AdminLayout({
 	return (
 		<SkulletShell>
 			<RailSidebarProvider
-				className="[--page-top:1.5rem] [--rail-pad:1rem] md:[--page-top:2.5rem] min-[1700px]:[--rail-pad:2.5rem]"
+				className={cn(
+					SHELL_MEASURES,
+					"[--page-side:0rem] [--page-top:1.5rem] md:[--page-top:2.5rem]"
+				)}
 				keptOpen={keptOpen}
 			>
 				<SkipLink />
 				<HashReveal />
 				<AdminSidebar role={me.user.role} />
-				<SidebarInset className="min-w-0">
+				<div
+					className="relative flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0"
+					data-shell=""
+				>
 					<TopBar />
-					<StaffTwoStepNotice />
-					{/* The page top once for every admin page, as in the site layout. */}
-					<main
-						className="flex-1 pt-(--page-top) pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
-						id={MAIN_CONTENT_ID}
-						tabIndex={-1}
-					>
-						{children}
-					</main>
-				</SidebarInset>
+					<ShellColumn notices={<StaffTwoStepNotice />}>{children}</ShellColumn>
+				</div>
+				<RailBalance />
 				<AdminBottomTabs role={me.user.role} />
 			</RailSidebarProvider>
 		</SkulletShell>

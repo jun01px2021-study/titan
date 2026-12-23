@@ -16,7 +16,7 @@ export default async function AdminDiscordPage() {
 		defaultColor: string;
 	}>("/api/admin/discord/channels");
 	return (
-		<PageContainer className="max-w-6xl">
+		<PageContainer>
 			<PageHeader
 				description="Post a message or announcement on the Discord server."
 				title="Discord announcement"

@@ -21,7 +21,7 @@ export default async function CommerceUserOrdersPage({
 		notFound();
 	}
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<PageHeader title="Player orders" />
 			<AdminUserOrders userId={userId} />
 		</PageContainer>

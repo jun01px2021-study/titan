@@ -21,7 +21,6 @@ export default async function AdminForumTagsPage() {
 	);
 	return (
 		<StaffPage
-			className="max-w-4xl"
 			description="Tags group threads; lower priority sorts first. Colour is hex without #."
 			title="Forum tags"
 		>

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "News feeds" };
 export default async function AdminFeedsPage() {
 	await requireAdminRole("admin", "/admin/feeds");
 	return (
-		<PageContainer className="max-w-6xl">
+		<PageContainer>
 			<PageHeader
 				description="Outside RSS feeds. A news bot posts each new item to the feed, marked News bot."
 				title="News feeds"

@@ -21,7 +21,7 @@ export default async function ChallengeFactoryPage() {
 		{ callbackURL: PATH }
 	);
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<PageHeader
 				description="Create campaigns and their contracts for events."
 				title="Campaign Factory"

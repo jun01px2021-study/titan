@@ -34,7 +34,7 @@ export default async function MissionSubmissionPage({
 		{ callbackURL }
 	);
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<BackLink href="/admin/mission-submissions">Mission reviews</BackLink>
 			<SubmissionDetail initial={submission} />
 		</PageContainer>

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Commerce admin" };
 export default async function CommerceAdminPage() {
 	const me = await requireAdminRole("admin", "/admin/commerce");
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<PageHeader
 				actions={
 					<Button

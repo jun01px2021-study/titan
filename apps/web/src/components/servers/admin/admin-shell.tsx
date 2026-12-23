@@ -22,7 +22,7 @@ export async function AdminShell({
 	// The one admin gate: sign-in redirect when signed out, 404 below the role.
 	await requireAdminRole(minRole);
 	return (
-		<PageContainer className="max-w-6xl space-y-4">
+		<PageContainer className="space-y-4">
 			<PageHeader description={description} title={title} />
 			{children}
 		</PageContainer>

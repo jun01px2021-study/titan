@@ -18,7 +18,12 @@ import { LookSync } from "@/components/site/look-sync";
 import { NavLayoutProvider } from "@/components/site/nav-layout-provider";
 import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
 import { SeenBadges } from "@/components/site/seen-badges";
-import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
+import {
+	RailBalance,
+	SHELL_MEASURES,
+	ShellColumn,
+} from "@/components/site/shell-column";
+import { SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
 import { NewPostButton } from "@/components/social/new-post-button";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
@@ -42,7 +47,8 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * fill, so the page gives way to it: from `md` the row holds the rail's place
  * (`rail-room`, in AppSidebar), the shell, and an empty box on the right
  * (`rail-balance`) that keeps the column in the middle of a wide window
- * (src/rail.css). The column is `--page-max` wide at most.
+ * (src/rail.css). The column is `--page-max` wide at most; it is shared with
+ * the staff console (components/site/shell-column.tsx).
  * A page that wants the full width marks an element with `data-shell-wide`.
  * "Full width" in Settings (`data-full-width` on <html>, src/site-looks.css)
  * does the same for every page.
@@ -98,7 +104,8 @@ export default async function SiteLayout({
 			<NavLayoutProvider saved={savedNav}>
 				<RailSidebarProvider
 					className={cn(
-						"[--page-max:72rem] [--page-top:1.5rem] [--rail-pad:1rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]",
+						SHELL_MEASURES,
+						"[--page-top:1.5rem] md:[--shell-chrome:0rem]",
 						launcher
 							? "[--composer-bottom:1rem] [--shell-chrome:0rem]"
 							: "[--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem]",
@@ -120,17 +127,16 @@ export default async function SiteLayout({
 						data-launcher={launcher ? "" : undefined}
 						data-shell=""
 					>
-						<div className="shell-column mx-auto flex w-full max-w-(--page-max) flex-1 flex-col has-data-shell-wide:max-w-none">
-							<SiteAlertFloat initial={alerts} />
-							{launcher || ingame ? null : <StaffTwoStepNotice />}
-							<main
-								className="flex-1 px-(--page-side) pt-(--page-top) outline-none has-data-page-flush:px-0 has-data-page-flush:pt-0"
-								id={MAIN_CONTENT_ID}
-								tabIndex={-1}
-							>
-								{children}
-							</main>
-						</div>
+						<ShellColumn
+							notices={
+								<>
+									<SiteAlertFloat initial={alerts} />
+									{launcher || ingame ? null : <StaffTwoStepNotice />}
+								</>
+							}
+						>
+							{children}
+						</ShellColumn>
 						{modal}
 						<PresenceHeartbeat />
 						<NotifyLayer />
@@ -146,11 +152,7 @@ export default async function SiteLayout({
 					</div>
 					{launcher ? null : (
 						<>
-							{/* As wide as the rail while there is room for both. */}
-							<div
-								aria-hidden="true"
-								className="rail-balance hidden md:block"
-							/>
+							<RailBalance />
 							<BottomTabs />
 						</>
 					)}

@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Seasonal events" };
 export default async function AdminSeasonalEventsPage() {
 	await requireAdminRole("admin", "/admin/seasonal-events");
 	return (
-		<PageContainer className="max-w-3xl space-y-8">
+		<PageContainer className="space-y-8">
 			<PageHeader
 				description="The big events of the year on the Seasonal events page. This page only tells players about an event; starting one is done elsewhere."
 				title="Seasonal events"

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Feature flags" };
 export default async function AdminFlagsPage() {
 	await requireAdminRole("admin", "/admin/flags");
 	return (
-		<PageContainer className="max-w-3xl space-y-8">
+		<PageContainer className="space-y-8">
 			<PageHeader
 				description="Turn site features on or off for everyone. Changes reach every page within a minute."
 				title="Feature flags"

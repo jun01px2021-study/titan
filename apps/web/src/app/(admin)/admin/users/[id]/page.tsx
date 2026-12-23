@@ -28,7 +28,7 @@ export default async function AdminUserPage({
 		{ callbackURL: `/admin/users/${id}` }
 	);
 	return (
-		<PageContainer className="max-w-7xl">
+		<PageContainer>
 			<Link
 				className="mb-4 inline-flex items-center gap-1 rounded-md text-muted-foreground text-sm hover:text-foreground"
 				href="/admin/users"

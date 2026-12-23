@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Event dates" };
 export default async function AdminEventDatesPage() {
 	await requireAdminRole("admin", "/admin/event-dates");
 	return (
-		<PageContainer className="max-w-3xl space-y-8">
+		<PageContainer className="space-y-8">
 			<PageHeader
 				description="Everything running now that has an end date. Move an end here and the site, the API and the game follow."
 				title="Event dates"
