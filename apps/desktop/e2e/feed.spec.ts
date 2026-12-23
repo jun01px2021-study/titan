@@ -59,10 +59,8 @@ for (const [width, height] of [
 			.locator("[data-slot=avatar]")
 			.first()
 			.boundingBox();
-		const compose = await page
-			.locator("#compose [data-slot=avatar]")
-			.first()
-			.boundingBox();
+		// A card: its edge is what lines up, its picture sits inside.
+		const compose = await page.locator("#compose").boundingBox();
 		for (const left of [tabs.left, compose?.x, avatar?.x]) {
 			expect(Math.abs((left ?? 0) - at.left)).toBeLessThanOrEqual(1.5);
 		}
@@ -72,6 +70,14 @@ for (const [width, height] of [
 		expect(box?.width ?? 0).toBeGreaterThan(560);
 		expect(box?.width ?? 0).toBeLessThanOrEqual(900);
 		await shot(page, `wide-${width}`);
+		// Scrolled, the tabs stay under the title.
+		await page
+			.locator("[data-slot='page-body']:visible")
+			.evaluate((el) => el.scrollTo({ behavior: "instant", top: 400 }));
+		await expect(page.locator("#compose")).not.toBeInViewport();
+		const kept = await tab(page, "For You").evaluate(words);
+		expect(Math.abs(kept.top - tabs.top)).toBeLessThanOrEqual(1.5);
+		await shot(page, `scrolled-${width}`);
 	});
 }
 

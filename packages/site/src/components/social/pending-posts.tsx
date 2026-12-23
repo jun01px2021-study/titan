@@ -67,7 +67,7 @@ export function PendingPosts({
 				aria-hidden={!passed}
 				className={cn(
 					"pointer-events-none sticky z-10 flex h-0 justify-center",
-					sticky ? "top-[4.25rem]" : "top-3"
+					sticky ? "top-[calc(var(--feed-top,0px)+4.25rem)]" : "top-3"
 				)}
 			>
 				<button

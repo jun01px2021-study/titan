@@ -130,7 +130,10 @@ function FindGuild() {
 	);
 }
 
-/** The home feed's tabs and filter. Sticky: no bar sits above it. */
+/**
+ * The home feed's tabs and filter. Sticky: no bar sits above it on titan.tf;
+ * the launcher's page title does (`--feed-top`).
+ */
 export function HomeFeedBar({
 	children,
 	filter,
@@ -143,7 +146,7 @@ export function HomeFeedBar({
 }) {
 	const { guildless, ready, setTab, signedIn, tab, tabs } = home;
 	return (
-		<div className="sticky top-0 z-10 flex items-center gap-1 bg-background/85 py-2 pr-2 pl-4 backdrop-blur">
+		<div className="sticky top-[var(--feed-top,0px)] z-10 flex items-center gap-1 bg-background/85 py-2 pr-2 pl-4 backdrop-blur">
 			{ready ? (
 				<>
 					<FeedTabs onTab={setTab} tab={tab} tabs={tabs} />

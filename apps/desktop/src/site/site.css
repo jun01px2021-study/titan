@@ -33,6 +33,11 @@
  * tabs start there too, each as wide as its word: spread over the whole feed,
  * the first word would start far to the right of the title.
  */
+.site-feed {
+	/* Where the tabs start (page.tsx's room, the page's pt-1, the feed's -mt-6),
+	   and where they stay while the posts scroll: under the title, not behind it. */
+	--feed-top: calc(var(--ln-header-room, 1.25rem) - 1.25rem);
+}
 .site-feed [data-quiet-tabs] {
 	gap: 1.5rem;
 	justify-content: flex-start;
