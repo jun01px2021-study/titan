@@ -12,12 +12,16 @@
 #define LOOT_MEDAL_WINDOW 3.5
 /** Seconds without medals after the server refused one at the hourly cap (then one more try). */
 #define LOOT_MEDAL_CAP_PAUSE 300.0
+/** No answer for a picked-up item or fragment by then: say that it is saved. */
+#define LOOT_SLOW_SECONDS 5.0
 
 /** XP and medals of the answer being read, shown one frame later (Loot_FrameMedalXp). */
 static int g_iLootMedalNewXp[MAXPLAYERS + 1];
 static int g_iLootMedalNewCount[MAXPLAYERS + 1];
 /** Event id of the last medal: a refusal does not say which kind of loot it was for. */
 static char g_sLootMedalEvent[MAXPLAYERS + 1][64];
+/** Event id of the last item or fragment without an answer yet, "" when none. */
+static char s_sLootWait[MAXPLAYERS + 1][64];
 static float g_flLootMedalPausedUntil[MAXPLAYERS + 1];
 static int g_iLootMedalXp[MAXPLAYERS + 1];
 static int g_iLootMedalCount[MAXPLAYERS + 1];
@@ -38,6 +42,7 @@ void Loot_ResetClient(int client)
 	g_iLootMedalNewXp[client] = 0;
 	g_iLootMedalNewCount[client] = 0;
 	g_sLootMedalEvent[client][0] = '\0';
+	s_sLootWait[client][0] = '\0';
 	g_flLootMedalPausedUntil[client] = 0.0;
 	g_iLootMedalXp[client] = 0;
 	g_iLootMedalCount[client] = 0;
@@ -134,6 +139,20 @@ public void Loot_FrameMedalXp(any userid)
 	PrintHintText(client, "XP Medal +%s\nTotal +%s XP%s%s", amount, total, count, where);
 }
 
+/** Still no answer for the item or fragment this player picked up last (#1467). */
+public Action Timer_LootSlow(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	char eventId[64];
+	pack.ReadString(eventId, sizeof(eventId));
+	if (client != 0 && StrEqual(s_sLootWait[client], eventId))
+	{
+		PrintToChat(client, "\x07FFFFFFThe server is slow. What you picked up is saved and shows here soon.");
+	}
+	return Plugin_Stop;
+}
+
 /** Report a pickup. `rollId`/`role` only for faucets. */
 void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = "", const char[] role = "")
 {
@@ -155,7 +174,19 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 		payload.SetString("role", role);
 	}
 	bool medal = StrEqual(kind, "xpBadge");
-	if (medal)
+	bool shown = StrEqual(kind, "item") || StrEqual(kind, "fragment");
+	if (shown)
+	{
+		if (TitanAPI_EmitEx(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS,
+			s_sLootWait[client], sizeof(s_sLootWait[])))
+		{
+			DataPack pack;
+			CreateDataTimer(LOOT_SLOW_SECONDS, Timer_LootSlow, pack, TIMER_FLAG_NO_MAPCHANGE);
+			pack.WriteCell(GetClientUserId(client));
+			pack.WriteString(s_sLootWait[client]);
+		}
+	}
+	else if (medal)
 	{
 		TitanAPI_EmitEx(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS,
 			g_sLootMedalEvent[client], sizeof(g_sLootMedalEvent[]));
@@ -165,7 +196,7 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 		TitanAPI_Emit(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS);
 	}
 	delete payload;
-	if (medal || StrEqual(kind, "item") || StrEqual(kind, "fragment"))
+	if (medal || shown)
 	{
 		TitanAPI_RequestFlush(); // the player waits to see what it gave: not with the next 5 s batch
 	}
@@ -258,6 +289,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	if (client == 0)
 	{
 		return;
+	}
+	if (StrEqual(eventId, s_sLootWait[client]))
+	{
+		s_sLootWait[client][0] = '\0';
 	}
 	if (status == TitanEvent_Rejected && StrEqual(code, "LOOT_CAP"))
 	{
