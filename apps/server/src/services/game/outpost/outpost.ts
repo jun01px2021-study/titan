@@ -6,6 +6,7 @@ import type { Listing } from "@hype/contracts/tf2-trading/listing";
 import type { TradePost } from "@hype/contracts/trade-posts";
 import {
 	GamePresenceModel,
+	ProfileModel,
 	type Tf2ListingDoc,
 	Tf2ListingModel,
 	TradePostModel,
@@ -17,6 +18,7 @@ import type {
 	OutpostListResponse,
 } from "@hype/game-contract";
 
+import { chatName } from "../../chat/mention-look";
 import { type PostLean, toPostViews } from "../../market/trade-post-views";
 import { presentListing } from "../../tf2/trading/listings/present-listing";
 import { asFilter, LIVE_FILTER } from "../../tf2/trading/posts/post-store";
@@ -30,6 +32,13 @@ const NEWEST = [
 	["bumpedAt", -1],
 	["_id", -1],
 ] as [string, -1][];
+
+const OPEN_POST = { status: "open" } as const;
+const OPEN_LISTING = {
+	hidden: false,
+	kind: "listing",
+	status: LIVE_FILTER,
+} as const;
 
 type Row =
 	| { doc: PostLean; kind: "titan" }
@@ -64,7 +73,7 @@ export const soldOut = ({ has }: TradePost): boolean =>
 	has.items.length > 0 && has.items.every(({ gone }) => gone);
 
 /** SteamID64s of the players with an open session on this server. */
-async function playersOn(serverId: ObjectId): Promise<string[]> {
+export async function playersOn(serverId: ObjectId): Promise<string[]> {
 	const rows = await GamePresenceModel.find(
 		{ endedAt: null, serverId },
 		{ steamId: 1 }
@@ -72,11 +81,50 @@ async function playersOn(serverId: ObjectId): Promise<string[]> {
 	return [...new Set(rows.map((row) => row.steamId))];
 }
 
+/** SteamID64s of everyone with an open listing, on a server or not. */
+export async function openTraders(): Promise<string[]> {
+	const [titan, tf2] = await Promise.all([
+		TradePostModel.distinct("steamId", OPEN_POST),
+		Tf2ListingModel.distinct(
+			"ownerSteamId",
+			asFilter<Tf2ListingDoc>(OPEN_LISTING)
+		),
+	]);
+	return [...new Set([...titan, ...tf2].map((id) => String(id ?? "")))].filter(
+		Boolean
+	);
+}
+
+/** The open traders whose name fits best: all of it, its start, or a part. */
+async function tradersNamed(name: string): Promise<string[]> {
+	const wanted = chatName(name).toLowerCase();
+	if (!wanted) {
+		return [];
+	}
+	const rows = await ProfileModel.find(
+		{ steamId: { $in: await openTraders() } },
+		{ name: 1, steamId: 1 }
+	).lean<{ name?: string | null; steamId: string }[]>();
+	const known = rows.map((row) => ({
+		name: chatName(row.name).toLowerCase(),
+		steamId: row.steamId,
+	}));
+	const fits = [
+		known.filter((row) => row.name === wanted),
+		known.filter((row) => row.name.startsWith(wanted)),
+		known.filter((row) => row.name.includes(wanted)),
+	].find((found) => found.length > 0);
+	return (fits ?? []).map((row) => row.steamId);
+}
+
 /** Whose listings to read: null for everyone's. */
 async function tradersOf(
-	{ here, trader }: OutpostListQuery,
+	{ here, name, trader }: OutpostListQuery,
 	serverId: ObjectId
 ): Promise<string[] | null> {
+	if (name) {
+		return tradersNamed(name);
+	}
 	if (here !== "1") {
 		return trader ? [trader] : null;
 	}
@@ -91,9 +139,11 @@ function newestFirst(a: Row, b: Row): number {
 	);
 }
 
+type PageQuery = Pick<OutpostListQuery, "cursor" | "kind" | "limit">;
+
 /** The next rows of both collections, one more than a page needs of each. */
 async function readRows(
-	{ cursor, kind, limit }: OutpostListQuery,
+	{ cursor, kind, limit }: PageQuery,
 	traders: string[] | null
 ): Promise<Row[]> {
 	const after = {
@@ -105,7 +155,7 @@ async function readRows(
 	const [titan, tf2] = await Promise.all([
 		kind === "tf2"
 			? []
-			: TradePostModel.find({ ...after, ...of("steamId"), status: "open" })
+			: TradePostModel.find({ ...after, ...of("steamId"), ...OPEN_POST })
 					.sort(NEWEST)
 					.limit(limit + 1)
 					.lean<PostLean[]>(),
@@ -115,9 +165,7 @@ async function readRows(
 					asFilter<Tf2ListingDoc>({
 						...after,
 						...of("ownerSteamId"),
-						hidden: false,
-						kind: "listing",
-						status: LIVE_FILTER,
+						...OPEN_LISTING,
 					})
 				)
 					.sort(NEWEST)
@@ -130,18 +178,30 @@ async function readRows(
 	].sort(newestFirst);
 }
 
+/** A listing with both sides in full, before its texts are cut to a width. */
+interface OutpostView {
+	head: ReturnType<typeof tf2Head> | ReturnType<typeof titanHead>;
+	sides: Sides;
+}
+
+/** A listing as the menus and the chat ads show it. */
+export const listItem = (
+	{ head, sides }: OutpostView,
+	width: number
+): OutpostListItem => ({
+	...head,
+	has: sideText(sides.has, width),
+	wants: sideText(sides.wants, Math.floor(width * WANTS_SHARE)),
+});
+
 /**
- * One page of the Outpost. A sold out post is left out, as on the website's
- * board, so a page can be shorter than asked for.
+ * One page of the listings of `traders` (null for everyone's). A sold out post
+ * is left out, as on the website's board, so a page can be shorter than asked for.
  */
-export async function listOutpost(
-	query: OutpostListQuery,
-	serverId: ObjectId
-): Promise<OutpostListResponse> {
-	const traders = await tradersOf(query, serverId);
-	if (traders?.length === 0) {
-		return { items: [], nextCursor: null };
-	}
+export async function outpostViews(
+	query: PageQuery,
+	traders: string[] | null
+): Promise<{ nextCursor: string | null; views: OutpostView[] }> {
 	const page = cursorPage(
 		await readRows(query, traders),
 		query.limit,
@@ -158,24 +218,36 @@ export async function listOutpost(
 			null
 		),
 	]);
-	const text = ({ has, wants }: Sides) => ({
-		has: sideText(has, query.width),
-		wants: sideText(wants, Math.floor(query.width * WANTS_SHARE)),
-	});
-	const items = new Map<string, OutpostListItem>([
+	const views = new Map<string, OutpostView>([
 		...titan
 			.filter((post) => !soldOut(post))
 			.map(
 				(post) =>
-					[post.id, { ...titanHead(post), ...text(titanSides(post)) }] as const
+					[post.id, { head: titanHead(post), sides: titanSides(post) }] as const
 			),
 		...tf2.map(
 			(post) =>
-				[post.id, { ...tf2Head(post), ...text(tf2Sides(post)) }] as const
+				[post.id, { head: tf2Head(post), sides: tf2Sides(post) }] as const
 		),
 	]);
 	return {
-		items: page.items.flatMap(({ doc }) => items.get(String(doc._id)) ?? []),
 		nextCursor: page.nextCursor,
+		views: page.items.flatMap(({ doc }) => views.get(String(doc._id)) ?? []),
+	};
+}
+
+/** One page of the Outpost (GET /outpost). */
+export async function listOutpost(
+	query: OutpostListQuery,
+	serverId: ObjectId
+): Promise<OutpostListResponse> {
+	const traders = await tradersOf(query, serverId);
+	if (traders?.length === 0) {
+		return { items: [], nextCursor: null };
+	}
+	const { nextCursor, views } = await outpostViews(query, traders);
+	return {
+		items: views.map((view) => listItem(view, query.width)),
+		nextCursor,
 	};
 }

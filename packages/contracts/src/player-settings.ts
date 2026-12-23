@@ -224,7 +224,8 @@ export const PLAYER_SETTINGS = [
 		}),
 		flag("tips", "Tips", true),
 		flag("tradeAds", "Trade Ads", true, {
-			description: "See trade ads in game chat, and post yours with Titan+.",
+			description:
+				"See trade ads in game chat, and have your listings shown there.",
 		}),
 		{
 			default: 1,

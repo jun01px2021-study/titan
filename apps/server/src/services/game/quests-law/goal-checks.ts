@@ -106,9 +106,11 @@ export async function checkGoalObjectives(
 ): Promise<void> {
 	const defs = await GameMissionDefModel.find(
 		{ enabled: true, key: { $in: run.objectives } },
-		{ key: 1, points: 1, score: 1 },
+		{ gamemode: 1, key: 1, points: 1, score: 1 },
 		{ session: ctx.session }
-	).lean<{ key: string; points?: number; score?: number }[]>();
+	).lean<
+		{ gamemode?: string; key: string; points?: number; score?: number }[]
+	>();
 	if (defs.length !== run.objectives.length) {
 		ctx.reject("UNKNOWN_OBJECTIVE", "Objective not in the mission pool");
 	}

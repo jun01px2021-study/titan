@@ -1,6 +1,6 @@
 // Domain contract: outpost (#1372, #1379). The Outpost of the website in game:
 // titan trade posts and TF2 item listings in one list, newest or bumped first,
-// for the `!outpost` menu, `!trade` and the Titan+ trade ads of titan-items.
+// for the `!outpost` menu, `!trade` and the trade ads of titan-items.
 // Reads only: a listing is made, bumped and closed on the website.
 import { z } from "zod";
 
@@ -19,6 +19,11 @@ export const OutpostListQuery = z.object({
 	here: z.enum(["0", "1"]).optional(),
 	kind: z.enum(["all", ...OUTPOST_KINDS]).default("all"),
 	limit: z.coerce.number().int().min(1).max(10).default(5),
+	/**
+	 * Only listings of the player with this name, wherever they are: the whole
+	 * name first, then its start, then any part of it.
+	 */
+	name: z.string().trim().min(1).max(64).optional(),
 	/** Only listings of this player. */
 	trader: SteamId64.optional(),
 	/** Longest Has text, price included; the Wants text gets 60% of it. */
@@ -60,6 +65,31 @@ export const OutpostListResponse = z.object({
 	nextCursor: z.string().nullable(),
 });
 export type OutpostListResponse = z.infer<typeof OutpostListResponse>;
+
+/** `POST /outpost/ad`: a read, but `skip` is too long for a query. */
+export const OutpostAdBody = z.object({
+	/** The trader of the server's last ad: not again while others have listings. */
+	last: z.union([SteamId64, z.literal("")]).default(""),
+	/** Bytes of the chat line for the name and both texts together. */
+	room: z.number().int().min(60).max(252),
+	/** Traders not to show now: shown a short time ago, or gagged on the server. */
+	skip: z.array(SteamId64).max(100).default([]),
+});
+export type OutpostAdBody = z.infer<typeof OutpostAdBody>;
+
+export const OutpostAd = OutpostListItem.extend({
+	/** Players on this server the trader blocked, or who blocked the trader. */
+	hideFrom: z.array(z.string()),
+	/** The trader has Titan+: their listings come first and more often. */
+	plus: z.boolean(),
+	/** The trader's name in their name loadout, with the game's colour codes. */
+	styledName: z.string(),
+});
+export type OutpostAd = z.infer<typeof OutpostAd>;
+
+/** `null`: nobody is due, ask again later. */
+export const OutpostAdResponse = z.object({ ad: OutpostAd.nullable() });
+export type OutpostAdResponse = z.infer<typeof OutpostAdResponse>;
 
 /** `GET /outpost/:kind/:id` */
 export const OutpostListingParam = z.object({

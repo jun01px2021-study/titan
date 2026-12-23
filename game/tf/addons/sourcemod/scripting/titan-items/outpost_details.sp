@@ -4,7 +4,8 @@
 // (GET /outpost/:kind/:id), and act on the listing: its page in the MOTD, the
 // trader's Steam trade offer link, their Steam profile, or a trade request when
 // they are on this server. `!trade` opens the page of the last trade ad of this
-// server (outpost_ads.sp), `!trade <name>` that player's latest listing.
+// server (outpost_ads.sp), `!trade <name>` that player's latest listing: a player
+// of this server first, else any trader with that name, wherever they are.
 
 /** Both sides, wrapped: 20 items each with a name, a quantity and a price. */
 #define OUTPOST_DETAIL_LEN 3072
@@ -12,6 +13,8 @@
 #define OUTPOST_DETAIL_BYTES 240
 #define OUTPOST_DETAIL_WIDTH 40
 #define OUTPOST_TITLE_NAME_BYTES 24
+/** A typed name (OutpostListQuery takes 64 characters). */
+#define OUTPOST_ASKED_LEN 65
 
 enum OutpostAction
 {
@@ -36,14 +39,16 @@ enum struct OutpostDetail
 	bool openPage;
 	/** `!trade`: the ad's listing may be gone, then the newest one opens. */
 	bool orNewest;
-	/** `!trade <name>`: only that player's listing will do. */
-	bool named;
+	/** `!trade <name>`: the website looks for the trader by the typed name. */
+	bool byName;
 	float since;    // when it was asked for (titan-perf)
 }
 
 static OutpostDetail g_Detail[MAXPLAYERS + 1];
 /** The listing, or the trader whose newest one, a player waits for: OutpostDetails_Retry. */
-static char s_DetailAsked[MAXPLAYERS + 1][OUTPOST_REF_LEN];
+static char s_DetailAsked[MAXPLAYERS + 1][OUTPOST_ASKED_LEN];
+/** The name typed after `!trade`, "" without one. */
+static char s_DetailName[MAXPLAYERS + 1][OUTPOST_ASKED_LEN];
 static char g_sDetailText[MAXPLAYERS + 1][OUTPOST_DETAIL_LEN];
 static OutpostAction g_DetailKeys[MAXPLAYERS + 1][OUTPOST_ACTION_KEYS + 1];
 
@@ -66,24 +71,15 @@ public Action Command_Trade(int client, int args)
 		return Plugin_Handled;
 	}
 	g_Detail[client].since = GetEngineTime();
-	char ref[OUTPOST_REF_LEN], steamId[24];
+	char ref[OUTPOST_REF_LEN];
+	s_DetailName[client][0] = '\0';
 	if (args > 0)
 	{
 		char name[MAX_NAME_LENGTH];
 		GetCmdArgString(name, sizeof(name));
 		StripQuotes(name);
 		TrimString(name);
-		int trader = FindTarget(client, name, true, false); // says why when nobody fits
-		if (trader == -1)
-		{
-			return Plugin_Handled;
-		}
-		if (!g_bApi || !TitanAPI_GetSteamId64(trader, steamId, sizeof(steamId)))
-		{
-			Items_Unavailable(client);
-			return Plugin_Handled;
-		}
-		OutpostDetails_Newest(client, steamId);
+		OutpostDetails_Named(client, name);
 	}
 	else if (OutpostAds_Last(ref, sizeof(ref)))
 	{
@@ -96,14 +92,33 @@ public Action Command_Trade(int client, int args)
 	return Plugin_Handled;
 }
 
+/** The one player of this server `name` fits, or else a trader the website finds. */
+static void OutpostDetails_Named(int client, char[] name)
+{
+	char targetName[MAX_NAME_LENGTH], steamId[24];
+	int targets[1];
+	bool translated;
+	int found = ProcessTargetString(name, client, targets, sizeof(targets),
+		COMMAND_FILTER_NO_BOTS | COMMAND_FILTER_NO_MULTI | COMMAND_FILTER_NO_IMMUNITY,
+		targetName, sizeof(targetName), translated);
+	Outpost_Clean(name, MAX_NAME_LENGTH, OUTPOST_ASKED_LEN - 1);
+	strcopy(s_DetailName[client], sizeof(s_DetailName[]), name);
+	if (found == 1 && g_bApi && TitanAPI_GetSteamId64(targets[0], steamId, sizeof(steamId)))
+	{
+		OutpostDetails_Newest(client, steamId, false);
+		return;
+	}
+	OutpostDetails_Newest(client, name, name[0] != '\0');
+}
+
 /** Retry on the loading panel: the listing asked for last, or (newest) the latest one of that player. */
 static void OutpostDetails_Retry(int client, any newest)
 {
-	char asked[OUTPOST_REF_LEN];
+	char asked[OUTPOST_ASKED_LEN];
 	strcopy(asked, sizeof(asked), s_DetailAsked[client]);
 	if (newest)
 	{
-		OutpostDetails_Newest(client, asked);
+		OutpostDetails_Newest(client, asked, g_Detail[client].byName);
 	}
 	else
 	{
@@ -138,23 +153,23 @@ static void OutpostDetails_Read(int client, const char[] ref, bool openPage, boo
 	TitanAPI_Get(path, null, OutpostDetails_OnListing, Items_RequestData(client));
 }
 
-/** The latest listing of a player, or of everyone for "". */
-static void OutpostDetails_Newest(int client, const char[] steamId)
+/** The latest listing of a player (a SteamID64, or their name with `byName`), or of everyone for "". */
+static void OutpostDetails_Newest(int client, const char[] trader, bool byName = false)
 {
 	if (!g_bApi)
 	{
 		Items_Unavailable(client);
 		return;
 	}
-	g_Detail[client].named = steamId[0] != '\0';
-	strcopy(s_DetailAsked[client], sizeof(s_DetailAsked[]), steamId);
+	g_Detail[client].byName = byName;
+	strcopy(s_DetailAsked[client], sizeof(s_DetailAsked[]), trader);
 	Items_Loading(client);
 	Titan_LoadingRetry(client, OutpostDetails_Retry, true);
 	StringMap query = new StringMap();
 	query.SetString("limit", "5"); // the first may be sold out and left out
-	if (steamId[0] != '\0')
+	if (trader[0] != '\0')
 	{
-		query.SetString("trader", steamId);
+		query.SetString(byName ? "name" : "trader", trader);
 	}
 	TitanAPI_Get("/outpost", query, OutpostDetails_OnNewest, Items_RequestData(client));
 	delete query;
@@ -183,8 +198,16 @@ public void OutpostDetails_OnNewest(int status, JSON body, const char[] error, a
 	delete rows;
 	if (ref[0] == '\0')
 	{
-		PrintToChat(client, "%s %s", CHAT_TAG, g_Detail[client].named
-			? "This player has no open trade listing." : "There are no open trade listings right now.");
+		if (s_DetailName[client][0] != '\0' && !g_Detail[client].byName)
+		{
+			// The player on this server has none: a trader elsewhere may have the name.
+			char name[OUTPOST_ASKED_LEN];
+			strcopy(name, sizeof(name), s_DetailName[client]);
+			OutpostDetails_Newest(client, name, true);
+			return;
+		}
+		PrintToChat(client, "%s %s", CHAT_TAG, g_Detail[client].byName
+			? "No open trade listing by a player with that name." : "There are no open trade listings right now.");
 		return;
 	}
 	OutpostDetails_Read(client, ref, true, false);

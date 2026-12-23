@@ -1,4 +1,6 @@
-// The mission pools of the game servers (titantf/titan#1488).
+// The mission pools of the game servers (titantf/titan#1488) and the goal
+// contracts of Slender Fortress (titantf/titan#1732).
+import { seedSlenderGoalsOnce } from "../services/game/quests-law/slender-goals";
 import { importMissionPoolOnce } from "../services/servers/mission-pools/import";
 import { defineJob, type Job } from "./types";
 
@@ -19,4 +21,21 @@ const importMissionPoolJob = defineJob({
 	schedule: "23 * * * *",
 });
 
-export const missionPoolJobs: readonly Job[] = [importMissionPoolJob];
+/** Adds the Slender goal contracts at the first deploy (slender-goals.ts). */
+const slenderGoalsJob = defineJob({
+	name: "slender-goals",
+	async run(ctx) {
+		const result = await seedSlenderGoalsOnce();
+		if (result) {
+			ctx.log("Slender goal contracts added", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "29 * * * *",
+});
+
+export const missionPoolJobs: readonly Job[] = [
+	importMissionPoolJob,
+	slenderGoalsJob,
+];

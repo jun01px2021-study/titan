@@ -1353,7 +1353,7 @@ implements the UI):
 | `titan-content` | players-chat | `content.sp` (content-distributor server), content-pack nag (from `titan/event.sp`) |
 | `titan-economy` | economy | `titan/progression/{function,event,stock,supercharge}.sp`, `titan/currency/*`, `titan/round.sp` (round-end flush and round logic from `titan/event.sp`), `titan/dailyraid.sp`, `titan/item/function/credit.sp`, balance/networth/economy commands from `titan/item/function/command.sp` (its bank command was retired with the bank, Dec 2026) |
 | `titan-supply` | economy | `titan/loot/**`, `titan/loot/supply/**`, `titan/law/oddity.sp` (oddity collectibles), supply-drop and vault-destruction rewards (`OnEntityDestroyed` in `titan/event.sp`) |
-| `titan-items` | items | `titan/item/inventory/*`, `titan/item/loadout/*`, `titan/item/function/{preview,item,message,rarity}.sp`, `titan/item/trade.sp`, `titan/item/store.sp` (hub menu); new: `!outpost`, `!trade` and the Titan+ trade ads |
+| `titan-items` | items | `titan/item/inventory/*`, `titan/item/loadout/*`, `titan/item/function/{preview,item,message,rarity}.sp`, `titan/item/trade.sp`, `titan/item/store.sp` (hub menu); new: `!outpost`, `!trade` and the trade ads |
 | `titan-effects` | items | `titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,rem,trail,dispenser,weapon,function}.sp`, cosmetic event hooks from `titan/item/function/event.sp` |
 | `titan-store` | store | `titan/item/shop/*`, `titan/item/type/misc.sp` + `misc/**`, shop commands from `titan/item/function/command.sp` |
 | `titan-consumables` | store | `titan/item/type/consumable.sp` + `consumable/**` (incl. `stackofchests.sp`, `egg/basketofeggs.sp`), consumable round/spawn/death hooks from `titan/item/function/event.sp` |
@@ -1740,7 +1740,7 @@ is in brackets where it is not obvious.
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
     `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`),
-    `GET /outpost?kind&trader&here&width&limit&cursor` (open trade listings, newest or bumped first), `GET /outpost/:kind/:id` (one in full),
+    `GET /outpost?kind&trader&name&here&width&limit&cursor` (open trade listings, newest or bumped first), `POST /outpost/ad` `{last, room, skip}` (the next trade ad for the server's chat, picked from every open listing, #1372), `GET /outpost/:kind/:id` (one in full),
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title), `POST /style` `{steamId, itemId, style, on}` (one style of an owned item on or off: `level`, `still` or `quiet`; free, #1678), `GET /players/:id/tf2-loadouts` (the TF2 loadout worn on each class, looks only and never Titan items, #1726; `enabled` is the `wearLoadouts` flag, `keptWeapon` marks a slot where a kept MvM weapon wins; read again on a `loadout` change), `GET /players/:id/tf2-loadouts/saved?classType` (the `!loadout` list, at most 50), `POST /tf2-loadout` `{steamId, classType, slug|null}` (pick one, or the player's own Steam items)
 - **store**
   - events: `store.purchase {itemRef, quantity: 1|5|10, expectedUnitPriceCents?}` (imm),

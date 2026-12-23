@@ -87,7 +87,7 @@ posts that want an item you own.
 | `!wts` | Shows your top open post (the one posted or bumped last) to everyone on the server as one chat line |
 | `!outpost` | Menu of all open listings, titan.tf and TF2 items, newest or bumped first. **Filter** shows one kind, your own listings, or those of the players on your server |
 | `!trade` | Opens the listing of the last trade ad on your server, or the newest listing when there was no ad |
-| `!trade <name>` | Opens the latest listing of a player on your server |
+| `!trade <name>` | Opens the latest listing of a player, also when they are offline or on another server |
 | `!to` | Sends a trade request to a player on your server |
 
 Pick a listing in `!outpost` to see everything it has and wants, with quantities, Unusual
@@ -103,16 +103,19 @@ short address of your post. Selling by spamming chat is still against the
 
 ### Trade ads
 
-While you play on a server with [Titan+](/docs/economy/titan-plus), your open listings are
-posted to its chat for you: your name, a few items you have and want, and `!trade` to open
-the listing.
+Our servers show open listings in chat, one at a time: the trader's name in their name
+loadout, a few items they have and want, and `!trade` to open the listing. You don't need to
+be on that server, or online at all.
 
-- A server shows at most one ad every **5 minutes**, and each player at most one every
-  **30 minutes**. The player who waited longest goes first.
-- With several open listings, your ads take turns through them.
-- Nothing is posted while you are gagged or alone on the server.
+- A server shows at most one ad every **5 minutes**, and traders take turns.
+- Players with [Titan+](/docs/economy/titan-plus) go first, and their listings can come back
+  after **30 minutes**. Their ads take turns through their open listings.
+- When no Titan+ listing is due, the turn goes to the newest listing of another player. Theirs
+  can come back after **1 hour**.
+- Nothing of yours is shown while you are gagged, banned or trade banned, and players you
+  blocked don't see your ads.
 - Switch off **Trade Ads** in the [settings](/docs/getting-started/in-game-settings) to
-  see no ads and have none posted for you.
+  see no ads and have none shown for you.
 
 ## Rules
 
@@ -124,4 +127,4 @@ the listing.
   poster is told why.
 
 The [feed](/docs/community/activity-feed) and game chat are not places for trade
-adverts you type yourself. The board is, with `!wts` and the Titan+ trade ads for chat.
+adverts you type yourself. The board is, with `!wts` and the trade ads for chat.

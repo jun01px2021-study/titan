@@ -1,143 +1,33 @@
 // The Outpost of the game API (#1372, #1379): `GET /api/game/v1/outpost` for
-// the `!outpost` menu, `!trade` and the Titan+ trade ads, and
-// `GET /api/game/v1/outpost/:kind/:id` for one listing in full.
+// the `!outpost` menu and `!trade`, and `GET /api/game/v1/outpost/:kind/:id` for one
+// listing in full.
 //   bun test apps/server/src/services/game/outpost/outpost.test.ts
-import {
-	afterAll,
-	beforeAll,
-	beforeEach,
-	describe,
-	expect,
-	test,
-} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { ItemPrice } from "@hype/contracts/tf2-trading/item-price";
-import {
-	InventoryItemModel,
-	ProfileModel,
-	StoreItemModel,
-	Tf2ListingModel,
-	TradePostModel,
-} from "@hype/db";
+import { InventoryItemModel, ProfileModel, Tf2ListingModel } from "@hype/db";
 import {
 	OutpostListingResponse,
 	OutpostListResponse,
 } from "@hype/game-contract";
-
-import type { App } from "../../../app";
-import { invalidateStoreCatalog } from "../../inventory/catalog-cache";
-import { createPost } from "../../market/trade-post-write";
-import { setTradingDeps } from "../../tf2/trading/live-deps";
 import {
-	createTestBoard,
 	key,
 	offerLink,
 	scattergun,
 	unusualCaptain,
 } from "../../tf2/trading/testing/board";
-import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { sideText, sideView, tf2Sides } from "./side";
+import {
+	AWAY,
+	BUYER,
+	outpostSite,
+	SELLER,
+	serverWithPlayers,
+	tf2Listing,
+	titanPost,
+} from "./testing/posts";
 
-const SELLER = "76561198000000411";
-const BUYER = "76561198000000412";
-/** Has listings, but plays on no server. */
-const AWAY = "76561198000000413";
-const MINUTE_MS = 60_000;
-
-let app: App;
-
-beforeAll(async () => {
-	app = await setupGameTests([
-		"TradePost",
-		"InventoryItem",
-		"StoreItem",
-		"Tf2TradePost",
-	]);
-	setTradingDeps(createTestBoard().deps);
-}, 120_000);
-
-afterAll(() => {
-	setTradingDeps(null);
-});
-
-beforeEach(async () => {
-	await clearGameDb();
-	invalidateStoreCatalog();
-});
-
-async function profileOf(steamId: string) {
-	const profile = await ProfileModel.findOne({ steamId }).lean();
-	if (!profile) {
-		throw new Error(`the sim did not create the profile of ${steamId}`);
-	}
-	return profile;
-}
-
-/**
- * A server with two players; AWAY was there before them and left. Never three
- * at once: a server that reported no player count may open two sessions, and
- * the third start would only be retried (../core/presence-admission.ts).
- */
-async function serverWithPlayers(): Promise<SimServer> {
-	const sim = await createSimServer(app);
-	sim.connect(AWAY, "Away");
-	await sim.flush();
-	sim.disconnect(AWAY);
-	await sim.flush();
-	sim.connect(SELLER, "Seller");
-	sim.connect(BUYER, "Buyer");
-	await sim.flush();
-	return sim;
-}
-
-/** A titan post: an Unusual Team Captain for 2 gems or offers. */
-async function titanPost(steamId: string, minutesAgo: number) {
-	const { userId } = await profileOf(steamId);
-	const hat = await StoreItemModel.create({
-		name: "Team Captain",
-		price: 1000,
-		quality: "Unusual",
-	});
-	const row = await InventoryItemModel.create({
-		itemId: hat._id,
-		steamId,
-		userId,
-	});
-	const post = await createPost(
-		{ name: "Seller", steamId, userId },
-		{
-			allowOffers: true,
-			hasCredits: 0,
-			hasGems: 0,
-			hasItems: [String(row._id)],
-			notes: "",
-			wants: [{ amount: 2, kind: "gems" }, { kind: "offers" }],
-		}
-	);
-	await TradePostModel.updateOne(
-		{ _id: post.id },
-		{ $set: { bumpedAt: new Date(Date.now() - minutesAgo * MINUTE_MS) } }
-	);
-	return { code: post.code, id: post.id, itemId: row._id };
-}
-
-/** A TF2 listing: a Burning Flames Team Captain and two Scatterguns for keys. */
-async function tf2Listing(steamId: string, minutesAgo: number) {
-	const { userId } = await profileOf(steamId);
-	const listing = await Tf2ListingModel.create({
-		bumpedAt: new Date(Date.now() - minutesAgo * MINUTE_MS),
-		haves: [unusualCaptain("1"), scattergun("2"), scattergun("3")],
-		note: "",
-		ownerId: userId,
-		ownerSteamId: steamId,
-		tradeOfferUrl: offerLink(steamId),
-		wants: [
-			{ item: key("4"), kind: "item", quantity: 65 },
-			{ kind: "offers", text: "any  unusual" },
-		],
-	});
-	return String(listing._id);
-}
+const site = outpostSite();
 
 async function list(sim: SimServer, query = ""): Promise<OutpostListResponse> {
 	const res = await sim.request("GET", `/outpost${query}`);
@@ -145,12 +35,15 @@ async function list(sim: SimServer, query = ""): Promise<OutpostListResponse> {
 	return OutpostListResponse.parse(await res.json());
 }
 
+const nameOf = (steamId: string, name: string) =>
+	ProfileModel.updateOne({ steamId }, { $set: { name } });
+
 const idsOf = ({ items }: OutpostListResponse): string[] =>
 	items.map((item) => item.id);
 
 describe("GET /outpost", () => {
 	test("both kinds in one list, latest bump first, page by page", async () => {
-		const sim = await serverWithPlayers();
+		const sim = await serverWithPlayers(site());
 		expect(await list(sim)).toEqual({ items: [], nextCursor: null });
 
 		const oldest = await tf2Listing(SELLER, 30);
@@ -166,7 +59,7 @@ describe("GET /outpost", () => {
 	});
 
 	test("a row names the trader, a few items of both sides, its page and its Steam offer link", async () => {
-		const sim = await serverWithPlayers();
+		const sim = await serverWithPlayers(site());
 		const titan = await titanPost(SELLER, 5);
 		const tf2 = await tf2Listing(BUYER, 10);
 		const { items } = await list(sim, "?width=80");
@@ -191,7 +84,7 @@ describe("GET /outpost", () => {
 	});
 
 	test("filters: kind, one trader, players on this server", async () => {
-		const sim = await serverWithPlayers();
+		const sim = await serverWithPlayers(site());
 		const titan = await titanPost(SELLER, 5);
 		const tf2 = await tf2Listing(BUYER, 10);
 		const away = await tf2Listing(AWAY, 1);
@@ -202,8 +95,21 @@ describe("GET /outpost", () => {
 		expect(idsOf(await list(sim, `?here=1&trader=${AWAY}`))).toEqual([]);
 	});
 
+	test("by name: a trader on no server, the whole name before a part of it", async () => {
+		const sim = await serverWithPlayers(site());
+		const away = await tf2Listing(AWAY, 10);
+		const buyer = await tf2Listing(BUYER, 1);
+		expect(idsOf(await list(sim, "?name=AWAY"))).toEqual([away]);
+		expect(idsOf(await list(sim, "?name=uye"))).toEqual([buyer]);
+		await nameOf(BUYER, "Away team");
+		expect(idsOf(await list(sim, "?name=away"))).toEqual([away]);
+		expect(idsOf(await list(sim, "?name=away%20t"))).toEqual([buyer]);
+		// Seller has no listing.
+		expect(idsOf(await list(sim, "?name=seller"))).toEqual([]);
+	});
+
 	test("closed, hidden and sold out listings are left out", async () => {
-		const sim = await serverWithPlayers();
+		const sim = await serverWithPlayers(site());
 		const sold = await titanPost(SELLER, 5);
 		await InventoryItemModel.deleteOne({ _id: sold.itemId });
 		const hidden = await tf2Listing(BUYER, 10);
@@ -229,8 +135,8 @@ describe("GET /outpost", () => {
 	});
 
 	test("needs a game server token, a real cursor and a SteamID64", async () => {
-		const sim = await createSimServer(app);
-		expect((await app.request("/api/game/v1/outpost")).status).toBe(401);
+		const sim = await createSimServer(site());
+		expect((await site().request("/api/game/v1/outpost")).status).toBe(401);
 		const answers = await Promise.all(
 			["cursor=nonsense", "trader=1", "limit=50"].map((query) =>
 				sim.request("GET", `/outpost?${query}`)
@@ -242,7 +148,7 @@ describe("GET /outpost", () => {
 
 describe("GET /outpost/:kind/:id", () => {
 	test("every item of both sides with its quantity, and when it was posted", async () => {
-		const sim = await serverWithPlayers();
+		const sim = await serverWithPlayers(site());
 		const id = await tf2Listing(BUYER, 10);
 		const res = await sim.request("GET", `/outpost/tf2/${id}`);
 		expect(res.status).toBe(200);
@@ -260,7 +166,7 @@ describe("GET /outpost/:kind/:id", () => {
 	});
 
 	test("a titan post by its id", async () => {
-		const sim = await serverWithPlayers();
+		const sim = await serverWithPlayers(site());
 		const { id } = await titanPost(SELLER, 10);
 		const res = await sim.request("GET", `/outpost/titan/${id}`);
 		const listing = OutpostListingResponse.parse(await res.json());

@@ -15,7 +15,11 @@ import type { EventCtx } from "../core/registry";
 
 const MS = 1000;
 
+/** The pool tag of the Slender Fortress goals (./slender-goals). */
+export const SLENDER_TAG = "Slender";
+
 export interface MissionGoalDef {
+	gamemode?: string | null;
 	key: string;
 	points?: number | null;
 }
@@ -86,11 +90,13 @@ export async function checkMissionGoals(
 		ctx.audit({ missionGoals: "legacy" });
 		return;
 	}
-	const { humans, sessions } = await missionGoalHumans(
-		ctx,
-		p.startedAt,
-		peakHumans
-	);
+	const seen = await missionGoalHumans(ctx, p.startedAt, peakHumans);
+	const { sessions } = seen;
+	// Slender: most players wait on BLU and play no part in the goal, so the
+	// sessions say nothing about the players in the round (titantf/titan#1732).
+	const humans = defs.every((d) => d.gamemode === SLENDER_TAG)
+		? peakHumans
+		: seen.humans;
 	const required = minimumMissionGoals(p.mode, p.objectives, defs, humans);
 	ctx.audit({
 		missionGoals: {

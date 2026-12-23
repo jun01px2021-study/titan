@@ -97,7 +97,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/supply-crate-key.webp",
 		command: "!trade",
 		description:
-			"Your open trade listings are posted to the chat of the server you play on. Players type the command to open the latest one.",
+			"Your open trade listings are shown first and more often in the chat of our servers, even when you are offline. Players type the command to open the latest one.",
 		rarity: "legendary",
 		title: "Trade ads",
 	},

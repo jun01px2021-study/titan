@@ -214,6 +214,32 @@ describe("missions.complete goal check", () => {
 		expect(ok?.status).toBe("applied");
 	});
 
+	test("a Slender goal follows the players in the round, not everyone waiting", async () => {
+		await GameMissionDefModel.create({
+			code: "sf_finditem",
+			gamemode: "Slender",
+			key: "slender-pages",
+			name: "Collect pages",
+			points: 20,
+			score: 3,
+		});
+		const sim = await createSimServer(app);
+		await joinedSince(sim, JOINED, PLAYERS);
+		const objectives = ["slender-pages"];
+		const low = await complete(sim, {
+			goals: [missionObjectiveGoal(20, 6) - 1],
+			objectives,
+			peakHumans: 6,
+		});
+		expect(low?.code).toBe("GOAL_TOO_LOW");
+		const ok = await complete(sim, {
+			goals: [missionObjectiveGoal(20, 6)],
+			objectives,
+			peakHumans: 6,
+		});
+		expect(ok?.status).toBe("applied");
+	});
+
 	test("single mode checks every objective's own goal", async () => {
 		const sim = await createSimServer(app);
 		await joinedSince(sim, JOINED, PLAYERS.slice(0, 6));

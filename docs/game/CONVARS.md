@@ -75,8 +75,8 @@ Config file: `cfg/sourcemod/titan-items.cfg`.
 | --- | --- | --- | --- |
 | `titan_items_web_url` | `https://titan.tf` |  | Website origin for item pages opened in the MOTD (no trailing slash). |
 | `titan_loading_braille` | `0` | 0 … 1 | 1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ \| (some TF2 menu fonts have no braille). |
-| `titan_items_ad_gap` | `300` | 0 … 86400 | Seconds between two trade ads of Titan+ players in chat (0 = no trade ads). |
-| `titan_items_ad_player_gap` | `1800` | 60 … 86400 | Seconds between two trade ads of the same player. |
+| `titan_items_ad_gap` | `300` | 0 … 86400 | Seconds between two trade ads in chat (0 = no trade ads). |
+| `titan_items_ad_player_gap` | `1800` | 60 … 86400 | Seconds between two trade ads of the same Titan+ player; twice that for other players. |
 
 ## titan-effects
 

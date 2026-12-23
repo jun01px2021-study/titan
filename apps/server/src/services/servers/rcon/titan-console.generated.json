@@ -604,7 +604,7 @@
 		},
 		{
 			"default": "300",
-			"description": "Seconds between two trade ads of Titan+ players in chat (0 = no trade ads).",
+			"description": "Seconds between two trade ads in chat (0 = no trade ads).",
 			"max": "86400",
 			"min": "0",
 			"name": "titan_items_ad_gap",
@@ -612,7 +612,7 @@
 		},
 		{
 			"default": "1800",
-			"description": "Seconds between two trade ads of the same player.",
+			"description": "Seconds between two trade ads of the same Titan+ player; twice that for other players.",
 			"max": "86400",
 			"min": "60",
 			"name": "titan_items_ad_player_gap",
