@@ -26,7 +26,6 @@ const CONVERTED = [
 	"components/casino/safe-game.tsx",
 	"components/challenges/challenges-hub.tsx",
 	"components/challenges/leaderboard-dialog.tsx",
-	"components/chat/use-sponsor-line.ts",
 	"components/coinflip/coinflip-lobby.tsx",
 	"components/coinflip/coinflip-view.tsx",
 	"components/coinflip/jackpot-view.tsx",
@@ -82,6 +81,7 @@ const NOT_LIVE = new Set([
 const OWN_KEYS = new Set([
 	"components/admin/admin-sidebar.tsx",
 	"components/arcade/climb/use-climb-board.ts",
+	"components/chat/use-sponsor-line.ts",
 	"components/commerce/admin-metal-orders.tsx",
 	"components/commerce/daily-deals/use-daily-deals.ts",
 	"components/commerce/exchange/manual-trade.tsx",

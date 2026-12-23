@@ -84,7 +84,7 @@ async function session(
 	steamId: string,
 	from: number,
 	to?: number,
-	endedBy = "event"
+	endedBy: "event" | "superseded" = "event"
 ): Promise<string> {
 	sessions += 1;
 	const sessionId = `install:${sessions}`;

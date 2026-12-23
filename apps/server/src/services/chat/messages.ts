@@ -13,7 +13,7 @@ import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
 import { type ChatAuthor, loadAuthors } from "./authors";
 import { idOf, shownTo } from "./blocked";
-import { ObjectId, type QueryFilter } from "./db";
+import { ObjectId } from "./db";
 import type { ChatActor } from "./emotes";
 import { resolveEmotes } from "./emotes";
 import { ChatError } from "./errors";
@@ -53,7 +53,7 @@ export type MessageRow = ChatLiveRow;
 export const isGlobal = (channel: string) => channel === GLOBAL_CHAT_CHANNEL;
 
 /** Mongo filter for a channel: global shows every message (legacy load_chat). */
-const channelFilter = (channel: string): QueryFilter<MessageRow> =>
+const channelFilter = (channel: string): { channel?: string } =>
 	isGlobal(channel) ? {} : { channel };
 
 function assertChannel(channel: string): void {
