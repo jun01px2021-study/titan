@@ -28,7 +28,9 @@ export function ProfileSectionsButton({
 	return (
 		<>
 			<Button
-				className="w-full"
+				// Last on the page on a phone: room to scroll it clear of the
+				// buttons that float over the bottom.
+				className="mb-20 w-full lg:mb-0"
 				onClick={() => {
 					setOpened(true);
 					setOpen(true);
