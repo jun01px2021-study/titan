@@ -32,11 +32,12 @@ import {
 	ShieldIcon,
 } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactElement, type ReactNode, useState } from "react";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LevelNum } from "@/components/core/num";
-import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
@@ -60,6 +61,11 @@ import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
+
+const AvatarPicker = dynamic(
+	() => import("@/components/flair/avatar-picker").then((m) => m.AvatarPicker),
+	{ ssr: false }
+);
 
 /** A gap between the menu's groups: space, not a rule. */
 const GAP = "mx-2 my-1 bg-transparent";
@@ -142,6 +148,8 @@ export function UserMenu({
 	variant?: "icon" | "row";
 }) {
 	const { isMobile } = useSidebar();
+	const [avatar, setAvatar] = useState(false);
+	const picker = useOpenedOnce(avatar);
 	const rail = useRailAnchor<HTMLButtonElement>();
 	const row = variant === "row" && !isMobile;
 	const trigger = (
@@ -190,21 +198,32 @@ export function UserMenu({
 			) : null}
 		</>
 	);
-	return isMobile ? (
-		<AccountSheet face={face} me={me} trigger={trigger} />
-	) : (
-		<AccountDropdown
-			anchor={row ? rail.anchor : undefined}
-			face={face}
-			me={me}
-			trigger={trigger}
-		/>
+	const menu = { face, me, onAvatar: () => setAvatar(true), trigger };
+	return (
+		<>
+			{isMobile ? (
+				<AccountSheet {...menu} />
+			) : (
+				<AccountDropdown {...menu} anchor={row ? rail.anchor : undefined} />
+			)}
+			{/* Over the page you are on, outside the menu that closes (#1525). */}
+			{picker && me.user.steamId ? (
+				<AvatarPicker
+					name={me.user.name}
+					onOpenChange={setAvatar}
+					open={avatar}
+					steamId={me.user.steamId}
+				/>
+			) : null}
+		</>
 	);
 }
 
 interface MenuProps {
 	face: ReactNode;
 	me: Me;
+	/** "Change avatar" was pressed. */
+	onAvatar: () => void;
 	trigger: ReactElement;
 }
 
@@ -213,6 +232,7 @@ function AccountDropdown({
 	anchor,
 	face,
 	me,
+	onAvatar,
 	trigger,
 }: MenuProps & {
 	/** The rail's account row: open beside the closed rail (`useRailAnchor`). */
@@ -244,10 +264,7 @@ function AccountDropdown({
 				</div>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
-					<DropdownMenuItem
-						className={MENU_ROW}
-						onClick={() => router.push(AVATAR_PICKER_HREF as Route)}
-					>
+					<DropdownMenuItem className={MENU_ROW} onClick={onAvatar}>
 						<span className={MENU_TILE}>
 							<CircleUserRoundIcon />
 						</span>
@@ -340,7 +357,7 @@ const SHEET_ROW =
  * not a small dropdown with side submenus. The submenus are sections that
  * open in place.
  */
-function AccountSheet({ face, me, trigger }: MenuProps) {
+function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 	const [open, setOpen] = useState(false);
 	const close = () => setOpen(false);
 	const { look } = useLook();
@@ -365,16 +382,19 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					<BalanceTiles balances={me.balances} className="mt-2" />
 				</div>
 				<div className="rounded-2xl bg-muted/70 p-1">
-					<Link
+					<button
 						className={SHEET_ROW}
-						href={AVATAR_PICKER_HREF as Route}
-						onClick={close}
+						onClick={() => {
+							close();
+							onAvatar();
+						}}
+						type="button"
 					>
 						<span className={MENU_TILE}>
 							<CircleUserRoundIcon />
 						</span>
 						Change avatar
-					</Link>
+					</button>
 					<StudioSheetLink
 						className={SHEET_ROW}
 						onNavigate={close}

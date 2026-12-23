@@ -90,8 +90,9 @@ Related: [Chat docs](https://titan.tf/docs/community/chat) · [Commands](/comman
 
 Until you finish setup, you see a **Welcome to the new site** screen at [/setup](/setup) and a matching card on the home page with a **Get started** button.
 
-- **Go to Settings** takes you straight to your profile settings.
-- **Skip** takes you to the home page. You can still change everything in [Settings](/settings).
+- Set your avatar, username, status and biography right there, then press **Save profile**.
+- **Go to the site** takes you to the home page. You can still change everything in [Settings](/settings).
+- **All settings** opens the rest of your settings.
 
 ## A good first checklist
 
@@ -113,7 +114,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 		featured: false,
 		legacy: false,
 		number: 101,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-22T19:30:00.000Z",
 		slug: "getting-started-first-steps",
 		title: "What should I do after signing in for the first time?",
 	},

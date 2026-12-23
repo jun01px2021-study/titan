@@ -5,7 +5,12 @@
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
-import { DownloadIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
+import {
+	DownloadIcon,
+	FolderIcon,
+	RefreshCwIcon,
+	WifiOffIcon,
+} from "lucide-react";
 import { useRef, useState } from "react";
 
 import { DlButton } from "../components/download-item";
@@ -36,6 +41,7 @@ import {
 	useContentProgress,
 } from "../lib/queries";
 import type { PackView } from "../lib/types";
+import { useTf2Folder } from "../lib/use-tf2-folder";
 import { useViewMode } from "../lib/view-mode";
 import { DownloadPage } from "./pack";
 import "../components/downloads.css";
@@ -99,6 +105,7 @@ function Notices({
 	tf2Found: boolean;
 }) {
 	const { busy, retry } = useRetry(query);
+	const folder = useTf2Folder();
 	// Offline, the banner above the page says it and has the Retry.
 	const online = useConnection().state === "online";
 	return (
@@ -126,7 +133,13 @@ function Notices({
 				>
 					<AlertTitle>TF2 not found</AlertTitle>
 					<AlertDescription>
-						Set your Team Fortress 2 folder in Settings to install content.
+						<p>Choose your Team Fortress 2 folder to install content.</p>
+						<DlButton
+							disabled={folder.saving}
+							icon={<FolderIcon />}
+							label="Choose TF2 folder"
+							onClick={folder.choose}
+						/>
 					</AlertDescription>
 				</Alert>
 			)}

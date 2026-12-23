@@ -25,6 +25,7 @@ import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
+import { NewsSettingsDialog } from "./news/news-settings-dialog";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
 import type { FeedPost } from "./types";
@@ -128,6 +129,7 @@ export function PostMenu({
 }) {
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
+	const [newsSettings, setNewsSettings] = useState(false);
 	// Mounted from the first open on, so it keeps what was saved since.
 	const [options, setOptions] = useState<boolean | null>(null);
 	const [subscribed, setSubscribed] = useState(post.subscribed);
@@ -175,7 +177,10 @@ export function PostMenu({
 		}
 	};
 	const pin = useHomePin(post);
-	const news = useNewsMenuActions(post.news && signedIn ? post.news.bot : null);
+	const news = useNewsMenuActions(
+		post.news && signedIn ? post.news.bot : null,
+		() => setNewsSettings(true)
+	);
 	const actions = postActions(post, news, {
 		asStaff,
 		copyLink,
@@ -216,6 +221,12 @@ export function PostMenu({
 					post={post}
 				/>
 			)}
+			{post.news ? (
+				<NewsSettingsDialog
+					onOpenChange={setNewsSettings}
+					open={newsSettings}
+				/>
+			) : null}
 			<ReportContentDialog
 				onOpenChange={setReporting}
 				open={reporting}

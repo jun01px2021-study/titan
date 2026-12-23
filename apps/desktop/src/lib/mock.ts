@@ -125,7 +125,7 @@ if (scenarios.has("signed-in") || scenarios.has("account-offline")) {
 }
 
 const TF2_NOT_FOUND =
-	"Team Fortress 2 wasn't found. Choose its folder in Settings.";
+	"Team Fortress 2 wasn't found. Choose its folder, then try again.";
 
 /** Mirrors the Rust job registry: one operation per pack at a time. */
 const running = new Set<string>();

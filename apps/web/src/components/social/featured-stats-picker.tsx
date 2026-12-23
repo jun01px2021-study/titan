@@ -51,9 +51,8 @@ import {
 } from "@/components/stats/stat-icon";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-/** The owner's choice and every value, shared by the picker and Settings. */
-export const featuredSettingsKey = ["me", "featured-stats"] as const;
+import { featuredSettingsKey } from "./featured-stats-keys";
+import { FeaturedStatsPrivacy } from "./featured-stats-privacy";
 
 export function useFeaturedStatsSettings(enabled = true) {
 	return useQuery({
@@ -308,6 +307,9 @@ export function FeaturedStatsPicker({
 	const [draft, setDraft] = useState<FeaturedStatKey[] | null>(null);
 	const [said, setSaid] = useState("");
 	const [focus, setFocus] = useState<string | null>(null);
+	// The stats a privacy setting hid when it was changed here: its switch
+	// stays, to turn it back on.
+	const [held, setHeld] = useState<FeaturedStatKey[]>([]);
 
 	useEffect(() => {
 		if (focus) {
@@ -320,6 +322,7 @@ export function FeaturedStatsPicker({
 		if (!next) {
 			setDraft(null);
 			setSaid("");
+			setHeld([]);
 		}
 		onOpenChange(next);
 	};
@@ -337,7 +340,9 @@ export function FeaturedStatsPicker({
 
 	const { data } = settings;
 	const start = data ? startOf(data) : [];
-	const keys = draft ?? start;
+	const locked = data?.locked ?? [];
+	const hidden = locked.length > 0 ? locked : held;
+	const keys = (draft ?? start).filter((key) => !locked.includes(key));
 	const change = (next: FeaturedStatKey[], text: string, at?: string) => {
 		setDraft(next);
 		setSaid(text);
@@ -379,6 +384,14 @@ export function FeaturedStatsPicker({
 		body = (
 			<div className="space-y-5">
 				<Chosen data={data} keys={keys} onChange={change} />
+				{hidden.length > 0 ? (
+					<FeaturedStatsPrivacy
+						keys={hidden}
+						locked={locked.length > 0}
+						onChange={() => setHeld(hidden)}
+						steamId={steamId}
+					/>
+				) : null}
 				<Choices data={data} keys={keys} onToggle={toggle} />
 				<p aria-live="polite" className="sr-only" role="status">
 					{said}
