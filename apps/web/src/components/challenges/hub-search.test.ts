@@ -7,6 +7,7 @@ import {
 	setCount,
 	setSearchText,
 	setsIn,
+	startsAt,
 	waitsForEvent,
 } from "./hub-search";
 import type { Hub, HubCategory, HubChallenge, HubSet } from "./types";
@@ -131,6 +132,28 @@ describe("searchHub", () => {
 		expect(setsIn(events, "live").map((s) => s.id)).toEqual(["gathering"]);
 		expect(waitsForEvent(gathering)).toBe(true);
 		expect(waitsForEvent({ ...gathering, buckets: ["active"] })).toBe(false);
+	});
+
+	test("live: a campaign with a start date shows before it opens (#1684)", () => {
+		const dated = (name: string, unlockAt: string | null) => ({
+			...challenge(name, true),
+			unlockAt,
+		});
+		const late = "2027-01-01T00:00:00.000Z";
+		const early = "2026-12-30T16:00:00.000Z";
+		const steps = [dated("a", late), dated("b", early)];
+		const soon = set("soon", "New Year", [], steps);
+		const winter = category("winter", "Winter", [
+			soon,
+			// No date for one of them, or nothing in it: nobody knows its start.
+			set("secret", "Secret", [], [dated("a", early), dated("b", null)]),
+			set("empty", "Empty", []),
+			{ ...soon, expired: true, id: "over" },
+			{ ...soon, hasCode: true, id: "code" },
+		]);
+		expect(setsIn(winter, "live").map((s) => s.id)).toEqual(["soon"]);
+		expect(startsAt(soon)).toBe(early);
+		expect(startsAt({ ...soon, buckets: ["active"] })).toBeNull();
 	});
 
 	test("reads the host name", () => {

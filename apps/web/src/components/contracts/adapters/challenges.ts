@@ -5,7 +5,7 @@ import type {
 	RewardView,
 } from "@hype/contracts/challenges";
 
-import { waitsForEvent } from "@/components/challenges/hub-search";
+import { startsAt, waitsForEvent } from "@/components/challenges/hub-search";
 
 import type {
 	ContractAction,
@@ -68,6 +68,9 @@ function actionFor(set: HubSet, status: ContractStatus): ContractAction {
 	if (status === "available") {
 		if (waitsForEvent(set)) {
 			return { kind: null, label: "Join the event server to unlock" };
+		}
+		if (startsAt(set)) {
+			return { kind: null, label: "Not open yet" };
 		}
 		if (set.lockedBy.length > 0) {
 			return { kind: null, label: `Finish ${set.lockedBy.join(", ")} first` };

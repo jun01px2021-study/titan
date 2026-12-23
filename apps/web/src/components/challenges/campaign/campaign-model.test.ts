@@ -8,6 +8,7 @@ import {
 	isWaiting,
 	pickCampaign,
 	segmentsOf,
+	startWords,
 	waitWords,
 } from "./campaign-model";
 
@@ -102,6 +103,42 @@ describe("the campaign of an event", () => {
 		const groups = [{ category: all, sets: all.sets }];
 		expect(pickCampaign(groups, null, "live")?.set.id).toBe("open");
 		expect(pickCampaign(groups, "gathering", "live")?.set.id).toBe("gathering");
+	});
+});
+
+describe("a campaign with a start date (#1684)", () => {
+	const START = "2026-12-30T16:00:00.000Z";
+	const locked = (name: string): HubChallenge => ({
+		...challenge(name),
+		locked: true,
+		unlockAt: START,
+	});
+	const soon = set("new-year", {
+		buckets: [],
+		challenges: [locked("Party Guest"), locked("Fresh Start")],
+		expiresAt: "2027-01-02T16:00:00.000Z",
+	});
+
+	test("shows locked, in any order, and nothing to do for it", () => {
+		const campaign = campaignOf(category([soon]), soon, "live");
+		expect(campaign.locked).toBe(true);
+		expect(campaign.ordered).toBe(false);
+		expect(statesOf(soon)).toEqual(["locked", "locked"]);
+		expect(waitWords(soon)).toBe("");
+	});
+
+	test("counts down to its start", () => {
+		const at = (iso: string) => startWords(START, Date.parse(iso));
+		expect(at("2026-12-24T12:00:00.000Z")).toBe("Starts in 6 d");
+		expect(at("2026-12-30T11:00:00.000Z")).toBe("Starts in 5 h");
+		expect(at(START)).toBe("Starts now");
+	});
+
+	test("does not open before a campaign the player can play", () => {
+		const open = set("open", { challenges: [challenge("Kills")] });
+		const all = category([soon, open]);
+		const groups = [{ category: all, sets: all.sets }];
+		expect(pickCampaign(groups, null, "live")?.set.id).toBe("open");
 	});
 });
 

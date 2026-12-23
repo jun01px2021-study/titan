@@ -34,9 +34,9 @@ export function searchHub(hub: Hub, query: string): Hub {
 }
 
 /**
- * What a list of sets shows: one bucket, `live` (every set that runs now:
- * live sets start on their own, so not started, running and paused are one
- * list), or every set for the leaderboard.
+ * What a list of sets shows: one bucket, `live` (every set that runs now or
+ * has a start date: live sets start on their own, so not started, running and
+ * paused are one list), or every set for the leaderboard.
  */
 export type SetList = SetBucket | "live" | "leaderboard";
 
@@ -49,6 +49,21 @@ const LIVE: readonly SetBucket[] = ["available", "active", "disabled"];
 export const waitsForEvent = (set: HubSet): boolean =>
 	!!set.event && set.buckets.length === 0 && !set.expired;
 
+/**
+ * When a campaign that is not open yet starts (#1684): every contract of it
+ * waits for a date. null: it is open, over, or nobody knows its start.
+ */
+export function startsAt(set: HubSet): string | null {
+	if (set.event || set.hasCode || set.expired || set.buckets.length > 0) {
+		return null;
+	}
+	const dates = set.challenges.map((c) => (c.locked ? c.unlockAt : null));
+	const [first = null] = [...dates].sort((a, b) =>
+		(a ?? "").localeCompare(b ?? "")
+	);
+	return dates.includes(null) ? null : first;
+}
+
 /** Sets of one tab: the bucket's sets, the live ones, or every set. */
 export function setsIn(category: HubCategory, list: SetList): HubSet[] {
 	if (list === "leaderboard") {
@@ -58,6 +73,7 @@ export function setsIn(category: HubCategory, list: SetList): HubSet[] {
 		return category.sets.filter(
 			(s) =>
 				waitsForEvent(s) ||
+				startsAt(s) !== null ||
 				(!s.expired && s.buckets.some((b) => LIVE.includes(b)))
 		);
 	}

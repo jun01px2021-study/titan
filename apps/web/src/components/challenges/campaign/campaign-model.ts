@@ -6,7 +6,7 @@ import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
 
 import { type StepState, stepStates } from "@/components/steps/step-model";
 
-import { setsIn, waitsForEvent } from "../hub-search";
+import { setsIn, startsAt, waitsForEvent } from "../hub-search";
 import type {
 	Hub,
 	HubCategory,
@@ -76,18 +76,18 @@ export interface Campaign {
 	bonusTarget: number;
 	category: HubCategory;
 	done: number;
-	/** The campaign waits for another one, or for the event's server. */
+	/** It waits for its start, for another one, or for the event's server. */
 	locked: boolean;
 	ordered: boolean;
 	set: HubSet;
 	steps: CampaignStep[];
 }
 
-/** Not open to the player yet: `lockedBy` first, or the event's server. */
+/** Not open yet: its start, `lockedBy` first, or the event's server. */
 export const isWaiting = (set: HubSet): boolean =>
-	set.lockedBy.length > 0 || waitsForEvent(set);
+	set.lockedBy.length > 0 || waitsForEvent(set) || startsAt(set) !== null;
 
-/** What a waiting campaign opens with; "" when it is open. */
+/** What the player has to do to open it; "" when it is open or has a date. */
 export function waitWords(set: HubSet): string {
 	if (waitsForEvent(set)) {
 		return "Join the event server to unlock";
@@ -104,8 +104,8 @@ export function campaignOf(
 ): Campaign {
 	const locked = show === "live" && isWaiting(set);
 	// The host of an event put its contracts in order, and all of them count
-	// from the start.
-	const ordered = !set.event && inOrder(set.challenges);
+	// from the start. So do those of a campaign that opens on one date.
+	const ordered = !(set.event || startsAt(set)) && inOrder(set.challenges);
 	const inPlace = set.event ? set.challenges : stepOrder(set.challenges);
 	const raw = inPlace.map((challenge) => {
 		const finished = isStepDone(challenge);
@@ -236,6 +236,12 @@ export function timeLeft(iso: string, nowMs: number): string | null {
 		return `${Math.floor(ms / HOUR)} h`;
 	}
 	return `${Math.max(1, Math.floor(ms / 60_000))} min`;
+}
+
+/** "Starts in 6 d", for a campaign that is not open yet. */
+export function startWords(iso: string, nowMs: number): string {
+	const left = timeLeft(iso, nowMs);
+	return left ? `Starts in ${left}` : "Starts now";
 }
 
 /** Ends within 3 days: the list shows the time left in red. */

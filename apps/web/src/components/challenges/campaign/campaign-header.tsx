@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { stepsLeft } from "@/components/steps/step-model";
 
+import { startsAt } from "../hub-search";
 import { RewardTile } from "../reward-tile";
 import { UserChip } from "../user-chip";
 import { formatDateTime } from "../utils";
@@ -20,14 +21,20 @@ import {
 	type Campaign,
 	hasBonus,
 	segmentsOf,
+	startWords,
 	timeLeft,
 	waitWords,
 } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
 
-/** "Ends in 9 d" (the date in a tooltip), or "Ended" once past. */
-function Expiry({ at, nowMs }: { at: string; nowMs: number }) {
+/** "Ends in 9 d", or "Ended" once past. */
+function endWords(at: string, nowMs: number): string {
 	const left = timeLeft(at, nowMs);
+	return left ? `Ends in ${left}` : "Ended";
+}
+
+/** When it starts or ends, with the date in the viewer's time in a tooltip. */
+function When({ at, words }: { at: string; words: string }) {
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -36,7 +43,7 @@ function Expiry({ at, nowMs }: { at: string; nowMs: number }) {
 				}
 			>
 				<ClockIcon aria-hidden="true" className="size-3.5" />
-				{left ? `Ends in ${left}` : "Ended"}
+				{words}
 			</TooltipTrigger>
 			<TooltipContent>{formatDateTime(at)}</TooltipContent>
 		</Tooltip>
@@ -103,7 +110,7 @@ function Glance({ campaign }: { campaign: Campaign }) {
 
 /**
  * The open campaign's head: its art with the group, name and line on it,
- * when it ends, who hosts it, its leaderboard, and its progress at a glance.
+ * when it starts and ends, who hosts it, its leaderboard, and its progress at a glance.
  */
 export function CampaignHeader({
 	campaign,
@@ -116,6 +123,8 @@ export function CampaignHeader({
 }) {
 	const { category, set } = campaign;
 	const art = artOf(category, set);
+	const start = startsAt(set);
+	const wait = campaign.locked ? waitWords(set) : "";
 	return (
 		<header className="space-y-4">
 			<div className="relative overflow-hidden rounded-xl">
@@ -141,7 +150,10 @@ export function CampaignHeader({
 				</div>
 			</div>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				{set.expiresAt ? <Expiry at={set.expiresAt} nowMs={nowMs} /> : null}
+				{start ? <When at={start} words={startWords(start, nowMs)} /> : null}
+				{set.expiresAt ? (
+					<When at={set.expiresAt} words={endWords(set.expiresAt, nowMs)} />
+				) : null}
 				{set.event ? (
 					<Link
 						className="text-sm underline-offset-4 hover:underline"
@@ -166,10 +178,10 @@ export function CampaignHeader({
 					Leaderboard
 				</Button>
 			</div>
-			{campaign.locked ? (
+			{wait ? (
 				<p className="flex items-center gap-1.5 text-destructive text-sm">
 					<LockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-					{waitWords(set)}
+					{wait}
 				</p>
 			) : null}
 			{campaign.steps.length > 0 ? <Glance campaign={campaign} /> : null}

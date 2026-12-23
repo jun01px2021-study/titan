@@ -8,7 +8,7 @@ import { Highlight } from "@/components/site/highlight";
 import { NewMark } from "@/components/site/new-mark";
 import { scrollBehavior } from "@/lib/a11y";
 
-import { waitsForEvent } from "../hub-search";
+import { startsAt, waitsForEvent } from "../hub-search";
 import type { HubCategory, HubSet } from "../types";
 import { artOf, CampaignArt, CampaignThumb } from "./campaign-art";
 import {
@@ -18,6 +18,7 @@ import {
 	isWaiting,
 	type Show,
 	segmentsOf,
+	startWords,
 	timeLeft,
 } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
@@ -60,6 +61,17 @@ function arrowKeys(onSelect: (id: string) => void) {
 	};
 }
 
+/** What a locked campaign waits for, in a few words. */
+function lockWords(set: HubSet, nowMs: number): string {
+	const start = startsAt(set);
+	if (start) {
+		return startWords(start, nowMs);
+	}
+	return waitsForEvent(set)
+		? "Join the event server"
+		: `After ${set.lockedBy.join(" and ")}`;
+}
+
 /** What a row says under the name: what it waits for, else its time. */
 function RowLine({
 	category,
@@ -76,9 +88,7 @@ function RowLine({
 	if (campaign.locked) {
 		return (
 			<span className="block truncate text-muted-foreground text-xs">
-				{waitsForEvent(set)
-					? "Join the event server"
-					: `After ${set.lockedBy.join(" and ")}`}
+				{lockWords(set, nowMs)}
 			</span>
 		);
 	}
