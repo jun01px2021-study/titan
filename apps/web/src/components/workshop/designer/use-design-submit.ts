@@ -176,6 +176,7 @@ export function useDesignSubmit({
 		stage,
 		submit: (text: SubmitText) => {
 			// Two presses before the button shows it is busy are one submission.
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: the first press sets it, the second one reads it
 			if (!busy.current) {
 				busy.current = true;
 				submit.mutate(text);
