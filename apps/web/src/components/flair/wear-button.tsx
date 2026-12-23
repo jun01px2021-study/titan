@@ -33,10 +33,10 @@ export function useWearFlair(id: string) {
 }
 
 function WearIcon({ pending, worn }: { pending: boolean; worn: boolean }) {
-	if (pending) {
-		return <Spinner />;
+	if (worn) {
+		return <CheckIcon />;
 	}
-	return worn ? <CheckIcon /> : <ShirtIcon />;
+	return pending ? <Spinner /> : <ShirtIcon />;
 }
 
 /**

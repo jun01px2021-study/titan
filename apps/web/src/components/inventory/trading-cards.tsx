@@ -90,10 +90,10 @@ export function TradingCards({ query }: { query: string }) {
 				series: seriesId,
 			}),
 		onError: toastError,
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			setRevealed(new Set());
 			setRewards(res.rewards);
-			await invalidate();
+			invalidate();
 		},
 	});
 	const auto = useAutoCraft();

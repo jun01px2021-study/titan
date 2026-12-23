@@ -47,7 +47,7 @@ export function ExpPackGrid() {
 			attempts.settle(`exppack:${itemId}`, e);
 			toastError(e);
 		},
-		onSuccess: async (res, itemId) => {
+		onSuccess: (res, itemId) => {
 			moment.celebrate({
 				from: buyButton.current,
 				label: `Bought: ${plainText(res.items[0]?.name ?? "EXP pack")}`,
@@ -56,7 +56,7 @@ export function ExpPackGrid() {
 				`${plainText(res.items[0]?.name ?? "EXP pack")} added to your inventory`
 			);
 			attempts.done(`exppack:${itemId}`);
-			await invalidate();
+			invalidate();
 		},
 	});
 	const gems = me?.balances.gems ?? 0;

@@ -41,13 +41,13 @@ export function CheatCodeGrid() {
 			attempts.settle(`cheatcode:${itemId}`, e);
 			toastError(e);
 		},
-		onSuccess: async (res, itemId) => {
+		onSuccess: (res, itemId) => {
 			toast.success(
 				`${plainText(res.items[0]?.name ?? "Cheat code")} added to your inventory`,
 				{ description: "Use this in game from your inventory." }
 			);
 			attempts.done(`cheatcode:${itemId}`);
-			await invalidate();
+			invalidate();
 		},
 	});
 	const gems = me?.balances.gems ?? 0;

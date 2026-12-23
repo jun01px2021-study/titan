@@ -98,9 +98,9 @@ export function PostTrade({
 		mutationFn: createTrade,
 		onError: (error) =>
 			setFailed(tradeError(error, "Couldn't post the trade.")),
-		onSuccess: async (listing) => {
-			await refreshTrades(client);
+		onSuccess: (listing) => {
 			onPosted(listing.id);
+			refreshTrades(client);
 		},
 	});
 

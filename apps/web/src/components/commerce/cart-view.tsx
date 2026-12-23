@@ -115,14 +115,14 @@ export function CartView() {
 				},
 				{ idempotencyKey: attempts.keyFor("cart", checkoutAttempt) }
 			),
-		onError: async (e) => {
+		onError: (e) => {
 			attempts.settle("cart", e);
 			toastError(e);
 			// Whatever happened (lost ack, sold out, prices changed), show
 			// the server's cart and balance instead of the stale ones.
-			await invalidate();
+			invalidate();
 		},
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			const only = res.items.length === 1 ? res.items[0] : undefined;
 			const what = only ? plainText(only.name) : `${res.items.length} items`;
 			moment.celebrate({
@@ -145,7 +145,7 @@ export function CartView() {
 					? `Gift sent to ${res.recipient.name}!`
 					: "Purchase complete. Items are in your inventory."
 			);
-			await invalidate();
+			invalidate();
 		},
 	});
 

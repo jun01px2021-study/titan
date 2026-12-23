@@ -85,11 +85,13 @@ export function useQuickAction(mode: InventoryMode) {
 			return `${row.quality} ${plainText(row.name)} ${row.favourite ? "unfavourited" : "favourited"}.`;
 		},
 		onError: toastError,
-		onSuccess: async (message) => {
+		onSuccess: (message) => {
 			toast.success(message, {
 				icon: mode === "sell" ? creditsToastIcon : undefined,
 			});
-			await invalidate();
+			const reload = invalidate();
+			// A sold or deleted item stays locked until it is off the list.
+			return mode === "sell" || mode === "delete" ? reload : undefined;
 		},
 	});
 }

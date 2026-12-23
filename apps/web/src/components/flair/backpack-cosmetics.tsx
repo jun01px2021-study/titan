@@ -201,7 +201,6 @@ export function BackpackCosmetics({
 			onWear={(kind, itemId) => equip.mutate({ itemId, kind })}
 			owned={new Set(mine.data.owned)}
 			owner={owner}
-			pending={equip.isPending}
 			search={search}
 		/>
 	);

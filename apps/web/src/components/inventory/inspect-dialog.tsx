@@ -363,7 +363,7 @@ function ActionBar({
 	const action = useMutation({
 		mutationFn: (kind: ActionKind) => runAction(kind, item),
 		onError: toastError,
-		onSuccess: async ({ credits, message }, kind) => {
+		onSuccess: ({ credits, message }, kind) => {
 			const reveal = kind === "use" ? redeemReveal(item, message) : null;
 			if (reveal && onRedeemed) {
 				onRedeemed(reveal);
@@ -373,8 +373,8 @@ function ActionBar({
 					credits ? { icon: creditsToastIcon } : undefined
 				);
 			}
-			await invalidate();
 			onDone();
+			invalidate();
 		},
 	});
 	const protectedItem = item.favourite;

@@ -42,10 +42,10 @@ function useGiftWrapAction(
 		mutationFn: () =>
 			api.post<GiftWrapResult>(`/api/inventory/items/${id}/${kind}`),
 		onError: toastError,
-		onSuccess: async ({ message }) => {
+		onSuccess: ({ message }) => {
 			toast.success(message);
-			await invalidate();
 			onDone();
+			invalidate();
 		},
 	});
 }

@@ -35,9 +35,9 @@ export function useAutoCraft() {
 			}),
 		onError: toastError,
 		onMutate: () => state.clear(),
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			state.show(res);
-			await invalidate();
+			invalidate();
 		},
 	});
 	return { mutation, state };

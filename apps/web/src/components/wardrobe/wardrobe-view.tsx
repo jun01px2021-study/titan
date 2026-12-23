@@ -21,6 +21,7 @@ import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import { formatCredits } from "@/lib/format";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { progressOf } from "./state";
 import { PreviewDialog } from "./wardrobe-dialog";
@@ -257,15 +258,21 @@ export function WardrobeView({
 			queryClient.invalidateQueries({ queryKey: WARDROBE_KEY }),
 		]);
 
-	const saveGoal = useMutation({
-		mutationFn: (itemId: string | null) =>
-			api.put<{ itemId: string | null }>("/api/wardrobe/goal", { itemId }),
-		onError: async (e) => {
-			toastError(e);
-			await queryClient.invalidateQueries({ queryKey: WARDROBE_KEY });
+	const saveGoal = useInstantSave<string | null, { itemId: string | null }>({
+		failed: () => "Your goal was not changed",
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: WARDROBE_KEY });
 		},
-		onMutate: (itemId) => patch((d) => ({ ...d, goal: itemId })),
-		onSuccess: (res) => patch((d) => ({ ...d, goal: res.itemId })),
+		save: (itemId) =>
+			api.put<{ itemId: string | null }>("/api/wardrobe/goal", { itemId }),
+		scope: [...WARDROBE_KEY, "goal"],
+		views: [
+			instantView<WardrobeResponse, string | null, { itemId: string | null }>({
+				queryKey: key,
+				saved: (d, _id, res) => ({ ...d, goal: res.itemId }),
+				show: (d, itemId) => ({ ...d, goal: itemId }),
+			}),
+		],
 	});
 	const setGoal = (id: string | null) =>
 		signedIn ? saveGoal.mutate(id) : setLocalGoal(id);
@@ -278,12 +285,12 @@ export function WardrobeView({
 				undefined,
 				{ idempotencyKey: attempts.keyFor(`unlock:${item.id}`) }
 			),
-		onError: async (e, item) => {
+		onError: (e, item) => {
 			attempts.settle(`unlock:${item.id}`, e);
 			toastError(e);
-			await refresh();
+			refresh();
 		},
-		onSuccess: async (res, item) => {
+		onSuccess: (res, item) => {
 			attempts.done(`unlock:${item.id}`);
 			patch((d) => ({
 				...d,
@@ -291,7 +298,7 @@ export function WardrobeView({
 				owned: [...new Set([...(d.owned ?? []), res.itemId])],
 			}));
 			toast.success(`${item.name} unlocked. It's yours.`);
-			await refresh();
+			refresh();
 		},
 	});
 

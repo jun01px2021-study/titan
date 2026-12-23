@@ -74,12 +74,12 @@ function usePlaceOrder() {
 			attempts.settle(`metal:${input.want}:${input.refined}`, e);
 			toastError(e);
 		},
-		onSuccess: async (res, input) => {
+		onSuccess: (res, input) => {
 			attempts.done(`metal:${input.want}:${input.refined}`);
 			toast.success(
 				`Order recorded. Now send ${refinedLabel(res.order.refined)} by Steam trade.`
 			);
-			await invalidate();
+			invalidate();
 		},
 	});
 }
@@ -92,9 +92,9 @@ export function WaitingOrder({ desk }: { desk: MetalDesk }) {
 		mutationFn: (id: string) =>
 			api.post(`/api/commerce/exchange/metal/${id}/cancel`),
 		onError: (e) => toastError(e),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success("Order cancelled. Nothing was credited.");
-			await invalidate();
+			invalidate();
 		},
 	});
 	if (!order) {

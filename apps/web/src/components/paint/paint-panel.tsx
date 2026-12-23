@@ -76,10 +76,10 @@ function PaintedLine({
 	const remove = useMutation({
 		mutationFn: () => removePaint(item.id),
 		onError: toastError,
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success(`${shownWords(item.name)} shows its own colour again.`);
-			await invalidate();
 			onDone();
+			invalidate();
 		},
 	});
 	return (

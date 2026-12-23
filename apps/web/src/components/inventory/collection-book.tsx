@@ -303,14 +303,14 @@ function SlotDialog({
 		mutationFn: (id: string) =>
 			api.post<{ reward: number }>(`/api/inventory/items/${id}/slot`),
 		onError: toastError,
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			toast.success(
 				`${item?.quality} ${plainText(item?.name)} was slotted into your collection book${
 					res.reward ? ` (+${formatNumber(res.reward)} XP)` : ""
 				}.`
 			);
-			await invalidate();
 			onClose();
+			invalidate();
 		},
 	});
 

@@ -115,7 +115,7 @@ export function ItemDialog({
 			}
 			toastError(e);
 		},
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			const [bought] = res.items;
 			if (loaded && bought && loaded.id === bought.id && !res.recipient) {
 				// The item card turns over and shows the level this copy rolled (#852).
@@ -154,7 +154,7 @@ export function ItemDialog({
 			}
 			attempts.done(`buy:${itemId}`);
 			onOpenChange(false);
-			await invalidate();
+			invalidate();
 		},
 	});
 

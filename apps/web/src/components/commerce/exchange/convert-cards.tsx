@@ -106,7 +106,7 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 			attempts.settle(`sell:${amount.n}`, e);
 			toastError(e);
 		},
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			toast.success(
 				`Converted into ${formatCredits(res.creditsCents, { unit: true })}`,
 				{
@@ -117,7 +117,7 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 			setDone(res.order);
 			attempts.done(`sell:${amount.n}`);
 			amount.setRaw("");
-			await invalidate();
+			invalidate();
 		},
 	});
 	return (
@@ -198,14 +198,14 @@ export function WithdrawCard({
 			attempts.settle(`withdraw:${amount.n}`, e);
 			toastError(e);
 		},
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			toast.success(
 				"Order placed. You'll receive a trade offer within 24 hours."
 			);
 			setDone(res.order);
 			attempts.done(`withdraw:${amount.n}`);
 			amount.setRaw("");
-			await invalidate();
+			invalidate();
 		},
 	});
 	return (

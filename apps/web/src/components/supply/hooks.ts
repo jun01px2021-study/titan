@@ -122,15 +122,15 @@ export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
 				{ idempotencyKey: attempts.keyFor(scope(input), body) }
 			);
 		},
-		onError: async (error, input) => {
+		onError: (error, input) => {
 			attempts.settle(scope(input), error);
 			if (!(error instanceof ApiError && error.status === 409)) {
 				toastError(error);
 			}
 			// Sold out, ended, a changed price: show what is true now.
-			await invalidate();
+			invalidate();
 		},
-		onSuccess: async ({ order }, input) => {
+		onSuccess: ({ order }, input) => {
 			attempts.done(scope(input));
 			const paid = chargeLabel(order.currency, order.price);
 			const who = input.recipient ? ` for ${input.recipient.name}` : "";
@@ -141,7 +141,7 @@ export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
 				}
 			);
 			onDone(order);
-			await invalidate();
+			invalidate();
 		},
 	});
 }
@@ -158,12 +158,12 @@ export function useCancelOrder() {
 				{},
 				{ idempotencyKey: attempts.keyFor(`supply-cancel:${order.id}`) }
 			),
-		onError: async (error, order) => {
+		onError: (error, order) => {
 			attempts.settle(`supply-cancel:${order.id}`, error);
 			toastError(error);
-			await invalidate();
+			invalidate();
 		},
-		onSuccess: async (res, order) => {
+		onSuccess: (res, order) => {
 			attempts.done(`supply-cancel:${order.id}`);
 			toast.success(
 				res.refunded > 0
@@ -176,7 +176,7 @@ export function useCancelOrder() {
 							: undefined,
 				}
 			);
-			await invalidate();
+			invalidate();
 		},
 	});
 }

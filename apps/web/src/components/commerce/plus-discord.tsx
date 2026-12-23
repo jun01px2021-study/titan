@@ -46,9 +46,9 @@ export function PlusDiscordRow({
 	const check = useMutation({
 		mutationFn: () => api.post("/api/commerce/plus/discord/check"),
 		onError: (failure) => toast.error(errorMessage(failure)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success("The bot checks your Discord roles in a minute or two.");
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
 	const line = plusDiscordLine(signedIn, data ?? null);

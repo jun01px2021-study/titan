@@ -70,16 +70,16 @@ export function useMarketAction<TVars, TData>(
 		meta: { refreshed: true },
 		mutationFn: (vars: TVars) =>
 			fn(vars, { idempotencyKey: attempts.keyFor(scopeOf(vars)) }),
-		onError: async (error, vars) => {
+		onError: (error, vars) => {
 			attempts.settle(scopeOf(vars), error);
 			if (isUnauthorized(error)) {
 				toastSignedOut();
 			} else {
 				toast.error(errorMessage(error));
 			}
-			await refresh();
+			refresh();
 		},
-		onSuccess: async (data, vars) => {
+		onSuccess: (data, vars) => {
 			attempts.done(scopeOf(vars));
 			const text = options.success?.(data, vars);
 			if (text) {
@@ -89,7 +89,7 @@ export function useMarketAction<TVars, TData>(
 				);
 			}
 			options.onSuccess?.(data, vars);
-			await refresh();
+			refresh();
 		},
 	});
 }

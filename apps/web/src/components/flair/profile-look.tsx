@@ -216,7 +216,6 @@ export function ProfileLook({ panel }: { panel?: boolean }) {
 			onEquip={(kind, itemId) => equip.mutate({ itemId, kind })}
 			owned={new Set(mine.data.owned)}
 			panel={panel}
-			pending={equip.isPending}
 			seasonProgress={mine.data.seasonProgress}
 			self={{
 				avatar: profile.avatar,

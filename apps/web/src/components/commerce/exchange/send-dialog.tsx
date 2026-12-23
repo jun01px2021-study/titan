@@ -173,17 +173,15 @@ export function SendDialog({
 			}
 			toastError(error);
 		},
-		onSuccess: async () => {
+		onSuccess: () => {
 			attempt.reset();
 			toast.success(
 				`Offer sent. ${recipient?.name ?? "The player"} has to accept it before anything moves.`
 			);
 			reset();
 			onOpenChange(false);
-			await Promise.all([
-				invalidateCommerce(),
-				queryClient.invalidateQueries({ queryKey: MARKET_KEY }),
-			]);
+			invalidateCommerce();
+			queryClient.invalidateQueries({ queryKey: MARKET_KEY });
 		},
 	});
 

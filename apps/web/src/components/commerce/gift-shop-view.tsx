@@ -331,7 +331,7 @@ function GiftDialog({
 			attempts.settle(what, e);
 			toastError(e);
 		},
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			const words = boughtWords(res);
 			const card = selected
 				? brandCardOf(selected.item.image, selected.item.name)
@@ -360,7 +360,7 @@ function GiftDialog({
 			setRecipient(undefined);
 			setOffFeed(false);
 			onClose();
-			await invalidate();
+			invalidate();
 		},
 	});
 

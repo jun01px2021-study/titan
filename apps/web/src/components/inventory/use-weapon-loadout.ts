@@ -2,12 +2,12 @@
 
 import type { WeaponCopy, WeaponLoadout } from "@hype/contracts/weapon-loadout";
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
-import { INVENTORY_KEY, toastError } from "./hooks";
+import { instantView, useInstantSave } from "@/lib/instant-save";
+import { INVENTORY_KEY } from "./hooks";
 
 export const WEAPONS_KEY = [...INVENTORY_KEY, "loadout-weapons"] as const;
-const SAVE_KEY = ["save-loadout-weapon"] as const;
 
 /** The picture of a kept weapon: TF2's own icon of it. */
 export const weaponImage = (copy: WeaponCopy): string =>
@@ -66,6 +66,13 @@ export const useWeaponLoadout = () =>
 		queryKey: WEAPONS_KEY,
 	});
 
+const WEAPON_VIEWS = [
+	instantView<WeaponLoadout, WeaponChange>({
+		queryKey: WEAPONS_KEY,
+		show: withPick,
+	}),
+];
+
 /**
  * Saves one slot. The page changes at once; when the save fails that slot
  * goes back to what it was, and a toast says why. Saves go out one after the
@@ -73,36 +80,14 @@ export const useWeaponLoadout = () =>
  */
 export function useSetWeapon() {
 	const queryClient = useQueryClient();
-	const show = (change: WeaponChange) =>
-		queryClient.setQueryData<WeaponLoadout>(WEAPONS_KEY, (data) =>
-			data ? withPick(data, change) : data
-		);
-	return useMutation<
-		unknown,
-		Error,
-		WeaponChange,
-		{ inventoryId: string | null }
-	>({
-		mutationFn: ({ inventoryId, ...place }) =>
+	return useInstantSave<WeaponChange, unknown>({
+		failed: () => "Your weapon slot was not changed",
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: WEAPONS_KEY });
+		},
+		save: ({ inventoryId, ...place }) =>
 			api.put(savePath(place), { inventoryId }),
-		mutationKey: SAVE_KEY,
-		onError: (error, change, before) => {
-			if (before) {
-				show({ ...change, ...before });
-			}
-			toastError(error);
-		},
-		onMutate: async (change) => {
-			await queryClient.cancelQueries({ queryKey: WEAPONS_KEY });
-			const data = queryClient.getQueryData<WeaponLoadout>(WEAPONS_KEY);
-			show(change);
-			return { inventoryId: data ? pickedIn(data, change) : null };
-		},
-		// Only after the last save: an earlier read would undo the ones waiting.
-		onSettled: () =>
-			queryClient.isMutating({ mutationKey: SAVE_KEY }) === 1
-				? queryClient.invalidateQueries({ queryKey: WEAPONS_KEY })
-				: undefined,
-		scope: { id: "loadout-weapons" },
+		scope: WEAPONS_KEY,
+		views: WEAPON_VIEWS,
 	});
 }

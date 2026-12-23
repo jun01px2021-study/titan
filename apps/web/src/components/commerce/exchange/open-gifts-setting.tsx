@@ -1,15 +1,23 @@
 "use client";
 
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingRow } from "@/components/core/setting-controls";
 import { api } from "@/lib/api-client";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
-import { toastError } from "../use-api-error";
 import type { GiftSetting } from "./types";
 
 const KEY = ["commerce", "gift-setting", "own"] as const;
+
+const VIEWS = [
+	instantView<GiftSetting, boolean, GiftSetting>({
+		queryKey: KEY,
+		saved: (_data, _openGifts, res) => res,
+		show: (data, openGifts) => ({ ...data, openGifts }),
+	}),
+];
 
 /**
  * "Let anyone send me gifts" (off by default). On: a player may open a trade
@@ -22,18 +30,22 @@ export function OpenGiftsSetting() {
 		queryFn: () => api.get<GiftSetting>("/api/commerce/gift-setting"),
 		queryKey: KEY,
 	});
-	const save = useMutation({
-		mutationFn: (openGifts: boolean) =>
-			api.put<GiftSetting>("/api/commerce/gift-setting", { openGifts }),
-		onError: (e) => toastError(e),
-		onSuccess: (res) => {
-			queryClient.setQueryData(KEY, res);
+	const save = useInstantSave<boolean, GiftSetting>({
+		failed: () => "Gift setting was not changed",
+		onSaved: (res) => {
 			toast.success(
 				res.openGifts
 					? "Anyone can now send you gifts. You still choose whether to accept each one."
 					: "Only players with your trade link can send you offers now."
 			);
 		},
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: KEY });
+		},
+		save: (openGifts) =>
+			api.put<GiftSetting>("/api/commerce/gift-setting", { openGifts }),
+		scope: KEY,
+		views: VIEWS,
 	});
 	return (
 		<SettingRow
@@ -47,7 +59,7 @@ export function OpenGiftsSetting() {
 			<Switch
 				aria-label="Let anyone send me gifts"
 				checked={data?.openGifts ?? false}
-				disabled={!data || save.isPending}
+				disabled={!data}
 				onCheckedChange={(openGifts) => save.mutate(openGifts)}
 			/>
 		</SettingRow>

@@ -53,7 +53,7 @@ export function PromotionsView() {
 				code: code.trim(),
 			}),
 		onError: (e) => toastError(e),
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			const card = codeRewardCard(res.reward);
 			if (card) {
 				// Credit and Titan+ codes turn over as their card.
@@ -68,7 +68,7 @@ export function PromotionsView() {
 				});
 			}
 			setCode("");
-			await invalidate();
+			invalidate();
 		},
 	});
 
