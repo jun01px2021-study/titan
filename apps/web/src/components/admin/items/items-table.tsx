@@ -17,25 +17,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
-import type { ShownItem } from "@/components/items/preview/preview-data";
+import { ItemTile } from "@/components/items/item-tile";
 
-import { ItemPrice, ItemStatePill, ItemThumb } from "./item-bits";
+import { ItemPrice, ItemStatePill } from "./item-bits";
 
 export const itemHref = (id: string) => `/admin/items/${id}` as Route;
-
-/** The colour a name tag or dye is drawn with, when its function is one. */
-export const artColor = (item: { function: string; group: string }) =>
-	item.group === "cosmetic" ? item.function : null;
-
-/** The preview card of a row: the rest (description) comes from the catalog. */
-export const staffRowPreview = (item: StaffItemRow): ShownItem => ({
-	function: item.function,
-	image: item.image,
-	itemId: item.id,
-	name: item.name,
-	quality: item.quality,
-	type: item.type,
-});
 
 /**
  * Dense table of items. A click anywhere on a row opens the editor; the name
@@ -107,14 +93,7 @@ export function ItemsTable({
 						) : null}
 						<TableCell>
 							<div className="flex min-w-0 items-center gap-3">
-								<ItemThumb
-									className="size-10"
-									color={artColor(item)}
-									image={item.image}
-									name={item.name}
-									preview={staffRowPreview(item)}
-									quality={item.quality}
-								/>
+								<ItemTile className="cursor-pointer" item={item} size={40} />
 								<div className="min-w-0">
 									<Link
 										className="flex items-center gap-1.5 font-medium outline-none hover:underline focus-visible:underline"

@@ -19,6 +19,8 @@ import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { type FormEvent, useId, useMemo, useState } from "react";
 
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
+
 import { ItemLookFields } from "../item-look/item-look";
 import { useItemLook, useSkinsFile } from "../item-look/use-item-look";
 import { EffectSelect } from "./effect-select";
@@ -29,7 +31,7 @@ import {
 	withQuality,
 } from "./post-draft";
 import { QUALITY_OPTIONS, qualityColor, qualityOf } from "./qualities";
-import { TradeTile } from "./trade-tile";
+import { KindMark } from "./trade-kind";
 
 /** The quantity as typed; undefined when it is not one the board takes. */
 function readQuantity(text: string): number | undefined {
@@ -120,7 +122,8 @@ export function WantOptions({
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
 					<div className="flex items-center gap-3 pr-8">
-						<TradeTile
+						<Tf2ItemTile
+							badge={<KindMark kind="tf2" />}
 							className="w-14 shrink-0"
 							src={shown.iconUrl}
 							tone={qualityColor(shown.spec.quality)}

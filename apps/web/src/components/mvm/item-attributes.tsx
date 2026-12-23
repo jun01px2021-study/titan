@@ -8,19 +8,20 @@ import { Button } from "@hype/ui/components/button";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { type ItemAttributes, newId } from "@/lib/mvm/mission";
 
 import { AttributeRows } from "./attribute-rows";
 import { AttributeItemDialog } from "./item-pick";
-import { ItemPicture, itemKey, useItemLook } from "./item-picture";
 import { FieldLabel } from "./options/field-label";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
+import { itemKey, useItemLook } from "./use-item-look";
 
 function ItemTitle({ cls, name }: { cls: TfClass | null; name: string }) {
 	const look = useItemLook(name, cls);
 	return (
 		<span className="flex min-w-0 flex-1 items-center gap-2">
-			<ItemPicture cls={cls} name={name} />
+			<Tf2ItemTile className="size-9 shrink-0 p-0.5" {...look} />
 			<span className="truncate font-medium text-sm">{look.name}</span>
 		</span>
 	);
@@ -39,7 +40,7 @@ function ChangeButton({
 	const look = useItemLook(name, cls);
 	return (
 		<Button className="h-11 max-w-full" onClick={onClick} variant="outline">
-			<ItemPicture className="bg-transparent" cls={cls} name={name} />
+			<Tf2ItemTile className="size-9 shrink-0 p-0.5" {...look} />
 			<span className="truncate">Change {look.name}</span>
 		</Button>
 	);

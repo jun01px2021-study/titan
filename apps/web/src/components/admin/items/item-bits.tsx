@@ -3,50 +3,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
-import type { ShownItem } from "@/components/items/preview/preview-data";
 
 import { isGemPriced, percentLabel, stateInfo } from "./items-format";
-
-/** The item's art in its quality frame, as the backpack shows it. */
-export function ItemThumb({
-	image,
-	name,
-	quality,
-	color,
-	className,
-	size = 40,
-	preview,
-}: {
-	image: string;
-	name: string;
-	quality: string;
-	/** The item's own colour (name tags and dyes are drawn with it). */
-	color?: string | null;
-	className?: string;
-	size?: number;
-	/** The item preview card it opens (see ItemImg); false for none. */
-	preview: ShownItem | false;
-}) {
-	return (
-		<span
-			className={cn(
-				"item-frame flex shrink-0 items-center justify-center overflow-hidden rounded-md p-1",
-				className
-			)}
-			{...itemFrame(quality)}
-		>
-			<ItemImg
-				alt={name}
-				color={color}
-				image={image}
-				preview={preview}
-				quality={quality}
-				size={size}
-			/>
-		</span>
-	);
-}
 
 /** Where the item stands for players: in the shop, on sale, hidden, retired. */
 export function ItemStatePill({

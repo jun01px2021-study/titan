@@ -1,0 +1,54 @@
+/// <reference types="bun" />
+// The one tile of a TF2 item (#1621): an icon of the TF2 catalog opens the
+// item preview card, a picture address is drawn as it is.
+import { expect, test } from "bun:test";
+import type { ReactNode } from "react";
+
+import {
+	allSwitches,
+	renderWithSwitches,
+} from "@/lib/testing/render-with-switches";
+
+import { Tf2ItemTile } from "./tf2-item-tile";
+
+const HOVER = "data-item-hover";
+const ICON = "backpack/player/items/scout/bonk_helmet";
+const PICTURE = "https://example.com/night-owl-scattergun.png";
+
+const draw = (tile: ReactNode) => renderWithSwitches(tile, allSwitches(true));
+
+test("an item of the catalog opens the preview card", () => {
+	const html = draw(<Tf2ItemTile icon={ICON} name="Bonk Helm" />);
+	expect(html).toContain(`${ICON}.webp`);
+	expect(html).toContain(HOVER);
+	expect(html).not.toContain("title=");
+});
+
+test("without a name the icon is only a picture", () => {
+	const html = draw(<Tf2ItemTile icon={ICON} />);
+	expect(html).toContain(`${ICON}.webp`);
+	expect(html).not.toContain(HOVER);
+});
+
+test("a picture address is drawn as it is, with the name as its title", () => {
+	const html = draw(<Tf2ItemTile name="Night Owl" src={PICTURE} />);
+	expect(html).toContain(`src="${PICTURE}"`);
+	expect(html).toContain('title="Night Owl"');
+	expect(html).not.toContain(HOVER);
+});
+
+test("an item without a picture shows a box, not a broken picture", () => {
+	const html = draw(<Tf2ItemTile name="Unknown Hat" src="" />);
+	expect(html).toContain("<svg");
+	expect(html).not.toContain("<img");
+});
+
+test("a paint, a count and the place's own mark are on the tile", () => {
+	const html = draw(
+		<Tf2ItemTile badge="TF2" paint={0xe7_b5_3b} quantity={3} src={PICTURE} />
+	);
+	expect(html).toContain('data-paint="#e7b53b"');
+	expect(html).toContain("3x");
+	expect(html).toContain("TF2");
+	expect(draw(<Tf2ItemTile src={PICTURE} />)).not.toContain("1x");
+});

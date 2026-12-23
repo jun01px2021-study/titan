@@ -12,7 +12,12 @@ import { cn } from "@hype/ui/lib/utils";
 import { CircleSlashIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Tf2EmptyTile, Tf2ItemTile, Tf2NameTile } from "./item-tile";
+import {
+	Tf2EmptyTile,
+	Tf2ItemTile,
+	Tf2NameTile,
+} from "@/components/items/tf2-item-tile";
+
 import {
 	isWeaponSlot,
 	type KitItem,

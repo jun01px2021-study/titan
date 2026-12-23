@@ -11,9 +11,11 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
+
 import { PriceNote, PriceTag, priceWords } from "./item-price";
 import { qualityColor, specNotes } from "./qualities";
-import { TradeTile } from "./trade-tile";
+import { KindMark } from "./trade-kind";
 
 /** The side of one item tile; plates beside it take the same height. */
 export const TILE = "w-14 shrink-0 sm:w-16";
@@ -63,7 +65,8 @@ export function TradeItem({
 					/>
 				}
 			>
-				<TradeTile
+				<Tf2ItemTile
+					badge={<KindMark kind="tf2" />}
 					paint={item.spec.paint}
 					quantity={quantity}
 					src={item.iconUrl}

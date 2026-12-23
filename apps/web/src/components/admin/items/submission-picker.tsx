@@ -20,12 +20,12 @@ import { useState } from "react";
 import { SearchField } from "@/components/admin/kit/controls";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
+import { ItemTile } from "@/components/items/item-tile";
 import { QueryView } from "@/components/site/query-state";
 import { SKULLET_BLOCK } from "@/components/site/skullet";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { errorMessage } from "@/lib/api-client";
 
-import { ItemThumb } from "./item-bits";
 import { fetchSubmissions, ITEMS_KEY } from "./items-api";
 import { cleanItemName } from "./items-format";
 import { itemHref } from "./items-table";
@@ -75,12 +75,17 @@ function SubmissionRow({
 			{isSample ? (
 				<span className="size-11 shrink-0 rounded-md" {...SKULLET_BLOCK} />
 			) : (
-				<ItemThumb
-					className="size-11"
-					image={submission.image}
-					name={submission.itemName || submission.title}
+				<ItemTile
+					item={{
+						image: submission.image,
+						itemId: null,
+						name: submission.itemName || submission.title,
+						quality: submission.itemRarity,
+						type: submission.itemType,
+					}}
 					preview={false}
-					quality={submission.itemRarity}
+					size={44}
+					tooltip={false}
 				/>
 			)}
 			<div className="min-w-0 flex-1">

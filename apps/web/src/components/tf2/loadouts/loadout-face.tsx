@@ -13,6 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import {
 	LoadingPart,
 	SKULLET_BLOCK,
@@ -21,7 +22,6 @@ import {
 
 import { useLite } from "@/hooks/use-lite";
 import { classTitle } from "../classes";
-import { Tf2ItemTile } from "../item-tile";
 import { BACKDROP } from "../merc-poster";
 import { useKitCatalog } from "../use-catalog";
 import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";

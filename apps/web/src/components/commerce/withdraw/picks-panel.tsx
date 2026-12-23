@@ -12,8 +12,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { CurrencyIcon } from "@/components/core/currency-icon";
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { qualityColor } from "@/components/tf2/outpost/qualities";
-import { TradeTile } from "@/components/tf2/outpost/trade-tile";
+import { KindMark } from "@/components/tf2/outpost/trade-kind";
 import { formatNumberFull } from "@/lib/format";
 
 import type { PickLine, WithdrawBlock } from "./model";
@@ -94,7 +95,8 @@ function PickRow({
 			)}
 		>
 			<span className="w-12 shrink-0">
-				<TradeTile
+				<Tf2ItemTile
+					badge={<KindMark kind="tf2" />}
 					paint={item.spec.paint}
 					src={item.iconUrl}
 					tone={qualityColor(item.spec.quality)}

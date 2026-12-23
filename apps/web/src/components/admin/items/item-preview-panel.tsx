@@ -94,7 +94,15 @@ export function ItemPreviewPanel({
 						Backpack tile
 					</figcaption>
 					<ItemTile
-						item={{ description, image, name, quality: values.quality }}
+						item={{
+							description,
+							function: values.function,
+							image,
+							itemId: null,
+							name,
+							quality: values.quality,
+							type: values.type,
+						}}
 						preview={false}
 						size="lg"
 						tooltip={false}

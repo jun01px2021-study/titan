@@ -4,8 +4,9 @@
 import type { ExchangeOrderItem } from "@hype/contracts/item-withdrawals";
 import { cn } from "@hype/ui/lib/utils";
 
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { qualityColor } from "@/components/tf2/outpost/qualities";
-import { TradeTile } from "@/components/tf2/outpost/trade-tile";
+import { KindMark } from "@/components/tf2/outpost/trade-kind";
 
 import { groupItems } from "./model";
 
@@ -24,7 +25,8 @@ export function ItemStrip({
 					key={key}
 					title={count > 1 ? `${name} (${count}x)` : name}
 				>
-					<TradeTile
+					<Tf2ItemTile
+						badge={<KindMark kind="tf2" />}
 						quantity={count}
 						src={iconUrl}
 						tone={qualityColor(quality)}

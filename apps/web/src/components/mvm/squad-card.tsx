@@ -5,6 +5,7 @@
 // wrong with it. Open, it shows its settings: below the line on a wide screen,
 // in a drawer on a phone.
 
+import type { TfClass } from "@hype/tf-stage";
 import {
 	Dialog,
 	DialogContent,
@@ -17,6 +18,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import type { Wave, WaveSpawn } from "@/lib/mvm/mission";
 import { isOtherSpawn } from "@/lib/mvm/other-spawns";
 import { squadTraits } from "@/lib/mvm/robot-traits";
@@ -25,13 +27,13 @@ import { facesOf } from "@/lib/mvm/squad";
 import { squadTitle } from "@/lib/mvm/squad-waits";
 
 import { CheckNotes, looseChecks } from "./check-notes";
-import { ItemPicture } from "./item-picture";
 import { Grip, ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { OtherIcon } from "./other-icon";
 import { RobotIcon } from "./robot-face";
 import { SquadFields } from "./squad-fields";
 import { TraitIcons } from "./trait-icons";
+import { useItemLook } from "./use-item-look";
 
 const MAX_ICONS = 6;
 const MAX_ITEMS = 5;
@@ -70,6 +72,11 @@ export function useSquadTitle(wave: Wave, spawn: WaveSpawn): string {
 	return squadTitle(wave, spawn, templates);
 }
 
+function SquadItem({ cls, name }: { cls: TfClass | null; name: string }) {
+	const look = useItemLook(name, cls);
+	return <Tf2ItemTile className="size-8 shrink-0 p-0.5" {...look} />;
+}
+
 function SquadItems({ spawn }: { spawn: WaveSpawn }) {
 	const { templates } = useMissionScene();
 	const { spawner } = spawn;
@@ -85,7 +92,7 @@ function SquadItems({ spawn }: { spawn: WaveSpawn }) {
 	return (
 		<span className="flex shrink-0 gap-1">
 			{items.slice(0, MAX_ITEMS).map((item) => (
-				<ItemPicture className="size-8" cls={cls} key={item} name={item} />
+				<SquadItem cls={cls} key={item} name={item} />
 			))}
 		</span>
 	);

@@ -8,14 +8,15 @@ import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 
-import { useItemLook } from "./item-look/use-item-look";
 import {
 	TF2_UNIQUE,
 	TF2_UNUSUAL,
 	Tf2EmptyTile,
 	Tf2ItemTile,
 	Tf2NameTile,
-} from "./item-tile";
+} from "@/components/items/tf2-item-tile";
+
+import { useItemLook } from "./item-look/use-item-look";
 import {
 	type Kit,
 	type KitItem,

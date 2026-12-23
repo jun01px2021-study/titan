@@ -1,16 +1,15 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { shownName } from "@hype/contracts/colour-codes";
 import { itemLevelLabel } from "@hype/contracts/item-schema";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import {
-	type UnusualEffectView,
-	unusualLine,
-} from "@hype/contracts/unusual-effects";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
-import { ItemImg } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
 import { itemKindLabel } from "@/components/items/item-type-info";
+import { asPresent } from "@/components/items/present";
+import type { SiteItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { TitanMark } from "@/components/site/logo";
 import { prefersReducedMotion } from "@/lib/a11y";
@@ -18,21 +17,11 @@ import { shineRef } from "@/lib/item-shine";
 import { normalizeQuality, qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
 
-/** One item as the reveal shows it: what was bought or pulled. */
-export interface RevealItem {
-	/** Item function, so a text item draws its own text. */
-	function?: string | null;
-	image: string | null | undefined;
-	/** The level this copy rolled (null or left out: no level). */
-	level?: number | null;
-	/** The definition's range, for the roll before the level lands. */
-	levelRange?: { max: number; min: number } | null;
-	name: string;
-	quality: string | null | undefined;
-	type?: string | null;
-	/** The effect of an Unusual title (#1449). */
-	unusual?: UnusualEffectView | null;
-}
+/**
+ * One item as the reveal shows it: what was bought or pulled, as the API sent
+ * it, with what this copy rolled (its level, an Unusual title's effect).
+ */
+export type RevealItem = SiteItem;
 
 /** When the card has turned face up (bcr-turn: 640ms delay + most of 1s). */
 export const ITEM_TURNED_MS = 1100;
@@ -140,7 +129,7 @@ function useRolledLevel(
  * Styles: unbox-reveal.css.
  */
 export function ItemRevealCard({
-	item,
+	item: given,
 	calm: calmProp,
 	sound = true,
 	size = "lg",
@@ -151,6 +140,8 @@ export function ItemRevealCard({
 	sound?: boolean;
 	size?: "lg" | "md";
 }) {
+	// A present someone else wrapped stays a present here too.
+	const item = asPresent(given);
 	const [ownCalm] = useState(wantsCalmMotion);
 	const calm = calmProp ?? ownCalm;
 	const level =
@@ -219,21 +210,16 @@ export function ItemRevealCard({
 				</div>
 				<div className="ir-side ir-face">
 					<div className="ir-art">
-						<ItemImg
-							alt={plainText(item.name)}
+						<ItemPicture
 							className="size-full object-contain"
-							effect={
-								item.type ? { fn: item.function, type: item.type } : undefined
-							}
-							image={item.image}
+							item={item}
 							preview={false}
 							priority
-							quality={item.quality}
 							size={size === "lg" ? 256 : 192}
 						/>
 					</div>
 					<p className="ir-name">
-						<ColouredText text={item.name} />
+						<ColouredText text={shownName(item)} />
 					</p>
 					{kind ? <p className="ir-kind">{kind}</p> : null}
 					{item.unusual ? (

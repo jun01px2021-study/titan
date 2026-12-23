@@ -18,14 +18,15 @@ import { useMemo, useState } from "react";
 
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import type { PickerItem } from "@/components/items/picker/model";
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { stockWeaponName } from "@/lib/mvm/stock-weapons";
 import { searchCatalog } from "@/lib/tf2/trading";
 
 import { TypedName } from "./chip-field";
-import { ItemPicture, itemKey, useItemLook } from "./item-picture";
 import { FieldLabel } from "./options/field-label";
 import { OptionButton } from "./options/option-button";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
+import { itemKey, useItemLook } from "./use-item-look";
 
 /** The server's name search takes up to 60 characters. */
 const MAX_SEARCH = 60;
@@ -169,7 +170,7 @@ function RobotItemDialog({
 }
 
 /** One thing the robot has, with its picture and a button that takes it off. */
-function ItemTile({
+function WornItem({
 	cls,
 	name,
 	onRemove,
@@ -181,7 +182,7 @@ function ItemTile({
 	const look = useItemLook(name, cls);
 	return (
 		<li className="flex min-w-0 items-center gap-2 rounded-lg bg-tint p-1">
-			<ItemPicture className="bg-transparent" cls={cls} name={name} />
+			<Tf2ItemTile className="size-9 shrink-0 p-0.5" {...look} />
 			<span className="min-w-0 truncate font-medium text-sm">{look.name}</span>
 			<Button
 				aria-label={`Take off ${look.name}`}
@@ -222,7 +223,7 @@ export function ItemsField({
 			{worn.length > 0 ? (
 				<ul className="flex flex-wrap gap-1.5">
 					{[...new Set(worn)].map((name) => (
-						<ItemTile
+						<WornItem
 							cls={cls}
 							key={name}
 							name={name}

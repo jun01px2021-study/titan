@@ -5,11 +5,16 @@ import { Checkbox } from "@hype/ui/components/checkbox";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { countLabel } from "@/lib/format";
 
 import { ItemPrice, ItemStatePill } from "./item-bits";
-import { artColor, itemHref, staffRowPreview } from "./items-table";
+import { itemHref } from "./items-table";
+
+/** How wide a tile is drawn, for the size of its picture. */
+const SIZES =
+	"(min-width: 1280px) 16vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw";
 
 /**
  * Card grid of items: the art large in its quality frame, for scanning by
@@ -34,23 +39,19 @@ export function ItemsGrid({
 					<li className="relative" key={item.id}>
 						<Link
 							className={cn(
-								"item-frame flex h-full flex-col gap-2 rounded-lg bg-card p-2 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
+								"flex h-full flex-col gap-2 rounded-lg bg-card p-2 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
 								isSelected && "bg-brand/12 hover:bg-brand/12"
 							)}
 							href={itemHref(item.id)}
 							prefetch={false}
-							{...itemFrame(item.quality)}
 						>
-							<span className="flex aspect-square items-center justify-center overflow-hidden rounded-md p-3">
-								<ItemImg
-									alt={item.name}
-									color={artColor(item)}
-									image={item.image}
-									preview={staffRowPreview(item)}
-									quality={item.quality}
-									size={160}
-								/>
-							</span>
+							<ItemTile
+								className="cursor-pointer"
+								item={item}
+								size="fill"
+								sizes={SIZES}
+								tooltip={false}
+							/>
 							<span className="min-w-0 space-y-1 px-0.5">
 								<span className="block truncate font-medium text-sm">
 									{item.name}

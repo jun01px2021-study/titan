@@ -7,6 +7,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import type { Bot, Tank } from "@/lib/mvm/mission";
 import { clamp, numberOf, numberText } from "@/lib/mvm/numbers";
 import {
@@ -19,12 +20,12 @@ import { traitsOf } from "@/lib/mvm/robot-traits";
 import { faceOf } from "@/lib/mvm/robots";
 
 import { Hint } from "./fields";
-import { ItemPicture, useItemLook, useSlotOf } from "./item-picture";
 import { useMissionScene } from "./mission-scene";
 import { OptionIcon } from "./options/look";
 import { Tip } from "./options/tip";
 import { RobotIcon } from "./robot-face";
 import { TraitIcons } from "./trait-icons";
+import { useItemLook, useSlotOf } from "./use-item-look";
 
 /** A robot this many times a player's size fills the picture. */
 const FULL_SIZE = 2;
@@ -125,11 +126,14 @@ function CarriedItem({
 		<li>
 			<Tip text={tip}>
 				<span className={cn("inline-flex", used ? "" : "opacity-35")}>
-					<ItemPicture
-						className={cn("size-10", changed > 0 && "ring-2 ring-brand")}
-						cls={cls}
-						name={name}
-						titled={false}
+					{/* No name: the tip says it, with what is changed. */}
+					<Tf2ItemTile
+						className={cn(
+							"size-10 shrink-0 p-0.5",
+							changed > 0 && "ring-2 ring-brand"
+						)}
+						icon={look.icon}
+						src={look.src}
 					/>
 					<span className="sr-only">{tip}</span>
 				</span>
