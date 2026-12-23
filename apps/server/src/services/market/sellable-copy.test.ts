@@ -12,6 +12,7 @@ import {
 	stake,
 } from "../inventory/inventory.fixtures";
 import { ownedCopies } from "../item-catalog";
+import { toObjectId } from "./common";
 
 setupInventoryDatabase();
 
@@ -26,7 +27,8 @@ const give = async (def: Def, fields: Record<string, unknown> = {}) => {
 	return String(copy._id);
 };
 
-const mine = (def: Def) => ownedCopies(String(def._id), currentOwner().userId);
+const mine = (def: Def) =>
+	ownedCopies(String(def._id), toObjectId(currentOwner().userId));
 
 const wrapped = () => ({
 	wrap: { at: new Date(), by: currentOwner().userId },
