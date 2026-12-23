@@ -56,7 +56,7 @@ const NEEDS_STEAM: readonly string[] = [
 const OLD_LINE = "Sign in with Steam for full access";
 const LINE = "This needs your normal Steam sign-in.";
 const BROKEN = /couldn.t load|could not load|something went wrong/i;
-const GIFT_BUTTON = /^(OK|Next)$/i;
+const GIFT_BUTTON = /^(Done|Next)$/i;
 const STEAM = "https://steamcommunity.com/openid/";
 
 const SIGN_IN = `
