@@ -46,6 +46,9 @@ import {
 	MY_GUILD_KEY,
 	NEWS_KEY,
 	NOTIFICATIONS_KEY,
+	POST_COUNTS_KEY,
+	postCountsKey,
+	REPLY_COUNTS_KEY,
 	SAFE_KEY,
 	SERVER_BROWSER_KEY,
 	SERVER_DETAIL_KEY,
@@ -125,6 +128,8 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	me: [{ key: ME_QUERY_KEY }, { key: NOTIFICATIONS_KEY }],
 	news: [{ key: NEWS_KEY }],
 	orders: [{ key: EXCHANGE_ORDERS_KEY }],
+	"post-counts": [{ byId: postCountsKey, key: POST_COUNTS_KEY }],
+	"reply-counts": [{ key: REPLY_COUNTS_KEY }],
 	safe: [{ key: SAFE_KEY }],
 	servers: [
 		{ key: SERVER_BROWSER_KEY },

@@ -116821,7 +116821,64 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/social/feed": {
+		"/api/social/counts": {
+			"get": {
+				"operationId": "get_api_social_counts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"commentCount":{"type":"number"},"id":{"type":"string"},"likeCount":{"type":"number"}},
+												"required": ["commentCount","id","likeCount"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Likes and comment counts now, for up to 50 posts and comments (comma-separated ids); those the viewer may not read are left out",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "ids",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":1250}
+					}
+				]
+			}
+		},		"/api/social/feed": {
 			"get": {
 				"operationId": "get_api_social_feed",
 				"responses": {

@@ -36,6 +36,7 @@ import { PostItems } from "./post-items";
 import { FeedPostBody } from "./post-photos";
 import { PostRow } from "./post-row";
 import type { FeedPost } from "./types";
+import { postCounts, useKnownCounts } from "./use-live-counts";
 
 export { postHref } from "./post-href";
 
@@ -208,6 +209,8 @@ function usePostComments({
 		setSentCount(post.commentCount);
 		setCommentCount(post.commentCount);
 	}
+	// The action row's own number, for the sheet's heading (#1567).
+	const live = useKnownCounts(postCounts(post));
 	const commentButton = useRef<HTMLButtonElement>(null);
 	const onPage = Boolean(pageComments);
 	// Back from the page of a comment that was open here: open again (#1416).
@@ -241,7 +244,7 @@ function usePostComments({
 	};
 	return {
 		commentButton,
-		commentCount: pageComments?.count ?? inlineCount,
+		commentCount: live?.commentCount ?? pageComments?.count ?? inlineCount,
 		commentsOpen,
 		openSheet,
 		setCommentCount,

@@ -32,6 +32,8 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	me: { targets: () => [keys.account, keys.notifications] },
 	news: null,
 	orders: null,
+	"post-counts": null,
+	"reply-counts": null,
 	safe: null,
 	servers: { minGapMs: SERVERS_MIN_GAP_MS, targets: () => [keys.servers] },
 	social: null,
