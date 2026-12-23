@@ -365,6 +365,12 @@ inventoryItemSchema.index(
 	{ userId: 1, unseen: 1, itemId: 1, _id: -1 },
 	{ partialFilterExpression: { unseen: true } }
 );
+// The presents of one player (#1351): a list that must not tell what is inside
+// looks them up first (services/inventory/present-view.ts).
+inventoryItemSchema.index(
+	{ userId: 1, "wrap.by": 1, _id: 1 },
+	{ partialFilterExpression: { "wrap.by": { $type: "objectId" } } }
+);
 inventoryItemSchema.plugin(legacyPlugin);
 export const InventoryItemModel = defineModel(
 	"InventoryItem",

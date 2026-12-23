@@ -364,9 +364,10 @@ export async function listInventory(
 	input: ListInventoryInput,
 	viewer: HistoryViewer | null = null
 ) {
+	const owner = oid(userId);
 	const match: Record<string, unknown> = {
-		...presentFilter(input, viewer),
-		userId: oid(userId),
+		...(await presentFilter(owner, input, viewer)),
+		userId: owner,
 	};
 	// Quick sell / quick delete only show unfavourited items with a price.
 	const sellOrDelete = input.mode === "sell" || input.mode === "delete";

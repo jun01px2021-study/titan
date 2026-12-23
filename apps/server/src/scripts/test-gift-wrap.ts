@@ -60,7 +60,7 @@ try {
 			quality: "Legendary",
 			type: "Trail",
 		}));
-	const owner = { steamId, userId: user._id };
+	const owner = { steamId, userId: String(user._id) };
 	const cause = { cause: { origin: "unknown" } } as const;
 	await grantItems(owner, String(wrap._id), 1, undefined, cause);
 	const [inventoryId] = await grantItems(

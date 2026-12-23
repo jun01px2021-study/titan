@@ -366,7 +366,12 @@ describe("listInventory reads only the requested page", () => {
 			{ name: "Bulk", price: 10, quality: "Common", type: "Trail" },
 		]);
 		await InventoryItemModel.insertMany(
-			Array.from({ length: 3000 }, () => ({ itemId: item?._id, userId: big }))
+			Array.from({ length: 3000 }, (_, i) => ({
+				itemId: item?._id,
+				userId: big,
+				// Presents from someone else (#1351): not in a grouped row.
+				...(i < 3 ? { wrap: { at: new Date(), by: other } } : {}),
+			}))
 		);
 		const { ops } = await profileOps(
 			async () => {
@@ -392,5 +397,12 @@ describe("listInventory reads only the requested page", () => {
 			expect(op.docsExamined ?? 0).toBeLessThanOrEqual(50);
 			expect(JSON.stringify(op.command ?? {})).not.toContain("$lookup");
 		}
+		const grouped = await listInventory(big, {
+			limit: 50,
+			mode: "group",
+			order: 1,
+			page: 1,
+		});
+		expect(grouped.items.map((row) => row.count)).toEqual([2997]);
 	}, 60_000);
 });

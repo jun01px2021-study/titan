@@ -38,7 +38,7 @@ describe("the Giftapult is not a gift card (#276)", () => {
 			rule.function.test(GIFTAPULT.function)
 		);
 		expect(excluded).toBe(false);
-		expect(giftCardFilter.$and[0].function).toEqual(GIFT);
+		expect(giftCardFilter.$and[0]?.function).toEqual(GIFT);
 	});
 
 	test("it can be traded, given and sold back", () => {

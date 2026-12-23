@@ -57,7 +57,7 @@ const codeOf = (call: Promise<unknown>): Promise<string> =>
 		(error: { code?: string }) => error.code ?? String(error)
 	);
 
-const wrapsLeft = (player: Player, itemId: unknown) =>
+const wrapsLeft = (player: Player, itemId: Player["userId"]) =>
 	InventoryItemModel.countDocuments({ itemId, userId: player.userId });
 
 const seen = async (id: string, by: Player) =>

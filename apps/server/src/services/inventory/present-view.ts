@@ -8,7 +8,7 @@ import {
 	presentFrom,
 } from "@hype/contracts/gift-wrap";
 
-import { mongoose } from "@hype/db";
+import { InventoryItemModel, mongoose } from "@hype/db";
 
 import type { ItemDefView } from "./catalog";
 import type { HistoryViewer } from "./history-players";
@@ -45,28 +45,36 @@ export function presentView(
 }
 
 /**
- * Presents (#1351) to leave out, as a filter on `wrap`. The shop takes none.
- * A search, a filter or a grouped row would tell what is inside, so there
- * only the presents the viewer wrapped are listed, as the item they hold.
+ * Presents (#1351) to leave out of a list. The shop takes none. A search, a
+ * filter or a grouped row would tell what is inside, so there only the
+ * presents the viewer wrapped are listed, as the item they hold.
+ *
+ * They are looked up first, in a small index of presents, and left out by
+ * `_id`: the list's own indexes hold `_id` and not `wrap`, so a filter on
+ * `wrap` would read every copy of the backpack.
  */
-export function presentFilter(
+export async function presentFilter(
+	userId: mongoose.Types.ObjectId,
 	input: PageFilters,
 	viewer: HistoryViewer | null
-): Record<string, unknown> {
-	if (input.mode === "sell" || input.mode === "delete") {
-		return { wrap: null };
-	}
+): Promise<Record<string, unknown>> {
+	const shop = input.mode === "sell" || input.mode === "delete";
 	const narrowed =
 		input.mode === "group" ||
 		input.search ||
 		input.quality ||
 		input.tradable ||
 		(input.category && input.category !== "Any");
-	return narrowed
-		? {
-				"wrap.by": {
-					$in: viewer ? [null, new mongoose.Types.ObjectId(viewer.id)] : [null],
-				},
-			}
+	if (!(shop || narrowed)) {
+		return {};
+	}
+	const own =
+		viewer && !shop ? { $ne: new mongoose.Types.ObjectId(viewer.id) } : {};
+	const hidden = await InventoryItemModel.find(
+		{ userId, "wrap.by": { $type: "objectId" as const, ...own } },
+		{ _id: 1 }
+	).lean();
+	return hidden.length > 0
+		? { _id: { $nin: hidden.map((row) => row._id) } }
 		: {};
 }
