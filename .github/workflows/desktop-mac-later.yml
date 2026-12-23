@@ -1,0 +1,45 @@
+name: Mac launcher, later
+
+# Free Mac machines are often short. A launcher release goes out for Windows
+# without waiting for one (desktop.yml), and this brings its Mac build: while
+# Macs miss the newest launcher because GitHub had no machine, it starts that
+# job of the release's run again. The run then tests, signs and adds the Mac
+# files to the release that is already out (scripts/release/mac-later.ts).
+#
+# Holds no secret and builds nothing: the release's own run does, on its tag.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-mac-later
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Starts one job of a release run again.
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release
+            package.json
+          sparse-checkout-cone-mode: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - env:
+          DOWNLOADS_ORIGIN: https://downloads.titan.tf
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/release/mac-later.ts

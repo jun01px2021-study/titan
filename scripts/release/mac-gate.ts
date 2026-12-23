@@ -10,15 +10,23 @@
  * somebody cancelled and a missing job all stop the release, as does every
  * Windows build that did not pass.
  *
- * Writes `mac` (true or false) and `matrix` (the update job's) to
- * GITHUB_OUTPUT. Needs GH_TOKEN with `actions: read` and `checks: read`.
+ * When the release is already out for Windows, the run was started again for
+ * its Mac build (scripts/release/mac-later.ts): `late`. Then only the Mac
+ * files are tested, signed and added, and without a machine nothing is left
+ * to do this time.
+ *
+ * Writes `mac` and `late` (true or false) and `matrix` (the update job's,
+ * empty when there is nothing to test) to GITHUB_OUTPUT. Needs GH_TOKEN with
+ * `actions: read` and `checks: read`, and DOWNLOADS_ORIGIN.
  *
  * `--updates` is the sign job's check of the update tests, by the same rule:
  * a test that ran out of time also ends cancelled, so the job's result alone
- * cannot tell it from a Mac test that never got a machine.
+ * cannot tell it from a Mac test that never got a machine. A later Mac build
+ * (LATE=true) is in no hurry: it waits for a Mac test that passed.
  */
 import { appendFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
+import { liveVersions, missesMac } from "./mac-live";
 
 export interface BuildJob {
 	conclusion: string | null;
@@ -53,7 +61,18 @@ function jobNamed(jobs: readonly BuildJob[], name: string): BuildJob {
 const neverStarted = (job: BuildJob) =>
 	job.conclusion === "cancelled" && !job.runner_id && !job.steps?.length;
 
-type NotesOf = (job: BuildJob) => Promise<readonly string[]>;
+export type NotesOf = (job: BuildJob) => Promise<readonly string[]>;
+
+/** True: GitHub gave up on the job because it had no machine for it. */
+export async function noMachine(
+	job: BuildJob,
+	notesOf: NotesOf
+): Promise<boolean> {
+	return (
+		neverStarted(job) &&
+		(await notesOf(job)).some((note) => note.includes(NO_MACHINE))
+	);
+}
 
 /** True: passed. False: the Mac job never got a machine. Else throws. */
 async function macPassed(
@@ -64,11 +83,8 @@ async function macPassed(
 	if (mac.conclusion === "success") {
 		return true;
 	}
-	if (neverStarted(mac)) {
-		const notes = await notesOf(mac);
-		if (notes.some((note) => note.includes(NO_MACHINE))) {
-			return false;
-		}
+	if (await noMachine(mac, notesOf)) {
+		return false;
 	}
 	throw new Error(`the Mac ${what} ended ${mac.conclusion}`);
 }
@@ -111,16 +127,36 @@ export async function updatesPassed(
 	);
 }
 
-/** The update job's matrix: the systems that have a build. */
-export const updateMatrix = (mac: boolean) => ({
-	include: mac ? [WINDOWS, MAC] : [WINDOWS],
+/** Throws unless the update test of a later Mac build passed. */
+export function lateUpdatePassed(jobs: readonly BuildJob[]): void {
+	const mac = jobNamed(jobs, MAC_UPDATE_JOB);
+	if (mac.conclusion !== "success") {
+		throw new Error(`the Mac update test ended ${mac.conclusion}`);
+	}
+}
+
+/**
+ * The update job's matrix: the systems that have a build. A later Mac build
+ * is tested alone, as the Windows files are out already.
+ */
+export const updateMatrix = (mac: boolean, late = false) => ({
+	include: [...(late ? [] : [WINDOWS]), ...(mac ? [MAC] : [])],
 });
 
-async function github<T>(path: string): Promise<T> {
+const RELEASE_TAG = /^refs\/tags\/desktop-v(?<version>.+)$/u;
+
+/** True: this tag's release is out, and Macs don't have it yet. */
+async function isLate(): Promise<boolean> {
+	const version = RELEASE_TAG.exec(process.env.GITHUB_REF ?? "")?.groups
+		?.version;
+	return version !== undefined && missesMac(version, await liveVersions());
+}
+
+export async function github<T>(path: string, method = "GET"): Promise<T> {
 	const { GH_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY } = process.env;
 	const response = await fetch(
 		`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/${path}`,
-		{ headers: { authorization: `Bearer ${GH_TOKEN}` } }
+		{ headers: { authorization: `Bearer ${GH_TOKEN}` }, method }
 	);
 	if (!response.ok) {
 		throw new Error(`GitHub answered ${response.status} for ${path}`);
@@ -129,7 +165,7 @@ async function github<T>(path: string): Promise<T> {
 }
 
 /** GitHub may write the note a moment after the job ends. */
-async function readNotes(job: BuildJob): Promise<string[]> {
+export async function readNotes(job: BuildJob): Promise<string[]> {
 	for (let tried = 1; ; tried += 1) {
 		const notes = await github<{ message: string | null }[]>(
 			`check-runs/${job.id}/annotations`
@@ -149,8 +185,11 @@ const runJobs = async () =>
 	).jobs;
 
 if (import.meta.main && process.argv.includes("--updates")) {
+	const jobs = await runJobs();
 	const mac = process.env.MAC === "true";
-	if (!(await updatesPassed(await runJobs(), mac, readNotes))) {
+	if (process.env.LATE === "true") {
+		lateUpdatePassed(jobs);
+	} else if (!(await updatesPassed(jobs, mac, readNotes))) {
 		console.log(
 			"::warning::GitHub had no free Mac machine for the update test: the Mac build goes out without it"
 		);
@@ -158,13 +197,15 @@ if (import.meta.main && process.argv.includes("--updates")) {
 } else if (import.meta.main) {
 	const jobs = await runJobs();
 	const mac = await hasMacBuild(jobs, readNotes);
+	const late = await isLate();
 	if (!mac) {
 		console.log(
-			"::warning::GitHub had no free Mac machine: this release is Windows only, and Macs stay on their last version"
+			"::warning::GitHub had no free Mac machine: this release is Windows only until its Mac build is added later"
 		);
 	}
+	const matrix = updateMatrix(mac, late);
 	appendFileSync(
 		process.env.GITHUB_OUTPUT ?? "/dev/stdout",
-		`mac=${mac}\nmatrix=${JSON.stringify(updateMatrix(mac))}\n`
+		`mac=${mac}\nlate=${late}\nmatrix=${matrix.include.length > 0 ? JSON.stringify(matrix) : ""}\n`
 	);
 }

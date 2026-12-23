@@ -120,9 +120,12 @@ GitHub-hosted runners, which are free for a public repository.
    the one live, and that the live feed and every file it points at answer.
 4. Free Mac machines are often short. When GitHub has none for the Mac build
    (the job ends without ever starting), the release goes out for Windows alone
-   and the run says so in a warning; the Mac build comes with the next version.
+   and the run says so in a warning. Until its Mac build is there,
    titan.tf/downloads keeps the last Mac disk image with its own version, and
-   installed Macs stay on theirs. A Mac build that ran and failed, or a failed
+   installed Macs stay on theirs. `desktop-mac-later.yml` starts the Mac build
+   of that run again every hour (after 12 tries every four hours) until it gets
+   a machine. The run then tests and signs it and adds the Mac files to the
+   release; the Windows files stay as they are. A Mac build that ran and failed, or a failed
    update test, still stops the release (`scripts/release/mac-gate.ts`).
 5. A manual run (Actions, Desktop release) builds both platforms and keeps the
    bundles as workflow artifacts for 7 days, without signing or publishing.

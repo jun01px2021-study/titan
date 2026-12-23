@@ -6,9 +6,13 @@
 #
 #   VERSION  the release's version, without the v
 #   MAC      true when the release has a Mac build (mac-gate.ts)
+#   LATE     true when only its Mac build is added to a release that is out:
+#            the Windows files and entries stay as they are (mac-add.ts)
 set -euo pipefail
 
-bun scripts/release/desktop-assets.ts fragment --dir "$RUNNER_TEMP/assets/desktop-windows-x86_64" --key windows-x86_64
+if [ "$LATE" != true ]; then
+  bun scripts/release/desktop-assets.ts fragment --dir "$RUNNER_TEMP/assets/desktop-windows-x86_64" --key windows-x86_64
+fi
 keep=()
 if [ "$MAC" = true ]; then
   bun scripts/release/desktop-assets.ts fragment --dir "$RUNNER_TEMP/assets/desktop-darwin-aarch64" --key darwin-aarch64
@@ -21,6 +25,11 @@ fi
 bun scripts/release/desktop-assets.ts manifest --dir "$RUNNER_TEMP/assets" \
   --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" --version "$VERSION" \
   --base-url "$DOWNLOADS_ORIGIN" --notes "$(cat "$RUNNER_TEMP/meta/notes.md")" "${keep[@]}"
+if [ "$LATE" = true ]; then
+  curl -fsS "$DOWNLOADS_ORIGIN/launcher/latest.json" -o "$RUNNER_TEMP/live.json"
+  curl -fsS "$DOWNLOADS_ORIGIN/launcher/releases/$VERSION/SHA256SUMS" -o "$RUNNER_TEMP/released-sums"
+  bun scripts/release/mac-add.ts --dir "$RUNNER_TEMP/assets/release" --live "$RUNNER_TEMP/live.json" --sums "$RUNNER_TEMP/released-sums"
+fi
 rm -rf "$RUNNER_TEMP/publish"
 mkdir -p "$RUNNER_TEMP/publish"
 cp -R "$RUNNER_TEMP/assets/release" "$RUNNER_TEMP/publish/release"
@@ -32,4 +41,6 @@ if [ "$MAC" = true ]; then
     "$RUNNER_TEMP/publish/release/latest.json" > "$RUNNER_TEMP/publish/latest-mac.json"
 fi
 jq '{version, platforms: (.platforms | keys)}' "$RUNNER_TEMP/publish/release/latest.json"
-jq '{version, url}' "$RUNNER_TEMP/publish/release/latest-portable.json"
+if [ "$LATE" != true ]; then
+  jq '{version, url}' "$RUNNER_TEMP/publish/release/latest-portable.json"
+fi
