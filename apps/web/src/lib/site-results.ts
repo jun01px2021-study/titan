@@ -74,6 +74,8 @@ const ownNames = new Map(
 
 /** A page of the same name wins from the setting. */
 const SETTING_COST = 5;
+/** Every setting of a card whose name was typed ("theme"), over any item. */
+const SETTING_GROUP = 88;
 /** Achievements have everyday names ("Wallflower"): most things win. */
 const ACHIEVEMENT_COST = 10;
 const ACHIEVEMENTS_MAX = 4;
@@ -121,7 +123,8 @@ const settingItems = (query: string): FoundItem[] =>
 			// Found by its explanation or its other words only: a text match.
 			score: Math.max(
 				MATCH.text,
-				matchScore(query, entry.label) - SETTING_COST
+				matchScore(query, entry.label) - SETTING_COST,
+				matchScore(query, entry.group) >= MATCH.keyword ? SETTING_GROUP : 0
 			),
 			title: entry.label,
 		}))

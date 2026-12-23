@@ -17,6 +17,8 @@ const POOL = 25;
 
 /** What a post's title gives way to a page of the site named alike. */
 const NEWS_COST = 6;
+/** Old patch notes are named after what the site has today. */
+const PATCH_COST = 30;
 
 export async function searchBlogPosts(
 	q: string,
@@ -61,7 +63,7 @@ export async function searchPatchNotes(
 		description: day(p.publishedAt),
 		href: `/patches/${encodeURIComponent(p.number)}`,
 		id: String(p._id),
-		score: scoreLess(matchScore(q, p.title ?? "", [p.number]), NEWS_COST),
+		score: scoreLess(matchScore(q, p.title ?? "", [p.number]), PATCH_COST),
 		title: p.title ? `Patch ${p.number}: ${p.title}` : `Patch ${p.number}`,
 	}));
 }

@@ -294,13 +294,13 @@ export function CatalogToolbar({
 						/>
 					</PhoneFilters>
 					<label
-						className="shrink-0 text-muted-foreground text-sm"
+						className="sr-only shrink-0 text-muted-foreground text-sm sm:not-sr-only"
 						htmlFor="item-sort"
 					>
 						Sort by
 					</label>
 					<OptionSelect
-						className="h-9 w-full sm:w-48"
+						className="h-9 w-full min-w-0 flex-1 sm:w-48 sm:flex-none"
 						id="item-sort"
 						onValueChange={(sort) => navigate({ sort: sort as CatalogOrder })}
 						options={CATALOG_ORDERS}

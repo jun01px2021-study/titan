@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { AdminBottomTabs } from "@/components/admin/admin-bottom-tabs";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { HashReveal } from "@/components/admin/search/hash-reveal";
 import { StaffTwoStepNotice } from "@/components/security/two-step/staff-notice";
 import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
@@ -51,6 +52,7 @@ export default async function AdminLayout({
 				keptOpen={keptOpen}
 			>
 				<SkipLink />
+				<HashReveal />
 				<AdminSidebar role={me.user.role} />
 				<SidebarInset className="min-w-0">
 					<TopBar />

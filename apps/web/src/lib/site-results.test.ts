@@ -65,8 +65,10 @@ const FIRST: readonly [words: string, href: string][] = [
 	["launcher", "/downloads"],
 	["leaderboard", "/leaderboards"],
 	["legends", "/return-of-the-legends"],
+	["legend hunt", "/return-of-the-legends"],
 	["maps", "/maps"],
 	["market", "/market"],
+	["missions", "/studio/missions"],
 	["news", "/updates"],
 	["party", "/servers/parties"],
 	["plus", "/plus"],
@@ -105,6 +107,21 @@ describe("groups", () => {
 			?.items.find(({ title }) => title === "Menu");
 		expect(setting?.href).toStartWith("/settings");
 		expect(setting?.reveal).toBeDefined();
+	});
+
+	test("the name of a settings card beats items named alike", () => {
+		const items = {
+			items: [{ href: "/items/1", id: "1", score: 69, title: "Main Theme" }],
+			key: "items",
+			title: "Items",
+		};
+		const [first] = foundGroups(
+			localGroups("theme", PLAYER, FLAGS),
+			[items],
+			[]
+		);
+		expect(first?.key).toBe("settings");
+		expect(first?.items[0]?.href).toStartWith("/settings/customization");
 	});
 
 	test("signed out: no settings, achievements or pages of your own", () => {

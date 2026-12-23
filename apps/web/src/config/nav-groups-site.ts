@@ -63,6 +63,7 @@ export const siteNavGroups: NavGroup[] = [
 							"mvm",
 							"mann vs machine",
 							"mission maker",
+							"missions",
 							"popfile",
 							"pop file",
 							"rafmod",

@@ -152,7 +152,7 @@ export function SettingsForm({
 					)}
 					{top("perPlayerLimit", "Per player")}
 				</div>
-				<div className="grid items-start gap-6 lg:grid-cols-2">
+				<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 					<RarityGrid
 						fields={RARITY_SALE_FIELDS}
 						hint="Floor: the lowest price, and the price of an item without enough Marketplace sales. Units: stock of one pick. Weight: the chance of being picked against the other rarities (0 = never)."

@@ -15,6 +15,8 @@ const FLASH = [
 ];
 /** How long to wait for a page to draw the part before giving up. */
 const WAIT_MS = 5000;
+/** When to look again whether the part is still in view after the jump. */
+const CHECK_MS = 900;
 /** Without its row (not shown to this viewer), the card is shown instead. */
 const CARD_AFTER_MS = 800;
 
@@ -32,6 +34,11 @@ const flashTarget = (element: HTMLElement) =>
 			element)
 		: element;
 
+const inView = (element: HTMLElement) => {
+	const { bottom, top } = element.getBoundingClientRect();
+	return bottom > 0 && top < window.innerHeight;
+};
+
 /**
  * Scrolls to `anchor` once the page has drawn it, and lights it up. Returns
  * a stop function (for an effect's cleanup).
@@ -40,6 +47,7 @@ export function reveal(target: RevealTarget): () => void {
 	const started = performance.now();
 	let frame = 0;
 	let flash: ReturnType<typeof setTimeout> | undefined;
+	let check: ReturnType<typeof setTimeout> | undefined;
 	const tick = () => {
 		const waited = performance.now() - started;
 		const row = target.anchor ? document.getElementById(target.anchor) : null;
@@ -60,6 +68,12 @@ export function reveal(target: RevealTarget): () => void {
 			behavior: still ? "auto" : "smooth",
 			block: "center",
 		});
+		// A closing drawer, or lists that load above it, can undo the jump.
+		check = setTimeout(() => {
+			if (!inView(element)) {
+				element.scrollIntoView({ block: "center" });
+			}
+		}, CHECK_MS);
 		const lit = flashTarget(element);
 		lit.classList.add(...FLASH);
 		flash = setTimeout(() => lit.classList.remove(...FLASH), FLASH_MS);
@@ -67,6 +81,7 @@ export function reveal(target: RevealTarget): () => void {
 	frame = requestAnimationFrame(tick);
 	return () => {
 		cancelAnimationFrame(frame);
+		clearTimeout(check);
 		clearTimeout(flash);
 	};
 }

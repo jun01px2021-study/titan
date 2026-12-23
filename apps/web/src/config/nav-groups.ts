@@ -104,7 +104,7 @@ export const navGroups: NavGroup[] = [
 					{
 						href: "/return-of-the-legends",
 						icon: SwordsIcon,
-						keywords: ["major update", "legends", "update"],
+						keywords: ["major update", "legends", "legend hunt", "update"],
 						title: "Return of the Legends",
 					},
 				],
