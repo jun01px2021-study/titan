@@ -232,6 +232,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/tf2/creations/missions/:slug/fork",
 	"DELETE /api/tf2/creations/missions/:slug/save",
 	"PUT /api/tf2/creations/missions/:slug/save",
+	"DELETE /api/tf2/creations/missions/:slug/submission",
 	"POST /api/tf2/trading/bookmarks/import",
 	"PUT /api/tf2/trading/classifieds/:id/bookmark",
 	"POST /api/tf2/trading/classifieds/:id/comments",
