@@ -208,11 +208,13 @@ describe("two levels", () => {
 
 	test("what was put under an item the viewer lost stands in its place", () => {
 		const layout = put(null, "settings", "in.bank", "orders");
-		const { "in.bank": bank, main } = arrangePlaces(layout, tree, {
+		const places = arrangePlaces(layout, tree, {
 			sees: (id) => id !== "bank",
 		});
-		expect(main?.all).toEqual(["market", "inventory", "settings", "shop"]);
-		expect(bank?.all).toEqual([]);
+		expect(places).toMatchObject({
+			"in.bank": { all: [] },
+			main: { all: ["market", "inventory", "settings", "shop"] },
+		});
 	});
 
 	test("an item without subitems can hold some", () => {
@@ -238,7 +240,9 @@ describe("two levels", () => {
 		const hidden = hideInPlace(null, tree, { hidden: true, id: "orders" });
 		const under = put(hidden, "bank", "in.shop", null);
 		const stepped = put(under, "gifts", "in.shop", null);
-		expect(arrangePlaces(stepped, tree)["in.shop"]?.hidden).toEqual(["orders"]);
+		expect(arrangePlaces(stepped, tree)).toMatchObject({
+			"in.shop": { hidden: ["orders"] },
+		});
 	});
 
 	test("a sidebar saved before new items keeps its order, new ones first", () => {
@@ -246,7 +250,9 @@ describe("two levels", () => {
 			{ hidden: ["inventory"], id: "main", order: ["shop", "inventory"] },
 		]);
 		expect(shape(layout).main).toEqual(["market", "shop", "inventory", "bank"]);
-		expect(arrangePlaces(layout, tree).main?.hidden).toEqual(["inventory"]);
+		expect(arrangePlaces(layout, tree)).toMatchObject({
+			main: { hidden: ["inventory"] },
+		});
 	});
 });
 

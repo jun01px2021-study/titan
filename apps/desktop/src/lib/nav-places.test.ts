@@ -54,7 +54,14 @@ describe("the sidebar and the account menu (#849)", () => {
 	});
 
 	test("a sidebar saved when Account and Settings had rows there keeps them in the account menu", () => {
-		const old = saved(["servers", "downloads", "chat", "account", "settings"]);
+		const old = saved([
+			"servers",
+			"downloads",
+			"home",
+			"chat",
+			"account",
+			"settings",
+		]);
 		expect(ids(old, "menu")).toEqual(MENU);
 		expect(ids(old)).not.toContain("menu.settings");
 		// Servers is in the PLAY button's menu since (#1505).

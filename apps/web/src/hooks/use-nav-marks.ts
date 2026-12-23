@@ -2,20 +2,25 @@
 
 import { pruneTree } from "@/components/site/nav-flyout-model";
 import { isNavVisible } from "@/config/nav";
-import type { NavChild, NavEntry } from "@/config/nav-types";
+import type { NavChild } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { useNews } from "@/hooks/use-news";
 import { type Mark, marksByHref, sumMarks } from "@/lib/nav-marks";
 import { viewerOf } from "@/lib/staff-role";
 
+/** A row of the menus, or a festive one, which has no pages. */
+interface MarkedRow {
+	children?: NavChild[];
+	href: string;
+	pages?: NavChild[];
+}
+
 /**
  * The counter of sidebar entries (#1559): one entry's own and its pages', or
  * the sum of several. Pages this viewer cannot open do not count.
  */
-export function useNavMarks(): (
-	entries: readonly (NavChild | NavEntry)[]
-) => Mark {
+export function useNavMarks(): (rows: readonly MarkedRow[]) => Mark {
 	const { data: me } = useMe();
 	const flags = useFlags();
 	const news = useNews();
@@ -26,12 +31,12 @@ export function useNavMarks(): (
 			list ?? [],
 			(page) => !page.paletteOnly && isNavVisible(page, viewer, flags)
 		);
-	return (entries) =>
+	return (rows) =>
 		sumMarks(
-			entries.map((entry) => ({
-				children: "children" in entry ? pages(entry.children) : [],
-				href: entry.href,
-				pages: "pages" in entry ? pages(entry.pages) : [],
+			rows.map((row) => ({
+				children: pages(row.children),
+				href: row.href,
+				pages: pages(row.pages),
 			})),
 			marks
 		);

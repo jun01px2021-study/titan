@@ -220,7 +220,6 @@ async function dragPast(
 /** Proof pictures for the issue, light and dark, beside the test's output. */
 async function shoot(page: Page, info: TestInfo, name: string) {
 	for (const theme of ["light", "dark"]) {
-		// biome-ignore lint/performance/noAwaitInLoops: one page, one theme at a time
 		await page.evaluate((on) => {
 			const root = document.documentElement;
 			root.classList.remove("light", "dark");
