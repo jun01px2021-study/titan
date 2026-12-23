@@ -257,6 +257,40 @@ describe("item grants", () => {
 		});
 	});
 
+	test("each Unusual copy keeps its effect and its serial", async () => {
+		const user = await makeUser();
+		const [first, second] = UNUSUAL_EFFECTS;
+		const title = await StoreItemModel.create({
+			name: "Title: Boss",
+			price: 1,
+			quality: "Legendary",
+		});
+		if (!(first && second)) {
+			throw new Error("no effects");
+		}
+		const copy = { itemId: title._id, steamId: user.steamId, userId: user.id };
+		await withTransaction((session) =>
+			recordDrops(
+				[
+					{ ...copy, quantity: 1, serials: [7], unusual: first.id },
+					{ ...copy, quantity: 2, serials: [8, 9], unusual: second.id },
+				],
+				{ origin: "chest" },
+				session
+			)
+		);
+		const [post] = await moments();
+		expect(post?.payload).toMatchObject({
+			items: [
+				{ effect: first.name, serial: 7 },
+				{ effect: second.name, serial: 8 },
+				{ effect: second.name, serial: 9 },
+			],
+			total: 3,
+		});
+		expect(JSON.stringify(post?.payload)).not.toContain("count");
+	});
+
 	test("a private inventory posts no finds", async () => {
 		const user = await makeUser();
 		await ProfileModel.updateOne(

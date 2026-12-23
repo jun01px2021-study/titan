@@ -1,4 +1,5 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import { qualityColor } from "@hype/contracts/items";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -13,10 +14,17 @@ import {
 	splitSubtitle,
 } from "./announcement-kinds";
 import { AuthorAvatar } from "./author";
+import { ItemLink, itemLabel, MoreItems, moreItems } from "./post-items";
 import { SystemIcon } from "./system-icon";
-import type { FeedPost } from "./types";
+import type { FeedPost, SystemEvent } from "./types";
 
 const count = (n: number) => formatNumber(n);
+
+/** The item a post is about: the server sends the best one first. */
+const bestItem = (event: SystemEvent) => event.items?.list[0];
+
+/** Width of the item's picture, about, in CSS pixels (announce-items.css). */
+const ITEM_SIZE = { banner: 144, strip: 52 } as const;
 
 /** The big line and the small one, picked from the server's headline. */
 function lines(style: AnnouncementStyle, title: string, text: string) {
@@ -66,8 +74,10 @@ function Mark({
 	if (!event) {
 		return null;
 	}
+	const pictured = Boolean(bestItem(event));
 	if (!author) {
-		return (
+		// On a strip the item stands where the kind's mark would.
+		return pictured && tier === "strip" ? null : (
 			<span aria-hidden="true" className="ann-badge">
 				<SystemIcon name={event.icon} />
 			</span>
@@ -82,19 +92,60 @@ function Mark({
 			>
 				<AuthorAvatar author={author} size={tier === "strip" ? "lg" : "sm"} />
 			</PlayerLink>
-			<span aria-hidden="true" className="ann-badge ann-badge-mini">
-				<SystemIcon name={event.icon} />
-			</span>
+			{pictured ? null : (
+				<span aria-hidden="true" className="ann-badge ann-badge-mini">
+					<SystemIcon name={event.icon} />
+				</span>
+			)}
 		</span>
 	);
+}
+
+/** What a banner shows behind its words, unless its item is the picture. */
+function Picture({
+	banner,
+	event,
+	theme,
+}: {
+	banner: string | null;
+	event: SystemEvent;
+	theme: AnnouncementStyle["theme"];
+}) {
+	if (banner) {
+		return (
+			<div
+				aria-hidden="true"
+				className="ann-picture"
+				style={{ backgroundImage: `url(${JSON.stringify(banner)})` }}
+			/>
+		);
+	}
+	return bestItem(event) ? null : (
+		<div aria-hidden="true" className="ann-art">
+			<AnnouncementArt theme={theme} />
+		</div>
+	);
+}
+
+/** The small line under the headline, with the count of the other items. */
+function SmallLine({ event, text }: { event: SystemEvent; text: string }) {
+	const item = bestItem(event);
+	// "Kept 2 rare weapons" does not say which: the best one's name does.
+	const words = text || (item && !event.subtitle ? itemLabel(item) : "");
+	return words || moreItems(event) > 0 ? (
+		<div className="ann-sub">
+			{words} <MoreItems event={event} />
+		</div>
+	) : null;
 }
 
 /**
  * A system post as an announcement, not as a post: a banner in the colours
  * and with the picture of its kind (a slim strip for the kinds that come many
  * times a day). The whole banner is one link, the headline; the button on it
- * is for the eye only. Likes, replies and the menu stay under it, in
- * PostCard.
+ * is for the eye only. A post about items (#1708) shows the best of them in
+ * its rarity frame as the picture, on a ground of that rarity. Likes, replies
+ * and the menu stay under it, in PostCard.
  */
 export function AnnouncementBanner({
 	post,
@@ -111,25 +162,22 @@ export function AnnouncementBanner({
 	const { big, lead, sub } = lines(style, headline(event.title), parts.text);
 	const picture = style.theme === "news" || style.theme === "patch";
 	const banner = picture && event.banner ? event.banner : null;
+	const item = bestItem(event);
 
 	return (
 		<div
 			className="ann"
+			data-item={item ? "" : undefined}
 			data-picture={banner ? "" : undefined}
 			data-theme={style.theme}
 			data-tier={style.tier}
+			style={
+				item
+					? ({ "--q": qualityColor(item.quality) } as CSSProperties)
+					: undefined
+			}
 		>
-			{banner ? (
-				<div
-					aria-hidden="true"
-					className="ann-picture"
-					style={{ backgroundImage: `url(${JSON.stringify(banner)})` }}
-				/>
-			) : (
-				<div aria-hidden="true" className="ann-art">
-					<AnnouncementArt theme={style.theme} />
-				</div>
-			)}
+			<Picture banner={banner} event={event} theme={style.theme} />
 			<div className="ann-copy">
 				<p className="ann-label">
 					<Mark post={post} tier={style.tier} />
@@ -141,13 +189,18 @@ export function AnnouncementBanner({
 						{big}
 					</Link>
 				</p>
-				{sub ? <p className="ann-sub">{sub}</p> : null}
+				<SmallLine event={event} text={sub} />
 				{parts.progress ? <Meter progress={parts.progress} /> : null}
 				{parts.note ? <p className="ann-sub">{parts.note}</p> : null}
 				<span aria-hidden="true" className="ann-action">
 					{style.action}
 					<ArrowRightIcon />
 				</span>
+				{item ? (
+					<div className="ann-item">
+						<ItemLink item={item} size={ITEM_SIZE[style.tier]} />
+					</div>
+				) : null}
 			</div>
 		</div>
 	);

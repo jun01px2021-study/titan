@@ -274,8 +274,18 @@ describe("headlines", () => {
 			"/drops",
 		]);
 		expect(
-			read("unusual_drop", { how: "drop", items: [hat, hat], total: 2 })[0]
-		).toBe("Ana found 2 Unusual items");
+			read("unusual_drop", { how: "drop", items: [hat, hat], total: 2 })
+		).toEqual([
+			"Ana found 2 Unusual items",
+			"2x The Team Captain (Burning Flames).",
+			"/drops",
+		]);
+		const beams = { ...hat, effect: "Sunbeams" };
+		expect(
+			read("unusual_drop", { how: "drop", items: [hat, beams], total: 3 })[1]
+		).toBe(
+			"The Team Captain (Burning Flames), The Team Captain (Sunbeams) and 1 more."
+		);
 		const minigun = { name: "Giant Heavy's Minigun", source: "giant" };
 		expect(read("weapon_kept", { items: [minigun], total: 1 })).toEqual([
 			"Ana kept Giant Heavy's Minigun",

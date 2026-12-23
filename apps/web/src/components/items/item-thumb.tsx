@@ -12,7 +12,8 @@ import type { ShownItem } from "./preview/preview-data";
  * frame of the backpack and the shop, a fade into the quality colour over a
  * 2px rule of it (`.item-frame`, item-frame.css), with an optional count in
  * the corner. One tile for every item list, so none shows a bare icon (#771).
- * `size` is the tile's side in CSS pixels.
+ * `size` is the tile's side in CSS pixels; with `fill` the tile is as wide as
+ * its box, and `size` is about how wide that is (it picks the picture).
  */
 export function ItemThumb({
 	alt = "",
@@ -20,6 +21,7 @@ export function ItemThumb({
 	color,
 	count,
 	effect,
+	fill = false,
 	image,
 	preview,
 	priority,
@@ -32,6 +34,7 @@ export function ItemThumb({
 	/** Shown as "x3" in the corner when above 1. */
 	count?: number;
 	effect?: EffectItem;
+	fill?: boolean;
 	image: string | null | undefined;
 	/** As on ItemImg: the item behind the picture, or false for no card. */
 	preview: ShownItem | false | null;
@@ -43,7 +46,14 @@ export function ItemThumb({
 	const small = size < 48;
 	// In pixels of the tile itself: a percentage padding would be taken from
 	// the row's width and squeeze the picture out of a small tile.
-	const padding = Math.round(size * (small ? 0.06 : 0.1));
+	// A tile that fills its box is as wide as the row, so there it is right.
+	const box = fill
+		? { aspectRatio: "1", padding: "5%", width: "100%" }
+		: {
+				height: size,
+				padding: Math.round(size * (small ? 0.06 : 0.1)),
+				width: size,
+			};
 	return (
 		<span
 			className={cn(
@@ -52,7 +62,7 @@ export function ItemThumb({
 			)}
 			data-quality={frame["data-quality"]}
 			ref={frame.ref}
-			style={{ ...frame.style, height: size, padding, width: size }}
+			style={{ ...frame.style, ...box }}
 		>
 			<ItemImg
 				alt={alt}

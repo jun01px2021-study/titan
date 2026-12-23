@@ -7,13 +7,7 @@ import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import type { CopyState, LinkedItem } from "../core/item-links";
 import { latestBatch } from "./activity-items";
 import { itemRefOf } from "./held-items";
-import {
-	groupRefs,
-	joinItems,
-	mergeFinds,
-	POST_ITEMS_KEPT,
-	POST_ITEMS_SHOWN,
-} from "./item-refs";
+import { groupRefs, joinItems, mergeFinds, POST_ITEMS_KEPT } from "./item-refs";
 import { postItemsOf, storedItems } from "./post-items";
 import { describeSystemPost } from "./system-post-describe";
 
@@ -165,20 +159,131 @@ describe("postItemsOf", () => {
 		expect(out?.more).toBe(6);
 	});
 
-	test("no more tiles than a post shows, and the rest is counted", () => {
-		const ids = Array.from(
-			{ length: 8 },
-			(_, i) => `65f00000000000000000000${i}`
-		);
+	test("the best quality first, else as stored", () => {
+		const qualities = ["Epic", "Mythic", "Epic", "Legendary"];
+		const ids = qualities.map((_, i) => `65f00000000000000000000${i}`);
 		const out = postItemsOf(
-			{ itemRefs: ids.map((itemId) => ({ itemId })), itemTotal: 8 },
+			{ itemRefs: ids.map((itemId) => ({ itemId })), itemTotal: 9 },
 			{
 				copies: new Map(),
-				definitions: new Map(ids.map((id) => [id, { ...hat, id }])),
+				definitions: new Map(
+					ids.map((id, i) => [id, { ...hat, id, quality: qualities[i] ?? "" }])
+				),
 			}
 		);
-		expect(out?.list).toHaveLength(POST_ITEMS_SHOWN);
-		expect(out?.more).toBe(8 - POST_ITEMS_SHOWN);
+		expect(out?.list.map(({ id }) => id)).toEqual(
+			[1, 3, 0, 2].map((i) => ids[i] ?? "")
+		);
+		expect(out?.more).toBe(5);
+	});
+
+	test("a copy brings its wear and effect, unless its inventory is private", () => {
+		const marks = {
+			unusual: { id: 13, name: "Burning Flames" },
+			wear: { left: 212, max: 400, name: "Field-Tested", percent: 53 },
+		};
+		const listOf = (privateOwner: string | null) =>
+			postItemsOf(
+				{
+					itemRefs: [
+						{ itemId: HAT, serial: 7 },
+						{ itemId: HAT, serial: 8 },
+					],
+					itemTotal: 2,
+				},
+				{
+					copies: new Map(
+						["7", "8"].map((serial) => [
+							serial,
+							{ itemId: HAT, privateOwner, wrapped: false },
+						])
+					),
+					definitions: new Map([[HAT, hat]]),
+					marks: new Map([["7", marks]]),
+				}
+			)?.list;
+		expect(listOf(null)).toMatchObject([
+			{ href: "/item/7", serial: 7, ...marks },
+			{ href: "/item/8", serial: 8 },
+		]);
+		const hidden = listOf(HOLDER);
+		expect(hidden).toHaveLength(1);
+		expect(hidden?.[0]).toMatchObject({ count: 2, href: `/items/${HAT}` });
+		expect(JSON.stringify(hidden)).not.toContain("Burning Flames");
+		expect(hidden?.[0]).not.toHaveProperty("serial");
+	});
+
+	describe("an Unusual find", () => {
+		const flames = { id: 13, name: "Burning Flames" };
+		const beams = { id: 17, name: "Sunbeams" };
+		const find = (effect: string, serial?: number, count?: number) => ({
+			...(count && { count }),
+			effect,
+			itemId: HAT,
+			name: "Fancy Hat",
+			quality: "Rare",
+			...(serial && { serial }),
+		});
+		const listOf = (items: object[], open: number[], hidden: number[] = []) =>
+			postItemsOf(
+				storedItems({ items, total: items.length }, "unusual_drop") ?? {
+					itemRefs: [],
+					itemTotal: 0,
+				},
+				{
+					copies: new Map(
+						[...open, ...hidden].map((serial) => [
+							String(serial),
+							{
+								itemId: HAT,
+								privateOwner: hidden.includes(serial) ? HOLDER : null,
+								wrapped: false,
+							},
+						])
+					),
+					definitions: new Map([[HAT, hat]]),
+				}
+			)?.list;
+
+		test("two copies with their own effects are two tiles", () => {
+			const items = [find(flames.name, 7), find(beams.name, 8)];
+			const list = listOf(items, [7, 8]);
+			expect(list).toMatchObject([
+				{ href: "/item/7", serial: 7, unusual: flames },
+				{ href: "/item/8", serial: 8, unusual: beams },
+			]);
+			expect(list?.some(({ count }) => count)).toBe(false);
+		});
+
+		test("two with the same effect stay two copies", () => {
+			const items = [find(flames.name, 7), find(flames.name, 8)];
+			expect(listOf(items, [7, 8])?.map(({ href }) => href)).toEqual([
+				"/item/7",
+				"/item/8",
+			]);
+		});
+
+		test("a private copy shows its effect, and not which copy it is", () => {
+			const items = [find(flames.name, 7), find(beams.name, 8)];
+			const list = listOf(items, [], [7, 8]);
+			expect(list).toMatchObject([{ unusual: flames }, { unusual: beams }]);
+			for (const tile of list ?? []) {
+				expect(tile.href).toBe(`/items/${HAT}`);
+				expect(tile).not.toHaveProperty("serial");
+			}
+		});
+
+		test("an older post without serials counts one effect only", () => {
+			const items = [
+				find(flames.name, undefined, 2),
+				find(beams.name),
+				find(flames.name),
+			];
+			expect(listOf(items, [])).toMatchObject([
+				{ count: 3, unusual: flames },
+				{ unusual: beams },
+			]);
+		});
 	});
 
 	test("a copy in a private inventory opens the catalog page", () => {
@@ -205,7 +310,7 @@ describe("postItemsOf", () => {
 						["7", { itemId: HAT, privateOwner, wrapped: false }],
 					]),
 					definitions: new Map([[HAT, hat]]),
-					heads: new Map([["7", head]]),
+					marks: new Map([["7", { head }]]),
 				}
 			)?.list[0];
 		expect(listOf(null)?.head).toEqual(head);
@@ -325,10 +430,10 @@ describe("describeSystemPost with items", () => {
 		);
 	});
 
-	test("a full row of tiles needs no words", () => {
+	test("a full list of items needs no words", () => {
 		const [tile] = show([{ itemId: HAT }])?.list ?? [];
 		const list = tile
-			? Array.from({ length: POST_ITEMS_SHOWN }, () => tile)
+			? Array.from({ length: POST_ITEMS_KEPT }, () => tile)
 			: [];
 		const out = describeSystemPost(
 			"rare_drop",

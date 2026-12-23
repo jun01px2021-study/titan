@@ -8,6 +8,8 @@
 
 import type { BountyHead } from "@hype/contracts/bounty-head";
 import type { ItemTarget } from "@hype/contracts/item-mentions";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import type { ComponentType } from "react";
 
 /** An item in a text, as the server read it with the page. */
@@ -27,7 +29,18 @@ export interface ItemCardProps {
 	image: string;
 	name: string;
 	quality: string;
+	/** The copy, when it is about one that anybody may see (#1708). */
+	serial?: number;
 	type: string;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView;
+	/** Durability left of a weapon kept in MvM (#1599). */
+	wear?: WeaponWear;
+}
+
+/** The tile fills its box; `size` is about how wide that is, in CSS pixels. */
+export interface ItemTileProps extends ItemCardProps {
+	size: number;
 }
 
 export interface PickedItem {
@@ -45,7 +58,7 @@ export interface ItemSlots {
 	Card: ComponentType<ItemCardProps>;
 	Picker: ComponentType<TextItemPickerProps>;
 	/** The item's picture in the item frame, for a link around it. */
-	Tile: ComponentType<ItemCardProps>;
+	Tile: ComponentType<ItemTileProps>;
 }
 
 let current: ItemSlots | null = null;

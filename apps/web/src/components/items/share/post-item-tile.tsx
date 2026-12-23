@@ -2,15 +2,15 @@
 
 import { type MouseEvent, type PointerEvent, useRef } from "react";
 
-import type { ItemCardProps } from "@/lib/item-slots";
+import type { ItemTileProps } from "@/lib/item-slots";
 
 import { ItemThumb } from "../item-thumb";
 import { itemPreviewHandle } from "../preview/handle";
 import { tagColours } from "../preview/tag-colours";
 
 /**
- * An item under a feed post (#840): the site's item tile, with the item's
- * preview on hover. The link around it names the item. A finger cannot hover,
+ * An item of a feed post (#840, #1708): the site's item tile, as wide as its
+ * box, with the item's preview on hover. The link around it names the item. A finger cannot hover,
  * so a tap opens the preview, which links to the item, and not the item's
  * page. A present has no preview: its tap opens its page.
  */
@@ -23,8 +23,12 @@ export function PostItemTile({
 	image,
 	name,
 	quality,
+	serial,
+	size,
 	type,
-}: ItemCardProps) {
+	unusual,
+	wear,
+}: ItemTileProps) {
 	const touch = useRef(false);
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -33,7 +37,6 @@ export function PostItemTile({
 
 	const onClickCapture = (event: MouseEvent<HTMLElement>) => {
 		const picture = event.currentTarget.querySelector("[data-item-hover]");
-		// biome-ignore lint/suspicious/noUnnecessaryConditions: onPointerDown sets it before the click
 		if (touch.current && picture?.id) {
 			event.preventDefault();
 			itemPreviewHandle.open(picture.id);
@@ -54,6 +57,7 @@ export function PostItemTile({
 				}
 				count={count}
 				effect={{ fn, head, type }}
+				fill
 				image={image}
 				preview={
 					id
@@ -65,12 +69,15 @@ export function PostItemTile({
 								itemId: id,
 								name,
 								quality,
+								serial,
 								type,
+								unusual,
+								wear,
 							}
 						: false
 				}
 				quality={quality}
-				size={40}
+				size={size}
 			/>
 		</span>
 	);

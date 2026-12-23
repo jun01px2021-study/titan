@@ -1,0 +1,121 @@
+/*
+ * Announcement banners of posts about items (#1708), after every other part
+ * (imported in order by announce.css): the best item in its rarity frame in
+ * place of the drawing, on a ground of its rarity's colour. `--q` is that
+ * colour (AnnouncementBanner sets it with `data-item`).
+ */
+@layer components {
+	.ann[data-item] {
+		--ann-bg: color-mix(in oklab, var(--q) 30%, #15120f);
+		--ann-ink: #fffdf8;
+		--ann-soft: color-mix(in oklab, var(--q) 12%, #ece7dd);
+		--ann-accent: color-mix(in oklab, var(--q) 42%, #fff);
+		--ann-on-accent: color-mix(in oklab, var(--q) 18%, #0f0d0b);
+		--ann-pattern: radial-gradient(
+			circle at calc(100% - 5.5rem) 50%,
+			color-mix(in oklab, var(--q) 50%, transparent),
+			transparent 15rem
+		);
+	}
+	.ann[data-item] :is(.ann-copy, .ann-item) {
+		--ann-tile: clamp(5rem, 28cqi, 9rem);
+	}
+	/* Over the banner-wide link: the item opens itself. */
+	.ann-item {
+		position: absolute;
+		top: 50%;
+		right: 1.25rem;
+		z-index: 1;
+		width: var(--ann-tile);
+		translate: 0 -50%;
+	}
+	.ann-item > a {
+		background: color-mix(in oklab, var(--q) 16%, #0d0b0a);
+		border-radius: min(16%, 15px);
+		box-shadow:
+			0 0 0 2px color-mix(in oklab, var(--q) 85%, #fff),
+			0 0 2.25rem color-mix(in oklab, var(--q) 65%, transparent);
+	}
+	.ann-item > a:focus-visible {
+		outline: 3px solid var(--ann-ink);
+		outline-offset: 4px;
+	}
+	.ann[data-item][data-tier="banner"] .ann-copy {
+		padding-right: calc(var(--ann-tile) + 2.25rem);
+	}
+	.ann[data-item] .ann-title {
+		overflow-wrap: break-word;
+	}
+	.ann-more {
+		position: relative;
+		z-index: 1;
+		font-weight: 700;
+		color: var(--ann-accent);
+		white-space: nowrap;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		cursor: pointer;
+	}
+	/* A finger needs more than the words. */
+	.ann-more::after {
+		position: absolute;
+		inset: -0.7rem -0.5rem;
+		content: "";
+	}
+	.ann-more:focus-visible {
+		outline: 2px solid var(--ann-ink);
+		outline-offset: 2px;
+		border-radius: 0.25rem;
+	}
+
+	/* A strip: the item beside the player, in the strip's height. */
+	.ann[data-item][data-tier="strip"] {
+		--ann-pattern: radial-gradient(
+			circle at 6rem 50%,
+			color-mix(in oklab, var(--q) 45%, transparent),
+			transparent 10rem
+		);
+	}
+	.ann[data-item][data-tier="strip"] .ann-copy {
+		grid-template-areas:
+			"icon item title action"
+			"icon item sub action";
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
+	}
+	.ann[data-tier="strip"] .ann-item {
+		--ann-tile: 3.25rem;
+		position: relative;
+		top: auto;
+		right: auto;
+		grid-area: item;
+		translate: none;
+	}
+	.ann[data-tier="strip"] .ann-item > a {
+		box-shadow:
+			0 0 0 2px color-mix(in oklab, var(--q) 85%, #fff),
+			0 0 1rem color-mix(in oklab, var(--q) 55%, transparent);
+	}
+	/* No player: the item takes that place too. */
+	.ann[data-tier="strip"]:not(:has(.ann-who)) .ann-item {
+		grid-column: icon-start / item-end;
+	}
+	@container ann (max-width: 27rem) {
+		.ann-item {
+			right: 1rem;
+		}
+		/* The whole strip is the link; the words need the button's room. */
+		.ann[data-item][data-tier="strip"] .ann-copy {
+			grid-template-areas:
+				"icon item title"
+				"icon item sub";
+			grid-template-columns: auto auto minmax(0, 1fr);
+		}
+		.ann[data-item][data-tier="strip"] .ann-action {
+			display: none;
+		}
+		.ann[data-item][data-tier="strip"]
+			.ann-title:last-of-type:not(:has(~ .ann-sub)) {
+			grid-row: 1 / 3;
+		}
+	}
+}

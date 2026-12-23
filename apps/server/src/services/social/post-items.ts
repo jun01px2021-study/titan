@@ -1,38 +1,50 @@
-// Item tiles on a system post (#840). A post about items (rare finds, a
+// The items of a system post (#840, #1708). A post about items (rare finds, a
 // lottery contribution, the pool a lottery winner took, a won coinflip or
-// jackpot, a giveaway's prizes, a trade) shows the items themselves under its
-// headline, not only how many there were.
+// jackpot, a giveaway's prizes, a trade) shows the best of them as its picture
+// and lists the others, the best quality first.
 //
 // The payload stores which items and how many there were (./item-refs.ts). The
 // names, pictures and links are read here with the page of posts, in one
 // batch, by the rules of an item in a text (../core/item-links.ts): a Gift
 // Wrap present stays a present, and a copy in a private inventory shows only
-// what kind of item it is. Older finds and trades hold only names: a name that
-// one item alone has finds that item. Posts that hold only a count keep their
-// text.
+// what kind of item it is. A copy anybody may see brings its own marks: whose
+// head it is, its Unusual effect, the wear of a weapon. An Unusual find names
+// its effect itself (#1621), so it shows for a copy that is gone or private
+// too. Older finds and trades hold only names: a name that one item alone has
+// finds that item. Posts that hold only a count keep their text.
 import type { BountyHead } from "@hype/contracts/bounty-head";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
+import { qualityRankOf } from "@hype/contracts/item-history";
 import { itemTargetHref } from "@hype/contracts/item-mentions";
-import { DELETED, type mongoose, StoreItemModel } from "@hype/db";
+import { unusualByName } from "@hype/contracts/unusual-effect-list";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import type { WeaponWear } from "@hype/contracts/weapon-wear";
+import {
+	DELETED,
+	InventoryItemModel,
+	type mongoose,
+	StoreItemModel,
+} from "@hype/db";
 
 import {
 	type CopyState,
-	copyHeads,
 	copyStates,
 	type LinkedItem,
 	loadDefinitions,
 	PRESENT,
 } from "../core/item-links";
-import { isObjectIdString } from "./ids";
 import {
-	countOf,
-	POST_ITEMS_KEPT,
-	POST_ITEMS_SHOWN,
-	type PostItemRef,
-} from "./item-refs";
+	type CopyMarks,
+	copyMarks,
+	type MarkRead,
+} from "../inventory/copy-marks";
+import { isObjectIdString } from "./ids";
+import { countOf, POST_ITEMS_KEPT, type PostItemRef } from "./item-refs";
 
 /** A ref as read from a payload; an older find or trade has only its name. */
 export interface StoredRef extends PostItemRef {
+	/** The name of the Unusual effect it was found with. */
+	effect?: string;
 	name?: string;
 	quality?: string;
 }
@@ -58,10 +70,16 @@ export interface PostItem {
 	image: string;
 	name: string;
 	quality: string;
+	/** The copy, when the post is about one that anybody may see. */
+	serial?: number;
 	type: string;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView;
+	/** Durability left of a weapon kept in MvM (#1599). */
+	wear?: WeaponWear;
 }
 
-/** What a post shows under its headline: the tiles and how many more. */
+/** What a post shows of its items: the best first, and how many more. */
 export interface PostItems {
 	list: PostItem[];
 	more: number;
@@ -71,8 +89,8 @@ export interface PostItems {
 export interface PostItemLookup {
 	copies: ReadonlyMap<string, CopyState>;
 	definitions: ReadonlyMap<string, LinkedItem>;
-	/** The heads among the copies, by serial. */
-	heads?: ReadonlyMap<string, BountyHead>;
+	/** What only the copy says of itself, by serial. */
+	marks?: ReadonlyMap<string, CopyMarks>;
 }
 
 const wholeNumber = (value: unknown): number =>
@@ -84,6 +102,7 @@ function refOf(raw: unknown): StoredRef[] {
 	const serial = wholeNumber(row.serial);
 	const known = {
 		...(count > 1 && { count }),
+		...(typeof row.effect === "string" && row.effect && { effect: row.effect }),
 		...(serial && { serial }),
 	};
 	if (typeof row.itemId === "string" && isObjectIdString(row.itemId)) {
@@ -145,21 +164,36 @@ export function storedItems(
 const catalogHref = (itemId: string) =>
 	itemTargetHref({ place: "catalog", ref: itemId });
 
-const tile = (item: LinkedItem, href: string, count = 1): PostItem => ({
+type OwnMarks = Pick<PostItem, "head" | "serial" | "unusual" | "wear">;
+
+const tile = (
+	item: LinkedItem,
+	href: string,
+	count = 1,
+	own: OwnMarks = {}
+): PostItem => ({
 	...(item.colouredName && { colouredName: item.colouredName }),
 	...(count > 1 && { count }),
 	fn: item.fn,
-	...(item.head && { head: item.head }),
 	href,
 	id: item.id,
 	image: item.image,
 	name: item.name,
 	quality: item.quality,
 	type: item.type,
+	...own,
+});
+
+/** The marks a copy has; the others are left out. */
+const ownMarks = (serial: number, marks: CopyMarks | undefined): OwnMarks => ({
+	...(marks?.head && { head: marks.head }),
+	serial,
+	...(marks?.unusual && { unusual: marks.unusual }),
+	...(marks?.wear && { wear: marks.wear }),
 });
 
 /** The tile of one item, or null when it may not or cannot be shown. */
-function tileOf(ref: PostItemRef, lookup: PostItemLookup): PostItem | null {
+function tileOf(ref: StoredRef, lookup: PostItemLookup): PostItem | null {
 	const serial = ref.serial ? String(ref.serial) : "";
 	const copy = lookup.copies.get(serial);
 	const copyHref = itemTargetHref({ place: "copy", ref: serial });
@@ -172,35 +206,55 @@ function tileOf(ref: PostItemRef, lookup: PostItemLookup): PostItem | null {
 	}
 	// Who holds a copy in a private inventory is theirs to say: its tile opens
 	// the item's catalog page, not the copy's, and shows no head taken.
-	return copy && !copy.privateOwner
-		? tile({ ...item, head: lookup.heads?.get(serial) }, copyHref)
-		: tile(item, catalogHref(item.id), ref.count);
+	const unusual = unusualByName(ref.effect ?? "");
+	const found: OwnMarks = unusual ? { unusual } : {};
+	return copy && ref.serial && !copy.privateOwner
+		? tile(item, copyHref, 1, {
+				...found,
+				...ownMarks(ref.serial, lookup.marks?.get(serial)),
+			})
+		: tile(item, catalogHref(item.id), ref.count, found);
 }
 
-/** Copies of one item as one tile. A present and a head are each their own. */
+/** Whether a copy looks different from the others of its item. */
+const oneOfAKind = ({ head, id, serial, unusual, wear }: PostItem): boolean =>
+	!id || Boolean(head || wear || (serial && unusual));
+
+/** What tiles have in common to be one: the item and its Unusual effect. */
+const groupKey = (one: PostItem, place: number): string =>
+	oneOfAKind(one)
+		? `${one.href} ${place}`
+		: `${one.id} ${one.unusual?.id ?? ""}`;
+
+/** Several copies of one item: the tile of the item, not of a copy. */
+const together = ({ serial: _, ...item }: PostItem, count: number) => ({
+	...item,
+	count,
+	href: catalogHref(item.id),
+});
+
+/** Copies of one item as one tile; those with different effects are apart. */
 function groupTiles(tiles: readonly PostItem[]): PostItem[] {
 	const groups = new Map<string, PostItem>();
 	for (const next of tiles) {
-		const key = next.id && !next.head ? next.id : `${next.href} ${groups.size}`;
+		const key = groupKey(next, groups.size);
 		const same = groups.get(key);
-		groups.set(
-			key,
-			same
-				? { ...same, count: amount([same, next]), href: catalogHref(same.id) }
-				: next
-		);
+		groups.set(key, same ? together(same, amount([same, next])) : next);
 	}
 	return [...groups.values()];
 }
 
-/** The tiles of one post; an item that cannot be shown counts as "more". */
+/**
+ * The tiles of one post, the best quality first and else in the order they
+ * were stored; an item that cannot be shown counts as "more".
+ */
 export function postItemsOf(
 	stored: StoredItems,
 	lookup: PostItemLookup
 ): PostItems | null {
 	const list = groupTiles(
 		stored.itemRefs.flatMap((ref) => tileOf(ref, lookup) ?? [])
-	).slice(0, POST_ITEMS_SHOWN);
+	).sort((a, b) => qualityRankOf(b.quality) - qualityRankOf(a.quality));
 	return list.length > 0
 		? { list, more: Math.max(0, stored.itemTotal - amount(list)) }
 		: null;
@@ -247,6 +301,23 @@ function namedRef(
 	return itemId ? { ...ref, itemId } : ref;
 }
 
+/** The marks of the copies anybody may see, by serial. */
+async function marksOf(
+	copies: ReadonlyMap<string, CopyState>
+): Promise<ReadonlyMap<string, CopyMarks>> {
+	const serials = [...copies].flatMap(([serial, { privateOwner, wrapped }]) =>
+		privateOwner || wrapped ? [] : [Number(serial)]
+	);
+	if (serials.length === 0) {
+		return new Map();
+	}
+	const rows = await InventoryItemModel.find({ serial: { $in: serials } })
+		.select("bountyHead serial unusual weapon")
+		.lean<MarkRead[]>();
+	const marks = await copyMarks(rows, null);
+	return new Map(marks.map((mark, i) => [String(rows[i]?.serial), mark]));
+}
+
 interface StoredPost {
 	_id: unknown;
 	deleted?: number;
@@ -285,16 +356,18 @@ export async function loadPostItems(
 	const copies = await copyStates([
 		...new Set(refs.flatMap((ref) => (ref.serial ? String(ref.serial) : []))),
 	]);
-	const definitions = await loadDefinitions(
-		new Set(
-			refs.flatMap(
-				(ref) => ref.itemId ?? copies.get(String(ref.serial))?.itemId ?? []
+	const [definitions, marks] = await Promise.all([
+		loadDefinitions(
+			new Set(
+				refs.flatMap(
+					(ref) => ref.itemId ?? copies.get(String(ref.serial))?.itemId ?? []
+				)
 			)
-		)
-	);
-	const heads = await copyHeads(copies, definitions);
+		),
+		marksOf(copies),
+	]);
 	for (const [id, items] of stored) {
-		const shown = postItemsOf(items, { copies, definitions, heads });
+		const shown = postItemsOf(items, { copies, definitions, marks });
 		if (shown) {
 			out.set(id, shown);
 		}

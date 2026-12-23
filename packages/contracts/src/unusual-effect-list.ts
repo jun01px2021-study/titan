@@ -47,8 +47,15 @@ export function unusualGameSpec(id: unknown): string | null {
 	return `${effect.kind} ${effect.system}${suffix}`;
 }
 
+const viewOf = (effect: UnusualEffect | undefined): UnusualEffectView | null =>
+	effect ? { id: effect.id, name: effect.name } : null;
+
 /** The effect with this id as clients get it, or null. */
-export function unusualView(id: unknown): UnusualEffectView | null {
-	const effect = unusualEffect(id);
-	return effect ? { id: effect.id, name: effect.name } : null;
-}
+export const unusualView = (id: unknown): UnusualEffectView | null =>
+	viewOf(unusualEffect(id) ?? undefined);
+
+const BY_NAME = new Map(UNUSUAL_EFFECTS.map((effect) => [effect.name, effect]));
+
+/** The effect of this name, for what stored only that: no two share a name. */
+export const unusualByName = (name: string): UnusualEffectView | null =>
+	viewOf(BY_NAME.get(name));

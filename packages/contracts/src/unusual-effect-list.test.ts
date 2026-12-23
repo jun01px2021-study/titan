@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	UNUSUAL_EFFECTS,
+	unusualByName,
 	unusualGameSpec,
 	unusualView,
 } from "./unusual-effect-list";
@@ -50,6 +51,19 @@ describe("unusualGameSpec", () => {
 			// unusual-pure.sp: the system in 64 bytes, letters, digits and "_".
 			expect(unusualGameSpec(id)).toMatch(GAME_SPEC);
 		}
+	});
+});
+
+describe("unusualByName", () => {
+	test("each name is of one effect, so a name finds it", () => {
+		const names = new Set(UNUSUAL_EFFECTS.map(({ name }) => name));
+		expect(names.size).toBe(UNUSUAL_EFFECTS.length);
+		expect(unusualByName("Burning Flames")).toEqual({
+			id: 13,
+			name: "Burning Flames",
+		});
+		expect(unusualByName("")).toBeNull();
+		expect(unusualByName("Gone")).toBeNull();
 	});
 });
 

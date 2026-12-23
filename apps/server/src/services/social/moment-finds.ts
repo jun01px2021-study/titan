@@ -66,6 +66,15 @@ const totalOf = (finds: readonly Find[]) =>
 const howOf = (previous: string | undefined, how: string) =>
 	previous === how ? how : "drop";
 
+/** The copies of a find one by one, each with its serial, where it has them. */
+function eachCopy({ quantity, serials }: Find, item: FoundItem): FoundItem[] {
+	if (quantity === 1 || serials?.length !== quantity) {
+		return [item];
+	}
+	const { count: _, ...copy } = item;
+	return serials.map((serial) => ({ ...copy, serial }));
+}
+
 type Named = (find: Find) => FoundItem[];
 
 function shareRare(
@@ -98,10 +107,12 @@ function shareUnusual(
 	opts: MomentOptions
 ): Promise<void> {
 	const items = finds.flatMap((find) =>
-		named(find).map((item) => ({
-			...item,
-			effect: unusualView(find.unusual)?.name ?? "",
-		}))
+		named(find)
+			.flatMap((item) => eachCopy(find, item))
+			.map((item) => ({
+				...item,
+				effect: unusualView(find.unusual)?.name ?? "",
+			}))
 	);
 	const total = totalOf(finds);
 	return shareMoment(

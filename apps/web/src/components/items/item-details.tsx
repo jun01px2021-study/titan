@@ -19,9 +19,8 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, XIcon } from "lucide-react";
 
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
+import { WeaponWearLine } from "@/components/items/weapon-wear";
 import { api } from "@/lib/api-client";
-
-import { WeaponWearLine } from "./weapon-wear";
 
 /** Where the block is shown. */
 export type DetailsPlace = "page" | "popover" | "window";

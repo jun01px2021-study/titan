@@ -4,9 +4,7 @@
 // What a post shows of them is read with the page (./post-items.ts).
 import { qualityRankOf } from "@hype/contracts/item-history";
 
-/** Tiles a post shows; the rest is "+N more". */
-export const POST_ITEMS_SHOWN = 5;
-/** Items a post keeps at most, so that one that is gone leaves no gap. */
+/** Items a post keeps and lists at most; the rest is a count (#1708). */
 export const POST_ITEMS_KEPT = 12;
 
 /** One stored item: its definition, and its copy when it has a serial. */

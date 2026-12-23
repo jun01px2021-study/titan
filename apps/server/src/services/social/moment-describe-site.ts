@@ -5,7 +5,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { placeText } from "@hype/contracts/season-rewards";
 
 import type { FoundItem } from "./item-refs";
-import { manyFinds, rowsOf, someOf, who } from "./moment-words";
+import { findNames, manyFinds, rowsOf, someOf, who } from "./moment-words";
 import { count, fmt } from "./post-words";
 import type {
 	Describe,
@@ -17,6 +17,22 @@ import type {
 import type { NamedThing } from "./system-posts";
 
 const LEADING_THE = /^the /i;
+
+/**
+ * "Boss (Burning Flames), Boss (Sunbeams) and 2 more.": two copies of one item
+ * differ in their effect, so the line names it, also where tiles show them.
+ */
+function withEffects(
+	items: readonly Partial<FoundItem & { effect: string }>[],
+	total: number
+): string {
+	const named = items.map(({ effect, name, ...item }) => ({
+		...item,
+		name: effect && name ? `${plainText(name)} (${effect})` : (name ?? ""),
+	}));
+	const names = findNames(named, total);
+	return names ? `${names}.` : "";
+}
 
 function unusualDrop(r: Reader, ctx: DescribeContext): SystemDescription {
 	const items = rowsOf<FoundItem & { effect: string }>(r, "items");
@@ -33,7 +49,7 @@ function unusualDrop(r: Reader, ctx: DescribeContext): SystemDescription {
 					title: `${who(ctx)} ${verb} an Unusual ${name}`,
 				}
 			: {
-					subtitle: manyFinds(items, total, ctx),
+					subtitle: withEffects(items, total),
 					title: `${who(ctx)} ${verb} ${count(total, "Unusual item")}`,
 				}),
 	};

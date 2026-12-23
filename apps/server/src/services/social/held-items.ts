@@ -5,7 +5,7 @@ import { BankItemModel, type mongoose, StoreItemModel } from "@hype/db";
 
 import {
 	groupRefs,
-	POST_ITEMS_SHOWN,
+	POST_ITEMS_KEPT,
 	type PostItemRef,
 	type PostItemsPayload,
 } from "./item-refs";
@@ -13,7 +13,7 @@ import {
 type ObjectIdT = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession | null | undefined;
 
-/** Rows one event looks at, the priciest first, to find its few tiles. */
+/** Rows one event looks at, the priciest first, to find its few items. */
 export const HELD_ROWS_MAX = 200;
 
 /** A row a round keeps of one held copy. */
@@ -78,7 +78,7 @@ export async function heldRefs(
 		groupRefs(
 			some.flatMap((row) => refs.get(String(row.bankItemId)) ?? []),
 			heads
-		).slice(0, POST_ITEMS_SHOWN);
+		).slice(0, POST_ITEMS_KEPT);
 }
 
 /** What a pot held, and the item of it the house took. */

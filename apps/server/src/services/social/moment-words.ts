@@ -2,7 +2,7 @@
 // ./moment-describe-site.ts).
 import { plainText } from "@hype/contracts/colour-codes";
 
-import { countOf, type FoundItem, POST_ITEMS_SHOWN } from "./item-refs";
+import { countOf, type FoundItem, POST_ITEMS_KEPT } from "./item-refs";
 import { fmt, listed } from "./post-words";
 import type { DescribeContext, Reader } from "./system-post-describe";
 
@@ -58,7 +58,7 @@ export function manyFinds(
 	const told =
 		tiles &&
 		(tiles.more === 0 ||
-			tiles.list.length >= POST_ITEMS_SHOWN ||
+			tiles.list.length >= POST_ITEMS_KEPT ||
 			items.every((item) => item.itemId));
 	const names = told ? "" : findNames(items, total);
 	return names ? `${names}.` : "";
