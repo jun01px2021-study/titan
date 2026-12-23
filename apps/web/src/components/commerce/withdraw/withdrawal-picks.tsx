@@ -105,7 +105,10 @@ export function PicksBar({
 		return null;
 	}
 	return (
-		<div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4 lg:hidden">
+		<div
+			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4 lg:hidden"
+			data-bottom-bar=""
+		>
 			<div className="flex items-center gap-3 rounded-2xl bg-card p-2.5 pl-4 shadow-lg">
 				<div className="min-w-0 flex-1 leading-tight">
 					<p className="font-semibold text-sm">{countLabel(count, "item")}</p>

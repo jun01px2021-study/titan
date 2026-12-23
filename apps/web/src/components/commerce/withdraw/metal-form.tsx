@@ -95,8 +95,8 @@ export function MetalForm({
 			/>
 			<p className="text-muted-foreground text-xs tabular-nums">
 				<CurrencyAmount amount={per} currency="gems" /> = 1 Refined, fee
-				included. You can withdraw up to <Num value={max} />. There are{" "}
-				<Num value={data.pendingQueue} /> orders in the queue.
+				included. You can withdraw up to <Num value={max} />. Orders in the
+				queue: <Num value={data.pendingQueue} />.
 			</p>
 			<Button
 				busy={withdraw.isPending}
