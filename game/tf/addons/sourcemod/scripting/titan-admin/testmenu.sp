@@ -21,7 +21,7 @@ void TestMenu_Add(TopMenu menu)
 	menu.AddItem("titan_test_contracts", TestMenu_OnContracts, category, "sm_forcecontract", ADMFLAG_GENERIC);
 }
 
-public void TestMenu_OnCategory(TopMenu menu, TopMenuAction action, TopMenuObject object, int client, char[] buffer, int maxlen)
+public void TestMenu_OnCategory(TopMenu menu, TopMenuAction action, TopMenuObject item, int client, char[] buffer, int maxlen)
 {
 	if (action == TopMenuAction_DisplayTitle || action == TopMenuAction_DisplayOption)
 	{
@@ -29,7 +29,7 @@ public void TestMenu_OnCategory(TopMenu menu, TopMenuAction action, TopMenuObjec
 	}
 }
 
-public void TestMenu_OnRobots(TopMenu menu, TopMenuAction action, TopMenuObject object, int client, char[] buffer, int maxlen)
+public void TestMenu_OnRobots(TopMenu menu, TopMenuAction action, TopMenuObject item, int client, char[] buffer, int maxlen)
 {
 	if (action == TopMenuAction_DisplayOption)
 	{
@@ -52,7 +52,7 @@ static bool TestMenu_RobotsHere(int client)
 		&& (GameRules_GetProp("m_bPlayingMannVsMachine") != 0 || CheckCommandAccess(client, "sm_specialrobot_guest", ADMFLAG_ROOT, true));
 }
 
-public void TestMenu_OnContracts(TopMenu menu, TopMenuAction action, TopMenuObject object, int client, char[] buffer, int maxlen)
+public void TestMenu_OnContracts(TopMenu menu, TopMenuAction action, TopMenuObject item, int client, char[] buffer, int maxlen)
 {
 	if (action == TopMenuAction_DisplayOption)
 	{
