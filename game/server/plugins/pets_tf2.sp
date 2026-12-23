@@ -137,6 +137,7 @@ int g_Happiness[MAXPLAYERS + 1];
 int g_State[MAXPLAYERS + 1];
 int g_Skin[MAXPLAYERS + 1];
 bool g_Cooldown[MAXPLAYERS + 1];
+bool g_Walk[MAXPLAYERS + 1]; // the pet entity is a walking NPC, not the flying prop
 Handle g_SoundTimer[MAXPLAYERS + 1];
 
 Cookie g_cType, g_cName, g_cColor, g_cHappiness, g_cSkin;
