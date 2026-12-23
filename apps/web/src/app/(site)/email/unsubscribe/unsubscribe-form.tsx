@@ -3,7 +3,7 @@
 import {
 	type EmailUnsubscribeTarget,
 	emailTargetName,
-} from "@hype/contracts/email-prefs";
+} from "@hype/contracts/email-topics";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";

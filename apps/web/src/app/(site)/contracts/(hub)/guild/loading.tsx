@@ -7,7 +7,7 @@ import type {
 import { BoardTabs } from "@/components/contracts-hub/board-tabs";
 import { ContractsHeader } from "@/components/contracts-hub/contracts-header";
 import { GuildWeekTotals } from "@/components/contracts-hub/guild-tab";
-import { PickedContracts } from "@/components/guilds-hq/live/picked-contracts";
+import { PickedContracts } from "@/components/guilds-hq/live/guild-contracts-live";
 import { PageContainer } from "@/components/site/page-header";
 import { SampleSkeleton } from "@/components/site/skullet";
 

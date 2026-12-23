@@ -4,6 +4,9 @@
 import { z } from "zod";
 
 import type { CursorPage } from "./pagination";
+import { PUSH_CATEGORIES, type PushCategory } from "./push-limits";
+
+export * from "./push-limits";
 
 /* --------------------------------- sign-in -------------------------------- */
 
@@ -99,25 +102,6 @@ export interface RemovePushTokenResponse {
 }
 
 /* ------------------------- notification preferences ----------------------- */
-
-/**
- * Notification categories, each with its own push switch. The one list:
- * `@hype/db` exports it as `NOTIFICATION_CATEGORIES`; `items` is the
- * found-items inbox (`@hype/contracts/found`).
- */
-export const PUSH_CATEGORIES = [
-	"activity",
-	"store",
-	"forum",
-	"support",
-	"system",
-	"team",
-	"market",
-	"trading",
-	"casino",
-	"items",
-] as const;
-export type PushCategory = (typeof PUSH_CATEGORIES)[number];
 
 const minuteOfDay = z.number().int().min(0).max(1439);
 
@@ -316,9 +300,6 @@ export interface LauncherNotifications {
 	/** Of the `shown` ids: read or deleted since. */
 	read: string[];
 }
-
-/** Notification ids one `shown` / `ids` query may name. */
-export const MAX_SHOWN_IDS = 50;
 
 /* ------------------------------ push payloads ----------------------------- */
 

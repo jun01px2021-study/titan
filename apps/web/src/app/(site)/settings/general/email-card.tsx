@@ -1,13 +1,13 @@
 "use client";
 
+import type { UpdateEmailPrefsRequest } from "@hype/contracts/email-prefs";
 import {
 	EMAIL_TOPIC_LABELS,
 	EMAIL_TOPICS,
 	type EmailCategory,
 	type EmailStatus,
 	type EmailTopic,
-	type UpdateEmailPrefsRequest,
-} from "@hype/contracts/email-prefs";
+} from "@hype/contracts/email-topics";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";

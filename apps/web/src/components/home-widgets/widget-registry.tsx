@@ -6,7 +6,6 @@ import type { ComponentType } from "react";
 import { HOME_WIDGET_TITLES, type HomeWidgetId } from "@/lib/home-widgets";
 
 import { WidgetCard, WidgetLoading } from "./widget-card";
-import { AdventWidget } from "./widgets/advent";
 import { ChatWidget } from "./widgets/chat";
 import { NewsWidget } from "./widgets/news";
 import { ServersWidget } from "./widgets/servers";
@@ -15,7 +14,8 @@ import { ServersWidget } from "./widgets/servers";
  * Every widget of the home page's right panel by id. The mini chat (#1334)
  * draws in the first HTML as it did above the widgets. Servers, news and the
  * advent calendar start from what the page read on the server, so they render
- * in the first HTML; the others read their own data in
+ * in the first HTML (the calendar's code is a chunk of its own, with no bars:
+ * it draws nothing out of season); the others read their own data in
  * the browser, each in a chunk of its own (`/` is first-load JS for everyone,
  * bundle budget), with grey bars in the widget's frame until it is in. The
  * Legend Hunt starts from the page's copy too, but draws in the browser: its
@@ -37,7 +37,7 @@ const loadingOf = (id: HomeWidgetId, rows?: number) =>
 	};
 
 export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
-	advent: AdventWidget,
+	advent: dynamic(() => import("./widgets/advent").then((m) => m.AdventWidget)),
 	chat: ChatWidget,
 	community: dynamic(
 		() => import("./widgets/community").then((m) => m.CommunityContractWidget),

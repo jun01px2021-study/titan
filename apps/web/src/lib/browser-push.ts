@@ -3,7 +3,8 @@
  * `public/sw.js`, which is registered only when the player turns them on.
  * The permission question comes only from `turnOnPush`, on a click.
  */
-import { MAX_SHOWN_IDS, type WebPushConfig } from "@hype/contracts/push";
+import type { WebPushConfig } from "@hype/contracts/push";
+import { MAX_SHOWN_IDS } from "@hype/contracts/push-limits";
 
 import { api } from "@/lib/api-client";
 

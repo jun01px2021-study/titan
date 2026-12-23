@@ -8,7 +8,7 @@ import type {
 	HubResult,
 	HubTakeResult,
 } from "@hype/contracts/contracts-hub";
-import { UNTRACKED_NOTE } from "@hype/contracts/player-tracking";
+import { UNTRACKED_NOTE } from "@hype/contracts/tracking-words";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";

@@ -22,9 +22,10 @@ import { api, errorMessage } from "@/lib/api-client";
 
 /*
  * Only members see the week's contracts and only officers pick, so both are
- * chunks of their own (the cards still render on the server).
+ * chunks of their own (the cards still render on the server). The Guild tab's
+ * loading page draws its sample with the same lazy cards.
  */
-const PickedContracts = dynamic(() =>
+export const PickedContracts = dynamic(() =>
 	import("./picked-contracts").then((m) => m.PickedContracts)
 );
 const PickContractList = dynamic(() =>

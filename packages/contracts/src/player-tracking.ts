@@ -51,7 +51,3 @@ export const trackOrderBodySchema = z.object({
 });
 /** `PATCH /api/progression/tracking`. */
 export const trackPrefsBodySchema = z.object({ autoTrack: z.boolean() });
-
-/** Words shown under an untracked item, on the site and in game. */
-export const UNTRACKED_NOTE =
-	"Not tracked: still counts, hidden from the side panel.";
