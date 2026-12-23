@@ -2,7 +2,8 @@
 // brand kit. One download's own page is pages/pack.tsx, at
 // #downloads/<key>; this list stays mounted behind it, so the search and the
 // scroll position are still there on the way back. GameBanana's mods are at
-// #downloads/mods (pages/mods.tsx).
+// #downloads/mods (pages/mods.tsx), TF2's settings at
+// #downloads/game-settings (pages/game-settings.tsx).
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
@@ -30,6 +31,7 @@ import { LoadError } from "../components/load-error";
 import { isPackRunning } from "../components/pack-controls";
 import { PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
+import { Tf2Tools } from "../components/tf2-tools";
 import {
 	type CollectionView,
 	collectionItem,
@@ -44,6 +46,7 @@ import { type Retryable, useConnection, useRetry } from "../lib/connection";
 import { NO_PACKS } from "../lib/empty-states";
 import { BRAND_KIT } from "../lib/extras";
 import { formatNumber } from "../lib/format";
+import { GAME_SETTINGS_ITEM, matchesGameSettings } from "../lib/game-settings";
 import { isModsItem, modIdOf } from "../lib/gamebanana";
 import { setModsView } from "../lib/mods-view";
 import { goBack } from "../lib/nav-history";
@@ -60,6 +63,7 @@ import type { PackView } from "../lib/types";
 import { useTf2Folder } from "../lib/use-tf2-folder";
 import { useViewMode, type ViewMode } from "../lib/view-mode";
 import { CollectionPage } from "./collection";
+import { GameSettingsPage } from "./game-settings";
 import { ModsPage } from "./mods";
 import { DownloadPage } from "./pack";
 import "../components/downloads.css";
@@ -256,6 +260,9 @@ function OpenedPage({
 			onGo(parent);
 		}
 	};
+	if (item === GAME_SETTINGS_ITEM) {
+		return <GameSettingsPage onBack={() => back("downloads")} />;
+	}
 	if (isModsItem(item)) {
 		const id = modIdOf(item);
 		return (
@@ -342,7 +349,8 @@ export function ContentPage({
 	const sections = groupPacks(found, sectionWith(collections));
 	const picturePacks = sections.some((s) => s.id === "pictures");
 	const brandKit = matchesSearch(BRAND_KIT, search);
-	const nothing = search.trim() && found.length === 0 && !brandKit;
+	const tools = matchesGameSettings(search);
+	const nothing = search.trim() && found.length === 0 && !(brandKit || tools);
 
 	const packSections = (pictureOnes: boolean) =>
 		sections
@@ -448,6 +456,9 @@ export function ContentPage({
 				{packSections(false)}
 				{data && packs.length === 0 && !data.offlineReason ? (
 					<p className="dl-empty mb-10">{NO_PACKS}</p>
+				) : null}
+				{tools && !content.isPending ? (
+					<Tf2Tools onOpen={open} view={view} />
 				) : null}
 				{packSections(true)}
 				{picturePacks || !brandKit ? null : (

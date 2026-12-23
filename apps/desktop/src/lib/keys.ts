@@ -13,6 +13,8 @@ export const keys = {
 	game: ["game"],
 	gamebanana: ["gamebanana"],
 	gameRun: ["game-run"],
+	/** Refreshed with TF2's folder. */
+	gameSettings: ["game", "settings"],
 	/** Refreshed with the custom folder. */
 	huds: ["custom", "huds"],
 	info: ["info"],

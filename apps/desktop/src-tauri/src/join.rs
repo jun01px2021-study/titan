@@ -198,7 +198,10 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
         log::info!("play #{click}: carries join #{join} to {address}");
     }
     let join = waiting.map(|(_, address)| address);
-    let options = with_join(&state.settings.read().await.launch_options, join.as_deref());
+    let own = state.settings.read().await.launch_options.clone();
+    // The game settings from Downloads go in before the server (#844).
+    let with = crate::game_settings::play_options(state, &own, running).await;
+    let options = with_join(with.as_deref().unwrap_or(&own), join.as_deref());
     let ask = start(&options)?;
     // A TF2 started by PLAY is not Idle mode's, whatever ran before.
     crate::idle::forget();

@@ -5,6 +5,7 @@
 //! - `tf2`      TF2 install validation / folders
 //! - `content`  Titan content packs (manifest diffing, downloads, atomic installs)
 //! - `custom`   `tf/custom` manager (types, conflicts, enable/disable, backups)
+//! - `game_settings` TF2's settings from Downloads, in a config of the launcher's (#844)
 //! - `launcher` server list, steam:// links
 //! - `join`     joining a server and starting TF2, logged step by step (#1457)
 //! - `ping`     A2S ping to each server from this PC (#942)
@@ -45,6 +46,7 @@ pub mod favorite_sync;
 pub mod favorites;
 mod friendly;
 pub mod fsutil;
+pub mod game_settings;
 pub mod idle;
 pub mod join;
 pub mod launcher;
@@ -280,6 +282,9 @@ pub fn run() {
             ping::ping_servers,
             current_game::current_game,
             launcher::launch_tf2,
+            game_settings::get_game_settings,
+            game_settings::set_game_setting,
+            game_settings::reset_game_settings,
             play::tf2_state,
             play::stop_tf2,
             idle::start_idle,

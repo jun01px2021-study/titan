@@ -1,6 +1,8 @@
 // Browser mock of the settings (src-tauri/src/settings.rs and
 // account_settings.rs), split out of mock.ts. Scenario: `settings-on-site`
-// (the theme and launch options were changed on titan.tf).
+// (the theme and launch options were changed on titan.tf). TF2's own settings
+// are in mock-game-settings.ts.
+import { createGameSettingsMock } from "./mock-game-settings";
 import { createNoticesMock } from "./mock-notices";
 import type { Commands, Settings } from "./types";
 
@@ -93,6 +95,10 @@ export function createSettingsMock(
 		},
 	};
 	return {
-		commands: { ...commands, ...createNoticesMock(scenarios).commands },
+		commands: {
+			...commands,
+			...createGameSettingsMock(scenarios, fail, settings),
+			...createNoticesMock(scenarios).commands,
+		},
 	};
 }
