@@ -3,11 +3,11 @@
 import type { MvmChallengeDef, MvmChallengeMission } from "./mvm-challenges";
 
 export const CLEAN_SWEEP = {
-	desc: "Finish the map without losing a wave.",
+	desc: "Finish the whole map without losing a wave. One lost wave fails this until the map starts again.",
 	name: "Clean Sweep",
 } as const;
 export const UNTOUCHABLE = {
-	desc: "Finish the map with no RED deaths.",
+	desc: "Finish the map without any RED player dying. After a lost wave the next try starts clean.",
 	name: "Untouchable",
 } as const;
 

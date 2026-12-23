@@ -24,7 +24,7 @@ export const MA_LATE_MISSIONS = {
 		{
 			clean_sweep: CLEAN_SWEEP,
 			mind_the_fan: {
-				desc: "Finish the map with nobody killed by the fan.",
+				desc: "The way in is a vent with a spinning fan. Shoot the fan until it breaks, then go in. Finish the map with nobody killed by it.",
 				name: "Mind the Fan",
 				win: true,
 			},
@@ -48,13 +48,16 @@ export const MA_LATE_MISSIONS = {
 			},
 		},
 		{
-			back_door: { desc: "Find the secret back door.", name: "Back Door" },
+			back_door: {
+				desc: "Blast jump onto the flat roof above Merasmus's first gate. Go behind the small brick wall there. Its front side sends you back.",
+				name: "Back Door",
+			},
 			hex_the_keeper: {
-				desc: "Kill the Keeper with a spell.",
+				desc: "Pick up a spell in the start area or in the Keeper's level. Land the killing hit on the Keeper with that spell.",
 				name: "Hex the Keeper",
 			},
 			seven_channels: {
-				desc: "Clear all seven levels without using the secret.",
+				desc: "Clear all seven of Merasmus's levels. Nobody may use the secret back door on the roof.",
 				name: "Seven Channels",
 				win: true,
 			},
@@ -79,15 +82,18 @@ export const MA_LATE_MISSIONS = {
 		},
 		{
 			garbage_day: {
-				desc: "Finish the map without the lost relay ever firing.",
+				desc: "Finish the map without losing a wave. When the start floor opens, break the blocked way out fast and get through before you fall.",
 				name: "Garbage Day",
 				win: true,
 			},
 			no_port_hopping: {
-				desc: "Beat Tinke Soldier within 60 seconds of it spawning.",
+				desc: "Kill Tinke, the last boss, within 60 seconds after he appears. He teleports, so spread out.",
 				name: "No Port Hopping",
 			},
-			titan_slayer: { desc: "Kill 3 Titans.", name: "Titan Slayer" },
+			titan_slayer: {
+				desc: "A huge Titan robot comes near the last control point. Kill it.",
+				name: "Titan Slayer",
+			},
 		}
 	),
 	ep12: ma(
@@ -106,7 +112,7 @@ export const MA_LATE_MISSIONS = {
 		{
 			clean_sweep: CLEAN_SWEEP,
 			repo_man: {
-				desc: "Fill the final counter within 10 minutes of the wave starting.",
+				desc: "Beat Metalgen, the giant Spy boss, all four times within 10 minutes after the wave starts.",
 				name: "Repo Man",
 				win: true,
 			},
@@ -123,12 +129,12 @@ export const MA_LATE_MISSIONS = {
 		},
 		{
 			convoy: {
-				desc: "4 or more RED players reach the finish together.",
+				desc: "Follow the course to the finish. 4 RED players must get into it before the map ends. A smaller team: every player.",
 				name: "Convoy",
 				win: true,
 			},
 			party_of_six: {
-				desc: "Fill the April Fools counter.",
+				desc: "Turn left at the RED spawn and go about 50 m to a small metal room. 6 RED players must step inside. A smaller team: every player.",
 				name: "Party of Six",
 			},
 		}
@@ -144,7 +150,7 @@ export const MA_LATE_MISSIONS = {
 		},
 		{
 			beat_the_clock: {
-				desc: "Finish within 3 minutes of the start.",
+				desc: "Reach the finish of the course within 3 minutes after the start. One player getting there is enough.",
 				name: "Beat the Clock",
 				win: true,
 			},
@@ -162,12 +168,12 @@ export const MA_LATE_MISSIONS = {
 		},
 		{
 			everyone_is_here: {
-				desc: "Every RED player touches the finish.",
+				desc: "Drive your bumper car down to the finish. Every RED player must be in the finish area before the map ends.",
 				name: "Everyone Is Here",
 				win: true,
 			},
 			lumberjack_proof: {
-				desc: "Finish the map with nobody killed by a tree.",
+				desc: "Drive down to the finish without any RED player being killed by a tree. Steer around them.",
 				name: "Lumberjack-Proof",
 			},
 		}
@@ -195,16 +201,16 @@ export const MA_LATE_MISSIONS = {
 		},
 		{
 			bridge_burner: {
-				desc: "Beat all 4 Maha forms within 8 minutes of the boss fight starting.",
+				desc: "Beat all four forms of Maha, the last boss, within 8 minutes after the boss fight starts.",
 				name: "Bridge Burner",
 				win: true,
 			},
 			fight_fire_with_fire: {
-				desc: "Finish Maha's last form with the Phlogistinator or the Manmelter.",
+				desc: "Land the killing hit on Maha's fourth and last form with the Pyro's Phlogistinator or Manmelter.",
 				name: "Fight Fire with Fire",
 			},
 			stay_grounded: {
-				desc: "No RED deaths from Maha's second death to the third.",
+				desc: "Maha, the last boss, comes back three times. No RED player may die between his second and his third defeat.",
 				name: "Stay Grounded",
 			},
 		}
@@ -239,7 +245,10 @@ export const MA_LATE_MISSIONS = {
 			},
 		},
 		{
-			bad_luck: { desc: "Kill 10 Luck or Bad robots.", name: "Bad Luck" },
+			bad_luck: {
+				desc: "Kill 10 of the robots named Luck or Bad. The whole team counts together.",
+				name: "Bad Luck",
+			},
 			clean_sweep: { ...CLEAN_SWEEP, win: true },
 			untouchable: UNTOUCHABLE,
 		}
@@ -275,16 +284,16 @@ export const MA_LATE_MISSIONS = {
 		},
 		{
 			champions_rules: {
-				desc: "Finish Champion(Reaper) with a melee weapon.",
+				desc: "Land the killing hit on the robot Champion(Reaper) with a melee weapon.",
 				name: "Champion's Rules",
 			},
 			convoy_breaker: {
-				desc: "Destroy the last convoy tank before any tank drops its bomb.",
+				desc: "In mission 3, destroy every tank before one reaches the machine and drops its bomb. The last tank is much tougher.",
 				name: "Convoy Breaker",
 				win: true,
 			},
 			reaper_hunt: {
-				desc: "Kill 4 different Reapers.",
+				desc: "Kill 4 robots with (Reaper) in their name. All four must be different ones. The whole team counts together.",
 				name: "Reaper Hunt",
 			},
 		}
@@ -339,7 +348,7 @@ export const MA_LATE_MISSIONS = {
 		{
 			clean_sweep: { ...CLEAN_SWEEP, win: true },
 			reaper_reunion: {
-				desc: "Kill one of each Reaper clone.",
+				desc: "In the fight against Gray Mann, clones of old bosses come one at a time. Kill 4 different ones.",
 				name: "Reaper Reunion",
 			},
 			untouchable: UNTOUCHABLE,

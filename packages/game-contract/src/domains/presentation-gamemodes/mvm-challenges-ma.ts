@@ -27,20 +27,20 @@ export const MA_MISSIONS = {
 		},
 		{
 			bare_knuckle_boss: {
-				desc: "Land the final blow on the Giant Soldier Boss with a melee weapon.",
+				desc: "Find the Giant Soldier Boss in the briefcase room of the BLU base. Land the last hit on it with a melee weapon.",
 				name: "Bare-knuckle Boss",
 			},
 			blade_bearers: {
-				desc: "Every RED player picks up the sword on Spy's secret route before the boss falls.",
+				desc: "Go down to the money room under the RED spawn. Every RED player takes the glowing sword at its far wall before the boss dies.",
 				name: "Blade Bearers",
 				win: true,
 			},
 			disarm_the_demoknights: {
-				desc: "Get 10 melee kills on Demoknights.",
+				desc: "Kill 10 Demoknights with melee weapons. The whole team counts together.",
 				name: "Disarm the Demoknights",
 			},
 			spys_secret_way: {
-				desc: "Open Spy's secret button, then win without killing the boss.",
+				desc: "In the money room under the RED spawn, shoot the small button on the far wall. Then stand in the corner where you came in. The boss must stay alive.",
 				name: "Spy's Secret Way",
 			},
 		}
@@ -68,19 +68,19 @@ export const MA_MISSIONS = {
 		},
 		{
 			outrun_the_tank: {
-				desc: "Break the stone wall with nobody crushed by the tank.",
+				desc: "Shoot the big rock at the end of the tunnel until it breaks. The tank behind you may not crush anyone.",
 				name: "Outrun the Tank",
 			},
 			perfect_laser_code: {
-				desc: "Open the laser gate without touching a wrong control.",
+				desc: "At the laser gate, walk into the four marked controls in the right order. Nobody may touch a wrong control.",
 				name: "Perfect Laser Code",
 			},
 			sap_dont_sneak: {
-				desc: "Destroy all 5 sentries before reaching the sentry room.",
+				desc: "Destroy all 5 sentry guns after the laser room. Do it before anyone walks up to the control desk that switches them off.",
 				name: "Sap, Don't Sneak",
 			},
 			untouched_generator: {
-				desc: "Charge the generator without the robots ever starting a capture.",
+				desc: "When the generator charges, always keep a living RED player on its control point. The robots may not even start to capture it.",
 				name: "Untouched Generator",
 				win: true,
 			},
@@ -101,12 +101,15 @@ export const MA_MISSIONS = {
 		},
 		{
 			car_crusher: {
-				desc: "Break all 3 cars before the missile.",
+				desc: "Shoot the 3 robot cars until all of them break. Do it before the missile is destroyed.",
 				name: "Car Crusher",
 			},
-			giant_slayers: { desc: "Kill 4 giants.", name: "Giant Slayers" },
+			giant_slayers: {
+				desc: "Kill 4 giant robots. They come one at a time, so leave the missile alone until then.",
+				name: "Giant Slayers",
+			},
 			missile_sprint: {
-				desc: "Shoot down the missile before any giant spawns.",
+				desc: "Destroy the missile before a third giant robot comes. A new giant only comes after the last one dies, so leave one alive.",
 				name: "Missile Sprint",
 				win: true,
 			},
@@ -135,20 +138,20 @@ export const MA_MISSIONS = {
 		},
 		{
 			code_breaker: {
-				desc: "Crack the third control code with no wrong answer.",
+				desc: "In mission 3, step on the three code spots by the locked door in this order: BAC BCA CAB. One wrong spot fails it.",
 				name: "Code Breaker",
 				win: true,
 			},
 			power_trio: {
-				desc: "Take all 3 controls within 90 seconds of mission 3 starting.",
+				desc: "Turn on all 3 controllers of the elevator within 90 seconds after mission 3 starts. Split up, one group for each.",
 				name: "Power Trio",
 			},
 			reap_the_reaper: {
-				desc: "Finish mission 2's Reaper with no RED deaths.",
+				desc: "Beat Cymanic, the boss of mission 2. No RED player may die from the start of mission 2 until he stays down.",
 				name: "Reap the Reaper",
 			},
 			strike_out_jakete: {
-				desc: "Beat Jakete within 4 minutes of mission 4 starting.",
+				desc: "Beat Jakete, the boss at the elevator, within 4 minutes after mission 4 starts.",
 				name: "Strike out Jakete",
 			},
 		}
@@ -172,19 +175,19 @@ export const MA_MISSIONS = {
 		},
 		{
 			lights_out: {
-				desc: "Break the light with nobody killed by the sparks.",
+				desc: "After the crash, break the lamp in the wrecked elevator. The sparks may not kill anyone.",
 				name: "Lights Out",
 			},
 			pyro_twins: {
-				desc: "Kill both Pyro bosses within 30 seconds of stopping the drill.",
+				desc: "Two giant Pyros stop the elevator, one on each side. Kill both within 30 seconds after the drill stops.",
 				name: "Pyro Twins",
 			},
 			safe_descent: {
-				desc: "No RED deaths from the descent's start to the crash.",
+				desc: "No RED player may die from the moment the elevator starts down until it crashes.",
 				name: "Safe Descent",
 			},
 			spelunker: {
-				desc: "Find the hidden trigger, set off the hidden bomb and press the hidden button before the finish.",
+				desc: "In the caves after the crash: push the loose box into its place with melee, shoot the barrel, hit the button with melee. Then finish the map.",
 				name: "Spelunker",
 				win: true,
 			},
@@ -213,20 +216,20 @@ export const MA_MISSIONS = {
 		},
 		{
 			bomb_squad: {
-				desc: "Break the bomb within 30 seconds of the last boss phase.",
+				desc: "After Bannai's last phase, shoot the closed door together. Break it within 60 seconds.",
 				name: "Bomb Squad",
 			},
 			escape_artist: {
-				desc: "Reach the escape platform before the countdown runs out.",
+				desc: "After Bannai you have 5 minutes to escape. Reach the platform behind the last doors of the corridor before the time runs out.",
 				name: "Escape Artist",
 				win: true,
 			},
 			samurai_duel: {
-				desc: "Kill Bannai with the Half-Zatoichi.",
+				desc: "Land the killing hit on Bannai, the boss, with the Half-Zatoichi (the katana of Soldier and Demoman). Any of his phases counts.",
 				name: "Samurai Duel",
 			},
 			survive_the_finale: {
-				desc: "No RED deaths between the third and fourth boss phases.",
+				desc: "Bannai comes back again and again. In his fourth and last phase, beat him without any RED player dying.",
 				name: "Survive the Finale",
 			},
 		}
@@ -250,16 +253,16 @@ export const MA_MISSIONS = {
 		},
 		{
 			demolition_run: {
-				desc: "Place all 3 dynamite within 60 seconds of finding them.",
+				desc: "Find the dynamite. Then place all 3 pieces within 60 seconds.",
 				name: "Demolition Run",
 			},
 			giant_gauntlet: {
-				desc: "Pass the final trial with at most 3 RED deaths.",
+				desc: "Pass the last trial. At most 3 RED players may die from its start to its end.",
 				name: "Giant Gauntlet",
 				win: true,
 			},
 			out_snipe_duvada: {
-				desc: "Finish Duvada with a headshot.",
+				desc: "Land the killing hit on Duvada, the boss, with a headshot.",
 				name: "Out-snipe Duvada",
 			},
 		}
@@ -287,16 +290,16 @@ export const MA_MISSIONS = {
 		},
 		{
 			iron_gate: {
-				desc: "Reach the finale without the tank relay ever firing.",
+				desc: "Get to the open ship at the end. No tank may drop its bomb in the whole map: one bomb fails this until the map starts again.",
 				name: "Iron Gate",
 				win: true,
 			},
 			reapers_gauntlet: {
-				desc: "Beat all 4 Spencer phases with no RED deaths.",
+				desc: "Beat Spencer, the last boss, all 4 times. No RED player may die from the moment he first appears.",
 				name: "Reaper's Gauntlet",
 			},
 			upgrade_recall: {
-				desc: "Kill 8 Upgraded robots.",
+				desc: "Kill 8 of the Upgraded robots near the end of the map. The whole team counts together.",
 				name: "Upgrade Recall",
 			},
 		}
@@ -316,12 +319,12 @@ export const MA_MISSIONS = {
 		},
 		{
 			everyone_lands: {
-				desc: "Every living RED player reaches the final area.",
+				desc: "Jump when you hear JUMP NOW and steer your parachute to the giant ship. Every RED player must stand at the landing place before the map ends.",
 				name: "Everyone Lands",
 				win: true,
 			},
 			never_wiped: {
-				desc: "Reach the final area without the robots ever winning.",
+				desc: "Land on the giant ship without losing a wave first. Your whole team may never be dead at the same time.",
 				name: "Never Wiped",
 			},
 		}

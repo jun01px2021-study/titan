@@ -13,6 +13,11 @@ import {
 import { kvBlock, kvString, parseKeyValues } from "./keyvalues";
 import { PLUGIN_SECTIONS } from "./plugin-sections";
 
+const STAR_IN_CLASS = /^[^:]*\*[^:]*:/u;
+const NAMED_BREAKABLE = /^func_breakable:[^*#][^#]*#.*\.OnBreak$/u;
+const AREA_BOX = /^-?\d+(?: -?\d+){5}$/u;
+const SPOT_WORDS = /^(?:-?\d+ ){3}.{1,63}$/u;
+
 const GAME = join(import.meta.dir, "..", "..", "game");
 const FOLDER = "custom/mvm/challenges";
 const KEY = /^[a-z0-9_]{1,48}$/u;
@@ -112,6 +117,47 @@ describe("titan-mvm-challenges (#934, #950)", () => {
 				expect(block.normal === "1", `${c.file}: ${id} normal`).toBe(
 					Boolean(def?.normal)
 				);
+			}
+		}
+	});
+
+	test("a Machine Attacks challenge reads the same in game and on the website, and fits the plugin", () => {
+		for (const c of configs.filter((config) => config.pack === "ma")) {
+			for (const [id, block] of c.challenges) {
+				const desc = String(block.desc ?? "");
+				expect(desc, `${c.file}: ${id}`).toBe(
+					missionOf(c.pack, c.mission)?.challenges[id]?.desc ?? ""
+				);
+				// Challenge.desc in globals.sp: 160 bytes with the end mark.
+				expect(Buffer.byteLength(desc), `${c.file}: ${id}`).toBeLessThan(160);
+			}
+		}
+	});
+
+	test("every goal names something the game can report (#1741)", () => {
+		for (const c of configs) {
+			for (const [id, block] of c.challenges) {
+				const where = `${c.file}: ${id}`;
+				const signals = ["start", "goal", "fail", "need"].flatMap((key) =>
+					String(block[key] ?? "").split("|")
+				);
+				for (const signal of signals) {
+					// The plugin hooks outputs by class.
+					expect(signal, where).not.toMatch(STAR_IN_CLASS);
+					// A breakable loses its name before it sends OnBreak.
+					expect(signal, where).not.toMatch(NAMED_BREAKABLE);
+				}
+				if (block.area !== undefined) {
+					expect(block.everyone, where).toBe("1");
+					expect(block.area, where).toMatch(AREA_BOX);
+				}
+				if (block.spot !== undefined) {
+					const spots = String(block.spot).split("|");
+					expect(spots.length, where).toBeLessThanOrEqual(4);
+					for (const spot of spots) {
+						expect(spot, where).toMatch(SPOT_WORDS);
+					}
+				}
 			}
 		}
 	});
