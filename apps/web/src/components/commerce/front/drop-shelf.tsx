@@ -86,13 +86,13 @@ function DropTile({
 			)}
 		>
 			<div
-				className="shop-art relative flex min-h-44 w-29 shrink-0 items-center justify-center overflow-hidden p-3 @md:w-48 md:w-33"
+				className="shop-art relative flex min-h-44 @md:w-48 w-29 shrink-0 items-center justify-center overflow-hidden p-3 md:w-33"
 				{...itemFrame(main?.quality)}
 			>
 				<ItemImg
 					alt={plainText(main?.name) || offer.title}
 					className={cn(
-						"max-h-36 @md:max-h-44",
+						"@md:max-h-44 max-h-36",
 						artRounding(main?.type ?? ""),
 						offer.state === "sold_out" && "opacity-50 grayscale"
 					)}
@@ -109,7 +109,7 @@ function DropTile({
 				<h3
 					className={cn(
 						NAME_WRAP,
-						"line-clamp-2 font-medium @md:font-display @md:font-extrabold @md:text-2xl @md:uppercase @md:leading-none"
+						"line-clamp-2 @md:font-display @md:font-extrabold font-medium @md:text-2xl @md:uppercase @md:leading-none"
 					)}
 					title={offer.title}
 				>
@@ -125,7 +125,7 @@ function DropTile({
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<CurrencyAmount
 							amount={offer.price}
-							className="font-display font-extrabold text-xl @md:text-3xl leading-none"
+							className="font-display font-extrabold @md:text-3xl text-xl leading-none"
 							currency={offer.currency}
 						/>
 						<DropAction offer={offer} {...action} />

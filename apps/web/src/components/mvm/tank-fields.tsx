@@ -120,6 +120,7 @@ export function TankFields({
 						kind="path"
 						label="Starting path point"
 						onChange={(startNode) => set({ startNode })}
+						suits={({ name }) => tanks.includes(name)}
 						value={tank.startNode}
 					/>
 					<TextField

@@ -45,7 +45,7 @@ export function useSavedUrlFilters<K extends string>(
 	const [stored, setStored] = useStoredValue(storageKey);
 	const params = useSearchParams();
 	/** Only the first view restores; after that the address is the truth. */
-	const settled = useRef(false);
+	const settled = useRef<boolean>(false);
 
 	useEffect(() => {
 		if (settled.current) {

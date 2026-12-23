@@ -57,7 +57,7 @@ export function usePictureDrag(
 	onMoved: (place: number) => void
 ) {
 	const [dragging, setDragging] = useState<string | null>(null);
-	const lifted = useRef(false);
+	const lifted = useRef<boolean>(false);
 	const abort = useRef<(() => void) | null>(null);
 	useEffect(() => () => abort.current?.(), []);
 

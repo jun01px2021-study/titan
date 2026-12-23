@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
+import { isFeedTab, tabAt } from "@/components/social/feed-tabs";
 import { FEED_PAGES } from "@/config/feed-pages";
-import { isFeedTab, tabAt } from "./feed-tabs";
 
 /**
  * The browser tab's title while the feed switches its tabs in place. `first`

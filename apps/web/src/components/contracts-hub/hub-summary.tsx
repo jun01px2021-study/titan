@@ -208,7 +208,7 @@ export function HubPanel({
 					className={cn(
 						"divide-y",
 						tab === "bounties" &&
-							"max-lg:grid max-lg:grid-cols-2 max-lg:*:even:border-l max-lg:*:nth-3:border-b-0"
+							"max-lg:grid max-lg:grid-cols-2 max-lg:*:nth-3:border-b-0 max-lg:*:even:border-l"
 					)}
 				>
 					{showReady ? (

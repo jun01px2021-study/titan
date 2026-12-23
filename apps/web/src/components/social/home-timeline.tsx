@@ -1,8 +1,8 @@
 import { RedPacketSlot } from "@/components/lunar-new-year/red-packet-slot";
+import type { FeedTab } from "@/components/social/feed-tabs";
 import { TitanBirthdaySlot } from "@/components/titan-birthday/titan-birthday-slot";
 
 import { ActivityFeedChunk } from "./feed-chunk";
-import type { FeedTab } from "./feed-tabs";
 import { Timeline } from "./timeline";
 
 /** Home of a signed-in player, open on one tab of the feed (`/`, `/feed/<tab>`). */
