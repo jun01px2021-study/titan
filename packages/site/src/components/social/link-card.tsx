@@ -309,6 +309,8 @@ export function useDraftLinkCard(text: string, start: string | null = null) {
 					url={url}
 				/>
 			) : null,
+		/** The link whose card the author removed, also when it is not shown. */
+		removed,
 		/** Forget the choice (after posting or cancelling). */
 		reset: () => setRemoved(null),
 		/** The link the card is for (null without one). */

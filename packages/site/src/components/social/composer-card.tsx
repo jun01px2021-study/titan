@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useMe } from "@/hooks/use-me";
 import { usePictureAttachments } from "@/hooks/use-picture-attachments";
-import { withPictures } from "@/lib/picture-attachments";
+import { type Attachments, withPictures } from "@/lib/picture-attachments";
 import { AuthorAvatar } from "./author";
 import type { EditorStageParts } from "./editor-stage";
 import { useDraftLinkCard } from "./link-card";
@@ -41,13 +41,15 @@ export interface DraftStart {
 	cardOff?: string | null;
 	/** Pictures the post has already. */
 	pictures?: readonly string[];
+	/** The pictures of a draft that outlives the composer (#240). */
+	store?: Attachments;
 	text: string;
 }
 
 /** The words, pictures and link card of a post that is being written. */
 export function usePostDraft(start: DraftStart) {
 	const [text, setText] = useState(start.text);
-	const pictures = usePictureAttachments(start.pictures);
+	const pictures = usePictureAttachments(start.pictures, start.store);
 	// The card of the draft's first link (#237), which the author may remove.
 	const linkCard = useDraftLinkCard(text, start.cardOff);
 	// A new key is a new, empty editor.
@@ -85,7 +87,6 @@ export function ComposerCard({
 	id,
 	keepOpen,
 	locked,
-	onText,
 	placeholder = "What's happening? Type @ to mention a player",
 	stage,
 }: {
@@ -100,8 +101,6 @@ export function ComposerCard({
 	keepOpen: boolean;
 	/** The post is on its way: its pictures stay as they are. */
 	locked: boolean;
-	/** Each change of the draft's text. */
-	onText?: (text: string) => void;
 	placeholder?: string;
 	/**
 	 * The whole of a window (#1552) instead of a card: `above` stands over the
@@ -135,10 +134,7 @@ export function ComposerCard({
 			key={draft.editorKey}
 			maxLength={POST_MAX_LENGTH - pictures.length}
 			minimal
-			onChange={(next) => {
-				draft.setText(next);
-				onText?.(next);
-			}}
+			onChange={draft.setText}
 			onPictures={pictures.add}
 			pictures={
 				pictures.has || linkCard.preview ? (

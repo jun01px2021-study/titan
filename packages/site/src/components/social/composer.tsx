@@ -1,15 +1,21 @@
 "use client";
 
+import type { PostAudience } from "@hype/contracts/social-limits";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookOpenIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { COMPOSER_ID } from "@/components/site/anchors";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { api, outcomeUncertain } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import {
+	type DraftSession,
+	type DraftWords,
+	NO_WORDS,
+} from "@/lib/post-draft-session";
 import { toast } from "@/lib/toast";
 import {
 	ComposerCard,
@@ -27,9 +33,6 @@ import {
 import { rulesAgreementDue, rulesAgreementKey } from "./posting-rules-key";
 import { SignInPrompt } from "./sign-in-prompt";
 import type { DailyReward, FeedPost } from "./types";
-
-/** Who reads a new post: everyone, or the writer's guild (#741). */
-export type PostAudience = "guild" | "guild-public" | "public";
 
 /* Shown about once a week, so the rules dialog is a chunk of its own. */
 const PostingRulesDialog = dynamic(
@@ -68,15 +71,39 @@ function InGuestbook({ of }: { of?: GuestbookTarget | null }) {
 	) : null;
 }
 
+/** What the window's draft keeps (#240): it saves itself after a change. */
+function useKeptDraft(session: DraftSession | undefined, words: DraftWords) {
+	const { approveReplies, audience, cardOff, replyAudience, text } = words;
+	useEffect(() => {
+		session?.write({ approveReplies, audience, cardOff, replyAudience, text });
+	}, [session, approveReplies, audience, cardOff, replyAudience, text]);
+}
+
+/**
+ * A draft for the writer's guild never goes out to everyone by itself: not
+ * while the guild is still loading, and not once they left it.
+ */
+function guildMissing(guild: unknown, onLeft: () => void) {
+	if (guild === undefined) {
+		toast.error("Couldn't check your guild yet. Try again in a moment.");
+	} else {
+		onLeft();
+		toast.info(
+			"You are no longer in a guild, so everyone will read this. Press Post again to send it."
+		);
+	}
+}
+
 /**
  * Activity post composer. About once a week it shows the posting rules before
  * a post goes out: one "Agree and post" button, remembered in this browser.
  * A member of a guild may post to it instead (the guild page's endpoint).
  * Pictures upload while the player writes and go out below the text; one
  * alone is a post too. `initialText` is what a "Share to feed" starts with
- * (#1429); nothing goes out before the player presses Post. The plus button's
- * window (#1552) follows the draft with `onText`. With `guestbook` the post
- * goes into that player's guestbook, for everyone to read.
+ * (#1429); nothing goes out before the player presses Post. With `session` it
+ * is the whole of the plus button's window (#1552, new-post-dialog.tsx), and
+ * goes on with that draft. With `guestbook` the post goes into that player's
+ * guestbook, for everyone to read.
  */
 export function Composer({
 	autoFocus,
@@ -85,8 +112,7 @@ export function Composer({
 	initialText = "",
 	onCancel,
 	onPosted,
-	onText,
-	stage = false,
+	session,
 }: {
 	autoFocus?: boolean;
 	className?: string;
@@ -95,14 +121,20 @@ export function Composer({
 	/** The player dropped the draft. */
 	onCancel?: () => void;
 	onPosted: (post: FeedPost) => void;
-	/** Each change of the draft's text. */
-	onText?: (text: string) => void;
-	/** The whole of a window (new-post-dialog.tsx), not a card on a page. */
-	stage?: boolean;
+	/** The draft of a window: its words, pictures and options. */
+	session?: DraftSession;
 }) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
-	const draft = usePostDraft({ text: initialText });
+	const stage = session !== undefined;
+	const [start] = useState(
+		() => session?.words() ?? { ...NO_WORDS, text: initialText }
+	);
+	const draft = usePostDraft({
+		cardOff: start.cardOff,
+		store: session?.pictures,
+		text: start.text,
+	});
 	const { content, linkCard, pictures, text } = draft;
 	const [rulesOpen, setRulesOpen] = useState(false);
 	const [rulesMounted, setRulesMounted] = useState(false);
@@ -114,7 +146,7 @@ export function Composer({
 	const viewerGuild = useViewerGuild();
 	// A guestbook post is not a guild's: no choice of readers.
 	const guild = guestbook ? null : viewerGuild;
-	const [picked, setAudience] = useState<PostAudience>("public");
+	const [picked, setAudience] = useState<PostAudience>(start.audience);
 	// Left the guild meanwhile: back to everyone.
 	const audience = guild ? picked : "public";
 	const publicPath = guestbook ? guestbookPath(guestbook) : "/api/social/posts";
@@ -123,9 +155,16 @@ export function Composer({
 			? `/api/guilds/${encodeURIComponent(guild.tag)}/posts`
 			: publicPath;
 	// Who can reply and quote, and approval (#788): sent only when changed.
-	const [settings, setSettings] = useState<ReplySettings>(
-		DEFAULT_REPLY_SETTINGS
-	);
+	const [settings, setSettings] = useState<ReplySettings>({
+		approveReplies: start.approveReplies,
+		replyAudience: start.replyAudience,
+	});
+	useKeptDraft(session, {
+		...settings,
+		audience: picked,
+		cardOff: linkCard.removed,
+		text,
+	});
 	const [optionsOpen, setOptionsOpen] = useState(false);
 	const replyOptions = changedOptions(settings);
 	const body = {
@@ -160,11 +199,17 @@ export function Composer({
 			}),
 		onError: (error, _input, sent) => {
 			pictures.store.failed(sent ?? [], outcomeUncertain(error));
+			session?.sending(false);
 			errorToast(error, "An error occurred while adding your new post.");
 		},
-		onMutate: () => pictures.store.send(),
+		onMutate: () => {
+			session?.sending(true);
+			return pictures.store.send();
+		},
 		onSuccess: ({ post, reward }, _input, sent) => {
 			attempt.reset();
+			// The draft goes first: emptying the box is no change of it.
+			session?.posted().catch(() => undefined);
 			pictures.store.posted(sent);
 			draft.empty();
 			setSettings(DEFAULT_REPLY_SETTINGS);
@@ -199,7 +244,9 @@ export function Composer({
 	}
 
 	const submit = () => {
-		if (rulesAgreementDue(agreedAt, Date.now())) {
+		if (picked !== "public" && !guestbook && !guild) {
+			guildMissing(viewerGuild, () => setAudience("public"));
+		} else if (rulesAgreementDue(agreedAt, Date.now())) {
 			setRulesMounted(true);
 			setRulesOpen(true);
 		} else {
@@ -261,7 +308,6 @@ export function Composer({
 			id={anchorOf(initialText, stage || Boolean(guestbook))}
 			keepOpen={optionsOpen}
 			locked={create.isPending}
-			onText={onText}
 			placeholder={
 				guestbook ? `Write in ${guestbook.name}'s guestbook` : undefined
 			}

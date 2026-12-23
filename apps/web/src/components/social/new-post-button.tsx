@@ -60,8 +60,10 @@ export function NewPostButton() {
 			{mounted ? (
 				<NewPostDialog
 					guestbook={guestbook}
+					key={me.data.user.id}
 					onOpenChange={setOpen}
 					open={open}
+					userId={me.data.user.id}
 				/>
 			) : null}
 		</>
