@@ -28,6 +28,13 @@ describe("who counts in elimination tasks (titantf/titan#1607)", () => {
 		);
 	});
 
+	test("a weapon in the text is no target", () => {
+		expect(read("kill", "Rocket Launcher Eliminations")).toEqual({
+			filter: PLAYERS_ONLY,
+			text: "Rocket Launcher Eliminations (real players)",
+		});
+	});
+
 	test("everything done to an enemy follows it", () => {
 		for (const module of [
 			"assist",

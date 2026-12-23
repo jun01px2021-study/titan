@@ -88,9 +88,12 @@ const NO_MODE = /^(?:!|paused$)/iu;
 /** A text that names the fight, so it can say who counts. */
 const FIGHT_WORDS =
 	/\b(?:absorb|airborne|assists?|backstab\w*|block\w*|buildings?|crit\w*|damage|deflect|defend|destroy|dominat\w*|eliminat\w*|enem(?:y|ies)|headshot\w*|kills?|on fire|opponents?|outlive|players?|reflect|sap|sentr(?:y|ies)|stomp|stun)\b/iu;
-/** A text that names another target already: "robots", "the boss". */
+/**
+ * A text that names another target already: "robots", "the boss", "rockets".
+ * One "rocket" is a weapon: "Rocket Launcher".
+ */
 const NAMED_TARGETS =
-	/\b(?:bombs?|boss(?:es)?|bots?|busters?|giants?|humans?|machines?|mann|mvm|mvps?|robots?|rockets?|skeletons?|supply drops?|tanks?|zombies?)\b/iu;
+	/\b(?:bombs?|boss(?:es)?|bots?|busters?|giants?|humans?|machines?|mann|mvm|mvps?|robots?|rockets|skeletons?|supply drops?|tanks?|zombies?)\b/iu;
 const PLAYERS = /\b(?:enemy )?players\b/iu;
 const MVM_MAP = /^mvm_/iu;
 const CAPITAL = /^[A-Z]/u;
