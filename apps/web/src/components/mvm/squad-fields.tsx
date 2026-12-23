@@ -8,23 +8,55 @@ import type { SupportMode, Wave, WaveSpawn } from "@/lib/mvm/mission";
 import { ChipField } from "./chip-field";
 import {
 	ChoiceField,
+	type ChoiceOption,
 	FIELD_GRID,
-	Fold,
 	Hint,
-	KvField,
 	PickField,
 	TextField,
 	ToggleField,
 } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
 import { SpawnerFields } from "./spawner-fields";
 
+/** The squad settings that have a place above the search. */
+const OWN_KEYS: ReadonlySet<string> = new Set([
+	"maxactive",
+	"name",
+	"spawncount",
+	"support",
+	"totalcount",
+	"totalcurrency",
+	"waitbeforestarting",
+	"waitbetweenspawns",
+	"waitbetweenspawnsafterdeath",
+	"waitforalldead",
+	"waitforallspawned",
+	"where",
+]);
+
 const SUPPORT_OPTIONS = [
-	{ label: "Part of the wave", value: "off" },
-	{ label: "Support, all wave long", value: "unlimited" },
-	{ label: "Support, up to the total", value: "limited" },
-] as const satisfies readonly { label: string; value: SupportMode }[];
+	{
+		group: "wave",
+		label: "Part of the wave",
+		tip: "The wave ends when they are all dead.",
+		value: "off",
+	},
+	{
+		group: "endless",
+		label: "Support, no limit",
+		tip: "They keep coming until the wave is won.",
+		value: "unlimited",
+	},
+	{
+		group: "count",
+		label: "Support, up to the total",
+		tip: "They stop after the total. The wave does not wait for them.",
+		value: "limited",
+	},
+] as const satisfies readonly ChoiceOption<SupportMode>[];
 
 const NOBODY = ":nobody";
 
@@ -59,20 +91,22 @@ function WaitFields({
 	];
 	const written = (value: string) => (value === NOBODY ? "" : value);
 	return (
-		<div className="grid gap-4 sm:grid-cols-2">
+		<>
 			<PickField
+				group="timer"
 				label="Starts once all have come"
 				onChange={(value) => set({ waitForAllSpawned: written(value) })}
 				options={options}
 				value={spawn.waitForAllSpawned || NOBODY}
 			/>
 			<PickField
+				group="death"
 				label="Starts once all are dead"
 				onChange={(value) => set({ waitForAllDead: written(value) })}
 				options={options}
 				value={spawn.waitForAllDead || NOBODY}
 			/>
-		</div>
+		</>
 	);
 }
 
@@ -96,6 +130,7 @@ export function SquadFields({
 			/>
 			<div className={FIELD_GRID}>
 				<NumberField
+					group="count"
 					label="How many"
 					onChange={(totalCount) => set({ totalCount })}
 					range={{ min: 1 }}
@@ -104,6 +139,7 @@ export function SquadFields({
 					value={spawn.totalCount}
 				/>
 				<NumberField
+					group="players"
 					label="Alive at once"
 					onChange={(maxActive) => set({ maxActive })}
 					range={{ min: 1 }}
@@ -112,6 +148,7 @@ export function SquadFields({
 					value={spawn.maxActive}
 				/>
 				<NumberField
+					group="spawn"
 					label="Arrive together"
 					onChange={(spawnCount) => set({ spawnCount })}
 					range={{ min: 1 }}
@@ -120,6 +157,7 @@ export function SquadFields({
 					value={spawn.spawnCount}
 				/>
 				<NumberField
+					group="money"
 					hint="For the whole squad."
 					label="Credits"
 					onChange={(totalCurrency) => set({ totalCurrency })}
@@ -128,6 +166,7 @@ export function SquadFields({
 					value={spawn.totalCurrency}
 				/>
 				<NumberField
+					group="timer"
 					hint="Seconds from the start of the wave."
 					label="First wait"
 					onChange={(waitBeforeStarting) => set({ waitBeforeStarting })}
@@ -135,6 +174,7 @@ export function SquadFields({
 					value={spawn.waitBeforeStarting}
 				/>
 				<NumberField
+					group="timer"
 					hint="Seconds."
 					label="Wait between groups"
 					onChange={(waitBetweenSpawns) => set({ waitBetweenSpawns })}
@@ -144,12 +184,14 @@ export function SquadFields({
 			</div>
 			<ChipField
 				addLabel="Another spawn point"
+				group="spawn"
 				label="Where they come from"
 				onChange={(where) => set({ where })}
 				options={spawnPoints}
 				value={spawn.where}
 			/>
 			<ChoiceField
+				group="wave"
 				label="Counts as"
 				onChange={(support) => set({ support })}
 				options={SUPPORT_OPTIONS}
@@ -157,25 +199,34 @@ export function SquadFields({
 			/>
 			<ToggleField
 				checked={spawn.afterDeath}
+				group="death"
 				hint="Count the wait from when the last group dies, not from when it spawned."
 				label="Next group waits for the last to die"
 				onChange={(afterDeath) => set({ afterDeath })}
 			/>
-			<Fold count={spawn.extra.length} title="Name, order and other keys">
+			<div className={FIELD_GRID}>
 				<TextField
+					group="name"
 					hint="Other squads can wait for a squad with a name."
 					label="Name"
 					onChange={(name) => set({ name })}
 					value={spawn.name}
 				/>
 				<WaitFields set={set} spawn={spawn} wave={wave} />
-				<KvField
-					hint="Warning sounds, outputs, RandomSpawn and rafmod's WaveSpawn keys."
-					label="Other keys"
+			</div>
+			<section className="grid gap-2">
+				<FieldLabel
+					group="other"
+					hint="Warning sounds, map events and everything else a squad can have."
+					label="More squad settings"
+				/>
+				<KeyFields
+					block="waveSpawn"
 					nodes={spawn.extra}
 					onChange={(extra) => set({ extra })}
+					own={OWN_KEYS}
 				/>
-			</Fold>
+			</section>
 		</div>
 	);
 }

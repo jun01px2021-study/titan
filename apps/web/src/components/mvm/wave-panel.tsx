@@ -19,14 +19,20 @@ import { squadOf } from "@/lib/mvm/presets/pieces";
 import { insertAfter } from "@/lib/mvm/reorder";
 
 import { CheckNotes } from "./check-notes";
-import { Fold, KvField, TOUCH_ROW, ToggleField } from "./fields";
+import { ToggleField } from "./fields";
 import { ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
 import { AddPresetSquad } from "./preset-squads";
 import { RobotGridDialog } from "./robot-grid";
 import { SortList } from "./sort-list";
 import { SquadCard } from "./squad-card";
+import { TOUCH_ROW } from "./touch";
+
+/** The wave settings that have a place above the search. */
+const OWN_KEYS: ReadonlySet<string> = new Set(["checkpoint", "waitwhendone"]);
 
 const plural = (count: number, one: string) =>
 	`${count} ${one}${count === 1 ? "" : "s"}`;
@@ -127,6 +133,7 @@ export function WavePanel({
 				</div>
 				<div className="grid gap-5 sm:grid-cols-2">
 					<NumberField
+						group="timer"
 						hint="Seconds before the next wave starts on its own."
 						label="Wait when done"
 						onChange={(waitWhenDone) => set({ waitWhenDone })}
@@ -137,26 +144,33 @@ export function WavePanel({
 					<div className="grid content-start gap-3">
 						<ToggleField
 							checked={wave.checkpoint}
+							group="tasks"
 							hint="A failed wave restarts from here."
 							label="Checkpoint"
 							onChange={(checkpoint) => set({ checkpoint })}
 						/>
 						<ToggleField
 							checked={wave.relays}
+							group="script"
 							hint="Fires wave_start_relay and wave_finished_relay, which open the map's doors on Valve's maps."
 							label="Map relays"
 							onChange={(relays) => set({ relays })}
 						/>
 					</div>
 				</div>
-				<Fold count={wave.extra.length} title="Other wave keys">
-					<KvField
-						hint="InitWaveOutput, Sound, Description and rafmod's wave keys."
-						label="Other wave keys"
+				<section className="grid gap-2">
+					<FieldLabel
+						group="other"
+						hint="Sounds, messages, map events, bosses and everything else a wave can have."
+						label="More wave settings"
+					/>
+					<KeyFields
+						block="wave"
 						nodes={wave.extra}
 						onChange={(extra) => set({ extra })}
+						own={OWN_KEYS}
 					/>
-				</Fold>
+				</section>
 			</CardContent>
 			<RobotGridDialog
 				onOpenChange={setAdding}

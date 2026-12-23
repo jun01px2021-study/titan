@@ -16,8 +16,22 @@ import { MapPicture } from "@/components/servers/map-picture";
 import { type Mission, STOCK_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
 
 import { ChipField, TypedName } from "./chip-field";
-import { Fold, Hint, KvField, TextField, ToggleField } from "./fields";
+import { Fold, KvField, TextField, ToggleField } from "./fields";
 import { NumberField } from "./number-field";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
+
+/** The mission settings that have a place above the search. */
+const OWN_KEYS: ReadonlySet<string> = new Set([
+	"advanced",
+	"canbotsattackwhileinspawnroom",
+	"eventpopfile",
+	"fixedrespawnwavetime",
+	"iseventpopfile",
+	"respawnwavetime",
+	"startingcurrency",
+	"templates",
+]);
 
 const isStockMap = (map: string) =>
 	(STOCK_MVM_MAPS as readonly string[]).includes(map);
@@ -43,7 +57,9 @@ function MapField({
 	const other = map.trim() !== "" && !isStockMap(map);
 	return (
 		<fieldset className="grid min-w-0 gap-2" data-map-picker="">
-			<legend className="mb-2 font-medium text-sm leading-none">Map</legend>
+			<legend className="mb-2">
+				<FieldLabel group="map" label="Map" />
+			</legend>
 			<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 				{STOCK_MVM_MAPS.map((stock) => {
 					const on = map === stock;
@@ -100,10 +116,11 @@ function BasesField({
 		);
 	return (
 		<div className="grid gap-4">
-			<div className="grid gap-1">
-				<p className="font-medium text-sm">Robot files the server reads</p>
-				<Hint>TF2's ready robots come from the first two.</Hint>
-			</div>
+			<FieldLabel
+				group="files"
+				hint="TF2's ready robots come from the first two."
+				label="Robot files the server reads"
+			/>
 			<div className="grid gap-3 sm:grid-cols-2">
 				{STOCK_BASES.map((base) => (
 					<ToggleField
@@ -116,6 +133,7 @@ function BasesField({
 			</div>
 			<ChipField
 				addLabel="Another file"
+				group="files"
 				label="Other files on the server"
 				onChange={(more) =>
 					onChange([...STOCK_BASES.filter((b) => bases.includes(b)), ...more])
@@ -146,6 +164,7 @@ export function SettingsCard({
 			</CardHeader>
 			<CardContent className="grid min-w-0 gap-6">
 				<TextField
+					group="name"
 					label="Mission name"
 					onChange={(name) => set({ name })}
 					value={mission.name}
@@ -153,6 +172,7 @@ export function SettingsCard({
 				<MapField map={mission.map} onChange={(map) => set({ map })} />
 				<div className="grid gap-4 sm:grid-cols-2">
 					<NumberField
+						group="money"
 						label="Starting credits"
 						onChange={(startingCurrency) => set({ startingCurrency })}
 						range={{ min: 0, step: 50 }}
@@ -160,6 +180,7 @@ export function SettingsCard({
 						value={mission.startingCurrency}
 					/>
 					<NumberField
+						group="timer"
 						hint="Seconds."
 						label="Respawn time"
 						onChange={(respawnWaveTime) => set({ respawnWaveTime })}
@@ -170,42 +191,59 @@ export function SettingsCard({
 				<div className="grid gap-3 sm:grid-cols-2">
 					<ToggleField
 						checked={mission.fixedRespawnWaveTime}
+						group="timer"
 						hint="Players always wait the full respawn time."
 						label="Fixed respawn time"
 						onChange={(fixedRespawnWaveTime) => set({ fixedRespawnWaveTime })}
 					/>
 					<ToggleField
 						checked={mission.canBotsAttackInSpawn}
+						group="fight"
 						label="Robots attack from their spawn"
 						onChange={(canBotsAttackInSpawn) => set({ canBotsAttackInSpawn })}
 					/>
 					<ToggleField
 						checked={mission.advanced}
+						group="boss"
 						hint="Shown as an Advanced mission in the mission list."
 						label="Advanced"
 						onChange={(advanced) => set({ advanced })}
 					/>
 					<ToggleField
 						checked={mission.eventHalloween}
+						group="halloween"
 						label="Halloween mission"
 						onChange={(eventHalloween) => set({ eventHalloween })}
 					/>
 					<ToggleField
 						checked={mission.needsRafmod}
+						group="upgrades"
 						hint="Uses keys only the sigsegv-mvm extension (20250703 or newer) reads. The .pop says so on its first line."
 						label="Needs rafmod"
 						onChange={(needsRafmod) => set({ needsRafmod })}
+						rafmod
 					/>
 				</div>
-				<Fold
-					count={mission.templates.length + mission.extra.length}
-					title="Templates, files and other keys"
-				>
+				<section className="grid gap-2">
+					<FieldLabel
+						group="other"
+						hint="Sentry buster rules, extra spawn points, custom weapons, player rules and everything else a mission can have."
+						label="More mission settings"
+					/>
+					<KeyFields
+						block="schedule"
+						nodes={mission.extra}
+						onChange={(extra) => set({ extra })}
+						own={OWN_KEYS}
+					/>
+				</section>
+				<Fold count={mission.templates.length} title="Templates and files">
 					<BasesField
 						bases={mission.bases}
 						onChange={(bases) => set({ bases })}
 					/>
 					<KvField
+						group="template"
 						hint={
 							templateNames.length > 0
 								? `Templates: ${templateNames.join(", ")}`
@@ -215,12 +253,6 @@ export function SettingsCard({
 						nodes={mission.templates}
 						onChange={(templates) => set({ templates })}
 						rows={6}
-					/>
-					<KvField
-						hint="AddSentryBusterWhenDamageDealtExceeds, PeriodicSpawn and rafmod's mission keys such as ExtraSpawnPoint or PointTemplates."
-						label="Other mission keys"
-						nodes={mission.extra}
-						onChange={(extra) => set({ extra })}
 					/>
 				</Fold>
 			</CardContent>

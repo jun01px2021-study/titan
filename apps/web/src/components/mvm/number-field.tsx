@@ -6,7 +6,6 @@
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
 import { Slider } from "@hype/ui/components/slider";
 import { cn } from "@hype/ui/lib/utils";
 import { MinusIcon, PlusIcon } from "lucide-react";
@@ -20,7 +19,8 @@ import {
 	stepText,
 } from "@/lib/mvm/numbers";
 
-import { Hint, TOUCH_ICON, TOUCH_ROW } from "./fields";
+import { FieldLabel, type FieldLook } from "./options/field-label";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 const thumb = (value: number | readonly number[]): number =>
 	typeof value === "number" ? value : (value[0] ?? 0);
@@ -96,19 +96,20 @@ export function Stepper({
 
 export function NumberField({
 	blank,
-	hint,
 	label,
 	onChange,
 	range = { min: 0 },
+	says,
 	slider,
 	start = 0,
 	value,
-}: {
+	...look
+}: FieldLook & {
 	blank?: string;
-	hint?: string;
-	label: string;
 	onChange: (value: string) => void;
 	range?: NumberRange;
+	/** The value in words, beside the label: "+50% damage". */
+	says?: (value: string) => string;
 	/** The usual values: a slider goes over them. */
 	slider?: Required<NumberRange>;
 	start?: number;
@@ -120,7 +121,16 @@ export function NumberField({
 	const shown = sliding === null ? value : numberText(sliding);
 	return (
 		<div className="grid min-w-0 content-start gap-1.5">
-			<Label htmlFor={id}>{label}</Label>
+			<FieldLabel {...look} htmlFor={id} label={label}>
+				{says ? (
+					<output
+						className="ml-auto text-right font-medium text-muted-foreground text-xs"
+						htmlFor={id}
+					>
+						{says(shown)}
+					</output>
+				) : null}
+			</FieldLabel>
 			<Stepper
 				blank={blank}
 				id={id}
@@ -146,7 +156,6 @@ export function NumberField({
 					value={[clamp(sliding ?? numberOf(value) ?? start, slider)]}
 				/>
 			) : null}
-			{hint ? <Hint>{hint}</Hint> : null}
 		</div>
 	);
 }

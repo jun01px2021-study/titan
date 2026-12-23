@@ -1,0 +1,36 @@
+"use client";
+
+// The mark of everything only Rafmod reads (#919): one icon in a colour no
+// other option has, on settings, search results, robots, waves and missions.
+
+import { cn } from "@hype/ui/lib/utils";
+import { PuzzleIcon } from "lucide-react";
+
+import { Tip } from "./tip";
+
+export const RAFMOD_TIP =
+	"Rafmod only: works on servers with the Rafmod extension, as Titan's are.";
+
+export function RafmodMark({
+	className,
+	tip = RAFMOD_TIP,
+}: {
+	className?: string;
+	/** Another explanation; "" for a mark inside a button with its own tip. */
+	tip?: string;
+}) {
+	return (
+		<Tip text={tip}>
+			<span
+				className={cn(
+					"inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300",
+					className
+				)}
+				data-rafmod=""
+			>
+				<PuzzleIcon aria-hidden className="size-3" />
+				<span className="sr-only">Rafmod only</span>
+			</span>
+		</Tip>
+	);
+}

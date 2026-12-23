@@ -37,10 +37,9 @@ import {
 } from "@/lib/mvm/presets/pieces";
 import { CLASS_IDS, classLabel, type RobotFace } from "@/lib/mvm/robots";
 import { facesOf, groupLabel } from "@/lib/mvm/squad";
-
-import { TOUCH_ICON, TOUCH_ROW } from "./fields";
 import { PresetSource, usePresetTarget } from "./preset-source";
 import { RobotIcon } from "./robot-face";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 const MAX_ICONS = 4;
 

@@ -29,19 +29,23 @@ import {
 } from "@/lib/mvm/squad";
 
 import { BotFields } from "./bot-fields";
-import {
-	ChoiceField,
-	FIELD_GRID,
-	Fold,
-	KvField,
-	TextField,
-	TOUCH_ICON,
-	TOUCH_ROW,
-} from "./fields";
+import { ChoiceField, FIELD_GRID, Fold, KvField, TextField } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
 import { RobotIcon } from "./robot-face";
 import { RobotGridDialog } from "./robot-grid";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
+
+/** The tank settings that have a place above the search. */
+const TANK_KEYS: ReadonlySet<string> = new Set([
+	"health",
+	"name",
+	"skin",
+	"speed",
+	"startingpathtracknode",
+]);
 
 type SendMode = GroupKind | "one";
 
@@ -51,8 +55,18 @@ const MODE_LABELS: Readonly<Record<SendMode, string>> = {
 	Squad: "A squad together",
 };
 
+const MODE_GROUPS: Readonly<Record<SendMode, string>> = {
+	one: "spawn",
+	RandomChoice: "random",
+	Squad: "players",
+};
+
 const modeOptions = (modes: readonly SendMode[]) =>
-	modes.map((value) => ({ label: MODE_LABELS[value], value }));
+	modes.map((value) => ({
+		group: MODE_GROUPS[value],
+		label: MODE_LABELS[value],
+		value,
+	}));
 
 function TankFields({
 	onChange,
@@ -66,6 +80,7 @@ function TankFields({
 		<div className="grid gap-6">
 			<div className={FIELD_GRID}>
 				<NumberField
+					group="health"
 					label="Health"
 					onChange={(health) => set({ health })}
 					range={{ min: 1, step: 500 }}
@@ -74,6 +89,7 @@ function TankFields({
 					value={tank.health}
 				/>
 				<NumberField
+					group="speed"
 					hint="Valve's tanks go at 75."
 					label="Speed"
 					onChange={(speed) => set({ speed })}
@@ -83,35 +99,41 @@ function TankFields({
 					value={tank.speed}
 				/>
 				<TextField
+					group="spawn"
 					hint="The point of the map's tank path it starts on."
 					label="Starting path point"
 					onChange={(startNode) => set({ startNode })}
 					value={tank.startNode}
 				/>
+				<TextField
+					group="name"
+					hint="What the map's own logic calls it."
+					label="Name"
+					onChange={(name) => set({ name })}
+					value={tank.name}
+				/>
+				<NumberField
+					blank="Default"
+					group="look"
+					hint="1 is the final wave's tank."
+					label="Skin"
+					onChange={(skin) => set({ skin })}
+					value={tank.skin}
+				/>
 			</div>
-			<Fold count={tank.extra.length} title="More about this tank">
-				<div className="grid gap-4 sm:grid-cols-2">
-					<TextField
-						hint="What the map's own logic calls it."
-						label="Name"
-						onChange={(name) => set({ name })}
-						value={tank.name}
-					/>
-					<NumberField
-						blank="Default"
-						hint="1 is the final wave's tank."
-						label="Skin"
-						onChange={(skin) => set({ skin })}
-						value={tank.skin}
-					/>
-				</div>
-				<KvField
-					hint="OnKilledOutput, OnBombDroppedOutput and rafmod's tank keys."
-					label="Other keys"
+			<section className="grid gap-2">
+				<FieldLabel
+					group="tank"
+					hint="Models, sounds, map events and everything else a tank can have."
+					label="More tank settings"
+				/>
+				<KeyFields
+					block="tank"
 					nodes={tank.extra}
 					onChange={(extra) => set({ extra })}
+					own={TANK_KEYS}
 				/>
-			</Fold>
+			</section>
 		</div>
 	);
 }
@@ -364,6 +386,7 @@ export function SpawnerFields({
 		<div className="grid min-w-0 gap-5">
 			{mode ? (
 				<ChoiceField
+					group="spawn"
 					label="What comes"
 					onChange={(next) => onChange(sendAs(spawner, next))}
 					options={modeOptions(modesFor(spawner))}

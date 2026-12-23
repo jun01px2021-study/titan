@@ -17,7 +17,7 @@ import type { KeyboardEvent, PointerEvent } from "react";
 
 import { keyPlace } from "@/lib/mvm/reorder";
 
-import { TOUCH_ICON } from "./fields";
+import { TOUCH_ICON } from "./touch";
 
 export function Grip({
 	at,

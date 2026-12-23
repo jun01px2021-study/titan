@@ -25,10 +25,9 @@ import {
 	type RobotFace,
 } from "@/lib/mvm/robots";
 import type { Single } from "@/lib/mvm/squad";
-
-import { TOUCH_ICON, TOUCH_ROW } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { RobotIcon } from "./robot-face";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 const TILES = "grid grid-cols-3 gap-2 sm:grid-cols-5";
 const BUSTER = "T_TFBot_SentryBuster";

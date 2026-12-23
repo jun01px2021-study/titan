@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-	ATTRIBUTE_NAMES,
-	attributeInput,
-	attributeStart,
-} from "./attribute-names";
+import { ATTRIBUTES } from "@hype/contracts/mvm/catalog/attributes";
+
+import { attributeInput, attributeStart } from "./attribute-names";
 import {
 	BOT_ATTRIBUTES,
 	type Mission,
@@ -413,9 +411,13 @@ describe("numbers", () => {
 	});
 
 	test("each listed attribute starts inside its own range", () => {
-		for (const [name] of ATTRIBUTE_NAMES) {
-			expect(numberOf(attributeStart(name))).not.toBeNull();
-		}
+		const unset = ATTRIBUTES.filter(
+			({ kind, name }) =>
+				kind !== "cond" &&
+				kind !== "text" &&
+				numberOf(attributeStart(name)) === null
+		);
+		expect(unset).toEqual([]);
 		expect(attributeInput("cancel falling damage").kind).toBe("switch");
 		expect(attributeStart("crit mod disabled")).toBe("0");
 		expect(attributeInput("damage bonus").kind).toBe("times");

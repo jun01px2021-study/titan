@@ -11,7 +11,8 @@ import { type KeyboardEvent, useState } from "react";
 
 import { isSubmitEnter } from "@/lib/keys";
 
-import { Hint, TOUCH_ROW } from "./fields";
+import { FieldLabel, type FieldLook } from "./options/field-label";
+import { TOUCH_ROW } from "./touch";
 
 /** A button that opens a box for one name the lists do not have. */
 export function TypedName({
@@ -70,17 +71,16 @@ export function TypedName({
 	);
 }
 
+const PICKED = "bg-brand/20 ring-2 ring-brand hover:bg-brand/30";
+
 export function ChipField({
 	addLabel,
-	hint,
-	label,
 	onChange,
 	options,
 	value,
-}: {
+	...look
+}: FieldLook & {
 	addLabel: string;
-	hint?: string;
-	label: string;
 	onChange: (value: string[]) => void;
 	options: readonly string[];
 	value: readonly string[];
@@ -96,8 +96,8 @@ export function ChipField({
 		);
 	return (
 		<fieldset className="grid min-w-0 gap-1.5">
-			<legend className="mb-1.5 font-medium text-sm leading-none">
-				{label}
+			<legend className="mb-1.5">
+				<FieldLabel {...look} />
 			</legend>
 			<div className="flex flex-wrap items-center gap-1">
 				{names.map((name) => {
@@ -105,11 +105,11 @@ export function ChipField({
 					return (
 						<Button
 							aria-pressed={on}
-							className={TOUCH_ROW}
+							className={cn(TOUCH_ROW, on && PICKED)}
 							key={name}
 							onClick={() => toggle(name)}
 							size="sm"
-							variant={on ? "default" : "outline"}
+							variant="outline"
 						>
 							{on ? <CheckIcon data-icon="inline-start" /> : null}
 							{name}
@@ -125,7 +125,6 @@ export function ChipField({
 					}}
 				/>
 			</div>
-			{hint ? <Hint>{hint}</Hint> : null}
 		</fieldset>
 	);
 }

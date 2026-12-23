@@ -30,13 +30,26 @@ import { facesOf } from "@/lib/mvm/squad";
 
 import { CheckNotes } from "./check-notes";
 import { ChipField } from "./chip-field";
-import { ChoiceField, FIELD_GRID, Fold, KvField } from "./fields";
+import { ChoiceField, FIELD_GRID } from "./fields";
 import { Grip, ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
 import { RobotIcon } from "./robot-face";
 import { SortList, type SortTools } from "./sort-list";
 import { SpawnerFields } from "./spawner-fields";
+
+/** The support settings that have a place above the search. */
+const OWN_KEYS: ReadonlySet<string> = new Set([
+	"beginatwave",
+	"cooldowntime",
+	"desiredcount",
+	"initialcooldown",
+	"objective",
+	"runforthismanywaves",
+	"where",
+]);
 
 interface Kind {
 	look: RobotFace["look"];
@@ -73,6 +86,9 @@ const KINDS: Readonly<Record<Objective, Kind>> = {
 };
 
 const OBJECTIVE_OPTIONS = OBJECTIVES.map((value) => ({
+	icon: (
+		<RobotIcon face={{ giant: false, look: KINDS[value].look }} size="sm" />
+	),
 	label: KINDS[value].name,
 	value,
 }));
@@ -110,6 +126,7 @@ function EntryFields({
 	return (
 		<div className="grid min-w-0 gap-7 px-2 pt-2 pb-3">
 			<ChoiceField
+				group="tasks"
 				label="What it does"
 				onChange={(objective) => set({ objective })}
 				options={OBJECTIVE_OPTIONS}
@@ -122,6 +139,7 @@ function EntryFields({
 			/>
 			<div className={FIELD_GRID}>
 				<NumberField
+					group="wave"
 					label="From wave"
 					onChange={(beginAtWave) => set({ beginAtWave })}
 					range={{ min: 1 }}
@@ -129,6 +147,7 @@ function EntryFields({
 					value={entry.beginAtWave}
 				/>
 				<NumberField
+					group="wave"
 					label="For this many waves"
 					onChange={(runForWaves) => set({ runForWaves })}
 					range={{ min: 1 }}
@@ -136,6 +155,7 @@ function EntryFields({
 					value={entry.runForWaves}
 				/>
 				<NumberField
+					group="players"
 					label="How many at once"
 					onChange={(desiredCount) => set({ desiredCount })}
 					range={{ min: 1 }}
@@ -143,6 +163,7 @@ function EntryFields({
 					value={entry.desiredCount}
 				/>
 				<NumberField
+					group="timer"
 					hint="Seconds from the start of the wave."
 					label="First wait"
 					onChange={(initialCooldown) => set({ initialCooldown })}
@@ -150,6 +171,7 @@ function EntryFields({
 					value={entry.initialCooldown}
 				/>
 				<NumberField
+					group="timer"
 					hint="Seconds."
 					label="Wait before the next"
 					onChange={(cooldownTime) => set({ cooldownTime })}
@@ -159,18 +181,21 @@ function EntryFields({
 			</div>
 			<ChipField
 				addLabel="Another spawn point"
+				group="spawn"
 				label="Where they come from"
 				onChange={(where) => set({ where })}
 				options={spawnPoints}
 				value={entry.where}
 			/>
-			<Fold count={entry.extra.length} title="Other keys">
-				<KvField
-					label="Other keys"
+			<section className="grid gap-2">
+				<FieldLabel group="other" label="More settings" />
+				<KeyFields
+					block="mission"
 					nodes={entry.extra}
 					onChange={(extra) => set({ extra })}
+					own={OWN_KEYS}
 				/>
-			</Fold>
+			</section>
 		</div>
 	);
 }

@@ -11,9 +11,9 @@ import { useState } from "react";
 import { type ItemAttributes, newId } from "@/lib/mvm/mission";
 
 import { AttributeRows } from "./attribute-rows";
-import { TOUCH_ICON, TOUCH_ROW } from "./fields";
 import { AttributeItemDialog } from "./item-pick";
 import { ItemPicture, itemKey, useItemLook } from "./item-picture";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 function ItemTitle({ cls, name }: { cls: TfClass | null; name: string }) {
 	const look = useItemLook(name, cls);

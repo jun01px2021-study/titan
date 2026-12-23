@@ -27,7 +27,6 @@ import { getMission } from "@/lib/tf2/missions";
 import { toast } from "@/lib/toast";
 
 import { AccountBar } from "./account-bar";
-import { TOUCH_ROW } from "./fields";
 import { ImportPanel } from "./import-panel";
 import {
 	detailMission,
@@ -45,6 +44,7 @@ import {
 	saveDrafts,
 } from "./mission-drafts";
 import { PresetTargetProvider } from "./preset-source";
+import { TOUCH_ROW } from "./touch";
 import { useMissionCopy } from "./use-mission-copy";
 
 function Opening({ children }: { children: string }) {

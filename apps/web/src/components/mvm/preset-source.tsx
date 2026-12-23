@@ -16,9 +16,8 @@ import {
 } from "react";
 
 import type { Mission } from "@/lib/mvm/mission";
-
-import { TOUCH_ROW } from "./fields";
 import { PresetMissions } from "./preset-missions";
+import { TOUCH_ROW } from "./touch";
 
 interface PresetTarget {
 	mission: Mission;

@@ -373,7 +373,8 @@
     "Pyro": "attributes | attributes | Pyro attributes | Attributes only for this class |  | class stats",
     "Spy": "attributes | attributes | Spy attributes | Attributes only for this class |  | class stats",
     "Engineer": "attributes | attributes | Engineer attributes | Attributes only for this class |  | class stats",
-    "Civilian": "attributes | attributes | Civilian attributes | Attributes only for this class |  | class stats"
+    "Civilian": "attributes | attributes | Civilian attributes | Attributes only for this class |  | class stats",
+    "*": "attribute* | attributes | Attribute | An attribute every player gets |  | stat"
   },
   "handModelOverride": {
     "Scout": "model | look | Scout arms | First person arm model for this class |  | viewmodel hands",

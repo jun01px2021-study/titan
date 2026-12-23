@@ -22,8 +22,8 @@ import { stockWeaponName } from "@/lib/mvm/stock-weapons";
 import { searchCatalog } from "@/lib/tf2/trading";
 
 import { TypedName } from "./chip-field";
-import { TOUCH_ICON, TOUCH_ROW } from "./fields";
 import { ItemPicture, itemKey, useItemLook } from "./item-picture";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 /** The server's name search takes up to 60 characters. */
 const MAX_SEARCH = 60;

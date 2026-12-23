@@ -2,6 +2,7 @@
 // takes, for the classes they show.
 
 import type { BotClass } from "./mission";
+import { CLASS_IDS, type RobotFace } from "./robots";
 
 const ICONS: Readonly<Record<BotClass, readonly string[]>> = {
 	Demoman: [
@@ -43,6 +44,24 @@ const ICONS: Readonly<Record<BotClass, readonly string[]>> = {
 /** The icons of a class; every icon while the class is not known. */
 export const hudIcons = (botClass: BotClass | null): readonly string[] =>
 	botClass ? ICONS[botClass] : Object.values(ICONS).flat();
+
+const CLASS_OF: ReadonlyMap<string, BotClass> = new Map(
+	(Object.keys(ICONS) as BotClass[]).flatMap((botClass) =>
+		ICONS[botClass].map((icon) => [icon, botClass] as const)
+	)
+);
+
+/** The robot an icon shows. */
+export function hudIconFace(icon: string): Pick<RobotFace, "giant" | "look"> {
+	const botClass = CLASS_OF.get(icon);
+	if (icon === "sentry_buster") {
+		return { giant: true, look: "buster" };
+	}
+	return {
+		giant: icon.includes("giant"),
+		look: botClass ? CLASS_IDS[botClass] : "unknown",
+	};
+}
 
 /** "soldier_giant" to "Soldier giant". */
 export function hudIconLabel(icon: string): string {
