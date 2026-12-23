@@ -30,8 +30,9 @@ pub use self::unpack::join;
 use super::manifest::{
     self, pack_dir_name, InstallMode, LocalFile, LocalPack, ManifestFile, PackSummary, PackTarget,
 };
+use super::staged::is_staged;
 use super::{
-    available_space, emit, fetch, is_staged, job_key, local_info, now_secs, read_local, remove_dir_if_exists,
+    available_space, emit, fetch, job_key, local_info, now_secs, read_local, remove_dir_if_exists,
     swap_into_place, write_state, InstallReport, PackFile, PackPaths, PackView, Phase, ProgressEvent, DISK_MARGIN, TICK,
 };
 use crate::custom::swap::{Incoming, Swap};
