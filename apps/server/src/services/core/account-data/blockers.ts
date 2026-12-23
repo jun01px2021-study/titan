@@ -7,6 +7,7 @@ import {
 	FactionModel,
 	GiveawayModel,
 	GuildModel,
+	HireJobModel,
 	JackpotModel,
 	MarketBuyOrderModel,
 	MarketListingModel,
@@ -48,6 +49,7 @@ export async function getBlockers(
 			"participants.userId": userId,
 		}),
 		GiveawayModel.countDocuments({ hostId: userId, status: "active" }),
+		HireJobModel.countDocuments({ busyIds: userId, open: true }),
 	]);
 	const [
 		listings,
@@ -60,6 +62,7 @@ export async function getBlockers(
 		coinflips,
 		jackpots,
 		giveaways,
+		hireJobs,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -78,5 +81,6 @@ export async function getBlockers(
 	push("coinflips", coinflips);
 	push("jackpots", jackpots);
 	push("giveaways", giveaways);
+	push("hire-jobs", hireJobs);
 	return found;
 }

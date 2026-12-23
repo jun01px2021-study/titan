@@ -1,7 +1,8 @@
 // Wallet history (GET /api/commerce/ledger, /ledger/chart, /wallets, /profit):
 // the table that turns a ledger `reason` into a group and a plain sentence,
-// and the response shapes. No imports (zod-free): client components read the
+// and the response shapes. Zod-free: client components read the
 // labels from here.
+import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 
 /**
  * The wallets players see. Daily tokens are retired (#1000): `profile.tokens`
@@ -65,6 +66,7 @@ export interface LedgerReasonRule {
  * reason does not go unnoticed.
  */
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
+	...HIRE_LEDGER_REASONS,
 	admin: { group: "staff", text: "Balance adjusted by staff" },
 	"advent.door": { group: "rewards", text: "Advent Calendar door" },
 	"advent.keepsake": {

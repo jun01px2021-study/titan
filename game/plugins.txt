@@ -43,3 +43,4 @@ titan-robotweapons.sp
 titan-autoplay.sp
 titan-partner.sp
 titan-tf2loadout.sp
+titan-hire.sp

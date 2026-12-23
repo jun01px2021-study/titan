@@ -312,6 +312,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		sub: "Strike rules · ban by itself at the limit",
 		title: "Strikes: automatic ban",
 	},
+	{
+		anchor: "hire-feePercent",
+		icon: CoinsIcon,
+		keywords: "hire target idle gems percent",
+		minRole: "root",
+		page: "/admin/progression/hire",
+		sub: "Player hire · the part of what a target earned that the site keeps",
+		title: "Player hire: fee",
+	},
 	...SERVERS_CONFIG_ENTRIES,
 	{
 		anchor: "v-required",

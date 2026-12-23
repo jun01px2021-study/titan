@@ -176,6 +176,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/guilds/:tag/rival-trophies",
 	"GET /api/guilds/invite-links/:code",
 	"GET /api/guilds/me",
+	"GET /api/hire",
+	"GET /api/hire/mine",
 	"GET /api/hud/defaults",
 	"GET /api/inventory/cards",
 	"GET /api/inventory/catalog/:id",

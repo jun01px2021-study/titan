@@ -8,6 +8,7 @@ import { register as registerChallengesContracts } from "./challenges-contracts"
 import { registerFoundation } from "./core/foundation";
 import { register as registerEconomy } from "./economy";
 import { register as registerFarm } from "./farm";
+import { register as registerHire } from "./hire";
 import { register as registerItems } from "./items";
 import { register as registerMaps } from "./maps";
 import { register as registerPlayersChat } from "./players-chat";
@@ -35,6 +36,7 @@ export function registerGame(): void {
 	registerServerAdmin();
 	registerPresentationGamemodes();
 	registerFarm();
+	registerHire();
 	registerMaps();
 }
 

@@ -38,6 +38,11 @@ addons_loadout() {
 	fi
 }
 
+# The farm market goes with every idle server (titantf/titan#1758), also when its settings file is older.
+addons_hire() {
+	if [[ ${TITAN_IDLE:-0} == 1 && " $TITAN_PLUGINS " != *" titan-hire "* ]]; then TITAN_PLUGINS+=" titan-hire"; fi
+}
+
 addons_fetch() {
 	local u
 	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).

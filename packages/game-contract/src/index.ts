@@ -16,6 +16,7 @@ export * from "./domains/economy";
 export * from "./domains/economy-welcome";
 export * from "./domains/farm";
 export * from "./domains/farm-perks";
+export * from "./domains/hire";
 export * from "./domains/items";
 export * from "./domains/items-found";
 export * from "./domains/items-heads";

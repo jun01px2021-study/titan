@@ -77,9 +77,10 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/social/staff/content/:kind/:id/restore",
 	"PUT /api/social/staff/posts/:id/pin",
 	"PUT /api/tf2/trading/moderation/posts/:id/visibility",
-	// Guilds, factions and player contracts.
+	// Guilds, factions, player contracts and hire jobs.
 	"PATCH /api/factions/admin/:id",
 	"PATCH /api/guilds/admin/:id",
+	"POST /api/hire/admin/jobs/:id/end",
 	"POST /api/player-contracts/admin/:id/approve",
 	"POST /api/player-contracts/admin/:id/reject",
 	"POST /api/player-contracts/admin/:id/takedown",
@@ -204,6 +205,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/secret-santa/admin/cancel",
 		"PUT /api/admin/tickets/settings",
 		"PUT /api/admin/withdrawals/settings",
+		"PUT /api/hire/admin/settings",
 	],
 	"server commands, files and restarts": ["* /api/servers/admin/*"],
 	"site settings and jobs": [

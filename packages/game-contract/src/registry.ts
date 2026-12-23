@@ -26,6 +26,7 @@ export const DOMAINS = [
 	"server-admin",
 	"presentation-gamemodes",
 	"farm",
+	"hire",
 	"maps",
 ] as const;
 export type Domain = (typeof DOMAINS)[number];

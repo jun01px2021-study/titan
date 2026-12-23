@@ -27,6 +27,7 @@ const SUPPLY_REFUNDS: ReadonlySet<string> = new Set([
 const REFUNDS: ReadonlySet<string> = new Set([
 	"exchange.cancel",
 	"exchange.refund",
+	"hire.refund",
 	...SUPPLY_REFUNDS,
 ]);
 

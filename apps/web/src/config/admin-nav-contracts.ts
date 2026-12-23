@@ -2,6 +2,7 @@ import {
 	BriefcaseIcon,
 	CalendarCheckIcon,
 	FlagIcon,
+	HandshakeIcon,
 	ScrollIcon,
 } from "lucide-react";
 
@@ -34,6 +35,13 @@ export const CONTRACTS_NAV: AdminNavGroup = {
 			icon: BriefcaseIcon,
 			minRole: "mod",
 			title: "Player bounties",
+		},
+		{
+			description: "Open and ended hire jobs on the Idle server, the fee",
+			href: "/admin/progression/hire",
+			icon: HandshakeIcon,
+			minRole: "mod",
+			title: "Player hire",
 		},
 	],
 	title: "Contracts",

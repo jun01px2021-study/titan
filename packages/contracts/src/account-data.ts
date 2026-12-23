@@ -40,6 +40,7 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"coinflips",
 	"jackpots",
 	"giveaways",
+	"hire-jobs",
 ] as const;
 export type AccountDeleteBlocker = (typeof ACCOUNT_DELETE_BLOCKERS)[number];
 
@@ -50,6 +51,7 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	"faction-owner": "Hand your faction to another member or disband it.",
 	giveaways: "Wait for the giveaways you host to end.",
 	"guild-owner": "Hand your guild to another member or disband it.",
+	"hire-jobs": "End your running hire job first.",
 	jackpots: "Wait for the jackpot round you joined to end.",
 	"market-listings": "Remove your market listings.",
 	"mystery-boxes": "Remove your mystery boxes from sale.",

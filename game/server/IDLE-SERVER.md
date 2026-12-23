@@ -56,6 +56,22 @@ ammo, god mode, crits, speed and the teleport `!farmspot` to the AFK targets. Th
 `sm_mod_enabled 0` turns it off, `sm_mod_flag` limits the two commands to an admin flag, and
 `configs/strange_config.txt` has the rest. The log shows `Achievements and strange farming: on` on every map start.
 
+## Farm market
+
+`!farmmarket` (`titan-hire`, titantf/titan#1758) lets players hire each other as targets, by the minute, for gems.
+The site has the same offers and jobs. The API holds the full price from the start and pays or refunds it;
+the plugin only says who is on the server, on which team and at the target spot.
+
+- The clock runs while both are on the server, on opposite teams, and the target is in place. When the target
+  moves away or changes team it stops, and the job ends after 5 minutes.
+- A player who leaves has 5 minutes to come back. After a map change, restart or crash both have 15.
+- When a job ends, the full minutes worked go to the target, minus the fee, and the rest goes back to the hirer.
+- Staff see all jobs, end one with a fair split and set the fee in the admin portal.
+
+`titan-hire` does nothing while `titan_idle` is 0. `setup.sh` adds it with `TITAN_IDLE=1`; an update never adds it
+to a server that does not have it. The log shows `[hire] Farm market: on, !farmmarket, ...` on every map start, and a line for each job that
+starts, goes on or ends.
+
 ## What pays
 
 Play pays nothing on an idle server (titantf/titan#1728): no kill, assist, objective or round win gives XP,

@@ -118,6 +118,8 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"forum_threads",
 	"game_alerts",
 	"help_articles",
+	// Both sides of a paid job keep their record of it (#1758).
+	"hire_jobs",
 	"jackpot_items",
 	// Pictures may be in posts that stay; the file stays with its row.
 	"media_uploads",
@@ -180,6 +182,7 @@ export const EXTRA_OWNER: Record<string, string[]> = {
  */
 export const USER_ID_LISTS: Record<string, string[]> = {
 	events: ["coHostIds"],
+	hire_jobs: ["busyIds"],
 };
 
 const OWNER_ID_PATHS = new Set(["authorId", "userId"]);
