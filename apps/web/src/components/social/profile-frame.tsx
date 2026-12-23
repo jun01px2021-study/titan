@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { wornTheme } from "@/components/flair/flair-model";
 import { ThemeScene } from "@/components/flair/theme-scene";
 import { ThemeScope } from "@/components/flair/theme-scope";
-import { ThemeTryBar } from "@/components/flair/theme-try-bar";
+import { ThemeTryBarLazy } from "@/components/flair/theme-try-bar-lazy";
 import { PageContainer } from "@/components/site/page-header";
 import { isFullProfile, type ProfileRead } from "@/lib/seo-schema-social";
 
@@ -47,7 +47,7 @@ export function ProfileFrame({
 			>
 				{children}
 			</PageContainer>
-			{own && trying ? <ThemeTryBar id={trying} steamId={steamId} /> : null}
+			{own && trying ? <ThemeTryBarLazy id={trying} steamId={steamId} /> : null}
 		</ThemeScope>
 	);
 }

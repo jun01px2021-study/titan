@@ -1,7 +1,7 @@
 "use client";
 
 import { findFlairItem } from "@hype/contracts/flair-catalog";
-import { siteItemOfFunction } from "@hype/contracts/site-items";
+import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { Button } from "@hype/ui/components/button";
 import { UserRoundIcon } from "lucide-react";
 import type { Route } from "next";
@@ -15,13 +15,14 @@ import { useMe } from "@/hooks/use-me";
  */
 export function TryThemeButton({
 	className,
-	fn,
+	legacyId,
 }: {
 	className?: string;
-	fn: string | null | undefined;
+	/** The store item's legacy id, which names its theme. */
+	legacyId: number | null;
 }) {
 	const { data: me } = useMe();
-	const ref = siteItemOfFunction(fn);
+	const ref = siteItemOfLegacyId(legacyId);
 	if (
 		!(me && ref?.source === "flair" && findFlairItem(ref.id)?.kind === "theme")
 	) {

@@ -10,6 +10,7 @@ import {
 } from "@/components/flair/art";
 import { nameplateClass, nameStyleClass } from "@/components/flair/flair-model";
 import { HatArt } from "@/components/flair/hat-art";
+import { ThemeBannerMotion } from "@/components/flair/theme-scene";
 
 /** The markup or class an item is drawn with, wherever it shows. */
 function drawn(item: FlairItem): string {
@@ -28,9 +29,22 @@ function drawn(item: FlairItem): string {
 			return nameplateClass(item.id);
 		case "nameStyle":
 			return nameStyleClass(item.id);
+		case "theme":
+			return renderToStaticMarkup(<ThemeBannerMotion theme={item.id} />);
 		default:
 			return "";
 	}
+}
+
+/**
+ * What only a moving item of a kind has. Effects are particles that always
+ * move, a theme has moving layers, the rest use .flair-anim.
+ */
+function motionHook(kind: FlairItem["kind"]): string {
+	if (kind === "effect") {
+		return "flair-effect";
+	}
+	return kind === "theme" ? "theme-layer--" : "flair-anim";
 }
 
 /**
@@ -76,9 +90,10 @@ describe("animated flair", () => {
 			(i) => i.animated && !NOT_DRAWN_YET.has(i.kind)
 		)) {
 			const html = drawn(item);
-			// Effects are particles that always move; the rest use .flair-anim.
-			const hook = item.kind === "effect" ? "flair-effect" : "flair-anim";
-			expect({ id: item.id, moves: html.includes(hook) }).toEqual({
+			expect({
+				id: item.id,
+				moves: html.includes(motionHook(item.kind)),
+			}).toEqual({
 				id: item.id,
 				moves: true,
 			});
@@ -91,7 +106,7 @@ describe("animated flair", () => {
 		)) {
 			expect({
 				id: item.id,
-				moves: drawn(item).includes("flair-anim"),
+				moves: drawn(item).includes(motionHook(item.kind)),
 			}).toEqual({ id: item.id, moves: false });
 		}
 	});

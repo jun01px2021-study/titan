@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { THEME_FLAIR } from "@hype/contracts/flair-catalog";
 
-import { flairSlug } from "./flair-model";
+import { flairSlug } from "@/components/flair/flair-model";
 import { layerFiles, THEME_LAYERS } from "./theme-scene";
 
 const read = (path: string) =>

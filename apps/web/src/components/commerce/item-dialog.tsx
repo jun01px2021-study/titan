@@ -271,7 +271,7 @@ function ItemBody({
 				</PictureOrBlock>
 			)}
 			{item.type === SITE_THEME_TYPE ? (
-				<TryThemeButton className="w-full" fn={item.function} />
+				<TryThemeButton className="w-full" legacyId={item.legacyId} />
 			) : null}
 			{equip}
 			<Variants onSelect={onSelect} variants={item.variants} />
