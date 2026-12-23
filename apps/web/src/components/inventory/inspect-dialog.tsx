@@ -235,7 +235,11 @@ export function InspectBody({
 			</DialogHeader>
 			<WeaponStats place="window" weapon={details?.weapon} />
 			{shown ? (
-				<LazyItemPreview item={preview.item} />
+				// The phone drawer is a flex column: a preview that hides its overflow
+				// would shrink to a strip there.
+				<div className="min-w-0 shrink-0">
+					<LazyItemPreview item={preview.item} />
+				</div>
 			) : (
 				<InspectPicture item={item} />
 			)}
