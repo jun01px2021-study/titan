@@ -8,12 +8,14 @@
 #            with a deadline 15 min out; titan-server warns in game (10, 5, 1 min) and restarts at the next map
 #            change, when the server empties, or at the deadline. If the plugin does not, this script restarts
 #            2 min after the deadline.
+#            Also: a game process over MEM_MAX restarts when nobody is on (titantf/titan#72).
 set -u
 T=/srv/tf2/server; S=/srv/tf2/steamcmd/steamcmd.sh; R=/srv/titan; L=$R/tf2-update.log
 PORT=$(sed -n 's/^TITAN_PORT=\([0-9]*\).*/\1/p' /etc/titan/server.env 2>/dev/null); PORT=${PORT:-27015}
 P=$R/tf2-update.pending   # read by titan-server (tf2update.sp): one line, the deadline in unix seconds. In $R
 F=$R/tf2-update.restarted # (root's) and not $R/state (tf2's): root never writes where the game can plant a link.
 WINDOW=900; GRACE=120; QUIET=2700
+MEM_MAX=2000   # MB
 say(){ echo "$(TZ=Asia/Singapore date '+%F %T') SGT $*" >> "$L"; }
 exec 9>$R/update.lock; flock -w 900 9 || { say "lock busy"; exit 75; }
 upd(){ for i in 1 2 3; do sudo -u tf2 "$S" +force_install_dir "$T" +login anonymous +app_update 232250 +quit >/dev/null 2>&1 && return 0; sleep 10; done; return 1; }
@@ -49,13 +51,19 @@ if [ "${1:-}" = "--boot" ]; then
   exit 0   # no chown here: root does not write in the game tree (setup.sh gives old root files back)
 fi
 now=$(date +%s)
+restart(){ say "$1"; rm -f "$P"; exec 9>&-; systemctl restart titan-tf2; exit 0; }   # ExecStartPre runs --boot
+n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
+# TF2 keeps 20 to 30 MB on most map changes and never gives it back: about 900 MB after a start, 2.4 GB a day and a
+# half later. The game is 32-bit and dies near 4 GB (#691), so a big one restarts while the server is empty.
+mem=$(ps -eo rss=,unit=,comm= | awk '$2=="titan-tf2.service" && $3=="srcds_linux" && $1>m {m=$1} END {print int(m/1024)}')
+if [ "$mem" -ge "$MEM_MAX" ] && [ "$n" = "0" ]; then
+  restart "the game uses $mem MB (limit $MEM_MAX), nobody on: restarting to free it"
+fi
 v=$(ver | tr -d '.')
 up=$(curl -fsS -m 20 "https://api.steampowered.com/ISteamApps/UpToDateCheck/v1/?appid=440&version=$v" | jq -r '.response.up_to_date' 2>/dev/null)
 [ "$up" = "true" ] && { [ -e "$P" ] && say "up to date again ($(ver)), update cancelled"; rm -f "$P"; exit 0; }
 [ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
 why="Steam has a newer build"
-n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
-restart(){ say "$1"; rm -f "$P"; exec 9>&-; systemctl restart titan-tf2; exit 0; }   # ExecStartPre runs --boot
 if [ "$n" = "0" ] || ! systemctl is-active -q titan-tf2; then
   restart "out of date ($(ver), $why), nobody on: restarting to update"
 fi

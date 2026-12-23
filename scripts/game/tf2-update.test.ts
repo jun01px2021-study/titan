@@ -56,6 +56,10 @@ ${timer}`;
 		);
 		stub("curl", 'echo "{}"');
 		stub("jq", 'echo "$UP"');
+		stub(
+			"ps",
+			`echo "3900000 other.service srcds_linux"; echo "$MEM titan-tf2.service srcds_linux"`
+		);
 		stub("journalctl", 'printf "%s\\n" "$JOURNAL"');
 	});
 	afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -68,6 +72,8 @@ ${timer}`;
 	interface Round {
 		active?: boolean;
 		journal?: string;
+		/** What the game process holds, in MB. */
+		mem?: number;
 		players?: string;
 		up?: string;
 	}
@@ -77,6 +83,7 @@ ${timer}`;
 		up = "false",
 		active = true,
 		journal = "",
+		mem = 900,
 	}: Round): boolean {
 		writeFileSync(
 			join(root, "bin/players.py"),
@@ -88,6 +95,7 @@ ${timer}`;
 				ACTIVE: active ? "0" : "3",
 				INV: "abc123",
 				JOURNAL: journal,
+				MEM: String(mem * 1024),
 				UP: up,
 				PATH: `${join(root, "bin")}:${process.env.PATH}`,
 			},
@@ -104,6 +112,17 @@ ${timer}`;
 		expect(round({ up: "true", players: "5" })).toBe(false);
 		expect(existsSync(pending())).toBe(false);
 		expect(log()).toContain("update cancelled");
+	});
+
+	test("a game over the memory limit restarts only when the server is known to be empty", () => {
+		expect(round({ up: "true", mem: 1999 })).toBe(false);
+		expect(round({ up: "true", mem: 2400, players: "1" })).toBe(false);
+		expect(round({ up: "true", mem: 2400, players: "" })).toBe(false);
+		expect(existsSync(pending())).toBe(false);
+		expect(round({ up: "true", mem: 2400 })).toBe(true);
+		expect(log()).toContain("the game uses 2400 MB (limit 2000), nobody on");
+		// Steam being down does not keep a full server up
+		expect(round({ up: "null", mem: 2400 })).toBe(true);
 	});
 
 	test("a failed Steam check does nothing", () => {

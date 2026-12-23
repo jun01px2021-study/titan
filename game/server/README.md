@@ -16,7 +16,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 
 | Part | Where | Notes |
 |---|---|---|
-| TF2 dedicated server (app 232250) | `/srv/tf2/server` | user `tf2`; updated before every start; the check every 5 min restarts an empty server at once, and with players on warns in game (10, 5, 1 min) and restarts at the next map change or within 15 min (`tf2-update.sh`, titan-server `tf2update.sp`, titantf/titan#940) |
+| TF2 dedicated server (app 232250) | `/srv/tf2/server` | user `tf2`; updated before every start; the check every 5 min restarts an empty server at once, and with players on warns in game (10, 5, 1 min) and restarts at the next map change or within 15 min (`tf2-update.sh`, titan-server `tf2update.sp`, titantf/titan#940); the same check restarts an empty server once the game holds over 2 GB, because TF2 never frees what map changes load (titantf/titan#72) |
 | This repo, sparse (`game/`, `packages/game-contract`) | `/srv/titan/src` | checked out at `--ref` (default `main`); the commit is in `/srv/titan/build/COMMIT` |
 | Metamod, SourceMod 1.12, REST in Pawn | `tf/addons` | from `game/vendor/lock.json`, sha256 checked (`game/scripts/vendor.sh install`) |
 | Plugins | `tf/addons/sourcemod/plugins` | compiled at setup with the pinned compiler (`vendor.sh fetch compiler`, `game/scripts/compile.sh`, warnings are errors): `titan-mapfetch` and `titan-chattag` ([Chat tag](#chat-tag-and-wording)) plus `TITAN_PLUGINS`; stock SourceMod plugins from `TITAN_SM_STOCK`; any other `.smx` is moved to `plugins/disabled` |
