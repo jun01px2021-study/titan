@@ -254,12 +254,13 @@ void SideQuestKills_Win(int team, const char[] result)
 /**
  * `client` was the first to answer or do it (the quiz and the quick kinds):
  * their team wins and they are paid. A teammate who is right before the next
- * tick is paid too. Bots and, with one team playing, the other team do not count.
+ * tick is paid too. The task goes to everyone, so a player of either team
+ * counts, also when one team was drawn (#1588). Bots do not count.
  */
 void SideQuestKills_First(int client)
 {
 	int team = SideQuestKills_Team(client);
-	if (team == 0 || !QL_IsHuman(client) || (!g_bSqRace && team != g_iSqTeam))
+	if (team == 0 || !QL_IsHuman(client))
 	{
 		return;
 	}

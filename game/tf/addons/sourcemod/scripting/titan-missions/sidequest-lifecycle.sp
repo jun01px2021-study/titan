@@ -24,6 +24,7 @@ void SideQuest_Init()
 	SideQuestNoUpgrades_Init();
 	SideQuestMvM_Init();
 	SideQuestKinds_Init();
+	LogMessage("Team contract questions: either team can answer, in the menu or in chat, and the menu comes back after another one (#1588)");
 }
 
 void SideQuest_OnMapStart()
@@ -75,6 +76,7 @@ void SideQuest_OnPluginEnd()
 void SideQuest_OnClientDisconnect(int client)
 {
 	SideQuestHeist_OnClientDisconnect(client); // a leaving carrier drops the briefcase first
+	SideQuestAsk_OnClientDisconnect(client);
 	g_bSqContributor[client] = false;
 	g_bSqCritGiven[client] = false;
 	g_bSqBot[client] = false;

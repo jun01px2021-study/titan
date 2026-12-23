@@ -112,8 +112,8 @@ int SideQuestQuiz_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 		Titan_PrintPlainAll("%sQuiz\x01 (%s): %s", QL_COLOR_MYTHIC, s_sSqQuizCategory, s_sSqQuiz);
 		SideQuestAsk_Open(s_sSqQuiz, SideQuest_Left());
 	}
-	strcopy(status, maxlen, s_bSqQuizOpen ? "Pick your answer in the menu" : "Get ready");
-	if (timeUp || (s_bSqQuizOpen && SideQuestAsk_AllDone()))
+	strcopy(status, maxlen, s_bSqQuizOpen ? "Pick your answer in the menu or type it in chat" : "Get ready");
+	if (timeUp || (s_bSqQuizOpen && SideQuestAsk_Tick()))
 	{
 		strcopy(why, whyLen, "nobody got the question right");
 		return -1;

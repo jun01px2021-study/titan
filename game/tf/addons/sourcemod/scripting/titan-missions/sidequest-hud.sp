@@ -51,7 +51,7 @@ bool SideQuestHud_MarkersOn()
 /** "RED TEAM CONTRACT" in the team colour, for chat (#1251); "TEAM CONTRACT" in gold when both teams play for it (#1588). */
 void SideQuestHud_Tag(char[] out, int maxlen)
 {
-	if (g_bSqRace)
+	if (g_bSqRace || SideQuest_IsAskKind(g_iSqKind))
 	{
 		FormatEx(out, maxlen, "%sTEAM CONTRACT\x01", QL_COLOR_MYTHIC);
 		return;
@@ -268,7 +268,7 @@ void SideQuestHud_Tick(const char[] status)
 	}
 	SideQuestHud_PanelObjective(objective, sizeof(objective));
 	Titan_Wrap(objective, lines, sizeof(lines), TEAM_PANEL_WRAP, 4);
-	Scale_PlayersLabel(g_bSqRace || g_bSqCoop ? SideQuest_CountPlaying() : SideQuest_CountTeam(g_iSqTeam), players, sizeof(players));
+	Scale_PlayersLabel(g_bSqRace || g_bSqCoop || SideQuest_IsAskKind(g_iSqKind) ? SideQuest_CountPlaying() : SideQuest_CountTeam(g_iSqTeam), players, sizeof(players));
 	SideQuest_GoalLine(g_iSqKind, g_flSqGoal, g_bSqRace, players, goal, sizeof(goal));
 	TeamPanel_Build(block, sizeof(block), when, g_sSqKindIds[g_iSqKind], g_bSqRace, lines, goal, status);
 	if (!StrEqual(logged, g_sSqRunKey))

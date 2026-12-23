@@ -117,7 +117,7 @@ int SideQuestQuick_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 			strcopy(status, maxlen, "Get ready");
 		}
 	}
-	if (timeUp || (s_iSqQuickPhase == SQ_QUICK_OPEN && SideQuestQuick_IsMenu() && SideQuestAsk_AllDone()))
+	if (timeUp || (s_iSqQuickPhase == SQ_QUICK_OPEN && SideQuestQuick_IsMenu() && SideQuestAsk_Tick()))
 	{
 		strcopy(why, whyLen, timeUp ? "nobody did it in time" : "nobody got it right");
 		return -1;
@@ -131,9 +131,10 @@ static bool SideQuestQuick_Asks(int kind)
 	return g_iSqKind == kind && s_iSqQuickPhase == SQ_QUICK_OPEN;
 }
 
-/** A chat line (OnClientSayCommand_Post): the answer to a word or a sum. */
+/** A chat line (OnClientSayCommand_Post): the answer to a word, a sum or a menu's question. */
 void SideQuestQuick_OnSay(int client, const char[] text)
 {
+	SideQuestAsk_OnSay(client, text);
 	if (s_iSqQuickPhase == SQ_QUICK_OPEN && client > 0 && SideQuest_SameAnswer(text, g_sSqQuickAnswer))
 	{
 		SideQuestKills_First(client);

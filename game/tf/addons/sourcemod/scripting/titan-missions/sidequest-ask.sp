@@ -1,8 +1,10 @@
 // titan-missions: the question menu of the quiz (sidequest-quiz.sp, #1588)
 // and the memory kinds (sidequest-quick.sp, #1370): one question, up to seven
-// answers in a random order, for every human on RED or BLU. One chance each;
-// the first right answer wins it for the team, and teammates who were right
-// before the contract ends are paid too.
+// answers in a random order, for every human on RED or BLU, whichever team was
+// drawn. One chance each, in the menu or by typing the answer in chat; the
+// first right answer wins it for that player's team, and teammates who were
+// right before the contract ends are paid too. Only an answer or closing the
+// menu uses up the chance: when another menu took its place, it comes back.
 
 #define SQ_ASK_MOST 7
 #define SQ_ASK_TEXT 128
@@ -75,22 +77,74 @@ void SideQuestAsk_Open(const char[] question, int seconds)
 	}
 }
 
-/** Everyone who got the question has answered or closed it. */
-bool SideQuestAsk_AllDone()
+/**
+ * Every tick while the question is open: shows it again to a player who has
+ * not answered and has no menu open (another one took its place, or they
+ * joined a team just now). True when everyone has answered or closed it.
+ */
+bool SideQuestAsk_Tick()
 {
+	bool done = true;
+	int left = SideQuest_Left();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (QL_IsHuman(client) && SideQuestKills_Team(client) != 0 && !s_bSqAskDone[client])
+		if (!QL_IsHuman(client) || SideQuestKills_Team(client) == 0 || s_bSqAskDone[client])
 		{
-			return false;
+			continue;
+		}
+		done = false;
+		// Never 0 seconds: that is a menu without an end.
+		if (s_hSqAsk != null && left > 0 && GetClientMenu(client) == MenuSource_None)
+		{
+			s_hSqAsk.Display(client, left);
 		}
 	}
-	return true;
+	return done;
+}
+
+/** The next player in this slot gets the question too. */
+void SideQuestAsk_OnClientDisconnect(int client)
+{
+	s_bSqAskDone[client] = false;
+}
+
+/** The one answer of `client`. */
+static void SideQuestAsk_Answer(int client, bool right)
+{
+	s_bSqAskDone[client] = true;
+	if (right)
+	{
+		SideQuestKills_First(client);
+		return;
+	}
+	Titan_PrintPlain(client, "Not right. Your team can still win it.");
+}
+
+/** A chat line while the question is open: one of its answers counts as picked. */
+void SideQuestAsk_OnSay(int client, const char[] text)
+{
+	if (s_hSqAsk == null || SideQuestKills_Team(client) == 0 || !QL_IsHuman(client) || s_bSqAskDone[client])
+	{
+		return;
+	}
+	for (int i = 0; i < s_iSqAskCount; i++)
+	{
+		if (SideQuest_SameAnswer(text, s_sSqAsk[i]))
+		{
+			SideQuestAsk_Answer(client, i == 0);
+			if (GetClientMenu(client) != MenuSource_None)
+			{
+				CancelClientMenu(client);
+			}
+			return;
+		}
+	}
 }
 
 public int SideQuestAsk_Handler(Menu menu, MenuAction action, int client, int item)
 {
-	if (action == MenuAction_Cancel)
+	// `item` is the reason here. Any other one (another menu came, no room for it) keeps the chance.
+	if (action == MenuAction_Cancel && (item == MenuCancel_Exit || item == MenuCancel_Timeout))
 	{
 		s_bSqAskDone[client] = true;
 	}
@@ -99,14 +153,8 @@ public int SideQuestAsk_Handler(Menu menu, MenuAction action, int client, int it
 	{
 		return 0;
 	}
-	s_bSqAskDone[client] = true;
 	char right[4];
 	menu.GetItem(item, right, sizeof(right));
-	if (right[0] == '1')
-	{
-		SideQuestKills_First(client);
-		return 0;
-	}
-	Titan_PrintPlain(client, "Not right. Your team can still win it.");
+	SideQuestAsk_Answer(client, right[0] == '1');
 	return 0;
 }
