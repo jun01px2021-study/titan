@@ -55,7 +55,7 @@ static const float g_flXMLowSizes[] = { 96.0, 72.0, 48.0, 32.0 };
 void Christmas_Init()
 {
 	s_cvChristmas = CreateConVar("titan_christmas", "1", "Merry Christmas in the sky while it is 25 December anywhere (1 = on)", _, true, 0.0, true, 1.0);
-	RegAdminCmd("sm_christmas", Command_Christmas, ADMFLAG_ROOT, "Merry Christmas in the sky: sm_christmas [preview | info | stop]");
+	RegAdminCmd("sm_christmas", Command_Christmas, ADMFLAG_CHEATS, "Merry Christmas in the sky: sm_christmas [preview | info | stop]");
 	CreateTimer(1.0, Timer_Christmas, _, TIMER_REPEAT);
 	char dates[96];
 	Christmas_Dates(dates, sizeof(dates));

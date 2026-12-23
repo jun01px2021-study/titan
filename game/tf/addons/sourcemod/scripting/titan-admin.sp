@@ -24,7 +24,9 @@
 // - admin commands of legacy titan/admin/* and sm_hiddenurl;
 // - `sm_extendvote` starts a vote to extend the map (#176, extend.sp);
 // - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
-//   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135).
+//   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135);
+// - a refused Titan+ command says where to get Titan+, a refused staff command
+//   that it is for admins (#1762, refusal.sp).
 //
 // Persistence only through titan-api (snapshot sections + events). No SQL.
 #pragma semicolon 1
@@ -69,6 +71,7 @@
 #include "titan-admin/extend.sp"
 #include "titan-admin/presence.sp"
 #include "titan-admin/rtdguard.sp"
+#include "titan-admin/refusal.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-admin/livetest.sp"
@@ -103,6 +106,7 @@ public void OnPluginStart()
 	Extend_Init();
 	Presence_Init();
 	RtdGuard_Init();
+	Refusal_Init();
 #if defined TITAN_LIVETEST
 	LiveTest_Init();
 #endif
@@ -125,6 +129,11 @@ public void OnAllPluginsLoaded()
 			IpBans_Check(client);
 		}
 	}
+}
+
+public void OnConfigsExecuted()
+{
+	Refusal_OnConfigsExecuted();
 }
 
 public void OnLibraryAdded(const char[] name)

@@ -23,7 +23,7 @@ void Storm_Init()
 	HookEvent("mvm_wave_complete", Event_StormWaveEnd);
 	HookEvent("mvm_wave_failed", Event_StormWaveEnd);
 	HookEvent("mvm_mission_complete", Event_StormWaveEnd);
-	RegAdminCmd("sm_overchargestorm", Command_OverchargeStorm, ADMFLAG_ROOT, "sm_overchargestorm [seconds]: start an Overcharge Storm on this MvM map (3x charged robots, 1.5x their XP); 0 or off ends it");
+	RegAdminCmd("sm_overchargestorm", Command_OverchargeStorm, ADMFLAG_CHEATS, "sm_overchargestorm [seconds]: start an Overcharge Storm on this MvM map (3x charged robots, 1.5x their XP); 0 or off ends it");
 }
 
 void Storm_OnMapStart()

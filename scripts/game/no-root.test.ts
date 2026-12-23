@@ -1,0 +1,88 @@
+// Nobody has the root flag (z) on the game servers (#1312), so a command or an access check that asks
+// for it is refused to every admin (#1762). `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const GAME = join(import.meta.dir, "..", "..", "game");
+const DIRS = ["tf/addons/sourcemod/scripting", "server/plugins"];
+const OVERRIDES = "tf/addons/sourcemod/configs/admin_overrides.cfg";
+
+/** Calls whose flags decide who gets in. A mask such as `ADMFLAG_GENERIC | ADMFLAG_ROOT` in other code is fine. */
+const CALLS =
+	/\b(RegAdminCmd|CheckCommandAccess|CheckAccess|AddCommandOverride)\s*\(/g;
+const PAREN = /[()]/;
+const ROOT_FLAG = /\bADMFLAG_ROOT\b|\bAdmin_Root\b/;
+const PLUGIN_SOURCE = /\.(sp|inc)$/;
+const OVERRIDE = /^\s*"[^"]+"\s+"[a-z]*"/;
+const ROOT_OVERRIDE = /^\s*"[^"]+"\s+"[a-z]*z[a-z]*"/;
+
+/** The text of each access call in `source`, comments left out, with its line. */
+function accessCalls(source: string): { line: number; text: string }[] {
+	const code = source.replace(
+		/("(?:\\.|[^"\\\n])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+		(all, string) => (string ? '""' : all.replace(/[^\n]/g, " "))
+	);
+	return [...code.matchAll(CALLS)].map((m) => {
+		let depth = 0;
+		let end = m.index;
+		do {
+			end = code.slice(end).search(PAREN) + end + 1;
+			depth += code[end - 1] === "(" ? 1 : -1;
+		} while (depth > 0 && end > m.index && end < code.length);
+		return {
+			line: code.slice(0, m.index).split("\n").length,
+			text: code.slice(m.index, end),
+		};
+	});
+}
+
+const asksForRoot = (text: string) => ROOT_FLAG.test(text);
+
+function sources(dir: string): string[] {
+	return readdirSync(join(GAME, dir), { recursive: true, encoding: "utf8" })
+		.map((file) => `${dir}/${file.replaceAll("\\", "/")}`)
+		.filter((file) => PLUGIN_SOURCE.test(file))
+		.filter((file) => !file.includes("/scripting/legacy/"));
+}
+
+describe("no command asks for root (#1762)", () => {
+	test("commands and access checks in the plugin sources", () => {
+		const files = DIRS.flatMap(sources);
+		expect(files.length).toBeGreaterThan(100);
+		const root = files.flatMap((file) =>
+			accessCalls(readFileSync(join(GAME, file), "utf8"))
+				.filter(({ text }) => asksForRoot(text))
+				.map(({ line }) => `${file}:${line}`)
+		);
+		// Give the command a flag admins have: cheats (n), config (i), rcon (m) or changemap (g).
+		expect(root).toEqual([]);
+	});
+
+	test("command overrides", () => {
+		const lines = readFileSync(join(GAME, OVERRIDES), "utf8").split("\n");
+		const overrides = lines.filter((line) => OVERRIDE.test(line));
+		expect(overrides.length).toBeGreaterThan(20);
+		expect(overrides.filter((line) => ROOT_OVERRIDE.test(line))).toEqual([]);
+	});
+
+	test("the check finds a root flag, also over two lines, and no masks or comments", () => {
+		const found = (code: string) =>
+			accessCalls(code).filter(({ text }) => asksForRoot(text)).length;
+		expect(
+			found('RegAdminCmd("sm_a", Command_A, ADMFLAG_ROOT, "A (b)");')
+		).toBe(1);
+		expect(
+			found('if (CheckCommandAccess(client, "sm_a",\n\tADMFLAG_ROOT, true))')
+		).toBe(1);
+		expect(
+			found(
+				'RegAdminCmd("sm_a", Command_A, ADMFLAG_CHEATS, "Not ADMFLAG_ROOT");'
+			)
+		).toBe(0);
+		expect(found('// RegAdminCmd("sm_a", Command_A, ADMFLAG_ROOT);')).toBe(0);
+		expect(
+			found("return (flags & (ADMFLAG_GENERIC | ADMFLAG_ROOT)) != 0;")
+		).toBe(0);
+	});
+});

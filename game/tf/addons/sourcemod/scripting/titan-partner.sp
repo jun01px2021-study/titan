@@ -123,8 +123,8 @@ public void OnPluginStart()
 	HookEventEx("mvm_mission_complete", Event_MvmMission, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_tank_destroyed_by_players", Event_MvmTank, EventHookMode_PostNoCopy);
 
-	RegAdminCmd("sm_titan_partner", Command_Status, ADMFLAG_ROOT, "titan-partner status: key, queued reports, last answer");
-	RegAdminCmd("sm_titan_partner_selftest", Command_SelfTest, ADMFLAG_ROOT, "Checks the report signature against the titan.tf test vector");
+	RegAdminCmd("sm_titan_partner", Command_Status, ADMFLAG_RCON, "titan-partner status: key, queued reports, last answer");
+	RegAdminCmd("sm_titan_partner_selftest", Command_SelfTest, ADMFLAG_RCON, "Checks the report signature against the titan.tf test vector");
 	CreateTimer(float(TICK_SECONDS), Timer_Tick, _, TIMER_REPEAT);
 }
 

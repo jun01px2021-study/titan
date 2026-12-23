@@ -367,8 +367,8 @@ public Action Command_SpecialRobot(int client, int args)
 	{
 		return Special_Command(client, args);
 	}
-	// A guest pays XP, a robot staff bring in on an MvM map does not: calling one stays with the owners.
-	if (!CheckCommandAccess(client, "sm_specialrobot_guest", ADMFLAG_ROOT, true))
+	// A guest pays XP, a robot staff bring in on an MvM map does not: calling one takes the cheats flag, which admins have and mods do not (#1762).
+	if (!CheckCommandAccess(client, "sm_specialrobot_guest", ADMFLAG_CHEATS, true))
 	{
 		Visitor_Reply(client, "Your staff rights cover special robots on MvM maps only.");
 		return Plugin_Handled;

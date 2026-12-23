@@ -71,7 +71,7 @@ public void TestMenu_OnRobots(TopMenu menu, TopMenuAction action, TopMenuObject 
 static bool TestMenu_RobotsHere(int client)
 {
 	return GetFeatureStatus(FeatureType_Native, "TitanMvm_SpecialRobotsHere") == FeatureStatus_Available && TitanMvm_SpecialRobotsHere()
-		&& (GameRules_GetProp("m_bPlayingMannVsMachine") != 0 || CheckCommandAccess(client, "sm_specialrobot_guest", ADMFLAG_ROOT, true));
+		&& (GameRules_GetProp("m_bPlayingMannVsMachine") != 0 || CheckCommandAccess(client, "sm_specialrobot_guest", ADMFLAG_CHEATS, true));
 }
 
 public void TestMenu_OnContracts(TopMenu menu, TopMenuAction action, TopMenuObject item, int client, char[] buffer, int maxlen)

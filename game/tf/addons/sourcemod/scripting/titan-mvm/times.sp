@@ -146,7 +146,7 @@ public void Times_OnCheats(ConVar convar, const char[] oldValue, const char[] ne
 public Action Times_OnAdminCommand(int client, const char[] command, int args)
 {
 	// Anyone can type the command: it only does something for those who may use it.
-	if (client == 0 || CheckCommandAccess(client, command, ADMFLAG_ROOT))
+	if (client == 0 || CheckCommandAccess(client, command, ADMFLAG_CHEATS))
 	{
 		Times_Flaw(TIMES_ADMIN);
 	}

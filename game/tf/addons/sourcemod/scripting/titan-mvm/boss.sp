@@ -54,7 +54,7 @@ void Boss_Init()
 	HookEvent("mvm_mission_complete", Event_BossMissionComplete, EventHookMode_PostNoCopy);
 	HookEvent("player_spawn", Event_BossPlayerSpawn);
 	HookEventEx("npc_hurt", Event_BossNpcHurt);
-	RegAdminCmd("sm_mvmboss", Command_MvmBoss, ADMFLAG_ROOT, "Bring a Halloween boss into the running wave now: [monoculus|merasmus|skeleton]");
+	RegAdminCmd("sm_mvmboss", Command_MvmBoss, ADMFLAG_CHEATS, "Bring a Halloween boss into the running wave now: [monoculus|merasmus|skeleton]");
 	CreateTimer(BOSS_TICK, Timer_BossTick, _, TIMER_REPEAT);
 	for (int client = 1; client <= MaxClients; client++)
 	{

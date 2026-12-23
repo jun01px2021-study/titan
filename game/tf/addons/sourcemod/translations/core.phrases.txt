@@ -2,7 +2,7 @@
 {
 	"No Access"
 	{
-		"en"			"This is an admin or /plus command. Get Titan+ at titan.tf/plus for more commands"
+		"en"			"This command is for admins"
 	}
 
 	"Back"

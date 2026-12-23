@@ -46,7 +46,7 @@ public void OnPluginStart()
 	LoadTranslations("common.phrases");
 	LoadTranslations("customvotes.phrases");
 	g_hVotes = new ArrayList(sizeof(Vote));
-	RegAdminCmd("sm_customvotes_reload", Command_Reload, ADMFLAG_ROOT, "Read configs/customvotes.cfg again");
+	RegAdminCmd("sm_customvotes_reload", Command_Reload, ADMFLAG_CONFIG, "Read configs/customvotes.cfg again");
 	RegConsoleCmd("sm_votemenu", Command_VoteMenu, "Open the vote menu");
 }
 

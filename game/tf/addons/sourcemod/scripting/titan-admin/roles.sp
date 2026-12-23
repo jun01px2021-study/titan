@@ -331,7 +331,7 @@ static void Roles_FlagLetters(int bits, char[] out, int maxlen)
 }
 
 /** Flags a command needs: its override (admin_overrides.cfg) or its registration. */
-static int Roles_CommandFlags(const char[] name, int registered)
+int Roles_CommandFlags(const char[] name, int registered)
 {
 	int flags;
 	return GetCommandOverride(name, Override_Command, flags) ? flags : registered;

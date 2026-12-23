@@ -1317,7 +1317,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_overchargestorm [seconds]",
-		"description": "sm_overchargestorm [seconds]: start an Overcharge Storm on this MvM map (3x charged robots, 1.5x their XP); 0 or off ends it. Staff only (admin flag z)."
+		"description": "sm_overchargestorm [seconds]: start an Overcharge Storm on this MvM map (3x charged robots, 1.5x their XP); 0 or off ends it. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -1329,7 +1329,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_mvmboss [monoculus/merasmus/skeleton]",
-		"description": "Bring a Halloween boss into the running wave now: [monoculus/merasmus/skeleton]. Staff only (admin flag z)."
+		"description": "Bring a Halloween boss into the running wave now: [monoculus/merasmus/skeleton]. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -1467,7 +1467,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_christmas [preview / info / stop]",
-		"description": "Merry Christmas in the sky: sm_christmas [preview / info / stop]. Staff only (admin flag z)."
+		"description": "Merry Christmas in the sky: sm_christmas [preview / info / stop]. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -1569,13 +1569,13 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_titan_partner",
-		"description": "titan-partner status: key, queued reports, last answer. Staff only (admin flag z)."
+		"description": "titan-partner status: key, queued reports, last answer. Staff only (admin flag m)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_titan_partner_selftest",
-		"description": "Checks the report signature against the titan.tf test vector. Staff only (admin flag z)."
+		"description": "Checks the report signature against the titan.tf test vector. Staff only (admin flag m)."
 	},
 	{
 		"alias": "!tf2loadouts",
