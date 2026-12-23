@@ -42,6 +42,7 @@ import {
 	findingLines,
 	groupFindings,
 } from "../apps/web/e2e/findings";
+import { runPasses } from "./e2e-passes";
 import { auditFailures, auditLines } from "./log-audit";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -419,7 +420,9 @@ try {
 	}
 	rmSync(resultsDir, { force: true, recursive: true });
 	rmSync(join(E2E, "__screenshots__"), { force: true, recursive: true });
-	await run("playwright", ["bun", "x", "playwright", "test", ...argv], WEB);
+	await runPasses(argv, (label, args) =>
+		run(label, ["bun", "x", "playwright", "test", ...args], WEB)
+	);
 	// The signed-out, read-only smoke the cutover runs against production
 	// (no seed, no sessions): keep it working against a real build.
 	await run(
