@@ -277,7 +277,7 @@ static HelpItem g_HelpItems[] =
 	{ HelpPage_Server, HelpWhen_Always, "Read the rules", "site:/rules" },
 	{ HelpPage_Server, HelpWhen_Mvm, "Vote for another mission", "cmd:sm_mission" },
 	{ HelpPage_Server, HelpWhen_Always, "Vote to change the map", "cmd:sm_rtv" },
-	{ HelpPage_Server, HelpWhen_Always, "Suggest a map", "cmd:sm_nominate" },
+	{ HelpPage_Server, HelpWhen_Always, "Suggest a map or a game mode", "cmd:sm_nominate" },
 	{ HelpPage_Server, HelpWhen_Always, "Maps on this server", "maps" },
 	{ HelpPage_Server, HelpWhen_Always, "Weapons turned off here", "cmd:sm_weaponbans" },
 	{ HelpPage_Server, HelpWhen_Mod, "Who made %s", "credit" },

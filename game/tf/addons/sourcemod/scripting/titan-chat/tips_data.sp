@@ -15,6 +15,7 @@
 //   Conditions, each must hold:
 //     {{cmd:<name>}}       the command exists here (its plugin is loaded)
 //     {{map:<text>}}       the map name has <text>
+//     {{file:<path>}}      the server has that file (path from the tf folder)
 //     {{date:MMDD-MMDD}}   server date in that window (may wrap the new year)
 //     {{open:<key>}}       the site takes applications for that position now
 //                          (keys: bootstrap section `applications`)
@@ -135,6 +136,7 @@ char g_sTips[][] =
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"Collect free gems at `titan.tf/dailies`: 10 gems a day just for visiting the website.",
 	"Type `/hop` to jump to another Titan server, by region or by mode.",
+	"{{REG}}{{cmd:sm_nominate}}{{cmd:sm_rtv}}{{file:addons/sourcemod/extensions/cbasenpc.ext.2.tf2.so}}Slender Fortress is back! Type `/nominate` to pick one of its maps, then `/rtv` to ask for the map vote.",
 	"{{cmd:sm_toptime}}Type `/nr` for your rank in your country, `/topnations` for the top countries, and `/toptime` for who has played the most.",
 	"{{REG}}Today's daily raid mode gives +200% XP and +1 gem per gem drop. Find it at `titan.tf/servers`.",
 	"Type `/events` to browse events, and `/news` for the latest news.",
@@ -192,7 +194,8 @@ char g_sTips[][] =
 	"{{SF2}}Type `/slpacks` to see the Slender Fortress boss packs.",
 	"{{SF2}}{{cmd:sm_bots}}Type `/bots` to vote to turn bots on or off.",
 	"{{cmd:sm_fix}}Weapon stats wrong? Type `/fix` before the round starts to restore them.",
-	"{{SF2}}{{cmd:sm_pack}}Type `/pack (number)` to vote for the next boss pack.",
+	"{{SF2}}{{cmd:sm_rtv}}{{cmd:sm_slpack}}Want other bosses? Type `/rtv`: you vote on the next boss pack first, then the map vote follows. `/slpack` shows the pack you have now.",
+	"{{SF2}}{{cmd:sm_slhelp}}New to Slender Fortress? Find every page before the boss finds you. Type `/slhelp` to see how it works.",
 	"{{SF2}}Type `mat_supportflashlight 1` in console for a realistic flashlight.",
 	"%ARCADE%"
 };
