@@ -1,0 +1,144 @@
+# What push-proof-windows.mjs (#1532) asks of Windows itself. Windows
+# PowerShell 5.1 only: PowerShell 7 can't load Windows' own classes.
+#   prepare                  notifications on, for a minute on the screen
+#   credential               the launcher's sign-in, from $env:PROOF_CREDENTIAL
+#   minimize | minimized     the launcher's window; prints True or False
+#   toasts <app id> <title>  how many of its notifications Windows has
+#   click <title>            the notification, with the real mouse
+#   shot <file>              a picture of the whole screen
+param([Parameter(Mandatory)][string]$Do, [string]$First, [string]$Second)
+$ErrorActionPreference = 'Stop'
+
+Add-Type @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class Proof {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  struct Credential {
+    public uint Flags, Type;
+    public string TargetName, Comment;
+    public long LastWritten;
+    public uint BlobSize;
+    public IntPtr Blob;
+    public uint Persist, AttributeCount;
+    public IntPtr Attributes;
+    public string TargetAlias, UserName;
+  }
+  [DllImport("advapi32.dll", EntryPoint = "CredWriteW", CharSet = CharSet.Unicode, SetLastError = true)]
+  static extern bool CredWrite(ref Credential credential, uint flags);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+  [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint value, IntPtr data, uint flags);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint what, int x, int y, uint data, UIntPtr extra);
+  [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint what, UIntPtr extra);
+
+  // How long Windows leaves a notification on the screen.
+  public static bool Keep(int seconds) { return SystemParametersInfo(0x2017, 0, (IntPtr)seconds, 3); }
+
+  // The launcher's keyring: a generic credential, its text in UTF-16.
+  public static void Save(string target, string user, string secret) {
+    byte[] bytes = Encoding.Unicode.GetBytes(secret);
+    IntPtr blob = Marshal.AllocHGlobal(bytes.Length);
+    Marshal.Copy(bytes, 0, blob, bytes.Length);
+    Credential credential = new Credential {
+      Type = 1, TargetName = target, UserName = user, Comment = "", TargetAlias = "",
+      Blob = blob, BlobSize = (uint)bytes.Length, Persist = 3
+    };
+    if (!CredWrite(ref credential, 0)) throw new Win32Exception(Marshal.GetLastWin32Error());
+  }
+
+  public static void Click(int x, int y) {
+    SetCursorPos(x, y);
+    System.Threading.Thread.Sleep(400);
+    mouse_event(2, 0, 0, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(80);
+    mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+  }
+
+  // Win+N: the notification centre.
+  public static void OpenCentre() {
+    keybd_event(0x5B, 0, 0, UIntPtr.Zero);
+    keybd_event(0x4E, 0, 0, UIntPtr.Zero);
+    keybd_event(0x4E, 0, 2, UIntPtr.Zero);
+    keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+  }
+}
+'@
+
+function Get-LauncherWindow {
+  $app = Get-Process titan-desktop | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+  if (-not $app) { throw 'the launcher has no window' }
+  $app.MainWindowHandle
+}
+
+# The words of a notification on the screen, only in the windows of Windows
+# itself: a page can have the same words.
+function Find-Toast([string]$title) {
+  $element = [Windows.Automation.AutomationElement]
+  $named = [Windows.Automation.PropertyCondition]::new($element::NameProperty, $title)
+  foreach ($window in $element::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
+    try {
+      $process = (Get-Process -Id $window.Current.ProcessId).ProcessName
+      if ($process -notin 'ShellExperienceHost', 'ShellHost', 'explorer') { continue }
+      $hit = $window.FindFirst('Descendants', $named)
+      if ($hit -and -not $hit.Current.IsOffscreen -and -not $hit.Current.BoundingRectangle.IsEmpty) { return $hit.Current.BoundingRectangle }
+    } catch {
+      # A window that closed while it was read.
+      continue
+    }
+  }
+}
+
+switch ($Do) {
+  'prepare' {
+    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
+    New-Item -Force $key | Out-Null
+    Set-ItemProperty $key ToastEnabled 1 -Type DWord
+    [Proof]::Keep(60)
+  }
+  'credential' {
+    [Proof]::Save('session.tf.titan.desktop', 'session', $env:PROOF_CREDENTIAL)
+  }
+  'minimize' {
+    $window = Get-LauncherWindow
+    [void][Proof]::ShowWindow($window, 6)
+    Start-Sleep 2
+    [Proof]::IsIconic($window)
+  }
+  'minimized' {
+    [Proof]::IsIconic((Get-LauncherWindow))
+  }
+  'toasts' {
+    [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+    [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
+    $all = [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($First)
+    @($all | Where-Object { $_.Content.GetXml() -like "*$Second*" }).Count
+  }
+  'click' {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
+    $where = 'on the screen'
+    $place = Find-Toast $First
+    if (-not $place) {
+      $where = 'in the notification centre'
+      [Proof]::OpenCentre()
+      for ($try = 0; $try -lt 10 -and -not $place; $try++) {
+        Start-Sleep 1
+        $place = Find-Toast $First
+      }
+    }
+    if (-not $place) { throw 'the notification is nowhere on the screen' }
+    [Proof]::Click([int]($place.X + $place.Width / 2), [int]($place.Y + $place.Height / 2))
+    $where
+  }
+  'shot' {
+    Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+    $size = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
+    $image = [Drawing.Bitmap]::new($size.Width, $size.Height)
+    [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $size)
+    $image.Save($First)
+  }
+  default { throw "unknown: $Do" }
+}

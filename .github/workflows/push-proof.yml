@@ -1,0 +1,224 @@
+name: Notification proof
+run-name: Notification proof ${{ inputs.device }} ${{ inputs.commit || 'main' }}
+
+# Manual (#1532): real notifications of a closed site, with pictures. Chrome on
+# Windows with the tab closed, the released launcher minimized, and Chrome on
+# an Android emulator. Each shows one notification, through Google's push
+# service or the launcher's own connection, and a click opens the thread.
+#   gh workflow run push-proof.yml --ref main -f commit=<live commit>
+#   gh workflow run push-proof.yml --ref main -f device=android
+# The site is this run's own, with demo players and keys that end with the run:
+# there is no test account on titan.tf. It needs no secrets.
+# An emulator is not a phone. It leaves open: the battery savers of phone
+# makers, a locked screen, sound and vibration, mobile data, other browsers,
+# and every iPhone (home screen and Apple's push service).
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Where to take the proof
+        type: choice
+        options: [both, windows, android]
+        default: both
+      commit:
+        description: Site code to test, a full commit id, such as the live one (empty is main)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-proof-${{ github.ref }}-${{ inputs.device }}
+  cancel-in-progress: true
+
+env:
+  # Same non-secret values as ci.yml, for the varlock schemas.
+  NODE_ENV: test
+  BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+  BETTER_AUTH_URL: http://localhost:3001
+  CORS_ORIGIN: http://localhost:3001
+  DATABASE_URL: mongodb://127.0.0.1:27017/hype_ci?replicaSet=rs0
+  POLAR_SUCCESS_URL: http://localhost:3001/success
+  JOBS_ENABLED: "false"
+  SERVER_URL: http://localhost:3000
+  NEXT_PUBLIC_APP_URL: http://localhost:3001
+  NEXT_PUBLIC_DOCS_URL: http://localhost:4000
+  EXPO_PUBLIC_SERVER_URL: http://localhost:3000
+  EXPO_PUBLIC_SITE_URL: http://localhost:3001
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+  # The parts of the proof itself; the site around them can be an older commit.
+  PROOF_FILES: scripts/ci/push-proof* scripts/e2e.ts scripts/e2e-push.ts
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    name: Chrome and the launcher on Windows
+    if: ${{ inputs.device != 'android' }}
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - name: Take the proof from main
+        if: ${{ inputs.commit != '' }}
+        run: |
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout FETCH_HEAD -- $PROOF_FILES
+          echo "Site $(git rev-parse HEAD), proof $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      # The runner's own MongoDB: Linux containers don't run on Windows runners.
+      - name: Start MongoDB replica set
+        shell: pwsh
+        run: |
+          $data = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\mongo"
+          $mongod = (Get-Command mongod -ErrorAction Ignore)?.Source
+          if (-not $mongod) {
+            $mongod = (Get-ChildItem 'C:\Program Files\MongoDB\Server\*\bin\mongod.exe' | Select-Object -Last 1).FullName
+          }
+          Start-Process $mongod -WindowStyle Hidden -ArgumentList '--replSet', 'rs0', '--bind_ip', '127.0.0.1', '--port', '27017', '--dbpath', "`"$data`"", '--logpath', "`"$data\mongod.log`""
+          $ask = 'try { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] }) } catch (e) {}; print(db.hello().isWritablePrimary)'
+          $ask | Set-Content "$data\start.js"
+          foreach ($try in 1..30) {
+            $answer = mongosh --quiet --norc 'mongodb://127.0.0.1:27017/?directConnection=true' --file "$data\start.js" 2>$null
+            if ("$answer".Trim() -eq 'true') { Write-Host "MongoDB is up: $(& $mongod --version | Select-Object -First 1)"; exit 0 }
+            Start-Sleep 2
+          }
+          Get-Content "$data\mongod.log" -Tail 30
+          throw 'MongoDB did not start'
+      - run: bun install --frozen-lockfile
+      - name: Build, seed and serve the site
+        env:
+          PROOF_DIR: ${{ runner.temp }}/push-proof
+        run: bash scripts/ci/push-proof-site.sh
+      - name: Chrome and the released launcher
+        shell: pwsh
+        run: |
+          # One address for Chrome and the launcher: the server knows a computer
+          # by its network.
+          Add-Content "$env:WINDIR\System32\drivers\etc\hosts" "`r`n127.0.0.1 localhost"
+          # A click on a notification starts Chrome by itself, so the folder and
+          # the answer to its question are policies, not arguments.
+          $chrome = 'HKLM:\SOFTWARE\Policies\Google\Chrome'
+          New-Item -Force "$chrome\NotificationsAllowedForUrls" | Out-Null
+          Set-ItemProperty $chrome UserDataDir "$env:RUNNER_TEMP\chrome"
+          Set-ItemProperty "$chrome\NotificationsAllowedForUrls" '1' 'http://localhost:3101'
+          $exe = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+          "CHROME=$exe" >> $env:GITHUB_ENV
+
+          $feed = Invoke-RestMethod https://downloads.titan.tf/launcher/latest.json
+          $url = $feed.platforms.'windows-x86_64'.url
+          if ($url -notlike 'https://downloads.titan.tf/*') { throw "unexpected address $url" }
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\setup.exe"
+          Start-Process "$env:RUNNER_TEMP\setup.exe" -ArgumentList '/S' -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA\Titan*\titan-desktop.exe" | Select-Object -First 1
+          "LAUNCHER=$($app.FullName)" >> $env:GITHUB_ENV
+          # The runner is an administrator: WebView2 reads the machine's policy key.
+          $port = '--remote-debugging-port=9222 --remote-allow-origins=*'
+          $view = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Force $view | Out-Null
+          Set-ItemProperty $view '*' $port
+          Set-ItemProperty $view 'titan-desktop.exe' $port
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          "- Chrome $((Get-Item $exe).VersionInfo.ProductVersion), Titan Launcher $($feed.version)" >> $env:GITHUB_STEP_SUMMARY
+      - name: Take the proof
+        env:
+          PROOF_DIR: ${{ runner.temp }}/push-proof
+          SHOT_OUT: ${{ github.workspace }}/shots
+        run: node scripts/ci/push-proof-windows.mjs
+      # Pictures only: the logs and the demo sessions stay on the runner.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: push-proof-windows
+          path: shots/*.png
+          if-no-files-found: ignore
+          retention-days: 30
+
+  android:
+    name: Chrome on an Android emulator
+    if: ${{ inputs.device != 'windows' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      IMAGE: system-images;android-35;google_apis_playstore;x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - name: Take the proof from main
+        if: ${{ inputs.commit != '' }}
+        run: |
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout FETCH_HEAD -- $PROOF_FILES
+          echo "Site $(git rev-parse HEAD), proof $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Start MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Build, seed and serve the site
+        env:
+          PROOF_DIR: ${{ runner.temp }}/push-proof
+        run: bash scripts/ci/push-proof-site.sh
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          # The image is big and this job needs none of these.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup "$ANDROID_HOME"/ndk
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" --licenses > /dev/null
+          "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name proof --package "$IMAGE" --device pixel_6
+          log="$RUNNER_TEMP/emulator.log"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd proof -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$log" 2>&1 < /dev/null &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          for _ in $(seq 1 120); do
+            if [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then
+              "$adb" shell input keyevent KEYCODE_WAKEUP
+              "$adb" shell wm dismiss-keyguard
+              echo "- Android $("$adb" shell getprop ro.build.version.release | tr -d '\r')" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          tail -n 40 "$log"
+          exit 1
+      - name: Take the proof
+        env:
+          PROOF_DIR: ${{ runner.temp }}/push-proof
+          SHOT_OUT: ${{ github.workspace }}/shots
+        run: node scripts/ci/push-proof-android.mjs
+      # Pictures only: the logs and the demo sessions stay on the runner.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: push-proof-android
+          path: shots/*.png
+          if-no-files-found: ignore
+          retention-days: 30

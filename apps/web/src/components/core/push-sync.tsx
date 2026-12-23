@@ -35,12 +35,13 @@ export function PushSync() {
 
 	// The live stream refreshes the unread count when something is read.
 	useEffect(() => {
-		if (!userId) {
+		// undefined: not known yet; the count itself does not matter.
+		if (!userId || unread === undefined) {
 			return;
 		}
 		const close = () => {
 			if (document.visibilityState === "visible") {
-				closeReadPush(unread === 0).catch(ignore);
+				closeReadPush().catch(ignore);
 			}
 		};
 		close();

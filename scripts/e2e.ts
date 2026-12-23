@@ -43,6 +43,7 @@ import {
 	groupFindings,
 } from "../apps/web/e2e/findings";
 import { runPasses } from "./e2e-passes";
+import { pushEnv } from "./e2e-push";
 import { auditFailures, auditLines } from "./log-audit";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -145,6 +146,8 @@ const env: Record<string, string> = {
 				USESEND_URL: "http://127.0.0.1:3199",
 			}
 		: {}),
+	// Real browser notifications (#1532), for push-proof.yml.
+	...(process.env.E2E_PUSH === "1" ? await pushEnv() : {}),
 };
 
 const children: ChildProcess[] = [];

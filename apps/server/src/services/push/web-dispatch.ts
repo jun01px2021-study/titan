@@ -36,7 +36,11 @@ const DAY_MS = 24 * 3_600_000;
  * Safari ends the subscription for it and Firefox counts it against the
  * site; there an open page closes what was read.
  */
-const SILENT_HOSTS = ["fcm.googleapis.com", "notify.windows.com"];
+const SILENT_HOSTS = [
+	"fcm.googleapis.com",
+	"jmt17.google.com",
+	"notify.windows.com",
+];
 
 export interface WebPushRow extends WebPushTarget {
 	_id: ObjectId;

@@ -208,6 +208,8 @@ export const MAX_WEB_PUSH_PER_USER = 10;
 export const WEB_PUSH_HOSTS = [
 	"fcm.googleapis.com",
 	"android.googleapis.com",
+	// Chrome Beta, Dev and Canary, and Chromium.
+	"jmt17.google.com",
 	"push.services.mozilla.com",
 	"push.apple.com",
 	"notify.windows.com",

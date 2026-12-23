@@ -232,8 +232,12 @@ export async function keepPush(
 	}
 }
 
-/** Close the shown notifications that were read on the site or elsewhere. */
-export async function closeReadPush(allRead: boolean): Promise<void> {
+/**
+ * Close the shown notifications that were read on the site or elsewhere. The
+ * server says which: the page's own unread count can be older than a
+ * notification that just arrived.
+ */
+export async function closeReadPush(): Promise<void> {
 	if (stored("localStorage", OWNER_KEY) === null) {
 		return;
 	}
@@ -245,14 +249,10 @@ export async function closeReadPush(allRead: boolean): Promise<void> {
 	if (ids.length === 0) {
 		return;
 	}
-	const read = allRead
-		? ids
-		: (
-				await api.get<{ read: string[] }>(
-					"/api/core/notifications/read-state",
-					{ ids: ids.join(",") }
-				)
-			).read;
+	const { read } = await api.get<{ read: string[] }>(
+		"/api/core/notifications/read-state",
+		{ ids: ids.join(",") }
+	);
 	if (read.length > 0) {
 		worker?.active?.postMessage({ ids: read, kind: "clear" });
 	}

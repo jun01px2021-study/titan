@@ -271,6 +271,7 @@ describe("accepted subscriptions", () => {
 	test("only https addresses of the known push services", () => {
 		for (const good of [
 			"https://fcm.googleapis.com/fcm/send/abc",
+			"https://jmt17.google.com/fcm/send/abc",
 			"https://updates.push.services.mozilla.com/wpush/v2/abc",
 			"https://web.push.apple.com/abc",
 			"https://db5p.notify.windows.com/w/?token=abc",
