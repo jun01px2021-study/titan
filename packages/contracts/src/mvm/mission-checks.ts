@@ -13,7 +13,7 @@ import type {
 } from "./mission";
 
 /** The wave, squad or support mission a check is about, by id. */
-interface Place {
+export interface Place {
 	entryId?: string;
 	spawnId?: string;
 	waveId?: string;
@@ -28,7 +28,7 @@ export interface Check extends Place {
 }
 
 /** Where a block sits: its ids and what the message calls it. */
-interface Where extends Place {
+export interface Where extends Place {
 	name: string;
 }
 
@@ -46,18 +46,18 @@ const missionError = (message: string): Check => ({
 	message,
 });
 
-const waveWhere = (w: number, wave: Wave): Where => ({
+export const waveWhere = (w: number, wave: Wave): Where => ({
 	name: `Wave ${w + 1}`,
 	waveId: wave.id,
 });
 
-const spawnWhere = (w: number, wave: Wave, spawn: WaveSpawn): Where => ({
+export const spawnWhere = (w: number, wave: Wave, spawn: WaveSpawn): Where => ({
 	name: `Wave ${w + 1}, ${spawnLabel(wave, spawn)}`,
 	spawnId: spawn.id,
 	waveId: wave.id,
 });
 
-const entryWhere = (m: number, entry: MissionEntry): Where => ({
+export const entryWhere = (m: number, entry: MissionEntry): Where => ({
 	entryId: entry.id,
 	name: `Support mission ${m + 1}`,
 });
