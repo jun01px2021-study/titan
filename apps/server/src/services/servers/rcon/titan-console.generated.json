@@ -897,7 +897,7 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "models/player/civilian/civilian.mdl",
+			"default": "models/player/civilian/civilian_engineer.mdl",
 			"description": "Model of the escorted Civilian. Without this file on the server the escort quest does not run.",
 			"max": null,
 			"min": null,

@@ -6,7 +6,7 @@
 //
 // Two ways to show a skin (Skin_BonesMatch, skin_data.sp):
 //   - Bone merge: a skin built on the player's own class skeleton (that
-//     class's robot, giant robot or plain model) is a wearable merged onto
+//     class's robot, giant robot, plain or fitted model) is a wearable merged onto
 //     the bones of the player's own class model. The class model stays
 //     underneath, hidden, so animations and hitboxes are the class's own.
 //   - Custom model: a skin with its own skeleton becomes the player's model
@@ -149,6 +149,7 @@ void SkinApply_Resolve(int client)
 	{
 		model[0] = '\0';
 	}
+	SkinFitted_Resolve(model, sizeof(model), Skin_ClassIndex(client));
 	strcopy(g_sSkinLive[client], SKIN_VALUE_MAX, model);
 }
 
@@ -169,6 +170,11 @@ void SkinApply_Put(int client)
 		return;
 	}
 	bool merge = Skin_BonesMatch(model, Skin_ClassIndex(client));
+	if (!merge && !Titan_ModelAnimates(model))
+	{
+		LogError("Skin model %s has no animations and is not built on this class: %N would T-pose, not put on.", model, client);
+		return;
+	}
 	int wearable = SkinApply_GiveWearable(client, index);
 	if (merge && wearable != -1)
 	{

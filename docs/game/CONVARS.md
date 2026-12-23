@@ -163,7 +163,7 @@ Config file: `cfg/sourcemod/titan-missions.cfg`.
 | `titan_sidequests_kinds` | `escort,protect,defend,destroy,capture,extract,line,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort` |  | Team contract kinds the random draws pick from (comma-separated; fort starts at setup). |
 | `titan_sidequests_blocked` | `deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_` |  | Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run. |
 | `titan_sidequests_seconds` | `240` | 30 … 1800 | Seconds on a team contract's clock (a kind's own titan_sidequests_<kind>_seconds wins). |
-| `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` |  | Model of the escorted Civilian. Without this file on the server the escort quest does not run. |
+| `titan_sidequests_civilian_model` | `models/player/civilian/civilian_engineer.mdl` |  | Model of the escorted Civilian. Without this file on the server the escort quest does not run. |
 | `titan_sidequests_escort_seconds` | `0` | 0 … 1800 | Seconds on the escort team contract's clock (0: titan_sidequests_seconds). |
 | `titan_sidequests_protect_seconds` | `0` | 0 … 1800 | Seconds on the protect team contract's clock (0: titan_sidequests_seconds). |
 | `titan_sidequests_defend_seconds` | `0` | 0 … 1800 | Seconds on the defend team contract's clock (0: titan_sidequests_seconds). |
