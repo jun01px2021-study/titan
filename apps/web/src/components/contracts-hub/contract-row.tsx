@@ -7,7 +7,7 @@ import { type ReactNode, useState } from "react";
 
 import { NewMark } from "@/components/site/new-mark";
 
-import { contractTitle } from "./contract-card";
+import { contractTitle, PinButton } from "./contract-card";
 import { displayState, isOpen } from "./hub-model";
 import { clockLine, nextReward } from "./hub-sections";
 import { KindTab, kindVars, Stars } from "./kind-meta";
@@ -71,6 +71,9 @@ export function ContractRow({
 	const title = contractTitle(contract);
 	const pending = actions.pending.includes(contract.id);
 	const running = state === "active" || state === "late";
+	// The same rule as on the card: only what the player holds can be tracked.
+	const trackable =
+		signedIn && (running || state === "ready") && contract.kind !== "challenge";
 	let action: ReactNode = null;
 	if (state === "offered" && takesFromBoard(contract)) {
 		action = (
@@ -135,7 +138,18 @@ export function ContractRow({
 				) : null}
 			</div>
 			<RewardRow className="min-w-0" rewards={nextReward(contract)} />
-			{action ? <div className="ml-auto shrink-0">{action}</div> : null}
+			{action || trackable ? (
+				<div className="ml-auto flex shrink-0 items-center gap-1">
+					{trackable ? (
+						<PinButton
+							contract={contract}
+							onPin={actions.onPin}
+							title={title}
+						/>
+					) : null}
+					{action}
+				</div>
+			) : null}
 			<Dialog onOpenChange={setOpen} open={open}>
 				<DialogContent>
 					<DialogTitle className="sr-only">{title}</DialogTitle>
