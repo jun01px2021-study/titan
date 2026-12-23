@@ -110,9 +110,10 @@ export const EVENT_TYPE_RE = /^[a-z]+(\.[a-zA-Z]+){1,3}$/;
 
 /**
  * Hot-counter key grammar, e.g. `xp:kill`, `quest:6717…`, `contract:<run>:<task>`,
- * `legend:do:<code>:<class>:<defindex>:<team>` (at most 5 parts after the prefix).
+ * `legend:do:<legendId>:<code>:<class>:<defindex>:<team>` (at most 6 parts after
+ * the prefix; titan-api/pure.sp IsValidCounterKey has the same limit).
  */
-export const COUNTER_KEY_RE = /^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,5}$/;
+export const COUNTER_KEY_RE = /^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,6}$/;
 
 /** Snapshot / server section name grammar. */
 export const SECTION_NAME_RE = /^[a-z][a-zA-Z0-9]{0,31}$/;

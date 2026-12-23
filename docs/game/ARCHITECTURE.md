@@ -891,7 +891,7 @@ second and detect the first.
 Damage, healing, kills, XP awards and playtime fire many times per second. They **never**
 become one event each.
 
-- **Key grammar:** `^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,5}$`. The first segment is the **prefix**
+- **Key grammar:** `^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,6}$`. The first segment is the **prefix**
   and decides the server handler. Deltas are positive integers unless the prefix allows
   negatives (none does today). Registered prefixes:
 

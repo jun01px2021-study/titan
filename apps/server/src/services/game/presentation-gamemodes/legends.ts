@@ -13,6 +13,8 @@
 //   (@hype/contracts/legends-damage); a finished contract does too
 //   (`dealFrontLegendDamage`, from the contracts handler). The community boss
 //   fight of the update page.
+// - `legend:do:<legendId>:<code>`: the same, done around that legend (#1791):
+//   it hits that legend while it is awake, else the target.
 // Everything for a legend that is not awake at the time of the event is
 // ignored.
 //
@@ -25,8 +27,8 @@
 // map, mode; class, weapon and team when the plugin says) for the
 // contribution ledger the fold writes (#870, services/legends/ledger.ts).
 // The plugin says them as three more key parts, `legend:<legendId>:<class>:
-// <defindex>:<team>` and `legend:do:<code>:<class>:<defindex>:<team>`, and
-// as the `killer*` fields of `legend.killed` (#1118); hits are grouped by
+// <defindex>:<team>` and `legend:do:[<legendId>:]<code>:<class>:<defindex>:
+// <team>`, and as the `killer*` fields of `legend.killed` (#1118); hits are grouped by
 // that detail, one delta per group (legends-source.ts reads it).
 import {
 	LEGEND_HEAL_SHARE,
@@ -38,6 +40,7 @@ import {
 } from "@hype/contracts/legends-hunt";
 import { legendLedgerKindOf } from "@hype/contracts/legends-ledger";
 import { ProfileModel } from "@hype/db";
+import { legendPlayParts } from "@hype/game-contract";
 
 import type {
 	CounterEntryInput,
@@ -78,19 +81,16 @@ interface PlayGroup {
 }
 
 /**
- * Hit the front legend for the event's player; returns the damage dealt. A
+ * Hit a legend with plays of the event's player; returns the damage dealt. A
  * code's damage is of its whole amount (as with no detail), then shared out
  * over the groups by their amounts, one pool delta per group.
  */
-async function hitFront(
+async function hitWithPlay(
 	ctx: EventCtx,
+	boss: AwakeBoss | null,
 	groups: readonly PlayGroup[]
 ): Promise<number> {
-	if (!(ctx.steamId && ctx.userId)) {
-		return 0;
-	}
-	const boss = await frontBoss(ctx);
-	if (!boss) {
+	if (!(boss && ctx.steamId && ctx.userId)) {
 		return 0;
 	}
 	const amounts = new Map<string, number>();
@@ -145,7 +145,7 @@ export async function dealFrontLegendDamage(
 	code: string,
 	amount: number
 ): Promise<number> {
-	return await hitFront(ctx, [
+	return await hitWithPlay(ctx, await frontBoss(ctx), [
 		{ amounts: new Map([[code, amount]]), detail: {} },
 	]);
 }
@@ -170,9 +170,54 @@ function addPlay(
 	play.set(key, group);
 }
 
+/** The plays that hit one legend, by detail. */
+interface PlayTarget {
+	boss: AwakeBoss | null;
+	groups: Map<string, PlayGroup>;
+}
+
 /**
- * `legend:<legendId>` and `legend:do:<code>` handler, each with or without
- * the detail parts `:<class>:<defindex>:<team>`.
+ * Sort the `legend:do:` entries by the legend they hit: the one the key names
+ * while it is awake, else the target. Returns the keys that are no play.
+ */
+async function applyPlays(
+	ctx: EventCtx,
+	entries: readonly CounterEntryInput[],
+	awakeById: (legendId: string) => Promise<AwakeBoss | null>
+): Promise<string[]> {
+	const ignored: string[] = [];
+	const targets = new Map<string, PlayTarget>();
+	for (const entry of entries) {
+		const { legendId, rest } = legendPlayParts(entry.parts);
+		const code = rest[0] ?? "";
+		if (rest.length > 4 || !isLegendPlayCode(code)) {
+			ignored.push(entry.key);
+			continue;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: read once per legend, one or two per batch
+		const boss = legendId ? await awakeById(legendId) : null;
+		const key = boss ? String(boss._id) : "";
+		const target = targets.get(key) ?? { boss, groups: new Map() };
+		addPlay(
+			target.groups,
+			code,
+			entry.delta,
+			legendDetailOfParts(rest.slice(1))
+		);
+		targets.set(key, target);
+	}
+	for (const { boss, groups } of targets.values()) {
+		// biome-ignore lint/performance/noAwaitInLoops: writes share one game context, one after another
+		await hitWithPlay(ctx, boss ?? (await frontBoss(ctx)), [
+			...groups.values(),
+		]);
+	}
+	return ignored;
+}
+
+/**
+ * `legend:<legendId>` and `legend:do:[<legendId>:]<code>` handler, each with
+ * or without the detail parts `:<class>:<defindex>:<team>`.
  */
 export async function applyLegendCounters(
 	ctx: EventCtx,
@@ -185,30 +230,26 @@ export async function applyLegendCounters(
 	}
 	const player = { steamId: ctx.steamId, userId: ctx.userId };
 	const ignored: string[] = [];
-	const play = new Map<string, PlayGroup>();
+	const plays: CounterEntryInput[] = [];
 	const bosses = new Map<string, AwakeBoss | null>();
+	const awakeById = async (legendId: string): Promise<AwakeBoss | null> => {
+		const known = bosses.get(legendId);
+		if (known !== undefined) {
+			return known;
+		}
+		const boss = await awakeBoss(ctx, legendId);
+		bosses.set(legendId, boss);
+		return boss;
+	};
 	const hits = new Map<string, HitGroup>();
 	for (const entry of entries) {
 		if (entry.parts[0] === "do") {
-			const code = entry.parts[1] ?? "";
-			if (entry.parts.length <= 5 && isLegendPlayCode(code)) {
-				addPlay(
-					play,
-					code,
-					entry.delta,
-					legendDetailOfParts(entry.parts.slice(2))
-				);
-			} else {
-				ignored.push(entry.key);
-			}
+			plays.push(entry);
 			continue;
 		}
 		const bossId = entry.parts.length <= 4 ? (entry.parts[0] ?? "") : "";
-		if (!bosses.has(bossId)) {
-			// biome-ignore lint/performance/noAwaitInLoops: one legend awake per batch in practice
-			bosses.set(bossId, await awakeBoss(ctx, bossId));
-		}
-		const boss = bosses.get(bossId);
+		// biome-ignore lint/performance/noAwaitInLoops: one legend awake per batch in practice
+		const boss = await awakeById(bossId);
 		if (!boss) {
 			ignored.push(entry.key);
 			continue;
@@ -234,9 +275,7 @@ export async function applyLegendCounters(
 			detail
 		);
 	}
-	if (play.size > 0) {
-		await hitFront(ctx, [...play.values()]);
-	}
+	ignored.push(...(await applyPlays(ctx, plays, awakeById)));
 	return { ignored };
 }
 

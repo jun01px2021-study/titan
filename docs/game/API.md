@@ -182,7 +182,7 @@ Payload:
           },
           "key": {
             "type": "string",
-            "pattern": "^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,5}$"
+            "pattern": "^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,6}$"
           }
         },
         "required": [

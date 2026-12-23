@@ -3,7 +3,7 @@
 // game mode from the map's prefix. Class, weapon and team come from the
 // plugin when it sends them (null otherwise): the last three parts of a
 // counter key (`legend:<legendId>:<class>:<defindex>:<team>`,
-// `legend:do:<code>:<class>:<defindex>:<team>`) or the `killer*` fields of
+// `legend:do:[<legendId>:]<code>:<class>:<defindex>:<team>`) or the `killer*` fields of
 // `legend.killed` (#1118). A website action (a finished contract) has no
 // server or map.
 import { legendModeOfMap } from "@hype/contracts/legends-ledger";

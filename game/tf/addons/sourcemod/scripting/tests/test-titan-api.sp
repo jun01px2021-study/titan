@@ -90,7 +90,8 @@ void Test_CounterKey()
 	AssertTrue("stat:a:b:c (three parts)", IsValidCounterKey("stat:a:b:c"));
 	AssertTrue("xp:a-b_C9", IsValidCounterKey("xp:a-b_C9"));
 	AssertTrue("legend:do:kill:scout:13:blu (five parts)", IsValidCounterKey("legend:do:kill:scout:13:blu"));
-	AssertFalse("stat:a:b:c:d:e:f (six parts)", IsValidCounterKey("stat:a:b:c:d:e:f"));
+	AssertTrue("legend:do:<id>:kill:scout:13:blu (six parts)", IsValidCounterKey("legend:do:65f1c0ffee0000000000abcd:kill:scout:13:blu"));
+	AssertFalse("stat:a:b:c:d:e:f:g (seven parts)", IsValidCounterKey("stat:a:b:c:d:e:f:g"));
 	AssertFalse("empty", IsValidCounterKey(""));
 	AssertFalse("Xp (upper head)", IsValidCounterKey("Xp"));
 	AssertFalse("xp: (empty part)", IsValidCounterKey("xp:"));

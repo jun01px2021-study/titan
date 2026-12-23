@@ -115,6 +115,19 @@ describe("capKeyFor", () => {
 		).toBe("legend:do:kill");
 	});
 
+	test("a play code has one cap whichever legend its keys name (#1791)", () => {
+		const id = "65f1c0ffee0000000000abcd";
+		for (const parts of [
+			["do", id, "kill"],
+			["do", id, "kill", "scout", "13", "blu"],
+			["do", "65f1c0ffee0000000000ffff", "kill"],
+		]) {
+			expect(capKeyFor("legend", parts, ["legend", ...parts].join(":"))).toBe(
+				"legend:do:kill"
+			);
+		}
+	});
+
 	test("keys without detail and other prefixes keep their own cap", () => {
 		const id = "65f1c0ffee0000000000abcd";
 		expect(capKeyFor("legend", [id], `legend:${id}`)).toBe(`legend:${id}`);

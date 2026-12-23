@@ -5,7 +5,7 @@
 //   the pool after commit, like `community:<weekId>`. The plugin may add the
 //   attacker's class, weapon and team for the contribution ledger:
 //   `legend:<legendId>:<class>:<defindex>:<team>` (and
-//   `legend:do:<code>:<class>:<defindex>:<team>`);
+//   `legend:do:[<legendId>:]<code>:<class>:<defindex>:<team>`);
 // - `legend.wave.lost`: an MvM server lost a wave to the legend, which heals
 //   2% of its pool (4% in its last stand);
 // - `legend.killed`: a server killed the legend's robot; the rest of that
@@ -44,22 +44,41 @@ export const LEGEND_PLAYER_TEAMS = ["red", "blu"] as const;
 /** Largest item definition index a hit or a kill may name. */
 export const LEGEND_DEFINDEX_MAX = 999_999;
 
+const LEGEND_ID_RE = /^[a-f0-9]{24}$/i;
+
+/**
+ * The parts of a `legend:do:` key after `do`: the legend it names (null: the
+ * community target) and the rest, `<code>[:<class>:<defindex>:<team>]` (#1791).
+ */
+export function legendPlayParts(parts: readonly string[]): {
+	legendId: string | null;
+	rest: readonly string[];
+} {
+	const [, id] = parts;
+	return id !== undefined && LEGEND_ID_RE.test(id)
+		? { legendId: id.toLowerCase(), rest: parts.slice(2) }
+		: { legendId: null, rest: parts.slice(1) };
+}
+
 export const legendCounterPrefix = defineCounterPrefix({
 	cap: {
 		burst: LEGEND_DAMAGE_PER_MINUTE,
 		perDay: LEGEND_DAMAGE_PER_MINUTE * 60 * 6,
 		perMinute: LEGEND_DAMAGE_PER_MINUTE,
 	},
-	// The detail parts (class, weapon, team) share the cap of the key without them.
-	capParts: (parts) => (parts[0] === "do" ? 2 : 1),
+	// The detail parts (class, weapon, team) share the cap of the key without
+	// them; a play code has one cap whichever legend its keys name.
+	capParts: (parts) =>
+		parts[0] === "do" ? ["do", legendPlayParts(parts).rest[0] ?? ""] : 1,
 	description:
-		"`legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point, then by the legend's phase and vote modifier (@hype/contracts/legends-fight: armour takes a fifth off everything but the weak point, the weak point phase triples the weak point, Rally adds a quarter); it also counts toward the front legend's orders of the day. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored. Both forms may carry the attacker's detail for the contribution ledger as three more parts: `legend:<legendId>:<class>:<defindex>:<team>` and `legend:do:<code>:<class>:<defindex>:<team>`, where class is the TF2 class in lower case (`scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`), defindex the item definition index of the weapon that hit (an integer, 0 to 999999) and team `red` or `blu`. A part that does not read is stored as not known and the amount still counts; the keys without the detail count as before. Keys that differ only in the detail share one cap.",
+		"`legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point, then by the legend's phase and vote modifier (@hype/contracts/legends-fight: armour takes a fifth off everything but the weak point, the weak point phase triples the weak point, Rally adds a quarter); it also counts toward that legend's orders of the day. `legend:do:<legendId>:<code>` names the legend the play was done around: it hits that legend instead while it is awake, and the legend at the front when it is beaten, asleep or not known. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored. Both forms may carry the attacker's detail for the contribution ledger as three more parts: `legend:<legendId>:<class>:<defindex>:<team>` and `legend:do:[<legendId>:]<code>:<class>:<defindex>:<team>`, where class is the TF2 class in lower case (`scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`), defindex the item definition index of the weapon that hit (an integer, 0 to 999999) and team `red` or `blu`. A part that does not read is stored as not known and the amount still counts; the keys without the detail count as before. Keys that differ only in the detail share one cap, and so do the keys of one play code whichever legend they name.",
 	domain: "presentation-gamemodes",
 	examples: [
 		"legend:65f1c0ffee0000000000abcd",
 		"legend:65f1c0ffee0000000000abcd:soldier:18:red",
 		"legend:do:kill",
 		"legend:do:kill:scout:13:blu",
+		"legend:do:65f1c0ffee0000000000abcd:kill:scout:13:blu",
 		"legend:do:capture_point",
 	],
 	prefix: "legend",

@@ -122,10 +122,13 @@ export interface CounterPrefixDef {
 	readonly cap: { burst: number; perDay: number; perMinute: number } | null;
 	/**
 	 * How many leading parts of a key share one cap (the rest is detail, like
-	 * the class, weapon and team of `legend:<id>:<class>:<defindex>:<team>`);
-	 * null = every key has its own cap.
+	 * the class, weapon and team of `legend:<id>:<class>:<defindex>:<team>`), or
+	 * the parts the cap is counted on when they are not the leading ones; null =
+	 * every key has its own cap.
 	 */
-	readonly capParts: ((parts: readonly string[]) => number) | null;
+	readonly capParts:
+		| ((parts: readonly string[]) => number | readonly string[])
+		| null;
 	readonly description: string;
 	readonly domain: Domain;
 	/** Example keys for the docs. */
