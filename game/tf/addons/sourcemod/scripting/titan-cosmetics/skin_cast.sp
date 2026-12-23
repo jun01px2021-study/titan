@@ -10,6 +10,8 @@
 // Log, once per map: how many are ready.
 
 #define SKIN_CAST_DIR "models/titan/cast/"
+/** The gold these models are made in. Setup takes it off every server since #1659, so none of them is offered: the ice body alone must not bring them back. */
+#define SKIN_CAST_GOLD "materials/models/titan/gold/gold.vmt"
 
 /** Stock model path -> row of g_sSkinCast, for the rows whose files are all here (this map). */
 static StringMap s_hRows;
@@ -23,7 +25,7 @@ void SkinCast_OnMapStart()
 	char path[PLATFORM_MAX_PATH];
 	delete s_hRows;
 	s_hRows = new StringMap();
-	bool material = SkinStatue_HasMaterials();
+	bool material = FileExists(SKIN_CAST_GOLD, true);
 	for (int row = 0; row < sizeof(g_sSkinCast); row++)
 	{
 		s_iModel[row] = 0;
@@ -48,34 +50,36 @@ void SkinCast_OnMapStart()
 	LogMessage("Golden and Ice skins: %d of %d cosmetic and weapon models of our own ready.", s_hRows.Size, sizeof(g_sSkinCast));
 }
 
-/** Our model for the model of index `model` that `entity` shows, or 0 when there is none. */
-int SkinCast_Of(int entity, int model)
+/** The file of the model of index `model` that `entity` shows, in small letters with forward slashes; false when it has no name. */
+bool SkinCast_Path(int entity, int model, char[] path, int size)
 {
-	if (s_hRows == null)
-	{
-		return 0;
-	}
-	char path[PLATFORM_MAX_PATH];
 	if (model > 0)
 	{
 		int table = FindStringTable("modelprecache");
 		if (table == INVALID_STRING_TABLE || model >= GetStringTableNumStrings(table))
 		{
-			return 0;
+			return false;
 		}
-		ReadStringTable(table, model, path, sizeof(path));
+		ReadStringTable(table, model, path, size);
 	}
 	else
 	{
 		// A model the game loads on demand has no name in the table.
-		GetEntPropString(entity, Prop_Data, "m_ModelName", path, sizeof(path));
+		GetEntPropString(entity, Prop_Data, "m_ModelName", path, size);
 	}
 	for (int i = 0; path[i] != '\0'; i++)
 	{
 		path[i] = path[i] == '\\' ? '/' : CharToLower(path[i]);
 	}
+	return true;
+}
+
+/** Our model for the model of index `model` that `entity` shows, or 0 when there is none. */
+int SkinCast_Of(int entity, int model)
+{
+	char path[PLATFORM_MAX_PATH];
 	int row;
-	if (!s_hRows.GetValue(path, row))
+	if (s_hRows == null || !SkinCast_Path(entity, model, path, sizeof(path)) || !s_hRows.GetValue(path, row))
 	{
 		return 0;
 	}

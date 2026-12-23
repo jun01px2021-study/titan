@@ -146,7 +146,7 @@ static void SkinLiveTest_Class(int client, int cls)
 		SkinLiveTest_Pick(client, "");
 		SkinLiveTest_Off(client, "%s off %s", name, g_sClassNames[cls]);
 	}
-	char shown[PLATFORM_MAX_PATH], weapon[128];
+	char shown[PLATFORM_MAX_PATH], weapon[192];
 	SkinStatue_TestHat(client);
 	for (int kind = 0; kind < sizeof(g_sStatueSkin); kind++)
 	{

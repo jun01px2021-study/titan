@@ -14,7 +14,7 @@
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_statue, skin_cast_data,
-// skin_cast, skin_copy, skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
+// skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
 // taunt, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
@@ -67,6 +67,7 @@
 #include "titan-cosmetics/skin_statue.sp"
 #include "titan-cosmetics/skin_cast_data.sp"
 #include "titan-cosmetics/skin_cast.sp"
+#include "titan-cosmetics/skin_stock.sp"
 #include "titan-cosmetics/skin_copy.sp"
 #include "titan-cosmetics/skin_covers.sp"
 #include "titan-cosmetics/skin_weapons.sp"
@@ -124,6 +125,7 @@ public void OnPluginStart()
 	Effects_Init();
 	Skin_Init();
 	SkinStatue_Init();
+	SkinStock_Init();
 	SkinWeapons_Init();
 	Ragdolls_Init();
 	BodiesOff_Init();

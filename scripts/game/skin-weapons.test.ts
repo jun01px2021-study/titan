@@ -32,6 +32,9 @@ const GLOBALS = read("titan-cosmetics", "globals.sp");
 const MENU = read("titan-cosmetics", "skin.sp");
 const STATUE = read("titan-cosmetics", "skin_statue.sp");
 const WEAPONS = read("titan-cosmetics", "skin_weapons.sp");
+const STOCK = read("titan-cosmetics", "skin_stock.sp");
+const COPY = read("titan-cosmetics", "skin_copy.sp");
+const COVERS = read("titan-cosmetics", "skin_covers.sp");
 
 /** The text of a function, up to the brace that closes it at column 0. */
 function body(source: string, signature: string): string {
@@ -131,6 +134,53 @@ describe("skin covers weapons (#1549)", () => {
 		);
 		expect(body(STATUE, "public Action Timer_SkinStatueCheckOff(")).toContain(
 			"SkinWeapons_Clean("
+		);
+	});
+});
+
+describe("TF2's own gold on weapons (#1659)", () => {
+	test("it is on, and a server switch turns it off", () => {
+		expect(STOCK).toContain('CreateConVar("titan_gold_stock", "1"');
+		expect(body(MAIN, "public void OnPluginStart(")).toContain(
+			"SkinStock_Init();"
+		);
+		expect(body(WEAPONS, "static int SkinWeapons_Look(")).toContain(
+			"if (SkinStock_On())"
+		);
+	});
+
+	test("the copy is the Australium item in its gold style; the real weapon keeps its item", () => {
+		expect(body(COPY, "int SkinCopy_Make(")).toContain(
+			"TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_STYLE, SKIN_STOCK_STYLE)"
+		);
+		expect(STOCK).toContain("#define SKIN_ATTRIB_STYLE 542");
+		expect(WEAPONS).not.toContain("TF2Attrib_");
+		for (const source of [WEAPONS, STOCK]) {
+			expect(source).not.toContain(
+				'SetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"'
+			);
+		}
+	});
+
+	test("the copy has no link to the weapon: the game would take the weapon's skin", () => {
+		expect(body(WEAPONS, "static int SkinWeapons_Aim(")).toContain(
+			"(flags & SKIN_COPY_STOCK) == 0 && GetEntPropEnt("
+		);
+		expect(body(COPY, "bool SkinCopy_DrawsStock(")).toContain(
+			'"m_hWeaponAssociatedWith") != -1'
+		);
+	});
+
+	test("hats get the gold tint and no wrench metal while it is on", () => {
+		const dress = body(COVERS, "static void SkinCovers_Dress(");
+		const tint = dress.indexOf("SkinCovers_TintOnly(kind)");
+		expect(tint).toBeGreaterThan(0);
+		expect(dress.indexOf("SkinCopy_Make(")).toBeGreaterThan(tint);
+	});
+
+	test("sm_golden_check logs the item, the style and the model", () => {
+		expect(body(WEAPONS, "bool SkinWeapons_Shows(")).toContain(
+			"as item %d style 1 on %s"
 		);
 	});
 });

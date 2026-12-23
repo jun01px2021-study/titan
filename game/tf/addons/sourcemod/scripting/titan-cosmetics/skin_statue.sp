@@ -4,7 +4,7 @@
 //
 // Alive: the class's statue model (the stock class model pointed at a gold
 // or ice statue material; models/titan/golden/, the game's own Saxxy gold, and
-// models/titan/ice2/, which no server has for now (#1659: tint instead), made by scripts/game/golden-models.py, on disk from
+// models/titan/ice2/, our bluer ice; made by scripts/game/golden-models.py, on disk from
 // game/server/setup-golden.sh, in the downloads table from
 // SkinStatue_OnMapStart) is a wearable merged onto the hidden class model, the
 // way the robot skins show (skin_apply.sp), and it hides the body parts a hat
@@ -67,12 +67,6 @@ void SkinStatue_OnMapStart()
 	{
 		SkinStatue_Precache(kind);
 	}
-}
-
-/** The gold and the ice material are on this server. */
-bool SkinStatue_HasMaterials()
-{
-	return FileExists(s_sVmt[STATUE_GOLD], true) && FileExists(s_sVmt[STATUE_ICE], true);
 }
 
 static void SkinStatue_Precache(int kind)
@@ -300,7 +294,7 @@ public Action Timer_SkinStatueWatch(Handle timer, int data)
 		s_iLogged[client] &= ~SkinStatue_LogBit(cls, kind);
 		return Plugin_Stop;
 	}
-	char model[PLATFORM_MAX_PATH], map[64], weapon[128];
+	char model[PLATFORM_MAX_PATH], map[64], weapon[192];
 	bool shows = SkinStatue_Shows(client, model, sizeof(model));
 	GetCurrentMap(map, sizeof(map));
 	int r, g, b, a, hats;
@@ -313,7 +307,7 @@ public Action Timer_SkinStatueWatch(Handle timer, int data)
 	{
 		LogMessage("%s skin: living %s, %s on %s, shows %s (%s, colour %d %d %d), %d of %d hats %s (%d with our own model), weapon %s: %s.", g_sStatueSkin[kind],
 			IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, worn ? "merged on the hidden class model" : "custom model",
-			r, g, b, done, hats, kind == STATUE_GOLD ? "in gold" : "in ice or tinted", SkinCovers_CountCast(client),
+			r, g, b, done, hats, kind == STATUE_ICE ? "in ice or tinted" : SkinStock_On() ? "in the gold tint" : "in gold", SkinCovers_CountCast(client),
 			armed ? "as chosen" : "NOT as chosen", weapon);
 	}
 	else
@@ -360,6 +354,11 @@ public Action Command_SkinStatueCheck(int args)
 			continue;
 		}
 		SkinStatue_TestHat(client);
+		if (kind == STATUE_GOLD && SkinStock_On() && TF2_GetPlayerClass(client) == TFClass_Sniper)
+		{
+			// The one weapon bots carry whose gold is skin 2 and 3 (skin_stock.sp).
+			FakeClientCommand(client, "use tf_weapon_smg");
+		}
 		s_iLogged[client] = 0;
 		strcopy(g_sSkinLive[client], SKIN_VALUE_MAX, g_sStatueSkin[kind]);
 		SkinApply_Put(client);

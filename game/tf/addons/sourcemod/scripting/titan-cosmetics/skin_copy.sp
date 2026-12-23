@@ -9,6 +9,8 @@
 // Better, when we have it: our own model of the same thing (skin_cast.sp), which
 // brings the body's gold or ice itself; its item is a plain hat, as item 169
 // would put its metal over our model too.
+// Behind a switch (skin_stock.sp): an Australium item in its gold style, for the
+// weapon models that have a gold skin of TF2's own.
 //
 // Use:
 //   SkinCopy_Make      a copy of an entity, or (source -1) of a model alone. The
@@ -38,6 +40,8 @@
 #define SKIN_COPY_VIEW (1 << 2)
 /** The model is one of ours (skin_cast.sp): it has the material itself. */
 #define SKIN_COPY_CAST (1 << 3)
+/** Made as an Australium item in its gold style (skin_stock.sp): the model's own gold skin shows. */
+#define SKIN_COPY_STOCK (1 << 4)
 
 enum struct SkinCopy
 {
@@ -129,6 +133,37 @@ bool SkinCopy_Draws(int copy, int source, int model, int kind)
 	return kind == STATUE_GOLD && shown == model && item == SKIN_COPY_GOLD_ITEM;
 }
 
+/**
+ * `copy` shows `source` with the model of index `model` as the Australium item `item` in its gold style.
+ * Read back from the copy, with no link to a weapon: the game would take the skin from that weapon.
+ */
+bool SkinCopy_DrawsStock(int client, int copy, int source, int model, int item)
+{
+	int shown = GetEntProp(copy, Prop_Send, "m_nModelIndexOverrides", _, 0);
+	if (shown == 0)
+	{
+		shown = GetEntProp(copy, Prop_Send, "m_nModelIndex");
+	}
+	if (shown != model || GetEntProp(copy, Prop_Send, "m_iItemDefinitionIndex") != item
+		|| GetEntPropEnt(copy, Prop_Send, "m_hWeaponAssociatedWith") != -1)
+	{
+		return false;
+	}
+	Address style = TF2Attrib_GetByDefIndex(copy, SKIN_ATTRIB_STYLE);
+	if (style == Address_Null || TF2Attrib_GetValue(style) != SKIN_STOCK_STYLE)
+	{
+		return false;
+	}
+	for (int i = 0; i < SKIN_COPIES_MAX; i++)
+	{
+		if (EntRefToEntIndex(s_Copies[client][i].entity) == copy)
+		{
+			return EntRefToEntIndex(s_Copies[client][i].source) == source;
+		}
+	}
+	return false;
+}
+
 /** The game draws a worn item's first skin on red and its second on blue: our models have gold and ice there. */
 static int SkinCopy_CastTeam(int kind)
 {
@@ -172,6 +207,7 @@ static void SkinCopy_Clear(int client, int slot)
  * Puts a copy that shows the model of index `model` in the look of `kind` on the player.
  * `item` is the item it is made as: a hat's own, so the game picks that hat's model for the
  * class; 0 when `model` says it all. Ice needs SKIN_COPY_CAST: no stock item has it.
+ * SKIN_COPY_STOCK needs SkinStock_On() and an item of SkinStock_Item.
  * Returns the copy, or -1.
  */
 int SkinCopy_Make(int client, int source, int model, int kind, int ends, int flags, int item = 0)
@@ -195,6 +231,10 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	if (cast)
 	{
 		SetEntProp(copy, Prop_Send, "m_iTeamNum", SkinCopy_CastTeam(kind));
+	}
+	else if ((flags & SKIN_COPY_STOCK) != 0)
+	{
+		TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_STYLE, SKIN_STOCK_STYLE);
 	}
 	else
 	{

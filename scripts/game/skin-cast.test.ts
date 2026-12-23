@@ -74,10 +74,25 @@ describe("our own gold and ice models (#1487, #1549)", () => {
 		expect(cover).toContain("s_iView[client]");
 	});
 
-	test("a hat without an ice model does not look normal on the ice body", () => {
-		const dress = body(read("skin_covers.sp"), "static void SkinCovers_Dress(");
-		expect(dress).toContain("SetEntityRenderMode(hat, RENDER_TRANSCOLOR)");
-		expect(dress).toContain("SKIN_COVER_ICE_ALPHA");
+	test("a hat without an ice model is a solid ice blue, not see-through", () => {
+		const covers = read("skin_covers.sp");
+		expect(body(covers, "static void SkinCovers_Dress(")).toContain(
+			"SkinCopy_Tint(hat, kind);"
+		);
+		expect(covers).not.toContain("RENDER_TRANSCOLOR");
+	});
+
+	test("the ice body alone does not bring these models back", () => {
+		expect(read("skin_cast.sp")).toContain(
+			"bool material = FileExists(SKIN_CAST_GOLD, true);"
+		);
+		const setup = readFileSync(
+			join(ROOT, "game/server/setup-golden.sh"),
+			"utf8"
+		);
+		expect(setup).toContain(
+			'rm -f "$gold_dst/materials/models/titan/gold/gold.vmt"'
+		);
 	});
 
 	test("our models never get the Golden Wrench's metal over them", () => {

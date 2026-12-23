@@ -4,8 +4,9 @@
 # blob hash, and titan-cosmetics adds them to the downloads table. One per line, tab separated:
 # <git blob SHA-1>\t<bytes>\t<path below tf/>. The cosmetics and weapons in the same materials: golden-files-cast.txt.
 # Made from the TF2 class models of 23 Dec 2026.
-# The brighter gold body and the ice body (models/titan/gold, models/titan/ice2) are off since #1659: white in the light, 16 MB.
+# The brighter gold body (models/titan/gold) is off since #1659: white in the light, 8 MB.
 8f310896bda179dbe333f3e81e12c83879938bb2	72	materials/models/titan/golden/gold.vmt
+5d262b6d6982863d7b9127ed7471224d30838b0d	506	materials/models/titan/ice2/ice2.vmt
 94f62cf4de75cbe2b89afe34f83cfd31b536ffba	155813	models/player/civilian/civilian_demo.dx90.vtx
 a0bd76d6365b2a5ee0eb3c605668738533c31fc9	1246800	models/player/civilian/civilian_demo.mdl
 fde1681da6ffe137d2d16d396a7ffd6250b8b0b9	17969	models/player/civilian/civilian_demo.phy
@@ -78,6 +79,42 @@ f249593d2cd49a52f76769469578ed9ed1f67544	616528	models/titan/golden/soldier.vvd
 8ac315f384696b99c2e10de0b32518bfdf2df615	977548	models/titan/golden/spy.mdl
 15c46de14d4db2d5b49e5f9d12093f4ee328db12	28927	models/titan/golden/spy.phy
 4953baaabde5d46337d0ac1e0e44e2bd47c89be5	332016	models/titan/golden/spy.vvd
+93f740c04f8e8e26696551344d8273cc7b5caee8	295550	models/titan/ice2/demo.dx90.vtx
+b501edf6033be3e65e15b6fd81439c2a2599a08c	1244412	models/titan/ice2/demo.mdl
+fb2b43f3c1be8d6b7763acad954c7ce8cbb3bd78	17969	models/titan/ice2/demo.phy
+e7fd0ae8929ace2b7c141f7a440b3ffa371f8604	634960	models/titan/ice2/demo.vvd
+6944782a7554aa7cdc3ca8f13306506034f30aee	581809	models/titan/ice2/engineer.dx90.vtx
+fa738a18750c3237589aaa8ec9ba0a1c61e8f6f2	922704	models/titan/ice2/engineer.mdl
+5ea4a189c227f70d82c09965ad8e843000aaa220	22160	models/titan/ice2/engineer.phy
+0ef07aa5c36c52c62da8656488ccb02865889f15	1077408	models/titan/ice2/engineer.vvd
+e80192def4d022d5acd334e6c06b6747fb893d08	487706	models/titan/ice2/heavy.dx90.vtx
+bb38a8b6b7119f1f0ae2ac4b0ca2b09e700c9bf6	901288	models/titan/ice2/heavy.mdl
+ade241f6c5acb6006ad70b6900cb2f1388bba1d9	28264	models/titan/ice2/heavy.phy
+b5b014642e2bb9adfd916cc4ec51e03da2849205	886656	models/titan/ice2/heavy.vvd
+5b27787dc89eea0f68a25bcfff93cdff55ad143d	364606	models/titan/ice2/medic.dx90.vtx
+997acc13f577a2586c2e2258b5fc008f9c051217	964876	models/titan/ice2/medic.mdl
+313affcc6c47a23eee8cab7959d4bf787141f407	26088	models/titan/ice2/medic.phy
+6f144b0d64907e7df4a3e94c9723e56ae5049459	661632	models/titan/ice2/medic.vvd
+37ed73b978246a452eb037977c053ccca0de8782	222116	models/titan/ice2/pyro.dx90.vtx
+944132972f5825529b0ba8792b5a64cce0170e60	102444	models/titan/ice2/pyro.mdl
+3c2d958a14993a0f35d6a4573a2f80b219c7e99c	18238	models/titan/ice2/pyro.phy
+b96522ada259daf43f0199c1cabdabcf4374a2a1	406016	models/titan/ice2/pyro.vvd
+b06696343dd7dbfe7be58275e207b1b93fb07146	311924	models/titan/ice2/scout.dx90.vtx
+ba1432d7d2675dc8c7d3051a99464d8cbc895b9c	611692	models/titan/ice2/scout.mdl
+a75e86049e90630a573b7d6033e7863339d488b3	19162	models/titan/ice2/scout.phy
+5e3576c84885c7d674cf93a1a527e94727249628	529152	models/titan/ice2/scout.vvd
+de53cab9c10865f1160e0d0a076d4ebb476ee5f6	388417	models/titan/ice2/sniper.dx90.vtx
+27cc3059bd4d609275570f05f1125d2db28bcf23	1194704	models/titan/ice2/sniper.mdl
+f7a5f597b042c099d8392d82dc14c86c5bea5eb8	21589	models/titan/ice2/sniper.phy
+4d95cded94a786b4281c331a588c828c35a41930	631120	models/titan/ice2/sniper.vvd
+3924a1f64562d692f155f7ab69aefae41211cb76	329557	models/titan/ice2/soldier.dx90.vtx
+6feef4f82ff4a8aedd8c362b1744175daebebe01	1054008	models/titan/ice2/soldier.mdl
+57b9706ae4a60585a8b313996553aa0d1fe6e139	21113	models/titan/ice2/soldier.phy
+f249593d2cd49a52f76769469578ed9ed1f67544	616528	models/titan/ice2/soldier.vvd
+75ab67a08aa108d81654310a2c1f29dfc3bd23c9	216938	models/titan/ice2/spy.dx90.vtx
+5d6e4ed442d4ded78fe3cc3eeb56f29389993bce	977544	models/titan/ice2/spy.mdl
+15c46de14d4db2d5b49e5f9d12093f4ee328db12	28927	models/titan/ice2/spy.phy
+4953baaabde5d46337d0ac1e0e44e2bd47c89be5	332016	models/titan/ice2/spy.vvd
 facd5a03c6f09830374d6c0b5a4011810b812c0d	79785	models/titan/yeti/yeti_demo.dx90.vtx
 39068f9bc63666f17e78a5a170df2b6c01e22981	1246816	models/titan/yeti/yeti_demo.mdl
 ed2c38723ecb155c6572cf026c34e3e1e72f3d7d	17969	models/titan/yeti/yeti_demo.phy

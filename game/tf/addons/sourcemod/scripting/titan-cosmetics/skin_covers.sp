@@ -6,17 +6,15 @@
 // is one entity per hat, 8 at most per player.
 //
 // The others: Golden makes the copy in the Golden Wrench's metal. For ice no
-// stock item has a material, so the hat gets an ice blue tint and lets the ice
-// body show through, which hides most of its own colours; no entity. On a
-// paintable hat the game tints the paintable part only. The same when there is
-// no room for an entity, or no TF2Items.
+// stock item has a material, so the hat gets a solid ice blue tint and no
+// entity (see-through, it showed as patches: #1487). On a paintable hat the
+// game tints the paintable part only. The same when there is no room for an
+// entity, or no TF2Items, and for every golden hat and backpack while
+// skin_stock.sp is switched on: a smooth tint instead of the wrench's metal.
 //
 // On death all of it comes off first: the statue ragdoll puts the real gold or
 // ice material on the hats too. The same when the skin comes off, or a
 // disguise or cloak starts (SkinApply_Remove).
-
-/** How solid an ice hat without a model of ours is, of 255. */
-#define SKIN_COVER_ICE_ALPHA 120
 
 static bool SkinCovers_OwnedBy(int entity, int client)
 {
@@ -60,6 +58,12 @@ void SkinCovers_Put(int client, int kind)
 	}
 }
 
+/** TF2 has no gold hats: with its own gold switched on they get the tint and no copy. */
+static bool SkinCovers_TintOnly(int kind)
+{
+	return kind == STATUE_GOLD && SkinStock_On();
+}
+
 static void SkinCovers_Dress(int client, int hat, int kind)
 {
 	if (SkinCopy_Of(client, hat) != -1)
@@ -67,6 +71,10 @@ static void SkinCovers_Dress(int client, int hat, int kind)
 		return;
 	}
 	SkinCopy_Tint(hat, kind);
+	if (SkinCovers_TintOnly(kind))
+	{
+		return;
+	}
 	int model = SkinCovers_Model(hat);
 	int cast = SkinCast_Of(hat, model);
 	if (cast != 0 && SkinCopy_Make(client, hat, cast, kind, SKIN_END_ALWAYS, SKIN_COPY_HIDE | SKIN_COPY_CAST) != -1)
@@ -77,10 +85,7 @@ static void SkinCovers_Dress(int client, int hat, int kind)
 	{
 		// Made as the hat itself, so the game gives it the hat's model for this class.
 		SkinCopy_Make(client, hat, model, kind, SKIN_END_ALWAYS, SKIN_COPY_HIDE, GetEntProp(hat, Prop_Send, "m_iItemDefinitionIndex"));
-		return;
 	}
-	SetEntityRenderMode(hat, RENDER_TRANSCOLOR);
-	SetEntityRenderColor(hat, g_iStatueTint[kind][0], g_iStatueTint[kind][1], g_iStatueTint[kind][2], SKIN_COVER_ICE_ALPHA);
 }
 
 /** All copies that end with `reason` (SKIN_END_*) off, the weapon's too, and every hat visible in its own colours. */
@@ -109,7 +114,7 @@ int SkinCovers_Count(int client, int kind, int &hats)
 		{
 			done += color[3] == 0 && SkinCopy_Draws(cover, entity, SkinCovers_Model(entity), kind) ? 1 : 0;
 		}
-		else if (kind == STATUE_ICE)
+		else if (kind == STATUE_ICE || SkinCovers_TintOnly(kind))
 		{
 			done += color[0] == g_iStatueTint[kind][0] && color[1] == g_iStatueTint[kind][1] && color[2] == g_iStatueTint[kind][2] ? 1 : 0;
 		}
