@@ -70,7 +70,7 @@ export function registerStrikeEvents(): void {
 					.session(session)
 					.lean()
 			: null;
-		if (!user) {
+		if (!(user && targetUserId)) {
 			return ctx.reject(
 				"NO_ACCOUNT",
 				"This player has no website account to give a strike to"
@@ -79,7 +79,7 @@ export function registerStrikeEvents(): void {
 		if (hasRole(user.role, "root")) {
 			ctx.reject("TARGET_IMMUNE", "The owner can not get a strike");
 		}
-		await assertNotTooMany(ctx, actor.id, user._id);
+		await assertNotTooMany(ctx, actor.id, targetUserId);
 
 		const strike = await recordStrike(
 			{
