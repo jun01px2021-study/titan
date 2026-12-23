@@ -1,6 +1,7 @@
 // zod request schemas of the Item Designer (the `designer` part of a
 // submission, the sound upload form, staff removal).
 import { staffReasonSchema } from "@hype/contracts/admin";
+import { DEATH_RAGDOLL_LOOK_KEYS } from "@hype/contracts/death-ragdolls";
 import { parseTitleGradient } from "@hype/contracts/title-gradient";
 import { DESIGNER_KIND_IDS } from "@hype/contracts/workshop-designer";
 import { z } from "zod";
@@ -22,13 +23,15 @@ export const designerBody = z.object({
 	color: hexColor.optional(),
 	dyeBlu: hexColor.optional(),
 	dyeRed: hexColor.optional(),
-	/** A Title's gradient spec, instead of one colour. */
+	/** A Title's or a Paint Can's gradient spec, instead of one colour. */
 	gradient: z
 		.string()
 		.max(100)
 		.refine((s) => parseTitleGradient(s) !== null, "Invalid gradient")
 		.optional(),
 	kind: kindId,
+	/** How a Death Ragdoll's body looks. */
+	look: z.enum(DEATH_RAGDOLL_LOOK_KEYS).optional(),
 	tagAfterName: z.boolean().optional(),
 	/** With `#rrggbb` codes; checked against the game's limit in the service. */
 	tagText: z.string().max(200).optional(),

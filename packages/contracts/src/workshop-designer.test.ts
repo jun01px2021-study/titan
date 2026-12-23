@@ -33,11 +33,13 @@ describe("the kinds registry", () => {
 			[
 				"Battle Call",
 				"Building Title",
+				"Charge Reaction",
 				"Chat Bubble",
 				"Chat Dye",
 				"Dead Tag",
 				"Death Card",
 				"Death Cry",
+				"Death Ragdoll",
 				"Dispenser Theme",
 				"Gravestone Message",
 				"Hud Title",
@@ -47,6 +49,7 @@ describe("the kinds registry", () => {
 				"Medic Cry",
 				"Name Dye",
 				"Name Tag",
+				"Paint Can",
 				"Player Title",
 				"Prefix Divider",
 				"REM",
@@ -69,6 +72,7 @@ describe("the kinds registry", () => {
 			["medic-cry", 3, 7],
 			["taunt-reaction", 6, 8],
 			["ubercharge-reaction", 10, 9],
+			["charge-reaction", 4, 23],
 			["rem", 20, 24],
 			["dispenser-theme", 30, 22],
 			["spawn-music", 30, 78],
@@ -168,6 +172,17 @@ describe("designFunction: one format per kind", () => {
 		expect(
 			designFunction(designerKind("building-title"), { color: "ffd700" })
 		).toBe("FFD700");
+	});
+
+	test("paint cans: a colour or a gradient; a death ragdoll: its look", () => {
+		const can = designerKind("paint-can");
+		expect(designFunction(can, { color: "4fe3d0" })).toBe("4FE3D0");
+		expect(designFunction(can, { gradient: "pulse 5 FF7AC8 8AD8FF" })).toBe(
+			"pulse 5 FF7AC8 8AD8FF"
+		);
+		expect(designFunction(designerKind("death-ragdoll"), { look: "Ice" })).toBe(
+			"Ice"
+		);
 	});
 
 	test("sounds, and the loop seconds of looped music", () => {

@@ -37,6 +37,14 @@ describe("workshopItemImage", () => {
 		expect(workshopItemImage("Chat Bubble", null).how).toBe("text");
 	});
 
+	test("a death ragdoll gets the picture of its look", () => {
+		const imageOf = (fn?: string) =>
+			workshopItemImage("Death Ragdoll", "https://example.com/a.png", fn).image;
+		expect(imageOf("Ice")).toBe("art/items/ragdoll-ice.webp");
+		expect(imageOf("Not a look")).toBe("art/items/ragdoll-random.webp");
+		expect(imageOf()).toBe("art/items/ragdoll-random.webp");
+	});
+
 	test("other kinds use the submission's own item picture", () => {
 		expect(workshopItemImage("Emote", " https://example.com/e.png ")).toEqual({
 			how: "own",

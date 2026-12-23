@@ -98,6 +98,7 @@ function ForTheGame({
 		dyeBlu: design.dyeBlu,
 		dyeRed: design.dyeRed,
 		gradient: design.gradient,
+		look: design.look,
 		soundName: design.soundName,
 		text: design.tagText,
 	});
@@ -194,6 +195,7 @@ export function SubmissionDesign({
 					artColor={artColorOf(kind, design)}
 					className="max-w-44"
 					kind={kind}
+					look={design.look}
 					name={name}
 					quality={submission.itemRarity || "Common"}
 					text={design.tagText}

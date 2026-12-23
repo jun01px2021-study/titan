@@ -15,7 +15,12 @@ import {
 	BUILDING_TITLE_NAME_PREFIX,
 	BUILDING_TITLE_SLOT_ID,
 } from "./building-titles";
+import {
+	DEATH_RAGDOLL_ITEM_TYPE,
+	DEATH_RAGDOLL_SLOT_ID,
+} from "./death-ragdolls";
 import { ITEM_EFFECTS, type ItemEffectSpec } from "./item-effects";
+import { PAINT_CAN_TYPE } from "./item-paint";
 import {
 	TITLE_ITEM_TYPE,
 	TITLE_NAME_PREFIX,
@@ -38,11 +43,14 @@ export const DESIGNER_KIND_IDS = [
 	"gravestone-message",
 	"title",
 	"building-title",
+	"paint-can",
+	"death-ragdoll",
 	"battle-call",
 	"death-cry",
 	"medic-cry",
 	"taunt-reaction",
 	"ubercharge-reaction",
+	"charge-reaction",
 	"rem",
 	"dispenser-theme",
 	"spawn-music",
@@ -53,8 +61,9 @@ export type DesignerKindId = (typeof DESIGNER_KIND_IDS)[number];
 /**
  * What the player has to provide for a kind: a name tag (multi-colour
  * text), two team colours, one colour, a sound, one line of plain text with
- * a colour (`text` is the game's rules for that line), or a title (words
- * with a colour or a gradient, `title` is its rules).
+ * a colour (`text` is the game's rules for that line), a title (words with a
+ * colour or a gradient, `title` is its rules), a paint (a colour or a
+ * gradient) or the look of a dead body.
  */
 export type DesignerNeeds =
 	| "tag"
@@ -62,11 +71,23 @@ export type DesignerNeeds =
 	| "color"
 	| "sound"
 	| "text"
-	| "title";
+	| "title"
+	| "paint"
+	| "ragdoll";
 
 export interface DesignerKind {
-	/** Which drawing `GeneratedItemArt` uses for the item card. */
-	art: "chat-dye" | "music" | "name-dye" | "sound" | "tag";
+	/**
+	 * What the item card draws: one of the drawings of `GeneratedItemArt`, a
+	 * Paint Can in its paint, or the picture of a death ragdoll's look.
+	 */
+	art:
+		| "chat-dye"
+		| "music"
+		| "name-dye"
+		| "paint-can"
+		| "ragdoll"
+		| "sound"
+		| "tag";
 	/** One line for the kind picker. */
 	blurb: string;
 	/** The game draws the text in this colour whatever is picked: no picker. */
@@ -241,6 +262,26 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 		},
 	},
 	{
+		art: "paint-can",
+		blurb: "Recolours one name tag or title you own, like TF2's paint.",
+		game: 'The function is the paint: one hex colour, or a gradient like a Title\'s ("sweep 7 RRGGBB RRGGBB"). Using the can puts the paint on one name tag or title and uses the can up.',
+		id: "paint-can",
+		itemType: PAINT_CAN_TYPE,
+		label: "Paint Can",
+		needs: "paint",
+		slot: null,
+	},
+	{
+		art: "ragdoll",
+		blurb: "How a dead body looks: yours, or those of the players you kill.",
+		game: "The function is the look's name. The game shows it when the owner dies, or on the players they kill, by the slot it is worn in.",
+		id: "death-ragdoll",
+		itemType: DEATH_RAGDOLL_ITEM_TYPE,
+		label: "Death Ragdoll",
+		needs: "ragdoll",
+		slot: DEATH_RAGDOLL_SLOT_ID,
+	},
+	{
 		art: "sound",
 		blurb: "A shout you fire with the bc command.",
 		game: "The function is the sound's file name. Played from the player on the voice channel; a new call cuts the last one.",
@@ -308,6 +349,20 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 		minSeconds: 0.3,
 		needs: "sound",
 		slot: 9,
+	},
+	{
+		art: "sound",
+		blurb: "Plays from you when you charge with a shield as a Demoman.",
+		game: "The function is the sound's file name. Played from the Demoman when a shield charge starts.",
+		id: "charge-reaction",
+		itemType: "Charge Reaction",
+		label: "Charge Music",
+		limitReason:
+			"A shield charge lasts 1.5 seconds and is ready again after about 12.",
+		maxSeconds: 4,
+		minSeconds: 0.3,
+		needs: "sound",
+		slot: 23,
 	},
 	{
 		art: "music",

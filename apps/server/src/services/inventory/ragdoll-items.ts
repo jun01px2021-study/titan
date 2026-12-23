@@ -8,6 +8,7 @@ import {
 	DEATH_RAGDOLL_LOOKS,
 	DEATH_RAGDOLL_NAME_PREFIX,
 	type DeathRagdollLook,
+	deathRagdollImage,
 } from "@hype/contracts/death-ragdolls";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
@@ -49,7 +50,7 @@ export const RAGDOLL_ITEMS: readonly CatalogItemDef[] = LOOKS.map(
 	([quality, look, does], row): CatalogItemDef => ({
 		description: `${does}. Equip it for your own body when you die, for the players you kill, or both.`,
 		function: look,
-		image: `art/items/ragdoll-${look.toLowerCase()}.webp`,
+		image: deathRagdollImage(look),
 		legacyId: RAGDOLL_FIRST_ID + row,
 		name: `${DEATH_RAGDOLL_NAME_PREFIX}${DEATH_RAGDOLL_LOOKS[look]}`,
 		price: PRICE[quality],

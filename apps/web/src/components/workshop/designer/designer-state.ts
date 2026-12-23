@@ -4,6 +4,11 @@
  * Pure: the page component holds one of these in state.
  */
 
+import {
+	DEATH_RAGDOLL_LOOKS,
+	DEATH_RAGDOLL_NAME_PREFIX,
+	type DeathRagdollLook,
+} from "@hype/contracts/death-ragdolls";
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
 import { parseTitleGradient } from "@hype/contracts/title-gradient";
 import {
@@ -44,6 +49,10 @@ export interface DesignState {
 	/** The item's name, as typed (Name Tags and titles are named by their text). */
 	itemName: string;
 	kindId: DesignerKindId;
+	/** Death Ragdoll: how the body looks. */
+	look: DeathRagdollLook;
+	/** Paint Can: "RRGGBB" or a gradient spec, like `titleSpec`. */
+	paintSpec: string;
 	/** Item quality (the workshop's rarity). */
 	quality: string;
 	/** Name Tag: one colour per character of `tagText`. */
@@ -72,6 +81,8 @@ export const INITIAL_DESIGN: DesignState = {
 	dyeRed: "b8383b",
 	itemName: "",
 	kindId: "name-tag",
+	look: "Gold",
+	paintSpec: "sweep 6 FF6A3D FFB347 FFE08A",
 	quality: "Rare",
 	tagColors: [],
 	tagText: "",
@@ -107,11 +118,19 @@ export function designText(state: DesignState, kind: DesignerKind): string {
 		: "";
 }
 
-/** The gradient spec of a Title that has one, else "". */
-const kindGradient = (state: DesignState, kind: DesignerKind): string =>
-	kind.title?.gradient && parseTitleGradient(state.titleSpec)
-		? state.titleSpec
-		: "";
+/** The colour or gradient spec of a Title or a Paint Can, null for the rest. */
+function specOf(state: DesignState, kind: DesignerKind): string | null {
+	if (kind.needs === "paint") {
+		return state.paintSpec;
+	}
+	return kind.title?.gradient ? state.titleSpec : null;
+}
+
+/** The gradient spec of a Title or a Paint Can that has one, else "". */
+function kindGradient(state: DesignState, kind: DesignerKind): string {
+	const spec = specOf(state, kind);
+	return spec && parseTitleGradient(spec) ? spec : "";
+}
 
 /**
  * The one colour of the kind: the text colour for a text kind and a Building
@@ -121,9 +140,9 @@ export function kindColor(state: DesignState, kind: DesignerKind): string {
 	if (kind.fixedColor) {
 		return kind.fixedColor;
 	}
-	if (kind.title?.gradient) {
-		const stops = parseTitleGradient(state.titleSpec)?.stops;
-		return (stops?.[0] ?? state.titleSpec).toLowerCase();
+	const spec = specOf(state, kind);
+	if (spec !== null) {
+		return (parseTitleGradient(spec)?.stops[0] ?? spec).toLowerCase();
 	}
 	return kind.needs === "text" || kind.needs === "title"
 		? state.textColor
@@ -151,6 +170,7 @@ export const previewValues = (
 	dyeBlu: state.dyeBlu,
 	dyeRed: state.dyeRed,
 	gradient: kindGradient(state, kind),
+	look: kind.needs === "ragdoll" ? state.look : "",
 	tagAfterName: state.afterName,
 	tagText: designText(state, kind),
 });
@@ -159,6 +179,9 @@ export const previewValues = (
 export function suggestedName(state: DesignState, kind: DesignerKind): string {
 	if (kind.needs === "tag") {
 		return `${TAG_ITEM_PREFIX}${tagPlainText(designText(state, kind))}`.trim();
+	}
+	if (kind.needs === "ragdoll") {
+		return `${DEATH_RAGDOLL_NAME_PREFIX}${DEATH_RAGDOLL_LOOKS[state.look]}`;
 	}
 	const line = lineOf(state).trim();
 	if (kind.needs === "title") {
@@ -252,8 +275,18 @@ export const functionPreview = (
 		dyeBlu: state.dyeBlu,
 		dyeRed: state.dyeRed,
 		gradient: kindGradient(state, kind),
+		look: state.look,
 		text: designText(state, kind),
 	});
+
+/** A gradient, or one colour when there is none, for the submission body. */
+function paintInput(
+	state: DesignState,
+	kind: DesignerKind
+): Pick<DesignInput, "color" | "gradient"> {
+	const gradient = kindGradient(state, kind);
+	return gradient ? { gradient } : { color: kindColor(state, kind) };
+}
 
 /** `designer` of the submission body. */
 export function designInput(
@@ -270,13 +303,12 @@ export function designInput(
 		input.color = kindColor(state, kind);
 		input.tagText = designText(state, kind);
 	} else if (kind.needs === "title") {
-		const gradient = kindGradient(state, kind);
-		if (gradient) {
-			input.gradient = gradient;
-		} else {
-			input.color = kindColor(state, kind);
-		}
+		Object.assign(input, paintInput(state, kind));
 		input.tagText = designText(state, kind);
+	} else if (kind.needs === "paint") {
+		Object.assign(input, paintInput(state, kind));
+	} else if (kind.needs === "ragdoll") {
+		input.look = state.look;
 	} else if (kind.needs === "color") {
 		input.color = state.color;
 	} else if (kind.needs === "team-colors") {

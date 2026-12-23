@@ -41,6 +41,8 @@ import { DesignItemCard, QualityPicker } from "./item-card";
 import {
 	ChatDyeEditor,
 	NameDyeEditor,
+	PaintEditor,
+	RagdollEditor,
 	TextKindEditor,
 	TitleEditor,
 } from "./kind-editors";
@@ -79,6 +81,10 @@ function Editor({
 			return <TextKindEditor kind={kind} state={state} update={update} />;
 		case "title":
 			return <TitleEditor kind={kind} state={state} update={update} />;
+		case "paint":
+			return <PaintEditor kind={kind} state={state} update={update} />;
+		case "ragdoll":
+			return <RagdollEditor kind={kind} state={state} update={update} />;
 		case "team-colors":
 			return <NameDyeEditor kind={kind} state={state} update={update} />;
 		case "color":
@@ -134,6 +140,7 @@ export function ItemDesigner({
 		<DesignItemCard
 			artColor={artColorOf(kind, values)}
 			kind={kind}
+			look={values.look}
 			name={cardNameOf(state, kind)}
 			quality={state.quality}
 			text={values.tagText}

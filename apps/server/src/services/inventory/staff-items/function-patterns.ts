@@ -57,6 +57,7 @@ export interface ItemFunctionPattern {
 const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	battleCall: { example: "1400", source: "titan-effects/battlecall.sp" },
 	buildingTitle: { example: "E7B53B", source: "titan-hud/building-titles.sp" },
+	chargeReaction: { example: "1701", source: "titan-effects/reactions.sp" },
 	chatDye: { example: "99CCFF", source: "titan-chat/cache.sp" },
 	chest: { example: "Chest", source: "services/inventory/chests.ts" },
 	consumable: {
@@ -73,6 +74,7 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	nameDye: { example: "B8383B,5885A2", source: "titan-chat/cache.sp" },
 	nameTag: { example: "E7B53B", source: "titan-chat/cache.sp" },
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },
+	paintCan: { example: "4FE3D0", source: "services/inventory/paint.ts" },
 	rem: { example: "2101", source: "titan-effects/rem.sp" },
 	spawnMusic: {
 		example: "xmas_jingle_bells,77.14",

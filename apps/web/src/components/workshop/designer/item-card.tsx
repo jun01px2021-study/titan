@@ -1,5 +1,6 @@
 "use client";
 
+import { isDeathRagdollLook } from "@hype/contracts/death-ragdolls";
 import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
@@ -7,11 +8,49 @@ import { CheckIcon } from "lucide-react";
 import { shownText } from "@/components/items/effect-art";
 import { GeneratedItemArt } from "@/components/items/generated-art";
 import { itemFrame, QualityDot } from "@/components/items/item-image";
+import { PaintCanArt } from "@/components/items/paint-can-art";
 import { TextPropArt, textPropOf } from "@/components/items/text-prop-art";
 import { qualityColor } from "@/lib/items";
 import { readableColor } from "@/lib/name-color";
 
 import { RARITIES } from "../types";
+import { RagdollPicture } from "./ragdoll-picture";
+
+/** The item's picture, for the kinds that are not drawn on a text prop. */
+function CardArt({
+	artColor,
+	kind,
+	look,
+	quality,
+	shown,
+}: {
+	artColor: string;
+	kind: DesignerKind;
+	look: string;
+	quality: string;
+	shown: string;
+}) {
+	if (kind.art === "paint-can") {
+		return <PaintCanArt fn={artColor} name={shown} />;
+	}
+	if (kind.art === "ragdoll") {
+		return isDeathRagdollLook(look) ? (
+			<RagdollPicture
+				alt={shown}
+				className="size-full object-contain"
+				look={look}
+			/>
+		) : null;
+	}
+	return (
+		<GeneratedItemArt
+			color={artColor}
+			kind={kind.art}
+			name={shown}
+			qualityColor={qualityColor(quality)}
+		/>
+	);
+}
 
 /**
  * The item as it will sit in a backpack: the quality frame, the art the
@@ -22,6 +61,7 @@ export function DesignItemCard({
 	artColor,
 	className,
 	kind,
+	look = "",
 	name,
 	quality,
 	text,
@@ -30,6 +70,8 @@ export function DesignItemCard({
 	artColor: string;
 	className?: string;
 	kind: DesignerKind;
+	/** A Death Ragdoll's look. */
+	look?: string;
 	name: string;
 	quality: string;
 	/** The line of a text kind: it is written on the item's picture. */
@@ -54,11 +96,12 @@ export function DesignItemCard({
 						text={shownText(text)}
 					/>
 				) : (
-					<GeneratedItemArt
-						color={artColor}
-						kind={kind.art}
-						name={shown}
-						qualityColor={qualityColor(quality)}
+					<CardArt
+						artColor={artColor}
+						kind={kind}
+						look={look}
+						quality={quality}
+						shown={shown}
 					/>
 				)}
 			</div>

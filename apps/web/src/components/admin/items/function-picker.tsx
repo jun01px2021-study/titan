@@ -2,6 +2,12 @@
 
 import { DEATH_RAGDOLL_LOOKS } from "@hype/contracts/death-ragdolls";
 import {
+	CUSTOM_PAINT_KEY,
+	DEFAULT_CUSTOM_SPEC,
+	PAINT_CANS,
+	parsePaintSpec,
+} from "@hype/contracts/item-paint";
+import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_BY_ID,
 	ITEM_KIND_GROUP_LABEL,
@@ -20,6 +26,7 @@ import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
+import { CustomPaintEditor } from "@/components/paint/custom-paint-editor";
 
 import { fieldId, NumberBox } from "./editor-inputs";
 import { hexColor } from "./items-format";
@@ -143,6 +150,43 @@ function ListInput({
 			/>
 			<FieldDescription>{help}</FieldDescription>
 		</Field>
+	);
+}
+
+/** In the paint list: the can holds a colour or gradient of its own. */
+const OWN_PAINT = "own";
+
+/** A Paint Can's paint: a known one, one of its own, or the owner's pick. */
+function PaintInput({
+	onChange,
+	value,
+}: {
+	onChange: (value: string) => void;
+	value: string;
+}) {
+	const own = parsePaintSpec(value);
+	return (
+		<>
+			<ListInput
+				help="A known paint, a colour or gradient of the can's own, or any colour the owner picks."
+				id="item-fn-list"
+				label="Paint"
+				onChange={(next) =>
+					onChange(next === OWN_PAINT ? DEFAULT_CUSTOM_SPEC : next)
+				}
+				options={[
+					{ label: "Its own colour or gradient", value: OWN_PAINT },
+					{ label: "Any colour, the owner picks", value: CUSTOM_PAINT_KEY },
+					...PAINT_CANS.map((can) => ({ label: can.name, value: can.key })),
+				]}
+				value={own ? OWN_PAINT : value}
+			/>
+			{own ? (
+				<div className="sm:col-span-2">
+					<CustomPaintEditor onChange={onChange} value={own} />
+				</div>
+			) : null}
+		</>
 	);
 }
 
@@ -307,6 +351,10 @@ function KindInputs({
 					}))}
 					value={name}
 				/>
+			);
+		case "paint":
+			return (
+				<PaintInput onChange={(next) => onParts({ name: next })} value={name} />
 			);
 		case "ragdoll":
 			return (

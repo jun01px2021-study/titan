@@ -4,8 +4,7 @@
 import {
 	designerKindForItemType,
 	isSoundKind,
-	isTextKind,
-	isTitleKind,
+	needsDesign,
 } from "@hype/contracts/workshop-designer";
 import type { WorkshopDesignView } from "@hype/contracts/workshop-designs";
 import { hex6, parseTagItemName } from "@hype/contracts/workshop-tags";
@@ -38,8 +37,7 @@ function legacyView(submission: SubmissionForView): WorkshopDesignView | null {
 		submission.type !== "Item" ||
 		!kind ||
 		isSoundKind(kind) ||
-		isTextKind(kind) ||
-		isTitleKind(kind) ||
+		needsDesign(kind) ||
 		!fn
 	) {
 		return null;
@@ -51,6 +49,7 @@ function legacyView(submission: SubmissionForView): WorkshopDesignView | null {
 		dyeRed: "",
 		gradient: "",
 		kind: kind.id,
+		look: "",
 		soundName: "",
 		tagAfterName: false,
 		tagText: "",
@@ -99,6 +98,7 @@ export async function loadDesignView(
 		dyeRed: record.dyeRed,
 		gradient: record.gradient,
 		kind: record.kind,
+		look: record.look,
 		soundName: record.soundName,
 		tagAfterName: record.tagAfterName,
 		tagText: record.tagText,

@@ -79,9 +79,11 @@ const workshopDesignSchema = new Schema(
 		dyeRed: { default: "", type: String },
 		/** Length of the attached sound. */
 		durationMs: { default: 0, min: 0, type: Number },
-		/** Title: its gradient ("sweep 7 RRGGBB RRGGBB"), else empty. */
+		/** Title, Paint Can: its gradient ("sweep 7 RRGGBB RRGGBB"), else empty. */
 		gradient: { default: "", type: String },
 		kind: { enum: DESIGNER_KIND_IDS, required: true, type: String },
+		/** Death Ragdoll: how the body looks, else empty. */
+		look: { default: "", type: String },
 		/** File name of the sound in the game, without `.mp3`. */
 		soundName: { default: "", type: String },
 		/** Name Tag: shown after the name (the `*` of the item name). */

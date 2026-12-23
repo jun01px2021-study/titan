@@ -7,6 +7,10 @@
  * Always dark, like the game. No hooks: they render on the server too.
  */
 import {
+	DEATH_RAGDOLL_LOOKS,
+	isDeathRagdollLook,
+} from "@hype/contracts/death-ragdolls";
+import {
 	parseTitleGradient,
 	titleGradientStyle,
 } from "@hype/contracts/title-gradient";
@@ -16,6 +20,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { GravestoneCallout } from "@/components/items/gravestone-callout";
 
 import { Bust } from "./chat-bubble-scene";
+import { RagdollPicture } from "./ragdoll-picture";
 import { GAME_BACKDROP, GAME_CAPTION, GAME_TEXT } from "./tf2-chat";
 
 function Scene({
@@ -185,6 +190,24 @@ export function TitleOverBuilding({
 				aria-hidden
 				className="mt-2 block size-24 bg-[url(/hud/tf2/sentry-3.webp)] bg-center bg-contain bg-no-repeat"
 			/>
+		</Scene>
+	);
+}
+
+/** A dead body in a Death Ragdoll's look. */
+export function DeathRagdoll({ look }: { look: string }) {
+	if (!isDeathRagdollLook(look)) {
+		return null;
+	}
+	return (
+		<Scene caption="Your body when you die, or the players you kill">
+			<RagdollPicture className="size-40 object-contain" look={look} />
+			<p className="text-white">{DEATH_RAGDOLL_LOOKS[look]}</p>
+			{look === "Random" ? (
+				<p className="text-[13px] text-white/75">
+					Every body gets another look
+				</p>
+			) : null}
 		</Scene>
 	);
 }

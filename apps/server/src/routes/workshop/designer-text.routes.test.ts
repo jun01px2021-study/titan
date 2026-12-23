@@ -3,9 +3,11 @@
 // Tag, Chat Bubble, Gravestone Message) and of its titles: the function each
 // one stores, its colours, its rules per type (lengths, divider symbols, word
 // filter, {name} and {team}), and that they cannot be saved without their
-// design. Also: the default item types list.
+// design. Also: Paint Cans, Death Ragdolls and the default item types list.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { DEATH_RAGDOLL_ITEM_TYPE } from "@hype/contracts/death-ragdolls";
+import { PAINT_CAN_TYPE } from "@hype/contracts/item-paint";
 import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import { DESIGNER_KINDS } from "@hype/contracts/workshop-designer";
 
@@ -298,5 +300,74 @@ describe("titles", () => {
 			type: "Item",
 		});
 		expect([res.status, res.code]).toEqual([422, "DESIGN_REQUIRED"]);
+	});
+});
+
+describe("paint cans and death ragdolls", () => {
+	const GRADIENT = "sweep 7 4FE3D0 B48CFF";
+
+	test("each stores what the game or the site reads, under its own name", async () => {
+		const cases = [
+			{
+				designer: { color: "4fe3d0", kind: "paint-can" },
+				fn: "4FE3D0",
+				itemType: PAINT_CAN_TYPE,
+				name: "Paint Can: Test item",
+			},
+			{
+				designer: { gradient: GRADIENT, kind: "paint-can" },
+				fn: GRADIENT,
+				itemType: PAINT_CAN_TYPE,
+				name: "Paint Can: Test item",
+			},
+			{
+				designer: { kind: "death-ragdoll", look: "Ice" },
+				fn: "Ice",
+				itemType: DEATH_RAGDOLL_ITEM_TYPE,
+				name: "Death Ragdoll: Test item",
+			},
+		];
+		for (const { designer, fn, itemType, name } of cases) {
+			// biome-ignore lint/performance/noAwaitInLoops: one author, sequential submissions
+			const created = await submit(designed(designer));
+			expect([fn, created.status]).toEqual([fn, 201]);
+			const detail = await detailOf(created.body.id);
+			expect(detail.submission).toMatchObject({
+				itemFunction: fn,
+				itemName: name,
+				itemType,
+			});
+			expect(detail.design).toMatchObject({
+				gradient: designer.gradient ?? "",
+				kind: designer.kind,
+				look: designer.look ?? "",
+			});
+		}
+	});
+
+	test("a paint needs a colour, a body one of the game's looks", async () => {
+		expect((await submit(designed({ kind: "paint-can" }))).code).toBe(
+			"DESIGN_COLOR_REQUIRED"
+		);
+		expect((await submit(designed({ kind: "death-ragdoll" }))).code).toBe(
+			"DESIGN_LOOK_REQUIRED"
+		);
+		expect(
+			(await submit(designed({ kind: "death-ragdoll", look: "Confetti" })))
+				.status
+		).toBe(400);
+	});
+
+	test("the normal form cannot save one", async () => {
+		for (const itemType of [PAINT_CAN_TYPE, DEATH_RAGDOLL_ITEM_TYPE]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one author, sequential submissions
+			const res = await submit({
+				itemName: "Typed",
+				itemType,
+				title: "Typed in the normal form",
+				type: "Item",
+			});
+			expect([itemType, res.code]).toEqual([itemType, "DESIGN_REQUIRED"]);
+		}
 	});
 });

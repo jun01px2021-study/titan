@@ -156,6 +156,10 @@ export const SOUND_WHEN: Readonly<
 		clause: "Replaces your Battle Cry voice lines",
 		lead: "",
 	},
+	"Charge Reaction": {
+		clause: "when you charge in game",
+		lead: "Plays",
+	},
 	"Death Cry": { clause: "when you die in game", lead: "Plays" },
 	"Dispenser Theme": {
 		clause: "from every dispenser you build, until the dispenser is gone",

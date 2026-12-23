@@ -18,7 +18,13 @@ import type { InventoryRow } from "@/components/inventory/types";
 import { toast } from "@/lib/toast";
 
 import { removePaint } from "./paint-api";
-import { type CanLook, canLookOf, shownWords, takesPaint } from "./paint-look";
+import {
+	type CanLook,
+	canLookOf,
+	isCustomCan,
+	shownWords,
+	takesPaint,
+} from "./paint-look";
 import { PaintPicker } from "./paint-picker";
 import { PaintSwatch } from "./paint-swatch";
 
@@ -33,7 +39,7 @@ function CanCard({
 	onDone: () => void;
 }) {
 	const [open, setOpen] = useState(false);
-	const custom = !look.can;
+	const custom = isCustomCan(look);
 	return (
 		<div className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-3">
 			<PaintSwatch className="size-9 rounded-md" spec={look.spec} />

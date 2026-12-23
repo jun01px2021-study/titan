@@ -293,6 +293,8 @@ Related: [How do I report a post, comment or forum thread?](/help) · [Forum](/f
 | **Gravestone Message** | Words above the gravestone where you die | 64 characters |
 | **Title** | Words above your head, and after your name on the site. One colour or a moving gradient | 24 characters |
 | **Building Title** | Words above your sentry gun, dispenser and teleporters | 24 characters |
+| **Paint Can** | A paint that recolours one name tag or title | One colour or a moving gradient |
+| **Death Ragdoll** | How a dead body looks: yours, or those of the players you kill | One of 11 looks |
 
 Words that make a line look like staff, the server or an advert are refused.
 
@@ -307,6 +309,7 @@ Pick a song file (MP3, WAV, OGG or M4A, up to 30 MB). Nothing is uploaded until 
 | **Medic Call** | 3 seconds |
 | **Taunt Music** | 6 seconds |
 | **Ubercharge Music** | 10 seconds |
+| **Charge Music** | 4 seconds |
 | **Round End Music** | 20 seconds |
 | **Dispenser Music** | 30 seconds |
 | **Spawn Music** | 30 seconds |
@@ -321,7 +324,7 @@ Related: [Item Designer docs](https://titan.tf/docs/community/item-designer)
 		featured: false,
 		legacy: false,
 		number: 189,
-		revised: "2026-12-23T09:00:00.000Z",
+		revised: "2026-12-23T14:00:00.000Z",
 		slug: "community-item-designer",
 		title: "What is the Item Designer?",
 	},

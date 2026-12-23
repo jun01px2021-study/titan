@@ -6,6 +6,7 @@
 // ./workshop-accept.
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { itemEffectOf } from "@hype/contracts/item-effects";
+import { parsePaintSpec } from "@hype/contracts/item-paint";
 import { normalizeQuality } from "@hype/contracts/items";
 import { ITEM_KIND_BY_ID, itemKindOf } from "@hype/contracts/staff-item-kinds";
 import {
@@ -180,6 +181,8 @@ export function listingFunction(type: string, itemFunction: string): string {
 		fn = formatTitleGradient(gradient);
 	} else if (input === "color" || input === "twoColors") {
 		fn = text.split(",").map(hex).join(",");
+	} else if (input === "paint") {
+		fn = parsePaintSpec(text) ?? text;
 	}
 	return functionProblem(type, fn) === null ? fn : "";
 }
@@ -219,7 +222,7 @@ export function draftValues(doc: SubmissionDoc): {
 		notes.push("The submission has no valid rarity. Pick the quality.");
 	}
 	// The item's own picture, never the Workshop thumbnail (#1364).
-	const picture = workshopItemImage(type, doc.itemImage);
+	const picture = workshopItemImage(type, doc.itemImage, doc.itemFunction);
 	if (picture.problem) {
 		notes.push(`${picture.problem} Add the item's picture.`);
 	}
@@ -337,6 +340,7 @@ export async function createItemFromSubmission(
 const NEEDS_FUNCTION = new Set([
 	"color",
 	"material",
+	"paint",
 	"ragdoll",
 	"sound",
 	"soundSeconds",
@@ -378,7 +382,11 @@ export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 	const { values } = draftValues(doc);
 	// Its picture is generated on accept; one that cannot be is refused, so
 	// staff are told instead of the thumbnail standing in (#1364).
-	const picture = workshopItemImage(values.type, doc.itemImage);
+	const picture = workshopItemImage(
+		values.type,
+		doc.itemImage,
+		doc.itemFunction
+	);
 	if (picture.problem) {
 		return notListable(picture.problem);
 	}

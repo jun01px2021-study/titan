@@ -1,5 +1,6 @@
 "use client";
 
+import { deathRagdollImage } from "@hype/contracts/death-ragdolls";
 import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import { Button } from "@hype/ui/components/button";
 import { RefreshCwIcon } from "lucide-react";
@@ -36,6 +37,30 @@ export interface DrawnPictureHandle {
 	upload: (samples?: Float32Array | null) => Promise<string>;
 }
 
+/** The picture at `src` (one of the site's own), or null without one. */
+function loadPicture(
+	src: string | null | undefined
+): Promise<HTMLImageElement | null> {
+	if (!src) {
+		return Promise.resolve(null);
+	}
+	return new Promise((resolve) => {
+		const image = new Image();
+		image.onload = () => resolve(image);
+		image.onerror = () => resolve(null);
+		image.src = src;
+	});
+}
+
+/** What a drawing waits for: the site's font, and its picture. */
+async function drawReady(spec: ThumbnailSpec) {
+	const [picture] = await Promise.all([
+		loadPicture(spec.picture),
+		document.fonts.ready,
+	]);
+	return picture;
+}
+
 /**
  * The card picture a player gets without choosing one: drawn from the item
  * itself and kept in step with it while they design. It is uploaded when the
@@ -63,6 +88,8 @@ export function DrawnPicture({
 		color: artColorOf(kind, previewValues(state, kind)),
 		kind,
 		name: cardNameOf(state, kind),
+		picture:
+			kind.needs === "ragdoll" ? `/${deathRagdollImage(state.look)}` : null,
 		quality: state.quality,
 		samples,
 		text: designText(state, kind),
@@ -72,6 +99,7 @@ export function DrawnPicture({
 		spec.color,
 		kind.id,
 		spec.name,
+		spec.picture,
 		spec.quality,
 		spec.text,
 		samples?.length ?? 0,
@@ -107,10 +135,15 @@ export function DrawnPicture({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `drawKey` stands for the fields of the spec
 	useEffect(() => {
 		let live = true;
-		document.fonts.ready.then(() => {
+		drawReady(specRef.current).then((picture) => {
 			const el = canvas.current;
 			if (live && el) {
-				drawThumbnail(el, specRef.current, getComputedStyle(el).fontFamily);
+				drawThumbnail(
+					el,
+					specRef.current,
+					getComputedStyle(el).fontFamily,
+					picture
+				);
 			}
 		});
 		return () => {
@@ -126,14 +159,18 @@ export function DrawnPicture({
 				if (!el) {
 					throw new Error("The card picture could not be drawn.");
 				}
-				await document.fonts.ready;
+				const picture = await drawReady(specRef.current);
+				if (specRef.current.picture && !picture) {
+					throw new Error("The card picture could not be drawn.");
+				}
 				drawThumbnail(
 					el,
 					{
 						...specRef.current,
 						samples: cutSamples ?? specRef.current.samples,
 					},
-					getComputedStyle(el).fontFamily
+					getComputedStyle(el).fontFamily,
+					picture
 				);
 				const png = await canvasPng(el);
 				if (!png) {

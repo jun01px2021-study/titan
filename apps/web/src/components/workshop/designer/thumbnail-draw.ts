@@ -1,8 +1,9 @@
 /**
  * The picture on a workshop card, drawn from the finished item: its quality
  * colour as the light, the item itself in the middle (a tag's coloured
- * letters, a title in its gradient, the two team colours of a Name Dye, a chat line on TF2's chat
- * box, a sound's own waveform), then its name and kind underneath. Drawn on
+ * letters, a title in its gradient, a can of paint, a dead body's look, the
+ * two team colours of a Name Dye, a chat line on TF2's chat box, a sound's own
+ * waveform), then its name and kind underneath. Drawn on
  * a canvas in the player's browser, so it needs no image model; the PNG it
  * makes is uploaded like any other picture when the item is submitted.
  *
@@ -23,6 +24,7 @@ import {
 	TF2_RED,
 	TF2_WHITE,
 } from "./chat-colors";
+import { drawPaintCan, paintAcross } from "./thumbnail-paint";
 
 /** Side of the drawn square, in pixels (the stored picture's own size). */
 export const EDGE = 400;
@@ -39,6 +41,8 @@ export interface ThumbnailSpec {
 	color: string;
 	kind: DesignerKind;
 	name: string;
+	/** Address of the picture in the middle (a Death Ragdoll's look), if any. */
+	picture?: string | null;
 	/** Item quality (the workshop's rarity). */
 	quality: string;
 	/** A sound kind: the cut's samples (any rate), else nothing is drawn. */
@@ -245,6 +249,9 @@ function drawTag(ctx: Ctx, spec: ThumbnailSpec, family: string) {
 	drawRuns(ctx, runs, family, EDGE / 2, PLATE.middle, PLATE.textWidth);
 }
 
+/** Side of the picture in the middle, and its top. */
+const PICTURE = { side: 220, y: 32 };
+
 /** A Title or a Building Title: its words, painted across in its colours. */
 function drawTitle(ctx: Ctx, spec: ThumbnailSpec, family: string) {
 	const words = spec.text.trim();
@@ -254,18 +261,12 @@ function drawTitle(ctx: Ctx, spec: ThumbnailSpec, family: string) {
 	drawPlate(ctx);
 	const face = (px: number) => `800 ${px}px ${family}`;
 	ctx.font = face(fitSize(ctx, face, words, PLATE.textWidth, 64, 22));
-	const half = ctx.measureText(words).width / 2;
-	const colors = titleColors(spec.color);
-	const paint = ctx.createLinearGradient(
-		EDGE / 2 - half,
-		0,
-		EDGE / 2 + half,
-		0
+	ctx.fillStyle = paintAcross(
+		ctx,
+		titleColors(spec.color),
+		EDGE / 2,
+		ctx.measureText(words).width / 2
 	);
-	colors.forEach((color, i) => {
-		paint.addColorStop(colors.length > 1 ? i / (colors.length - 1) : 0, color);
-	});
-	ctx.fillStyle = paint;
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
 	ctx.fillText(words, EDGE / 2, PLATE.middle);
@@ -437,7 +438,9 @@ function drawFooter(
 export function drawThumbnail(
 	canvas: HTMLCanvasElement,
 	spec: ThumbnailSpec,
-	family: string
+	family: string,
+	/** `spec.picture`, loaded. */
+	picture: CanvasImageSource | null = null
 ): void {
 	canvas.width = EDGE;
 	canvas.height = EDGE;
@@ -463,6 +466,15 @@ export function drawThumbnail(
 			break;
 		case "title":
 			drawTitle(ctx, spec, family);
+			break;
+		case "paint":
+			drawPaintCan(ctx, titleColors(spec.color), EDGE / 2);
+			break;
+		case "ragdoll":
+			if (picture) {
+				const { side, y } = PICTURE;
+				ctx.drawImage(picture, (EDGE - side) / 2, y, side, side);
+			}
 			break;
 		default:
 			drawSound(ctx, spec, channels);

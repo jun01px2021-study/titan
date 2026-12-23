@@ -7,13 +7,15 @@ import type { DesignerKindId } from "./workshop-designer-kinds";
 
 /** `designer` part of `POST /api/workshop/submissions`. */
 export interface DesignInput {
-	/** The one colour of a Name Tag, a Chat Dye, a text kind or a title. */
+	/** The one colour of a Name Tag, a Chat Dye, a text kind, a title or a paint. */
 	color?: string;
 	dyeBlu?: string;
 	dyeRed?: string;
-	/** Title: a gradient spec ("sweep 7 RRGGBB RRGGBB") instead of `color`. */
+	/** Title, Paint Can: a gradient spec ("sweep 7 RRGGBB RRGGBB") instead of `color`. */
 	gradient?: string;
 	kind: DesignerKindId;
+	/** Death Ragdoll: the look (a key of DEATH_RAGDOLL_LOOKS). */
+	look?: string;
 	tagAfterName?: boolean;
 	/**
 	 * Name Tag: the text with `#rrggbb` codes, without the `*`. Text kinds
@@ -57,9 +59,11 @@ export interface WorkshopDesignView {
 	color: string;
 	dyeBlu: string;
 	dyeRed: string;
-	/** A Title's gradient spec, "" for one colour. */
+	/** A Title's or a Paint Can's gradient spec, "" for one colour. */
 	gradient: string;
 	kind: DesignerKindId;
+	/** A Death Ragdoll's look, "" for the other kinds. */
+	look: string;
 	soundName: string;
 	tagAfterName: boolean;
 	/** A Name Tag's text (with colour codes), a text kind's line, a title's words. */

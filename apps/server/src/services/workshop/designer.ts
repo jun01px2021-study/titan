@@ -7,15 +7,25 @@
 // (`PATCH /submissions/:id`) change the title, description, tags and the
 // item's quality, never the designed part: `planEditedDesign` puts the stored
 // values back over whatever the form sent.
+import {
+	DEATH_RAGDOLL_NAME_PREFIX,
+	isDeathRagdollLook,
+} from "@hype/contracts/death-ragdolls";
+import {
+	PAINT_CAN_NAME_PREFIX,
+	parsePaintSpec,
+} from "@hype/contracts/item-paint";
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
 import {
 	type DesignerKind,
 	designerKind,
 	designerKindForItemType,
 	designFunction,
+	isPaintKind,
+	isRagdollKind,
 	isSoundKind,
-	isTextKind,
 	isTitleKind,
+	needsDesign,
 	soundFunctionName,
 } from "@hype/contracts/workshop-designer";
 import type { DesignInput } from "@hype/contracts/workshop-designs";
@@ -138,6 +148,25 @@ function designedTitle(kind: DesignerKind, input: DesignInput): DesignRecord {
 	};
 }
 
+/** A Paint Can: one colour or a gradient, as the Custom Paint Can takes it. */
+function designedPaint(kind: DesignerKind, input: DesignInput): DesignRecord {
+	const gradient = parsePaintSpec(input.gradient);
+	return gradient
+		? { ...blank(kind.id), gradient }
+		: {
+				...blank(kind.id),
+				color: requireColor(input.color, "the paint's colour"),
+			};
+}
+
+/** A Death Ragdoll: one of the looks the game knows. */
+function designedRagdoll(kind: DesignerKind, input: DesignInput): DesignRecord {
+	if (!isDeathRagdollLook(input.look)) {
+		throw invalid("DESIGN_LOOK_REQUIRED", "Pick how the body looks");
+	}
+	return { ...blank(kind.id), look: input.look };
+}
+
 /** The design of a kind without a sound, from the designer's input. */
 function designedRecord(kind: DesignerKind, input: DesignInput): DesignRecord {
 	switch (kind.needs) {
@@ -147,6 +176,10 @@ function designedRecord(kind: DesignerKind, input: DesignInput): DesignRecord {
 			return designedText(kind, input);
 		case "title":
 			return designedTitle(kind, input);
+		case "paint":
+			return designedPaint(kind, input);
+		case "ragdoll":
+			return designedRagdoll(kind, input);
 		case "team-colors":
 			return {
 				...blank(kind.id),
@@ -162,16 +195,12 @@ function designedRecord(kind: DesignerKind, input: DesignInput): DesignRecord {
 }
 
 /**
- * The text kinds and the titles exist only as designs: saving one without its design
- * (the normal form, an old client) would skip their rules.
+ * Some kinds exist only as designs (`needsDesign`): saving one without its
+ * design (the normal form, an old client) would skip their rules.
  */
 function requireDesignFor(source: DesignSource): void {
 	const kind = designerKindForItemType(source.itemType);
-	if (
-		source.type === "Item" &&
-		kind &&
-		(isTextKind(kind) || isTitleKind(kind))
-	) {
+	if (source.type === "Item" && kind && needsDesign(kind)) {
 		throw invalid(
 			"DESIGN_REQUIRED",
 			`Make a ${kind.label} in the Item Designer`
@@ -183,6 +212,12 @@ function requireDesignFor(source: DesignSource): void {
 const namesItself = (kind: DesignerKind): boolean =>
 	kind.needs === "tag" || isTitleKind(kind);
 
+/** `name` with the type's prefix ("Paint Can: ") in front, once. */
+const prefixed = (prefix: string, name: string): string =>
+	name.toLowerCase().startsWith(prefix.trim().toLowerCase())
+		? name
+		: `${prefix}${name}`;
+
 function designedName(
 	kind: DesignerKind,
 	record: DesignRecord,
@@ -191,7 +226,15 @@ function designedName(
 	if (kind.needs === "tag") {
 		return tagItemName(record.tagText, record.tagAfterName);
 	}
-	return isTitleKind(kind) ? titleItemName(kind, record.tagText) : itemName;
+	if (isTitleKind(kind)) {
+		return titleItemName(kind, record.tagText);
+	}
+	if (isPaintKind(kind)) {
+		return prefixed(PAINT_CAN_NAME_PREFIX, itemName);
+	}
+	return isRagdollKind(kind)
+		? prefixed(DEATH_RAGDOLL_NAME_PREFIX, itemName)
+		: itemName;
 }
 
 const fieldsFor = (
@@ -215,8 +258,7 @@ function legacyRecord(source: DesignSource): DesignRecord | null {
 		source.type !== "Item" ||
 		!kind ||
 		isSoundKind(kind) ||
-		isTextKind(kind) ||
-		isTitleKind(kind)
+		needsDesign(kind)
 	) {
 		return null;
 	}
@@ -302,7 +344,7 @@ export async function planNewDesign(
  * tag text, colours, sound and `function` come from the stored design,
  * whatever the form sent. Without a design, the old colour fields still
  * work; a form that sends none of them leaves the stored `function` alone.
- * An item cannot be turned into a text kind or a title here, but one that
+ * An item cannot be turned into a kind that needs a design here, but one that
  * was stored as such before its designer existed stays editable.
  */
 export async function planEditedDesign(

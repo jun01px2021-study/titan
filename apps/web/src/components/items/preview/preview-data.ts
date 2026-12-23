@@ -21,7 +21,11 @@ import type { ReactNode } from "react";
 import { headLines } from "@/components/bounty-heads/head-text";
 import { itemDescriptionText } from "@/lib/item-description";
 
-import { canLookOf, paintBackground } from "../../paint/paint-look";
+import {
+	canLookOf,
+	isCustomCan,
+	paintBackground,
+} from "../../paint/paint-look";
 import { giftLine } from "../gift-line";
 import { itemKindLabel } from "../item-type-info";
 import { tagColours } from "./tag-colours";
@@ -286,9 +290,9 @@ function paintLines(item: PreviewItem, type: string): PreviewLine[] {
 	return [
 		{
 			swatch: paintBackground(look.spec),
-			text: look.can
-				? paintLine({ key: look.key, spec: look.spec })
-				: "Paint Color: any colour or gradient you pick",
+			text: isCustomCan(look)
+				? "Paint Color: any colour or gradient you pick"
+				: paintLine({ key: look.key, spec: look.spec }),
 			tone: "neutral",
 		},
 	];

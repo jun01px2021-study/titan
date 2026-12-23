@@ -9,8 +9,9 @@
  * `red,blu` hexes (Name Dye), a sound file's base name (the sound kinds) or
  * `<sound>,<loop seconds>` (the looped music). Sounds are MP3 files at
  * `Titan2.1/Content/Items/<slot>/<function>.mp3` in the content pack. The
- * text item types use `#RRGGBB|<text>` (`./item-effects`), titles a hex
- * colour or a gradient spec (`./title-gradient`).
+ * text item types use `#RRGGBB|<text>` (`./item-effects`), titles and Paint
+ * Cans a hex colour or a gradient spec (`./title-gradient`), a Death Ragdoll
+ * the name of its look (`./death-ragdolls`).
  *
  * The kinds themselves are in `./workshop-designer-kinds`, name tag text in
  * `./workshop-tags`, the text kinds' rules in `./workshop-text`, the titles'
@@ -62,6 +63,24 @@ export const isTextKind = (kind: DesignerKind): boolean =>
 /** A Title or a Building Title: words with a colour or a gradient. */
 export const isTitleKind = (kind: DesignerKind): boolean =>
 	kind.needs === "title";
+
+/** A Paint Can: a colour or a gradient, on a can instead of on words. */
+export const isPaintKind = (kind: DesignerKind): boolean =>
+	kind.needs === "paint";
+
+/** A Death Ragdoll: one of the looks the game can give a dead body. */
+export const isRagdollKind = (kind: DesignerKind): boolean =>
+	kind.needs === "ragdoll";
+
+/**
+ * The kinds that exist only as designs: the normal form cannot make one (it
+ * would skip the kind's rules).
+ */
+export const needsDesign = (kind: DesignerKind): boolean =>
+	isTextKind(kind) ||
+	isTitleKind(kind) ||
+	isPaintKind(kind) ||
+	isRagdollKind(kind);
 
 /* --------------------------------- sounds --------------------------------- */
 
@@ -143,14 +162,16 @@ export function gameSoundFile(
 
 /** What a design holds for the game, per kind (unused parts stay empty). */
 export interface DesignValues {
-	/** The one colour of a Name Tag, a Chat Dye, a text kind or a title. */
+	/** The one colour of a Name Tag, a Chat Dye, a text kind, a title or a paint. */
 	color?: string;
 	/** Length of the attached sound. */
 	durationMs?: number;
 	dyeBlu?: string;
 	dyeRed?: string;
-	/** A Title's gradient spec (./title-gradient), instead of one colour. */
+	/** A Title's or a Paint Can's gradient spec (./title-gradient), instead of one colour. */
 	gradient?: string;
+	/** The look of a Death Ragdoll (a key of DEATH_RAGDOLL_LOOKS). */
+	look?: string;
 	/** File name of the attached sound without `.mp3`. */
 	soundName?: string;
 	/** The line of a text kind (a template keeps its `{name}`). */
@@ -164,7 +185,8 @@ export interface DesignValues {
  *   (`titan-chat/cache.sp`). The workshop wrote `blu,red` until 1 Dec 2026.
  * - The text kinds: the game's `#RRGGBB|<text>` (upper-case colour;
  *   split at the first `|`, so a Prefix Divider may itself be a `|`).
- * - Titles: `RRGGBB`, or a Title's gradient spec.
+ * - Titles and Paint Cans: `RRGGBB`, or a gradient spec.
+ * - Death Ragdoll: the name of its look.
  * - Sounds: `<sound>`; looped music: `<sound>,<loop seconds>`.
  */
 export function designFunction(kind: DesignerKind, d: DesignValues): string {
@@ -182,9 +204,12 @@ export function designFunction(kind: DesignerKind, d: DesignValues): string {
 				text: d.text ?? "",
 			});
 		case "title":
+		case "paint":
 			return (
 				d.gradient || (d.color ?? "").replace(LEADING_HASH, "").toUpperCase()
 			);
+		case "ragdoll":
+			return d.look ?? "";
 		default: {
 			if (!d.soundName) {
 				return "";

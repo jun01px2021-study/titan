@@ -28,10 +28,11 @@ export type Painted<T> = T & { paint?: ItemPaint | null };
  */
 export const CUSTOM_CAN_SPEC = "sweep 6 FF6A88 FFD166 7CF2B0 6FA8FF C58BFF";
 
-/** A Paint Can as drawn: a preset can, or the Custom Paint Can. */
+/** A Paint Can as drawn: a preset, the Custom Paint Can, or a designed can. */
 export interface CanLook {
-	/** The preset, null for the Custom Paint Can. */
+	/** The preset, null for the Custom Paint Can and a designed can (#1630). */
 	can: PaintCan | null;
+	/** The preset's key, CUSTOM_PAINT_KEY, or a designed can's own spec. */
 	key: string;
 	/** "Pink as Hell", or "Custom" for the Custom Paint Can. */
 	name: string;
@@ -57,6 +58,10 @@ const lookOf = (can: PaintCan): CanLook => ({
 	spec: can.spec,
 });
 
+/** Is it the Custom Paint Can, whose owner picks the colour? */
+export const isCustomCan = (look: CanLook): boolean =>
+	look.key === CUSTOM_PAINT_KEY;
+
 /** Is this item type a Paint Can? */
 export const isPaintCanType = (type: string | null | undefined): boolean =>
 	(type ?? "").trim() === PAINT_CAN_TYPE;
@@ -76,6 +81,8 @@ export function canLookOf(item: {
 	if (!isPaintCanType(item.type)) {
 		return null;
 	}
+	const name = plainText(item.name ?? "").trim();
+	const bare = name.replace(NAME_PREFIX, "").replace(NAME_SUFFIX, "");
 	for (const raw of [item.function, item.effect]) {
 		const key = (raw ?? "").trim().toLowerCase();
 		if (key === CUSTOM_PAINT_KEY) {
@@ -85,13 +92,15 @@ export function canLookOf(item: {
 		if (can) {
 			return lookOf(can);
 		}
+		// A can made in the Item Designer holds its paint itself.
+		const own = parsePaintSpec(raw);
+		if (own) {
+			return { can: null, key: own, name: bare, spec: own };
+		}
 	}
-	const name = plainText(item.name ?? "").trim();
-	const bare = name
-		.replace(NAME_PREFIX, "")
-		.replace(NAME_SUFFIX, "")
-		.toLowerCase();
-	const named = PAINT_CANS.find((can) => can.name.toLowerCase() === bare);
+	const named = PAINT_CANS.find(
+		(can) => can.name.toLowerCase() === bare.toLowerCase()
+	);
 	if (named) {
 		return lookOf(named);
 	}

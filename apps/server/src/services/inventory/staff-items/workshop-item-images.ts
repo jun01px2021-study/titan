@@ -37,6 +37,7 @@ interface SubmissionRow {
 
 interface ItemRow {
 	_id: Id;
+	function?: string | null;
 	image?: string | null;
 	name?: string | null;
 	type?: string | null;
@@ -77,7 +78,7 @@ async function itemsOfSubmissions(
 	const names = unlinked.map((sub) => clean(sub.itemName) || clean(sub.title));
 	const items = await StoreItemModel.find(
 		{ $or: [{ _id: { $in: [...linked.keys()] } }, { name: { $in: names } }] },
-		{ image: 1, name: 1, type: 1 }
+		{ function: 1, image: 1, name: 1, type: 1 }
 	).lean<ItemRow[]>();
 	const pairs: { item: ItemRow; sub: SubmissionRow }[] = [];
 	for (const item of items) {
@@ -113,7 +114,11 @@ export async function regenerateWorkshopItemImages(): Promise<WorkshopImageCount
 		if (!(fromSubmission || isMissing)) {
 			continue;
 		}
-		const picture = workshopItemImage(clean(item.type), sub.itemImage);
+		const picture = workshopItemImage(
+			clean(item.type),
+			sub.itemImage,
+			item.function
+		);
 		if (picture.image === null) {
 			if (fromSubmission) {
 				counts.failed.push({

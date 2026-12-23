@@ -54,6 +54,8 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Badge", "", "Badge", "none"],
 	["Player Title", "E7B53B", "Title: Admin", "none"],
 	["Building Title", "E7B53B", "Building Title: Sentry Nest", "none"],
+	["Charge Reaction", "shield_roar", "Charge", "sound"],
+	["Paint Can", "titan-teal", "Paint Can: Titan Teal", "none"],
 	["Death Ragdoll", "Burning", "Death Ragdoll: Burning", "none"],
 	// Never a preview.
 	["Consumable", "Item_Ammo", "Ammo Pack", "none"],

@@ -1,5 +1,9 @@
 "use client";
 
+import {
+	DEATH_RAGDOLL_LOOK_KEYS,
+	DEATH_RAGDOLL_LOOKS,
+} from "@hype/contracts/death-ragdolls";
 import { DIVIDER_SYMBOLS } from "@hype/contracts/item-effects";
 import {
 	ITEM_TEXT_PALETTE,
@@ -27,6 +31,7 @@ import {
 	lineOf,
 	titleColorProblem,
 } from "./designer-state";
+import { RagdollPicture } from "./ragdoll-picture";
 
 type Update = (patch: Partial<DesignState>) => void;
 
@@ -281,6 +286,52 @@ export function TitleEditor({ kind, state, update }: EditorProps) {
 				) : null}
 			</div>
 		</div>
+	);
+}
+
+/** Paint Can: the one colour or the gradient in it. */
+export function PaintEditor({ state, update }: EditorProps) {
+	return (
+		<div className="grid gap-2">
+			<span className="font-medium text-sm">Paint</span>
+			<CustomPaintEditor
+				onChange={(paintSpec) => update({ paintSpec })}
+				value={state.paintSpec}
+			/>
+		</div>
+	);
+}
+
+/** Death Ragdoll: one of the looks the game can give a dead body. */
+export function RagdollEditor({ state, update }: EditorProps) {
+	return (
+		<fieldset>
+			<legend className="mb-2 font-medium text-sm">How the body looks</legend>
+			<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+				{DEATH_RAGDOLL_LOOK_KEYS.map((look) => (
+					<button
+						aria-pressed={look === state.look}
+						className={cn(
+							"flex flex-col items-center gap-1.5 rounded-lg p-2 text-center text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							look === state.look
+								? "bg-brand font-semibold text-brand-foreground"
+								: "bg-tint hover:bg-tint-strong"
+						)}
+						key={look}
+						onClick={() => update({ look })}
+						type="button"
+					>
+						<RagdollPicture
+							className="size-16 object-contain"
+							lazy
+							look={look}
+							size={64}
+						/>
+						{DEATH_RAGDOLL_LOOKS[look]}
+					</button>
+				))}
+			</div>
+		</fieldset>
 	);
 }
 

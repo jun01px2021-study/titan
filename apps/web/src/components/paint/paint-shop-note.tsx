@@ -5,7 +5,7 @@
 // says the colour is picked when it is used.
 import { useMe } from "@/hooks/use-me";
 
-import { canLookOf } from "./paint-look";
+import { canLookOf, isCustomCan } from "./paint-look";
 import { PaintedText, PaintSwatch } from "./paint-swatch";
 
 export function PaintShopNote({
@@ -22,7 +22,7 @@ export function PaintShopNote({
 	if (!look) {
 		return null;
 	}
-	const custom = !look.can;
+	const custom = isCustomCan(look);
 	const shownName = me?.user?.name || "Your name";
 	return (
 		<div className="grid gap-3 rounded-lg bg-tint p-3">

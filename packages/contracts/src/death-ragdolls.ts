@@ -44,9 +44,24 @@ export const DEATH_RAGDOLL_LOOKS = {
 
 export type DeathRagdollLook = keyof typeof DEATH_RAGDOLL_LOOKS;
 
+/** The looks' functions, in order. */
+export const DEATH_RAGDOLL_LOOK_KEYS = Object.keys(DEATH_RAGDOLL_LOOKS) as [
+	DeathRagdollLook,
+	...DeathRagdollLook[],
+];
+
+/** Whether a function is one of the looks. */
+export const isDeathRagdollLook = (
+	value: string | null | undefined
+): value is DeathRagdollLook => Object.hasOwn(DEATH_RAGDOLL_LOOKS, value ?? "");
+
+/** The picture of a look, for its item and its shop card. */
+export const deathRagdollImage = (look: DeathRagdollLook): string =>
+	`art/items/ragdoll-${look.toLowerCase()}.webp`;
+
 /** The functions the Item Editor accepts for a death ragdoll. */
 export const DEATH_RAGDOLL_FUNCTION_FORMAT = new RegExp(
-	`^(?:${Object.keys(DEATH_RAGDOLL_LOOKS).join("|")})$`
+	`^(?:${DEATH_RAGDOLL_LOOK_KEYS.join("|")})$`
 );
 
 /** Whether an item type is the death ragdoll type (a "Limited" one too). */

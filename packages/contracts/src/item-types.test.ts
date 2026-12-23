@@ -43,10 +43,7 @@ describe("the list of item types", () => {
 		// get past this test: a new type ships with its designer.
 		expect([...ITEM_TYPES_WITHOUT_DESIGNER].sort()).toEqual([
 			"Badge",
-			"Charge Reaction",
-			"Death Ragdoll",
 			"Emote",
-			"Paint Can",
 			"Profile Theme",
 			"Site Look",
 			"Trail",
@@ -74,7 +71,8 @@ describe("the list of item types", () => {
 				label,
 				itemEffectOf(itemType) !== null || itemKindOf(itemType, "") !== "other",
 			]).toEqual([label, true]);
-			expect(slot).toBeGreaterThan(0);
+			// A Paint Can is used up, never worn: it has no loadout slot.
+			expect([label, slot === null]).toEqual([label, itemType === "Paint Can"]);
 		}
 	});
 });

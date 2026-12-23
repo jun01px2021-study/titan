@@ -1,7 +1,8 @@
 // Paint Cans for name tags and titles (#1357), like TF2's paint. A Paint Can
 // used on an owned name tag or title recolours that one copy; painting again
 // overwrites the colour and removing the paint restores the item's own colour.
-// The Custom Paint Can takes any colour or gradient instead of a preset.
+// The Custom Paint Can takes any colour or gradient instead of a preset. A can
+// made in the Item Designer (#1630) holds one colour or gradient of its own.
 //
 // A paint travels as one colour spec, the same as a title item's `function`
 // (#1343): "RRGGBB" for a solid colour, or a gradient spec
@@ -20,7 +21,10 @@ import {
 	type TitleGradient,
 } from "./title-gradient";
 
-/** The store item type of every Paint Can; its `function` is the paint key. */
+/**
+ * The store item type of every Paint Can. Its `function` is the paint key, or
+ * the spec itself for a can made in the Item Designer.
+ */
 export const PAINT_CAN_TYPE = "Paint Can";
 
 /** The key of the Custom Paint Can: any colour or gradient. */
@@ -144,8 +148,10 @@ export const paintSolid = (paint: ItemPaint): string | null =>
 	SOLID.exec(paint.spec)?.[1]?.toUpperCase() ?? null;
 
 /**
- * The paint a can puts on an item: the preset's spec, or for the Custom Paint
- * Can the chosen spec. Null when the key or the custom spec is not valid.
+ * The paint a can puts on an item: the preset's spec, for the Custom Paint
+ * Can the chosen spec, and for a designed can (its key is a spec) that spec,
+ * kept under the custom key so everything that reads a paint already knows it.
+ * Null when the key or the custom spec is not valid.
  */
 export function paintFromCan(
 	key: string,
@@ -156,7 +162,11 @@ export function paintFromCan(
 		return spec ? { key, spec } : null;
 	}
 	const can = paintCanByKey(key);
-	return can ? { key, spec: can.spec } : null;
+	if (can) {
+		return { key, spec: can.spec };
+	}
+	const own = parsePaintSpec(key);
+	return own ? { key: CUSTOM_PAINT_KEY, spec: own } : null;
 }
 
 /** The paint's name for the "Paint Color: ..." line. */
@@ -211,8 +221,9 @@ export function isPaintableItemType(type: string | null | undefined): boolean {
 }
 
 /**
- * The paint key of a Paint Can item (its `function`), or null when the item
- * is not a Paint Can or names no known paint.
+ * The paint key of a Paint Can item (its `function`): a known paint's key,
+ * the custom key, or a designed can's own spec. Null when the item is not a
+ * Paint Can or its function is none of these.
  */
 export function paintCanKeyOf(item: {
 	function?: string | null;
@@ -222,7 +233,9 @@ export function paintCanKeyOf(item: {
 		return null;
 	}
 	const key = (item.function ?? "").trim();
-	return key === CUSTOM_PAINT_KEY || paintCanByKey(key) ? key : null;
+	return key === CUSTOM_PAINT_KEY || paintCanByKey(key)
+		? key
+		: parsePaintSpec(key);
 }
 
 /** The paint of an inventory copy as the API sends it (`InventoryRow.paint`). */

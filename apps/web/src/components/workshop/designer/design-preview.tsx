@@ -29,6 +29,7 @@ import {
 } from "./chat-colors";
 import {
 	DeathCard,
+	DeathRagdoll,
 	Gravestone,
 	TargetHud,
 	TitleOverBuilding,
@@ -50,6 +51,8 @@ export interface PreviewValues {
 	dyeRed: string;
 	/** A Title's gradient spec, "" for one colour. */
 	gradient: string;
+	/** A Death Ragdoll's look, "" for the other kinds. */
+	look: string;
 	tagAfterName: boolean;
 	/** A Name Tag's text with its colour codes, a text kind's line or a title. */
 	tagText: string;
@@ -63,6 +66,8 @@ interface PreviewProps {
 
 const TEAMS: ChatTeam[] = ["red", "blu"];
 const SAMPLE = "gg, nice shot";
+/** The title a Paint Can is tried on. */
+const SAMPLE_TITLE = "Rocket Man";
 
 /**
  * A message with `{name}` and `{team}` filled in by the game's own
@@ -347,6 +352,27 @@ function BuildingTitlePreview({ v }: PreviewProps) {
 	);
 }
 
+/** A can has no words of its own: its paint on a sample title. */
+function PaintCanPreview({ kind, name, v }: PreviewProps) {
+	return (
+		<>
+			<TitlePreview
+				kind={kind}
+				name={name}
+				v={{ ...v, tagText: SAMPLE_TITLE }}
+			/>
+			<p className="text-muted-foreground text-xs">
+				Tried on the title "{SAMPLE_TITLE}". The can paints one name tag or
+				title you own.
+			</p>
+		</>
+	);
+}
+
+function DeathRagdollPreview({ v }: PreviewProps) {
+	return <DeathRagdoll look={v.look} />;
+}
+
 /** One preview per kind. Sound kinds have none: their preview is the player. */
 const PREVIEWS: Partial<
 	Record<DesignerKindId, (props: PreviewProps) => ReactNode>
@@ -356,6 +382,7 @@ const PREVIEWS: Partial<
 	"chat-dye": ChatDyePreview,
 	"dead-tag": StateTagPreview,
 	"death-card": DeathCardPreview,
+	"death-ragdoll": DeathRagdollPreview,
 	"gravestone-message": GravestonePreview,
 	"hud-title": HudTitlePreview,
 	"join-message": JoinLeavePreview,
@@ -363,6 +390,7 @@ const PREVIEWS: Partial<
 	"leave-message": JoinLeavePreview,
 	"name-dye": NameDyePreview,
 	"name-tag": TagPreview,
+	"paint-can": PaintCanPreview,
 	"prefix-divider": DividerPreview,
 	"spectator-tag": StateTagPreview,
 	title: TitlePreview,

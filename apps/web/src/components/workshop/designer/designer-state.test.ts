@@ -95,6 +95,45 @@ describe("callouts in the designer", () => {
 	});
 });
 
+describe("paint cans and death ragdolls in the designer", () => {
+	const paint = designerKind("paint-can");
+	const ragdoll = designerKind("death-ragdoll");
+
+	test("a Paint Can holds a gradient or one colour, and needs a name", () => {
+		const gradient = "sweep 6 FF6A3D FFB347 FFE08A";
+		const state = textState({ kindId: "paint-can", paintSpec: gradient });
+		expect(designProblem(state, paint, false)).toBeNull();
+		expect(designProblem({ ...state, itemName: "" }, paint, false)).toBe(
+			"Give the item a name."
+		);
+		expect(functionPreview(state, paint)).toBe(gradient);
+		expect(artColorOf(paint, previewValues(state, paint))).toBe(gradient);
+		expect(designInput(state, null)).toEqual({ gradient, kind: "paint-can" });
+		const solid = { ...state, paintSpec: "4FE3D0" };
+		expect(functionPreview(solid, paint)).toBe("4FE3D0");
+		expect(designInput(solid, null)).toEqual({
+			color: "4fe3d0",
+			kind: "paint-can",
+		});
+	});
+
+	test("a Death Ragdoll is one of the game's looks", () => {
+		const state = textState({
+			itemName: "",
+			kindId: "death-ragdoll",
+			look: "Gold",
+		});
+		expect(designProblem(state, ragdoll, false)).toBeNull();
+		expect(itemNameOf(state, ragdoll)).toBe("Death Ragdoll: Gold");
+		expect(functionPreview(state, ragdoll)).toBe("Gold");
+		expect(previewValues(state, ragdoll).look).toBe("Gold");
+		expect(designInput(state, null)).toEqual({
+			kind: "death-ragdoll",
+			look: "Gold",
+		});
+	});
+});
+
 describe("titles in the designer", () => {
 	const title = designerKind("title");
 	const building = designerKind("building-title");

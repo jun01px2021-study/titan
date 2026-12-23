@@ -33,9 +33,11 @@ export interface DesignRecord {
 	durationMs: number;
 	dyeBlu: string;
 	dyeRed: string;
-	/** A Title's gradient spec, or empty for one colour. */
+	/** A Title's or a Paint Can's gradient spec, or empty for one colour. */
 	gradient: string;
 	kind: DesignerKindId;
+	/** A Death Ragdoll's look, else empty. */
+	look: string;
 	soundName: string;
 	tagAfterName: boolean;
 	/** A Name Tag's text, the one line of a text kind or a title's words. */
@@ -60,6 +62,7 @@ export const blankDesign = (kind: DesignerKindId): DesignRecord => ({
 	dyeRed: "",
 	gradient: "",
 	kind,
+	look: "",
 	soundName: "",
 	tagAfterName: false,
 	tagText: "",
@@ -72,6 +75,7 @@ export const valuesOf = (record: DesignRecord): DesignValues => ({
 	dyeBlu: record.dyeBlu,
 	dyeRed: record.dyeRed,
 	gradient: record.gradient,
+	look: record.look,
 	soundName: record.soundName,
 	text: record.tagText,
 });
@@ -85,6 +89,7 @@ export const recordOf = (doc: DesignDoc): DesignRecord => ({
 	dyeRed: doc.dyeRed ?? "",
 	gradient: doc.gradient ?? "",
 	kind: doc.kind as DesignerKindId,
+	look: doc.look ?? "",
 	soundName: doc.soundName ?? "",
 	tagAfterName: Boolean(doc.tagAfterName),
 	tagText: doc.tagText ?? "",

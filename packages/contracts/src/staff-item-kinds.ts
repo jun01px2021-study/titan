@@ -20,12 +20,13 @@
 //   (./staff-item-kind-title).
 
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
-import {
-	DEATH_RAGDOLL_FUNCTION_FORMAT,
-	DEATH_RAGDOLL_ITEM_TYPE,
-} from "./death-ragdolls";
+import { DEATH_RAGDOLL_FUNCTION_FORMAT } from "./death-ragdolls";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { MUSIC_ITEM_KINDS } from "./staff-item-kind-music";
+import {
+	PAINT_CAN_ITEM_KIND,
+	PAINT_FUNCTION_FORMAT,
+} from "./staff-item-kind-paint";
 import { DEATH_RAGDOLL_ITEM_KIND } from "./staff-item-kind-ragdoll";
 import {
 	BUILDING_TITLE_ITEM_KIND,
@@ -58,6 +59,7 @@ export const ITEM_KIND_IDS = [
 	"title",
 	"buildingTitle",
 	"deathRagdoll",
+	"paintCan",
 	"trail",
 	"emote",
 	"battleCall",
@@ -65,6 +67,7 @@ export const ITEM_KIND_IDS = [
 	"medicCry",
 	"tauntReaction",
 	"uberchargeReaction",
+	"chargeReaction",
 	"rem",
 	"dispenserTheme",
 	"spawnMusic",
@@ -86,6 +89,7 @@ export type ItemKindInput =
 	| "sprite"
 	| "material"
 	| "ragdoll"
+	| "paint"
 	| "consumable"
 	| "chest"
 	| "giftCard"
@@ -138,6 +142,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	TITLE_ITEM_KIND,
 	BUILDING_TITLE_ITEM_KIND,
 	DEATH_RAGDOLL_ITEM_KIND,
+	PAINT_CAN_ITEM_KIND,
 	{
 		group: "cosmetic",
 		hint: "The sprite material drawn behind the player.",
@@ -198,6 +203,15 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Ubercharge music",
 		soundDir: 9,
 		types: ["Ubercharge Reaction"],
+	},
+	{
+		group: "sound",
+		hint: "Played when the player charges with a shield as a Demoman.",
+		id: "chargeReaction",
+		input: "sound",
+		label: "Charge music",
+		soundDir: 23,
+		types: ["Charge Reaction"],
 	},
 	{
 		group: "sound",
@@ -277,6 +291,7 @@ export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	expPack: /^Item_EXPPack([1-9]\d{0,6})$/,
 	giftCard: /^Item_Gift([1-9]\d{0,3})$/,
 	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/,
+	paint: PAINT_FUNCTION_FORMAT,
 	ragdoll: DEATH_RAGDOLL_FUNCTION_FORMAT,
 	sound: new RegExp(`^${SAFE_NAME}$`),
 	soundSeconds: new RegExp(`^(${SAFE_NAME}),(\\d{1,4}(?:\\.\\d{1,3})?)$`),
@@ -340,12 +355,9 @@ export function itemKindFitsType(kind: ItemKindId, type: string): boolean {
 	return ITEM_KIND_BY_ID[kind].types.includes(type);
 }
 
-const SOUND_TYPES: readonly string[] = [
-	...ITEM_KINDS.filter((kind) => kind.group === "sound").flatMap(
-		(kind) => kind.types
-	),
-	"Charge Reaction",
-];
+const SOUND_TYPES: readonly string[] = ITEM_KINDS.filter(
+	(kind) => kind.group === "sound"
+).flatMap((kind) => kind.types);
 const COSMETIC_TYPES: readonly string[] = [
 	"Name Dye",
 	"Chat Dye",
@@ -354,7 +366,8 @@ const COSMETIC_TYPES: readonly string[] = [
 	"Badge",
 	TITLE_ITEM_TYPE,
 	BUILDING_TITLE_ITEM_TYPE,
-	DEATH_RAGDOLL_ITEM_TYPE,
+	...DEATH_RAGDOLL_ITEM_KIND.types,
+	...PAINT_CAN_ITEM_KIND.types,
 ];
 
 /** Item types counted as sounds and as cosmetics by the list's kind filter. */
@@ -395,7 +408,7 @@ export interface ItemFunctionParts {
 	blu?: string;
 	/** Name tag or chat dye colour, 6 hex digits. */
 	color?: string;
-	/** Sound, sprite, material, consumable, chest or special function. */
+	/** Sound, sprite, material, paint, consumable, chest or special function. */
 	name?: string;
 	/** Name dye: RED colour, 6 hex digits. */
 	red?: string;
