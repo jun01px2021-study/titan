@@ -241,7 +241,14 @@ describe("bankNews", () => {
 			txHash: "",
 			type: "Withdraw Gems",
 		})),
-		wallets: { credits: 0, gems: 0, luckycoins: 0, xp: 0, ...wallets },
+		wallets: {
+			credits: 0,
+			gems: 0,
+			gemsWithdrawable: 0,
+			luckycoins: 0,
+			xp: 0,
+			...wallets,
+		},
 	});
 
 	test("a visitor is asked to sign in", () => {

@@ -53,7 +53,7 @@ export interface ExchangeOrderLean {
 	date?: Date | null;
 	gemsSpent?: number;
 	/** Withdrawals: gems of it from the withdrawable part; absent = not checked. */
-	gemsWithdrawable?: number;
+	gemsWithdrawable?: number | null;
 	/** Staff member who closed it (deliver / fail / refund). */
 	handledById?: ObjectId | null;
 	/** The picked TF2 items of a withdrawal (./item-withdraw). */
