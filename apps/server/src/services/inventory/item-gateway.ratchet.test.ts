@@ -79,6 +79,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 			"demo seed only: dresses a seeded copy as an imported stack with an old copy number (the import's fields, which no route writes); no owner change, create or delete",
 		writes: ["InventoryItemModel.updateOne"],
 	},
+	"scripts/test-weapon.ts": {
+		reason:
+			"browser tests only, refused in production: puts the kept weapon's details on a copy the gateway just granted; no owner change, create or delete",
+		writes: ["InventoryItemModel.updateOne"],
+	},
 	"services/inventory/item-gateway-adopt.ts": {
 		reason: "the gateway (backfill): puts a serial on rows that have none",
 		writes: ["InventoryItemModel.bulkWrite", "BankItemModel.bulkWrite"],

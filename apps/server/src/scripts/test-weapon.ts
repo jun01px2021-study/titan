@@ -83,7 +83,7 @@ try {
 			});
 			const [inventoryId] = await grantItems(
 				{ steamId, userId: user._id },
-				item._id,
+				String(item._id),
 				1,
 				undefined,
 				{ cause: { origin: "unknown" } }
