@@ -47,18 +47,21 @@ async function OwnGuildContracts() {
 export default async function GuildContractsPage() {
 	const me = await getMe();
 	return (
-		<PageContainer className="space-y-6">
+		<PageContainer>
 			<ContractsHeader tab="guild" />
-			<BoardTabs tab="guild" />
-			{me ? (
-				<OwnGuildContracts />
-			) : (
-				<SignInRequired
-					callbackURL={TAB_HREF.guild}
-					description="See the contracts your guild picked this week and your own progress."
-					title="Sign in to see your guild's contracts"
-				/>
-			)}
+			{/* Right under the header, like HubTab: the tabs stay put from one to the next. */}
+			<div className="space-y-6">
+				<BoardTabs tab="guild" />
+				{me ? (
+					<OwnGuildContracts />
+				) : (
+					<SignInRequired
+						callbackURL={TAB_HREF.guild}
+						description="See the contracts your guild picked this week and your own progress."
+						title="Sign in to see your guild's contracts"
+					/>
+				)}
+			</div>
 		</PageContainer>
 	);
 }
