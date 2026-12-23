@@ -115,6 +115,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"DELETE /api/workshop/filters/:id",
 	"POST /api/gallery/submissions/admin/:id/accept",
 	"POST /api/gallery/submissions/admin/:id/reject",
+	"POST /api/servers/admin/mission-submissions/:id/changes",
+	"POST /api/servers/admin/mission-submissions/:id/decline",
 	"POST /api/workshop/collections/:id/takedown",
 	"POST /api/workshop/filters",
 	"POST /api/workshop/submissions/:id/accept",

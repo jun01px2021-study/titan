@@ -155,6 +155,7 @@ export * from "./updates";
 export * from "./votes";
 export * from "./wardrobe";
 export * from "./workshop";
+export * from "./workshop-missions";
 export * from "./workshop-placements";
 export * from "./workshop-publishes";
 export * from "./workshop-social";

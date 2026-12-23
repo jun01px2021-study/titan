@@ -48,6 +48,7 @@ import {
 
 import { APPLICATIONS_NAV_ITEM } from "@/components/admin/applications/applications-nav";
 import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
+import { MISSION_SUBMISSIONS_NAV_ITEM } from "@/components/admin/mission-submissions/mission-submissions-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
@@ -289,6 +290,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				title: "Map pools",
 			},
+			MISSION_SUBMISSIONS_NAV_ITEM,
 			MISSION_POOLS_NAV_ITEM,
 			...SETUP_NAV,
 			{

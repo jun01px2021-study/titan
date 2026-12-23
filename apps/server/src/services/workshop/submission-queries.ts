@@ -30,6 +30,8 @@ import {
 	toObjectId,
 } from "./common";
 import { loadDesignView } from "./design-view";
+import { type MissionListQuery, missionFilters } from "./mission-rules";
+import { loadMissionView } from "./mission-view";
 import {
 	favouriteIds,
 	loadViewerMarks,
@@ -45,7 +47,7 @@ import {
 
 /* ---------------------------------- list ---------------------------------- */
 
-export interface WorkshopListQuery {
+export interface WorkshopListQuery extends MissionListQuery {
 	items?: string[];
 	maps?: string[];
 	page: number;
@@ -99,6 +101,7 @@ export async function listSubmissions(
 			],
 		});
 	}
+	and.push(...missionFilters(query));
 	const filter = { $and: and };
 	const page = { limit: WORKSHOP_PAGE_SIZE, page: query.page };
 	const skip = (query.page - 1) * WORKSHOP_PAGE_SIZE;
@@ -236,6 +239,7 @@ export async function getSubmissionDetail(
 	]);
 	// What was made in the Item Designer, and what this viewer may do with its sound.
 	const design = await loadDesignView(doc, actor);
+	const mission = await loadMissionView(doc, actor);
 	const mod = isModerator(actor?.role);
 	const owner = Boolean(actor && String(doc.userId) === actor.id);
 	const result = (doc.result ?? "pending") as ReviewResult;
@@ -257,11 +261,13 @@ export async function getSubmissionDetail(
 			title: i.title ?? "",
 			url: i.url,
 		})),
+		mission,
 		myRating: myRating
 			? { createdAt: myRating.createdAt, response: myRating.response }
 			: null,
 		permissions: {
-			canAccept: mod && result !== "accepted",
+			// Staff accept a mission into mission pools instead (`mission.canReview`).
+			canAccept: mod && result !== "accepted" && mission === null,
 			canClose: mod || (owner && result !== "accepted"),
 			canEdit: canEditSubmission(doc, actor),
 		},
