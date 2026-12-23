@@ -17,10 +17,10 @@ import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailListingSold } from "../email/triggers";
 import {
-	keptLevel,
 	moveFromMarket,
 	moveToMarket,
 	pruneLoadout,
+	shownLevel,
 } from "../inventory";
 import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
 import {
@@ -292,7 +292,7 @@ export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
 		item,
 		label: itemLabel(item),
 		// The same answer as the first response, level included (#852).
-		level: keptLevel(listing.snapshot?.level) ?? null,
+		level: shownLevel(listing.snapshot?.level, item?.type),
 		price: listing.price,
 	};
 });
@@ -421,7 +421,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				soldAt: at,
 			};
 			// The copy keeps the level it rolled when it was made (#852).
-			const level = keptLevel(listing.snapshot?.level) ?? null;
+			const level = shownLevel(listing.snapshot?.level, item?.type);
 			const view = { item, label, level, price: listing.price };
 			return { sale, view };
 		})

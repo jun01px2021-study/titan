@@ -12,8 +12,8 @@ import {
 	parseShopFilters,
 	SITE_LOOK_CATEGORY,
 	SITE_SHELF_HREF,
-	SITE_THEME_CATEGORY,
 	shopFiltersQuery,
+	shopItemHref,
 	shopItemsQuery,
 	siteShopHref,
 } from "./shop-filters";
@@ -136,19 +136,30 @@ describe("the Site Look category (#1140, #1335)", () => {
 		expect(lookParam({})).toBeNull();
 		expect(lookParam({ look: "" })).toBeNull();
 	});
-	test("profile themes have a category of their own (#1616)", () => {
-		const href = siteShopHref("flair:theme-titan");
-		const params = Object.fromEntries(
-			new URL(href, "https://titan.tf").searchParams
-		);
-		expect(parseShopFilters(params).category).toBe(SITE_THEME_CATEGORY);
-		expect(parseShopFilters({ category: "profile theme" }).category).toBe(
-			SITE_THEME_CATEGORY
-		);
+	test("profile themes are a kind of it, also by their old links (#1781)", () => {
+		for (const category of ["Profile Theme", "profile theme"]) {
+			const old = { category };
+			expect(parseShopFilters(old).category).toBe(SITE_LOOK_CATEGORY);
+			expect(kindParam(old)).toBe("theme");
+			const qs = shopFiltersQuery(parseShopFilters(old), null, kindParam(old));
+			expect(Object.fromEntries(new URLSearchParams(qs))).toEqual({
+				category: SITE_LOOK_CATEGORY,
+				kind: "theme",
+			});
+		}
+		expect(kindParam({ category: SITE_LOOK_CATEGORY })).toBeNull();
 		expect(parseShopFilters({ look: "flair:theme-titan" }).category).toBe(
-			SITE_THEME_CATEGORY
+			SITE_LOOK_CATEGORY
 		);
 		expect(lookItemId("flair:theme-titan")).not.toBeNull();
+	});
+	test("the link of a shop item opens that item (#1781)", () => {
+		const legacyId = Number(lookItemId("flair:theme-titan"));
+		expect(shopItemHref({ id: "a1", legacyId })).toBe(
+			siteShopHref("flair:theme-titan")
+		);
+		expect(shopItemHref({ id: "a1", legacyId: 12 })).toBe("/shop?item=a1");
+		expect(shopItemHref({ id: "a1", legacyId: null })).toBe("/shop?item=a1");
 	});
 	test("the category link opens it", () => {
 		const params = Object.fromEntries(

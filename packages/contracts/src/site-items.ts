@@ -10,10 +10,24 @@
 /** The stored item type, a shop category of its own. */
 export const SITE_ITEM_TYPE = "Site Look";
 
-/** The stored item type of a whole profile look (#1616), also a category. */
+/** The stored item type of a whole profile look (#1616). */
 export const SITE_THEME_TYPE = "Profile Theme";
 
-/** The kinds of both catalogues, in the order the shop's chips show them. */
+/**
+ * Every stored type worn on the website (#1781). The shop lists them all in
+ * its Site Look category, one chip per kind, and none has a level. A new one
+ * goes here.
+ */
+export const SITE_LOOK_TYPES: readonly string[] = [
+	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
+];
+
+/** Whether an item of this stored type is worn on the website. */
+export const isSiteLookType = (type: string | null | undefined): boolean =>
+	typeof type === "string" && SITE_LOOK_TYPES.includes(type);
+
+/** The kinds of both catalogues: the shop's chips (their order: site-shop.ts). */
 export const SITE_ITEM_KINDS = [
 	"hat",
 	"frame",

@@ -28,6 +28,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { cn } from "@hype/ui/lib/utils";
 import { CircleSlashIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -38,7 +39,7 @@ import {
 	SITE_SHELF_HREF,
 } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
-import { useItemDialog } from "@/components/commerce/use-item-dialog";
+import { useItemView } from "@/components/commerce/use-item-view";
 import { withCurrency } from "@/components/core/currency-amount";
 import { tryOn } from "@/components/flair/flair-model";
 import {
@@ -55,8 +56,8 @@ import { WardrobePicture } from "./wardrobe-picture";
 
 /**
  * What a press on a locked tile says: how to get the item
- * and, for one sold for credits, its shop item, bought here in the shop's own
- * window. An earned item has neither: its text says how to earn it.
+ * and, for one sold for credits, its shop item, which opens and is bought in
+ * this same window. An earned item has neither: its text says how to earn it.
  */
 export interface LockedNote {
 	href?: string;
@@ -305,8 +306,9 @@ export function LookPicker({
 		id: string | null;
 	}>();
 	const [note, setNote] = useState<LockedNote | null>(null);
-	const shopItem = useItemDialog();
+	const shopItem = useItemView();
 	const close = () => {
+		shopItem.close();
 		setTrying(undefined);
 		setNote(null);
 		onClose();
@@ -374,15 +376,17 @@ export function LookPicker({
 			onOpenChange={(open) => (open ? null : close())}
 			open={Boolean(slot)}
 		>
-			<DialogContent className="sm:max-w-2xl">
-				<DialogHeader>
-					<DialogTitle>Select item to wear</DialogTitle>
-					<DialogDescription>
-						{slot ? `${slotLabel(slot)} · Profile look` : null}
-					</DialogDescription>
-				</DialogHeader>
+			<DialogContent className={cn("sm:max-w-2xl", shopItem.contentClass)}>
+				{shopItem.opened ? null : (
+					<DialogHeader>
+						<DialogTitle>Select item to wear</DialogTitle>
+						<DialogDescription>
+							{slot ? `${slotLabel(slot)} · Profile look` : null}
+						</DialogDescription>
+					</DialogHeader>
+				)}
 				{body}
-				{shopItem.layer}
+				{shopItem.view}
 			</DialogContent>
 		</Dialog>
 	);

@@ -1,6 +1,10 @@
 // Shop catalogue (load_shop_items.php / load_shop_item.php) and the gift shop
 // listing (gifts.php). Read-only.
-import { SITE_ITEM_TYPE, type SiteItemKind } from "@hype/contracts/site-items";
+import {
+	SITE_ITEM_TYPE,
+	SITE_LOOK_TYPES,
+	type SiteItemKind,
+} from "@hype/contracts/site-items";
 import { ItemSalesModel, itemSearchFilter, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { siteItemFunctionsOfKind } from "../inventory/site-items";
@@ -133,7 +137,10 @@ export function listCatalog(q: CatalogQuery) {
 
 async function loadCatalog(q: CatalogQuery, search: string) {
 	const match: Record<string, unknown> = { ...shopCatalogFilter };
-	if (q.category !== "Any") {
+	if (q.category === SITE_ITEM_TYPE) {
+		// One category for everything worn on the website (#1781).
+		match.type = { $in: [...SITE_LOOK_TYPES] };
+	} else if (q.category !== "Any") {
 		match.type = q.category;
 	}
 	if (q.kind && q.category === SITE_ITEM_TYPE) {

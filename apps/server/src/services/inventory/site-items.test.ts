@@ -43,7 +43,7 @@ const EARNED = new Set(
 	SEASON_FLAIR.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
 );
 
-/** Whole profile looks: a category of their own (#1616). */
+/** Whole profile looks: a stored type of their own (#1616). */
 const THEMES = new Set(
 	THEME_FLAIR.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
 );
@@ -97,13 +97,17 @@ describe("the catalogue", () => {
 		const query = { limit: 100, order: 1, page: 1, search: "" };
 		const all = await listCatalog({ ...query, category: SITE_ITEM_TYPE });
 		expect(all.total).toBe(
-			SITE_FLAIR_IDS.length +
-				SITE_WARDROBE_IDS.length -
-				EARNED.size -
-				THEMES.size
+			SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length - EARNED.size
 		);
-		const themes = await listCatalog({ ...query, category: SITE_THEME_TYPE });
+		// Themes are a kind of it (#1781); their old category still lists them.
+		const themes = await listCatalog({
+			...query,
+			category: SITE_ITEM_TYPE,
+			kind: "theme",
+		});
 		expect(themes.total).toBe(THEMES.size);
+		const old = await listCatalog({ ...query, category: SITE_THEME_TYPE });
+		expect(old.total).toBe(THEMES.size);
 		const hats = await listCatalog({
 			...query,
 			category: SITE_ITEM_TYPE,

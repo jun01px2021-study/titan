@@ -40,7 +40,7 @@ import {
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
-import { keptLevel } from "./levels";
+import { shownLevel } from "./levels";
 import { type HeldWeapon, heldStats } from "./weapon-held";
 
 /** The fields of a kept weapon the details are read from. */
@@ -175,7 +175,7 @@ export function itemDetails(
 			? (COLLECTION_SECTIONS.find((section) => section.pick(view))?.title ??
 				null)
 			: null,
-		level: keptLevel(copy?.level) ?? null,
+		level: shownLevel(copy?.level, def.type),
 		paint: paint ? paintName(paint) : null,
 		season: seasonOf(def.legacyId),
 		titleSize: titleSizeView(copy?.titleSize)?.percent ?? null,

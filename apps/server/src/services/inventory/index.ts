@@ -87,7 +87,12 @@ export {
 	setFavourite,
 	setFavouriteForItem,
 } from "./items";
-export { copyLevelsOf, keptLevel, rollItemLevel } from "./levels";
+export {
+	copyLevelsOf,
+	keptLevel,
+	rollItemLevel,
+	shownLevel,
+} from "./levels";
 export {
 	clearPreset,
 	equipItem,

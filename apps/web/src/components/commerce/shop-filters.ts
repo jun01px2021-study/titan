@@ -8,6 +8,7 @@ import {
 	SITE_THEME_TYPE,
 	type SiteItemKind,
 	siteItemLegacyId,
+	siteItemOfLegacyId,
 } from "@hype/contracts/site-items";
 
 export const SHOP_ORDERS = [
@@ -24,13 +25,17 @@ export const SHOP_ORDERS = [
 ] as const;
 
 /**
- * The shop's category of site looks (#933): the Flair and Wardrobe items a
- * player wears on the website, ordinary shop items since #1335.
+ * The shop's category of site looks (#933): everything a player wears on the
+ * website, profile themes too (#1781), ordinary shop items since #1335.
  */
 export const SITE_LOOK_CATEGORY: string = SITE_ITEM_TYPE;
 
-/** The shop's category of whole profile looks (#1616). */
-export const SITE_THEME_CATEGORY: string = SITE_THEME_TYPE;
+/** The kind chip of whole profile looks. */
+export const THEME_KIND: SiteItemKind = "theme";
+
+/** Themes had a category of their own (#1616): its links open their chip. */
+const isThemeCategory = (raw: string | undefined): boolean =>
+	raw?.trim().toLowerCase() === SITE_THEME_TYPE.toLowerCase();
 
 /** The kind chip of the Titan+ perks, which are not sold one by one. */
 export const PLUS_KIND = "plus";
@@ -39,22 +44,18 @@ const isCategory = (c: string | undefined): c is string =>
 	SHOP_CATEGORIES.some((s) => s === c);
 
 /**
- * The shop category a URL names; "Site look" is the name before #1335. The
- * two categories of looks are read in any case.
+ * The shop category a URL names; "Site look" is the name before #1335, and
+ * "Profile Theme" was a category of its own until #1781.
  */
 function categoryParam(raw: string | undefined): string | undefined {
 	if (raw === undefined) {
 		return raw;
 	}
-	const look = [SITE_LOOK_CATEGORY, SITE_THEME_CATEGORY].find(
-		(category) => category.toLowerCase() === raw.toLowerCase()
-	);
-	return look ?? storedItemType(raw);
+	const look =
+		isThemeCategory(raw) ||
+		raw.toLowerCase() === SITE_LOOK_CATEGORY.toLowerCase();
+	return look ? SITE_LOOK_CATEGORY : storedItemType(raw);
 }
-
-/** The category that lists a site item (`flair:theme-titan`). */
-const lookCategory = (ref: string): string =>
-	ref.startsWith("flair:theme-") ? SITE_THEME_CATEGORY : SITE_LOOK_CATEGORY;
 
 /**
  * True when the view lists database items (`GET /api/commerce/shop/items`):
@@ -71,7 +72,21 @@ export const listsCatalogue = (
  * locked tiles link here.
  */
 export const siteShopHref = (ref: string): string =>
-	`/shop?${new URLSearchParams({ category: lookCategory(ref), look: ref })}`;
+	`/shop?${new URLSearchParams({ category: SITE_LOOK_CATEGORY, look: ref })}`;
+
+/** The link that opens one shop item, whatever it is. */
+export function shopItemHref({
+	id,
+	legacyId,
+}: {
+	id: string;
+	legacyId?: number | null;
+}): string {
+	const look = siteItemOfLegacyId(legacyId);
+	return look
+		? siteShopHref(`${look.source}:${look.id}`)
+		: `/shop?${new URLSearchParams({ item: id })}`;
+}
 
 /** The Site Look category itself. */
 const SHELF_QUERY = new URLSearchParams({ category: SITE_LOOK_CATEGORY });
@@ -115,7 +130,9 @@ export function lookItemId(look: string | null): string | null {
 
 /** The kind of Site Look shown (`?kind=hat`, #933), or null for all. */
 export function kindParam(params: SearchParams): string | null {
-	const kind = first(params.kind);
+	const kind =
+		first(params.kind) ??
+		(isThemeCategory(first(params.category)) ? THEME_KIND : undefined);
 	const known = kind === PLUS_KIND || SITE_ITEM_KINDS.some((k) => k === kind);
 	return kind && known ? kind : null;
 }
@@ -150,11 +167,9 @@ export function parseShopFilters(params: SearchParams): ShopFilters {
 	const order = first(params.order);
 	const page = Number(first(params.page));
 	const search = (first(params.q) ?? "").slice(0, 100);
-	let fallback = impliedCategory(search);
-	const look = lookParam(params);
-	if (look) {
-		fallback = lookCategory(look);
-	}
+	const fallback = lookParam(params)
+		? SITE_LOOK_CATEGORY
+		: impliedCategory(search);
 	return {
 		category: isCategory(category) ? category : fallback,
 		order: SHOP_ORDERS.some((o) => o.value === order)

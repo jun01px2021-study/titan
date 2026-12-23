@@ -60,7 +60,7 @@ export const FLAIR_KIND_PLURAL: Record<FlairKind, string> = {
 	hat: "Hats",
 	nameStyle: "Name styles",
 	nameplate: "Nameplates",
-	theme: "Themes",
+	theme: "Profile themes",
 };
 
 /**

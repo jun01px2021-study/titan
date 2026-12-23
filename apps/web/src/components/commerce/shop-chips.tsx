@@ -2,22 +2,20 @@
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
+import { isSiteLookType } from "@hype/contracts/site-items";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 
 import { CategoryChips } from "@/components/site/category-chips";
 
-import { SITE_LOOK_CATEGORY, SITE_THEME_CATEGORY } from "./shop-filters";
+import { SITE_LOOK_CATEGORY } from "./shop-filters";
 
-/** What a player wears on the site: profile themes, Flair and the Wardrobe. */
-const LOOKS = [SITE_THEME_CATEGORY, SITE_LOOK_CATEGORY];
-
-/** "Any", then the looks, then the rest. */
+/** "Any", then everything worn on the site under one chip, then the rest. */
 const CHIPS = [
 	SHOP_CATEGORIES[0],
-	...LOOKS,
-	...SHOP_CATEGORIES.slice(1).filter((c) => !LOOKS.includes(c)),
+	SITE_LOOK_CATEGORY,
+	...SHOP_CATEGORIES.slice(1).filter((c) => !isSiteLookType(c)),
 ];
 
 /**

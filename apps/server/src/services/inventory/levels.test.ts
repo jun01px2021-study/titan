@@ -23,7 +23,7 @@ import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
 import { createListing, removeListing } from "../market/listings";
 import { holdItems, releaseHeldItems } from "./holds";
 import type { Owner } from "./items";
-import { keptLevel, rollItemLevel, rollLevelIn } from "./levels";
+import { keptLevel, rollItemLevel, rollLevelIn, shownLevel } from "./levels";
 import { inspectItem, listInventory } from "./queries";
 import { grantItems } from "./testing";
 
@@ -49,6 +49,10 @@ describe("level rolls (no database)", () => {
 	test("no range, no level", () => {
 		expect(rollItemLevel({ maxLevel: 0, minLevel: 0 })).toBeUndefined();
 		expect(rollItemLevel(null)).toBeUndefined();
+		// Site looks have no level, whatever their definition says (#1781).
+		const range = { maxLevel: 100, minLevel: 1 };
+		expect(rollItemLevel({ ...range, type: "Profile Theme" })).toBeUndefined();
+		expect(rollItemLevel({ ...range, type: "Trail" })).toBeNumber();
 	});
 
 	test("keptLevel rejects anything that is not a stored level", () => {
@@ -123,6 +127,23 @@ describe("grantItems levels", () => {
 		expect((await InventoryItemModel.findById(a).lean())?.level).toBe(7);
 		const plain = await InventoryItemModel.findById(b).lean();
 		expect(plain && "level" in plain).toBe(false);
+	});
+
+	test("a site look gets no level, and an older copy's is not shown", async () => {
+		const look = await makeItem({
+			maxLevel: 100,
+			minLevel: 1,
+			type: "Site Look",
+		});
+		const [id] = await grantItems(owner, look._id);
+		const plain = await InventoryItemModel.findById(id).lean();
+		expect(plain && "level" in plain).toBe(false);
+		await InventoryItemModel.updateOne({ _id: id }, { level: 42 });
+		const inspected = await inspectItem(String(id));
+		expect(inspected?.item.level ?? null).toBeNull();
+		expect(inspected?.item.levelRange ?? null).toBeNull();
+		expect(shownLevel(42, "Site Look")).toBeNull();
+		expect(shownLevel(42, "Trail")).toBe(42);
 	});
 
 	test("a caller value cannot set the level", async () => {

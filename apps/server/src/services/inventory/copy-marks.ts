@@ -26,7 +26,7 @@ import type { mongoose } from "@hype/db";
 import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import type { HistoryViewer } from "./history-players";
 import { giftViews, type OriginRead } from "./item-gifts";
-import { keptLevel } from "./levels";
+import { shownLevel } from "./levels";
 import { copyStyles, type StyledItem } from "./style-view";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -243,7 +243,7 @@ export async function copyMarks(
 		return {
 			gift: gifts[i] ?? null,
 			head: heads[i] ?? null,
-			level: keptLevel(row.level) ?? null,
+			level: shownLevel(row.level, styled?.items[i]?.type),
 			paint: paintView(row.paint),
 			serial: row.serial ?? null,
 			...styleMarks(styled?.items[i], styles[i]),

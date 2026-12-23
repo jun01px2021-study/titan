@@ -30,7 +30,7 @@ import { CheckIcon, LockIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { lookItemId } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
-import { useItemDialog } from "@/components/commerce/use-item-dialog";
+import { useItemView } from "@/components/commerce/use-item-view";
 import { withCurrency } from "@/components/core/currency-amount";
 import {
 	listedFlairOfKind,
@@ -176,6 +176,32 @@ function About({
 	);
 }
 
+/** The shop item a locked backdrop is sold as; null when it is not sold. */
+const soldItemId = (item: FlairItem | null, locked: boolean) =>
+	item && locked && flairPriceCents(item) !== null
+		? lookItemId(siteShopRef("flair", item.id))
+		: null;
+
+/** Wears the backdrop tried on; says so when it is the worn one. */
+function WearAction({
+	busy,
+	disabled,
+	isWorn,
+	onWear,
+}: {
+	busy: boolean;
+	disabled: boolean;
+	isWorn: boolean;
+	onWear: () => void;
+}) {
+	return (
+		<Button busy={busy} disabled={disabled || isWorn} onClick={onWear}>
+			{isWorn ? <CheckIcon aria-hidden="true" /> : null}
+			{isWorn ? "Wearing" : "Wear"}
+		</Button>
+	);
+}
+
 export function BackdropPicker({
 	onOpenChange,
 	onWorn,
@@ -194,12 +220,13 @@ export function BackdropPicker({
 	const phone = useIsMobile();
 	const still = useStill(spec);
 	const { equip, mine } = useMyFlair();
-	const shopItem = useItemDialog();
+	const shopItem = useItemView({ sheet: phone });
 	// What is tried on; undefined: what they wear.
 	const [trying, setTrying] = useState<string | null | undefined>();
 	const close = (next: boolean) => {
 		if (!next) {
 			setTrying(undefined);
+			shopItem.close();
 		}
 		onOpenChange(next);
 	};
@@ -279,19 +306,14 @@ export function BackdropPicker({
 	);
 	const isWorn = picked === wearing;
 	let action = (
-		<Button
+		<WearAction
 			busy={equip.isPending}
-			disabled={!mine.data || isWorn || locked}
-			onClick={() => wear(picked)}
-		>
-			{isWorn ? <CheckIcon aria-hidden="true" /> : null}
-			{isWorn ? "Wearing" : "Wear"}
-		</Button>
+			disabled={!mine.data || locked}
+			isWorn={isWorn}
+			onWear={() => wear(picked)}
+		/>
 	);
-	const soldAs =
-		item && locked && flairPriceCents(item) !== null
-			? lookItemId(siteShopRef("flair", item.id))
-			: null;
+	const soldAs = soldItemId(item, locked);
 	if (soldAs !== null) {
 		// Sold for credits: its shop item, bought here. Then it can be worn.
 		action = <Button onClick={() => shopItem.open(soldAs)}>See and buy</Button>;
@@ -317,21 +339,32 @@ export function BackdropPicker({
 	if (phone) {
 		return (
 			<BottomSheet onOpenChange={close} open={open} title="Backdrop">
-				<SheetBody className="px-4 py-3">{grid}</SheetBody>
-				<SheetFooter className="flex items-center justify-between gap-3 px-4">
+				<SheetBody className={cn("px-4 py-3", shopItem.opened && "hidden")}>
+					{grid}
+				</SheetBody>
+				<SheetFooter
+					className={cn(
+						"flex items-center justify-between gap-3 px-4",
+						shopItem.opened && "hidden"
+					)}
+				>
 					{about}
 					<div className="shrink-0">{action}</div>
 				</SheetFooter>
-				{shopItem.layer}
+				{shopItem.view}
 			</BottomSheet>
 		);
 	}
 	return (
 		<Dialog onOpenChange={close} open={open}>
-			<DialogContent className="gap-5 p-6 sm:max-w-4xl">
-				<DialogHeader>
-					<DialogTitle>Backdrop</DialogTitle>
-				</DialogHeader>
+			<DialogContent
+				className={cn("gap-5 p-6 sm:max-w-4xl", shopItem.contentClass)}
+			>
+				{shopItem.opened ? null : (
+					<DialogHeader>
+						<DialogTitle>Backdrop</DialogTitle>
+					</DialogHeader>
+				)}
 				<div className="grid min-h-0 grid-cols-[13rem_minmax(0,1fr)] gap-8">
 					<div className="space-y-4">
 						<WornAvatar
@@ -350,7 +383,7 @@ export function BackdropPicker({
 						{grid}
 					</div>
 				</div>
-				{shopItem.layer}
+				{shopItem.view}
 			</DialogContent>
 		</Dialog>
 	);

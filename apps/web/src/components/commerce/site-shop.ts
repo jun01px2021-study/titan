@@ -2,10 +2,10 @@
 // credits (@hype/contracts/flair-catalog) and the Wardrobe's cosmetics
 // (@hype/contracts/wardrobe-catalog). Each is an ordinary shop item of the
 // type "Site Look" since #1335, a profile theme one of "Profile Theme"
-// (#1616), both in @hype/contracts/site-items: the catalogue
-// API lists and sells them. This list gives the category its kind chips and
-// the Loadout's locked tiles the shop item they open (lookItemId in
-// ./shop-filters).
+// (#1616), both in @hype/contracts/site-items and in the shop's one Site Look
+// category (#1781): the catalogue API lists and sells them. This list gives
+// the category its kind chips and the Loadout's locked tiles the shop item
+// they open (lookItemId in ./shop-filters).
 //
 // Only items with a price are here. Earned Flair (play time, battle pass,
 // achievements, contracts), season rewards, event rewards, birthday hats and
@@ -34,7 +34,7 @@ import {
 } from "@hype/contracts/wardrobe-catalog";
 
 import { GAME_PERKS, type Perk, WEBSITE_PERKS } from "./plus-perks";
-import { PLUS_KIND } from "./shop-filters";
+import { PLUS_KIND, THEME_KIND } from "./shop-filters";
 
 interface SiteShopBase {
 	blurb: string;
@@ -167,7 +167,14 @@ const groupOf = (item: SiteShopItem): SiteShopGroup => {
 	return { id: PLUS_KIND, label: "Titan+" };
 };
 
-/** The kinds among `items`, in the order they first appear. */
+/** Whole looks lead the chips; the Titan+ perks, not sold here, end them. */
+const groupRank = ({ id }: SiteShopGroup): number =>
+	Number(id === PLUS_KIND) - Number(id === THEME_KIND);
+
+/**
+ * The kinds among `items`: profile themes first (#1781), then in the order
+ * they first appear, Titan+ last.
+ */
 export function siteShopGroups(
 	items: readonly SiteShopItem[]
 ): SiteShopGroup[] {
@@ -177,7 +184,7 @@ export function siteShopGroups(
 			seen.set(item.group, groupOf(item));
 		}
 	}
-	return [...seen.values()];
+	return [...seen.values()].sort((a, b) => groupRank(a) - groupRank(b));
 }
 
 /**

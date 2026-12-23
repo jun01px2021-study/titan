@@ -74,7 +74,9 @@ describe("site look items in the shop", () => {
 		const ids = groups.map((g) => g.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(ids).toEqual(expect.arrayContaining(["hat", "taunt", "plus"]));
-		expect(groups.find((g) => g.id === "plus")?.label).toBe("Titan+");
+		// Whole looks lead, the perks that are not sold end the row (#1781).
+		expect(groups[0]).toEqual({ id: "theme", label: "Profile themes" });
+		expect(groups.at(-1)).toEqual({ id: "plus", label: "Titan+" });
 		const all = [...SITE_SHOP_ITEMS];
 		const hats = pickSiteShopGroup(all, "hat");
 		expect(hats.group).toBe("hat");

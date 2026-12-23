@@ -4,7 +4,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { paintLine } from "@hype/contracts/item-paint";
-import { itemLevelLabel } from "@hype/contracts/item-schema";
+import { itemLevelLabel, typeHasLevel } from "@hype/contracts/item-schema";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { titleSizeLine } from "@hype/contracts/title-size";
@@ -34,7 +34,9 @@ export const copyDetail = ({
 	wear,
 }: WordedCopy): string | null =>
 	[
-		level ? itemLevelLabel(level, itemTypeName(type ?? "")) : "",
+		level && typeHasLevel(type)
+			? itemLevelLabel(level, itemTypeName(type ?? ""))
+			: "",
 		unusual ? unusualLine(unusual) : "",
 		paint ? paintLine(paint) : "",
 		titleSize ? titleSizeLine(titleSize.percent) : "",

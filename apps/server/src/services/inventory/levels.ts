@@ -4,6 +4,7 @@
 import {
 	type ItemLevelRange,
 	itemLevelRange,
+	typeHasLevel,
 } from "@hype/contracts/item-schema";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
@@ -13,6 +14,8 @@ import type { ClientSession, Id } from "./items";
 export interface LevelDef {
 	maxLevel?: number | null;
 	minLevel?: number | null;
+	/** Its stored type: a site look has no level (#1781). */
+	type?: string | null;
 	/** Which custom weapon it is (./titan-weapons.ts); only levelDefsOf reads it. */
 	weaponKey?: string | null;
 }
@@ -41,7 +44,7 @@ export async function levelDefOf(
 ): Promise<LevelDef | null> {
 	return await StoreItemModel.findById(
 		itemId,
-		{ maxLevel: 1, minLevel: 1 },
+		{ maxLevel: 1, minLevel: 1, type: 1 },
 		{ session }
 	).lean<LevelDef>();
 }
@@ -54,7 +57,7 @@ export async function levelDefsOf(
 	const ids = [...new Set(itemIds.map(String))];
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		{ maxLevel: 1, minLevel: 1, weaponKey: 1 },
+		{ maxLevel: 1, minLevel: 1, type: 1, weaponKey: 1 },
 		{ session }
 	).lean<(LevelDef & { _id: unknown })[]>();
 	return new Map(defs.map((def) => [String(def._id), def]));
@@ -92,6 +95,15 @@ export function keptLevel(level: unknown): number | undefined {
 		? level
 		: undefined;
 }
+
+/**
+ * The level a copy of this type shows, or null. Site looks granted before
+ * #1781 still have one stored, which is not shown.
+ */
+export const shownLevel = (
+	level: unknown,
+	type: string | null | undefined
+): number | null => (typeHasLevel(type) ? (keptLevel(level) ?? null) : null);
 
 /**
  * The stored level of each copy, keyed by its row id (one read). Copies

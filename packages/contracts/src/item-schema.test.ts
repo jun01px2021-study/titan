@@ -10,6 +10,7 @@ import {
 	itemLevelRangeLabel,
 	itemTypeExplanation,
 } from "./item-schema";
+import { SITE_LOOK_TYPES } from "./site-items";
 
 /** The map entry itself, failing loudly when the key is missing. */
 function entry(key: string): string {
@@ -104,6 +105,17 @@ describe("itemLevelRange", () => {
 		expect(
 			itemLevelRange({ maxLevel: Number.POSITIVE_INFINITY, minLevel: 3 })
 		).toEqual({ max: 3, min: 3 });
+	});
+
+	test("a look worn on the website has none (#1781)", () => {
+		for (const type of SITE_LOOK_TYPES) {
+			expect(itemLevelRange({ maxLevel: 100, minLevel: 1, type })).toBeNull();
+			expect(itemLevelLabel(42, type)).toBe(type);
+		}
+		expect(itemLevelRange({ minLevel: 7, type: "Trail" })).toEqual({
+			max: 7,
+			min: 7,
+		});
 	});
 });
 

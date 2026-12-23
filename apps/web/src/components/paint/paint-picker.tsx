@@ -19,10 +19,11 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { PaintbrushIcon } from "lucide-react";
 import { useState } from "react";
-import { useItemDialog } from "@/components/commerce/use-item-dialog";
+import { useItemView } from "@/components/commerce/use-item-view";
 import {
 	toastError,
 	useInvalidateInventory,
@@ -134,7 +135,13 @@ export function PaintPicker({
 	const [chosenId, setChosenId] = useState<string | null>(null);
 	const [customSpec, setCustomSpec] = useState(DEFAULT_CUSTOM_SPEC);
 	const invalidate = useInvalidateInventory();
-	const shopItem = useItemDialog();
+	const shopItem = useItemView();
+	const change = (next: boolean) => {
+		if (!next) {
+			shopItem.close();
+		}
+		onOpenChange(next);
+	};
 	const tags = useToolTargets({
 		category: CATEGORY.tag,
 		enabled: open,
@@ -169,19 +176,21 @@ export function PaintPicker({
 	});
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-lg">
-				<DialogHeader>
-					<DialogTitle className="flex items-center gap-2">
-						<PaintSwatch className="size-5" spec={look.spec} />
-						{custom ? "Custom Paint Can" : `Paint: ${look.name}`}
-					</DialogTitle>
-					<DialogDescription>
-						Recolours one of your name tags or titles, in chat, on your profile
-						and in game. Painting again changes the colour; you can take the
-						paint off any time. The can is used up.
-					</DialogDescription>
-				</DialogHeader>
+		<Dialog onOpenChange={change} open={open}>
+			<DialogContent className={cn("sm:max-w-lg", shopItem.contentClass)}>
+				{shopItem.opened ? null : (
+					<DialogHeader>
+						<DialogTitle className="flex items-center gap-2">
+							<PaintSwatch className="size-5" spec={look.spec} />
+							{custom ? "Custom Paint Can" : `Paint: ${look.name}`}
+						</DialogTitle>
+						<DialogDescription>
+							Recolours one of your name tags or titles, in chat, on your
+							profile and in game. Painting again changes the colour; you can
+							take the paint off any time. The can is used up.
+						</DialogDescription>
+					</DialogHeader>
+				)}
 				{custom ? (
 					<CustomPaintEditor onChange={setCustomSpec} value={customSpec} />
 				) : null}
@@ -213,14 +222,14 @@ export function PaintPicker({
 						titles={titles}
 					/>
 				)}
-				{shopItem.layer}
+				{shopItem.view}
 				<DialogFooter className="sm:items-center">
 					{target?.paint ? (
 						<p className="text-muted-foreground text-xs sm:mr-auto">
 							Replaces its {paintName(target.paint)} paint.
 						</p>
 					) : null}
-					<Button onClick={() => onOpenChange(false)} variant="outline">
+					<Button onClick={() => change(false)} variant="outline">
 						Cancel
 					</Button>
 					<Button

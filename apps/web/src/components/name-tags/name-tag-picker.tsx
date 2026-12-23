@@ -11,10 +11,11 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { cn } from "@hype/ui/lib/utils";
 import { CircleSlashIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-import { useItemDialog } from "@/components/commerce/use-item-dialog";
+import { useItemView } from "@/components/commerce/use-item-view";
 import { ChoiceTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
 import { itemSearch } from "@/components/items/picker/model";
@@ -84,17 +85,21 @@ function PickerBody({
 	hasBackSlot = true,
 	loadError,
 	onClose,
+	onOpenItem,
 	onSave,
 	owned,
 	prefix,
 	self,
 	slots,
-}: PickerProps & { slot: NameSlot }) {
+}: PickerProps & {
+	/** Opens a shop item in this window. */
+	onOpenItem: (itemId: string) => void;
+	slot: NameSlot;
+}) {
 	// Not picked yet: what is saved, also when a tag bought here was put on.
 	const [picked, setPicked] = useState<SlotValue>();
 	const choice = picked === undefined ? slots[slot] : picked;
 	const [search, setSearch] = useState("");
-	const shopItem = useItemDialog();
 	const [trying, setTrying] = useState<SlotValue>();
 	const other = otherSlot(slot);
 	const next = equipTag(slots, slot, choice);
@@ -171,7 +176,7 @@ function PickerBody({
 			{owned?.length === 0 ? (
 				<NameTagShelf
 					note="Press one to see it and buy it here, or look for one from another player on the Market."
-					onOpen={shopItem.open}
+					onOpen={onOpenItem}
 					title="You do not own a name tag yet."
 				/>
 			) : (
@@ -181,7 +186,6 @@ function PickerBody({
 						: "Pick a tag to see it on your name. Nothing changes until you save."}
 				</p>
 			)}
-			{shopItem.layer}
 			<DialogFooter>
 				<Button onClick={onClose} variant="outline">
 					Cancel
@@ -203,21 +207,37 @@ export function NameTagPicker({
 	slot,
 	...props
 }: PickerProps & { slot: NameSlot | null }) {
+	const shopItem = useItemView();
+	const close = () => {
+		shopItem.close();
+		props.onClose();
+	};
 	return (
 		<Dialog
-			onOpenChange={(open) => (open ? null : props.onClose())}
+			onOpenChange={(open) => (open ? null : close())}
 			open={slot !== null}
 		>
-			<DialogContent className="sm:max-w-2xl">
-				<DialogHeader>
-					<DialogTitle>Select item to equip</DialogTitle>
-					<DialogDescription>
-						{slot
-							? `${slotLabel(slot, props.hasBackSlot)} · Preset ${PRESETS[props.preset]}`
-							: null}
-					</DialogDescription>
-				</DialogHeader>
-				{slot ? <PickerBody key={slot} slot={slot} {...props} /> : null}
+			<DialogContent className={cn("sm:max-w-2xl", shopItem.contentClass)}>
+				{shopItem.opened ? null : (
+					<DialogHeader>
+						<DialogTitle>Select item to equip</DialogTitle>
+						<DialogDescription>
+							{slot
+								? `${slotLabel(slot, props.hasBackSlot)} · Preset ${PRESETS[props.preset]}`
+								: null}
+						</DialogDescription>
+					</DialogHeader>
+				)}
+				{slot ? (
+					<PickerBody
+						key={slot}
+						slot={slot}
+						{...props}
+						onClose={close}
+						onOpenItem={shopItem.open}
+					/>
+				) : null}
+				{shopItem.view}
 			</DialogContent>
 		</Dialog>
 	);
