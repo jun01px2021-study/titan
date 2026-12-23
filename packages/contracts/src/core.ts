@@ -136,6 +136,11 @@ export interface Me {
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
 	seenBadges: string[];
 	/**
+	 * May the website show this player an ad (#953): never Titan+ or under 18.
+	 * Absent from an older server: clients treat that as no.
+	 */
+	showAds?: boolean;
+	/**
 	 * The account's zone ("Asia/Singapore"), null when unset (#960): picked in
 	 * settings, or on Auto the last one a browser of theirs reported.
 	 */

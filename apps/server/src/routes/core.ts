@@ -5,6 +5,7 @@ import { NotificationModel } from "@hype/db";
 import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
 import { type Context, Hono } from "hono";
 
+import { ageBracketOf } from "../lib/age-gate";
 import { requestBanLockout } from "../lib/ban-gate";
 import {
 	type AppEnv,
@@ -19,6 +20,7 @@ import { contributorMarksByUserId } from "../services/core/player-marks";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
+import { showsSiteAds } from "../services/core/site-ads";
 import { flairRefOf } from "../services/flair/ref";
 import { newCopyCount } from "../services/inventory/new-copies";
 import { playingOf } from "../services/social/playing";
@@ -59,6 +61,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const profile = c.get("profile");
 	const gate = c.get("staffGate");
 	const { level, progress } = shownLevel(profile);
+	const plus = isPlus(profile, gate?.role ?? user.role);
 	const [
 		ban,
 		contributors,
@@ -92,10 +95,12 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		newItems,
 		// The launcher's "Playing on" line (#758): the game session's status.
 		playing: profile ? playingOf(profile) : null,
-		plus: isPlus(profile, gate?.role ?? user.role),
+		plus,
 		profile: profile ? toMeProfileDto(profile) : null,
 		...rebirthsOf(profile),
 		seenBadges: seenBadgesOf(profile),
+		// The website's ad slots (#953): the browser cannot tell (site-ads.ts).
+		showAds: showsSiteAds({ ageBracket: ageBracketOf(user), plus }),
 		// The launcher shows every time in this zone (#960); unset is null.
 		timezone: profile?.settings?.timezone || null,
 		timezoneAuto: profile?.settings?.timezoneFixed !== true,
