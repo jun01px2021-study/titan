@@ -12,6 +12,7 @@ import { PaintSwatch } from "@/components/paint/paint-swatch";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import { ItemImage, QualityTag } from "./item-visuals";
+import { OwnedChip } from "./owned-count";
 import type { ShopItem } from "./types";
 
 /** Grid tile for a store item. `footer` holds the price / action. */
@@ -82,17 +83,18 @@ export function ItemCard({
 					</div>
 				</div>
 			</button>
-			{isSoundItemType(item.type) ? (
-				// Over the bottom corner of the picture (the square under the
-				// card's padding), outside the tile's button.
-				<div className="pointer-events-none absolute inset-x-2 top-2 z-10 aspect-square">
+			{/* Over the bottom corners of the picture (the square under the
+			    card's padding), outside the tile's button. */}
+			<div className="pointer-events-none absolute inset-x-2 top-2 z-10 aspect-square">
+				<OwnedChip className="absolute bottom-1.5 left-1.5" itemId={item.id} />
+				{isSoundItemType(item.type) ? (
 					<ItemSoundChip
 						className="pointer-events-auto absolute right-1.5 bottom-1.5"
 						item={{ function: item.effect, itemId: item.id, type: item.type }}
 						name={plainText(item.name)}
 					/>
-				</div>
-			) : null}
+				) : null}
+			</div>
 			{footer ? <div className="mt-auto">{footer}</div> : null}
 		</div>
 	);

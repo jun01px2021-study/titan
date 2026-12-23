@@ -46,7 +46,7 @@ function emptyText(favouritesOnly: boolean, siteMatches: boolean) {
 }
 
 /** A tile's buttons: Equip on an item you own, and add to the cart. */
-export function TileFooter({
+function TileFooter({
 	item,
 	onEquip,
 }: {
@@ -100,6 +100,7 @@ export function ShopGrid({
 	favouritesOnly,
 	siteMatches,
 	faded,
+	below,
 	onInspect,
 }: {
 	state: {
@@ -113,6 +114,8 @@ export function ShopGrid({
 	siteMatches: boolean;
 	/** The previous page shows while the next one loads. */
 	faded: boolean;
+	/** Under the front page's shelves: no picture loads ahead of theirs. */
+	below: boolean;
 	onInspect: (itemId: string) => void;
 }) {
 	const equipDialog = useEquipDialog();
@@ -154,7 +157,7 @@ export function ShopGrid({
 							item={item}
 							key={item.id}
 							onInspect={() => onInspect(item.id)}
-							priority={index < FIRST_ROW}
+							priority={!below && index < FIRST_ROW}
 						/>
 					))}
 				</div>

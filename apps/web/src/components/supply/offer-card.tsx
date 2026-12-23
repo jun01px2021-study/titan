@@ -5,6 +5,7 @@ import type { SupplyOffer } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 
+import { OwnedChip } from "@/components/commerce/owned-count";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
@@ -63,6 +64,10 @@ function OfferArt({
 					× {main.quantity}
 				</span>
 			) : null}
+			{/* An offer of several items says it per item in the order window. */}
+			{main && rest.length === 0 ? (
+				<OwnedChip className="absolute bottom-2 left-2" itemId={main.id} />
+			) : null}
 			{rest.length > 0 ? (
 				<ul className="absolute right-2 bottom-2 flex gap-1">
 					{rest.slice(0, 3).map((line) => (
@@ -90,7 +95,11 @@ function OfferArt({
 }
 
 /** "37 of 100 left" as words and as a filled bar. */
-function StockBar({ stock }: { stock: NonNullable<SupplyOffer["stock"]> }) {
+export function StockBar({
+	stock,
+}: {
+	stock: NonNullable<SupplyOffer["stock"]>;
+}) {
 	const low = stock.remaining > 0 && stock.remaining * 10 <= stock.total;
 	return (
 		<div className="space-y-1">

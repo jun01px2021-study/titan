@@ -9,11 +9,13 @@ import {
 	TabsScroller,
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { OWNED_KEY } from "@/components/commerce/hooks";
 import { docsUrl } from "@/components/core/docs-link";
 import { offerOf } from "@/components/items/share/shared-item";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -156,7 +158,7 @@ function SupplyTabs({
 }) {
 	const split = splitDaily(page);
 	const tabs = supplyTabs({
-		daily: Boolean(split.drop || split.deals),
+		daily: split.drop !== null,
 		signedIn,
 	});
 	const tab = supplyTabFrom(useSearchParams().get("tab"), tabs);
@@ -210,6 +212,18 @@ function SupplyTabs({
 	);
 }
 
+/** An order that arrived is in the inventory: read "You own 3" again. */
+function useOwnedAfterArrival(waiting: number) {
+	const queryClient = useQueryClient();
+	const before = useRef(waiting);
+	useEffect(() => {
+		if (waiting < before.current) {
+			queryClient.invalidateQueries({ queryKey: OWNED_KEY });
+		}
+		before.current = waiting;
+	}, [waiting, queryClient]);
+}
+
 /** /supply: Titan's own store of limited goods that arrive by delivery. */
 export function SupplyView({
 	initial,
@@ -222,6 +236,7 @@ export function SupplyView({
 	const { data: page, error, refetch } = useSupplyPage(initial);
 	// From the server's answer, so the first render matches on both sides.
 	const signedIn = Boolean(page?.waiting);
+	useOwnedAfterArrival(page?.waiting?.count ?? 0);
 	const [selectedId, setSelectedId] = useState<string | null>(
 		() => offerOf(initial?.offers, item)?.id ?? null
 	);
