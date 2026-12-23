@@ -39,12 +39,14 @@ export async function generateMetadata({
 	const { asked, board } = await load(searchParams);
 	const { mission, x1000 } = board;
 	const name = x1000 ? `${mission.name} (x1000)` : mission.name;
+	let path: string = MISSION_TIMES_PATH;
+	if (asked) {
+		path = missionTimesHref(asked, x1000 || undefined);
+	}
 	return pageMetadata({
 		description:
 			"The fastest teams on the Machine Attacks missions of Titan, with their time, players and date.",
-		path: asked
-			? missionTimesHref(asked, x1000 || undefined)
-			: MISSION_TIMES_PATH,
+		path,
 		title: asked ? `Mission times: ${name}` : "Mission times",
 	});
 }

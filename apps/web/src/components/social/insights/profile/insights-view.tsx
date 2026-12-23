@@ -8,15 +8,26 @@ import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { ArrowLeftIcon, ListIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/site/page-header";
 
 import { PrivateNote } from "../post-insights-card";
-import { InsightsOverview } from "./overview";
+import { OverviewSkeleton } from "./overview-skeleton";
 import { InsightPostList } from "./post-list";
-import { InsightPostView } from "./post-view";
 import { openInsights, useInsightsState, useProfileInsights } from "./queries";
+
+// Their own chunks: the charts bring recharts, which stays out of the page's
+// first load (scripts/webperf/bundle-budget.ts).
+const InsightsOverview = dynamic(
+	() => import("./overview").then((m) => m.InsightsOverview),
+	{ loading: () => <OverviewSkeleton />, ssr: false }
+);
+const InsightPostView = dynamic(
+	() => import("./post-view").then((m) => m.InsightPostView),
+	{ loading: () => <OverviewSkeleton />, ssr: false }
+);
 
 export function InsightsView() {
 	const phone = useIsMobile();

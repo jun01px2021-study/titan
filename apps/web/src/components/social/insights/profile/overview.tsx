@@ -8,7 +8,6 @@ import {
 	type ProfileInsightRange,
 } from "@hype/contracts/profile-insights";
 import { Button } from "@hype/ui/components/button";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { DownloadIcon } from "lucide-react";
 
@@ -21,6 +20,7 @@ import { AudiencePanels } from "./audience";
 import { FollowersPanel } from "./followers";
 import { insightsCsv } from "./insight-days";
 import { MetricCards, MetricChart } from "./metric-cards";
+import { OverviewSkeleton } from "./overview-skeleton";
 import {
 	type InsightsState,
 	replaceInsights,
@@ -37,22 +37,6 @@ const RANGES = PROFILE_INSIGHT_RANGES.map((value) => ({
 	label: RANGE_LABEL[value],
 	value,
 }));
-
-function OverviewSkeleton() {
-	return (
-		<div aria-busy className="space-y-4">
-			<span className="sr-only">Loading insights</span>
-			<Skeleton className="h-6 w-2/3" />
-			<div className="grid @xl:grid-cols-4 grid-cols-2 gap-3">
-				{[0, 1, 2, 3].map((i) => (
-					<Skeleton className="h-[88px] rounded-xl" key={i} />
-				))}
-			</div>
-			<Skeleton className="h-[340px] rounded-xl" />
-			<Skeleton className="h-[160px] rounded-xl" />
-		</div>
-	);
-}
 
 const failure = (error: unknown) =>
 	error instanceof ApiError && error.status < 500

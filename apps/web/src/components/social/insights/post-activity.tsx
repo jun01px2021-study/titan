@@ -38,7 +38,7 @@ const SORT_LABEL: Record<PostActivitySort, string> = {
 export type ActivityPost = Pick<FeedPost, "id" | "likeCount"> &
 	Partial<Pick<FeedPost, "author" | "html">> & {
 		/** Its insights page, when that isn't the post's own. */
-		insights?: Route;
+		insights?: string;
 		text?: string;
 	};
 
@@ -85,6 +85,7 @@ function ActivityBody({ post }: { post: ActivityPost }) {
 	const pages = activity.data?.pages ?? [];
 	const [first] = pages;
 	const items = pages.flatMap((p) => p.items);
+	const ownInsights: string = insightsHref(post.id);
 	return (
 		<div className="space-y-3">
 			<div className="flex justify-end">
@@ -103,7 +104,7 @@ function ActivityBody({ post }: { post: ActivityPost }) {
 				</Row>
 				<Link
 					className="block hover:bg-muted/50"
-					href={post.insights ?? insightsHref(post.id)}
+					href={(post.insights ?? ownInsights) as Route}
 				>
 					<Row
 						icon={<BarChart3Icon aria-hidden className="size-4" />}
