@@ -39,7 +39,9 @@ export default defineConfig({
 	// pay-missed-levels pays the level-up rewards missed when several levels came
 	// at once (#1701, rerunnable, dry run by default);
 	// give-item gives one player one free copy of an item, once (#1485, dry run
-	// by default).
+	// by default);
+	// old-comments-to-pages copies old event, vote, workshop and trade comments
+	// into the comments of their pages (#1636, rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
@@ -52,6 +54,7 @@ export default defineConfig({
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		"give-item": "./src/scripts/give-item.ts",
 		index: "./src/index.ts",
+		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
