@@ -32,7 +32,9 @@ import {
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openCustomise } from "@/hooks/use-nav-layout";
+import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
+import { NO_MARK } from "@/lib/nav-marks";
 import { viewerOf } from "@/lib/staff-role";
 
 import { CommandMenu } from "./command-menu";
@@ -42,18 +44,18 @@ import { Children, useGroup } from "./nav-children";
 import { DrillButton, type DrillLevel, DrillRow, DrillStep } from "./nav-drill";
 import { NavFlyout } from "./nav-flyout";
 import { openTrail, pruneTree } from "./nav-flyout-model";
+import { flyoutMark } from "./nav-mark";
 import {
 	linkClassFor,
 	newWord,
 	OutsideRow,
 	RowGlyph,
 	rowClassFor,
-	spokenCount,
+	SpokenCount,
 } from "./nav-row-parts";
 import { OpenQueryWatch, useOpenQuery } from "./open-query";
 
 function Row({
-	count = 0,
 	head = true,
 	index,
 	item,
@@ -64,8 +66,6 @@ function Row({
 	small = false,
 	viewer,
 }: {
-	/** New things behind the row (your new items, #226): the badge on its icon. */
-	count?: number;
 	/** Off for a submenu of the account menu: it has no page of its own. */
 	head?: boolean;
 	index: number;
@@ -82,11 +82,14 @@ function Row({
 	const group = useGroup(pathname);
 	const search = useOpenQuery();
 	const onFestiveRow = useOnFestiveRow(pathname);
+	// What is new or to claim behind the row and its pages (#1559, #226).
+	const { claim, count } = useNavMarks()([item]);
 	const rail = mode === "rail";
 	const rowClass = rowClassFor(mode, small);
 	const icon = (active: boolean) => (
 		<RowGlyph
 			active={active}
+			claim={claim}
 			count={count}
 			item={item}
 			rail={rail}
@@ -129,8 +132,8 @@ function Row({
 		>
 			{icon(inSection)}
 			<span className={label(mode)}>{item.title}</span>
-			<QuietCount count={count} rail={rail} />
-			{spokenCount(count)}
+			<QuietCount claim={claim} count={count} rail={rail} />
+			<SpokenCount claim={claim} count={count} />
 			{newWord(item, rail)}
 		</IntentLink>
 	);
@@ -173,6 +176,7 @@ function Row({
 	return (
 		<li>
 			<NavFlyout
+				aside={flyoutMark(children)}
 				expanded={expanded}
 				head={head}
 				href={item.href}
@@ -249,6 +253,11 @@ export function NavList({
 	const place = (index: number) => index + 2 + MAIN_TABS.length;
 	// "More" and what it holds come in after the first-level rows.
 	const after = place(primary.length);
+	// Shut, "More" shows the sum of the rows in it.
+	const marks = useNavMarks();
+	const inside = moreOpen
+		? NO_MARK
+		: marks(more.flatMap((group) => group.items));
 	// The phone drawer's steps into a row's pages (#893); none at the top.
 	const [steps, setSteps] = useState<DrillLevel[]>([]);
 	const drill =
@@ -323,7 +332,6 @@ export function NavList({
 				))}
 				{primary.map(({ entry, id, pages }, index) => (
 					<Row
-						count={entry.href === "/inventory" ? me?.newItems : undefined}
 						head={!pages}
 						index={place(index)}
 						item={entry}
@@ -376,7 +384,12 @@ export function NavList({
 							type="button"
 						>
 							<span className={ICON_BOX}>
-								<RowIcon active={inMore} icon={CircleEllipsisIcon} />
+								<RowIcon
+									active={inMore}
+									badge={inside.count || undefined}
+									claim={inside.claim}
+									icon={CircleEllipsisIcon}
+								/>
 							</span>
 							<span className="rail-label flex items-center gap-2">
 								More
@@ -388,6 +401,7 @@ export function NavList({
 									)}
 								/>
 							</span>
+							<SpokenCount claim={inside.claim} count={inside.count} />
 						</button>
 					</li>
 				) : null}

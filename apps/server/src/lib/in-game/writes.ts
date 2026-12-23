@@ -161,6 +161,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/me/featured-items",
 	"PUT /api/me/featured-stats",
 	"PUT /api/me/nav-layout/:surface",
+	"PUT /api/me/news/seen",
+	"PUT /api/me/news/shown",
 	"POST /api/media/uploads",
 	"DELETE /api/media/uploads/:id",
 	"DELETE /api/page-background",

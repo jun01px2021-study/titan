@@ -54,6 +54,7 @@ const CONVERTED = [
 	"components/tradebot/admin/trade-cases-tab.tsx",
 	"components/tradebot/panel/use-bot-order.ts",
 	"hooks/use-me.ts",
+	"hooks/use-news.ts",
 ];
 
 /**

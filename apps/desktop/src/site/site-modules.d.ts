@@ -39,6 +39,7 @@ declare module "@hype/site/components/site/nav-row" {
 		active: boolean;
 		badge?: number;
 		bell?: boolean;
+		claim?: boolean;
 		icon: LucideIcon;
 		mark?: ReactNode;
 		small?: boolean;

@@ -98,6 +98,8 @@ export * from "./role-levels";
 export * from "./seasonal-events";
 export * from "./seasons";
 export * from "./secret-santa";
+// When a player last looked at each part of the site (#1559).
+export * from "./section-seen";
 // Real game-server cost per month and daily exchange rates (#954).
 export * from "./server-costs";
 export * from "./server-live";

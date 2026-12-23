@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import {
+	countWords,
 	FOCUS,
 	ICON_BOX,
 	label,
@@ -13,6 +14,7 @@ import {
 	RowIcon,
 } from "@/components/site/nav-row";
 import type { NavEntry } from "@/config/nav";
+import type { Mark } from "@/lib/nav-marks";
 
 import { NewBadge } from "./new-badge";
 import { OutsideMark } from "./outside-mark";
@@ -39,13 +41,11 @@ export const newWord = (item: NavEntry, rail: boolean) =>
 		/>
 	) : null;
 
-/** The new-things count for screen readers; the badge on the icon is a picture. */
-export const spokenCount = (count: number) =>
-	count > 0 ? (
-		<span className="sr-only">
-			, {count} new {count === 1 ? "item" : "items"}
-		</span>
-	) : null;
+/** The counter for screen readers; the badge on the icon is a picture. */
+export function SpokenCount({ claim, count }: Mark) {
+	const words = countWords(count, claim);
+	return words ? <span className="sr-only">, {words}</span> : null;
+}
 
 /** A row's look: the rail's icon column or the phone drawer's pill. */
 export function rowClassFor(mode: Mode, small: boolean): string {
@@ -112,12 +112,14 @@ export function OutsideRow({
 /** A row's icon with its badge, in the rail's icon column or on its own. */
 export function RowGlyph({
 	active,
+	claim,
 	count,
 	item,
 	rail,
 	small,
 }: {
 	active: boolean;
+	claim: boolean;
 	count: number;
 	item: NavEntry;
 	rail: boolean;
@@ -127,8 +129,9 @@ export function RowGlyph({
 		<RowIcon
 			active={active}
 			badge={count || undefined}
+			claim={claim}
 			icon={item.icon}
-			mark={rail && !count ? newDot(item) : undefined}
+			mark={rail && !(claim || count) ? newDot(item) : undefined}
 			small={small}
 		/>
 	);

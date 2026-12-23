@@ -45,6 +45,7 @@ import {
 	RconCommandModel,
 	SafeAttemptModel,
 	SafeModel,
+	SectionSeenModel,
 	ServerLiveModel,
 	ServerLogModel,
 	TradeOfferModel,
@@ -282,6 +283,13 @@ const ownRoutes: LiveRoute[] = [
 		name: "me:profile",
 		needs: ["userId"],
 		operations: ["update", "replace"],
+	},
+	{
+		collection: nameOf(SectionSeenModel),
+		hints: (doc) => [{ topic: "news", users: [idOf(doc, "userId")] }],
+		name: "news",
+		needs: ["userId"],
+		operations: ANY_CHANGE,
 	},
 	{
 		collection: nameOf(TradeOfferModel),

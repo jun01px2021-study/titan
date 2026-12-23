@@ -10,6 +10,7 @@ import { isOpenHref, type NavChild } from "@/config/nav";
 
 import { IntentLink } from "./intent-link";
 import { openTrail } from "./nav-flyout-model";
+import { NavMark } from "./nav-mark";
 import { useOpenQuery } from "./open-query";
 import { OutsideMark } from "./outside-mark";
 
@@ -168,6 +169,7 @@ export function DrillStep({
 								onClick={onNavigate}
 							>
 								<span className="truncate">{item.title}</span>
+								<NavMark className="ml-2" page={item} />
 								<OutsideMark className="ml-auto" href={item.href} />
 							</IntentLink>
 							{pages.length > 0 ? (
