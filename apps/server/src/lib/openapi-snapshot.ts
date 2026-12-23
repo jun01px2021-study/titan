@@ -15,7 +15,7 @@ export const DOCS_SPEC_FILE = join(
 );
 
 /** An object or array whose one-line form fits this width stays on one line. */
-const INLINE_WIDTH = 100;
+const INLINE_WIDTH = 240;
 
 /**
  * JSON indented with tabs, except that a small object or array (one line of
