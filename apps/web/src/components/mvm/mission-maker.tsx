@@ -17,6 +17,7 @@ import {
 	PlusIcon,
 	Trash2Icon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
@@ -42,10 +43,31 @@ import {
 	saveActiveId,
 	saveDrafts,
 } from "./mission-drafts";
-import { MissionEditor } from "./mission-editor";
-import { MissionsDialog } from "./missions-dialog";
-import { NewMissionDialog } from "./preset-missions";
 import { PresetTargetProvider } from "./preset-source";
+
+function Opening({ children }: { children: string }) {
+	return (
+		<p className="flex items-center gap-2 py-10 text-muted-foreground text-sm">
+			<Loader2Icon className="size-4 animate-spin" />
+			{children}
+		</p>
+	);
+}
+
+// Drafts live in the browser, so the server never draws these: they load after
+// the page itself and stay out of its first-load budget (bundle-budget.ts).
+const MissionEditor = dynamic(
+	() => import("./mission-editor").then((m) => m.MissionEditor),
+	{ loading: () => <Opening>Opening the editor…</Opening>, ssr: false }
+);
+const MissionsDialog = dynamic(
+	() => import("./missions-dialog").then((m) => m.MissionsDialog),
+	{ ssr: false }
+);
+const NewMissionDialog = dynamic(
+	() => import("./preset-missions").then((m) => m.NewMissionDialog),
+	{ ssr: false }
+);
 
 /** Delete in two steps, so one stray click loses nothing. */
 function DeleteDraft({ onDelete }: { onDelete: () => void }) {
@@ -202,12 +224,7 @@ export function MissionMaker() {
 
 	const active = drafts?.find((d) => d.id === activeId);
 	if (!(drafts && active)) {
-		return (
-			<p className="flex items-center gap-2 py-10 text-muted-foreground text-sm">
-				<Loader2Icon className="size-4 animate-spin" />
-				Opening your drafts…
-			</p>
-		);
+		return <Opening>Opening your drafts…</Opening>;
 	}
 
 	const select = (id: string) => {
