@@ -60,7 +60,14 @@ damage, the world and the quest NPCs never do, and nothing does during setup. It
 `min(2500 + 500 x defenders, 8000) x factor` (`titan_sidequests_fort_damage`, 11 on x1000), so 12
 defenders on x1000 get 88000 HP; one hit takes at most 2 percent (1760) and one second at most 5
 percent. It grows when defenders join. On MvM the robots near it wear it down and a Sentry Buster
-blowing up next to it takes a fifth. Markers go to the fort's team only (#1275) and say "percent".
+blowing up next to it takes a fifth.
+
+What a hit shows (#1742, `sidequest-fort-hits.sp`): the attacker gets TF2's damage number and hit
+sound (`npc_hurt`, to that player alone) and the fort a metal sound. A hit that does nothing gets a
+short chat reason: their own fort, setup, or the 5 percent a second is reached. In a race each team
+has a marker on both forts (one to defend, one to attack) and the boss bar shows the weaker fort.
+The server log says when a fort lost its next tenth, and at the end what each fort lost to players,
+by weapon. `game/tests/fort-damage.sh` hits both forts with every class's weapons on a real server.
 
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title, and its
    modes in `sidequest-modes.sp`: without them it never runs and `tests/test-titan-missions-sq-modes.sp`

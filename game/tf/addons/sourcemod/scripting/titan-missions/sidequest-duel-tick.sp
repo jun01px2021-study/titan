@@ -359,9 +359,13 @@ void SideQuestDuel_OnDeath(Event event)
 	}
 }
 
-/** The boss bar in a race: the leading team's progress (both scores are on the HUD line). */
+/** The boss bar in a race: the leading team's progress (both scores are on the HUD line); with forts the weaker one. */
 bool SideQuestDuel_BarHealth(int &health, int &most, char[] name, int maxlen)
 {
+	if (g_iSqKind == SQ_KIND_FORT)
+	{
+		return SideQuestFort_BarHealth(health, most, name, maxlen);
+	}
 	float best = g_flSqRaceScore[SQ_TEAM_RED] > g_flSqRaceScore[SQ_TEAM_BLU] ? g_flSqRaceScore[SQ_TEAM_RED] : g_flSqRaceScore[SQ_TEAM_BLU];
 	health = SideQuest_RaceScoreUnit(g_iSqKind) == SQ_SCORE_PERCENT ? RoundToFloor(best) : SideQuest_Percent(best, g_flSqGoal);
 	most = 100;

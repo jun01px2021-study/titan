@@ -1,93 +1,7 @@
 // titan-missions: the Defend the Fort team contract while it runs (#1290): the
-// damage hook (only the other team's damage counts, capped a hit and a second),
-// the robots' siege on MvM, the tick, the markers, deaths near a fort and the
-// boss bar. sidequest-fort.sp places the forts and holds their state.
-
-/** The team whose fort `fort` is, 0 when it is none of ours. */
-static int SideQuestFort_TeamOf(int fort)
-{
-	for (int team = SQ_TEAM_RED; team <= SQ_TEAM_BLU; team++)
-	{
-		if (g_iSqFortRef[team] != INVALID_ENT_REFERENCE && EntRefToEntIndex(g_iSqFortRef[team]) == fort)
-		{
-			return team;
-		}
-	}
-	return 0;
-}
-
-/** The team of a player, a building or a projectile (0 for the world and for our own NPCs). */
-static int SideQuestFort_SourceTeam(int entity)
-{
-	if (entity >= 1 && entity <= MaxClients)
-	{
-		return IsClientInGame(entity) && !g_bSqBot[entity] ? GetClientTeam(entity) : 0;
-	}
-	if (entity > MaxClients && IsValidEntity(entity) && HasEntProp(entity, Prop_Send, "m_iTeamNum"))
-	{
-		return GetEntProp(entity, Prop_Send, "m_iTeamNum");
-	}
-	return 0;
-}
-
-/** Takes `amount` off `team`'s fort; the tick sees it fall (never inside a damage hook). */
-static void SideQuestFort_Hurt(int team, float amount)
-{
-	if (amount <= 0.0 || g_flSqFortHealth[team] <= 0.0)
-	{
-		return;
-	}
-	g_flSqFortHealth[team] -= amount;
-	if (g_flSqFortHealth[team] < 0.0)
-	{
-		g_flSqFortHealth[team] = 0.0;
-	}
-	g_flSqFortHitAt[team] = GetGameTime();
-}
-
-/**
- * Engine damage never lands. The other team's damage (players, buildings,
- * projectiles, robots) comes off our health, capped a hit and a second; the
- * fort's own team and the world never hurt it, nor anything during setup.
- */
-public Action SideQuestFort_OnHurt(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
-{
-	int team = SideQuestFort_TeamOf(victim);
-	if (g_iSqKind != SQ_KIND_FORT || team == 0 || !g_bSqFortLive || g_flSqFortHealth[team] <= 0.0)
-	{
-		return Plugin_Handled;
-	}
-	int enemy = SideQuest_Enemy(team);
-	int source = SideQuestFort_SourceTeam(attacker);
-	if (source == 0)
-	{
-		source = SideQuestFort_SourceTeam(inflictor);
-	}
-	if (source != enemy)
-	{
-		return Plugin_Handled; // friendly fire, the world or our NPCs
-	}
-	float now = GetGameTime();
-	if (now - g_flSqFortSecondAt[team] >= 1.0)
-	{
-		g_flSqFortSecondAt[team] = now;
-		g_flSqFortSecondHurt[team] = 0.0;
-	}
-	float secondCap = g_cvSqFortSecondCap.FloatValue / 100.0;
-	float room = secondCap > 0.0 ? float(g_iSqFortMost) * secondCap - g_flSqFortSecondHurt[team] : -1.0;
-	if (secondCap > 0.0 && room < 0.0)
-	{
-		room = 0.0;
-	}
-	int take = SideQuest_FortHit(damage, g_iSqFortMost, g_cvSqFortHitCap.FloatValue / 100.0, room);
-	g_flSqFortSecondHurt[team] += float(take);
-	SideQuestFort_Hurt(team, float(take));
-	if (take > 0 && g_bSqRace && attacker >= 1 && attacker <= MaxClients && IsClientInGame(attacker) && !g_bSqBot[attacker])
-	{
-		g_bSqContributor[attacker] = true; // paid only when the attacker's team wins the race
-	}
-	return Plugin_Handled;
-}
+// robots' siege on MvM, the tick, the markers, deaths near a fort and the boss
+// bar. sidequest-fort.sp places the forts and holds their state, and
+// sidequest-fort-hits.sp has the damage hook and what the attacker sees (#1742).
 
 public bool SideQuestFort_TraceSight(int entity, int mask)
 {
@@ -274,6 +188,7 @@ int SideQuestFort_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 		}
 		down[team] = g_flSqFortHealth[team] <= 0.0;
 		g_flSqRaceScore[team] = float(SideQuest_Percent(g_flSqFortHealth[team], float(g_iSqFortMost)));
+		SideQuestFortHits_Tick(team);
 		if (!down[team])
 		{
 			SideQuestFort_Alert(team);
@@ -305,7 +220,12 @@ int SideQuestFort_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 	return result;
 }
 
-/** Markers, every 2 s: each fort's health, for its own team only (#1275). */
+/**
+ * Markers, every 2 s: each fort's health. Its own team sees which fort to
+ * defend; in a race the other team sees the same fort as the one to attack, so
+ * its health falls in view of the players who hit it (#1742). TF2 draws both in
+ * the viewer's own colour (#1275), so the text names the fort's team.
+ */
 void SideQuestFort_Markers()
 {
 	char text[48];
@@ -321,8 +241,11 @@ void SideQuestFort_Markers()
 		int left = SideQuest_Percent(g_flSqFortHealth[team], float(g_iSqFortMost));
 		if (g_bSqRace)
 		{
-			SideQuest_TeamLabel(team, label, sizeof(label)); // "RED ..." and "BLU ..." go to that team alone
-			FormatEx(text, sizeof(text), "%s fort: %d％%s", label, left, g_bSqFortLive ? "" : " (setup)");
+			SideQuest_TeamLabel(team, label, sizeof(label));
+			FormatEx(text, sizeof(text), "Attack the %s fort: %d％%s", label, left, g_bSqFortLive ? "" : " (setup)");
+			SideQuestHud_MarkFor(SQ_ANNOTATION_ID + SQ_FORT_MARK + (team == SQ_TEAM_BLU ? 3 : 2), fort, none, text, SideQuest_Enemy(team));
+			// "RED ..." and "BLU ..." go to that team alone
+			FormatEx(text, sizeof(text), "%s fort, defend it: %d％%s", label, left, g_bSqFortLive ? "" : " (setup)");
 		}
 		else
 		{
@@ -376,9 +299,16 @@ void SideQuestFort_OnDeath(int victim, int attacker, int assister)
 	}
 }
 
-/** One team (MvM, one-team servers): the fort's health on the boss bar. A race shows its leader (sidequest-duel-tick.sp). */
+/** The boss bar: the fort's health; in a race the weaker fort's, so the bar falls with every hit that counts (#1742). */
 bool SideQuestFort_BarHealth(int &health, int &most, char[] name, int maxlen)
 {
+	if (g_bSqRace)
+	{
+		health = RoundToCeil(SideQuest_FortWeaker(g_flSqFortHealth[SQ_TEAM_RED], g_flSqFortHealth[SQ_TEAM_BLU]));
+		most = g_iSqFortMost;
+		strcopy(name, maxlen, "The weaker fort");
+		return health > 0;
+	}
 	if (g_flSqFortHealth[g_iSqTeam] <= 0.0 || EntRefToEntIndex(g_iSqFortRef[g_iSqTeam]) <= MaxClients)
 	{
 		return false;

@@ -128,6 +128,7 @@
 #include "titan-missions/sidequest-supply.sp"
 #include "titan-missions/sidequest-laststand.sp"
 #include "titan-missions/sidequest-fort.sp"
+#include "titan-missions/sidequest-fort-hits.sp"
 #include "titan-missions/sidequest-fort-tick.sp"
 #include "titan-missions/sidequest-medic.sp"
 #include "titan-missions/sidequest-nest.sp"

@@ -27,6 +27,9 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_FortHealth", Test_Health);
 	Tests_Run("SideQuest_FortFactor", Test_Factor);
 	Tests_Run("SideQuest_FortHit", Test_Hit);
+	Tests_Run("SideQuest_FortHitKind", Test_HitKind);
+	Tests_Run("the caps let a fort fall in time", Test_FallsInTime);
+	Tests_Run("SideQuest_FortTenth and _FortWeaker", Test_Tenth);
 	Tests_Run("SideQuest_FortNear", Test_Near);
 	Tests_Run("SideQuest_FortSiege", Test_Siege);
 	Tests_Run("SideQuest_FortBusterHit", Test_Buster);
@@ -64,6 +67,77 @@ void Test_Hit()
 	AssertEq("per-second room", SideQuest_FortHit(1000.0, 88000, 0.02, 300.0), 300);
 	AssertEq("no room left", SideQuest_FortHit(1000.0, 88000, 0.02, 0.0), 0);
 	AssertEq("no damage", SideQuest_FortHit(0.0, 88000, 0.02, -1.0), 0);
+}
+
+void Test_HitKind()
+{
+	AssertEq("RED hits BLU's fort", SideQuest_FortHitKind(SQ_TEAM_RED, SQ_TEAM_BLU, true), SQ_FORT_HIT_COUNTS);
+	AssertEq("BLU hits RED's fort", SideQuest_FortHitKind(SQ_TEAM_BLU, SQ_TEAM_RED, true), SQ_FORT_HIT_COUNTS);
+	AssertEq("its own team", SideQuest_FortHitKind(SQ_TEAM_RED, SQ_TEAM_RED, true), SQ_FORT_HIT_OWN);
+	AssertEq("its own team in setup", SideQuest_FortHitKind(SQ_TEAM_BLU, SQ_TEAM_BLU, false), SQ_FORT_HIT_OWN);
+	AssertEq("in setup", SideQuest_FortHitKind(SQ_TEAM_RED, SQ_TEAM_BLU, false), SQ_FORT_HIT_SETUP);
+	AssertEq("the world", SideQuest_FortHitKind(0, SQ_TEAM_BLU, true), SQ_FORT_HIT_NOBODY);
+}
+
+/** Seconds until a fort of `most` falls to `players` who each hit for `damage` every `gap` seconds, under the default caps. */
+static float FallSeconds(int most, int players, float damage, float gap)
+{
+	float health = float(most);
+	float second = 0.0;
+	float hurt = 0.0;
+	float next = 0.0;
+	float now = 0.0;
+	for (; health > 0.0 && now < 1000.0; now += 0.1)
+	{
+		if (now - second >= 1.0)
+		{
+			second = now;
+			hurt = 0.0;
+		}
+		if (now < next)
+		{
+			continue;
+		}
+		next = now + gap;
+		for (int i = 0; i < players; i++)
+		{
+			float room = float(most) * 0.05 - hurt;
+			int take = SideQuest_FortHit(damage, most, 0.02, room > 0.0 ? room : 0.0);
+			hurt += float(take);
+			health -= float(take);
+		}
+	}
+	return now;
+}
+
+/** A contract lasts 300 s: a few attackers bring a fort down well before that, none in a moment. */
+void Test_FallsInTime()
+{
+	int stock1 = SideQuest_FortHealth(1, 1.0);
+	int stock12 = SideQuest_FortHealth(12, 1.0);
+	int big1 = SideQuest_FortHealth(1, SQ_FORT_X1000);
+	int big12 = SideQuest_FortHealth(12, SQ_FORT_X1000);
+	AssertTrue("one Soldier, one defender", FallSeconds(stock1, 1, 90.0, 0.8) < 60.0);
+	AssertTrue("three Soldiers, twelve defenders", FallSeconds(stock12, 3, 90.0, 0.8) < 60.0);
+	AssertTrue("x1000: one Soldier, one defender", FallSeconds(big1, 1, 990.0, 0.8) < 60.0);
+	AssertTrue("x1000: one slow weapon", FallSeconds(big1, 1, 65000.0, 1.6) < 100.0);
+	AssertTrue("x1000: three Soldiers, twelve defenders", FallSeconds(big12, 3, 990.0, 0.8) < 60.0);
+	AssertTrue("x1000: a whole team needs 19 seconds at least", FallSeconds(big12, 12, 65000.0, 0.5) >= 19.0);
+	// MvM has the robots' siege instead, with the same factor on both sides.
+	float siege = SideQuest_FortSiege(4.0, 6.0, 0, 11.0, 1.0);
+	AssertTrue("MvM x1000: ten robots against six defenders", float(SideQuest_FortHealth(6, 11.0)) / siege < 90.0);
+}
+
+void Test_Tenth()
+{
+	AssertEq("whole", SideQuest_FortTenth(33000.0, 33000), 10);
+	AssertEq("a scratch is still the tenth tenth", SideQuest_FortTenth(32999.0, 33000), 10);
+	AssertEq("a tenth lost", SideQuest_FortTenth(29700.0, 33000), 9);
+	AssertEq("nearly down", SideQuest_FortTenth(1.0, 33000), 1);
+	AssertEq("down", SideQuest_FortTenth(0.0, 33000), 0);
+	AssertEq("no fort", SideQuest_FortTenth(5.0, 0), 0);
+	AssertTrue("RED is weaker", SideQuest_FortWeaker(10.0, 20.0) == 10.0);
+	AssertTrue("BLU is weaker", SideQuest_FortWeaker(20.0, 10.0) == 10.0);
 }
 
 void Test_Near()

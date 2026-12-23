@@ -19,11 +19,14 @@
 // percent of it and one second at most titan_sidequests_fort_damage_cap percent
 // (the #1091 approach). Its health follows the defenders and the server's damage
 // (SideQuest_FortHealth, SideQuest_FortFactor: x1000 and the robots' damage
-// multiplier) and only grows when more defenders join. Markers only go to the
-// fort's own team (#1275) and say "percent" (#1283). Defenders near their fort
+// multiplier) and only grows when more defenders join. The attacker gets TF2's
+// damage number and hit sound, or a short reason when a hit does nothing
+// (sidequest-fort-hits.sp, #1742). In a race each team has a marker on both
+// forts: the one to defend and the one to attack. Defenders near their fort
 // while it is hit, and those who kill an enemy near it, contribute; in a race
-// those who hit the other fort do too. Log lines: placed, live, fallen. This
-// file places the forts and holds their state; sidequest-fort-tick.sp runs them.
+// those who hit the other fort do too. Log lines: placed, live,
+// every tenth lost, fallen, and what each fort lost to players. This file places
+// the forts and holds their state; sidequest-fort-tick.sp runs them.
 
 #define SQ_FORT_MODEL "models/props_doomsday/power_core_type1b.mdl"
 #define SQ_FORT_FALL_FX "ExplosionCore_buildings"
@@ -37,7 +40,7 @@
 #define SQ_FORT_ALERT_SHARE 0.1
 #define SQ_FORT_ALERT_GAP 15.0
 #define SQ_FORT_LONGEST 1780     // the API pays runs up to 1800 s: setup never holds the clock past this
-#define SQ_FORT_MARK 4           // marker ids SQ_ANNOTATION_ID + 4 (RED) and + 5 (BLU)
+#define SQ_FORT_MARK 4           // marker ids SQ_ANNOTATION_ID + 4 (RED) and + 5 (BLU) to defend, + 6 and + 7 to attack
 
 static const char s_sSqFortScript[] =
 	"function TitanSqFort_Spot(hx, hy, hz, near, far, rise, rx, ry, rz) {\n"
@@ -101,6 +104,7 @@ void SideQuestFort_OnMapStart()
 	}
 	PrecacheSound(SQ_FORT_FALL_SOUND, true);
 	PrecacheSound(SQ_FORT_ALERT_SOUND, true);
+	SideQuestFortHits_OnMapStart();
 	Titan_PrecacheParticle(SQ_FORT_FALL_FX);
 	for (int team = 0; team < 4; team++)
 	{
@@ -400,6 +404,7 @@ bool SideQuestFort_Setup(char[] why, int maxlen)
 		g_flSqFortAlertAt[team] = 0.0;
 		g_flSqFortAlertNext[team] = 0.0;
 		g_flSqRaceScore[team] = 100.0;
+		SideQuestFortHits_Reset(team);
 		LogMessage("Team contract fort: team %d's fort placed at %.0f %.0f %.0f, %d HP (%d defenders, damage factor %.2f)%s", team, spot[0], spot[1],
 			spot[2], g_iSqFortMost, g_iSqFortDefenders, g_flSqFortFactor, g_bSqFortLive ? "" : ", in setup");
 	}
@@ -441,6 +446,7 @@ void SideQuestFort_End()
 {
 	for (int team = 0; team < 4; team++)
 	{
+		SideQuestFortHits_Report(team);
 		g_iSqFortGlow[team] = SideQuestFort_Remove(g_iSqFortGlow[team]);
 		g_iSqFortRef[team] = SideQuestFort_Remove(g_iSqFortRef[team]);
 		g_flSqFortHealth[team] = 0.0;

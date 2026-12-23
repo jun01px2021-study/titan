@@ -23,6 +23,14 @@
 #define SQ_FORT_HATCH_RING 500.0   // at most this much farther out
 #define SQ_FORT_HATCH_RISE 160.0   // at most this far above or below the hatch
 
+// What a hit on a fort is (SideQuest_FortHitKind); the cap is found later, by SideQuest_FortHit.
+#define SQ_FORT_HIT_COUNTS 0 // the other team's, in the fight
+#define SQ_FORT_HIT_OWN 1    // the fort's own team's
+#define SQ_FORT_HIT_SETUP 2  // the other team's, before the fight
+#define SQ_FORT_HIT_NOBODY 3 // the world's or our NPCs'
+#define SQ_FORT_HIT_CAP 4    // the fort lost the most it may in this second
+#define SQ_FORT_HIT_KINDS 5
+
 /** MvM: how far from the middle of a bomb hatch of half size `halfSize` the fort stands at least. */
 stock float SideQuest_FortNear(float halfSize)
 {
@@ -74,6 +82,32 @@ stock int SideQuest_FortHit(float damage, int most, float hitCap, float room)
 		take = room;
 	}
 	return take > 0.0 ? RoundToCeil(take) : 0;
+}
+
+/** What a hit from team `source` (0 for the world) on `team`'s fort is; `live` once setup is over. */
+stock int SideQuest_FortHitKind(int source, int team, bool live)
+{
+	if (source == team)
+	{
+		return SQ_FORT_HIT_OWN;
+	}
+	if (source < 2) // no team, or a spectator
+	{
+		return SQ_FORT_HIT_NOBODY;
+	}
+	return live ? SQ_FORT_HIT_COUNTS : SQ_FORT_HIT_SETUP;
+}
+
+/** The tenths of `most` a fort still has, rounded up: 10 whole, 0 down. */
+stock int SideQuest_FortTenth(float health, int most)
+{
+	return most > 0 && health > 0.0 ? RoundToCeil(health * 10.0 / float(most)) : 0;
+}
+
+/** The health of the fort that has less left. */
+stock float SideQuest_FortWeaker(float red, float blu)
+{
+	return red < blu ? red : blu;
 }
 
 /** A robot's weight in the siege: a giant counts SQ_FORT_GIANT. */

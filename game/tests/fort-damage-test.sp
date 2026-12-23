@@ -1,0 +1,262 @@
+// Bots of every class hit both forts of the Defend the Fort contract with every weapon, for game/tests/fort-damage.sh
+// (titantf/titan#1742). Never on a live server. The damage hook, its log lines and the rules are titan-missions' own
+// files; the rest of the plugin is not here, and the forts are made as sidequest-fort.sp makes them.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+#include "titan-missions/sidequest-rules.sp"
+#include "titan-missions/sidequest-rules-race.sp"
+#include "titan-missions/sidequest-fort-rules.sp"
+
+#define FORT_MODEL "models/props_doomsday/power_core_type1b.mdl"
+#define FORT_HEALTH 10000000 // nothing falls here: every weapon gets its turn
+#define PHASE_SECONDS 6.0
+#define PHASES 5             // setup, own fort, then slots 0, 1 and 2
+
+int g_iSqKind = SQ_KIND_FORT;
+bool g_bSqRace = true;
+bool g_bSqBot[MAXPLAYERS + 1];
+bool g_bSqContributor[MAXPLAYERS + 1];
+bool g_bSqFortLive;
+int g_iSqFortRef[4] = { INVALID_ENT_REFERENCE, ... };
+int g_iSqFortMost = FORT_HEALTH;
+float g_flSqFortHealth[4];
+float g_flSqFortSecondAt[4];
+float g_flSqFortSecondHurt[4];
+float g_flSqFortHitAt[4];
+ConVar g_cvSqFortHitCap;
+ConVar g_cvSqFortSecondCap;
+
+int g_iPhase = -1;
+int g_iSlot;
+float g_flSpot[4][3];
+
+int SideQuest_Enemy(int team) { return team == SQ_TEAM_RED ? SQ_TEAM_BLU : SQ_TEAM_RED; }
+void SideQuest_TeamLabel(int team, char[] out, int maxlen) { strcopy(out, maxlen, team == SQ_TEAM_BLU ? "BLU" : "RED"); }
+void Titan_PrintPlain(int client, const char[] format, any ...)
+{
+	char buffer[254];
+	VFormat(buffer, sizeof(buffer), format, 3);
+	LogMessage("Fort test: told %N: %s", client, buffer);
+}
+
+#include "titan-missions/sidequest-fort-hits.sp"
+
+public Plugin myinfo = { name = "fort damage test", author = "Titan", description = "", version = "1", url = "https://titan.tf" };
+
+public void OnPluginStart()
+{
+	g_cvSqFortHitCap = CreateConVar("titan_sidequests_fort_hit_cap", "0", "No cap in this test.");
+	g_cvSqFortSecondCap = CreateConVar("titan_sidequests_fort_damage_cap", "0", "No cap in this test.");
+	RegServerCmd("fort_test", Command_Test);
+}
+
+public void OnMapStart()
+{
+	PrecacheModel(FORT_MODEL, true);
+	SideQuestFortHits_OnMapStart();
+}
+
+/** The floor under `at`; false when there is none near. */
+bool Floor(const float at[3], float out[3])
+{
+	float from[3], to[3];
+	from = at;
+	from[2] += 100.0;
+	to = at;
+	to[2] -= 100.0;
+	TR_TraceRayFilter(from, to, MASK_PLAYERSOLID, RayType_EndPoint, Trace_World);
+	if (!TR_DidHit() || TR_StartSolid())
+	{
+		return false;
+	}
+	TR_GetEndPosition(out);
+	return true;
+}
+
+public bool Trace_World(int entity, int mask) { return entity == 0; }
+
+/** A flat open place for a fort and nine bots around it, `apart` from `other`. */
+bool Spot(const float near[3], const float other[3], float out[3])
+{
+	float at[3], side[3], edge[3], eye[3];
+	for (int i = 0; i < 4000; i++)
+	{
+		at[0] = near[0] + GetRandomFloat(-1800.0, 1800.0);
+		at[1] = near[1] + GetRandomFloat(-1800.0, 1800.0);
+		at[2] = near[2] + GetRandomFloat(-200.0, 200.0);
+		if (GetVectorDistance(at, other) < 900.0 || !Floor(at, out))
+		{
+			continue;
+		}
+		bool flat = true;
+		eye = out;
+		eye[2] += 60.0;
+		for (int turn = 0; turn < 12 && flat; turn++)
+		{
+			side[0] = out[0] + Cosine(DegToRad(30.0 * turn)) * 150.0;
+			side[1] = out[1] + Sine(DegToRad(30.0 * turn)) * 150.0;
+			side[2] = out[2];
+			flat = Floor(side, edge) && FloatAbs(edge[2] - out[2]) < 8.0;
+			if (flat)
+			{
+				side[2] += 60.0;
+				TR_TraceRayFilter(eye, side, MASK_PLAYERSOLID, RayType_EndPoint, Trace_World);
+				flat = !TR_DidHit();
+			}
+		}
+		if (flat)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool Fort(int team)
+{
+	int fort = CreateEntityByName("prop_dynamic_override");
+	DispatchKeyValue(fort, "model", FORT_MODEL);
+	DispatchKeyValue(fort, "solid", "6");
+	TeleportEntity(fort, g_flSpot[team], NULL_VECTOR, NULL_VECTOR);
+	if (!DispatchSpawn(fort))
+	{
+		return false;
+	}
+	SetEntProp(fort, Prop_Data, "m_takedamage", 2);
+	SDKHook(fort, SDKHook_OnTakeDamage, SideQuestFort_OnHurt);
+	g_iSqFortRef[team] = EntIndexToEntRef(fort);
+	g_flSqFortHealth[team] = float(FORT_HEALTH);
+	SideQuestFortHits_Reset(team);
+	return true;
+}
+
+public Action Command_Test(int args)
+{
+	int point = FindEntityByClassname(-1, "team_control_point");
+	float near[3];
+	if (point != -1)
+	{
+		GetEntPropVector(point, Prop_Data, "m_vecAbsOrigin", near);
+	}
+	if (!Spot(near, { 99999.0, 0.0, 0.0 }, g_flSpot[SQ_TEAM_RED]) || !Spot(near, g_flSpot[SQ_TEAM_RED], g_flSpot[SQ_TEAM_BLU])
+		|| !Fort(SQ_TEAM_RED) || !Fort(SQ_TEAM_BLU))
+	{
+		LogMessage("Fort test: no place for the forts");
+		return Plugin_Handled;
+	}
+	LogMessage("Fort test: forts placed, round state %d", GameRules_GetRoundState());
+	g_iPhase = -1;
+	Timer_Phase(null);
+	CreateTimer(PHASE_SECONDS, Timer_Phase, _, TIMER_REPEAT);
+	return Plugin_Handled;
+}
+
+void SwapForts()
+{
+	int ref = g_iSqFortRef[SQ_TEAM_RED];
+	g_iSqFortRef[SQ_TEAM_RED] = g_iSqFortRef[SQ_TEAM_BLU];
+	g_iSqFortRef[SQ_TEAM_BLU] = ref;
+}
+
+public Action Timer_Phase(Handle timer)
+{
+	g_iPhase++;
+	if (g_iPhase == 1 || g_iPhase == 2)
+	{
+		SwapForts(); // phase 1: each bot stands at its own team's fort
+	}
+	if (g_iPhase >= PHASES)
+	{
+		SideQuestFortHits_Tick(SQ_TEAM_RED);
+		SideQuestFortHits_Tick(SQ_TEAM_BLU);
+		SideQuestFortHits_Report(SQ_TEAM_RED);
+		SideQuestFortHits_Report(SQ_TEAM_BLU);
+		LogMessage("Fort test: done");
+		g_iPhase = -1;
+		return Plugin_Stop;
+	}
+	g_bSqFortLive = g_iPhase > 0;
+	g_iSlot = g_iPhase < 2 ? 0 : g_iPhase - 2;
+	int count[4];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && GetClientTeam(client) >= SQ_TEAM_RED)
+		{
+			Place(client, count[GetClientTeam(client)]++);
+		}
+	}
+	LogMessage("Fort test: phase %d with %d RED and %d BLU bots", g_iPhase, count[SQ_TEAM_RED], count[SQ_TEAM_BLU]);
+	return Plugin_Continue;
+}
+
+/** The bot on its feet at the enemy's fort, in reach of a melee weapon, with only the weapon of this phase. */
+void Place(int client, int index)
+{
+	if (!IsPlayerAlive(client))
+	{
+		TF2_RespawnPlayer(client);
+	}
+	TF2_RegeneratePlayer(client);
+	for (int slot = 0; slot < 6; slot++)
+	{
+		if (slot != g_iSlot)
+		{
+			TF2_RemoveWeaponSlot(client, slot);
+		}
+	}
+	int weapon = GetPlayerWeaponSlot(client, g_iSlot);
+	if (weapon > MaxClients)
+	{
+		SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", weapon);
+	}
+	int team = SideQuest_Enemy(GetClientTeam(client));
+	float turn = DegToRad(40.0 * index);
+	float from[3], to[3], at[3];
+	to = g_flSpot[team];
+	to[2] += 40.0;
+	from[0] = to[0] + Cosine(turn) * 400.0;
+	from[1] = to[1] + Sine(turn) * 400.0;
+	from[2] = to[2];
+	int fort = EntRefToEntIndex(g_iPhase == 1 ? g_iSqFortRef[SideQuest_Enemy(team)] : g_iSqFortRef[team]);
+	TR_ClipRayToEntity(from, to, MASK_SHOT, RayType_EndPoint, fort);
+	TR_GetEndPosition(at);
+	at[0] += Cosine(turn) * 45.0;
+	at[1] += Sine(turn) * 45.0;
+	at[2] = g_flSpot[team][2] + 2.0;
+	TeleportEntity(client, at, NULL_VECTOR, { 0.0, 0.0, 0.0 });
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	SetEntProp(client, Prop_Data, "m_takedamage", 0);
+}
+
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
+{
+	if (g_iPhase < 0 || GetClientTeam(client) < SQ_TEAM_RED || !IsPlayerAlive(client))
+	{
+		return Plugin_Continue;
+	}
+	float eye[3], to[3];
+	GetClientEyePosition(client, eye);
+	to = g_flSpot[SideQuest_Enemy(GetClientTeam(client))];
+	to[2] += 40.0;
+	SubtractVectors(to, eye, to);
+	GetVectorAngles(to, angles);
+	vel[0] = 0.0;
+	vel[1] = 0.0;
+	vel[2] = 0.0;
+	impulse = 0;
+	weapon = 0;
+	// Held for a second, then let go: a sticky launcher only shoots then, and its bombs go off with the second button.
+	float beat = GetGameTime() - RoundToFloor(GetGameTime() / 1.2) * 1.2;
+	buttons = beat < 1.0 ? IN_ATTACK : 0;
+	if (beat > 1.1 && TF2_GetPlayerClass(client) == TFClass_DemoMan)
+	{
+		buttons = IN_ATTACK2;
+	}
+	return Plugin_Changed;
+}
