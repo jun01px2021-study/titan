@@ -123,3 +123,15 @@ export const placeTiles = (
 	[...sureTiles(item), ...(places ? foundTiles(places) : [])].filter(
 		({ href }) => pathOf(href) !== here
 	);
+
+/**
+ * How wide a tile is, of the six columns that two rows share, so no row ends
+ * in an empty place: four tiles are two and two, five are three and two.
+ */
+export function tileSpan(index: number, count: number): string {
+	if (count === 1) {
+		return "col-span-6";
+	}
+	const half = count === 2 || count === 4 || (count === 5 && index > 2);
+	return half ? "col-span-3" : "col-span-2";
+}

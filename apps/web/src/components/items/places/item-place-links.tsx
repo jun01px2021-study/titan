@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import { itemPreviewHandle } from "../preview/handle";
 import { askAddToBook, type BookCopy } from "./add-to-book";
-import { type PlacedItem, placeTiles } from "./place-tiles";
+import { type PlacedItem, placeTiles, tileSpan } from "./place-tiles";
 import { useItemPlaces } from "./use-item-places";
 
 /* The question before a copy is used up: a chunk of its own. */
@@ -36,7 +36,7 @@ const LOOK = {
 	window: {
 		grid: "sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none",
 		pending: "min-h-[92px] sm:min-h-11",
-		tile: "bg-tint text-foreground hover:bg-tint/70 focus-visible:outline-ring",
+		tile: "bg-tint sm:col-span-1 text-foreground hover:bg-tint/70 focus-visible:outline-ring",
 	},
 } as const;
 
@@ -89,6 +89,8 @@ export function ItemPlaceLinks({
 		return null;
 	}
 	const look = LOOK[place];
+	// The first tiles keep their place while the others are read.
+	const count = isLoading ? 3 : tiles.length + (copyId ? 1 : 0);
 	const leave = place === "popover" ? closePopover : onDone;
 	const add = (id: string) => {
 		const asked: BookCopy = {
@@ -108,15 +110,15 @@ export function ItemPlaceLinks({
 		<nav
 			aria-label="This item on the site"
 			className={cn(
-				"grid grid-cols-3 content-start gap-1",
+				"grid grid-cols-6 content-start gap-1",
 				look.grid,
 				isLoading && look.pending
 			)}
 		>
-			{tiles.map(({ href, name, ...face }) => (
+			{tiles.map(({ href, name, ...face }, index) => (
 				<Link
 					aria-label={name}
-					className={cn(TILE, look.tile)}
+					className={cn(TILE, tileSpan(index, count), look.tile)}
 					href={href as Route}
 					key={face.label}
 					onClick={leave}
@@ -128,7 +130,7 @@ export function ItemPlaceLinks({
 			))}
 			{copyId ? (
 				<button
-					className={cn(TILE, look.tile)}
+					className={cn(TILE, tileSpan(count - 1, count), look.tile)}
 					onClick={() => add(copyId)}
 					title="Add this copy to your collection book"
 					type="button"

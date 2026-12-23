@@ -36,6 +36,8 @@ export interface PreviewItem {
 	color?: string | null;
 	/** `name` with its colour codes, when it has any (#1534). */
 	colouredName?: string;
+	/** Inventory id of the viewer's own copy: what "Add to book" uses (#1619). */
+	copyId?: string | null;
 	/** Copies held, when the place showing it knows. */
 	count?: number | null;
 	description?: string | null;

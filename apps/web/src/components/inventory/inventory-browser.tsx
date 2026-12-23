@@ -265,6 +265,7 @@ export function InventoryBrowser({
 						<ItemGrid>
 							{items.map((row, index) => (
 								<ItemTile
+									copyId={isMine ? row.id : undefined}
 									count={mode === "group" ? row.count : undefined}
 									disabled={quick.isPending && quick.variables?.id === row.id}
 									favourite={row.favourite}

@@ -214,6 +214,7 @@ function InBookMark({ count, inBook }: { count?: number; inBook?: boolean }) {
  */
 export function ItemTile({
 	item: copy,
+	copyId,
 	favourite,
 	count,
 	missing,
@@ -229,6 +230,8 @@ export function ItemTile({
 	priority,
 }: {
 	item: TileItem;
+	/** Inventory id of your own copy: its card can add it to your book. */
+	copyId?: string;
 	favourite?: boolean;
 	count?: number;
 	missing?: boolean;
@@ -279,7 +282,7 @@ export function ItemTile({
 				item={item}
 				preview={
 					preview && !hidden
-						? { ...tilePreview(item, count), extra: note }
+						? { ...tilePreview(item, count), copyId, extra: note }
 						: false
 				}
 				priority={priority}

@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ItemPlaces } from "@hype/contracts/item-places";
 
-import { placeTiles } from "./place-tiles";
+import { placeTiles, tileSpan } from "./place-tiles";
 
 const ID = "6b17c15cc0fdef37b62cd290";
 const ITEM = { itemId: ID, name: "Party Hat", serial: 12_045 };
@@ -92,5 +92,19 @@ describe("the links of an item", () => {
 	test("a hidden present gives nothing away", () => {
 		const hidden = { itemId: "", name: "Present", serial: null };
 		expect(placeTiles(hidden, undefined, null)).toEqual([]);
+	});
+
+	test("no row ends in an empty place, whatever the number of tiles", () => {
+		for (const count of [1, 2, 3, 4, 5, 6]) {
+			const spans = Array.from({ length: count }, (_, i) =>
+				Number(tileSpan(i, count).slice("col-span-".length))
+			);
+			let row = 0;
+			for (const span of spans) {
+				row = row === 6 ? span : row + span;
+				expect(row).toBeLessThanOrEqual(6);
+			}
+			expect(row).toBe(6);
+		}
 	});
 });

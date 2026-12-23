@@ -125,7 +125,9 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const { details, loading } = useItemDetails(item.tf2 ? null : item.serial);
 	// Its places on the site, asked once for the mark and the links (#1619).
 	const placed = item.tf2 ? null : item.itemId;
-	const { data: places } = useItemPlaces(placed, item.serial);
+	// Not every copy has a serial, so your own copy goes by its id.
+	const copy = item.copyId ?? item.serial;
+	const { data: places } = useItemPlaces(placed, copy);
 	// Titanium's metal and its light are the tile's own (item-frame.css).
 	const frame = itemFrame(item.quality);
 	return (
@@ -177,7 +179,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			) : null}
 			{item.tf2 ? null : (
 				<ItemPlaceLinks
-					copy={item.serial}
+					copy={copy}
 					itemId={item.itemId}
 					name={item.name}
 					place="popover"
