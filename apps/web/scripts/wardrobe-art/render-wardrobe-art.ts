@@ -10,8 +10,8 @@
 //   review/light.png
 //   review/<file>.png  a moving item's moments, to choose STILL_AT from
 //
-// It stops when a figure runs into the edge of the canvas, so no hand, foot
-// or flame is ever cut off. A new item needs its animation in
+// It fails when a figure runs into the edge of the canvas, so no hand, foot or
+// flame is ever cut off; the pictures still come out, to look at. A new item needs its animation in
 // components/wardrobe/wardrobe-acts.ts first. After new pictures, raise
 // DRAWING in packages/contracts/src/wardrobe-art.ts: browsers keep
 // the old ones.
@@ -110,6 +110,7 @@ const server = serve({
 	port: 0,
 });
 
+const failures = new Set<string>();
 const browser = await chromium.launch({
 	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
@@ -145,7 +146,7 @@ async function open(id: string, scale: number) {
 				throw new Error("an empty picture");
 			}
 			if (cut.edge) {
-				throw new Error("the figure runs into the edge");
+				failures.add(`${id}: the figure runs into the edge`);
 			}
 			return cut;
 		},
@@ -240,8 +241,16 @@ async function moving(item: WardrobeItem, file: string) {
 	const { fade = 0, seconds } = FILMED[item.id] ?? { seconds: 4 };
 	const count = Math.round(seconds * FPS);
 	const extra = Math.round(fade * FPS);
-	const all = await framed(await film(item.id, count + extra), LOOP);
-	const frames = extra > 0 ? crossFade(all, extra) : bestLoop(all, FPS);
+	const cuts = await film(item.id, count + extra);
+	const all = await framed(cuts, LOOP);
+	const chosen = extra > 0 ? crossFade(all, extra) : bestLoop(all, FPS);
+	const start = all.indexOf(chosen[0] as Frame);
+	// Framed again on the chosen moments: a jump or a raised arm that the loop
+	// leaves out takes no room.
+	const frames =
+		chosen.length === all.length || extra > 0
+			? chosen
+			: await framed(cuts.slice(start, start + chosen.length), LOOP);
 	const [first] = frames;
 	if (!first) {
 		throw new Error("no frames");
@@ -293,7 +302,6 @@ async function still(item: WardrobeItem, file: string) {
 	return frame;
 }
 
-const failures: string[] = [];
 try {
 	const stills: Frame[] = [];
 	for (const item of items) {
@@ -308,7 +316,7 @@ try {
 			// The others still come out, for review.
 			const why = `${item.id}: ${(e as Error).message}`;
 			console.error(why);
-			failures.push(why);
+			failures.add(why);
 		}
 	}
 	await Promise.all(
@@ -320,7 +328,7 @@ try {
 	await browser.close();
 	server.stop(true);
 }
-if (failures.length > 0) {
-	console.error(failures.join("\n"));
+if (failures.size > 0) {
+	console.error([...failures].join("\n"));
 	process.exit(1);
 }

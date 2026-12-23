@@ -78,6 +78,8 @@ export interface ViewerOptions {
 	 * jaw with everything worn on it (the bounty trophy).
 	 */
 	view: WornView;
+	/** Under 1 steps back from the view, so a tall effect fits (default 1). */
+	zoom?: number;
 }
 
 export type WornView = "full" | "bust" | "head";
@@ -315,6 +317,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	const scene = new Scene();
 	const headOnly = options.view === "head";
 	const camera = new PerspectiveCamera(VIEW_FOV[options.view], 1, 0.05, 50);
+	camera.zoom = options.zoom ?? 1;
 	const turn = createTurn(canvas, options);
 	// The whole figure's turning reach, measured once per loaded model; the
 	// camera distance follows the canvas shape on every resize.

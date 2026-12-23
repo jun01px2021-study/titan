@@ -24,6 +24,9 @@ import type { ArtPage, Cut } from "./art-page";
 const WORN = [378, 486, 647];
 /** Nearer to the front than the loadout's view, so both arms show. */
 const YAW = -0.25;
+/** The head's own view is one part in three of the canvas: flames and clouds
+ * rise far above it, and the picture is cut to what is drawn. */
+const HEAD_ZOOM = 1 / 3;
 /** Fainter than this does not count as part of the figure (of 255). */
 const FAINT = 6;
 
@@ -170,6 +173,7 @@ async function standHead(effect: number) {
 		canvas,
 		turn: "none",
 		view: "head",
+		zoom: HEAD_ZOOM,
 	});
 	return glowPixel;
 }
