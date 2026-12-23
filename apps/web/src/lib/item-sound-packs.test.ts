@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
+import { SAY_SOUNDS } from "@hype/contracts/say-sounds";
 import { isStockSound } from "@hype/contracts/stock-sounds";
 
 import { servableSound } from "@/app/item-sounds/serve";
@@ -120,6 +121,15 @@ describe("stock sounds", () => {
 		expect(itemSound("Upgrade Station Music", "my_track,30")?.url).toBe(
 			"/item-sounds/81/my_track.mp3"
 		);
+	});
+
+	test("say sounds are TF2's own, so none has a player (#1697)", () => {
+		for (const { slug } of SAY_SOUNDS) {
+			expect(itemSound("Say Sound", slug)).toBeNull();
+			expect(publicEffectFunction({ function: slug, type: "Say Sound" })).toBe(
+				slug
+			);
+		}
 	});
 
 	test("their tiles are told, so they show no play button (#1448)", () => {

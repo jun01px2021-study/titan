@@ -17,8 +17,9 @@ export const SAY_SOUND_ITEM_TYPE = "Say Sound";
 export const SAY_SOUND_NAME_PREFIX = "Say Sound: ";
 
 /**
- * Folder under Titan2.1/Content/Items on FastDL that holds one clip per sound,
- * `<slug>.mp3`, for the play button on the site. The game does not read it.
+ * Folder under Titan2.1/Content/Items on FastDL for a clip of a sound,
+ * `<slug>.mp3`, for the play button on the site. It is empty: Valve's files are
+ * not hosted, so these items have no play button (stock-sounds.ts).
  */
 export const SAY_SOUND_FOLDER = 84;
 
@@ -37,7 +38,7 @@ export interface SaySound {
 	/** The item's name after "Say Sound: ". */
 	name: string;
 	quality: SaySoundQuality;
-	/** The item's `function` and the name of its clip on FastDL. */
+	/** The item's `function`. */
 	slug: string;
 	/** The whole chat message that plays it, in lower case. */
 	word: string;
