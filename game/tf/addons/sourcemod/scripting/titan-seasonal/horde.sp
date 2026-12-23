@@ -4,7 +4,7 @@
 // position after a short show; they die after 60 s. (The automatic horde
 // timer was disabled in the legacy core.) Skeleton damage feeds the
 // `npc_hurt` event and a kill progresses law `kill_skeleton`; zombiedeath.sp
-// shows the death (#1512). The horde point
+// shows the death and zombieblood.sp the hits (#1512). The horde point
 // is a portal (#1277): a purple summoning circle on the ground under
 // MONOCULUS' vortex, stock particles precached at map start.
 
@@ -246,16 +246,17 @@ void Horde_OnEntityCreated(int entity, const char[] classname)
 	}
 }
 
-/** Legacy Hook_Skeleton_OnTakeDamage: npc_hurt feedback and law `kill_skeleton`. The killing hit of a dressed zombie goes to zombiedeath.sp. */
+/** Legacy Hook_Skeleton_OnTakeDamage: npc_hurt feedback and law `kill_skeleton`. A dressed zombie bleeds (zombieblood.sp) and its killing hit goes to zombiedeath.sp. */
 public Action Hook_SkeletonDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype,
 	int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	int health = GetEntProp(victim, Prop_Data, "m_iHealth");
 	bool kills = health > 0 && health - RoundFloat(damage) <= 0;
-	bool dressed = kills && ZombieDeath_IsTracked(victim);
+	bool dressed = ZombieDeath_IsTracked(victim);
+	ZombieBlood_OnHit(dressed);
 	if (attacker <= 0 || attacker > MaxClients || !IsClientInGame(attacker))
 	{
-		if (dressed)
+		if (kills && dressed)
 		{
 			ZombieDeath_Kill(victim, 0, damage, damagetype, damagecustom, damageForce);
 			return Plugin_Handled;
@@ -265,6 +266,10 @@ public Action Hook_SkeletonDamage(int victim, int &attacker, int &inflictor, flo
 	if (HasEntProp(victim, Prop_Send, "m_iTeamNum") && GetEntProp(victim, Prop_Send, "m_iTeamNum") == GetClientTeam(attacker))
 	{
 		return Plugin_Continue;
+	}
+	if (dressed)
+	{
+		ZombieBlood_Show(victim, attacker, damage, damagetype, damageForce, damagePosition);
 	}
 	if (kills)
 	{

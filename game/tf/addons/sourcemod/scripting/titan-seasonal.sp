@@ -17,7 +17,7 @@
 // optional dependencies (§10.2).
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
-// horde (and how its zombies die: zombieremains, zombiedeath, #1512), boss, sky,
+// horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
 // the New Year countdown (newyear_pure, newyear, fireworks: #1243) and the MvM
 // victory fireworks (fireworks_pure, fireworks_victory, victory: #1328, #1524). Natives
@@ -64,6 +64,7 @@
 #include "titan-seasonal/horde.sp"
 #include "titan-seasonal/zombieremains.sp"
 #include "titan-seasonal/zombiedeath.sp"
+#include "titan-seasonal/zombieblood.sp"
 #include "titan-seasonal/boss.sp"
 #include "titan-seasonal/sky.sp"
 #include "titan-seasonal/weather_fog.sp"
@@ -106,6 +107,7 @@ public void OnPluginStart()
 	Horde_Init();
 	ZombieRemains_Init();
 	ZombieDeath_Init();
+	ZombieBlood_Init();
 	Boss_Init();
 	Weather_Init();
 	Fools_Init();
@@ -179,6 +181,7 @@ public void OnMapStart()
 	Horde_OnMapStart();
 	ZombieRemains_OnMapStart();
 	ZombieDeath_OnMapStart();
+	ZombieBlood_OnMapStart();
 	Boss_OnMapStart();
 	RickMay_OnMapStart();
 	Gamemodes_OnMapStart();

@@ -277,12 +277,16 @@ void ZombieRemains_HordeSpawned(int count)
 {
 	g_flZRateBefore = ZombieRemains_TickRate();
 	g_iZDeaths = 0;
+	int hits, goops;
+	ZombieBlood_TakeCounts(hits, goops); // start from zero
 	CreateTimer(20.0, Timer_HordeTickRate, count, TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public Action Timer_HordeTickRate(Handle timer, int count)
 {
-	LogMessage("Horde of %d: %.1f ticks/s before, %.1f in its first 20 s (%d killed, %d bodies or parts left)",
-		count, g_flZRateBefore, ZombieRemains_TickRate(), g_iZDeaths, g_iRemains);
+	int hits, goops;
+	ZombieBlood_TakeCounts(hits, goops);
+	LogMessage("Horde of %d: %.1f ticks/s before, %.1f in its first 20 s (%d killed, %d bodies or parts left, %d hits with blood or sparks, %d green goops dropped)",
+		count, g_flZRateBefore, ZombieRemains_TickRate(), g_iZDeaths, g_iRemains, hits, goops);
 	return Plugin_Stop;
 }

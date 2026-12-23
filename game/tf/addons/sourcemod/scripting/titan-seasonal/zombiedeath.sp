@@ -155,6 +155,12 @@ bool ZombieDeath_IsTracked(int skeleton)
 	return Titan_EntSlot(skeleton) && g_iZKind[skeleton] != ZKind_None && g_iZRef[skeleton] == EntIndexToEntRef(skeleton);
 }
 
+/** ZKind_* of a tracked zombie. */
+int ZombieDeath_Kind(int skeleton)
+{
+	return ZombieDeath_IsTracked(skeleton) ? g_iZKind[skeleton] : ZKind_None;
+}
+
 /** Where the hit landed: the damage itself does not say it for a non-player. */
 public Action Hook_ZombieTrace(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
 {
@@ -254,7 +260,7 @@ void ZombieDeath_Kill(int skeleton, int attacker, float damage, int damagetype, 
 }
 
 /** Way the hit pushes: its own force, else away from the attacker, else up. */
-static void ZombieDeath_Direction(int attacker, const float pos[3], const float force[3], float dir[3])
+void ZombieDeath_Direction(int attacker, const float pos[3], const float force[3], float dir[3])
 {
 	dir = force;
 	if (NormalizeVector(dir, dir) > 1.0)
