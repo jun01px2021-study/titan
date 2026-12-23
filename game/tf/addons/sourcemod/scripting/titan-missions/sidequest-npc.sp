@@ -23,6 +23,8 @@ float g_flSqNpcWindowHurt[SQ_MAX_NPCS]; // damage taken in that window
 #define SQ_NPC_START_UBER 8.0
 #define SQ_NPC_HURT_FLOOR 20.0
 #define SQ_CIVILIAN_SCALE 1.25
+/** The default of titan_sidequests_civilian_model (sidequest-state.sp). */
+#define SQ_CIVILIAN_MODEL "models/player/civilian/civilian_engineer.mdl"
 /** Old defaults a server's config may still name: a path that never existed, and the mesh without animations (#1591). */
 static const char s_sSqOldCivilian[][] = { "models/player/civilian.mdl", "models/player/civilian/civilian.mdl" };
 
@@ -57,8 +59,10 @@ void SideQuestNpc_CheckModel()
 	{
 		if (StrEqual(model, s_sSqOldCivilian[i], false))
 		{
-			g_cvSqCivilianModel.RestoreDefault();
-			g_cvSqCivilianModel.GetString(model, sizeof(model));
+			// Not RestoreDefault: a convar keeps the default it was first made with until the
+			// server process restarts, so after a plugin update that is still the old path.
+			strcopy(model, sizeof(model), SQ_CIVILIAN_MODEL);
+			g_cvSqCivilianModel.SetString(model);
 			LogMessage("titan_sidequests_civilian_model named the old path %s, using %s", s_sSqOldCivilian[i], model);
 			break;
 		}
