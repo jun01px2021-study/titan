@@ -84,6 +84,11 @@ const PlayerMenu = dynamic(
 	() => import("./social/player-menu").then((m) => m.PlayerMenu),
 	{ ssr: false }
 );
+/** Keeps this browser's notifications in step once they are on (#1532). */
+const PushSync = dynamic(
+	() => import("./core/push-sync").then((m) => m.PushSync),
+	{ ssr: false }
+);
 /** "Confirm it's you" before critical staff actions (#484). */
 const TwoStepHost = dynamic(
 	() => import("./security/two-step/two-step-host").then((m) => m.TwoStepHost),
@@ -260,6 +265,7 @@ export default function Providers({
 					<PostViewTracker />
 					<PlayerMenu />
 					<TwoStepHost />
+					<PushSync />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>

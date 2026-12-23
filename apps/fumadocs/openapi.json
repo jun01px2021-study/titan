@@ -34957,6 +34957,84 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/core/notifications/launcher": {
+			"get": {
+				"operationId": "get_api_core_notifications_launcher",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {"type":"boolean","description":"The \"Launcher\" switch; off = no items"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"body": {"type":"string"},
+													"category": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"group": {"type":"string","description":"Those of one group are shown as one"},
+													"groupLabel": {"type":"string"},
+													"href": {"anyOf":[{"type":"string"},{"type":"null"}]},
+													"id": {"type":"string"},
+													"title": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["body","category","createdAt","group","groupLabel","href","id","title","type"],
+												"additionalProperties": false
+											},
+											"description": "Unread, from the last 10 minutes, oldest first"
+										},
+										"quietInGame": {"type":"boolean","description":"Show nothing while a game runs"},
+										"read": {
+											"type": "array",
+											"items": {"type":"string"},
+											"description": "Of the `shown` ids: read or deleted since"
+										}
+									},
+									"required": ["enabled","items","quietInGame","read"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "New notifications for the launcher",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "shown",
+						"required": false,
+						"schema": {"type":"string","maxLength":1250,"pattern":"^[a-f0-9]{24}(?:,[a-f0-9]{24})*$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/core/notifications/read": {
 			"post": {
 				"operationId": "post_api_core_notifications_read",
@@ -35020,6 +35098,56 @@
 					},
 					"required": true
 				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/core/notifications/read-state": {
+			"get": {
+				"operationId": "get_api_core_notifications_read_state",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"read":{"type":"array","items":{"type":"string"}}},
+									"required": ["read"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Which of these notifications are read",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "ids",
+						"required": false,
+						"schema": {"type":"string","maxLength":1250,"pattern":"^[a-f0-9]{24}(?:,[a-f0-9]{24})*$"}
+					}
+				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -38049,6 +38177,8 @@
 											"additionalProperties": {"type":"boolean"}
 										},
 										"eventReminders": {"type":"boolean"},
+										"launcher": {"type":"boolean"},
+										"launcherQuietInGame": {"type":"boolean"},
 										"push": {"type":"boolean"},
 										"quietHours": {
 											"type": "object",
@@ -38060,9 +38190,18 @@
 											},
 											"required": ["enabled","end","start","timezone"],
 											"additionalProperties": false
-										}
+										},
+										"showPrivateText": {"type":"boolean"}
 									},
-									"required": ["categories","eventReminders","push","quietHours"],
+									"required": [
+										"categories",
+										"eventReminders",
+										"launcher",
+										"launcherQuietInGame",
+										"push",
+										"quietHours",
+										"showPrivateText"
+									],
 									"additionalProperties": false
 								}
 							}
@@ -38089,7 +38228,7 @@
 					}
 				},
 				"tags": ["core"],
-				"summary": "Push preferences",
+				"summary": "Notification preferences",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -38108,6 +38247,8 @@
 											"additionalProperties": {"type":"boolean"}
 										},
 										"eventReminders": {"type":"boolean"},
+										"launcher": {"type":"boolean"},
+										"launcherQuietInGame": {"type":"boolean"},
 										"push": {"type":"boolean"},
 										"quietHours": {
 											"type": "object",
@@ -38119,9 +38260,18 @@
 											},
 											"required": ["enabled","end","start","timezone"],
 											"additionalProperties": false
-										}
+										},
+										"showPrivateText": {"type":"boolean"}
 									},
-									"required": ["categories","eventReminders","push","quietHours"],
+									"required": [
+										"categories",
+										"eventReminders",
+										"launcher",
+										"launcherQuietInGame",
+										"push",
+										"quietHours",
+										"showPrivateText"
+									],
 									"additionalProperties": false
 								}
 							}
@@ -38148,7 +38298,7 @@
 					}
 				},
 				"tags": ["core"],
-				"summary": "Update push preferences",
+				"summary": "Update notification preferences",
 				"requestBody": {
 					"content": {
 						"application/json": {
@@ -38175,6 +38325,8 @@
 										"additionalProperties": {"type":"boolean"}
 									},
 									"eventReminders": {"type":"boolean"},
+									"launcher": {"type":"boolean"},
+									"launcherQuietInGame": {"type":"boolean"},
 									"push": {"type":"boolean"},
 									"quietHours": {
 										"type": "object",
@@ -38184,7 +38336,8 @@
 											"start": {"type":"integer","minimum":0,"maximum":1439},
 											"timezone": {"type":"string","maxLength":64}
 										}
-									}
+									},
+									"showPrivateText": {"type":"boolean"}
 								}
 							}
 						}
@@ -39967,6 +40120,183 @@
 				},
 				"tags": ["core"],
 				"summary": "Current user, or null when signed out"
+			}
+		},
+		"/api/core/web-push": {
+			"get": {
+				"operationId": "get_api_core_web_push",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"publicKey":{"anyOf":[{"type":"string"},{"type":"null"}]}},
+									"required": ["publicKey"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Key a browser needs to turn notifications on",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_core_web_push",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Turn notifications on in this browser",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"endpoint": {"type":"string","maxLength":1024},
+									"keys": {
+										"type": "object",
+										"properties": {
+											"auth": {"type":"string","pattern":"^[\\w-]{22}={0,2}$"},
+											"p256dh": {"type":"string","pattern":"^B[\\w-]{86}=?$"}
+										},
+										"required": ["auth","p256dh"]
+									},
+									"phone": {"type":"boolean"}
+								},
+								"required": ["endpoint","keys","phone"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/core/web-push/remove": {
+			"post": {
+				"operationId": "post_api_core_web_push_remove",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"removed":{"type":"boolean"}},
+									"required": ["removed"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Turn notifications off in this browser",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"endpoint":{"type":"string","maxLength":1024}},
+								"required": ["endpoint"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/discord/bot/activity": {
@@ -76873,8 +77203,9 @@
 				},
 				"tags": ["live"],
 				"summary": "Live update hints (Server-Sent Events)",
-				"description": "One stream per client. Events are `ready` (first; `scopes` lists what this stream receives), `hints` (topics that changed, sometimes with the id of one record, to refetch) and `reset` (refetch everything live). Frames carry no data. Resume with `Last-Event-ID` or `?live=`; the cursor is an opaque string. `?presence=1` (the website) also marks the user present on the web while the stream is open.",
+				"description": "One stream per client. Events are `ready` (first; `scopes` lists what this stream receives), `hints` (topics that changed, sometimes with the id of one record, to refetch) and `reset` (refetch everything live). Frames carry no data. Resume with `Last-Event-ID` or `?live=`; the cursor is an opaque string. `?presence=1` (the website) also marks the user present on the web while the stream is open. `?launcher=1` (the launcher) says that this client shows notifications itself: browsers on the same network stay quiet meanwhile.",
 				"parameters": [
+					{"in":"query","name":"launcher","required":false,"schema":{"type":"string","enum":["1"]}},
 					{"in":"query","name":"live","required":false,"schema":{"type":"string","maxLength":64}},
 					{"in":"query","name":"presence","required":false,"schema":{"type":"string","enum":["1"]}}
 				]

@@ -42,6 +42,7 @@ import { seenBadgesRoutes } from "./core/seen-badges";
 import { sessionsRoutes } from "./core/sessions";
 import { settingsRoutes } from "./core/settings";
 import { twoStepRoutes } from "./core/two-step";
+import { webPushRoutes } from "./core/web-push";
 
 /** Balances object from a profile (`credits` in cents). */
 export const balancesOf = (profile: ProfileDoc | null) =>
@@ -132,6 +133,7 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/avatar", avatarRoutes)
 	.route("/notifications", notificationsRoutes)
 	.route("/push-tokens", pushTokenRoutes)
+	.route("/web-push", webPushRoutes)
 	.route("/settings/notifications", notificationPrefsRoutes)
 	.route("/settings/email", emailSettingsRoutes)
 	.route("/email", emailUnsubscribeRoutes)

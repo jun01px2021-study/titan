@@ -87,10 +87,19 @@ the trade bot's `TRADEBOT_*` / `TITAN_PLUS_KEYS_*`, the Game API's
 live updates (`LIVE_STREAM`),
 staff email on Cloudflare Email Routing
 (`CLOUDFLARE_EMAIL_ROUTING_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-`CLOUDFLARE_ZONE_ID`, `STAFF_EMAIL_DOMAIN`), push (`PUSH_ENABLED`, `EXPO_ACCESS_TOKEN`), desktop
-content (`CONTENT_CDN_HOSTS`) and the dev-only `HYPE_TEST_SESSIONS`) are
+`CLOUDFLARE_ZONE_ID`, `STAFF_EMAIL_DOMAIN`), push
+(`PUSH_ENABLED`, `EXPO_ACCESS_TOKEN`; browser notifications: `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), desktop content (`CONTENT_CDN_HOSTS`) and the dev-only `HYPE_TEST_SESSIONS`) are
 documented in `apps/server/.env.schema`. Steam sign-in needs
 `STEAM_API_KEY` for profile names and avatars.
+
+Browser notifications need a VAPID key pair (P-256, base64url: 87 characters
+public, 43 private). Without one they are off. Make it once per environment and
+keep it: a new pair ends every browser's subscription until its next visit.
+
+```bash
+node -e 'const {d,x,y}=require("node:crypto").generateKeyPairSync("ec",{namedCurve:"P-256"}).privateKey.export({format:"jwk"});const b=(s)=>Buffer.from(s,"base64url");console.log("VAPID_PUBLIC_KEY="+Buffer.concat([Buffer.from([4]),b(x),b(y)]).toString("base64url")+"\nVAPID_PRIVATE_KEY="+d)'
+```
 
 **`apps/web/.env`**: defaults work locally (`SERVER_URL=http://localhost:3000`,
 `NEXT_PUBLIC_APP_URL=http://localhost:3001`,

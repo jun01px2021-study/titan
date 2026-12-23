@@ -80,6 +80,8 @@ async function signOut() {
 		toast.error("Could not sign out. Check your connection and try again.");
 		return;
 	}
+	const { dropPushOnSignOut } = await import("@/lib/browser-push");
+	await dropPushOnSignOut();
 	// A full page load, not a client navigation: nothing of the signed-in user
 	// may stay in memory. Clearing the query cache leaves mounted observers on
 	// their removed queries, so the rail kept showing the name and balances

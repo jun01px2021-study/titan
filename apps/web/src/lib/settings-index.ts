@@ -12,6 +12,10 @@ import {
 	settingOf,
 	settingsIn,
 } from "./player-settings";
+import {
+	NOTIFICATION_ROWS,
+	type SettingsRow,
+} from "./settings-notification-rows";
 
 export type SettingsTabId =
 	| "connections"
@@ -33,14 +37,10 @@ export const SETTINGS_TAB_TITLES: Record<SettingsTabId, string> = {
 	data: "Your data",
 };
 
-export interface SettingsEntry {
-	/** The element to scroll to: the row, else its card. */
-	anchor?: string;
+export interface SettingsEntry extends SettingsRow {
 	card?: string;
-	description?: string;
 	/** The card it sits in. */
 	group: string;
-	label: string;
 	tab: SettingsTabId;
 }
 
@@ -95,13 +95,11 @@ const listed = (
 		tab,
 	}));
 
-type Row = Omit<SettingsEntry, "card" | "group" | "tab">;
-
 const card = (
 	tab: SettingsTabId,
 	group: string,
 	id: string | undefined,
-	rows: readonly Row[]
+	rows: readonly SettingsRow[]
 ): SettingsEntry[] => rows.map((row) => ({ ...row, card: id, group, tab }));
 
 function build(): SettingsEntry[] {
@@ -187,14 +185,7 @@ function build(): SettingsEntry[] {
 				label: "Email by notification type",
 			},
 		]),
-		...card("general", "Notifications", "notifications", [
-			{
-				anchor: "setting-event-reminders",
-				description:
-					"A notification 30 minutes before an event you answered Going or Maybe.",
-				label: "Event reminders",
-			},
-		]),
+		...card("general", "Notifications", "notifications", NOTIFICATION_ROWS),
 		...card("general", "Birthday", "birthday", [
 			{
 				anchor: "setting-birthday",

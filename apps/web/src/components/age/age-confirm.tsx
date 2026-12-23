@@ -26,6 +26,8 @@ async function signOutHere() {
 	try {
 		const { authClient } = await import("@/lib/auth-client");
 		await authClient.signOut();
+		const { dropPushOnSignOut } = await import("@/lib/browser-push");
+		await dropPushOnSignOut();
 	} catch {
 		// The session is gone on the server either way.
 	}

@@ -136,6 +136,31 @@ export const notificationPage = z.object({
 	nextCursor: z.string().nullable(),
 });
 
+export const readStateResponse = z.object({ read: z.array(z.string()) });
+
+export const launcherNotifications = z.object({
+	enabled: z.boolean().describe('The "Launcher" switch; off = no items'),
+	items: z
+		.array(
+			z.object({
+				body: z.string(),
+				category: z.string(),
+				createdAt: z.string(),
+				group: z.string().describe("Those of one group are shown as one"),
+				groupLabel: z.string(),
+				href: z.string().nullable(),
+				id: z.string(),
+				title: z.string(),
+				type: z.string(),
+			})
+		)
+		.describe("Unread, from the last 10 minutes, oldest first"),
+	quietInGame: z.boolean().describe("Show nothing while a game runs"),
+	read: z
+		.array(z.string())
+		.describe("Of the `shown` ids: read or deleted since"),
+});
+
 export const updatedResponse = z.object({ updated: z.number().int() });
 
 export const notificationSummary = z.object({

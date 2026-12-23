@@ -1,5 +1,5 @@
 // Work package: core (foundation). Shared by every other package.
-import { PUSH_CATEGORIES, type PushCategory } from "@hype/contracts/push";
+import { PUSH_CATEGORIES } from "@hype/contracts/push";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -8,6 +8,7 @@ import { indexBanSchema } from "./ban-indexes";
 import { flairLoadoutSchema } from "./flair";
 import { gameSettingsSchema } from "./game-settings";
 import { indexLedgerEntrySchema } from "./ledger-indexes";
+import { notificationPrefsSchema } from "./notification-prefs";
 import { indexProfileSchema } from "./profile-indexes";
 import {
 	avatarChoiceSchema,
@@ -40,39 +41,6 @@ export const CURRENCY_FIELDS = [
 	"tokens",
 ] as const;
 export type Currency = (typeof CURRENCY_FIELDS)[number];
-
-/**
- * Mobile push preferences (new): one switch per category (NOTIFICATION_CATEGORIES); quiet
- * hours are minutes after local midnight in `quietHours.timezone` (empty: `settings.timezone`, UTC).
- */
-const pushCategoriesSchema = new Schema(
-	Object.fromEntries(
-		PUSH_CATEGORIES.map((c) => [c, { default: true, type: Boolean }])
-	) as Record<PushCategory, { default: true; type: BooleanConstructor }>,
-	{ _id: false }
-);
-
-const notificationPrefsSchema = new Schema(
-	{
-		categories: { default: () => ({}), type: pushCategoriesSchema },
-		/** "Event starting soon" for events you RSVP'd to (in-app and push). */
-		eventReminders: { default: true, type: Boolean },
-		push: { default: true, type: Boolean },
-		quietHours: {
-			default: () => ({}),
-			type: new Schema(
-				{
-					enabled: { default: false, type: Boolean },
-					end: { default: 8 * 60, max: 1439, min: 0, type: Number },
-					start: { default: 22 * 60, max: 1439, min: 0, type: Number },
-					timezone: { default: "", type: String },
-				},
-				{ _id: false }
-			),
-		},
-	},
-	{ _id: false }
-);
 
 /** Timestamps of the last time each daily reward was collected (legacy unix INTs). */
 const dailySchema = new Schema(

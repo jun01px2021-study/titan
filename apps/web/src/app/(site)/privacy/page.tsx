@@ -123,9 +123,9 @@ const SECTIONS: LegalDocSection[] = [
 							"Staff recruitment",
 						],
 						[
-							"Mobile app: push token and device name",
-							"The Titan mobile app, when you allow notifications",
-							"Sending you notifications",
+							"Notifications: the push token and device name of the mobile app; for a browser its push address, and for a browser and the launcher a keyed hash of the network they are on, never the IP address itself",
+							"The Titan mobile app and your browser, when you allow notifications, and the launcher while it runs",
+							"Sending you notifications, each of them once",
 						],
 						[
 							"App logs: request method, path, request id, status and duration",
@@ -168,7 +168,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Legitimate interest: keeping Titan fair and safe for everyone on it",
 						],
 						[
-							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile push notifications, the optional contact email, and staff applications",
+							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile and browser push notifications, the optional contact email, and staff applications",
 							"Consent: these happen only when you choose them",
 						],
 					]}
@@ -178,8 +178,8 @@ const SECTIONS: LegalDocSection[] = [
 					GitHub in{" "}
 					<Link href="/settings/connections">Settings, Connections</Link>, turn
 					off bot sharing with the Discord bot's /sharing command, sign out of
-					the mobile app to remove its push token, or clear your contact email
-					in Settings.
+					the mobile app to remove its push token, or turn off browser
+					notifications or clear your contact email in Settings.
 				</p>
 			</>
 		),
@@ -259,9 +259,9 @@ const SECTIONS: LegalDocSection[] = [
 							"Linked account, Contributor badge",
 						],
 						[
-							"Expo",
-							"Your push token and the notification text",
-							"Mobile app notifications",
+							"Expo; for browser notifications, the push service of your browser's maker, such as Google, Mozilla, Apple or Microsoft",
+							"Expo: your push token and the notification text. The browser's push service: the push address of your browser and the notification encrypted, so it cannot read it.",
+							"Mobile app and browser notifications",
 						],
 						[
 							"Plausible Analytics (Community Edition) at data.amajor.ai, run by A Major on Amazon Web Services in Singapore, behind Cloudflare",

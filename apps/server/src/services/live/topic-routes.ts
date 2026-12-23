@@ -100,6 +100,8 @@ const VIEWER_PROFILE_FIELDS = [
 	"daily",
 	"name",
 	"nameColor",
+	// The launcher and other open pages follow these switches (#1532).
+	"notificationPrefs",
 	"plusUntil",
 	"score",
 	// Set on joining a game server, cleared on leaving: `Me.playing` (#758).

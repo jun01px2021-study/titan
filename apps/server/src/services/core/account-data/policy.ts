@@ -137,12 +137,15 @@ export const EXPORT_SKIP = new Set<string>([
 	"account_deletions",
 	"account_exports",
 	"idempotency_records",
+	"launcher_presence",
 	"rate_limits",
 	// Sign-in secrets of staff accounts (#484).
 	"two_step",
 	"two_step_challenges",
 	"two_step_proofs",
 	"verification",
+	// The address and keys that let a server notify a browser (#1532).
+	"web_push_subscriptions",
 ]);
 
 /** Owner paths besides `userId` / `authorId` / `steamId`. */

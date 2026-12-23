@@ -41,6 +41,12 @@ const nextConfig: NextConfig = {
 				headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
 				source: "/fonts/email/:path*",
 			},
+			// The service worker of browser notifications (#1532): a new version
+			// must reach browsers at once.
+			{
+				headers: [{ key: "Cache-Control", value: "no-cache" }],
+				source: "/sw.js",
+			},
 			// The 3D badge models (titan#450): a versioned folder whose files never
 			// change (a new model goes in a new folder), so browsers and Cloudflare
 			// keep them for a year.
