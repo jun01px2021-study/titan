@@ -1,52 +1,44 @@
-// The Juggernaut Disc (titan#946), built in code like the currency coins
-// (src/components/core/coin): no model files and no image model.
+// The Juggernaut Disc (titan#946, #1685), built in code like the currency
+// coins (src/components/core/coin): no model files and no image model. It is
+// the set's worn game disc (mode-disc.js) with an armour plate for a label:
 //
-// A heavy gunmetal flip disc, the size of a hand, lit like the other item
-// pictures (soft warm key light, matte, a little worn):
-//
-//   body   a thick steel disc with a rounded outer edge, a grooved band
-//          round its middle and ten hex bolts on the rim (the "juggernaut"
-//          armour plate)
-//   ring   a brass bead between the rim and the face
+//   plate  a gunmetal ring with ten hex bolts (the "juggernaut" armour)
+//   ring   a brass bead between the plate and the face
 //   face   enamel split corner to corner in TF2's team colours, RED and BLU
 //          (from the TF2 wiki), with a raised brass Dodgeball rocket riding
-//          the seam between them: one player against both teams. A few
-//          chips near the rim show the steel under the enamel.
+//          the seam between them: one player against both teams. The disc's
+//          hole is the rocket's porthole. A few chips near the edge show the
+//          steel under the enamel.
 //
 // The shared item stage (item-art-stage.js) lights and frames it.
 import {
 	CanvasTexture,
-	CircleGeometry,
 	CylinderGeometry,
-	Float32BufferAttribute,
 	Group,
-	LatheGeometry,
 	Mesh,
 	MeshPhysicalMaterial,
 	NoColorSpace,
+	RingGeometry,
 	SRGBColorSpace,
 	TorusGeometry,
 	Vector2,
-	Vector3,
 } from "three";
 import {
-	mergeVertices,
-	toCreasedNormals,
-} from "three/addons/utils/BufferGeometryUtils.js";
+	buildModeDisc,
+	discGeometry,
+	MODE_DISC,
+	MODE_DISC_VIEW,
+} from "./mode-disc.js";
 
-/** Disc proportions (radius 1). */
-const DISC = {
-	/** Half the thickness: a heavy disc, a quarter of its width thick. */
-	half: 0.125,
-	/** The face's radius and how far it sits below the rim. */
-	faceR: 0.69,
-	faceDrop: 0.03,
-	/** The brass bead between face and rim. */
-	ringR: 0.715,
-	ringTube: 0.026,
-	/** Bolts on the rim. */
-	boltR: 0.855,
+/** The plate's proportions (the disc's radius is 1). */
+const PLATE = {
 	bolts: 10,
+	/** Where the bolts sit, and how thick the plate is. */
+	boltR: 0.748,
+	thick: 0.03,
+	/** The enamel face and the brass bead round it. */
+	faceR: 0.67,
+	ringTube: 0.02,
 };
 
 /** TF2 team colours (TF2 wiki, "Team colors"): RED and BLU. */
@@ -57,7 +49,6 @@ export const TEAM = {
 
 const STEEL = 0x5c_61_68;
 const BRASS = 0xb0_83_3a;
-const FACE_Y = DISC.half - DISC.faceDrop;
 
 /** A stable 0..1 noise, so every render of the disc wears the same way. */
 function noise(seed) {
@@ -68,54 +59,6 @@ function noise(seed) {
 		s = (s * 1_664_525 + 1_013_904_223) % M;
 		return s / M;
 	};
-}
-
-/** The steel body: lathed, upright (faces towards +Y and -Y). */
-function bodyGeometry() {
-	const h = DISC.half;
-	const top = [
-		[DISC.faceR - 0.004, FACE_Y],
-		[DISC.faceR + 0.03, FACE_Y + 0.004],
-		[DISC.ringR + 0.03, h],
-		[0.95, h],
-		[0.982, h - 0.012],
-		[0.998, h - 0.035],
-		[1, h - 0.06],
-		[1, 0.03],
-		[0.985, 0.022],
-		[0.985, 0],
-	];
-	const profile = [
-		...top.map(([r, y]) => new Vector2(r, -y)),
-		...top
-			.slice(0, -1)
-			.reverse()
-			.map(([r, y]) => new Vector2(r, y)),
-	];
-	const geo = new LatheGeometry(profile, 256);
-	// Wear: the steel is a touch lighter where it is handled (the outer
-	// edge and the rim), darker in the groove, with a fine mottle.
-	const pos = geo.getAttribute("position");
-	const tone = new Float32Array(pos.count * 3);
-	const v = new Vector3();
-	for (let i = 0; i < pos.count; i += 1) {
-		v.fromBufferAttribute(pos, i);
-		const r = Math.hypot(v.x, v.z);
-		const phi = Math.atan2(v.x, v.z);
-		const mottle =
-			0.06 * Math.sin(phi * 7 + v.y * 9) * Math.sin(phi * 3.3 - 1.2);
-		let t = 0.9 + mottle;
-		if (r < 0.99 && Math.abs(v.y) < 0.025) {
-			t = 0.45;
-		} else if (r > 0.94 && Math.abs(v.y) > DISC.half - 0.04) {
-			t = 1.05 + mottle;
-		}
-		tone.fill(t, i * 3, i * 3 + 3);
-	}
-	geo.setAttribute("color", new Float32BufferAttribute(tone, 3));
-	geo.deleteAttribute("normal");
-	geo.deleteAttribute("uv");
-	return toCreasedNormals(mergeVertices(geo, 1e-5), 0.6);
 }
 
 /**
@@ -164,15 +107,15 @@ function drawRocket(ctx, grow) {
 	shape(body);
 }
 
-/** The rocket's cut lines (drawn black on top): a porthole and two bands. */
+/** The rocket's cut lines, drawn black on top: the porthole and its bands. */
 function cutRocket(ctx) {
 	ctx.lineWidth = 16;
 	ctx.beginPath();
-	ctx.arc(0, -110, 32, 0, Math.PI * 2);
+	ctx.arc(0, 10, 50, 0, Math.PI * 2);
 	ctx.stroke();
 	ctx.beginPath();
-	ctx.moveTo(-70, 40);
-	ctx.lineTo(70, 40);
+	ctx.moveTo(-70, -110);
+	ctx.lineTo(70, -110);
 	ctx.moveTo(-70, 150);
 	ctx.lineTo(70, 150);
 	ctx.stroke();
@@ -348,76 +291,51 @@ function faceMaps(size) {
 	return { map, metalnessMap: roughnessMap, normalMap, roughnessMap };
 }
 
-/** The disc as a group facing +Z. */
-function buildDisc(mapSize) {
-	const steel = new MeshPhysicalMaterial({
-		color: STEEL,
-		metalness: 0.9,
-		roughness: 0.48,
-		vertexColors: true,
-	});
-	const brass = new MeshPhysicalMaterial({
-		color: BRASS,
-		metalness: 1,
-		roughness: 0.38,
-	});
-	const disc = new Group();
-	disc.add(new Mesh(bodyGeometry(), steel));
-	const faceMat = new MeshPhysicalMaterial({
-		...faceMaps(mapSize),
-		clearcoat: 0.18,
-		clearcoatRoughness: 0.45,
-		color: 0xff_ff_ff,
-		metalness: 1,
-		normalScale: new Vector2(1, 1),
-		roughness: 1,
-		specularIntensity: 0.25,
-	});
-	const faceGeo = new CircleGeometry(DISC.faceR + 0.002, 160);
-	const front = new Mesh(faceGeo, faceMat);
-	front.rotation.x = -Math.PI / 2;
-	front.position.y = FACE_Y;
-	const back = new Mesh(faceGeo, faceMat);
-	back.rotation.x = Math.PI / 2;
-	back.rotation.z = Math.PI;
-	back.position.y = -FACE_Y;
-	disc.add(front, back);
-	const ringGeo = new TorusGeometry(DISC.ringR, DISC.ringTube, 24, 192);
-	for (const side of [1, -1]) {
-		const ring = new Mesh(ringGeo, brass);
-		ring.rotation.x = Math.PI / 2;
-		ring.position.y = side * (DISC.half - 0.012);
-		disc.add(ring);
+/** The armour plate with its enamel face, lying on z = 0. */
+function buildPlate(mapSize) {
+	const plate = new Group();
+	const steel = new MeshPhysicalMaterial({ color: STEEL, metalness: 0.4 });
+	plate.add(
+		new Mesh(
+			discGeometry(() => MODE_DISC.label, PLATE.thick, 0.008),
+			steel
+		)
+	);
+	const face = new Mesh(
+		new RingGeometry(MODE_DISC.hole, PLATE.faceR, 160, 1),
+		new MeshPhysicalMaterial({
+			...faceMaps(mapSize),
+			color: 0xff_ff_ff,
+			metalness: 1,
+			normalScale: new Vector2(1, 1),
+			roughness: 1,
+			specularIntensity: 0.25,
+		})
+	);
+	face.position.z = PLATE.thick + 0.002;
+	const bead = new Mesh(
+		new TorusGeometry(PLATE.faceR + 0.008, PLATE.ringTube, 24, 192),
+		new MeshPhysicalMaterial({ color: BRASS, metalness: 0.4 })
+	);
+	bead.position.z = PLATE.thick;
+	plate.add(face, bead);
+	const boltGeo = new CylinderGeometry(0.036, 0.041, 0.028, 6);
+	const boltMat = new MeshPhysicalMaterial({ color: 0x7e_83_8a });
+	for (let i = 0; i < PLATE.bolts; i += 1) {
+		const a = (i / PLATE.bolts) * Math.PI * 2 + 0.31;
+		const bolt = new Mesh(boltGeo, boltMat);
+		bolt.position.set(
+			Math.sin(a) * PLATE.boltR,
+			Math.cos(a) * PLATE.boltR,
+			PLATE.thick + 0.01
+		);
+		bolt.rotation.set(Math.PI / 2, a + 0.2, 0);
+		plate.add(bolt);
 	}
-	// Hex bolts on both rims.
-	const boltGeo = new CylinderGeometry(0.052, 0.058, 0.034, 6);
-	const boltMat = new MeshPhysicalMaterial({
-		color: 0x6e_73_7a,
-		metalness: 0.95,
-		roughness: 0.4,
-	});
-	for (const side of [1, -1]) {
-		for (let i = 0; i < DISC.bolts; i += 1) {
-			const a = (i / DISC.bolts) * Math.PI * 2 + 0.31;
-			const bolt = new Mesh(boltGeo, boltMat);
-			bolt.position.set(
-				Math.sin(a) * DISC.boltR,
-				side * (DISC.half + 0.012),
-				Math.cos(a) * DISC.boltR
-			);
-			bolt.rotation.y = a + 0.2;
-			disc.add(bolt);
-		}
-	}
-	// Stand it on its edge, faces towards +Z / -Z, rocket upright.
-	disc.rotation.x = Math.PI / 2;
-	const root = new Group();
-	root.add(disc);
-	return root;
+	return plate;
 }
 
 export const juggernautDisc = {
-	build: () => buildDisc(2048),
-	fit: 0.86,
-	pose: { x: -0.22, y: -0.62, z: 0.1 },
+	build: () => buildModeDisc(buildPlate(2048), PLATE.thick),
+	...MODE_DISC_VIEW,
 };
