@@ -8,12 +8,10 @@ import {
 	SwordsIcon,
 	Trash2Icon,
 } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { LevelNum, Num } from "@/components/core/num";
-import { ItemThumb } from "@/components/items/item-thumb";
-import { ItemHover } from "@/components/items/preview/item-hover";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -85,41 +83,26 @@ interface LineParts {
 }
 
 /**
- * A drop line. The item's name opens its preview card (hover, keyboard focus
- * or a long press), as item names do elsewhere; so does the picture, which
- * adds no second Tab stop.
+ * A drop line: the tile opens the card of the copy that was found (hover,
+ * keyboard focus or a long press).
  */
 function dropParts(entry: Extract<ActivityEntry, { kind: "drop" }>): LineParts {
 	const { how, item, player } = entry;
-	const preview = fromBasic(item);
 	return {
 		icon: item.image ? (
-			<span aria-hidden="true" className="contents">
-				<ItemThumb
-					image={item.image}
-					preview={preview}
-					quality={item.quality}
-					size={24}
-				/>
-			</span>
+			<ItemTile item={item} size={24} />
 		) : (
 			<PlayerFace player={player} />
 		),
 		text: (
 			<>
 				<Who player={player} /> {how === "unbox" ? "unboxed" : "found"}{" "}
-				<ItemHover
-					item={preview}
-					label={`${item.quality} ${plainText(item.name)}`}
-					render={
-						<b
-							className="rounded-sm font-semibold underline decoration-(--q) decoration-2 underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							style={{ "--q": qualityColor(item.quality) } as CSSProperties}
-						>
-							{item.quality} {item.name}
-						</b>
-					}
-				/>
+				<b
+					className="font-semibold"
+					style={{ color: qualityColor(item.quality) }}
+				>
+					{item.quality} {plainText(item.name)}
+				</b>
 			</>
 		),
 	};

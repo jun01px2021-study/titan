@@ -17,6 +17,7 @@ import type {
 import { DomainError } from "@hype/contracts/errors";
 import { mongoose } from "@hype/db";
 
+import type { MarkRead } from "../inventory/copy-marks";
 import type { WrappedCopy } from "../inventory/item-gateway-parcel";
 
 export type ObjectId = mongoose.Types.ObjectId;
@@ -42,7 +43,7 @@ export interface GiftDoc {
 	_id: ObjectId;
 	birthdayYear: number;
 	createdAt: Date;
-	items: (WrappedCopy & { valueCents?: number | null })[];
+	items: (WrappedCopy & MarkRead & { valueCents?: number | null })[];
 	note: string;
 	/** The sender kept the gift off the drops feed (#1061). */
 	offFeed?: boolean | null;

@@ -18,7 +18,7 @@ import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
 } from "@hype/contracts/chemistry-rules";
-import { PRESENT_IMAGE, PRESENT_NAME } from "@hype/contracts/gift-wrap";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { isCraftedQuality } from "@hype/contracts/items";
 import type {
 	SantaGiftableItem,
@@ -33,8 +33,14 @@ import {
 
 import { SELL_GEM_CREDIT_CENTS } from "../commerce/constants";
 import { cleanItemName } from "../commerce/items";
+import { MARK_FIELDS, type MarkRead } from "../inventory/copy-marks";
+import {
+	copyViews,
+	listedCopy,
+	type StoredCopy,
+	withCopy,
+} from "../inventory/item-copies";
 import { dollars } from "../market/common";
-import { hidesFrom } from "../market/present-items";
 import { trophyLockedMessage } from "../medals/locked";
 
 import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
@@ -182,36 +188,27 @@ export const loadGiftDefs = (
 	>();
 
 /**
- * One copy as the picker and the parcel show it. A Gift Wrap present (#1351)
- * shows as the present to anyone but `viewerId` when they did not wrap it.
+ * One copy as the picker and the parcel show it, with its view as the reader
+ * sees it (../inventory/item-copies.ts): a Gift Wrap present (#1351) shows as
+ * the present to anyone but the player who wrapped it.
  */
 export const toParcelItem = (
-	item: Pick<
-		ParcelItemDoc,
-		"inventoryItemId" | "itemId" | "valueCents" | "wrap"
-	>,
+	item: Pick<ParcelItemDoc, "inventoryItemId" | "itemId" | "valueCents">,
 	def: GiftDef | undefined,
-	viewerId?: Id
+	copy: ItemCopyView | undefined
 ): SantaGiftableItem =>
-	viewerId !== undefined && hidesFrom(item.wrap, viewerId)
-		? {
-				id: String(item.inventoryItemId),
-				image: PRESENT_IMAGE,
-				itemId: "",
-				name: PRESENT_NAME,
-				quality: "Uncommon",
-				type: "Present",
-				valueCents: item.valueCents ?? 0,
-			}
-		: {
-				id: String(item.inventoryItemId),
-				image: def?.image ?? "",
-				itemId: String(item.itemId),
-				name: def ? cleanItemName(def.name) : "Unknown item",
-				quality: def?.quality ?? "Common",
-				type: def?.type ?? "Miscellaneous",
-				valueCents: item.valueCents ?? 0,
-			};
+	withCopy(
+		{
+			id: String(item.inventoryItemId),
+			image: def?.image ?? "",
+			itemId: String(item.itemId),
+			name: def ? cleanItemName(def.name) : "Unknown item",
+			quality: def?.quality ?? "Common",
+			type: def?.type ?? "Miscellaneous",
+			valueCents: item.valueCents ?? 0,
+		},
+		copy
+	);
 
 /**
  * Why one copy cannot go into a gift, or null when it can. The same checks
@@ -244,16 +241,17 @@ export function giftRefusal(
 	return null;
 }
 
-interface CopyRow {
+interface CopyRow extends MarkRead {
 	_id: ObjectId;
 	favourite?: boolean | null;
 	itemId: ObjectId;
-	wrap?: ParcelItemDoc["wrap"];
 }
 
 interface HeldRow {
 	_id: ObjectId;
 	at?: Date | null;
+	/** The copy itself, as its holder keeps it. */
+	copy: StoredCopy;
 	itemId: ObjectId;
 	reason: string;
 }
@@ -285,30 +283,39 @@ async function heldCopies(userId: Id): Promise<HeldRow[]> {
 	const [listings, held] = await Promise.all([
 		MarketListingModel.find(
 			{ sellerId: userId, status: "active" },
-			{ createdAt: 1, itemId: 1 }
-		).lean<{ _id: ObjectId; createdAt?: Date; itemId: ObjectId }[]>(),
-		BankItemModel.find(
-			{ deleted: false, locked: true, userId },
-			{ depositedAt: 1, itemId: 1, lockRef: 1 }
+			{ createdAt: 1, itemId: 1, snapshot: 1 }
 		).lean<
 			{
+				_id: ObjectId;
+				createdAt?: Date;
+				itemId: ObjectId;
+				snapshot?: MarkRead | null;
+			}[]
+		>(),
+		BankItemModel.find(
+			{ deleted: false, locked: true, userId },
+			{ ...MARK_FIELDS, depositedAt: 1, itemId: 1, lockRef: 1 }
+		).lean<
+			(MarkRead & {
 				_id: ObjectId;
 				depositedAt?: Date;
 				itemId: ObjectId;
 				lockRef?: { refType?: string | null } | null;
-			}[]
+			})[]
 		>(),
 	]);
 	return [
 		...listings.map((l) => ({
 			_id: l._id,
 			at: l.createdAt,
+			copy: listedCopy({ ...l, sellerId: userId }),
 			itemId: l.itemId,
 			reason: LISTED_REASON,
 		})),
 		...held.map((h) => ({
 			_id: h._id,
 			at: h.depositedAt,
+			copy: { ...h, userId },
 			itemId: h.itemId,
 			reason: heldReason(h.lockRef?.refType),
 		})),
@@ -327,7 +334,10 @@ export async function listGiftable(
 	minCents: number
 ): Promise<SantaGiftableList> {
 	const [rows, held] = await Promise.all([
-		InventoryItemModel.find({ userId }, { favourite: 1, itemId: 1, wrap: 1 })
+		InventoryItemModel.find(
+			{ userId },
+			{ ...MARK_FIELDS, favourite: 1, itemId: 1 }
+		)
 			.sort({ _id: -1 })
 			.lean<CopyRow[]>(),
 		heldCopies(userId),
@@ -341,27 +351,28 @@ export async function listGiftable(
 		).values(),
 	]);
 	const defOf = new Map(defs.map((d) => [String(d._id), d]));
-	const values = await giftValues(defs);
+	const [values, views] = await Promise.all([
+		giftValues(defs),
+		copyViews(
+			[...rows.map((row) => ({ ...row, userId })), ...held.map((h) => h.copy)],
+			userId
+		),
+	]);
 	const valueFor = (itemId: ObjectId) => values.get(String(itemId)) ?? 0;
-	const items = rows.map((row) => {
+	const items = rows.map((row, i) => {
 		const def = defOf.get(String(row.itemId));
 		const valueCents = valueFor(row.itemId);
 		return {
 			...toParcelItem(
-				{
-					inventoryItemId: row._id,
-					itemId: row.itemId,
-					valueCents,
-					wrap: row.wrap,
-				},
+				{ inventoryItemId: row._id, itemId: row.itemId, valueCents },
 				def,
-				userId
+				views[i]
 			),
 			addedAt: row._id.getTimestamp().toISOString(),
 			blocked: giftRefusal(def, row, valueCents, minCents),
 		};
 	});
-	for (const copy of held) {
+	for (const [i, copy] of held.entries()) {
 		const def = defOf.get(String(copy.itemId));
 		items.push({
 			...toParcelItem(
@@ -370,7 +381,8 @@ export async function listGiftable(
 					itemId: copy.itemId,
 					valueCents: valueFor(copy.itemId),
 				},
-				def
+				def,
+				views[rows.length + i]
 			),
 			addedAt: (copy.at ?? copy._id.getTimestamp()).toISOString(),
 			blocked: def ? copy.reason : "This item is no longer in the catalogue.",

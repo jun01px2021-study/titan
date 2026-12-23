@@ -1,6 +1,5 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { normalizeQuality } from "@hype/contracts/items";
 import type {
 	SantaPaper,
@@ -11,8 +10,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { Share2Icon } from "lucide-react";
 import type { CSSProperties } from "react";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -45,22 +43,12 @@ export function ItemArt({
 	size?: number;
 }) {
 	return (
-		<span
-			className={cn(
-				"item-frame flex aspect-square items-center justify-center overflow-hidden rounded-xl",
-				className
-			)}
-			{...itemFrame(item.quality)}
-		>
-			<ItemImg
-				alt={`${item.quality} ${plainText(item.name)}`}
-				className="p-1.5"
-				image={item.image}
-				preview={fromBasic(item)}
-				quality={item.quality}
-				size={size}
-			/>
-		</span>
+		<ItemTile
+			className={cn("rounded-xl", className)}
+			item={item}
+			size="fill"
+			sizes={`${size}px`}
+		/>
 	);
 }
 

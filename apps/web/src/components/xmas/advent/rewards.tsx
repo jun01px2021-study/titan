@@ -7,51 +7,41 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { PlusCrest } from "@/components/commerce/plus-crest";
 import { CurrencyIcon } from "@/components/core/currency-icon";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 
 import { utcDayLabel } from "../shared/season";
 import { rewardHelp, rewardListText, rewardText } from "./copy";
 import { RewardWords } from "./reward-words";
 
 const SIZES = { lg: "size-20", md: "size-14", sm: "size-11" } as const;
+/** The same sides for the item tile, in CSS pixels. */
+const TILE_PX = { lg: 80, md: 56, sm: 44 } as const;
 
-/** The quality colour a part is drawn in; Titan Plus is always Unique. */
-function qualityOf(part: AdventRewardView): string {
-	if (part.kind === "item" || part.kind === "flair") {
-		return part.quality;
-	}
-	return part.kind === "plus" ? "Unique" : "Common";
-}
-
-/** One reward part in the site's quality frame. */
+/** One reward part: an item as its tile, the rest as a mark of that size. */
 export function RewardArt({
 	part,
 	size = "md",
 	className,
+	tooltip,
 }: {
 	part: AdventRewardView;
 	size?: keyof typeof SIZES;
 	className?: string;
+	/** False inside a link or a button (see ItemTile). */
+	tooltip?: boolean;
 }) {
-	const quality = qualityOf(part);
-	let art: ReactNode;
 	if (part.kind === "item") {
-		art = (
-			<ItemImg
-				alt=""
-				image={part.image}
-				preview={{
-					count: part.quantity > 1 ? part.quantity : null,
-					description: part.description,
-					image: part.image,
-					itemId: part.itemId,
-					name: part.name,
-					quality: part.quality,
-				}}
-				quality={part.quality}
+		return (
+			<ItemTile
+				className={className}
+				item={{ ...part, count: part.quantity > 1 ? part.quantity : null }}
+				size={TILE_PX[size]}
+				tooltip={tooltip}
 			/>
 		);
-	} else if (part.kind === "flair") {
+	}
+	let art: ReactNode;
+	if (part.kind === "flair") {
 		art = <AwardIcon aria-hidden="true" className="size-1/2" />;
 	} else if (part.kind === "plus") {
 		art = <PlusCrest className="size-3/4" size={40} tier="gold" />;
@@ -61,11 +51,10 @@ export function RewardArt({
 	return (
 		<span
 			className={cn(
-				"item-frame flex shrink-0 items-center justify-center overflow-hidden bg-tint p-1.5",
+				"flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-tint p-1.5",
 				SIZES[size],
 				className
 			)}
-			{...itemFrame(quality)}
 		>
 			{art}
 		</span>
@@ -160,7 +149,14 @@ export function CollectedStrip({
 							type="button"
 						>
 							<span className="relative">
-								{first ? <RewardArt part={first} size="md" /> : null}
+								{first ? (
+									<RewardArt
+										className="cursor-[inherit]"
+										part={first}
+										size="md"
+										tooltip={false}
+									/>
+								) : null}
 								{parts.length > 1 ? (
 									<span className="absolute -right-2 -bottom-1 rounded-full bg-background px-1.5 font-bold text-[11px] tabular-nums">
 										+{parts.length - 1}

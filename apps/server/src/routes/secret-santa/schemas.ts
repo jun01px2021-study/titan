@@ -3,6 +3,7 @@
 // them, and these schemas document the same shapes in the OpenAPI document.
 import { staffReasonSchema } from "@hype/contracts/admin";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
+import { itemCopySchema } from "@hype/contracts/item-copy";
 import { ITEM_IDS_MAX } from "@hype/contracts/market-limits";
 import {
 	SANTA_CARD_MAX,
@@ -70,6 +71,7 @@ const person = z.object({
 });
 
 const parcelItem = z.object({
+	...itemCopySchema.shape,
 	id: z.string(),
 	image: z.string(),
 	itemId: z.string(),

@@ -229,7 +229,7 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 			>
 				{rewards.map((r) => (
 					<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>
-						<RewardTile reward={r} size={44} tint />
+						<RewardTile reward={r} size={44} />
 						<span className="text-xs leading-4">{rewardWords(r)}</span>
 					</li>
 				))}

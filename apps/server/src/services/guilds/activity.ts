@@ -17,11 +17,14 @@ import {
 	type GuildDropHow,
 	type GuildEvent,
 } from "@hype/contracts/guild-social";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { GuildEventModel, GuildMemberModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { copyStates } from "../core/item-links";
 import { loadUserCards } from "../core/user-cards";
 import { loadHistoryItems } from "../inventory/history-items";
 import { loadHistoryPlayers } from "../inventory/history-players";
+import { serialCopies, withCopy } from "../inventory/item-copies";
 import type { GuildLean, MemberLean } from "./dto";
 import { loadGuildByTag, type ObjectId, oid } from "./guards";
 import { toPlayer } from "./read";
@@ -35,6 +38,8 @@ interface EventLean {
 	itemId?: ObjectId | null;
 	kind: GuildEvent["kind"];
 	medal?: GuildEvent["medal"];
+	/** The copy, on drop lines written since #1621. */
+	serial?: number | null;
 	userId?: ObjectId | null;
 	via?: GuildEvent["via"];
 }
@@ -107,13 +112,35 @@ async function isMember(
 	);
 }
 
+/**
+ * The details of the found copies, by serial, as they are now. None for a copy
+ * in a private inventory, and none for one that somebody wrapped since: the
+ * line says what was found, so it cannot show the present.
+ */
+async function foundCopies(
+	drops: readonly EventLean[]
+): Promise<Map<number, ItemCopyView>> {
+	const serials = drops.flatMap((r) => r.serial ?? []);
+	const [copies, states] = await Promise.all([
+		serialCopies(serials, null),
+		copyStates(serials.map(String)),
+	]);
+	return new Map(
+		[...copies].filter(
+			([serial, copy]) =>
+				!(copy.wrap || states.get(String(serial))?.privateOwner)
+		)
+	);
+}
+
 /** The items of a page's drop lines, less those of players who hide theirs. */
 async function dropsOf(
 	rows: EventLean[]
 ): Promise<Map<string, NonNullable<GuildEvent["drop"]>>> {
 	const drops = rows.filter((r) => r.kind === "drop");
-	const [items, players] = await Promise.all([
+	const [items, copies, players] = await Promise.all([
 		loadHistoryItems(drops.map((r) => r.itemId)),
+		foundCopies(drops),
 		loadHistoryPlayers(
 			drops.map((r) => r.userId),
 			null
@@ -126,7 +153,11 @@ async function dropsOf(
 				return [];
 			}
 			const { description: _description, ...item } = found;
-			return [[String(r._id), { how: r.how ?? "drop", item }] as const];
+			const drop = {
+				how: r.how ?? ("drop" as const),
+				item: withCopy(item, copies.get(r.serial ?? 0)),
+			};
+			return [[String(r._id), drop] as const];
 		})
 	);
 }

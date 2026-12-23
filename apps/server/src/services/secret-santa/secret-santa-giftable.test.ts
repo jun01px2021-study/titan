@@ -3,6 +3,7 @@
 // being left out.
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { BankItemModel, MarketListingModel, StoreItemModel } from "@hype/db";
 
 import type { SantaActor } from "./common";
@@ -70,6 +71,34 @@ describe("gift picker list", () => {
 		// Newest first.
 		expect(list.items[0]?.id).toBe(fav as string);
 		expect(list.items.every((i) => typeof i.addedAt === "string")).toBe(true);
+	});
+
+	test("a copy comes with its own details, a present as the present", async () => {
+		const { event, players } = await openEvent(3);
+		const [santa, other] = players as [SantaActor, SantaActor];
+		const def = await makeItem({ price: 900 });
+		const [plain] = await give(santa, def, 1, { level: 42, unusual: 13 });
+		const [present] = await give(santa, def, 1, {
+			level: 42,
+			wrap: { at: NOW, by: other.userId },
+		});
+		const listed = await MarketListingModel.create({
+			itemId: def,
+			price: 1200,
+			sellerId: santa.userId,
+			snapshot: { level: 7 },
+			status: "active",
+		});
+		const list = await listGiftable(santa.userId, event.minItemValueCents);
+		const byId = new Map(list.items.map((i) => [i.id, i]));
+		expect(byId.get(plain as string)).toMatchObject({
+			level: 42,
+			unusual: { id: 13 },
+		});
+		expect(byId.get(String(listed._id))?.level).toBe(7);
+		const hidden = byId.get(present as string);
+		expect(hidden).toMatchObject({ itemId: "", name: PRESENT_NAME });
+		expect(hidden).not.toHaveProperty("level");
 	});
 
 	test("a big mixed inventory comes back whole, past any page size", async () => {

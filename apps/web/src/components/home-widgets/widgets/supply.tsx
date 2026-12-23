@@ -5,9 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { ItemThumb } from "@/components/items/item-thumb";
-import { ItemHover } from "@/components/items/preview/item-hover";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { useSupplyPage } from "@/components/supply/hooks";
 import { TimeLeft } from "@/components/supply/time-left";
 import { formatNumber } from "@/lib/format";
@@ -56,18 +54,6 @@ function DealRow({
 	onExpire: () => void;
 }) {
 	const [main] = offer.items;
-	const preview = main ? fromBasic(main) : null;
-	const content = (
-		<span className="flex min-w-0 flex-1 items-center gap-3">
-			<ItemThumb
-				image={main?.image}
-				preview={false}
-				quality={main?.quality}
-				size={40}
-			/>
-			<DealText offer={offer} onExpire={onExpire} serverNow={serverNow} />
-		</span>
-	);
 	return (
 		<li>
 			<Link
@@ -75,11 +61,13 @@ function DealRow({
 				href="/supply"
 			>
 				{/* The offer's item opens its preview card, as on the store page. */}
-				{preview === null ? (
-					content
-				) : (
-					<ItemHover item={preview} render={content} />
-				)}
+				<ItemTile
+					className="cursor-[inherit]"
+					item={main ?? null}
+					size={40}
+					tooltip={false}
+				/>
+				<DealText offer={offer} onExpire={onExpire} serverNow={serverNow} />
 			</Link>
 		</li>
 	);

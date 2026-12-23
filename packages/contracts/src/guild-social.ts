@@ -12,6 +12,7 @@ import {
 	guildSummarySchema,
 	guildTagRefSchema,
 } from "./guilds";
+import { itemCopySchema } from "./item-copy";
 import { historyItemSchema } from "./item-history";
 import type { ItemQuality } from "./items";
 import { linkCardChoiceSchema } from "./link-card-schemas";
@@ -73,9 +74,12 @@ export const guildEventSchema = z.object({
 	by: guildPlayerSchema.nullable(),
 	/** Contract name (picked, contract_done). */
 	contract: z.string().nullable(),
-	/** The item of a drop line, and how the member got it. */
+	/** The item of a drop line, as its copy is now, and how the member got it. */
 	drop: z
-		.object({ how: z.enum(GUILD_DROP_HOWS), item: historyItemSchema })
+		.object({
+			how: z.enum(GUILD_DROP_HOWS),
+			item: historyItemSchema.extend(itemCopySchema.shape),
+		})
 		.nullable(),
 	id: z.string(),
 	kind: z.enum(GUILD_EVENT_KINDS),

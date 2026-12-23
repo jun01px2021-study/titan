@@ -11,6 +11,7 @@ import {
 	BIRTHDAY_WRAPS,
 	DEFAULT_BIRTHDAY_WRAP,
 } from "@hype/contracts/birthday-gifts";
+import { itemCopySchema } from "@hype/contracts/item-copy";
 import { ITEM_IDS_MAX } from "@hype/contracts/market-limits";
 import { steamId64Schema } from "@hype/contracts/tf2-trading/steam";
 import { cursorQuerySchema, pageQuerySchema } from "@hype/db/lib/pagination";
@@ -61,6 +62,7 @@ const person = z.object({
 });
 
 const item = z.object({
+	...itemCopySchema.shape,
 	id: z.string(),
 	image: z.string(),
 	itemId: z.string(),

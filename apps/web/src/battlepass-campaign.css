@@ -161,9 +161,9 @@
 		translate: -50% 0;
 	}
 	.bpc-stage-art {
+		display: block;
 		width: min(13rem, 56vw);
 		height: min(13rem, 56vw);
-		object-fit: contain;
 		filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.55));
 		animation: bpc-pop 520ms var(--micro-spring) both;
 	}
@@ -331,23 +331,12 @@
 	.bpc-also-list > li {
 		flex: none;
 	}
-	/* The tile is the site's item frame (item-frame.css): quality fade and
-	   rule, its own corner. */
+	/* Around the site's item tile, with the tile's corner (item-frame.css). */
 	.bpc-also-btn {
-		display: grid;
-		place-items: center;
-		width: 3.75rem;
-		height: 3.75rem;
-		padding: 0.4rem;
+		display: block;
 		cursor: pointer;
-		transition:
-			--item-fade 200ms ease-out,
-			translate 160ms var(--micro-out);
-	}
-	.bpc-also-btn img {
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
+		border-radius: min(16%, 15px);
+		transition: translate 160ms var(--micro-out);
 	}
 	.bpc-also-btn:hover {
 		translate: 0 -2px;

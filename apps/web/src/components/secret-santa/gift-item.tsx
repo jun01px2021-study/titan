@@ -1,10 +1,9 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import type { SantaGiftableItem } from "@hype/contracts/secret-santa";
 import { cn } from "@hype/ui/lib/utils";
 import { Credits } from "@/components/core/num";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SKULLET_BLOCK, useIsSample } from "@/components/site/skullet";
 
@@ -28,24 +27,7 @@ export function GiftItem({
 			{isSample ? (
 				<span className="aspect-square rounded-xl" {...SKULLET_BLOCK} />
 			) : (
-				<span
-					className="item-frame flex aspect-square items-center justify-center overflow-hidden rounded-xl"
-					{...itemFrame(item.quality)}
-				>
-					<ItemImg
-						alt={`${item.quality} ${plainText(item.name)}`}
-						className="p-1.5"
-						image={item.image}
-						preview={{
-							image: item.image,
-							itemId: item.itemId,
-							name: item.name,
-							quality: item.quality,
-							type: item.type,
-						}}
-						quality={item.quality}
-					/>
-				</span>
+				<ItemTile className="rounded-xl" item={item} size="fill" />
 			)}
 			{artOnly ? null : (
 				<>

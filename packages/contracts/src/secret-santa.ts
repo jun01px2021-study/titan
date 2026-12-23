@@ -1,13 +1,14 @@
 /**
  * Secret Santa (`/secret-santa`, `/api/secret-santa/*`): limits, stages and
- * the response types the web reads. No imports: client components take the
- * constants from here without pulling zod into the page.
+ * the response types the web reads. Type imports only: client components take
+ * the constants from here without pulling zod into the page.
  *
  * How it works: any signed-in player joins by putting a gift in (the items
  * leave their inventory into a sealed parcel). Players who are waiting are
  * matched as soon as there are two or more of them. The last match runs at
  * `signupClosesAt` (24 Dec, 23:00 UTC), parcels open on 25 Dec.
  */
+import type { ItemCopyView } from "./item-copy";
 
 /** Items in one gift. */
 export const SANTA_GIFT_MAX_ITEMS = 5;
@@ -153,7 +154,8 @@ export interface SantaPerson {
 	profileHref: string | null;
 }
 
-export interface SantaParcelItem {
+/** One copy in a parcel (or one the player could give), with its details. */
+export interface SantaParcelItem extends ItemCopyView {
 	/** Inventory item id (the copy itself). */
 	id: string;
 	image: string;

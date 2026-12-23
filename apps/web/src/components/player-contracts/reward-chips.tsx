@@ -3,7 +3,7 @@
 import type { RewardView } from "@hype/contracts/challenges";
 import { cn } from "@hype/ui/lib/utils";
 
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { shownItem } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
 
 export function RewardChips({
@@ -22,9 +22,8 @@ export function RewardChips({
 				<li className="flex min-w-0 text-sm" key={r.itemId}>
 					<RewardItem
 						item={{
-							...fromBasic(r),
+							...shownItem(r),
 							count: r.quantity,
-							description: r.description,
 						}}
 						label={r.label}
 						size={32}

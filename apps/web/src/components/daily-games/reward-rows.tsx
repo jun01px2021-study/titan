@@ -4,7 +4,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatNumber } from "@/lib/format";
 
@@ -53,26 +54,9 @@ export function RewardRows({
 					return (
 						<Row
 							icon={
-								<span
-									className={`item-frame ${ICON_BOX} p-1`}
-									{...itemFrame(reward.item.quality)}
-								>
-									<ItemImg
-										alt=""
-										image={reward.item.image}
-										// No item id: the routes have not landed, so `id` is
-										// not known to be a catalog id yet.
-										preview={{
-											image: reward.item.image,
-											itemId: null,
-											name: reward.item.name,
-											quality: reward.item.quality,
-											type: reward.item.type,
-										}}
-										quality={reward.item.quality}
-										size={44}
-									/>
-								</span>
+								// No item id: the routes have not landed, so `id` is not
+								// known to be a catalog id yet.
+								<ItemTile item={{ ...reward.item, itemId: null }} size={44} />
 							}
 							key={reward.item.id}
 							title={

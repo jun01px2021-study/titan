@@ -14,9 +14,8 @@ import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { ItemThumb } from "@/components/items/item-thumb";
+import { ItemTile } from "@/components/items/item-tile";
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
-import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 
@@ -82,14 +81,7 @@ export function RewardRow({
 	const name = plainText(item.name);
 	return (
 		<li className="flex items-center gap-2 rounded-lg bg-tint p-1.5">
-			<ItemThumb
-				alt={name}
-				className="bg-background"
-				image={item.image}
-				preview={fromBasic(item)}
-				quality={item.quality}
-				size={36}
-			/>
+			<ItemTile className="bg-background" item={item} size={36} />
 			<span className="min-w-0 flex-1 text-sm">
 				<span className="line-clamp-2 leading-snug">
 					<ColouredText text={item.name} />

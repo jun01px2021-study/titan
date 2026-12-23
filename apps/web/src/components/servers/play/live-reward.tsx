@@ -5,7 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
-import { ItemThumb } from "@/components/items/item-thumb";
+import { ItemTile } from "@/components/items/item-tile";
 
 /**
  * The community goal's reward on the "Live now" card (#1113): the item tile
@@ -29,22 +29,7 @@ export function LiveReward({
 	const title = item?.name ?? name;
 	return (
 		<div className={cn("flex items-center gap-2.5", className)}>
-			{item ? (
-				<ItemThumb
-					alt={item.name}
-					image={item.image}
-					preview={{
-						description: item.description,
-						image: item.image,
-						itemId: item.itemId,
-						name: item.name,
-						quality: item.quality,
-						type: item.type,
-					}}
-					quality={item.quality}
-					size={44}
-				/>
-			) : null}
+			{item ? <ItemTile item={item} size={44} /> : null}
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
 				<span className="truncate font-semibold text-sm">{title}</span>
 				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">

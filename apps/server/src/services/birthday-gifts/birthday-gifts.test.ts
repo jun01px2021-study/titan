@@ -4,6 +4,7 @@
 // sends, a refused unwrap).
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
 	BirthdayGiftModel,
 	FoundEntryModel,
@@ -27,7 +28,7 @@ import {
 	setupGiftDb,
 	type TestPlayer,
 } from "./test-helpers";
-import { listGifts } from "./views";
+import { listGiftable, listGifts } from "./views";
 
 setupGiftDb();
 beforeEach(() => clearTestDatabase());
@@ -187,6 +188,43 @@ describe("what the receiver sees", () => {
 		await openGift(receiver, sent.id, NOW);
 		const after = await listGifts(receiver.userId, "received", { limit: 10 });
 		expect(after.items[0]?.contents?.items).toHaveLength(1);
+	});
+
+	test("the copy's own details, for both sides", async () => {
+		const { receiver, sender } = await birthdayPair(NOW);
+		const ids = await give(sender, await makeItem(), 1, {
+			level: 42,
+			serial: 9001,
+			unusual: 13,
+		});
+		const pick = await listGiftable(sender.userId, {
+			limit: 10,
+			page: 1,
+			skip: 0,
+		});
+		const copy = { level: 42, serial: 9001, unusual: { id: 13 } };
+		expect(pick.items[0]).toMatchObject(copy);
+		const sent = await sendGift(sender, itemsGift(receiver, ids), NOW);
+		expect(sent.contents?.items[0]).toMatchObject(copy);
+		const opened = await openGift(receiver, sent.id, NOW);
+		expect(opened.contents?.items[0]).toMatchObject({
+			...copy,
+			gift: { giver: { name: "Pal" }, via: "birthday" },
+		});
+	});
+
+	test("a Gift Wrap present stays a present for the receiver", async () => {
+		const { receiver, sender } = await birthdayPair(NOW);
+		const ids = await give(sender, await makeItem(), 1, {
+			level: 42,
+			wrap: { at: NOW, by: sender.userId },
+		});
+		const sent = await sendGift(sender, itemsGift(receiver, ids), NOW);
+		expect(sent.contents?.items[0]?.name).not.toBe(PRESENT_NAME);
+		const opened = await openGift(receiver, sent.id, NOW);
+		const [item] = opened.contents?.items ?? [];
+		expect(item).toMatchObject({ itemId: "", name: PRESENT_NAME });
+		expect(item).not.toHaveProperty("level");
 	});
 });
 

@@ -24,6 +24,8 @@ import {
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 
 import { shownRole } from "../../lib/staff-buttons";
+import { copyViews, type StoredCopy } from "../inventory/item-copies";
+import { originOfParcel } from "../inventory/item-origin";
 import type { EntryDoc, EventDoc, Id, ParcelDoc, SantaActor } from "./common";
 import { loadGiftDefs, toParcelItem } from "./gift-rules";
 import { currentEvent, scheduleOf, stageOf } from "./schedule";
@@ -80,15 +82,35 @@ async function personOf(userId: Id): Promise<SantaPerson> {
 	};
 }
 
+/**
+ * The copies of a parcel: with the recipient once it was opened, marked as
+ * this gift, else still the Santa's own.
+ */
+const copiesOf = (parcel: ParcelDoc): StoredCopy[] => {
+	const { recipientId, santaId } = parcel;
+	if (parcel.state !== "opened" || !recipientId) {
+		return parcel.items.map((copy) => ({ ...copy, userId: santaId }));
+	}
+	const origin = originOfParcel(
+		"SecretSantaParcel",
+		santaId,
+		parcel.openedAt ?? parcel.createdAt
+	);
+	return parcel.items.map((copy) => ({ ...copy, origin, userId: recipientId }));
+};
+
 /** Parcel contents as `viewerId` sees them (a present unless they wrapped it). */
 async function parcelItems(parcels: ParcelDoc[], viewerId: Id) {
-	const defs = await loadGiftDefs(
-		parcels.flatMap((p) => p.items.map((i) => i.itemId))
-	);
+	const stored = parcels.flatMap((p) => p.items);
+	const [defs, views] = await Promise.all([
+		loadGiftDefs(stored.map((i) => i.itemId)),
+		copyViews(parcels.flatMap(copiesOf), viewerId),
+	]);
 	const defOf = new Map(defs.map((d) => [String(d._id), d]));
+	const viewOf = new Map(stored.map((item, i) => [item, views[i]]));
 	return (parcel: ParcelDoc): SantaParcelItem[] =>
 		parcel.items.map((item) =>
-			toParcelItem(item, defOf.get(String(item.itemId)), viewerId)
+			toParcelItem(item, defOf.get(String(item.itemId)), viewOf.get(item))
 		);
 }
 

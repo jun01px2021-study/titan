@@ -8,6 +8,7 @@ import type {
 	ContractReward,
 	Medal,
 } from "@hype/contracts/guilds-rules";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 
 // The rules and their numbers live in @hype/contracts (guilds-limits for
 // names, tags and ranks; guilds-rules for every gameplay number). Re-exported
@@ -231,8 +232,11 @@ export type ActivityEntry = { at: string; id: string } & (
 	  }
 	| {
 			how: "drop" | "unbox";
-			/** `id` (the item definition) and `type` fill in its preview card. */
-			item: {
+			/**
+			 * The copy that was found, where the server knows it. `id` is the item
+			 * definition; it and `type` fill in the preview card.
+			 */
+			item: ItemCopyView & {
 				id?: string;
 				image: string;
 				name: string;

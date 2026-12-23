@@ -8,8 +8,7 @@ import {
 import { chestText } from "@hype/contracts/season-rewards";
 
 import { GemsIcon } from "@/components/core/currency-icon";
-import { Num } from "@/components/core/num";
-import { ItemThumb } from "@/components/items/item-thumb";
+import { ItemTile } from "@/components/items/item-tile";
 
 import type { CommunityChestItem, CommunityOverview } from "./types";
 
@@ -23,15 +22,6 @@ export interface RewardArt {
 	onInspect: (itemId: string) => void;
 }
 
-/** How many, in the picture's corner; nothing for a single one. */
-function Count({ value }: { value: number }) {
-	return value > 1 ? (
-		<span className="pointer-events-none absolute top-1 right-1 rounded bg-background/90 px-1 font-mono text-[11px] text-foreground tabular-nums">
-			x<Num value={value} />
-		</span>
-	) : null;
-}
-
 function ChestTile({
 	chest,
 	item,
@@ -42,28 +32,13 @@ function ChestTile({
 	onInspect: RewardArt["onInspect"];
 }) {
 	return (
-		<button
-			aria-label={`Inspect ${chestText(chest)}`}
-			className="relative shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		<ItemTile
+			count={chest.count}
+			item={item}
+			label={`Inspect ${chestText(chest)}`}
 			onClick={() => onInspect(item.itemId)}
-			type="button"
-		>
-			<ItemThumb
-				image={item.image}
-				preview={{
-					count: chest.count > 1 ? chest.count : null,
-					description: item.description,
-					image: item.image,
-					itemId: item.itemId,
-					name: item.name,
-					quality: item.quality,
-					type: item.type,
-				}}
-				quality={item.quality}
-				size={TILE_PX}
-			/>
-			<Count value={chest.count} />
-		</button>
+			size={TILE_PX}
+		/>
 	);
 }
 

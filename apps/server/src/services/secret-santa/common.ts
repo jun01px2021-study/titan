@@ -3,6 +3,8 @@
 import { DomainError } from "@hype/contracts/errors";
 import { type mongoose, NotificationModel } from "@hype/db";
 
+import type { MarkRead } from "../inventory/copy-marks";
+import type { StoredItemOrigin } from "../inventory/item-origin";
 import { GIFT_BLOCKED_FUNCTION_RE } from "../market/tradable";
 
 export type ObjectId = mongoose.Types.ObjectId;
@@ -77,14 +79,15 @@ export interface EntryDoc {
 	userId: ObjectId;
 }
 
-export interface ParcelItemDoc {
+/** A copy in a parcel, with every field of the copy (@hype/db parcel-parts). */
+export interface ParcelItemDoc extends MarkRead {
 	inventoryItemId: ObjectId;
 	itemId: ObjectId;
 	legacyId?: number | string | null;
-	level?: number | null;
+	/** An earlier gift origin of the copy (#1053), carried through. */
+	origin?: StoredItemOrigin | null;
 	paidPrice?: number | null;
 	quantity?: number | null;
-	serial?: number | null;
 	valueCents?: number | null;
 	/** A Gift Wrap present (#1351), carried through the parcel. */
 	wrap?: { at: Date; by: ObjectId } | null;

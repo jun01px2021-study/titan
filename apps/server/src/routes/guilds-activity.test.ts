@@ -16,7 +16,13 @@ import {
 	type TestUser,
 } from "./guilds-test-kit";
 
-const { GuildEventModel, GuildMemberModel, ProfileModel, StoreItemModel } = db;
+const {
+	GuildEventModel,
+	GuildMemberModel,
+	InventoryItemModel,
+	ProfileModel,
+	StoreItemModel,
+} = db;
 const { logGuildEvent } = await import("../services/guilds/events");
 const { recordDrops } = await import("../services/inventory/item-drops");
 
@@ -38,7 +44,8 @@ const kinds = (page: GuildActivity) => page.items.map((i) => i.kind);
 async function drop(
 	user: TestUser,
 	quality: string,
-	origin: ItemCause["origin"] = "drop"
+	origin: ItemCause["origin"] = "drop",
+	copy?: { level: number; serial: number; wrap?: { at: Date; by: string } }
 ): Promise<void> {
 	const item = await StoreItemModel.create({
 		name: `Hat ${quality}`,
@@ -46,13 +53,21 @@ async function drop(
 		quality,
 		type: "hat",
 	});
+	if (copy) {
+		await InventoryItemModel.create({
+			itemId: item._id,
+			steamId: user.steamId,
+			userId: user.id,
+			...copy,
+		});
+	}
 	await withTransaction((session) =>
 		recordDrops(
 			[
 				{
 					itemId: item._id,
 					quantity: 1,
-					serials: [],
+					serials: copy ? [copy.serial] : [],
 					steamId: user.steamId,
 					userId: user.id,
 				},
@@ -165,6 +180,21 @@ describe("rare drops of members", () => {
 			["drop", "Legendary"],
 		]);
 		expect(drops[0]?.player?.userId).toBe(member.id);
+	});
+
+	test("a line shows the copy that was found, and no copy that is a present now", async () => {
+		const { guild, member, owner } = await crew();
+		await drop(member, "Legendary", "drop", { level: 42, serial: 7001 });
+		await drop(member, "Mythic", "drop", {
+			level: 7,
+			serial: 7002,
+			wrap: { at: new Date(), by: owner.id },
+		});
+		const [wrapped, open] = (await log(guild.tag, null)).items;
+		expect(open?.drop?.item).toMatchObject({ level: 42, serial: 7001 });
+		expect(wrapped?.drop?.item.name).toBe("Hat Mythic");
+		expect(wrapped?.drop?.item).not.toHaveProperty("level");
+		expect(wrapped?.drop?.item).not.toHaveProperty("wrap");
 	});
 
 	test("a private inventory keeps its finds out of the log", async () => {

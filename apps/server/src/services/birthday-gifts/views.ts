@@ -17,8 +17,17 @@ import { cursorFilter, cursorPage, pageResult } from "@hype/db/lib/pagination";
 
 import { cleanItemName } from "../commerce/items";
 import { loadProfileCards, type ProfileCard } from "../core/user-cards";
+import { MARK_FIELDS, type MarkRead } from "../inventory/copy-marks";
+import { copyViews, type StoredCopy, withCopy } from "../inventory/item-copies";
+import { originOfParcel } from "../inventory/item-origin";
 import { type GiftDef, loadGiftDefs } from "../secret-santa/gift-rules";
-import type { GiftDoc, Id, ObjectId, Session } from "./common";
+import {
+	type GiftDoc,
+	giftRef,
+	type Id,
+	type ObjectId,
+	type Session,
+} from "./common";
 import { copyRefusal, type GiftCopy, itemRefusal } from "./rules";
 
 export type GiftSide = "received" | "sent" | "staff";
@@ -49,14 +58,74 @@ export const giftItem = (
 	type: def?.type ?? "Miscellaneous",
 });
 
-const contentsOf = (
-	gift: GiftDoc,
-	defs: Map<string, GiftDef>
-): BirthdayGiftContents => ({
-	items: gift.items.map((copy) =>
-		giftItem(copy.inventoryItemId, copy.itemId, defs.get(String(copy.itemId)))
-	),
-});
+/**
+ * The copies of a gift as `side` sees them: with the receiver once it was
+ * opened, marked as this gift. Staff read what was sent, also in a present.
+ */
+const copiesOf = (gift: GiftDoc, side: GiftSide): StoredCopy[] => {
+	const opened = gift.state === "opened";
+	return gift.items.map((copy) => ({
+		...copy,
+		...(opened
+			? {
+					origin: originOfParcel(
+						giftRef(gift._id).type,
+						gift.senderId,
+						gift.openedAt ?? gift.createdAt
+					),
+				}
+			: {}),
+		userId: opened ? gift.receiverId : gift.senderId,
+		wrap: side === "staff" ? null : copy.wrap,
+	}));
+};
+
+/** Who reads the gifts of `side`; null for the staff log. */
+const readerOf = (side: GiftSide, gift: GiftDoc | undefined): Id | null => {
+	if (side === "staff" || !gift) {
+		return null;
+	}
+	return side === "received" ? gift.receiverId : gift.senderId;
+};
+
+/** What is inside each gift, by gift id. */
+async function loadContents(
+	gifts: readonly GiftDoc[],
+	side: GiftSide,
+	session?: Session | null
+): Promise<Map<string, BirthdayGiftContents>> {
+	const stored = gifts.flatMap((g) => g.items);
+	const [found, views] = await Promise.all([
+		loadGiftDefs(
+			stored.map((i) => i.itemId),
+			session
+		),
+		// Every gift of a list has the same reader.
+		copyViews(
+			gifts.flatMap((g) => copiesOf(g, side)),
+			readerOf(side, gifts[0])
+		),
+	]);
+	const defs = new Map(found.map((d) => [String(d._id), d]));
+	const viewOf = new Map(stored.map((copy, i) => [copy, views[i]]));
+	return new Map(
+		gifts.map((gift) => [
+			String(gift._id),
+			{
+				items: gift.items.map((copy) =>
+					withCopy(
+						giftItem(
+							copy.inventoryItemId,
+							copy.itemId,
+							defs.get(String(copy.itemId))
+						),
+						viewOf.get(copy)
+					)
+				),
+			},
+		])
+	);
+}
 
 const iso = (date: Date | null | undefined): string | null =>
 	date ? date.toISOString() : null;
@@ -74,22 +143,13 @@ export async function giftDtos(
 		gifts.flatMap((g) => [g.senderId, g.receiverId]),
 		{ session }
 	);
-	const shown = gifts.filter(
-		(g) => side !== "received" || g.state !== "wrapped"
-	);
-	const defs = new Map(
-		(
-			await loadGiftDefs(
-				shown.flatMap((g) => g.items.map((i) => i.itemId)),
-				session
-			)
-		).map((d) => [String(d._id), d])
+	const contents = await loadContents(
+		gifts.filter((g) => side !== "received" || g.state !== "wrapped"),
+		side,
+		session
 	);
 	return gifts.map((gift) => ({
-		contents:
-			side === "received" && gift.state === "wrapped"
-				? null
-				: contentsOf(gift, defs),
+		contents: contents.get(String(gift._id)) ?? null,
 		createdAt: gift.createdAt.toISOString(),
 		from: person(cards, gift.senderId, gift.senderSteamId),
 		id: String(gift._id),
@@ -172,6 +232,7 @@ export async function listGiftable(
 	const filter = { userId };
 	const [rows, total] = await Promise.all([
 		InventoryItemModel.find(filter, {
+			...MARK_FIELDS,
 			favourite: 1,
 			itemId: 1,
 			loadoutSlot: 1,
@@ -180,19 +241,21 @@ export async function listGiftable(
 			.sort({ _id: -1 })
 			.skip(page.skip)
 			.limit(page.limit)
-			.lean<GiftCopy[]>(),
+			.lean<(GiftCopy & MarkRead)[]>(),
 		InventoryItemModel.countDocuments(filter),
 	]);
-	const defs = new Map(
-		(await loadGiftDefs(rows.map((r) => r.itemId))).map((d) => [
-			String(d._id),
-			d,
-		])
-	);
-	const items = rows.map((row) => {
+	const [found, views] = await Promise.all([
+		loadGiftDefs(rows.map((r) => r.itemId)),
+		copyViews(
+			rows.map((row) => ({ ...row, userId })),
+			userId
+		),
+	]);
+	const defs = new Map(found.map((d) => [String(d._id), d]));
+	const items = rows.map((row, i) => {
 		const def = defs.get(String(row.itemId));
 		return {
-			...giftItem(row._id, row.itemId, def),
+			...withCopy(giftItem(row._id, row.itemId, def), views[i]),
 			blocked: itemRefusal(def) ?? copyRefusal(row),
 		};
 	});

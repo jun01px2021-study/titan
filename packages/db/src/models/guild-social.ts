@@ -39,6 +39,8 @@ const guildEventSchema = new Schema(
 		itemId: { ref: "StoreItem", type: ObjectId },
 		kind: { enum: GUILD_EVENT_KINDS, required: true, type: String },
 		medal: { enum: ["bronze", "silver", "gold"], type: String },
+		/** Serial of the copy, when the drop was one copy (drop). */
+		serial: { type: Number },
 		/** The player the line is about. */
 		userId: { ref: "User", type: ObjectId },
 		/** How a player joined (joined rows). */

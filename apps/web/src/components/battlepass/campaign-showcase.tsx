@@ -5,8 +5,8 @@ import { qualityColor } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ChevronsRightIcon, LockIcon } from "lucide-react";
 import type { CSSProperties } from "react";
-import { brandCardStill } from "@/components/items/brand-cards/spec";
-import { itemFrame } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type {
 	BattlepassLevel,
@@ -54,17 +54,10 @@ export function CampaignShowcase({
 			<div className="bpc-stage">
 				<span aria-hidden="true" className="bpc-stage-slab" />
 				<span aria-hidden="true" className="bpc-stage-floor" />
-				{/* biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes. */}
-				<img
-					alt={plainText(item.name)}
-					className="bpc-stage-art"
-					decoding="async"
-					draggable={false}
-					height={224}
-					key={item.key}
-					src={brandCardStill(item.image, item.name) ?? item.image}
-					width={224}
-				/>
+				{/* The words beside it say the rest: no card on the stage. */}
+				<span className="bpc-stage-art" key={item.key}>
+					<ItemPicture item={item} preview={false} priority size={224} />
+				</span>
 				<span className="bpc-stage-tier">
 					<span>Tier</span>
 					<strong>{level.level}</strong>
@@ -96,21 +89,15 @@ export function CampaignShowcase({
 								<button
 									aria-label={`${other.quality} ${plainText(other.name)}`}
 									aria-pressed={other.key === item.key}
-									className="bpc-also-btn item-frame"
+									className="bpc-also-btn"
 									onClick={() => onPick(other.key)}
-									title={plainText(other.name)}
 									type="button"
-									{...itemFrame(other.quality)}
 								>
-									{/* biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes. */}
-									<img
-										alt=""
-										decoding="async"
-										draggable={false}
-										height={48}
-										loading="lazy"
-										src={brandCardStill(other.image, other.name) ?? other.image}
-										width={48}
+									<ItemTile
+										className="cursor-[inherit]"
+										item={other}
+										size={60}
+										tooltip={false}
 									/>
 								</button>
 							</li>

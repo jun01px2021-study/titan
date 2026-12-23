@@ -8,9 +8,10 @@
  * passes or EXP packs (they stand in for currency). A gift moves items from
  * one account to another, so it passes the same transfer checks a trade
  * does. The receiver unwraps it whenever they like; a gift never expires.
- * No imports: client components take the constants from here without
+ * Type imports only: client components take the constants from here without
  * pulling zod in.
  */
+import type { ItemCopyView } from "./item-copy";
 
 /** Days after the birthday (in the receiver's time zone) a gift can still be sent. */
 export const BIRTHDAY_GIFT_WINDOW_DAYS = 7;
@@ -80,8 +81,8 @@ export interface BirthdayGiftPerson {
 	steamId: string;
 }
 
-/** One item copy in a gift (or one the sender could give). */
-export interface BirthdayGiftItem {
+/** One item copy in a gift (or one the sender could give), with its details. */
+export interface BirthdayGiftItem extends ItemCopyView {
 	/** The inventory copy. */
 	id: string;
 	image: string;

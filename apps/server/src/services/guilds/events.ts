@@ -63,6 +63,9 @@ export async function logGuildEvent(
 export interface MemberDrop {
 	itemId: Id;
 	quality: string;
+	quantity: number;
+	/** Serials of the copies; the line keeps one only when it is one copy. */
+	serials: readonly number[];
 	userId: Id;
 }
 
@@ -97,6 +100,7 @@ export async function logMemberDrops(
 	const guildOf = new Map(members.map((m) => [String(m.userId), m.guildId]));
 	const rows = rare.flatMap((d) => {
 		const guildId = guildOf.get(String(d.userId));
+		const [serial] = d.serials;
 		return guildId
 			? [
 					{
@@ -104,6 +108,7 @@ export async function logMemberDrops(
 						how,
 						itemId: toId(d.itemId),
 						kind: "drop" as const,
+						...(d.quantity === 1 && serial ? { serial } : {}),
 						userId: toId(d.userId),
 					},
 				]

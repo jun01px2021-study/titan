@@ -15,8 +15,7 @@ import {
 	isOpen,
 } from "@/components/contracts-hub/hub-model";
 import { describeRule } from "@/components/contracts-hub/law-words";
-import { ItemThumb } from "@/components/items/item-thumb";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -83,11 +82,11 @@ function TrackedThumb({ c }: { c: HubContract }) {
 	if (item) {
 		return (
 			<span aria-hidden="true" className="contents">
-				<ItemThumb
-					image={item.image}
-					preview={fromBasic(item)}
-					quality={item.quality}
+				<ItemTile
+					className="cursor-[inherit]"
+					item={item}
 					size={40}
+					tooltip={false}
 				/>
 			</span>
 		);

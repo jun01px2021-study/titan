@@ -2,8 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { brandCardStill } from "@/components/items/brand-cards/spec";
-import { ItemHover } from "@/components/items/preview/item-hover";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SeasonBadgeArt } from "@/components/seasons/season-badge-art";
 import type { SeasonLook } from "@/components/seasons/season-look";
@@ -73,7 +72,15 @@ export function RewardArt({
 	// The currency art carries utility sizes, so its size goes in as utilities.
 	const currencySize = { lg: "size-16", md: "size-12", sm: "size-10" }[size];
 	if (reward.image) {
-		const img = (
+		// Item rewards carry no item id, so the card shows what the pass knows.
+		if (ITEM_KINDS.has(reward.kind)) {
+			return (
+				<span className="bp-art-img block">
+					<ItemPicture item={{ ...reward, itemId: null }} size={52} />
+				</span>
+			);
+		}
+		return (
 			// biome-ignore lint/performance/noImgElement: reward pictures come from the item CDN at arbitrary sizes.
 			<img
 				alt=""
@@ -86,11 +93,6 @@ export function RewardArt({
 				width={52}
 			/>
 		);
-		// Item rewards carry no item id, so the card shows what the pass knows.
-		if (ITEM_KINDS.has(reward.kind)) {
-			return <ItemHover item={fromBasic(reward)} render={img} />;
-		}
-		return img;
 	}
 	if (reward.kind === "badge" && season) {
 		return (
