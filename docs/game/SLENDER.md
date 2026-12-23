@@ -84,5 +84,30 @@ gamebanana.com/mods/610584, which says the same. The servers still send these fo
 | Fiddlesticks, Sett, Jhin, Memphis Tennessee (`pack22`, `pack23`, `boxingring`) | Diviously |
 | Armless (`pack20`) | Mentrillum |
 
+Who made or ported the models and sounds, as named on GameBanana and the Steam Workshop:
+
+| Files | Made or ported by |
+|---|---|
+| Grunt, Suitor and Justine from Amnesia (`predatorcz/amnesia`) | Predator CZ |
+| SCP-049 and the MTF guard | vinrax |
+| The Five Nights at Freddy's 1 and 2 characters | i6nis |
+| Bulldozer | MARK2580 |
+| Astolfo plushie | Coda, Kitani |
+| SCP-087-B models | LLFredbear0345LL (now Mentrillum) |
+| Villar, Deathclaw | Glubbable |
+| Corrupted Jessie, Sawrunner | Painkiller_76 |
+| Corrupted Woody Deluxe | White Bear |
+| Crimson Mutant | Scooty Booty Sauce |
+| BEN Drowned | Chillax |
+| The Shrek bosses (`swamp`) | Creeps |
+
+The folder names in the pack name more of them: Alphonse, Diviously, LLFredbear, Mentrillum, Nameless,
+Noobis, Omi-Box, Painkiller_76, The Gaben, The_Sniper_9, Trevor Henderson (Cartoon Cat) and `vince_sf`.
+
+Not in the launcher pack `mode-sf2` (`leaveOut` in `mode-packs.ts`): the 32 files under
+`models/predatorcz/amnesia` and `materials/models/predatorcz/amnesia`. Predator CZ's page
+(steamcommunity.com/sharedfiles/filedetails/?id=160134938) forbids sharing them outside the Steam
+Workshop. An author who wants a file out of the pack gets it out at once.
+
 Bosses not listed here came with Titan's old Slender Fortress server (the Mentrillum 1.6.03 setup and
 community packs); their profiles do not name an author.

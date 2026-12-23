@@ -338,6 +338,24 @@ describe("buildModeFiles", () => {
 		]);
 	});
 
+	test("a folder in leaveOut is not built, kept or reported", async () => {
+		const mode: ModePack = {
+			...MODE,
+			keepPublished: true,
+			leaveOut: ["models/boss/", "sound/none.wav"],
+		};
+		const build = await buildModeFiles(mode, {
+			...options,
+			published: new Map([
+				...options.published,
+				["mode-x", [entry("models/BOSS/old.mdl"), entry("models/old.mdl")]],
+			] as const),
+		});
+		expect(paths(build.assets)).toEqual(["sound/x/extra.wav"]);
+		expect(paths(build.keptAssets)).toEqual(["models/old.mdl"]);
+		expect(build.missing).toEqual([]);
+	});
+
 	test("a map in leaveOutMaps is not built and not kept", async () => {
 		const published = new Map([
 			...options.published,

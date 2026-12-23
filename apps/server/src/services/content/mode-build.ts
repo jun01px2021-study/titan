@@ -270,6 +270,14 @@ function excludedPaths(
 	return paths;
 }
 
+/** Is the path in a folder, or a file, of the mode's `leaveOut`? */
+function isLeftOut(mode: ModePack, path: string): boolean {
+	const lower = path.toLowerCase();
+	return (mode.leaveOut ?? []).some((entry) =>
+		lower.startsWith(entry.toLowerCase())
+	);
+}
+
 /**
  * The maps of a mode: those under the root, and every published one that is
  * not there, so a root with a few new maps never drops the others. Maps in
@@ -347,6 +355,7 @@ function publishedAssets(
 			path.startsWith("maps/") ||
 			found.has(path) ||
 			elsewhere.has(contentId(file)) ||
+			isLeftOut(mode, path) ||
 			options.exclude?.test(file.path)
 		);
 	});
@@ -370,7 +379,7 @@ export async function buildModeFiles(
 		baseUrl: options.baseUrl,
 		concurrency: options.concurrency,
 		files: files
-			.filter((path) => !options.exclude?.test(path))
+			.filter((path) => !(isLeftOut(mode, path) || options.exclude?.test(path)))
 			.map((path) => ({ optional: false, path })),
 		lookup,
 		root: options.root,
@@ -390,7 +399,7 @@ export async function buildModeFiles(
 		empty: found.filter((file) => file.size === 0).map((file) => file.path),
 		keptAssets,
 		missing: resolved.missing.filter(
-			({ path }) => !kept.has(path.toLowerCase())
+			({ path }) => !(kept.has(path.toLowerCase()) || isLeftOut(mode, path))
 		),
 		missingSources,
 		unsafe: skipped,
