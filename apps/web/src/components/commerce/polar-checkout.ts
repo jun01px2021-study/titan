@@ -23,11 +23,13 @@ async function startCheckout(
 ): Promise<boolean> {
 	try {
 		// Card payments are 18+: asks once when the account has no 18+ answer.
-		const { url } = await withAdultCheck(() =>
-			api.post<CheckoutResponse>("/api/commerce/checkout", {
-				recipientId: options.recipientId ?? null,
-				slug,
-			})
+		const { url } = await withAdultCheck(
+			() =>
+				api.post<CheckoutResponse>("/api/commerce/checkout", {
+					recipientId: options.recipientId ?? null,
+					slug,
+				}),
+			slug === "titan-plus" ? "plus" : "checkout"
 		);
 		window.location.assign(url);
 		return true;

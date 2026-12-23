@@ -1,9 +1,11 @@
-// The casino, crates and arcade are 18+ on the web: for a player who said
-// they are under 18 (useFlags reads `minor` from useIsMinor) the Arcade menu
-// entry with every game under it, the Giveaways entry and the landing's
-// "Risk it" chapter are hidden. The pages themselves 404 in
-// app/(site)/arcade/layout.tsx.
+// Games of chance and chests are 18+ on the web: for a player who said they
+// are under 18 (useFlags reads `minor` from useIsMinor) the menu shows the
+// Arcade with only Titan Farm and The Climb (#1753), without Giveaways, and
+// the landing leaves out its "Risk it" chapter. The pages of each game of
+// chance 404 through ChanceGames in the layout of its folder.
 import { describe, expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { isAdult, isAgeConfirmed, isMinor } from "@hype/contracts/age";
 import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
@@ -15,17 +17,40 @@ const entry = (href: string) =>
 	navGroups.flatMap((g) => g.items).find((i) => i.href === href);
 const arcadeEntry = entry("/arcade");
 const giveawaysEntry = entry("/arcade/giveaways");
+const ARCADE_PAGES = join(import.meta.dir, "../../app/(site)/arcade");
+/** Neither a stake nor a draw: open to every player. */
+const OPEN_GAMES = ["climb", "farm"];
+const isGated = (folder: string) => {
+	const layout = join(ARCADE_PAGES, folder, "layout.tsx");
+	return (
+		existsSync(layout) && readFileSync(layout, "utf8").includes("<ChanceGames>")
+	);
+};
 
 describe("arcade 18+ rule on the web", () => {
-	test("the Arcade menu entry (and every game under it) is hidden for minors", () => {
-		expect(arcadeEntry?.adultOnly).toBe(true);
+	test("minors see the Arcade with Titan Farm and The Climb, no game of chance", () => {
 		const adult = { ...defaultFeatureFlags(), minor: false };
-		expect(arcadeEntry && isNavVisible(arcadeEntry, null, adult)).toBe(true);
 		const minor = { ...adult, minor: true };
-		expect(arcadeEntry && isNavVisible(arcadeEntry, null, minor)).toBe(false);
-		expect(
-			arcadeEntry && isNavVisible(arcadeEntry, { role: "admin" }, minor)
-		).toBe(false);
+		const games = arcadeEntry?.children ?? [];
+		for (const viewer of [null, { role: "admin" }]) {
+			expect(arcadeEntry && isNavVisible(arcadeEntry, viewer, minor)).toBe(
+				true
+			);
+			expect(
+				games
+					.filter((game) => isNavVisible(game, viewer, minor))
+					.map((game) => game.href)
+			).toEqual(["/arcade/farm", "/arcade/climb"]);
+		}
+		expect(games.every((game) => isNavVisible(game, null, adult))).toBe(true);
+	});
+
+	test("every game folder but Titan Farm and The Climb has the 18+ gate", () => {
+		const open = readdirSync(ARCADE_PAGES, { withFileTypes: true })
+			.filter((folder) => folder.isDirectory())
+			.map((folder) => folder.name)
+			.filter((name) => !isGated(name));
+		expect(open.sort()).toEqual(OPEN_GAMES);
 	});
 
 	test("the Giveaways entry follows its page: hidden for minors (#1523)", () => {

@@ -19,6 +19,9 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
+import { ArcadeConfirmCard } from "@/components/age/arcade-confirm-card";
+import { arcadeLandingView } from "@/components/age/arcade-gate-view";
+import { ArcadeSignInCard } from "@/components/age/arcade-sign-in-card";
 import { FarmTeaser } from "@/components/arcade/farm/farm-teaser";
 import { Countdown } from "@/components/casino/countdown";
 import { ordinal } from "@/components/casino/format";
@@ -36,6 +39,7 @@ import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { apiGet, apiGetPublic } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
+import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = pageMetadata({
 	description:
@@ -95,7 +99,47 @@ function GameCard({
 	);
 }
 
+const BREADCRUMBS = breadcrumbList([{ name: "Arcade", path: "/arcade" }]);
+
+/** The two games without a stake or a draw: open to every player (#1753). */
+function OpenGameCards() {
+	return (
+		<>
+			<GameCard
+				art="/arcade/farm/tf2/fruit/pumpkin.webp"
+				description="Grow crops with drips and harvest them for credits and XP. No stakes."
+				href="/arcade/farm"
+				title="Titan Farm"
+			/>
+			<GameCard
+				art="/art/site/climb.svg"
+				description="Climb today's tower. A new one every day at 00:00 UTC, the same for everyone."
+				href="/arcade/climb"
+				title="The Climb"
+			/>
+		</>
+	);
+}
+
 export default async function ArcadePage() {
+	const view = arcadeLandingView(await getMe());
+	if (view === "open-games") {
+		return (
+			<PageContainer className="space-y-6">
+				<JsonLd data={BREADCRUMBS} />
+				<PageHeader
+					description="Grow a crop on Titan Farm and climb today's tower on The Climb."
+					title="Arcade"
+				/>
+				<FarmTeaser />
+				<SectionVisit section="arcade">
+					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						<OpenGameCards />
+					</div>
+				</SectionVisit>
+			</PageContainer>
+		);
+	}
 	const [overview, leaderboard] = await Promise.all([
 		apiGet<CasinoOverview>("/api/casino/overview"),
 		apiGetPublic<{ items: CasinoLeaderboardRow[] }>(
@@ -106,11 +150,13 @@ export default async function ArcadePage() {
 	]);
 	return (
 		<PageContainer className="space-y-6">
-			<JsonLd data={breadcrumbList([{ name: "Arcade", path: "/arcade" }])} />
+			<JsonLd data={BREADCRUMBS} />
 			<PageHeader
 				description="Grow a crop on Titan Farm, spend lucky coins earned on the servers, flip items and host giveaways. Every game that picks a winner is provably fair."
 				title="Arcade"
 			/>
+			{view === "sign-in" ? <ArcadeSignInCard /> : null}
+			{view === "question" ? <ArcadeConfirmCard /> : null}
 			<FarmTeaser />
 			<SectionVisit section="arcade">
 				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -159,18 +205,7 @@ export default async function ArcadePage() {
 						href="/arcade/jackpot"
 						title="Super Jackpot"
 					/>
-					<GameCard
-						art="/arcade/farm/tf2/fruit/pumpkin.webp"
-						description="Grow crops with drips and harvest them for credits and XP. No stakes."
-						href="/arcade/farm"
-						title="Titan Farm"
-					/>
-					<GameCard
-						art="/art/site/climb.svg"
-						description="Climb today's tower. A new one every day at 00:00 UTC, the same for everyone."
-						href="/arcade/climb"
-						title="The Climb"
-					/>
+					<OpenGameCards />
 					<GameCard
 						art="/arcade/fortune/crate.webp"
 						description="Spin, build your maps, then attack and raid other players."

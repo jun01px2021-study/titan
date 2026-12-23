@@ -3,6 +3,7 @@
 import {
 	AGE_NEEDS_FULL_SIGN_IN_CODE,
 	type AgeStatus,
+	isAdult,
 } from "@hype/contracts/age";
 import { Button } from "@hype/ui/components/button";
 import Link from "next/link";
@@ -11,6 +12,7 @@ import { useState } from "react";
 import { sendAgeAnswer } from "@/lib/age-answer";
 import { ApiError, errorMessage } from "@/lib/api-client";
 import { continueWithSteam, FULL_SIGN_IN_LABEL } from "@/lib/full-sign-in";
+import { toast } from "@/lib/toast";
 
 /** Where each game shows how its results are drawn (the provably fair pages). */
 const FAIRNESS = [
@@ -20,11 +22,12 @@ const FAIRNESS = [
 	{ href: "/arcade/jackpot/fair", name: "Jackpot" },
 ] as const;
 
-export type AdultGateFor = "arcade" | "checkout";
+export type AdultGateFor = "arcade" | "checkout" | "plus";
 
 const WHAT: Record<AdultGateFor, string> = {
-	arcade: "The arcade, its games and chests are for players aged 18 and older.",
+	arcade: "Games of chance and chests are for players aged 18 and older.",
 	checkout: "Card payments are for players aged 18 and older.",
+	plus: "Paying by card is for players aged 18 and older. Titan+ itself, with its pets and perks, is open to everyone.",
 };
 
 /** The odds, where the gate is: each game's own chance line and fairness page. */
@@ -53,7 +56,8 @@ function Odds({ onNavigate }: { onNavigate?: () => void }) {
 /**
  * The 18+ question, asked once before the first game, chest or card payment
  * (the answer is stored on the account; apps/server lib/age-gate.ts checks it
- * on every play, open and buy). `onAnswered` gets the stored answer.
+ * on every play, open and buy). `onAnswered` gets the stored answer. A toast
+ * says once that it is confirmed; Settings > General keeps the answer.
  */
 export function AdultGateBody({
 	for: what,
@@ -101,7 +105,13 @@ export function AdultGateBody({
 		setPending(true);
 		setError(null);
 		try {
-			onAnswered((await sendAgeAnswer(value)).age);
+			const { age } = await sendAgeAnswer(value);
+			if (isAdult(age.bracket)) {
+				toast.success(
+					"You're confirmed as 18 or older, on titan.tf and in game."
+				);
+			}
+			onAnswered(age);
 		} catch (e) {
 			// The limited in-game sign-in may only confirm 16+ (#481).
 			if (e instanceof ApiError && e.code === AGE_NEEDS_FULL_SIGN_IN_CODE) {

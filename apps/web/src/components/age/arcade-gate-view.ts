@@ -1,40 +1,51 @@
 import { type AgeBracket, isAdult, isMinor } from "@hype/contracts/age";
 
-/**
- * What the arcade age gate shows (arcade-age-gate.tsx):
- * - `page`: the page itself;
- * - `page-confirmed`: the Arcade landing for a confirmed player, with a line
- *   above it that says so (the game sends players here to confirm);
- * - `page-with-sign-in`: the Arcade landing for a signed-out visitor, with the
- *   "Sign in with Steam to confirm you're 18+" card above it (the in-game
- *   message sends players to titan.tf/arcade to confirm);
- * - `question`: the 18+ question instead of the page;
- * - `nothing`: an under-18 player (the layout answers 404 before this).
- */
-export type ArcadeGateView =
-	| "nothing"
-	| "page"
-	| "page-confirmed"
-	| "page-with-sign-in"
-	| "question";
+/** The viewer: `null` is signed out, `undefined` is still loading (useMe). */
+type Viewer =
+	| { age?: { bracket?: AgeBracket | null } | null }
+	| null
+	| undefined;
 
-export function arcadeGateView(
-	me: { age?: { bracket?: AgeBracket | null } | null } | null | undefined,
-	pathname: string
-): ArcadeGateView {
-	if (pathname.endsWith("/fair")) {
-		return "page";
-	}
-	// `null` is signed out; `undefined` is still loading (useMe).
-	if (me === null) {
-		return pathname === "/arcade" ? "page-with-sign-in" : "page";
-	}
-	if (!me) {
+/**
+ * What the 18+ gate shows on a game of chance and on the inventory's Chests
+ * view (arcade-age-gate.tsx):
+ * - `page`: the page itself;
+ * - `question`: the 18+ question instead of the page;
+ * - `nothing`: an under-18 player (chance-games.tsx answers 404 before this).
+ */
+export type ArcadeGateView = "nothing" | "page" | "question";
+
+export function arcadeGateView(me: Viewer, pathname: string): ArcadeGateView {
+	if (pathname.endsWith("/fair") || !me) {
 		return "page";
 	}
 	const bracket = me.age?.bracket ?? null;
 	if (isAdult(bracket)) {
-		return pathname === "/arcade" ? "page-confirmed" : "page";
+		return "page";
 	}
 	return isMinor(bracket) ? "nothing" : "question";
+}
+
+/**
+ * What the Arcade landing shows. It is open to everyone, because Titan Farm
+ * and The Climb are (#1753):
+ * - `all`: every game, for a confirmed player;
+ * - `sign-in`: every game, with the "Sign in with Steam to confirm you're 18+"
+ *   card (the in-game message sends players to titan.tf/arcade to confirm);
+ * - `question`: every game, with the 18+ question;
+ * - `open-games`: only Titan Farm and The Climb, for an under-18 player.
+ */
+export type ArcadeLandingView = "all" | "open-games" | "question" | "sign-in";
+
+export function arcadeLandingView(
+	me: Exclude<Viewer, undefined>
+): ArcadeLandingView {
+	if (!me) {
+		return "sign-in";
+	}
+	const bracket = me.age?.bracket ?? null;
+	if (isAdult(bracket)) {
+		return "all";
+	}
+	return isMinor(bracket) ? "open-games" : "question";
 }

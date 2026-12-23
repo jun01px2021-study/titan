@@ -238,11 +238,14 @@ async function fillCard(frame: FrameLocator, number: string) {
 	await frame.getByLabel("Security code").fill("123");
 }
 
-/** /plus → Subscribe → Polar's payment page, not paid yet. */
+/** /plus → Subscribe with card → Polar's payment page, not paid yet. */
 export async function openCheckout(player: Player) {
 	const { page } = player;
 	await page.goto("/plus");
-	const button = page.getByRole("button", { exact: true, name: "Subscribe" });
+	const button = page.getByRole("button", {
+		exact: true,
+		name: "Subscribe with card",
+	});
 	// A press before the page has woken up does nothing: press until it asks.
 	await expect(async () => {
 		const asked = page.waitForRequest(/\/api\/commerce\/checkout$/, {

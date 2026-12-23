@@ -161,6 +161,8 @@ It works the same way: start the trade, send the keys with your order code, and 
 
 Card payments go through Polar's checkout, and your card details go to Polar, not to us. Titan+ by card is a monthly subscription that renews until you cancel, and it is added as soon as the payment clears. When a card button reads **Unavailable right now**, card payments for that product are switched off at the moment.
 
+Paying by card is for players aged 18 and older. Titan+ itself is open to every player: pay with TF2 keys instead.
+
 Your Titan+, exchange and card payments are listed on [Billing](/billing).
 
 Related: [Terms](/terms), [Bank](/bank), [Titan+](/plus). Problems with a payment? Open a ticket at [/tickets/new](/tickets/new).
@@ -168,7 +170,7 @@ Related: [Terms](/terms), [Bank](/bank), [Titan+](/plus). Problems with a paymen
 		featured: false,
 		legacy: false,
 		number: 140,
-		revised: "2026-12-23T15:00:00.000Z",
+		revised: "2026-12-23T17:57:00.000Z",
 		slug: "store-payment-methods",
 		title:
 			"How do I buy credits, gems or Titan+ and which payment methods are accepted?",

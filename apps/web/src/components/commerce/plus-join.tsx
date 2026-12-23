@@ -33,17 +33,28 @@ import { useCheckout } from "./polar-checkout";
 import type { CardPlan } from "./types";
 import { toastError } from "./use-api-error";
 
+/** Can keys pay for Titan+ now? Paused: no keys at all. Not set up: staff credit them by hand. */
+const takesKeys = (
+	config: ReturnType<typeof useBotConfig>["data"],
+	tradeUrl: string | null
+): boolean =>
+	config?.mode === "bot" || Boolean(tradeUrl && config?.mode !== "paused");
+
 export function SubscribeCard({
 	available,
 	plan,
+	tradeUrl,
 }: {
 	available: boolean;
 	/** Missing when Polar did not tell the price: the payment page shows it. */
 	plan?: CardPlan | null;
+	tradeUrl: string | null;
 }) {
 	const { data: me } = useMe();
-	// Card payments are 18+: hidden for a player who said they are under 18.
+	// Only the card payment is 18+, never Titan+ itself (#1753): a player who
+	// said they are under 18 gets the key payment as the way to buy it.
 	const minor = useIsMinor();
+	const keys = takesKeys(useBotConfig().data, tradeUrl);
 	const checkout = useCheckout();
 	return (
 		<Card size="sm">
@@ -67,9 +78,13 @@ export function SubscribeCard({
 						Cancel any time in Billing with Manage or cancel. You keep Titan+
 						until the end of the month you paid for.
 					</li>
+					<li>
+						Paying by card is for players aged 18 and older.
+						{keys ? " Paying with TF2 keys is open to everyone." : null}
+					</li>
 				</ul>
 			</CardContent>
-			<CardFooter className="gap-2">
+			<CardFooter className="flex-wrap gap-2">
 				{me && !minor ? (
 					<Button
 						busy={checkout.pending}
@@ -78,7 +93,7 @@ export function SubscribeCard({
 						variant="plus"
 					>
 						{checkout.pending ? <Spinner /> : <CreditCardIcon />}
-						{available ? "Subscribe" : "Unavailable right now"}
+						{available ? "Subscribe with card" : "Unavailable right now"}
 					</Button>
 				) : null}
 				{me ? null : (
@@ -90,6 +105,16 @@ export function SubscribeCard({
 						Sign in to subscribe
 					</Button>
 				)}
+				{keys ? (
+					<Button
+						nativeButton={false}
+						render={<Link href="/bank/trade?want=plus" />}
+						variant={minor ? "plus" : "outline"}
+					>
+						<KeyRoundIcon />
+						Pay with keys
+					</Button>
+				) : null}
 				<Button
 					nativeButton={false}
 					render={<Link href="/billing" />}
@@ -108,9 +133,7 @@ export function SubscribeCard({
  */
 export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 	const config = useBotConfig().data;
-	const bot = config?.mode === "bot";
-	// Paused: no keys at all. Not set up: staff credit them by hand.
-	if (!(bot || (tradeUrl && config?.mode !== "paused"))) {
+	if (!takesKeys(config, tradeUrl)) {
 		return (
 			<Card size="sm">
 				<CardHeader>
@@ -123,7 +146,7 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 			</Card>
 		);
 	}
-	const plans = bot ? config.plans : KEY_PLANS;
+	const plans = config?.mode === "bot" ? config.plans : KEY_PLANS;
 	return (
 		<Card size="sm">
 			<CardHeader>

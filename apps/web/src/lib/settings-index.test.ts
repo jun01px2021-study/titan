@@ -37,6 +37,7 @@ const FILES: Record<SettingsTabId, string[]> = {
 		`${PAGES}/general/general-settings.tsx`,
 		`${PAGES}/general/email-card.tsx`,
 		`${PAGES}/general/birthday-card.tsx`,
+		`${PAGES}/general/age-card.tsx`,
 		`${PAGES}/general/notifications-card.tsx`,
 		`${PAGES}/general/browser-push-row.tsx`,
 		`${PAGES}/general/featured-stats-card.tsx`,

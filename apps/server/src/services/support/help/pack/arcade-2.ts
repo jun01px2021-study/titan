@@ -21,6 +21,10 @@ export const arcade2Articles: HelpPackArticle[] = [
 
 When you play on a Titan server, there are more games in chat, such as coin bets and Towers. Type \`!casino\` in game to see them.
 
+## Who can play
+
+Titan Farm and The Climb are open to every player. Games of chance and chests are for players aged 18 and older: we ask you once, and your answer is kept in [Settings](/settings/general).
+
 ## Lucky coins
 
 You earn lucky coins by playing on Titan servers. The lottery and Break the Safe use them, not credits or items. Your balance is in the site header.
@@ -38,7 +42,7 @@ Related: [Arcade docs](https://titan.tf/docs/casino), [Provably fair](https://ti
 		featured: true,
 		legacy: false,
 		number: 172,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T17:57:00.000Z",
 		slug: "arcade-overview",
 		title: "What is the Titan arcade?",
 	},

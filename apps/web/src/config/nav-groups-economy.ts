@@ -90,18 +90,16 @@ export const economyNavGroup: NavGroup = {
 			title: "Trade Outpost",
 		},
 		{
-			// The casino, crates and arcade are 18+: hidden for under-18 players.
-			adultOnly: true,
+			// Games of chance are 18+: hidden for under-18 players. Titan Farm and
+			// The Climb are open to everyone, and so is the Arcade page (#1753).
 			children: [
 				{
-					adultOnly: true,
 					href: "/arcade/farm",
 					icon: SproutIcon,
 					keywords: ["farm", "crops", "seeds", "drips", "arcade"],
 					title: "Titan Farm",
 				},
 				{
-					adultOnly: true,
 					href: "/arcade/climb",
 					icon: MountainIcon,
 					keywords: ["tower", "daily game"],
@@ -147,7 +145,7 @@ export const economyNavGroup: NavGroup = {
 			title: "Arcade",
 		},
 		{
-			// Under /arcade, so it is 18+ like every page there, but a row of
+			// Under /arcade and 18+ like every game of chance there, but a row of
 			// its own, right under that one (#1523).
 			adultOnly: true,
 			href: "/arcade/giveaways",

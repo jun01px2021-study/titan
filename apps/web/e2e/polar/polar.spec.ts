@@ -132,7 +132,7 @@ test("a player under 18 can not pay by card", async ({ browser }) => {
 	await page.goto("/plus");
 	await expect(page.getByText(PRICE)).toBeVisible();
 	await expect(
-		page.getByRole("button", { exact: true, name: "Subscribe" })
+		page.getByRole("button", { exact: true, name: "Subscribe with card" })
 	).toHaveCount(0);
 	await shoot(page, "01-under-18");
 	expect(cardState("u09").payments).toHaveLength(0);

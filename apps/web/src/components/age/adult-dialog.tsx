@@ -35,7 +35,11 @@ function AdultDialog({
 		>
 			<DialogContent className="max-sm:max-h-[50dvh]">
 				<DialogHeader>
-					<DialogTitle>Confirm you are 18 or older</DialogTitle>
+					<DialogTitle>
+						{what === "arcade"
+							? "Confirm you are 18 or older"
+							: "Confirm you are 18 or older to pay by card"}
+					</DialogTitle>
 				</DialogHeader>
 				<AdultGateBody for={what} onAnswered={close} />
 			</DialogContent>

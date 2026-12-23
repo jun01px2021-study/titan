@@ -72,6 +72,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 	const goal = data?.goal ?? null;
 	// Card checkout off: no Subscribe tab at all (no dead button); Keys first.
 	const card = Boolean(data?.checkoutAvailable);
+	const tradeUrl = data?.tradeUrl ?? null;
 	const [tab, selectTab] = usePlusTab();
 	const [tryPerk, setTryPerk] = useState<TryPerk>("Custom tag");
 	const tryIt = (title: string) => {
@@ -128,11 +129,15 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 					</TabsList>
 					{card ? (
 						<TabsContent className="pt-3" value="subscribe">
-							<SubscribeCard available plan={data?.cardPlan} />
+							<SubscribeCard
+								available
+								plan={data?.cardPlan}
+								tradeUrl={tradeUrl}
+							/>
 						</TabsContent>
 					) : null}
 					<TabsContent className="pt-3" value="keys">
-						<KeysCard tradeUrl={data?.tradeUrl ?? null} />
+						<KeysCard tradeUrl={tradeUrl} />
 					</TabsContent>
 					<TabsContent className="pt-3" value="trial">
 						<TrialCard

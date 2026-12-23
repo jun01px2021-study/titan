@@ -198,6 +198,9 @@ function build(): SettingsEntry[] {
 				label: "On the day",
 			},
 		]),
+		...card("general", "Age", "age", [
+			{ anchor: "setting-age", label: "18 or older" },
+		]),
 		...card("general", "Preferences", "preferences", [
 			{
 				anchor: "setting-timezone",

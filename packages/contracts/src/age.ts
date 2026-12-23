@@ -1,6 +1,7 @@
 // Age checks (CEO, 7 Dec 2026): the site is for players aged 16 and over;
-// the casino, crates, the arcade and real-money purchases are for 18 and
-// over. Each player answers once and the answer is stored on their user row
+// games of chance, chests and card payments are for 18 and over. Titan+ with
+// its perks, Titan Farm and The Climb are open from 16 (#1753). Each player
+// answers once and the answer is stored on their user row
 // (`ageBracket`, with the time of each confirmation). Zod-free, for client
 // bundles (the request schema is in apps/server routes/core/age.ts).
 
@@ -9,8 +10,8 @@
  * - `under16`: said they are under 16. They cannot use the site; staff see
  *   the flag on the user. Nothing is deleted automatically.
  * - `16plus`: confirmed 16 or older, has not answered the 18+ question.
- * - `under18`: 16 or older, said they are under 18 at the 18+ gate. The
- *   casino, crates, the arcade and card checkouts are hidden for them.
+ * - `under18`: 16 or older, said they are under 18 at the 18+ gate. Games
+ *   of chance, chests and card checkouts are hidden for them.
  * - `18plus`: confirmed 18 or older.
  * `null`: no answer yet (a new account, or one a game server created): every
  * signed-in action waits for the 16+ confirmation.

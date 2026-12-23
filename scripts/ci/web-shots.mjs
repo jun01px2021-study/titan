@@ -208,6 +208,7 @@ async function answerInBrowser(context, name) {
 			if (match) {
 				await route.fulfill({
 					json: write.answer(match, sentBy(request)),
+					status: write.status ?? 200,
 				});
 				console.log(`${name}: ${method} ${pathname} answered with test data`);
 				return;

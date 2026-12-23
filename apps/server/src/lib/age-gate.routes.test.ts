@@ -1,8 +1,9 @@
 // Age checks through the real app and Better Auth sessions (lib/age-gate.ts,
 // routes/core/age.ts): a signed-in player without the 16+ answer, such as an
 // account a game server created, reaches only the confirmation; "under 16"
-// signs them out and flags the account; every casino, crate and arcade play,
-// open and buy and every card checkout needs the 18+ answer.
+// signs them out and flags the account; every play of a game of chance, every
+// chest and every card checkout needs the 18+ answer; Titan Farm and The Climb
+// are open to every player from 16 (#1753).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../testing/db";
@@ -76,10 +77,10 @@ const ARCADE_PREFIXES = [
 	"/api/casino/",
 	"/api/coinflip/",
 	"/api/fortune/",
-	"/api/farm/",
-	"/api/climb/",
 	"/api/inventory/chests",
 ];
+/** No stake and no draw: open to every player from 16. */
+const OPEN_PREFIXES = ["/api/farm/", "/api/climb/"];
 const CHECKOUTS = ["/api/commerce/checkout", "/api/commerce/exchange/tf2"];
 
 /** Every route of the app (handlers, not middleware) under `prefixes`. */
@@ -107,6 +108,7 @@ function routesUnder(prefixes: string[], reads: boolean) {
 }
 
 const PLAYS = routesUnder(ARCADE_PREFIXES, false);
+const OPEN_PLAYS = routesUnder(OPEN_PREFIXES, false);
 const BUYS = routesUnder(CHECKOUTS, false);
 const READS = routesUnder(ARCADE_PREFIXES, true);
 
@@ -248,7 +250,7 @@ describe("16+ confirmation", () => {
 });
 
 describe("18+ gate", () => {
-	test("covers every casino, crate and arcade play, open and buy", () => {
+	test("covers every play of a game of chance, chest and card checkout", () => {
 		const keys = PLAYS.map((r) => `${r.method} ${r.path}`);
 		expect(keys).toContain("POST /api/casino/safe/try");
 		expect(keys).toContain("POST /api/inventory/chests/jobs");
@@ -305,6 +307,37 @@ describe("18+ gate", () => {
 			}
 		}
 		expect(blocked).toEqual([]);
+	});
+
+	test("Titan Farm and The Climb are open with either answer and with none", async () => {
+		for (const prefix of OPEN_PREFIXES) {
+			expect(OPEN_PLAYS.some((r) => r.path.startsWith(prefix))).toBe(true);
+		}
+		const wrong: string[] = [];
+		for (const bracket of ["16plus", "under18", "18plus"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			const user = await userWith(bracket);
+			for (const { method, path } of OPEN_PLAYS) {
+				// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+				const res = await call(user.cookie, method, path);
+				const code = await errorCode(res);
+				if (
+					res.status === 401 ||
+					code === "ADULT_CONFIRMATION_REQUIRED" ||
+					code === "AGE_CONFIRMATION_REQUIRED"
+				) {
+					wrong.push(`${bracket} ${method} ${path} ${res.status} ${code}`);
+				}
+			}
+		}
+		for (const { method, path } of OPEN_PLAYS) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			const res = await call(null, method, path);
+			if (res.status !== 401) {
+				wrong.push(`signed out ${method} ${path} ${res.status}`);
+			}
+		}
+		expect(wrong).toEqual([]);
 	});
 
 	test("reads (lobbies, history, fairness) stay open to under-18 players", async () => {

@@ -75,8 +75,9 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/core", coreRoutes)
 	.route("/jobs", jobsRoutes)
 	.route("/admin", adminRoutes)
-	// Casino, crates and arcade: the stored 18+ answer for every play, open and
+	// Games of chance and chests: the stored 18+ answer for every play, open and
 	// buy (lib/age-gate.ts). Real-money card checkouts need the 18+ answer too.
+	// Titan Farm and The Climb are open to every player (#1753).
 	.use("/inventory/chests", arcadeGate)
 	.use("/inventory/chests/*", arcadeGate)
 	.route("/inventory", inventoryRoutes)
@@ -113,7 +114,6 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/play", playRoutes)
 	.route("/player-contracts", playerContractsRoutes)
 	.route("/chemistry", chemistryRoutes)
-	.use("/climb/*", arcadeGate)
 	.route("/climb", climbRoutes)
 	.route("/discord", discordRoutes)
 	.route("/github", githubRoutes)
@@ -121,7 +121,6 @@ export const apiRoutes = new Hono<AppEnv>()
 	// Off until the security review of factions (FACTIONS_API_ENABLED, fails closed).
 	.use("/factions/*", featureGate("FACTIONS_API_ENABLED"))
 	.route("/factions", factionsRoutes)
-	.use("/farm/*", arcadeGate)
 	.route("/farm", farmRoutes)
 	.use("/fortune/*", arcadeGate)
 	.route("/fortune", fortuneRoutes)

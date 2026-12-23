@@ -40,6 +40,7 @@ import {
 	zonePlace,
 } from "@/lib/zone";
 
+import { AgeCard } from "./age-card";
 import { BirthdayCard } from "./birthday-card";
 import { EmailCard } from "./email-card";
 import { FeaturedStatsCard } from "./featured-stats-card";
@@ -68,6 +69,7 @@ export function GeneralSettings() {
 					<NotificationsCard />
 					<NewsCard />
 					<BirthdayCard data={settings} />
+					<AgeCard />
 					<PreferencesCard data={settings} />
 					<SteamCard data={settings} />
 				</div>

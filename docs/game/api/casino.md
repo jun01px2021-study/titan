@@ -1403,7 +1403,7 @@ _None declared yet._
 
 ### Section `arcade` (private)
 
-The in-game casino gate, the website's rule: `enabled` is the `arcade` feature flag (off hides every casino, coinflip, bounty, farm and chest command and menu row) and `adult` is whether the linked account confirmed 18 or older. `answer` is the stored 18+ answer; only a player with `none` is asked in game. `chests` is only sent by a server where chests do not follow this gate (it has only one of the `value` and `casino` capabilities): whether the player can open them there. Refetched for every player in game when the flag is switched and for the player when the answer changes.
+The in-game casino gate, the website's rule: `enabled` is the `arcade` feature flag (off hides every casino, coinflip, bounty and chest command and menu row) and `adult` is whether the linked account confirmed 18 or older. `answer` is the stored 18+ answer; only a player with `none` is asked in game. `chests` is only sent by a server where chests do not follow this gate (it has only one of the `value` and `casino` capabilities): whether the player can open them there. Refetched for every player in game when the flag is switched and for the player when the answer changes.
 
 Hot paths: none
 

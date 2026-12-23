@@ -1,6 +1,7 @@
 // Age checks on the server (contracts/age.ts; CEO, 7 Dec 2026): the site is
-// for 16 and over, the casino, crates, the arcade and card checkouts for 18
-// and over. Three middlewares, one rule each:
+// for 16 and over; games of chance, chests and card checkouts are for 18 and
+// over. Titan+ with its perks, Titan Farm and The Climb are open from 16
+// (#1753). Three middlewares, one rule each:
 // - `ageGate` (app.ts, every /api/* request after the session loads): a
 //   signed-in user who has not confirmed 16 or older gets 403
 //   AGE_CONFIRMATION_REQUIRED from every route except the few the web needs
@@ -8,7 +9,7 @@
 //   server created have no answer either, so their first web visit asks.
 // - `adultGate` (routes/index.ts, real-money checkouts): 401 signed out, 403
 //   ADULT_CONFIRMATION_REQUIRED without the 18+ confirmation.
-// - `arcadeGate` (routes/index.ts, every casino, crate and arcade mount):
+// - `arcadeGate` (routes/index.ts, every game of chance and chest mount):
 //   `adultGate` for every play, open and buy (anything but a read).
 import {
 	ADULT_REQUIRED_CODE,
@@ -91,7 +92,7 @@ export const adultGate: MiddlewareHandler<AppEnv> = createMiddleware<AppEnv>(
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * Casino, crates and arcade: the 18+ check on every play, open and buy.
+ * Games of chance and chests: the 18+ check on every play, open and buy.
  * Reads stay open to the signed out, as the lobbies and provably-fair pages
  * always were.
  */

@@ -6,6 +6,7 @@
 // answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
 // Any other write is blocked by the script.
 
+import { age } from "./web-shots-age.mjs";
 import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
@@ -14,6 +15,7 @@ import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
+import { shopBuy } from "./web-shots-shop.mjs";
 import { styles } from "./web-shots-styles.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
@@ -217,36 +219,6 @@ const TEST_VIEWER = {
 		steamId: null,
 	},
 };
-
-/** The shop item the test player buys: a live one, named by its live id. */
-const BOUGHT = {
-	id: "6b26a0a0241e21f7de36799d",
-	level: 87,
-	name: "Dud Nuke",
-	price: 9999,
-	quality: "Epic",
-};
-
-const SHOP_BUY = /^\/api\/commerce\/shop\/buy$/;
-
-/** Buying in the shop (/shop?category=Consumable&search=Dud+Nuke, "refetch" first). */
-const shopBuy = () => ({
-	reads: { "/api/core/viewer": () => TEST_VIEWER },
-	writes: [
-		{
-			answer: () => ({
-				currency: "credits",
-				items: [BOUGHT],
-				purchaseId: "test-purchase",
-				recipient: null,
-				replayed: false,
-				total: BOUGHT.price,
-			}),
-			method: "POST",
-			path: SHOP_BUY,
-		},
-	],
-});
 
 const MARKET_BUY = /^\/api\/market\/listings\/([0-9a-f]{24})\/buy$/;
 
@@ -461,6 +433,8 @@ export const FIXTURES = {
 	"advent-strange": advent([adventItem("strange")]),
 	"advent-token": advent([{ amount: 25, kind: "gems" }]),
 	"advent-unusual": advent([adventItem("unusual")]),
+	"age-none": age(TEST_VIEWER, "16plus"),
+	"age-under18": age(TEST_VIEWER, "under18"),
 	"chest-open": chestOpen,
 	"contract-item": contractItem,
 	equip: equip(TEST_VIEWER),
@@ -474,7 +448,7 @@ export const FIXTURES = {
 	"santa-hat": santaHat(TEST_VIEWER),
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"santa-tag": santa(["tag"], true),
-	"shop-buy": shopBuy,
+	"shop-buy": shopBuy(TEST_VIEWER),
 	styles: styles(TEST_VIEWER, inventory),
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
