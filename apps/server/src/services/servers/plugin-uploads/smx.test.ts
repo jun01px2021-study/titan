@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { readSmx, SmxError } from "./smx";
 import { fakeSmx } from "./smx-fixture.testing";
+
+const ROOT = new URL("../../../../../../", import.meta.url);
+const PLUGINS = new URL("game/tf/addons/sourcemod/plugins/", ROOT);
+const HAVE_BINARIES = existsSync(new URL("calladmin.smx", PLUGINS));
 
 const ROCKET = {
 	author: "Some Author",
@@ -31,10 +35,11 @@ describe("readSmx", () => {
 		}
 	});
 
-	test("reads a real compiled plugin the way game/vendor/plugins.json lists it", () => {
-		const root = new URL("../../../../../../", import.meta.url);
+	// The plugins of game/vendor/plugins.json are not in this repository: this
+	// runs where they are.
+	test.skipIf(!HAVE_BINARIES)("reads the real plugins as listed", () => {
 		const { plugins } = JSON.parse(
-			readFileSync(new URL("game/vendor/plugins.json", root), "utf8")
+			readFileSync(new URL("game/vendor/plugins.json", ROOT), "utf8")
 		) as {
 			plugins: {
 				myinfo: { author?: string; name?: string; version?: string };
@@ -43,9 +48,7 @@ describe("readSmx", () => {
 		};
 		expect(plugins.length).toBeGreaterThan(5);
 		for (const { myinfo, path } of plugins) {
-			const info = readSmx(
-				readFileSync(new URL(`game/tf/addons/sourcemod/plugins/${path}`, root))
-			);
+			const info = readSmx(readFileSync(new URL(path, PLUGINS)));
 			expect({
 				author: info.author,
 				name: info.name,

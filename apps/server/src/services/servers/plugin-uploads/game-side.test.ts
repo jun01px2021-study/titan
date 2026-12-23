@@ -105,7 +105,10 @@ describe("what a server gets", () => {
 		}
 		const state = await app.request(`/api/game/v1${UPLOADS}/state`, {
 			body: JSON.stringify({ map: "", mapAge: null, uploads: [] }),
-			headers: { "content-type": "application/json" },
+			headers: {
+				authorization: "Bearer nope",
+				"content-type": "application/json",
+			},
 			method: "POST",
 		});
 		expect(state.status).toBe(401);

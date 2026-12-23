@@ -12,12 +12,15 @@ import {
 
 import { type PolarCheckoutParams, startCheckout } from "./checkout";
 import { handleOrderPaid } from "./polar";
-import { makeUser, polarOrder, setupTestDb } from "./test-helpers";
+import { makeUser, polarOrder, profileOf, setupTestDb } from "./test-helpers";
 import { giveTestTradeBan } from "./testing/trade-standing";
 
 setupTestDb("gift_card_recipient");
 
 const IDS = { giftcard: "prod_gc" };
+
+const tradeBan = async (userId: mongoose.Types.ObjectId) =>
+	giveTestTradeBan(userId, (await profileOf(userId))?.steamId ?? "");
 
 /** Fake Polar: records the params and returns a fresh checkout id. */
 function fakePolar() {
@@ -41,10 +44,10 @@ describe("gift card for a friend", () => {
 				IDS,
 				polar.create
 			);
-		await giveTestTradeBan(friend, "");
+		await tradeBan(friend);
 		await expect(start()).rejects.toMatchObject({ code: "PARTNER_BANNED" });
 		await TradeBanModel.deleteMany({ userId: friend });
-		await giveTestTradeBan(u, "");
+		await tradeBan(u);
 		await expect(start()).rejects.toMatchObject({ code: "TRADE_BANNED" });
 		await TradeBanModel.deleteMany({ userId: u });
 		await BlockModel.create({ blockedId: u, blockerId: friend });
@@ -64,7 +67,7 @@ describe("gift card for a friend", () => {
 			fakePolar().create
 		);
 		const intent = await CheckoutIntentModel.findOne({ userId: u }).lean();
-		await giveTestTradeBan(friend, "");
+		await tradeBan(friend);
 		await handleOrderPaid(
 			polarOrder(u, {
 				checkoutId: intent?.polarCheckoutId,
