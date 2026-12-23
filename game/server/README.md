@@ -485,7 +485,7 @@ retired servers, `chat-processor`, `default_prefix`, `ignore` (needs chat-proces
 `sm_spraytrace`) and `plugin_mangler` (admin tool only).
 
 TF2Items (`GiveItem`) is in the pinned runtime (`docs/game/VENDOR.md`).
-`engipads` requires the old core's library `titan`, which `titan-law` registers too. setup.sh
+`engipads` and `TF2_DrivableVehicles` are built from `game/server/plugins`: the archive's builds throw errors for players and seats that are gone (#593). `titan-law` registers the old core's library `titan` for an archived `engipads`. setup.sh
 installs `game/tf/addons/sourcemod/data/*.cfg` (`projectile_replacer` stops on a map without its cfg).
 
 ## Rolling back
