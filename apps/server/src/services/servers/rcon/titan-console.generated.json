@@ -145,8 +145,8 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]",
-			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.",
+			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]",
+			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.",
 			"name": "sm_forcecontract",
 			"plugin": "titan-missions"
 		},
@@ -155,30 +155,6 @@
 			"description": "Show the detected game mode, why, and its own contract objectives.",
 			"name": "sm_titanmode",
 			"plugin": "titan-modes"
-		},
-		{
-			"args": "[kind 1-13]",
-			"description": "sm_qc [kind 1-13] — start a quick challenge now.",
-			"name": "sm_qc",
-			"plugin": "titan-challenges"
-		},
-		{
-			"args": "",
-			"description": "Start a target elimination round",
-			"name": "sm_te",
-			"plugin": "titan-minigames"
-		},
-		{
-			"args": "[mode: 1 normal, 2 flash]",
-			"description": "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]",
-			"name": "sm_trivia",
-			"plugin": "titan-minigames"
-		},
-		{
-			"args": "<id>",
-			"description": "Load trivia questions of an OpenTDB category: sm_triviac <id>",
-			"name": "sm_triviac",
-			"plugin": "titan-minigames"
 		},
 		{
 			"args": "",
@@ -895,11 +871,11 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "escort,protect,defend,destroy,capture,extract,line,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort",
-			"description": "Team contract kinds the random draws pick from (comma-separated; fort starts at setup).",
+			"default": "",
+			"description": "How often the random draws pick each team contract kind: kind=weight, comma-separated, such as quiz=200,math=0. 0 turns the kind off; a kind not named keeps its default (100, the quick kinds 25, crits 0).",
 			"max": null,
 			"min": null,
-			"name": "titan_sidequests_kinds",
+			"name": "titan_sidequests_weights",
 			"plugin": "titan-missions"
 		},
 		{
@@ -1151,6 +1127,30 @@
 			"plugin": "titan-missions"
 		},
 		{
+			"default": "180",
+			"description": "Seconds on the target elimination contract's clock; no target killed by then fails it (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_target_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "45",
+			"description": "Seconds on the quiz contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_quiz_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "60",
+			"description": "Seconds on the clock of every quick contract: words, maths, class, taunt, build, kill, pack and memory (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_quick_seconds",
+			"plugin": "titan-missions"
+		},
+		{
 			"default": "0",
 			"description": "Enemy crossings that fail hold the line (0: 3, and 1 on MvM).",
 			"max": "20",
@@ -1252,38 +1252,6 @@
 			"max": null,
 			"min": null,
 			"name": "titan_challenges_web_url",
-			"plugin": "titan-challenges"
-		},
-		{
-			"default": "0",
-			"description": "Start quick challenges automatically (legacy timer was disabled).",
-			"max": "1",
-			"min": "0",
-			"name": "titan_quickchallenge_auto",
-			"plugin": "titan-challenges"
-		},
-		{
-			"default": "6",
-			"description": "Humans needed for an automatic quick challenge.",
-			"max": null,
-			"min": "0",
-			"name": "titan_quickchallenge_min_players",
-			"plugin": "titan-challenges"
-		},
-		{
-			"default": "300",
-			"description": "Minimum seconds between automatic quick challenge attempts.",
-			"max": null,
-			"min": "30",
-			"name": "titan_quickchallenge_interval_min",
-			"plugin": "titan-challenges"
-		},
-		{
-			"default": "600",
-			"description": "Maximum seconds between automatic quick challenge attempts.",
-			"max": null,
-			"min": "30",
-			"name": "titan_quickchallenge_interval_max",
 			"plugin": "titan-challenges"
 		},
 		{

@@ -705,7 +705,7 @@
 		"alias": "sm_sidequest",
 		"category": "Staff",
 		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
-		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/goal/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
+		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/target/quiz/typeword/math/mathlong/class/taunt/build/killtype/pack/memory/seen/unseen/sentence/reverse/goal/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
 	},
 	{
 		"alias": "",
@@ -718,12 +718,6 @@
 		"category": "Challenges",
 		"command": "!challenges",
 		"description": "Open your campaign contracts."
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_qc [kind 1-13]",
-		"description": "sm_qc [kind 1-13] — start a quick challenge now. Staff only (admin flag i)."
 	},
 	{
 		"alias": "!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs",
@@ -784,24 +778,6 @@
 		"category": "Bounties",
 		"command": "!setbounty <amount>",
 		"description": "Set the bounty reward: !setbounty <amount>"
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_te",
-		"description": "Start a target elimination round. Staff only (admin flag i)."
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_trivia [mode: 1 normal, 2 flash]",
-		"description": "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]. Staff only (admin flag i)."
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_triviac <id>",
-		"description": "Load trivia questions of an OpenTDB category: sm_triviac <id>. Staff only (admin flag i)."
 	},
 	{
 		"alias": "!v",
