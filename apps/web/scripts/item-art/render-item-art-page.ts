@@ -78,6 +78,7 @@ import {
 	ragdollShatter,
 } from "./ragdoll-scene.js";
 import { redPacket } from "./red-packet-scene.js";
+import { robotHeads } from "./robot-heads-scene.js";
 import { simonSays } from "./simon-says-scene.js";
 import { slenderDisc } from "./slender-disc-scene.js";
 import { randomTeleport } from "./teleport-scene.js";
@@ -171,6 +172,7 @@ const items: Record<string, ItemArt> = {
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,
 	"zombie-horde-egg": zombieHordeEgg,
+	...robotHeads,
 	...halloweenSpells,
 };
 /**

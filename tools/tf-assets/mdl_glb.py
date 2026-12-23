@@ -18,6 +18,9 @@ on the Play page (generator "titan mdl2glb spike", apps/web worn-look):
 - Root extras: source, skins (the skin table: material numbers per family),
   bodygroups, attachments, warnings.
 
+--centre puts the middle of the model on the origin, for a loose piece such as
+a robot's head, which turns on the spot in the viewer.
+
 No animations: the viewer plays the class's own (as `!skins` does in game).
 Game files are Valve's: the output is served to players, never committed.
 """
@@ -205,7 +208,20 @@ def _material(name, folders, read, textures, warnings):
     return out
 
 
-def convert(read, model_path, size=1024):
+def _centre(gltf):
+    """The middle of every vertex of the model, in the model's inches."""
+    bounds = [
+        gltf["accessors"][primitive["attributes"]["POSITION"]]
+        for mesh in gltf["meshes"]
+        for primitive in mesh["primitives"]
+    ]
+    return [
+        (min(b["min"][axis] for b in bounds) + max(b["max"][axis] for b in bounds)) / 2
+        for axis in range(3)
+    ]
+
+
+def convert(read, model_path, size=1024, centre=False):
     """The GLB of the model at game path `model_path` ("models/...mdl").
     `read(game_path)` answers a game file's bytes or None."""
     base = model_path[: -len(".mdl")]
@@ -279,6 +295,8 @@ def convert(read, model_path, size=1024):
             )
             g["scenes"][0]["nodes"].append(len(g["nodes"]) - 1)
 
+    if centre:
+        g["nodes"][0]["translation"] = [-middle * INCH for middle in _centre(g)]
     g["extras"] = {
         "source": model_path[len("models/") :] if model_path.startswith("models/") else model_path,
         "skins": _skin_table(data),
@@ -320,13 +338,14 @@ def main(argv=None):
     parser.add_argument("--vpk", action="append", default=[], help="a *_dir.vpk to read from")
     parser.add_argument("--out", required=True)
     parser.add_argument("--size", type=int, default=1024, help="longest texture side")
+    parser.add_argument("--centre", action="store_true", help="the middle of the model on the origin")
     args = parser.parse_args(argv)
     if not (args.game or args.vpk):
         parser.error("--game or --vpk")
     read = _reader(args.game, args.vpk)
     os.makedirs(args.out, exist_ok=True)
     for path in args.models:
-        glb, warnings = convert(read, path, args.size)
+        glb, warnings = convert(read, path, args.size, args.centre)
         name = path[: -len(".mdl")].replace("/", "__") + ".glb"
         with open(os.path.join(args.out, name), "wb") as handle:
             handle.write(glb)

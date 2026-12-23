@@ -165,6 +165,13 @@ class MdlGlbTest(unittest.TestCase):
         self.assertEqual(g["scenes"][0]["nodes"], [0, 3])
         self.assertEqual(g["skins"][0]["joints"], [1, 2])
 
+    def test_centre_puts_the_middle_on_the_origin(self):
+        self.assertNotIn("translation", self.gltf["nodes"][0])
+        glb, _ = mdl_glb.convert(files().get, "models/test.mdl", centre=True)
+        root = parse(glb)[0]["nodes"][0]
+        for found, middle in zip(root["translation"], (2, 6, 0)):
+            self.assertAlmostEqual(found, -middle * 0.0254)
+
     def test_bind_matrices_are_the_inverse_rest(self):
         acc = self.gltf["accessors"][self.gltf["skins"][0]["inverseBindMatrices"]]
         view = self.gltf["bufferViews"][acc["bufferView"]]

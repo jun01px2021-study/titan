@@ -164,6 +164,10 @@ layout of the Play page's class models (bones under a 0.0254 `source_root`,
 one node per body group choice, the skin table and VMT values in extras),
 with no Blender. `/plus` shows the `!skins` models this way
 (`skins/models__bots__*.glb`), each playing the picked class's animations.
+The robot heads kept in Mann vs. Machine (`packages/contracts/src/robot-heads.ts`)
+are made the same way into `heads/` with `--centre`, from `models/bots/gibs/<class>bot_gib_head.mdl`,
+`<class>bot_gib_boss_head.mdl`, `models/bots/bot_worker/bot_worker_head_gib.mdl` and
+`models/bots/demo/bot_sentry_buster.mdl`; the item pictures are rendered from them.
 `--game <folder>` reads loose files instead of VPKs; `--size` caps the
 texture size (1024). It needs Pillow, so run it without `-I` when Pillow is
 in the user site. `mdl_mesh.py` reads the meshes.

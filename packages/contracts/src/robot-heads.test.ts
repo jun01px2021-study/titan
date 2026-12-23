@@ -1,0 +1,63 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	ROBOT_HEAD_LOOKS,
+	type RobotHeadKind,
+	robotHeadLookOf,
+	robotHeadModelFiles,
+	robotHeadPicture,
+} from "./robot-heads";
+
+const CLASS_TYPES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+describe("robot heads", () => {
+	test("every class has its own normal and giant picture", () => {
+		const pictures = (["robot", "giant"] as const).flatMap((kind) =>
+			CLASS_TYPES.map((type) => robotHeadPicture(kind, type))
+		);
+		expect(new Set(pictures).size).toBe(18);
+		expect(robotHeadPicture("robot", 3)).toBe(
+			"art/items/robot-head-soldier.webp"
+		);
+		expect(robotHeadPicture("giant", 3)).toBe(
+			"art/items/robot-head-soldier-giant.webp"
+		);
+	});
+
+	test("a boss looks like its giant, and every Sentry Buster the same", () => {
+		for (const type of CLASS_TYPES) {
+			expect(robotHeadPicture("boss", type)).toBe(
+				robotHeadPicture("giant", type)
+			);
+			expect(robotHeadPicture("buster", type)).toBe(
+				"art/items/robot-head-buster.webp"
+			);
+		}
+	});
+
+	test("the models are the ones the game drops (heads-pure.sp)", () => {
+		const model = (kind: RobotHeadKind, type: number) =>
+			robotHeadLookOf(robotHeadPicture(kind, type))?.model;
+		expect(model("robot", 1)).toBe("models__bots__gibs__scoutbot_gib_head.glb");
+		expect(model("giant", 6)).toBe(
+			"models__bots__gibs__heavybot_gib_boss_head.glb"
+		);
+		expect(model("boss", 2)).toBe("models__bots__gibs__sniperbot_gib_head.glb");
+		expect(model("giant", 9)).toBe(
+			"models__bots__bot_worker__bot_worker_head_gib.glb"
+		);
+		expect(model("buster", 0)).toBe(
+			"models__bots__demo__bot_sentry_buster.glb"
+		);
+		expect(ROBOT_HEAD_LOOKS).toHaveLength(19);
+		expect(robotHeadModelFiles()).toHaveLength(15);
+	});
+
+	test("reads a full address too, and no other picture", () => {
+		expect(robotHeadLookOf("/art/items/robot-head-spy.webp")?.name).toBe(
+			"robot-head-spy"
+		);
+		expect(robotHeadLookOf("art/items/bounty-head.webp")).toBeUndefined();
+		expect(robotHeadLookOf(null)).toBeUndefined();
+	});
+});
