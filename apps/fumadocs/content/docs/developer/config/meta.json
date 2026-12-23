@@ -34,7 +34,8 @@
     "say-sounds",
     "titan-robotweapons",
     "afk-autoplay",
-    "partner-servers"
+    "partner-servers",
+    "tf2-loadouts"
   ],
   "title": "Config"
 }

@@ -1560,6 +1560,12 @@
 		"description": "Checks the report signature against the titan.tf test vector. Staff only (admin flag z)."
 	},
 	{
+		"alias": "!tf2loadouts",
+		"category": "TF2 loadouts",
+		"command": "!tf2loadout",
+		"description": "Pick your TF2 loadout from titan.tf for the class you play"
+	},
+	{
 		"alias": "!dd",
 		"category": "More server plugins",
 		"command": "!defaultdance",

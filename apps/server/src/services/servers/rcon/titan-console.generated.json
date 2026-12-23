@@ -2941,6 +2941,14 @@
 			"min": "0",
 			"name": "titan_partner_admins",
 			"plugin": "titan-partner"
+		},
+		{
+			"default": "1",
+			"description": "TF2 loadouts made on titan.tf (#1726): 0 off, 1 on but no weapons in modes with their own and in matches, 2 on everywhere",
+			"max": "2",
+			"min": "0",
+			"name": "titan_tf2loadout_enabled",
+			"plugin": "titan-tf2loadout"
 		}
 	]
 }

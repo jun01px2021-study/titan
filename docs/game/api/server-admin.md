@@ -1663,6 +1663,9 @@ Plugin build to deploy (`GameVersion`, legacy `updates`); same data as `GET /ver
       "minimum": 0,
       "maximum": 9007199254740991
     },
+    "releasedAt": {
+      "type": "string"
+    },
     "required": {
       "type": "boolean"
     },
@@ -1681,6 +1684,7 @@ Plugin build to deploy (`GameVersion`, legacy `updates`); same data as `GET /ver
     "commit",
     "major",
     "minor",
+    "releasedAt",
     "required",
     "revision",
     "version"
