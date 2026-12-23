@@ -87,7 +87,7 @@ export function RewardRow({
 				{...itemFrame(item.quality)}
 			>
 				<ItemImg
-					alt=""
+					alt={name}
 					className="p-1"
 					iconClassName="size-4"
 					image={item.image}
