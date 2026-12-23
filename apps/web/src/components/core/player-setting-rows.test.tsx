@@ -89,6 +89,7 @@ describe("one setting", () => {
 		const titans = row("mvmUpgradeOrder", "");
 		expect(titans).toContain("Titan&#x27;s order. Press an upgrade");
 		expect(titans).toContain("Put first");
+		expect(titans).toContain("Jump height, skipped");
 		expect(titans).not.toContain(">Save</button>");
 		// Scout: body first, then health regen as the only pick.
 		const own = row("mvmUpgradeOrder", "1BWC3751");

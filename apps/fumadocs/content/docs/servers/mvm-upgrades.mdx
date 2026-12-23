@@ -1,0 +1,221 @@
+---
+title: MvM auto-upgrade
+description: What auto-upgrade buys first, what it buys late and what it never buys, for every class and every upgrade, and why.
+---
+
+Auto-upgrade spends your MvM cash for you, in an order made for your class. It is on unless you
+turn it off with `!autoupgrade` or under <SiteLink href="/settings/game">Settings, Game</SiteLink>.
+It buys between waves, at wave start, when you spawn and in an upgrade station.
+
+- **Buy**: your class's main upgrades, in the order below. If the next one costs too much, it is
+  first in line for your next cash.
+- **Late**: bought when the main upgrades are full. On Machine Attacks, where one upgrade can go on
+  for 40 levels, late ones are bought with the cash that is left.
+- **Never**: not bought for you. It does nothing against robots, makes you worse, or the money is
+  always better spent elsewhere.
+
+Upgrades follow the weapon you carry: one that does nothing on your weapon is skipped. An upgrade
+that is not named for your class but fits one of your other weapons comes last of all.
+
+**Your own order always wins.** Type `!upgradeorder` in game or use the settings page to pick up to
+10 upgrades that come first. You can pick the skipped ones there too, and only then they are bought.
+You can also buy anything yourself at the station or with `!upgrades`.
+
+## The order for each class
+
+| Class | Bought first, from left to right |
+| --- | --- |
+| Scout | reload speed, firing speed, damage, crit resistance, bullet resistance, blast resistance, primary ammo, projectile penetration, bullets per shot, accuracy, extra jumps, crit canteen |
+| Soldier | rocket specialist (1 level), reload speed, firing speed, damage, health on kill (1 level), crit resistance, blast resistance, bullet resistance, primary ammo, rocket clip size, banner duration, blast radius, rocket jump resistance, crit canteen |
+| Pyro | explode on ignite, health on kill (1 level), damage, move speed, bullet resistance, blast resistance, crit resistance, primary ammo, health on kill (the rest), flame range, cheaper airblast, airblast speed, crit canteen |
+| Demoman | stickybomb reload speed, stickybomb firing speed, health on kill (1 level), damage, crit resistance, blast resistance, bullet resistance, secondary ammo, grenade launcher reload speed, stickybombs out, sticky charge speed, blast radius, sticky arm speed, crit canteen |
+| Heavy | health on kill (2 levels), firing speed, bullet resistance, crit resistance, blast resistance, primary ammo, bullet penetration (2 levels), destroy projectiles (1 level), resistance while spun up, minigun spin-up speed, bullets per shot, accuracy, crit canteen |
+| Engineer | dispenser range, building health, sentry firing speed (1 level), sentry damage, metal capacity, melee attack speed, two-way teleporters, crit resistance, blast resistance, bullet resistance, sentry range, build speed, repair speed, cheaper buildings, instant building canteen |
+| Medic | projectile shield, healing mastery, overheal expert, Uber charge speed, canteen specialist, Uber duration, crit resistance, blast resistance, bullet resistance, area healing, Uber kept on death, Uber on hit, crit canteen |
+| Sniper | explosive headshot (1 level), reload speed, explosive headshot (the rest), damage, rifle charge speed, health on kill (1 level), primary ammo, bullet resistance, headshot damage, full charge damage, no flinching while aiming, crit canteen |
+| Spy | armor piercing, melee attack speed, move speed, crit resistance, blast resistance, bullet resistance, health regen, sapper damage, sapper health, cloak duration, crit canteen |
+
+A Medic buys nothing else until both levels of the projectile shield are paid. A canteen is filled
+only when it is empty: with crits, or with instant buildings for an Engineer.
+
+## TF2's own upgrades
+
+"TF2's list" and "Machine Attacks" name the list at the upgrade station. Some upgrades are much
+stronger on the Machine Attacks lists, so they are bought there.
+
+| Upgrade | Buy | Late | Never | Why |
+| --- | --- | --- | --- | --- |
+| Bullet resistance | Everyone | — | — | Most robots shoot bullets. |
+| Blast resistance | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Spy | Sniper | — | Against Soldier and Demoman robots and the Sentry Buster. |
+| Fire resistance | — | Everyone | — | Only against Pyro robots, so it can wait. |
+| Crit resistance | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Spy | Sniper | — | Giant and crit-boosted robots kill you with crits. It costs less than the other resistances. |
+| Knockback resistance | — | Everyone | — | Being pushed around is rarely what kills you. |
+| Health regen | Spy | Everyone else | — | Weak next to a Medic, a dispenser or health packs. A Spy has none of these behind the robots. |
+| Metal regen | — | Engineer (Machine Attacks) | Engineer (TF2's list) | A few metal every few seconds. Metal capacity and ammo boxes give far more. The Machine Attacks level gives more. |
+| Move speed | Pyro, Spy | Everyone else | — | A Pyro and a Spy live from getting close and away. For the others it is a comfort. |
+| Jump height | — | — | Everyone | It changes how you move, and TF2 does not take it back once you leave the station. |
+| Health on kill | Soldier (1 level), Pyro, Demoman (1 level), Heavy (2 levels), Sniper (1 level) | Scout, Soldier (the rest), Demoman (the rest), Heavy (the rest), Engineer, Sniper (the rest), Spy | — | One or two levels keep you alive in a crowd. More only heals what you already have. |
+| Damage | Scout, Soldier, Pyro, Demoman, Sniper | — | — | Kills giants and tanks. After reload and firing speed, which raise it more per dollar for most weapons. |
+| Firing speed | Scout, Soldier, Demoman, Heavy | Engineer, Spy | — | More shots per second, against every robot. |
+| Melee attack speed | Engineer, Spy | Demoman | — | A Spy stabs faster and an Engineer builds and repairs faster. Other classes rarely use their melee weapon. |
+| Reload speed | Scout, Soldier, Demoman, Sniper | Engineer, Medic | — | For most weapons the first thing to max: a clip is empty after one group of robots. |
+| Clip size | — | Scout, Demoman, Engineer, Spy | — | One or two levels help, reload speed helps more. |
+| Rocket clip size | Soldier | Demoman | — | Expensive for what it does. After reload speed, firing speed and damage. |
+| Projectile speed | — | Demoman | — | Hits more easily at long range. A habit you have to learn again. |
+| Projectile penetration | Scout | Sniper | — | One shot goes through a whole group. Robots walk in lines. |
+| Bullet penetration | Heavy (2 levels) | Heavy (the rest) | — | One or two levels are enough for the groups that reach a Heavy. |
+| Destroy projectiles | Heavy (1 level) | Heavy (the rest) | — | One level shoots down rockets and grenades before they hit the team. |
+| Armor piercing | Spy | — | — | A stab does not kill a giant. This makes it hurt. |
+| Primary ammo | Scout, Soldier, Pyro, Heavy, Sniper | Demoman, Engineer | — | You fire more than the ammo boxes give back. |
+| Secondary ammo | Demoman | — | — | Needed for stickybombs. Other secondary weapons run out less often. |
+| Ball and cleaver ammo | — | Scout | — | A few more balls or cleavers per life. |
+| Metal capacity | Engineer | — | — | Rebuilds and upgrades a sentry without a walk to the ammo. |
+| Crit canteen | Scout, Soldier, Pyro, Demoman, Heavy, Medic, Sniper, Spy | — | — | The best charge for damage: a giant or a tank melts. |
+| Crits on kill | — | Demoman, Spy | — | Good once you kill often. For a Spy it does nearly nothing: a stab on a normal robot kills anyway. |
+| Canteen specialist | Medic | — | — | Shares the canteen of a Medic with the patient, and makes charges cheaper. |
+| Recharge speed | — | Scout, Heavy, Sniper | — | More Mad Milk, Jarate or balls. The slow and the milk work without it. |
+| Meter charge speed | — | Pyro | — | A Gas Passer or Thermal Thruster that is ready sooner. The explosion is what kills, so it comes first. |
+| Slow on hit | — | Scout, Sniper | — | Slows giants down. One player with it is enough for the team. |
+| Mark for death | — | Scout | — | The team does more damage to a giant, but only from melee range, and it is expensive. |
+| Mad Milk syringes | — | Medic | — | Heals the team from the robots you hit. Guides do not agree on it, and a healing Medic seldom shoots. |
+| Bleed duration | — | Sniper | — | Bleeding does little damage to robots. |
+| Banner duration | Soldier | — | — | The whole team gets the banner for longer. After the rocket launcher works. |
+| Rocket specialist | Soldier (1 level) | — | Soldier (more levels) | With one level a direct hit has full splash and stuns for a moment. Every guide stops there: levels 2 to 4 add too little. |
+| Knockback rage | — | — | Heavy | Pushes robots away from your team's stickies and sentries, and a Heavy does less damage while it runs. |
+| Projectile shield | Medic | — | — | Blocks nearly everything for the team and hurts robots it touches. Both levels come before anything else. |
+| Charge recharge speed | — | Demoman | — | Only with a shield. |
+| Burn damage | — | Pyro (Machine Attacks) | Pyro (TF2's list) | The fire after a hit does a small part of a Pyro's damage. The Machine Attacks level is much stronger. |
+| Burn duration | — | Pyro (Machine Attacks) | Pyro (TF2's list) | Robots die or burn again long before the fire ends. The TF2 wiki says it does nothing on a flamethrower. |
+| Airblast force | — | — | Pyro | Pushes robots over the team's traps and out of range. Giants hardly move. |
+| Explode on ignite | Pyro | — | — | One gas cloud kills a whole group. The best buy a Pyro with a Gas Passer has. |
+| Jetpack air launch | — | Pyro | — | Moves you, does no damage. |
+| Landing stun | — | Pyro | — | Stuns a group when you land on it with the Thermal Thruster. |
+| Rifle charge speed | Sniper | — | — | More damage per shot and more shots. |
+| Explosive headshot | Sniper | — | — | One headshot kills the group around it. One level first, then reload speed, then the rest. |
+| Healing mastery | Medic | — | — | Heals and revives faster. Reviving is a Medic's main job after the shield. |
+| Overheal expert | Medic | — | — | The team starts each fight with more health. |
+| Uber duration | Medic | — | — | A longer Uber, after a faster one. |
+| Uber charge speed | Medic | Heavy | — | An Uber saves the team, so have one more often. |
+| Robot sapper | — | Spy | — | A longer and wider slow. The knife upgrades come first. |
+| Sentry firing speed | Engineer (1 level) | — | Engineer (more levels) | One level. More of it empties the sentry faster than you can fill it. |
+| Disposable sentry | — | Engineer (Machine Attacks) | Engineer (TF2's list) | A small sentry that dies fast and costs 500. Building health and metal do more. The Machine Attacks level gives more of them. |
+| Dispenser range | Engineer | — | — | Cheap, and the whole team gets health and ammo from further away. |
+| Building health | Engineer | — | — | Your sentry has to stand up to giants. |
+| Instant building canteen | Engineer | — | — | Puts a level 3 sentry back in the middle of a fight. |
+| Two-way teleporters | Engineer | — | — | The team gets back to the upgrade station and to you. |
+| Recall canteen | — | — | Everyone | Only takes you home. Pick it if you want it. |
+| Ammo canteen | — | — | Everyone | Boxes do the same for free. |
+| Uber canteen | — | — | Everyone | Saves you once, but does not kill the giant. |
+
+## Machine Attacks upgrades
+
+Only the upgrade lists of Machine Attacks maps have these.
+
+| Upgrade | Buy | Late | Never | Why |
+| --- | --- | --- | --- | --- |
+| Ranged resistance | — | Everyone | — | Covers every shot, on top of the other resistances. |
+| Ammo regen | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Sniper | — | Ammo boxes and money piles do the same for most of the wave. |
+| Extra jumps | Scout | — | — | Lets a Scout dodge and reach cash. |
+| Max health | — | Everyone | — | A lot of extra life, after the damage is done. |
+| Healing from Medics | — | Everyone | — | Only helps with a Medic on your team. |
+| Health from packs | — | Everyone | — | Only helps when there are packs around. |
+| Health pack on kill | — | Everyone | — | Heals the team a little with every kill. |
+| Health restored on kill | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper | — | Like health on kill, in small amounts. |
+| Backstab shield | — | Everyone | — | Only Spy robots backstab. |
+| See enemy health | — | Everyone | — | Good to know, does no damage. |
+| Weapon switch speed | — | Everyone | — | Saves a moment per switch. |
+| Extra damage | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer | — | Damage on top of the damage upgrade. |
+| Damage to burning robots | — | Pyro | — | A Pyro's robots burn all the time. |
+| Damage while disguised | — | Spy | — | Good for a Spy, who hits from a disguise. |
+| Damage to the sentry's target | — | Engineer | — | Your sentry picks the target, you add to it. |
+| Resistance piercing | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper | — | Only counts against robots with a resistance, such as a Medic's shield. |
+| Firing speed at low health | — | Scout | — | Only works while you are nearly dead. |
+| Melee range | — | Spy | — | Only for the melee weapon. |
+| Reload speed while healed | — | Soldier, Demoman | — | Only works while a Medic heals you. |
+| Bullets per shot | Scout, Heavy | Engineer, Sniper, Spy | — | More pellets or bullets, so more damage. |
+| Accuracy | Scout, Heavy | Engineer | — | Helps at range. Robots are big and come close. |
+| Blast radius | Soldier, Demoman | — | — | Hits more robots of a group. |
+| Stickybombs out | Demoman | — | — | A bigger trap for giants. |
+| Health on hit | — | Scout, Pyro, Heavy | — | Heals you for each hit of a fast weapon. |
+| Mini-crits on kill | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper | — | A bit more damage in a crowd. |
+| Mini-crits on burning robots | — | Pyro | — | A Pyro's robots burn, so nearly every hit counts. |
+| Mini-crits on airborne robots | — | Soldier | — | Robots are rarely in the air. |
+| Crits while airborne | — | Soldier | — | Only for who rocket jumps all the time. |
+| Mini-crits from behind | — | Scout | — | For a Scout who gets behind the robots. |
+| Canteen capacity | — | Everyone | — | More charges per refill, and charges cost money. |
+| Slow robots on hit | — | Scout, Heavy | — | Slows giants down. |
+| Jarate duration | — | Sniper | — | One jar lasts long enough for most groups. |
+| Speed boost on kill | — | Scout | — | Helps to get to the next robot. |
+| Kills refill the meter | — | Demoman | — | The shield charge comes back with each kill. |
+| Rocket jump resistance | Soldier | Demoman | — | Costs little and saves health for who jumps. |
+| Firing speed while rocket jumping | — | Soldier | — | Only in the air. |
+| Sticky charge speed | Demoman | — | — | Stickies fly further in less time. |
+| Sticky charge damage | — | Demoman | — | Only for fully charged shots. |
+| Sticky arm speed | Demoman | — | — | Stickies can go off sooner. |
+| Charge duration | — | Demoman | — | Only with a shield. It carries you away from the team. |
+| Charge impact damage | — | Demoman | — | Only with a shield. |
+| Charge turn control | — | Demoman | — | Only with a shield. |
+| Flame range | Pyro | — | — | Reaches robots before they reach you. |
+| Cheaper airblast | Pyro | — | — | Leaves more ammo for the flames. |
+| Airblast speed | Pyro | — | — | Sends rockets back more often. |
+| Airblast size | — | Pyro | — | Sends rockets back more easily. |
+| Health for extinguishing | — | Pyro | — | Only when a teammate burns. |
+| Minigun spin-up speed | Heavy | — | — | A Heavy in a wave is spun up most of the time. |
+| Knockback immunity while spun up | — | Heavy | — | Holds a Heavy in place. |
+| Resistance while spun up | Heavy | — | — | A Heavy is spun up in every fight. |
+| Ring of fire | — | Heavy | — | Burns robots that come very close. |
+| Move speed while aiming | — | Heavy | — | A comfort for a spun-up Heavy. |
+| Knockback resistance while aiming | — | Sniper | — | Keeps the crosshair still. |
+| No flinching while aiming | Sniper | — | — | A hit does not move the crosshair any more. |
+| Full charge damage | Sniper | — | — | For giants, which need the full charge. |
+| Headshot damage | Sniper | — | — | A Sniper's shots are headshots. |
+| Heal speed | — | Medic | — | Healing mastery does this and revives faster. |
+| Uber on hit | Medic | — | — | Fills the Uber while you shoot. |
+| Uber kept on death | Medic | — | — | A death does not cost the whole Uber. |
+| Damage while healed | — | Heavy | — | Only works while a Medic heals you. |
+| Area healing | Medic | — | — | Heals everyone near the patient. |
+| Sapper damage | Spy | — | — | Hurts a whole group of robots that is sapped. |
+| Sapper health | Spy | — | — | Your sapper lasts longer. |
+| Cloak on hit | — | Spy | — | Lets a Spy leave again. |
+| Cloak duration | Spy | — | — | Gets you past the group to the giant. |
+| Sentry damage | Engineer | — | — | The sentry does most of an Engineer's damage. |
+| Sentry range | Engineer | — | — | Shoots first, and from a safer place. |
+| Cheaper buildings | Engineer | — | — | More rebuilds from the same metal. |
+| Build speed | Engineer | — | — | Back up sooner after a Sentry Buster. |
+| Repair speed | Engineer | — | — | More health per hit of the wrench. |
+| Rocket deviation | — | — | Soldier | Rockets fly crooked. That makes the weapon worse. |
+| Self push | — | — | Soldier, Demoman | Your own blasts throw you further, for no damage. |
+| Grenade fuse | — | — | Demoman | Grenades lie longer before they go off. |
+| Air control | — | — | Everyone | It changes how you move, not how you fight. |
+| Taunt speed | — | — | Everyone | Only for taunts. |
+| Capture speed | — | — | Scout | In MvM there is nothing for you to capture on most maps. |
+| No burning while disguised | — | — | Spy | Expensive for the few times a Spy is on fire. |
+| Reveal Spies on hit | — | — | Pyro | Spy robots are rare and burn anyway. |
+| Crits on wet robots | — | Who it fits | — | Only when a robot is wet: Mad Milk, Jarate or water. |
+| Mini-crits become crits | — | Who it fits | — | Strong with a source of mini-crits, but the most expensive one there is. |
+| Damage to linked robots | — | Who it fits | — | Hits a Medic robot and its patient together. |
+| Banner damage | — | Who it fits | — | Stronger banners. |
+| Damage to buildings | — | Who it fits | — | Robots build little: sentries and teleporters of Engineer robots. |
+| Damage to sappers | — | Who it fits | — | Hits sappers off your buildings with that weapon. |
+| Cloak drain on hit | — | Who it fits | — | Only against Spy robots. |
+| Uber drain on hit | — | Who it fits | — | Only against Medic robots. |
+| Ignite on hit | — | Who it fits | — | Sets robots on fire, for some damage over time. |
+| Stun airborne robots | — | Who it fits | — | Robots are rarely in the air. |
+| Stun robots with the same weapon | — | Who it fits | — | Only against robots with your own weapon. |
+| Melee swing width | — | Who it fits | — | Hits more easily with the melee weapon. |
+
+## Where this comes from
+
+The order for TF2's own upgrades follows these guides. Where they do not agree, we took what most
+of them say.
+
+- [TF2 wiki: Community Mann vs. Machine strategy](https://wiki.teamfortress.com/wiki/Community_Mann_vs._Machine_strategy), last changed December 2026
+- [TF2 wiki: Upgrade Station](https://wiki.teamfortress.com/wiki/Upgrade_Station), last changed September 2026
+- [Steam guide: MvM Guide #1, Classes and Upgrades](https://steamcommunity.com/sharedfiles/filedetails/?id=3551689482), August 2025
+- [Steam guide: Quick and Easy MVM Upgrades Guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3009052761), updated May 2025
+- [Steam guide: MvM Class Guide for beginners](https://steamcommunity.com/sharedfiles/filedetails/?id=2904722606), updated April 2025
+- [Steam guide: BAD MVM Upgrades](https://steamcommunity.com/sharedfiles/filedetails/?id=3003120713), July 2023
+- [MvM Wiki, class pages](https://mvmwiki.neocities.org), no date
+
+No guide covers the Machine Attacks upgrades. We placed those by what they do, what they cost and how
+many levels they have.

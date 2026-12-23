@@ -71,6 +71,12 @@ bool AutoLists_Holds(int list, int class)
 	return list > AUTO_LIST_SHARED && list != class;
 }
 
+/** True when nothing else is bought until the upgrade is paid: the Medic's projectile shield (#1693). */
+bool AutoLists_PaidFirst(const char[] attr)
+{
+	return AutoLists_Is(attr, "generate rage on heal");
+}
+
 /**
  * True when TF2 would sell the upgrade for the weapon, but it does nothing there. TF2 checks the weapon
  * only for the upgrades of its own list; the ones Machine Attacks adds it takes on anything that does

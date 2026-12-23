@@ -13,7 +13,10 @@
 // <why>:
 //   cash                 costs more than the cash: first in line at the next cash. Later steps that fit are
 //                        bought meanwhile
-//   saving-for-step<k>   the steps from here on wait until step <k> is paid: extra steps, or the player put it first
+//   saving-for-step<k>   the steps from here on wait until step <k> is paid: extra steps, the player put it
+//                        first, or it is the Medic's projectile shield (#1693)
+//   levels-enough        the plan buys no more levels of it here (autoupgrade-plans.sp, <n>x)
+//   does-nothing-on-it   TF2 would sell it, but it does nothing on this weapon (AutoLists_Useless)
 //   maxed                auto-upgrade bought it up to TF2's cap: done
 //   not-for-item         TF2 sold none: not for the item in that slot, or the player maxed it by hand
 //   no-item              nothing in that slot
@@ -131,18 +134,19 @@ bool AutoUpgrade_Spend(int client, int class)
 		{
 			continue;
 		}
-		if (waiting != -1 && ((step.extra && saves) || AutoOrder_Holds(client, held, step)))
+		if (waiting != -1 && ((step.extra && saves) || AutoLists_PaidFirst(held.attr) || AutoOrder_Holds(client, held, step)))
 		{
 			FormatEx(reason, sizeof(reason), "saving-for-step%d", waiting + 1);
 			AutoUpgrade_Decide(client, class, AUTO_STEP_SAVING, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), reason);
 			break;
 		}
-		if (!AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
+		if (!AutoUpgrade_CanTake(client, step, reason, sizeof(reason)) || !AutoRest_Fits(client, step, reason, sizeof(reason)))
 		{
 			AutoUpgrade_Decide(client, class, s, false, step.slot, step.attr, 0, AutoUpgrade_Cash(client), reason);
 			continue;
 		}
 		int price = 0;
+		step.most = saves ? step.most : 0;
 		int levels = AutoUpgrade_BuyStep(client, class, s, step, kind, count, begun, limited, price, reason, sizeof(reason));
 		if (StrEqual(reason, "cash") && waiting == -1)
 		{
@@ -187,7 +191,7 @@ bool AutoUpgrade_Spend(int client, int class)
 int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[] kind, int &count, bool &begun, bool &limited, int &price, char[] reason, int size)
 {
 	int group = AutoUpgrade_GroupOf(step.slot), levels = 0, known = 0;
-	bool wants = false;
+	bool wants = false, enough = false;
 	char why[40], from[16];
 	AutoEntry entry;
 	for (int i = 0; i < g_hAutoList.Length && !limited; i++)
@@ -205,6 +209,11 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 		while (!AutoUpgrade_IsRefused(client, step.slot, i))
 		{
 			int cash = AutoUpgrade_Cash(client);
+			enough = step.most > 0 && AutoUpgrade_Levels(client, class, step, i, levels) >= step.most;
+			if (enough)
+			{
+				break;
+			}
 			if (cash < cost)
 			{
 				s_bAutoShort = true;
@@ -254,6 +263,10 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 	else if (wants)
 	{
 		strcopy(reason, size, "cash");
+	}
+	else if (enough)
+	{
+		strcopy(reason, size, "levels-enough");
 	}
 	else
 	{

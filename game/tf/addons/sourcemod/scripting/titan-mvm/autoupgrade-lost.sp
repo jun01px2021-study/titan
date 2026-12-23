@@ -186,6 +186,29 @@ Address AutoLost_List(int client, int &populator)
 	return populator == -1 ? Address_Null : SDKCall(s_hLostHistory, populator, client);
 }
 
+/**
+ * How many levels of an upgrade the player bought as this class, on any of their items; -1 when TF2's list
+ * cannot be read. `upgrade` is its place in the station's list.
+ */
+int AutoLost_Levels(int client, int class, int upgrade)
+{
+	int populator, levels = 0;
+	Address list = AutoLost_List(client, populator);
+	if (list == Address_Null)
+	{
+		return -1;
+	}
+	ArrayList bought = AutoLost_Read(list);
+	LostEntry entry;
+	for (int i = 0; bought != null && i < bought.Length; i++)
+	{
+		bought.GetArray(i, entry, sizeof(entry));
+		levels += entry.class == class && entry.upgrade == upgrade ? 1 : 0;
+	}
+	delete bought;
+	return levels;
+}
+
 /** TF2's list, null when there is none. */
 ArrayList AutoLost_Read(Address list)
 {
@@ -292,4 +315,15 @@ static void AutoLost_Add(ArrayList has, int item)
 	{
 		has.Push(item);
 	}
+}
+
+/** The levels the player has of an upgrade. When TF2's list cannot be read, one buy counts as all of them. */
+int AutoUpgrade_Levels(int client, int class, AutoStep step, int index, int levels)
+{
+	int had = AutoLost_Levels(client, class, index);
+	if (had == -1 && AutoUpgrade_Known(client, step.slot, index) & AUTO_KNOWN_BOUGHT)
+	{
+		return step.most;
+	}
+	return had > levels ? had : levels;
 }

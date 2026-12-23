@@ -4,6 +4,7 @@
   "pages": [
     "index",
     "game-modes",
+    "mvm-upgrades",
     "supplies",
     "in-game-events",
     "sponsored",

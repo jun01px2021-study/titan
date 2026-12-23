@@ -10,7 +10,7 @@
  * A class without an entry has Titan's order.
  */
 import { MVM_UPGRADE_NAMES } from "./mvm-upgrade-names";
-import { MVM_UPGRADE_PLANS } from "./mvm-upgrade-plans";
+import { MVM_UPGRADE_NEVER, MVM_UPGRADE_PLANS } from "./mvm-upgrade-plans";
 
 export const MVM_UPGRADE_PICKS = 10;
 
@@ -95,12 +95,19 @@ function upgradeOf(upgrade: string): MvmUpgrade {
 	};
 }
 
-/** All that can be picked for a class, in Titan's order. */
+/**
+ * All that can be picked for a class, in Titan's order. The last ones are
+ * skipped: auto-upgrade buys them only for who picked them (#1693).
+ */
 export function upgradesOf(classId: number): MvmUpgrade[] {
 	const plan = MVM_UPGRADE_PLANS[classId] ?? [];
 	const charges = classId === ENGINEER ? CHARGES : CHARGES.slice(0, -1);
 	const others = charges.filter((charge) => !plan.includes(charge));
-	return [...plan, ...others].map(upgradeOf);
+	const skipped = (MVM_UPGRADE_NEVER[classId] ?? []).map((upgrade) => {
+		const { group, id, label } = upgradeOf(upgrade);
+		return { group, id, label: `${label}, skipped` };
+	});
+	return [...[...plan, ...others].map(upgradeOf), ...skipped];
 }
 
 const isGroup = (letter: string): letter is MvmUpgradeGroup =>

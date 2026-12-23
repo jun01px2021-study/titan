@@ -17,7 +17,10 @@ import {
 	upgradesOf,
 	writeUpgradeOrder,
 } from "../../packages/contracts/src/mvm-upgrade-order";
-import { MVM_UPGRADE_PLANS } from "../../packages/contracts/src/mvm-upgrade-plans";
+import {
+	MVM_UPGRADE_NEVER,
+	MVM_UPGRADE_PLANS,
+} from "../../packages/contracts/src/mvm-upgrade-plans";
 import { PLAYER_SETTINGS } from "../../packages/contracts/src/player-settings";
 
 const MODULES = join(
@@ -32,8 +35,16 @@ const table = (file: string, name: string): string => {
 	const start = text.indexOf("{", text.indexOf(`${name}[][]`));
 	return text.slice(start, text.indexOf("};", start));
 };
-const STEP = /^\t"(\w+) (?:extra )?(\w+ [^"]+)",?$/gm;
+const STEP = /^\t"(\w+) (?:extra )?(?:\d+x )?(\w+ [^"]+)",?$/gm;
 const NAME = /^\t"([^"]+)", "([^"]+)",?$/gm;
+
+const GUIDE = join(
+	import.meta.dir,
+	"../../apps/fumadocs/content/docs/servers/mvm-upgrades.mdx"
+);
+/** The upgrade of "<slot> <attribute>", in small letters. */
+const attributeOf = (step: string) =>
+	step.slice(step.indexOf(" ") + 1).toLowerCase();
 
 const EMPTY: MvmUpgradeOrder = { groups: [], picks: [] };
 
@@ -47,7 +58,9 @@ describe("MvM upgrade order", () => {
 			const plan = steps
 				.filter(([, name]) => name === label.toLowerCase())
 				.map(([, , step]) => step);
-			expect([label, MVM_UPGRADE_PLANS[id]] as unknown).toEqual([label, plan]);
+			// A step split in levels is in the plugin's plan twice.
+			const once = [...new Set(plan)];
+			expect([label, MVM_UPGRADE_PLANS[id]] as unknown).toEqual([label, once]);
 		}
 		const names = [
 			...table("autoupgrade-names.sp", "s_AutoNames").matchAll(NAME),
@@ -65,6 +78,68 @@ describe("MvM upgrade order", () => {
 		const rest = read("autoupgrade-rest.sp");
 		expect(rest).toContain(`#define AUTO_LEFT_OUT "${jump}"`);
 		expect(rest).toContain("StrEqual(entry.attr, AUTO_LEFT_OUT, false)");
+	});
+
+	// Only what helps against robots is bought (titantf/titan#1693).
+	test("the skipped upgrades are the plugin's, and in no plan", () => {
+		const never = ["s_AutoNever", "s_AutoNeverStock"].flatMap((name) => [
+			...table("autoupgrade-never.sp", name).matchAll(STEP),
+		]);
+		expect(never.length).toBeGreaterThan(10);
+		for (const { id, label } of MVM_CLASSES) {
+			const names = ["any", label.toLowerCase()];
+			const skipped = never
+				.filter(([, name]) => names.includes(name ?? ""))
+				.map(([, , step]) => step ?? "");
+			expect([label, MVM_UPGRADE_NEVER[id]] as unknown).toEqual([
+				label,
+				skipped,
+			]);
+			const banned = new Set(skipped.map(attributeOf));
+			const bought = MVM_UPGRADE_PLANS[id].filter((step) =>
+				banned.has(attributeOf(step))
+			);
+			expect([label, bought] as unknown).toEqual([label, []]);
+		}
+		expect(read("autoupgrade-rest.sp")).toContain(
+			"AutoNever_Is(class, entry.attr"
+		);
+	});
+
+	test("a Medic pays the projectile shield before anything else", () => {
+		const medic = MVM_CLASSES.find(({ label }) => label === "Medic")?.id ?? 0;
+		expect(MVM_UPGRADE_PLANS[medic][0]).toBe("secondary generate rage on heal");
+		expect(read("autoupgrade-spend.sp")).toContain(
+			"AutoLists_PaidFirst(held.attr)"
+		);
+	});
+
+	test("the docs page says buy, late or never for every upgrade", () => {
+		const rows = new Map(
+			readFileSync(GUIDE, "utf8")
+				.split("\n")
+				.filter((line) => line.startsWith("| "))
+				.map((line) => line.split("|").map((cell) => cell.trim()))
+				.map((cells) => [cells[1]?.toLowerCase(), cells] as const)
+		);
+		const names = new Map<string, string>(
+			MVM_UPGRADE_NAMES.map(([attribute, name]) => [
+				attribute.toLowerCase(),
+				name.toLowerCase(),
+			])
+		);
+		const missing = [...names.values()].filter((name) => {
+			const row = rows.get(name);
+			return !row || row.slice(2, 5).every((cell) => cell === "—");
+		});
+		expect(missing).toEqual([]);
+		for (const { id, label } of MVM_CLASSES) {
+			const wrong = MVM_UPGRADE_NEVER[id].filter((step) => {
+				const never = rows.get(names.get(attributeOf(step)) ?? "")?.[4] ?? "";
+				return !(never.includes(label) || never === "Everyone");
+			});
+			expect([label, wrong] as unknown).toEqual([label, []]);
+		}
 	});
 
 	test("no two upgrades of a class have the same id or label", () => {

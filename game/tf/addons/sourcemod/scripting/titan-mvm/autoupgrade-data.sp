@@ -27,13 +27,16 @@ enum struct AutoStep
 	char attr[AUTO_ATTR_LEN];
 	bool extra;   // waits for the steps before it on TF2's own list
 	bool own;     // the player picked it in !upgradeorder (autoupgrade-order.sp)
+	int most;     // no more levels than this on TF2's own list, 0 for all of them
 }
 
 #include "autoupgrade-lists.sp"
+#include "autoupgrade-never.sp"
 #include "autoupgrade-plans.sp"
 
 ArrayList g_hAutoList;          // the station's list: AutoEntry, in TF2's order (the upgrade index)
 ArrayList g_hAutoPlans[10];     // per TFClassType: AutoStep
+ArrayList g_hAutoNever[10];     // per TFClassType: AutoStep, only bought when the player picked it
 int g_iAutoListGen;             // goes up whenever g_hAutoList is read again
 int g_iAutoListFor;             // whose list it is: a TFClassType, AUTO_LIST_SHARED or AUTO_LIST_UNKNOWN
 int g_iAutoView = -1;           // what counts for the player whose cash is spent now: bits of AutoEntry.lists
@@ -51,6 +54,7 @@ void AutoUpgrade_DataOnMapStart()
 		for (int i = 0; i < sizeof(g_hAutoPlans); i++)
 		{
 			g_hAutoPlans[i] = new ArrayList(sizeof(AutoStep));
+			g_hAutoNever[i] = new ArrayList(sizeof(AutoStep));
 		}
 		HookEventEx("upgrades_file_changed", AutoUpgrade_OnFileChanged);
 	}
@@ -279,26 +283,36 @@ static void AutoUpgrade_ParseBlock(KeyValues kv, const char[] block, int group)
  */
 static void AutoUpgrade_LoadPlans()
 {
-	int steps = 0;
+	int steps = 0, never = 0;
 	for (int i = 0; i < sizeof(g_hAutoPlans); i++)
 	{
 		g_hAutoPlans[i].Clear();
+		g_hAutoNever[i].Clear();
 	}
 	for (int i = 0; i < sizeof(s_AutoDefaultPlans); i++)
 	{
-		steps += AutoUpgrade_AddStep(s_AutoDefaultPlans[i]) ? 1 : 0;
+		steps += AutoUpgrade_AddStep(s_AutoDefaultPlans[i], g_hAutoPlans) ? 1 : 0;
 	}
-	LogMessage("autoupgrade: has %d plan steps from the built-in plans", steps);
+	for (int i = 0; i < sizeof(s_AutoNever); i++)
+	{
+		never += AutoUpgrade_AddStep(s_AutoNever[i], g_hAutoNever) ? 1 : 0;
+	}
+	for (int i = 0; i < sizeof(s_AutoNeverStock); i++)
+	{
+		never += AutoUpgrade_AddStep(s_AutoNeverStock[i], g_hAutoNever) ? 1 : 0;
+	}
+	LogMessage("autoupgrade: has %d plan steps from the built-in plans, %d upgrades are never bought unless a player picks them (#1693)", steps, never);
 }
 
-/** "<class> [extra] <slot> <attribute>". */
-static bool AutoUpgrade_AddStep(const char[] text)
+/** "<class|any> [extra] [<n>x] <slot> <attribute>". */
+static bool AutoUpgrade_AddStep(const char[] text, ArrayList plans[10])
 {
 	char line[160], word[16];
 	strcopy(line, sizeof(line), text);
 	AutoStep step;
 	int pos = BreakString(line, word, sizeof(word));
 	int class = AutoUpgrade_ClassOf(word);
+	bool any = StrEqual(word, "any");
 	int next = pos == -1 ? -1 : BreakString(line[pos], word, sizeof(word));
 	if (next != -1 && StrEqual(word, "extra", false))
 	{
@@ -306,15 +320,27 @@ static bool AutoUpgrade_AddStep(const char[] text)
 		pos += next;
 		next = BreakString(line[pos], word, sizeof(word));
 	}
-	if (class == 0 || next == -1 || !AutoUpgrade_SlotOf(word, step.slot))
+	if (next != -1 && StringToInt(word) > 0)
 	{
-		LogError("autoupgrade: plan line skipped (want \"<class> [extra] <slot> <attribute>\"): %s", line);
+		step.most = StringToInt(word);
+		pos += next;
+		next = BreakString(line[pos], word, sizeof(word));
+	}
+	if ((class == 0 && !any) || next == -1 || !AutoUpgrade_SlotOf(word, step.slot))
+	{
+		LogError("autoupgrade: plan line skipped (want \"<class> [extra] [<n>x] <slot> <attribute>\"): %s", line);
 		return false;
 	}
 	strcopy(step.attr, sizeof(step.attr), line[pos + next]);
 	TrimString(step.attr);
 	StripQuotes(step.attr);
-	g_hAutoPlans[class].PushArray(step);
+	for (int i = 1; i < sizeof(plans); i++)
+	{
+		if (any || i == class)
+		{
+			plans[i].PushArray(step);
+		}
+	}
 	return true;
 }
 

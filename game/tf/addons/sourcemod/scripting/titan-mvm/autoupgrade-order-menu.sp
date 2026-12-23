@@ -79,7 +79,7 @@ static int AutoOrder_PickedIn(int class, AutoOrder order, int group)
 	for (int s = 0; s < steps.Length; s++)
 	{
 		steps.GetArray(s, step);
-		picked += AutoUpgrade_GroupOf(step.slot) == group && AutoOrder_PickAt(order, AutoOrder_StepId(step)) != -1 ? 1 : 0;
+		picked += AutoUpgrade_GroupOf(step.slot) == group && !AutoOrder_Again(steps, s) && AutoOrder_PickAt(order, AutoOrder_StepId(step)) != -1 ? 1 : 0;
 	}
 	delete steps;
 	return picked;
@@ -127,7 +127,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 	AutoOrder order;
 	AutoOrder_Of(client, class, order);
 	Menu menu = new Menu(AutoOrder_OnGroup);
-	Titan_MenuTitle(menu, "%s: %s\nNumbers are bought first", title, s_OrderGroupNames[group]);
+	Titan_MenuTitle(menu, "%s: %s\nNumbers are bought first, skipped ones only if picked", title, s_OrderGroupNames[group]);
 	menu.ExitBackButton = true;
 	FormatEx(text, sizeof(text), "%s before the rest", s_OrderGroupNames[group]);
 	menu.AddItem("first", text, AutoOrder_GroupIndex(order.groups[0]) == group ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
@@ -136,7 +136,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 	for (int s = 0; s < steps.Length; s++)
 	{
 		steps.GetArray(s, step);
-		if (AutoUpgrade_GroupOf(step.slot) != group)
+		if (AutoUpgrade_GroupOf(step.slot) != group || AutoOrder_Again(steps, s))
 		{
 			continue;
 		}
@@ -158,6 +158,10 @@ static void AutoOrder_ShowGroup(int client, int first)
 		if (pick != -1)
 		{
 			Format(text, sizeof(text), "[%d] %s", pick + 1, text);
+		}
+		else if (AutoNever_Is(class, step.attr, true))
+		{
+			StrCat(text, sizeof(text), ", skipped");
 		}
 		IntToString(id, info, sizeof(info));
 		menu.AddItem(info, text);

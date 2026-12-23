@@ -10,7 +10,8 @@
 // first is also paid first: a picked upgrade that costs more than the cash holds back the steps after it,
 // and with a group order so does any upgrade of an earlier group (reason=saving-for-step<k>). Within a
 // group the rules of the plan stay. Any canteen charge can be picked; a canteen is still filled only when
-// it is empty.
+// it is empty. What auto-upgrade never buys on its own (autoupgrade-never.sp) can be picked too: only then
+// it is bought.
 //
 // Log line (grep "autoupgrade:"):
 //   autoupgrade: <steamid> <class> order is now "<entry>" (kept in setting|session), "" is Titan's order
@@ -115,12 +116,13 @@ ArrayList AutoOrder_Plan(int client, int class)
 			steps.GetArray(s, step);
 			int id = AutoOrder_StepId(step);
 			step.own = AutoOrder_PickAt(order, id) != -1;
-			// A charge that Titan's plan does not name is only bought when the player picked it.
+			// What Titan's plan does not name is only bought when the player picked it.
 			if (AutoOrder_Rank(order, AutoUpgrade_GroupOf(step.slot), id) != rank || (s >= g_hAutoPlans[class].Length && !step.own))
 			{
 				continue;
 			}
 			step.extra = step.extra && !step.own;
+			step.most = step.own ? 0 : step.most;
 			plan.PushArray(step);
 		}
 	}
@@ -129,7 +131,10 @@ ArrayList AutoOrder_Plan(int client, int class)
 	return plan;
 }
 
-/** All that can be picked for a class: the steps of its plan, then the other canteen charges. Close it. */
+/**
+ * All that can be picked for a class: the steps of its plan, then the other canteen charges and what is
+ * never bought otherwise. A step the plan splits in levels is in it twice (AutoOrder_Again). Close it.
+ */
 ArrayList AutoOrder_Steps(int class)
 {
 	ArrayList steps = g_hAutoPlans[class].Clone();
@@ -154,7 +159,28 @@ ArrayList AutoOrder_Steps(int class)
 			steps.PushArray(step);
 		}
 	}
+	for (int i = 0; i < g_hAutoNever[class].Length; i++)
+	{
+		g_hAutoNever[class].GetArray(i, step);
+		steps.PushArray(step);
+	}
 	return steps;
+}
+
+/** True when an earlier step buys the same upgrade: the menu lists it once. */
+bool AutoOrder_Again(ArrayList steps, int at)
+{
+	AutoStep step, other;
+	steps.GetArray(at, step);
+	for (int s = 0; s < at; s++)
+	{
+		steps.GetArray(s, other);
+		if (other.slot == step.slot && StrEqual(other.attr, step.attr, false))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 int AutoOrder_StepId(AutoStep step)

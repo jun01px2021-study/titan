@@ -22,14 +22,16 @@ const NO_ORDER: Order = { groups: [], picks: [] };
 const isOwn = ({ groups, picks }: Order) =>
 	groups.length > 0 || picks.length > 0;
 
+const SKIPPED = "Skipped ones are only bought if you pick them.";
+
 /** What the numbers below mean for the order the class has now. */
 function hintOf(order: Order): string {
 	if (order.groups.length > 0) {
-		return "Bought from the top. In each group, the numbers come first.";
+		return `Bought from the top. In each group, the numbers come first. ${SKIPPED}`;
 	}
 	return order.picks.length > 0
-		? "The numbers are bought first, then the rest in Titan's order."
-		: "Titan's order. Press an upgrade to buy it first, or put a whole group first.";
+		? `The numbers are bought first, then the rest in Titan's order. ${SKIPPED}`
+		: `Titan's order. Press an upgrade to buy it first, or put a whole group first. ${SKIPPED}`;
 }
 
 /**

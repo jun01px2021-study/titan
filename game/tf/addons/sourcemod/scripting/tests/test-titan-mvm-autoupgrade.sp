@@ -1,7 +1,8 @@
 // Tests of the upgrade names and the packing of the auto-upgrade hint (titan-mvm/autoupgrade-names.sp,
 // #1327): readable names, the fallback, and pages that never cut or drop an upgrade; of the text form
 // of a player's own upgrade order (titan-mvm/autoupgrade-order-pure.sp); of whose list the station has and
-// who buys from it (titan-mvm/autoupgrade-lists.sp, #1596); of what comes back after a class change or a
+// who buys from it (titan-mvm/autoupgrade-lists.sp, #1596); of what is never bought and what is paid first
+// (titan-mvm/autoupgrade-never.sp, #1693); of what comes back after a class change or a
 // weapon swap (titan-mvm/autoupgrade-lost-pure.sp, #1595); and that TF2 shows the whole of
 // each chat line about it (titan-mvm/autoupgrade-text.sp, #1550). Run by
 // `bun run game:test:sm`.
@@ -13,6 +14,7 @@
 #include "harness.sp"
 #include "../titan-mvm/autoupgrade-text.sp"
 #include "../titan-mvm/autoupgrade-lists.sp"
+#include "../titan-mvm/autoupgrade-never.sp"
 #include "../titan-mvm/autoupgrade-lost-pure.sp"
 #include "../titan-mvm/autoupgrade-names.sp"
 #include "../titan-mvm/autoupgrade-order-pure.sp"
@@ -38,6 +40,8 @@ public void OnPluginStart()
 	Tests_Run("AutoLists_Of", Test_ListNames);
 	Tests_Run("AutoLists_Holds", Test_ListBuyers);
 	Tests_Run("AutoLists_Useless", Test_ListUseless);
+	Tests_Run("AutoLists_PaidFirst", Test_PaidFirst);
+	Tests_Run("AutoNever_Is", Test_Never);
 	Tests_Run("AutoLost_Take, weapon swap", Test_LostWeapon);
 	Tests_Run("AutoLost_Take, class change", Test_LostClass);
 	Tests_Run("AutoLost_Take, lost wave", Test_LostWave);
@@ -223,6 +227,33 @@ void Test_ListUseless()
 	AssertTrue("reach on a pistol", AutoLists_Useless("melee range multiplier", 1, "tf_weapon_pistol", true));
 	AssertFalse("works on every weapon", AutoLists_Useless("minicrits become crits", 2, "tf_weapon_bat", false));
 	AssertFalse("a body upgrade", AutoLists_Useless("bullets per shot bonus", -1, "", false));
+}
+
+void Test_PaidFirst()
+{
+	AssertTrue("the Medic's shield", AutoLists_PaidFirst("generate rage on heal"));
+	AssertTrue("any case", AutoLists_PaidFirst("Generate Rage On Heal"));
+	AssertFalse("healing mastery", AutoLists_PaidFirst("healing mastery"));
+	AssertFalse("nothing held", AutoLists_PaidFirst(""));
+}
+
+void Test_Never()
+{
+	// The classes: 3 Soldier, 5 Medic, 6 Heavy, 7 Pyro, 9 Engineer.
+	AssertTrue("crooked rockets", AutoNever_Is(3, "projectile spread angle penalty", false));
+	AssertTrue("any case", AutoNever_Is(3, "Projectile Spread Angle Penalty", true));
+	AssertFalse("not the Heavy's", AutoNever_Is(6, "projectile spread angle penalty", true));
+	for (int class = 1; class < sizeof(g_AutoClassNames); class++)
+	{
+		AssertTrue("jump height, every class", AutoNever_Is(class, "increased jump height", false));
+	}
+	AssertTrue("knockback rage", AutoNever_Is(6, "generate rage on damage", false));
+	AssertFalse("the shield is no rage", AutoNever_Is(5, "generate rage on heal", true));
+	AssertTrue("burn damage on TF2's list", AutoNever_Is(7, "weapon burn dmg increased", true));
+	AssertFalse("burn damage on Machine Attacks", AutoNever_Is(7, "weapon burn dmg increased", false));
+	AssertTrue("disposable sentry on TF2's list", AutoNever_Is(9, "engy disposable sentries", true));
+	AssertFalse("disposable sentry on Machine Attacks", AutoNever_Is(9, "engy disposable sentries", false));
+	AssertFalse("half a name", AutoNever_Is(3, "projectile spread", true));
 }
 
 /* What a player bought, and what they have on: a Soldier (3) or a Pyro (7). */
