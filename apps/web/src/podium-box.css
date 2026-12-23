@@ -12,8 +12,14 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
+		/* The figure stands behind this box's own plane, so the empty box would
+		   take every press meant for it: only what is in it can be pressed. */
+		pointer-events: none;
 		transform: translateZ(0);
 		transform-style: preserve-3d;
+	}
+	.podium-rig > * {
+		pointer-events: auto;
 	}
 
 	.podium-figure {

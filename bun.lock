@@ -444,6 +444,7 @@
   ],
   "patchedDependencies": {
     "skullet@0.0.3": "patches/skullet@0.0.3.patch",
+    "next@16.5.1": "patches/next@16.5.1.patch",
   },
   "overrides": {
     "@better-auth/core": "1.7.30",

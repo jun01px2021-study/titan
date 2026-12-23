@@ -128,6 +128,7 @@
     "node": ">=24.22.1"
   },
   "patchedDependencies": {
+    "next@16.5.1": "patches/next@16.5.1.patch",
     "skullet@0.0.3": "patches/skullet@0.0.3.patch"
   },
   "trustedDependencies": [

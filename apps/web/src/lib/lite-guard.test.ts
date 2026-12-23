@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
 /*
  * Low performance mode (#1646). Every effect asks one place whether it may
@@ -127,6 +128,22 @@ describe("low performance mode", () => {
 			.map(([file]) => file);
 		expect(loose).toEqual([]);
 	});
+
+	// Every <Link> in view loads its page ahead. Next has no switch for that, so
+	// patches/next@*.patch adds one; a new Next version needs the patch again.
+	test.each(["dist/client", "dist/esm/client"])(
+		"links load no page ahead (next/%s)",
+		(build) => {
+			const next = dirname(
+				createRequire(import.meta.url).resolve("next/package.json")
+			);
+			const links = readFileSync(
+				join(next, build, "components/links.js"),
+				"utf8"
+			);
+			expect(links.split('hasAttribute("data-lite")')).toHaveLength(3);
+		}
+	);
 
 	test("the lists above name files that exist", () => {
 		const gone = [...Object.keys(DECIDED_IN), ...ON_PURPOSE].filter(

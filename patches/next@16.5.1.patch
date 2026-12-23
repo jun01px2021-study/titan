@@ -1,0 +1,52 @@
+diff --git a/dist/client/components/links.js b/dist/client/components/links.js
+index 1d5a0f8fb702379de9c4e81ded388eabde75e936..54b478add6d540895a724030b48da837d68437fd 100644
+--- a/dist/client/components/links.js
++++ b/dist/client/components/links.js
+@@ -263,6 +263,10 @@ function rescheduleLinkPrefetch(instance, priority) {
+             // worry about whether an old task object is stale).
+             return;
+         }
++        // titan.tf: low performance mode loads a page only when it is opened.
++        if (document.documentElement.hasAttribute("data-lite")) {
++            return;
++        }
+         const { getCurrentAppRouterState } = // TODO(browser-variant): migrate to a .ts/.browser.ts split so the browser bundle drops the server branch; see scripts/generate-browser-variant-aliases.mjs
+         // ast-grep-ignore: no-typeof-window-require
+         require('./app-router-instance');
+@@ -290,6 +294,10 @@ function pingVisibleLinks(nextUrl, root) {
+     // This is called when the Next-Url or the active cache tree changes, since those
+     // may affect the result of a prefetch task. It's also called after a
+     // cache invalidation.
++    // titan.tf: low performance mode loads a page only when it is opened.
++    if (document.documentElement.hasAttribute("data-lite")) {
++        return;
++    }
+     for (const instance of prefetchableAndVisible){
+         const task = instance.prefetchTask;
+         if (task !== null && !(0, _scheduler.isPrefetchTaskDirty)(task, nextUrl, root)) {
+diff --git a/dist/esm/client/components/links.js b/dist/esm/client/components/links.js
+index 4d515fb0cc18a8c71e12171b10878acb103b3dbc..4875e67dcc4b2afaa1502902f3faaad1a9542ac0 100644
+--- a/dist/esm/client/components/links.js
++++ b/dist/esm/client/components/links.js
+@@ -218,6 +218,10 @@ function rescheduleLinkPrefetch(instance, priority) {
+             // worry about whether an old task object is stale).
+             return;
+         }
++        // titan.tf: low performance mode loads a page only when it is opened.
++        if (document.documentElement.hasAttribute("data-lite")) {
++            return;
++        }
+         const { getCurrentAppRouterState } = // TODO(browser-variant): migrate to a .ts/.browser.ts split so the browser bundle drops the server branch; see scripts/generate-browser-variant-aliases.mjs
+         // ast-grep-ignore: no-typeof-window-require
+         require('./app-router-instance');
+@@ -245,6 +249,10 @@ export function pingVisibleLinks(nextUrl, root) {
+     // This is called when the Next-Url or the active cache tree changes, since those
+     // may affect the result of a prefetch task. It's also called after a
+     // cache invalidation.
++    // titan.tf: low performance mode loads a page only when it is opened.
++    if (document.documentElement.hasAttribute("data-lite")) {
++        return;
++    }
+     for (const instance of prefetchableAndVisible){
+         const task = instance.prefetchTask;
+         if (task !== null && !isPrefetchTaskDirty(task, nextUrl, root)) {
