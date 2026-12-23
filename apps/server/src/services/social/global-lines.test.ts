@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	GameServerModel,
 	GlobalLineModel,
+	type mongoose,
 	PostModel,
 	ProfileModel,
 	RconCommandModel,
@@ -39,7 +40,7 @@ const FOUND = {
 	items: [{ name: "Team Captain", quality: "Legendary" }],
 	total: 1,
 };
-const steamIdOf = async (userId: unknown) =>
+const steamIdOf = async (userId: mongoose.Types.ObjectId) =>
 	(await ProfileModel.findOne({ userId }).lean())?.steamId ?? "";
 const sentLines = async () =>
 	(await RconCommandModel.find().sort({ _id: 1 }).lean()).map(
