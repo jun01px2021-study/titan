@@ -63,6 +63,18 @@ Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, 
 2. Put `maps/<map>.nav` on FastDL with a content release (`.github/workflows/fastdl-content.yml`).
 3. A server fetches it when it next asks for the map (`game/server/mapfetch.py`), and uses it from the next map start.
 
+## The titan Steam bot
+
+While the trade bot has no work, its Steam account shows TF2 on this server (`apps/trade-bot`, "Playing status"),
+and one of the server's own bots carries its name (`titan-server/idle-name.sp`, titantf/titan#1332). It is a normal
+TF2 bot: BOT in the player list, counted as a bot, earns nothing. It counts toward the 8 of the match, and it stays
+when 8 or more players are on. It leaves when the Steam bot goes to work, when the last player leaves, and when
+the server is full.
+
+The server asks Steam for the public status of that account once a minute, so the named bot is up to about three
+minutes behind. Without an answer for 5 minutes it leaves. The log says `Idle bots: Steam shows ...`,
+`Idle bots: Titan Bot joins, ...` and `Idle bots: Titan Bot leaves (...)`.
+
 ## Turn a server into an idle server
 
 1. Keep the old settings: `sudo cp -a /etc/titan /srv/titan/state/backup-idle-$(date +%Y%m%d)`, and

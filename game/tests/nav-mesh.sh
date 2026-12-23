@@ -9,7 +9,7 @@
 #
 # The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
 # count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
-# leaves for a second dummy, bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
+# leaves for a second dummy, "Titan Bot" comes and goes with the Steam bot (#1332), bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 MAP=$1 OUT=$2
@@ -142,6 +142,26 @@ N=$(humans_and_bots); echo "$N in the match"
 [[ $N == 8 ]] || die "$N in the match, wanted 8"
 wait_bots 20 "8 bots (4 RED, 4 BLU)"
 
+say "the Steam bot goes idle: Titan Bot joins; it goes to work: Titan Bot leaves (#1332)"
+named() { local at; at=$(stat -c %s $LOG); send status; sleep 3; tail -c +$((at + 1)) $LOG | grep -acE '^# +[0-9]+ +"Titan Bot" +BOT' || true; }
+wait_named() { # seconds, how many
+	local end=$((SECONDS + $1))
+	while ((SECONDS < end)); do [[ $(named) == "$2" ]] && return 0; sleep 2; done
+	smlog | grep -a 'Idle bots: ' | tail -n 20; send status; sleep 3
+	die "wanted $2 bots with the name Titan Bot"
+}
+[[ $(named) == 0 ]] || die "Titan Bot is there while the Steam bot is not idle"
+send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy idle"'
+wait_named 40 1
+sleep 10
+N=$(humans_and_bots); echo "$N in the match with Titan Bot"
+[[ $N == 8 && $(named) == 1 ]] || die "$N in the match with Titan Bot, wanted 8 and one Titan Bot"
+send 'kick "AFK dummy idle"'
+wait_named 40 0
+wait_bots 30 "8 bots"
+until_log 30 'Idle bots: Steam shows .* TF2' || die "no answer about the Steam status"
+smlog | grep -aE 'Idle bots: (Steam shows|.* (joins|leaves))' | tail -n 6
+
 say "$FIGHT seconds of play"
 AT=$(stat -c %s $LOG)
 sleep $FIGHT
@@ -199,6 +219,7 @@ cat >>"$GITHUB_STEP_SUMMARY" <<END
 |---|---|
 | Match | $FULL |
 | After one more AFK stand-in joined | $N in the match, so one bot left |
+| Titan Bot (#1332) | joined when the Steam bot went idle, left when it went to work |
 | Kills in $FIGHT seconds | RED $RED, BLU $BLU |
 | Bots killed an AFK stand-in | $DUMMY times |
 | Bots stuck | $STUCK log lines, $LONGEST seconds at most; $AGAIN spawned again |

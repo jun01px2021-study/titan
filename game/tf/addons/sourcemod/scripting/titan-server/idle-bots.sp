@@ -310,6 +310,11 @@ public Action Timer_IdleBotsCount(Handle timer)
 			IdleBots_Unstick(client);
 		}
 	}
+#if defined TITAN_LIVETEST
+	IdleName_Tick(1); // the workflow has no players
+#else
+	IdleName_Tick(players);
+#endif
 	int seen = players << 16 | red << 8 | blue;
 	if (seen != s_IdleBotsSeen)
 	{
