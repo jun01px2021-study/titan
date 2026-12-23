@@ -159,6 +159,7 @@ describe("Titan+ grant broadcast (parity2-plus-grant-ingame-broadcast-missing)",
 		expect(center?.command).toBe(
 			"sm_ga_center Evil quit is supporting Titan with 3 months of Titan+"
 		);
-		expect(chat?.command).toContain("Evil quit{#FFFFFF} is supporting ");
+		// A drawn name keeps its words on one line: no-break spaces.
+		expect(chat?.command).toContain("Evil\u00A0quit{#FFFFFF} is supporting ");
 	});
 });
