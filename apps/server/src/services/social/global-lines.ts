@@ -25,9 +25,11 @@ type Rank<K extends Kind> = (payload: SystemPayloads[K]) => number | null;
 /** Kinds that are not here stay in the activity feed. */
 const RANK: { readonly [K in Kind]?: Rank<K> } = {
 	battlepass_done: () => 55,
+	big_purchase: () => 30,
 	coinflip_win: () => 60,
 	guild_founded: () => 50,
 	jackpot_win: () => 65,
+	legend_defeated: () => 90,
 	level_up: ({ level }) => (level >= TOP_LEVEL ? 45 : null),
 	marriage: () => 70,
 	plus_donation: ({ months }) => (months >= PLUS_MONTHS ? 30 : null),
@@ -42,6 +44,8 @@ const RANK: { readonly [K in Kind]?: Rank<K> } = {
 	rebirth: () => 80,
 	safe_unlocked: () => 65,
 	season_top: () => 100,
+	unusual_drop: () => 85,
+	weapon_kept: () => 75,
 };
 
 /** The payload a line keeps. What was paid in real money is never on it. */

@@ -21,6 +21,23 @@ export {
 	type SystemIcon,
 } from "./system-post-describe";
 
+/** What a post of small events names: a thread, a loadout, a traded item. */
+export interface NamedThing {
+	/** What the post links to while it tells of one event. */
+	id?: string;
+	/** Without colour codes. */
+	name: string;
+}
+
+/** Small events of one kind in one post, the newest first. */
+export interface NamedThings {
+	/** How many events the post tells of. */
+	count: number;
+	things: NamedThing[];
+	/** How many things there were; `things` keeps the newest. */
+	total: number;
+}
+
 /**
  * Typed payloads per kind (money in integer credit cents; real money as SGD decimals).
  * `PostItemsPayload` is the items the event was about (#840).
@@ -29,6 +46,8 @@ export interface SystemPayloads {
 	/** Lifetime goals (kills, ...) and the name of the flair each unlocks. */
 	achievement: { goals: { goal: number; item: string; stat: string }[] };
 	battlepass_done: { level: number; name: string; slug: string };
+	/** `what` is the product's slug. The amount is never stored. */
+	big_purchase: { count: number; what: string };
 	blog: { blogId?: string; legacyBlogId?: number };
 	/** `valueCents` is the whole pot, summed over `wins`; `number` the last one. */
 	coinflip_win: {
@@ -56,7 +75,9 @@ export interface SystemPayloads {
 		points?: number;
 		progress?: number;
 	};
+	contract_done: NamedThings;
 	daily_raid: { gamemode: string };
+	flair_unlocked: NamedThings;
 	giveaway: {
 		giveawayId?: string;
 		hostName?: string;
@@ -66,6 +87,7 @@ export interface SystemPayloads {
 	guild_founded: { name: string; tag: string };
 	guild_joined: { name: string; tag: string };
 	guild_owner: { name: string; tag: string };
+	guild_renamed: { name: string; tag: string };
 	/** As `coinflip_win`, with the winner's chance in the last round. */
 	jackpot_win: {
 		chance: number;
@@ -73,6 +95,12 @@ export interface SystemPayloads {
 		valueCents: number;
 		wins: number;
 	} & Partial<PostItemsPayload>;
+	/** The winner is left out when their profile is private. */
+	legend_defeated: {
+		legend: string;
+		winnerName?: string;
+		winnerSteamId?: string;
+	};
 	/** A milestone of the level people see; `rebirths` so far. */
 	level_up: { level: number; rebirths: number };
 	lfg: {
@@ -83,6 +111,7 @@ export interface SystemPayloads {
 		partyName: string;
 		playersNeeded: number;
 	};
+	loadout_shared: NamedThings;
 	/** Legacy rows: valueSgd; bridged casino activity: valueCents (credits). */
 	lottery_contribution: {
 		items: number;
@@ -113,6 +142,7 @@ export interface SystemPayloads {
 		name?: string;
 		priceCents?: number;
 	};
+	pack_done: NamedThings;
 	patch: { legacyPatchId?: number; patchId?: string };
 	/** Legacy rows: amountSgd; new purchases: amountCents + ISO currency. */
 	plus_donation: {
@@ -146,6 +176,8 @@ export interface SystemPayloads {
 		winnerName?: string;
 		winnerSteamId?: string;
 	};
+	/** The player finished a season in the top 3. */
+	season_place: { name: string; rank: number; season: number };
 	/** A frozen season was paid (services/progression/seasons/rewards.ts). */
 	season_top: {
 		name: string;
@@ -154,8 +186,25 @@ export interface SystemPayloads {
 	};
 	/** Secret Santa of `year` opened (services/secret-santa/announce.ts). */
 	secret_santa: { year: number };
+	thread_new: NamedThings;
 	title_won: { titles: { id: string; name: string; value: number }[] };
+	/** `things` are the items on offer, `count` the trade posts. */
+	trade_posted: NamedThings;
+	trade_sold: NamedThings;
+	/** As `rare_drop`, each with the name of its effect. */
+	unusual_drop: {
+		how: string;
+		items: (FoundItem & { effect: string })[];
+		total: number;
+	};
 	user: Record<string, never>;
+	vote_accepted: NamedThings;
+	/** `source` is where the weapon came from: "giant" or "legend". */
+	weapon_kept: {
+		items: (FoundItem & { source: string })[];
+		total: number;
+	};
+	workshop_accepted: NamedThings;
 }
 
 interface PostOptions {

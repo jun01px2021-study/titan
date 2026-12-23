@@ -19,6 +19,8 @@ import { type GuildActor, type ObjectId, oid, type Session } from "./guards";
 const KIND = "guild_founded";
 /** Disbanding and founding again is not news: one post per founder in this time. */
 const QUIET_MS = 7 * 24 * 60 * 60 * 1000;
+/** Names changed again this soon stay in the post of the first change. */
+const RENAME_QUIET_MS = 24 * 60 * 60 * 1000;
 
 /** Every feed post about the guild itself. */
 const of = (guildId: ObjectId) => ({
@@ -58,7 +60,10 @@ export async function announceGuild(
 	);
 }
 
-/** Staff gave the guild a new name or tag: the post must not keep the old one. */
+/**
+ * Staff gave the guild a new name or tag: no post keeps the old one, and a new
+ * post tells the new one. It never says what the guild was called.
+ */
 export async function renameAnnouncement(
 	guild: Pick<GuildLean, "_id" | "name" | "tag">,
 	session: Session
@@ -68,6 +73,20 @@ export async function renameAnnouncement(
 		{ $set: { "payload.name": guild.name, "payload.tag": guild.tag } },
 		{ session }
 	);
+	const refId = String(guild._id);
+	const told = await PostModel.exists({
+		createdAt: { $gte: new Date(Date.now() - RENAME_QUIET_MS) },
+		deleted: DELETED.visible,
+		kind: "guild_renamed",
+		refId,
+	}).session(session);
+	if (!told) {
+		await publishSystemPost(
+			"guild_renamed",
+			{ name: guild.name, tag: guild.tag },
+			{ refId, refType: "Guild", session }
+		);
+	}
 }
 
 /** The guild is gone: so is the post (hidden, like every removed post). */

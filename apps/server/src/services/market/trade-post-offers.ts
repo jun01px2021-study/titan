@@ -41,6 +41,7 @@ import {
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
 import { hidesFrom, PRESENT_ITEM } from "./present-items";
+import { shareTradePost } from "./trade-post-news";
 import type { PostLean } from "./trade-post-views";
 import { type OfferLean, tradeRef } from "./trade-views";
 
@@ -179,7 +180,7 @@ export async function markPostTraded(
 	if (!offer.postId) {
 		return;
 	}
-	await TradePostModel.updateOne(
+	const post = await TradePostModel.findOneAndUpdate(
 		// The poster is the offer's partner (the one who just accepted).
 		{ _id: offer.postId, status: "open", userId: offer.partnerId },
 		{
@@ -191,7 +192,10 @@ export async function markPostTraded(
 			$unset: { slot: 1 },
 		},
 		{ session }
-	);
+	).lean<PostLean>();
+	if (post) {
+		await shareTradePost("trade_sold", post, session);
+	}
 }
 
 /** What the offer builder shows for an offer from this post. */

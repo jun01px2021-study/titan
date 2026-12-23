@@ -14,6 +14,7 @@ import {
 	type mongoose,
 	NewsBotModel,
 	PostModel,
+	ProfileModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
@@ -22,6 +23,7 @@ import { cardMessage } from "../discord-feeds/card";
 import { postToFeed } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
 import { logGameError } from "../game/core/log";
+import { publishSystemPost } from "../social/system-posts";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -153,6 +155,34 @@ export async function announcePhase(
 	});
 }
 
+/**
+ * The feed post of a fallen legend, which is also the line on every server
+ * (#163). A player with a private profile is not named.
+ */
+async function postLegendFall(
+	legend: string,
+	winner: { name: string; steamId: string } | null
+): Promise<void> {
+	try {
+		const hidden =
+			winner &&
+			(await ProfileModel.exists({
+				"settings.privateProfile": true,
+				steamId: winner.steamId,
+			}));
+		await publishSystemPost("legend_defeated", {
+			legend,
+			...(winner &&
+				!hidden && {
+					winnerName: winner.name,
+					winnerSteamId: winner.steamId,
+				}),
+		});
+	} catch (error) {
+		logGameError("[legends] post of a fallen legend failed", error);
+	}
+}
+
 /** News of the final blow (from the fold). */
 export async function announceFinalBlow(
 	boss: { _id: Id; name: string; slot: number },
@@ -163,12 +193,17 @@ export async function announceFinalBlow(
 		const cards = await loadProfileCards([steamId], { by: "steamId" });
 		who = plainPlayerName(cards.get(steamId)?.name) || "a player";
 	}
-	await postLegendNews({
+	const legend = legendTitle(boss);
+	const fresh = await postLegendNews({
 		key: `${String(boss._id)}:beaten`,
-		site: true,
+		// Its post is one of its own, below.
+		site: false,
 		text: who
-			? `${legendTitle(boss)} has fallen! Final blow: ${who}.`
-			: `${legendTitle(boss)} has fallen!`,
-		title: `${legendTitle(boss)} has fallen`,
+			? `${legend} has fallen! Final blow: ${who}.`
+			: `${legend} has fallen!`,
+		title: `${legend} has fallen`,
 	});
+	if (fresh) {
+		await postLegendFall(legend, steamId ? { name: who, steamId } : null);
+	}
 }

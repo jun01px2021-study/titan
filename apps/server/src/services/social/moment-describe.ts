@@ -5,30 +5,16 @@ import { plainText } from "@hype/contracts/colour-codes";
 import type { MomentKind } from "@hype/contracts/feed-settings";
 import { titleValueText } from "@hype/contracts/titles-catalog";
 
-import { countOf, type FoundItem } from "./item-refs";
-import { count, fmt, listed, price } from "./post-words";
+import type { FoundItem } from "./item-refs";
+import { DESCRIBE_SITE_MOMENT } from "./moment-describe-site";
+import { findNames, rowsOf, someOf, who } from "./moment-words";
+import { count, fmt, price } from "./post-words";
 import type {
 	Describe,
 	DescribeContext,
 	Reader,
 	SystemDescription,
 } from "./system-post-describe";
-
-/** Names a line spells out before it says "and 3 more". */
-const NAMES_MAX = 4;
-
-const who = (ctx: DescribeContext) => ctx.actorName ?? "Someone";
-
-/** The rows of a payload list; anything else reads as none. */
-const rowsOf = <T>({ p }: Reader, key: string): Partial<T>[] =>
-	Array.isArray(p[key]) ? (p[key] as Partial<T>[]) : [];
-
-/** "Ana, Bo and Cy", or "Ana, Bo, Cy, Di and 3 more". */
-function someOf(names: readonly string[]): string {
-	const shown = names.slice(0, NAMES_MAX);
-	const more = names.length - shown.length;
-	return listed(more > 0 ? [...shown, `${fmt(more)} more`] : shown);
-}
 
 function rebirth({ n }: Reader, ctx: DescribeContext): SystemDescription {
 	const times = n("to") - n("from");
@@ -118,23 +104,6 @@ function titleWon(r: Reader, ctx: DescribeContext): SystemDescription {
 	};
 }
 
-/** "3x Name Tag, Pan and 2 more" of `total` finds. */
-function findNames(items: readonly Partial<FoundItem>[], total: number) {
-	const counts = new Map<string, number>();
-	for (const item of items) {
-		const name = plainText(item.name);
-		if (name) {
-			counts.set(name, (counts.get(name) ?? 0) + countOf(item));
-		}
-	}
-	const shown = [...counts].slice(0, NAMES_MAX);
-	const more = total - shown.reduce((sum, [, times]) => sum + times, 0);
-	const words = shown.map(([name, times]) =>
-		times > 1 ? `${fmt(times)}x ${name}` : name
-	);
-	return listed(more > 0 ? [...words, `${fmt(more)} more`] : words);
-}
-
 function rareDrop(r: Reader, ctx: DescribeContext): SystemDescription {
 	const items = rowsOf<FoundItem>(r, "items");
 	const total = Math.max(r.n("total"), items.length);
@@ -203,6 +172,7 @@ function jackpotWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
 }
 
 export const DESCRIBE_MOMENT: Readonly<Record<MomentKind, Describe>> = {
+	...DESCRIBE_SITE_MOMENT,
 	achievement,
 	battlepass_done: battlepassDone,
 	coinflip_win: coinflipWin,

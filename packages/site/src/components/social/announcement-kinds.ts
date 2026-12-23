@@ -29,6 +29,14 @@ export type AnnouncementTheme =
 	| "title"
 	| "rare-find"
 	| "big-win"
+	| "unusual"
+	| "weapon"
+	| "legend"
+	| "trade"
+	| "contract"
+	| "thread"
+	| "loadout"
+	| "workshop"
 	| "notice";
 
 export interface AnnouncementStyle {
@@ -95,6 +103,7 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		"Battle pass finished",
 		"See the battle pass"
 	),
+	big_purchase: strip("plus", "Thank you", "See the shop"),
 	blog: banner("news", "Blog", "Read it", NAMED),
 	coinflip_win: banner("big-win", "Big coinflip", "See the coinflip"),
 	community_challenge_completed: banner(
@@ -109,7 +118,9 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		"Join in",
 		NAMED_WITH_LEAD
 	),
+	contract_done: strip("contract", "Class contract", "See the contracts"),
 	daily_raid: banner("raid", "Daily raid", "See the raid"),
+	flair_unlocked: strip("achievement", "Flair unlocked", "See flair"),
 	giveaway: banner(
 		"giveaway",
 		"Giveaway",
@@ -119,14 +130,18 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	guild_founded: strip("party", "New guild", "See the guild"),
 	guild_joined: strip("party", "New member", "See the guild"),
 	guild_owner: strip("party", "New owner", "See the guild"),
+	guild_renamed: strip("party", "New name", "See the guild"),
 	jackpot_win: banner("big-win", "Jackpot", "See the jackpot"),
+	legend_defeated: banner("legend", "Legend defeated", "See the hunt"),
 	level_up: strip("level", "Level milestone", "See the leaderboards"),
 	lfg: strip("party", "Looking for players", "Join"),
+	loadout_shared: strip("loadout", "Shared loadout", "See the loadout"),
 	lottery_contribution: strip("lottery", "Lottery", "See the pot"),
 	lottery_status: strip("lottery", "Lottery", "Get a ticket"),
 	lottery_winner: banner("lottery", "Lottery draw", "See the lottery"),
 	marriage: banner("marriage", "Just married", "See the couples"),
 	mystery_box: strip("box", "Mystery box", "Take a look"),
+	pack_done: strip("contract", "Challenge pack", "See the packs"),
 	patch: banner("patch", "Patch notes", "Read the notes", NAMED),
 	plus_donation: strip("plus", "Titan+", "See Plus"),
 	rare_drop: strip("rare-find", "Rare find", "See the drops"),
@@ -135,6 +150,7 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	safe_new: banner("safe", "Break the safe", "Try a code"),
 	safe_status: strip("safe", "Break the safe", "Try a code"),
 	safe_unlocked: banner("safe-open", "Break the safe", "See the safe"),
+	season_place: banner("challenge-done", "Season result", "See the season"),
 	season_top: banner(
 		"challenge-done",
 		"Season results",
@@ -142,7 +158,18 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		NAMED_WITH_LEAD
 	),
 	secret_santa: banner("giveaway", "Secret Santa", "Join Secret Santa"),
+	thread_new: strip("thread", "New thread", "Read it"),
 	title_won: strip("title", "Title won", "See the titles"),
+	trade_posted: strip("trade", "New trade", "See the trade"),
+	trade_sold: strip("trade", "Trade completed", "See the trades"),
+	unusual_drop: banner("unusual", "Unusual find", "See the drops"),
+	vote_accepted: strip("workshop", "Vote accepted", "See the vote"),
+	weapon_kept: banner("weapon", "Kept weapon", "See the drops"),
+	workshop_accepted: strip(
+		"workshop",
+		"Accepted in the workshop",
+		"Take a look"
+	),
 };
 
 /** A system post of a kind this list does not know yet. */

@@ -151,6 +151,8 @@ describe("season rewards", () => {
 			top: { rank: number }[];
 		};
 		expect(top.map((t) => t.rank)).toEqual([1, 2, 3]);
+		// And one of each of them.
+		expect(await PostModel.countDocuments({ kind: "season_place" })).toBe(3);
 
 		// The reads: a's rank badge and the admin list.
 		const ranks = await seasonRanksOf(a.steamId);

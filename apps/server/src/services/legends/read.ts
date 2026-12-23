@@ -427,6 +427,7 @@ export async function adminLegends(
 /** News the plugin gets: the last 30 minutes, at most 20 lines. */
 const GAME_NEWS_MS = 30 * 60_000;
 const GAME_NEWS_MAX = 20;
+const BEATEN_KEY_RE = /:beaten$/u;
 
 /** The legends awake now, for the game plugin. */
 export async function gameLegends(
@@ -448,7 +449,11 @@ export async function gameLegends(
 	const [pending, news, heals] = await Promise.all([
 		pendingLegendDeltas(awake.map((b) => b._id)),
 		LegendNewsModel.find(
-			{ at: { $gte: new Date(now.getTime() - GAME_NEWS_MS) } },
+			{
+				at: { $gte: new Date(now.getTime() - GAME_NEWS_MS) },
+				// Every server hears of a fallen legend already (./news.ts).
+				key: { $not: BEATEN_KEY_RE },
+			},
 			{ at: 1, key: 1, text: 1 }
 		)
 			.sort({ at: 1 })

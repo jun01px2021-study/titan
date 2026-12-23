@@ -16,6 +16,7 @@ import {
 } from "@hype/db";
 
 import { loadActivityItems } from "./activity-items";
+import { sharedPosts } from "./activity-privacy";
 import { isDuplicateKey } from "./errors";
 import { queueGlobalLine } from "./global-lines";
 import type { SystemPayloads } from "./system-posts";
@@ -331,7 +332,7 @@ export async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 		loadWinners(pending),
 		loadActivityItems(pending),
 	]);
-	const docs = pending.flatMap((a) => {
+	const drafts = pending.flatMap((a) => {
 		const winner = a.actorId ? (winners.get(String(a.actorId)) ?? null) : null;
 		const mapped = mapActivity(a, winner);
 		if (!mapped) {
@@ -350,6 +351,7 @@ export async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 			},
 		];
 	});
+	const docs = await sharedPosts(drafts);
 	if (docs.length === 0) {
 		return 0;
 	}

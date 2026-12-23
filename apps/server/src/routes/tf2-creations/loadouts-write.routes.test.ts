@@ -227,12 +227,20 @@ describe("PATCH /loadouts/:slug", () => {
 		const reader = await makeUser();
 		const saved = await saveLoadout(owner);
 		await saveToList(reader, saved.slug);
+		const inFeed = () =>
+			db.PostModel.countDocuments({
+				authorId: owner.id,
+				deleted: db.DELETED.visible,
+				kind: "loadout_shared",
+			});
+		expect(await inFeed()).toBe(1);
 		const body = await ok<Detail>(
 			await call("PATCH", `/${saved.slug}`, owner, {
 				body: { visibility: "private" },
 			})
 		);
 		expect([body.visibility, body.saveCount]).toEqual(["private", 0]);
+		expect(await inFeed()).toBe(0);
 		expect(
 			await db.Tf2CreationSaveModel.countDocuments({ creationId: saved.id })
 		).toBe(0);

@@ -31,6 +31,8 @@ const KINDS = [
 	"community_challenge_completed",
 	"season_top",
 	"guild_founded",
+	"guild_renamed",
+	"legend_defeated",
 	"secret_santa",
 	...MOMENT_KINDS,
 ];
@@ -72,6 +74,11 @@ describe("announcement styles", () => {
 		expect(tier("jackpot_win")).toBe("banner");
 		expect(tier("guild_joined")).toBe("strip");
 		expect(tier("rare_drop")).toBe("strip");
+		expect(tier("unusual_drop")).toBe("banner");
+		expect(tier("weapon_kept")).toBe("banner");
+		expect(tier("legend_defeated")).toBe("banner");
+		expect(tier("trade_posted")).toBe("strip");
+		expect(tier("thread_new")).toBe("strip");
 	});
 });
 

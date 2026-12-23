@@ -141,7 +141,9 @@ export async function createCopies(
 				quantity: g.quantity,
 				serials: mine.map((row) => row.serial as number),
 				steamId: g.owner.steamId,
+				unusual: g.unusual,
 				userId: g.owner.userId,
+				weapon: g.weapon,
 			});
 		}
 	}

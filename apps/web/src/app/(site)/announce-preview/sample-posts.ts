@@ -318,6 +318,163 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		},
 		"High Roller"
 	),
+	post(
+		29,
+		"unusual_drop",
+		{
+			href: "/drops",
+			icon: "box",
+			items: items(1),
+			subtitle: "Effect: Burning Flames.",
+			title: "Hat Hattie unboxed an Unusual Team Captain",
+		},
+		"Hat Hattie"
+	),
+	post(
+		30,
+		"weapon_kept",
+		{
+			href: "/drops",
+			icon: "fist",
+			items: items(1),
+			subtitle: "Taken from a giant robot.",
+			title: "Tank Tina kept Colossal Minigun",
+		},
+		"Tank Tina"
+	),
+	post(
+		31,
+		"season_place",
+		{
+			href: "/leaderboards/seasons",
+			icon: "trophy",
+			subtitle: "",
+			title: "Ace Annie finished 2nd in Season 4",
+		},
+		"Ace Annie"
+	),
+	post(
+		32,
+		"contract_done",
+		{
+			href: "/contracts",
+			icon: "check",
+			subtitle: "Medic Duty.",
+			title: "Pocket Pete finished a class contract",
+		},
+		"Pocket Pete"
+	),
+	post(
+		33,
+		"pack_done",
+		{
+			href: "/contracts/campaign",
+			icon: "check",
+			subtitle: "Harvest Moon.",
+			title: "Busy Bea finished a challenge pack",
+		},
+		"Busy Bea"
+	),
+	post(
+		34,
+		"flair_unlocked",
+		{
+			href: "/settings/customization",
+			icon: "unlock",
+			subtitle: "Santa Hat 2026.",
+			title: "Jolly Jo unlocked new flair",
+		},
+		"Jolly Jo"
+	),
+	post(
+		35,
+		"big_purchase",
+		{
+			href: "/shop",
+			icon: "donate",
+			subtitle: "Thank you for supporting Titan!",
+			title: "Generous Gil bought a gift card",
+		},
+		"Generous Gil"
+	),
+	post(
+		36,
+		"trade_posted",
+		{
+			href: "/market/posts",
+			icon: "box",
+			subtitle: "Team Captain, Name Tag and 3 more.",
+			title: "Swap Sam posted 2 trades",
+		},
+		"Swap Sam"
+	),
+	post(
+		37,
+		"trade_sold",
+		{
+			href: "/market/posts",
+			icon: "box",
+			subtitle: "Name Tag.",
+			title: "Swap Sam completed a trade",
+		},
+		"Swap Sam"
+	),
+	post(
+		38,
+		"thread_new",
+		{
+			href: "/forum",
+			icon: "newspaper",
+			subtitle: "Best Engineer spots on Mannworks.",
+			title: "Chatty Cat started a forum thread",
+		},
+		"Chatty Cat"
+	),
+	post(
+		39,
+		"loadout_shared",
+		{
+			href: "/loadout?tab=tf2",
+			icon: "list",
+			subtitle: "Winter Scout.",
+			title: "Fancy Fran shared a loadout",
+		},
+		"Fancy Fran"
+	),
+	post(
+		40,
+		"workshop_accepted",
+		{
+			href: "/workshop",
+			icon: "check",
+			subtitle: "Clockwork Wrench.",
+			title: "Maker Mo got a workshop item accepted",
+		},
+		"Maker Mo"
+	),
+	post(
+		41,
+		"vote_accepted",
+		{
+			href: "/votes",
+			icon: "check",
+			subtitle: "More night maps.",
+			title: "Idea Ida got a vote accepted",
+		},
+		"Idea Ida"
+	),
+	post(42, "guild_renamed", {
+		href: "/guilds",
+		icon: "users",
+		subtitle: "[TANK] Tank Busters",
+		title: "A guild has a new name",
+	}),
+	post(43, "legend_defeated", {
+		href: "/return-of-the-legends",
+		icon: "trophy",
+		subtitle: "Final blow: Ember.",
+		title: "Legend I · Jun has fallen",
+	}),
 ];
 
 /** A player's own post, to see an announcement next to an ordinary one. */

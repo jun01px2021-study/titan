@@ -15,6 +15,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { shareThings, withdrawThing } from "../social/moment-events-site";
 import {
 	type Actor,
 	type ClientSession,
@@ -22,6 +23,7 @@ import {
 	isModerator,
 	normalizeTags,
 	notifyUser,
+	type ObjectId,
 	toObjectId,
 	WorkshopError,
 } from "./common";
@@ -268,6 +270,12 @@ export async function rateSubmission(actor: Actor, id: string, yes: boolean) {
 	return ratingSummary(vote.upvotes, vote.downvotes);
 }
 
+/** An item that is no longer accepted leaves the activity feed (#755). */
+const withdrawPost = (
+	doc: { _id: unknown; userId: ObjectId },
+	session: ClientSession
+) => withdrawThing("workshop_accepted", doc.userId, String(doc._id), session);
+
 export async function closeSubmission(
 	actor: Actor,
 	id: string,
@@ -289,6 +297,7 @@ export async function closeSubmission(
 		if (mod) {
 			await reverseWorkshopTickets(actor, doc, reason, session);
 			await requestRemoval(session, doc._id);
+			await withdrawPost(doc, session);
 		}
 	});
 	if (mod) {
@@ -342,6 +351,10 @@ export async function acceptSubmission(
 			{ session: tx }
 		);
 		const tickets = await grantWorkshopTickets(actor, doc, tx);
+		const about = { id: String(doc._id), name: doc.title };
+		await shareThings("workshop_accepted", doc.userId, [about], {
+			session: tx,
+		});
 		const earned =
 			tickets > 0
 				? ` You earned ${tickets} ${tickets === 1 ? "ticket" : "tickets"}.`
@@ -379,6 +392,7 @@ export async function deleteSubmission(
 		);
 		await reverseWorkshopTickets(actor, doc, reason, session);
 		await requestRemoval(session, doc._id);
+		await withdrawPost(doc, session);
 	});
 	return { ok: true };
 }

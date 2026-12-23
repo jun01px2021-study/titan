@@ -40648,6 +40648,51 @@
 													"type": "boolean",
 													"description": "Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."
 												},
+												"feedUnusuals": {
+													"type": "boolean",
+													"description": "Unusual Finds. Post when you find or unbox an Unusual item. A private inventory never posts these. Used by: site."
+												},
+												"feedWeapons": {
+													"type": "boolean",
+													"description": "Kept Weapons. Post when you keep a weapon of a giant robot or a Legend. A private inventory never posts these. Used by: site."
+												},
+												"feedSeasons": {
+													"type": "boolean",
+													"description": "Season Winners. Post when you finish a season in the top 3. Used by: site."
+												},
+												"feedContracts": {
+													"type": "boolean",
+													"description": "Class Contracts. Post when you finish a class contract. Used by: site."
+												},
+												"feedPacks": {
+													"type": "boolean",
+													"description": "Challenge Packs. Post when you finish a whole challenge pack. Used by: site."
+												},
+												"feedFlair": {
+													"type": "boolean",
+													"description": "Flair Unlocked. Post when you earn flair in a season or from the advent calendar. Used by: site."
+												},
+												"feedPurchases": {
+													"type": "boolean",
+													"description": "Purchases. Post when you get Titan+ or make a large purchase. A large purchase never shows what you paid. Used by: site."
+												},
+												"feedWeddings": {"type":"boolean","description":"Weddings. Post when you get married. Used by: site."},
+												"feedTrades": {
+													"type": "boolean",
+													"description": "Trade Posts. Post when you put up a trade post and when it is traded. A private inventory never posts these. Used by: site."
+												},
+												"feedThreads": {
+													"type": "boolean",
+													"description": "Forum Threads. Post when you start a forum thread. Used by: site."
+												},
+												"feedLoadouts": {
+													"type": "boolean",
+													"description": "Shared Loadouts. Post when you make a TF2 loadout public. Used by: site."
+												},
+												"feedWorkshop": {
+													"type": "boolean",
+													"description": "Workshop and Votes. Post when your workshop item or your vote is accepted. Used by: site."
+												},
 												"hideRoleIcons": {
 													"type": "boolean",
 													"description": "Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."
@@ -40771,6 +40816,18 @@
 												"feedGuildOwner",
 												"feedCoinflips",
 												"feedJackpots",
+												"feedUnusuals",
+												"feedWeapons",
+												"feedSeasons",
+												"feedContracts",
+												"feedPacks",
+												"feedFlair",
+												"feedPurchases",
+												"feedWeddings",
+												"feedTrades",
+												"feedThreads",
+												"feedLoadouts",
+												"feedWorkshop",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -41189,6 +41246,51 @@
 													"type": "boolean",
 													"description": "Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."
 												},
+												"feedUnusuals": {
+													"type": "boolean",
+													"description": "Unusual Finds. Post when you find or unbox an Unusual item. A private inventory never posts these. Used by: site."
+												},
+												"feedWeapons": {
+													"type": "boolean",
+													"description": "Kept Weapons. Post when you keep a weapon of a giant robot or a Legend. A private inventory never posts these. Used by: site."
+												},
+												"feedSeasons": {
+													"type": "boolean",
+													"description": "Season Winners. Post when you finish a season in the top 3. Used by: site."
+												},
+												"feedContracts": {
+													"type": "boolean",
+													"description": "Class Contracts. Post when you finish a class contract. Used by: site."
+												},
+												"feedPacks": {
+													"type": "boolean",
+													"description": "Challenge Packs. Post when you finish a whole challenge pack. Used by: site."
+												},
+												"feedFlair": {
+													"type": "boolean",
+													"description": "Flair Unlocked. Post when you earn flair in a season or from the advent calendar. Used by: site."
+												},
+												"feedPurchases": {
+													"type": "boolean",
+													"description": "Purchases. Post when you get Titan+ or make a large purchase. A large purchase never shows what you paid. Used by: site."
+												},
+												"feedWeddings": {"type":"boolean","description":"Weddings. Post when you get married. Used by: site."},
+												"feedTrades": {
+													"type": "boolean",
+													"description": "Trade Posts. Post when you put up a trade post and when it is traded. A private inventory never posts these. Used by: site."
+												},
+												"feedThreads": {
+													"type": "boolean",
+													"description": "Forum Threads. Post when you start a forum thread. Used by: site."
+												},
+												"feedLoadouts": {
+													"type": "boolean",
+													"description": "Shared Loadouts. Post when you make a TF2 loadout public. Used by: site."
+												},
+												"feedWorkshop": {
+													"type": "boolean",
+													"description": "Workshop and Votes. Post when your workshop item or your vote is accepted. Used by: site."
+												},
 												"hideRoleIcons": {
 													"type": "boolean",
 													"description": "Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."
@@ -41312,6 +41414,18 @@
 												"feedGuildOwner",
 												"feedCoinflips",
 												"feedJackpots",
+												"feedUnusuals",
+												"feedWeapons",
+												"feedSeasons",
+												"feedContracts",
+												"feedPacks",
+												"feedFlair",
+												"feedPurchases",
+												"feedWeddings",
+												"feedTrades",
+												"feedThreads",
+												"feedLoadouts",
+												"feedWorkshop",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -41705,6 +41819,51 @@
 									"feedJackpots": {
 										"type": "boolean",
 										"description": "Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."
+									},
+									"feedUnusuals": {
+										"type": "boolean",
+										"description": "Unusual Finds. Post when you find or unbox an Unusual item. A private inventory never posts these. Used by: site."
+									},
+									"feedWeapons": {
+										"type": "boolean",
+										"description": "Kept Weapons. Post when you keep a weapon of a giant robot or a Legend. A private inventory never posts these. Used by: site."
+									},
+									"feedSeasons": {
+										"type": "boolean",
+										"description": "Season Winners. Post when you finish a season in the top 3. Used by: site."
+									},
+									"feedContracts": {
+										"type": "boolean",
+										"description": "Class Contracts. Post when you finish a class contract. Used by: site."
+									},
+									"feedPacks": {
+										"type": "boolean",
+										"description": "Challenge Packs. Post when you finish a whole challenge pack. Used by: site."
+									},
+									"feedFlair": {
+										"type": "boolean",
+										"description": "Flair Unlocked. Post when you earn flair in a season or from the advent calendar. Used by: site."
+									},
+									"feedPurchases": {
+										"type": "boolean",
+										"description": "Purchases. Post when you get Titan+ or make a large purchase. A large purchase never shows what you paid. Used by: site."
+									},
+									"feedWeddings": {"type":"boolean","description":"Weddings. Post when you get married. Used by: site."},
+									"feedTrades": {
+										"type": "boolean",
+										"description": "Trade Posts. Post when you put up a trade post and when it is traded. A private inventory never posts these. Used by: site."
+									},
+									"feedThreads": {
+										"type": "boolean",
+										"description": "Forum Threads. Post when you start a forum thread. Used by: site."
+									},
+									"feedLoadouts": {
+										"type": "boolean",
+										"description": "Shared Loadouts. Post when you make a TF2 loadout public. Used by: site."
+									},
+									"feedWorkshop": {
+										"type": "boolean",
+										"description": "Workshop and Votes. Post when your workshop item or your vote is accepted. Used by: site."
 									},
 									"hideRoleIcons": {
 										"type": "boolean",

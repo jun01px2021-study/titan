@@ -4,6 +4,7 @@
 // own suites (rebirth.test.ts, titles/award.test.ts, guilds-home-feed.test.ts).
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { UNUSUAL_EFFECTS } from "@hype/contracts/unusual-effect-list";
 import {
 	BattlepassProgressModel,
 	BattlepassRewardModel,
@@ -207,6 +208,53 @@ describe("item grants", () => {
 		expect(tiles?.list.map(({ id }) => id)).toEqual([String(pan?._id)]);
 		expect(tiles?.list[0]?.name).toBe("Pan");
 		expect(tiles?.more).toBe(2);
+	});
+
+	test("an Unusual and a kept giant weapon have a post of their own", async () => {
+		const user = await makeUser();
+		const [effect] = UNUSUAL_EFFECTS;
+		const [hat, gun] = await StoreItemModel.insertMany(
+			["Team Captain", "Minigun"].map((name) => ({
+				name,
+				price: 1,
+				quality: "Legendary",
+			}))
+		);
+		if (!(effect && hat && gun)) {
+			throw new Error("no items");
+		}
+		const weapon = (source: "giant" | "robot") => ({
+			attrs: [],
+			classType: 6,
+			defindex: 15,
+			entityClass: "tf_weapon_minigun",
+			slot: 0,
+			source,
+			title: "Giant Heavy's Minigun",
+		});
+		const copy = { quantity: 1, steamId: user.steamId, userId: user.id };
+		await withTransaction((session) =>
+			recordDrops(
+				[
+					{ ...copy, itemId: hat._id, serials: [], unusual: effect.id },
+					{ ...copy, itemId: gun._id, serials: [], weapon: weapon("giant") },
+				],
+				{ origin: "drop" },
+				session
+			)
+		);
+		const posts = new Map(
+			(await moments()).map(({ kind, payload }) => [kind, payload])
+		);
+		expect([...posts.keys()].sort()).toEqual(["unusual_drop", "weapon_kept"]);
+		expect(posts.get("unusual_drop")).toMatchObject({
+			items: [{ effect: effect.name, name: "Team Captain" }],
+			total: 1,
+		});
+		expect(posts.get("weapon_kept")).toMatchObject({
+			items: [{ name: "Giant Heavy's Minigun", source: "giant" }],
+			total: 1,
+		});
 	});
 
 	test("a private inventory posts no finds", async () => {

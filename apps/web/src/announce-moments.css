@@ -88,4 +88,84 @@
 		--art-2: oklch(0.55 0.19 320);
 		--art-3: oklch(0.94 0.07 335);
 	}
+	.ann[data-theme="unusual"] {
+		--ann-bg: oklch(0.32 0.08 285);
+		--ann-ink: oklch(0.98 0.02 285);
+		--ann-soft: oklch(0.98 0.02 285 / 0.8);
+		--ann-accent: oklch(0.86 0.13 175);
+		--ann-on-accent: oklch(0.25 0.06 285);
+		--art-1: oklch(0.82 0.14 175);
+		--art-2: oklch(0.55 0.18 295);
+		--art-3: oklch(0.93 0.11 165);
+	}
+	.ann[data-theme="weapon"] {
+		--ann-bg: oklch(0.32 0.08 20);
+		--ann-ink: oklch(0.98 0.02 20);
+		--ann-soft: oklch(0.98 0.02 20 / 0.8);
+		--ann-accent: oklch(0.86 0.13 55);
+		--ann-on-accent: oklch(0.25 0.06 20);
+		--art-1: oklch(0.82 0.14 55);
+		--art-2: oklch(0.58 0.16 25);
+		--art-3: oklch(0.94 0.03 60);
+	}
+	.ann[data-theme="legend"] {
+		--ann-bg: oklch(0.32 0.08 10);
+		--ann-ink: oklch(0.98 0.02 10);
+		--ann-soft: oklch(0.98 0.02 10 / 0.8);
+		--ann-accent: oklch(0.86 0.13 88);
+		--ann-on-accent: oklch(0.25 0.06 10);
+		--art-1: oklch(0.82 0.14 88);
+		--art-2: oklch(0.52 0.19 18);
+		--art-3: oklch(0.95 0.08 95);
+	}
+	.ann[data-theme="trade"] {
+		--ann-bg: oklch(0.32 0.08 195);
+		--ann-ink: oklch(0.98 0.02 195);
+		--ann-soft: oklch(0.98 0.02 195 / 0.8);
+		--ann-accent: oklch(0.86 0.13 150);
+		--ann-on-accent: oklch(0.25 0.06 195);
+		--art-1: oklch(0.82 0.14 150);
+		--art-2: oklch(0.62 0.12 215);
+		--art-3: oklch(0.96 0.05 130);
+	}
+	.ann[data-theme="contract"] {
+		--ann-bg: oklch(0.32 0.08 60);
+		--ann-ink: oklch(0.98 0.02 60);
+		--ann-soft: oklch(0.98 0.02 60 / 0.8);
+		--ann-accent: oklch(0.86 0.13 145);
+		--ann-on-accent: oklch(0.25 0.06 60);
+		--art-1: oklch(0.82 0.14 145);
+		--art-2: oklch(0.55 0.1 55);
+		--art-3: oklch(0.94 0.04 85);
+	}
+	.ann[data-theme="thread"] {
+		--ann-bg: oklch(0.32 0.08 250);
+		--ann-ink: oklch(0.98 0.02 250);
+		--ann-soft: oklch(0.98 0.02 250 / 0.8);
+		--ann-accent: oklch(0.86 0.13 65);
+		--ann-on-accent: oklch(0.25 0.06 250);
+		--art-1: oklch(0.82 0.14 65);
+		--art-2: oklch(0.56 0.14 255);
+		--art-3: oklch(0.97 0.03 80);
+	}
+	.ann[data-theme="loadout"] {
+		--ann-bg: oklch(0.32 0.08 130);
+		--ann-ink: oklch(0.98 0.02 130);
+		--ann-soft: oklch(0.98 0.02 130 / 0.8);
+		--ann-accent: oklch(0.86 0.13 100);
+		--ann-on-accent: oklch(0.25 0.06 130);
+		--art-1: oklch(0.82 0.14 100);
+		--art-2: oklch(0.54 0.12 140);
+		--art-3: oklch(0.96 0.06 110);
+	}
+	.ann[data-theme="workshop"] {
+		--ann-bg: oklch(0.32 0.08 310);
+		--ann-ink: oklch(0.98 0.02 310);
+		--ann-soft: oklch(0.98 0.02 310 / 0.8);
+		--ann-accent: oklch(0.86 0.13 60);
+		--ann-on-accent: oklch(0.25 0.06 310);
+		--art-1: oklch(0.82 0.14 60);
+		--art-2: oklch(0.55 0.15 312);
+		--art-3: oklch(0.97 0.04 75);
+	}
 }

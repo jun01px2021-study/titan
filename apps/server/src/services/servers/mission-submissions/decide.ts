@@ -24,6 +24,7 @@ import { HttpError } from "../../../lib/errors";
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { assertServersWithinScope } from "../../admin/server-scope";
 import { notify } from "../../core/notifications";
+import { shareThings } from "../../social/moment-events-site";
 import type { Actor } from "../../workshop/common";
 import {
 	grantWorkshopTickets,
@@ -199,6 +200,8 @@ export async function approveMission(
 			{ session }
 		);
 		const tickets = await grantWorkshopTickets(inWorkshop(staff), row, session);
+		const about = { id: input.id, name: row.title };
+		await shareThings("workshop_accepted", row.userId, [about], { session });
 		const earned =
 			tickets > 0
 				? ` You earned ${tickets} ${tickets === 1 ? "ticket" : "tickets"}.`

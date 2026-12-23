@@ -58,6 +58,21 @@ export const POST_KINDS = [
 	"guild_owner", // the guild was handed over: same payload
 	"coinflip_win", // big coinflips won: the last number, value and count
 	"jackpot_win", // big jackpots won: the last round, value and count
+	"unusual_drop", // Unusual items found or unboxed, with their effects
+	"weapon_kept", // weapons of giant robots and Legends kept
+	"season_place", // finished a season in the top 3: refId = the season number
+	"contract_done", // class contracts finished: their names in `payload.things`
+	"pack_done", // whole challenge packs finished: the same payload from here on
+	"flair_unlocked", // flair earned in a season or the advent calendar
+	"big_purchase", // a large purchase, never what was paid
+	"trade_posted", // trade posts put up: their items
+	"trade_sold", // trade posts traded
+	"thread_new", // forum threads started
+	"loadout_shared", // TF2 loadouts made public
+	"workshop_accepted", // workshop items accepted
+	"vote_accepted", // votes accepted
+	"guild_renamed", // (new, #755) refId = the guild, new name and tag in `payload`
+	"legend_defeated", // (new, #163) the server's Legend fell, and who struck last
 ] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 

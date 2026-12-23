@@ -2,18 +2,12 @@
 // function per event, called by that event's own service inside its
 // transaction. What each writes, and how the next one of the same kind joins
 // the post, is here; who allows it and the merging are in ./moment-posts.ts.
-import { plainText } from "@hype/contracts/colour-codes";
 import { FLAIR } from "@hype/contracts/flair-catalog";
-import {
-	GUILD_DROP_HOWS,
-	GUILD_DROP_MIN_QUALITY,
-} from "@hype/contracts/guild-social";
-import { type DropHow, qualityRankOf } from "@hype/contracts/item-history";
 import { titleDef } from "@hype/contracts/titles-catalog";
-import { type mongoose, StoreItemModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
 
 import { type Pot, potItems } from "./held-items";
-import { type FoundItem, joinItems, mergeFinds } from "./item-refs";
+import { joinItems } from "./item-refs";
 import { type MomentOptions, shareMoment } from "./moment-posts";
 import type { SystemPayloads } from "./system-posts";
 
@@ -126,84 +120,6 @@ export async function shareTitle(
 		}),
 		opts
 	);
-}
-
-/* ------------------------------- rare items ------------------------------- */
-
-interface Find {
-	itemId: Id;
-	quality: string;
-	quantity: number;
-	/** Serials of the copies: a find of one copy opens that copy (#840). */
-	serials?: readonly number[];
-	userId: Id;
-}
-
-/** What a post stores of a find of an item with this name. */
-function foundItem(
-	{ itemId, quality, quantity, serials }: Find,
-	name: string
-): FoundItem {
-	const serial = quantity === 1 && serials?.[0];
-	return {
-		...(quantity > 1 && { count: quantity }),
-		itemId: String(itemId),
-		name,
-		quality,
-		...(serial && { serial }),
-	};
-}
-
-/** Rare finds of one grant: the same bar as the guild log's (Legendary). */
-export async function shareRareDrops(
-	how: DropHow,
-	drops: readonly Find[],
-	{ session, ...opts }: MomentOptions
-): Promise<void> {
-	if (!(GUILD_DROP_HOWS as readonly DropHow[]).includes(how)) {
-		return;
-	}
-	const rare = drops.filter(
-		({ quality }) =>
-			qualityRankOf(quality) >= qualityRankOf(GUILD_DROP_MIN_QUALITY)
-	);
-	if (rare.length === 0) {
-		return;
-	}
-	const defs = await StoreItemModel.find(
-		{ _id: { $in: rare.map(({ itemId }) => itemId) } },
-		{ name: 1 },
-		{ session: session ?? undefined }
-	).lean<{ _id: mongoose.Types.ObjectId; name: string }[]>();
-	const nameOf = new Map(
-		defs.map(({ _id, name }) => [String(_id), plainText(name)])
-	);
-	const finds = Map.groupBy(rare, ({ userId }) => String(userId));
-	for (const [userId, found] of finds) {
-		const items = mergeFinds(
-			found.flatMap((find) => {
-				const name = nameOf.get(String(find.itemId));
-				return name ? [foundItem(find, name)] : [];
-			})
-		);
-		if (items.length === 0) {
-			continue;
-		}
-		const total = found.reduce((sum, { quantity }) => sum + quantity, 0);
-		// biome-ignore lint/performance/noAwaitInLoops: one transaction runs its statements in turn.
-		await shareMoment(
-			"rare_drop",
-			userId,
-			{ how, items, total },
-			(previous) => ({
-				// Found and unboxed together read as found.
-				how: previous.how === how ? how : "drop",
-				items: mergeFinds([...items, ...(previous.items ?? [])]),
-				total: (previous.total ?? 0) + total,
-			}),
-			{ ...opts, session }
-		);
-	}
 }
 
 /* --------------------------------- guilds --------------------------------- */

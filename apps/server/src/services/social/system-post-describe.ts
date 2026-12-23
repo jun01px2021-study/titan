@@ -272,6 +272,20 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 			.join(" "),
 		title: `${ctx.actorName ?? "Someone"} founded a new guild`,
 	}),
+	guild_renamed: ({ s }) => ({
+		href: s("tag") ? `/guilds/${encodeURIComponent(s("tag"))}` : "/guilds",
+		icon: "users",
+		subtitle: [s("tag") ? `[${s("tag")}]` : "", s("name")]
+			.filter(Boolean)
+			.join(" "),
+		title: "A guild has a new name",
+	}),
+	legend_defeated: ({ s }) => ({
+		href: "/return-of-the-legends",
+		icon: "trophy",
+		subtitle: s("winnerName") ? `Final blow: ${s("winnerName")}.` : "",
+		title: `${s("legend") || "A Legend"} has fallen`,
+	}),
 	lfg: ({ n, s }, ctx) => ({
 		href: "/servers/parties",
 		icon: "users",

@@ -15,6 +15,7 @@ import { ownsFlair } from "../../flair/ownership";
 import type { HoldRef } from "../../inventory/holds";
 import { itemiseEarnedFlair } from "../../inventory/site-unlocks";
 import { payFromPot } from "../../item-rewards/pot";
+import { shareFlair } from "../../social/moment-events-site";
 import type { EventCtx } from "../core/registry";
 import {
 	grantResolved,
@@ -72,6 +73,7 @@ async function giveSeasonLook(
 		return false;
 	}
 	await itemiseEarnedFlair({ steamId, userId }, itemId, session);
+	await shareFlair(userId, itemId, { session });
 	ctx.touch(steamId, "inventory");
 	return true;
 }

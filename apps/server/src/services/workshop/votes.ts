@@ -16,6 +16,7 @@ import { cardMessage } from "../discord-feeds/card";
 import { postInBackground } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
 import { previewText } from "../events/queries";
+import { shareThings, withdrawThing } from "../social/moment-events-site";
 import {
 	type Actor,
 	forbiddenError,
@@ -239,6 +240,7 @@ export async function deleteVote(
 		{ _id: vote._id },
 		{ $set: { deleted: true, remarks: reason } }
 	);
+	await withdrawThing("vote_accepted", vote.userId, String(vote._id));
 	let series = 0;
 	if (all) {
 		const res = await VoteModel.updateMany(
@@ -264,6 +266,7 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 		{ $set: { remarks: reason, result } }
 	);
 	if (mod) {
+		await withdrawThing("vote_accepted", vote.userId, String(vote._id));
 		await notifyUser(vote.userId, {
 			message: `Vote #${vote.legacyId ?? vote._id} "${vote.title}" has been closed by a moderator. (Reason: ${reason})`,
 			payload: { href: `/votes/${vote._id}`, voteId: String(vote._id) },
@@ -281,10 +284,17 @@ export async function acceptVote(actor: Actor, id: string) {
 		throw forbiddenError();
 	}
 	const vote = await findVisibleVote(id, actor);
-	await VoteModel.updateOne(
-		{ _id: vote._id },
-		{ $set: { result: "accepted" } }
-	);
+	await withTransaction(async (session) => {
+		const updated = await VoteModel.updateOne(
+			{ _id: vote._id, result: { $ne: "accepted" } },
+			{ $set: { result: "accepted" } },
+			{ session }
+		);
+		if (updated.modifiedCount === 1) {
+			const about = { id: String(vote._id), name: vote.title };
+			await shareThings("vote_accepted", vote.userId, [about], { session });
+		}
+	});
 	await notifyUser(vote.userId, {
 		message: `Vote #${vote.legacyId ?? vote._id} "${vote.title}" has been reviewed and accepted by a moderator. Thank you for contributing to the community!`,
 		payload: { href: `/votes/${vote._id}`, voteId: String(vote._id) },

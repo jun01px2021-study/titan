@@ -9,6 +9,7 @@ import {
 	InventoryItemModel,
 	LedgerEntryModel,
 	mongoose,
+	PostModel,
 	ProfileModel,
 	TradeOfferModel,
 	TradePostModel,
@@ -186,6 +187,17 @@ describe("offers made from a post", () => {
 		expect(await balanceOf(sender)).toEqual({ credits: 4300, gems: 0 });
 		const board = await listBoard({ limit: 20, sort: "bumped" }, null);
 		expect(board.items).toHaveLength(0);
+		// The feed heard of both, once each, under the poster's name.
+		const news = await PostModel.find({ authorId: poster.userId }).lean();
+		expect(news.map(({ kind }) => kind).sort()).toEqual([
+			"trade_posted",
+			"trade_sold",
+		]);
+		expect(news[0]?.payload).toEqual({
+			count: 1,
+			things: [{ id: post.id, name: "Posted Hat" }],
+			total: 1,
+		});
 	});
 
 	test("an accepted offer that fails its checks leaves the post open", async () => {

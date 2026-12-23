@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { assertOwner, assertReadable } from "./access";
 import { creationNotFound, Tf2CreationError } from "./errors";
+import { tellFeed } from "./feed";
 import type { CreationKindConfig } from "./kind";
 import {
 	type PresentedCreation,
@@ -239,6 +240,7 @@ export function createCreationService<Contract extends CreationContract>(
 				userId,
 				visibility: input.visibility,
 			});
+			await tellFeed(null, record);
 			return detail(record, userId);
 		},
 
@@ -261,6 +263,7 @@ export function createCreationService<Contract extends CreationContract>(
 				userId,
 				visibility: input.visibility,
 			});
+			await tellFeed(null, record);
 			return detail(record, userId);
 		},
 
@@ -321,6 +324,7 @@ export function createCreationService<Contract extends CreationContract>(
 				}).session(session);
 				await saves.dropAll(record._id, session);
 			});
+			await tellFeed(record, null);
 		},
 
 		save: (record: Tf2CreationRecord, userId: string) =>
@@ -370,6 +374,7 @@ export function createCreationService<Contract extends CreationContract>(
 			if (!updated) {
 				throw creationNotFound();
 			}
+			await tellFeed(record, updated);
 			return detail(updated, userId);
 		},
 	};

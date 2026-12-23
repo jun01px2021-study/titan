@@ -9,9 +9,10 @@ import {
 	qualityRankOf,
 } from "@hype/contracts/item-history";
 import { ItemDropModel, mongoose, StoreItemModel } from "@hype/db";
+import type { KeptWeapon } from "@hype/game-contract";
 
 import { logMemberDrops } from "../guilds/events";
-import { shareRareDrops } from "../social/moment-events";
+import { shareFinds } from "../social/moment-finds";
 import type { ItemCause } from "./item-history";
 import type { StoredItemOrigin } from "./item-origin";
 
@@ -25,7 +26,11 @@ export interface DropInput {
 	/** Serials of the copies; the row links to one only when it is one copy. */
 	serials: readonly number[];
 	steamId: string;
+	/** The Unusual effect the copies carry. */
+	unusual?: number | undefined;
 	userId: Id;
+	/** The weapon as it was dropped, for one a player kept. */
+	weapon?: KeptWeapon | undefined;
 }
 
 /** One given grant: the recipient, the copies and who gave them how. */
@@ -108,7 +113,7 @@ export async function recordDrops(
 	);
 	const finds = drops.map((drop) => ({ ...drop, quality: quality(drop) }));
 	await logMemberDrops(how, finds, session);
-	await shareRareDrops(how, finds, { session });
+	await shareFinds(how, finds, { session });
 	return drops.length;
 }
 

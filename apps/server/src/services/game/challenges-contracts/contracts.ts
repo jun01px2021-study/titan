@@ -30,6 +30,7 @@ import { countTurnIn } from "../../challenges/turn-in-goals";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import { taskCountsOn } from "../../player-contracts/targets";
+import { shareThings } from "../../social/moment-events-site";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -317,6 +318,12 @@ export async function applyTurnIn(
 	});
 	// Campaigns that count contracts turned in, like the Santa Hat's (#1628).
 	await countTurnIn(ctx, userId);
+	if (info?.category === "class") {
+		const { session } = ctx;
+		await shareThings("contract_done", userId, [{ name: info.name }], {
+			session,
+		});
+	}
 	return { name: info?.name ?? "", rewards: granted, skipped };
 }
 

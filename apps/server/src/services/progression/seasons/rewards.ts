@@ -39,6 +39,7 @@ import { notify } from "../../core/notifications";
 import { recordXpDay } from "../../core/xp-day";
 import { CHEST_ITEM_IDS } from "../../game/economy/levelup";
 import { grantItems } from "../../inventory/items";
+import { shareSeasonPlace } from "../../social/moment-events-site";
 import { publishSystemPost } from "../../social/system-posts";
 import { clearCache } from "../../stats/cache";
 
@@ -225,6 +226,11 @@ async function payPlace(
 					type: "season.reward",
 				},
 				session
+			);
+			await shareSeasonPlace(
+				userId,
+				{ name: season.name, rank, season: season.number },
+				{ session }
 			);
 			return true;
 		});

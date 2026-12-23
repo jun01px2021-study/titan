@@ -67,9 +67,20 @@ describe("who is posted about", () => {
 
 	test("a private profile posts nothing, a private inventory no finds", async () => {
 		expect(switchedOff({ privateProfile: true }).sort()).toEqual(
-			[...MOMENT_KINDS, "guild_founded" as const].sort()
+			[
+				...MOMENT_KINDS,
+				"guild_founded" as const,
+				"marriage" as const,
+				"plus_donation" as const,
+			].sort()
 		);
-		expect(switchedOff({ privateInventory: true })).toEqual(["rare_drop"]);
+		expect(switchedOff({ privateInventory: true }).sort()).toEqual([
+			"rare_drop",
+			"trade_posted",
+			"trade_sold",
+			"unusual_drop",
+			"weapon_kept",
+		]);
 		expect(switchedOff({ feedRebirths: true })).toEqual([]);
 		const hidden = await makeUser({}, { settings: { privateProfile: true } });
 		await shareRebirth(hidden, REBORN, {});
@@ -251,6 +262,65 @@ describe("headlines", () => {
 		expect(
 			read("rare_drop", { how: "unbox", items: [coded, coded], total: 3 })[1]
 		).toBe("2x Uma and 1 more.");
+	});
+
+	test("Unusuals and kept weapons name the effect and where it came from", () => {
+		const hat = { effect: "Burning Flames", name: "The Team Captain" };
+		expect(
+			read("unusual_drop", { how: "unbox", items: [hat], total: 1 })
+		).toEqual([
+			"Ana unboxed an Unusual Team Captain",
+			"Effect: Burning Flames.",
+			"/drops",
+		]);
+		expect(
+			read("unusual_drop", { how: "drop", items: [hat, hat], total: 2 })[0]
+		).toBe("Ana found 2 Unusual items");
+		const minigun = { name: "Giant Heavy's Minigun", source: "giant" };
+		expect(read("weapon_kept", { items: [minigun], total: 1 })).toEqual([
+			"Ana kept Giant Heavy's Minigun",
+			"Taken from a giant robot.",
+			"/drops",
+		]);
+	});
+
+	test("a season place, and a purchase without its price", () => {
+		expect(
+			read("season_place", { name: "Season 4", rank: 2, season: 4 })
+		).toEqual([
+			"Ana finished 2nd in Season 4",
+			"",
+			"/leaderboards/seasons?season=4",
+		]);
+		expect(read("big_purchase", { count: 1, what: "giftcard" })).toEqual([
+			"Ana bought a gift card",
+			"Thank you for supporting Titan!",
+			"/shop",
+		]);
+	});
+
+	test("small events name one thing with its page, or count several", () => {
+		const one = { count: 1, things: [{ id: "a1", name: "Hello" }], total: 1 };
+		expect(read("thread_new", one)).toEqual([
+			"Ana started a forum thread",
+			"Hello.",
+			"/forum/thread/a1",
+		]);
+		const two = {
+			count: 2,
+			things: [
+				{ id: "a1", name: "Hello" },
+				{ id: "a2", name: "Bye" },
+			],
+			total: 2,
+		};
+		expect(read("thread_new", two)).toEqual([
+			"Ana started 2 forum threads",
+			"Hello and Bye.",
+			"/forum",
+		]);
+		expect(read("vote_accepted", one)[2]).toBe("/votes/a1");
+		expect(read("trade_sold", one)[2]).toBe("/market/posts/a1");
 	});
 
 	test("a damaged payload still reads as a sentence", () => {

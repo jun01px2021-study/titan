@@ -5,7 +5,7 @@
 //
 // Rules:
 // - The player decides: a private profile never posts, a private inventory
-//   never posts item finds, and each kind has a switch in Settings > Privacy
+//   never posts items, and each kind has a switch in Settings > Privacy
 //   (@hype/contracts/feed-settings). Turning one off, or going private, also
 //   takes down what is already in the feed.
 // - Many small events make one post: the next one of the same kind by the
@@ -27,15 +27,28 @@ const HOUR_MS = 3_600_000;
 export const MERGE_MS: Readonly<Record<MomentKind, number>> = {
 	achievement: 24 * HOUR_MS,
 	battlepass_done: 24 * HOUR_MS,
+	big_purchase: 24 * HOUR_MS,
 	coinflip_win: 6 * HOUR_MS,
+	contract_done: 24 * HOUR_MS,
+	flair_unlocked: 24 * HOUR_MS,
 	guild_joined: 24 * HOUR_MS,
 	guild_owner: 24 * HOUR_MS,
 	jackpot_win: 6 * HOUR_MS,
 	level_up: 24 * HOUR_MS,
+	loadout_shared: 24 * HOUR_MS,
+	pack_done: 24 * HOUR_MS,
 	rare_drop: 6 * HOUR_MS,
 	rebirth: 24 * HOUR_MS,
+	season_place: 24 * HOUR_MS,
+	thread_new: 24 * HOUR_MS,
 	// The titles of a day are given out together.
 	title_won: 12 * HOUR_MS,
+	trade_posted: 12 * HOUR_MS,
+	trade_sold: 12 * HOUR_MS,
+	unusual_drop: 6 * HOUR_MS,
+	vote_accepted: 24 * HOUR_MS,
+	weapon_kept: 6 * HOUR_MS,
+	workshop_accepted: 24 * HOUR_MS,
 };
 
 /** Feed posts about a guild itself, by `refId` (they have no `guildId`). */
@@ -43,7 +56,17 @@ export const GUILD_NEWS_KINDS = [
 	"guild_founded",
 	"guild_joined",
 	"guild_owner",
+	"guild_renamed",
 ] as const;
+
+/** Kinds that show what is in a player's inventory. */
+const INVENTORY_KINDS: ReadonlySet<FeedKind> = new Set<FeedKind>([
+	"rare_drop",
+	"trade_posted",
+	"trade_sold",
+	"unusual_drop",
+	"weapon_kept",
+]);
 
 type Session = mongoose.ClientSession | null | undefined;
 type Id = string | mongoose.Types.ObjectId;
@@ -65,7 +88,7 @@ export function sharesMoment(
 	const settings = player.settings ?? {};
 	return !(
 		settings.privateProfile === true ||
-		(kind === "rare_drop" && settings.privateInventory === true) ||
+		(INVENTORY_KINDS.has(kind) && settings.privateInventory === true) ||
 		settings[FEED_SWITCH[kind]] === false
 	);
 }
@@ -157,19 +180,27 @@ export async function withdrawMoments(
 	if (kinds.length === 0) {
 		return;
 	}
-	await PostModel.updateMany(
-		{
-			authorId: userId,
-			deleted: DELETED.visible,
-			kind: { $in: [...kinds] },
+	// A wedding has no author: it names the two.
+	const player = kinds.includes("marriage") ? await feedPlayer(userId) : null;
+	const theirs: Record<string, unknown>[] = [
+		{ authorId: userId, kind: { $in: [...kinds] } },
+	];
+	if (player) {
+		theirs.push(
+			{ kind: "marriage", "payload.proposerSteamId": player.steamId },
+			{ kind: "marriage", "payload.accepterSteamId": player.steamId }
+		);
+	}
+	const filter: Record<string, unknown> = {
+		$or: theirs,
+		deleted: DELETED.visible,
+	};
+	await PostModel.updateMany(filter, {
+		$set: {
+			deleted: DELETED.author,
+			deletedAt: now,
+			deletedById: userId,
+			deletedReason: "The player turned this kind of post off",
 		},
-		{
-			$set: {
-				deleted: DELETED.author,
-				deletedAt: now,
-				deletedById: userId,
-				deletedReason: "The player turned this kind of post off",
-			},
-		}
-	);
+	});
 }

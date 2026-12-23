@@ -11,6 +11,7 @@ import {
 	NotificationModel,
 	PaymentOrderModel,
 	PLUS_MONTH_MS,
+	PostModel,
 	ProfileModel,
 	StockModel,
 	UserModel,
@@ -211,6 +212,15 @@ describe("fulfilment", () => {
 		await handleOrderPaid(order, IDS);
 		const coupon = await CouponModel.findOne({ purchasedById: u }).lean();
 		expect(coupon?.rewardAmount).toBe(30_000);
+		expect(await PostModel.countDocuments({ authorId: u })).toBe(0);
+		// A large one is in the feed, without what was paid.
+		const large = polarOrder(u, { netAmount: 5000, productId: "prod_gc" });
+		await handleOrderPaid(large, IDS);
+		await handleOrderPaid(large, IDS);
+		const posts = await PostModel.find({ authorId: u }).lean();
+		expect(posts.map(({ payload }) => payload)).toEqual([
+			{ count: 1, what: "giftcard" },
+		]);
 	});
 
 	test("TF2 order: paid in full → pending + stock reserved once; underpaid or foreign → failed", async () => {

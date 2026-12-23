@@ -24,6 +24,7 @@ import type { z } from "zod";
 import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
 import { finishPot, taskPot } from "../../item-rewards/campaign";
+import { shareThings } from "../../social/moment-events-site";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -354,6 +355,9 @@ export async function completeChallenge(
 			name: set.name,
 			rewards: [...setRewards, ...(plus ? [plus] : [])],
 		};
+		await shareThings("pack_done", userId, [{ name: set.name }], {
+			session: ctx.session,
+		});
 	}
 	ctx.notice(steamId, "challenges.completed", {
 		name: challenge.name,

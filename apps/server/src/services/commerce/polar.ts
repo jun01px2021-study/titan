@@ -30,6 +30,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logEvent } from "../../lib/request-log";
+import { sharePurchase } from "../social/moment-events-site";
 import { createCoupon, generateGiftCode } from "./coupons";
 import { CommerceError } from "./errors";
 import { alertPaidTf2Order, markTf2OrderPaid } from "./exchange-tf2";
@@ -392,6 +393,9 @@ export async function handleOrderPaid(
 			},
 			{ session }
 		);
+		if (result.status === "fulfilled" && userId) {
+			await sharePurchase(userId, order, slug, { session });
+		}
 		return result.status === "fulfilled" && result.fulfilment;
 	});
 	emailOrderReceipt(order, fulfilled ? userId : null);
