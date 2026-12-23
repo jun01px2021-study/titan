@@ -4,9 +4,12 @@
 // Database reads only, so the access rules can import it; the comments
 // themselves are in ./page-comments.
 import { hasRole } from "@hype/auth";
+import { baseWeapon } from "@hype/contracts/balance/base";
+import type { BalanceListId } from "@hype/contracts/balance/lists";
 import type { CommentPageType } from "@hype/contracts/comment-pages";
 import { LIVE_STATUSES } from "@hype/contracts/tf2-trading/posts";
 import {
+	BalanceSuggestionModel,
 	CoinflipModel,
 	EventModel,
 	JackpotModel,
@@ -152,6 +155,22 @@ async function loadContract(id: string): Promise<PageFacts | null> {
 	);
 }
 
+async function loadBalance(id: string): Promise<PageFacts | null> {
+	const row = await BalanceSuggestionModel.findById(
+		id,
+		"list userId weaponId"
+	).lean<{ list: BalanceListId; userId: ObjectIdT; weaponId: string }>();
+	return (
+		row &&
+		page({
+			href: `/workshop/balance/${id}`,
+			id,
+			ownerId: row.userId,
+			title: `Suggested change: ${baseWeapon(row.list, row.weaponId)?.name ?? row.weaponId}`,
+		})
+	);
+}
+
 async function loadItem(id: string): Promise<PageFacts | null> {
 	const item = await StoreItemModel.findById(id, "name type").lean();
 	return item && isCatalogItem(item)
@@ -230,6 +249,7 @@ const byNumber =
 		NUMBER.test(id) ? await load(id) : null;
 
 const LOADERS: Readonly<Record<CommentPageType, Loader>> = {
+	balance: byId(loadBalance),
 	coinflip: byNumber(loadCoinflip),
 	collection: byId(loadCollection),
 	contract: byId(loadContract),

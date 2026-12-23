@@ -42,7 +42,11 @@ function moved(state: VoteState, to: VoteValue): VoteState {
  * PUT { value }, shown at once and rolled back if the server refuses.
  * Pressing the arrow that is already pressed takes the vote back.
  */
-export function useVote(submissionId: string, initial: VoteState) {
+export function useVote(
+	submissionId: string,
+	initial: VoteState,
+	path = `/api/workshop/submissions/${submissionId}/vote`
+) {
 	const { data: me } = useMe();
 	const [state, setState] = useState(initial);
 	// New numbers from the server (a refetch, another page) replace ours.
@@ -56,10 +60,7 @@ export function useVote(submissionId: string, initial: VoteState) {
 		setState(initial);
 	}
 	const mutation = useMutation({
-		mutationFn: (value: VoteValue) =>
-			api.put<SetVoteResult>(`/api/workshop/submissions/${submissionId}/vote`, {
-				value,
-			}),
+		mutationFn: (value: VoteValue) => api.put<SetVoteResult>(path, { value }),
 		onError: (error, _value, previous) => {
 			if (previous) {
 				setState(previous as VoteState);
@@ -100,15 +101,21 @@ export function VoteControl({
 	submissionId,
 	initial,
 	own = false,
+	ownText = OWN,
+	path,
 	className,
 }: {
 	submissionId: string;
 	initial: VoteState;
 	/** The viewer's own submission: shown, not votable. */
 	own?: boolean;
+	/** Why the arrows of an own one do nothing. */
+	ownText?: string;
+	/** Where the vote is saved, when it is not on a submission. */
+	path?: string;
 	className?: string;
 }) {
-	const { cast, state } = useVote(submissionId, initial);
+	const { cast, state } = useVote(submissionId, initial, path);
 	const score = state.upvotes - state.downvotes;
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset would add a border and legend to a three-control pill
@@ -124,7 +131,7 @@ export function VoteControl({
 				disabled={own}
 				onClick={() => cast(1)}
 				size="icon-sm"
-				title={own ? OWN : undefined}
+				title={own ? ownText : undefined}
 				variant="ghost"
 			>
 				<ArrowBigUpIcon
@@ -148,7 +155,7 @@ export function VoteControl({
 				disabled={own}
 				onClick={() => cast(-1)}
 				size="icon-sm"
-				title={own ? OWN : undefined}
+				title={own ? ownText : undefined}
 				variant="ghost"
 			>
 				<ArrowBigDownIcon

@@ -36,6 +36,12 @@
 		"description": "Close the MOTD panel"
 	},
 	{
+		"alias": "!weaponvotes",
+		"category": "Profile, settings and stats",
+		"command": "!weaponvote",
+		"description": "Vote on weapon changes, or suggest one"
+	},
+	{
 		"alias": "",
 		"category": "Profile, settings and stats",
 		"command": "!afk",

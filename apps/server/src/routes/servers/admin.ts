@@ -12,11 +12,13 @@
 // server templates: pool, plugins, settings and packs (./admin/templates);
 // mission pools: which MvM missions the servers play (./admin/mission-pools);
 // missions players sent in for them (./admin/mission-submissions); the weapon
-// lists of the servers and their versions (./admin/balance).
+// lists of the servers and their versions (./admin/balance); the changes
+// players voted for (./admin/balance-suggestions).
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
 import { balanceRoutes } from "./admin/balance";
+import { balanceSuggestionRoutes } from "./admin/balance-suggestions";
 import { buildsRoutes } from "./admin/builds";
 import { configRoutes } from "./admin/configs";
 import { contentRoutes } from "./admin/content";
@@ -45,6 +47,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", configRoutes)
 	.route("/", templateRoutes)
 	.route("/", pluginRoutes)
+	.route("/", balanceSuggestionRoutes)
 	.route("/", balanceRoutes)
 	.route("/", hostRoutes)
 	.route("/", hostFileRoutes)

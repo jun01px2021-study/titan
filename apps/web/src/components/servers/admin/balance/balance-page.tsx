@@ -8,7 +8,11 @@ import type { ReactNode } from "react";
 import { StaffPage } from "@/components/admin/kit/surface";
 import { SubNav } from "@/components/site/sub-nav";
 
-import { balanceHistoryHref, balanceHref } from "./balance-links";
+import {
+	balanceHistoryHref,
+	balanceHref,
+	balanceSuggestionsHref,
+} from "./balance-links";
 
 export const isBalanceList = (id: string): id is BalanceListId =>
 	(BALANCE_LIST_IDS as readonly string[]).includes(id);
@@ -30,6 +34,7 @@ export function BalancePage({
 			<SubNav
 				items={[
 					{ exact: true, href: balanceHref(list), title: "Weapons" },
+					{ href: balanceSuggestionsHref(list), title: "Votes" },
 					{ href: balanceHistoryHref(list), title: "Versions" },
 				]}
 				label={`${label} weapon pages`}

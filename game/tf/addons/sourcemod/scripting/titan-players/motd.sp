@@ -33,6 +33,8 @@ void Motd_Init()
 	RegConsoleCmd("sm_notification", Command_Inbox, "Open your website notifications");
 	RegConsoleCmd("sm_notifications", Command_Inbox, "Open your website notifications");
 	RegConsoleCmd("sm_clearmotd", Command_ClearMotd, "Close the MOTD panel");
+	RegConsoleCmd("sm_weaponvote", Command_WeaponVote, "Vote on weapon changes, or suggest one");
+	RegConsoleCmd("sm_weaponvotes", Command_WeaponVote, "Vote on weapon changes, or suggest one");
 	AddCommandListener(Listener_MotdClosed, "closed_htmlpage");
 }
 
@@ -187,6 +189,16 @@ public Action Command_Inbox(int client, int args)
 	if (Players_IsHuman(client))
 	{
 		Motd_OpenSite(client, "/notifications");
+	}
+	return Plugin_Handled;
+}
+
+/** Weapon changes players suggest and vote on (#1706). */
+public Action Command_WeaponVote(int client, int args)
+{
+	if (Players_IsHuman(client))
+	{
+		Motd_OpenSite(client, "/workshop/balance");
 	}
 	return Plugin_Handled;
 }

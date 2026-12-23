@@ -1,0 +1,353 @@
+// Weapon changes players suggest and vote on (titantf/titan#1706). Nothing
+// here changes a list: a vote that passes waits for staff
+// (./suggestion-decisions.ts), and only their accept makes a version.
+import { baseWeapon } from "@hype/contracts/balance/base";
+import { attributesOf } from "@hype/contracts/balance/changes";
+import type {
+	BalanceAttribute,
+	BalanceListId,
+} from "@hype/contracts/balance/lists";
+import {
+	BALANCE_OPEN_MAX,
+	BALANCE_SUGGESTIONS_PAGE,
+	BALANCE_VOTE_DAYS,
+	type BalanceLive,
+	type BalanceSuggestion,
+	type BalanceSuggestionPage,
+	type BalanceSuggestionSort,
+	type BalanceSuggestionStatus,
+	type BalanceSuggestionView,
+	type BalanceVoteResult,
+	suggestedChanges,
+	suggestionKey,
+} from "@hype/contracts/balance/suggestions";
+import type { VoteValue } from "@hype/contracts/workshop-social";
+import {
+	BalanceSuggestionModel,
+	BalanceVoteModel,
+	type mongoose,
+} from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { pageResult } from "@hype/db/lib/pagination";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import { HttpError, notFound } from "../../lib/errors";
+import {
+	type Actor,
+	type AuthorView,
+	authorOf,
+	loadAuthors,
+	toObjectId,
+} from "../workshop/common";
+import { voteDelta, voteOfResponse } from "../workshop/social-rules";
+import { retryOnDuplicate, SOCIAL_TX_RETRIES } from "../workshop/social-tx";
+import {
+	applyEdits,
+	BALANCE_CHANGED,
+	BALANCE_SAME,
+	liveVersion,
+} from "./versions";
+
+type Id = mongoose.Types.ObjectId;
+
+export const BALANCE_SUGGESTED = {
+	code: "BALANCE_SUGGESTED",
+	description: "Somebody suggested this change already (`details.id`)",
+	status: 409,
+};
+export const BALANCE_OPEN_LIMIT = {
+	code: "BALANCE_OPEN_LIMIT",
+	description: "You have as many open suggestions as one player can have",
+	status: 409,
+};
+export const BALANCE_OWN = {
+	code: "BALANCE_OWN",
+	description: "Nobody votes on their own suggestion",
+	status: 403,
+};
+export const BALANCE_VOTE_OVER = {
+	code: "BALANCE_VOTE_OVER",
+	description: "The vote is over",
+	status: 409,
+};
+
+const DAY_MS = 86_400_000;
+
+export interface SuggestionDoc {
+	_id: Id;
+	accepted?: BalanceAttribute[] | null;
+	after: BalanceAttribute[];
+	before: BalanceAttribute[];
+	closesAt: Date;
+	createdAt: Date;
+	decidedAt?: Date | null;
+	downvotes: number;
+	list: BalanceListId;
+	note: string;
+	reason: string;
+	status: BalanceSuggestionStatus;
+	upvotes: number;
+	userId: Id;
+	version?: number | null;
+	weaponId: string;
+}
+
+export const weaponName = ({
+	list,
+	weaponId,
+}: Pick<SuggestionDoc, "list" | "weaponId">): string =>
+	baseWeapon(list, weaponId)?.name ?? weaponId;
+
+/* ---------------------------------- reading --------------------------------- */
+
+const STATUSES: Record<BalanceSuggestionView, BalanceSuggestionStatus[]> = {
+	decided: ["accepted", "declined", "failed"],
+	open: ["open"],
+	passed: ["passed"],
+};
+
+const toView = (
+	doc: SuggestionDoc,
+	author: AuthorView,
+	myVote: VoteValue
+): BalanceSuggestion => ({
+	accepted: doc.accepted ?? null,
+	after: doc.after,
+	author,
+	before: doc.before,
+	closesAt: doc.closesAt.toISOString(),
+	createdAt: doc.createdAt.toISOString(),
+	decidedAt: doc.decidedAt?.toISOString() ?? null,
+	downvotes: doc.downvotes,
+	id: String(doc._id),
+	list: doc.list,
+	myVote,
+	note: doc.note,
+	reason: doc.reason,
+	status: doc.status,
+	upvotes: doc.upvotes,
+	version: doc.version ?? null,
+	weapon: { id: doc.weaponId, name: weaponName(doc) },
+});
+
+async function toViews(
+	docs: readonly SuggestionDoc[],
+	viewer: Actor | null
+): Promise<BalanceSuggestion[]> {
+	const [authors, votes] = await Promise.all([
+		loadAuthors(docs.map((doc) => doc.userId)),
+		viewer
+			? BalanceVoteModel.find({
+					suggestionId: { $in: docs.map((doc) => doc._id) },
+					userId: toObjectId(viewer.id),
+				}).lean<{ suggestionId: Id; up: boolean }[]>()
+			: [],
+	]);
+	const mine = new Map(votes.map((v) => [String(v.suggestionId), v.up]));
+	return docs.map((doc) =>
+		toView(
+			doc,
+			authorOf(authors, doc.userId),
+			voteOfResponse(mine.get(String(doc._id)))
+		)
+	);
+}
+
+export async function balanceLive(list: BalanceListId): Promise<BalanceLive> {
+	const { changes, number } = await liveVersion(list);
+	return { changes, version: number };
+}
+
+export async function listSuggestions(
+	list: BalanceListId,
+	query: {
+		page: number;
+		sort: BalanceSuggestionSort;
+		view: BalanceSuggestionView;
+		weapon?: string;
+	},
+	viewer: Actor | null
+): Promise<BalanceSuggestionPage> {
+	const { page, sort, view, weapon } = query;
+	const filter = {
+		list,
+		status: { $in: STATUSES[view] },
+		...(weapon ? { weaponId: weapon } : {}),
+	};
+	const [docs, total] = await Promise.all([
+		BalanceSuggestionModel.find(filter)
+			.sort(sort === "votes" ? { upvotes: -1, _id: -1 } : { _id: -1 })
+			.skip((page - 1) * BALANCE_SUGGESTIONS_PAGE)
+			.limit(BALANCE_SUGGESTIONS_PAGE)
+			.lean<SuggestionDoc[]>(),
+		BalanceSuggestionModel.countDocuments(filter),
+	]);
+	return pageResult(await toViews(docs, viewer), total, {
+		limit: BALANCE_SUGGESTIONS_PAGE,
+		page,
+	});
+}
+
+const noSuggestion = () => notFound("There is no such suggestion");
+
+export async function suggestionDetail(
+	id: string,
+	viewer: Actor | null
+): Promise<BalanceSuggestion> {
+	const doc = await BalanceSuggestionModel.findById(id).lean<SuggestionDoc>();
+	const [view] = doc ? await toViews([doc], viewer) : [];
+	if (!view) {
+		throw noSuggestion();
+	}
+	return view;
+}
+
+/* -------------------------------- suggesting -------------------------------- */
+
+/** The answer to a change somebody else suggested, with theirs. */
+async function suggestedAlready(list: BalanceListId, openKey: string) {
+	const same = await BalanceSuggestionModel.findOne({ list, openKey })
+		.select("_id")
+		.lean();
+	return new HttpError(
+		409,
+		BALANCE_SUGGESTED.code,
+		"Somebody suggested this change already. Vote on theirs.",
+		same ? { id: String(same._id) } : undefined
+	);
+}
+
+/** The suggestion a player makes: checked like a staff change, then voted on. */
+export async function createSuggestion(
+	actor: Actor,
+	list: BalanceListId,
+	input: {
+		attributes: BalanceAttribute[];
+		/** The version the player looked at. */
+		base: number;
+		id: string;
+		reason: string;
+	}
+): Promise<BalanceSuggestion> {
+	const live = await liveVersion(list);
+	if (live.number !== input.base) {
+		throw new HttpError(
+			409,
+			BALANCE_CHANGED.code,
+			"The weapons changed while you were editing. Load the page again and check your change."
+		);
+	}
+	const { attributes, id, reason } = input;
+	const changes = applyEdits(list, live.changes, [{ attributes, id }]);
+	const before = attributesOf(list, live.changes, id) ?? [];
+	const after = attributesOf(list, changes, id) ?? [];
+	if (suggestedChanges(before, after).length === 0) {
+		throw new HttpError(
+			409,
+			BALANCE_SAME.code,
+			"The weapon is like this already."
+		);
+	}
+	const userId = toObjectId(actor.id);
+	const open = await BalanceSuggestionModel.countDocuments({
+		status: "open",
+		userId,
+	});
+	if (open >= BALANCE_OPEN_MAX) {
+		throw new HttpError(
+			409,
+			BALANCE_OPEN_LIMIT.code,
+			`You can have ${BALANCE_OPEN_MAX} suggestions open to votes at a time.`
+		);
+	}
+	const openKey = suggestionKey(id, before, after);
+	const now = new Date();
+	try {
+		const doc = await BalanceSuggestionModel.create({
+			after,
+			before,
+			closesAt: new Date(now.getTime() + BALANCE_VOTE_DAYS * DAY_MS),
+			createdAt: now,
+			list,
+			openKey,
+			reason,
+			userId,
+			weaponId: id,
+		});
+		return await suggestionDetail(String(doc._id), actor);
+	} catch (error) {
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+		throw await suggestedAlready(list, openKey);
+	}
+}
+
+/* ---------------------------------- voting ---------------------------------- */
+
+/**
+ * Sets the player's vote to `value` (1 for, -1 against, 0 none): the vote row
+ * and the counters move together, and only while the vote runs.
+ */
+export async function voteOnSuggestion(
+	actor: Actor,
+	id: string,
+	value: VoteValue
+): Promise<BalanceVoteResult> {
+	const userId = toObjectId(actor.id);
+	const suggestionId = toObjectId(id);
+	const { downvotes, upvotes } = await retryOnDuplicate(() =>
+		withTransaction(
+			async (session) => {
+				const doc = await BalanceSuggestionModel.findById(suggestionId)
+					.session(session)
+					.lean<SuggestionDoc>();
+				if (!doc) {
+					throw noSuggestion();
+				}
+				if (String(doc.userId) === actor.id) {
+					throw new HttpError(
+						403,
+						BALANCE_OWN.code,
+						"You cannot vote on your own suggestion."
+					);
+				}
+				const mine = await BalanceVoteModel.findOne({ suggestionId, userId })
+					.session(session)
+					.lean<{ up: boolean }>();
+				const from = voteOfResponse(mine?.up);
+				if (from === value) {
+					return doc;
+				}
+				if (value === 0) {
+					await BalanceVoteModel.deleteOne(
+						{ suggestionId, userId },
+						{ session }
+					);
+				} else {
+					await BalanceVoteModel.updateOne(
+						{ suggestionId, userId },
+						{ $set: { createdAt: new Date(), up: value === 1 } },
+						{ session, upsert: true }
+					);
+				}
+				const { down, up } = voteDelta(from, value);
+				const counted = await BalanceSuggestionModel.findOneAndUpdate(
+					{ _id: suggestionId, closesAt: { $gt: new Date() }, status: "open" },
+					{ $inc: { downvotes: down, upvotes: up } },
+					{ returnDocument: "after", session }
+				).lean<SuggestionDoc>();
+				if (!counted) {
+					throw new HttpError(
+						409,
+						BALANCE_VOTE_OVER.code,
+						"The vote on this suggestion is over."
+					);
+				}
+				return counted;
+			},
+			{ maxRetries: SOCIAL_TX_RETRIES }
+		)
+	);
+	return { downvotes, myVote: value, score: upvotes - downvotes, upvotes };
+}

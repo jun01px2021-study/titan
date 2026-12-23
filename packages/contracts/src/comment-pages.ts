@@ -16,5 +16,6 @@ export const COMMENT_PAGE_TYPES = [
 	"lottery", // one lottery round, by its number
 	"map", // by its name
 	"item", // an Item Catalog page
+	"balance", // a suggested weapon change
 ] as const;
 export type CommentPageType = (typeof COMMENT_PAGE_TYPES)[number];

@@ -1,0 +1,291 @@
+"use client";
+
+// Suggest a change of one weapon (#1706): pick it, change its attributes, see
+// old and new side by side and what others suggest for it, say why.
+import {
+	attributesOf,
+	balanceWeapons,
+	sameAttributes,
+} from "@hype/contracts/balance/changes";
+import type {
+	BalanceAttribute,
+	BalanceListId,
+	BalanceWeapon,
+} from "@hype/contracts/balance/lists";
+import {
+	BALANCE_REASON_MAX,
+	type BalanceLive,
+	type BalanceSuggestion,
+	type BalanceSuggestionPage,
+	suggestionKey,
+} from "@hype/contracts/balance/suggestions";
+import { searchIndex } from "@hype/contracts/mvm/catalog/search";
+import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Label } from "@hype/ui/components/label";
+import { Textarea } from "@hype/ui/components/textarea";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import type { Route } from "next";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+
+import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { WeaponEditor } from "@/components/balance/weapon-editor";
+import { api, errorMessage } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+
+import { SuggestionStatus } from "./suggestion-parts";
+
+const SearchPicker = dynamic(
+	() =>
+		import("@/components/mvm/options/search-picker").then(
+			(m) => m.SearchPicker<BalanceWeapon>
+		),
+	{ ssr: false }
+);
+
+const suggestionHref = (id: string) => `/workshop/balance/${id}` as Route;
+
+const rowOf = ({ attributes, id, name }: BalanceWeapon) => ({
+	group: "",
+	label: name,
+	means: attributes.map((row) => row.name).join(", "),
+	name: id,
+});
+
+/** What waits for votes or staff on this weapon. */
+function useOthers(list: BalanceListId, weapon: string) {
+	return useQuery({
+		queryFn: async () => {
+			const [open, passed] = await Promise.all(
+				(["open", "passed"] as const).map((view) =>
+					api.get<BalanceSuggestionPage>(`/api/balance/${list}/suggestions`, {
+						view,
+						weapon,
+					})
+				)
+			);
+			return [...(open?.items ?? []), ...(passed?.items ?? [])];
+		},
+		queryKey: ["balance", list, "suggestions", weapon],
+	});
+}
+
+function Others({
+	items,
+	same,
+}: {
+	items: readonly BalanceSuggestion[];
+	same: BalanceSuggestion | undefined;
+}) {
+	return (
+		<section className="space-y-2 rounded-xl bg-card p-4">
+			<h2 className="font-semibold text-sm">
+				Suggested for this weapon already
+			</h2>
+			<ul className="grid gap-2">
+				{items.map((item) => (
+					<li
+						className={
+							item.id === same?.id
+								? "space-y-2 rounded-lg bg-warning/15 p-3"
+								: "space-y-2 rounded-lg bg-tint p-3"
+						}
+						key={item.id}
+					>
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<SuggestionStatus status={item.status} />
+							<Link
+								className={buttonVariants({ size: "sm", variant: "outline" })}
+								href={suggestionHref(item.id)}
+							>
+								Open
+							</Link>
+						</div>
+						<AttributeChanges after={item.after} before={item.before} />
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+/** Old and new of the picked weapon, the reason and the button. */
+function Suggestion({
+	after,
+	list,
+	onEdit,
+	version,
+	weapon,
+}: {
+	after: readonly BalanceAttribute[];
+	list: BalanceListId;
+	onEdit: () => void;
+	version: number;
+	weapon: BalanceWeapon;
+}) {
+	const router = useRouter();
+	const [reason, setReason] = useState("");
+	const others = useOthers(list, weapon.id);
+	const isChanged = !sameAttributes(weapon.attributes, after);
+	const key = suggestionKey(weapon.id, weapon.attributes, after);
+	const same = isChanged
+		? others.data?.find(
+				(item) => suggestionKey(weapon.id, item.before, item.after) === key
+			)
+		: undefined;
+	const suggest = useMutation({
+		mutationFn: () =>
+			api.post<BalanceSuggestion>(`/api/balance/${list}/suggestions`, {
+				attributes: after,
+				base: version,
+				id: weapon.id,
+				reason: reason.trim(),
+			}),
+		onError: (error) => {
+			toast.error(errorMessage(error, "Could not send the suggestion"));
+			// New live values, or the same change by somebody else.
+			router.refresh();
+			others.refetch().catch(() => undefined);
+		},
+		onSuccess: ({ id }) => {
+			toast.success("Your suggestion is open to votes.");
+			router.push(suggestionHref(id));
+		},
+	});
+	return (
+		<>
+			<section className="space-y-4 rounded-xl bg-card p-4">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h2 className="min-w-0 break-words font-semibold">{weapon.name}</h2>
+					<Button onClick={onEdit} variant="outline">
+						Change attributes
+					</Button>
+				</div>
+				{isChanged ? (
+					<AttributeChanges after={after} before={weapon.attributes} />
+				) : (
+					<p className="text-muted-foreground text-sm">
+						Nothing is changed yet.
+					</p>
+				)}
+				{same ? (
+					<p
+						className="rounded-lg bg-warning/15 px-3 py-2 text-sm"
+						role="status"
+					>
+						Somebody suggested this change already.{" "}
+						<Link className="underline" href={suggestionHref(same.id)}>
+							Open that suggestion
+						</Link>
+					</p>
+				) : null}
+				<div className="space-y-1">
+					<Label htmlFor="balance-reason">Why should it change?</Label>
+					<Textarea
+						id="balance-reason"
+						maxLength={BALANCE_REASON_MAX}
+						onChange={(event) => setReason(event.target.value)}
+						rows={3}
+						value={reason}
+					/>
+					<p className="text-muted-foreground text-xs">
+						{reason.length}/{BALANCE_REASON_MAX}
+					</p>
+				</div>
+				<Button
+					busy={suggest.isPending}
+					disabled={!isChanged || Boolean(same) || reason.trim() === ""}
+					onClick={() => suggest.mutate()}
+				>
+					Open it to votes
+				</Button>
+			</section>
+			{others.data?.length ? <Others items={others.data} same={same} /> : null}
+		</>
+	);
+}
+
+export function SuggestForm({
+	list,
+	live,
+	weaponId,
+}: {
+	list: BalanceListId;
+	live: BalanceLive;
+	/** The weapon to start with. */
+	weaponId: string | null;
+}) {
+	const weapons = useMemo(
+		() => balanceWeapons(list, live.changes),
+		[list, live.changes]
+	);
+	const [picked, setPicked] = useState(weaponId);
+	const [edited, setEdited] = useState<BalanceAttribute[] | null>(null);
+	const [picking, setPicking] = useState(false);
+	// Counts every opening, so the boxes start from the current values.
+	const [editor, setEditor] = useState({ id: 0, open: false });
+	const edit = () => setEditor(({ id }) => ({ id: id + 1, open: true }));
+	const index = useMemo(
+		() =>
+			searchIndex(weapons, ({ attributes, keys, name }) => ({
+				label: name,
+				name,
+				words: [...keys, ...attributes.map((row) => row.name)].join(" "),
+			})),
+		[weapons]
+	);
+	const weapon = weapons.find(({ id }) => id === picked);
+	const after = edited ?? weapon?.attributes ?? [];
+	return (
+		<div className="space-y-4">
+			<Button
+				onClick={() => setPicking(true)}
+				variant={weapon ? "outline" : "default"}
+			>
+				{weapon ? "Pick another weapon" : "Pick a weapon"}
+			</Button>
+			{weapon ? (
+				<>
+					<Suggestion
+						after={after}
+						key={weapon.id}
+						list={list}
+						onEdit={edit}
+						version={live.version}
+						weapon={weapon}
+					/>
+					<WeaponEditor
+						key={`edit-${editor.id}`}
+						list={list}
+						live={
+							attributesOf(list, live.changes, weapon.id) ?? weapon.attributes
+						}
+						onOpenChange={(open) => setEditor({ ...editor, open })}
+						onSave={setEdited}
+						open={editor.open}
+						saveLabel="Use these values"
+						weapon={{ ...weapon, attributes: after }}
+					/>
+				</>
+			) : null}
+			{picking ? (
+				<SearchPicker
+					description="Search by the weapon's name or by what it does."
+					index={index}
+					onOpenChange={setPicking}
+					onPick={({ id }) => {
+						setPicked(id);
+						setEdited(null);
+						edit();
+					}}
+					open
+					placeholder="Scattergun, fire rate…"
+					rowOf={rowOf}
+					title="Pick a weapon"
+				/>
+			) : null}
+		</div>
+	);
+}

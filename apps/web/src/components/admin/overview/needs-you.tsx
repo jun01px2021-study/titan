@@ -73,6 +73,12 @@ export function NeedsYou({
 			n: queue(data?.missionSubmissions),
 		},
 		{
+			href: "/admin/servers/balance/x1000/suggestions" as Route,
+			key: "weapon-votes",
+			label: "Weapon votes",
+			n: queue(data?.balanceSuggestions),
+		},
+		{
 			href: "/admin#activity" as Route,
 			key: "follow-ups",
 			label: "Your follow ups",

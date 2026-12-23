@@ -9,6 +9,8 @@
  */
 export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/advent/doors/:day/open",
+	"POST /api/balance/:list/suggestions",
+	"PUT /api/balance/suggestions/:id/vote",
 	"POST /api/birthday-gifts/:id/open",
 	"POST /api/bulk-jobs/:id/seen",
 	"POST /api/bulk-jobs/:id/stop",

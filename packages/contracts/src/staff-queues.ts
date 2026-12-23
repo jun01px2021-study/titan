@@ -3,6 +3,8 @@
  * the staff console's sidebar and on its home page.
  */
 export interface StaffQueues {
+	/** Weapon changes that passed the vote, waiting for a decision (#1706). */
+	balanceSuggestions: number;
 	/** Open ban appeals the player wrote on last. */
 	banAppeals: number;
 	/** Staff votes on bans still waiting for the viewer's vote. */

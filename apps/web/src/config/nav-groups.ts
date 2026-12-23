@@ -18,6 +18,7 @@ import {
 	NewspaperIcon,
 	PaintbrushIcon,
 	RocketIcon,
+	ScaleIcon,
 	ScrollIcon,
 	SearchIcon,
 	SmileIcon,
@@ -157,6 +158,13 @@ export const navGroups: NavGroup[] = [
 						icon: ScrollIcon,
 						keywords: ["player contracts", "player jobs", "escrow"],
 						title: "Workshop contracts",
+					},
+					{
+						href: "/workshop/balance",
+						icon: ScaleIcon,
+						keywords: ["x1000", "weapon stats", "attributes", "suggest"],
+						longTitle: "Weapon balance votes",
+						title: "Weapon votes",
 					},
 					{
 						href: "/workshop/designer",

@@ -1,7 +1,8 @@
-// The versions of the balance lists (titantf/titan#1706). Staff save a change
-// or go back to an older version; both add a version, and the newest one is
-// what the servers load at their next map change (./game.ts). Nothing else
-// writes here, so nothing reaches a server before staff accepted it.
+// The versions of the balance lists (titantf/titan#1706). Staff save a change,
+// accept one players voted for (./suggestion-decisions.ts) or go back to an
+// older version; each adds a version, and the newest one is what the servers
+// load at their next map change (./game.ts). Nothing else writes here, so
+// nothing reaches a server before staff accepted it.
 import {
 	attributesOf,
 	balanceDiffs,
@@ -211,8 +212,21 @@ const changedMeanwhile = () =>
 		"Somebody saved a newer version. Load the list again and check your change."
 	);
 
+function logText(
+	list: BalanceListId,
+	{ restored, source }: NewVersion,
+	number: number
+): string {
+	if (source === "rollback") {
+		return `rolled the ${list} weapon list back to version ${restored} as version ${number}`;
+	}
+	return source === "vote"
+		? `accepted a voted change as version ${number} of the ${list} weapon list`
+		: `saved version ${number} of the ${list} weapon list`;
+}
+
 /** Adds a version with its news entry and staff log row, all or nothing. */
-async function addVersion(
+export async function addVersion(
 	{ base, list, log, note = "", userId }: Save,
 	make: (live: BalanceChange[], session: Session) => Promise<NewVersion>
 ): Promise<BalanceListDetail> {
@@ -258,12 +272,7 @@ async function addVersion(
 				await endNews(list, next.restored, number, now, session);
 			}
 			const names = weaponNames(diffs.map(({ name }) => name));
-			await log(
-				next.restored === null
-					? `saved version ${number} of the ${list} weapon list: ${names}`
-					: `rolled the ${list} weapon list back to version ${next.restored} as version ${number}: ${names}`,
-				session
-			);
+			await log(`${logText(list, next, number)}: ${names}`, session);
 		});
 	} catch (error) {
 		throw isDuplicateKeyError(error) ? changedMeanwhile() : error;

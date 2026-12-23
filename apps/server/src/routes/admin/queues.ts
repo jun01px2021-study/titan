@@ -18,6 +18,7 @@ import { describe } from "../../lib/route-meta";
 import { countWaitingAppeals } from "../../services/admin/ban-appeals";
 import { countMyOpenReviews } from "../../services/admin/ban-review-views";
 import { countOpenTradeBanAppeals } from "../../services/admin/trade-ban-views";
+import { countPassedSuggestions } from "../../services/balance/suggestion-decisions";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
 import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
 import { bugCategories } from "../../services/support/bug-reports";
@@ -27,6 +28,7 @@ import {
 } from "../../services/support/categories";
 
 const queuesSchema = z.object({
+	balanceSuggestions: z.number().int(),
 	banAppeals: z.number().int(),
 	banReviews: z.number().int(),
 	events: z.number().int(),
@@ -44,6 +46,7 @@ const queuesSchema = z.object({
  */
 export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 	const [
+		balanceSuggestions,
 		banAppeals,
 		banReviews,
 		events,
@@ -54,6 +57,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		tickets,
 		tradeBanAppeals,
 	] = await Promise.all([
+		countPassedSuggestions(),
 		countWaitingAppeals(),
 		countMyOpenReviews(viewerId),
 		EventModel.countDocuments({
@@ -75,6 +79,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		countOpenTradeBanAppeals(),
 	]);
 	return {
+		balanceSuggestions,
 		banAppeals,
 		banReviews,
 		events,

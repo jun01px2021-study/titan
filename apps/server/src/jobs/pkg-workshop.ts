@@ -1,4 +1,5 @@
 // Work package: workshop — extra scheduled jobs owned by this package (append here).
+import { closeBalanceVotes } from "../services/balance/suggestion-decisions";
 import { listAcceptedWorkshopItems } from "../services/inventory/staff-items/workshop-backfill";
 import { checkCreatorCopies } from "../services/inventory/staff-items/workshop-creator-copy";
 import { regenerateWorkshopItemImages } from "../services/inventory/staff-items/workshop-item-images";
@@ -140,7 +141,25 @@ export const workshopPublish = defineJob({
 	timeoutMs: 20 * 60_000,
 });
 
+/**
+ * Ends the votes on suggested weapon changes whose time is over (#1706): one
+ * that passed goes to the staff queue, the maker of each hears about it. Only
+ * open ones are touched → idempotent.
+ */
+const balanceVotes = defineJob({
+	name: "balance-votes",
+	async run(ctx) {
+		const counts = await closeBalanceVotes(ctx.signal);
+		if (counts.closed > 0) {
+			ctx.log("ended votes on weapon changes", counts);
+		}
+		return counts;
+	},
+	schedule: "*/5 * * * *", // every 5 minutes
+});
+
 export const workshopJobs: Job[] = [
+	balanceVotes,
 	workshopRecount,
 	workshopUploadSweep,
 	workshopShopListing,

@@ -2,12 +2,7 @@
 // change weapons and go back to an older version. Each save is a version the
 // servers load at their next map change, with a news entry in game and a row
 // in the staff log.
-import {
-	BALANCE_ATTRIBUTES_MAX,
-	BALANCE_LIST_IDS,
-	BALANCE_NOTE_MAX,
-	BALANCE_VALUE_MAX,
-} from "@hype/contracts/balance/lists";
+import { BALANCE_NOTE_MAX } from "@hype/contracts/balance/lists";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -30,27 +25,19 @@ import {
 	rollBackBalance,
 	saveBalance,
 } from "../../../services/balance/versions";
+import {
+	attribute,
+	attributesBody,
+	listParam,
+	listResponse,
+	versionNumber,
+	weaponId,
+} from "../../balance-schemas";
 import { text } from "./shared";
 
 /** Weapons one save may change. */
 const EDITS_MAX = 100;
 
-const attribute = z.object({ name: z.string(), value: z.string() });
-const change = z.object({ attributes: z.array(attribute), id: z.string() });
-const versionNumber = z.number().int().min(0);
-
-const listResponse = z.object({
-	changes: z.array(change),
-	servers: z.array(
-		z.object({
-			hostname: z.string(),
-			id: z.string(),
-			loadedAt: z.string(),
-			version: versionNumber,
-		})
-	),
-	version: versionNumber,
-});
 const versionsResponse = z.object({
 	items: z.array(
 		z.object({
@@ -74,30 +61,17 @@ const versionsResponse = z.object({
 	next: versionNumber.nullable(),
 });
 
-const listParam = z.object({ list: z.enum(BALANCE_LIST_IDS) });
 const saveBody = z.object({
 	base: versionNumber,
 	changes: z
-		.array(
-			z.object({
-				attributes: z
-					.array(
-						z.object({
-							name: z.string().trim().min(1).max(63),
-							value: z.string().trim().min(1).max(BALANCE_VALUE_MAX),
-						})
-					)
-					.max(BALANCE_ATTRIBUTES_MAX),
-				id: z.string().min(1).max(63),
-			})
-		)
+		.array(z.object({ attributes: attributesBody, id: weaponId }))
 		.min(1)
 		.max(EDITS_MAX),
 	note: text(BALANCE_NOTE_MAX).default(""),
 });
 
 /** The staff log row of a save, written in its transaction. */
-const logAs =
+export const logBalanceAs =
 	(c: Context<AppEnv>): LogBalance =>
 	(action, session) =>
 		logStaffAction(staffActorOf(c), action, { session });
@@ -151,7 +125,7 @@ export const balanceRoutes = new Hono<AppEnv>()
 					base,
 					edits: changes,
 					list: c.req.valid("param").list,
-					log: logAs(c),
+					log: logBalanceAs(c),
 					note,
 					userId: currentUser(c).id,
 				})
@@ -175,7 +149,7 @@ export const balanceRoutes = new Hono<AppEnv>()
 				await rollBackBalance({
 					base,
 					list: c.req.valid("param").list,
-					log: logAs(c),
+					log: logBalanceAs(c),
 					to,
 					userId: currentUser(c).id,
 				})

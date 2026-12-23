@@ -98,6 +98,8 @@ export const KEEP_COLLECTIONS = new Set<string>([
 
 /** Kept without the player's name or SteamID: things others use or own. */
 export const ANONYMISE_COLLECTIONS = new Set<string>([
+	// Weapon changes others voted on; an accepted one is in the game (#1706).
+	"balance_suggestions",
 	"blog_posts",
 	"calendar_posts",
 	// Stakes and tickets in finished or running rounds other players were in.

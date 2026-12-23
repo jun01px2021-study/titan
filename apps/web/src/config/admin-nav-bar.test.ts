@@ -145,6 +145,7 @@ describe("waiting counts", () => {
 	test("sum the queues of the sections' pages", () => {
 		const { more, tabs } = adminBar("root");
 		const queues = {
+			balanceSuggestions: 0,
 			banAppeals: 0,
 			banReviews: 0,
 			events: 2,

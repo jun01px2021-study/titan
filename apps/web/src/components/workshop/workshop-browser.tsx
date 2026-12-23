@@ -6,7 +6,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { cn } from "@hype/ui/lib/utils";
-import { BriefcaseIcon, HammerIcon, PlusIcon } from "lucide-react";
+import { BriefcaseIcon, HammerIcon, PlusIcon, ScaleIcon } from "lucide-react";
 import Link from "next/link";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
@@ -89,6 +89,13 @@ export async function WorkshopBrowser({
 						>
 							<BriefcaseIcon />
 							Workshop contracts
+						</Link>
+						<Link
+							className={cn(buttonVariants({ variant: "secondary" }))}
+							href="/workshop/balance"
+						>
+							<ScaleIcon />
+							Weapon votes
 						</Link>
 						<Link className={cn(buttonVariants())} href="/workshop/new">
 							<PlusIcon />

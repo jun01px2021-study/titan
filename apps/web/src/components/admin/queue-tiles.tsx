@@ -13,6 +13,7 @@ import {
 	type LucideIcon,
 	MapIcon,
 	ScaleIcon,
+	SwordIcon,
 	SwordsIcon,
 	TicketIcon,
 } from "lucide-react";
@@ -77,6 +78,15 @@ const QUEUES: Queue[] = [
 		waiting: (n) => (n === 1 ? "mission to review" : "missions to review"),
 	},
 	{
+		empty: "No weapon votes to decide",
+		href: "/admin/servers/balance/x1000/suggestions" as Route,
+		icon: SwordIcon,
+		key: "balanceSuggestions",
+		title: "Weapon votes",
+		waiting: (n) =>
+			n === 1 ? "weapon change to decide" : "weapon changes to decide",
+	},
+	{
 		empty: "No articles to review",
 		href: "/admin/support/help",
 		icon: BookOpenIcon,
@@ -112,6 +122,7 @@ const QUEUES: Queue[] = [
 
 /** Layout only, never shown: two busy queues and three quiet ones. */
 const SAMPLE_QUEUES: StaffQueues = {
+	balanceSuggestions: 0,
 	banAppeals: 0,
 	banReviews: 0,
 	events: 0,

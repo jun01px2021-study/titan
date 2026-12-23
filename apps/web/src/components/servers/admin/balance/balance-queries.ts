@@ -1,17 +1,20 @@
 "use client";
 
 import type {
+	BalanceAttribute,
 	BalanceChange,
 	BalanceListDetail,
 	BalanceListId,
 	BalanceVersionPage,
 } from "@hype/contracts/balance/lists";
+import type { BalanceSuggestion } from "@hype/contracts/balance/suggestions";
 import {
 	infiniteQueryOptions,
 	queryOptions,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -90,5 +93,55 @@ export function useRollBack(list: BalanceListId) {
 				next,
 				`Rolled back to ${to === 0 ? "the config file" : `version ${to}`}. Servers load it at their next map change.`
 			),
+	});
+}
+
+const suggestionApi = (id: string) =>
+	`/api/servers/admin/balance/suggestions/${id}`;
+
+/** Puts a voted change in the list; the page it is on is read again. */
+export function useAcceptSuggestion(list: BalanceListId) {
+	const router = useRouter();
+	const { saved } = useSaved(list);
+	return useMutation({
+		mutationFn: ({
+			id,
+			...body
+		}: {
+			/** Left out: as voted. */
+			attributes?: readonly BalanceAttribute[];
+			base: number;
+			id: string;
+			note: string;
+		}) => api.post<BalanceListDetail>(`${suggestionApi(id)}/accept`, body),
+		onError: (error) => {
+			toast.error(errorMessage(error, "Could not accept the change"));
+			router.refresh();
+		},
+		onSuccess: (next) => {
+			saved(
+				next,
+				`Accepted as version ${next.version}. Servers load it at their next map change.`
+			);
+			router.refresh();
+		},
+	});
+}
+
+export function useDeclineSuggestion(list: BalanceListId) {
+	const router = useRouter();
+	const { reload } = useSaved(list);
+	return useMutation({
+		mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+			api.post<BalanceSuggestion>(`${suggestionApi(id)}/decline`, { reason }),
+		onError: (error) => {
+			toast.error(errorMessage(error, "Could not decline the change"));
+			router.refresh();
+		},
+		onSuccess: () => {
+			toast.success("Declined. The player is told why.");
+			reload();
+			router.refresh();
+		},
 	});
 }

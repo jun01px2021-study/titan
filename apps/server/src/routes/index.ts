@@ -8,6 +8,7 @@ import { featureGate } from "../lib/feature-gate";
 import type { AppEnv } from "../lib/http";
 import { adminRoutes } from "./admin";
 import { adventRoutes } from "./advent";
+import { balanceRoutes } from "./balance";
 import { birthdayGiftRoutes } from "./birthday-gifts";
 import { bountyHeadRoutes } from "./bounty-heads";
 import { bulkJobRoutes } from "./bulk-jobs";
@@ -140,6 +141,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	// Finding TF2 players and what they have equipped, read from Steam.
 	.route("/tf2/steam", tf2SteamRoutes)
 	.route("/birthday-gifts", birthdayGiftRoutes)
+	// Weapon changes players suggest and vote on (#1706).
+	.route("/balance", balanceRoutes)
 	.route("/bounty-heads", bountyHeadRoutes)
 	.route("/bulk-jobs", bulkJobRoutes)
 	.route("/titles", titlesRoutes)
