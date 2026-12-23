@@ -56,7 +56,7 @@ describe("what everyone sees", () => {
 				itemId: item._id,
 				price,
 				sellerId: me,
-				status: "active",
+				status: "active" as const,
 			}))
 		);
 		expect((await itemPlaces(String(item._id), null))?.market).toEqual({
