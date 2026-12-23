@@ -70,6 +70,7 @@ void Charge_OnMapStart()
 	}
 	g_fChargeNoticeAt = 0.0;
 	Look_OnMapStart();
+	Gold_OnMapStart();
 	Trait_OnMapStart();
 	Storm_OnMapStart();
 	Visitor_OnMapStart();
@@ -162,6 +163,7 @@ public void Event_ChargeSpawn(Event event, const char[] name, bool dontBroadcast
 	Charge_HookDamage(client);
 	// The bot's last robot: its effect follows it into this life unless it goes now.
 	Charge_Clear(client, false);
+	Gold_Undress(client); // the gold body it died in
 	g_bChargeRolled[client] = false;
 	if (Charge_Active() && Charge_IsRobot(client))
 	{

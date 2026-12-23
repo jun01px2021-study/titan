@@ -5,6 +5,7 @@
 # <git blob SHA-1>\t<bytes>\t<path below tf/>. The cosmetics and weapons in the same materials: golden-files-cast.txt.
 # Made from the TF2 class models of 23 Dec 2026.
 # The brighter gold body (models/titan/gold) is off since #1659: white in the light, 8 MB.
+# models/titan/goldbots: six MvM robots in the gold, for Australium robots (#1711), 2 MB to download.
 8f310896bda179dbe333f3e81e12c83879938bb2	72	materials/models/titan/golden/gold.vmt
 5d262b6d6982863d7b9127ed7471224d30838b0d	506	materials/models/titan/ice2/ice2.vmt
 94f62cf4de75cbe2b89afe34f83cfd31b536ffba	155813	models/player/civilian/civilian_demo.dx90.vtx
@@ -43,6 +44,30 @@ f051626653b87e4d502b5e55c5c11829cd8e861f	519936	models/player/civilian/civilian_
 6155d3c4c071d628b94b685c7304af39bffe4a51	979920	models/player/civilian/civilian_spy.mdl
 cf046437de8750e54018188288c1e81ac41b1218	28927	models/player/civilian/civilian_spy.phy
 fcdd2fe34706f82cc465962d7686d06a8afafee8	519936	models/player/civilian/civilian_spy.vvd
+8a46e6105570808d54ba8029e5fd303f2d955e4f	271456	models/titan/goldbots/bot_demo.dx90.vtx
+07b264c39f5534e15b9fedaf35277f9944df1339	35988	models/titan/goldbots/bot_demo.mdl
+c142467a7de9d5cb35fdef1566ba016964925287	17997	models/titan/goldbots/bot_demo.phy
+9f2fd1f1262ea814604359197be5ee5ea2e4ee6c	462096	models/titan/goldbots/bot_demo.vvd
+8e4981c6fd965921350f78889583bf33ea625e3b	303845	models/titan/goldbots/bot_heavy.dx90.vtx
+864a1236dc94789b92fc4647407829d07c761b9f	33292	models/titan/goldbots/bot_heavy.mdl
+aa589b82339ae066dac0cabff7b9fe64cc50f896	19099	models/titan/goldbots/bot_heavy.phy
+6505227e9a59445b491aabd8056cd8babf53df14	601856	models/titan/goldbots/bot_heavy.vvd
+c5dc782e98eb5eeaaf34486679420ac490f741e5	221066	models/titan/goldbots/bot_pyro.dx90.vtx
+95aa0420368c5094c4e36abb192c1894c6ca1b88	32388	models/titan/goldbots/bot_pyro.mdl
+c61659af2ea93e5b75e1eaf18fc5fd9d8826ceed	17816	models/titan/goldbots/bot_pyro.phy
+22f9c7263a8ba46ef9471ec5e7486ddaa5102aa0	452768	models/titan/goldbots/bot_pyro.vvd
+baa795ee18313e895f031ed0e7eaed228c9ce20b	298645	models/titan/goldbots/bot_scout.dx90.vtx
+e610df9b0172b5f18c03e697d2d398e41c0e92dc	28740	models/titan/goldbots/bot_scout.mdl
+f7aa7e348ae0631873fb9f2fb34599671b6f807c	19165	models/titan/goldbots/bot_scout.phy
+e0cbacd4c1e44dfbf1c1548f81f6c6fd47b6e919	541552	models/titan/goldbots/bot_scout.vvd
+77e5aa3d86644e879b998d2fb66dd5892d481580	255861	models/titan/goldbots/bot_sniper.dx90.vtx
+566915ecfc1a6fece3abe47fe62fb3f890b7a675	27812	models/titan/goldbots/bot_sniper.mdl
+178b065df3040ec27fe239013984f15ed113f4b0	20017	models/titan/goldbots/bot_sniper.phy
+f1496a6b72a5c08d3272a725f1ae315ab09b51b3	470832	models/titan/goldbots/bot_sniper.vvd
+2e68cbe34ff27abfe1b63b24d111103a327818d8	337990	models/titan/goldbots/bot_soldier.dx90.vtx
+292ab9849219d3e6159aed95c26ea8828e4f7140	35788	models/titan/goldbots/bot_soldier.mdl
+575ba45ac2ff34626ebfa6757f5b3d7450680248	21256	models/titan/goldbots/bot_soldier.phy
+36235c7b8d281d301b250c1abdc86e93d50c550b	605760	models/titan/goldbots/bot_soldier.vvd
 93f740c04f8e8e26696551344d8273cc7b5caee8	295550	models/titan/golden/demo.dx90.vtx
 8ec760fb3064237f3d4b44b552e3de5bc2f3a4a3	1244416	models/titan/golden/demo.mdl
 fb2b43f3c1be8d6b7763acad954c7ce8cbb3bd78	17969	models/titan/golden/demo.phy

@@ -144,6 +144,7 @@ public void Frame_FixVaccinator(int ref)
 	}
 	char playerModel[PLATFORM_MAX_PATH];
 	GetClientModel(owner, playerModel, sizeof(playerModel));
+	Titan_StockRobotOf(playerModel, sizeof(playerModel), GetEntProp(owner, Prop_Send, "m_bIsMiniBoss") != 0); // an Australium one (#1711)
 	if (StrEqual(playerModel, "models/bots/medic/bot_medic.mdl", false))
 	{
 		char model[PLATFORM_MAX_PATH];

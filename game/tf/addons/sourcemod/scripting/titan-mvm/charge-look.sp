@@ -1,12 +1,12 @@
 // titan-mvm: what a charged robot looks like (#883, #1461). charge.sp says which robot is
 // charged, this file dresses it in its tier's colour (its name: charge-name.sp):
-// - a tint;
+// - a tint, or a real gold body for an Australium robot that has one (charge-gold.sp, #1711);
 // - an outline (stock tf_glow in its "only when visible" mode, so it never shows through a wall);
 // - fire over its whole body: the stock particle systems of g_sChargeFires (charge-pure.sp). Only
 //   titan_mvm_charge_particles robots burn at once, the strongest tiers first, so a full wave
 //   stays light for the players' games; 0 switches the fire off on its own.
 // A cloaked, disguised or invisible robot (Spies) wears none of it until it shows itself.
-// Everything goes on death, on a new life, on leaving and when the plugin unloads.
+// Everything (a gold body not before the next life) goes on death, on a new life, on leaving and when the plugin unloads.
 //
 // The fire is only a picture: TF2's burning condition is never set, so there is no burn damage, no
 // burning sound and no crit from weapons that crit burning targets. It costs no entity. Like the
@@ -105,7 +105,7 @@ void Look_ForgetViewer(int viewer)
 /** A robot was just charged: its look, and the log line of its tier. */
 void Look_Start(int client, int tier, const char[] label)
 {
-	if (!Look_Hidden(client))
+	if (!Look_Hidden(client) && !Look_Gold(client, tier))
 	{
 		SetEntityRenderColor(client, g_iChargeColor[tier][0], g_iChargeColor[tier][1], g_iChargeColor[tier][2], 255);
 	}
@@ -116,8 +116,8 @@ void Look_Start(int client, int tier, const char[] label)
 	if (Charge_NoticeDue(now, g_fLookLogAt[tier], LOOK_LOG_SECONDS))
 	{
 		g_fLookLogAt[tier] = now + LOOK_LOG_SECONDS;
-		LogMessage("Charged robots: %s %s spawned on wave %d (outline %s, body fire %s, name %s)", g_sChargeNames[tier], label, Mvm_CurrentWave(),
-			Look_Entity(g_iLookGlow[client]) != -1 ? "on" : "off", g_bLookFire[client] ? "on" : "off", Name_Shown(client) ? "on" : "off");
+		LogMessage("Charged robots: %s %s spawned on wave %d (outline %s, body fire %s, name %s, gold body %s)", g_sChargeNames[tier], label, Mvm_CurrentWave(),
+			Look_Entity(g_iLookGlow[client]) != -1 ? "on" : "off", g_bLookFire[client] ? "on" : "off", Name_Shown(client) ? "on" : "off", tier == CHARGE_MEGA && !Look_Hidden(client) && Look_Gold(client, tier) ? "on" : "off");
 	}
 }
 
@@ -130,6 +130,10 @@ void Look_Clear(int client, int tier)
 	if (tier != CHARGE_NONE && IsClientInGame(client))
 	{
 		Look_Untint(client, tier);
+		if (IsPlayerAlive(client) && GetClientHealth(client) > 0) // still alive to the game in player_death
+		{
+			Gold_Undress(client);
+		}
 	}
 }
 
@@ -144,7 +148,7 @@ void Look_Refresh(int client)
 	}
 	int r, g, b, a;
 	GetEntityRenderColor(client, r, g, b, a);
-	if (r == 255 && g == 255 && b == 255)
+	if (!Look_Gold(client, tier) && r == 255 && g == 255 && b == 255)
 	{
 		SetEntityRenderColor(client, g_iChargeColor[tier][0], g_iChargeColor[tier][1], g_iChargeColor[tier][2], a);
 	}
@@ -429,6 +433,17 @@ static void Look_Kill(int &ref)
 		AcceptEntityInput(entity, "Kill");
 	}
 	ref = INVALID_ENT_REFERENCE;
+}
+
+/** An Australium robot wears its gold body, in its own colours. False: this robot gets the tint. */
+static bool Look_Gold(int client, int tier)
+{
+	if (tier != CHARGE_MEGA || !Gold_Dress(client))
+	{
+		return false;
+	}
+	Look_Untint(client, tier);
+	return true;
 }
 
 /** Back to white, unless something else (a legend) has painted the robot since. */

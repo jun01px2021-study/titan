@@ -23,6 +23,7 @@
 #include <titan/common/chat>
 #include <titan/events/items>
 #include <titan/found-weapon-rules>
+#include <titan/gold-robot>
 #include <titan/weapon-rarity>
 #include <tf2attributes>
 
@@ -153,6 +154,8 @@ stock void TitanFound_ReadRobot(int client, TitanWeaponRobot robot)
 	{
 		GetClientModel(client, robot.model, sizeof(TitanWeaponRobot::model));
 	}
+	// An Australium robot dies in its gold body (#1711): the weapon keeps the robot it was.
+	Titan_StockRobotOf(robot.model, sizeof(TitanWeaponRobot::model), GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0);
 	TitanFound_LimitRobot(robot);
 	GetClientName(client, robot.name, sizeof(TitanWeaponRobot::name));
 	TitanFound_CleanName(robot.name);
