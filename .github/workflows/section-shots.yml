@@ -1,0 +1,54 @@
+# The pictures on the share cards of titan.tf's sections (#1786): the real
+# interface of each page, taken signed out from the live site and set on a lit
+# stage (scripts/ci/section-shots.mjs). Started by hand after a redesign:
+#   gh workflow run section-shots.yml -f sections="studio-film studio-hud"
+#   gh run download <run id> -n section-shots
+# Look at each picture, put the .webp files in apps/web/public/og/sections and
+# raise SHOTS_VERSION in apps/web/src/lib/og/sections.ts. No secrets, never
+# pushes.
+name: Section shots
+
+on:
+  workflow_dispatch:
+    inputs:
+      sections:
+        description: "Pictures to take, split by spaces; empty is all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: section-shots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci/section-*.mjs
+          sparse-checkout-cone-mode: false
+      - name: Take the pictures
+        env:
+          SHOT_OUT: ${{ github.workspace }}/shots
+          SHOT_SECTIONS: ${{ inputs.sections }}
+        run: |
+          mkdir -p /tmp/shots-run && cd /tmp/shots-run
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright-core@1.65.2 sharp@0.35.6 > /dev/null
+          cp "$GITHUB_WORKSPACE"/scripts/ci/section-*.mjs .
+          HOME=/root node section-shots.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: section-shots
+          path: shots/
+          if-no-files-found: error
+          retention-days: 7

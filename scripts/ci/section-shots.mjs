@@ -1,0 +1,157 @@
+// The pictures on the sections' share cards (#1786), taken again from the live
+// site after a redesign: each page's real interface, signed out, set on the
+// stage of section-stage.mjs. Run by .github/workflows/section-shots.yml in
+// the Playwright image; writes `<name>.webp` (for apps/web/public/og/sections)
+// and `raw/<name>.png` (the page as it was shot) to SHOT_OUT.
+//
+// SHOT_SECTIONS: names from SECTIONS split by spaces; empty is all of them.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+// biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs both next to this script in the Playwright image; the repo never does
+import { chromium } from "playwright-core";
+// biome-ignore lint/correctness/noUndeclaredDependencies: see above
+import sharp from "sharp";
+
+import { STAGE, stagePage } from "./section-stage.mjs";
+
+const SITE = "https://titan.tf";
+const SETTLE_MS = 6000;
+/** How many pages load at once: the 3D ones share the runner's processor. */
+const AT_ONCE = 3;
+
+const DOES_DRILL = /Doe's Drill/;
+const SPACES = /\s+/;
+
+/**
+ * Per picture: the page, what to do before the shot (`steps`, with the page),
+ * the part of the page to show (`from`, a selector whose top left corner is
+ * the window's; `pad` px around it), and where the window stands (`place`).
+ */
+const SECTIONS = {
+	"studio-film": {
+		from: "main .grid.gap-5",
+		path: "/studio/film",
+		steps: async (page) => {
+			// The merc, his set and his moves come in after the page itself.
+			await page.waitForTimeout(20_000);
+			// Two steps back: his head clears the camera buttons on the picture.
+			const back = page.getByRole("button", { name: "Zoom out" });
+			await back.click();
+			await back.click();
+			await page.waitForTimeout(4000);
+		},
+	},
+	"studio-hud": {
+		from: "main .grid.gap-5",
+		path: "/studio/hud",
+		steps: (page) => page.waitForTimeout(6000),
+	},
+	"studio-missions": {
+		from: "main .grid.gap-6",
+		path: "/studio/missions",
+		steps: async (page) => {
+			await page.getByRole("button", { exact: true, name: "New" }).click();
+			await page.getByRole("button", { name: DOES_DRILL }).click();
+			await page.waitForTimeout(6000);
+		},
+	},
+};
+
+const VIEW = { height: 900, width: 1280 };
+const PAD = 20;
+
+const out = process.env.SHOT_OUT || "shots";
+const asked = (process.env.SHOT_SECTIONS ?? "").split(SPACES).filter(Boolean);
+const names = asked.length > 0 ? asked : Object.keys(SECTIONS);
+for (const name of names) {
+	if (!Object.hasOwn(SECTIONS, name)) {
+		console.error(`no section "${name}" (${Object.keys(SECTIONS).join(", ")})`);
+		process.exit(64);
+	}
+}
+mkdirSync(join(out, "raw"), { recursive: true });
+
+const browser = await chromium.launch({
+	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+});
+
+/** The page's interface as a PNG, from `from` to the window's right and bottom. */
+async function shootPage(name, { from, pad = PAD, path, steps }) {
+	const context = await browser.newContext({
+		colorScheme: "dark",
+		deviceScaleFactor: 2,
+		// No falling snow over the picture, and nothing half way in a fade.
+		reducedMotion: "reduce",
+		viewport: VIEW,
+	});
+	try {
+		await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+		const page = await context.newPage();
+		await page.goto(`${SITE}${path}`, {
+			timeout: 60_000,
+			waitUntil: "domcontentloaded",
+		});
+		await page.waitForTimeout(SETTLE_MS);
+		await steps?.(page);
+		// The cards stay up all year: no snow caps and no garlands on them.
+		await page.addStyleTag({
+			content: "[data-season-decor] { display: none !important; }",
+		});
+		const box = await page.locator(from).first().boundingBox();
+		if (!box) {
+			throw new Error(`"${from}" is not on ${path}`);
+		}
+		const x = Math.max(0, box.x - pad);
+		const y = Math.max(0, box.y + (await page.evaluate(() => scrollY)) - pad);
+		const width = Math.min(VIEW.width - x, box.width + 2 * pad);
+		// Taller than the card shows: the stage cuts it.
+		const shot = await page.screenshot({
+			clip: { height: VIEW.height, width, x, y },
+			fullPage: true,
+		});
+		writeFileSync(join(out, "raw", `${name}.png`), shot);
+		return shot;
+	} finally {
+		await context.close();
+	}
+}
+
+/** The shot on the stage, drawn at twice the size and brought down, so small text stays sharp. */
+async function setStage(name, shot, place) {
+	const context = await browser.newContext({
+		deviceScaleFactor: 2,
+		viewport: STAGE,
+	});
+	const page = await context.newPage();
+	await page.setContent(
+		stagePage(`data:image/png;base64,${shot.toString("base64")}`, place),
+		{ waitUntil: "load" }
+	);
+	const card = await page.screenshot();
+	await context.close();
+	await sharp(card)
+		.resize(STAGE)
+		.webp({ effort: 6, quality: 90, smartSubsample: true })
+		.toFile(join(out, `${name}.webp`));
+}
+
+const waiting = [...names];
+let failed = 0;
+async function work() {
+	for (let name = waiting.shift(); name; name = waiting.shift()) {
+		const started = Date.now();
+		try {
+			const section = SECTIONS[name];
+			await setStage(name, await shootPage(name, section), section.place);
+			console.log(
+				`${name}: done in ${Math.round((Date.now() - started) / 1000)} s`
+			);
+		} catch (error) {
+			failed += 1;
+			console.error(`${name}: failed (${String(error).slice(0, 300)})`);
+		}
+	}
+}
+await Promise.all(Array.from({ length: AT_ONCE }, work));
+await browser.close();
+process.exit(failed > 0 ? 1 : 0);
