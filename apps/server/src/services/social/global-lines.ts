@@ -61,6 +61,11 @@ export interface LineOptions<K extends Kind> {
 	merge?: (previous: Partial<SystemPayloads[K]>) => SystemPayloads[K];
 	/** Other players the line names. */
 	others?: readonly string[];
+	/**
+	 * The game server that said it in its own chat already. Only moments with
+	 * the same one join: every other server still hears of each once.
+	 */
+	saidOn?: mongoose.Types.ObjectId | null | undefined;
 	session?: mongoose.ClientSession | null | undefined;
 	/** The player it is about. */
 	steamId?: string | undefined;
@@ -73,7 +78,14 @@ export interface LineOptions<K extends Kind> {
 export async function queueGlobalLine<K extends Kind>(
 	kind: K,
 	payload: SystemPayloads[K],
-	{ at = new Date(), merge, others, session, steamId }: LineOptions<K> = {}
+	{
+		at = new Date(),
+		merge,
+		others,
+		saidOn = null,
+		session,
+		steamId,
+	}: LineOptions<K> = {}
 ): Promise<void> {
 	const rankOf = RANK[kind] as Rank<K> | undefined;
 	const rank = rankOf?.(payload) ?? null;
@@ -81,7 +93,7 @@ export async function queueGlobalLine<K extends Kind>(
 		return;
 	}
 	const waiting = steamId
-		? await GlobalLineModel.findOne({ kind, sentAt: null, steamId })
+		? await GlobalLineModel.findOne({ kind, saidOn, sentAt: null, steamId })
 				.session(session ?? null)
 				.lean()
 		: null;
@@ -108,6 +120,7 @@ export async function queueGlobalLine<K extends Kind>(
 				payload: linePayload(kind, payload),
 				rank,
 				...(others?.length ? { others: [...others] } : {}),
+				...(saidOn ? { saidOn } : {}),
 				...(steamId ? { steamId } : {}),
 			},
 		],

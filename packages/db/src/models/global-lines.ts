@@ -18,6 +18,8 @@ const globalLineSchema = new Schema(
 		payload: { required: true, type: Schema.Types.Mixed },
 		/** The highest goes first. */
 		rank: { required: true, type: Number },
+		/** The game server whose own chat said it already: it gets no line. */
+		saidOn: { type: Schema.Types.ObjectId },
 		/** Missing while it waits. */
 		sentAt: { type: Date },
 		/** The player it is about; none for a line about a season. */

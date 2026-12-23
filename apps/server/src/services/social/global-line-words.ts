@@ -2,6 +2,9 @@
 // parts: plain words, players and items. ./global-line-text.ts gives the
 // players their chat name and the items their rarity colour.
 //
+// Items read as in TF2 and as the game servers print a drop of their own
+// (titan-supply/util.sp): "<player> has found: <item>".
+//
 // Kinds without words of their own here say the headline of their activity
 // post (./system-post-describe.ts).
 import { plainText } from "@hype/contracts/colour-codes";
@@ -98,17 +101,15 @@ function findParts(
 }
 
 const foundOrUnboxed = (how: string | undefined) =>
-	how === "unbox" ? " unboxed " : " found ";
+	how === "unbox" ? " has unboxed: " : " has found: ";
 
-/** An Unusual says so in its name; one alone reads "an Unusual Team Captain". */
+/** An Unusual says so in its name: "Unusual Team Captain". */
 function unusualParts(finds: Finds, shown: number): LinePart[] {
 	const items = (finds.items ?? []).flatMap((item) => {
 		const name = plainText(item.name).replace(LEADING_THE, "");
 		return name ? [{ ...item, name: `Unusual ${name}` }] : [];
 	});
-	const parts = findParts({ ...finds, items }, shown, "Unusual item");
-	const alone = items.length === 1 && (finds.total ?? 1) <= 1;
-	return alone ? ["an ", ...parts] : parts;
+	return findParts({ ...finds, items }, shown, "Unusual item");
 }
 
 type Payload<K extends keyof SystemPayloads> = Partial<SystemPayloads[K]>;
@@ -183,7 +184,7 @@ const WORDS: { readonly [K in keyof SystemPayloads]?: Words<K> } = {
 	],
 	weapon_kept: (finds, player, shown) => [
 		{ player },
-		" kept ",
+		" has kept: ",
 		...findParts(finds, shown, "rare weapon"),
 	],
 };

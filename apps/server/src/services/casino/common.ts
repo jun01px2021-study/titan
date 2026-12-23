@@ -382,14 +382,16 @@ export const rconSafe = (text: string) => rconStrip(text).trim();
  * inserted sm_ga_chat / sm_ga_center rows into `rcon` per heartbeat node). Runs
  * inside the caller's transaction so a rolled-back win announces nothing.
  * `chat` may contain colour tags (callers pass user text through `rconSafe`).
- * Without `center` only the chat line is sent.
+ * Without `center` only the chat line is sent. `notOn` is a server to leave
+ * out, one that said it in its own chat already.
  */
 export async function queueInGameBroadcast(
-	message: { chat: string; center?: string },
+	message: { chat: string; center?: string; notOn?: ObjectId | null },
 	session?: Session
 ): Promise<number> {
+	const { notOn } = message;
 	const servers = await GameServerModel.find(
-		{ enabled: { $ne: false } },
+		{ ...(notOn ? { _id: { $ne: notOn } } : {}), enabled: { $ne: false } },
 		{ _id: 1 },
 		{ session }
 	).lean();

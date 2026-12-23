@@ -68,6 +68,24 @@ export async function qualitiesOf(
 const serialOf = (drop: { quantity: number; serials: readonly number[] }) =>
 	drop.quantity === 1 && drop.serials[0] ? { serial: drop.serials[0] } : {};
 
+/** What a game server tells its own chat when a player gets it as a drop. */
+const SAID_IN_GAME: ReadonlySet<string | undefined> = new Set([
+	"basket-of-eggs",
+	"loot",
+	"stack-of-chests",
+]);
+
+/**
+ * The game server that printed the find to everyone on it at that moment, so
+ * the all-server line skips it: a drop (titan-supply/loot.sp), a chest or
+ * fragment opened in game (titan-store/reveal.sp), an egg basket or a stack of
+ * chests (titan-consumables/results.sp). Null when no server did.
+ */
+const saidOn = ({ activity, origin, server }: ItemCause): ObjectId | null =>
+	server && (origin === "chest" || SAID_IN_GAME.has(activity))
+		? oid(server.id)
+		: null;
+
 /**
  * One feed row per grant (player, item, quantity) when the cause is a drop,
  * an unbox, a craft or a reward. Purchases, trades, market sales and refunds
@@ -113,7 +131,7 @@ export async function recordDrops(
 	);
 	const finds = drops.map((drop) => ({ ...drop, quality: quality(drop) }));
 	await logMemberDrops(how, finds, session);
-	await shareFinds(how, finds, { session });
+	await shareFinds(how, finds, { saidOn: saidOn(cause), session });
 	return drops.length;
 }
 

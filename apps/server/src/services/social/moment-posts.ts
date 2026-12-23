@@ -124,6 +124,8 @@ export interface MomentOptions {
 	now?: Date;
 	refId?: string;
 	refType?: string;
+	/** The game server that said it in its own chat already. */
+	saidOn?: mongoose.Types.ObjectId | null;
 	session?: Session;
 }
 
@@ -137,7 +139,13 @@ export async function shareMoment<K extends MomentKind>(
 	userId: Id,
 	payload: SystemPayloads[K],
 	merge: (previous: Partial<SystemPayloads[K]>) => SystemPayloads[K],
-	{ now = new Date(), refId, refType, session = null }: MomentOptions = {}
+	{
+		now = new Date(),
+		refId,
+		refType,
+		saidOn = null,
+		session = null,
+	}: MomentOptions = {}
 ): Promise<void> {
 	const player = await feedPlayer(userId, session);
 	if (!(player && sharesMoment(player, kind))) {
@@ -146,6 +154,7 @@ export async function shareMoment<K extends MomentKind>(
 	await queueGlobalLine(kind, payload, {
 		at: now,
 		merge,
+		saidOn,
 		session,
 		steamId: player.steamId,
 	});

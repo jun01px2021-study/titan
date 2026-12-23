@@ -7,13 +7,16 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	GameServerModel,
 	GlobalLineModel,
-	type mongoose,
+	mongoose,
 	PostModel,
 	ProfileModel,
 	RconCommandModel,
 } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { makeItem, makeUser, setupTestDb } from "../commerce/test-helpers";
+import { recordDrops } from "../inventory/item-drops";
+import type { ItemCause } from "../inventory/item-history";
 import {
 	LINE_GAP_MS,
 	PLAYER_GAP_MS,
@@ -171,7 +174,7 @@ describe("finds", () => {
 		expect(await PostModel.countDocuments({ kind: "rare_drop" })).toBe(1);
 		expect((await sendGlobalLine()).sent).toBe("rare_drop");
 		expect(await sentLines()).toEqual([
-			"sm_ga_chat {#FFFFFF}Ana{#FFFFFF} found {#DB9E1C}Supply Drop Fragment",
+			"sm_ga_chat {#FFFFFF}Ana{#FFFFFF} has found: {#DB9E1C}Supply Drop Fragment",
 		]);
 	});
 
@@ -183,7 +186,101 @@ describe("finds", () => {
 		await shareFinds("unbox", [await find(ana, { name: "Team Captain" })], {});
 		await sendGlobalLine();
 		expect(await sentLines()).toEqual([
-			"sm_ga_chat {#FF66AA}Boss\u00A0{#FFFFFF}Ana{#FFFFFF} unboxed {#DB9E1C}Team Captain",
+			"sm_ga_chat {#FF66AA}Boss\u00A0{#FFFFFF}Ana{#FFFFFF} has unboxed: {#DB9E1C}Team Captain",
+		]);
+	});
+});
+
+describe("one line per drop", () => {
+	const HERE = new mongoose.Types.ObjectId();
+	const THERE = new mongoose.Types.ObjectId();
+	beforeEach(async () => {
+		await GameServerModel.deleteMany({});
+		await GameServerModel.insertMany([
+			{ _id: HERE, address: "203.0.113.31:27015" },
+			{ _id: THERE, address: "203.0.113.32:27015" },
+		]);
+	});
+
+	const on = (id: mongoose.Types.ObjectId) => ({
+		id,
+		map: "mvm_decoy",
+		name: "Titan Test",
+	});
+	const drop = async (
+		userId: mongoose.Types.ObjectId,
+		name: string,
+		cause: ItemCause
+	) => {
+		const itemId = await makeItem({ name, quality: "Legendary" });
+		const steamId = await steamIdOf(userId);
+		await withTransaction((session) =>
+			recordDrops(
+				[{ itemId, quantity: 1, serials: [], steamId, userId }],
+				cause,
+				session
+			)
+		);
+	};
+	/** Which servers got a line, and its words without the colours. */
+	const heard = async () =>
+		(await RconCommandModel.find().sort({ _id: 1 }).lean()).map(
+			({ command, serverId }) => [
+				String(serverId) === String(HERE) ? "here" : "there",
+				command.replace(/^sm_ga_chat |\{#[0-9A-F]{6}\}/g, ""),
+			]
+		);
+
+	const cases: [string, ItemCause, string[]][] = [
+		["a drop", { activity: "loot", origin: "drop" }, ["there"]],
+		["a chest opened in game", { origin: "chest" }, ["there"]],
+		[
+			"a stack of chests",
+			{ activity: "stack-of-chests", origin: "drop" },
+			["there"],
+		],
+		// Its own server prints nothing, so it needs the line too.
+		[
+			"a robot's head",
+			{ activity: "robot-head-giant", origin: "drop" },
+			["here", "there"],
+		],
+	];
+	for (const [what, cause, servers] of cases) {
+		test(`${what}: the line goes to ${servers.join(" and ")}`, async () => {
+			const ana = await makeUser({}, { name: "Ana" });
+			await drop(ana, "Pan", { ...cause, server: on(HERE) });
+			expect((await sendGlobalLine()).sent).toBe("rare_drop");
+			const verb = cause.origin === "chest" ? "unboxed" : "found";
+			expect((await heard()).sort()).toEqual(
+				servers.map((server) => [server, `Ana has ${verb}: Pan`])
+			);
+		});
+	}
+
+	test("a chest opened on the website is told on every server", async () => {
+		const ana = await makeUser({}, { name: "Ana" });
+		await drop(ana, "Pan", { origin: "chest", server: null });
+		await sendGlobalLine();
+		expect((await heard()).map(([server]) => server).sort()).toEqual([
+			"here",
+			"there",
+		]);
+	});
+
+	test("drops join one line only when the same server said them", async () => {
+		const ana = await makeUser({}, { name: "Ana" });
+		const loot = { activity: "loot", origin: "drop" } as const;
+		await drop(ana, "Pan", { ...loot, server: on(HERE) });
+		await drop(ana, "Hat", { ...loot, server: on(HERE) });
+		await drop(ana, "Cap", { ...loot, server: on(THERE) });
+		expect(await GlobalLineModel.countDocuments()).toBe(2);
+		const now = new Date();
+		await sendGlobalLine(now);
+		await sendGlobalLine(new Date(now.getTime() + PLAYER_GAP_MS));
+		expect(await heard()).toEqual([
+			["there", "Ana has found: Hat and Pan"],
+			["here", "Ana has found: Cap"],
 		]);
 	});
 });

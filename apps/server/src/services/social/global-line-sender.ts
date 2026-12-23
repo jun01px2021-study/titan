@@ -7,7 +7,8 @@
 // One short sentence each (./global-line-words.ts), with the players' own chat
 // names and the items in their rarity colours (./global-line-text.ts). The
 // player's switches are read again here: a line that waited while the player
-// went private is not sent. Players with Global Chat off do not see any (game:
+// went private is not sent. The server that said it in its own chat when it
+// happened is left out. Players with Global Chat off do not see any (game:
 // titan-server/broadcast.sp).
 import type { FeedKind } from "@hype/contracts/feed-settings";
 import { GlobalLineModel, type mongoose, ProfileModel } from "@hype/db";
@@ -82,6 +83,7 @@ const sendLine = (id: mongoose.Types.ObjectId, now: Date) =>
 		await queueInGameBroadcast(
 			{
 				chat: text.chat,
+				notOn: line.saidOn ?? null,
 				...(CENTER_KINDS.has(line.kind) ? { center: text.center } : {}),
 			},
 			session

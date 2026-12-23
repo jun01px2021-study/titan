@@ -59,7 +59,7 @@ describe("the player and the items", () => {
 		expect(
 			chat("rare_drop", found([item("Team Captain")]), { [ANA]: styled() })
 		).toBe(
-			`{#FFD700}★\u00A0{#FF0000}Sir\u00A0{#FF66AA}Ana${WHITE} found ${LEGENDARY}Team Captain`
+			`{#FFD700}★\u00A0{#FF0000}Sir\u00A0{#FF66AA}Ana${WHITE} has found: ${LEGENDARY}Team Captain`
 		);
 	});
 
@@ -69,7 +69,7 @@ describe("the player and the items", () => {
 			found([item("Team Captain"), item("Pan", "Rare", 2)], 6)
 		);
 		expect(line).toBe(
-			`${WHITE}Ana${WHITE} found ${LEGENDARY}Team Captain${WHITE}, 2x ${line.match(TAGS_RE)?.at(-2)}Pan${WHITE} and 3 more`
+			`${WHITE}Ana${WHITE} has found: ${LEGENDARY}Team Captain${WHITE}, 2x ${line.match(TAGS_RE)?.at(-2)}Pan${WHITE} and 3 more`
 		);
 		expect(line).not.toContain(`${LEGENDARY}Pan`);
 	});
@@ -122,7 +122,7 @@ describe("one short sentence", () => {
 			{ months: 3 },
 			"Ana is supporting Titan with 3 months of Titan+",
 		],
-		["rare_drop", found([item("Pan")], 1, "unbox"), "Ana unboxed Pan"],
+		["rare_drop", found([item("Pan")], 1, "unbox"), "Ana has unboxed: Pan"],
 		[
 			"rebirth",
 			{ boost: 1.5, chests: 1, from: 4, to: 5 },
@@ -149,12 +149,12 @@ describe("one short sentence", () => {
 		[
 			"unusual_drop",
 			found([{ ...item("The Pan"), effect: "Hot" }]),
-			"Ana found an Unusual Pan",
+			"Ana has found: Unusual Pan",
 		],
 		[
 			"weapon_kept",
 			{ items: [{ ...item("Big Gun"), source: "giant" }], total: 1 },
-			"Ana kept Big Gun",
+			"Ana has kept: Big Gun",
 		],
 	];
 	for (const [kind, payload, words] of cases) {
