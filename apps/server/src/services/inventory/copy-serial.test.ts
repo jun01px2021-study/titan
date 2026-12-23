@@ -1,7 +1,7 @@
 // The serial an inventory read sends with a copy: the way to its history page
 // (#1402). Single copies carry it in the list and the inspect view; grouped
-// rows do not, and neither does a present for anyone but its wrapper (its
-// history page names the item inside).
+// rows do not, and neither does a present for anyone but the player who wrapped
+// it and still has it (its history page names the item inside).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
 	InventoryItemModel,
@@ -62,14 +62,28 @@ describe("the serial of a copy", () => {
 		expect((await listed("group"))?.serial).toBeUndefined();
 	});
 
-	test("a present sends it to its wrapper only", async () => {
-		const wrap = { at: new Date(), by: wrapperId };
-		await InventoryItemModel.updateOne({ _id: rowId }, { $set: { wrap } });
+	const wrapBy = (by: mongoose.Types.ObjectId) =>
+		InventoryItemModel.updateOne(
+			{ _id: rowId },
+			{ $set: { wrap: { at: new Date(), by } } }
+		);
+
+	test("a present from someone else sends none, not to its wrapper either", async () => {
+		await wrapBy(wrapperId);
 		expect((await listed("inspect"))?.wrap?.self).toBe(false);
 		expect((await listed("inspect"))?.serial).toBeUndefined();
 		expect((await inspectItem(rowId, viewer))?.item.serial).toBeNull();
 		expect((await inspectItem(rowId, null))?.item.serial).toBeNull();
-		expect((await listed("inspect", wrapper))?.serial).toBe(serial);
-		expect((await inspectItem(rowId, wrapper))?.item.serial).toBe(serial);
+		expect((await listed("inspect", wrapper))?.serial).toBeUndefined();
+		expect((await inspectItem(rowId, wrapper))?.item.serial).toBeNull();
+	});
+
+	test("a present its wrapper still has sends it to them only", async () => {
+		await wrapBy(userId);
+		expect((await listed("inspect"))?.wrap?.self).toBe(true);
+		expect((await listed("inspect"))?.serial).toBe(serial);
+		expect((await inspectItem(rowId, viewer))?.item.serial).toBe(serial);
+		expect((await listed("inspect", wrapper))?.serial).toBeUndefined();
+		expect((await inspectItem(rowId, null))?.item.serial).toBeNull();
 	});
 });
