@@ -40,6 +40,7 @@ interface Listed extends NavVisibility {
 	external?: boolean;
 	href: string;
 	keywords?: readonly string[];
+	longTitle?: string;
 	pages?: readonly Listed[];
 	title: string;
 }
@@ -49,19 +50,25 @@ function flatten(
 	icon: LucideIcon,
 	parent?: SitePage
 ): SitePage[] {
+	// A tab named "Guild" on its own page reads "Guild contracts" in a list,
+	// so it never beats the page of that name. The short word still finds it.
+	const title = entry.longTitle ?? entry.title;
+	const words = entry.longTitle
+		? [entry.title, ...(entry.keywords ?? [])]
+		: entry.keywords;
 	const page: SitePage = {
 		// A page under an 18+ one is no less so.
 		adultOnly: entry.adultOnly ?? parent?.adultOnly,
 		auth: entry.auth,
 		external: entry.external === true,
 		flag: entry.flag ?? parent?.flag,
-		folded: foldName(entry.title, entry.keywords),
+		folded: foldName(title, words),
 		href: entry.href,
 		icon,
 		minRole: entry.minRole,
 		parent: parent?.title,
 		signedOut: entry.signedOut,
-		title: entry.title,
+		title,
 	};
 	return [
 		page,
