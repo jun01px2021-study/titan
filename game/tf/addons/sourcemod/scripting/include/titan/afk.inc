@@ -75,6 +75,27 @@ stock float TitanAfk_ManualFor(int client)
 	return Titan_GetManualAfkTime(client);
 }
 
+/**
+ * Idle server (`titan_idle 1`, #1530): AFK players stand in the enemy spawn for strange weapons
+ * (game/server/plugins/achievement_strange.sp), so what is done to one pays nothing: no contract
+ * progress, no drops. titan-economy gives no XP for an AFK player on any server. Not in the first
+ * seconds after `!afk`, so nobody takes a kill away by typing it.
+ */
+stock bool TitanAfk_NoPay(int client)
+{
+	static ConVar idle;
+	if (idle == null)
+	{
+		idle = FindConVar("titan_idle");
+	}
+	if (idle == null || !idle.BoolValue || !TitanAfk_Is(client))
+	{
+		return false;
+	}
+	float manual = TitanAfk_ManualFor(client);
+	return manual < 0.0 || manual > TITAN_AFK_MANUAL_GRACE;
+}
+
 /** Call it when a player uses a vote command or menu. */
 stock void TitanAfk_Touch(int client)
 {

@@ -16,6 +16,23 @@ server and on every `achievement_*` map (`titan-players/idle.sp`); normal maps k
 
 Nobody is kicked for being AFK, as on every Titan server, and the other AFK rules are the same as elsewhere.
 
+## Achievements and strange farming
+
+`game/server/plugins/achievement_strange.sp` runs on idle servers only: `setup.sh` installs it with
+`TITAN_IDLE=1`, and it does nothing while `titan_idle` is 0. Plugin releases build it for everyone, but an
+update never adds a plugin that a server does not have.
+
+- `!giveall` unlocks every achievement for the player who types it, `!giveitems` the general ones and those of
+  the class they play. Both ask to be typed twice, because Steam cannot lock an achievement again. `!giveall`
+  takes about 10 seconds, then the player has their own class back.
+- An AFK player (60 seconds without a key, or `!afk`) stands in the enemy spawn with 10 health and cannot move,
+  so players can level strange weapons on them. Any key brings them back to their own spawn. Bots still leave
+  them alone.
+- Hits and kills on an AFK player pay nothing here: no XP, no contract, quest or challenge progress, no drops.
+
+`sm_mod_enabled 0` turns it off, `sm_mod_flag` limits the two commands to an admin flag, and
+`configs/strange_config.txt` has the rest. The log shows `Achievements and strange farming: on` on every map start.
+
 ## Bots
 
 One bot leaves for each player who joins a team, so there is always a free slot, and an empty server has no bots.

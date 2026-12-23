@@ -27,11 +27,7 @@ VINC=$(mktemp -d)
 mkdir -p "$VINC/titan"
 printf '#if defined _titan_version_included\n #endinput\n#endif\n#define _titan_version_included\n#define TITAN_VERSION "%s"\n#define TITAN_COMMIT "%s"\n' \
 	"$VERSION" "$COMMIT" > "$VINC/titan/version.inc"
-for f in "$G"/server/plugins/*.sp; do
-	echo "==> server/plugins/$(basename "$f")"
-	"$SM/spcomp64" "$f" -i"$VINC" -i"$SM/include" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" \
-		-E -O2 -v0 -o"$OUT/$(basename "${f%.sp}").smx"
-done
+bash "$G/scripts/compile-server-plugins.sh" "$SM/spcomp64" "$OUT" "$VINC"
 rm -rf "$VINC"
 # The release notes and manifest.json name the compiler version.
 if [[ -n ${GITHUB_ENV:-} ]]; then

@@ -397,7 +397,7 @@ public void Event_FloorDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if (!Titan_IsValidClient(victim) || !Titan_IsValidClient(attacker) || victim == attacker)
+	if (!Titan_IsValidClient(victim) || !Titan_IsValidClient(attacker) || victim == attacker || TitanAfk_NoPay(victim))
 	{
 		return;
 	}
