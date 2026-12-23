@@ -54669,7 +54669,31 @@
 			"put": {
 				"operationId": "put_api_forum_threads_id_answer",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"answer": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"}},
+													"required": ["createdAt","html","id"],
+													"additionalProperties": {}
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["answer"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"403": {
 						"content": {
 							"application/json": {
@@ -111229,6 +111253,538 @@
 				"tags": ["social"]
 			}
 		},
+		"/api/social/insights": {
+			"get": {
+				"operationId": "get_api_social_insights",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"days": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"comments": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"day": {"type":"string"},
+													"followerViewers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"follows": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"likes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"postViews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"profileViews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"quotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"reposts": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"shares": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"unfollows": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"viewers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": [
+													"comments",
+													"day",
+													"followerViewers",
+													"follows",
+													"likes",
+													"postViews",
+													"profileViews",
+													"quotes",
+													"reposts",
+													"shares",
+													"unfollows",
+													"viewers"
+												],
+												"additionalProperties": false
+											}
+										},
+										"followers": {
+											"type": "object",
+											"properties": {
+												"countries": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"code": {"type":"string"},
+															"n": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["code","n"],
+														"additionalProperties": false
+													}
+												},
+												"countriesOf": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["countries","countriesOf","total"],
+											"additionalProperties": false
+										},
+										"from": {"type":"string"},
+										"links": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"link": {"type":"string"},
+													"n": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["link","n"],
+												"additionalProperties": false
+											}
+										},
+										"player": {
+											"type": "object",
+											"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+											"required": ["name","steamId"],
+											"additionalProperties": false
+										},
+										"range": {"type":"string","enum":["7d","30d","90d","all"]},
+										"to": {"type":"string"},
+										"totals": {
+											"type": "object",
+											"properties": {
+												"interactions": {
+													"type": "object",
+													"properties": {
+														"previous": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["previous","value"],
+													"additionalProperties": false
+												},
+												"netFollowers": {
+													"type": "object",
+													"properties": {
+														"previous": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["previous","value"],
+													"additionalProperties": false
+												},
+												"viewers": {
+													"type": "object",
+													"properties": {
+														"previous": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["previous","value"],
+													"additionalProperties": false
+												},
+												"views": {
+													"type": "object",
+													"properties": {
+														"previous": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["previous","value"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["interactions","netFollowers","viewers","views"],
+											"additionalProperties": false
+										},
+										"viewers": {
+											"type": "object",
+											"properties": {
+												"countries": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"code": {"type":"string"},
+															"n": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["code","n"],
+														"additionalProperties": false
+													}
+												},
+												"followers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"hours": {
+													"minItems": 24,
+													"maxItems": 24,
+													"type": "array",
+													"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"others": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"sources": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"n": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"source": {
+																"type": "string",
+																"enum": ["feed","profile","search","guild","discord","launcher","game","outside","other"]
+															}
+														},
+														"required": ["n","source"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["countries","followers","hours","others","sources"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["days","followers","from","links","player","range","to","totals","viewers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Your profile insights",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "player",
+						"required": false,
+						"schema": {"type":"string","pattern":"^\\d{17}$"}
+					},
+					{
+						"in": "query",
+						"name": "range",
+						"required": false,
+						"schema": {"default":"30d","type":"string","enum":["7d","30d","90d","all"]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/insights/posts": {
+			"get": {
+				"operationId": "get_api_social_insights_posts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"comments": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["posts","replies"]},
+													"likes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"quotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"reposts": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"shares": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"text": {"type":"string"},
+													"views": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["comments","createdAt","id","kind","likes","quotes","reposts","shares","text","views"],
+												"additionalProperties": false
+											}
+										},
+										"nextPage": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["items","nextPage"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Your posts or replies with their numbers",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "id",
+						"required": false,
+						"schema": {"type":"string","pattern":"^[a-f\\d]{24}$"}
+					},
+					{
+						"in": "query",
+						"name": "kind",
+						"required": false,
+						"schema": {"default":"posts","type":"string","enum":["posts","replies"]}
+					},
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {"default":1,"type":"integer","minimum":1,"maximum":1000}
+					},
+					{
+						"in": "query",
+						"name": "player",
+						"required": false,
+						"schema": {"type":"string","pattern":"^\\d{17}$"}
+					},
+					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {"default":"latest","type":"string","enum":["latest","views"]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/insights/profiles/{steamId}/link": {
+			"post": {
+				"operationId": "post_api_social_insights_profiles_steamId_link",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"required": ["counted"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAYER_NOT_FOUND`",
+						"x-error-codes": ["PLAYER_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Count a click on a link of a profile",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"link":{"type":"string","minLength":1,"maxLength":300}},
+								"required": ["link"]
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/social/insights/profiles/{steamId}/view": {
+			"post": {
+				"operationId": "post_api_social_insights_profiles_steamId_view",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"required": ["counted"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAYER_NOT_FOUND`",
+						"x-error-codes": ["PLAYER_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Count a view of a profile",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"from": {
+										"default": "other",
+										"type": "string",
+										"enum": ["feed","profile","search","guild","discord","launcher","game","outside","other"]
+									}
+								}
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/social/levels": {
 			"get": {
 				"operationId": "get_api_social_levels",
@@ -112768,6 +113324,49 @@
 				]
 			}
 		},
+		"/api/social/posts/{id}/share": {
+			"post": {
+				"operationId": "post_api_social_posts_id_share",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"required": ["counted"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Count a share of a post",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				]
+			}
+		},
 		"/api/social/posts/{id}/subscription": {
 			"put": {
 				"operationId": "put_api_social_posts_id_subscription",
@@ -112859,6 +113458,10 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"from": {
+										"type": "string",
+										"enum": ["feed","profile","search","guild","discord","launcher","game","outside","other"]
+									},
 									"ids": {
 										"minItems": 1,
 										"maxItems": 50,
@@ -117261,16 +117864,14 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"completedAt": {"description":"ISO time the mission was finished","type":"string"},
+													"completedAt": {"type":"string","description":"ISO time the mission was finished"},
 													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
 													"players": {
-														"description": "The team at the finish",
 														"type": "array",
 														"items": {
 															"type": "object",
 															"properties": {
 																"player": {
-																	"description": "null for a SteamID with no site profile",
 																	"anyOf": [
 																		{
 																			"type": "object",
@@ -117328,17 +117929,19 @@
 																			"additionalProperties": false
 																		},
 																		{"type":"null"}
-																	]
+																	],
+																	"description": "null for a SteamID with no site profile"
 																},
 																"steamId": {"type":"string"},
 																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
 															},
 															"required": ["player","steamId"],
 															"additionalProperties": false
-														}
+														},
+														"description": "The team at the finish"
 													},
 													"rank": {"type":"number"},
-													"seconds": {"description":"First wave to the end of the mission, breaks included","type":"number"},
+													"seconds": {"type":"number","description":"First wave to the end of the mission, breaks included"},
 													"stars": {"description":"Absent when the run was saved without them","type":"number"},
 													"waves": {"description":"Waves the mission has","type":"number"}
 												},
@@ -117347,45 +117950,39 @@
 											}
 										},
 										"mission": {
-											"description": "The mission shown",
 											"type": "object",
 											"properties": {
 												"bestSeconds": {
 													"description": "The fastest time at normal difficulty; null without one",
-													"anyOf": [{"type":"number"},{"type":"null"}]
+													"type": ["number","null"]
 												},
 												"id": {"type":"string"},
 												"name": {"type":"string"},
-												"x1000BestSeconds": {
-													"description": "The fastest time at x1000; null without one",
-													"anyOf": [{"type":"number"},{"type":"null"}]
-												}
+												"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 											},
 											"required": ["bestSeconds","id","name","x1000BestSeconds"],
-											"additionalProperties": false
+											"additionalProperties": false,
+											"description": "The mission shown"
 										},
 										"missions": {
-											"description": "Every mission with a board, in play order",
 											"type": "array",
 											"items": {
 												"type": "object",
 												"properties": {
 													"bestSeconds": {
 														"description": "The fastest time at normal difficulty; null without one",
-														"anyOf": [{"type":"number"},{"type":"null"}]
+														"type": ["number","null"]
 													},
 													"id": {"type":"string"},
 													"name": {"type":"string"},
-													"x1000BestSeconds": {
-														"description": "The fastest time at x1000; null without one",
-														"anyOf": [{"type":"number"},{"type":"null"}]
-													}
+													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
 												"required": ["bestSeconds","id","name","x1000BestSeconds"],
 												"additionalProperties": false
-											}
+											},
+											"description": "Every mission with a board, in play order"
 										},
-										"x1000": {"description":"The board shown is the one of x1000 runs","type":"boolean"}
+										"x1000": {"type":"boolean","description":"The board shown is the one of x1000 runs"}
 									},
 									"required": ["items","mission","missions","x1000"],
 									"additionalProperties": false

@@ -17,6 +17,17 @@ import { staffActorOf } from "../../lib/staff-audit";
 import { setAnswer } from "../../services/forum/answer";
 import { idParam, PUBLIC_ID_RE } from "./shared";
 
+/** The reply marked as the answer, like every forum comment; null: none is. */
+const answerSchema = z.object({
+	answer: z
+		.looseObject({
+			createdAt: z.string(),
+			html: z.string(),
+			id: z.string(),
+		})
+		.nullable(),
+});
+
 export const forumAnswerRoutes = new Hono<AppEnv>().put(
 	"/threads/:id/answer",
 	describe({
@@ -26,6 +37,7 @@ export const forumAnswerRoutes = new Hono<AppEnv>().put(
 			{ code: "THREAD_LOCKED", status: 403 },
 			{ code: "COMMENT_NOT_FOUND", status: 404 },
 		],
+		response: answerSchema,
 		summary: "Mark a reply as the thread's answer, or none (author or staff)",
 		tags: ["forum"],
 	}),
