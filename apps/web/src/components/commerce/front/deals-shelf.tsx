@@ -19,23 +19,13 @@ export const SWIPE_ROW =
 
 const TABLET: Record<TileSize, string> = {
 	L: "md:col-span-2 md:row-span-2",
-	S: "md:col-span-1 md:flex-col",
-	W: "md:col-span-2 md:flex-row",
+	S: "md:col-span-1",
+	W: "md:col-span-2",
 };
 const DESKTOP: Record<TileSize, string> = {
 	L: "lg:col-span-2 lg:row-span-2",
-	S: "lg:col-span-1 lg:flex-col",
-	W: "lg:col-span-2 lg:flex-row",
-};
-const TABLET_ART: Record<TileSize, string> = {
-	L: "",
-	S: "md:h-36 md:w-full",
-	W: "md:h-auto md:w-[45%]",
-};
-const DESKTOP_ART: Record<TileSize, string> = {
-	L: "",
-	S: "lg:h-36 lg:w-full",
-	W: "lg:h-auto lg:w-[45%]",
+	S: "lg:col-span-1",
+	W: "lg:col-span-2",
 };
 
 /** Today's deals with one countdown, on the server's clock. */
@@ -88,7 +78,6 @@ export function DealsShelf({
 						const desktop = tileSize("desktop", count, at);
 						return (
 							<FrontTile
-								artClassName={cn(TABLET_ART[tablet], DESKTOP_ART[desktop])}
 								className={cn(
 									"w-39 shrink-0 snap-start md:w-auto",
 									TABLET[tablet],
@@ -100,10 +89,7 @@ export function DealsShelf({
 								item={item}
 								key={item.id}
 								onInspect={onInspect}
-								priceClassName={cn(
-									tablet === "W" && "md:text-2xl",
-									desktop === "W" ? "lg:text-2xl" : "lg:text-xl"
-								)}
+								wide={tablet === "W" || desktop === "W"}
 							/>
 						);
 					})}

@@ -4,19 +4,17 @@ import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { tagPaint } from "@hype/contracts/name-tags";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { PlayIcon, ShoppingBasketIcon, SquareIcon } from "lucide-react";
+import { PlayIcon, SquareIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { useAddToCart } from "@/components/commerce/hooks";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
-import { useMe } from "@/hooks/use-me";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import type { ShopItem } from "../types";
+import { DealCartButton } from "./deal-cart-button";
 import { artRounding } from "./front-tile";
 import { OffBadge, OwnedBadge, TilePrice } from "./tile-parts";
 
@@ -101,34 +99,6 @@ function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
 	);
 }
 
-/** The large tile's "Add to cart"; signed out it signs in first. */
-function HeroCartButton({ itemId }: { itemId: string }) {
-	const { data: me } = useMe();
-	const addToCart = useAddToCart();
-	if (!me) {
-		return (
-			<Button
-				className="max-md:h-11"
-				nativeButton={false}
-				render={<a href={steamSignInUrl("/shop")} />}
-				variant="outline"
-			>
-				Sign in to buy
-			</Button>
-		);
-	}
-	return (
-		<Button
-			busy={addToCart.isPending}
-			className="max-md:h-11"
-			onClick={() => addToCart.mutate(itemId)}
-		>
-			<ShoppingBasketIcon />
-			Add to cart
-		</Button>
-	);
-}
-
 /** The large deal. */
 export function HeroTile({
 	item,
@@ -162,7 +132,7 @@ export function HeroTile({
 					<QualityTag quality={item.quality} />
 					<TilePrice className="text-[34px]" item={item} />
 				</button>
-				<HeroCartButton itemId={item.id} />
+				<DealCartButton itemId={item.id} />
 			</div>
 		</article>
 	);

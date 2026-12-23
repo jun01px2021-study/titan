@@ -81,25 +81,25 @@ function DropTile({
 	return (
 		<article
 			className={cn(
-				"shop-tile flex min-w-0 overflow-hidden rounded-xl bg-card",
+				"shop-tile @container flex min-w-0 overflow-hidden rounded-xl bg-card",
 				className
 			)}
 		>
 			<div
-				className="shop-art relative flex min-h-44 w-29 shrink-0 items-center justify-center overflow-hidden p-3 md:w-33 lg:w-44"
+				className="shop-art relative flex min-h-44 w-29 shrink-0 items-center justify-center overflow-hidden p-3 @md:w-48 md:w-33"
 				{...itemFrame(main?.quality)}
 			>
 				<ItemImg
 					alt={plainText(main?.name) || offer.title}
 					className={cn(
-						"max-h-36",
+						"max-h-36 @md:max-h-44",
 						artRounding(main?.type ?? ""),
 						offer.state === "sold_out" && "opacity-50 grayscale"
 					)}
 					image={main?.image}
 					preview={main ? fromBasic(main) : false}
 					quality={main?.quality}
-					size={152}
+					size={176}
 				/>
 				{/* An offer of several items says it per item in the order window. */}
 				{main && rest.length === 0 ? <OwnedBadge itemId={main.id} /> : null}
@@ -107,7 +107,10 @@ function DropTile({
 			<div className="flex min-w-0 flex-1 flex-col gap-1 p-3 lg:px-4">
 				{main ? <QualityTag quality={main.quality} /> : null}
 				<h3
-					className={cn(NAME_WRAP, "line-clamp-2 font-medium")}
+					className={cn(
+						NAME_WRAP,
+						"line-clamp-2 font-medium @md:font-display @md:font-extrabold @md:text-2xl @md:uppercase @md:leading-none"
+					)}
 					title={offer.title}
 				>
 					{offer.title}
@@ -122,7 +125,7 @@ function DropTile({
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<CurrencyAmount
 							amount={offer.price}
-							className="font-display font-extrabold text-xl leading-none"
+							className="font-display font-extrabold text-xl @md:text-3xl leading-none"
 							currency={offer.currency}
 						/>
 						<DropAction offer={offer} {...action} />

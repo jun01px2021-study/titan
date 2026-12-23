@@ -62,7 +62,7 @@ export function ShelvesSkeleton() {
 						<div className="w-39 shrink-0 overflow-hidden rounded-xl bg-card md:order-last md:col-span-2 md:flex md:w-auto lg:order-none">
 							<div className="h-36 bg-tint md:h-auto md:w-[45%]" />
 							<div className="md:flex-1">
-								<Lines />
+								<Lines large />
 							</div>
 						</div>
 						{SMALL.map((key) => (
