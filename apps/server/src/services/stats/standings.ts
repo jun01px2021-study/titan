@@ -17,8 +17,12 @@ import { cached, STALE_MS } from "./cache";
 import { countryLeaderboard } from "./leaderboards";
 import { countryRef, regionRef, type Scope } from "./scope";
 
-/** Country and region standings are recomputed at most this often. */
-export const STANDINGS_TTL_MS = 5 * 60_000;
+/**
+ * Country and region standings are recomputed at most this often. Each count
+ * reads every profile (1.3 GB), which pushes the rows the game needs out of the
+ * database's memory, so not every 5 minutes (#1467).
+ */
+export const STANDINGS_TTL_MS = 60 * 60_000;
 
 /** `GET /leaderboards/countries`: one row per country, most total XP first. */
 export function countryStandings(): Promise<CountryRow[]> {

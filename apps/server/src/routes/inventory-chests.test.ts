@@ -209,4 +209,38 @@ describe("chests over HTTP", () => {
 		const err = (await none.json()) as { error: { code: string } };
 		expect(err.error.code).toBe("NO_CHESTS");
 	});
+
+	test("one refused chest does not stop the others of its group (#1467)", async () => {
+		const player = await makeUser("user");
+		const chest = await makeChest("Rare");
+		const other = await makeItem({ price: 0 });
+		const chests = await grantItems(owner(player), chest._id, 12);
+		const [notAChest] = await grantItems(owner(player), other._id, 1);
+		const ids = [...chests.slice(0, 3), notAChest, ...chests.slice(3)].map(
+			String
+		);
+		const res = await call("POST", "/chests/open", player, {
+			body: { ids },
+			key: randomUUID(),
+		});
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as {
+			errors: { code: string; id: string }[];
+			results: { chestId: string; inventoryId: string }[];
+		};
+		expect(body.results.map((r) => r.chestId)).toEqual(chests.map(String));
+		expect(body.errors).toMatchObject([
+			{ code: "NOT_A_CHEST", id: String(notAChest) },
+		]);
+		// Every chest is used once and gave its own copy.
+		expect(
+			await InventoryItemModel.countDocuments({ _id: { $in: chests } })
+		).toBe(0);
+		expect(
+			await InventoryItemModel.countDocuments({
+				_id: { $in: body.results.map((r) => r.inventoryId) },
+				userId: player.id,
+			})
+		).toBe(12);
+	});
 });

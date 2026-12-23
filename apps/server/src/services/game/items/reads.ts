@@ -63,46 +63,53 @@ export async function playerOf(steamId: string) {
 	).lean();
 }
 
-function itemMatch(q: Query): Record<string, unknown> {
+/** The catalog filter of a page; null when it shows every item. */
+function itemMatch(q: Query): Record<string, unknown> | null {
 	const and: Record<string, unknown>[] = [];
 	if (q.type) {
-		and.push({ "item.type": { $regex: escapeRegex(q.type) } });
+		and.push({ type: { $regex: escapeRegex(q.type) } });
 	}
 	if (q.rarity) {
-		and.push({ "item.quality": q.rarity });
+		and.push({ quality: q.rarity });
 	}
 	const search = q.q?.trim();
 	if (search) {
 		and.push({
 			$or: [
-				{ "item.searchName": { $regex: escapeRegex(search.toUpperCase()) } },
-				{ "item.type": { $options: "i", $regex: escapeRegex(search) } },
+				{ searchName: { $regex: escapeRegex(search.toUpperCase()) } },
+				{ type: { $options: "i", $regex: escapeRegex(search) } },
 			],
 		});
 	}
 	if (q.kind === "chest") {
 		and.push(
-			{ "item.type": "Miscellaneous" },
-			{ "item.function": { $regex: CHEST_RE } },
-			{ "item.function": { $not: FRAGMENT_RE } },
-			{ "item.function": { $ne: "Item_StackOfChests" } }
+			{ type: "Miscellaneous" },
+			{ function: { $regex: CHEST_RE } },
+			{ function: { $not: FRAGMENT_RE } },
+			{ function: { $ne: "Item_StackOfChests" } }
 		);
 	}
 	if (q.itemId) {
-		const f = itemRefFilter(q.itemId);
-		for (const [k, v] of Object.entries(f ?? { _id: null })) {
-			and.push({ [`item.${k}`]: v });
-		}
+		and.push(itemRefFilter(q.itemId) ?? { _id: null });
 	}
-	return and.length > 0 ? { $and: and } : {};
+	return and.length > 0 ? { $and: and } : null;
 }
 
-/** Grouped backpack page (one row per item, first copy's id, legacy type/name order). */
+/**
+ * Grouped backpack page (one row per item, first copy's id, legacy type/name
+ * order). The filter picks catalog items first, and copies are grouped before
+ * the item is joined: joining it to each copy took up to 14 s for a player with
+ * 25,000 copies (#1467).
+ */
 export async function inventoryPage(
 	userId: ObjectId,
 	preset: number,
 	q: Query
 ): Promise<z.input<typeof InventoryPageSchema>> {
+	const filter = itemMatch(q);
+	const wanted = filter
+		? await StoreItemModel.find(filter, { _id: 1 }).lean<{ _id: ObjectId }[]>()
+		: null;
 	const [result] = await InventoryItemModel.aggregate<{
 		items: {
 			_id: ObjectId;
@@ -113,27 +120,28 @@ export async function inventoryPage(
 		}[];
 		total: { n: number }[];
 	}>([
-		{ $match: { userId } },
 		{
-			$lookup: {
-				as: "item",
-				foreignField: "_id",
-				from: StoreItemModel.collection.name,
-				localField: "itemId",
-			},
+			$match: wanted
+				? { itemId: { $in: wanted.map((item) => item._id) }, userId }
+				: { userId },
 		},
-		{ $unwind: "$item" },
-		{ $match: itemMatch(q) },
-		{ $sort: { _id: 1 } },
 		{
 			$group: {
 				_id: "$itemId",
 				count: { $sum: 1 },
 				favourite: { $max: "$favourite" },
-				firstId: { $first: "$_id" },
-				item: { $first: "$item" },
+				firstId: { $min: "$_id" },
 			},
 		},
+		{
+			$lookup: {
+				as: "item",
+				foreignField: "_id",
+				from: StoreItemModel.collection.name,
+				localField: "_id",
+			},
+		},
+		{ $unwind: "$item" },
 		{ $sort: { "item.type": 1, "item.name": 1, _id: 1 } },
 		{
 			$facet: {
