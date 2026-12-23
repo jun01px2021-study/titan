@@ -8,7 +8,7 @@ import { ROBOT_FILES, type RobotFile } from "../presets/catalog";
 import { loadRobotFile } from "../presets/load";
 import { fileRobots } from "../presets/pieces";
 import { CLASS_IDS, READY_ROBOTS } from "../robots";
-import { listedMap, type NameEntry, readLine } from "./entry";
+import { listedMap, type NameEntry, plainName, readLine } from "./entry";
 
 /** What a list depends on of the mission. */
 export interface NamePlace {
@@ -144,6 +144,57 @@ async function models(): Promise<NameEntry[]> {
 	);
 }
 
+/** What the sounds of a folder or a script are, by its first word. */
+const SOUND_WORDS: Readonly<Record<string, string>> = {
+	ambience: "Background",
+	ambient: "Background",
+	game: "Game",
+	hl: "Half-Life",
+	mvm: "Mann vs. Machine",
+	ui: "Menu",
+	vo: "Voice line",
+	weapons: "Weapon",
+};
+const FIRST_WORD = /^[a-z]+/i;
+
+function soundWord(place: string): string {
+	const [word = place] = FIRST_WORD.exec(place) ?? [];
+	return SOUND_WORDS[word] ?? plainName(word);
+}
+
+async function sounds(): Promise<NameEntry[]> {
+	const lists: Readonly<Record<"files" | "scripts", Lines>> = (
+		await import("./sounds.json")
+	).default;
+	const named = Object.entries(lists.scripts).flatMap(([script, line]) =>
+		readLine(line).map((entry) => ({
+			...entry,
+			group: "sound",
+			means: `${soundWord(script)}, a sound TF2 has a name for`,
+		}))
+	);
+	const files = Object.entries(lists.files).flatMap(([folder, line]) =>
+		readLine(line).map((entry) => ({
+			...entry,
+			group: "sound",
+			means: `${soundWord(folder)}, a sound file`,
+			name: folder ? `${folder}/${entry.name}` : entry.name,
+		}))
+	);
+	return [...named, ...files];
+}
+
+async function particles(): Promise<NameEntry[]> {
+	const lists: Lines = (await import("./particles.json")).default;
+	return Object.entries(lists).flatMap(([file, line]) =>
+		readLine(line).map((entry) => ({
+			...entry,
+			group: "look",
+			means: `In TF2's ${plainName(file).toLowerCase()} effects`,
+		}))
+	);
+}
+
 const wordList =
 	(list: "tags" | "weapons", group: string): Load =>
 	async () =>
@@ -199,7 +250,9 @@ const LISTS = {
 	icon: icons,
 	input: orders,
 	model: models,
+	particle: particles,
 	path: tankPaths,
+	sound: sounds,
 	spawnpoint: spawnPoints,
 	tag: wordList("tags", "map"),
 	template: templates,

@@ -41,6 +41,12 @@ export const KIND_TEXT: Readonly<Record<NameKind, KindText>> = {
 		placeholder: "Tank, robot, crate…",
 		title: "Models",
 	},
+	particle: {
+		missing:
+			"Not one of TF2's effects in the list. It shows only when the map has it.",
+		placeholder: "Fire, confetti, lightning…",
+		title: "Effects",
+	},
 	path: {
 		missing:
 			"Not a tank path in the list for this map. Without one the tank does not move.",
@@ -56,6 +62,12 @@ export const KIND_TEXT: Readonly<Record<NameKind, KindText>> = {
 		missing: "No robot of this mission has a setup by this name.",
 		placeholder: "Search",
 		title: "Robot setups",
+	},
+	sound: {
+		missing:
+			"Not one of TF2's sounds in the list. It plays only when the map or the server has it.",
+		placeholder: "Siren, boss warning, music…",
+		title: "Sounds",
 	},
 	spawnpoint: {
 		missing:
@@ -91,8 +103,11 @@ const BY_TYPE: Partial<Record<KeyType, NameKind>> = {
 	entity: "entity",
 	icon: "icon",
 	model: "model",
+	particle: "particle",
 	pointTemplate: "pointTemplate",
 	robotPreset: "robotPreset",
+	sound: "sound",
+	soundscript: "sound",
 	spawnpoint: "spawnpoint",
 	template: "template",
 };
@@ -112,6 +127,10 @@ const BY_KEY: Readonly<Record<string, NameKind>> = {
 	waitforalldead: "squad",
 	waitforallspawned: "squad",
 };
+
+/** The list one half of a pair is in, null for free text and numbers. */
+export const pairKindOf = (type: string): NameKind | null =>
+	type === "sound" || type === "particle" ? type : null;
 
 /** The list a key's name is in, null for a key of free text. */
 export function nameKindOf(info: KeyInfo): NameKind | null {

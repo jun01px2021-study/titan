@@ -5,7 +5,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-
+import { nameId } from "@/lib/mvm/names/entry";
 import { indexNames, type NameIndex, withOwn } from "@/lib/mvm/names/join";
 import { hasList, loadNames } from "@/lib/mvm/names/lists";
 import { type NameKind, ownNames } from "@/lib/mvm/names/own";
@@ -54,16 +54,16 @@ export function useMissing(kind: NameKind, value: string): boolean {
 	const { mission } = useMissionScene();
 	const { data } = useNameList(kind, false);
 	const listed = useMemo(
-		() => new Set(data?.entries.map(({ item }) => item.name.toLowerCase())),
+		() => new Set(data?.entries.map(({ item }) => nameId(item.name))),
 		[data]
 	);
-	const name = value.trim().toLowerCase();
+	const name = nameId(value, kind === "sound");
 	const known = hasList(kind) ? listed.size > 0 : true;
 	return (
 		known &&
 		name !== "" &&
 		!listed.has(name) &&
-		!ownNames(mission, kind).defined.has(name)
+		!ownNames(mission, kind).defined.has(value.trim().toLowerCase())
 	);
 }
 

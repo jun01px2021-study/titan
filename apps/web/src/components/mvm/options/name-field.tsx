@@ -116,6 +116,45 @@ export function NamePicker({
 	);
 }
 
+/** Beside a box with a name: a mark when it is in no list, and the search. */
+export function NameTools({
+	kind,
+	label,
+	onChange,
+	suits,
+	value,
+}: {
+	kind: NameKind;
+	/** What the box is for. */
+	label: string;
+	onChange: (value: string) => void;
+	suits?: (entry: NameEntry) => boolean;
+	value: string;
+}) {
+	const [open, setOpen] = useState(false);
+	const missing = useMissing(kind, value);
+	return (
+		<>
+			{missing ? (
+				<InfoTip
+					className="mx-1 text-amber-700 dark:text-amber-300"
+					label={`${label}: ${value}`}
+					text={KIND_TEXT[kind].missing}
+				/>
+			) : null}
+			<PickButton label={label} onClick={() => setOpen(true)} />
+			<NamePicker
+				kind={kind}
+				onOpenChange={setOpen}
+				onPick={onChange}
+				open={open}
+				picked={[value]}
+				suits={suits}
+			/>
+		</>
+	);
+}
+
 export function NameField({
 	kind,
 	onChange,
@@ -128,25 +167,14 @@ export function NameField({
 	suits?: (entry: NameEntry) => boolean;
 	value: string;
 }) {
-	const [open, setOpen] = useState(false);
-	const missing = useMissing(kind, value);
 	return (
 		<TextField {...look} onChange={onChange} value={value}>
-			{missing ? (
-				<InfoTip
-					className="mx-1 text-amber-700 dark:text-amber-300"
-					label={`${look.label}: ${value}`}
-					text={KIND_TEXT[kind].missing}
-				/>
-			) : null}
-			<PickButton label={look.label} onClick={() => setOpen(true)} />
-			<NamePicker
+			<NameTools
 				kind={kind}
-				onOpenChange={setOpen}
-				onPick={onChange}
-				open={open}
-				picked={[value]}
+				label={look.label}
+				onChange={onChange}
 				suits={suits}
+				value={value}
 			/>
 		</TextField>
 	);

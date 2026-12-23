@@ -97,13 +97,17 @@ class Game:
 def sound_names(game, used):
     files = {p[len("sound/") :] for p in game.paths() if p.startswith("sound/") and p.endswith((".wav", ".mp3"))}
     kept = [name for name in files if not name.startswith("vo/") or VOICE.match(name) or name in used]
-    scripts = {}
+    seen, scripts = set(), {}
     for file, data in game.listed(SOUND_MANIFEST):
         group = os.path.basename(file)[: -len(".txt")].removeprefix("game_sounds").strip("_") or "game"
         names = [key for key, value in read_blocks(decode_text(data)) if isinstance(value, list) and " " not in key]
         if file == VOICE_SCRIPTS:
             names = [name for name in names if name.lower() in used or name.startswith(("Announcer.", "MVM"))]
-        scripts[group] = joined(names, used)
+        # A later script can only change the sounds of an earlier one.
+        names = [name for name in names if name.lower() not in seen]
+        seen.update(name.lower() for name in names)
+        if names:
+            scripts[group] = joined(names, used)
     return {"files": by_folder(kept, used), "scripts": scripts}
 
 

@@ -22,7 +22,7 @@ export interface NameEntry {
 }
 
 const FOLDERS = /^.*\//;
-const FILE_TYPE = /\.\w{3}$/;
+const FILE_TYPE = /\.(?:mdl|mp3|wav)$/i;
 const CAMEL = /([a-z0-9])([A-Z])/g;
 const GAPS = /[\s_.]+/g;
 
@@ -38,6 +38,16 @@ export function plainName(name: string): string {
 		.toLowerCase();
 	return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}` : name;
 }
+
+/** What the game reads off the front of a sound: how it plays, not its name. */
+const SOUND_MARKS = /^[*#@<>^)}$!?|(]+/;
+const BACKSLASH = /\\/g;
+
+/** A name as the lists are compared: no case, one kind of slash. */
+export const nameId = (name: string, isSound = false): string =>
+	(isSound ? name.trim().replace(SOUND_MARKS, "") : name.trim())
+		.replace(BACKSLASH, "/")
+		.toLowerCase();
 
 /** One line of a list: names with a space between, a + on the used ones. */
 export const readLine = (

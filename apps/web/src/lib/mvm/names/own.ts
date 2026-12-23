@@ -66,9 +66,11 @@ const DEFINES: Readonly<Record<NameKind, Finder>> = {
 	icon: never,
 	input: never,
 	model: never,
+	particle: never,
 	path: nameIn("extratankpath"),
 	pointTemplate: blockIn("pointtemplates"),
 	robotPreset: blockIn("eventchangeattributes"),
+	sound: never,
 	spawnpoint: nameIn("extraspawnpoint"),
 	squad: nameIn("wavespawn"),
 	tag: never,
@@ -78,6 +80,22 @@ const DEFINES: Readonly<Record<NameKind, Finder>> = {
 
 const inTemplates: Finder = ({ up }) => up.includes("pointtemplates");
 
+const SOUND_FILE = /\.(?:mp3|wav)$/i;
+/** A flag or a loudness, on a key that only talks about sounds. */
+const NUMBER = /^-?[\d.]+$/;
+
+const isParticle: Finder = ({ key, name, opens, up: [parent] }) =>
+	!(opens || NUMBER.test(name)) &&
+	(key.includes("particle") ||
+		key === "effect_name" ||
+		parent === "overrideparticles");
+
+const isSound: Finder = ({ key, name, opens, up: [parent] }) =>
+	!(opens || NUMBER.test(name)) &&
+	(SOUND_FILE.test(name) ||
+		key.includes("sound") ||
+		parent === "overridesounds");
+
 /** The lines that use one. */
 const USES: Readonly<Record<NameKind, Finder>> = {
 	entity: (spot) => line("target")(spot) && !inTemplates(spot),
@@ -85,9 +103,11 @@ const USES: Readonly<Record<NameKind, Finder>> = {
 	icon: line("classicon"),
 	input: line("action", "input"),
 	model: ({ name, opens }) => !opens && name.toLowerCase().endsWith(".mdl"),
+	particle: isParticle,
 	path: line("startingpathtracknode"),
 	pointTemplate: never,
 	robotPreset: never,
+	sound: isSound,
 	spawnpoint: (spot) => line("where")(spot) && !inTemplates(spot),
 	squad: never,
 	tag: line("tag"),
@@ -101,9 +121,11 @@ const GROUPS: Readonly<Record<NameKind, string>> = {
 	icon: "look",
 	input: "script",
 	model: "look",
+	particle: "look",
 	path: "tank",
 	pointTemplate: "template",
 	robotPreset: "logic",
+	sound: "sound",
 	spawnpoint: "spawn",
 	squad: "wave",
 	tag: "map",

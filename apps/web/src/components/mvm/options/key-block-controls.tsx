@@ -12,6 +12,7 @@ import { useId, useState } from "react";
 
 import { nodesOf, replaceMatching, textOf } from "@/lib/mvm/key-nodes";
 import type { KvNode } from "@/lib/mvm/keyvalues";
+import { plainName } from "@/lib/mvm/names/entry";
 
 import { AttributeRows } from "../attribute-rows";
 import { KvField, TextField } from "../fields";
@@ -19,7 +20,8 @@ import { AttributeItemDialog } from "../item-pick";
 import { TOUCH_ICON, TOUCH_ROW } from "../touch";
 import { FieldLabel, type FieldLook } from "./field-label";
 import type { KeyControlProps } from "./key-look";
-import { PickButton } from "./name-field";
+import { NameTools, PickButton } from "./name-field";
+import { pairKindOf } from "./name-kinds";
 
 /** Finds an item and puts its name on a new line. */
 function AddItem({
@@ -89,34 +91,88 @@ export function LinesControl({ info, look, node, onChange }: KeyControlProps) {
 	);
 }
 
+/** What each half of a pair is, in words. */
+const PAIR_WORDS: Readonly<Record<string, readonly [string, string]>> = {
+	"particle/particle": ["Effect in the game", "Shown instead"],
+	"sound/sound": ["Sound in the game", "Played instead"],
+	"weapon/number": ["Weapon", "Times the damage"],
+};
+
+function PairPart({
+	className,
+	label,
+	onChange,
+	type,
+	value,
+	word,
+}: {
+	className?: string;
+	label: string;
+	onChange: (value: string) => void;
+	/** The type the catalog has for this half. */
+	type: string;
+	value: string;
+	word: string;
+}) {
+	const kind = pairKindOf(type);
+	return (
+		<div className={cn("flex min-w-0 items-center gap-1.5", className)}>
+			<Input
+				aria-label={label}
+				className={cn("min-w-0 flex-1", TOUCH_ROW)}
+				inputMode={type === "number" ? "decimal" : undefined}
+				onChange={(event) => onChange(event.target.value)}
+				placeholder={word}
+				value={value}
+			/>
+			{kind ? (
+				<NameTools
+					kind={kind}
+					label={label}
+					onChange={onChange}
+					value={value}
+				/>
+			) : null}
+		</div>
+	);
+}
+
 export function PairsControl({ info, look, node, onChange }: KeyControlProps) {
-	const [name = "name", value = "value"] = info.pair ?? [];
+	const [name, value] = info.pair ?? ["name", "value"];
+	const [nameWord, valueWord] = PAIR_WORDS[`${name}/${value}`] ?? [
+		plainName(name),
+		plainName(value),
+	];
 	const pairs = nodesOf(node);
 	const set = (at: number, patch: Partial<KvNode>) =>
 		onChange(
 			pairs.map((pair, other) => (other === at ? { ...pair, ...patch } : pair))
 		);
 	return (
-		<fieldset className="grid min-w-0 gap-1.5">
+		<fieldset className="grid min-w-0 gap-3 sm:gap-1.5">
 			<legend className="mb-1.5">
 				<FieldLabel {...look} />
 			</legend>
 			{pairs.map((pair, at) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: the pairs have no id, and both parts can be typed over
-				<div className="flex items-center gap-1.5" key={at}>
-					<Input
-						aria-label={`${look.label}: ${name} ${at + 1}`}
-						className={TOUCH_ROW}
-						onChange={(event) => set(at, { key: event.target.value })}
-						placeholder={name}
+				<div
+					className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+					// biome-ignore lint/suspicious/noArrayIndexKey: the pairs have no id, and both parts can be typed over
+					key={at}
+				>
+					<PairPart
+						label={`${look.label}, ${nameWord} ${at + 1}`}
+						onChange={(key) => set(at, { key })}
+						type={name}
 						value={pair.key}
+						word={nameWord}
 					/>
-					<Input
-						aria-label={`${look.label}: ${value} ${at + 1}`}
-						className={TOUCH_ROW}
-						onChange={(event) => set(at, { value: event.target.value })}
-						placeholder={value}
+					<PairPart
+						className="max-sm:col-start-1 max-sm:row-start-2"
+						label={`${look.label}, ${valueWord} ${at + 1}`}
+						onChange={(text) => set(at, { value: text })}
+						type={value}
 						value={textOf(pair)}
+						word={valueWord}
 					/>
 					<Button
 						aria-label={`Remove line ${at + 1}`}

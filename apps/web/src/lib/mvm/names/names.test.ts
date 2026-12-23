@@ -4,7 +4,7 @@ import { search } from "@hype/contracts/mvm/catalog/search";
 import { hudIconFace } from "../hud-icons";
 import { type Mission, newMission, newMissionEntry } from "../mission";
 import { templateFace, templateKind } from "../templates";
-import { listedMap, plainName, readLine } from "./entry";
+import { listedMap, nameId, plainName, readLine } from "./entry";
 import { indexNames, withOwn } from "./join";
 import { type ListKind, loadNames } from "./lists";
 import { classOfTarget, ownNames } from "./own";
@@ -17,6 +17,8 @@ const KNOWN: Readonly<Record<Exclude<ListKind, "path" | "template">, string>> =
 		entityClass: "logic_relay",
 		icon: "soldier_crit",
 		input: "Trigger",
+		particle: "rockettrail",
+		sound: "MVM.TankEnd",
 		model: "models/bots/boss_bot/boss_tank.mdl",
 		spawnpoint: "spawnbot",
 		tag: "bot_giant",
@@ -89,6 +91,12 @@ describe("reading a list", () => {
 		expect(plainName("models/props/BigTree.mdl")).toBe("Big tree");
 	});
 
+	test("a sound is known with the marks of how it plays", () => {
+		expect(nameId("#*Music\\Boss.wav", true)).toBe("music/boss.wav");
+		expect(nameId("!Activator")).toBe("!activator");
+		expect(plainName("Weapon.Hit")).toBe("Weapon hit");
+	});
+
 	test("another version of a map stands in for it", () => {
 		const maps = ["mvm_akure_rc2a", "mvm_alps"];
 		expect(listedMap("MVM_Alps", maps)).toBe("mvm_alps");
@@ -110,6 +118,23 @@ describe("the mission's own names", () => {
 		const where = ownNames(MISSION, "spawnpoint");
 		expect(where.entries.map(({ name }) => name)).toContain("spawnbot_roof");
 		expect(where.defined.size).toBe(0);
+	});
+
+	test("sounds and effects in use, but no flags", () => {
+		const extra = [
+			{ key: "FireSound", value: "vo/yell.mp3" },
+			{ key: "NoIdleSound", value: "1" },
+			{
+				key: "OverrideParticles",
+				value: [{ key: "rockettrail", value: "my_trail" }],
+			},
+		];
+		const names = (kind: "particle" | "sound") =>
+			ownNames({ ...newMission(), extra }, kind).entries.map(
+				({ name }) => name
+			);
+		expect(names("sound")).toEqual(["vo/yell.mp3"]);
+		expect(names("particle")).toEqual(["my_trail"]);
 	});
 
 	test("they join the list once", () => {
