@@ -51,6 +51,12 @@ function SlotChoices({
 	);
 }
 
+/** What tells two tiles of one item apart, under its name (#1621). */
+const lineOf = (row: InventoryRow): string | null =>
+	[row.level ? `Level ${row.level}` : "", row.favourite ? "Favourite" : ""]
+		.filter(Boolean)
+		.join(", ") || null;
+
 /**
  * "Select item to equip" for one loadout slot (#158, #937): the site's
  * shared item picker with search, filters and sort, plus Empty slot and
@@ -122,7 +128,7 @@ export function SlotPicker({
 			error={options.error}
 			items={options.data?.items}
 			loading={options.isPending}
-			meta={(row) => (row.favourite ? "Favourite" : null)}
+			meta={lineOf}
 			onOpenChange={(open) => (open ? null : onClose())}
 			onRetry={() => options.refetch()}
 			onToggle={(row) =>

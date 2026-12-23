@@ -45,7 +45,6 @@ import {
 	getWeaponLoadout,
 	setWeapon,
 } from "../../services/inventory/loadout-weapons";
-import { shownTitleCopies } from "../../services/titles/equipped";
 import { refreshGameTitles } from "../../services/titles/game-tag";
 import { loadoutLimit, me, presetSchema, slotParams } from "./shared";
 
@@ -199,11 +198,14 @@ export const loadoutRoutes = new Hono<AppEnv>()
 					return c.json({ slot: equipped });
 				}
 				await titleChanged(owner);
-				// Read after the commit: the copy that is worn, of all they hold.
-				const { itemId } = equipped.item;
-				const copies = await shownTitleCopies(owner.userId, [itemId]);
-				const copyId = copies.get(itemId);
-				return c.json({ slot: { ...equipped, ...(copyId ? { copyId } : {}) } });
+				const { titleSize } = equipped.item;
+				return c.json({
+					slot: {
+						...equipped,
+						copyId: body.inventoryId,
+						...(titleSize ? { titleSize } : {}),
+					},
+				});
 			}
 			// Rolled at once (and the game told), not only on the next connect.
 			await randomizeAndRoll(owner, preset, slot);

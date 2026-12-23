@@ -1,0 +1,105 @@
+// What the loadout's pickers and the tool items offer
+// (load_inventory_items_for_loadout.php): the player's own copies of one kind
+// of item. Copies that differ (a level, an effect, a paint, wear) are a tile
+// each, copies that are alike share one with their count (#1621).
+import { copyKey } from "@hype/contracts/copy-key";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
+import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
+
+import {
+	escapeRegex,
+	type ItemDefView,
+	type StoreItemLike,
+	toItemDefView,
+} from "./catalog";
+import {
+	COPY_FIELDS,
+	copyViews,
+	type StoredCopy,
+	withCopy,
+} from "./item-copies";
+import { oid, RARITY_HIGH_FIRST } from "./queries";
+import { NOT_WRAPPED } from "./wrapped";
+
+type ObjectId = mongoose.Types.ObjectId;
+
+interface OwnRow extends StoredCopy {
+	_id: ObjectId;
+	favourite?: boolean;
+}
+
+export interface LoadoutOption extends ItemDefView, ItemCopyView {
+	count: number;
+	favourite: boolean;
+	/** The copy that is equipped: the oldest of those that are alike. */
+	id: string;
+}
+
+/** A stack stands for several copies: no serial and no giver of one of them. */
+const stacked = (tile: LoadoutOption, row: OwnRow): LoadoutOption => ({
+	...tile,
+	count: tile.count + 1,
+	favourite: tile.favourite || Boolean(row.favourite),
+	gift: null,
+	serial: null,
+});
+
+const rarityOf = (item: { quality: string }): number => {
+	const rank = RARITY_HIGH_FIRST.indexOf(item.quality as never);
+	return rank === -1 ? RARITY_HIGH_FIRST.length : rank;
+};
+
+/** Rarest first, then favourites, by name, the highest level first. */
+const byWorth = (a: LoadoutOption, b: LoadoutOption): number =>
+	rarityOf(a) - rarityOf(b) ||
+	Number(b.favourite) - Number(a.favourite) ||
+	a.name.localeCompare(b.name) ||
+	(b.level ?? 0) - (a.level ?? 0);
+
+/** The player's unwrapped copies of the items of `category`, as tiles. */
+export async function loadoutOptions(
+	userId: string | ObjectId,
+	category: string
+): Promise<LoadoutOption[]> {
+	const own = { userId: oid(userId), ...NOT_WRAPPED };
+	const defs = await StoreItemModel.find({
+		_id: { $in: await InventoryItemModel.distinct("itemId", own) },
+		// The title slot takes "Player Title" only (`fitsSlot`), nothing that
+		// merely contains the words.
+		type:
+			category === TITLE_ITEM_TYPE
+				? TITLE_ITEM_TYPE
+				: { $regex: escapeRegex(category) },
+	}).lean();
+	const itemOf = new Map(
+		defs.map((d) => [String(d._id), toItemDefView(d as StoreItemLike)])
+	);
+	const rows = await InventoryItemModel.find(
+		{ ...own, itemId: { $in: defs.map((d) => d._id) } },
+		{ ...COPY_FIELDS, favourite: 1 }
+	)
+		.sort({ _id: 1 })
+		.lean<OwnRow[]>();
+	const views = await copyViews(rows, userId);
+	const tiles = new Map<string, LoadoutOption>();
+	for (const [i, row] of rows.entries()) {
+		const item = itemOf.get(String(row.itemId));
+		const view = views[i] ?? {};
+		const key = `${String(row.itemId)} ${copyKey(view)}`;
+		const tile = tiles.get(key);
+		if (tile) {
+			tiles.set(key, stacked(tile, row));
+		} else if (item) {
+			tiles.set(key, {
+				...withCopy(item, view),
+				count: 1,
+				favourite: Boolean(row.favourite),
+				id: String(row._id),
+				// The range is what a new copy may get, never what this one has.
+				levelRange: null,
+			});
+		}
+	}
+	return [...tiles.values()].sort(byWorth);
+}

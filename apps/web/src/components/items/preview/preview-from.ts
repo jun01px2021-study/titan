@@ -64,7 +64,7 @@ export function shownItem(site: SiteItem): ShownItem {
 		image: item.image ?? null,
 		// With an `itemId` field, `id` is the copy or the row, not the item.
 		itemId: item.itemId === undefined ? (item.id ?? null) : item.itemId,
-		levelRange: item.levelRange ?? null,
+		levelRange: item.levelRange,
 		limited: item.limited ?? null,
 		name: item.name,
 		quality: item.quality ?? null,

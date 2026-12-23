@@ -1,10 +1,11 @@
-// Which copy of a worn name tag or title is the one shown, when its owner has
-// several: the loadout slot remembers the item, not the copy. An Unusual copy
+// Which copy of a worn item is the one shown, when its owner has several. The
+// loadout slot remembers the copy its owner picked (#1621). A slot from before
+// that, or one whose copy is gone, knows only the item: then an Unusual copy
 // (#1449) comes first, then one with a style (#1678), then the one its owner
 // changed last with a tool item (a Paint Can #1357, a Title Resizer #1676),
-// else the first. The site's title (../titles/equipped.ts) and the game's
-// loadout section (../game/items/sections.ts) both ask here, so they never pick
-// two copies.
+// else the first. The site's title (../titles/equipped.ts), its loadout and the
+// game's loadout section (../game/items/sections.ts) all ask here, so they
+// never pick two copies.
 import { hasAnyStyle } from "./style-view";
 
 type When = Date | string | null | undefined;
@@ -16,6 +17,14 @@ export interface WornCandidate {
 	titleSize?: { at?: When; percent: number } | null;
 	unusual?: number | null;
 }
+
+/** The query of the copies that look different from the item itself. */
+export const CHANGED_COPY = [
+	{ unusual: { $ne: null } },
+	{ paint: { $ne: null } },
+	{ titleSize: { $ne: null } },
+	{ "styles.0": { $exists: true } },
+];
 
 const ms = (at: When): number => new Date(at ?? 0).getTime();
 
@@ -36,3 +45,25 @@ export const wornBefore = (
 	const first = unusual || styled;
 	return first === 0 ? changedAt(copy) > changedAt(kept) : first > 0;
 };
+
+/**
+ * The copy that is worn, of `copies` (one owner's copies of one item, oldest
+ * first): the `picked` one while it is among them, else the first by
+ * `wornBefore`.
+ */
+export function wornCopyOf<T extends WornCandidate & { _id: unknown }>(
+	copies: readonly T[],
+	picked?: unknown
+): T | undefined {
+	const wanted = picked ? String(picked) : null;
+	let kept: T | undefined;
+	for (const copy of copies) {
+		if (String(copy._id) === wanted) {
+			return copy;
+		}
+		if (!kept || wornBefore(copy, kept)) {
+			kept = copy;
+		}
+	}
+	return kept;
+}

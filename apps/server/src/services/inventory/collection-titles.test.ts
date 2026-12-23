@@ -80,8 +80,15 @@ describe("titles the site hands out", () => {
 			type: "Player Title",
 		});
 		const copy = await giveCopy(player, trophy._id);
+		await InventoryItemModel.updateOne(
+			{ _id: copy.id },
+			{ $set: { level: 42, unusual: 13 } }
+		);
 		const offered = await availableForCollection(player.userId, trophy._id);
-		expect(offered).toHaveLength(1);
+		// With what the copy itself has (#1621).
+		expect(offered).toMatchObject([
+			{ id: copy.id, level: 42, unusual: { id: 13 } },
+		]);
 		await slotIntoCollection(player, copy.id);
 		expect(
 			await CollectionSlotModel.countDocuments({ userId: player.userId })

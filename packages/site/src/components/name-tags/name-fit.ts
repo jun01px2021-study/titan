@@ -2,6 +2,7 @@
 // which tags each place leaves out, the notes that say so, and what happens
 // when the same tag is picked for both slots. The shared rule (`fitName`,
 // `tagFromItem`, the room of each place) is @hype/contracts/name-tags.
+import { copyKey } from "@hype/contracts/copy-key";
 import {
 	byteLength,
 	fitName,
@@ -130,9 +131,10 @@ export const isTagItem = (value: SlotValue): value is TagItem =>
 export const sameTag = (a: SlotValue, b: SlotValue): boolean =>
 	isTagItem(a) && isTagItem(b) && a.itemId === b.itemId;
 
-/** Two slot values that hold the same thing. */
+/** Two slot values that hold the same thing: the same tag, painted the same. */
 export const sameValue = (a: SlotValue, b: SlotValue): boolean =>
-	a === b || sameTag(a, b);
+	a === b ||
+	(isTagItem(a) && isTagItem(b) && sameTag(a, b) && copyKey(a) === copyKey(b));
 
 export const otherSlot = (slot: NameSlot): NameSlot =>
 	slot === "front" ? "back" : "front";

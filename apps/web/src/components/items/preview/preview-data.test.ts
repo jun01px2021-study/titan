@@ -87,6 +87,24 @@ describe("title and name colour", () => {
 			previewKindLine({ level: 42, name: "a", type: "50-50 Ticket" })
 		).toBe("Level 42 50-50 Ticket");
 	});
+
+	test("a copy never shows the range of its item (#1621)", () => {
+		const item = {
+			levelRange: { max: 100, min: 1 },
+			name: "Name Tag: Flowers",
+			serial: 7,
+			type: "Name Tag",
+		};
+		expect(previewKindLine(item)).toBe("Name Tag");
+		expect(previewKindLine({ ...item, level: 42 })).toBe("Level 42 Name Tag");
+		// Several copies in one tile: no serial, and no range either.
+		const def = { levelRange: item.levelRange };
+		const stack = { levelRange: null, name: item.name };
+		expect(mergeCatalog(stack, def).levelRange).toBeNull();
+		expect(mergeCatalog({ name: item.name }, def).levelRange).toEqual(
+			item.levelRange
+		);
+	});
 });
 
 describe("description", () => {

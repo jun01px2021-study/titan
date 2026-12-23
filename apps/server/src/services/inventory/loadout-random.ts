@@ -3,6 +3,7 @@
 // (the item the game uses now and how many favourites fit). The roll itself
 // is written by the game items domain (services/game/items/rolls.ts), which
 // owns `GameLoadoutRoll`; this module only reads it.
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
@@ -19,6 +20,7 @@ import {
 	toItemDefView,
 } from "./catalog";
 import { isCollectableTier } from "./collectables";
+import { inventoryCopies, withCopy } from "./item-copies";
 import { oid } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -77,7 +79,8 @@ export const poolSizeOf = (pool: readonly FavouriteRow[], category: string) =>
 
 export interface RandomSlotDetail {
 	poolSize: number;
-	rolled: ItemDefView | null;
+	/** The copy it rolled, with what that copy has. */
+	rolled: (ItemDefView & ItemCopyView) | null;
 }
 
 /**
@@ -101,8 +104,15 @@ export async function randomSlotDetails(
 			{ inventoryId: 1, slot: 1 }
 		).lean(),
 	]);
+	const copies = await inventoryCopies(
+		rolls.map((r) => r.inventoryId).filter(Boolean),
+		userId
+	);
 	const itemByRow = new Map(
-		pool.map((r) => [String(r.inventoryId), toItemDefView(r.item)])
+		pool.map(({ inventoryId, item }) => {
+			const id = String(inventoryId);
+			return [id, withCopy(toItemDefView(item), copies.get(id))];
+		})
 	);
 	const rollBySlot = new Map(rolls.map((r) => [r.slot, r.inventoryId]));
 	for (const { preset, slot } of slots) {

@@ -3,15 +3,15 @@
 // Every place that shows a title (the game tag, the level HUD, the chip next
 // to names on the site) reads it from here.
 //
-// The slot remembers the item definition (like every loadout slot); the
-// player must still own a copy of it. Ended, revoked, sold or traded copies
+// The slot remembers the item definition and the copy (like every loadout
+// slot); the player must still own a copy of it. Ended, revoked, sold or traded copies
 // leave the inventory, so they never count. A Paint Can's colour (#1357) on
 // the worn copy replaces the item's own, a Title Resizer's size (#1676) scales
-// it, and an Unusual copy (#1449) brings its effect. Of several copies
-// ../inventory/worn-copy.ts picks the worn one: an Unusual one, then one with a
-// style (#1678), then the one the player painted or resized last, else their
-// first. Its styles stop the colours, leave the effect out or show the player's
-// real level; that level is read only for the copies that show it.
+// it, and an Unusual copy (#1449) brings its effect. Of several copies the one
+// the player picked is worn; ../inventory/worn-copy.ts chooses when that one is
+// gone or the slot does not say. Its styles (#1678) stop the colours, leave the
+// effect out or show the player's real level; that level is read only for the
+// copies that show it.
 //
 // `equippedTitles` / `equippedTitleOf` read the database. The site's player
 // references are built by synchronous mappers, so every worn title is also
@@ -52,7 +52,7 @@ import { outsideTransaction } from "@hype/db/lib/tx";
 
 import { readStyleLevels } from "../inventory/style-levels";
 import { hasStyle } from "../inventory/style-view";
-import { type WornCandidate, wornBefore } from "../inventory/worn-copy";
+import { type WornCandidate, wornCopyOf } from "../inventory/worn-copy";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -68,10 +68,7 @@ export interface EquippedTitle {
 	 * the item's own spec in `function`. Absent on a solid title.
 	 */
 	gradient?: string;
-	/**
-	 * The worn copy: of several an Unusual one, then one with a style, then the
-	 * one painted or resized last, else the first.
-	 */
+	/** The worn copy (../inventory/worn-copy.ts). */
 	inventoryId: string;
 	/** The store item. */
 	itemId: string;
@@ -98,6 +95,7 @@ interface TitleItem {
 }
 
 interface SlotRow {
+	inventoryId?: ObjectId | null;
 	itemId: ObjectId;
 	preset?: number | null;
 	userId: ObjectId;
@@ -187,14 +185,14 @@ function titleSlotRows(users?: ObjectId[]): Promise<SlotRow[]> {
 			slot: TITLE_SLOT_ID,
 			...(users ? { userId: { $in: users } } : {}),
 		},
-		{ itemId: 1, preset: 1, userId: 1 },
+		{ inventoryId: 1, itemId: 1, preset: 1, userId: 1 },
 		OUTSIDE_TX
 	).lean<SlotRow[]>();
 }
 
-/** userId → the item id in the Title slot of their active preset. */
-async function wornItemIds(slots: SlotRow[]): Promise<Map<string, string>> {
-	const worn = new Map<string, string>();
+/** userId → the Title slot of their active preset. */
+async function wornSlots(slots: SlotRow[]): Promise<Map<string, SlotRow>> {
+	const worn = new Map<string, SlotRow>();
 	if (slots.length === 0) {
 		return worn;
 	}
@@ -212,7 +210,7 @@ async function wornItemIds(slots: SlotRow[]): Promise<Map<string, string>> {
 	for (const slot of slots) {
 		const userId = String(slot.userId);
 		if ((slot.preset ?? 0) === (active.get(userId) ?? 0)) {
-			worn.set(userId, String(slot.itemId));
+			worn.set(userId, slot);
 		}
 	}
 	return worn;
@@ -225,14 +223,17 @@ interface CopyRow extends WornCandidate {
 	userId: ObjectId;
 }
 
+const copyKeyOf = (row: Pick<CopyRow, "itemId" | "userId">): string =>
+	`${String(row.userId)}:${String(row.itemId)}`;
+
 /**
- * The copy each owner shows of each title item they hold, "<user>:<item>" →
- * copy. A present is never worn, so a wrapped copy is none of them.
+ * The copies each owner holds of each title item, "<user>:<item>" → copies,
+ * oldest first. A present is never worn, so a wrapped copy is none of them.
  */
-async function shownCopies(
+async function heldTitles(
 	userIds: ObjectId[],
 	itemIds: ObjectId[]
-): Promise<Map<string, CopyRow>> {
+): Promise<Map<string, CopyRow[]>> {
 	const copies = await InventoryItemModel.find(
 		{
 			itemId: { $in: itemIds },
@@ -252,45 +253,7 @@ async function shownCopies(
 	)
 		.sort({ _id: 1 })
 		.lean<CopyRow[]>();
-	const shown = new Map<string, CopyRow>();
-	for (const copy of copies) {
-		const key = `${String(copy.userId)}:${String(copy.itemId)}`;
-		const kept = shown.get(key);
-		if (!kept || wornBefore(copy, kept)) {
-			shown.set(key, copy);
-		}
-	}
-	return shown;
-}
-
-/**
- * The copy `userId` shows of a title item while it is in their Title slot, by
- * item id. The loadout names it, so its styles can be picked there (#1678),
- * and draws it at its size (#1676).
- */
-export async function shownTitles(
-	userId: unknown,
-	itemIds: string[]
-): Promise<Map<string, CopyRow>> {
-	if (itemIds.length === 0) {
-		return new Map();
-	}
-	const shown = await shownCopies(
-		toObjectIds([String(userId)]),
-		toObjectIds(itemIds)
-	);
-	return new Map(
-		[...shown.values()].map((copy) => [String(copy.itemId), copy])
-	);
-}
-
-/** The inventory ids of `shownTitles`, by item id. */
-export async function shownTitleCopies(
-	userId: unknown,
-	itemIds: string[]
-): Promise<Map<string, string>> {
-	const shown = await shownTitles(userId, itemIds);
-	return new Map([...shown].map(([id, copy]) => [id, String(copy._id)]));
+	return Map.groupBy(copies, copyKeyOf);
 }
 
 /** The worn titles of the slot rows `slots`, by user id. */
@@ -298,23 +261,23 @@ async function resolveWorn(
 	slots: SlotRow[]
 ): Promise<Map<string, EquippedTitle>> {
 	const result = new Map<string, EquippedTitle>();
-	const worn = await wornItemIds(slots);
+	const worn = await wornSlots(slots);
 	if (worn.size === 0) {
 		return result;
 	}
-	const itemIds = toObjectIds([...worn.values()]);
-	const [items, wornCopy] = await Promise.all([
+	const itemIds = toObjectIds([...worn.values()].map((s) => String(s.itemId)));
+	const [items, held] = await Promise.all([
 		StoreItemModel.find(
 			{ _id: { $in: itemIds }, type: TITLE_ITEM_TYPE },
 			{ function: 1, name: 1, quality: 1, titleKey: 1 },
 			OUTSIDE_TX
 		).lean<TitleItem[]>(),
-		shownCopies(toObjectIds([...worn.keys()]), itemIds),
+		heldTitles(toObjectIds([...worn.keys()]), itemIds),
 	]);
 	const itemById = new Map(items.map((item) => [String(item._id), item]));
-	const shown = [...worn].flatMap(([userId, itemId]) => {
-		const item = itemById.get(itemId);
-		const copy = wornCopy.get(`${userId}:${itemId}`);
+	const shown = [...worn].flatMap(([userId, slot]) => {
+		const item = itemById.get(String(slot.itemId));
+		const copy = wornCopyOf(held.get(copyKeyOf(slot)) ?? [], slot.inventoryId);
 		return item && copy ? [{ copy, item, userId }] : [];
 	});
 	const levelOf = await outsideTransaction(() =>

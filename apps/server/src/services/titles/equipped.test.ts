@@ -28,7 +28,7 @@ const {
 	StoreItemModel,
 } = await import("@hype/db");
 await import("../../services");
-const { equipItem, setActivePreset, unequipSlot } = await import(
+const { equipItem, getLoadout, setActivePreset, unequipSlot } = await import(
 	"../inventory"
 );
 const {
@@ -37,7 +37,6 @@ const {
 	equippedTitles,
 	forgetEquippedTitle,
 	loadEquippedTitleCache,
-	shownTitleCopies,
 	toEquippedTitle,
 	wornTitleOf,
 } = await import("./equipped");
@@ -86,6 +85,10 @@ async function holderOf(def: typeof ADMIN) {
 
 const admin = () => holderOf(ADMIN);
 
+/** Slots as they were before they kept which copy was picked (#1621). */
+const forgetPicked = () =>
+	LoadoutSlotModel.updateMany({}, { $unset: { inventoryId: 1 } });
+
 describe("equippedTitleOf", () => {
 	test("a held title is not worn until it is put in the Title slot", async () => {
 		const { copy, owner, player } = await admin();
@@ -109,6 +112,7 @@ describe("equippedTitleOf", () => {
 	test("of two copies the Unusual one is worn, with its effect (#1449)", async () => {
 		const { copy, owner, player } = await admin();
 		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		await forgetPicked();
 		const unusual = await InventoryItemModel.create({
 			itemId: copy.itemId,
 			steamId: owner.steamId,
@@ -121,10 +125,31 @@ describe("equippedTitleOf", () => {
 		});
 	});
 
+	test("the copy that was picked stays the worn one until it is gone (#1621)", async () => {
+		const { copy, owner, player } = await admin();
+		const unusual = await InventoryItemModel.create({
+			itemId: copy.itemId,
+			steamId: owner.steamId,
+			unusual: 13,
+			userId: owner.userId,
+		});
+		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		const worn = await equippedTitleOf(player.id);
+		expect(worn?.inventoryId).toBe(String(copy._id));
+		expect(worn).not.toHaveProperty("unusual");
+
+		await InventoryItemModel.deleteOne({ _id: copy._id });
+		expect(await equippedTitleOf(player.id)).toMatchObject({
+			inventoryId: String(unusual._id),
+			unusual: { id: 13 },
+		});
+	});
+
 	test("of two copies the one resized last is worn, at its size (#1676)", async () => {
 		const { copy, owner, player } = await admin();
 		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
 		expect(await equippedTitleOf(player.id)).not.toHaveProperty("size");
+		await forgetPicked();
 		const resized = await InventoryItemModel.create({
 			itemId: copy.itemId,
 			steamId: owner.steamId,
@@ -314,6 +339,7 @@ describe("the styles of the worn copy (#1678)", () => {
 	test("the Unusual copy is worn, then a styled one, never a wrapped one", async () => {
 		const { copy, owner, player } = await admin();
 		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		await forgetPicked();
 		const more = (fields: Record<string, unknown>) =>
 			InventoryItemModel.create({
 				itemId: copy.itemId,
@@ -323,11 +349,10 @@ describe("the styles of the worn copy (#1678)", () => {
 			});
 		const wornId = async () => {
 			const worn = (await equippedTitleOf(player.id))?.inventoryId;
-			const itemId = String(copy.itemId);
 			// The loadout names the same copy.
-			expect((await shownTitleCopies(player.id, [itemId])).get(itemId)).toBe(
-				worn
-			);
+			const { presets } = await getLoadout(player.userId);
+			const slot = presets[0]?.slots.find((one) => one.slot === TITLE_SLOT);
+			expect(slot?.copyId).toBe(worn);
 			return worn;
 		};
 		const wrap = { at: new Date(), by: owner.userId };

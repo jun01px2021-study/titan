@@ -54,6 +54,17 @@ describe("chest kinds (#1077)", () => {
 		expect(await nextChestIds(owner.userId, 2, 0, none)).toEqual([]);
 	});
 
+	test("every chest comes with its own level (#1621)", async () => {
+		const owner = currentOwner();
+		const chest = await makeChest("Delta Chest");
+		const [low, high] = await grantItems(owner, chest._id, 2);
+		await InventoryItemModel.updateOne({ _id: low }, { $set: { level: 3 } });
+		await InventoryItemModel.updateOne({ _id: high }, { $set: { level: 42 } });
+
+		const page = await listChests(owner.userId, { limit: 10, page: 1 });
+		expect(page.items.map((row) => row.level)).toEqual([3, 42]);
+	});
+
 	test("a wrapped present is neither listed nor opened (#1351)", async () => {
 		const owner = currentOwner();
 		const chest = await makeChest("Gamma Chest");

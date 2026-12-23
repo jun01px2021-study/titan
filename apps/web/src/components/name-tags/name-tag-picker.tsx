@@ -139,6 +139,8 @@ function PickerBody({
 								note = WORN_NOTE[other];
 							} else if (isBackMade(row.name)) {
 								note = "Made for after";
+							} else if (row.level) {
+								note = `Level ${row.level}`;
 							}
 							return (
 								<ChoiceTile

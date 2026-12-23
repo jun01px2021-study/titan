@@ -8,17 +8,24 @@ import {
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { InfoIcon } from "lucide-react";
 
-/** "Level 42 Trail" for a copy, "Level 1-100 Trail" for a definition. */
+/**
+ * "Level 42 Trail" for a copy, "Level 1-100 Trail" for a definition. A copy
+ * (it has a serial) without a level of its own says no level: the range is what
+ * a new copy may get (#1621).
+ */
 export function itemKindLabel(item: {
 	level?: number | null;
 	levelRange?: { max: number; min: number } | null;
+	serial?: number | null;
 	type: string;
 }): string {
 	const type = itemTypeName(item.type);
 	if (typeof item.level === "number" && item.level > 0) {
 		return itemLevelLabel(item.level, type);
 	}
-	const range = itemLevelRangeLabel(item.levelRange ?? null);
+	const range = item.serial
+		? null
+		: itemLevelRangeLabel(item.levelRange ?? null);
 	return range ? `${range} ${type}` : type;
 }
 

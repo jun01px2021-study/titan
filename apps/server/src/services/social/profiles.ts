@@ -181,7 +181,7 @@ async function badgeShowcase(
 		slot: BADGE_SLOT,
 		userId,
 	})
-		.select("itemId")
+		.select("inventoryId itemId")
 		.lean();
 	if (!slot?.itemId) {
 		return null;
@@ -197,7 +197,9 @@ async function badgeShowcase(
 		return null;
 	}
 	const badge = toFeaturedItem(item);
-	const [own = badge] = copies ? await withOwnCopies(userId, [badge]) : [];
+	const [own = badge] = copies
+		? await withOwnCopies(userId, [badge], {}, slot.inventoryId)
+		: [];
 	return own;
 }
 

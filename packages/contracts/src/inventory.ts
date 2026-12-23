@@ -192,13 +192,12 @@ export interface InspectResult {
 
 export interface LoadoutSlotView extends LoadoutSlotDef {
 	/**
-	 * Title slot only: the copy (inventory id) that is worn when the player
-	 * holds more than one, whose styles can be picked (#1678). Absent when the
-	 * slot is empty and on every other slot.
+	 * Title slot only: the copy (inventory id) that is worn, whose styles can
+	 * be picked (#1678). Absent when the slot is empty and on every other slot.
 	 */
 	copyId?: string;
 	favourite: boolean;
-	/** The title slot's item comes with what the worn copy has. */
+	/** With what the worn copy has (#1621). */
 	item: ItemCopyDef | null;
 	/**
 	 * Random slots only: favourite item definitions that fit the slot (0 = the
@@ -208,7 +207,7 @@ export interface LoadoutSlotView extends LoadoutSlotDef {
 	poolSize: number | null;
 	random: boolean;
 	/** Random slots only: the favourite the game uses now (null before a roll or when none fits). */
-	rolled: ItemDef | null;
+	rolled: ItemCopyDef | null;
 	/** Title slot only: the size of the worn copy (#1676), absent at the normal one. */
 	titleSize?: TitleSizeView | null;
 }

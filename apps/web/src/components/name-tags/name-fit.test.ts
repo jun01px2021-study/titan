@@ -11,6 +11,7 @@ import {
 	leftOutNotes,
 	NAME_ROOM,
 	RANDOM_TAG,
+	sameValue,
 	siteListFit,
 	tagFromItem,
 	tagsOfSlots,
@@ -314,5 +315,31 @@ describe("tagsOfSlots", () => {
 
 	test("random shows a stand-in", () => {
 		expect(tagsOfSlots({ back: "random", front: null }).back).toBe(RANDOM_TAG);
+	});
+});
+
+describe("sameValue", () => {
+	const paint = {
+		at: "2026-12-24T00:00:00.000Z",
+		key: "aurora",
+		spec: "FF69B4",
+	};
+
+	test("copies that look the same are one choice, whichever copy it is", () => {
+		expect(
+			sameValue(
+				{ ...ESQUIRE, inventoryId: "a", serial: 1 },
+				{ ...ESQUIRE, inventoryId: "b", serial: 2 }
+			)
+		).toBe(true);
+		expect(sameValue("random", "random")).toBe(true);
+		expect(sameValue(ESQUIRE, null)).toBe(false);
+	});
+
+	test("a painted copy, or one of another level, is another choice (#1621)", () => {
+		expect(sameValue(ESQUIRE, { ...ESQUIRE, paint })).toBe(false);
+		expect(sameValue({ ...ESQUIRE, level: 3 }, { ...ESQUIRE, level: 42 })).toBe(
+			false
+		);
 	});
 });

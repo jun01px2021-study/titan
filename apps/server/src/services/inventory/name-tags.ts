@@ -3,9 +3,9 @@
 // to the text and colour titan-chat prints (@hype/contracts/name-tags). A
 // "random" slot shows the tag its last in-game roll picked (GameLoadoutRoll).
 // One batched read per list of players; item names come from the in-memory
-// catalog. A worn tag shows the paint of the copy it was rolled from, or of
-// the player's copy of it with a style (#1678), else the most recently painted
-// one (#1357, `paintedTag`). The "still" style leaves its one plain colour.
+// catalog. A worn tag shows the paint (#1357, `paintedTag`) of the copy that
+// was picked or rolled, else of the one ./worn-copy.ts chooses. The "still"
+// style (#1678) leaves its one plain colour.
 import { type ItemPaint, paintedTag } from "@hype/contracts/item-paint";
 import {
 	NAME_TAG_SLOT,
@@ -24,7 +24,9 @@ import {
 
 import { LOADOUT_PRESETS } from "./catalog";
 import { storeCatalog } from "./catalog-cache";
-import { hasAnyStyle, hasStyle } from "./style-view";
+import { hasStyle } from "./style-view";
+import { type WornCandidate, wornCopyOf } from "./worn-copy";
+import { NOT_WRAPPED } from "./wrapped";
 
 type Id = string | mongoose.Types.ObjectId;
 
@@ -60,13 +62,19 @@ export const NAME_TAG_PROFILE_FIELD = "gameSettings.loadoutPreset";
 const rollId = (preset: number, side: NameSlot) =>
 	`${preset}:${NAME_TAG_SLOT_KEY[side]}`;
 
-type Worn = Map<string, Partial<Record<NameSlot, string>>>;
+/** What a side holds: the item, and which copy was picked or rolled. */
+interface WornTag {
+	copyId: unknown;
+	itemId: string;
+}
 
-/** `InventoryItem.paint` as read back. */
-interface PaintRead {
-	at?: Date | null;
-	key: string;
-	spec: string;
+type Worn = Map<string, Partial<Record<NameSlot, WornTag>>>;
+
+/** A copy of a worn tag, with what its owner did to it. */
+interface TagCopy extends WornCandidate {
+	_id: mongoose.Types.ObjectId;
+	itemId: mongoose.Types.ObjectId;
+	userId: mongoose.Types.ObjectId;
 }
 
 /** What a copy adds to its tag: its paint, and whether its colours stand still. */
@@ -75,13 +83,7 @@ interface TagLook {
 	still: boolean;
 }
 
-/** The look a rolled side shows: its copy's, keyed "<user>:<side>". */
-type RolledLook = Map<string, TagLook>;
-
-const lookOf = (copy: {
-	paint?: PaintRead | null;
-	styles?: string[] | null;
-}): TagLook => ({
+const lookOf = (copy: WornCandidate): TagLook => ({
 	paint:
 		copy.paint?.key && copy.paint.spec
 			? { key: copy.paint.key, spec: copy.paint.spec }
@@ -101,10 +103,9 @@ function lookedTag(tag: NameTag, look: TagLook | undefined): NameTag {
  */
 async function wornItems(
 	players: { preset: number; userId: mongoose.Types.ObjectId }[]
-): Promise<{ rolled: Set<string>; rolledLook: RolledLook; worn: Worn }> {
+): Promise<{ rolled: Set<string>; worn: Worn }> {
 	const worn: Worn = new Map();
 	const rolled = new Set<string>();
-	const rolledLook: RolledLook = new Map();
 	const slots = Object.values(NAME_TAG_SLOT);
 	const rows = await LoadoutSlotModel.find(
 		{
@@ -114,7 +115,7 @@ async function wornItems(
 				userId: p.userId,
 			})),
 		},
-		{ itemId: 1, preset: 1, slot: 1, userId: 1 }
+		{ inventoryId: 1, itemId: 1, preset: 1, slot: 1, userId: 1 }
 	).lean();
 	const randoms: { side: NameSlot; slot: string; userId: string }[] = [];
 	for (const row of rows) {
@@ -124,13 +125,14 @@ async function wornItems(
 		}
 		const user = String(row.userId);
 		if (row.itemId) {
-			worn.set(user, { ...worn.get(user), [side]: String(row.itemId) });
+			const tag = { copyId: row.inventoryId, itemId: String(row.itemId) };
+			worn.set(user, { ...worn.get(user), [side]: tag });
 		} else {
 			randoms.push({ side, slot: rollId(row.preset ?? 0, side), userId: user });
 		}
 	}
 	if (randoms.length === 0) {
-		return { rolled, rolledLook, worn };
+		return { rolled, worn };
 	}
 	const rolls = await GameLoadoutRollModel.find(
 		{
@@ -145,16 +147,8 @@ async function wornItems(
 	// As the game's loadout section: a roll counts while its copy is a favourite.
 	const copies = await InventoryItemModel.find(
 		{ _id: { $in: rowIds }, favourite: true },
-		{ itemId: 1, paint: 1, styles: 1, userId: 1 }
-	).lean<
-		{
-			_id: mongoose.Types.ObjectId;
-			itemId: mongoose.Types.ObjectId;
-			paint?: PaintRead | null;
-			styles?: string[] | null;
-			userId: mongoose.Types.ObjectId;
-		}[]
-	>();
+		{ itemId: 1, userId: 1 }
+	).lean();
 	const copyById = new Map(copies.map((c) => [String(c._id), c]));
 	for (const roll of rolls) {
 		const copy = roll.inventoryId
@@ -166,56 +160,55 @@ async function wornItems(
 		)?.side;
 		// The rolled copy must still belong to the player.
 		if (side && copy && String(copy.userId) === user) {
-			worn.set(user, { ...worn.get(user), [side]: String(copy.itemId) });
+			const tag = { copyId: copy._id, itemId: String(copy.itemId) };
+			worn.set(user, { ...worn.get(user), [side]: tag });
 			rolled.add(`${user}:${side}`);
-			rolledLook.set(`${user}:${side}`, lookOf(copy));
 		}
 	}
-	return { rolled, rolledLook, worn };
+	return { rolled, worn };
 }
 
 /**
- * Pairs "<user>:<item>" the user still owns a copy of, each with the look of
- * the copy that shows: one with a style, else the most recently painted one.
+ * "<user>:<side>" → the look of the copy worn there, for the sides whose item
+ * the user still owns: the picked or rolled copy, else ./worn-copy.ts chooses.
  */
-async function ownedPairs(worn: Worn): Promise<Map<string, TagLook>> {
-	const owned = new Map<string, TagLook>();
-	const pairs = [...worn].flatMap(([user, sides]) =>
-		[...new Set(Object.values(sides))].map((item) => ({ item, user }))
+async function shownLooks(worn: Worn): Promise<Map<string, TagLook>> {
+	const looks = new Map<string, TagLook>();
+	const sides = [...worn].flatMap(([user, tags]) =>
+		SIDES.flatMap((side) => {
+			const tag = tags[side];
+			return tag ? [{ side, tag, user }] : [];
+		})
 	);
-	if (pairs.length === 0) {
-		return owned;
+	if (sides.length === 0) {
+		return looks;
 	}
 	const rows = await InventoryItemModel.find(
 		{
-			$or: pairs.map((p) => ({
-				itemId: new mongoose.Types.ObjectId(p.item),
-				userId: new mongoose.Types.ObjectId(p.user),
+			$or: sides.map(({ tag, user }) => ({
+				itemId: new mongoose.Types.ObjectId(tag.itemId),
+				userId: new mongoose.Types.ObjectId(user),
 			})),
+			...NOT_WRAPPED,
 		},
-		{ _id: 0, itemId: 1, paint: 1, styles: 1, userId: 1 }
-	).lean<
-		{
-			itemId: mongoose.Types.ObjectId;
-			paint?: PaintRead | null;
-			styles?: string[] | null;
-			userId: mongoose.Types.ObjectId;
-		}[]
-	>();
-	const kept = new Map<string, { at: number; styled: number }>();
-	for (const row of rows) {
-		const pair = `${row.userId}:${row.itemId}`;
-		const look = lookOf(row);
-		const at = look.paint ? new Date(row.paint?.at ?? 0).getTime() : -1;
-		const styled = Number(hasAnyStyle(row));
-		const seen = kept.get(pair);
-		const first = seen ? styled - seen.styled || at - seen.at : 1;
-		if (first > 0) {
-			owned.set(pair, look);
-			kept.set(pair, { at, styled });
+		{ itemId: 1, paint: 1, styles: 1, userId: 1 }
+	)
+		.sort({ _id: 1 })
+		.lean<TagCopy[]>();
+	const held = Map.groupBy(
+		rows,
+		(row) => `${String(row.userId)}:${String(row.itemId)}`
+	);
+	for (const { side, tag, user } of sides) {
+		const copy = wornCopyOf(
+			held.get(`${user}:${tag.itemId}`) ?? [],
+			tag.copyId
+		);
+		if (copy) {
+			looks.set(`${user}:${side}`, lookOf(copy));
 		}
 	}
-	return owned;
+	return looks;
 }
 
 /**
@@ -238,32 +231,31 @@ export async function loadNameTags(
 	if (players.length === 0) {
 		return result;
 	}
-	const { rolled, rolledLook, worn } = await wornItems(players);
+	const { rolled, worn } = await wornItems(players);
 	if (worn.size === 0) {
 		return result;
 	}
-	const [owned, catalog] = await Promise.all([
-		ownedPairs(worn),
-		storeCatalog([...worn.values()].flatMap((s) => Object.values(s))),
+	const [looks, catalog] = await Promise.all([
+		shownLooks(worn),
+		storeCatalog(
+			[...worn.values()].flatMap((sides) =>
+				Object.values(sides).map((tag) => tag.itemId)
+			)
+		),
 	]);
 	for (const [user, sides] of worn) {
 		const tag = (side: NameSlot): NameTag | null => {
-			const id = sides[side];
-			const item = id ? catalog.get(id) : undefined;
-			if (!(id && item && owned.has(`${user}:${id}`))) {
+			const item = catalog.get(sides[side]?.itemId ?? "");
+			const look = looks.get(`${user}:${side}`);
+			if (!(look && item?.type.includes("Name Tag"))) {
 				return null;
 			}
-			if (!item.type.includes("Name Tag")) {
-				return null;
-			}
-			const look =
-				rolledLook.get(`${user}:${side}`) ?? owned.get(`${user}:${id}`);
 			const shown = lookedTag(tagFromItem(item), look);
 			return shown.text ? shown : null;
 		};
 		let front = tag("front");
 		let back = tag("back");
-		if (front && back && sides.front === sides.back) {
+		if (front && back && sides.front?.itemId === sides.back?.itemId) {
 			if (rolled.has(`${user}:front`)) {
 				front = null;
 			} else {

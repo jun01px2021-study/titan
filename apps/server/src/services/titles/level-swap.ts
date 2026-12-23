@@ -66,7 +66,8 @@ async function handOn(
 	if (await carryLook(userId, items, session)) {
 		await LoadoutSlotModel.updateMany(
 			{ itemId: from._id, slot: TITLE_SLOT_ID, userId },
-			{ $set: { itemId: to._id } },
+			// The picked copy was of the old title (#1621).
+			{ $set: { itemId: to._id }, $unset: { inventoryId: 1 } },
 			{ session }
 		);
 	}

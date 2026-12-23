@@ -36,7 +36,11 @@ import {
 
 import { isCollectableTier, withEffectFunctions } from "../../inventory";
 import { hasStyle } from "../../inventory/style-view";
-import { wornBefore } from "../../inventory/worn-copy";
+import {
+	CHANGED_COPY,
+	type WornCandidate,
+	wornCopyOf,
+} from "../../inventory/worn-copy";
 import { NOT_WRAPPED, wrappedOnlyDefs } from "../../inventory/wrapped";
 import { titleItemColour } from "../../titles/equipped";
 import type { SectionLoadCtx } from "../core/registry";
@@ -206,15 +210,19 @@ const marksOfRow = ({ paint, styles, unusual }: CopyMarks): CopyMarks => ({
 	unusual,
 });
 
+type HeldCopy = WornCandidate & { _id: ObjectId; itemId: ObjectId };
+
 /**
- * The copy each worn name tag, title or building title shows, of those the
- * owner holds unwrapped: the site's choice (../../inventory/worn-copy.ts), so
- * the look is that of the title over the head, a resized one (#1676) too.
+ * The copies a worn name tag, title or building title may show, by item id: the
+ * `picked` ones and those that look different, of all they hold unwrapped.
+ * Which one it is, is the site's choice (../../inventory/worn-copy.ts), so the
+ * look is that of the title over the head, a resized one (#1676) too.
  */
-async function marksByDef(
+async function copiesByDef(
 	userId: ObjectId,
-	defs: { _id: ObjectId; type?: string | null }[]
-): Promise<Map<string, CopyMarks>> {
+	defs: { _id: ObjectId; type?: string | null }[],
+	picked: unknown[]
+): Promise<Map<string, HeldCopy[]>> {
 	const ids = defs
 		.filter((d) => isPaintableItemType(d.type) || canBeUnusual(d.type))
 		.map((d) => d._id);
@@ -223,12 +231,7 @@ async function marksByDef(
 	}
 	const rows = await InventoryItemModel.find(
 		{
-			$or: [
-				{ paint: { $ne: null } },
-				{ "styles.0": { $exists: true } },
-				{ titleSize: { $ne: null } },
-				{ unusual: { $gt: 0 } },
-			],
+			$or: [...CHANGED_COPY, { _id: { $in: picked } }],
 			itemId: { $in: ids },
 			userId,
 			...NOT_WRAPPED,
@@ -236,16 +239,21 @@ async function marksByDef(
 		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
 	)
 		.sort({ _id: 1 })
-		.lean();
-	const shown = new Map<string, (typeof rows)[number]>();
-	for (const row of rows) {
-		const key = String(row.itemId);
-		const kept = shown.get(key);
-		if (!kept || wornBefore(row, kept)) {
-			shown.set(key, row);
-		}
-	}
-	return new Map([...shown].map(([key, row]) => [key, marksOfRow(row)]));
+		.lean<HeldCopy[]>();
+	return Map.groupBy(rows, (row) => String(row.itemId));
+}
+
+/** A slot with one item in it, in the look of the copy that is worn. */
+function wornView(
+	def: ItemDefLike,
+	copies: HeldCopy[] = [],
+	picked?: unknown
+): LoadoutSlotView {
+	const worn = wornCopyOf(copies, picked);
+	return marked(
+		{ ...itemFields(def), random: false },
+		worn && marksOfRow(worn)
+	);
 }
 
 export async function loadLoadoutSection(
@@ -257,7 +265,10 @@ export async function loadLoadoutSection(
 	const userId = oid(ctx.userId);
 	const preset = activePreset(ctx.profile);
 	const [slotRows, rolls] = await Promise.all([
-		LoadoutSlotModel.find({ preset, userId }, { itemId: 1, slot: 1 }).lean(),
+		LoadoutSlotModel.find(
+			{ preset, userId },
+			{ inventoryId: 1, itemId: 1, slot: 1 }
+		).lean(),
 		GameLoadoutRollModel.find(
 			{ slot: { $regex: `^${preset}:` }, userId },
 			{ inventoryId: 1, slot: 1 }
@@ -291,7 +302,11 @@ export async function loadLoadoutSection(
 		).lean()
 	);
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
-	const marksOf = await marksByDef(userId, defs);
+	const copiesOf = await copiesByDef(
+		userId,
+		defs,
+		rows.map((r) => r.inventoryId).filter(Boolean)
+	);
 	const rollBySlot = new Map(rolls.map((r) => [r.slot, r]));
 	const bySlot = new Map<string, LoadoutSlotView>();
 	for (const row of rows) {
@@ -305,13 +320,8 @@ export async function loadLoadoutSection(
 				LOADOUT_SLOTS[key]?.category === "Consumable"
 			);
 			if (def) {
-				bySlot.set(
-					key,
-					marked(
-						{ ...itemFields(def), random: false },
-						marksOf.get(String(def._id))
-					)
-				);
+				const copies = copiesOf.get(String(def._id));
+				bySlot.set(key, wornView(def, copies, row.inventoryId));
 			}
 			continue;
 		}

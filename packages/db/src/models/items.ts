@@ -449,7 +449,7 @@ export type BankItem = InferSchemaType<typeof bankItemSchema>;
 const loadoutSlotSchema = new Schema(
 	{
 		...legacyField, // id
-		/** The exact copy of a weapon pick (slots 100-126, #1349); absent on every other slot. */
+		/** The copy that was picked (#1349, #1621); absent on random and older slots. */
 		inventoryId: { ref: "InventoryItem", type: ObjectId },
 		/** null = "random from favourites" (legacy item_id 0). */
 		itemId: { default: null, ref: "StoreItem", type: ObjectId }, // item_id

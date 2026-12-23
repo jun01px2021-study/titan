@@ -94,12 +94,12 @@ export {
 	getLoadout,
 	getLoadoutSlot,
 	type LoadoutSlotView,
-	loadoutOptions,
 	pruneLoadout,
 	randomizeSlot,
 	setActivePreset,
 	unequipSlot,
 } from "./loadout";
+export { loadoutOptions } from "./loadout-options";
 export {
 	type FavouriteRow,
 	favouritePool,

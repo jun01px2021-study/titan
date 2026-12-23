@@ -36,7 +36,8 @@ export interface StoredCopy extends MarkRead {
 	userId: Id;
 }
 
-const COPY_FIELDS = { ...MARK_FIELDS, itemId: 1, userId: 1 } as const;
+/** The projection `copyViews` needs. */
+export const COPY_FIELDS = { ...MARK_FIELDS, itemId: 1, userId: 1 } as const;
 
 const viewerOf = (id: Id | null): HistoryViewer | null =>
 	id === null ? null : { id: String(id) };

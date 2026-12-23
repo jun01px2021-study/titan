@@ -32,7 +32,7 @@ import { HttpError } from "../../lib/errors";
 import { itemImageUrl } from "../inventory/catalog";
 import { MARK_FIELDS } from "../inventory/copy-marks";
 import { copyViews, type StoredCopy } from "../inventory/item-copies";
-import { wornBefore } from "../inventory/worn-copy";
+import { CHANGED_COPY, wornCopyOf } from "../inventory/worn-copy";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
@@ -86,24 +86,18 @@ interface OwnCopy extends StoredCopy {
 }
 
 /** The copies that look different from the item itself. */
-const CHANGED = {
-	$or: [
-		{ unusual: { $ne: null } },
-		{ paint: { $ne: null } },
-		{ titleSize: { $ne: null } },
-		{ "styles.0": { $exists: true } },
-	],
-};
+const CHANGED = { $or: CHANGED_COPY };
 
 /**
  * `items` (definitions) with what the player's copy of each has (#1621). Of
  * several copies it is the one they would wear, never a present. `among`
- * narrows the copies that are read.
+ * narrows the copies that are read, `picked` is the copy a slot holds.
  */
 export async function withOwnCopies(
 	userId: ObjectIdT,
 	items: readonly FeaturedItem[],
-	among: Partial<typeof CHANGED> = {}
+	among: Partial<typeof CHANGED> = {},
+	picked?: unknown
 ): Promise<FeaturedItem[]> {
 	const ids = items.flatMap((item) => (item.itemId ? [] : [item.id]));
 	if (ids.length === 0) {
@@ -121,16 +115,12 @@ export async function withOwnCopies(
 	)
 		.sort({ _id: 1 })
 		.lean<OwnCopy[]>();
-	const best = new Map<string, OwnCopy>();
-	for (const row of rows) {
-		const kept = best.get(String(row.itemId));
-		if (!kept || wornBefore(row, kept)) {
-			best.set(String(row.itemId), row);
-		}
-	}
-	const views = await copyViews([...best.values()], null);
+	const best = [
+		...Map.groupBy(rows, (row) => String(row.itemId)).values(),
+	].flatMap((copies) => wornCopyOf(copies, picked) ?? []);
+	const views = await copyViews(best, null);
 	const viewOf = new Map(
-		[...best.keys()].map((id, i) => [id, views[i]] as const)
+		best.map((row, i) => [String(row.itemId), views[i]] as const)
 	);
 	return items.map((item) =>
 		item.itemId ? item : { ...item, ...viewOf.get(item.id) }

@@ -1,14 +1,17 @@
 // The loadout picker's answer keeps every colour of a name tag (#1534): the
 // name is plain for reading and searching, `colouredName` draws the previews.
+// Copies that differ are a tile each, with what each of them has (#1621).
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { runsOfTag, tagFromItem } from "@hype/contracts/name-tags";
+import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
 import {
 	currentOwner,
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
-import { loadoutOptions } from "./loadout";
+import { equipItem, getLoadout } from "./loadout";
+import { loadoutOptions } from "./loadout-options";
 import { grantItems } from "./testing";
 
 setDefaultTimeout(60_000);
@@ -43,4 +46,61 @@ test("a multi-colour name tag reaches the preview with every colour", async () =
 		"aa76e2",
 		"b476e0",
 	]);
+});
+
+/** Four copies of one tag: levels 3, 42 and 42, and a present. */
+async function fourTags() {
+	const owner = currentOwner();
+	const tag = await makeItem({
+		function: "FFFFFF",
+		name: "Name Tag: Arcade",
+		type: "Name Tag",
+	});
+	const ids = await grantItems(owner, tag._id, 4);
+	const set = (at: number, fields: Record<string, unknown>) =>
+		InventoryItemModel.collection.updateOne({ _id: ids[at] }, { $set: fields });
+	await set(0, { level: 3 });
+	await set(1, { level: 42 });
+	await set(2, { favourite: true, level: 42 });
+	await set(3, { level: 50, wrap: { at: new Date() } });
+	return { ids: ids.map(String), owner, tag };
+}
+
+test("copies that differ are a tile each, copies that are alike share one (#1621)", async () => {
+	const { ids, owner } = await fourTags();
+	const options = await loadoutOptions(owner.userId, "Name Tag");
+	expect(
+		options.map(({ count, favourite, id, level }) => [
+			id,
+			level,
+			count,
+			favourite,
+		])
+	).toEqual([
+		[ids[1], 42, 2, true],
+		[ids[0], 3, 1, false],
+	]);
+	// A copy never shows the range its item rolls in.
+	expect(options.map((option) => option.levelRange)).toEqual([null, null]);
+});
+
+test("a slot keeps the copy that was picked, and shows its level (#1621)", async () => {
+	const { ids, owner, tag } = await fourTags();
+	const FRONT = 3;
+	const shown = async () =>
+		(await getLoadout(owner.userId)).presets[0]?.slots.find(
+			(one) => one.slot === FRONT
+		)?.item;
+	const [low = "", high = ""] = ids;
+	expect((await equipItem(owner, high, 0, FRONT)).item).toMatchObject({
+		level: 42,
+	});
+	expect(await shown()).toMatchObject({ itemId: String(tag._id), level: 42 });
+
+	// Gone, or a slot from before it was kept: another copy of the item.
+	await InventoryItemModel.deleteOne({ _id: high });
+	expect(await shown()).toMatchObject({ level: 3 });
+	await equipItem(owner, low, 0, FRONT);
+	await LoadoutSlotModel.updateMany({}, { $unset: { inventoryId: 1 } });
+	expect(await shown()).toMatchObject({ level: 3 });
 });

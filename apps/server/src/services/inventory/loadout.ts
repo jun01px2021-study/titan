@@ -4,7 +4,7 @@
 
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
-import { TITLE_ITEM_TYPE, TITLE_SLOT_ID } from "@hype/contracts/player-titles";
+import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -15,11 +15,10 @@ import {
 import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
 import { takeOffLostLook } from "../flair/lost-look";
-import { forgetEquippedTitle, shownTitles } from "../titles/equipped";
+import { forgetEquippedTitle } from "../titles/equipped";
 import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
 	canRandomizeSlot,
-	escapeRegex,
 	fitsSlot,
 	type ItemDefView,
 	LOADOUT_PRESETS,
@@ -30,14 +29,13 @@ import {
 	toItemDefView,
 } from "./catalog";
 import { assertNotCollectable } from "./collectables";
-import { type CopyMarks, titleSizeView } from "./copy-marks";
+import type { CopyMarks } from "./copy-marks";
 import { InventoryError, itemNotFound } from "./errors";
 import { inventoryCopies, withCopy } from "./item-copies";
 import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
 import { randomSlotDetails } from "./loadout-random";
-import { oid, RARITY_HIGH_FIRST } from "./queries";
-import { sortSpec } from "./sort";
+import { type WornCandidate, wornCopyOf } from "./worn-copy";
 import { NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -110,18 +108,24 @@ function assertSlot(preset: number, slot: number): LoadoutSlotDef {
 	return def;
 }
 
+/** Put a copy in a slot (it keeps which copy, #1621), or "random" (null). */
 async function upsertSlot(
 	owner: Owner,
 	preset: number,
 	slot: number,
-	itemId: ObjectId | null,
+	copy: { _id: ObjectId; itemId: ObjectId } | null,
 	session?: ClientSession
 ) {
 	await LoadoutSlotModel.updateOne(
 		{ preset, slot, userId: owner.userId },
 		{
-			$set: { itemId, steamId: owner.steamId },
+			$set: {
+				itemId: copy?.itemId ?? null,
+				steamId: owner.steamId,
+				...(copy ? { inventoryId: copy._id } : {}),
+			},
 			$setOnInsert: { preset, slot, userId: owner.userId },
+			...(copy ? {} : { $unset: { inventoryId: 1 } }),
 		},
 		// No `session` key at all without one: an explicit `session: undefined`
 		// would opt out of an ambient transaction (game events, @hype/db tx).
@@ -149,8 +153,8 @@ export async function moveRememberedSlot(
 
 /**
  * Equip an owned item (by InventoryItem id); stores the item definition like
- * legacy. Runs in a transaction that also writes the inventory row, so it
- * conflicts with a concurrent sell/delete/deposit of that row instead of
+ * legacy, and the copy. Runs in a transaction that also writes the inventory
+ * row, so it conflicts with a concurrent sell/delete/deposit of that row instead of
  * equipping an item that is being removed. With a session already in a
  * transaction it joins that one, so it sees a copy granted there.
  */
@@ -202,7 +206,7 @@ export function equipItem(
 			item._id,
 			session
 		);
-		await upsertSlot(owner, preset, slot, item._id, session);
+		await upsertSlot(owner, preset, slot, row, session);
 		if (slot === TITLE_SLOT_ID) {
 			forgetEquippedTitle(owner.userId);
 		}
@@ -211,10 +215,11 @@ export function equipItem(
 			itemId: item._id,
 			userId: owner.userId,
 		}).session(session);
+		const copies = await inventoryCopies([row._id], owner.userId, session);
 		return {
 			...def,
 			favourite: Boolean(favourite),
-			item: toItemDefView(item),
+			item: withCopy(toItemDefView(item), copies.get(String(row._id))),
 			/** The other name tag slot this item was taken out of, or null. */
 			movedFrom,
 			poolSize: null,
@@ -317,31 +322,55 @@ export interface LoadoutSlotView extends LoadoutSlotDef {
 	/** Title slot: the copy that is worn, whose styles can be picked (#1678). */
 	copyId?: string;
 	favourite: boolean;
-	/** Title slot: with what the worn copy has. */
+	/** With what the worn copy has. */
 	item: (ItemDefView & ItemCopyView) | null;
 	/** Random slots: favourite item definitions that fit (null otherwise). */
 	poolSize: number | null;
 	random: boolean;
 	/** Random slots: the favourite the game uses now. */
-	rolled: ItemDefView | null;
+	rolled: (ItemDefView & ItemCopyView) | null;
 	/** Title slot: the size of the worn copy when it was resized (#1676). */
 	titleSize?: CopyMarks["titleSize"];
 }
 
-/** Title slot: the copy that is worn and its size, when the title is still owned. */
-const wornCopy = (
-	slot: number,
-	item: ItemDefView | null,
-	titleCopies: Awaited<ReturnType<typeof shownTitles>>
-): Pick<LoadoutSlotView, "copyId" | "titleSize"> => {
-	const copy =
-		slot === TITLE_SLOT_ID && item ? titleCopies.get(item.itemId) : null;
-	if (!copy) {
-		return {};
-	}
-	const titleSize = titleSizeView(copy.titleSize);
-	return { copyId: String(copy._id), ...(titleSize ? { titleSize } : {}) };
-};
+interface HeldCopy extends WornCandidate {
+	_id: ObjectId;
+	favourite?: boolean;
+	itemId: ObjectId;
+}
+
+/** The player's unwrapped copies of `itemIds`, by item id, oldest first. */
+async function ownCopies(
+	userId: Id,
+	itemIds: string[]
+): Promise<Map<string, HeldCopy[]>> {
+	const copies = await InventoryItemModel.find(
+		{ itemId: { $in: itemIds }, userId, ...NOT_WRAPPED },
+		{
+			favourite: 1,
+			itemId: 1,
+			paint: 1,
+			styles: 1,
+			titleSize: 1,
+			unusual: 1,
+		}
+	)
+		.sort({ _id: 1 })
+		.lean<HeldCopy[]>();
+	return Map.groupBy(copies, (copy) => String(copy.itemId));
+}
+
+/** Title slot: the copy that is worn and its size. */
+const titleFields = (
+	copyId: string,
+	copy: ItemCopyView | undefined
+): Pick<LoadoutSlotView, "copyId" | "titleSize"> => ({
+	copyId,
+	...(copy?.titleSize ? { titleSize: copy.titleSize } : {}),
+});
+
+const slotKey = (row: { preset: number; slot: number }) =>
+	`${row.preset}:${row.slot}`;
 
 /**
  * loadout.php: every preset with every slot. Slots whose item the user no
@@ -353,59 +382,52 @@ export async function getLoadout(userId: Id) {
 	const itemIds = [
 		...new Set(rows.filter((r) => r.itemId).map((r) => String(r.itemId))),
 	];
-	const [defs, owned, favs, random, titleCopies] = await Promise.all([
+	const [defs, held, random] = await Promise.all([
 		StoreItemModel.find({ _id: { $in: itemIds } }).lean(),
-		InventoryItemModel.distinct("itemId", {
-			itemId: { $in: itemIds },
-			userId,
-		}),
-		InventoryItemModel.distinct("itemId", {
-			favourite: true,
-			itemId: { $in: itemIds },
-			userId,
-		}),
+		ownCopies(userId, itemIds),
 		randomSlotDetails(
 			userId,
 			rows.filter((r) => !r.itemId)
 		),
-		shownTitles(
-			userId,
-			rows.flatMap((r) =>
-				r.slot === TITLE_SLOT_ID && r.itemId ? [String(r.itemId)] : []
-			)
-		),
 	]);
-	const ownedSet = new Set(owned.map(String));
 	const defMap = new Map(
-		defs
-			.filter((d) => ownedSet.has(String(d._id)))
-			.map((d) => [String(d._id), toItemDefView(d as StoreItemLike)])
+		defs.map((d) => [String(d._id), toItemDefView(d as StoreItemLike)])
 	);
-	const marks = await inventoryCopies(
-		[...titleCopies.values()].map((copy) => copy._id),
-		userId
-	);
-	const favSet = new Set(favs.map(String));
-	const bySlot = new Map(rows.map((r) => [`${r.preset}:${r.slot}`, r]));
+	// "<preset>:<slot>" → the copy that is worn there.
+	const worn = new Map<string, string>();
+	for (const row of rows) {
+		const copies = row.itemId ? held.get(String(row.itemId)) : undefined;
+		const copy = wornCopyOf(copies ?? [], row.inventoryId);
+		if (copy) {
+			worn.set(slotKey(row), String(copy._id));
+		}
+	}
+	const copies = await inventoryCopies([...new Set(worn.values())], userId);
+	const bySlot = new Map(rows.map((r) => [slotKey(r), r]));
+	const viewOf = (def: LoadoutSlotDef, preset: number): LoadoutSlotView => {
+		const key = slotKey({ preset, slot: def.slot });
+		const row = bySlot.get(key);
+		const id = row?.itemId ? String(row.itemId) : "";
+		const isRandom = Boolean(row && !row.itemId);
+		const details = random.get(key);
+		const item = defMap.get(id);
+		const copyId = worn.get(key);
+		const copy = copies.get(copyId ?? "");
+		return {
+			...def,
+			...(copyId && item && def.slot === TITLE_SLOT_ID
+				? titleFields(copyId, copy)
+				: {}),
+			favourite: (held.get(id) ?? []).some((one) => one.favourite),
+			item: copyId && item ? withCopy(item, copy) : null,
+			poolSize: isRandom ? (details?.poolSize ?? 0) : null,
+			random: isRandom,
+			rolled: details?.rolled ?? null,
+		};
+	};
 	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({
 		preset,
-		slots: LOADOUT_SLOTS.map((def): LoadoutSlotView => {
-			const row = bySlot.get(`${preset}:${def.slot}`);
-			const id = row?.itemId ? String(row.itemId) : null;
-			const isRandom = Boolean(row && !row.itemId);
-			const details = random.get(`${preset}:${def.slot}`);
-			const item = id ? (defMap.get(id) ?? null) : null;
-			const worn = wornCopy(def.slot, item, titleCopies);
-			return {
-				...def,
-				...worn,
-				favourite: id ? favSet.has(id) : false,
-				item: item && withCopy(item, marks.get(worn.copyId ?? "")),
-				poolSize: isRandom ? (details?.poolSize ?? 0) : null,
-				random: isRandom,
-				rolled: details?.rolled ?? null,
-			};
-		}),
+		slots: LOADOUT_SLOTS.map((def) => viewOf(def, preset)),
 	}));
 	return { presets };
 }
@@ -428,63 +450,4 @@ export async function getLoadoutSlot(
 			rolled: null,
 		}
 	);
-}
-
-/** load_inventory_items_for_loadout.php: owned items of a category, grouped per item. */
-export async function loadoutOptions(userId: Id, category: string) {
-	// The title slot takes "Player Title" only (`fitsSlot`), nothing that
-	// merely contains the words.
-	const type =
-		category === TITLE_ITEM_TYPE
-			? TITLE_ITEM_TYPE
-			: { $regex: escapeRegex(category) };
-	const rows = await InventoryItemModel.aggregate<{
-		_id: ObjectId;
-		count: number;
-		favourite: boolean;
-		firstId: ObjectId;
-		item: StoreItemLike;
-	}>([
-		{ $match: { userId: oid(userId) } },
-		{ $sort: { _id: 1 } },
-		{
-			$group: {
-				_id: "$itemId",
-				count: { $sum: 1 },
-				favourite: { $max: "$favourite" },
-				firstId: { $first: "$_id" },
-			},
-		},
-		{
-			$lookup: {
-				as: "item",
-				foreignField: "_id",
-				from: StoreItemModel.collection.name,
-				localField: "_id",
-			},
-		},
-		{ $unwind: "$item" },
-		{ $match: { "item.type": type } },
-		{
-			$set: {
-				rarity: { $indexOfArray: [RARITY_HIGH_FIRST, "$item.quality"] },
-			},
-		},
-		{ $sort: sortSpec(["rarity", 1], ["favourite", -1], ["item.name", 1]) },
-	]);
-	return rows
-		.map((r) => ({
-			...toItemDefView(r.item),
-			count: r.count,
-			favourite: Boolean(r.favourite),
-			id: String(r.firstId),
-			rank: RARITY_HIGH_FIRST.indexOf(r.item.quality as never),
-		}))
-		.sort(
-			(a, b) =>
-				(a.rank === -1 ? 99 : a.rank) - (b.rank === -1 ? 99 : b.rank) ||
-				Number(b.favourite) - Number(a.favourite) ||
-				a.name.localeCompare(b.name)
-		)
-		.map(({ rank: _rank, ...rest }) => rest);
 }

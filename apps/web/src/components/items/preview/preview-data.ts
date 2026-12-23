@@ -58,6 +58,7 @@ export interface PreviewItem {
 	 */
 	itemId?: string | null;
 	level?: number | null;
+	/** What a new copy may get. Unset: read from the catalog; null: none. */
 	levelRange?: ItemLevelRange | null;
 	limited?: boolean | null;
 	name: string;
@@ -179,6 +180,7 @@ export function previewKindLine(item: PreviewItem): string | null {
 	return itemKindLabel({
 		level: item.level ?? null,
 		levelRange: item.levelRange ?? null,
+		serial: item.serial,
 		type: item.type,
 	}).replace(LEVEL_RANGE, "Level $1 to $2 ");
 }
@@ -342,7 +344,11 @@ export function mergeCatalog(
 		description: item.description ?? def.description ?? null,
 		function: item.function ?? def.function ?? null,
 		image: item.image ?? def.image ?? null,
-		levelRange: item.levelRange ?? def.levelRange ?? null,
+		// Null is an answer: a stack of the player's own copies has no range.
+		levelRange:
+			item.levelRange === undefined
+				? (def.levelRange ?? null)
+				: item.levelRange,
 		limited: item.limited ?? def.limited ?? null,
 		quality: item.quality ?? def.quality ?? null,
 		type: item.type ?? def.type ?? null,

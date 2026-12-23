@@ -11,7 +11,8 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
-import { equipItem, loadoutOptions } from "./loadout";
+import { equipItem } from "./loadout";
+import { loadoutOptions } from "./loadout-options";
 import { equipSlotIds, ownedWearables } from "./loadout-owned";
 import { grantItems } from "./testing";
 

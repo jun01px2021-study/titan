@@ -12,6 +12,7 @@ import {
 	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
+import { inventoryCopies, withCopy } from "./item-copies";
 import { NOT_WRAPPED } from "./wrapped";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -90,9 +91,17 @@ export async function listChests(
 	const all = await ownedChests(userId);
 	const size = limit ?? Math.max(1, all.length);
 	const start = (page - 1) * size;
-	const items = all
-		.slice(start, start + size)
-		.map(({ def, favourite, id }) => ({ ...def, count: 1, favourite, id }));
+	const shown = all.slice(start, start + size);
+	const copies = await inventoryCopies(
+		shown.map(({ id }) => id),
+		userId
+	);
+	const items = shown.map(({ def, favourite, id }) => ({
+		...withCopy(def, copies.get(id)),
+		count: 1,
+		favourite,
+		id,
+	}));
 	return {
 		...pageResult(items, all.length, { limit: size, page }),
 		kinds: chestKinds(all),

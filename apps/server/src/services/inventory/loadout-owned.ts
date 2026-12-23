@@ -13,6 +13,7 @@ import {
 import { isCollectableTier } from "./collectables";
 import { LOADOUT_SLOT_BY_ID, slotsForType } from "./loadout-slots";
 import { oid } from "./queries";
+import { CHANGED_COPY, type WornCandidate, wornCopyOf } from "./worn-copy";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -34,11 +35,25 @@ export const equipSlotIds = (def: WearableDef): number[] =>
 const isFlairLook = (def: WearableDef): boolean =>
 	siteItemOfFunction(def.function)?.source === "flair";
 
-/** The player's own items that have an Equip button, one entry per item. */
+/** The copies that look different from their item, by item id, oldest first. */
+async function changedCopies(userId: string | ObjectId) {
+	const copies = await InventoryItemModel.find(
+		{ $or: CHANGED_COPY, userId, ...NOT_WRAPPED },
+		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
+	)
+		.sort({ _id: 1 })
+		.lean<(WornCandidate & { _id: ObjectId; itemId: ObjectId })[]>();
+	return Map.groupBy(copies, (copy) => String(copy.itemId));
+}
+
+/**
+ * The player's own items that have an Equip button, one entry per item: of
+ * several copies the best one (./worn-copy.ts), since the slot keeps the copy.
+ */
 export async function ownedWearables(
 	userId: string | ObjectId
 ): Promise<OwnedWearable[]> {
-	const [copies, rows] = await Promise.all([
+	const [copies, rows, changed] = await Promise.all([
 		InventoryItemModel.aggregate<{ _id: ObjectId; copy: ObjectId }>([
 			{ $match: { userId: oid(userId), ...NOT_WRAPPED } },
 			{ $group: { _id: "$itemId", copy: { $min: "$_id" } } },
@@ -46,6 +61,7 @@ export async function ownedWearables(
 		LoadoutSlotModel.find({ itemId: { $ne: null }, userId })
 			.sort({ preset: 1, slot: 1 })
 			.lean(),
+		changedCopies(userId),
 	]);
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: copies.map((c) => c._id) } },
@@ -55,7 +71,8 @@ export async function ownedWearables(
 	const worn = Map.groupBy(rows, (r) => String(r.itemId));
 	return defs.flatMap((def): OwnedWearable[] => {
 		const itemId = String(def._id);
-		const id = copyOf.get(itemId);
+		const best = wornCopyOf(changed.get(itemId) ?? []);
+		const id = best ? String(best._id) : copyOf.get(itemId);
 		const slots = equipSlotIds(def);
 		if (!id || (slots.length === 0 && !isFlairLook(def))) {
 			return [];

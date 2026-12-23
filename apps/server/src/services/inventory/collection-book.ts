@@ -17,6 +17,7 @@ import {
 	inCollectionBook,
 	sectionMembers,
 } from "./collection-sections";
+import { copyViews, withCopy } from "./item-copies";
 import { ownershipCounts } from "./ownership-counts";
 import { ownedCounts } from "./queries";
 
@@ -126,8 +127,8 @@ export async function collectionBook(
 }
 
 /**
- * load_available_items_for_collection.php: the owner's copies of an item.
- * None for a definition the book cannot hold.
+ * load_available_items_for_collection.php: the owner's copies of an item, each
+ * with what it has (#1621). None for a definition the book cannot hold.
  */
 export async function availableForCollection(userId: Id, itemId: Id) {
 	const item = await StoreItemModel.findById(itemId).lean();
@@ -145,8 +146,9 @@ export async function availableForCollection(userId: Id, itemId: Id) {
 	const open = rows.filter(
 		(row) => !row.wrap || String(row.wrap.by) === String(userId)
 	);
-	return open.map((row) => ({
-		...def,
+	const copies = await copyViews(open, userId);
+	return open.map((row, i) => ({
+		...withCopy(def, copies[i]),
 		count: 1,
 		favourite: row.favourite,
 		id: String(row._id),
