@@ -143,7 +143,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		title: "Ubersaw Uli has won $27 from Lottery #1",
 	}),
 	post(11, "marriage", {
-		href: "/leaderboards?tab=couples",
+		href: "/leaderboards/couples",
 		icon: "heart",
 		subtitle: "Congratulations to the new couple!",
 		title: "Minicrit accepted Redmond's marriage proposal",

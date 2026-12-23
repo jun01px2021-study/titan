@@ -159,7 +159,7 @@ Related: [Levels and XP table](/help/article/31), [Daily raids](/raids), [Levels
 | [Arcade](/leaderboards/arcade) | The top 25 players, with their coinflip, jackpot, safe and lottery records |
 | [Countries](/leaderboards/countries) | Every country, with its players' stats added up |
 | [Dodgeball League](/leaderboards/dodgeball) | Dodgeball skill ratings and top rocket speeds |
-| [Couples](/couples) | The couples board |
+| [Couples](/leaderboards/couples) | The couples board |
 
 Use the scope buttons to switch a board between **Global**, your region or a single country. Click a column header to sort a table.
 

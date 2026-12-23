@@ -75,7 +75,7 @@ describe("sitemap sections", () => {
 			"/updates",
 			"/updates?type=blog",
 			"/leaderboards",
-			"/leaderboards?tab=couples",
+			"/leaderboards?region=eu",
 			"/arcade/jackpot",
 			"/forum",
 		]);

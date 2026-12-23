@@ -5,6 +5,9 @@ export interface LeaderboardPage extends NavChild {
 	plain?: true;
 }
 
+/** The Couples board: linked from weddings, profiles and the feed too. */
+export const COUPLES_HREF = "/leaderboards/couples";
+
 /**
  * The leaderboards, in order (#1334): the one list behind the rows under
  * Stats in the sidebar (main-tabs.ts), the command palette and the tabs on
@@ -48,9 +51,8 @@ export const LEADERBOARD_PAGES: readonly LeaderboardPage[] = [
 		title: "Richest",
 	},
 	{ href: "/guilds", plain: true, title: "Guilds" },
-	// A tab of the Overall page (the old /couples page redirects there).
 	{
-		href: "/leaderboards?tab=couples",
+		href: COUPLES_HREF,
 		keywords: ["couples", "weddings", "marriage"],
 		plain: true,
 		title: "Couples",

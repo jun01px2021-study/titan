@@ -31,6 +31,7 @@ import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageHeader } from "@/components/site/page-header";
+import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { apiGetForPage } from "@/lib/api";
 import { formatNumberFull, timeAgo } from "@/lib/format";
 import {
@@ -40,25 +41,12 @@ import {
 	searchQueryOf,
 } from "@/lib/search-query";
 
-/**
- * The Couples tab of /leaderboards (`?tab=couples`), which took over the old
- * /couples page (that URL now redirects here, next.config.ts).
- */
-export const COUPLES_TAB = "couples";
-export const COUPLES_HREF = "/leaderboards?tab=couples" as Route;
-
-const BASE = "/leaderboards";
 const PAGE_SIZE = 100;
 
-/** This tab's URL with these list params (search, order, page). */
+/** This board's URL with these list params (search, order, page). */
 const couplesHref = (
 	params: Readonly<Record<string, string | number | undefined>>
-) => listHref(BASE, { tab: COUPLES_TAB, ...params }) as Route;
-
-export const couplesMetadata = {
-	description: "Meet the top couples.",
-	title: "Couple leaderboards",
-};
+) => listHref(COUPLES_HREF, params) as Route;
 
 /** Time played together: "12 h", or "45 min" under an hour, "-" for none. */
 export function togetherLabel(seconds: number | undefined): string {
@@ -186,7 +174,6 @@ export async function CouplesBoard({ params }: { params: PageSearchParams }) {
 				<ListToolbar
 					search={
 						<ListSearch
-							hidden={{ tab: COUPLES_TAB }}
 							label="Search couples"
 							placeholder="Search by player name or SteamID"
 						/>

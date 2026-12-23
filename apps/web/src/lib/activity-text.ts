@@ -1,5 +1,6 @@
 import type { ActivityItem } from "@hype/contracts/core";
 
+import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { formatCredits, formatNumber } from "@/lib/format";
 
 export interface ActivityText {
@@ -128,7 +129,7 @@ const DESCRIBE: Record<string, Describe> = {
 		const a = str((p.proposer as { name?: unknown } | undefined)?.name);
 		const b = str((p.accepter as { name?: unknown } | undefined)?.name);
 		return {
-			href: "/leaderboards?tab=couples",
+			href: COUPLES_HREF,
 			text: a && b ? `${a} and ${b} got married` : "A couple got married",
 		};
 	},
@@ -136,7 +137,7 @@ const DESCRIBE: Record<string, Describe> = {
 		const a = str((p.player as { name?: unknown } | undefined)?.name);
 		const b = str((p.partner as { name?: unknown } | undefined)?.name);
 		return {
-			href: "/leaderboards?tab=couples",
+			href: COUPLES_HREF,
 			text: a && b ? `${a} and ${b} divorced` : "A couple divorced",
 		};
 	},

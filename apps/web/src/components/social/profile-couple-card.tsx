@@ -11,7 +11,8 @@ import Link from "next/link";
 import { AuthorAvatar, AuthorName, RoleBadge } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
 import { TimeAgo } from "@/components/social/time-ago";
-import { COUPLES_HREF, togetherLabel } from "@/components/stats/couples-board";
+import { togetherLabel } from "@/components/stats/couples-board";
+import { COUPLES_HREF } from "@/config/leaderboard-pages";
 
 /**
  * The profile's couple card (#764): who the player is married to, the couple's

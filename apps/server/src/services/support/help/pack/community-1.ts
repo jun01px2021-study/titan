@@ -45,7 +45,7 @@ Related: [Birthdays docs](https://titan.tf/docs/community/birthdays)
 	},
 	{
 		category: "community",
-		content: `The [couples](/couples) page ranks players who are married to each other in game, by the score they earn together. Marriages happen on our servers, and the website shows the results.
+		content: `The [couples](/leaderboards/couples) page ranks players who are married to each other in game, by the score they earn together. Marriages happen on our servers, and the website shows the results.
 
 ## How couples work
 

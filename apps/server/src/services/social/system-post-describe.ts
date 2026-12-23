@@ -294,7 +294,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		),
 	lottery_winner: lotteryWinner,
 	marriage: ({ s }) => ({
-		href: "/leaderboards?tab=couples",
+		href: "/leaderboards/couples",
 		icon: "heart",
 		subtitle: "Congratulations to the new couple!",
 		title: `${s("accepterName") || "Someone"} accepted ${s("proposerName") || "someone"}'s marriage proposal`,

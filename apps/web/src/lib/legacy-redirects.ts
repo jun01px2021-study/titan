@@ -109,11 +109,11 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/exchange/:path*", "/bank"],
 	["/countries", "/leaderboards/countries"],
 	["/dbl", "/leaderboards/dodgeball"],
-	// Couples became a tab of the leaderboards (Dec 2026); Next adds the
+	// Couples is one of the leaderboards (Dec 2026); Next adds the
 	// old page's own query (search, order, page) to the destination's.
-	["/couple", "/leaderboards?tab=couples"],
-	["/couples", "/leaderboards?tab=couples"],
-	["/couples/:path*", "/leaderboards?tab=couples"],
+	["/couple", "/leaderboards/couples"],
+	["/couples", "/leaderboards/couples"],
+	["/couples/:path*", "/leaderboards/couples"],
 	["/server", "/servers"],
 	["/server/:region", "/servers/:region"],
 	["/disconnects", "/servers/disconnects"],
