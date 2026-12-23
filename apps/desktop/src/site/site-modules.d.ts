@@ -38,11 +38,14 @@ declare module "@hype/site/components/player/player-picture" {
 }
 
 declare module "@hype/site/components/social/feed" {
+	import type { FeedChoice } from "@hype/contracts/feed-kinds";
 	import type { ComponentType } from "react";
 
 	export const ActivityFeed: ComponentType<{
 		author?: string;
+		initialFilter?: string;
 		initialScope?: string;
+		savedFilter?: FeedChoice;
 		showComposer?: boolean;
 		showScope?: boolean;
 	}>;

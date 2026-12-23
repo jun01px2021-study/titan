@@ -1,6 +1,14 @@
 // Which posts a feed scope may show one viewer: visible ones, minus the news
 // they hid, guild-only posts for the guild's members alone. A player's own
 // timeline has what they wrote in guestbooks too (#1552), the feeds do not.
+import {
+	FEED_RARITIES,
+	type FeedChoice,
+	FILTER_KINDS,
+	NO_FILTER,
+	RARITY_KINDS,
+	rarityLabel,
+} from "@hype/contracts/feed-kinds";
 import type { FeedScope } from "@hype/contracts/news";
 import {
 	DELETED,
@@ -49,23 +57,54 @@ export async function guildsOf(viewer: Viewer | null): Promise<ObjectIdT[]> {
 /**
  * Guild posts in the feed (#741). A guild-only post shows to the members its
  * guild has right now and to nobody else, staff included (they read them on
- * the guild page). The Guild scope is the viewer's guild alone: its posts and
- * the posts about its founding, who joined and who leads it.
+ * the guild page). `ownGuild` (the Guild scope, the filter's My Guild) is the
+ * viewer's guild alone: its posts and the posts about its founding, who
+ * joined and who leads it.
  */
 function guildClauses(
-	scope: FeedScope,
+	ownGuild: boolean,
 	guilds: ObjectIdT[]
 ): Record<string, unknown>[] {
 	const mine = { guildId: { $in: guilds } };
 	const clauses: Record<string, unknown>[] = [
 		{ $or: [{ guildOnly: { $ne: true } }, mine] },
 	];
-	if (scope === "guild") {
+	if (ownGuild) {
 		const news = {
 			kind: { $in: [...GUILD_NEWS_KINDS] },
 			refId: { $in: guilds.map(String) },
 		};
 		clauses.push({ $or: [mine, news] });
+	}
+	return clauses;
+}
+
+/**
+ * The kinds and the rarity a player filters by (#1707). A post of a kind
+ * without a switch always shows. The list the database reads is the shorter
+ * one: `{ kind, deleted, createdAt }` serves a few kinds, `{ deleted,
+ * createdAt }` the rest.
+ */
+export function kindClauses({
+	off,
+	rarity,
+}: Pick<FeedChoice, "off" | "rarity">): Record<string, unknown>[] {
+	const hidden = new Set<string>(off);
+	const on = FILTER_KINDS.filter((kind) => !hidden.has(kind));
+	const clauses: Record<string, unknown>[] = [];
+	if (off.length > 0) {
+		clauses.push({
+			kind: on.length < off.length ? { $in: on } : { $nin: [...off] },
+		});
+	}
+	if (rarity) {
+		const enough = FEED_RARITIES.slice(FEED_RARITIES.indexOf(rarity));
+		clauses.push({
+			$or: [
+				{ kind: { $nin: [...RARITY_KINDS] } },
+				{ "payload.items.quality": { $in: enough.map(rarityLabel) } },
+			],
+		});
 	}
 	return clauses;
 }
@@ -82,14 +121,29 @@ async function closedGuestbooksOf(
 	return closedGuestbooks(owners as ObjectIdT[], viewer);
 }
 
-/** Visible posts of the scope, minus what the viewer hid (news choices). */
+const noneOf = (field: string, ids: ObjectIdT[]): Record<string, unknown>[] =>
+	ids.length > 0 ? [{ [field]: { $nin: ids } }] : [];
+
+/** Whose posts are asked for: the scope's, or the filter's. */
+function whose(scope: FeedScope, { from }: FeedChoice) {
+	return {
+		following: scope === "following" || from === "following",
+		ownGuild: scope === "guild" || from === "guild",
+	};
+}
+
+/**
+ * Visible posts of the scope, minus what the viewer hid (news choices) and
+ * what the feed's filter leaves out (`choice`; a profile timeline has none).
+ */
 export async function feedFilter(
-	q: { authorId?: string; scope?: FeedScope },
+	q: { authorId?: string; choice?: FeedChoice; scope?: FeedScope },
 	viewer: Viewer | null
 ): Promise<FeedFilter> {
 	const scope = q.scope ?? "all";
-	const following = scope === "following";
-	if ((following || scope === "guild") && !viewer) {
+	const choice = q.authorId ? NO_FILTER : (q.choice ?? NO_FILTER);
+	const { following, ownGuild } = whose(scope, choice);
+	if ((following || ownGuild) && !viewer) {
 		return { filter: NOTHING, options: {} };
 	}
 	const author = q.authorId ? new ObjectId(q.authorId) : null;
@@ -103,15 +157,16 @@ export async function feedFilter(
 		blockedIdsOf(viewer?.id),
 		author ? closedGuestbooksOf(author, viewer) : [],
 	]);
-	if (scope === "guild" && guilds.length === 0) {
+	if (ownGuild && guilds.length === 0) {
 		return { filter: NOTHING, options: {} };
 	}
 	// Under $and: the cursor and `after` reads bring an $or of their own, and
 	// `authorId` may be taken by the Following authors.
 	const and = [
-		...(guilds.length > 0 ? guildClauses(scope, guilds) : []),
-		...(blocked.length > 0 ? [{ authorId: { $nin: blocked } }] : []),
-		...(closed.length > 0 ? [{ guestbookOfId: { $nin: closed } }] : []),
+		...(guilds.length > 0 ? guildClauses(ownGuild, guilds) : []),
+		...noneOf("authorId", blocked),
+		...noneOf("guestbookOfId", closed),
+		...kindClauses(choice),
 	];
 	return {
 		filter: {

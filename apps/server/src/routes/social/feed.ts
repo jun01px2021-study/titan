@@ -1,4 +1,5 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
+// Reading the feed itself is in ./feed-list.
 
 import { COMMENT_PAGE_TYPES } from "@hype/contracts/comment-pages";
 import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
@@ -6,7 +7,6 @@ import {
 	linkCardChoiceSchema,
 	linkCardEditSchema,
 } from "@hype/contracts/link-card-schemas";
-import { FEED_SCOPES } from "@hype/contracts/news";
 import {
 	addedCommentSchema,
 	approvedReplySchema,
@@ -59,11 +59,6 @@ import {
 	onlineWebUsers,
 } from "../../services/social/directory";
 import {
-	latestPostId,
-	listFeed,
-	listFeedAfter,
-} from "../../services/social/feed";
-import {
 	addPageComment,
 	listPageComments,
 } from "../../services/social/page-comments";
@@ -83,9 +78,9 @@ import {
 	serializePosts,
 	setPostOptions,
 } from "../../services/social/posts";
-import { resolveProfile } from "../../services/social/profiles";
 import { insightsRole } from "../../services/social/viewer";
 import { actorOf, viewerOf } from "./context";
+import { feedListRoutes } from "./feed-list";
 
 const idParam = z.object({ id: objectId });
 const contentBody = contentBodySchema;
@@ -104,51 +99,12 @@ const likesQuery = cursorQuerySchema.extend({
 	limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(POST_LIKES_PAGE),
 });
 
-const feedQuery = cursorQuerySchema.extend({
-	/** Poll for posts newer than this post id (replaces load_new_posts / get_latest_postid). */
-	after: objectId.optional(),
-	/** Profile timeline: author key (SteamID64 etc.). */
-	author: z.string().max(64).optional(),
-	scope: z.enum(FEED_SCOPES).default("all"),
-});
-
 let homeCache: { at: number; data: unknown } | null = null;
 /** Legacy api/home.php regenerated the right panel every ~60 s. */
 const HOME_TTL_MS = 60_000;
 
 export const feedRoutes = new Hono<AppEnv>()
-	/**
-	 * GET /feed?cursor&limit&scope&author — newest first, or ranked (`trending`,
-	 * `foryou`); `after=<postId>` polls for newer posts.
-	 */
-	.get("/feed", validate("query", feedQuery), async (c) => {
-		const q = c.req.valid("query");
-		const viewer = viewerOf(c);
-		let authorId: string | undefined;
-		if (q.author) {
-			const ref = await resolveProfile(q.author);
-			if (!ref) {
-				return c.json({ items: [], nextCursor: null });
-			}
-			authorId = String(ref.userId);
-		}
-		if (q.after) {
-			const items = await listFeedAfter(
-				q.after,
-				{ authorId, scope: q.scope },
-				viewer
-			);
-			return c.json({ items, nextCursor: null });
-		}
-		return c.json(
-			await listFeed(
-				{ authorId, cursor: q.cursor, limit: q.limit, scope: q.scope },
-				viewer
-			)
-		);
-	})
-	/** GET /feed/latest → { id } (get_latest_postid.php). */
-	.get("/feed/latest", async (c) => c.json({ id: await latestPostId() }))
+	.route("/", feedListRoutes)
 	/** POST /posts { content } (add_post.php). */
 	.post(
 		"/posts",

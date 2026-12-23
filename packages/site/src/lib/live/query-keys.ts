@@ -60,8 +60,9 @@ export const SOCIAL_FRESH_KEY = ["social", "fresh"] as const;
 export const socialFreshKey = (
 	author: string,
 	scope: string,
+	filter: string,
 	newest: string | undefined
-) => [...SOCIAL_FRESH_KEY, author, scope, newest] as const;
+) => [...SOCIAL_FRESH_KEY, author, scope, filter, newest] as const;
 /** Likes and comments of one post everyone may read (use-live-counts.ts). */
 export const POST_COUNTS_KEY = ["social", "post-counts"] as const;
 export const postCountsKey = (id: string) => [...POST_COUNTS_KEY, id] as const;

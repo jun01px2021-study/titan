@@ -146,6 +146,14 @@ describe("where pins show", () => {
 		expect(await pinnedIds(next, bob)).toEqual([]);
 	});
 
+	test("not when the feed's filter leaves them out (#1707)", async () => {
+		const id = await makePost(alice);
+		await pin(mod, id);
+		expect(await pinnedIds("scope=all&hide=casino", bob)).toEqual([id]);
+		expect(await pinnedIds("scope=all&hide=posts", bob)).toEqual([]);
+		expect(await pinnedIds("scope=all&from=following", bob)).toEqual([]);
+	});
+
 	test("unpinned, it is back in its own place only", async () => {
 		const id = await makePost(alice);
 		await pin(mod, id);

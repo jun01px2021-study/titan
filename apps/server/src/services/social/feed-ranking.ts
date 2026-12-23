@@ -8,6 +8,7 @@
 // For You: posts the viewer has a reason to see (they follow the author,
 // share the guild or the servers with them, or other players reacted), newest
 // first, each reason giving the post a head start of some hours.
+import type { FeedChoice } from "@hype/contracts/feed-kinds";
 import type { PostKind } from "@hype/db";
 import { GuildMemberModel, mongoose, PostModel } from "@hype/db";
 
@@ -110,9 +111,16 @@ function ranked(
 		.map(({ post }) => post._id);
 }
 
-/** Trending: the same order for everyone, public posts only. */
-export async function rankTrending(now = new Date()): Promise<ObjectIdT[]> {
-	const visible = await feedFilter({ scope: "trending" }, null);
+/**
+ * Trending: the same order for everyone, public posts only. Narrowed to whom
+ * a player follows or to their guild (`viewer`), it is that player's own.
+ */
+export async function rankTrending(
+	choice?: FeedChoice,
+	viewer: Viewer | null = null,
+	now = new Date()
+): Promise<ObjectIdT[]> {
+	const visible = await feedFilter({ choice, scope: "trending" }, viewer);
 	const posts = await pool(visible, REACTED, TRENDING_POOL, now);
 	return ranked(
 		posts,
@@ -126,11 +134,12 @@ export async function rankTrending(now = new Date()): Promise<ObjectIdT[]> {
 /** For You: what is close to this viewer, and what others reacted to. */
 export async function rankForYou(
 	viewer: Viewer,
+	choice?: FeedChoice,
 	now = new Date()
 ): Promise<ObjectIdT[]> {
 	const me = new mongoose.Types.ObjectId(viewer.id);
 	const [visible, followed, guilds, plays] = await Promise.all([
-		feedFilter({ scope: "foryou" }, viewer),
+		feedFilter({ choice, scope: "foryou" }, viewer),
 		followingFeedAuthors(viewer),
 		guildsOf(viewer),
 		playsOf(me, now),

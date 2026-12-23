@@ -3,6 +3,11 @@
 // walks along it: no post comes twice or is skipped. What a page shows is
 // checked when it is read, so a removed post, a newly muted bot or a guild
 // left meanwhile drops out.
+import {
+	type FeedChoice,
+	feedChoiceKey,
+	NO_FILTER,
+} from "@hype/contracts/feed-kinds";
 import type { FeedScope } from "@hype/contracts/news";
 import { FeedRankingModel, mongoose, PostModel } from "@hype/db";
 import {
@@ -36,6 +41,15 @@ interface Ranking {
 	postIds: ObjectIdT[];
 }
 
+/** Which order it is: its feed, the filter it was read with and whose it is. */
+interface RankingOf {
+	/** `feedChoiceKey`; null: nothing filtered. */
+	filter: string | null;
+	scope: RankedScope;
+	/** Left out for the Trending everyone shares. */
+	userId?: ObjectIdT;
+}
+
 interface RankedPage {
 	items: FeedPost[];
 	nextCursor: string | null;
@@ -48,40 +62,43 @@ export const isRanked = (scope: FeedScope | undefined): scope is RankedScope =>
 	scope === "foryou" || scope === "trending";
 
 /** Keeps an order for its next pages. */
-async function store(
-	scope: RankedScope,
-	postIds: ObjectIdT[],
-	userId: ObjectIdT | undefined
-): Promise<Ranking> {
+async function store(order: RankingOf, postIds: ObjectIdT[]): Promise<Ranking> {
 	const id = new ObjectId();
 	await FeedRankingModel.create({
 		_id: id,
 		expiresAt: new Date(Date.now() + KEEP_MS),
 		postIds,
-		scope,
-		userId,
+		...order,
 	});
 	return { id, postIds };
 }
 
-async function trending(): Promise<Ranking> {
+async function trending(
+	order: RankingOf,
+	choice: FeedChoice,
+	viewer: Viewer | null
+): Promise<Ranking> {
 	const recent = await FeedRankingModel.findOne({
 		createdAt: { $gt: new Date(Date.now() - TRENDING_FRESH_MS) },
+		filter: order.filter,
 		scope: "trending",
-		userId: null,
+		userId: order.userId ?? null,
 	})
 		.sort({ createdAt: -1 })
 		.lean<{ _id: ObjectIdT; postIds: ObjectIdT[] } | null>();
 	return recent
 		? { id: recent._id, postIds: recent.postIds }
-		: store("trending", await rankTrending(), undefined);
+		: store(order, await rankTrending(choice, viewer));
 }
 
-/** The stored order a cursor continues and how far it got; null: it expired. */
+/**
+ * The stored order a cursor continues and how far it got; null: it expired.
+ * It may have been read with another filter: who hides one more kind goes on
+ * down the same order, and the page leaves out what the filter does now.
+ */
 async function resume(
 	cursor: string,
-	scope: RankedScope,
-	userId: ObjectIdT | undefined
+	{ scope, userId }: Omit<RankingOf, "filter">
 ): Promise<{ from: number; ranking: Ranking } | null> {
 	const at = decodeCursor(cursor);
 	if (!(at && Number.isInteger(at.value) && Number(at.value) >= 0)) {
@@ -103,26 +120,38 @@ async function resume(
 
 /** One page of Trending or For You. Signed out, For You is Trending. */
 export async function listRankedFeed(
-	q: { cursor?: string; limit: number; scope: RankedScope },
+	q: {
+		choice?: FeedChoice;
+		cursor?: string;
+		limit: number;
+		scope: RankedScope;
+	},
 	viewer: Viewer | null
 ): Promise<RankedPage> {
 	const forYou = q.scope === "foryou" && viewer ? viewer : null;
 	const scope = forYou ? "foryou" : "trending";
-	const userId = forYou ? new ObjectId(forYou.id) : undefined;
+	const choice = q.choice ?? NO_FILTER;
+	// Trending of whom you follow, or of your guild, is yours alone.
+	const own = forYou ?? (choice.from === "everyone" ? null : viewer);
+	const order: RankingOf = {
+		filter: feedChoiceKey(choice) || null,
+		scope,
+		userId: own ? new ObjectId(own.id) : undefined,
+	};
 	let from = 0;
 	let ranking: Ranking;
 	if (q.cursor) {
-		const at = await resume(q.cursor, scope, userId);
+		const at = await resume(q.cursor, order);
 		if (!at) {
 			return END;
 		}
 		({ from, ranking } = at);
 	} else {
 		ranking = forYou
-			? await store("foryou", await rankForYou(forYou), userId)
-			: await trending();
+			? await store(order, await rankForYou(forYou, choice))
+			: await trending(order, choice, own);
 	}
-	const { filter, options } = await feedFilter({ scope }, viewer);
+	const { filter, options } = await feedFilter({ choice, scope }, viewer);
 	const readable = await PostModel.find(
 		{ ...filter, _id: { $in: ranking.postIds.slice(from) } },
 		"_id",

@@ -1,6 +1,11 @@
 "use client";
 
 import {
+	type FeedChoice,
+	feedChoiceLines,
+	feedChoiceOfKey,
+} from "@hype/contracts/feed-kinds";
+import {
 	type InfiniteData,
 	useInfiniteQuery,
 	useQuery,
@@ -16,8 +21,9 @@ import { livePoll } from "@/lib/query-policy";
 
 import { HomeFeedBar, RefreshButton } from "./feed-bar";
 import { FeedEnd } from "./feed-end";
+import { HideKindProvider, useHideInFeed } from "./feed-hide";
 import { FeedSkeleton } from "./feed-skeleton";
-import { TAB_SCOPE } from "./feed-tabs";
+import { feedKey, narrowedChoice, TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
 import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
@@ -27,6 +33,7 @@ import { PostCard } from "./post-card";
 import { PullToRefresh } from "./pull-to-refresh";
 import { ThreadCard } from "./thread-card";
 import type { FeedPage, FeedPost, ThreadCard as ThreadCardT } from "./types";
+import { useFeedFilter } from "./use-feed-filter";
 import { useFeedTab } from "./use-feed-tab";
 
 /*
@@ -144,6 +151,13 @@ function FeedRows({
 const pinsOf = (page: FeedPage | undefined, author?: string): FeedPost[] =>
 	author ? [] : (page?.pinned ?? []);
 
+/** The page the server read, when it is of the feed that shows. */
+const firstRead = (
+	page: FeedPage | undefined,
+	same: boolean
+): InfiniteData<FeedPage, string | undefined> | undefined =>
+	page && same ? { pageParams: [undefined], pages: [page] } : undefined;
+
 /** Every page's posts, less the pinned ones (they are on top). */
 function postsOf(
 	data: InfiniteData<FeedPage> | undefined,
@@ -157,21 +171,28 @@ function postsOf(
 
 /**
  * Activity feed with cursor pagination and `?after=` reads for new posts. The
- * home feed (/ and /activity, with composer) has tabs (`showScope`); the
+ * home feed (/ and /activity, with composer) has tabs and a filter
+ * (`showScope`, use-feed-filter.ts); the
  * profile Activity tab is one player's posts (`author`), without a bar: the
  * profile's own tabs load it again (use-tab-refresh.ts).
  */
 export function ActivityFeed({
 	initial,
+	initialFilter = "",
 	initialScope = "all",
 	author,
+	savedFilter,
 	showComposer = false,
 	showScope = false,
 }: {
 	initial?: FeedPage;
+	/** What `initial` was read with (`feedChoiceKey`). */
+	initialFilter?: string;
 	/** What `initial` was read with. */
 	initialScope?: FeedScope;
 	author?: string;
+	/** The signed-in player's own filter, when the page read it. */
+	savedFilter?: FeedChoice;
 	showComposer?: boolean;
 	showScope?: boolean;
 }) {
@@ -180,36 +201,50 @@ export function ActivityFeed({
 	const scope = showScope ? TAB_SCOPE[home.tab] : "all";
 	const ranked = scope === "foryou" || scope === "trending";
 	const openRecent = () => home.setTab("recent");
-	const key = ["social", "feed", author ?? "all", scope] as const;
+	const filter = useFeedFilter(home, { initial: savedFilter, on: showScope });
+	const hideKind = useHideInFeed(scope, filter);
+	const key = feedKey(author ?? "all", scope, filter.queryKey);
 
 	const feed = useInfiniteQuery({
 		...(ranked ? RANKED : {}),
-		enabled: home.ready || !showScope,
+		enabled: (home.ready && filter.ready) || !showScope,
 		getNextPageParam: (last: FeedPage) => last.nextCursor ?? undefined,
-		initialData:
-			initial && scope === initialScope
-				? { pageParams: [undefined], pages: [initial] }
-				: undefined,
+		initialData: firstRead(
+			initial,
+			scope === initialScope && filter.queryKey === initialFilter
+		),
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			api.get<FeedPage>("/api/social/feed", {
+				...filter.query,
 				author,
 				cursor: pageParam,
 				limit: pageParam ? nextPage() : FIRST_PAGE,
 				scope,
 			}),
+		// Another filter: the posts stay until the new ones are here.
+		placeholderData: (shown, query) =>
+			query?.queryKey[2] === key[2] && query.queryKey[3] === scope
+				? shown
+				: undefined,
 		queryKey: key,
 	});
+	const settled = !feed.isPlaceholderData;
 
 	// `initialData` is only set for its own scope, so data can be undefined.
 	const data = feed.data as InfiniteData<FeedPage> | undefined;
 	const [firstPage] = data?.pages ?? [];
 	const newest = firstPage?.items[0]?.id;
 	const fresh = useQuery({
-		enabled: Boolean(newest) && !ranked,
+		enabled: Boolean(newest) && !ranked && settled,
 		queryFn: () =>
-			api.get<FeedPage>("/api/social/feed", { after: newest, author, scope }),
-		queryKey: socialFreshKey(author ?? "all", scope, newest),
+			api.get<FeedPage>("/api/social/feed", {
+				...filter.query,
+				after: newest,
+				author,
+				scope,
+			}),
+		queryKey: socialFreshKey(author ?? "all", scope, filter.queryKey, newest),
 		refetchInterval: livePoll(POLL_MS),
 		refetchIntervalInBackground: false,
 	});
@@ -265,12 +300,15 @@ export function ActivityFeed({
 		ranked
 	);
 
+	// Players and News are one kind each: nothing would be left.
+	const hideable = showScope && narrowedChoice(home.tab) === null;
+
 	return (
 		<section aria-label="Posts" className="relative">
 			{showScope ? (
 				<>
 					<PullToRefresh onRefresh={() => feed.refetch()} />
-					<HomeFeedBar home={home}>
+					<HomeFeedBar filter={filter} home={home}>
 						<RefreshButton
 							fetching={feed.isFetching}
 							onRefresh={() => feed.refetch()}
@@ -295,7 +333,9 @@ export function ActivityFeed({
 			<QueryState
 				empty={
 					<FeedEmpty
+						filtered={feedChoiceLines(feedChoiceOfKey(filter.queryKey))}
 						onRecent={openRecent}
+						onReset={filter.reset}
 						profile={Boolean(author)}
 						scope={scope}
 					/>
@@ -307,16 +347,18 @@ export function ActivityFeed({
 				onRetry={() => feed.refetch()}
 				skeleton={<FeedSkeleton />}
 			>
-				{pinned.map(renderPost)}
-				<FeedRows
-					entries={entries}
-					renderPost={renderPost}
-					unfolded={scope === "news"}
-				/>
+				<HideKindProvider value={hideable ? hideKind : null}>
+					{pinned.map(renderPost)}
+					<FeedRows
+						entries={entries}
+						renderPost={renderPost}
+						unfolded={scope === "news"}
+					/>
+				</HideKindProvider>
 			</QueryState>
 			<FeedEnd
 				failed={feed.isFetchNextPageError}
-				hasMore={feed.hasNextPage}
+				hasMore={feed.hasNextPage && settled}
 				hasPosts={items.length > 0}
 				loading={feed.isFetchingNextPage}
 				// A page already on its way is not asked for twice.

@@ -1,5 +1,6 @@
 // Activity feed listing (load_posts / load_new_posts / load_user_posts /
 // get_latest_postid).
+import { type FeedChoice, NO_FILTER } from "@hype/contracts/feed-kinds";
 import type { FeedScope } from "@hype/contracts/news";
 import {
 	DELETED,
@@ -28,6 +29,8 @@ const { ObjectId } = mongoose.Types;
 export interface FeedQuery {
 	/** Only posts by this user (profile timeline). */
 	authorId?: string;
+	/** What the reader filters by (#1707); a profile timeline ignores it. */
+	choice?: FeedChoice;
 	cursor?: string;
 	limit: number;
 	/**
@@ -57,7 +60,7 @@ export async function listFeed(
 ): Promise<FeedPageResult & { pinned: FeedPost[] }> {
 	const [page, pinned] = await Promise.all([
 		listFeedPage(q, viewer),
-		showsHomePins(q) ? listHomePins(viewer) : Promise.resolve([]),
+		showsHomePins(q) ? listHomePins(viewer, q.choice) : Promise.resolve([]),
 	]);
 	return { ...page, pinned };
 }
@@ -72,7 +75,10 @@ async function listFeedPage(
 ): Promise<FeedPageResult> {
 	const { scope } = q;
 	if (isRanked(scope) && !q.authorId) {
-		return listRankedFeed({ cursor: q.cursor, limit: q.limit, scope }, viewer);
+		return listRankedFeed(
+			{ choice: q.choice, cursor: q.cursor, limit: q.limit, scope },
+			viewer
+		);
 	}
 	const { filter, options } = await feedFilter(q, viewer);
 	const docs = await PostModel.find(
@@ -91,7 +97,13 @@ async function listFeedPage(
 	// (main feed only). The client merges both lists by date.
 	const oldest = page.items.at(-1)?.createdAt;
 	const newest = q.cursor ? (page.items[0]?.createdAt ?? null) : null;
-	const withThreads = !q.authorId && (q.scope ?? "all") === "all" && oldest;
+	const { from, off } = q.choice ?? NO_FILTER;
+	const withThreads =
+		!q.authorId &&
+		(q.scope ?? "all") === "all" &&
+		from === "everyone" &&
+		!off.includes("thread_new") &&
+		oldest;
 	const [items, threads] = await Promise.all([
 		serializePosts(page.items, viewer).then((posts) =>
 			withFeedGuildRights(page.items, posts, viewer)
@@ -108,7 +120,7 @@ async function listFeedPage(
  */
 export async function listFeedAfter(
 	afterId: string,
-	q: Pick<FeedQuery, "authorId" | "scope">,
+	q: Pick<FeedQuery, "authorId" | "choice" | "scope">,
 	viewer: Viewer | null
 ): Promise<FeedPost[]> {
 	const ranked = isRanked(q.scope) && !q.authorId;

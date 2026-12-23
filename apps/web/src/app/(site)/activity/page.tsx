@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 
 import { ActivityFeed } from "@/components/social/feed";
 import { Timeline } from "@/components/social/timeline";
+import { type PageQuery, withQuery } from "@/lib/feed-query";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
@@ -16,11 +17,24 @@ export const metadata: Metadata = pageMetadata({
  * The feed is Home. Signed in, `/` already shows it, so this sends you there.
  * Signed out, `/` is the landing page, so the feed stays reachable here (the
  * landing's "See what people post" link, old /posts links, the RSS page). Its
- * other tabs have pages of their own (feed/[tab]).
+ * other tabs have pages of their own (feed/[tab]). A shared filter (#1707)
+ * goes along.
  */
-export default async function ActivityPage() {
-	if (await getMe()) {
-		redirect("/");
+export default async function ActivityPage({
+	searchParams,
+}: {
+	searchParams: Promise<PageQuery>;
+}) {
+	const [me, query] = await Promise.all([getMe(), searchParams]);
+	if (me) {
+		redirect(withQuery("/", query) as Route);
 	}
-	return <Timeline Feed={ActivityFeed} tab="trending" variant="activity" />;
+	return (
+		<Timeline
+			Feed={ActivityFeed}
+			query={query}
+			tab="trending"
+			variant="activity"
+		/>
+	);
 }

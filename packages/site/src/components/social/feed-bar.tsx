@@ -1,7 +1,8 @@
 "use client";
 
-// The bar over the home feed: its tabs, the filter of Recent and the refresh
+// The bar over the home feed: its tabs, its filter (#1707) and the refresh
 // button. A profile's feed has none: its tab already names it (#1638).
+import { feedChoiceCount } from "@hype/contracts/feed-kinds";
 import { Button } from "@hype/ui/components/button";
 import {
 	Tabs,
@@ -16,10 +17,11 @@ import { lazy, type ReactNode } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { SpinSettle } from "@/components/core/micro/spin-settle";
-import { type FeedTab, filtersFor, TAB_LABEL } from "./feed-tabs";
+import { type FeedTab, narrowedChoice, TAB_LABEL } from "./feed-tabs";
+import type { FeedFilterState } from "./use-feed-filter";
 import type { useFeedTab } from "./use-feed-tab";
 
-/* The filter's menu (a drawer on phones) is a chunk of its own. */
+/* The filter's popover (a drawer on phones) is a chunk of its own. */
 const loadFilter = () => import("./feed-filter-menu");
 const FeedFilterMenu = lazy(() =>
 	loadFilter().then((m) => ({ default: m.FeedFilterMenu }))
@@ -27,8 +29,7 @@ const FeedFilterMenu = lazy(() =>
 const preloadFilter = preloadChunk(loadFilter);
 
 /** Following, Players and News are Recent, narrowed. */
-const isFiltered = (tab: FeedTab) =>
-	tab !== "recent" && filtersFor(true).includes(tab);
+const isFiltered = (tab: FeedTab) => narrowedChoice(tab) !== null;
 
 /**
  * Line tabs, the same as the profile's: the chosen one is underlined. Closer
@@ -79,37 +80,35 @@ function FeedTabs({
 }
 
 function FeedFilter({
+	filter,
 	guildless,
-	onTab,
 	signedIn,
-	tab,
 }: {
+	filter: FeedFilterState;
 	guildless: boolean;
-	onTab: (tab: FeedTab) => void;
 	signedIn: boolean;
-	tab: FeedTab;
 }) {
-	const label = isFiltered(tab) ? TAB_LABEL[tab] : null;
+	const count = feedChoiceCount(filter.choice);
 	const trigger = (
 		<Button
-			aria-label={label ? `Filter posts: ${label}` : "Filter posts"}
-			className="shrink-0 rounded-full"
-			size={label ? "default" : "icon"}
-			variant={label ? "secondary" : "ghost"}
+			aria-label={count ? `Filter posts: ${count} on` : "Filter posts"}
+			className="shrink-0 rounded-full tabular-nums"
+			size={count ? "default" : "icon"}
+			variant={count ? "secondary" : "ghost"}
 		>
 			<ListFilterIcon />
-			{label}
+			{count || null}
 		</Button>
 	);
 	return (
 		<LazyMenu
+			haspopup="dialog"
 			popup={
 				<FeedFilterMenu
-					filters={filtersFor(signedIn)}
+					filter={filter}
 					findGuild={guildless}
-					onPick={onTab}
+					signedIn={signedIn}
 					trigger={trigger}
-					value={tab}
 				/>
 			}
 			preload={preloadFilter}
@@ -133,10 +132,12 @@ function FindGuild() {
 /** The home feed's tabs and filter. Sticky: no bar sits above it. */
 export function HomeFeedBar({
 	children,
+	filter,
 	home,
 }: {
 	/** The refresh button. */
 	children: ReactNode;
+	filter: FeedFilterState;
 	home: ReturnType<typeof useFeedTab>;
 }) {
 	const { guildless, ready, setTab, signedIn, tab, tabs } = home;
@@ -147,10 +148,9 @@ export function HomeFeedBar({
 					<FeedTabs onTab={setTab} tab={tab} tabs={tabs} />
 					{guildless ? <FindGuild /> : null}
 					<FeedFilter
+						filter={filter}
 						guildless={guildless}
-						onTab={setTab}
 						signedIn={signedIn}
-						tab={tab}
 					/>
 				</>
 			) : (

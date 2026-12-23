@@ -38,6 +38,7 @@ describe("zod-free contract entry points", () => {
 		"contributor-levels.ts",
 		"creator-limits.ts",
 		"donor-levels.ts",
+		"feed-kinds.ts",
 		"feed-settings.ts",
 		"maps-limits.ts",
 		"item-styles.ts",

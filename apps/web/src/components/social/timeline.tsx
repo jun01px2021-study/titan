@@ -1,4 +1,11 @@
 import type { AdventState } from "@hype/contracts/advent";
+import {
+	cleanFeedChoice,
+	type FeedChoice,
+	feedChoiceKey,
+	feedChoiceQuery,
+	NO_FILTER,
+} from "@hype/contracts/feed-kinds";
 import { NAV_LAYOUT_PATH, type NavLayouts } from "@hype/contracts/nav-layout";
 import { ArrowRightIcon, RssIcon } from "lucide-react";
 import type { Route } from "next";
@@ -13,9 +20,15 @@ import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
 import { PageHeader } from "@/components/site/page-header";
 import type { ActivityFeed } from "@/components/social/feed";
-import { type FeedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
+import {
+	type FeedTab,
+	linkedChoice,
+	narrowedChoice,
+	TAB_SCOPE,
+} from "@/components/social/feed-tabs";
 import type { FeedPage, HomePanel } from "@/components/social/types";
 import { apiGet, apiGetOrNull } from "@/lib/api";
+import { type PageQuery, queryParams } from "@/lib/feed-query";
 import { getLegendsHunt } from "@/lib/legends-hunt";
 import { HOME_TITLE, TITLE_SUFFIX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -28,6 +41,35 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * The feed's first page and the filter it was read with (#1707): the link's,
+ * else the one saved on the account. A link that asks for whose posts means
+ * nothing to a signed-out visitor.
+ */
+async function readFeed(
+	tab: FeedTab,
+	query: URLSearchParams,
+	signedIn: boolean
+) {
+	const row = signedIn
+		? await safe(() => apiGet<FeedChoice>("/api/social/feed/filter"))
+		: null;
+	const saved = row ? cleanFeedChoice(row) : undefined;
+	const wanted = linkedChoice(query) ?? saved ?? NO_FILTER;
+	const choice: FeedChoice = signedIn
+		? wanted
+		: { ...wanted, from: "everyone" };
+	const asked = narrowedChoice(tab) ? NO_FILTER : choice;
+	const initial = await safe(() =>
+		apiGet<FeedPage>("/api/social/feed", {
+			...feedChoiceQuery(asked),
+			limit: 25,
+			scope: TAB_SCOPE[tab],
+		})
+	);
+	return { filter: feedChoiceKey(asked), initial: initial ?? undefined, saved };
 }
 
 /**
@@ -44,27 +86,30 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
  */
 export async function Timeline({
 	Feed,
+	query,
 	tab,
 	variant,
 }: {
 	Feed: ComponentType<ComponentProps<typeof ActivityFeed>>;
+	/** The page's own query: a shared link carries its filter there. */
+	query: PageQuery;
 	/** The feed's tab to start with; the address decides after that. */
 	tab: FeedTab;
 	variant: "home" | "activity";
 }) {
 	const me = await getMe();
-	const scope = TAB_SCOPE[tab];
-	const [home, initial, panel, servers, advent, hunt, layouts] =
-		await Promise.all([
+	const [home, feed, panel, servers, advent, hunt, layouts] = await Promise.all(
+		[
 			apiGetOrNull<HomeResponse>("/api/core/home"),
-			safe(() => apiGet<FeedPage>("/api/social/feed", { limit: 25, scope })),
+			readFeed(tab, queryParams(query), Boolean(me)),
 			safe(() => apiGet<HomePanel>("/api/social/home")),
 			safe(() => apiGet<BrowserResponse>("/api/servers")),
 			safe(() => apiGet<AdventState>("/api/advent")),
 			getLegendsHunt(),
 			// The widget layout saved on the account (the sidebar's read, #849).
 			me ? safe(() => apiGet<NavLayouts>(NAV_LAYOUT_PATH)) : null,
-		]);
+		]
+	);
 	// `nowMs`: the request's clock, for the hunt strip's "wakes in".
 	const seed = { advent, hunt, nowMs: Date.now(), panel, servers };
 
@@ -154,8 +199,10 @@ export async function Timeline({
 						/>
 					) : null}
 					<Feed
-						initial={initial ?? undefined}
-						initialScope={scope}
+						initial={feed.initial}
+						initialFilter={feed.filter}
+						initialScope={TAB_SCOPE[tab]}
+						savedFilter={feed.saved}
 						showComposer
 						showScope
 					/>

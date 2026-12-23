@@ -81,11 +81,16 @@ function NewsEmpty() {
 }
 
 export function FeedEmpty({
+	filtered,
 	onRecent,
+	onReset,
 	profile,
 	scope,
 }: {
+	/** What the feed's filter leaves out, a line for each (#1707). */
+	filtered: string[];
 	onRecent: () => void;
+	onReset: () => void;
 	/** On a player's profile. */
 	profile: boolean;
 	scope: FeedScope;
@@ -98,6 +103,20 @@ export function FeedEmpty({
 	if (profile) {
 		return (
 			<Nothing title="No posts found">This player has not posted yet.</Nothing>
+		);
+	}
+	if (filtered.length > 0) {
+		return (
+			<Nothing
+				actions={
+					<Button onClick={onReset} size="sm" variant="outline">
+						Reset filters
+					</Button>
+				}
+				title="No posts match your filters"
+			>
+				Filters on: {filtered.join(", ")}.
+			</Nothing>
 		);
 	}
 	switch (scope) {

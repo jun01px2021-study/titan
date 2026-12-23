@@ -1,6 +1,10 @@
 // The home feed's tabs have pages of their own on the site (/feed/<tab>,
 // #1637). The launcher has one window and one Feed page (`#feed`), so it keeps
-// the tab in the window's query (`?tab=`) and reads it back as that page.
+// the tab in the window's query (`?tab=`) and reads it back as that page. The
+// filter of a feed address (#1707) goes along; the rest of the query is the
+// window's own.
+import { FEED_CHOICE_PARAMS } from "@hype/contracts/feed-kinds";
+
 import { FEED_PATH } from "../lib/site-pages";
 
 const TAB_PAGE = /^\/feed\/([a-z]+)/u;
@@ -19,6 +23,15 @@ export function feedAddress(here: string, page: string): string {
 		url.searchParams.set("tab", tab);
 	} else {
 		url.searchParams.delete("tab");
+	}
+	const asked = new URL(page, url).searchParams;
+	for (const name of FEED_CHOICE_PARAMS) {
+		const value = asked.get(name);
+		if (value === null) {
+			url.searchParams.delete(name);
+		} else {
+			url.searchParams.set(name, value);
+		}
 	}
 	return `${url.pathname}${url.search}${url.hash}`;
 }

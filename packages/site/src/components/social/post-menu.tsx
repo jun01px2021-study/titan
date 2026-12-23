@@ -1,10 +1,12 @@
 "use client";
 
+import { isFilterKind } from "@hype/contracts/feed-kinds";
 import { useMutation } from "@tanstack/react-query";
 import {
 	BellIcon,
 	BellOffIcon,
 	CodeIcon,
+	EyeOffIcon,
 	FlagIcon,
 	LinkIcon,
 	PencilIcon,
@@ -23,6 +25,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
+import { useHideKind } from "./feed-hide";
 import { errorToast } from "./feedback";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
@@ -45,6 +48,8 @@ interface MenuState {
 	copyLink: () => void;
 	onDelete: () => void;
 	onEdit: () => void;
+	/** Hides posts of this kind; not offered outside the home feed (#1707). */
+	onFewer?: () => void;
 	onOptions: () => void;
 	onPin: () => void;
 	onReport: () => void;
@@ -101,6 +106,12 @@ function postActions(
 			onSelect: m.onSubscribe,
 		}),
 		...news,
+		...when(Boolean(m.onFewer), {
+			icon: <EyeOffIcon />,
+			id: "fewer",
+			label: "Show fewer like this",
+			onSelect: m.onFewer,
+		}),
 		...when(
 			post.canEdit,
 			{
@@ -222,6 +233,7 @@ export function PostMenu({
 		}
 	};
 	const pin = useHomePin(post, onPinned);
+	const hideKind = useHideKind();
 	const news = useNewsMenuActions(
 		post.news && signedIn ? post.news.bot : null,
 		() => setNewsSettings(true)
@@ -231,6 +243,10 @@ export function PostMenu({
 		copyLink,
 		onDelete: () => setConfirm(true),
 		onEdit: () => setEditing(true),
+		onFewer:
+			hideKind && isFilterKind(post.kind)
+				? () => hideKind(post.kind)
+				: undefined,
 		onOptions: () => setOptions(true),
 		onPin: () => pin.mutate(!post.homePinned),
 		onReport: () => setReporting(true),

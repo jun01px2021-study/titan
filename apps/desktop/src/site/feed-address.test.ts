@@ -17,4 +17,16 @@ describe("the feed's tab in the launcher's address", () => {
 		expect(feedAddress(back, "/activity")).toBe("/?mock=signed-in#feed");
 		expect(feedPathOf("?mock=signed-in")).toBe("/activity");
 	});
+
+	test("a page's filter comes along and goes with it", () => {
+		const shared = feedAddress(HERE, "/feed/recent?hide=casino&rarity=epic");
+		expect(shared).toBe(
+			"/?mock=signed-in&tab=recent&hide=casino&rarity=epic#feed"
+		);
+		const there = `http://localhost:1420${shared}`;
+		expect(feedAddress(there, "/feed/recent?mock=signed-in")).toBe(
+			"/?mock=signed-in&tab=recent#feed"
+		);
+		expect(feedAddress(HERE, "/feed/recent?other=1")).not.toContain("other");
+	});
 });

@@ -12,10 +12,12 @@ const feedRankingSchema = new Schema(
 	{
 		createdAt: { default: Date.now, type: Date },
 		expiresAt: { required: true, type: Date },
+		/** The filter it was read with, as an address has it; none: no filter. */
+		filter: { type: String },
 		/** Posts, best first. */
 		postIds: { default: [], type: [ObjectId] },
 		scope: { enum: ["foryou", "trending"], required: true, type: String },
-		/** Whose For You it is; left out for Trending, which everyone shares. */
+		/** Whose it is; left out for the Trending that everyone shares. */
 		userId: { ref: "User", type: ObjectId },
 	},
 	{ collection: "social_feed_rankings", versionKey: false }

@@ -122,6 +122,7 @@ export * from "./servers-heartbeat";
 export * from "./servers-registry";
 export * from "./social";
 export * from "./social-blocks";
+export * from "./social-feed-filters";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./social-insights";

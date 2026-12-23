@@ -28,8 +28,12 @@ export type FollowLink = Pick<FollowStatus, "followedBy" | "following">;
 export type FollowRow = FollowListEntry<AuthorSummary>;
 
 const ROOT = ["social", "follows"] as const;
-/** Feed queries (`ActivityFeed`): ["social", "feed", author, scope, ...]. */
+/** Feed queries (`feedKey`): ["social", "feed", author, scope, filter]. */
 const FEED = ["social", "feed"] as const;
+/** The feed of who the viewer follows: its page, or Recent filtered to it. */
+const isFollowingFeed = ([, , , scope, filter]: readonly unknown[]) =>
+	scope === "following" ||
+	(scope === "all" && String(filter).includes("from=following"));
 
 export const followKeys = {
 	counts: (steamId: string) => [...ROOT, "counts", steamId] as const,
@@ -167,7 +171,7 @@ export function useSetFollow(steamId: string) {
 				refetchType: "none",
 			});
 			queryClient.invalidateQueries({
-				predicate: (query) => query.queryKey[3] === "following",
+				predicate: (query) => isFollowingFeed(query.queryKey),
 				queryKey: FEED,
 			});
 			// For You is only marked old: it must not reorder while it is read.

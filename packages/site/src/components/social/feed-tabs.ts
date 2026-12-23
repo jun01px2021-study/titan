@@ -1,5 +1,10 @@
 // The home feed's tabs (#507): what each one reads, which ones a viewer gets
 // and how the address names them. The server reads this too (timeline.tsx).
+import {
+	type FeedChoice,
+	feedChoiceKey,
+	parseFeedChoice,
+} from "@hype/contracts/feed-kinds";
 import type { FeedScope } from "./news/types";
 
 export type FeedTab =
@@ -52,13 +57,38 @@ export function tabsFor({ guild, signedIn }: TabViewer): FeedTab[] {
 	return ["foryou", "trending", "recent", ...(guild ? ["guild" as const] : [])];
 }
 
-/** What Recent can be narrowed to, all of it first. */
+/**
+ * Recent and the pages that show a part of it (/feed/following, /feed/players,
+ * /feed/news): links from before the filter (#1707).
+ */
 export const filtersFor = (signedIn: boolean): FeedTab[] => [
 	"recent",
 	...(signedIn ? ["following" as const] : []),
 	"players",
 	"news",
 ];
+
+/** What the pages that show a part of Recent filter by; null on every tab. */
+const NARROWED: Partial<Record<FeedTab, FeedChoice>> = {
+	following: parseFeedChoice({ from: "following" }),
+	news: parseFeedChoice({ show: "news" }),
+	players: parseFeedChoice({ show: "user" }),
+};
+export const narrowedChoice = (tab: FeedTab): FeedChoice | null =>
+	NARROWED[tab] ?? null;
+
+/** The filter an address carries; null when it carries none. */
+export function linkedChoice(params: {
+	get: (name: string) => string | null;
+}): FeedChoice | null {
+	const choice = parseFeedChoice({
+		from: params.get("from"),
+		hide: params.get("hide"),
+		rarity: params.get("rarity"),
+		show: params.get("show"),
+	});
+	return feedChoiceKey(choice) ? choice : null;
+}
 
 /**
  * The tab the address asks for, or the first one when this viewer does not
@@ -90,3 +120,10 @@ const TAB_PAGE = /^\/feed\/([^/]+)$/;
 /** The tab named by a page's path; null on every page but a tab's own. */
 export const tabAt = (pathname: string): string | null =>
 	TAB_PAGE.exec(pathname)?.[1] ?? null;
+
+/**
+ * The pages of one feed: whose (a profile's SteamID64, or "all"), its scope
+ * and its filter as text (#1707, `feedChoiceKey`).
+ */
+export const feedKey = (author: string, scope: string, filter: string) =>
+	["social", "feed", author, scope, filter] as const;

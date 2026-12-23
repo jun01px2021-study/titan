@@ -6,6 +6,7 @@
 // says which of the two it has (`homePinned`, `guild.pinned`). Every pin and
 // unpin writes a line in the staff log. Deleting a post unpins it
 // (./removal.ts).
+import { type FeedChoice, NO_FILTER } from "@hype/contracts/feed-kinds";
 import type { FeedScope } from "@hype/contracts/news";
 import { DELETED, mongoose, PostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -13,6 +14,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { withFeedGuildRights } from "../guilds/posts";
 import { SocialError, socialNotFound } from "./errors";
+import { kindClauses } from "./feed-filter";
 import { isObjectIdString } from "./ids";
 import { displayablePostFilter, isDisplayablePost } from "./post-visibility";
 import {
@@ -36,12 +38,19 @@ const PINNED_SCOPES: ReadonlySet<FeedScope> = new Set([
 	"trending",
 ]);
 
-/** The first page of one of those tabs (never a profile's timeline). */
+/**
+ * The first page of one of those tabs (never a profile's timeline), read for
+ * everyone's posts: a filter on whose posts leaves the pins out.
+ */
 export const showsHomePins = (q: {
 	authorId?: string;
+	choice?: FeedChoice;
 	cursor?: string;
 	scope?: FeedScope;
-}): boolean => !(q.authorId || q.cursor) && PINNED_SCOPES.has(q.scope ?? "all");
+}): boolean =>
+	!(q.authorId || q.cursor) &&
+	(q.choice ?? NO_FILTER).from === "everyone" &&
+	PINNED_SCOPES.has(q.scope ?? "all");
 
 const pinnedFilter = () => ({
 	deleted: DELETED.visible,
@@ -49,9 +58,19 @@ const pinnedFilter = () => ({
 	...displayablePostFilter(),
 });
 
-/** The pinned posts as `viewer` sees them, newest pin first. */
-export async function listHomePins(viewer: Viewer | null): Promise<FeedPost[]> {
-	const docs = await PostModel.find(pinnedFilter(), POST_FIELDS)
+/**
+ * The pinned posts as `viewer` sees them, newest pin first, of the kinds the
+ * filter shows (#1707).
+ */
+export async function listHomePins(
+	viewer: Viewer | null,
+	choice: FeedChoice = NO_FILTER
+): Promise<FeedPost[]> {
+	const kinds = kindClauses(choice);
+	const docs = await PostModel.find(
+		{ ...pinnedFilter(), ...(kinds.length > 0 ? { $and: kinds } : {}) },
+		POST_FIELDS
+	)
 		.sort("-homePinnedAt -_id")
 		.limit(HOME_PIN_LIMIT)
 		.lean<PostLean[]>();

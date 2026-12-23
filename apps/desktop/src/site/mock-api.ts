@@ -4,6 +4,12 @@
 // `?mock=feed-pictures` adds posts with pictures on other hosts;
 // `?mock=worn-look` gives players a hat and a play streak;
 // `?mock=news` has something new on titan.tf for the sidebar's counters.
+import {
+	cleanFeedChoice,
+	type FeedChoice,
+	feedChoiceOfKey,
+	NO_FILTER,
+} from "@hype/contracts/feed-kinds";
 import { NEWS_PATH, type News } from "@hype/contracts/whats-new";
 
 import type { SiteAnswer, SiteCall } from "./answer";
@@ -62,7 +68,7 @@ function post(
 		event: null,
 		html: `<p>${escapeHtml(text)}</p>`,
 		id,
-		kind: "post",
+		kind: "user",
 		likeCount: likes,
 		liked: false,
 		message: text,
@@ -146,6 +152,11 @@ const posts: Post[] = [
 const comments: Comment[] = [];
 let nextId = 10;
 
+/** The account's feed filter (#1707). */
+const FILTER_PATH = "/api/social/feed/filter";
+let savedFilter: FeedChoice = NO_FILTER;
+const choiceOf = (query: URLSearchParams) => feedChoiceOfKey(query.toString());
+
 const signedIn = () => mocked("signed-in");
 
 function viewer() {
@@ -201,6 +212,10 @@ function write(request: SiteCall, route: string): SiteAnswer | null {
 		const made = post(`p${nextId}`, VIEWER, text, 0);
 		posts.unshift(made);
 		return json(200, { post: made, reward: null });
+	}
+	if (request.method === "PUT" && route === FILTER_PATH) {
+		savedFilter = cleanFeedChoice(JSON.parse(request.body ?? "{}"));
+		return json(200, savedFilter);
 	}
 	const like = route.match(LIKE_ROUTE);
 	const target = posts.find((p) => p.id === like?.[1]);
@@ -267,11 +282,19 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	if (route === "/api/core/viewer") {
 		return json(200, signedIn() ? viewer() : null);
 	}
+	if (route === FILTER_PATH) {
+		return json(200, savedFilter);
+	}
 	if (route === "/api/social/feed") {
 		const after = query.get("after");
 		const inScope = (p: (typeof posts)[number]) =>
 			query.get("scope") !== "trending" || p.likeCount > 0;
-		const items = after ? [] : posts.filter(inScope).map((p) => ({ ...p }));
+		const hidden = new Set<string>(choiceOf(query).off);
+		const items = after
+			? []
+			: posts
+					.filter((p) => inScope(p) && !hidden.has(p.kind))
+					.map((p) => ({ ...p }));
 		return json(200, { items, nextCursor: null });
 	}
 	const commentsOf = route.match(COMMENTS_ROUTE);
