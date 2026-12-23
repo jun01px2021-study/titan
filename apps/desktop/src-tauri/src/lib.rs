@@ -15,6 +15,7 @@
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
 //! - `age`      the "16 or older" question titan.tf asks a new account
 //! - `account`  notifications, signed-in devices, site links
+//! - `notices`  Windows notifications for what is new in the bell (#1532)
 //! - `offline`  whether titan.tf can be reached, and what to show while not (#1380)
 //! - `friendly` the plain sentence people read for every error (#1380)
 //! - `chat`     Titan chat (channels, messages, send)
@@ -51,6 +52,7 @@ pub mod low_priority;
 pub mod mac_name;
 pub mod menu;
 pub mod nav_layout;
+pub mod notices;
 pub mod offline;
 pub mod ping;
 pub mod play;
@@ -111,6 +113,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(rest::Rest::default());
     app.manage(unload::Unload::default());
     app.manage(content::queue::Queue::default());
+    app.manage(notices::Notices::default());
 
     tray::init(app.handle(), &favorites)?;
     match window_chrome::main_window(app.handle()) {
@@ -158,6 +161,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     content::shared::spawn_join(app.handle());
     unload::spawn_watch(app.handle());
     offline::spawn_watch(app.handle());
+    notices::spawn(app.handle());
     let mode = if portable::is_portable() { ", portable" } else { "" };
     log::info!("Titan Launcher {} started (site {site}{mode})", app.package_info().version);
     Ok(())
@@ -301,6 +305,9 @@ pub fn run() {
             site_api::site_api,
             nav_layout::get_nav_layout,
             nav_layout::save_nav_layout,
+            notices::take_notice_page,
+            notices::settings::get_notice_settings,
+            notices::settings::save_notice_settings,
             chat::chat_channels,
             chat::chat_open,
             chat::chat_messages,
@@ -331,6 +338,10 @@ pub fn run() {
             if _app.state::<unload::Unload>().keeps_running() {
                 api.prevent_exit();
             }
+        }
+        // Nobody is left to answer a click (#1532).
+        if let tauri::RunEvent::Exit = &_event {
+            notices::stop(_app);
         }
         // macOS: clicking the Dock icon brings back a window hidden to the tray.
         #[cfg(target_os = "macos")]

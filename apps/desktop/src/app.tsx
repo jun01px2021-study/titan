@@ -28,6 +28,7 @@ import {
 	useCustomising,
 	useNavLayoutSync,
 } from "./lib/nav-layout-store";
+import { useNoticePage } from "./lib/notices";
 import { keys, useContentProgressListener, useEvent } from "./lib/queries";
 import { signInErrorText } from "./lib/sign-in-error";
 import { dismissSplash } from "./lib/splash";
@@ -127,6 +128,7 @@ export function App() {
 	useGameRunWatch();
 	useQuietPage();
 	useNavLayoutSync();
+	useNoticePage();
 	const ban = useBanWatch();
 	const customising = useCustomising() && !ban;
 

@@ -80,7 +80,8 @@ export function mockListen<E extends keyof Events>(
  * - `legacy-dlc`: see mock-legacy.ts;
  * - `update-downloading`, `update-ready`: see mock-updates.ts;
  * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
- * - `settings-on-site`: see mock-settings.ts;
+ * - `settings-on-site`: see mock-settings.ts; `notices-off`,
+ *   `notices-blocked`, `notice-clicked`: see mock-notices.ts;
  * - `site-offline`, `site-sign-in`: see mock-site.ts;
  * - `offline`, `titan-down`, `nothing-saved`: see mock-connection.ts;
  * - `live-none`: no legend, raid or community goal runs (mock-live.ts);

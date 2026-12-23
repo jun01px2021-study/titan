@@ -70,6 +70,8 @@ winreg = "0.56"
 # is hidden or minimized (`rest.rs`, #1101). Same versions as tauri's own.
 webview2-com = "0.39"
 windows-core = "0.62"
+# Windows notifications (`notices/toast.rs`, #1532). Same version as wry's own.
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # nice for hashing threads (`low_priority.rs`, #1101).

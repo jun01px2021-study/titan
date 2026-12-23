@@ -274,6 +274,10 @@ pub fn handle_deep_links(app: &AppHandle, urls: Vec<url::Url>) {
     for url in urls {
         let (link_state, outcome) = match parse_auth_deep_link(url.as_str()) {
             DeepLinkAuth::Ignored => {
+                // A click on a Windows notification (#1532).
+                if crate::notices::open_link(app, &url) {
+                    continue;
+                }
                 log::debug!("ignoring deep link {}", url.scheme());
                 continue;
             }

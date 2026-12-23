@@ -24,6 +24,7 @@ Tauri v2 (Rust) + React 19 + Vite + TypeScript, styled with the shared `@hype/ui
 | Servers | Servers in PLAY's menu is titan.tf's Play page (`/servers`) in the window (#944), with the real ping from this PC handed to it (`src-tauri/src/ping.rs`). Home's live servers and Quick connect use the list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (the alias only when it is a dialable host; display-name aliases like "titan.tf HK | MvM" use the address, see `src/lib/servers.ts`; saved favourites that stop matching are repaired from the list by server id or name), launch with configurable options (`steam://rungameid/440//<options>`). |
 | Feed and profiles | titan.tf pages inside the window: the feed in the sidebar, and profiles, notifications and other site links wherever the launcher opens one. It is the site itself in its own webview (`src-tauri/src/site_view.rs`), signed in with the launcher's session, with no access to the launcher's commands. Windows and macOS; on Linux these pages open in the browser. |
 | Account | Optional Sign in with Steam through the website; session stored in the OS keyring (Keychain / Credential Manager / Secret Service; portable mode: a DPAPI-sealed file); balances and unread notifications from `/api/core/me`. |
+| Windows notifications | What is new in the bell as a Windows notification with the same icon and text, also while the launcher is minimized or in the tray (#1532, `src-tauri/src/notices/`). Several of one kind make one with a count. A click opens the page inside the launcher. Quiet while TF2 runs (what came meanwhile stays in the bell), nothing old at the start, and reading one anywhere takes it away; so does signing out. Settings → Notifications has the switches of the titan.tf account: on or off, quiet in a game, message text (off) and one per category. Mock: `?mock=signed-in#settings`, with `notices-off`, `notices-blocked` or `notice-clicked`. |
 | App | Settings (TF2 path, launch options, concurrency, auto-update content while TF2 is closed, close to tray — off by default on Linux, where many desktops show no tray icon —, Quit), system tray, auto-updater, rotating logs. |
 
 ## Development
@@ -176,7 +177,8 @@ named `portable` and a `README.txt` for players (`scripts/release/portable-READM
   (a folder of that name does not). Without it the same exe is the installed app.
 - **Data folder:** everything goes to `data\` next to the exe: `config`
   (settings.json), `data`, `logs`, `cache` and `webview` (the WebView2 profile). Nothing
-  goes to AppData or the registry, there is no Start menu entry or uninstaller;
+  goes to AppData or, but for the two switches below, the registry; there is no
+  Start menu entry or uninstaller;
   deleting the folder removes it. TF2 content still goes into TF2's folder.
 - **Sign-in:** no `titan-desktop://` link is needed. The browser comes back to
   `http://127.0.0.1:<port>/auth` on a port the launcher opened for that one
@@ -187,6 +189,10 @@ named `portable` and a `README.txt` for players (`scripts/release/portable-READM
   Settings turns them on, which registers `HKCU\Software\Classes\titan-desktop`
   for this exe; turning it off removes that key again, only while it still points
   at this exe. Off by default.
+- **Windows notifications:** off until Settings turns them on, since Windows
+  shows them only for an app with a key in the registry:
+  `HKCU\Software\Classes\AppUserModelId\tf.titan.desktop.portable` (name and
+  icon). Turning them off removes the key again.
 - **Updates in place:** the launcher reads
   `https://downloads.titan.tf/launcher/latest-portable.json`
   (`{version, notes, pub_date, url, signature}`, written by
@@ -220,6 +226,7 @@ src-tauri/src/
   launcher.rs   servers, steam:// connect + launch
   favorites.rs  saved favourite servers, repaired from the server list
   live.rs       live stream (GET /api/live, with the session cookie) passed to the UI over a channel
+  notices/      Windows notifications: own live stream, what to show, toasts, switches
   tray.rs       tray menu (open, quick connect, launch, quit)
   updater.rs    update check/install
 src/
@@ -240,7 +247,12 @@ Security notes:
   `GET /api/live` in Rust and hands the webview only the event text (hints such
   as "servers changed", never data or the cookie); the UI refetches through the
   normal commands. It runs while the window is shown, pauses while it is hidden
-  in the tray, and reconnects on sign-in and sign-out.
+  in the tray, and reconnects on sign-in and sign-out. On Windows `notices/`
+  keeps a second one (`?launcher=1`) while somebody is signed in and
+  notifications are allowed.
+- A Windows notification's link holds only a random key
+  (`titan-desktop://notice/<key>`) that works once. The page it opens comes
+  from the server's answer and must be a path of titan.tf.
 - Manifests are re-validated client-side: paths (no `..`, absolute paths, drive
   letters, hidden files, Windows device names, `.part`/`.tmp`, file/folder
   clashes, odd characters), https CDN URLs (no IP literals, ports or

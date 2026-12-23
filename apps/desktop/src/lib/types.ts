@@ -19,10 +19,12 @@ import type { QueueCommands, QueueEvents } from "./install-queue";
 import type { CustomOverview, InstallCommands } from "./installs";
 import type { LiveCommands } from "./live-events";
 import type { NavLayout } from "./nav-layout";
+import type { NoticeCommands, NoticeEvents } from "./notice-settings";
 import type { ServerPing } from "./pings";
 import type { LegacyCleanup, LegacyScan } from "./types-legacy";
 
 export type { ContentType, CustomEntry, CustomOverview } from "./installs";
+export type { NotificationItem } from "./notice-settings";
 export type { LegacyCleanup, LegacyEntry, LegacyScan } from "./types-legacy";
 
 export interface AppError {
@@ -68,6 +70,8 @@ export interface Settings {
 	tf2Path: string | null;
 	/** Settings kept on this PC; the others follow the signed-in account. */
 	thisPcOnly?: PcSetting[];
+	/** Portable launcher only: shows Windows notifications (#1532). */
+	windowsNotifications?: boolean;
 }
 
 /** `siteUrl` is not patchable over IPC (sessions are bound to it). */
@@ -264,17 +268,6 @@ export interface Account {
 	};
 }
 
-export interface NotificationItem {
-	category: string;
-	createdAt: string;
-	/** Site path it points to (`/market/123`), null when none. */
-	href: string | null;
-	id: string;
-	message: string;
-	read: boolean;
-	title: string;
-}
-
 /** `GET /api/core/sessions` (`list_sessions`). */
 export interface SessionList {
 	items: SessionItem[];
@@ -325,6 +318,7 @@ export interface Commands
 		HudCommands,
 		InstallCommands,
 		LiveCommands,
+		NoticeCommands,
 		QueueCommands {
 	/** `signedOut`: the answer was "under 16". */
 	answer_age: { args: { sixteen: boolean }; result: { signedOut: boolean } };
@@ -366,7 +360,6 @@ export interface Commands
 	get_account: { args: undefined; result: Account | null };
 	/** The sidebar layout saved on the account (`deployed: false` while the API has no route). */
 	get_nav_layout: { args: undefined; result: NavLayoutSync };
-	get_notifications: { args: undefined; result: NotificationItem[] };
 	get_settings: { args: undefined; result: Settings };
 	install_content_pack: {
 		args: { key: string; mode?: "install" | "repair" | "fresh" };
@@ -379,10 +372,6 @@ export interface Commands
 	list_pack_files: { args: { key: string }; result: PackFile[] };
 	list_servers: { args: undefined; result: Server[] };
 	list_sessions: { args: undefined; result: SessionList };
-	mark_notifications_read: {
-		args: { all?: boolean; ids?: string[] };
-		result: number;
-	};
 	open_custom_folder: {
 		args: { enabled?: boolean; name?: string | null };
 		result: null;
@@ -476,7 +465,7 @@ export interface SiteArea {
 }
 
 /** Events emitted from Rust. */
-export interface Events extends ConnectionEvents, QueueEvents {
+export interface Events extends ConnectionEvents, NoticeEvents, QueueEvents {
 	"auth://changed": boolean;
 	"auth://error": string;
 	"content://progress": ProgressEvent;

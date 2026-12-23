@@ -5,7 +5,7 @@
 // (apps/web/src/lib/settings-index.ts): every word must appear in the name,
 // the description, the section or the extra search words.
 
-export type SettingsGroup = "App" | "Downloads" | "Game";
+export type SettingsGroup = "App" | "Downloads" | "Game" | "Notifications";
 
 export interface SettingInfo {
 	/** What the row does; also its description on the page unless it shows live state. */
@@ -55,6 +55,35 @@ export const SETTINGS = {
 		group: "Downloads",
 		label: "Download concurrency",
 		words: "parallel speed simultaneous",
+	},
+	notices: {
+		description:
+			"New notifications pop up in Windows, also while the launcher is minimized. A click opens the page here.",
+		group: "Notifications",
+		label: "Windows notifications",
+		words: "toast popup alert desktop bell",
+	},
+	"notices-quiet": {
+		description:
+			"Nothing pops up until you close TF2. The bell keeps what you missed.",
+		group: "Notifications",
+		label: "Quiet while a game runs",
+		words: "silent mute do not disturb playing",
+	},
+	"notices-text": {
+		description:
+			"Show what somebody wrote to you. Off, notifications only say who wrote. Your browser follows this too.",
+		group: "Notifications",
+		label: "Show message text",
+		words: "private privacy hide preview quote",
+	},
+	"notices-kinds": {
+		description:
+			"Turn off one kind of notification. Your browser and the phone app follow these too; the bell keeps everything.",
+		group: "Notifications",
+		label: "About what",
+		words:
+			"category trading market items forum activity arcade store team support",
 	},
 	theme: {
 		description: "Light, dark or the same as your system.",
