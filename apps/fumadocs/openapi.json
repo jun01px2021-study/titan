@@ -41586,7 +41586,7 @@
 					{"in":"query","name":"quality","required":false,"schema":{"type":"string","maxLength":16}},
 					{"in":"query","name":"slot","required":false,"schema":{"type":"integer","minimum":0,"maximum":59}},
 					{"in":"query","name":"sort","required":false,"schema":{"default":"name","type":"string","enum":["name","newest","priceHigh","priceLow","sold","owned"]}},
-					{"in":"query","name":"state","required":false,"schema":{"type":"string","enum":["shop","discounted","hidden","retired","featured","giftable","marketable","tradable"]}},
+					{"in":"query","name":"state","required":false,"schema":{"type":"string","enum":["shop","discounted","hidden","retired","featured","giftable","marketable","tradable","noSource"]}},
 					{"in":"query","name":"type","required":false,"schema":{"type":"string","maxLength":48}}
 				],
 				"security": [{"session":[]}],
@@ -44533,6 +44533,39 @@
 												{"type":"null"}
 											]
 										},
+										"howToGet": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"more": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"status": {"type":"string","enum":["now","gone","unknown"]},
+														"way": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"chance": {"type":["number","null"]},
+																		"detail": {"type":"string"},
+																		"href": {"type":["string","null"]},
+																		"label": {"type":"string"},
+																		"price": {"anyOf":[{"type":"object","properties":{"amount":{"type":"number"},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},{"type":"null"}]},
+																		"source": {"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","market","workshop"]},
+																		"state": {"type":"string","enum":["now","past","info"]}
+																	},
+																	"required": ["chance","detail","href","label","price","source","state"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
+													},
+													"required": ["more","status","way"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"itemId": {"type":"string"},
 										"market": {
 											"anyOf": [
@@ -44548,7 +44581,7 @@
 										"owned": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"shop": {"type":["string","null"]}
 									},
-									"required": ["book","itemId","market","owned","shop"],
+									"required": ["book","howToGet","itemId","market","owned","shop"],
 									"additionalProperties": false
 								}
 							}
@@ -44794,7 +44827,8 @@
 													"season": {"type":["string","null"]},
 													"set": {"type":["string","null"]},
 													"slug": {"type":"string"},
-													"sources": {"type":"array","items":{"type":"string","enum":["shop","giftShop","chest","drop","reward","craft","event","title","retired"]}},
+													"sources": {"type":"array","items":{"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","market","workshop"]}},
+													"status": {"type":"string","enum":["now","gone","unknown"]},
 													"tradable": {"type":"boolean"},
 													"type": {"type":"string"},
 													"typeExplanation": {"type":["string","null"]},
@@ -44823,6 +44857,7 @@
 													"set",
 													"slug",
 													"sources",
+													"status",
 													"tradable",
 													"type",
 													"typeExplanation",
@@ -44857,7 +44892,13 @@
 					{"in":"query","name":"quality","required":false,"schema":{"default":"","type":"string","maxLength":40}},
 					{"in":"query","name":"search","required":false,"schema":{"default":"","type":"string","maxLength":100}},
 					{"in":"query","name":"season","required":false,"schema":{"default":"","type":"string","maxLength":60}},
-					{"in":"query","name":"source","required":false,"schema":{"default":"","anyOf":[{"type":"string","enum":["shop","giftShop","chest","drop","reward","craft","event","title","retired"]},{"type":"string","const":""}]}},
+					{
+						"in": "query",
+						"name": "source",
+						"required": false,
+						"schema": {"default":"","anyOf":[{"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","market","workshop"]},{"type":"string","const":""}]}
+					},
+					{"in":"query","name":"status","required":false,"schema":{"default":"","type":"string","enum":["","now","gone"]}},
 					{"in":"query","name":"tradable","required":false,"schema":{"default":"","type":"string","enum":["","yes","no"]}},
 					{"in":"query","name":"type","required":false,"schema":{"default":"","type":"string","maxLength":60}}
 				]
@@ -44899,7 +44940,8 @@
 												"season": {"type":["string","null"]},
 												"set": {"type":["string","null"]},
 												"slug": {"type":"string"},
-												"sources": {"type":"array","items":{"type":"string","enum":["shop","giftShop","chest","drop","reward","craft","event","title","retired"]}},
+												"sources": {"type":"array","items":{"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","market","workshop"]}},
+												"status": {"type":"string","enum":["now","gone","unknown"]},
 												"tradable": {"type":"boolean"},
 												"type": {"type":"string"},
 												"typeExplanation": {"type":["string","null"]},
@@ -44928,6 +44970,7 @@
 												"set",
 												"slug",
 												"sources",
+												"status",
 												"tradable",
 												"type",
 												"typeExplanation",
@@ -44981,8 +45024,16 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"detail":{"type":"string"},"label":{"type":"string"},"source":{"type":"string","enum":["shop","giftShop","chest","drop","reward","craft","event","title","retired"]}},
-												"required": ["detail","label","source"],
+												"properties": {
+													"chance": {"type":["number","null"]},
+													"detail": {"type":"string"},
+													"href": {"type":["string","null"]},
+													"label": {"type":"string"},
+													"price": {"anyOf":[{"type":"object","properties":{"amount":{"type":"number"},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},{"type":"null"}]},
+													"source": {"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","market","workshop"]},
+													"state": {"type":"string","enum":["now","past","info"]}
+												},
+												"required": ["chance","detail","href","label","price","source","state"],
 												"additionalProperties": false
 											}
 										}
