@@ -20,7 +20,7 @@ const offer = read("titan-items/chestoffer.sp");
 const backpack = read("titan-items/backpack.sp");
 const hub = read("titan-items/store.sp");
 const use = read("titan-store/use.sp");
-const levelup = read("titan-economy/levelup.sp");
+const levelreward = read("titan-economy/levelreward.sp");
 const loot = read("titan-supply/loot.sp");
 
 /** A top-level function, from its name to the closing brace in column 0. */
@@ -78,7 +78,7 @@ describe("the question and the opening share one check", () => {
 	});
 
 	test("level-ups, supply chests and supply drops ask through titan-items", () => {
-		expect(fn(levelup, "LevelUp_PanelHandler")).toContain(
+		expect(fn(levelreward, "LevelUp_PanelHandler")).toContain(
 			"TitanItems_OfferChest(client, g_sLevelUpChest[client], true);"
 		);
 		expect(fn(loot, "Loot_OfferChest")).toContain(
@@ -101,14 +101,14 @@ describe("a server without the casino", () => {
 	});
 
 	test("where chests can't open, the level-up panel says where the chest is", () => {
-		const reward = fn(levelup, "LevelUp_OnReward");
+		const reward = fn(levelreward, "LevelUp_OnReward");
 		expect(reward).toMatch(
-			/if \(chest\[0\] != '\\0' && !offer\)\s*\{\s*panel\.DrawText\(" \\nYour chest is in your inventory\.\\n \\nOpen it at titan\.tf\/inventory"\);/u
+			/if \(chest\[0\] != '\\0' && !offer\)\s*\{\s*panel\.DrawText\(chests > 1 \? " \\nYour chests are in your inventory\.\\n \\nOpen them at titan\.tf\/inventory"\s*: " \\nYour chest is in your inventory\.\\n \\nOpen it at titan\.tf\/inventory"\);/u
 		);
 		expect(reward).toMatch(
 			/if \(offer\)\s*\{[^}]*panel\.Send\(client, LevelUp_PanelHandler/u
 		);
-		expect(fn(levelup, "LevelUp_CanOfferChest")).toContain(
+		expect(fn(levelreward, "LevelUp_CanOfferChest")).toContain(
 			"&& TitanItems_CanOfferChest(client, name);"
 		);
 	});
