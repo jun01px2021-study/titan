@@ -14,6 +14,7 @@ import {
 	ExchangeOrderModel,
 	mongoose,
 	StockModel,
+	Tf2ItemPriceModel,
 	WITHDRAWAL_SETTINGS_KEY,
 	WithdrawalSettingsModel,
 } from "@hype/db";
@@ -30,7 +31,7 @@ import type { TradebotConfig } from "../tradebot/config";
 import { withdrawGems } from "./exchange";
 import { adminQueue, processOrders } from "./exchange-admin";
 import { cancelWithdrawal } from "./exchange-cancel";
-import { withdrawPrice, withdrawStock } from "./item-stock";
+import { recordBotStock, withdrawPrice, withdrawStock } from "./item-stock";
 import { withdrawItems } from "./item-withdraw";
 import {
 	ledgerOf,
@@ -43,6 +44,7 @@ import {
 import {
 	botConfig,
 	botHolds,
+	botSays,
 	closeBotStock,
 	openBotStock,
 	setPrice,
@@ -121,18 +123,40 @@ describe("what can be withdrawn", () => {
 			unusualCaptain("11", EFFECT.burningFlames, TEAM_SPIRIT),
 			ownedItem("12", { ...GUN, craftNumber: 7 }),
 			scattergun("13", { tradable: false }),
+			// A spell, a strange part or the like.
+			{ ...scattergun("15"), extras: true },
 		]);
 		expect((await withdrawStock(botConfig)).items).toEqual([]);
 
 		await botHolds([scattergun("14")]);
 		expect(await rowNamed("Scattergun")).toBeDefined();
-		await setPrice(GUN, GUN_SCRAP, 3 * DAY_MS + 60_000);
+		await setPrice(GUN, GUN_SCRAP, DAY_MS + 60_000);
+		expect(await rowNamed("Scattergun")).toBeUndefined();
+	});
+
+	test("nothing while its price is far under what it was", async () => {
+		await botHolds([scattergun("1")]);
+		await Tf2ItemPriceModel.updateMany({}, { $set: { salePeak: 40 } });
+		expect(await rowNamed("Scattergun")).toBeUndefined();
+		await Tf2ItemPriceModel.updateMany({}, { $set: { salePeak: 20 } });
+		expect((await rowNamed("Scattergun"))?.gems).toBe(GUN_GEMS);
+		// The guide price alone sells nothing.
+		await Tf2ItemPriceModel.updateMany({}, { $set: { saleScrap: null } });
 		expect(await rowNamed("Scattergun")).toBeUndefined();
 	});
 
 	test("only what both the bot and Steam say it has", async () => {
 		await botHolds([scattergun("1"), scattergun("2")], [scattergun("2")]);
 		expect((await rowNamed("Scattergun"))?.available).toBe(1);
+	});
+
+	test("a report that comes in late does not replace a newer one", async () => {
+		await botHolds([scattergun("1"), scattergun("2")]);
+		await recordBotStock(
+			[{ assetId: "1", name: "Scattergun" }],
+			new Date(Date.now() - 60_000)
+		);
+		expect((await rowNamed("Scattergun"))?.available).toBe(2);
 	});
 
 	test("metal owed to metal withdrawals is not offered twice", async () => {
@@ -145,6 +169,20 @@ describe("what can be withdrawn", () => {
 		expect(items.map((item) => [item.available, item.gems])).toEqual([
 			[1, 1000],
 		]);
+	});
+
+	test("a key somebody paid for by card is not offered", async () => {
+		await botHolds([key("1"), key("2")]);
+		const userId = await makeUser();
+		await ExchangeOrderModel.create({
+			amount: 1,
+			status: "pending",
+			steamId: "76561198000000009",
+			type: "Buy Keys",
+			userId,
+		});
+		const { items } = await withdrawStock(botConfig);
+		expect(items.map((item) => item.available)).toEqual([1]);
 	});
 });
 
@@ -168,6 +206,22 @@ describe("while the bot does not deliver", () => {
 			)
 		).rejects.toMatchObject({ code: "ITEM_DELIVERY_CLOSED", status: 503 });
 		expect(await gemsOf(player)).toBe(GUN_GEMS);
+	});
+
+	test("metal alone can be switched on", async () => {
+		await botHolds([scattergun("1")]);
+		const metalOnly: TradebotConfig = {
+			...botConfig,
+			payouts: { ...botConfig.payouts, items: false },
+		};
+		expect((await withdrawStock(metalOnly)).delivery).toBe("off");
+	});
+
+	test("a bot that says it does not work takes no order", async () => {
+		await botHolds([scattergun("1")]);
+		expect((await withdrawStock(botConfig)).delivery).toBe("open");
+		await botSays({ healthy: false });
+		expect((await withdrawStock(botConfig)).delivery).toBe("offline");
 	});
 
 	test("a bot that went quiet takes no order", async () => {

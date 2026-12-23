@@ -16,8 +16,13 @@ import { hitMongo } from "../../../lib/rate-limit";
 import { tradingDeps } from "../trading/live-deps";
 import { type ListingsAnswer, readListings } from "./backpack-tf";
 import { keyScrap, PRICE_PRIORITY } from "./item-prices";
-import { type ListingPrice, priceOfListings } from "./listing-price";
+import {
+	type ListingPrice,
+	priceOfListings,
+	salePriceOfListings,
+} from "./listing-price";
 import { listingNames } from "./price-query";
+import { nextSale, type SaleFields } from "./sale-price";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -55,7 +60,8 @@ export interface PriceRefresh {
 		| "unpriced";
 }
 
-type PriceRow = Pick<Tf2ItemPriceDoc, "key" | "nameAt" | "priority" | "spec">;
+type PriceRow = Pick<Tf2ItemPriceDoc, "key" | "nameAt" | "priority" | "spec"> &
+	Partial<SaleFields>;
 
 async function pause(ms: number, now: number): Promise<void> {
 	await RateLimitModel.updateOne(
@@ -132,16 +138,17 @@ async function saveAnswer(
 		await saveRow(row.key, { nextFetchAt: new Date(now + RETRY_MS) });
 		return { name, outcome: "failed" };
 	}
-	const price =
-		answer.outcome === "listings"
-			? priceOfListings(answer.listings, {
-					keyScrap: scrapPerKey,
-					name,
-					spec: row.spec,
-					tool,
-				})
-			: null;
-	await saveRow(row.key, answeredRow(row, price, names, now));
+	const listings = answer.outcome === "listings" ? answer.listings : [];
+	const wanted = { keyScrap: scrapPerKey, name, spec: row.spec, tool };
+	const price = priceOfListings(listings, wanted);
+	const fields = answeredRow(row, price, names, now);
+	await saveRow(row.key, {
+		...fields,
+		// Only with a full answer: another name of the item may come first.
+		...(fields.fetchedAt
+			? nextSale(row, salePriceOfListings(listings, wanted), now)
+			: {}),
+	});
 	return { name, outcome: price ? "priced" : "unpriced" };
 }
 

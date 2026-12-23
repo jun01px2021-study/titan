@@ -5,9 +5,11 @@
 
 import type { WithdrawItem } from "@hype/contracts/item-withdrawals";
 import { Button } from "@hype/ui/components/button";
+import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { qualityColor } from "@/components/tf2/outpost/qualities";
@@ -15,6 +17,8 @@ import { TradeTile } from "@/components/tf2/outpost/trade-tile";
 import { formatNumberFull } from "@/lib/format";
 
 import type { PickLine, WithdrawBlock } from "./model";
+
+const NOT_A_DIGIT = /\D/g;
 
 /** Gems to the last one: what a player is about to pay is never shortened. */
 export function ExactGems({
@@ -38,15 +42,49 @@ export function ExactGems({
 	);
 }
 
-function PickRow({
-	line: { count, gems, item },
-	onAdd,
-	onRemove,
+/** The ways to change how many copies of an item are picked. */
+export interface CountActions {
+	onAdd: (item: WithdrawItem) => void;
+	onCount: (item: WithdrawItem, count: number) => void;
+	onRemove: (key: string) => void;
+}
+
+/** The count of a line, typed: thirty refined are not thirty taps. */
+function CountField({
+	line: { count, item },
+	onCount,
 }: {
 	line: PickLine;
-	onAdd: (item: WithdrawItem) => void;
-	onRemove: (key: string) => void;
+	onCount: CountActions["onCount"];
 }) {
+	// What is being typed; an empty field is not a count yet.
+	const [draft, setDraft] = useState<string | null>(null);
+	return (
+		<Input
+			aria-label={`How many ${item.name}`}
+			className="h-7 w-11 px-1 text-center font-semibold tabular-nums"
+			inputMode="numeric"
+			onBlur={() => setDraft(null)}
+			onChange={(event) => {
+				const text = event.target.value.replace(NOT_A_DIGIT, "").slice(0, 2);
+				setDraft(text);
+				if (Number(text) > 0) {
+					onCount(item, Number(text));
+				}
+			}}
+			value={draft ?? String(count)}
+		/>
+	);
+}
+
+function PickRow({
+	actions: { onAdd, onCount, onRemove },
+	line,
+}: {
+	actions: CountActions;
+	line: PickLine;
+}) {
+	const { count, gems, item } = line;
 	const short = count > item.available;
 	return (
 		<li
@@ -88,9 +126,13 @@ function PickRow({
 						>
 							<MinusIcon />
 						</Button>
-						<span className="w-6 text-center font-semibold text-sm tabular-nums">
-							{count}
-						</span>
+						{item.available > 1 ? (
+							<CountField line={line} onCount={onCount} />
+						) : (
+							<span className="w-6 text-center font-semibold text-sm tabular-nums">
+								{count}
+							</span>
+						)}
 						<Button
 							aria-label={`One more ${item.name}`}
 							disabled={count >= item.available}
@@ -108,13 +150,11 @@ function PickRow({
 }
 
 export function PickList({
+	actions,
 	lines,
-	onAdd,
-	onRemove,
 }: {
+	actions: CountActions;
 	lines: readonly PickLine[];
-	onAdd: (item: WithdrawItem) => void;
-	onRemove: (key: string) => void;
 }) {
 	if (lines.length === 0) {
 		return (
@@ -126,12 +166,7 @@ export function PickList({
 	return (
 		<ul className="space-y-1">
 			{lines.map((line) => (
-				<PickRow
-					key={line.item.key}
-					line={line}
-					onAdd={onAdd}
-					onRemove={onRemove}
-				/>
+				<PickRow actions={actions} key={line.item.key} line={line} />
 			))}
 		</ul>
 	);

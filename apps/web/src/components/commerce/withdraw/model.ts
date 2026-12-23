@@ -93,6 +93,24 @@ export function addOne(picks: Picks, item: WithdrawItem): Picks {
 	return { ...picks, [item.key]: count + 1 };
 }
 
+/** Exactly this many copies, as far as they are free and fit in one order. */
+export function setCount(
+	picks: Picks,
+	item: WithdrawItem,
+	count: number
+): Picks {
+	const others = pickCount(dropItem(picks, item.key));
+	const most = Math.min(item.available, MAX_WITHDRAW_ITEMS - others);
+	const next = Math.min(count, most);
+	return next > 0 ? { ...picks, [item.key]: next } : dropItem(picks, item.key);
+}
+
+/** A tap on a tile: one more, or a lone copy on and off. */
+export const tapItem = (picks: Picks, item: WithdrawItem): Picks =>
+	item.available === 1 && picks[item.key]
+		? dropItem(picks, item.key)
+		: addOne(picks, item);
+
 /** Without this item. */
 export function dropItem(picks: Picks, key: string): Picks {
 	const { [key]: _dropped, ...rest } = picks;
@@ -180,7 +198,7 @@ export function deliveryBlock(stock: WithdrawStock): WithdrawBlock | null {
 	if (stock.delivery === "off") {
 		return {
 			detail:
-				"You can look at the items and their prices, but not order them yet. Refined Metal is sent by staff and works as before.",
+				"You can look at the items and their prices, and order them once it opens. Until then staff send Refined Metal by hand.",
 			fix: "metal",
 			title: "Bot delivery isn't open yet",
 		};
@@ -306,6 +324,17 @@ export function shownItemOrders(
 	);
 	return closed ? [...open, closed] : open;
 }
+
+/** Metal withdrawals staff still have to send. */
+export const openMetalOrders = (
+	orders: readonly ExchangeOrder[]
+): ExchangeOrder[] =>
+	orders.filter(
+		(order) =>
+			order.type === "Withdraw Gems" &&
+			order.status === "pending" &&
+			!order.items?.length
+	);
 
 export interface ItemGroup {
 	count: number;

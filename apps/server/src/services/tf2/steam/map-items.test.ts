@@ -102,3 +102,31 @@ describe("mapPlayerItem", () => {
 		expect(Object.keys(spec ?? {})).not.toContain("wear");
 	});
 });
+
+describe("a copy with more than its spec says", () => {
+	const gun = (attributes: Record<number, number> = {}, customName?: string) =>
+		read({
+			attributes,
+			defindex: DEFINDEX.scattergun,
+			...(customName ? { customName } : {}),
+		});
+
+	const more: Record<string, number> = {
+		"a killstreak effect": 2013,
+		"a paint no can gives": 142,
+		"a sheen": 2014,
+		"a spell": 1009,
+		"a strange part": 380,
+	};
+	for (const [what, attribute] of Object.entries(more)) {
+		test(`${what} marks it`, () => {
+			expect(gun({ [attribute]: 7 })?.extras).toBe(true);
+		});
+	}
+
+	test("a name tag marks it too, and a plain copy has no mark", () => {
+		expect(gun({}, "My gun")?.extras).toBe(true);
+		expect(gun()?.extras).toBeUndefined();
+		expect(gun({ 229: 4000 })?.extras).toBeUndefined();
+	});
+});

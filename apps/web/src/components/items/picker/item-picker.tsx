@@ -23,7 +23,7 @@ import { formatNumberFull } from "@/lib/format";
 
 import { FilterPill } from "./facet-select";
 import type { PickerItem, PickerSort } from "./model";
-import { PICKER_GRID, PickerGrid } from "./picker-grid";
+import { PICKER_GRID, PickerGrid, type PickerSteps } from "./picker-grid";
 import { PickerToolbar } from "./picker-toolbar";
 import { type ItemPickerState, useItemPicker } from "./use-item-picker";
 
@@ -55,6 +55,8 @@ export interface ItemPickerProps<T extends PickerItem> {
 	picked: readonly string[];
 	/** Keep the sort and filters under this name (see `ItemPickerOptions`). */
 	remember?: string;
+	/** Several copies of one item: `onToggle` adds one, the tile's chip takes one. */
+	steps?: PickerSteps<T>;
 	/** The feature's own controls under the search (tabs, "Add all"). */
 	toolbar?: ReactNode;
 }
@@ -162,6 +164,7 @@ function Results<T extends PickerItem>({
 					onLook={props.onLook}
 					onToggle={props.onToggle}
 					picked={picker.pickedSet}
+					steps={props.steps}
 				/>
 			)}
 		</QueryState>

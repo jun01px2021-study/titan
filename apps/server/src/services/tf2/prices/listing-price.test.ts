@@ -3,7 +3,11 @@ import { describe, expect, test } from "bun:test";
 
 import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
 
-import { priceOfListings, type WantedCopy } from "./listing-price";
+import {
+	priceOfListings,
+	salePriceOfListings,
+	type WantedCopy,
+} from "./listing-price";
 
 const KEY_SCRAP = 504;
 const STRANGE = 11;
@@ -27,8 +31,10 @@ interface Copy {
 	attributes?: { defindex: number; float_value?: number; value?: unknown }[];
 	details?: string;
 	flag_cannot_craft?: boolean;
+	intent?: "buy" | "sell";
 	keys?: number;
 	quality?: number;
+	steamid?: string;
 	usd?: number;
 }
 
@@ -36,14 +42,14 @@ interface Copy {
 const listing = (metal: number, copy: Copy = {}) => ({
 	currencies: { keys: copy.keys, metal, usd: copy.usd },
 	details: copy.details ?? "",
-	intent: "sell",
+	intent: copy.intent ?? "sell",
 	item: {
 		attributes: copy.attributes,
 		defindex: 205,
 		flag_cannot_craft: copy.flag_cannot_craft,
 		quality: copy.quality ?? STRANGE,
 	},
-	steamid: "76561197960265728",
+	steamid: copy.steamid ?? "76561197960265728",
 });
 
 /** Three plain copies at 2 refined: 18 scrap. */
@@ -193,5 +199,60 @@ describe("the item's own look", () => {
 				)
 			)
 		).toEqual({ listings: 3, scrap: 45 });
+	});
+});
+
+describe("the price the site sells at", () => {
+	/** One sell listing of each account, at these prices in refined. */
+	const sellers = (...metal: number[]) =>
+		metal.map((price, index) => listing(price, { steamid: `seller-${index}` }));
+	const buyers = (...metal: number[]) =>
+		metal.map((price, index) =>
+			listing(price, { intent: "buy", steamid: `buyer-${index}` })
+		);
+
+	test("is the median over five or more sellers", () => {
+		expect(salePriceOfListings(sellers(2, 2, 3, 4, 4), wanted())).toEqual({
+			listings: 5,
+			scrap: 27,
+		});
+		expect(salePriceOfListings(sellers(2, 2, 2, 2), wanted())).toBeNull();
+	});
+
+	test("counts an account once, at its lowest price", () => {
+		const same = Array.from({ length: 9 }, () => listing(2));
+		expect(salePriceOfListings(same, wanted())).toBeNull();
+		expect(
+			salePriceOfListings(
+				[...sellers(2, 2, 2, 2, 2), listing(5, { steamid: "seller-0" })],
+				wanted()
+			)
+		).toEqual({ listings: 5, scrap: 18 });
+	});
+
+	test("buy orders never lower it, however many there are", () => {
+		const low = buyers(0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11);
+		expect(
+			salePriceOfListings([...sellers(2, 2, 2, 2, 2), ...low], wanted())
+		).toEqual({ listings: 5, scrap: 18 });
+		expect(salePriceOfListings(low, wanted())).toBeNull();
+	});
+
+	test("buyers who pay more raise it", () => {
+		expect(
+			salePriceOfListings(
+				[...sellers(2, 2, 2, 2, 2), ...buyers(3, 3, 3, 3, 3, 3)],
+				wanted()
+			)
+		).toEqual({ listings: 5, scrap: 27 });
+	});
+
+	test("sellers who do not agree are no price", () => {
+		expect(
+			salePriceOfListings(
+				sellers(0.11, 0.11, 0.11, 0.11, 0.11, 2, 2, 2),
+				wanted()
+			)
+		).toBeNull();
 	});
 });

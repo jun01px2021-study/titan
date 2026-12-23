@@ -43,7 +43,10 @@ import {
 } from "../../services/commerce/exchange";
 import { cancelWithdrawal } from "../../services/commerce/exchange-cancel";
 import { createTf2Order } from "../../services/commerce/exchange-tf2";
-import { withdrawStock } from "../../services/commerce/item-stock";
+import {
+	sharedBotItems,
+	withdrawStock,
+} from "../../services/commerce/item-stock";
 import { withdrawItems } from "../../services/commerce/item-withdraw";
 import { withdrawalRequirements } from "../../services/commerce/withdrawal-rules";
 import { tradebotConfigFromEnv } from "../../services/tradebot/config";
@@ -87,7 +90,7 @@ export const exchangeRoutes = new Hono<AppEnv>()
 			tags: ["commerce"],
 		}),
 		itemsLimit,
-		async (c) => c.json(await withdrawStock(tradebot))
+		async (c) => c.json(await withdrawStock(tradebot, sharedBotItems))
 	)
 	/**
 	 * GET /exchange/orders?view=history|pending|all&q&page&limit. `q` keeps

@@ -4,11 +4,9 @@
 // trade on Steam, or the gems that came back and why (#524).
 
 import type { ItemOrderStep } from "@hype/contracts/item-withdrawals";
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	CircleCheckIcon,
-	ExternalLinkIcon,
 	type LucideIcon,
 	PackageIcon,
 	SearchCheckIcon,
@@ -17,6 +15,8 @@ import {
 } from "lucide-react";
 
 import { CancelWithdrawalButton } from "../cancel-withdrawal";
+import { formatRefined, SCRAP_PER_REFINED } from "../format";
+import { SteamOfferButton } from "../steam-offer-button";
 import type { ExchangeOrder } from "../types";
 import { ItemStrip } from "./item-strip";
 import { ORDER_STEPS, STEPS_REACHED } from "./model";
@@ -113,21 +113,64 @@ export function TradeOfferLink({
 		return null;
 	}
 	return (
-		<Button
+		<SteamOfferButton
 			className={className}
-			nativeButton={false}
-			render={
-				<a
-					href={`https://steamcommunity.com/tradeoffer/${delivery.offerId}/`}
-					rel="noopener noreferrer"
-					target="_blank"
-				/>
-			}
+			offerId={delivery.offerId}
 			size={size}
+		/>
+	);
+}
+
+/** What happens to an order now, in one title and one line. */
+function OrderHead({
+	detail,
+	gems,
+	icon: Icon,
+	title,
+	tone,
+}: {
+	detail: string;
+	gems: number;
+	icon: LucideIcon;
+	title: string;
+	tone: string;
+}) {
+	return (
+		<div className="flex items-start gap-3">
+			<span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-tint-strong">
+				<Icon aria-hidden className={cn("size-5", tone)} />
+			</span>
+			<div className="min-w-0 flex-1 space-y-1">
+				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
+					<h3 className="font-semibold" role="status">
+						{title}
+					</h3>
+					<ExactGems className="text-muted-foreground text-sm" value={gems} />
+				</div>
+				<p className="text-muted-foreground text-sm">{detail}</p>
+			</div>
+		</div>
+	);
+}
+
+/** Refined Metal that staff send: shown until it is on its way. */
+export function MetalOrderCard({ order }: { order: ExchangeOrder }) {
+	const title = `${formatRefined(order.amount / SCRAP_PER_REFINED)} Refined Metal ordered`;
+	return (
+		<section
+			aria-label={title}
+			className="space-y-3 rounded-2xl bg-card p-4 shadow-sm"
+			data-metal-order=""
 		>
-			Open trade offer
-			<ExternalLinkIcon data-icon="inline-end" />
-		</Button>
+			<OrderHead
+				detail="Staff send it to your Steam trade URL within 24 hours."
+				gems={order.gemsSpent}
+				icon={PackageIcon}
+				title={title}
+				tone="text-brand-text"
+			/>
+			{order.cancellable ? <CancelWithdrawalButton orderId={order.id} /> : null}
+		</section>
 	);
 }
 
@@ -136,30 +179,20 @@ export function ItemOrderCard({ order }: { order: ExchangeOrder }) {
 		return null;
 	}
 	const { reason, step } = order.delivery;
-	const { detail, icon: Icon, title, tone } = STEP[step];
+	const { detail, icon, title, tone } = STEP[step];
 	return (
 		<section
 			aria-label={title}
 			className="space-y-3 rounded-2xl bg-card p-4 shadow-sm"
 			data-order-step={step}
 		>
-			<div className="flex items-start gap-3">
-				<span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-tint-strong">
-					<Icon aria-hidden className={cn("size-5", tone)} />
-				</span>
-				<div className="min-w-0 flex-1 space-y-1">
-					<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-						<h3 className="font-semibold" role="status">
-							{title}
-						</h3>
-						<ExactGems
-							className="text-muted-foreground text-sm"
-							value={order.gemsSpent}
-						/>
-					</div>
-					<p className="text-muted-foreground text-sm">{reason ?? detail}</p>
-				</div>
-			</div>
+			<OrderHead
+				detail={reason ?? detail}
+				gems={order.gemsSpent}
+				icon={icon}
+				title={title}
+				tone={tone}
+			/>
 			<OrderSteps step={step} />
 			<ItemStrip items={order.items ?? []} />
 			<TradeOfferLink className="w-full" order={order} />

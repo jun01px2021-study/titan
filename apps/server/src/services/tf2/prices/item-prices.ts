@@ -16,6 +16,7 @@ import { getStock } from "../../commerce/exchange";
 import { cached } from "../../stats/cache";
 import { tradingDeps } from "../trading/live-deps";
 import { type PriceTarget, priceTarget } from "./price-query";
+import { type SaleFields, saleScrapOf } from "./sale-price";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -90,7 +91,8 @@ export function currencyPrice(
 type PriceRow = Pick<
 	Tf2ItemPriceDoc,
 	"expiresAt" | "fetchedAt" | "key" | "listings" | "priority" | "scrap"
->;
+> &
+	Partial<SaleFields>;
 
 function rowPrice(
 	row: PriceRow | undefined,
@@ -154,14 +156,20 @@ async function queue(
 	);
 }
 
-/** The prices of these items, read at once. */
-async function readPrices(
+interface PriceRows {
+	now: number;
+	rowOf: (item: ItemSpec) => PriceRow | undefined;
+	scrapPerKey: number;
+}
+
+/** The rows of these items, read at once; null while keys have no price. */
+async function readRows(
 	items: readonly ItemSpec[],
 	priority: PricePriority
-): Promise<PriceOf> {
+): Promise<PriceRows | null> {
 	const scrapPerKey = await keyScrap();
 	if (scrapPerKey === null) {
-		return noPrices;
+		return null;
 	}
 	const catalog = await tradingDeps().catalog();
 	const targets = new Map<string, PriceTarget>();
@@ -176,22 +184,29 @@ async function readPrices(
 	const now = Date.now();
 	const found = await Tf2ItemPriceModel.find(
 		{ key: { $in: [...targets.keys()] } },
-		{ expiresAt: 1, fetchedAt: 1, key: 1, listings: 1, priority: 1, scrap: 1 }
+		{
+			expiresAt: 1,
+			fetchedAt: 1,
+			key: 1,
+			listings: 1,
+			priority: 1,
+			salePeak: 1,
+			saleScrap: 1,
+			scrap: 1,
+		}
 	).lean<PriceRow[]>();
 	const rows = new Map(found.map((row) => [row.key, row]));
 	if (ENV.BACKPACK_TF_ACCESS_TOKEN) {
 		// Two pages may queue the same new item at once; the next view retries.
 		await queue(targets, rows, priority, now).catch(() => undefined);
 	}
-	return (item) => {
-		const currency = currencyPrice(item.defindex, scrapPerKey);
-		if (currency) {
-			return currency;
-		}
-		const target = priceTarget(catalog, item);
-		return target
-			? rowPrice(rows.get(target.key), scrapPerKey, now)
-			: undefined;
+	return {
+		now,
+		rowOf: (item) => {
+			const target = priceTarget(catalog, item);
+			return target ? rows.get(target.key) : undefined;
+		},
+		scrapPerKey,
 	};
 }
 
@@ -207,9 +222,42 @@ export async function loadItemPrices(
 		return noPrices;
 	}
 	try {
-		return await readPrices(items, priority);
+		const read = await readRows(items, priority);
+		if (!read) {
+			return noPrices;
+		}
+		const { now, rowOf, scrapPerKey } = read;
+		return (item) =>
+			currencyPrice(item.defindex, scrapPerKey) ??
+			rowPrice(rowOf(item), scrapPerKey, now);
 	} catch {
 		return noPrices;
+	}
+}
+
+/**
+ * The scrap the site itself sells these items for (#524): stricter than the
+ * prices above, which are a guide (./sale-price.ts). Never fails: what cannot
+ * be priced is not sold.
+ */
+export async function loadSalePrices(
+	items: readonly ItemSpec[]
+): Promise<(item: ItemSpec) => number | undefined> {
+	const none = () => undefined;
+	if (items.length === 0) {
+		return none;
+	}
+	try {
+		const read = await readRows(items, PRICE_PRIORITY.trade);
+		if (!read) {
+			return none;
+		}
+		const { now, rowOf, scrapPerKey } = read;
+		return (item) =>
+			currencyPrice(item.defindex, scrapPerKey)?.scrap ??
+			saleScrapOf(rowOf(item), now);
+	} catch {
+		return none;
 	}
 }
 

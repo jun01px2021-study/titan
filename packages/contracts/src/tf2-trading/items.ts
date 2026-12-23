@@ -32,6 +32,8 @@ export const assetIdSchema = z.string().regex(/^\d{1,20}$/, "Not an asset id");
 /** An item in a Steam backpack, as imported from the trader's backpack. */
 export const ownedItemSchema = describedItemSchema.extend({
 	assetId: assetIdSchema,
+	/** Set when the copy has more than its spec says, like a spell or a strange part. */
+	extras: z.boolean().optional(),
 	tradable: z.boolean(),
 });
 export type OwnedItem = z.infer<typeof ownedItemSchema>;

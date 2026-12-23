@@ -16,11 +16,14 @@ import {
 	groupItems,
 	linesRefined,
 	linesTotal,
+	openMetalOrders,
 	parsePicks,
 	pickCount,
 	pickLines,
 	removeOne,
+	setCount,
 	shownItemOrders,
+	tapItem,
 	trimPicks,
 	type WithdrawFacts,
 	withdrawBlock,
@@ -97,6 +100,23 @@ describe("picks", () => {
 		expect(addOne({ many: 49 }, many)).toEqual({ many: 50 });
 		expect(addOne({ many: 50 }, many)).toEqual({ many: 50 });
 		expect(addOne({ many: 50 }, HAT)).toEqual({ many: 50 });
+	});
+
+	test("a typed count stops at the same limits", () => {
+		const many = item("many", { available: 80 });
+		expect(setCount({ hat: 1 }, HAT, 9)).toEqual({ hat: 3 });
+		expect(setCount({ hat: 2, many: 1 }, many, 60)).toEqual({
+			hat: 2,
+			many: 48,
+		});
+		expect(setCount({ hat: 2, key: 1 }, HAT, 0)).toEqual({ key: 1 });
+	});
+
+	test("a tap adds one, and takes a lone copy off again", () => {
+		expect(tapItem({ hat: 1 }, HAT)).toEqual({ hat: 2 });
+		expect(tapItem({ hat: 3 }, HAT)).toEqual({ hat: 3 });
+		expect(tapItem({}, KEY)).toEqual({ key: 1 });
+		expect(tapItem({ key: 1 }, KEY)).toEqual({});
 	});
 
 	test("the last copy takes the item off the list", () => {
@@ -195,6 +215,15 @@ describe("withdrawBlock", () => {
 	});
 });
 
+const copyOf = (name: string, quality = 6): ExchangeOrderItem => ({
+	assetId: name,
+	classes: [],
+	gems: 10,
+	iconUrl: "",
+	name,
+	quality,
+});
+
 describe("placed orders", () => {
 	test("every open one and the newest closed one of the last day", () => {
 		const orders = [
@@ -214,17 +243,20 @@ describe("placed orders", () => {
 		).toEqual([]);
 	});
 
+	test("metal that staff still have to send stays in sight", () => {
+		const metal = order("metal", null);
+		const orders: ExchangeOrder[] = [
+			metal,
+			{ ...order("held", "held"), items: [copyOf("Hat")] },
+			{ ...metal, id: "done", status: "delivered" },
+			{ ...metal, id: "bought", type: "Buy Refined" },
+		];
+		expect(openMetalOrders(orders).map((o) => o.id)).toEqual(["metal"]);
+	});
+
 	test("equal copies are one group", () => {
-		const copy = (name: string, quality = 6): ExchangeOrderItem => ({
-			assetId: name,
-			classes: [],
-			gems: 10,
-			iconUrl: "",
-			name,
-			quality,
-		});
 		expect(
-			groupItems([copy("Hat"), copy("Gun", 11), copy("Hat")]).map((g) => [
+			groupItems([copyOf("Hat"), copyOf("Gun", 11), copyOf("Hat")]).map((g) => [
 				g.name,
 				g.count,
 				g.quality,

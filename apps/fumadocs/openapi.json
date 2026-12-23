@@ -87250,6 +87250,7 @@
 														"additionalProperties": false
 													},
 													"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+													"extras": {"type":"boolean"},
 													"tradable": {"type":"boolean"}
 												},
 												"required": ["classes","iconUrl","name","spec","assetId","tradable"],
@@ -87406,6 +87407,7 @@
 																							"additionalProperties": false
 																						},
 																						"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+																						"extras": {"type":"boolean"},
 																						"tradable": {"type":"boolean"}
 																					},
 																					"required": ["classes","iconUrl","name","spec","assetId","tradable"],
@@ -89658,6 +89660,7 @@
 																	"additionalProperties": false
 																},
 																"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+																"extras": {"type":"boolean"},
 																"tradable": {"type":"boolean"}
 															},
 															"required": ["classes","iconUrl","name","spec","assetId","tradable"],
@@ -89859,6 +89862,7 @@
 														"additionalProperties": false
 													},
 													"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+													"extras": {"type":"boolean"},
 													"tradable": {"type":"boolean"}
 												},
 												"required": ["classes","iconUrl","name","spec","assetId","tradable"],
@@ -90133,6 +90137,7 @@
 														"additionalProperties": false
 													},
 													"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+													"extras": {"type":"boolean"},
 													"tradable": {"type":"boolean"}
 												},
 												"required": ["classes","iconUrl","name","spec","assetId","tradable"],
@@ -90307,6 +90312,7 @@
 														"additionalProperties": false
 													},
 													"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+													"extras": {"type":"boolean"},
 													"tradable": {"type":"boolean"}
 												},
 												"required": ["classes","iconUrl","name","spec","assetId","tradable"],
@@ -90639,6 +90645,7 @@
 														"additionalProperties": false
 													},
 													"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+													"extras": {"type":"boolean"},
 													"tradable": {"type":"boolean"}
 												},
 												"required": ["classes","iconUrl","name","spec","assetId","tradable"],
@@ -91061,6 +91068,7 @@
 																	"additionalProperties": false
 																},
 																"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+																"extras": {"type":"boolean"},
 																"tradable": {"type":"boolean"}
 															},
 															"required": ["classes","iconUrl","name","spec","assetId","tradable"],

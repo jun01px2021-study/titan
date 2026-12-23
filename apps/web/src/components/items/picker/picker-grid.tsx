@@ -4,7 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, MinusIcon } from "lucide-react";
 import {
 	type ReactNode,
 	useEffect,
@@ -29,13 +29,47 @@ const CHUNK = 60;
 export const PICKER_GRID =
 	"grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] sm:gap-2";
 
+/**
+ * Picking several copies of one item: a tap adds one, and the chip on a picked
+ * tile takes one back.
+ */
+export interface PickerSteps<T extends PickerItem> {
+	countOf: (item: T) => number;
+	onTakeOne: (item: T) => void;
+}
+
+function TakeOneChip({
+	count,
+	name,
+	onTakeOne,
+}: {
+	count: number;
+	name: string;
+	onTakeOne: () => void;
+}) {
+	return (
+		<button
+			aria-label={`Take out one ${plainText(name)}, ${count} picked`}
+			className="absolute top-1.5 right-1.5 flex h-6 min-w-6 items-center gap-0.5 rounded-full bg-brand pr-2 pl-1 font-bold text-brand-foreground text-xs tabular-nums shadow-sm outline-none after:absolute after:-inset-2 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring"
+			onClick={onTakeOne}
+			type="button"
+		>
+			<MinusIcon aria-hidden="true" className="size-3.5" strokeWidth={3} />
+			{count}
+		</button>
+	);
+}
+
 function PickerTile<T extends PickerItem>({
+	counted,
 	item,
 	picked,
 	meta,
 	onLook,
 	onToggle,
 }: {
+	/** A tap adds a copy; TakeOneChip shows how many instead of the check. */
+	counted: boolean;
 	item: T;
 	picked: boolean;
 	meta?: ReactNode;
@@ -49,7 +83,7 @@ function PickerTile<T extends PickerItem>({
 		<button
 			aria-describedby={blocked ? reasonId : undefined}
 			aria-disabled={blocked || undefined}
-			aria-pressed={blocked ? undefined : picked}
+			aria-pressed={blocked || counted ? undefined : picked}
 			className={cn(
 				"relative flex w-full min-w-0 flex-col gap-1 rounded-xl p-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:rounded-2xl sm:p-1.5",
 				blocked && "cursor-not-allowed",
@@ -112,7 +146,7 @@ function PickerTile<T extends PickerItem>({
 					x{item.count}
 				</span>
 			) : null}
-			{picked ? (
+			{picked && !counted ? (
 				<span className="absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-brand text-brand-foreground">
 					<CheckIcon aria-hidden="true" className="size-3.5" />
 				</span>
@@ -132,6 +166,7 @@ export function PickerGrid<T extends PickerItem>({
 	onLook,
 	onToggle,
 	meta,
+	steps,
 	className,
 }: {
 	/** Under a blocked tile, which takes no tap itself. */
@@ -143,6 +178,8 @@ export function PickerGrid<T extends PickerItem>({
 	onToggle: (item: T) => void;
 	/** A line under the name (the value, a count). */
 	meta?: (item: T) => ReactNode;
+	/** Several copies of one item can be picked. */
+	steps?: PickerSteps<T>;
 	className?: string;
 }) {
 	const [shown, setShown] = useState(CHUNK);
@@ -178,14 +215,22 @@ export function PickerGrid<T extends PickerItem>({
 	return (
 		<ul className={cn(PICKER_GRID, className)}>
 			{items.slice(0, shown).map((item) => (
-				<li className="min-w-0" key={item.id}>
+				<li className="relative min-w-0" key={item.id}>
 					<PickerTile
+						counted={Boolean(steps)}
 						item={item}
 						meta={meta?.(item)}
 						onLook={(on) => onLook?.(on ? item : null)}
 						onToggle={() => onToggle(item)}
 						picked={picked.has(item.id)}
 					/>
+					{steps && picked.has(item.id) ? (
+						<TakeOneChip
+							count={steps.countOf(item)}
+							name={item.name}
+							onTakeOne={() => steps.onTakeOne(item)}
+						/>
+					) : null}
 					{item.blocked && blockedAction ? (
 						<div className="px-1 pb-1 sm:px-1.5">{blockedAction(item)}</div>
 					) : null}

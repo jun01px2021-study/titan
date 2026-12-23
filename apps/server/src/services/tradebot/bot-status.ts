@@ -63,21 +63,37 @@ export async function releaseLease(instanceId: string): Promise<void> {
 	);
 }
 
-/** A bot is alive (recent heartbeat) and not paused. */
-export async function botOnline(
+interface Heartbeat {
+	at: Date;
+	healthy?: boolean;
+	paused?: boolean;
+}
+
+async function heartbeatPasses(
 	config: TradebotConfig,
-	now = new Date()
+	now: Date,
+	passes: (heartbeat: Heartbeat) => boolean
 ): Promise<boolean> {
 	if (config.heartbeatMaxAgeMs === null) {
 		return true;
 	}
-	const hb = await TradeBotHeartbeatModel.findById("bot").lean<{
-		at: Date;
-		paused?: boolean;
-	}>();
+	const hb = await TradeBotHeartbeatModel.findById("bot").lean<Heartbeat>();
 	return Boolean(
 		hb &&
-			!hb.paused &&
+			passes(hb) &&
 			hb.at.getTime() > now.getTime() - config.heartbeatMaxAgeMs
 	);
 }
+
+/** A bot is alive (recent heartbeat) and not paused. */
+export const botOnline = (
+	config: TradebotConfig,
+	now = new Date()
+): Promise<boolean> => heartbeatPasses(config, now, (hb) => !hb.paused);
+
+/** Alive, not paused, and it says itself that it works. */
+export const botWorks = (
+	config: TradebotConfig,
+	now = new Date()
+): Promise<boolean> =>
+	heartbeatPasses(config, now, (hb) => !hb.paused && hb.healthy === true);

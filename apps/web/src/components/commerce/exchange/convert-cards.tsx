@@ -13,13 +13,11 @@ import { Input } from "@hype/ui/components/input";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRightIcon } from "lucide-react";
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import {
 	isAdultGateClosed,
 	withAdultCheck,
 } from "@/components/age/adult-check";
-import { ConfirmDialog } from "@/components/core/confirm-button";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
@@ -31,7 +29,6 @@ import { formatUsd } from "../format";
 import { useAttemptKeys, useInvalidateCommerce } from "../hooks";
 import type { CommerceMeta, ExchangeOrder, ExchangeOverview } from "../types";
 import { toastError } from "../use-api-error";
-import { dailyLeft, useWithdrawRequirements } from "./withdraw-requirements";
 
 const MAX = 1_000_000;
 
@@ -166,122 +163,6 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 					{gems < 1 ? "Not enough gems" : "Convert"}
 				</Button>
 			</CardFooter>
-		</Card>
-	);
-}
-
-export function WithdrawCard({
-	data,
-	meta,
-}: {
-	data: ExchangeOverview;
-	meta: CommerceMeta;
-}) {
-	const per = meta.withdrawGemsPerRefined;
-	const requirements = useWithdrawRequirements();
-	const allowed = requirements.data?.allowed ?? false;
-	const max = Math.min(
-		MAX,
-		Math.floor(data.wallets.gems / per),
-		data.stock.refined.quantity,
-		dailyLeft(requirements.data)
-	);
-	const amount = useAmount(max);
-	const attempts = useAttemptKeys();
-	const [done, setDone] = useState<ExchangeOrder | null>(null);
-	// The gems leave for good once the order is placed: ask first (#523).
-	const [confirming, setConfirming] = useState(false);
-	const invalidate = useInvalidateCommerce();
-	const withdraw = useMutation({
-		mutationFn: () =>
-			api.post<{ order: ExchangeOrder }>(
-				"/api/commerce/exchange/withdraw",
-				{ refined: amount.n },
-				{ idempotencyKey: attempts.keyFor(`withdraw:${amount.n}`) }
-			),
-		onError: (e) => {
-			attempts.settle(`withdraw:${amount.n}`, e);
-			toastError(e);
-		},
-		onSuccess: (res) => {
-			toast.success(
-				"Order placed. You'll receive a trade offer within 24 hours."
-			);
-			setDone(res.order);
-			attempts.done(`withdraw:${amount.n}`);
-			amount.setRaw("");
-			invalidate();
-		},
-	});
-	return (
-		<Card size="sm">
-			<CardHeader>
-				<CardTitle>Withdraw gems as TF2 Refined Metal</CardTitle>
-				<CardDescription>
-					<CurrencyAmount amount={per} currency="gems" /> = 1 Refined (a{" "}
-					<CurrencyAmount amount={100} currency="gems" /> fee per refined is
-					included). The gems leave your balance when you place the order. There
-					are <Num value={data.pendingQueue} /> orders in the queue; staff
-					deliver by Steam trade offer within 24 hours.
-				</CardDescription>
-			</CardHeader>
-			<CardContent className="space-y-3">
-				<ConvertRow
-					get={`${formatNumber(amount.n)} Refined`}
-					give={<CurrencyAmount amount={amount.n * per} currency="gems" />}
-					input={
-						<Input
-							aria-label="Refined metal"
-							inputMode="numeric"
-							onChange={(e) => amount.setRaw(e.target.value)}
-							placeholder="Refined metal"
-							type="number"
-							value={amount.raw}
-						/>
-					}
-				/>
-				<p className="text-muted-foreground text-xs tabular-nums">
-					Stock: <Num value={data.stock.refined.quantity} /> refined. You can
-					withdraw up to <Num value={Math.max(0, max)} />.
-				</p>
-				{done ? (
-					<SuccessNote
-						label="Order placed. It is in your pending orders."
-						order={done}
-					/>
-				) : null}
-			</CardContent>
-			<CardFooter className="gap-2">
-				<Button
-					busy={withdraw.isPending}
-					disabled={!(allowed && amount.valid && data.hasTradeUrl)}
-					onClick={() => setConfirming(true)}
-				>
-					{data.wallets.gems < per ? "Not enough gems" : "Withdraw"}
-				</Button>
-				<Button
-					nativeButton={false}
-					render={<Link href="/orders" />}
-					variant="outline"
-				>
-					My orders
-				</Button>
-			</CardFooter>
-			<ConfirmDialog
-				body={
-					<ConvertRow
-						get={`${formatNumber(amount.n)} Refined`}
-						give={<CurrencyAmount amount={amount.n * per} currency="gems" />}
-						input={null}
-					/>
-				}
-				confirmLabel="Place order"
-				description="The gems leave your balance as soon as you place the order, and you cannot undo it. Staff send the metal to your Steam trade URL within 24 hours."
-				onConfirm={() => withdraw.mutate()}
-				onOpenChange={setConfirming}
-				open={confirming && amount.valid}
-				title={`Withdraw ${formatNumber(amount.n)} Refined for ${formatNumber(amount.n * per)} gems?`}
-			/>
 		</Card>
 	);
 }

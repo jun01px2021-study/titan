@@ -43,6 +43,19 @@ const ATTRIBUTE = {
 	wear: 725,
 } as const;
 
+/**
+ * What a copy can have that its spec has no word for and that changes what it
+ * is worth: strange parts (379 to 384) and their filters (454 to 456), a decal
+ * (152), a new name or description (500, 501), spells (1004 to 1009), the item
+ * a kit is for (2012), and a killstreak's effect and sheen (2013, 2014).
+ */
+const EXTRA_ATTRIBUTES: ReadonlySet<number> = new Set([
+	152, 379, 380, 381, 382, 383, 384, 454, 455, 456, 500, 501, 1004, 1005, 1006,
+	1007, 1008, 1009, 2012, 2013, 2014,
+]);
+/** Paint, for either team. On a paint can it is the item itself. */
+const PAINT_ATTRIBUTES: ReadonlySet<number> = new Set([142, 261]);
+
 const QUALITY_BY_ID = new Map(
 	QUALITIES.map((name) => [QUALITY_IDS[name], name])
 );
@@ -95,6 +108,15 @@ function nameAttributes(
 		killstreak: killstreakOf(item),
 	};
 }
+
+/** True when the copy is more than its spec says. */
+const hasExtras = (item: SteamItem, equipment: boolean): boolean =>
+	Boolean(item.custom_name) ||
+	(item.attributes ?? []).some(
+		({ defindex }) =>
+			EXTRA_ATTRIBUTES.has(defindex) ||
+			(equipment && PAINT_ATTRIBUTES.has(defindex))
+	);
 
 /** The optional attributes: unusual effect, paint and craft number. */
 function extras(
@@ -153,17 +175,19 @@ export function mapPlayerItem(
 	const { kind } = catalogItem;
 	const warPaintSkin =
 		kind === "warpaint" ? catalog.skins(defindex)?.[0]?.id : undefined;
+	const equipment = EQUIPMENT_KINDS.has(kind);
 	const spec: ItemSpec = {
 		craftable: item.flag_cannot_craft !== true,
 		defindex,
 		quality,
-		...nameAttributes(item, quality, EQUIPMENT_KINDS.has(kind)),
+		...nameAttributes(item, quality, equipment),
 		...extras(item),
 		...skinOf(item, kind, legacy?.skin ?? warPaintSkin),
 	};
 	return {
 		assetId: String(item.id),
 		classes: [...catalogItem.classes],
+		...(hasExtras(item, equipment) ? { extras: true } : {}),
 		...itemFace(catalog, catalogItem, spec),
 		spec,
 		tradable: item.flag_cannot_trade !== true,

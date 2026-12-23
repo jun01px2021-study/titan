@@ -4,235 +4,235 @@
 // has free, and the picks beside it. On a phone the picks are a bottom
 // drawer behind a bar that stays in reach.
 
-import {
-	MAX_WITHDRAW_ITEMS,
-	type WithdrawItem,
-	type WithdrawStock,
+import type {
+	ItemDeliveryState,
+	WithdrawStock,
 } from "@hype/contracts/item-withdrawals";
 import type { WithdrawalRequirementsResponse } from "@hype/contracts/withdrawal-requirements";
 import { BottomSheet } from "@hype/ui/components/bottom-sheet";
-import { Button } from "@hype/ui/components/button";
-import { SheetBody, SheetFooter } from "@hype/ui/components/sheet-parts";
+import { SheetBody } from "@hype/ui/components/sheet-parts";
+import { cn } from "@hype/ui/lib/utils";
 import { useMemo, useState } from "react";
 
-import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { FilterPill } from "@/components/items/picker/facet-select";
 import { ItemPicker } from "@/components/items/picker/item-picker";
-import { countLabel, formatNumberFull } from "@/lib/format";
+import { useStoredValue } from "@/hooks/use-stored-value";
 
-import { dailyRoom } from "../exchange/withdraw-requirements";
-import type { ExchangeOverview } from "../types";
+import type { CommerceMeta, ExchangeOrder, ExchangeOverview } from "../types";
+import { MetalForm } from "./metal-form";
 import {
-	addOne,
 	deliveryBlock,
-	dropItem,
-	linesTotal,
-	pickCount,
-	pickLines,
-	removeOne,
+	openMetalOrders,
 	shownItemOrders,
-	trimPicks,
-	withdrawBlock,
+	type WithdrawBlock,
 	withdrawPickerItem,
 } from "./model";
-import { ItemOrderCard } from "./order-status";
-import { BlockNotice, ExactGems, PickList, PickSummary } from "./picks-panel";
+import { ItemOrderCard, MetalOrderCard } from "./order-status";
+import { BlockNotice, ExactGems } from "./picks-panel";
+import { useItemOrders, useWithdrawItems } from "./use-withdraw-items";
+import { useWithdrawal, type Withdrawal } from "./use-withdrawal";
 import {
-	useItemOrders,
-	usePicks,
-	useWithdrawItems,
-	useWithdrawStock,
-} from "./use-withdraw-items";
+	ConfirmOrder,
+	OrderAction,
+	PicksBar,
+	PicksCard,
+	PicksSheet,
+} from "./withdrawal-picks";
 
-const LOADING_STOCK: WithdrawStock = {
-	delivery: "open",
-	items: [],
-	maxRefined: 0,
-	readable: true,
-};
+const AFFORDABLE_KEY = "titan.withdraw.affordable";
+const NO_ORDERS: readonly ExchangeOrder[] = [];
+const BOT_STATE = {
+	off: { dot: "bg-warning", text: "Not open yet" },
+	offline: { dot: "bg-muted-foreground", text: "Bot offline" },
+	open: { dot: "bg-success", text: "Bot online" },
+} as const satisfies Record<ItemDeliveryState, { dot: string; text: string }>;
 
-function useWithdrawal(
-	data: ExchangeOverview,
-	requirements: WithdrawalRequirementsResponse | undefined
-) {
-	const query = useWithdrawStock();
-	const [picks, setPicks] = usePicks();
-	const stock = query.data ?? LOADING_STOCK;
-	const lines = pickLines(picks, stock.items);
-	const total = linesTotal(lines);
-	const block = withdrawBlock({
-		dailyRoom: requirements ? dailyRoom(requirements) : null,
-		gems: data.wallets.gems,
-		hasTradeUrl: data.hasTradeUrl,
-		picks,
-		requirements: requirements?.requirements ?? null,
-		stock,
-	});
-	return {
-		add: (item: WithdrawItem) => setPicks(addOne(picks, item)),
-		block,
-		count: pickCount(picks),
-		lines,
-		picks,
-		query,
-		/** The stock is in: an order can be judged. */
-		ready: Boolean(query.data),
-		remove: (key: string) => setPicks(removeOne(picks, key)),
-		setPicks,
-		stock,
-		toggle: (item: WithdrawItem) =>
-			setPicks(
-				picks[item.key] ? dropItem(picks, item.key) : addOne(picks, item)
-			),
-		total,
-		trim: () => setPicks(trimPicks(picks, stock.items)),
-	};
-}
-
-type Withdrawal = ReturnType<typeof useWithdrawal>;
-
-/** The order button, or the reason it is closed. */
-function OrderAction({
-	busy,
-	onMetal,
-	onOrder,
-	withdrawal: { block, count, ready, total, trim },
+function Heading({
+	delivery,
+	gems,
 }: {
-	busy: boolean;
-	onMetal: () => void;
-	onOrder: () => void;
-	withdrawal: Withdrawal;
+	/** Undefined while it loads. */
+	delivery: ItemDeliveryState | undefined;
+	gems: number;
 }) {
-	if (block && ready) {
-		return <BlockNotice block={block} onMetal={onMetal} onTrim={trim} />;
-	}
-	if (count === 0) {
-		return null;
-	}
+	const state = delivery ? BOT_STATE[delivery] : null;
 	return (
-		<Button
-			busy={busy}
-			className="h-11 w-full text-base"
-			disabled={!ready}
-			onClick={onOrder}
-			size="lg"
-		>
-			Withdraw for
-			<ExactGems className="font-bold" value={total} />
-		</Button>
+		<header className="space-y-1">
+			<div className="flex flex-wrap items-center gap-2">
+				<h2 className="mr-1 font-display font-extrabold text-xl uppercase">
+					Withdraw items
+				</h2>
+				{state ? (
+					<span
+						className="inline-flex h-7 items-center gap-1.5 rounded-full bg-tint px-2.5 text-sm"
+						data-bot-status={delivery}
+					>
+						<span
+							aria-hidden="true"
+							className={cn("size-2 rounded-full", state.dot)}
+						/>
+						{state.text}
+					</span>
+				) : null}
+				<span className="inline-flex h-7 items-center rounded-full bg-tint px-2.5 font-semibold text-sm">
+					<ExactGems value={gems} />
+				</span>
+			</div>
+			<p className="text-muted-foreground text-sm">
+				Everything Titan Bot can give, Refined Metal and keys too. It comes to
+				you as a Steam trade offer.
+			</p>
+		</header>
 	);
 }
 
-/** Last look before the gems leave: the items, the price, what is left. */
-function ConfirmOrder({
+/** Item orders and the metal staff still send, above everything else. */
+function PlacedOrders({
+	className,
+	items,
+	metal,
+}: {
+	className?: string;
+	items: readonly ExchangeOrder[];
+	metal: readonly ExchangeOrder[];
+}) {
+	return (
+		<section
+			aria-label="Your orders"
+			className={cn("min-w-0 space-y-3", className)}
+		>
+			{items.map((order) => (
+				<ItemOrderCard key={order.id} order={order} />
+			))}
+			{metal.map((order) => (
+				<MetalOrderCard key={order.id} order={order} />
+			))}
+		</section>
+	);
+}
+
+/** Why item orders wait, and the metal staff send until they open. */
+function MetalPanel({
+	block,
+	data,
+	meta,
+}: {
+	block: WithdrawBlock;
+	data: ExchangeOverview;
+	meta: CommerceMeta;
+}) {
+	return (
+		<section
+			aria-label={block.title}
+			className="shrink-0 space-y-3 rounded-2xl bg-card p-4 shadow-sm"
+			data-withdraw-block=""
+		>
+			<div className="space-y-1">
+				<h3 className="font-semibold text-lg">{block.title}</h3>
+				<p className="text-muted-foreground text-sm">{block.detail}</p>
+			</div>
+			<MetalForm data={data} meta={meta} />
+		</section>
+	);
+}
+
+/** "Only what I can afford", kept for the next visit. */
+function useAffordable(): [boolean, (on: boolean) => void] {
+	const [stored, setStored] = useStoredValue(AFFORDABLE_KEY);
+	return [stored === "1", (on) => setStored(on ? "1" : null)];
+}
+
+function emptyText(stock: WithdrawStock): string {
+	if (!stock.readable) {
+		return "The bot's items can't be read right now.";
+	}
+	return stock.items.length > 0
+		? "Nothing here fits your gems."
+		: "Titan Bot has no items to give right now.";
+}
+
+/** What the bot has free. A tap adds one, the chip on a tile takes one out. */
+function StockPicker({
 	gems,
-	onConfirm,
-	onOpenChange,
-	open,
-	withdrawal: { count, lines, total },
+	withdrawal: { actions, picks, query, stock, tap },
 }: {
 	gems: number;
-	onConfirm: () => void;
-	onOpenChange: (open: boolean) => void;
-	open: boolean;
 	withdrawal: Withdrawal;
 }) {
+	const [affordable, setAffordable] = useAffordable();
+	const items = useMemo(
+		() =>
+			query.data?.items
+				.filter((item) => !affordable || item.gems <= gems || picks[item.key])
+				.map(withdrawPickerItem),
+		[affordable, gems, picks, query.data]
+	);
 	return (
-		<ConfirmDialog
-			body={
-				<div className="space-y-3 text-sm">
-					<ul className="max-h-40 space-y-1 overflow-y-auto overscroll-contain rounded-xl bg-tint p-3">
-						{lines.map((line) => (
-							<li
-								className="flex items-baseline justify-between gap-3"
-								key={line.item.key}
-							>
-								<span className="min-w-0">
-									{line.count}x {line.item.name}
-								</span>
-								<ExactGems value={line.gems} />
-							</li>
-						))}
-					</ul>
-					<PickSummary gems={gems} total={total} />
+		<ItemPicker
+			empty={<p className="text-muted-foreground">{emptyText(stock)}</p>}
+			error={query.error}
+			errorTitle="Couldn't load the items"
+			items={items}
+			loading={query.isPending}
+			meta={(item) => (
+				<CurrencyAmount amount={item.stock.gems} currency="gems" />
+			)}
+			onRetry={() => query.refetch()}
+			onToggle={(item) => tap(item.stock)}
+			picked={Object.keys(picks)}
+			remember="withdraw"
+			steps={{
+				countOf: (item) => picks[item.id] ?? 0,
+				onTakeOne: (item) => actions.onRemove(item.id),
+			}}
+			toolbar={
+				<div className="text-xs">
+					<FilterPill on={affordable} onChange={setAffordable}>
+						Only what I can afford
+					</FilterPill>
 				</div>
 			}
-			confirmLabel="Place order"
-			description="The gems leave your balance now and the items are held for you. Staff check the order, then Titan Bot sends the items to your Steam trade URL. If they can't be handed over, your gems come back."
-			onConfirm={onConfirm}
-			onOpenChange={onOpenChange}
-			open={open}
-			title={`Withdraw ${countLabel(count, "item")} for ${formatNumberFull(total)} gems?`}
 		/>
-	);
-}
-
-/** The way to the picks on a phone, always in reach. */
-function PicksBar({
-	onOpen,
-	open,
-	withdrawal: { block, count, total },
-}: {
-	onOpen: () => void;
-	open: boolean;
-	withdrawal: Withdrawal;
-}) {
-	if (count === 0) {
-		return null;
-	}
-	return (
-		<div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4 lg:hidden">
-			<div className="flex items-center gap-3 rounded-2xl bg-card p-2.5 pl-4 shadow-lg">
-				<div className="min-w-0 flex-1 leading-tight">
-					<p className="font-semibold text-sm">{countLabel(count, "item")}</p>
-					<ExactGems className="text-muted-foreground text-sm" value={total} />
-				</div>
-				<Button
-					aria-expanded={open}
-					className="h-10 px-4"
-					onClick={onOpen}
-					size="lg"
-				>
-					{block ? "View items" : "Review"}
-				</Button>
-			</div>
-		</div>
 	);
 }
 
 export function WithdrawItems({
 	data,
-	onMetal,
+	meta,
 	requirements,
 }: {
 	data: ExchangeOverview;
-	/** Shows the Refined Metal that staff send. */
-	onMetal: () => void;
+	meta: CommerceMeta;
 	requirements: WithdrawalRequirementsResponse | undefined;
 }) {
 	const withdrawal = useWithdrawal(data, requirements);
-	const { add, block, count, lines, picks, query, remove, stock, total } =
-		withdrawal;
+	const { block, count, picks, query, stock, total } = withdrawal;
 	const { gems } = data.wallets;
-	const orders = useItemOrders();
+	const orders = useItemOrders().data?.items ?? NO_ORDERS;
+	const itemOrders = shownItemOrders(orders, Date.now());
+	const metalOrders = openMetalOrders(orders);
+	const hasOrders = itemOrders.length + metalOrders.length > 0;
 	const [confirming, setConfirming] = useState(false);
 	const [sheetOpen, setSheetOpen] = useState(false);
+	const [metalOpen, setMetalOpen] = useState(false);
 	const order = useWithdrawItems(() => {
 		withdrawal.setPicks({});
 		setSheetOpen(false);
 	});
-	const items = useMemo(
-		() => query.data?.items.map(withdrawPickerItem),
-		[query.data]
-	);
 	const closed = query.data ? deliveryBlock(stock) : null;
-	const list = <PickList lines={lines} onAdd={add} onRemove={remove} />;
-	const summary =
-		lines.length > 0 ? <PickSummary gems={gems} total={total} /> : null;
+	// Staff send metal by hand only until the bot delivers.
+	const metalBlock = closed?.fix === "metal" ? closed : null;
+	// Closed for everyone, or picks that are gone: said above the items too.
+	const notice = closed ?? (query.data && block?.fix === "trim" ? block : null);
+	const showMetal = () => {
+		setSheetOpen(false);
+		setMetalOpen(true);
+	};
 	const action = (
 		<OrderAction
 			busy={order.isPending}
-			onMetal={onMetal}
+			onMetal={showMetal}
 			onOrder={() => {
 				setSheetOpen(false);
 				setConfirming(true);
@@ -241,78 +241,69 @@ export function WithdrawItems({
 		/>
 	);
 	return (
-		<div className="grid items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
-			<div className="min-w-0 space-y-4">
-				{closed ? (
-					<BlockNotice
-						block={closed}
-						className="lg:hidden"
-						onMetal={onMetal}
-						onTrim={withdrawal.trim}
+		<div className="space-y-4">
+			<Heading delivery={query.data?.delivery} gems={gems} />
+			<div className="grid items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:grid-rows-[auto_1fr]">
+				{hasOrders ? (
+					<PlacedOrders
+						className="lg:col-start-2 lg:row-start-1"
+						items={itemOrders}
+						metal={metalOrders}
 					/>
 				) : null}
-				{shownItemOrders(orders.data?.items ?? [], Date.now()).map((shown) => (
-					<ItemOrderCard key={shown.id} order={shown} />
-				))}
-				<ItemPicker
-					empty={
-						<p className="text-muted-foreground">
-							{stock.readable
-								? "Titan Bot has no items to give right now."
-								: "The bot's items can't be read right now."}
-						</p>
-					}
-					error={query.error}
-					errorTitle="Couldn't load the items"
-					items={items}
-					loading={query.isPending}
-					meta={(item) => (
-						<CurrencyAmount amount={item.stock.gems} currency="gems" />
-					)}
-					onRetry={() => query.refetch()}
-					onToggle={(item) => withdrawal.toggle(item.stock)}
-					picked={Object.keys(picks)}
-					remember="withdraw"
-				/>
-				<PicksBar
-					onOpen={() => setSheetOpen(true)}
-					open={sheetOpen}
-					withdrawal={withdrawal}
-				/>
-			</div>
-			<aside
-				aria-label="Your withdrawal"
-				className="hidden max-h-[calc(100dvh-var(--page-top)-1rem)] min-h-0 flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm lg:sticky lg:top-(--page-top) lg:flex"
-			>
-				<div className="flex items-baseline justify-between gap-2">
-					<h3 className="font-semibold text-lg">Your withdrawal</h3>
-					{count > 0 ? (
-						<span className="text-muted-foreground text-sm">
-							{count} of {MAX_WITHDRAW_ITEMS} items
-						</span>
+				<div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+					{notice ? (
+						<BlockNotice
+							block={notice}
+							className="lg:hidden"
+							onMetal={showMetal}
+							onTrim={withdrawal.trim}
+						/>
 					) : null}
+					<StockPicker gems={gems} withdrawal={withdrawal} />
+					<PicksBar
+						onOpen={() => setSheetOpen(true)}
+						open={sheetOpen}
+						withdrawal={withdrawal}
+					/>
 				</div>
-				<div className="-mx-1.5 min-h-0 overflow-y-auto overscroll-contain">
-					{list}
-				</div>
-				{summary}
-				{action}
-			</aside>
-			<BottomSheet
-				aside={
-					<span className="text-muted-foreground tabular-nums">{count}</span>
-				}
+				<aside
+					className={cn(
+						"hidden max-h-[calc(100dvh-var(--page-top)-1rem)] min-h-0 flex-col gap-3 lg:sticky lg:top-(--page-top) lg:col-start-2 lg:row-end-3 lg:flex",
+						hasOrders ? "lg:row-start-2" : "lg:row-start-1"
+					)}
+				>
+					{metalBlock ? (
+						<MetalPanel block={metalBlock} data={data} meta={meta} />
+					) : null}
+					{metalBlock && count === 0 ? null : (
+						<PicksCard
+							action={metalBlock ? null : action}
+							gems={gems}
+							withdrawal={withdrawal}
+						/>
+					)}
+				</aside>
+			</div>
+			<PicksSheet
+				action={action}
+				gems={gems}
 				onOpenChange={setSheetOpen}
-				open={sheetOpen && count > 0}
-				title="Your withdrawal"
+				open={sheetOpen}
+				withdrawal={withdrawal}
+			/>
+			<BottomSheet
+				onOpenChange={setMetalOpen}
+				open={metalOpen && metalBlock !== null}
+				title="Withdraw Refined Metal"
 			>
-				<SheetBody className="space-y-3 px-3 py-2">
-					{list}
-					{summary ? <div className="px-1.5">{summary}</div> : null}
+				<SheetBody className="px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+					<MetalForm
+						data={data}
+						meta={meta}
+						onPlaced={() => setMetalOpen(false)}
+					/>
 				</SheetBody>
-				<SheetFooter className="pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-					{action}
-				</SheetFooter>
 			</BottomSheet>
 			<ConfirmOrder
 				gems={gems}

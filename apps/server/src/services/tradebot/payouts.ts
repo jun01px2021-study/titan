@@ -23,7 +23,7 @@ import { isItemOrder, orderItems } from "../commerce/item-order";
 import { settleUser } from "../commerce/order-settle";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { notify } from "../commerce/users";
-import type { TradebotConfig } from "./config";
+import { itemsOpen, type TradebotConfig } from "./config";
 import { TradebotError, wrapError } from "./errors";
 import {
 	conflict,
@@ -114,7 +114,8 @@ export async function claimPayout(
 	if (!(await sendingAllowed(config, now))) {
 		return null;
 	}
-	const next = await nextApproved(items);
+	const takesItems = items && itemsOpen(config);
+	const next = await nextApproved(takesItems);
 	if (!next) {
 		return null;
 	}
@@ -122,7 +123,7 @@ export async function claimPayout(
 	const steam = await steamBansOf(next);
 	try {
 		return await withTransaction(async (session) => {
-			const order = await nextApproved(items, session);
+			const order = await nextApproved(takesItems, session);
 			// Another one came first since: the bot's next question takes it.
 			if (!(order && String(order._id) === String(next._id))) {
 				return null;
@@ -188,7 +189,10 @@ export async function payoutReady(
 		"payout.state": "sending",
 		"payout.tradeOfferId": { $exists: false },
 	}).lean<PayoutOrderLean>();
-	return { ready: claimed !== null && (await stillAllowed(claimed, now)) };
+	if (!claimed || (isItemOrder(claimed) && !itemsOpen(config))) {
+		return { ready: false };
+	}
+	return { ready: await stillAllowed(claimed, now) };
 }
 
 /** The offer holds what the order says: the picked copies, or that much metal. */

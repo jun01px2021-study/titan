@@ -9,6 +9,7 @@ import { clearCache } from "../../stats/cache";
 import { priceTarget } from "../../tf2/prices/price-query";
 import { setTradingDeps } from "../../tf2/trading/live-deps";
 import { createTestBoard } from "../../tf2/trading/testing/board";
+import { recordHeartbeat } from "../../tradebot/bot-status";
 import {
 	type TradebotConfig,
 	tradebotConfigFromEnv,
@@ -22,7 +23,7 @@ export const botConfig: TradebotConfig = {
 	...tradebotConfigFromEnv({}),
 	botSteamId: BOT_STEAM_ID,
 	enabled: true,
-	payouts: { dailyRefined: 200, enabled: true, maxRefined: 50 },
+	payouts: { dailyRefined: 200, enabled: true, items: true, maxRefined: 50 },
 };
 
 const board = createTestBoard();
@@ -44,6 +45,10 @@ export async function openBotStock(): Promise<void> {
 
 export const closeBotStock = () => setTradingDeps(null);
 
+/** The bot's own word on whether it works. */
+export const botSays = ({ healthy }: { healthy: boolean }) =>
+	recordHeartbeat({ healthy, instanceId: "test-bot", paused: false });
+
 /** What the bot holds; it reports all of it unless `reported` says less. */
 export async function botHolds(
 	items: readonly OwnedItem[],
@@ -51,6 +56,9 @@ export async function botHolds(
 	at = new Date()
 ): Promise<void> {
 	board.setBackpack(BOT_STEAM_ID, items);
+	await botSays({ healthy: true });
+	// A report older than the stored one would change nothing.
+	await TradeBotStockModel.deleteMany({});
 	await recordBotStock(
 		reported.map(({ assetId, name }) => ({ assetId, name })),
 		at
@@ -77,6 +85,9 @@ export async function setPrice(
 				listings: 9,
 				nextFetchAt: later,
 				priority: 0,
+				salePeak: scrap,
+				salePeakAt: new Date(),
+				saleScrap: scrap,
 				scrap,
 				spec: target.spec,
 			},

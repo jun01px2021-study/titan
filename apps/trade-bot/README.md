@@ -293,7 +293,8 @@ Server (`apps/server/.env.schema`): `TRADEBOT_ENABLED=true`,
 `TRADEBOT_MAX_MONTHS` (12), `TRADEBOT_ORDER_TTL_MINUTES` (30),
 `TRADEBOT_KEY_VALUE_CENTS` (180, USD value per key written to the donation
 ledger), `TRADEBOT_MAX_FULFILS_PER_HOUR` (30), and for withdrawals
-`TRADEBOT_PAYOUTS_ENABLED` (false), `TRADEBOT_PAYOUT_MAX_REFINED` (50 for one
+`TRADEBOT_PAYOUTS_ENABLED` (false), `TRADEBOT_ITEMS_ENABLED` (false, picked
+TF2 items too), `TRADEBOT_PAYOUT_MAX_REFINED` (50 for one
 withdrawal) and `TRADEBOT_PAYOUT_DAILY_REFINED` (200 a day). Keys and refined
 are credited at the rates of the Gems exchange. Titan+ prices: every full year at the
 yearly price, remaining months at the monthly price but never more than one

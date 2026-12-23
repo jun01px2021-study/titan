@@ -21,6 +21,7 @@ import {
 } from "@hype/db";
 
 import { orderHistory, withdrawGems } from "../commerce/exchange";
+import { processOrders } from "../commerce/exchange-admin";
 import { withdrawStock } from "../commerce/item-stock";
 import { withdrawItems } from "../commerce/item-withdraw";
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
@@ -128,6 +129,18 @@ describe("handing it to the bot", () => {
 			refined: 1,
 		});
 		expect(await listOpenPayouts(false)).toHaveLength(1);
+	});
+
+	test("with items switched off, one stays where it is", async () => {
+		const order = await approved();
+		const metalOnly = {
+			...botConfig,
+			payouts: { ...botConfig.payouts, items: false },
+		};
+		expect(await claimPayout(metalOnly, new Date(), true)).toBeNull();
+		await claim();
+		expect(await payoutReady(order.id, metalOnly)).toEqual({ ready: false });
+		expect(await payoutReady(order.id, botConfig)).toEqual({ ready: true });
 	});
 
 	test("a claim names the exact copies and no metal", async () => {
@@ -276,6 +289,17 @@ describe("when the bot cannot send it", () => {
 		expect(await gemsOf(order)).toBe(0);
 		expect(await deliveryOf(order)).toMatchObject({ step: "checking" });
 		expect((await withdrawStock(botConfig)).items).toEqual([]);
+		// An offer the bot did not report could be why it is gone.
+		await expect(
+			processOrders("refund", { orderId: order.id }, staff)
+		).rejects.toMatchObject({ code: "STEAM_CHECK_REQUIRED", status: 409 });
+		expect(await gemsOf(order)).toBe(0);
+		await processOrders(
+			"refund",
+			{ checkedOnSteam: true, orderId: order.id },
+			staff
+		);
+		expect(await gemsOf(order)).toBe(GEMS);
 	});
 
 	test("a trade hold on the player's account gives the gems back", async () => {

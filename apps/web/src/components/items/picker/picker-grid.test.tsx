@@ -26,6 +26,29 @@ const render = (items: PickerItem[]) =>
 		null
 	);
 
+describe("picking several copies of one item", () => {
+	const html = renderWithSwitches(
+		<PickerGrid
+			items={[item("one", null), item("two", null)]}
+			onToggle={() => undefined}
+			picked={new Set(["one"])}
+			steps={{ countOf: () => 3, onTakeOne: () => undefined }}
+		/>,
+		null
+	);
+
+	test("a picked tile has a button beside it that takes one out", () => {
+		expect(html.split("Take out one Party Hat, 3 picked")).toHaveLength(2);
+		expect(html.indexOf("Take out one")).toBeGreaterThan(
+			html.indexOf("</button>")
+		);
+	});
+
+	test("a tap adds, so no tile is a switch", () => {
+		expect(html).not.toContain("aria-pressed");
+	});
+});
+
 describe("the action of a blocked item", () => {
 	test("sits after the tile, never inside it", () => {
 		const html = render([item("one", "Worn in a loadout.")]);

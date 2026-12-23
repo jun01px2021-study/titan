@@ -18,6 +18,10 @@ import { median } from "../../market/price-math";
 const MIN_LISTINGS = 3;
 /** What has to be left once the outliers are gone. */
 const MIN_AGREEING = 2;
+/** Accounts that have to sell the item before the site sells it too. */
+const MIN_SELLERS = 5;
+/** Of those accounts, the part that has to agree on the price. */
+const MIN_SELLERS_AGREEING = 2 / 3;
 /** A price this many times above or below the median is an outlier. */
 const OUTLIER_FACTOR = 3;
 
@@ -76,6 +80,10 @@ const listingSchema = z.object({
 		flag_cannot_craft: z.unknown().optional(),
 		quality: numeric,
 	}),
+	/** "sell" or "buy". */
+	intent: z.string().optional().catch(undefined),
+	/** Who made the listing. */
+	steamid: z.string().optional().catch(undefined),
 });
 type BackpackListing = z.infer<typeof listingSchema>;
 
@@ -166,24 +174,36 @@ export interface ListingPrice {
 	scrap: number;
 }
 
-/**
- * The median of the listings that are this very item, or null when too few
- * are, or too few agree. A listing that cannot be read is left out.
- */
-export function priceOfListings(
+interface CountedListing {
+	/** In half scrap. */
+	price: number;
+	/** The account that sells it; null for a buy order. */
+	seller: string | null;
+}
+
+/** The listings that are this very item. One that cannot be read is left out. */
+const countedListings = (
 	listings: readonly unknown[],
 	wanted: WantedCopy
-): ListingPrice | null {
-	const prices = listings.flatMap((row) => {
+): CountedListing[] =>
+	listings.flatMap((row) => {
 		const { data } = listingSchema.safeParse(row);
 		if (!(data && isSameItem(data, wanted) && isPlain(data, wanted))) {
 			return [];
 		}
 		const price = halfScrap(data, wanted);
-		return price > 0 ? [price] : [];
+		const seller = data.intent === "sell" ? (data.steamid ?? null) : null;
+		return price > 0 ? [{ price, seller }] : [];
 	});
-	const middle = median(prices);
-	if (middle === null || prices.length < MIN_LISTINGS) {
+
+/** The median without the outliers; null when too few prices are left. */
+function agreedPrice(
+	prices: readonly number[],
+	least: number,
+	leastAgreeing: number
+): ListingPrice | null {
+	const middle = median([...prices]);
+	if (middle === null || prices.length < least) {
 		return null;
 	}
 	const agreeing = prices.filter(
@@ -191,7 +211,47 @@ export function priceOfListings(
 			price <= middle * OUTLIER_FACTOR && price * OUTLIER_FACTOR >= middle
 	);
 	const agreed = median(agreeing);
-	return agreed === null || agreeing.length < MIN_AGREEING
+	return agreed === null || agreeing.length < leastAgreeing
 		? null
 		: { listings: agreeing.length, scrap: agreed / 2 };
+}
+
+/**
+ * The median of the listings that are this very item, or null when too few
+ * are, or too few agree.
+ */
+export const priceOfListings = (
+	listings: readonly unknown[],
+	wanted: WantedCopy
+): ListingPrice | null =>
+	agreedPrice(
+		countedListings(listings, wanted).map(({ price }) => price),
+		MIN_LISTINGS,
+		MIN_AGREEING
+	);
+
+/**
+ * What the site itself may sell the item for: the median over the accounts
+ * that sell it, each counted once at its lowest price, and never less than the
+ * price above. Null when too few accounts sell it or agree.
+ */
+export function salePriceOfListings(
+	listings: readonly unknown[],
+	wanted: WantedCopy
+): ListingPrice | null {
+	const lowest = new Map<string, number>();
+	for (const { price, seller } of countedListings(listings, wanted)) {
+		if (seller !== null) {
+			lowest.set(seller, Math.min(price, lowest.get(seller) ?? price));
+		}
+	}
+	const sale = agreedPrice(
+		[...lowest.values()],
+		MIN_SELLERS,
+		Math.max(MIN_SELLERS, Math.ceil(lowest.size * MIN_SELLERS_AGREEING))
+	);
+	const guide = priceOfListings(listings, wanted);
+	return sale && guide
+		? { ...sale, scrap: Math.max(sale.scrap, guide.scrap) }
+		: null;
 }

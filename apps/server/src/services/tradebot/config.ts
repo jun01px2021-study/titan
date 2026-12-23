@@ -32,6 +32,8 @@ export interface TradebotConfig {
 		dailyRefined: number;
 		/** The switch. Off by default; also needs `enabled` and the start date. */
 		enabled: boolean;
+		/** Picked TF2 items too, not only metal. Off by default. */
+		items?: boolean;
 		/** Most refined one withdrawal may hold. */
 		maxRefined: number;
 	};
@@ -68,6 +70,7 @@ export interface TradebotEnv {
 	TRADEBOT_BOT_STEAMID?: string;
 	TRADEBOT_ENABLED?: boolean;
 	TRADEBOT_HMAC_SECRET?: string;
+	TRADEBOT_ITEMS_ENABLED?: boolean;
 	TRADEBOT_KEY_VALUE_CENTS?: number;
 	TRADEBOT_MAX_FULFILS_PER_HOUR?: number;
 	TRADEBOT_MAX_MONTHS?: number;
@@ -122,6 +125,7 @@ export function tradebotConfigFromEnv(env: TradebotEnv): TradebotConfig {
 		payouts: {
 			dailyRefined: env.TRADEBOT_PAYOUT_DAILY_REFINED ?? 200,
 			enabled: env.TRADEBOT_PAYOUTS_ENABLED === true,
+			items: env.TRADEBOT_ITEMS_ENABLED === true,
 			maxRefined: env.TRADEBOT_PAYOUT_MAX_REFINED ?? 50,
 		},
 		steamApiKey: env.STEAM_API_KEY?.trim() || undefined,
@@ -166,6 +170,10 @@ export const payoutsOpen = (
 	now = new Date()
 ): boolean =>
 	config.enabled && config.payouts.enabled && now >= PAYOUTS_NOT_BEFORE;
+
+/** Withdrawals of picked items may be ordered and sent, not only metal. */
+export const itemsOpen = (config: TradebotConfig): boolean =>
+	config.payouts.items === true;
 
 /** How the Keys tab behaves: bot flow, paused by the operator, or legacy manual instructions. */
 export type TradebotMode = "bot" | "paused" | "manual";

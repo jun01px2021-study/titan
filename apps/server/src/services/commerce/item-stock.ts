@@ -12,21 +12,36 @@ import { type ItemSpec, specKey } from "@hype/contracts/tf2-trading/item-spec";
 import type {
 	CatalogKind,
 	DescribedItem,
+	OwnedItem,
 } from "@hype/contracts/tf2-trading/items";
-import { ExchangeOrderModel, TradeBotStockModel } from "@hype/db";
+import {
+	ExchangeOrderModel,
+	type ExchangeOrderType,
+	TradeBotStockModel,
+} from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
-import { loadItemPrices } from "../tf2/prices/item-prices";
+import { cached } from "../stats/cache";
+import { loadSalePrices } from "../tf2/prices/item-prices";
 import { presentSpec } from "../tf2/trading/items/present-item";
 import { tradingDeps } from "../tf2/trading/live-deps";
-import { HEARTBEAT_MAX_AGE_MS, type TradebotConfig } from "../tradebot/config";
+import { botWorks } from "../tradebot/bot-status";
+import {
+	HEARTBEAT_MAX_AGE_MS,
+	itemsOpen,
+	type TradebotConfig,
+} from "../tradebot/config";
 import { sendingAllowed } from "../tradebot/payout-order";
 import { SCRAP_PER_REFINED, WITHDRAW_GEMS_PER_REFINED } from "./constants";
+import { isDuplicateKey } from "./errors";
 import type { ClientSession } from "./types";
 
+const TF2_KEY = 5021;
 const REFINED_METAL = 5002;
 /** Lower craft numbers sell for more than the price list says. */
 const PLAIN_CRAFT_NUMBER = 100;
+/** How long visitors of the page share one read of the bot's items. */
+const SHARED_MS = 10_000;
 
 /** One copy the bot holds, priced. */
 export interface StockCopy {
@@ -51,9 +66,13 @@ export interface BotItems {
 export const withdrawPrice = (scrap: number): number =>
 	Math.ceil((scrap * WITHDRAW_GEMS_PER_REFINED) / SCRAP_PER_REFINED);
 
-/** The list price is the plain item's: painted and early copies are worth more. */
-const isPlainCopy = ({ craftNumber, paint }: ItemSpec): boolean =>
-	!paint && (craftNumber === undefined || craftNumber > PLAIN_CRAFT_NUMBER);
+/**
+ * The list price is the plain item's: painted and early copies are worth more,
+ * and so are ones with a spell, a strange part or the like.
+ */
+const isPlainCopy = ({ extras, spec }: OwnedItem): boolean =>
+	!(extras || spec.paint) &&
+	(spec.craftNumber === undefined || spec.craftNumber > PLAIN_CRAFT_NUMBER);
 
 /** What a stock row is grouped by: the item without its craft number. */
 const rowSpec = (spec: ItemSpec): ItemSpec =>
@@ -70,16 +89,26 @@ async function reportedNames(now: Date): Promise<Map<string, string> | null> {
 		: null;
 }
 
-/** Saves the bot's report of everything it can offer now. */
+/**
+ * Saves the bot's report of everything it can offer, made at `at`. One that
+ * arrives after a newer report changes nothing.
+ */
 export async function recordBotStock(
 	items: { assetId: string; name: string }[],
-	now = new Date()
+	at = new Date()
 ): Promise<void> {
-	await TradeBotStockModel.updateOne(
-		{ _id: "bot" },
-		{ $set: { at: now, items } },
-		{ upsert: true }
-	);
+	try {
+		await TradeBotStockModel.updateOne(
+			{ _id: "bot", at: { $lte: at } },
+			{ $set: { at, items } },
+			{ upsert: true }
+		);
+	} catch (error) {
+		// The stored report is newer, so the upsert tried to add a second one.
+		if (!isDuplicateKey(error)) {
+			throw error;
+		}
+	}
 }
 
 async function pricedCopies(
@@ -94,13 +123,13 @@ async function pricedCopies(
 	const owned = backpack.filter(
 		(item) =>
 			item.tradable &&
-			isPlainCopy(item.spec) &&
+			isPlainCopy(item) &&
 			(names === null || names.has(item.assetId))
 	);
-	const priceOf = await loadItemPrices(owned.map((item) => item.spec));
+	const priceOf = await loadSalePrices(owned.map((item) => item.spec));
 	return owned.flatMap((item) => {
 		const kind = catalog.item(item.spec.defindex)?.kind;
-		const scrap = priceOf(item.spec)?.scrap;
+		const scrap = priceOf(item.spec);
 		if (!(kind && scrap)) {
 			return [];
 		}
@@ -129,13 +158,14 @@ export async function readBotItems(
 	config: TradebotConfig,
 	now = new Date()
 ): Promise<BotItems> {
-	const [open, names] = await Promise.all([
+	const [sending, works, names] = await Promise.all([
 		sendingAllowed(config, now),
+		botWorks(config, now),
 		reportedNames(now),
 	]);
 	let delivery: ItemDeliveryState = "off";
-	if (open) {
-		delivery = names ? "open" : "offline";
+	if (sending && itemsOpen(config)) {
+		delivery = works && names ? "open" : "offline";
 	}
 	if (!config.botSteamId) {
 		return { copies: [], delivery: "off", readable: false };
@@ -152,24 +182,41 @@ export async function readBotItems(
 	}
 }
 
-/** Refined Metal the bot still owes to open metal withdrawals. */
-async function owedRefined(session?: ClientSession): Promise<number> {
-	const [row] = await ExchangeOrderModel.aggregate<{ scrap: number }>([
+/**
+ * Keys and Refined Metal the bot still owes, by defindex: to withdrawals of
+ * metal, and to orders paid by card. Neither names its copies.
+ */
+async function owedCopies(
+	session?: ClientSession
+): Promise<Map<number, number>> {
+	const rows = await ExchangeOrderModel.aggregate<{
+		_id: ExchangeOrderType;
+		amount: number;
+	}>([
 		{
 			$match: {
 				"items.assetId": { $exists: false },
 				status: "pending",
-				type: "Withdraw Gems",
+				type: { $in: ["Withdraw Gems", "Buy Refined", "Buy Keys"] },
 			},
 		},
-		{ $group: { _id: null, scrap: { $sum: "$amount" } } },
+		{ $group: { _id: "$type", amount: { $sum: "$amount" } } },
 	]).session(session ?? null);
-	return Math.ceil((row?.scrap ?? 0) / SCRAP_PER_REFINED);
+	const amountOf = (type: ExchangeOrderType) =>
+		rows.find((row) => row._id === type)?.amount ?? 0;
+	return new Map([
+		[TF2_KEY, amountOf("Buy Keys")],
+		[
+			REFINED_METAL,
+			amountOf("Buy Refined") +
+				Math.ceil(amountOf("Withdraw Gems") / SCRAP_PER_REFINED),
+		],
+	]);
 }
 
 /**
  * The copies nobody else gets: not in an order that is open, being looked at
- * or already delivered, and enough Refined Metal left for the metal orders.
+ * or already delivered, and not owed to an order of keys or metal.
  */
 export async function freeCopies(
 	copies: StockCopy[],
@@ -189,16 +236,17 @@ export async function freeCopies(
 	const held = new Set(
 		taken.flatMap((order) => order.items.map((item) => item.assetId))
 	);
-	let owed = await owedRefined(session);
+	const owed = await owedCopies(session);
 	return copies.filter((copy) => {
 		if (held.has(copy.assetId)) {
 			return false;
 		}
-		if (copy.item.spec.defindex === REFINED_METAL && owed > 0) {
-			owed -= 1;
-			return false;
+		const { defindex } = copy.item.spec;
+		const due = owed.get(defindex) ?? 0;
+		if (due > 0) {
+			owed.set(defindex, due - 1);
 		}
-		return true;
+		return due <= 0;
 	});
 }
 
@@ -226,12 +274,16 @@ export function stockRows(copies: readonly StockCopy[]): WithdrawItem[] {
 	return [...rows.values()];
 }
 
+/** One read for everybody who looks at the page. An order reads its own. */
+export const sharedBotItems = (config: TradebotConfig): Promise<BotItems> =>
+	cached("exchange:bot-items", SHARED_MS, () => readBotItems(config));
+
 /** GET /exchange/items: what can be withdrawn now, and whether it can. */
 export async function withdrawStock(
 	config: TradebotConfig,
-	now = new Date()
+	read: (config: TradebotConfig) => Promise<BotItems> = readBotItems
 ): Promise<WithdrawStock> {
-	const { copies, delivery, readable } = await readBotItems(config, now);
+	const { copies, delivery, readable } = await read(config);
 	return {
 		delivery,
 		items: stockRows(await freeCopies(copies)),
