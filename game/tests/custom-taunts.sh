@@ -110,9 +110,9 @@ send "store_sells 1"; sleep 1
 expect "sold and not owned: no" "taunt_try scout sm_floss" 'custom taunts: refused: .* floss \(not owned\)'
 smlog | grep -q "You don't own the Floss taunt. It costs \$149.99" || die "the price is not in the answer"
 state "a refused taunt changes nothing" "$BEFORE"
-send "store_sells 0"; sleep 1
+send "store_sells 0"; sleep 3 # the spam protection (sm_taunt_primary 2) drops a taunt command for up to 3 s after the last
 expect "out of the shop again and not owned: still no" "taunt_try scout sm_floss" 'custom taunts: refused: .* floss \(not owned\)'
-send "store_sells 1"; send "taunt_own 1"; sleep 1
+send "store_sells 1"; send "taunt_own 1"; sleep 3
 expect "owned: yes" "taunt_try scout sm_floss" 'custom taunts: played: .* floss \(owned\)'
 sleep 1
 state "during, owned" "$DURING"
