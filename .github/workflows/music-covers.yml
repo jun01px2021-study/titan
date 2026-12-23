@@ -1,0 +1,41 @@
+# Finds which releases the music items' songs came out on (#1736), started by
+# hand after songs are added to scripts/music-covers/songs.tsv. Reads
+# MusicBrainz's canonical data dump (CC0), about 2 GB, as a stream. No secrets,
+# never pushes. Pick the sure matches by hand from the artifact.
+#   gh workflow run music-covers.yml
+#   gh run download <run id> -n music-covers
+name: Music covers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: music-covers
+  cancel-in-progress: false
+
+jobs:
+  find:
+    name: Find releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find
+        run: |
+          set -euo pipefail
+          base=https://data.metabrainz.org/pub/musicbrainz/canonical_data
+          dir=$(curl -fsS --retry 3 "$base/" | grep -oE 'musicbrainz-canonical-dump-[0-9]{8}-[0-9]{6}' | sort -u | tail -1)
+          curl -fsS --retry 3 "$base/$dir/$dir.tar.zst" | zstd -dc --long=31 |
+            python3 scripts/music-covers/find.py scripts/music-covers/songs.tsv > found.tsv
+          wc -l found.tsv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: music-covers
+          path: found.tsv
+          if-no-files-found: error
+          retention-days: 7
