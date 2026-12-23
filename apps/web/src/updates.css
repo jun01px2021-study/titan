@@ -114,6 +114,10 @@
 
 	/* ---------- Timeline card ---------- */
 
+	/* The list row a card is laid out by: its own width, not the window's. */
+	.upd-item {
+		container: upd-item / inline-size;
+	}
 	.upd-card {
 		position: relative;
 		display: grid;
@@ -350,7 +354,7 @@
 	}
 }
 
-@media (max-width: 639px) {
+@container upd-item (max-width: 30rem) {
 	.upd-card,
 	.upd-card[data-major] {
 		grid-template-columns: 3.75rem minmax(0, 1fr);
@@ -368,7 +372,7 @@
 	.upd-card[data-major] .upd-stub-day {
 		font-size: 1.875rem;
 	}
-	/* The picture moves under the text on a phone. */
+	/* The picture moves under the text on a phone, or beside an open sidebar. */
 	.upd-card-cover,
 	.upd-card[data-major] .upd-card-cover {
 		grid-column: 2;

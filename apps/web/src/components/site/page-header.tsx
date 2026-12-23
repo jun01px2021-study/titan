@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 
 import { SectionTabs } from "./section-tabs";
 
+// `cqw`: with the sidebar open an iPad's page is narrower than its window says,
+// and "Leaderboards" would split.
 const TITLE =
-	"text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]";
+	"text-balance font-display font-extrabold text-[clamp(1.75rem,min(8.6vw,11cqw),2.5rem)] uppercase leading-[0.95]";
 
 /**
  * Standard page title row (title, optional description and actions). The
@@ -28,30 +30,32 @@ export function PageHeader({
 	return (
 		<>
 			<SectionTabs />
-			<div
-				className={cn(
-					"flex flex-wrap items-end justify-between gap-x-3 gap-y-4 pb-5",
-					className
-				)}
-			>
-				<div className="min-w-0 space-y-1.5">
-					{badge ? (
-						<div className="flex flex-wrap items-center gap-2">
-							<h1 className={TITLE}>{title}</h1>
-							{badge}
-						</div>
-					) : (
-						<h1 className={TITLE}>{title}</h1>
+			<div className="@container w-full">
+				<div
+					className={cn(
+						"flex flex-wrap items-end justify-between gap-x-3 gap-y-4 pb-5",
+						className
 					)}
-					{description ? (
-						<p className="max-w-prose text-[15px] text-muted-foreground">
-							{description}
-						</p>
+				>
+					<div className="min-w-0 space-y-1.5">
+						{badge ? (
+							<div className="flex flex-wrap items-center gap-2">
+								<h1 className={TITLE}>{title}</h1>
+								{badge}
+							</div>
+						) : (
+							<h1 className={TITLE}>{title}</h1>
+						)}
+						{description ? (
+							<p className="max-w-prose text-[15px] text-muted-foreground">
+								{description}
+							</p>
+						) : null}
+					</div>
+					{actions ? (
+						<div className="flex flex-wrap items-center gap-2">{actions}</div>
 					) : null}
 				</div>
-				{actions ? (
-					<div className="flex flex-wrap items-center gap-2">{actions}</div>
-				) : null}
 			</div>
 		</>
 	);

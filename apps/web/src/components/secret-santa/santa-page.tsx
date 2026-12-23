@@ -74,13 +74,13 @@ function Desk({
 		viewer?.outgoing?.state === "wrapped" ||
 		!viewer?.outgoing;
 	return (
-		<header className="overflow-hidden rounded-3xl">
-			<div className="sd-desk grid items-end gap-6 px-5 pt-7 pb-3 sm:px-8 sm:pt-9 md:grid-cols-[minmax(0,1fr)_15rem]">
-				<div className="min-w-0 pb-2 md:pb-20">
+		<header className="@container overflow-hidden rounded-3xl">
+			<div className="sd-desk grid @2xl:grid-cols-[minmax(0,1fr)_15rem] items-end gap-6 px-5 pt-7 pb-3 sm:px-8 sm:pt-9">
+				<div className="min-w-0 @2xl:pb-20 pb-2">
 					<p className="sd-desk-soft font-semibold text-sm">
 						titan.tf, December {event.year}
 					</p>
-					<h1 className="mt-1 text-balance font-display font-extrabold text-[clamp(2.5rem,12vw,4.5rem)] uppercase leading-[0.9]">
+					<h1 className="mt-1 text-balance font-display font-extrabold text-[clamp(2.5rem,12cqw,4.5rem)] uppercase leading-[0.9]">
 						Secret Santa
 					</h1>
 					<p className="mt-3 max-w-md text-[15px]">{stageLine(event)}</p>
@@ -89,7 +89,7 @@ function Desk({
 					</div>
 				</div>
 				<SantaGift3D
-					className="mx-auto [--p3-size:10rem] md:[--p3-size:14rem]"
+					className="mx-auto @2xl:[--p3-size:14rem] [--p3-size:10rem]"
 					paper={paper}
 					phase={viewer?.incoming?.canOpen ? "waiting" : "still"}
 					sealed={sealed}

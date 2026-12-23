@@ -170,7 +170,7 @@ export function EarnCalculator() {
 							)}
 							key={tier.minutes}
 						>
-							<span className="block font-black font-display @[31rem]:text-lg text-base leading-none">
+							<span className="block whitespace-nowrap font-black font-display @[31rem]:text-lg text-[clamp(0.75rem,5cqw,1rem)] leading-none">
 								{percent(tier.bonus)}
 							</span>
 							<span className="mt-1 block text-[11px] leading-none">

@@ -41,7 +41,7 @@ export function DetailHero({
 	className?: string;
 	/** The larger hero of seasons, holiday events and big launches. */
 	major?: boolean;
-	/** The thing itself beside the text (beside it from `md`, above it on a phone). */
+	/** The thing itself: beside the text where the hero has room, else above it. */
 	media?: ReactNode;
 	/** The date and author line. */
 	meta?: ReactNode;
@@ -74,34 +74,40 @@ export function DetailHero({
 						"grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
 				)}
 			>
-				<div
-					className={cn(
-						"min-w-0",
-						media && "flex flex-col gap-x-9 gap-y-5 md:flex-row md:items-center"
-					)}
-				>
-					{media ? <div className="shrink-0">{media}</div> : null}
-					<div className="min-w-0 flex-1 space-y-4">
-						{chips ? (
-							<div className="flex flex-wrap items-center gap-1.5">{chips}</div>
-						) : null}
-						<h1
-							className={cn(
-								"text-balance break-words font-display font-extrabold uppercase",
-								major
-									? "text-[clamp(2rem,6.5vw,3.75rem)] leading-[0.92]"
-									: "text-[clamp(1.625rem,4.5vw,2.5rem)] leading-[0.95]"
-							)}
-						>
-							{title}
-						</h1>
-						{summary ? (
-							<p className="max-w-prose text-base text-foreground/85 sm:text-lg">
-								{summary}
-							</p>
-						) : null}
-						{meta}
-						{children}
+				{/* Beside the text only when the hero has room for both, whatever
+				    the sidebar leaves it: the title never splits a word. */}
+				<div className="@container min-w-0">
+					<div
+						className={cn(
+							media &&
+								"flex @min-[26rem]:flex-row flex-col @min-[26rem]:items-center gap-x-9 gap-y-5"
+						)}
+					>
+						{media ? <div className="shrink-0">{media}</div> : null}
+						<div className="min-w-0 flex-1 space-y-4">
+							{chips ? (
+								<div className="flex flex-wrap items-center gap-1.5">
+									{chips}
+								</div>
+							) : null}
+							<h1
+								className={cn(
+									"text-balance break-words font-display font-extrabold uppercase",
+									major
+										? "text-[clamp(2rem,6.5vw,3.75rem)] leading-[0.92]"
+										: "text-[clamp(1.625rem,4.5vw,2.5rem)] leading-[0.95]"
+								)}
+							>
+								{title}
+							</h1>
+							{summary ? (
+								<p className="max-w-prose text-base text-foreground/85 sm:text-lg">
+									{summary}
+								</p>
+							) : null}
+							{meta}
+							{children}
+						</div>
 					</div>
 				</div>
 				{aside}

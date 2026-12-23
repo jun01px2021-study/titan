@@ -53,7 +53,7 @@ export function UpdateTimeline({
 				<h2 className="sr-only">Results</h2>
 				<ol className="space-y-2.5">
 					{items.map((item, index) => (
-						<li key={item.id}>
+						<li className="upd-item" key={item.id}>
 							<UpdateCard
 								item={item}
 								priority={index < EAGER}
@@ -89,7 +89,7 @@ export function UpdateTimeline({
 						</div>
 						<ol className="space-y-2.5">
 							{group.items.map((item, k) => (
-								<li key={item.id}>
+								<li className="upd-item" key={item.id}>
 									<UpdateCard
 										item={item}
 										priority={group.start + k < EAGER}
