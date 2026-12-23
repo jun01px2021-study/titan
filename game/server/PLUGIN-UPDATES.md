@@ -37,7 +37,8 @@ manifest.json>`) stay the way to hold a server on one release.
 
 The published build (Admin, Servers, Builds; the build each server compares its own with) follows `titan stable`
 by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5
-minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. Every Titan plugin, including
+minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. When a server reports a newer
+build than the published one, the API reads the manifest at once (titantf/titan#1072). Every Titan plugin, including
 the server's own ones in `game/server/plugins/` (titan-lock, titan-ware, titan-chattag, ...), carries that number.
 Third-party plugins keep their upstream version, and the old Hub's builds without source here (resize, votemute,
 betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
