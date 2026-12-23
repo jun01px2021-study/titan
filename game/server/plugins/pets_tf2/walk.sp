@@ -116,10 +116,10 @@ void Npc_PluginEnd()
 	}
 }
 
-/** This pet type walks on this map now (it is not one that flies above its owner, pets.cfg height_type 2). */
+/** This pet type walks on this map now: not one that flies above its owner (height_type 2) or does things (acts.sp). */
 bool Npc_CanWalk(int type)
 {
-	return g_NavReady && g_FactoryOk && g_cvNextbot.BoolValue && g_Pet[type].height != HEIGHT_CUSTOM;
+	return g_NavReady && g_FactoryOk && g_cvNextbot.BoolValue && g_Pet[type].height != HEIGHT_CUSTOM && !Acts_Flies(type);
 }
 
 /** A point on the nav area under the owner, near them; false when the owner is not over the nav mesh. */

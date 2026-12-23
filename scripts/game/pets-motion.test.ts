@@ -12,9 +12,19 @@ const read = (rel: string) =>
 const CONFIG = read("game/server/plugins/pets_tf2/config.sp");
 const MOVE = read("game/server/plugins/pets_tf2/move.sp");
 const ANIM = read("game/server/plugins/pets_tf2/anim.sp");
+const ACTS = ["acts", "parts", "stages", "near", "minime"]
+	.map((file) => read(`game/server/plugins/pets_tf2/${file}.sp`))
+	.join("\n");
+const PLUGIN = read("game/server/plugins/pets_tf2.sp");
 const PET_BLOCK = /\n\t"(\d+)"\s*\n\t\{(.*?)\n\t\}/gs;
 const KEY_VALUE = /\n\t\t"(\w+)"\s+"([^"]*)"/g;
 const MOTION_LIST = /g_MotionName\[MOTION_COUNT\]\[\] = \{(.*?)\}/;
+const ACT_LIST = /g_ActWord\[ACT_COUNT\]\[\] = \{(.*?)\}/;
+const ACT_COUNT = /#define ACT_COUNT\s+(\d+)/;
+const PART = /^models\/[\w/]+\.mdl \w+( (rate:\d+|\w+))?$/;
+const PART_KEY = /^part_[1-6]$/;
+const ACT_MODEL = /^model_(near|act|done|hurt_[1-4])$/;
+const DAMAGE = /SDKHooks_TakeDamage|TF2_AddCondition|"solid", "[^0]"/;
 const WORD = /"(\w+)"/g;
 const MOST_MOMENTS = /#define ANIM_MOMENTS\s+(\d+)/;
 const NEW_ENTITY = /CreateEntityByName/g;
@@ -41,7 +51,7 @@ const SETTINGS = [...NUMBERS, "motion", "idle_extra", "anim_kill"];
 
 describe("pets.cfg movement and animations", () => {
 	test("every pet has its three animations and no setting twice", () => {
-		expect(PETS).toHaveLength(137);
+		expect(PETS).toHaveLength(143);
 		for (const { keys, number } of PETS) {
 			const names = keys
 				.map(([key]) => key)
@@ -110,6 +120,63 @@ describe("pets.cfg movement and animations", () => {
 	test("the pigeon is a pigeon", () => {
 		expect(pet(20).get("name")).toContain("Pigeon");
 		expect(pet(20).get("model")).toBe("models/pigeon.mdl");
+	});
+});
+
+describe("pets that do things (#1605)", () => {
+	const words = [...(ACTS.match(ACT_LIST)?.[1] ?? "").matchAll(WORD)].map(
+		([, word]) => word ?? ""
+	);
+
+	test("every act in pets.cfg is one the plugin has, and each is used", () => {
+		expect(words).toHaveLength(Number(PLUGIN.match(ACT_COUNT)?.[1]));
+		const used = PETS.flatMap(({ number }) =>
+			(pet(number).get("acts") ?? "").split(" ").filter(Boolean)
+		);
+		expect(new Set(used)).toEqual(new Set(words));
+	});
+
+	test("parts and other models are written as the plugin reads them", () => {
+		for (const { keys, number } of PETS) {
+			const parts = keys.filter(([key]) => key.startsWith("part_"));
+			expect([number, parts.map(([key]) => key)]).toEqual([
+				number,
+				parts.map((_, i) => `part_${i + 1}`),
+			]);
+			for (const [key, value] of parts) {
+				expect(key).toMatch(PART_KEY);
+				expect(value).toMatch(PART);
+			}
+			for (const [key, value] of keys) {
+				if (ACT_MODEL.test(key)) {
+					expect(value).toEndWith(".mdl");
+				}
+			}
+		}
+	});
+
+	test("an act has the models and animation it needs", () => {
+		for (const { number } of PETS) {
+			const keys = pet(number);
+			const acts = (keys.get("acts") ?? "").split(" ");
+			if (acts.includes("spikes")) {
+				expect(keys.has("model_near")).toBe(true);
+			}
+			if (acts.includes("build")) {
+				expect(keys.has("model_act") && keys.has("model_done")).toBe(true);
+			}
+			if (acts.includes("build") || acts.includes("pop")) {
+				expect(keys.get("anim_act")).toMatch(NAME);
+			}
+		}
+	});
+
+	test("they are harmless, and parts go before pets when entities are short", () => {
+		expect(ACTS).not.toMatch(DAMAGE);
+		expect(read("game/server/plugins/pets_tf2/room.sp")).toContain(
+			"Acts_DropIfLow();"
+		);
+		expect(ACTS.match(NEW_ENTITY)).toHaveLength(1);
 	});
 });
 

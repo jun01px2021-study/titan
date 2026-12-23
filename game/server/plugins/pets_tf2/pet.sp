@@ -7,8 +7,6 @@
 
 #include <titan/hidden>
 
-#define PET_EF_NODRAW 0x20 // the engine's EF_NODRAW
-
 static bool g_PetHidden[MAXPLAYERS + 1];
 
 void SpawnPet(int client)
@@ -39,7 +37,10 @@ void SpawnPet(int client)
 	g_State[client] = STATE_NONE;
 	PetLook(client, type, pet);
 	if (!g_Walk[client])
+	{
 		Move_Start(client, pet);
+		Acts_Start(client, pet, type);
+	}
 
 	bool hidden = Titan_IsHidden(client);
 	if (!hidden)
@@ -89,6 +90,7 @@ static void PetHide(int client, int pet, bool hide)
 	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
 	if (particle > MaxClients)
 		AcceptEntityInput(particle, hide ? "Stop" : "Start");
+	Acts_Hide(client, hide);
 }
 
 /**
@@ -157,7 +159,7 @@ void PetThink(int client)
 	if (pet == -1)
 		return;
 	bool hidden = Titan_IsHidden(client);
-	PetHide(client, pet, hidden);
+	PetHide(client, pet, hidden || Acts_Gone(client));
 	if (hidden || type == 0)
 	{
 		if (!g_Walk[client])
@@ -290,6 +292,7 @@ void OffsetLocation(float pos[3])
 void KillPet(int client, bool effect)
 {
 	int pet = PetEntity(client);
+	Acts_Remove(client);
 	if (pet > MaxClients)
 	{
 		if (effect && !g_PetHidden[client])
@@ -313,6 +316,7 @@ void ForgetPet(int client)
 	g_State[client] = STATE_NONE;
 	g_PetHidden[client] = false;
 	Npc_Forget(client);
+	Acts_Forget(client);
 }
 
 void SaveInt(Cookie cookie, int client, int value)

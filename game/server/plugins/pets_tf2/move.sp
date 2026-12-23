@@ -89,6 +89,12 @@ void Move_Start(int client, int pet)
 	Anim_Forget(client);
 
 	SetEntityMoveType(pet, MOVETYPE_NOCLIP);
+	Move_Poses(pet);
+}
+
+/** The poses of the pet's model, also after it got another model. */
+void Move_Poses(int pet)
+{
 	// The engine's own SetMoveType also tells it to move the entity. A pose value of 0 is not the middle for a
 	// networked pose, so every pose is set: straight ahead, and running where the model has a run pose.
 	SetVariantString("self.SetMoveType(8, 0);for(local i=0;i<24;i++)self.SetPoseParameter(i,0.0);"
@@ -145,6 +151,8 @@ void Move_Think(int client, int pet, int type)
 		move.side = -move.side;
 	for (int i = 0; i < 2; i++)
 		spot[i] = owner[i] + right[i] * move.side * MOVE_SIDE - ahead[i] * MOVE_BEHIND + ownerVel[i] * MOVE_AHEAD;
+	float rise;
+	bool acts = Acts_Spot(client, type, owner, ownerVel, spot, rise); // it goes its own way (acts.sp)
 
 	bool put = GetVectorDistance(owner, move.pos) > MOVE_FAR;
 	if (put)
@@ -157,15 +165,18 @@ void Move_Think(int client, int pet, int type)
 		g_MovePuts++;
 	}
 
+	bool loose = !put && Acts_Loose(client, type, move, owner, step); // a ball somebody kicked
 	float gap = Flat(spot[0] - move.pos[0], spot[1] - move.pos[1]);
-	if (!move.moving && (gap > MOVE_START || Flat(owner[0] - move.pos[0], owner[1] - move.pos[1]) > MOVE_START_FAR))
+	if (loose || acts)
 		move.moving = true;
-	if (move.moving)
+	else if (!move.moving && (gap > MOVE_START || Flat(owner[0] - move.pos[0], owner[1] - move.pos[1]) > MOVE_START_FAR))
+		move.moving = true;
+	if (move.moving && !loose)
 	{
 		float top = ownerSpeed * 1.4 > MOVE_SPEED ? ownerSpeed * 1.4 : MOVE_SPEED;
 		Follow2(move, spot, top, step);
 		gap = Flat(spot[0] - move.pos[0], spot[1] - move.pos[1]);
-		if (ownerSpeed < 20.0 && gap < MOVE_STOP && Flat(move.vel[0], move.vel[1]) < 12.0)
+		if (!acts && ownerSpeed < 20.0 && gap < MOVE_STOP && Flat(move.vel[0], move.vel[1]) < 12.0)
 		{
 			move.moving = false;
 			move.vel[0] = 0.0;
@@ -180,7 +191,9 @@ void Move_Think(int client, int pet, int type)
 	bool lands = flies && g_Pet[type].heightRest >= 0.0 && !move.moving;
 	float height = owner[2];
 	if (flies && !lands)
-		height += float(g_Pet[type].heightCustom);
+		height += float(g_Pet[type].heightCustom) + rise;
+	else if (loose)
+		height = move.ground;
 	else
 	{
 		if (!air && !swims)
@@ -202,9 +215,11 @@ void Move_Think(int client, int pet, int type)
 		move.pos[2] = Follow1(move.pos[2], height, move.vel[2], flies ? 0.25 : 0.12, step);
 
 	int motion = g_Pet[type].motion;
-	Turn(move, owner, motion, speed, step);
+	float face = RadToDeg(ArcTangent2(owner[1] - move.pos[1], owner[0] - move.pos[0])), tilt = 0.0;
+	float within = Acts_Face(client, type, move.pos, face, tilt) ? 8.0 : MOVE_FACE;
+	Turn(move, face, within, motion, speed, step);
 	float lift, sway;
-	Lean(move, motion, speed, air, step, lift, sway);
+	Lean(move, motion, speed, tilt, air, step, lift, sway);
 
 	// Where the entity must be at its next turn, and the velocity and spin that carry it there.
 	float at[3], ang[3], want[3], wantAng[3], carry[3], spin[3];
@@ -273,13 +288,14 @@ void Move_Think(int client, int pet, int type)
 	g_Move[client] = move;
 
 	int state = STATE_IDLE;
-	bool falls = air && (g_Pet[type].jumpFall <= 0.0 || -ownerVel[2] >= g_Pet[type].jumpFall || g_State[client] == STATE_JUMPING);
+	bool falls = !loose && air && (g_Pet[type].jumpFall <= 0.0 || -ownerVel[2] >= g_Pet[type].jumpFall || g_State[client] == STATE_JUMPING);
 	if (falls)
 		state = STATE_JUMPING;
 	else if (move.moving || (lands && FloatAbs(move.pos[2] - height) > 8.0))
 		state = STATE_WALKING;
 	SetPetState(client, pet, type, state);
 	Anim_Think(client, pet, type, state, speed);
+	Acts_Think(client, pet, type, state, speed);
 	MoveParticle(client, want, wantAng);
 	LogMoves(speed * step);
 }
@@ -369,8 +385,8 @@ public bool OnlyWorld(int entity, int contentsMask)
 	return entity == 0;
 }
 
-/** The way the pet faces: where it goes, or its owner once it rests and looks well away from them. */
-static void Turn(PetMove move, const float owner[3], int motion, float speed, float step)
+/** The way the pet faces: where it goes, or `face` (its owner) once it rests and looks more than `within` degrees away. */
+static void Turn(PetMove move, float face, float within, int motion, float speed, float step)
 {
 	float want = move.yaw;
 	if (speed > 25.0)
@@ -380,9 +396,8 @@ static void Turn(PetMove move, const float owner[3], int motion, float speed, fl
 	}
 	else if (motion != MOTION_DRIVE && motion != MOTION_ROLL)
 	{
-		float face = RadToDeg(ArcTangent2(owner[1] - move.pos[1], owner[0] - move.pos[0]));
 		float away = FloatAbs(AngleBetween(face, move.yaw));
-		if (away > MOVE_FACE)
+		if (away > within)
 			move.turning = true;
 		else if (away < 4.0)
 			move.turning = false;
@@ -407,8 +422,8 @@ static void Turn(PetMove move, const float owner[3], int motion, float speed, fl
 		move.lean = 0.0;
 }
 
-/** The nose for the climb or speed, and the movement by code: `lift` units up and `sway` degrees of roll. */
-static void Lean(PetMove move, int motion, float speed, bool air, float step, float &lift, float &sway)
+/** The nose for the climb, the speed or a look down, and the movement by code: `lift` units up and `sway` degrees of roll. */
+static void Lean(PetMove move, int motion, float speed, float tilt, bool air, float step, float &lift, float &sway)
 {
 	float nose = 0.0, pace = speed < 300.0 ? speed / 300.0 : 1.0;
 	lift = 0.0;
@@ -450,6 +465,7 @@ static void Lean(PetMove move, int motion, float speed, bool air, float step, fl
 		case MOTION_GLIDE:
 			nose = Clamp(-0.8 * RadToDeg(ArcTangent2(move.vel[2], speed < 120.0 ? 120.0 : speed)), 30.0);
 	}
+	nose += tilt * (1.0 - pace);
 	move.nose += (nose - move.nose) * Ease(8.0, step);
 	if (FloatAbs(move.nose) < 0.1)
 		move.nose = 0.0;

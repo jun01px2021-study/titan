@@ -45,6 +45,7 @@ export const FREE_PETS = [
 	"Pumpkin",
 	"Spycrab",
 	"Skeleton",
+	"PASS Time Ball",
 ] as const;
 
 /** Pets that need Titan+. */
@@ -144,4 +145,19 @@ export const PLUS_PETS = [
 	"Ambulance",
 	"Helicopter",
 	"UFO",
+	"Manhack",
+	"Rollermine",
+	"City Scanner",
+	"Shield Scanner",
+	"Mini-Me",
 ] as const;
+
+/** Pictures of the pets that have one. */
+export const PET_PICTURES: ReadonlyMap<string, string> = new Map([
+	["Manhack", "/art/pets/manhack.webp"],
+	["Rollermine", "/art/pets/rollermine.webp"],
+	["City Scanner", "/art/pets/city-scanner.webp"],
+	["Shield Scanner", "/art/pets/shield-scanner.webp"],
+	["Mini-Me", "/art/classes/scout-red.webp"],
+	["PASS Time Ball", "/art/pets/pass-time-ball.webp"],
+]);

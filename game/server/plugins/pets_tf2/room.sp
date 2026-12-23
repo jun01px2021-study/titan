@@ -73,6 +73,7 @@ void NoRoom(int room)
 /** Every few seconds: removes all pets while edicts are low. */
 void RemovePetsIfLow()
 {
+	Acts_DropIfLow();
 	bool out = false;
 	for (int i = 1; i <= MaxClients && !out; i++)
 		out = g_PetRef[i] != INVALID_ENT_REFERENCE;

@@ -13,6 +13,7 @@ void LoadConfig()
 	g_Text.Clear();
 	int count = 0, missing = 0;
 	int groups[GROUP_COUNT]; // pets this server can show, by group
+	g_ActsWrong = 0;
 	char missingNames[256];
 	for (int i = 1; i <= MAX_PETS; i++)
 	{
@@ -79,6 +80,7 @@ void LoadConfig()
 		g_Pet[i].turn = kv.GetFloat("turn");
 		g_Pet[i].lift = kv.GetFloat("lift");
 		g_Pet[i].jumpFall = kv.GetFloat("jump_fall");
+		ReadActs(kv, i);
 		g_Pet[i].height = kv.GetNum("height_type");
 		g_Pet[i].heightCustom = kv.GetNum("height_custom");
 		g_Pet[i].skin = kv.GetNum("skin");
@@ -103,4 +105,78 @@ void LoadConfig()
 		count, missing, missing > 0 ? ", pet " : "", missingNames);
 	LogMessage("pets_tf2 %s: %d free pets, %d Titan+ pets, %d staff pets on this server", TITAN_VERSION,
 		groups[GROUP_FREE], groups[GROUP_PLUS], groups[GROUP_STAFF]);
+}
+
+/** What a pet does and the other models it has for it (acts.sp, #1605); none of these keys = nothing. */
+static void ReadActs(KeyValues kv, int type)
+{
+	char key[32], value[PLATFORM_MAX_PATH + 2 * NAME_LEN];
+	kv.GetString("acts", value, sizeof value);
+	TrimString(value);
+	g_Pet[type].acts = Acts_Words(value, g_ActsWrong);
+	kv.GetString("anim_act", g_Pet[type].animAct, NAME_LEN);
+	g_Pet[type].body = kv.GetNum("body");
+	ReadModel(kv, "model_near", "near", type, 0);
+	ReadModel(kv, "model_act", "act", type, 0);
+	ReadModel(kv, "model_done", "done", type, 0);
+	g_Pet[type].hurts = 0;
+	for (int n = 1; n <= MAX_HURTS; n++)
+	{
+		FormatEx(key, sizeof key, "model_hurt_%d", n);
+		if (ReadModel(kv, key, "hurt", type, g_Pet[type].hurts + 1))
+			g_Pet[type].hurts++;
+	}
+
+	// "part_1" "<model> <animation> <word>": a word is the pet's animation it joins, or when and how fast it plays.
+	g_Pet[type].parts = 0;
+	for (int n = 1; n < ACT_PARTS; n++)
+	{
+		FormatEx(key, sizeof key, "part_%d", n);
+		kv.GetString(key, value, sizeof value);
+		if (value[0] == '\0')
+			break;
+		char words[3][PLATFORM_MAX_PATH];
+		ExplodeString(value, " ", words, sizeof words, sizeof words[]);
+		if (!FileExists(words[0], true))
+		{
+			g_ActsWrong++;
+			continue;
+		}
+		int part = ++g_Pet[type].parts;
+		g_Pet[type].partShow[part - 1] = PART_ALWAYS;
+		g_Pet[type].partRate[part - 1] = 0.0;
+		SetText("part", type, part, words[0]);
+		SetText("partanim", type, part, words[1]);
+		if (StrEqual(words[2], "moving"))
+			g_Pet[type].partShow[part - 1] = PART_MOVING;
+		else if (StrEqual(words[2], "resting"))
+			g_Pet[type].partShow[part - 1] = PART_RESTING;
+		else if (StrContains(words[2], "rate:") == 0)
+			g_Pet[type].partRate[part - 1] = StringToFloat(words[2][5]);
+		else if (words[2][0] != '\0')
+			SetText("partjoin", type, part, words[2]);
+	}
+}
+
+static void SetText(const char[] what, int type, int n, const char[] value)
+{
+	char key[32];
+	FormatEx(key, sizeof key, "%s %d %d", what, type, n);
+	g_Text.SetString(key, value);
+}
+
+/** One model of an act into g_Text; false when there is none, or the server does not have it. */
+static bool ReadModel(KeyValues kv, const char[] key, const char[] what, int type, int n)
+{
+	char model[PLATFORM_MAX_PATH];
+	kv.GetString(key, model, sizeof model);
+	if (model[0] == '\0')
+		return false;
+	if (!FileExists(model, true))
+	{
+		g_ActsWrong++;
+		return false;
+	}
+	SetText(what, type, n, model);
+	return true;
 }

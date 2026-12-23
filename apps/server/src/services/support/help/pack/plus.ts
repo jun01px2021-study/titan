@@ -174,7 +174,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Target HUD colour with \`!hudcolor\`
 - Trails+ with \`!ctrail\` and \`!ctc\`
 - Player skins (\`!skins\`), lost trails (\`!lt\`) and respawn effects (\`!re\`)
-- 95 Titan+ pets with \`!pets\`. Another 40 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
+- 100 Titan+ pets with \`!pets\`. Another 41 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
 - Fake item messages with \`/fakeitem\`
 
 ### On the site

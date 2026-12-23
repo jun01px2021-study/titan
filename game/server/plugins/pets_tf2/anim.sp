@@ -80,6 +80,39 @@ static void Play(int client, int pet, const char[] moment, int kind)
 	g_Anim[client].rate = 1.0;
 }
 
+/** Plays an animation of the model once, for what the pet does (acts.sp); one that loops plays ANIM_LONGEST. */
+void Anim_Once(int client, int pet, const char[] name)
+{
+	Play(client, pet, name, ANIM_ONCE);
+	g_Anim[client].until = GetGameTime() + ANIM_LONGEST;
+	g_Anim[client].next = GetGameTime() + ANIM_REST_MAX;
+}
+
+/** The pet has another model, or must stop what it plays: its base animation starts at its next move. */
+void Anim_Again(int client)
+{
+	g_Anim[client].name[0] = '\0';
+	g_Anim[client].kind = ANIM_BASE;
+	g_Anim[client].rate = 1.0;
+}
+
+/** The pet's model has this animation. The answer comes back in the entity's name, as in CheckPet. */
+bool Anim_Has(int pet, const char[] name)
+{
+	for (int i = 0; name[i] != '\0'; i++)
+	{
+		if (!IsCharAlpha(name[i]) && !IsCharNumeric(name[i]) && name[i] != '_')
+			return false;
+	}
+	char code[256], answer[64];
+	FormatEx(code, sizeof code, "self.KeyValueFromString(\"targetname\",\"\"+self.LookupSequence(\"%s\"))", name);
+	SetVariantString(code);
+	AcceptEntityInput(pet, "RunScriptCode");
+	GetEntPropString(pet, Prop_Data, "m_iName", answer, sizeof answer);
+	DispatchKeyValue(pet, "targetname", "tf2_pet");
+	return IsCharNumeric(answer[0]); // -1 = not there
+}
+
 /** The moment or one-off that plays has come to its end. */
 static bool Ended(int client, int pet, float now)
 {
@@ -162,17 +195,18 @@ void Anim_Think(int client, int pet, int type, int state, float speed)
 	}
 }
 
-/** The player got a kill: their pet plays its "anim_kill". */
-void Anim_Kill(int client)
+/** The player got a kill: their pet plays its "anim_kill". False when it does not. */
+bool Anim_Kill(int client)
 {
 	int type = PetType(client), pet = PetEntity(client);
 	float now = GetGameTime();
 	if (type == 0 || pet == -1 || g_Walk[client] || g_Pet[type].animKill[0] == '\0' || now < g_Anim[client].nextKill)
-		return;
+		return false;
 	if (g_Anim[client].kind == ANIM_ONCE || g_State[client] == STATE_JUMPING || Titan_IsHidden(client))
-		return;
+		return false;
 	g_Anim[client].nextKill = now + ANIM_KILL_EVERY;
 	Play(client, pet, g_Pet[type].animKill, ANIM_ONCE);
+	return true;
 }
 
 /**
@@ -223,14 +257,15 @@ void Anim_CheckAll()
 /** The number of wrong names of one pet, whose model `probe` has now; -1 when the script did not answer. */
 static int CheckPet(int probe, int type)
 {
-	char names[4 + 2 * ANIM_MOMENTS][NAME_LEN], moments[ANIM_MOMENTS][NAME_LEN], parts[2][NAME_LEN];
+	char names[5 + 2 * ANIM_MOMENTS][NAME_LEN], moments[ANIM_MOMENTS][NAME_LEN], parts[2][NAME_LEN];
 	int first[ANIM_MOMENTS + 1]; // of each moment's names
 	strcopy(names[0], NAME_LEN, g_Pet[type].animIdle);
 	strcopy(names[1], NAME_LEN, g_Pet[type].animWalk);
 	strcopy(names[2], NAME_LEN, g_Pet[type].animJump);
 	float from, to;
 	SplitMoment(g_Pet[type].animKill, names[3], NAME_LEN, from, to);
-	int count = 4, extras = 0;
+	SplitMoment(g_Pet[type].animAct, names[4], NAME_LEN, from, to);
+	int count = 5, extras = 0;
 	if (g_Pet[type].extra[0] != '\0')
 		extras = ExplodeString(g_Pet[type].extra, " ", moments, sizeof moments, sizeof moments[]);
 	for (int i = 0; i < extras; i++)
@@ -252,12 +287,12 @@ static int CheckPet(int probe, int type)
 	SetVariantString(code);
 	AcceptEntityInput(probe, "RunScriptCode"); // runs now, in this frame
 	GetEntPropString(probe, Prop_Data, "m_iName", answer, sizeof answer);
-	char found[5 + 2 * ANIM_MOMENTS][NAME_LEN];
+	char found[6 + 2 * ANIM_MOMENTS][NAME_LEN];
 	if (ExplodeString(answer, " ", found, sizeof found, sizeof found[]) < count + 1)
 		return -1;
 
 	int wrong = 0;
-	bool ok[4 + 2 * ANIM_MOMENTS];
+	bool ok[5 + 2 * ANIM_MOMENTS];
 	for (int i = 0; i < count; i++)
 	{
 		ok[i] = StringToInt(found[i]) >= 0;
@@ -272,6 +307,8 @@ static int CheckPet(int probe, int type)
 		strcopy(g_Pet[type].animJump, NAME_LEN, g_Pet[type].animWalk);
 	if (!ok[3])
 		g_Pet[type].animKill[0] = '\0';
+	if (!ok[4])
+		g_Pet[type].animAct[0] = '\0';
 	g_Pet[type].extra[0] = '\0';
 	g_Pet[type].extras = 0;
 	for (int i = 0; i < extras; i++)
