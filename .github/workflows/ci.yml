@@ -263,6 +263,8 @@ jobs:
     name: Build
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
+    outputs:
+      bundle: ${{ steps.bundle.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -298,7 +300,11 @@ jobs:
       - name: Keep only this build's turbo cache entries
         run: bash scripts/ci/turbo-cache-prune.sh
       # First-load JS budget per route (scripts/webperf/bundle-budget.ts).
+      # Over budget is fixed forward and never holds a release: Ship OK stays
+      # green, CI OK goes red (#966).
       - name: Web bundle budget
+        id: bundle
+        continue-on-error: true
         run: bun run check:bundle
       - name: Extension manifests (Chrome + Firefox)
         env:
@@ -734,4 +740,8 @@ jobs:
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           bad=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled")] | length')
+          if [ "$(echo "$RESULTS" | jq -r '.build.outputs.bundle')" = failure ]; then
+            echo "::error::Web bundle budget: a page loads too much JavaScript (see the Build job). It does not hold the release; fix it next."
+            bad=$((bad + 1))
+          fi
           test "$bad" -eq 0

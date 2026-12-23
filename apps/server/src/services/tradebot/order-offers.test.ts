@@ -159,7 +159,7 @@ beforeEach(async () => {
 
 describe("the switch", () => {
 	test("is off by default: orders are paid with the code only", async () => {
-		expect(tradebotConfigFromEnv({}).orderOffers.enabled).toBe(false);
+		expect(tradebotConfigFromEnv({}).orderOffers?.enabled).toBe(false);
 		const { order, orderId, user } = await ordered(off);
 		expect(order.botOffer).toBeNull();
 		expect(await claimOrderOffer(off)).toBeNull();

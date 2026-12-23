@@ -24,8 +24,8 @@ export interface TradebotConfig {
 	/** Hard cap on bot fulfilments per hour (limits damage of leaked bot credentials). */
 	maxBotFulfilsPerHour: number;
 	maxMonths: number;
-	/** The bot sends the trade offer for an order by itself (./order-offers). */
-	orderOffers: {
+	/** The bot sends the trade offer for an order by itself (./order-offers); unset = off. */
+	orderOffers?: {
 		/** The switch. Off by default; the bot has its own. */
 		enabled: boolean;
 	};
@@ -180,7 +180,7 @@ export const payoutsOpen = (
 
 /** The site asks the bot to send the trade offer for new orders. */
 export const orderOffersOpen = (config: TradebotConfig): boolean =>
-	config.enabled && config.orderOffers.enabled;
+	config.enabled && config.orderOffers?.enabled === true;
 
 /** Withdrawals of picked items may be ordered and sent, not only metal. */
 export const itemsOpen = (config: TradebotConfig): boolean =>
