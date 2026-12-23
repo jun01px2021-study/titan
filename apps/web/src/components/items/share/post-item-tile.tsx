@@ -37,6 +37,7 @@ export function PostItemTile({
 
 	const onClickCapture = (event: MouseEvent<HTMLElement>) => {
 		const picture = event.currentTarget.querySelector("[data-item-hover]");
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: onPointerDown sets it before the click
 		if (touch.current && picture?.id) {
 			event.preventDefault();
 			itemPreviewHandle.open(picture.id);

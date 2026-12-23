@@ -16,6 +16,7 @@ import { ArrowUpIcon, KeyRoundIcon, PackageOpenIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
+import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -27,7 +28,6 @@ import { qualityColor } from "@/lib/items";
 
 import { previewCommand } from "../constants";
 import { copyToClipboard } from "../hooks";
-import { ItemGrid, ItemTile } from "../item-tile";
 import type { ChestResult, ItemDef } from "../types";
 import { ChestReel } from "./chest-reel";
 import { bestPull } from "./reel-model";

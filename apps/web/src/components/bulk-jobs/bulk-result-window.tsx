@@ -31,7 +31,7 @@ import {
 	ItemGrid,
 	ItemGridSkeleton,
 	ItemTile,
-} from "@/components/inventory/item-tile";
+} from "@/components/items/item-tile";
 import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
