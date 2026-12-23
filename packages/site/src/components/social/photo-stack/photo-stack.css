@@ -218,8 +218,9 @@
 
 /*
  * The pictures of a post being written: the same cards in a row, each in its
- * own shape (--ps-own) at one height. A mouse drags a card to its place; the
- * arrows on it move it on a phone, and show on hover or focus elsewhere.
+ * own shape (--ps-own) at one height. A card is dragged to its place, with a
+ * finger after a short hold (use-picture-drag.ts). The arrows on it are always
+ * there on a phone, and show on hover or focus elsewhere.
  */
 .ps-draft {
 	--ps-radius: 0.75rem;
@@ -249,12 +250,21 @@
 		0 6px 16px -10px rgb(0 0 0 / 0.3);
 }
 
-.ps-draft-card[draggable="true"] {
+.ps-draft-card[data-movable="true"] {
 	cursor: grab;
+	user-select: none;
+	-webkit-touch-callout: none;
 }
 
 .ps-draft-card[data-dragging="true"] {
-	opacity: 0.4;
+	z-index: 1;
+	cursor: grabbing;
+}
+
+.ps-draft-card[data-dragging="true"] .ps-card {
+	box-shadow:
+		0 2px 4px rgb(0 0 0 / 0.1),
+		0 14px 28px -12px rgb(0 0 0 / 0.5);
 }
 
 /* Still on its way, or failed: dimmed under its bar or retry button. */

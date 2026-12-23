@@ -8,17 +8,15 @@ import {
 	RotateCwIcon,
 	XIcon,
 } from "lucide-react";
-import { type CSSProperties, type DragEvent, useRef, useState } from "react";
+import { type CSSProperties, useState } from "react";
 
 import type { PictureAttachments } from "@/hooks/use-picture-attachments";
-import type { AttachedPicture, Attachments } from "@/lib/picture-attachments";
+import type { AttachedPicture } from "@/lib/picture-attachments";
 
 import "./photo-stack/photo-stack.css";
 import { StackCard } from "./photo-stack/stack-card";
 import { photoRatio } from "./photo-stack/stack-geometry";
-
-/** What a dragged card carries, so a dropped file is never taken for one. */
-const DRAG_TYPE = "application/x-titan-picture";
+import { usePictureDrag } from "./use-picture-drag";
 
 const percent = (picture: AttachedPicture) =>
 	Math.round(picture.progress * 100);
@@ -198,86 +196,10 @@ function Card({
 }
 
 /**
- * A mouse drags a card along the row: past the middle of another card it
- * takes that card's place. Let go off the row, or Escape, and it goes back.
- */
-function useDragOrder(store: Attachments, tell: (place: number) => void) {
-	const [dragging, setDragging] = useState<string | null>(null);
-	const drag = useRef<{ dropped: boolean; from: number; id: string } | null>(
-		null
-	);
-	const placeOf = (id: string) =>
-		store.get().findIndex((picture) => picture.id === id);
-
-	const over = (event: DragEvent<HTMLLIElement>, place: number) => {
-		const held = drag.current;
-		if (!held) {
-			return;
-		}
-		event.preventDefault();
-		event.dataTransfer.dropEffect = "move";
-		const at = placeOf(held.id);
-		const box = event.currentTarget.getBoundingClientRect();
-		const past = event.clientX > box.left + box.width / 2;
-		if ((at < place && past) || (at > place && !past)) {
-			store.move(held.id, place);
-		}
-	};
-	const end = () => {
-		const held = drag.current;
-		drag.current = null;
-		setDragging(null);
-		if (!held) {
-			return;
-		}
-		const at = placeOf(held.id);
-		if (!held.dropped) {
-			store.move(held.id, held.from);
-		} else if (at !== held.from) {
-			tell(at);
-		}
-	};
-
-	return {
-		card: (id: string, place: number) => ({
-			"data-dragging": dragging === id || undefined,
-			onDragEnd: end,
-			onDragOver: (event: DragEvent<HTMLLIElement>) => over(event, place),
-			onDragStart: (event: DragEvent<HTMLLIElement>) => {
-				event.dataTransfer.effectAllowed = "move";
-				event.dataTransfer.setData(DRAG_TYPE, id);
-				drag.current = { dropped: false, from: place, id };
-				// After the browser has taken its picture of the card to drag.
-				requestAnimationFrame(() => {
-					if (drag.current?.id === id) {
-						setDragging(id);
-					}
-				});
-			},
-		}),
-		row: {
-			onDragOver: (event: DragEvent) => {
-				if (drag.current) {
-					event.preventDefault();
-				}
-			},
-			onDrop: (event: DragEvent) => {
-				if (drag.current) {
-					// Not a picked file: the composer's drop zone leaves it.
-					event.preventDefault();
-					event.stopPropagation();
-					drag.current.dropped = true;
-				}
-			},
-		},
-	};
-}
-
-/**
  * The pictures of a draft as the card stack's cards, each in its own shape:
  * how far they are, a button to take one out, and their order, which the
- * post keeps (`urls`). A mouse drags a card to its place; on a phone, and
- * from the keyboard, the arrows on each card move it one place.
+ * post keeps (`urls`). A card is dragged to its place, with a finger after a
+ * short hold; the arrows on it move it one place, from the keyboard too.
  */
 export function PictureStrip({
 	pictures,
@@ -297,7 +219,7 @@ export function PictureStrip({
 	const [said, setSaid] = useState("");
 	const tell = (place: number) =>
 		setSaid(`Moved to place ${place + 1} of ${items.length}.`);
-	const drag = useDragOrder(store, tell);
+	const drag = usePictureDrag(store, tell);
 	if (items.length === 0) {
 		return null;
 	}
@@ -314,19 +236,22 @@ export function PictureStrip({
 
 	return (
 		<div className={cn("min-w-0", className)}>
-			<ul aria-label="Pictures to post" className="ps-draft" {...drag.row}>
+			<ul aria-label="Pictures to post" className="ps-draft" ref={drag.row}>
 				{items.map((picture, index) => (
+					// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a pointer drags the card, its arrow buttons do the same from the keyboard
 					<li
 						aria-label={`Picture ${index + 1} of ${items.length}`}
 						className={cn(
 							"ps-draft-card",
 							picture.state === "failed" && "ring-2 ring-destructive"
 						)}
+						data-dragging={drag.dragging === picture.id || undefined}
+						data-movable={movable || undefined}
 						data-picture={picture.state}
-						draggable={movable || undefined}
 						key={picture.id}
+						onMouseDown={movable ? keepCaret : undefined}
+						onPointerDown={movable ? drag.start(picture.id) : undefined}
 						style={{ "--ps-own": ratioOf(picture) } as CSSProperties}
-						{...(movable ? drag.card(picture.id, index) : {})}
 					>
 						<Card
 							count={items.length}
