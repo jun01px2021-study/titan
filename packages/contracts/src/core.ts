@@ -9,6 +9,7 @@ import type { ContributorMark } from "./player-marks";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
 import type { MeTwoStep } from "./two-step";
+import type { MeWelcomeBoost } from "./welcome-boost";
 
 export interface Balances {
 	/** Integer cents. Format with `formatCredits`. */
@@ -168,6 +169,8 @@ export interface Me {
 	unreadNotifications: number;
 	unviewedNotifications: number;
 	user: MeUser;
+	/** Extra XP for a new or returning player (#1716). Absent while none runs. */
+	welcomeBoost?: MeWelcomeBoost;
 }
 
 export interface UserHit {

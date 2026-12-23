@@ -236,6 +236,44 @@ int Boosts_TitlePct(int client)
 	return TitanAPI_GetInt(client, "profile.title.xpBoostPct", pct) && pct > 0 ? pct : 0;
 }
 
+/** Seconds left of the client's welcome boost (#1716, snapshot `profile.welcomeBoost`), 0 = none. */
+static int Boosts_WelcomeLeft(int client)
+{
+	int until;
+	if (!TitanAPI_GetInt(client, "profile.welcomeBoost.until", until))
+	{
+		return 0;
+	}
+	int left = until - TitanAPI_Now();
+	return left > 0 ? left : 0;
+}
+
+/** Bonus ×100 of the client's welcome boost while it runs, 0 = none. */
+int Boosts_WelcomePct(int client)
+{
+	int pct;
+	return Boosts_WelcomeLeft(client) > 0 && TitanAPI_GetInt(client, "profile.welcomeBoost.pct", pct) && pct > 0 ? pct : 0;
+}
+
+static void Boosts_WelcomeName(int client, char[] out, int maxlen)
+{
+	char kind[16];
+	TitanAPI_GetString(client, "profile.welcomeBoost.kind", kind, sizeof(kind));
+	strcopy(out, maxlen, StrEqual(kind, "new") ? "New player boost" : "Welcome back boost");
+}
+
+/** The join that starts a welcome boost: the server's own line, what they get and until when. */
+void Boosts_OnWelcome(int client, JSONObject data)
+{
+	char text[256];
+	if (!Economy_IsHuman(client) || data == null || !data.HasKey("text") || !data.GetString("text", text, sizeof(text)))
+	{
+		return;
+	}
+	TitanAPI_SanitizeRemoteText(text, sizeof(text));
+	Titan_PrintToChat(client, "%s", text);
+}
+
 /** Additive XP bonus ×100 for the client (display). */
 int Boosts_BonusPct(int client)
 {
@@ -252,6 +290,7 @@ int Boosts_BonusPct(int client)
 	{
 		pct += g_iSuperPct[tier];
 	}
+	pct += Boosts_WelcomePct(client);
 	// On top of everything else: 15 % of (base + the other bonuses).
 	pct += (100 + pct) * Boosts_TitlePct(client) / 100;
 	return pct;
@@ -294,6 +333,19 @@ int Boosts_DescribeAward(int client, int baseMilli, char[] out, int maxlen, bool
 			Format(out, maxlen, "%s%s Supercharged +%s\n", out, label, amount);
 		}
 	}
+	int welcomePct = Boosts_WelcomePct(client);
+	if (welcomePct > 0)
+	{
+		int milli = baseMilli * welcomePct / 100;
+		bonus += milli;
+		if (lines)
+		{
+			Boosts_Label(welcomePct, label, sizeof(label));
+			Display_Xp(milli, amount, sizeof(amount));
+			Boosts_WelcomeName(client, name, sizeof(name));
+			Format(out, maxlen, "%s%s (%s) +%s\n", out, name, label, amount);
+		}
+	}
 	int titlePct = Boosts_TitlePct(client);
 	if (titlePct > 0)
 	{
@@ -334,6 +386,17 @@ void Boosts_ShowHint(int client)
 	{
 		Boosts_Label(g_iSuperPct[tier], label, sizeof(label));
 		Format(text, sizeof(text), "%s\n%s Supercharged", text, label);
+		any = true;
+	}
+	int welcomePct = Boosts_WelcomePct(client);
+	if (welcomePct > 0)
+	{
+		char left[32];
+		Titan_DurationToString(Boosts_RoundLeft(Boosts_WelcomeLeft(client)), left, sizeof(left));
+		TrimString(left);
+		Boosts_Label(welcomePct, label, sizeof(label));
+		Boosts_WelcomeName(client, name, sizeof(name));
+		Format(text, sizeof(text), "%s\n%s (%s), %s left", text, name, label, left);
 		any = true;
 	}
 	int titlePct = Boosts_TitlePct(client);

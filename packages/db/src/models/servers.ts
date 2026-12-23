@@ -291,14 +291,14 @@ const serversConfigSchema = new Schema(
 		fastDlBaseUrl: { default: "https://zeus.titan.tf/tf/maps", type: String },
 		key: { default: SERVERS_CONFIG_KEY, type: String },
 		mapRequestWebhookUrl: { default: "", select: false, type: String },
-		// The next map rotation update the Maps page counts down to (#427).
-		nextMapUpdateAt: { default: null, type: Date },
+		nextMapUpdateAt: { default: null, type: Date }, // the next map rotation, counted down on the Maps page (#427)
 		nextMapUpdateNote: { default: "", maxlength: 140, type: String },
 		// No monthly goal here: it is the real Azure cost now (titantf/titan#954).
 		patchWebhookUrl: { default: "", select: false, type: String },
 		seedRoleId: { default: "970646713448665128", type: String },
 		seedWebhookUrl: { default: "", select: false, type: String },
 		siteUrl: { default: "https://titan.tf", type: String },
+		welcomeBoost: { default: null, type: Schema.Types.Mixed }, // WelcomeBoostRules (#1716); null = the defaults
 	},
 	{ collection: "servers_config", timestamps: true }
 );

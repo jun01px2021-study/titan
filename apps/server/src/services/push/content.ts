@@ -28,6 +28,7 @@ export const VERBATIM_PUSH_TYPES: ReadonlySet<string> = new Set([
 const TEMPLATES: Record<string, PushText> = {
 	"ban-appeal.": { body: OPEN, title: "Update on your ban appeal" },
 	"ban-appeal.reply": { body: OPEN, title: "New reply to your ban appeal" },
+	"boost.welcome": { body: OPEN, title: "You have an XP boost" },
 	"casino.": { body: OPEN, title: "Casino update" },
 	"casino.giveaway.won": { body: OPEN, title: "You won a giveaway" },
 	"casino.lottery.won": { body: OPEN, title: "You won the lottery" },

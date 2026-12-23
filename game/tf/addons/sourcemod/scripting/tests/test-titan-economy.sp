@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
+	Tests_Run("Boosts_RoundLeft", Test_RoundLeft);
 	Tests_Run("Boosts_TierFor", Test_TierFor);
 	Tests_Run("Boosts_MvMPct", Test_MvMPct);
 	Tests_Run("Display_RarityColor", Test_RarityColor);
@@ -146,6 +147,15 @@ void Test_BoostLabel()
 	AssertStrEq("tenths", label, "1.5X");
 	Boosts_Label(125, label, sizeof(label));
 	AssertStrEq("hundredths", label, "1.25X");
+}
+
+void Test_RoundLeft()
+{
+	AssertEq("a full week stays", Boosts_RoundLeft(604800), 604800);
+	AssertEq("a day or more: whole hours", Boosts_RoundLeft(604799), 601200);
+	AssertEq("under a day: whole minutes", Boosts_RoundLeft(18779), 18720);
+	AssertEq("the last minute keeps its seconds", Boosts_RoundLeft(42), 42);
+	AssertEq("over", Boosts_RoundLeft(0), 0);
 }
 
 void Test_TierFor()

@@ -15,6 +15,7 @@ import {
 	playerLeft,
 	type SessionMove,
 } from "../../chat/player-lines";
+import { welcomeOnJoin } from "../../welcome-boost/give";
 import { closePresence, openPresence } from "./presence";
 import { type EventCtx, registerEvent } from "./registry";
 import type { ClientSession } from "./types";
@@ -81,6 +82,9 @@ export function registerSessions(): void {
 		if (!userId) {
 			return ctx.reject("PROFILE_NOT_FOUND");
 		}
+		// First, before this join is recorded: it must not count as the
+		// player's last game (#1716).
+		await welcomeOnJoin(ctx, { steamId, userId }, session);
 		const open = await openPresence(
 			{
 				install: ctx.install,

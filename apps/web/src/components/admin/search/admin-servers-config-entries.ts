@@ -77,4 +77,13 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		sub: "Server config · moves AFK players to servers that need players",
 		title: "Auto seed",
 	},
+	{
+		anchor: "cfg-welcomeBoost-enabled",
+		icon: ServerCogIcon,
+		keywords: "xp boost new returning players percent days break",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · extra XP for new and returning players",
+		title: "Welcome boost",
+	},
 ];

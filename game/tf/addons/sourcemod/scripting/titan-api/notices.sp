@@ -128,6 +128,14 @@ static bool Notices_LateText(const char[] kind, JSONObject data, char[] out, int
 		}
 		strcopy(out, maxlen, "Your team finished its team contract.");
 	}
+	else if (StrEqual(kind, "economy.welcomeBoost"))
+	{
+		// It starts with the join itself: nearly always still loading (#1716).
+		if (!Notices_Text(data, "text", out, maxlen))
+		{
+			return false;
+		}
+	}
 	else
 	{
 		return false;

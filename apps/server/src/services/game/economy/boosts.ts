@@ -24,6 +24,7 @@ import {
 import { LEVEL_CURVE } from "../../core/level";
 import { currentRaid } from "../../events/reports";
 import { findServerSponsor } from "../../servers/sponsored/lookup";
+import { activeWelcomeBoost } from "../../welcome-boost/active";
 import type { XpBoostInput } from "../core/rewards";
 import type { GameServerCtx, ObjectId } from "../core/types";
 import {
@@ -365,7 +366,13 @@ export async function economyXpBoost(input: XpBoostInput): Promise<number> {
 		state,
 		userId,
 	});
-	return 1 + pct / 100;
+	// The player's own boost, new or returning (#1716): added like the others.
+	const welcome = await activeWelcomeBoost(
+		input.userId,
+		ctx.occurredAt,
+		ctx.session
+	);
+	return 1 + (pct + (welcome?.pct ?? 0)) / 100;
 }
 
 /* ----------------------------- gem drop bonuses ----------------------------- */

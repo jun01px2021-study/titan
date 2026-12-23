@@ -11,6 +11,7 @@ import {
 import { isPlusActive } from "../../core/badges";
 import { isBirthdayToday } from "../../core/birthday";
 import { gameAdminBadgeOf, gameTitleOf } from "../../titles/game-tag";
+import { activeWelcomeBoost } from "../../welcome-boost/active";
 
 import { contributorLevelOf, gameRoleBadges } from "./chat-icons";
 import { registerCounters } from "./counters";
@@ -79,14 +80,16 @@ export function registerFoundation(): void {
 			if (!profile) {
 				return null;
 			}
-			const [user, adminBadge, title, contributorLevel] = await Promise.all([
-				UserModel.findById(profile.userId)
-					.select("role ageBracket")
-					.lean<{ ageBracket?: string | null; role?: string }>(),
-				gameAdminBadgeOf(profile.userId),
-				gameTitleOf(profile.userId),
-				contributorLevelOf(profile.userId),
-			]);
+			const [user, adminBadge, title, contributorLevel, boost] =
+				await Promise.all([
+					UserModel.findById(profile.userId)
+						.select("role ageBracket")
+						.lean<{ ageBracket?: string | null; role?: string }>(),
+					gameAdminBadgeOf(profile.userId),
+					gameTitleOf(profile.userId),
+					contributorLevelOf(profile.userId),
+					activeWelcomeBoost(profile.userId),
+				]);
 			const plusUntil = profile.plusUntil ?? null;
 			const plusActive = isPlusActive(plusUntil);
 			return ProfileSectionSchema.parse({
@@ -114,9 +117,26 @@ export function registerFoundation(): void {
 				title,
 				userId: String(profile.userId),
 				username: profile.username ?? "",
+				...(boost
+					? {
+							welcomeBoost: {
+								kind: boost.kind,
+								pct: boost.pct,
+								until: Math.floor(boost.until.getTime() / 1000),
+							},
+						}
+					: {}),
 				zone: gameZone(profile.settings?.timezone),
 			});
 		},
+	});
+	// The launch of the welcome boost gives it to players who are online
+	// (#1716); a join that starts one sends the section itself.
+	registerRevWatch({
+		collection: "welcome_boosts",
+		keyOf: (doc) =>
+			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
+		sections: ["profile"],
 	});
 	// Saving or removing a birthday, or a new time zone, on the website moves
 	// `profile.birthday`; the clock moving it is ./birthday-revs.ts. A rebirth

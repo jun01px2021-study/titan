@@ -173,6 +173,8 @@ export * from "./unreleased";
 export * from "./updates";
 export * from "./votes";
 export * from "./wardrobe";
+// The welcome boost for new and returning players (#1716).
+export * from "./welcome-boosts";
 // Who may withdraw metal, and the last Steam ban answers (#1695).
 export * from "./withdrawal-rules";
 export * from "./workshop";

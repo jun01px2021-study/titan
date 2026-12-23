@@ -3,6 +3,7 @@
 import { REWARD_TICKET_DEFAULTS } from "@hype/contracts/reward-ticket-limits";
 import type { RewardTicketSummary } from "@hype/contracts/reward-tickets";
 import type { ProfileActivity } from "@hype/contracts/social";
+import { boostTimeLeft } from "@hype/contracts/welcome-boost";
 import { useQuery } from "@tanstack/react-query";
 import { SparklesIcon, TicketIcon } from "lucide-react";
 import type { Route } from "next";
@@ -139,6 +140,12 @@ function xpCard(
 		},
 	];
 	const score = me?.profile?.score;
+	const inAll =
+		score === undefined ? undefined : `${formatNumberFull(score)} XP in all`;
+	// The welcome boost (#1716), with the time left as `!boosts` shows it.
+	const boost = me?.welcomeBoost;
+	const left = boost ? boostTimeLeft(boost.until, Date.now()) : "";
+	const boostNote = boost && left ? `+${boost.pct}% XP, ${left} left` : null;
 	return {
 		body: (
 			<CardFace
@@ -154,11 +161,7 @@ function xpCard(
 					ratio: progress,
 					text: me ? `${percent}% of the way to level ${level + 1}` : "0%",
 				}}
-				note={
-					score === undefined
-						? undefined
-						: `${formatNumberFull(score)} XP in all`
-				}
+				note={[boostNote, inAll].filter(Boolean).join(" · ") || undefined}
 				onNavigate={onNavigate}
 				stats={stats}
 			/>

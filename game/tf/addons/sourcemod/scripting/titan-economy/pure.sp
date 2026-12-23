@@ -105,6 +105,16 @@ void Boosts_Label(int pct, char[] out, int maxlen)
 	}
 }
 
+/** Time left cut to whole hours (from a day on) or whole minutes, so it reads "6d 23h", "5h 12m" or "12m". */
+int Boosts_RoundLeft(int seconds)
+{
+	if (seconds >= 86400)
+	{
+		return seconds - seconds % 3600;
+	}
+	return seconds >= 60 ? seconds - seconds % 60 : seconds;
+}
+
 /** Highest supercharge tier reached after `seconds` on the server (-1 = none). */
 int Boosts_TierFor(float seconds, const int[] tierSeconds, int count)
 {

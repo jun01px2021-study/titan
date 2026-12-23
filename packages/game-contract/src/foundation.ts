@@ -371,6 +371,18 @@ export const ProfileSectionSchema = z.object({
 	/** The titan.tf handle ("" when the player has none): in-game @mentions find a player by it. */
 	username: z.string(),
 	/**
+	 * The welcome boost running now (#1716), absent without one: extra XP for a
+	 * new player, or one back after a long break. `pct` is already in every
+	 * award; the plugins show it until `until`.
+	 */
+	welcomeBoost: z
+		.object({
+			kind: z.enum(["new", "returning"]),
+			pct: z.number().int().min(0),
+			until: UnixSeconds,
+		})
+		.optional(),
+	/**
 	 * The player's own time zone (#960), from their titan.tf settings. Times
 	 * stay unix seconds; a plugin shows one to this player as
 	 * `time + offsetSeconds` labelled `label` (`!today`, `!inbox`, jobs,

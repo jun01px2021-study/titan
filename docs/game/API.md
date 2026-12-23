@@ -1728,6 +1728,33 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "username": {
       "type": "string"
     },
+    "welcomeBoost": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "new",
+            "returning"
+          ]
+        },
+        "pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        }
+      },
+      "required": [
+        "kind",
+        "pct",
+        "until"
+      ]
+    },
     "zone": {
       "type": "object",
       "properties": {

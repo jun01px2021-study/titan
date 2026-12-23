@@ -4,6 +4,7 @@ import type { AutoSeedRules } from "@hype/contracts/auto-seed";
 import { SERVERS_CONFIG_KEY, ServersConfigModel } from "@hype/db";
 
 import { postJsonWebhook } from "../../lib/webhook";
+import { parseWelcomeBoostRules } from "../welcome-boost/rules";
 import { parseAutoSeedRules } from "./auto-seed/rules";
 
 export interface DiscordEmbed {
@@ -66,5 +67,6 @@ export async function getServersConfig() {
 		seedRoleId: doc?.seedRoleId ?? "",
 		seedWebhookUrl: doc?.seedWebhookUrl ?? "",
 		siteUrl: (doc?.siteUrl ?? "").replace(TRAILING_SLASH_RE, ""),
+		welcomeBoost: parseWelcomeBoostRules(doc?.welcomeBoost),
 	};
 }

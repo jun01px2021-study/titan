@@ -2,6 +2,7 @@
 import { autoSeedRulesSchema } from "@hype/contracts/auto-seed";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { pingUrlSchema } from "@hype/contracts/servers";
+import { welcomeBoostRulesSchema } from "@hype/contracts/welcome-boost";
 import { GAME_SERVER_REGIONS, SERVER_NEWS_MAX_LENGTH } from "@hype/db";
 import { z } from "zod";
 
@@ -108,6 +109,8 @@ export const configSchema = z.object({
 	seedRoleId: z.string().trim().regex(/^\d*$/).max(32).optional(),
 	seedWebhookUrl: z.string().trim().max(300).optional(),
 	siteUrl: z.url({ protocol: /^https?$/ }).optional(),
+	/** Welcome boost numbers (#1716), always sent whole. */
+	welcomeBoost: welcomeBoostRulesSchema.optional(),
 });
 
 export const mask = (url: string) => (url ? `${url.slice(0, 45)}…` : "");

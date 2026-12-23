@@ -225,4 +225,8 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	{
 		LevelUp_OnRebirth(client, data);
 	}
+	else if (StrEqual(kind, "economy.welcomeBoost"))
+	{
+		Boosts_OnWelcome(client, data);
+	}
 }

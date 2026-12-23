@@ -3,6 +3,7 @@
 import { AGE_BRACKETS } from "@hype/contracts/age";
 import { flairLoadoutSchema } from "@hype/contracts/flair";
 import { STAFF_GATE_STATES } from "@hype/contracts/two-step";
+import { WELCOME_BOOST_KINDS } from "@hype/contracts/welcome-boost";
 import { z } from "zod";
 
 const balances = z.object({
@@ -125,6 +126,14 @@ export const meResponse = z.object({
 		role: z.string(),
 		steamId: z.string().nullable(),
 	}),
+	welcomeBoost: z
+		.object({
+			kind: z.enum(WELCOME_BOOST_KINDS),
+			pct: z.number().int().describe("Extra XP in percent"),
+			until: z.string(),
+		})
+		.optional()
+		.describe("Extra XP for a new or returning player, while it runs"),
 });
 
 export const notificationPage = z.object({

@@ -24,6 +24,7 @@ import { showsSiteAds } from "../services/core/site-ads";
 import { flairRefOf } from "../services/flair/ref";
 import { newCopyCount } from "../services/inventory/new-copies";
 import { playingOf } from "../services/social/playing";
+import { activeWelcomeBoost } from "../services/welcome-boost/active";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
 import { avatarRoutes } from "./core/avatar";
@@ -69,6 +70,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		newItems,
 		unreadNotifications,
 		unviewedNotifications,
+		welcomeBoost,
 	] = await Promise.all([
 		requestBanLockout(c),
 		contributorMarksByUserId([user.id]),
@@ -79,6 +81,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 			recipientId: user.id,
 			viewed: false,
 		}),
+		activeWelcomeBoost(user.id),
 	]);
 	return {
 		age: ageStatusOf(user),
@@ -124,6 +127,16 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 			role: user.role ?? "user",
 			steamId: (user.steamId as string | undefined) ?? null,
 		},
+		// Extra XP for a new or returning player (#1716), on the wallet's XP card.
+		...(welcomeBoost
+			? {
+					welcomeBoost: {
+						kind: welcomeBoost.kind,
+						pct: welcomeBoost.pct,
+						until: welcomeBoost.until.toISOString(),
+					},
+				}
+			: {}),
 	};
 }
 

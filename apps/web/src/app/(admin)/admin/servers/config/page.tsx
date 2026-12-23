@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Config · Servers admin" };
 export default async function Page() {
 	return (
 		<AdminShell
-			description="Discord webhooks, FastDL and Auto seed."
+			description="Discord webhooks, FastDL, Auto seed and the welcome boost."
 			minRole="root"
 			title="Config"
 		>

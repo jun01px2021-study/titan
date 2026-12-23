@@ -21617,6 +21617,13 @@
 											"properties": {"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":["string","null"]}},
 											"required": ["id","image","name","role","steamId"],
 											"additionalProperties": false
+										},
+										"welcomeBoost": {
+											"description": "Extra XP for a new or returning player, while it runs",
+											"type": "object",
+											"properties": {"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},
+											"required": ["kind","pct","until"],
+											"additionalProperties": false
 										}
 									},
 									"required": ["age","balances","ban","level","levelProgress","plus","profile","seenBadges","unreadNotifications","unviewedNotifications","user"],
@@ -24614,6 +24621,13 @@
 													"type": "object",
 													"properties": {"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":["string","null"]}},
 													"required": ["id","image","name","role","steamId"],
+													"additionalProperties": false
+												},
+												"welcomeBoost": {
+													"description": "Extra XP for a new or returning player, while it runs",
+													"type": "object",
+													"properties": {"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},
+													"required": ["kind","pct","until"],
 													"additionalProperties": false
 												}
 											},

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AutoSeedRules } from "@hype/contracts/auto-seed";
+import type { WelcomeBoostRules } from "@hype/contracts/welcome-boost";
 import { Button } from "@hype/ui/components/button";
 import { Card, CardContent } from "@hype/ui/components/card";
 import {
@@ -17,6 +18,7 @@ import { QueryError } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { AutoSeedForm } from "./auto-seed-form";
+import { WelcomeBoostForm } from "./welcome-boost-form";
 
 interface Config {
 	fastDlBaseUrl: string;
@@ -27,8 +29,11 @@ interface Config {
 	siteUrl: string;
 }
 
-/** The whole answer: the texts of this form and the Auto seed numbers. */
-type ConfigResponse = Config & { autoSeed: AutoSeedRules };
+/** The whole answer: the texts of this form, the Auto seed and the welcome boost numbers. */
+type ConfigResponse = Config & {
+	autoSeed: AutoSeedRules;
+	welcomeBoost: WelcomeBoostRules;
+};
 
 const KEY = ["servers", "admin", "config"] as const;
 const WEBHOOKS = [
@@ -122,6 +127,7 @@ export function ConfigPanel() {
 				</CardContent>
 			</Card>
 			<AutoSeedForm queryKey={KEY} rules={data.autoSeed} />
+			<WelcomeBoostForm queryKey={KEY} rules={data.welcomeBoost} />
 		</div>
 	);
 }
