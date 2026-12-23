@@ -58,6 +58,8 @@ const WAITING = [
 	"src/whats-new.ts",
 ];
 const QUERY = /\?[^#]*/;
+/** How `[[...x]]` reads in a route: the page answers its bare address too. */
+const OPTIONAL_END = "(?:/.*)?";
 const DYNAMIC_ROUTE = /\[\^\/\]\+|\.\*|\.\+/;
 /** Served by the API rewrite or from storage, not by a page. */
 const NOT_A_PAGE = /^\/(?:api|assets|version\.json)(?:\/|$)/;
@@ -65,9 +67,12 @@ const NOT_A_PAGE = /^\/(?:api|assets|version\.json)(?:\/|$)/;
 const NAMED_VIEWS = new Set(["/help/topics/my", "/help/topics/all"]);
 
 const pages = docsPages();
-const staticRoutes = servedRoutes().filter(
-	({ route }) => !DYNAMIC_ROUTE.test(route)
-);
+const staticRoutes = servedRoutes().flatMap(({ route }) => {
+	const fixed = route.endsWith(OPTIONAL_END)
+		? route.slice(0, -OPTIONAL_END.length)
+		: route;
+	return DYNAMIC_ROUTE.test(fixed) ? [] : [new RegExp(`^${fixed || "/"}$`)];
+});
 const redirects = [...LEGACY_REDIRECTS, ...EXTERNAL_REDIRECTS].map(([source]) =>
 	sourcePattern(source)
 );
@@ -84,7 +89,7 @@ function resolves(href: string): boolean {
 	return (
 		NOT_A_PAGE.test(path) ||
 		NAMED_VIEWS.has(path) ||
-		staticRoutes.some(({ pattern }) => pattern.test(path)) ||
+		staticRoutes.some((pattern) => pattern.test(path)) ||
 		redirects.some((source) => source.test(path)) ||
 		existsSync(join(WEB, "public", path))
 	);

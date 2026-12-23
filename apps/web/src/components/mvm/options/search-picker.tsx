@@ -26,6 +26,8 @@ import {
 	useState,
 } from "react";
 
+import { isSubmitEnter } from "@/lib/keys";
+
 import { lookOf, OptionIcon } from "./look";
 import { RafmodMark } from "./rafmod-mark";
 import {
@@ -344,7 +346,7 @@ function PickerBody<T>({
 		if (to !== undefined) {
 			event.preventDefault();
 			go(to);
-		} else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+		} else if (isSubmitEnter(event)) {
 			event.preventDefault();
 			if (found.length === 0 && typed) {
 				takeTyped?.();

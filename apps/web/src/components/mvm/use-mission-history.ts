@@ -7,6 +7,7 @@
 
 import { type KeyboardEvent, useRef, useState } from "react";
 
+import { isSubmitEnter } from "@/lib/keys";
 import {
 	type History,
 	record,
@@ -76,7 +77,7 @@ export function useMissionHistory(
 			onBlur: endStretch,
 			onKeyDownCapture: (event: KeyboardEvent) => {
 				if (
-					event.key === "Enter" &&
+					isSubmitEnter(event) &&
 					!(event.target instanceof HTMLTextAreaElement)
 				) {
 					endStretch();

@@ -132,9 +132,7 @@ describe("missed heartbeats", () => {
 	});
 
 	test("dev, suspended, disabled and never-seen servers are not watched", async () => {
-		// A dev server may only have a private address.
-		const dev = { address: "10.0.0.5:27015", trust: "dev" };
-		await beat(await server("Dev", dev), 0, -600);
+		await beat(await server("Dev", { locked: true, trust: "dev" }), 0, -600);
 		await beat(await server("Bad", { suspendedAt: at(0) }), 0, -600);
 		await server("New");
 		const off = await server("Off");
@@ -177,9 +175,9 @@ describe("restarts", () => {
 		await watch(5);
 		await beat(id, 40, 38, { lastExit: { at: unix(37), clean: false } });
 		expect(await watch(40)).toMatchObject({ open: 1, posted: 0 });
-		// Still reporting, or the silence would be an alert of its own.
+		// Still reporting, so only the crash is news.
 		await beat(id, 65, 38, { lastExit: { at: unix(37), clean: false } });
-		expect(await watch(66)).toMatchObject({ posted: 1 });
+		expect(await watch(66)).toMatchObject({ open: 1, posted: 1 });
 		expect(await watch(67)).toMatchObject({ posted: 0 });
 	});
 
