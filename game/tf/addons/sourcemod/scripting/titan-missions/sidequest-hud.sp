@@ -93,6 +93,18 @@ static void SideQuestHud_Objective(char[] out, int maxlen)
 	}
 }
 
+/** The objective for the side panel, where "Both teams" is a line of its own (panel-pure.sp). */
+static void SideQuestHud_PanelObjective(char[] out, int maxlen)
+{
+	int from = strncmp(g_sSqGoal, "Race: ", 6) == 0 ? 6 : 0;
+	if (g_bSqRace && strncmp(g_sSqGoal[from], "both teams ", 11, false) == 0)
+	{
+		from += 11;
+	}
+	strcopy(out, maxlen, g_sSqGoal[from]);
+	out[0] = CharToUpper(out[0]);
+}
+
 /** The running kind puts a marker on something. */
 static bool SideQuestHud_HasMarker()
 {
@@ -220,7 +232,7 @@ void SideQuestHud_RunningTitle(char[] out, int maxlen)
  * Every tick: the team contract's block in the side panel for everyone with
  * mission stats on, in the goal contract's layout (TeamPanel_Build, #1588):
  * time left and reward, then the objective on short lines, the goal with the
- * player count and the progress. A contract both teams play for shows both
+ * player count and the progress, each with an empty line around it. A contract both teams play for shows both
  * scores ("RED 12 s / BLU 7 s", in `status`). There is no separate on-screen
  * text: the side panel is the only place it shows (owner, #1251), so without
  * titan-hud players get the chat lines and markers only.
@@ -238,6 +250,7 @@ void SideQuestHud_Tick(const char[] status)
 	char lines[SQ_HUD_OBJECTIVE_LEN + 8] = "";
 	char goal[64] = "";
 	char block[512] = "";
+	static char logged[SQ_RUN_KEY_LEN];
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
 		strcopy(when, sizeof(when), "This wave"); // not on a clock
@@ -247,11 +260,16 @@ void SideQuestHud_Tick(const char[] status)
 		SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
 		FormatEx(when, sizeof(when), "%s left", clock);
 	}
-	SideQuestHud_Objective(objective, sizeof(objective));
-	Titan_Wrap(objective, lines, sizeof(lines), 34, 4);
+	SideQuestHud_PanelObjective(objective, sizeof(objective));
+	Titan_Wrap(objective, lines, sizeof(lines), TEAM_PANEL_WRAP, 4);
 	Scale_PlayersLabel(g_bSqRace || g_bSqCoop ? SideQuest_CountPlaying() : SideQuest_CountTeam(g_iSqTeam), players, sizeof(players));
 	SideQuest_GoalLine(g_iSqKind, g_flSqGoal, g_bSqRace, players, goal, sizeof(goal));
-	TeamPanel_Build(block, sizeof(block), when, g_sSqKindIds[g_iSqKind], lines, goal, status);
+	TeamPanel_Build(block, sizeof(block), when, g_sSqKindIds[g_iSqKind], g_bSqRace, lines, goal, status);
+	if (!StrEqual(logged, g_sSqRunKey))
+	{
+		strcopy(logged, sizeof(logged), g_sSqRunKey);
+		TeamPanel_Log(g_sSqKindIds[g_iSqKind], block);
+	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client))

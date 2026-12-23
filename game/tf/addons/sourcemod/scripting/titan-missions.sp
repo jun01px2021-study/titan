@@ -83,6 +83,7 @@
 #include "titan-missions/globals.sp"
 #include "titan-missions/contract.sp"
 #include "titan-missions/pool.sp"
+#include "titan-missions/panel-pure.sp"
 #include "titan-missions/panel.sp"
 #include "titan-missions/hud.sp"
 #include "titan-missions/run.sp"

@@ -7,6 +7,8 @@
 // stays tracked but off the panel, until a map where it can (#1419).
 
 #define PANEL_OWNER "contracts"
+#define PANEL_TEXT_ROOM 240      // bytes that fit one page of the side panel; a longer block gets a shorter objective
+#define PANEL_LEAST_OBJECTIVE 16
 
 void Panel_Refresh(int client)
 {
@@ -31,22 +33,46 @@ void Panel_Refresh(int client)
 		}
 		return;
 	}
-	char text[768], stars[32], objective[128];
-	Objective_Stars(g_Contract[client].level, stars, sizeof(stars));
-	// Name, giver and the objective as the website words it (#981); every
-	// block ends in one blank line, so the blocks below it stand apart (#889).
-	Format_Objective(client, objective, sizeof(objective));
-	if (objective[0] != '\0')
+	char text[768];
+	int limit = OBJECTIVE_MAX_BYTES;
+	Panel_Text(client, limit, text, sizeof(text));
+	while (strlen(text) > PANEL_TEXT_ROOM && limit > PANEL_LEAST_OBJECTIVE)
 	{
-		StrCat(objective, sizeof(objective), "\n");
+		limit -= 8;
+		Panel_Text(client, limit, text, sizeof(text));
 	}
+	// A changed place leaves the old line behind: clear first.
+	TitanHud_ClearPanel(client, PANEL_OWNER);
+	TitanHud_SetPanelLine(client, PANEL_OWNER, TITAN_TRACK_ORDER(rank), text);
+}
+
+/** The objective as its own block: an empty line above it, a line break below. Empty without one. */
+static void Panel_Objective(int client, int limit, char[] out, int maxlen)
+{
+	Format_Objective(client, out, maxlen, limit);
+	if (out[0] != '\0')
+	{
+		Format(out, maxlen, " \n%s\n", out);
+	}
+}
+
+/**
+ * Name and giver, the objective as the website words it (#981), the time, the
+ * progress: an empty line between them (#1588) and one at the end, so the
+ * blocks below stand apart (#889).
+ */
+static void Panel_Text(int client, int limit, char[] text, int maxlen)
+{
+	char stars[32], objective[128];
+	Objective_Stars(g_Contract[client].level, stars, sizeof(stars));
+	Panel_Objective(client, limit, objective, sizeof(objective));
 	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
 	{
-		Format(text, sizeof(text), "%s %s\n%s\n%s \n[ READY TO TURN IN ]\n \n", g_Contract[client].name, stars, g_Contract[client].author, objective);
+		FormatEx(text, maxlen, "%s %s\n%s\n%s \n[ READY TO TURN IN ]\n \n", g_Contract[client].name, stars, g_Contract[client].author, objective);
 	}
 	else if (g_Contract[client].status == CONTRACT_STATUS_TURNING_IN)
 	{
-		Format(text, sizeof(text), "%s %s\n%s\n%s \n[ TURNING IN... ]\n \n", g_Contract[client].name, stars, g_Contract[client].author, objective);
+		FormatEx(text, maxlen, "%s %s\n%s\n%s \n[ TURNING IN... ]\n \n", g_Contract[client].name, stars, g_Contract[client].author, objective);
 	}
 	else
 	{
@@ -56,12 +82,9 @@ void Panel_Refresh(int client)
 		Objective_TimeToString(overdue ? -left : left, time, sizeof(time));
 		Format_Expected(client, overdue, false, expected, sizeof(expected));
 		Format_Progress(client, progress, sizeof(progress), bar, sizeof(bar));
-		Format(text, sizeof(text), "%s %s\n%s\n%s \n%s%s\n%s\n \n%s%s\n \n", g_Contract[client].name, stars, g_Contract[client].author,
+		FormatEx(text, maxlen, "%s %s\n%s\n%s \n%s%s\n%s\n \n%s%s\n \n", g_Contract[client].name, stars, g_Contract[client].author,
 			objective, overdue ? "Overdue " : "", time, expected, progress, bar);
 	}
-	// A changed place leaves the old line behind: clear first.
-	TitanHud_ClearPanel(client, PANEL_OWNER);
-	TitanHud_SetPanelLine(client, PANEL_OWNER, TITAN_TRACK_ORDER(rank), text);
 }
 
 /** Can a task that is not done yet progress in this mode and on this map? */
@@ -87,11 +110,7 @@ static void Panel_Offer(int client, int rank)
 {
 	char block[384], stars[32], objective[128], state[224];
 	Objective_Stars(g_Contract[client].level, stars, sizeof(stars));
-	Format_Objective(client, objective, sizeof(objective));
-	if (objective[0] != '\0')
-	{
-		StrCat(objective, sizeof(objective), "\n");
-	}
+	Panel_Objective(client, OBJECTIVE_MAX_BYTES, objective, sizeof(objective));
 	int percent = 100;
 	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
 	{
@@ -110,6 +129,6 @@ static void Panel_Offer(int client, int rank)
 		Format_Progress(client, progress, sizeof(progress), bar, sizeof(bar));
 		FormatEx(state, sizeof(state), "%s(%s%s)", progress, left <= 0 ? "Overdue " : "", time);
 	}
-	FormatEx(block, sizeof(block), "%s %s\n%s%s\n \n", g_Contract[client].name, stars, objective, state);
+	FormatEx(block, sizeof(block), "%s %s\n%s \n%s\n \n", g_Contract[client].name, stars, objective, state);
 	TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Contract[client].runId, rank, percent, true, block);
 }

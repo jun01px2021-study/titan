@@ -8,6 +8,9 @@
 // closest to complete first. One that is not tracked never shows.
 
 #define PANEL_OWNER "challenges"
+// The empty line between a name and its progress (#1588). Two spaces: titan-hud
+// ends a challenge at a line of one space (Panel_AddChallenges).
+#define PANEL_GAP "  \n"
 
 void Panel_Refresh(int client)
 {
@@ -84,12 +87,12 @@ static bool Panel_Block(int client, ChallengeSlot slot, char[] text, int maxlen)
 	if (slot.expiresAt > 0 && slot.expiresAt > now)
 	{
 		Objective_TimeToString(slot.expiresAt - now, left, sizeof(left));
-		Format(text, maxlen, "%s%s\n%s/%s\n(%s)\n \n", text, slot.name, progress, goal, left);
+		Format(text, maxlen, "%s%s\n" ... PANEL_GAP ... "%s/%s\n(%s)\n \n", text, slot.name, progress, goal, left);
 		return true;
 	}
 	if (slot.expiresAt == 0)
 	{
-		Format(text, maxlen, "%s%s\n%s/%s\n \n", text, slot.name, progress, goal);
+		Format(text, maxlen, "%s%s\n" ... PANEL_GAP ... "%s/%s\n \n", text, slot.name, progress, goal);
 		return true;
 	}
 	return false;

@@ -143,7 +143,7 @@ static void Panel_Offer(int client)
 		Titan_Wrap(g_Quest[index].description, name, sizeof(name), PANEL_WRAP, 2);
 		QL_Number(g_Quest[index].progress, have, sizeof(have));
 		QL_Number(g_Quest[index].goal, goal, sizeof(goal));
-		FormatEx(text, sizeof(text), "%s\n%s/%s\n \n", name, have, goal);
+		FormatEx(text, sizeof(text), "%s\n \n%s/%s\n \n", name, have, goal);
 		int percent = g_Quest[index].goal > 0
 			? RoundToFloor(float(g_Quest[index].progress) * 100.0 / float(g_Quest[index].goal)) : 0;
 		TitanHud_OfferPanelLine(client, PANEL_OWNER, g_Quest[index].id, ranks[slot], percent, true, text);

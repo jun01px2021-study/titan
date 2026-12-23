@@ -20,6 +20,7 @@ void Hud_OnMapStart()
 		PrecacheSound(g_sMissionStartSounds[i], true);
 	}
 	PrecacheSound(MISSION_SOUND_WIN, true);
+	LogMessage("Team contract panel: an empty line between objective, goal and progress, at most %d bytes (#1588)", TEAM_PANEL_ROOM);
 }
 
 /** Big centre text ("T E A M   C O N T R A C T", …) for players with mission announcements on. */
@@ -145,12 +146,12 @@ static void Hud_PanelText(char[] text, int maxlen)
 	}
 	else
 	{
-		strcopy(objective, sizeof(objective), g_Objective[0].name);
+		Titan_Wrap(g_Objective[0].name, objective, sizeof(objective), TEAM_PANEL_WRAP, 4);
 		QL_Number(g_Objective[0].points, number, sizeof(number));
 		FormatEx(goal, sizeof(goal), "Goal %s (%s)", number, players);
 		Hud_Progress(g_Objective[0].redPoints, g_Objective[0].bluePoints, number, progress, sizeof(progress));
 	}
-	TeamPanel_Build(text, maxlen, when, CONTRACT_GOAL, objective, goal, progress);
+	TeamPanel_Build(text, maxlen, when, CONTRACT_GOAL, false, objective, goal, progress);
 }
 
 /** Refresh every side panel (1 s tick while a mission runs). */

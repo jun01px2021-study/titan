@@ -350,7 +350,9 @@ reach a zone fast.
   sound, to every player who has mission notices on. When both teams play for it the name is
   `TEAM CONTRACT` in gold and the goal starts with `Both teams:`.
 - Side panel (for players with the stats panel on): one layout for every contract, the goal
-  contract's (`panel.sp`, #1588). There is no text in the centre of the screen (#1251). The
+  contract's (`panel.sp`, `panel-pure.sp`, #1588), with an empty line between objective, goal and
+  progress. A text too long for one page of the panel loses the player count, then the end of the
+  objective, never an empty line. There is no text in the centre of the screen (#1251). The
   progress is the status (`Spot 84 percent, under attack`, `Engineers 2/2, lowest 310/500 HP`,
   `2/4 Heavies destroyed`, `RED 12 s / BLU 7 s, RED holds it`); no upgrades round says
   `This wave` for the time:
@@ -360,9 +362,12 @@ reach a zone fast.
   1:12 left
   Reward: 500 XP + item chance
 
-  Both teams: hold the hot zone
-  longer than the other team
+  Both teams
+  Hold the hot zone longer than the
+  other team
+
   Goal: hold it longest (18 players)
+
   RED 12 s / BLU 7 s, RED holds it
   ```
 - Boss bar (#1092): while the quest has something with health (the Civilian, the lowest

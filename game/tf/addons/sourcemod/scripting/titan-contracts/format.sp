@@ -183,10 +183,11 @@ void Format_Bar(float part, char[] bar, int barLen)
 /**
  * The objective line of the side panel (#981): the first task's objective as
  * the website words it (the API sends the staff label or the hub's sentence
- * as the task name), "(+N more)" for further tasks, cut to fit the panel.
+ * as the task name), "(+N more)" for further tasks, cut to `limit` bytes to
+ * fit the panel.
  * Empty when there is none.
  */
-void Format_Objective(int client, char[] out, int maxlen)
+void Format_Objective(int client, char[] out, int maxlen, int limit = OBJECTIVE_MAX_BYTES)
 {
 	out[0] = '\0';
 	int count = g_Contract[client].taskCount;
@@ -194,7 +195,7 @@ void Format_Objective(int client, char[] out, int maxlen)
 	{
 		return;
 	}
-	Format_Clip(g_Tasks[client][0].name, out, maxlen, OBJECTIVE_MAX_BYTES);
+	Format_Clip(g_Tasks[client][0].name, out, maxlen, limit);
 	if (count > 1)
 	{
 		Format(out, maxlen, "%s (+%d more)", out, count - 1);
