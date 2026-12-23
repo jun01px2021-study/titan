@@ -96,6 +96,39 @@ export type ChemistrySetProgress = InferSchemaType<
 	typeof chemistrySetProgressSchema
 >;
 
+/** `_id` of the one ItemOwnerCount document. */
+export const ITEM_OWNER_COUNT_ID = "all";
+
+/**
+ * ItemOwnerCount: how many players own each item, for the target of a dropped
+ * set. One document, replaced by a job (jobs/pkg-inventory.ts): the count is a
+ * pass over every inventory, minutes long, so no opening may wait for it
+ * (#1721).
+ */
+const itemOwnerCountSchema = new Schema(
+	{
+		_id: { default: ITEM_OWNER_COUNT_ID, type: String },
+		countedAt: { required: true, type: Date },
+		items: {
+			default: () => [],
+			type: [
+				new Schema(
+					{
+						itemId: { ref: "StoreItem", required: true, type: ObjectId },
+						owners: { required: true, type: Number },
+					},
+					{ _id: false }
+				),
+			],
+		},
+	},
+	{ collection: "item_owner_counts", versionKey: false }
+);
+export const ItemOwnerCountModel = defineModel(
+	"ItemOwnerCount",
+	itemOwnerCountSchema
+);
+
 /**
  * ChemistryBench: one row per player, written first by every start so two
  * concurrent starts conflict (one retries and then sees the other's run).

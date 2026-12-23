@@ -10,6 +10,9 @@ import { CRAFTED_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
 	InventoryItemModel,
+	ITEM_OWNER_COUNT_ID,
+	ItemOwnerCountModel,
+	type mongoose,
 	StoreItemModel,
 	VOTING_TICKET_LEGACY_ITEM_ID,
 } from "@hype/db";
@@ -19,7 +22,6 @@ import { ROBOT_HEAD_ITEM_TYPE } from "@hype/game-contract";
 
 import { isUsableItem, usableClauses } from "../inventory/collectables";
 import type { ClientSession, Id, StoreItemDoc } from "../inventory/items";
-import { cached } from "../stats/cache";
 
 /** Item types a set can never name. */
 export const EXCLUDED_TARGET_TYPES = [
@@ -110,35 +112,60 @@ export async function loadAllowedTarget(
 	return def && isAllowedTarget(def) ? def : null;
 }
 
-/** How long the "widely owned" weights are reused (computed only on a drop). */
-export const TARGET_WEIGHTS_TTL_MS = 6 * 60 * 60 * 1000;
+/** How old the owner count may get before the job counts again. */
+export const OWNER_COUNT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+/** The count takes minutes on the live inventories; it is stopped after this. */
+const OWNER_COUNT_MAX_MS = 10 * 60 * 1000;
 
 /**
- * Owners per item definition across every inventory. Heavy (a pass over the
- * whole collection), so it runs only when a set actually drops and is cached.
+ * Counts how many players own each item and stores it (the job
+ * `count-item-owners`). A pass over every inventory: never call it from a
+ * request (#1721: one bonus set held a chest opening for two minutes).
+ * Null when the stored count is still recent.
  */
-function ownersPerItem(): Promise<Map<string, number>> {
-	return cached(
-		"chemistry:owners-per-item",
-		TARGET_WEIGHTS_TTL_MS,
-		async () => {
-			const rows = await InventoryItemModel.aggregate<{
-				_id: unknown;
-				owners: number;
-			}>([
-				{ $group: { _id: { item: "$itemId", user: "$userId" } } },
-				{ $group: { _id: "$_id.item", owners: { $sum: 1 } } },
-			]).allowDiskUse(true);
-			return new Map(rows.map((r) => [String(r._id), r.owners]));
-		}
+export async function countItemOwners(
+	now: Date = new Date()
+): Promise<number | null> {
+	const stored = await ItemOwnerCountModel.findById(ITEM_OWNER_COUNT_ID, {
+		countedAt: 1,
+	}).lean();
+	const age = stored ? now.getTime() - stored.countedAt.getTime() : null;
+	if (age !== null && age < OWNER_COUNT_MAX_AGE_MS) {
+		return null;
+	}
+	const items = await InventoryItemModel.aggregate<{
+		itemId: mongoose.Types.ObjectId;
+		owners: number;
+	}>([
+		{ $group: { _id: { item: "$itemId", user: "$userId" } } },
+		{ $group: { _id: "$_id.item", owners: { $sum: 1 } } },
+		{ $project: { _id: 0, itemId: "$_id", owners: 1 } },
+	])
+		.allowDiskUse(true)
+		.option({ maxTimeMS: OWNER_COUNT_MAX_MS });
+	await ItemOwnerCountModel.updateOne(
+		{ _id: ITEM_OWNER_COUNT_ID },
+		{ $set: { countedAt: now, items } },
+		{ upsert: true }
+	);
+	return items.length;
+}
+
+/** Owners per item, as last counted; empty before the first count. */
+async function ownersPerItem(): Promise<Map<string, number>> {
+	const stored = await ItemOwnerCountModel.findById(ITEM_OWNER_COUNT_ID, {
+		items: 1,
+	}).lean();
+	return new Map(
+		(stored?.items ?? []).map((row) => [String(row.itemId), row.owners])
 	);
 }
 
 /**
  * The target of a dropped set: an allowed item, weighted by how many players
  * own it (widely owned items are likelier, so a set names something its
- * finder can collect). Without any owner data: any allowed item the shop
- * sells. Null when nothing qualifies.
+ * finder can collect), read off the stored count. Before the first count: any
+ * allowed item the shop sells. Null when nothing qualifies.
  */
 export async function rollDropTarget(
 	rand?: number

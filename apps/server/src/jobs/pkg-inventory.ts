@@ -1,5 +1,6 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
+import { countItemOwners } from "../services/chemistry/targets";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
@@ -248,6 +249,26 @@ export const keptWeaponPicturesJob = defineJob({
 	schedule: "*/10 * * * *",
 });
 
+/**
+ * How many players own each item (#1721), for the target of a Chemistry Set
+ * that drops from a chest. A pass over every inventory, minutes long, so it is
+ * counted here and an opening only reads the last count. Every hour (UTC) and
+ * at a deploy: nothing but one small read while the count is under 6 hours old.
+ */
+export const countItemOwnersJob = defineJob({
+	name: "count-item-owners",
+	async run(ctx) {
+		const items = await countItemOwners();
+		if (items !== null) {
+			ctx.log("counted the owners of every item", { items });
+		}
+		return { items };
+	},
+	runOnStart: true,
+	schedule: "23 * * * *",
+	timeoutMs: 15 * 60_000,
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
@@ -257,4 +278,5 @@ export const inventoryJobs: Job[] = [
 	backfillItemOriginsJob,
 	backfillGiftDropsJob,
 	backfillBasketGiftsJob,
+	countItemOwnersJob,
 ];
