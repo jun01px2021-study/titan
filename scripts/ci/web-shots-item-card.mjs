@@ -1,15 +1,17 @@
-// Test data that puts one live item, the Dud Nuke, in places a signed-out
+// Test data that puts one live item, Name Tag: Arcade, in places a signed-out
 // visitor cannot see it, so its card can be shot from each of them (#1621).
 // The set "contract-item" of web-shots-fixtures.mjs: "refetch" first, then
-// the first item reward on /contracts/bounties is the Dud Nuke. The sets
-// "inventory", "chest-open" and "santa-nuke" hold it too.
+// the first item reward on /contracts/bounties is that name tag. The sets
+// "inventory", "chest-open" and "santa-tag" hold it too.
+// It is on sale in the live shop and market as well.
 
 /** The live catalog item, named by its live id. */
-export const DUD_NUKE = {
-	image: "art/items/dud-nuke.webp",
-	itemId: "6b26a0a0241e21f7de36799d",
-	name: "Dud Nuke",
-	quality: "Epic",
+export const CARD_ITEM = {
+	image: "images/items/name_tag.png",
+	itemId: "6b17c15ec0fdef37b62ce67f",
+	name: "Name Tag: Arcade",
+	quality: "Common",
+	type: "Name Tag",
 };
 
 /** A made-up item a chest gives, with real art. */
@@ -28,7 +30,7 @@ export const chestItem = (name, quality, art) => ({
 	type: "Consumable",
 });
 
-/** The live contracts with one item reward changed to the Dud Nuke. */
+/** The live contracts with one item reward changed to CARD_ITEM. */
 export const contractItem = () => ({
 	reads: {
 		"/api/progression/hub": (live) => {
@@ -38,7 +40,7 @@ export const contractItem = () => ({
 					return reward;
 				}
 				done = true;
-				const { itemId: id, ...item } = DUD_NUKE;
+				const { itemId: id, ...item } = CARD_ITEM;
 				return { ...reward, amount: 1, item: { ...item, id } };
 			};
 			return {

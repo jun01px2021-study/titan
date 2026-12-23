@@ -8,7 +8,7 @@
 
 import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
-import { chestItem, contractItem, DUD_NUKE } from "./web-shots-item-card.mjs";
+import { CARD_ITEM, chestItem, contractItem } from "./web-shots-item-card.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
@@ -23,12 +23,12 @@ const ITEMS = {
 		name: "Golden Key",
 		quality: "Rare",
 	},
-	nuke: DUD_NUKE,
 	strange: {
 		image: `${TF2_ICONS}/weapons/c_models/c_pickaxe/c_pickaxe.webp`,
 		name: "The Escape Plan",
 		quality: "Strange",
 	},
+	tag: CARD_ITEM,
 	unusual: {
 		image: `${TF2_ICONS}/player/items/soldier/soldier_pot.webp`,
 		name: "Stainless Pot",
@@ -113,7 +113,7 @@ const santaItem = (look) => ({
 	itemId: `test-item-${look}`,
 	...ITEMS[look],
 	id: `test-copy-${look}`,
-	type: ["card", "nuke"].includes(look) ? "Consumable" : "Cosmetic",
+	type: ITEMS[look].type ?? (look === "card" ? "Consumable" : "Cosmetic"),
 	valueCents: 5000,
 });
 
@@ -291,7 +291,7 @@ function marketBuy() {
 
 /** What the test chests give, best first. */
 const CHEST_PULLS = [
-	{ ...chestItem("Dud Nuke", "Epic", "dud-nuke"), itemId: DUD_NUKE.itemId },
+	{ ...chestItem("Name Tag: Arcade", "Common", "name-tag"), ...CARD_ITEM },
 	chestItem("Encore Ticket", "Rare", "encore-ticket"),
 	chestItem("Gift Wrap", "Uncommon", "gift-wrap"),
 	chestItem("Deflator", "Rare", "deflator"),
@@ -463,8 +463,8 @@ export const FIXTURES = {
 	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),
 	"santa-hat": santaHat(TEST_VIEWER),
-	"santa-nuke": santa(["nuke"], true),
 	"santa-opened": santa(["unusual", "strange", "card"], true),
+	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy,
 	wallet: wallet(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
