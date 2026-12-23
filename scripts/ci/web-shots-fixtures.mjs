@@ -10,6 +10,7 @@ import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { chestItem, contractItem, DUD_NUKE } from "./web-shots-item-card.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
+import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
@@ -458,6 +459,7 @@ export const FIXTURES = {
 	inventory,
 	"market-buy": marketBuy,
 	notifications: notifications(TEST_VIEWER),
+	"post-edit": postEdit(TEST_VIEWER),
 	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),
 	"santa-hat": santaHat(TEST_VIEWER),

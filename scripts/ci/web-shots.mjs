@@ -17,6 +17,9 @@
 //   shot:<name>          a shot now, as <prefix>-<width>-<theme>-<name>.png
 //   type:<text>          type into the field that was clicked last
 //   tune:<selector>      give a file field a 40 s made-up tune (test-tune.wav)
+//   drag:<a> -> <b>      drag a past b, by mouse or, on a phone, by finger
+//   picture:<selector>   give a file field a picture of a map
+//   reload               load the page again
 //   net:<KB per second>  a slow line from now on; 0 is no internet at all
 //   back                 the browser's Back, then log the address
 //   away                 move the mouse off the page, so no hover card shows
@@ -44,7 +47,9 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
+import { drag, picture } from "./web-shots-hands.mjs";
 import { testTune } from "./web-shots-tune.mjs";
+import { findWide } from "./web-shots-wide.mjs";
 
 const WORDS = /[\s,]+/;
 const NOT_FILE_NAME = /[^\w-]/g;
@@ -159,6 +164,15 @@ async function readAsPlayer(route, name, pathname) {
 	console.log(`${name}: GET ${pathname} needs a real player, answered 404`);
 }
 
+/** The JSON a write sent; null for a file. */
+function sentBy(request) {
+	try {
+		return request.postDataJSON();
+	} catch {
+		return null;
+	}
+}
+
 /** Answers with test data, blocks every other write, lets reads through. */
 async function answerInBrowser(context, name) {
 	const { reads, writes } = fixturesFor(fixtureNames);
@@ -193,7 +207,7 @@ async function answerInBrowser(context, name) {
 			const match = write.method === method && write.path.exec(pathname);
 			if (match) {
 				await route.fulfill({
-					json: write.answer(match, request.postDataJSON()),
+					json: write.answer(match, sentBy(request)),
 				});
 				console.log(`${name}: ${method} ${pathname} answered with test data`);
 				return;
@@ -262,43 +276,6 @@ async function measure(page, name, target) {
 	);
 }
 
-/** In the page: its real width, and every element no box around it clips. */
-function findWide() {
-	const root = document.documentElement;
-	const edge = root.clientWidth;
-	const clipped = (node) => {
-		let at = node;
-		while (at && getComputedStyle(at).position !== "fixed") {
-			at = at.parentElement;
-			if (
-				at &&
-				at !== document.body &&
-				at !== root &&
-				getComputedStyle(at).overflowX !== "visible"
-			) {
-				return true;
-			}
-		}
-		return false;
-	};
-	const found = [];
-	for (const node of document.body.querySelectorAll("*")) {
-		const box = node.getBoundingClientRect();
-		const right = Math.max(box.right, box.left + node.scrollWidth);
-		if (box.width > 0 && right > edge + 1 && !clipped(node)) {
-			const names = node.getAttribute("class") ?? "";
-			const { position } = getComputedStyle(node);
-			found.push(
-				`${node.localName}#${node.id} ${position} ${Math.round(box.left)}..${Math.round(right)} "${names.slice(0, 90)}"`
-			);
-		}
-	}
-	return {
-		found: found.slice(0, 25),
-		page: `${root.scrollWidth} wide on ${edge}, window ${window.innerWidth}, scale ${window.visualViewport?.scale}`,
-	};
-}
-
 const STEPS = {
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	back: async (page, name) => {
@@ -308,6 +285,7 @@ const STEPS = {
 	},
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
+	drag,
 	// A long press on a phone, which opens the item card.
 	hold: async (page, _name, target) => {
 		const node = page.locator(target).first();
@@ -338,6 +316,7 @@ const STEPS = {
 			uploadThroughput: bytes,
 		});
 	},
+	picture,
 	refetch: async (page, _name, _target, loadedAt) => {
 		const left = loadedAt + STALE_MS - Date.now();
 		await page.waitForTimeout(Math.max(0, left));
@@ -346,6 +325,10 @@ const STEPS = {
 			window.dispatchEvent(new Event("online"));
 		});
 		await page.waitForTimeout(3000);
+	},
+	reload: async (page) => {
+		await page.reload({ timeout: 60_000, waitUntil: "domcontentloaded" });
+		await page.waitForTimeout(SETTLE_MS);
 	},
 	scroll: (page, _name, target) =>
 		page
@@ -376,7 +359,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|hold|hover|measure|net|refetch|scroll|shot|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|drag|hold|hover|measure|net|picture|refetch|reload|scroll|shot|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
