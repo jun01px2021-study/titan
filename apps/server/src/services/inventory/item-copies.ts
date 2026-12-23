@@ -23,6 +23,7 @@ import {
 	type MarkRead,
 	shownMarks,
 } from "./copy-marks";
+import type { HistoryViewer } from "./history-players";
 import { hidesItem } from "./present-view";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -37,13 +38,13 @@ export interface StoredCopy extends MarkRead {
 
 const COPY_FIELDS = { ...MARK_FIELDS, itemId: 1, userId: 1 } as const;
 
-/**
- * The view of each stored copy, in order, as `viewerId` sees it (null:
- * anybody). It has only the marks the copy has.
- */
-export async function copyViews(
+const viewerOf = (id: Id | null): HistoryViewer | null =>
+	id === null ? null : { id: String(id) };
+
+/** The view of each stored copy, in order; staff see a private giver's name. */
+async function viewsFor(
 	rows: readonly StoredCopy[],
-	viewerId: Id | null
+	viewer: HistoryViewer | null
 ): Promise<ItemCopyView[]> {
 	if (rows.length === 0) {
 		return [];
@@ -51,24 +52,29 @@ export async function copyViews(
 	const catalog = await storeCatalog(
 		new Set(rows.map((row) => String(row.itemId)))
 	);
-	const marks = await copyMarks(
-		rows,
-		viewerId === null ? null : { id: String(viewerId) },
-		{
-			items: rows.map((row) => catalog.get(String(row.itemId)) ?? {}),
-			ownerId: rows.map((row) => row.userId),
-		}
-	);
+	const marks = await copyMarks(rows, viewer, {
+		items: rows.map((row) => catalog.get(String(row.itemId)) ?? {}),
+		ownerId: rows.map((row) => row.userId),
+	});
 	return marks.map(shownMarks);
 }
+
+/**
+ * The view of each stored copy, in order, as `viewerId` sees it (null:
+ * anybody). It has only the marks the copy has.
+ */
+export const copyViews = (
+	rows: readonly StoredCopy[],
+	viewerId: Id | null
+): Promise<ItemCopyView[]> => viewsFor(rows, viewerOf(viewerId));
 
 /** The views of `rows` by what `keyOf` says of each. */
 async function viewsBy<T extends StoredCopy, K>(
 	rows: readonly T[],
-	viewerId: Id | null,
+	viewer: HistoryViewer | null,
 	keyOf: (row: T) => K
 ): Promise<Map<K, ItemCopyView>> {
-	const views = await copyViews(rows, viewerId);
+	const views = await viewsFor(rows, viewer);
 	return new Map(rows.map((row, i) => [keyOf(row), views[i] ?? {}]));
 }
 
@@ -86,7 +92,7 @@ export async function inventoryCopies(
 	const rows = await InventoryItemModel.find({ _id: { $in: ids } }, COPY_FIELDS)
 		.session(session)
 		.lean<Row[]>();
-	return await viewsBy(rows, viewerId, (row) => String(row._id));
+	return await viewsBy(rows, viewerOf(viewerId), (row) => String(row._id));
 }
 
 /** The copies a game, a giveaway or a box holds or held, by held row id. */
@@ -101,7 +107,7 @@ export async function heldCopies(
 	const rows = await BankItemModel.find({ _id: { $in: bankIds } }, COPY_FIELDS)
 		.session(session)
 		.lean<Row[]>();
-	return await viewsBy(rows, viewerId, (row) => String(row._id));
+	return await viewsBy(rows, viewerOf(viewerId), (row) => String(row._id));
 }
 
 interface ListedCopy {
@@ -125,7 +131,7 @@ export const listedCopy = (listing: ListedCopy): StoredCopy => ({
  */
 export async function serialCopies(
 	serials: readonly number[],
-	viewerId: Id | null
+	viewer: HistoryViewer | null
 ): Promise<Map<number, ItemCopyView>> {
 	const wanted = [...new Set(serials)].filter((one) => one > 0);
 	if (wanted.length === 0) {
@@ -144,7 +150,7 @@ export async function serialCopies(
 	]);
 	return await viewsBy(
 		[...listed.map(listedCopy), ...held, ...owned],
-		viewerId,
+		viewer,
 		(row) => row.serial ?? 0
 	);
 }

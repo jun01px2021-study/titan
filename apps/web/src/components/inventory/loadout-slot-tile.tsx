@@ -9,8 +9,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon, ShuffleIcon, TriangleAlertIcon } from "lucide-react";
 
-import { itemFrame } from "@/components/items/item-image";
-import { ItemPicture } from "@/components/items/item-picture";
+import { ItemTile } from "@/components/items/item-tile";
 
 import type { LoadoutSlotView } from "./types";
 
@@ -63,25 +62,12 @@ function RandomHint({ slot }: { slot: LoadoutSlotView }) {
 	);
 }
 
-/** What a slot shows: its item, its random roll, or the empty mark. */
-export function SlotBody({
-	slot,
-	preview,
-}: {
-	slot: LoadoutSlotView;
-	/** Open the item preview card from the picture. */
-	preview: boolean;
-}) {
-	const shown = slot.random ? slot.rolled : slot.item;
-	if (shown) {
-		return (
-			<ItemPicture
-				alt={plainText(shown.name)}
-				item={{ ...shown, titleSize: slot.titleSize ?? null }}
-				preview={preview}
-			/>
-		);
-	}
+/** The item a slot shows: its own, or what its random pick is now. */
+export const slotItem = (slot: LoadoutSlotView) =>
+	slot.random ? slot.rolled : slot.item;
+
+/** The mark of a slot that shows no item. */
+export function EmptySlotMark({ slot }: { slot: LoadoutSlotView }) {
 	if (isEmptyRandom(slot)) {
 		return <TriangleAlertIcon className="size-6 text-warning" />;
 	}
@@ -89,6 +75,42 @@ export function SlotBody({
 		return <ShuffleIcon className="size-6 text-muted-foreground" />;
 	}
 	return <PlusIcon className="size-5 text-muted-foreground" />;
+}
+
+/** A slot without an item: the tooltip says what it is. */
+function EmptySlotTile({
+	slot,
+	onClick,
+}: {
+	slot: LoadoutSlotView;
+	onClick: () => void;
+}) {
+	const label = slotText(slot);
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<button
+						aria-label={label}
+						className={cn(
+							"flex size-20 items-center justify-center rounded-[13px] border-2 border-dashed hover:bg-muted",
+							isEmptyRandom(slot)
+								? "border-warning/70 bg-warning/5"
+								: "border-border"
+						)}
+						onClick={onClick}
+						type="button"
+					/>
+				}
+			>
+				<EmptySlotMark slot={slot} />
+			</TooltipTrigger>
+			<TooltipContent className="max-w-64">
+				<p className="font-medium">{label}</p>
+				{slot.random ? <RandomHint slot={slot} /> : null}
+			</TooltipContent>
+		</Tooltip>
+	);
 }
 
 /** One in-game loadout slot: its item, its current random roll, or empty. */
@@ -99,47 +121,25 @@ export function SlotTile({
 	slot: LoadoutSlotView;
 	onClick: () => void;
 }) {
-	const shown = slot.random ? slot.rolled : slot.item;
-	const label = slotText(slot);
-	const buttonProps = {
-		"aria-label": label,
-		className: cn(
-			"relative flex size-20 items-center justify-center p-1.5",
-			shown
-				? "item-frame overflow-hidden"
-				: "rounded-[13px] border-2 border-dashed hover:bg-muted",
-			!shown &&
-				(isEmptyRandom(slot)
-					? "border-warning/70 bg-warning/5"
-					: "border-border")
-		),
-		onClick,
-		...(shown ? itemFrame(shown.quality) : {}),
-	};
-	// A fixed item opens the item preview card from its picture; random and
-	// empty slots keep the tooltip that explains them.
-	const ownCard = Boolean(shown && !slot.random);
+	const shown = slotItem(slot);
 	return (
 		<div className="flex w-20 flex-col items-center gap-1">
-			{ownCard ? (
-				<button {...buttonProps} type="button">
-					<SlotBody preview slot={slot} />
-				</button>
-			) : (
-				<Tooltip>
-					<TooltipTrigger render={<button {...buttonProps} type="button" />}>
-						<SlotBody preview={false} slot={slot} />
-						{slot.random && shown ? (
+			{shown ? (
+				<ItemTile
+					badge={
+						slot.random ? (
 							<span className="absolute top-1 right-1 rounded-full bg-background/90 p-0.5 shadow-sm">
 								<ShuffleIcon aria-hidden className="size-3" />
 							</span>
-						) : null}
-					</TooltipTrigger>
-					<TooltipContent className="max-w-64">
-						<p className="font-medium">{label}</p>
-						{slot.random ? <RandomHint slot={slot} /> : null}
-					</TooltipContent>
-				</Tooltip>
+						) : null
+					}
+					extra={slot.random ? <RandomHint slot={slot} /> : null}
+					item={shown}
+					label={slotText(slot)}
+					onClick={onClick}
+				/>
+			) : (
+				<EmptySlotTile onClick={onClick} slot={slot} />
 			)}
 			<span
 				className={cn(

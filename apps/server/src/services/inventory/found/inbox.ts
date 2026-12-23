@@ -41,10 +41,13 @@ export async function listFound(owner: FoundOwner): Promise<FoundItem[]> {
 		owner.userId,
 		Math.max(0, FOUND_LIST_LIMIT - derived.length)
 	);
-	return await toFoundItems([
-		...derived.slice(0, FOUND_LIST_LIMIT).map(derivedRow),
-		...entries.map(entryRow),
-	]);
+	return await toFoundItems(
+		[
+			...derived.slice(0, FOUND_LIST_LIMIT).map(derivedRow),
+			...entries.map(entryRow),
+		],
+		owner.userId
+	);
 }
 
 /**
@@ -100,5 +103,5 @@ export async function claimFoundForGame(
 		session
 	);
 	const claimed = await claimFound(owner.userId, "game", { now, session });
-	return await toFoundItems(claimed.map(entryRow));
+	return await toFoundItems(claimed.map(entryRow), owner.userId, session);
 }

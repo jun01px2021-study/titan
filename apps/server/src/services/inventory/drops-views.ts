@@ -28,14 +28,16 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { isObjectIdString } from "@hype/db/lib/text";
 
 import { cached, clearCache } from "../stats/cache";
-import { loadHistoryItems } from "./history-items";
+import { historyCopy, loadHistoryItems } from "./history-items";
 import {
 	hidesItems,
 	loadHistoryPlayers,
 	PRIVACY_FIELDS,
 	type PrivacySettings,
 } from "./history-players";
+import { serialCopies } from "./item-copies";
 import { giftViews, type OriginRead } from "./item-gifts";
+import { hidesItem } from "./present-view";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -73,10 +75,20 @@ export function bannedUserIds(): Promise<ObjectId[]> {
 const giverOf = (d: DropDoc) =>
 	d.gift && d.gift.kind !== "staff-grant" ? d.gift.giverId : null;
 
+/** The server a drop happened on; null for one on the website. */
+const serverOf = (d: DropDoc): DropRow["server"] =>
+	d.serverId
+		? {
+				id: String(d.serverId),
+				map: d.serverMap ?? "",
+				name: d.serverName ?? "",
+			}
+		: null;
+
 async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 	// A private gift writes no row; one marked private is still left out (#1061).
 	const docs = all.filter((d) => !d.offFeed);
-	const [players, items, gifts] = await Promise.all([
+	const [players, items, gifts, copies] = await Promise.all([
 		loadHistoryPlayers(
 			docs.flatMap((d) => [d.userId, giverOf(d)]),
 			null
@@ -86,7 +98,16 @@ async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 			docs.map((d) => d.gift ?? null),
 			null
 		),
+		serialCopies(
+			docs.flatMap((d) => d.serial ?? []),
+			null
+		),
 	]);
+	// A private player's row shows the item, nothing else of the copy.
+	const copyOf = (d: DropDoc) => {
+		const copy = copies.get(d.serial ?? 0) ?? null;
+		return hidesItem(copy?.wrap) || !players.isPrivate(d.userId) ? copy : null;
+	};
 	return docs.flatMap((d, i) => {
 		const item = items.get(String(d.itemId));
 		const player = players.get(d.userId);
@@ -100,6 +121,7 @@ async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 			return [];
 		}
 		const { description: _description, ...view } = item;
+		const copy = copyOf(d);
 		const source = d.sourceItemId ? items.get(String(d.sourceItemId)) : null;
 		return [
 			{
@@ -108,17 +130,12 @@ async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 				gift: gifts[i] ?? null,
 				how: d.how,
 				id: String(d._id),
-				item: view,
+				item: historyCopy(view, copy),
 				player,
 				quantity: d.quantity ?? 1,
-				serial: typeof d.serial === "number" ? d.serial : null,
-				server: d.serverId
-					? {
-							id: String(d.serverId),
-							map: d.serverMap ?? "",
-							name: d.serverName ?? "",
-						}
-					: null,
+				// The serial's page would tell what was in the present.
+				serial: hidesItem(copy?.wrap) ? null : (d.serial ?? null),
+				server: serverOf(d),
 				source: source
 					? {
 							id: source.id,

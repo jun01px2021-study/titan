@@ -334,7 +334,10 @@ describe("in game and in the loadout", () => {
 
 		const { presets } = await getLoadout(ann.userId);
 		const slots = presets[0]?.slots ?? [];
-		expect(slots.find((s) => s.slot === TITLE_SLOT_ID)?.copyId).toBe(id);
+		expect(slots.find((s) => s.slot === TITLE_SLOT_ID)).toMatchObject({
+			copyId: id,
+			item: { unusual: { id: 13 } },
+		});
 		expect(slots.filter((s) => s.copyId)).toHaveLength(1);
 	});
 });

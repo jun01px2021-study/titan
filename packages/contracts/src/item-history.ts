@@ -4,17 +4,14 @@
 import { z } from "zod";
 
 import { bountyHeadSchema } from "./bounty-head";
+import { itemCopySchema } from "./item-copy";
 import { itemDetailsSchema } from "./item-details";
+import { itemGiftSchema } from "./item-gift-schemas";
 import {
 	DROP_HOWS,
 	type DropHow,
 	NOTABLE_MIN_QUALITY,
 } from "./item-history-limits";
-import {
-	ITEM_GIFT_KINDS,
-	ITEM_GIFT_VIAS,
-	type ItemGiftView,
-} from "./item-origin";
 import { ITEM_QUALITIES, normalizeQuality } from "./items";
 
 // Serials, page sizes and the drop kinds live in ./item-history-limits
@@ -145,6 +142,10 @@ export const historyItemSchema = z.object({
 });
 export type HistoryItem = z.infer<typeof historyItemSchema>;
 
+/** The same with what the shown copy has besides its item (./item-copy). */
+export const historyCopySchema = historyItemSchema.extend(itemCopySchema.shape);
+export type HistoryCopy = z.infer<typeof historyCopySchema>;
+
 /* --------------------------------- history -------------------------------- */
 
 /** Reference ids only staff (mod and up) receive. */
@@ -223,21 +224,6 @@ export const historyOwnerSchema = z.object({
 });
 export type HistoryOwner = z.infer<typeof historyOwnerSchema>;
 
-/** A gift, giveaway prize or staff grant (#1053); see ./item-origin. */
-export const itemGiftSchema = z.object({
-	at: z.string(),
-	giver: z
-		.object({
-			avatar: z.string(),
-			name: z.string(),
-			nameColor: z.string(),
-			steamId: z.string().nullable(),
-		})
-		.nullable(),
-	kind: z.enum(ITEM_GIFT_KINDS),
-	via: z.enum(ITEM_GIFT_VIAS).nullable(),
-}) satisfies z.ZodType<ItemGiftView>;
-
 export const itemHistorySchema = z.object({
 	/** What can be done with this copy and what it is (#1651); null for a wrapped present. */
 	details: itemDetailsSchema.nullable().optional(),
@@ -246,7 +232,7 @@ export const itemHistorySchema = z.object({
 	gift: itemGiftSchema.nullable().optional(),
 	/** Whose head this is, when the copy is a Bounty Head (#52). */
 	head: bountyHeadSchema.nullable().optional(),
-	item: historyItemSchema.extend({ description: z.string() }),
+	item: historyCopySchema.extend({ description: z.string() }),
 	nextCursor: z.string().nullable(),
 	/** Owners newest first, the latest OWNERS_LIMIT (`stats.owners` counts them all). */
 	owners: z.array(historyOwnerSchema),
@@ -340,7 +326,7 @@ export const dropRowSchema = z.object({
 	gift: itemGiftSchema.nullable(),
 	how: z.enum(DROP_HOWS),
 	id: z.string(),
-	item: historyItemSchema,
+	item: historyCopySchema,
 	/** Who received it. */
 	player: historyPlayerSchema,
 	quantity: z.number(),

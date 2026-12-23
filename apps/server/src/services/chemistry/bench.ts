@@ -42,7 +42,12 @@ import { pickCopies } from "./copies";
 import { ChemistryError, setNotFound } from "./errors";
 import { destroyRows, grantOne } from "./movement";
 import { recipeOfSet } from "./recipes";
-import { type ProgressDoc, toCraftView, toProgressView } from "./views";
+import {
+	craftedCopies,
+	type ProgressDoc,
+	toCraftView,
+	toProgressView,
+} from "./views";
 
 /**
  * Write the player's bench row first, so concurrent starts of one player
@@ -304,10 +309,13 @@ export function completeSet(
 			[String(base._id), base],
 			[String(variant._id), variant],
 		]);
-		return {
-			craft: toCraftView({ ...closed, craftedItemId: variant._id }, defs),
-			inventoryId,
+		const crafted = {
+			...closed,
+			craftedInventoryId: inventoryId,
+			craftedItemId: variant._id,
 		};
+		const copies = await craftedCopies(owner, [inventoryId], session);
+		return { craft: toCraftView(crafted, defs, copies), inventoryId };
 	});
 }
 

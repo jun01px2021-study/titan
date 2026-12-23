@@ -71,6 +71,15 @@ describe("addUpRewards", () => {
 		]);
 	});
 
+	test("one copy keeps its own fields, several are the item alone", () => {
+		const copy = { ...item("hat"), level: 7, serial: 12 };
+		const crate: CraftReward[] = [{ item: copy, quantity: 1, slot: 1 }];
+		expect(addUpRewards([crate])).toEqual([{ item: copy, quantity: 1 }]);
+		expect(addUpRewards([crate, crate])).toEqual([
+			{ item: item("hat"), quantity: 2 },
+		]);
+	});
+
 	test("no crates, no rewards", () => {
 		expect(addUpRewards([])).toEqual([]);
 	});

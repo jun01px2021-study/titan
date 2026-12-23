@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { Num } from "@/components/core/num";
 import { HistoryTileLink } from "@/components/items/history/history-link";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 
 import { headLabel } from "./head-text";
 
@@ -28,24 +28,19 @@ function ShelfHead({ trophy }: { trophy: TrophyHead }) {
 	const { head, serial } = trophy;
 	return (
 		<HistoryTileLink name={headLabel(head)} serial={serial}>
-			<span
-				className="item-frame flex aspect-square items-center justify-center p-1"
-				{...itemFrame(QUALITY)}
-			>
-				<ItemImg
-					alt={headLabel(head)}
-					effect={{ fn: null, head, type: BOUNTY_HEAD_ITEM_TYPE }}
-					image={null}
-					preview={{
-						head,
-						itemId: null,
-						name: BOUNTY_HEAD_ITEM_TYPE,
-						quality: QUALITY,
-						serial,
-						type: BOUNTY_HEAD_ITEM_TYPE,
-					}}
-				/>
-			</span>
+			<ItemTile
+				item={{
+					head,
+					itemId: null,
+					name: BOUNTY_HEAD_ITEM_TYPE,
+					quality: QUALITY,
+					serial,
+					type: BOUNTY_HEAD_ITEM_TYPE,
+				}}
+				label={headLabel(head)}
+				size="fill"
+				tooltip={false}
+			/>
 		</HistoryTileLink>
 	);
 }

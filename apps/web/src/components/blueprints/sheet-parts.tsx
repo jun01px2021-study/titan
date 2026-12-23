@@ -3,8 +3,7 @@
 import { PlusIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import { ItemImg } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemPicture } from "@/components/items/item-picture";
 import { qualityColor } from "@/lib/items";
 
 import { slotLabel } from "./labels";
@@ -48,12 +47,10 @@ function SlotArt({ slot, picked }: { slot: Slot; picked?: OwnedItem }) {
 		return <PlusIcon aria-hidden="true" className="size-4 opacity-70" />;
 	}
 	return (
-		<ItemImg
+		<ItemPicture
 			alt=""
 			className={picked ? undefined : "bp-slot-ghost"}
-			image={shown.image}
-			preview={fromBasic(shown)}
-			quality={shown.quality}
+			item={shown}
 			size={72}
 		/>
 	);

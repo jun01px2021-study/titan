@@ -21,7 +21,7 @@ import {
 import { lotteryBatchResultSchema, safeBatchResultSchema } from "./casino";
 import { HubRewardSchema } from "./contracts-hub";
 import type { ChestResult } from "./inventory";
-import { itemDefSchema } from "./inventory-schemas";
+import { itemCopyDefSchema, itemDefSchema } from "./inventory-schemas";
 import type { PageResult } from "./pagination";
 
 const unusualEffectSchema = z.object({ id: z.number(), name: z.string() });
@@ -66,7 +66,7 @@ export const bulkDetailSchema = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("cards"),
 		used: z.array(
-			z.object({ item: itemDefSchema, quantity: z.number().int() })
+			z.object({ item: itemCopyDefSchema, quantity: z.number().int() })
 		),
 	}),
 	z.object({
@@ -103,7 +103,7 @@ const chestResultSchema = z.object({
 	chestId: z.string(),
 	goldenKey: z.object({ other: itemDefSchema }).nullable().optional(),
 	inventoryId: z.string(),
-	item: itemDefSchema,
+	item: itemCopyDefSchema,
 	level: z.number().nullable().optional(),
 	unusual: unusualEffectSchema.nullable().optional(),
 	upgraded: z.boolean(),

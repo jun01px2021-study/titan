@@ -31,8 +31,9 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 		queryKey: [...ITEMS_KEY, "history", initial.serial],
 		select: (page) => ({ items: page.events, nextCursor: page.nextCursor }),
 	});
+	// No id for a present somebody wrapped: nothing says which item is inside.
+	const { description: text, id: itemId, name } = initial.item;
 	// Null for the old "No description." filler too.
-	const { description: text, name } = initial.item;
 	const description = previewDescription({ description: text, name });
 	return (
 		<PageContainer className="space-y-4">
@@ -41,17 +42,14 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 				{/* This copy's item in the catalog: how to get one, its value (#1078). */}
 				<div className="flex flex-wrap items-center gap-3">
 					<ShareHistoryButton history={initial} />
-					<Link
-						className="font-semibold text-brand-text text-sm hover:underline"
-						href={
-							catalogHref({
-								id: initial.item.id,
-								name: initial.item.name,
-							}) as Route
-						}
-					>
-						About this item
-					</Link>
+					{itemId ? (
+						<Link
+							className="font-semibold text-brand-text text-sm hover:underline"
+							href={catalogHref({ id: itemId, name }) as Route}
+						>
+							About this item
+						</Link>
+					) : null}
 				</div>
 			</div>
 			<ItemPapers history={initial} />
@@ -85,7 +83,9 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 				/>
 				<div className="space-y-4">
 					<PastOwners history={initial} />
-					<RecentMoves item={initial.item} serial={initial.serial} />
+					{itemId ? (
+						<RecentMoves item={initial.item} serial={initial.serial} />
+					) : null}
 					<section className="rounded-3xl bg-card p-4 sm:p-6">
 						<SerialLookup example={initial.serial} />
 					</section>

@@ -8,12 +8,12 @@
  * (dialog.tsx). Seeing an item here counts: the game will not announce it
  * again when the player joins.
  *
- * Identical items (same name, quality, picture, way and sender) are one tile
- * with a count, such as "Legendary Chest x29". Up to five tiles: one at a time,
+ * Identical items (same name, quality, picture, way and sender, and the same
+ * level, effect, paint, head and wear) are one tile with a count, such as
+ * "Legendary Chest x29". Up to five tiles: one at a time,
  * each with a reveal (item-reveal.tsx), rarer ones last, Next between them.
  * More: one grid. Closing early only counts the items the player has seen.
  */
-import { plainText } from "@hype/contracts/colour-codes";
 import {
 	FOUND_HEADLINES,
 	FOUND_LINES,
@@ -33,7 +33,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { QualityTag } from "@/components/items/item-image";
-import { ItemThumb } from "@/components/items/item-thumb";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { normalizeQuality } from "@/lib/items";
 import { ItemReveal, RevealLine, revealTier } from "./item-reveal";
@@ -63,6 +63,11 @@ export function groupFound(items: readonly FoundItem[]): FoundGroup[] {
 			item.color ?? null,
 			item.method,
 			item.from ?? null,
+			item.level ?? null,
+			item.unusual?.id ?? null,
+			item.paint?.spec ?? null,
+			item.head ?? null,
+			item.wear ?? null,
 		]);
 		const group = groups.get(key);
 		if (group) {
@@ -97,17 +102,11 @@ function gridHeadline(groups: readonly FoundGroup[], total: number): string {
 	return `You have ${total} new items`;
 }
 
-/** Name with the count, for a screen reader. */
-const tileLabel = (group: FoundGroup) => {
-	const name = plainText(group.item.name);
-	return group.ids.length > 1 ? `${name} x${group.ids.length}` : name;
-};
-
 /**
- * The item in titan's item tile (item-thumb.tsx). The grid shows the count
- * in the corner; one at a time, the name under the tile carries it.
- * `item.itemId` is the inventory row, `item.catalogId` the item itself: the
- * preview card reads the rest from the catalog.
+ * The found copy in the site's item tile. The grid shows the count in the
+ * corner; one at a time, the name under the tile carries it. `item.itemId` is
+ * the inventory row, `item.catalogId` the item itself: the preview card reads
+ * the rest from the catalog. A stack has no serial of its own.
  */
 function FoundTile({
 	group,
@@ -119,18 +118,19 @@ function FoundTile({
 	/** One at a time, in the reveal: no count, no preview card. */
 	step?: boolean;
 }) {
-	const { item } = group;
+	const { ids, item } = group;
 	return (
-		<ItemThumb
-			alt={plainText(item.name)}
-			color={item.color}
-			count={step ? undefined : group.ids.length}
-			image={item.image}
-			preview={
-				step ? false : { itemId: item.catalogId ?? null, name: item.name }
-			}
-			quality={item.quality}
+		<ItemTile
+			count={step ? undefined : ids.length}
+			item={{
+				...item,
+				function: item.color,
+				itemId: item.catalogId ?? null,
+				serial: ids.length > 1 ? null : item.serial,
+			}}
+			preview={!step}
 			size={size}
+			tooltip={false}
 		/>
 	);
 }
@@ -214,7 +214,6 @@ function GridView({ groups }: { groups: FoundGroup[] }) {
 						style={{ animationDelay: `${i * 70}ms`, animationFillMode: "both" }}
 					>
 						<FoundTile group={group} size={64} />
-						<span className="sr-only">{tileLabel(group)}</span>
 					</li>
 				))}
 			</ul>

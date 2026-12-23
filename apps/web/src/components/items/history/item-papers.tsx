@@ -1,6 +1,5 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemHistory, ItemState } from "@hype/contracts/item-history";
 import { formatSerial } from "@hype/contracts/item-history-limits";
 import { giftLead, type ItemGiftView } from "@hype/contracts/item-origin";
@@ -16,9 +15,10 @@ import { Num } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { GiftGlyph } from "@/components/items/gift-badge";
 import { WeaponStats } from "@/components/items/item-details";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -121,7 +121,8 @@ function StateLine({ history }: { history: ItemHistory }) {
 				{state.gone ? "on" : "since"} <DateText iso={since} />
 				{state.gone ? ". This copy no longer exists." : null}
 			</span>
-			{kind === "listed" ? (
+			{/* A present somebody wrapped has no item id: it would tell the item. */}
+			{kind === "listed" && history.item.id ? (
 				<Link
 					className="font-semibold text-brand-text hover:underline"
 					href={`/market/${history.item.id}` as Route}
@@ -167,7 +168,7 @@ function GiftLine({ gift }: { gift: ItemGiftView }) {
 export function ItemPapers({ history }: { history: ItemHistory }) {
 	const { item, serial, stats } = history;
 	// How it looks or sounds in game, as in the item popover (#1651).
-	const preview = useItemPreview(fromMarketItem(item));
+	const preview = useItemPreview(shownItem(item));
 	return (
 		<section
 			className="relative overflow-hidden rounded-3xl bg-card p-4 sm:p-7"
@@ -178,27 +179,25 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 				className="pointer-events-none absolute inset-0 bg-[radial-gradient(95%_130%_at_0%_0%,color-mix(in_srgb,var(--q)_30%,transparent),transparent_64%)]"
 			/>
 			<div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-7">
-				<div
-					className={cn(
-						"item-frame flex shrink-0 items-center justify-center p-3",
-						history.head ? "size-52 sm:size-60" : "size-28 sm:size-44"
-					)}
-					{...itemFrame(item.quality)}
-				>
-					{history.head ? (
+				{history.head ? (
+					<div
+						className="item-frame flex size-52 shrink-0 items-center justify-center p-3 sm:size-60"
+						{...itemFrame(item.quality)}
+					>
 						<HeadStage label={headLabel(history.head)} look={history.head} />
-					) : (
-						<ItemImg
-							alt={plainText(item.name)}
-							effect={{ fn: item.effect, type: item.type }}
-							image={item.image}
+					</div>
+				) : (
+					<div className="size-28 shrink-0 sm:size-44">
+						<ItemTile
+							item={item}
 							preview={false}
 							priority
-							quality={item.quality}
-							size={176}
+							size="fill"
+							sizes="(min-width: 640px) 176px, 112px"
+							tooltip={false}
 						/>
-					)}
-				</div>
+					</div>
+				)}
 				<div className="min-w-0 flex-1 space-y-3">
 					<div>
 						<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">

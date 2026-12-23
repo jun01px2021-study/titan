@@ -4,8 +4,8 @@ import { CheckIcon, LockIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ResetClock } from "@/components/core/reset-clock";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemPicture } from "@/components/items/item-picture";
+import { ItemTile } from "@/components/items/item-tile";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
@@ -79,7 +79,6 @@ export function BlueprintCard({
 	onOpen: () => void;
 }) {
 	const { output } = blueprint;
-	const quality = outputQuality(output);
 	const ready = Boolean(status && status.times > 0);
 	return (
 		<button
@@ -118,12 +117,7 @@ export function BlueprintCard({
 								style={(q ? { "--q": qualityColor(q) } : {}) as CSSProperties}
 							>
 								{input.item ? (
-									<ItemImg
-										alt=""
-										image={input.item.image}
-										preview={fromBasic(input.item)}
-										size={44}
-									/>
+									<ItemPicture alt="" item={input.item} size={44} />
 								) : (
 									<span className="font-semibold text-[10px] uppercase">
 										{input.same ? "Same" : "Any"}
@@ -139,29 +133,22 @@ export function BlueprintCard({
 						<path d="M10 4 0 0v8z" />
 					</svg>
 				</span>
-				<span
-					className="item-frame relative flex size-14 shrink-0 items-center justify-center p-1.5"
-					{...itemFrame(quality)}
-				>
-					{output.kind === "fixed" ? (
-						<ItemImg
-							alt=""
-							image={output.item.image}
-							preview={fromBasic(output.item)}
-							size={56}
-						/>
-					) : (
-						<span
-							className="font-display font-extrabold text-3xl leading-none"
-							style={{ color: qualityColor(quality) }}
-						>
-							?
-						</span>
-					)}
-					{output.kind === "fixed" && output.quantity > 1 ? (
-						<span className={COUNT}>×{output.quantity}</span>
-					) : null}
-				</span>
+				{output.kind === "fixed" ? (
+					<ItemTile
+						className="shrink-0"
+						count={output.quantity}
+						item={output.item}
+						size="sm"
+						tooltip={false}
+					/>
+				) : (
+					<span
+						className="flex size-14 shrink-0 items-center justify-center rounded-[13px] bg-tint font-display font-extrabold text-3xl leading-none"
+						style={{ color: qualityColor(outputQuality(output)) }}
+					>
+						?
+					</span>
+				)}
 			</span>
 			<span className="mt-3 block text-sm">
 				{recipeText(blueprint)}

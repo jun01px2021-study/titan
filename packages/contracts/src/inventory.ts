@@ -3,6 +3,7 @@
 // the types from here (never from apps/server).
 import type { BountyHead } from "./bounty-head";
 import type { ItemWrapView } from "./gift-wrap";
+import type { ItemCopyView } from "./item-copy";
 import type { ItemDetails } from "./item-details";
 import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
@@ -189,7 +190,8 @@ export interface LoadoutSlotView extends LoadoutSlotDef {
 	 */
 	copyId?: string;
 	favourite: boolean;
-	item: ItemDef | null;
+	/** The title slot's item comes with what the worn copy has. */
+	item: ItemCopyDef | null;
 	/**
 	 * Random slots only: favourite item definitions that fit the slot (0 = the
 	 * slot stays empty in game until a fitting item is favourited); null for
@@ -293,8 +295,12 @@ export interface CardSeries {
 	total: number;
 }
 
+/** An item with what the shown copy has besides it (./item-copy). */
+export type ItemCopyDef = ItemDef & ItemCopyView;
+
 export interface CraftReward {
-	item: ItemDef;
+	/** With the new copy's own fields when it is one copy. */
+	item: ItemCopyDef;
 	quantity: number;
 	slot: number;
 }
@@ -304,7 +310,8 @@ export const CRAFT_BATCH_MAX = 20;
 
 /** An item and how many of it (cards used or rewards made by an auto craft). */
 export interface CraftBatchItem {
-	item: ItemDef;
+	/** With the new copy's own fields when it is one copy. */
+	item: ItemCopyDef;
 	quantity: number;
 }
 
@@ -341,7 +348,8 @@ export interface ChestResult {
 	/** A Golden Key made the chest roll twice (#1050): `other` is the roll not kept. */
 	goldenKey?: { other: ItemDef } | null;
 	inventoryId: string;
-	item: ItemDef;
+	/** The new copy: the item with its level, effect and serial. */
+	item: ItemCopyDef;
 	/** The level the new copy rolled (null: the item has no level, #852). */
 	level?: number | null;
 	/** The effect of a title that came out Unusual (#1449), else null. */

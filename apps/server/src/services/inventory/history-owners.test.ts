@@ -3,10 +3,12 @@
 // owner took it (or it was used up), from the real history entries of a
 // copy that was unboxed, traded, sold on the market and used.
 import { describe, expect, test } from "bun:test";
-import { mongoose } from "@hype/db";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
+import { InventoryItemModel, mongoose } from "@hype/db";
 
 import { buyListing, createListing } from "../market/listings";
 import { acceptOffer } from "../market/trades";
+import { listDrops } from "./drops-views";
 import {
 	actor,
 	entriesOf,
@@ -97,5 +99,46 @@ describe("getItemHistory owners", () => {
 		]);
 		// Listing and unlisting never change the owner.
 		expect(history?.owners.every((o) => o.recorded)).toBe(true);
+	});
+});
+
+describe("the copy a history page and a drops row show", () => {
+	/** A found Epic hat with a level and an Unusual effect. */
+	async function foundCopy() {
+		const owner = await makePlayer("ann");
+		const hat = await makeStoreItem({ name: "Loud Hat", quality: "Epic" });
+		const copy = await giveCopy(owner, hat._id);
+		await InventoryItemModel.updateOne(
+			{ _id: copy.id },
+			{ $set: { level: 12, unusual: 13 } }
+		);
+		return { ...copy, itemId: String(hat._id), owner };
+	}
+
+	test("come with the copy's own fields", async () => {
+		const { itemId, serial } = await foundCopy();
+		const own = { id: itemId, level: 12, serial, unusual: { id: 13 } };
+		const history = await getItemHistory(serial, null, { limit: 20 });
+		expect(history?.item).toMatchObject(own);
+		const feed = await listDrops({}, { limit: 20 });
+		expect(feed.items[0]).toMatchObject({ item: own, serial });
+	});
+
+	test("say nothing about what is in a present", async () => {
+		const { id: copyId, itemId, serial } = await foundCopy();
+		const giver = await makePlayer("bob");
+		await InventoryItemModel.updateOne(
+			{ _id: copyId },
+			{ $set: { wrap: { at: new Date(), by: giver.userId } } }
+		);
+		const history = await getItemHistory(serial, null, { limit: 20 });
+		const feed = await listDrops({}, { limit: 20 });
+		expect(feed.items[0]?.serial).toBeNull();
+		for (const item of [history?.item, feed.items[0]?.item]) {
+			expect(item).toMatchObject({ id: "", name: PRESENT_NAME });
+			const text = JSON.stringify(item);
+			expect(text).not.toContain("Loud Hat");
+			expect(text).not.toContain(itemId);
+		}
 	});
 });

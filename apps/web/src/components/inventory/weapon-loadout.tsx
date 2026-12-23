@@ -19,12 +19,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
+import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { WeaponWearLine, wearText } from "@/components/items/weapon-wear";
 import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { ClassPicker } from "@/components/tf2/class-picker";
-import { Tf2ItemTile } from "@/components/tf2/item-tile";
 
 import { ownWeaponOf, useOwnTf2Weapons } from "./own-tf2-weapons";
 import {
@@ -65,24 +66,7 @@ function WeaponPicture({
 }) {
 	if (copy) {
 		return (
-			<span
-				className="item-frame flex size-20 items-center justify-center overflow-hidden p-1.5"
-				{...itemFrame(copy.quality)}
-			>
-				<ItemImg
-					alt=""
-					image={weaponImage(copy)}
-					preview={{
-						image: weaponImage(copy),
-						itemId: copy.itemId,
-						name: copy.name,
-						quality: copy.quality,
-						serial: copy.serial,
-						wear: copy.wear,
-					}}
-					quality={copy.quality}
-				/>
-			</span>
+			<ItemTile item={{ ...copy, image: weaponImage(copy) }} tooltip={false} />
 		);
 	}
 	if (ownIcon) {

@@ -17,6 +17,7 @@
 // Pure data and functions: web and the server import this file.
 import { z } from "zod";
 
+import { itemCopySchema } from "./item-copy";
 import { itemStatSchema, weaponTierSchema } from "./item-details";
 import { weaponWearSchema } from "./weapon-wear";
 
@@ -85,6 +86,7 @@ export type WeaponAttr = z.infer<typeof weaponAttrSchema>;
 
 /** One custom weapon copy the player owns. */
 export const weaponCopySchema = z.object({
+	...itemCopySchema.shape,
 	attrs: z.array(weaponAttrSchema),
 	classType: weaponClassTypeSchema,
 	defindex: z.number().int(),
@@ -97,8 +99,6 @@ export const weaponCopySchema = z.object({
 	itemId: z.string(),
 	name: z.string(),
 	quality: z.string(),
-	/** Its history page and details (`/item/<serial>`). */
-	serial: z.number().nullable().optional(),
 	slot: weaponSlotSchema,
 	/** Where it was kept from: robot, giant or legend. */
 	source: z.string(),

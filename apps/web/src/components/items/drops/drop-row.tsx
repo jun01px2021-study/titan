@@ -1,15 +1,12 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import type { DropRow } from "@hype/contracts/item-history";
 import { formatSerial } from "@hype/contracts/item-history-limits";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { Num } from "@/components/core/num";
-import { GiftBadge } from "@/components/items/gift-badge";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 
@@ -73,19 +70,12 @@ export function DropRowItem({
 			)}
 			style={qualityVar(item.quality)}
 		>
-			<div
-				className="item-frame relative row-span-2 flex size-14 shrink-0 items-center justify-center self-start p-1.5 sm:row-span-1 sm:self-center"
-				{...itemFrame(item.quality)}
-			>
-				<ItemImg
-					alt={plainText(item.name)}
-					image={item.image}
-					preview={fromBasic(item)}
-					quality={item.quality}
-					size={56}
-				/>
-				{row.gift ? <GiftBadge gift={row.gift} /> : null}
-			</div>
+			<ItemTile
+				className="row-span-2 shrink-0 self-start sm:row-span-1 sm:self-center"
+				// The row's gift: the one it is about, also for several copies.
+				item={{ ...item, gift: row.gift ?? item.gift }}
+				size="sm"
+			/>
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
 					<span className="min-w-0 font-semibold leading-tight">

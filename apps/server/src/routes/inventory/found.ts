@@ -10,6 +10,7 @@ import {
 	type FoundSeenRequest,
 	type FoundSeenResponse,
 } from "@hype/contracts/found";
+import { itemCopySchema } from "@hype/contracts/item-copy";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -20,6 +21,8 @@ import { listFound, markFoundSeen } from "../../services/inventory/found";
 import { me } from "./shared";
 
 const foundItemSchema: z.ZodType<FoundItem> = z.object({
+	...itemCopySchema.shape,
+	catalogId: z.string().nullable().optional(),
 	color: z.string().nullable().optional(),
 	from: z.string().nullable().optional(),
 	id: z.string(),

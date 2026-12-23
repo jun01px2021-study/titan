@@ -118,11 +118,7 @@ export function OpeningDialog({
 							style={{ "--rar": color } as CSSProperties}
 						>
 							<ItemRevealCard
-								item={{
-									...featured.item,
-									level: featured.level ?? null,
-									unusual: featured.unusual ?? null,
-								}}
+								item={featured.item}
 								key={featured.inventoryId}
 								size="md"
 							/>
@@ -239,11 +235,8 @@ function HaulGrid({ results }: { results: ChestResult[] }) {
 							</span>
 						) : null
 					}
-					item={{
-						...r.item,
-						level: r.level ?? null,
-						unusual: r.unusual ?? null,
-					}}
+					copyId={r.inventoryId}
+					item={r.item}
 					key={r.inventoryId}
 					onClick={() =>
 						copyToClipboard(previewCommand(r.item), "Preview command")

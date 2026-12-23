@@ -10,8 +10,10 @@ import type {
 	ChestReel,
 	CraftBatchResult,
 	FragmentOpenResult,
+	ItemCopyDef,
 	ItemDef,
 } from "./inventory";
+import { itemCopySchema } from "./item-copy";
 
 export const itemDefSchema = z.object({
 	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
@@ -28,6 +30,9 @@ export const itemDefSchema = z.object({
 	sale: z.number(),
 	type: z.string(),
 });
+
+/** The same with the shown copy's own fields (./item-copy). */
+export const itemCopyDefSchema = itemDefSchema.extend(itemCopySchema.shape);
 
 /** `GET /api/inventory/chests/:id/reel`. */
 export const chestReelSchema = z.object({
@@ -49,7 +54,7 @@ export const fragmentOpenSchema = z.object({
 });
 
 const craftBatchItemSchema = z.object({
-	item: itemDefSchema,
+	item: itemCopyDefSchema,
 	quantity: z.number().int(),
 });
 
@@ -70,7 +75,8 @@ export const craftBatchResultSchema = z.object({
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const INVENTORY_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof itemDefSchema>, ItemDef>,
+	Same<z.infer<typeof itemCopyDefSchema>, ItemCopyDef>,
 	Same<z.infer<typeof chestReelSchema>, ChestReel>,
 	Same<z.infer<typeof fragmentOpenSchema>, FragmentOpenResult>,
 	Same<z.infer<typeof craftBatchResultSchema>, CraftBatchResult>,
-] = [true, true, true, true];
+] = [true, true, true, true, true];

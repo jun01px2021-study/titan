@@ -12,6 +12,7 @@ import {
 	test,
 } from "bun:test";
 import { FOUND_LIST_LIMIT } from "@hype/contracts/found";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
 	BankItemModel,
 	FoundEntryModel,
@@ -203,6 +204,29 @@ describe("claim", () => {
 		expect(await FoundEntryModel.countDocuments({ seenAt: null })).toBe(3);
 		expect(await listFound(owner)).toEqual([]);
 		expect(await listFound(other)).toHaveLength(3);
+	});
+
+	test("a found copy comes with its own fields; a present stays hidden", async () => {
+		const { ids } = await unseen(owner, 2);
+		const [plain, present] = ids;
+		await InventoryItemModel.updateOne(
+			{ _id: plain },
+			{ $set: { level: 12, serial: 9001 } }
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: present },
+			{ $set: { wrap: { at: new Date(), by: other.userId } } }
+		);
+		const [first, second] = await listFound(owner);
+		expect(first).toMatchObject({ itemId: plain, level: 12, serial: 9001 });
+		expect(second).toMatchObject({
+			catalogId: null,
+			itemId: present,
+			name: PRESENT_NAME,
+			wrap: { self: false },
+		});
+		expect(second?.serial).toBeUndefined();
+		expect(JSON.stringify(second)).not.toContain(first?.name ?? "");
 	});
 
 	test("unseen entries are listed oldest first, at most the limit", async () => {

@@ -1,6 +1,8 @@
+import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
+import { qualityColor } from "@/lib/items";
 
 /**
  * The small scenes of "How crafting works", one per step, each about
@@ -17,23 +19,27 @@ const PICKED_QUALITY = "Uncommon";
 const MADE = "images/items/trails/colorbolt.png";
 const MADE_QUALITY = "Rare";
 
-/** An item in the site's item frame, at a scene's size. */
+/** A trail in the site's item tile, at a scene's size. */
 function Thumb({
 	image,
 	quality,
+	size,
 	className,
 }: {
 	image: string;
 	quality: string;
-	className: string;
+	/** The side in CSS pixels. */
+	size: number;
+	className?: string;
 }) {
 	return (
-		<span
-			className={`bp-thumb item-frame flex shrink-0 items-center justify-center ${className}`}
-			{...itemFrame(quality)}
-		>
-			<ItemImg alt="" image={image} preview={false} size={36} />
-		</span>
+		<ItemTile
+			className={cn("bp-thumb", className)}
+			item={{ image, itemId: null, name: "Trail", quality, type: "Trail" }}
+			preview={false}
+			size={size}
+			tooltip={false}
+		/>
 	);
 }
 
@@ -42,16 +48,11 @@ export function FillScene() {
 	return (
 		<div className="ml-4 grid grid-cols-2 gap-1 pt-3">
 			{PICKED.map((image) => (
-				<Thumb
-					className="size-[1.375rem] p-0.5"
-					image={image}
-					key={image}
-					quality={PICKED_QUALITY}
-				/>
+				<Thumb image={image} key={image} quality={PICKED_QUALITY} size={22} />
 			))}
 			<span
 				className="bp-scene-empty size-[1.375rem]"
-				style={itemFrame(PICKED_QUALITY).style}
+				style={{ "--q": qualityColor(PICKED_QUALITY) } as CSSProperties}
 			/>
 		</div>
 	);
@@ -65,11 +66,7 @@ export function ListScene() {
 		<div className="mt-2 ml-3 w-11 space-y-[3px] rounded-md bg-card p-1 pt-1.5">
 			{PICKED.map((image, i) => (
 				<span className="flex items-center gap-1" key={image}>
-					<Thumb
-						className="size-2.5 p-px"
-						image={image}
-						quality={PICKED_QUALITY}
-					/>
+					<Thumb image={image} quality={PICKED_QUALITY} size={10} />
 					<span
 						className="h-1 rounded-full bg-foreground/25"
 						style={{ width: BARS[i] }}
@@ -93,9 +90,10 @@ export function CraftScene() {
 						style={{ "--bp-delay": `${i * 120}ms` } as CSSProperties}
 					>
 						<Thumb
-							className="bp-scene-gone size-4 p-px"
+							className="bp-scene-gone"
 							image={image}
 							quality={PICKED_QUALITY}
+							size={16}
 						/>
 					</span>
 				))}
@@ -105,7 +103,7 @@ export function CraftScene() {
 					<path d="M0 0 10 4 0 8z" />
 				</svg>
 			</span>
-			<Thumb className="size-6 p-0.5" image={MADE} quality={MADE_QUALITY} />
+			<Thumb image={MADE} quality={MADE_QUALITY} size={24} />
 		</div>
 	);
 }
@@ -114,7 +112,7 @@ export function CraftScene() {
 export function SignedScene() {
 	return (
 		<div className="relative pt-2">
-			<Thumb className="size-9 p-1" image={MADE} quality={MADE_QUALITY} />
+			<Thumb image={MADE} quality={MADE_QUALITY} size={36} />
 			<svg
 				aria-hidden="true"
 				className="bp-scene-tag absolute -right-3.5 bottom-0 w-5 -rotate-12"

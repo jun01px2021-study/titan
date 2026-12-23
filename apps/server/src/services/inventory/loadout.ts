@@ -2,6 +2,7 @@
 // equip_item.php, random_item.php, unequip_item.php,
 // unequip_all.php and the active preset (loadout.php POST loadout_preset).
 
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
 import { TITLE_ITEM_TYPE, TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import {
@@ -31,6 +32,7 @@ import {
 import { assertNotCollectable } from "./collectables";
 import { type CopyMarks, titleSizeView } from "./copy-marks";
 import { InventoryError, itemNotFound } from "./errors";
+import { inventoryCopies, withCopy } from "./item-copies";
 import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
 import { randomSlotDetails } from "./loadout-random";
@@ -315,7 +317,8 @@ export interface LoadoutSlotView extends LoadoutSlotDef {
 	/** Title slot: the copy that is worn, whose styles can be picked (#1678). */
 	copyId?: string;
 	favourite: boolean;
-	item: ItemDefView | null;
+	/** Title slot: with what the worn copy has. */
+	item: (ItemDefView & ItemCopyView) | null;
 	/** Random slots: favourite item definitions that fit (null otherwise). */
 	poolSize: number | null;
 	random: boolean;
@@ -378,6 +381,10 @@ export async function getLoadout(userId: Id) {
 			.filter((d) => ownedSet.has(String(d._id)))
 			.map((d) => [String(d._id), toItemDefView(d as StoreItemLike)])
 	);
+	const marks = await inventoryCopies(
+		[...titleCopies.values()].map((copy) => copy._id),
+		userId
+	);
 	const favSet = new Set(favs.map(String));
 	const bySlot = new Map(rows.map((r) => [`${r.preset}:${r.slot}`, r]));
 	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({
@@ -388,11 +395,12 @@ export async function getLoadout(userId: Id) {
 			const isRandom = Boolean(row && !row.itemId);
 			const details = random.get(`${preset}:${def.slot}`);
 			const item = id ? (defMap.get(id) ?? null) : null;
+			const worn = wornCopy(def.slot, item, titleCopies);
 			return {
 				...def,
-				...wornCopy(def.slot, item, titleCopies),
+				...worn,
 				favourite: id ? favSet.has(id) : false,
-				item,
+				item: item && withCopy(item, marks.get(worn.copyId ?? "")),
 				poolSize: isRandom ? (details?.poolSize ?? 0) : null,
 				random: isRandom,
 				rolled: details?.rolled ?? null,

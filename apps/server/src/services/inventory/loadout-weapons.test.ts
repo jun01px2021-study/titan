@@ -174,6 +174,21 @@ describe("loadout weapons", () => {
 		expect(await gameWeapons(owner.userId, 0)).toEqual([]);
 	});
 
+	test("a copy comes with what it has: serial, Unusual and wear", async () => {
+		const minigun = await keptWeapon("Giant Heavy's Minigun");
+		await InventoryItemModel.updateOne(
+			{ _id: minigun },
+			{ $set: { unusual: 13 } }
+		);
+		const row = await InventoryItemModel.findById(minigun).lean();
+		const { copies } = await getWeaponLoadout(owner.userId);
+		expect(copies[0]).toMatchObject({
+			serial: row?.serial,
+			unusual: { id: 13 },
+			wear: { percent: 100 },
+		});
+	});
+
 	test("null goes back to the player's own TF2 weapon", async () => {
 		const minigun = await keptWeapon("Giant Heavy's Minigun");
 		await setWeapon(owner, 0, HEAVY, PRIMARY, minigun);

@@ -1,7 +1,6 @@
 "use client";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
@@ -24,18 +23,7 @@ export function CraftHistory({ history }: { history: CraftRecord[] }) {
 				<ul className="py-1.5">
 					{history.map((craft) => (
 						<li className="flex items-center gap-3 px-4 py-2.5" key={craft.id}>
-							<span
-								className="item-frame flex size-10 shrink-0 items-center justify-center p-1"
-								{...itemFrame(craft.result.quality)}
-							>
-								<ItemImg
-									alt=""
-									image={craft.result.image}
-									preview={fromBasic(craft.result)}
-									quality={craft.result.quality}
-									size={40}
-								/>
-							</span>
+							<ItemTile item={craft.result} size={40} tooltip={false} />
 							<span className="min-w-0 flex-1">
 								<span className="block truncate font-medium text-sm">
 									{craft.quantity > 1 ? `${craft.quantity} × ` : ""}

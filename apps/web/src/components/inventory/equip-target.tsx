@@ -2,10 +2,10 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { PRESETS } from "./constants";
 import { BOTH_RAGDOLL_SLOTS, isRagdoll, loadoutName } from "./equip-words";
-import { SlotBody, slotText } from "./loadout-slot-tile";
+import { EmptySlotMark, slotItem, slotText } from "./loadout-slot-tile";
 import type { LoadoutSlotDef, LoadoutSlotView } from "./types";
 
 const LEGEND = "mb-1.5 font-medium text-sm";
@@ -67,8 +67,14 @@ function SlotButton({
 	view: LoadoutSlotView | undefined;
 }) {
 	const number = NUMBERED.exec(def.label)?.[1];
-	const shown = view?.random ? view.rolled : view?.item;
+	const shown = view ? slotItem(view) : null;
 	const text = view ? slotText(view) : def.label;
+	const key = number ? (
+		<span className="absolute top-0.5 left-1.5 font-semibold text-xs tabular-nums">
+			{number}
+		</span>
+	) : null;
+	const ring = picked && "outline-2 outline-primary";
 	return (
 		<button
 			aria-label={text}
@@ -78,23 +84,26 @@ function SlotButton({
 			title={text}
 			type="button"
 		>
-			<span
-				className={cn(
-					"relative flex aspect-square items-center justify-center p-1.5",
-					shown
-						? "item-frame overflow-hidden"
-						: "rounded-[13px] border-2 border-border border-dashed",
-					picked && "outline-2 outline-primary"
-				)}
-				{...(shown ? itemFrame(shown.quality) : {})}
-			>
-				{view ? <SlotBody preview={false} slot={view} /> : null}
-				{number ? (
-					<span className="absolute top-0.5 left-1.5 font-semibold text-xs tabular-nums">
-						{number}
-					</span>
-				) : null}
-			</span>
+			{shown ? (
+				<ItemTile
+					badge={key}
+					className={cn(ring)}
+					item={shown}
+					preview={false}
+					size="fill"
+					tooltip={false}
+				/>
+			) : (
+				<span
+					className={cn(
+						"relative flex aspect-square items-center justify-center rounded-[13px] border-2 border-border border-dashed p-1.5",
+						ring
+					)}
+				>
+					{view ? <EmptySlotMark slot={view} /> : null}
+					{key}
+				</span>
+			)}
 			{number ? null : (
 				<span className="text-[11px] text-muted-foreground leading-tight">
 					{def.label}

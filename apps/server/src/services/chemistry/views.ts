@@ -12,6 +12,7 @@ import {
 	CHEMISTRY_SET_TYPE,
 	type ChemistryRarity,
 } from "@hype/contracts/chemistry-rules";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import {
 	ChemistryRecipeModel,
 	ChemistrySetProgressModel,
@@ -20,6 +21,8 @@ import {
 } from "@hype/db";
 
 import { toItemDefView } from "../inventory/catalog";
+import { MARK_FIELDS } from "../inventory/copy-marks";
+import { copyViews, type StoredCopy, withCopy } from "../inventory/item-copies";
 import type {
 	ClientSession,
 	Id,
@@ -35,6 +38,7 @@ export interface ProgressDoc {
 	_id: unknown;
 	added: number;
 	completedAt?: Date | null;
+	craftedInventoryId?: unknown;
 	craftedItemId?: unknown;
 	needed: number;
 	rarity: string;
@@ -87,15 +91,37 @@ export async function toProgressView(
 	};
 }
 
-/** One shelf row (a completed craft). */
+/**
+ * The crafted copies among `ids` that the player still has, by inventory id.
+ * One that was sold or used up shows as its item alone.
+ */
+export async function craftedCopies(
+	owner: Owner,
+	ids: readonly unknown[],
+	session?: ClientSession
+): Promise<Map<string, ItemCopyView>> {
+	const rows = await InventoryItemModel.find(
+		{ _id: { $in: ids }, userId: owner.userId },
+		{ ...MARK_FIELDS, itemId: 1, userId: 1 },
+		{ session }
+	).lean<(StoredCopy & { _id: unknown })[]>();
+	const views = await copyViews(rows, owner.userId);
+	return new Map(rows.map((row, i) => [String(row._id), views[i] ?? {}]));
+}
+
+/** One shelf row (a completed craft); `copies` from `craftedCopies`. */
 export function toCraftView(
 	run: ProgressDoc,
-	defs: Map<string, StoreItemDoc>
+	defs: Map<string, StoreItemDoc>,
+	copies: ReadonlyMap<string, ItemCopyView>
 ): ChemistryCraftView {
 	return {
 		completedAt: (run.completedAt ?? new Date()).toISOString(),
 		id: String(run._id),
-		item: defView(defs, run.craftedItemId),
+		item: withCopy(
+			defView(defs, run.craftedItemId),
+			copies.get(String(run.craftedInventoryId))
+		),
 		rarity: run.rarity as ChemistryRarity,
 		target: defView(defs, run.targetItemId),
 	};
@@ -182,6 +208,10 @@ export async function getOverview(owner: Owner): Promise<ChemistryOverview> {
 		...active.flatMap((a) => [a.setItemId, a.targetItemId]),
 		...completed.flatMap((c) => [c.targetItemId, c.craftedItemId]),
 	]);
+	const copies = await craftedCopies(
+		owner,
+		completed.flatMap((c) => c.craftedInventoryId ?? [])
+	);
 	const activeViews: ChemistryProgressView[] = [];
 	for (const run of active) {
 		// biome-ignore lint/performance/noAwaitInLoops: at most maxActive runs
@@ -189,7 +219,7 @@ export async function getOverview(owner: Owner): Promise<ChemistryOverview> {
 	}
 	return {
 		active: activeViews,
-		completed: completed.map((run) => toCraftView(run, defs)),
+		completed: completed.map((run) => toCraftView(run, defs, copies)),
 		unopened: await unopenedSets(owner, active),
 	};
 }

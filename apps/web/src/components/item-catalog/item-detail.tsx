@@ -20,7 +20,8 @@ import type { ReactNode } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { QualityChip } from "@/components/items/history/history-parts";
-import { ItemImg, itemFrame, QualityDot } from "@/components/items/item-image";
+import { QualityDot } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ItemPreview } from "@/components/items/preview/item-preview";
 import {
 	type PreviewItem,
@@ -29,7 +30,6 @@ import {
 	previewKindLine,
 	previewLines,
 } from "@/components/items/preview/preview-data";
-import { tagColours } from "@/components/items/preview/tag-colours";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { HowToGetList } from "@/components/items/ways/how-to-get-list";
@@ -91,24 +91,7 @@ function BriefGrid({ items }: { items: readonly CatalogBrief[] }) {
 							className="flex flex-col gap-1.5 rounded-lg p-1.5 transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							href={`/items/${item.slug}` as Route}
 						>
-							<span
-								className="item-frame flex aspect-square items-center justify-center p-2"
-								{...itemFrame(item.quality)}
-							>
-								<ItemImg
-									alt={name}
-									image={item.image}
-									preview={{
-										image: item.image,
-										itemId: item.id,
-										name,
-										quality: item.quality,
-										type: item.type,
-									}}
-									quality={item.quality}
-									size={96}
-								/>
-							</span>
+							<ItemTile item={item} size="fill" tooltip={false} />
 							<span className="flex items-start gap-1.5 text-xs leading-snug">
 								<QualityDot className="mt-1" quality={item.quality} />
 								<span className="line-clamp-2">{name}</span>
@@ -278,21 +261,15 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 		<article className="space-y-6">
 			<BackLink href="/items">Item catalog</BackLink>
 			<div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:gap-8">
-				<div
-					className="item-frame relative flex aspect-square w-full max-w-[320px] items-center justify-center justify-self-center p-8 md:justify-self-start"
-					{...itemFrame(item.quality)}
-				>
-					<ItemImg
-						alt={name}
-						color={tagColours(preview)}
-						effect={{ fn: item.effect, type: item.type }}
-						image={item.image}
-						preview={false}
-						priority
-						quality={item.quality}
-						size={320}
-					/>
-				</div>
+				<ItemTile
+					className="max-w-[320px] justify-self-center md:justify-self-start"
+					item={preview}
+					preview={false}
+					priority
+					size="fill"
+					sizes="320px"
+					tooltip={false}
+				/>
 				<div className="min-w-0 space-y-4">
 					<div className="space-y-2">
 						<div className="flex flex-wrap items-center gap-2">

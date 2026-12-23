@@ -6,6 +6,7 @@
 // makes a second entry (and never fails the grant). A won pot lands in the
 // winner's inventory, so its entries are inventory rows like any other.
 import { FOUND_HEADLINES, type FoundSurface } from "@hype/contracts/found";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import { FoundEntryModel, mongoose } from "@hype/db";
 
 import { notify } from "../../core/notifications";
@@ -32,10 +33,15 @@ const toObjectId = (id: Id) =>
 /** Default text: the method's headline, then the item (and how many more). */
 async function defaultNotice(
 	batch: FoundBatch,
-	recipient: FoundRecipient
+	recipient: FoundRecipient,
+	session?: ClientSession
 ): Promise<FoundNotice> {
-	const [first] = await displayRefs(recipient.refs.slice(0, 1));
-	const name = first?.name ?? "A new item";
+	const [first] = await displayRefs(
+		recipient.refs.slice(0, 1),
+		recipient.userId,
+		session
+	);
+	const name = first ? unusualName(first.unusual, first.name) : "A new item";
 	const more = recipient.refs.length - 1;
 	const items = more > 0 ? `${name} and ${more} more` : name;
 	const from = batch.method === "gift" ? batch.from?.name : null;
@@ -68,11 +74,12 @@ export const recordUnboxed = (
 
 const noticeFor = async (
 	batch: FoundBatch,
-	recipient: FoundRecipient
+	recipient: FoundRecipient,
+	session?: ClientSession
 ): Promise<FoundNotice> =>
 	batch.notice
 		? batch.notice(recipient)
-		: await defaultNotice(batch, recipient);
+		: await defaultNotice(batch, recipient, session);
 
 function entryFields(
 	batch: FoundBatch,
@@ -164,7 +171,7 @@ export async function recordFound(
 			continue;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one notification per recipient in the grant's transaction
-		const text = await noticeFor(batch, recipient);
+		const text = await noticeFor(batch, recipient, session);
 		await notify(
 			{
 				category: "items",

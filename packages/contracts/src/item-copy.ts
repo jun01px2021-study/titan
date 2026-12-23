@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { bountyHeadSchema } from "./bounty-head";
 import type { ItemWrapView } from "./gift-wrap";
-import { itemGiftSchema } from "./item-history";
+import { itemGiftSchema } from "./item-gift-schemas";
 import type { ItemPaintView } from "./item-paint";
 import { ITEM_STYLES, type ItemStylesView } from "./item-styles";
 import type { TitleSizeView } from "./title-size";

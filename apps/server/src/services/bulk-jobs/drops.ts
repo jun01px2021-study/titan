@@ -5,6 +5,7 @@ import type { BulkDrop } from "@hype/contracts/bulk-jobs";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { BULK_JOB_KEEP_MS, BulkJobDropModel } from "@hype/db";
 
+import { plainItem } from "../inventory/plain-item";
 import type { BulkGain, ObjectId, Session } from "./types";
 
 /**
@@ -64,7 +65,8 @@ export function tallyDrops(gains: readonly BulkGain[]): BulkDrop[] {
 			drops.set(key, {
 				bonus: gain.bonus ?? false,
 				count,
-				item: gain.item,
+				// A row stands for every copy of the item, not for the first one.
+				item: plainItem(gain.item),
 				key,
 				level,
 				unusual: gain.unusual ?? null,

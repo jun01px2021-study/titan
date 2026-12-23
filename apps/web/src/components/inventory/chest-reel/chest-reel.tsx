@@ -1,16 +1,9 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type CSSProperties,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { qualityColor } from "@/lib/items";
 import { playSfx } from "@/lib/sfx";
@@ -136,17 +129,7 @@ export function ChestReel<T extends ReelItem>({
 	if (still) {
 		return (
 			<div className={cn("flex justify-center py-2", className)}>
-				<span
-					className="item-frame flex size-28 items-center justify-center p-2"
-					{...itemFrame(won.quality)}
-				>
-					<ItemImg
-						alt={plainText(won.name)}
-						image={won.image}
-						preview={false}
-						size={112}
-					/>
-				</span>
+				<ItemTile item={won} preview={false} size="lg" tooltip={false} />
 			</div>
 		);
 	}
@@ -181,32 +164,21 @@ export function ChestReel<T extends ReelItem>({
 				}}
 			>
 				{strip.map((entry, index) => (
-					<span
+					<ItemTile
 						className={cn(
-							"item-frame flex shrink-0 items-center justify-center p-2 transition-[opacity,scale] duration-300",
+							"transition-[opacity,scale] duration-300",
 							stopped && !entry.won && "opacity-35",
 							stopped && entry.won && "scale-110"
 						)}
+						item={entry.item}
 						key={entry.key}
-						{...itemFrame(entry.item.quality)}
-						style={
-							{
-								...itemFrame(entry.item.quality).style,
-								height: tile,
-								width: tile,
-							} as CSSProperties
-						}
-					>
-						<ItemImg
-							alt=""
-							image={entry.item.image}
-							// In motion: the result below it opens the card.
-							preview={false}
-							// The first tiles are on screen at once: load them eagerly.
-							priority={index < 8 || entry.won}
-							size={tile}
-						/>
-					</span>
+						// In motion: the result below it opens the card.
+						preview={false}
+						// The first tiles are on screen at once: load them eagerly.
+						priority={index < 8 || entry.won}
+						size={tile}
+						tooltip={false}
+					/>
 				))}
 			</div>
 			{/* The marker: a bar through the middle with a notch above and below. */}

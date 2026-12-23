@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { CHEMISTRY_RARITIES, CHEMISTRY_RULES } from "./chemistry-rules";
 import type { ItemDef } from "./inventory";
+import { itemCopySchema } from "./item-copy";
 import { optionValues } from "./list-options";
 import { CHEMISTRY_RUN_SORTS } from "./staff-list-options";
 
@@ -83,8 +84,8 @@ export type ChemistryProgressView = z.infer<typeof chemistryProgressSchema>;
 export const chemistryCraftSchema = z.object({
 	completedAt: z.string(),
 	id: z.string(),
-	/** The crafted copy (the target in the set's rarity). */
-	item: chemistryItemSchema,
+	/** The crafted copy (the target in the set's rarity) with its own fields. */
+	item: chemistryItemSchema.extend(itemCopySchema.shape),
 	rarity: chemistryRaritySchema,
 	target: chemistryItemSchema,
 });

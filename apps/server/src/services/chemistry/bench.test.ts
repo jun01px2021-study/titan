@@ -305,6 +305,24 @@ describe("complete", () => {
 		expect(overview.completed[0]?.item.quality).toBe("Holy");
 	});
 
+	test("the crafted item is the new copy, until it is another player's", async () => {
+		const { owner, run } = await startedRun(NEEDED);
+		await addCopies(owner, run.id, NEEDED, false);
+		const { craft, inventoryId } = await completeSet(owner, run.id);
+		const row = await InventoryItemModel.findById(inventoryId).lean();
+		expect(craft.item.serial).toBe(row?.serial);
+		const shelfItem = async () => (await getOverview(owner)).completed[0]?.item;
+		expect((await shelfItem())?.serial).toBe(row?.serial);
+
+		const other = await makeOwner();
+		await InventoryItemModel.updateOne(
+			{ _id: inventoryId },
+			{ $set: { userId: other.userId } }
+		);
+		expect((await shelfItem())?.quality).toBe("Holy");
+		expect(await shelfItem()).not.toHaveProperty("serial");
+	});
+
 	test("two players crafting the same item share one variant definition", async () => {
 		const target = await makeItem();
 		const runs: {

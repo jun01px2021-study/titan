@@ -4,6 +4,7 @@
 // (apps/server/src/services/inventory/found), the web window
 // (apps/web/src/components/notify) and the game claim (`items.found.claim`).
 // Zod-free: client components import the wording from here.
+import type { ItemCopyView } from "./item-copy";
 
 /** How an item reached the player. */
 export const FOUND_METHODS = [
@@ -40,9 +41,12 @@ export const FOUND_LIST_LIMIT = 50;
 /** Ids per `POST /api/inventory/found/seen`. */
 export const FOUND_SEEN_MAX_IDS = FOUND_LIST_LIMIT;
 
-/** One item waiting to be seen (`GET /api/inventory/found`). */
-export interface FoundItem {
-	/** The item itself, for its preview card. Null for flair. */
+/**
+ * One item waiting to be seen (`GET /api/inventory/found`), with its copy's own
+ * fields. A present that somebody else wrapped tells no more than that.
+ */
+export interface FoundItem extends ItemCopyView {
+	/** The item itself, for its preview card. Null for flair and a present. */
 	catalogId?: string | null;
 	/** The item's own colour (legacy item_function), for drawn titles and dyes. */
 	color?: string | null;

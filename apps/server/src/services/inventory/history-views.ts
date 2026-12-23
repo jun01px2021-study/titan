@@ -16,7 +16,6 @@ import {
 	STAFF_ONLY_EVENTS,
 } from "@hype/contracts/item-history";
 import {
-	InventoryItemModel,
 	ItemDropModel,
 	type ItemHistoryEntry,
 	ItemHistoryModel,
@@ -24,17 +23,16 @@ import {
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
-import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import { bannedUserIds } from "./drops-views";
-import { loadHistoryItems, UNKNOWN_ITEM } from "./history-items";
+import { historyCopy, loadHistoryItems, UNKNOWN_ITEM } from "./history-items";
 import {
 	type HistoryPlayers,
 	type HistoryViewer,
 	isHistoryStaff,
 	loadHistoryPlayers,
 } from "./history-players";
+import { serialCopies } from "./item-copies";
 import { detailsOfCopy } from "./item-details";
-import { giftViews, originOfSerial } from "./item-gifts";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -193,7 +191,7 @@ export async function getItemHistory(
 		ownerDocs,
 		current.location === "gone" ? current.at : null
 	).slice(0, OWNERS_LIMIT);
-	const [players, items, gift, [head = null], details] = await Promise.all([
+	const [players, items, copies, details] = await Promise.all([
 		loadHistoryPlayers(
 			[
 				current.holderId,
@@ -203,26 +201,23 @@ export async function getItemHistory(
 			viewer
 		),
 		loadHistoryItems([first.itemId, ...paged.items.map((d) => d.sourceItemId)]),
-		// The gift badge (#1053): the origin stored on the copy where it is now.
-		originOfSerial(serial, current.location).then(
-			async (origin) => (await giftViews([origin], viewer))[0] ?? null
-		),
-		// A Bounty Head (#52) never leaves its inventory row.
-		InventoryItemModel.findOne({ serial }, { bountyHead: 1 })
-			.lean<{ bountyHead?: StoredBountyHead | null }>()
-			.then((row) => bountyHeadViews([row?.bountyHead])),
+		serialCopies([serial], viewer),
 		detailsOfCopy(serial, current, viewer),
 	]);
 	const events = paged.items.map((d) =>
 		historyEventOf(d, players, items, staff)
 	);
-	const item = items.get(String(first.itemId));
+	const item = items.get(String(first.itemId)) ?? {
+		...UNKNOWN_ITEM(first.itemId),
+		description: "",
+	};
+	const copy = copies.get(serial);
 	return {
 		details,
 		events,
-		gift,
-		head,
-		item: item ?? { ...UNKNOWN_ITEM(first.itemId), description: "" },
+		gift: copy?.gift ?? null,
+		head: copy?.head ?? null,
+		item: historyCopy(item, copy),
 		nextCursor: paged.nextCursor,
 		owners: spans.map((o) => ({
 			from: o.from.toISOString(),

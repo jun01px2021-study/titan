@@ -10,8 +10,8 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
-import { ItemImg, itemFrame, QualityDot } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { QualityDot } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel } from "@/lib/format";
 
@@ -61,17 +61,7 @@ export function CraftConfirmDialog({
 						const item = copies[0] as OwnedItem;
 						return (
 							<li className="flex items-center gap-2.5 text-sm" key={key}>
-								<span
-									className="item-frame flex size-9 shrink-0 items-center justify-center p-1"
-									{...itemFrame(item.quality)}
-								>
-									<ItemImg
-										alt=""
-										image={item.image}
-										preview={fromBasic(item)}
-										size={36}
-									/>
-								</span>
+								<ItemTile item={item} size={36} tooltip={false} />
 								<span className="min-w-0 flex-1 truncate">
 									<QualityDot className="mr-1.5" quality={item.quality} />
 									{item.quality} <ColouredText text={item.name} />

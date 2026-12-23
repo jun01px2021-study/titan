@@ -4,7 +4,6 @@
 // supply crates.
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
-import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -24,6 +23,7 @@ import { assertNotCollectable } from "./collectables";
 import { InventoryError } from "./errors";
 import { itemRefs, recordUnboxed } from "./found";
 import { takeGoldenKey } from "./golden-key";
+import { inventoryCopies, withCopy } from "./item-copies";
 import { endCopy } from "./item-gateway";
 import {
 	type ClientSession,
@@ -35,7 +35,6 @@ import {
 	pickRandomItem,
 	type StoreItemDoc,
 } from "./items";
-import { copyLevelsOf } from "./levels";
 import { pruneLoadout } from "./loadout";
 import { sortSpec } from "./sort";
 import { rollUnusual } from "./unusual";
@@ -180,8 +179,9 @@ export function openChest(
 			session
 		);
 		const [newId] = newIds;
-		// The level this copy rolled, for the reveal (#852).
-		const levels = await copyLevelsOf(newIds, session);
+		// The new copy: its level (#852), effect, serial and styles.
+		const copies = await inventoryCopies(newIds, owner.userId, session);
+		const copy = copies.get(String(newId));
 		// Rare bonus Chemistry Set (CHEMISTRY_RULES.chestDrop), same transaction.
 		const chemistrySet = await maybeDropSet(owner, chest, session);
 		return {
@@ -189,9 +189,9 @@ export function openChest(
 			chestId: String(inventoryId),
 			goldenKey,
 			inventoryId: String(newId),
-			item: toItemDefView(reward),
-			level: levels.get(String(newId)) ?? null,
-			unusual: unusualView(unusual),
+			item: withCopy(toItemDefView(reward), copy),
+			level: copy?.level ?? null,
+			unusual: copy?.unusual ?? null,
 			upgraded,
 		};
 	};
@@ -341,6 +341,8 @@ export async function openSupplyCrate(
 	session: ClientSession
 ): Promise<CraftReward[]> {
 	const rewards: CraftReward[] = [];
+	// Slot -> the copy of a slot that gave one copy.
+	const single = new Map<number, string>();
 	for (const [index, [rarity, min, max]] of SUPPLY_CRATE_ROLLS.entries()) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
 		const reward = await pickRandomItem(
@@ -374,9 +376,21 @@ export async function openSupplyCrate(
 			cause: { activity: "card-set", origin: "craft" },
 		});
 		await recordUnboxed(owner, itemRefs(ids, reward._id), "web", session);
-		rewards.push({ item: toItemDefView(reward), quantity, slot: index + 1 });
+		const slot = index + 1;
+		if (ids.length === 1) {
+			single.set(slot, String(ids[0]));
+		}
+		rewards.push({ item: toItemDefView(reward), quantity, slot });
 	}
-	return rewards;
+	const copies = await inventoryCopies(
+		[...single.values()],
+		owner.userId,
+		session
+	);
+	return rewards.map((reward) => ({
+		...reward,
+		item: withCopy(reward.item, copies.get(single.get(reward.slot) ?? "")),
+	}));
 }
 
 /** craft_set.php: consume one of each card of the series → 10 supply crate rewards. */

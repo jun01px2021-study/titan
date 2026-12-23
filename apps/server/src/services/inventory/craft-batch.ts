@@ -23,6 +23,7 @@ import { cardSeries, consumeSet, openSupplyCrate, seriesCards } from "./chests";
 import { InventoryError } from "./errors";
 import type { ClientSession, Owner, StoreItemDoc } from "./items";
 import { pruneLoadout } from "./loadout";
+import { plainItem } from "./plain-item";
 import { NOT_WRAPPED } from "./wrapped";
 
 /**
@@ -63,7 +64,10 @@ export async function cardCounts(
 	return new Map(rows.map((r) => [String(r._id), r.n]));
 }
 
-/** The supply crates' rewards added up by item, the rarest roll slot first. */
+/**
+ * The supply crates' rewards added up by item, the rarest roll slot first. One
+ * copy keeps its own fields (level, serial...); several are the item alone.
+ */
 export function addUpRewards(
 	crates: readonly CraftReward[][]
 ): CraftBatchItem[] {
@@ -75,7 +79,10 @@ export function addUpRewards(
 		rows,
 		(r) => r.item.itemId,
 		(r) => r.quantity
-	).map(({ quantity, row }) => ({ item: row.item, quantity }));
+	).map(({ quantity, row }) => ({
+		item: quantity > 1 ? plainItem(row.item) : row.item,
+		quantity,
+	}));
 }
 
 function craftMessage(title: string, crafted: number, left: number): string {

@@ -72,6 +72,10 @@ describe("an Unusual copy", () => {
 			const opened = await openChest(owner, String(id));
 			const copy = await InventoryItemModel.findById(opened.inventoryId).lean();
 			expect(copy?.unusual ?? null).toBe(opened.unusual?.id ?? null);
+			// The result card shows the copy: its serial, level and effect.
+			expect(opened.item.serial).toBe(copy?.serial);
+			expect(opened.item.level ?? null).toBe(opened.level ?? null);
+			expect(opened.item.unusual ?? null).toEqual(opened.unusual ?? null);
 		}
 	});
 

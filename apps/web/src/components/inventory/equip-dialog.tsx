@@ -11,9 +11,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { ArrowLeftIcon } from "lucide-react";
 import { useState } from "react";
-import { itemFrame } from "@/components/items/item-image";
-import { ItemPicture } from "@/components/items/item-picture";
-import { ItemGridSkeleton } from "@/components/items/item-tile";
+import { ItemGridSkeleton, ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { QueryError } from "@/components/site/query-state";
 import { EquipButton, type EquipItem } from "./equip-button";
@@ -56,12 +54,7 @@ function EquipRow({
 }) {
 	return (
 		<li className="flex items-center gap-3 py-2">
-			<div
-				className="item-frame flex size-12 shrink-0 items-center justify-center overflow-hidden p-1"
-				{...itemFrame(item.quality)}
-			>
-				<ItemPicture alt="" item={item} preview={false} />
-			</div>
+			<ItemTile item={item} preview={false} size={48} tooltip={false} />
 			<p className="min-w-0 flex-1 truncate font-medium text-sm">
 				<ColouredText text={shownName(item)} />
 			</p>

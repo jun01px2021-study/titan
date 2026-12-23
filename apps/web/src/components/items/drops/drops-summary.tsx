@@ -1,13 +1,12 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import type { DropRow, DropsSummary } from "@hype/contracts/item-history";
 import { cn } from "@hype/ui/lib/utils";
 import { ServerIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
 import { ResetClock } from "@/components/core/reset-clock";
-import { ItemImg, itemFrame, QualityDot } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { QualityDot } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
@@ -104,21 +103,8 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 				aria-hidden="true"
 				className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_150%_at_0%_50%,color-mix(in_srgb,var(--q)_34%,transparent),transparent_70%)]"
 			/>
-			<div
-				className={cn(
-					"item-frame relative flex size-20 shrink-0 items-center justify-center p-2",
-					lead && "sm:size-32 sm:p-3"
-				)}
-				{...itemFrame(item.quality)}
-			>
-				<ItemImg
-					alt={plainText(item.name)}
-					image={item.image}
-					preview={fromBasic(item)}
-					priority={lead}
-					quality={item.quality}
-					size={128}
-				/>
+			<div className={cn("relative size-20 shrink-0", lead && "sm:size-32")}>
+				<ItemTile item={item} priority={lead} size="fill" sizes="128px" />
 			</div>
 			<div className="relative min-w-0 flex-1 space-y-1">
 				<QualityChip quality={item.quality} />

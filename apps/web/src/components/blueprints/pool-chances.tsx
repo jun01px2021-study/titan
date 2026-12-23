@@ -1,6 +1,5 @@
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
@@ -24,18 +23,7 @@ function ItemRow({
 		<li
 			className={`flex items-center gap-3 px-4 py-2 ${dim ? "opacity-50" : ""}`}
 		>
-			<span
-				className="item-frame flex size-10 shrink-0 items-center justify-center p-1"
-				{...itemFrame(item.quality)}
-			>
-				<ItemImg
-					alt=""
-					image={item.image}
-					preview={fromBasic(item)}
-					quality={item.quality}
-					size={40}
-				/>
-			</span>
+			<ItemTile item={item} size={40} tooltip={false} />
 			<span className="min-w-0 flex-1">
 				<span className="block font-medium text-sm">
 					<ColouredText text={item.name} />

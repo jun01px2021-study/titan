@@ -37,6 +37,7 @@ import { tf2JsonSource } from "../tf2/catalog/source";
 import { assertNotBroken, NOT_BROKEN } from "./broken";
 import { LOADOUT_PRESETS } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
+import { inventoryCopies } from "./item-copies";
 import { weaponStats } from "./item-stats";
 import type { Owner } from "./items";
 import { RARITY_HIGH_FIRST } from "./queries";
@@ -202,8 +203,15 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 		ownedWeapons(userId),
 		LoadoutSlotModel.find({ slot: WEAPON_ROWS, userId }).lean(),
 	]);
-	const icons = await weaponIcons(owned);
+	const [icons, marks] = await Promise.all([
+		weaponIcons(owned),
+		inventoryCopies(
+			owned.map((w) => w.inventoryId),
+			userId
+		),
+	]);
 	const copies: WeaponCopy[] = owned.map((w) => ({
+		...marks.get(w.inventoryId),
 		attrs: w.attrs,
 		classType: w.classType,
 		defindex: w.defindex,

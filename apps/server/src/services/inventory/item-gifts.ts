@@ -11,12 +11,7 @@ import {
 	type ItemGiftView,
 	type ItemGiver,
 } from "@hype/contracts/item-origin";
-import {
-	BankItemModel,
-	InventoryItemModel,
-	MarketListingModel,
-	type mongoose,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
 
 import { type HistoryViewer, loadHistoryPlayers } from "./history-players";
 
@@ -69,39 +64,4 @@ export async function giftViews(
 			via: viaOf(origin.via),
 		};
 	});
-}
-
-type WithOrigin = { origin?: OriginRead | null } | null;
-
-/**
- * The stored origin of the copy `serial` where it is now (`location` from
- * its last history entry): its inventory row, its open held row or its
- * active market listing. Null when it has none or is gone.
- */
-export async function originOfSerial(
-	serial: number,
-	location: string
-): Promise<OriginRead | null> {
-	if (location === "inventory") {
-		const row = await InventoryItemModel.findOne(
-			{ serial },
-			{ origin: 1 }
-		).lean<WithOrigin>();
-		return row?.origin ?? null;
-	}
-	if (location === "bank") {
-		const row = await BankItemModel.findOne(
-			{ deleted: false, serial },
-			{ origin: 1 }
-		).lean<WithOrigin>();
-		return row?.origin ?? null;
-	}
-	if (location === "market") {
-		const listing = await MarketListingModel.findOne(
-			{ "snapshot.serial": serial, status: "active" },
-			{ "snapshot.origin": 1 }
-		).lean<{ snapshot?: WithOrigin } | null>();
-		return listing?.snapshot?.origin ?? null;
-	}
-	return null;
 }

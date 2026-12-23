@@ -16,9 +16,8 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { ItemImg } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
-import { fromItemDef } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { qualityColor } from "@/lib/items";
 
@@ -65,11 +64,10 @@ export function Bench({
 									rarity={run.rarity}
 								/>
 								<div className="absolute inset-x-0 bottom-[18%] mx-auto size-10 sm:size-12">
-									<ItemImg
+									<ItemPicture
 										alt=""
 										className="size-full object-contain"
-										image={run.target.image}
-										preview={fromItemDef(run.target)}
+										item={run.target}
 									/>
 								</div>
 							</div>
