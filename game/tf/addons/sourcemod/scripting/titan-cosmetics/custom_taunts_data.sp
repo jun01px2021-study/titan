@@ -13,7 +13,7 @@
 
 static const char s_sTauntRows[][] =
 {
-	"floss|Floss|scout|models/titan/taunts/floss_scout.mdl"
+	"floss|Floss|scout|models/titan/taunts/floss_scout_v2.mdl"
 };
 
 int g_iCustomTaunts;

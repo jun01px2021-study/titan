@@ -76,7 +76,7 @@ expect() { # what, console command, regex: a new line in the plugin log
 	ok "$1"
 }
 state() { expect "$1" "taunt_state scout" "Taunt test: state: $2"; }
-MODEL=$(sed -n 's/^[^#].*\t\(.*floss_scout.mdl\)$/\1/p' "$ROOT/game/server/taunt-files.txt")
+MODEL=$(sed -n 's/^[^#].*\t\(.*floss_scout_v2.mdl\)$/\1/p' "$ROOT/game/server/taunt-files.txt")
 BEFORE='taunting 0, dancing 0, model "", class bodies 0, weapon drawn 1'
 DURING="taunting 1, dancing 1, model \"$MODEL\", class bodies 1, weapon drawn 0"
 look() { # name

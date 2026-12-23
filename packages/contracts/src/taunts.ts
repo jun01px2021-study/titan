@@ -47,7 +47,7 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		dance: "the Floss: hips one way, arms the other",
 		image: "art/items/floss.webp",
 		licence: "CC BY 4.0",
-		model: "models/titan/taunts/floss_scout.mdl",
+		model: "models/titan/taunts/floss_scout_v2.mdl",
 		name: "Floss",
 		quality: "Epic",
 		slug: "floss",
