@@ -179,6 +179,26 @@ bool NetLimits_HoldsAmmo(int ammo)
 	return ammo > NETLIMIT_AMMO && ammo <= 65535;
 }
 
+/** The digits of the colour tag `text` starts with: 6 for {#RRGGBB}, 8 for {#RRGGBBAA}, 0 for anything else (broadcast.sp, #1714). */
+int Broadcast_HexDigits(const char[] text)
+{
+	if (text[0] != '{' || text[1] != '#')
+	{
+		return 0;
+	}
+	int digits = 0;
+	while (digits < 9)
+	{
+		int c = CharToLower(text[digits + 2]);
+		if ((c < '0' || c > '9') && (c < 'a' || c > 'f'))
+		{
+			break;
+		}
+		digits++;
+	}
+	return (digits == 6 || digits == 8) && text[digits + 2] == '}' ? digits : 0;
+}
+
 #define JOINHELP_LONG_WAIT    60   // seconds: the player waited for the game to load, then left
 #define JOINHELP_DOWNLOADED   40   // seconds: a try this long did download, so the next one goes on from there
 #define JOINHELP_MESSAGE      128  // the engine's text for a refused player

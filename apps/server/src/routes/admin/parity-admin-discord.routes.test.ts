@@ -157,8 +157,8 @@ describe("Titan+ grant broadcast (parity2-plus-grant-ingame-broadcast-missing)",
 		const center = rows.find((r) => r.command.startsWith("sm_ga_center"));
 		// The months bought, never what was paid; the name is RCON-safe.
 		expect(center?.command).toBe(
-			"sm_ga_center Evil quit is supporting Titan with 3 months of Titan+!"
+			"sm_ga_center Evil quit is supporting Titan with 3 months of Titan+"
 		);
-		expect(chat?.command).toContain("{titanpink}Evil quit{titanwhite} ");
+		expect(chat?.command).toContain("Evil quit{#FFFFFF} is supporting ");
 	});
 });

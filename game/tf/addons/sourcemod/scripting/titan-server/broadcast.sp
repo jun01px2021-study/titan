@@ -2,7 +2,8 @@
 // `sm_ga_chat <text>` and `sm_ga_center <text>` show a message to every player
 // who has Global Chat on. The text comes from the website, so it is sanitised
 // and printed as an argument, never as a format string. A chat line may hold the
-// colour names below as {tags}; every other tag is dropped.
+// colour names below as {tags}, and any colour as {#RRGGBB} or {#RRGGBBAA}
+// (#1714: players' own name styles, item rarities); every other tag is dropped.
 
 /** Bytes a command may hold: the chat line and its colour tags. */
 #define BROADCAST_BYTES 512
@@ -34,7 +35,7 @@ public Action Command_GlobalChat(int args)
 			shown++;
 		}
 	}
-	TitanAPI_SanitizeRemoteText(message, sizeof(message));
+	// As sent, so the log shows the colours too.
 	PrintToServer("[broadcast] to %d players: %s", shown, message);
 	return Plugin_Handled;
 }
@@ -69,7 +70,7 @@ static bool Broadcast_Wants(int client)
 /** Turns the colour tags of `text` into colour codes; the text between them is sanitised. */
 static void Broadcast_Colour(const char[] text, char[] line, int maxlen)
 {
-	char part[BROADCAST_BYTES], code[8];
+	char part[BROADCAST_BYTES], code[12];
 	int start = 0;
 	int i = 0;
 	line[0] = '\0';
@@ -101,6 +102,14 @@ static void Broadcast_Add(const char[] text, int length, char[] part, int partSi
 /** The colour code of the tag `text` starts with, and the tag's length; 0 for no known colour. */
 static int Broadcast_Tag(const char[] text, char[] code, int maxlen)
 {
+	int digits = Broadcast_HexDigits(text);
+	if (digits > 0)
+	{
+		char hex[9];
+		strcopy(hex, digits + 1, text[2]);
+		FormatEx(code, maxlen, digits == 8 ? "\x08%s" : "\x07%s", hex);
+		return digits + 3;
+	}
 	for (int i = 0; i < sizeof(g_sBroadcastColours); i++)
 	{
 		int length = strlen(g_sBroadcastColours[i][0]);

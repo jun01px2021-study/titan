@@ -24,6 +24,8 @@ export interface MentionIcon {
 
 /** How a mentioned player's name looks in game chat. */
 export interface MentionLook {
+	/** "Birthday" stands before the name on that day. */
+	birthday?: boolean;
 	/** The name's own colour: their Name Dye, else their team's, else white. */
 	color: string;
 	/** Role icons, in the order chat shows them. */
@@ -48,9 +50,9 @@ export const STYLED_LINE_BYTES = 511;
 /** Colour switches one gradient tag gets (titan-chat NAME_TAG_GRADIENT_RUNS). */
 const GRADIENT_RUNS = 10;
 
-/** What a mention keeps, from everything to the bare name. */
-const LEVELS = ["full", "icons", "paint", "bare"] as const;
-type Level = (typeof LEVELS)[number];
+/** What a drawn name keeps, from everything to the bare name. */
+export const NAME_LEVELS = ["full", "icons", "paint", "bare"] as const;
+export type NameLevel = (typeof NAME_LEVELS)[number];
 
 const WHITE = "FFFFFF";
 const HEX_RE = /^#?([0-9a-f]{6}|[0-9a-f]{8})$/iu;
@@ -62,7 +64,8 @@ const SPACE_RE = /\s/gu;
 /** titan-chat never splits a line at a no-break space. */
 const NO_BREAK_SPACE = "\u00A0";
 
-const colourCode = (color: string): string => {
+/** The code that turns chat text to `color` (RRGGBB or RRGGBBAA, # or not). */
+export const colourCode = (color: string): string => {
 	const hex = (HEX_RE.exec(color)?.[1] ?? WHITE).toUpperCase();
 	return `${hex.length === 8 ? "\u0008" : "\u0007"}${hex}`;
 };
@@ -116,8 +119,18 @@ function drawTag(tag: NameTag): string {
 				.join("");
 }
 
-/** The mentioned player's name as the line shows it, all in one piece. */
-export function drawName(look: MentionLook, level: Level): string {
+/** titan-chat's birthday tag (Format_Name). */
+const BIRTHDAY = [
+	["F5B754", "Bi"],
+	["F7559A", "rt"],
+	["8A7CF8", "hd"],
+	["5EE3F2", "ay"],
+]
+	.map(([color, text]) => `${colourCode(color ?? WHITE)}${text}`)
+	.join("");
+
+/** The player's name as the line shows it, all in one piece. */
+export function drawName(look: MentionLook, level: NameLevel): string {
 	const parts: string[] = [];
 	if (level === "full" || level === "icons") {
 		const icons = look.icons
@@ -137,6 +150,9 @@ export function drawName(look: MentionLook, level: Level): string {
 	}
 	if (front && fits.front) {
 		parts.push(drawTag(front));
+	}
+	if (level === "full" && look.birthday) {
+		parts.push(BIRTHDAY);
 	}
 	parts.push(
 		level === "bare" ? look.name : `${colourCode(look.color)}${look.name}`
@@ -200,7 +216,7 @@ function placesIn(
 const colourAt = (styled: string, at: number): string =>
 	styled.slice(0, at).match(CODE_RE)?.at(-1) ?? "\u0001";
 
-function drawAt(styled: string, places: readonly Place[], level: Level) {
+function drawAt(styled: string, places: readonly Place[], level: NameLevel) {
 	let out = "";
 	let from = 0;
 	for (const { at, length, look } of places) {
@@ -228,7 +244,7 @@ export function drawMentions(
 	before = 0
 ): string {
 	let places = placesIn(styled, message, mentions);
-	for (const level of LEVELS) {
+	for (const level of NAME_LEVELS) {
 		const line = drawAt(styled, places, level);
 		if (before + byteLength(line) <= CHAT_LINE_BYTES) {
 			return line;

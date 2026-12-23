@@ -44,7 +44,21 @@ public void OnPluginStart()
 	Tests_Run("JoinHelp_FailsAgain only when a plain retry fails", Test_JoinHelpFailsAgain);
 	Tests_Run("JoinHelp_Message fits the engine's text", Test_JoinHelpMessage);
 	Tests_Run("Content_IsVoiceLine only the vo folder", Test_VoiceLine);
+	Tests_Run("Broadcast_HexDigits only whole colour tags", Test_HexDigits);
 	Tests_End();
+}
+
+void Test_HexDigits()
+{
+	AssertTrue("a colour", Broadcast_HexDigits("{#DB9E1C}Team Captain") == 6);
+	AssertTrue("small letters", Broadcast_HexDigits("{#db9e1c}") == 6);
+	AssertTrue("with its strength", Broadcast_HexDigits("{#DB9E1C80}x") == 8);
+	AssertTrue("seven digits", Broadcast_HexDigits("{#DB9E1C8}") == 0);
+	AssertTrue("nine digits", Broadcast_HexDigits("{#DB9E1C800}") == 0);
+	AssertTrue("no hex", Broadcast_HexDigits("{#DB9E1G}") == 0);
+	AssertTrue("not closed", Broadcast_HexDigits("{#DB9E1C") == 0);
+	AssertTrue("a colour name", Broadcast_HexDigits("{titanpink}") == 0);
+	AssertTrue("empty", Broadcast_HexDigits("") == 0);
 }
 
 void Test_VoiceLine()

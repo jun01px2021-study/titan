@@ -1,6 +1,7 @@
 // The all-server chat line (#163): which moments go to every game server, one
 // waiting list for all of them (rarest first, one every half minute, repeats
-// joined, old ones dropped), the player's own switches, and the words.
+// joined, old ones dropped), the player's own switches, and which finds it
+// names. The words and colours: ./global-line-text.test.ts.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
@@ -12,15 +13,15 @@ import {
 	RconCommandModel,
 } from "@hype/db";
 
-import { makeUser, setupTestDb } from "../commerce/test-helpers";
+import { makeItem, makeUser, setupTestDb } from "../commerce/test-helpers";
 import {
-	globalLineText,
 	LINE_GAP_MS,
 	PLAYER_GAP_MS,
 	sendGlobalLine,
 } from "./global-line-sender";
 import { LINE_MAX_AGE_MS, queueGlobalLine } from "./global-lines";
 import { shareCoinflipWin, shareLevelUp, shareRebirth } from "./moment-events";
+import { shareFinds } from "./moment-finds";
 import { publishSystemPost } from "./system-posts";
 
 setupTestDb("global-lines");
@@ -152,43 +153,37 @@ describe("what is told", () => {
 	});
 });
 
-describe("the words", () => {
-	const chat = (kind: string, payload: unknown, name = "Ana") =>
-		globalLineText({ kind, payload }, name)?.chat;
-
-	test("the post's own, with the name in pink", () => {
-		expect(chat("rebirth", { ...REBORN, credits: 1.2, to: 5 })).toBe(
-			"{titanwhite}{titanpink}Ana{titanwhite} was reborn 5 times. {titanblue}Now Rebirth 5, earning 1.5x career XP and 1.2x credits."
-		);
-		expect(chat("rare_drop", FOUND)).toBe(
-			"{titanwhite}{titanpink}Ana{titanwhite} found Team Captain. {titanblue}Legendary quality."
-		);
-		expect(chat("safe_unlocked", { safeNumber: 3, winnerName: "Bo" })).toBe(
-			"{titanwhite}The 3rd safe was unlocked by {titanpink}Bo{titanwhite}. {titanblue}The safe has been cracked."
-		);
-		expect(
-			globalLineText({ kind: "plus_donation", payload: { months: 3 } }, "Ana")
-				?.center
-		).toBe("Ana is supporting Titan with 3 months of Titan+!");
+describe("finds", () => {
+	const find = async (userId: mongoose.Types.ObjectId, fields: object) => ({
+		itemId: await makeItem({ quality: "Legendary", ...fields }),
+		quality: "Legendary",
+		quantity: 1,
+		userId,
 	});
 
-	test("a name cannot end the command or colour the line", () => {
-		const line = chat("rebirth", REBORN, 'Evil"; {titanred}quit;') ?? "";
-		expect(line).not.toContain(";");
-		expect(line).not.toContain('"');
-		expect(line).not.toContain("{titanred}");
-		expect(chat("rebirth", REBORN, " ")).toContain("Someone");
-	});
-
-	test("a line too long for the chat keeps its first half", () => {
-		const items = [{ name: "x".repeat(300), quality: "Legendary" }];
-		const many = chat("rare_drop", {
-			how: "drop",
-			items: [...items, ...items],
-			total: 2,
+	test("a supply fragment is told in the Legendary colour", async () => {
+		const ana = await makeUser({}, { name: "Ana" });
+		const drop = await find(ana, {
+			function: "Chest_SupplyDrop_Fragment",
+			name: "Supply Drop Fragment",
 		});
-		expect(many).toBe(
-			"{titanwhite}{titanpink}Ana{titanwhite} found 2 rare items."
+		await shareFinds("drop", [drop], {});
+		expect(await PostModel.countDocuments({ kind: "rare_drop" })).toBe(1);
+		expect((await sendGlobalLine()).sent).toBe("rare_drop");
+		expect(await sentLines()).toEqual([
+			"sm_ga_chat {#FFFFFF}Ana{#FFFFFF} found {#DB9E1C}Supply Drop Fragment",
+		]);
+	});
+
+	test("the player's own Titan+ tag and an item in one line", async () => {
+		const ana = await makeUser(
+			{},
+			{ customTitle: "Boss", customTitleColor: "FF66AA", name: "Ana" }
 		);
+		await shareFinds("unbox", [await find(ana, { name: "Team Captain" })], {});
+		await sendGlobalLine();
+		expect(await sentLines()).toEqual([
+			"sm_ga_chat {#FF66AA}Boss\u00A0{#FFFFFF}Ana{#FFFFFF} unboxed {#DB9E1C}Team Captain",
+		]);
 	});
 });

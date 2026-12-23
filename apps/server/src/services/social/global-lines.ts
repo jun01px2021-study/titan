@@ -1,8 +1,7 @@
 // What goes to the chat of every game server (#163), and in which order. The
 // event that writes the activity post puts the line on the waiting list in
-// the same transaction, with the same payload, so nothing is described twice:
-// ./global-line-sender.ts sends it with the words of the post
-// (./system-post-describe.ts).
+// the same transaction, with the same payload: ./global-line-sender.ts sends
+// it, in one short sentence (./global-line-words.ts).
 import { GUILD_DROP_MIN_QUALITY } from "@hype/contracts/guild-social";
 import { qualityRankOf } from "@hype/contracts/item-history";
 import { GlobalLineModel, type mongoose, type PostKind } from "@hype/db";

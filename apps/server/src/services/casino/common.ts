@@ -340,8 +340,8 @@ export function announce(embed: DiscordEmbed): void {
 const RCON_UNSAFE_RE = /[;"\\{}\r\n]/gu;
 
 /** Strip characters that could break out of (or inject colour tags into) an RCON command. */
-export const rconSafe = (text: string) =>
-	text.replace(RCON_UNSAFE_RE, "").trim();
+export const rconStrip = (text: string) => text.replace(RCON_UNSAFE_RE, "");
+export const rconSafe = (text: string) => rconStrip(text).trim();
 
 /**
  * Queue in-game announcements on every enabled game server (legacy try_key.php
