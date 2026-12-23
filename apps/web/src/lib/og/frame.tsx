@@ -325,3 +325,37 @@ export function Frame({
 		</div>
 	);
 }
+
+/**
+ * A card with one picture over all of it, made for the words on its left
+ * (a section's real interface on its stage, scripts/ci/section-stage.mjs).
+ */
+export function StageFrame({
+	children,
+	kind,
+	src,
+}: {
+	children: ReactNode;
+	kind: string;
+	/** The 1200 x 630 picture; null leaves the page gradient. */
+	src: string | null;
+}) {
+	return (
+		<div
+			style={{
+				backgroundColor: COLORS.background,
+				backgroundImage: PAGE_BACKGROUND,
+				color: COLORS.foreground,
+				display: "flex",
+				fontFamily: FONT.text,
+				height: H,
+				position: "relative",
+				width: W,
+			}}
+		>
+			{src ? <PanelPicture src={src} width={W} /> : null}
+			<Lockup kind={kind} />
+			{children}
+		</div>
+	);
+}

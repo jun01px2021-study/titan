@@ -6,6 +6,10 @@
  * /section-card/<key>. pageMetadata (lib/seo.ts) gives a page the card of
  * the longest section key its path starts with, unless the page passes its
  * own image; pages under no section keep the default card.
+ *
+ * A `stage` card (#1786) shows the page's real interface over the whole card
+ * instead. Its picture is taken from the live site by
+ * .github/workflows/section-shots.yml.
  */
 
 export interface SectionCard {
@@ -17,11 +21,20 @@ export interface SectionCard {
 	line: string;
 	/** A picture under apps/web/public, cut to fill the panel. */
 	picture: string;
+	/** The picture is a 1200 x 630 stage behind the words, not a panel. */
+	stage?: true;
 	/** The section's name, as its page title says it. */
 	title: string;
 }
 
 const SCENES = "/landing/scenes";
+const STAGES = "/og/sections";
+
+/**
+ * Part of a stage card's address. Raise it when the pictures were taken
+ * again: Discord, Steam and X keep the picture of an address they know.
+ */
+const SHOTS_VERSION = 1;
 
 /** Keys are paths without the leading slash. */
 export const SECTION_CARDS = {
@@ -309,8 +322,33 @@ export const SECTION_CARDS = {
 		alt: "Titan Studio",
 		kind: "Studio",
 		line: "Film a merc, build your own TF2 HUD or make Mann vs. Machine missions wave by wave.",
-		picture: `${SCENES}/kitchen.webp`,
+		picture: `${STAGES}/studio-film.webp`,
+		stage: true,
 		title: "Studio",
+	},
+	"studio/film": {
+		alt: "The film maker in Titan Studio, with a merc on its stage",
+		kind: "Studio",
+		line: "Pick a merc, a taunt and a set, then render a poster, GIF or clip.",
+		picture: `${STAGES}/studio-film.webp`,
+		stage: true,
+		title: "Film a merc",
+	},
+	"studio/hud": {
+		alt: "The HUD builder in Titan Studio",
+		kind: "Studio",
+		line: "Move and size every element, pick colours and fonts, then download your TF2 HUD.",
+		picture: `${STAGES}/studio-hud.webp`,
+		stage: true,
+		title: "HUD builder",
+	},
+	"studio/missions": {
+		alt: "The Mission Maker in Titan Studio, with a mission's waves",
+		kind: "Studio",
+		line: "Build Mann vs. Machine missions wave by wave and download the .pop file.",
+		picture: `${STAGES}/studio-missions.webp`,
+		stage: true,
+		title: "Mission Maker",
 	},
 	supply: {
 		alt: "The Titan Supply Store",
@@ -399,10 +437,11 @@ export function sectionOf(path: string): SectionKey | null {
 
 /** The share image of a section for pageMetadata: its card URL, size and alt. */
 export function sectionImage(key: SectionKey) {
+	const card: SectionCard = SECTION_CARDS[key];
 	return {
-		alt: SECTION_CARDS[key].alt,
+		alt: card.alt,
 		height: 630,
-		url: `/section-card/${key}`,
+		url: `/section-card/${key}${card.stage ? `?v=${SHOTS_VERSION}` : ""}`,
 		width: 1200,
 	};
 }

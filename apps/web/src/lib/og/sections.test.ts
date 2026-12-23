@@ -12,6 +12,7 @@ import {
 } from "./sections";
 
 const PUBLIC = join(import.meta.dir, "../../../public");
+const STAGE_ADDRESS = /^\/section-card\/studio\/film\?v=\d+$/;
 
 describe("section share cards", () => {
 	test("every card has its picture in public/ and filled text", () => {
@@ -34,6 +35,8 @@ describe("section share cards", () => {
 		expect(sectionOf("/arcade/jackpot")).toBe("arcade");
 		expect(sectionOf("/leaderboards?region=eu")).toBe("leaderboards");
 		expect(sectionOf("/market/posts?page=2")).toBe("market/posts");
+		expect(sectionOf("/studio/hud")).toBe("studio/hud");
+		expect(sectionOf("/studio/missions?m=abc")).toBe("studio/missions");
 	});
 
 	test("the home page, unknown pages and look-alike paths get no section", () => {
@@ -51,5 +54,9 @@ describe("section share cards", () => {
 			url: "/section-card/arcade/giveaways",
 			width: 1200,
 		});
+	});
+
+	test("a stage card's address names its pictures' version", () => {
+		expect(sectionImage("studio/film").url).toMatch(STAGE_ADDRESS);
 	});
 });

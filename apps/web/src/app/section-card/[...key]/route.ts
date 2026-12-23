@@ -15,5 +15,10 @@ export async function GET(
 	{ params }: { params: Promise<{ key: string[] }> }
 ) {
 	const { key } = await params;
-	return cardImage(loadSection(key), drawSection, CARD_CACHE.section);
+	return cardImage(
+		loadSection(key),
+		drawSection,
+		CARD_CACHE.section,
+		(card) => card.stage === true
+	);
 }

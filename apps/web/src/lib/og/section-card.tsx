@@ -1,10 +1,11 @@
 /**
  * The section card (#435): the section's title and one line about it on the
  * left, its picture from the site's own art in the panel (lib/og/sections.ts).
+ * A `stage` section (#1786) has its real interface behind the words instead.
  * Pictures and text are compiled into the build, so there is no API read.
  */
 import { Backdrop, body, type Drawable, Heading } from "./card-parts";
-import { Frame, PanelMark } from "./frame";
+import { Frame, PanelMark, StageFrame } from "./frame";
 import { picture } from "./images";
 import { threadTitleStep } from "./layout";
 import { type SectionCard, sectionCard } from "./sections";
@@ -13,6 +14,8 @@ import { COLORS, OG_SIZE } from "./theme";
 
 const SECTION_PANEL = 560;
 const TEXT_WIDTH = 540;
+/** The words beside a stage's window. */
+const STAGE_TEXT_WIDTH = 500;
 
 export interface SectionCardModel extends SectionCard {
 	key: string;
@@ -27,6 +30,51 @@ export function loadSection(
 	return Promise.resolve(card ? { ...card, key: joined } : null);
 }
 
+function Words({
+	color,
+	model,
+	text,
+	width,
+}: {
+	/** Colour of the line under the title. */
+	color: string;
+	model: SectionCardModel;
+	text: Drawable;
+	width: number;
+}) {
+	const title = text(model.title);
+	const line = text(clampText(model.line, 150));
+	return (
+		<div style={body(176, width)}>
+			{title ? (
+				<Heading
+					lineHeight={1.06}
+					step={{ ...threadTitleStep(title), lines: 3 }}
+					text={title}
+					width={width}
+				/>
+			) : null}
+			{line ? (
+				<div
+					style={{
+						color,
+						display: "block",
+						fontSize: 28,
+						fontWeight: 500,
+						lineClamp: 4,
+						lineHeight: 1.35,
+						marginTop: title ? 26 : 0,
+						overflow: "hidden",
+						width: width - 20,
+					}}
+				>
+					{line}
+				</div>
+			) : null}
+		</div>
+	);
+}
+
 export function SectionCardView({
 	cover,
 	model,
@@ -36,8 +84,18 @@ export function SectionCardView({
 	model: SectionCardModel;
 	text: Drawable;
 }) {
-	const title = text(model.title);
-	const line = text(clampText(model.line, 150));
+	if (model.stage) {
+		return (
+			<StageFrame kind={model.kind} src={cover}>
+				<Words
+					color={COLORS.foreground}
+					model={model}
+					text={text}
+					width={STAGE_TEXT_WIDTH}
+				/>
+			</StageFrame>
+		);
+	}
 	return (
 		<Frame
 			kind={model.kind}
@@ -49,33 +107,12 @@ export function SectionCardView({
 			}
 			panelWidth={SECTION_PANEL}
 		>
-			<div style={body(176, TEXT_WIDTH)}>
-				{title ? (
-					<Heading
-						lineHeight={1.06}
-						step={{ ...threadTitleStep(title), lines: 3 }}
-						text={title}
-						width={TEXT_WIDTH}
-					/>
-				) : null}
-				{line ? (
-					<div
-						style={{
-							color: COLORS.mutedForeground,
-							display: "block",
-							fontSize: 28,
-							fontWeight: 500,
-							lineClamp: 4,
-							lineHeight: 1.35,
-							marginTop: title ? 26 : 0,
-							overflow: "hidden",
-							width: TEXT_WIDTH - 20,
-						}}
-					>
-						{line}
-					</div>
-				) : null}
-			</div>
+			<Words
+				color={COLORS.mutedForeground}
+				model={model}
+				text={text}
+				width={TEXT_WIDTH}
+			/>
 		</Frame>
 	);
 }
@@ -88,10 +125,13 @@ const COVER = {
 	width: SECTION_PANEL,
 } as const;
 
+/** A stage fills the card; as a PNG, so its small text is not squeezed twice. */
+const STAGE = { ...OG_SIZE, fit: "cover", format: "png" } as const;
+
 /** Drawer for cardImage (render.tsx). */
 export const drawSection = async (model: SectionCardModel, text: Drawable) => (
 	<SectionCardView
-		cover={await picture(model.picture, COVER)}
+		cover={await picture(model.picture, model.stage ? STAGE : COVER)}
 		model={model}
 		text={text}
 	/>

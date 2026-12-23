@@ -43,17 +43,21 @@ export async function cardMetadata(
 	return [{ alt, contentType: OG_CONTENT_TYPE, id: "card", size: OG_SIZE }];
 }
 
-const png = (body: Uint8Array, cacheControl: string) =>
+const send = (
+	body: Uint8Array,
+	cacheControl: string,
+	contentType: string = OG_CONTENT_TYPE
+) =>
 	new Response(new Uint8Array(body), {
 		headers: {
 			"cache-control": cacheControl,
-			"content-type": OG_CONTENT_TYPE,
+			"content-type": contentType,
 		},
 	});
 
 /** public/og/titan.png, the site's own card. */
 export async function defaultCard(cacheControl: string): Promise<Response> {
-	return png(await readFile(DEFAULT_CARD), cacheControl);
+	return send(await readFile(DEFAULT_CARD), cacheControl);
 }
 
 /** The PNG of a card element: palette-encoded when the full-colour file is too big to share. */
@@ -66,6 +70,15 @@ export async function drawPng(element: ReactElement): Promise<Buffer> {
 	}
 	return sharp(bytes)
 		.png({ colours: 256, compressionLevel: 9, effort: 10, palette: true })
+		.toBuffer();
+}
+
+/** The card as a JPEG: smaller and smoother than 256 colours when a picture fills it. */
+async function drawJpeg(element: ReactElement): Promise<Buffer> {
+	const { fonts } = await cardFonts();
+	const image = new ImageResponse(element, { ...OG_SIZE, fonts });
+	return sharp(Buffer.from(await image.arrayBuffer()))
+		.jpeg({ chromaSubsampling: "4:4:4", mozjpeg: true, quality: 88 })
 		.toBuffer();
 }
 
@@ -86,11 +99,13 @@ export async function cardElement<M>(
 /**
  * The card for `model`, or the default card when there is none, with a
  * Cache-Control for shared caches of `sMaxAge` seconds (theme.ts CARD_CACHE).
+ * `asPhoto` says which cards one picture fills: those go out as a JPEG.
  */
 export async function cardImage<M>(
 	model: Promise<M | null>,
 	drawer: Drawer<M>,
-	sMaxAge: number
+	sMaxAge: number,
+	asPhoto?: (model: M) => boolean
 ): Promise<Response> {
 	const cacheControl = cardCacheControl(sMaxAge);
 	try {
@@ -98,7 +113,10 @@ export async function cardImage<M>(
 		if (!found) {
 			return await defaultCard(cacheControl);
 		}
-		return png(await drawPng(await cardElement(found, drawer)), cacheControl);
+		const element = await cardElement(found, drawer);
+		return asPhoto?.(found)
+			? send(await drawJpeg(element), cacheControl, "image/jpeg")
+			: send(await drawPng(element), cacheControl);
 	} catch (error) {
 		console.error("[og] card failed, sending the default card:", error);
 		return await defaultCard(FAILED_CARD_CACHE);
