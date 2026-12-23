@@ -3,10 +3,7 @@
 import type { FlairMine } from "@hype/contracts/flair";
 import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
-import {
-	findWardrobeItem,
-	type WardrobeItem,
-} from "@hype/contracts/wardrobe-catalog";
+import { findWardrobeItem } from "@hype/contracts/wardrobe-catalog";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 
@@ -14,7 +11,7 @@ import { tryOn } from "@/components/flair/flair-model";
 import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
 import { ThemeThumb } from "@/components/flair/theme-scene";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
-import { useLite } from "@/hooks/use-lite";
+import { WardrobeFigure } from "@/components/wardrobe/wardrobe-figure";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
@@ -67,39 +64,6 @@ function FlairTryOn({ item }: { item: FlairItem }) {
 }
 
 /**
- * The Wardrobe piece moving, or its still when it has no clip. In low
- * performance mode the clip waits for a press on play.
- */
-function WardrobeLoop({ item }: { item: WardrobeItem }) {
-	const lite = useLite();
-	return (
-		<div className="aspect-[16/10] overflow-hidden rounded-lg bg-[#4a1d19]">
-			{item.clip ? (
-				<video
-					autoPlay={lite === false}
-					className="size-full object-cover"
-					controls={lite === true}
-					loop
-					muted
-					playsInline
-					poster={item.image}
-					src={item.clip}
-				/>
-			) : (
-				// biome-ignore lint/performance/noImgElement: static stills from public/wardrobe
-				<img
-					alt=""
-					className="size-full object-cover"
-					height={600}
-					src={item.image}
-					width={450}
-				/>
-			)}
-		</div>
-	);
-}
-
-/**
  * The preview of a Site Look item (#933), by its store item's function. An
  * unusual plays its game effect on your class in 3D; `compact` (the hover
  * card) keeps the clip or still, so moving over a shop never loads 3D.
@@ -122,7 +86,11 @@ export function SiteLookPreview({
 		<div className={className}>
 			{flair ? <FlairTryOn item={flair} /> : null}
 			{piece && effect ? <UnusualStage effect={effect} item={piece} /> : null}
-			{piece && !effect ? <WardrobeLoop item={piece} /> : null}
+			{piece && !effect ? (
+				<div className="aspect-[4/3]">
+					<WardrobeFigure item={piece} />
+				</div>
+			) : null}
 		</div>
 	);
 }

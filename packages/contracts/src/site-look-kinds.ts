@@ -139,7 +139,8 @@ const KIND_OF_TYPE: Readonly<Record<string, SiteItemKind>> = {
 	[SITE_THEME_TYPE]: "theme",
 };
 
-const WARDROBE_PICTURE = /\/wardrobe\/([a-z0-9-]+)\.\w+$/;
+// The address may end in the number of the drawing (./wardrobe-art).
+const WARDROBE_PICTURE = /\/wardrobe\/([a-z0-9-]+)\.\w+(?:\?v=\d+)?$/;
 
 /** The Wardrobe look a stored picture shows: a stance's is "pose-1". */
 function wardrobeOfImage(image: string | null | undefined): string | null {

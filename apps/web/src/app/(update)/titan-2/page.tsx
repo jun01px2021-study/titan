@@ -1,4 +1,5 @@
 /* biome-ignore-all lint/performance/noImgElement: painted art at fixed sizes, no image service needed */
+import { wardrobeArt } from "@hype/contracts/wardrobe-art";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -357,7 +358,7 @@ export default function Titan2Page() {
 								alt=""
 								height={240}
 								loading="lazy"
-								src={`/wardrobe/${file}.webp`}
+								src={wardrobeArt(`${file}.webp`)}
 								width={240}
 							/>
 							<span>{label}</span>

@@ -19,10 +19,10 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { Credits } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { useLite } from "@/hooks/use-lite";
 
 import { unlockState } from "./state";
 import { Wardrobe3D } from "./wardrobe-3d";
+import { WardrobeFigure } from "./wardrobe-figure";
 import { KindChip, Price, Progress } from "./wardrobe-parts";
 
 type Item = WardrobeItemDto;
@@ -123,35 +123,6 @@ function UnlockAction({
 	}
 }
 
-/**
- * The item's still, or its loop when it has one. In low performance mode the
- * loop waits for a press on play.
- */
-function ItemPicture({ item }: { item: Item }) {
-	const lite = useLite();
-	return item.clip ? (
-		<video
-			autoPlay={lite === false}
-			className="size-full object-cover"
-			controls={lite === true}
-			loop
-			muted
-			playsInline
-			poster={item.image}
-			src={item.clip}
-		/>
-	) : (
-		// biome-ignore lint/performance/noImgElement: static preview art
-		<img
-			alt=""
-			className="size-full object-cover"
-			height={600}
-			src={item.image}
-			width={450}
-		/>
-	);
-}
-
 export function PreviewDialog({
 	item,
 	balance,
@@ -188,15 +159,15 @@ export function PreviewDialog({
 			<DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-3xl">
 				{item ? (
 					<div className="grid md:grid-cols-[1.1fr_1fr]">
-						<div className="relative aspect-[16/10] bg-[#4a1d19] md:aspect-auto md:min-h-[30rem]">
+						<div className="relative aspect-[16/10] md:aspect-auto md:min-h-[30rem]">
 							{live3d ? (
 								<Wardrobe3D
 									item={item}
 									key={item.id}
-									picture={<ItemPicture item={item} />}
+									picture={<WardrobeFigure item={item} play={false} />}
 								/>
 							) : (
-								<ItemPicture item={item} />
+								<WardrobeFigure item={item} />
 							)}
 							<span className="pointer-events-none absolute top-3 left-3">
 								<KindChip kind={item.kind} />

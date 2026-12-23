@@ -7,6 +7,7 @@ import {
 	normalizeQuality,
 	qualityColor,
 } from "./items";
+import { wardrobeArt } from "./wardrobe-art";
 
 describe("itemImageUrl", () => {
 	test("legacy special cases", () => {
@@ -48,8 +49,9 @@ describe("itemImageUrl", () => {
 	});
 
 	test("the Wardrobe's pictures are served by the website", () => {
-		const pose = "/wardrobe/pose-1.webp";
+		const pose = wardrobeArt("pose-1.webp");
 		expect(itemImageUrl(pose)).toBe(pose);
+		expect(itemImageUrl("/wardrobe/pose-1.webp")).toBe(pose);
 		expect(itemImageUrl("wardrobe/pose-1.webp")).toBe(pose);
 		expect(itemImageUrl("/site-look/hat-party")).toBe("/site-look/hat-party");
 	});

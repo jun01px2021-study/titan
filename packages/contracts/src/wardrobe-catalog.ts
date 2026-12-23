@@ -9,6 +9,7 @@
 
 import { compactNumber, fullNumber, isCompact } from "./number-format";
 import { siteKindWords } from "./site-look-kinds";
+import { wardrobeArt } from "./wardrobe-art";
 
 /** Base earn rate: 1 gem per 3 active minutes at $0.30 a gem. Credits are cents. */
 export const CREDIT_CENTS_PER_HOUR = 600;
@@ -31,7 +32,7 @@ export const KIND_LABEL: Record<WardrobeKind, string> = siteKindWords(
 
 export interface WardrobeItem {
 	blurb: string;
-	/** Loop the preview plays, when there is one. */
+	/** The moving picture of the preview, when there is one. */
 	clip?: string;
 	id: string;
 	/** Still for the tile (apps/web/public/wardrobe). */
@@ -43,7 +44,7 @@ export interface WardrobeItem {
 const stance = (n: number, name: string, blurb: string): WardrobeItem => ({
 	blurb,
 	id: `stance-${n}`,
-	image: `/wardrobe/pose-${n}.webp`,
+	image: wardrobeArt(`pose-${n}.webp`),
 	kind: "stance",
 	name,
 });
@@ -59,39 +60,39 @@ export const WARDROBE: readonly WardrobeItem[] = [
 	stance(8, "Wave", "A friendly hello on your profile."),
 	{
 		blurb: "Your avatar dances the Kazotsky Kick on a loop.",
-		clip: "/wardrobe/taunt-kazotsky.webm",
+		clip: wardrobeArt("taunt-kazotsky-loop.webp"),
 		id: "taunt-kazotsky",
-		image: "/wardrobe/taunt-kazotsky.webp",
+		image: wardrobeArt("taunt-kazotsky.webp"),
 		kind: "taunt",
 		name: "Kazotsky Kick",
 	},
 	{
 		blurb: "Your avatar laughs every time someone opens your profile.",
-		clip: "/wardrobe/avatar-laugh.webm",
+		clip: wardrobeArt("avatar-laugh-loop.webp"),
 		id: "avatar-laugh",
-		image: "/wardrobe/avatar-laugh.webp",
+		image: wardrobeArt("avatar-laugh.webp"),
 		kind: "avatar",
 		name: "Last Laugh",
 	},
 	{
 		blurb: "Flames lick up from your hat, everywhere your avatar shows.",
-		clip: "/wardrobe/unusual-burning-flames.webm",
+		clip: wardrobeArt("unusual-burning-flames-loop.webp"),
 		id: "unusual-burning-flames",
-		image: "/wardrobe/unusual-burning-flames.webp",
+		image: wardrobeArt("unusual-burning-flames.webp"),
 		kind: "unusual",
 		name: "Burning Flames",
 	},
 	{
 		blurb: "A heart circles your head.",
 		id: "unusual-circling-heart",
-		image: "/wardrobe/unusual-circling-heart.webp",
+		image: wardrobeArt("unusual-circling-heart.webp"),
 		kind: "unusual",
 		name: "Circling Heart",
 	},
 	{
 		blurb: "A small storm follows you around.",
 		id: "unusual-blizzardy-storm",
-		image: "/wardrobe/unusual-blizzardy-storm.webp",
+		image: wardrobeArt("unusual-blizzardy-storm.webp"),
 		kind: "unusual",
 		name: "Blizzardy Storm",
 	},

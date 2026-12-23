@@ -5,6 +5,7 @@ import type {
 	WardrobeResponse,
 	WardrobeUnlockResult,
 } from "@hype/contracts/wardrobe";
+import { wardrobeArt } from "@hype/contracts/wardrobe-art";
 import {
 	formatPlay,
 	type WardrobeKind,
@@ -87,15 +88,15 @@ function Tile({
 		<li className="group relative flex flex-col overflow-hidden rounded-2xl bg-card transition-shadow hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]">
 			<button
 				aria-label={`Preview ${item.name}`}
-				className="relative block aspect-[3/4] overflow-hidden bg-[#4a1d19] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				className="relative block aspect-square overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 				onClick={onOpen}
 				type="button"
 			>
 				{/* biome-ignore lint/performance/noImgElement: static preview art */}
 				<img
 					alt=""
-					className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-					height={400}
+					className="size-full object-contain p-3 pt-10 transition-transform duration-500 group-hover:scale-[1.04]"
+					height={300}
 					loading="lazy"
 					src={item.image}
 					width={300}
@@ -178,14 +179,14 @@ function GoalCard({
 		>
 			<button
 				aria-label={`Preview ${item.name}`}
-				className="size-20 shrink-0 overflow-hidden rounded-xl bg-[#4a1d19] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="size-20 shrink-0 overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => onOpen(item)}
 				type="button"
 			>
 				{/* biome-ignore lint/performance/noImgElement: static preview art */}
 				<img
 					alt=""
-					className="size-full object-cover"
+					className="size-full object-contain"
 					height={80}
 					src={item.image}
 					width={80}
@@ -315,7 +316,7 @@ export function WardrobeView({
 
 	return (
 		<div className="space-y-6">
-			{/* The hero: the stage the renders are shot on, a dancer on it. The figure
+			{/* The hero: a stage with a dancer on it. The figure
 			    stays inside the card (hat included), so nothing pokes into the page top. */}
 			<header className="wardrobe-hero relative isolate overflow-hidden rounded-3xl px-6 pt-8 pb-7 text-white sm:px-10 sm:py-12">
 				<div className="relative z-10 max-w-md space-y-4">
@@ -339,9 +340,9 @@ export function WardrobeView({
 				{/* biome-ignore lint/performance/noImgElement: static hero art */}
 				<img
 					alt=""
-					className="wardrobe-hero-figure pointer-events-none absolute right-[-4%] bottom-0 h-full w-auto max-w-none select-none sm:right-[4%]"
+					className="wardrobe-hero-figure pointer-events-none absolute right-[-4%] bottom-0 h-[92%] w-auto max-w-none select-none sm:right-[4%]"
 					height={640}
-					src="/wardrobe/taunt-kazotsky.webp"
+					src={wardrobeArt("taunt-kazotsky.webp")}
 					width={480}
 				/>
 			</header>

@@ -62,6 +62,8 @@ describe("the one list of site look kinds (#1781)", () => {
 		expect(siteKindOf({ type: SITE_THEME_TYPE })).toBe("theme");
 		for (const { image, kind } of WARDROBE) {
 			expect(siteKindOf({ image, type })).toBe(kind);
+			const [plain] = image.split("?");
+			expect(siteKindOf({ image: plain, type })).toBe(kind);
 		}
 	});
 

@@ -277,13 +277,10 @@
 }
 .t2-wardrobe li {
 	overflow: hidden;
-	background: #b8383b;
+	background: rgb(255 255 255 / 0.08);
 	border-radius: 10px;
 	box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.6);
 	transition: transform 0.2s ease;
-}
-.t2-wardrobe li:nth-child(even) {
-	background: #4f7b9a;
 }
 .t2-wardrobe li:hover {
 	transform: translateY(-4px) rotate(-1deg);
@@ -293,7 +290,8 @@
 	width: 100%;
 	height: auto;
 	aspect-ratio: 1;
-	object-fit: cover;
+	padding: 0.75rem;
+	object-fit: contain;
 }
 .t2-wardrobe span {
 	display: block;

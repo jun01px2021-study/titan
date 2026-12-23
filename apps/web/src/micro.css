@@ -691,10 +691,9 @@
 }
 
 /*
- * The Wardrobe (components/wardrobe). The hero is the stage the avatar
- * renders are shot on: TF2 red with a soft key light, the dancer stepping out
- * of its bottom edge. The unusual chip wears the 2026 accent gradient, large
- * and drifting so only a couple of colours show at once.
+ * The Wardrobe (components/wardrobe). The hero is a stage: TF2
+ * red with a soft key light, the dancer stepping out of its bottom edge. The
+ * unusual chip wears the 2026 accent gradient, large and drifting so only a couple of colours show at once.
  */
 @layer components {
 	.wardrobe-hero {
@@ -711,12 +710,6 @@
 		content: "";
 		/* Keeps the words readable over the figure on a phone. */
 		background: linear-gradient(90deg, rgb(30 8 6 / 0.55), transparent 70%);
-	}
-	.wardrobe-hero-figure {
-		/* The renders have their own backdrop; fade it into the stage. */
-		opacity: 0.95;
-		/* The renders have their own backdrop; fade it into the stage. */
-		mask-image: radial-gradient(58% 62% at 50% 52%, #000 55%, transparent 100%);
 	}
 	@media (max-width: 40rem) {
 		.wardrobe-hero-figure {

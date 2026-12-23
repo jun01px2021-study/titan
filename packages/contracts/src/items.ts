@@ -2,6 +2,8 @@
 // Mirrors legacy ItemImage(): every API returns the resolved URL, and clients
 // may call this again safely (it is idempotent on its own output).
 
+import { wardrobeArt } from "./wardrobe-art";
+
 /**
  * Fallback image for items without one. The legacy folder has both
  * `unknown.gif` (a 2.5 MB 480x480 animation) and `unknown.png` (610 B,
@@ -62,6 +64,10 @@ export function itemImageUrl(image: string | null | undefined): string {
 	const redrawn = REDRAWN_ITEM_ART[legacy];
 	if (redrawn) {
 		return redrawn;
+	}
+	// The catalogue keeps the plain path; the address says which drawing.
+	if (path.startsWith(WARDROBE_PREFIX) && !path.includes("?")) {
+		return wardrobeArt(path.slice(WARDROBE_PREFIX.length));
 	}
 	if (SITE_PREFIXES.some((prefix) => path.startsWith(prefix))) {
 		return `/${path}`;
