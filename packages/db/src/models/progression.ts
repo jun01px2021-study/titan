@@ -81,14 +81,14 @@ const contractSchema = new Schema(
 		name: { default: "", type: String },
 		/**
 		 * Set on contracts the server wrote: `pool` (the job pool, #853),
-		 * `theme` (a challenge of an ended theme, #1411), `campaign` (a campaign
-		 * pack in play, #1627) or `guild` (only guilds can pick it; never on the
-		 * board).
+		 * `theme` (a challenge of an ended theme, #1411) or `guild` (only guilds
+		 * can pick it; never on the board). `campaign`: the copy a campaign pack
+		 * had on the Market for a while (#1627); all are off, no new ones.
 		 */
 		origin: { enum: ["campaign", "guild", "pool", "theme"], type: String },
 		/**
-		 * `campaign` contracts: off since then because the pack is out of play.
-		 * It comes back with the pack; one staff switched off has no date.
+		 * `campaign` contracts: off since then because the pack was out of play.
+		 * Unset now that all of them are off for good.
 		 */
 		parkedAt: { type: Date },
 		/** `theme` contracts: the challenge it was made from. One contract each. */

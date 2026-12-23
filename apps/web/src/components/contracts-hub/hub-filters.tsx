@@ -14,12 +14,7 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	SearchIcon,
-	SlidersHorizontalIcon,
-	TrophyIcon,
-	XIcon,
-} from "lucide-react";
+import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -58,7 +53,7 @@ const PANEL: readonly HubFacet[] = [
 	"time",
 ];
 /** On a phone the sheet holds every group. */
-const SHEET: readonly HubFacet[] = ["status", "kind", "from", ...PANEL];
+const SHEET: readonly HubFacet[] = ["status", "kind", ...PANEL];
 
 const SORT_OPTIONS = HUB_SORTS.map((value) => ({
 	label: SORT_WORDS[value],
@@ -141,10 +136,8 @@ function FacetGroup({
 	onChange: (next: HubView) => void;
 }) {
 	const values = chipValues(facets, facet, view);
-	// A group with one value and nothing picked filters nothing. "From" has one
-	// value and still filters: most contracts come from no campaign.
-	const least = facet === "from" ? 1 : 2;
-	if (values.length < least && view[facet].length === 0) {
+	// A group with one value and nothing picked filters nothing.
+	if (values.length < 2 && view[facet].length === 0) {
 		return null;
 	}
 	return (
@@ -255,8 +248,8 @@ const pickedOf = (
 	);
 
 /**
- * The hub filters: a search, the sort, the type, campaign and status chips
- * (each with how many contracts it would show), and a Filters button for the rest
+ * The hub filters: a search, the sort, the type and status chips (each
+ * with how many contracts it would show), and a Filters button for the rest
  * (tracking, class, mode, map, reward, difficulty, tier, time limit). The
  * rest opens under the bar on a computer or tablet. On a phone every group,
  * type and status too, opens from the Filters button in the shared sheet
@@ -290,7 +283,6 @@ export function HubFilters({
 	const kinds = chipValues(facets, "kind", view);
 	const statuses = board ? [] : (facets.status ?? []);
 	const sheet = SHEET.filter((facet) => !(board && facet === "status"));
-	const sources = chipValues(facets, "from", view);
 	const allKinds = kinds.reduce((n, f) => n + f.count, 0);
 
 	return (
@@ -372,18 +364,6 @@ export function HubFilters({
 			</div>
 
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				{sources.map((f) => (
-					<div className="max-md:hidden" key={f.value}>
-						<Chip
-							count={f.count}
-							onPress={() => onChange(toggled(view, "from", f.value))}
-							pressed={(view.from as readonly string[]).includes(f.value)}
-						>
-							<TrophyIcon aria-hidden="true" className="size-3.5" />
-							{facetLabel("from", f.value)}
-						</Chip>
-					</div>
-				))}
 				{statuses.length > 0 ? (
 					// biome-ignore lint/a11y/useSemanticElements: same as the type row
 					<div

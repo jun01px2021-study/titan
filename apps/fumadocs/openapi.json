@@ -67482,15 +67482,14 @@
 											"properties": {
 												"facets": {
 													"type": "object",
-													"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+													"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 													"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-													"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+													"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 												},
 												"filter": {
 													"type": "object",
 													"properties": {
 														"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-														"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 														"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 														"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 														"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -67504,7 +67503,7 @@
 														"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 														"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 													},
-													"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+													"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 													"additionalProperties": false
 												},
 												"ids": {"type":"array","items":{"type":"string"}},
@@ -67759,15 +67758,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -67781,7 +67779,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -68052,15 +68050,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -68074,7 +68071,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -68355,15 +68352,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -68377,7 +68373,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -68666,15 +68662,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -68688,7 +68683,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -68963,15 +68958,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -68985,7 +68979,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -69257,15 +69251,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -69279,7 +69272,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -69678,15 +69671,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -69700,7 +69692,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -69970,15 +69962,14 @@
 													"properties": {
 														"facets": {
 															"type": "object",
-															"propertyNames": {"type":"string","enum":["track","status","kind","from","cls","mode","map","reward","level","tier","time"]},
+															"propertyNames": {"type":"string","enum":["track","status","kind","cls","mode","map","reward","level","tier","time"]},
 															"additionalProperties": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
-															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
 															"properties": {
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -69992,7 +69983,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -70066,7 +70057,6 @@
 									"type": "object",
 									"properties": {
 										"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-										"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 										"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 										"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 										"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
@@ -70080,7 +70070,7 @@
 										"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 										"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 									},
-									"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
+									"required": ["cls","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 									"additionalProperties": false
 								}
 							}
@@ -70108,7 +70098,6 @@
 								"type": "object",
 								"properties": {
 									"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
-									"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 									"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
 									"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 									"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},

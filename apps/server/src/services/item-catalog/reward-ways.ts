@@ -267,7 +267,6 @@ export async function campaignWays(now: Date): Promise<WayTable> {
 
 interface ContractRow {
 	_id: RowId;
-	campaignSetId?: RowId | null;
 	enabled?: boolean | null;
 	event?: string | null;
 	firstOfferedAt?: Date | null;
@@ -275,12 +274,11 @@ interface ContractRow {
 	lastOfferedAt?: Date | null;
 	legacyId?: number | null;
 	name?: string | null;
-	origin?: "campaign" | "guild" | "pool" | "theme" | null;
+	origin?: "guild" | "pool" | "theme" | null;
 	parkedAt?: Date | null;
 }
 
 const CONTRACT_FIELDS = {
-	campaignSetId: 1,
 	enabled: 1,
 	event: 1,
 	firstOfferedAt: 1,
@@ -305,27 +303,16 @@ function contractStand(
 	const wasOn =
 		contract.firstOfferedAt ||
 		contract.lastOfferedAt ||
-		contract.parkedAt ||
 		typeof contract.legacyId === "number";
 	return wasOn ? "past" : "planned";
 }
 
 function contractWay(contract: ContractRow, stand: "now" | "past") {
-	const campaign = contract.origin === "campaign";
 	const team = contract.origin === "guild" || contract.kind === "team";
 	const name = quotedName(contract.name);
 	if (stand === "past") {
-		return campaign
-			? makeWay("campaign", `Was in the campaign${name}`, { state: "past" })
-			: makeWay("contract", `Was a reward of the contract${name}`, {
-					state: "past",
-				});
-	}
-	if (campaign) {
-		return makeWay("campaign", `Campaign${name}`, {
-			href: contract.campaignSetId
-				? `/contracts/campaign?set=${String(contract.campaignSetId)}`
-				: "/contracts/campaign",
+		return makeWay("contract", `Was a reward of the contract${name}`, {
+			state: "past",
 		});
 	}
 	return makeWay("contract", `${team ? "Team contract" : "Contract"}${name}`, {
@@ -340,9 +327,11 @@ export async function contractWays(now: Date): Promise<WayTable> {
 			{ contractId: 1, itemId: 1, quantity: 1 }
 		).lean<{ contractId: RowId; itemId: RowId; quantity?: number }[]>(),
 		// A player contract is one player's own order: it is no source of items.
-		ContractModel.find({ kind: { $ne: "player" } }, CONTRACT_FIELDS).lean<
-			ContractRow[]
-		>(),
+		// Nor is the copy a campaign had on the Market (#1627).
+		ContractModel.find(
+			{ kind: { $ne: "player" }, origin: { $ne: "campaign" } },
+			CONTRACT_FIELDS
+		).lean<ContractRow[]>(),
 		ContractOfferModel.distinct("contractId", { expiresAt: { $gt: now } }),
 	]);
 	const table = newWayTable();

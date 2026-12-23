@@ -61,7 +61,6 @@ const ANY_WORDS: Partial<Record<HubFacet, string>> = {
 /** The heading of each group in the filter panel. */
 export const FACET_WORDS: Record<HubFacet, string> = {
 	cls: "Class",
-	from: "From",
 	kind: "Type",
 	level: "Difficulty",
 	map: "Map",
@@ -84,8 +83,6 @@ export function facetLabel(facet: HubFacet, value: string): string {
 	switch (facet) {
 		case "cls":
 			return className(value as TfClassName);
-		case "from":
-			return KIND.challenge.label;
 		case "kind":
 			return KIND[value as ContractKind]?.plural ?? value;
 		case "level":

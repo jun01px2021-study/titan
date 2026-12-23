@@ -17,14 +17,6 @@ describe("kind names on the contracts page", () => {
 		expect(kindLabel({ kind: "challenge", tier: null })).toBe("Campaign");
 		expect(kindLabel({ kind: "class", tier: "grand" })).toBe("Grand Contract");
 		expect(TIERS.grand.stamp).toBe("GC");
-		// The contract of a campaign pack (#1627) is told apart from other jobs.
-		expect(
-			kindLabel({
-				campaign: { image: null, name: "Ep 1", setId: "1" },
-				kind: "job",
-				tier: null,
-			})
-		).toBe("Campaign");
 		// A team contract (#1251) reads "Team" whatever its kind.
 		expect(kindLabel({ kind: "job", team: true, tier: null })).toBe("Team");
 	});

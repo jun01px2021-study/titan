@@ -4,8 +4,7 @@
 // the board does not come back while others wait.
 //
 // These stay on the board as before and take no turn: class contracts, event
-// contracts (their holiday decides), contracts of the campaign (#1627: every
-// pack in play always has its own) and rare ones (`chance` under 100 is their
+// contracts (their holiday decides) and rare ones (`chance` under 100 is their
 // own odds).
 //
 // Machine Attacks jobs (#1482) have a share of the job turns of their own,
@@ -43,7 +42,6 @@ export interface TurnContract {
 	chance?: number | null;
 	event?: string | null;
 	lastOfferedAt?: Date | null;
-	origin?: string | null;
 }
 
 const dayStart = (now: Date) =>
@@ -143,7 +141,6 @@ export async function contractsOfTheDay<T extends TurnContract>(
 		const takesTurns =
 			(category === "job" || category === "side") &&
 			!contract.event &&
-			contract.origin !== "campaign" &&
 			(contract.chance ?? 100) >= 100 &&
 			tasks.length > 0;
 		if (takesTurns && category === "job" && tasks.some(isEpisodeRule)) {

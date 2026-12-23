@@ -52,7 +52,7 @@ interface Theme {
 	name: string;
 }
 
-export interface ChallengeRow {
+interface ChallengeRow {
 	_id: Id;
 	description?: string | null;
 	filter?: unknown;
@@ -65,7 +65,7 @@ export interface ChallengeRow {
 }
 
 /** Packs of an event: they stay ended (#1495). */
-export const eventPacks = () =>
+const eventPacks = () =>
 	EVENT_PACK_IDS.map((id) => new mongoose.Types.ObjectId(id));
 
 /** Packs that ended before ./unlock-past.ts took their end date off. */
@@ -121,7 +121,7 @@ async function endedThemes(now: Date): Promise<Theme[]> {
 }
 
 /** The challenge's stored rule, or the one its legacy text gives. */
-export function challengeFilter(row: ChallengeRow): LawFilter {
+function challengeFilter(row: ChallengeRow): LawFilter {
 	if (row.filter) {
 		return row.filter as LawFilter;
 	}

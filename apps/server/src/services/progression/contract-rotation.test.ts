@@ -239,23 +239,6 @@ describe("restock with turns", () => {
 		}
 	});
 
-	test("contracts of a campaign are always there and use up no turn (#1627)", async () => {
-		const campaign = await makeContracts(
-			20,
-			"Episode",
-			{ origin: "campaign" },
-			"job"
-		);
-		await makeContracts(TURNS_PER_DAY.job + 5, "Pool", {}, "job");
-		for (const day of [0, 1]) {
-			// biome-ignore lint/performance/noAwaitInLoops: one day after the other
-			await restock(midnight(day));
-			const today = await onBoard(midnight(day));
-			expect(today).toEqual(expect.arrayContaining(campaign));
-			expect(today).toHaveLength(TURNS_PER_DAY.job + campaign.length);
-		}
-	});
-
 	test("a guild contract is never offered, even when asked for", async () => {
 		const [guild] = await makeContracts(1, "Guild", { origin: "guild" });
 		await restock(midnight(0));

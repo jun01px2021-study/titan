@@ -1,8 +1,9 @@
-// The Market contract of a Machine Attacks episode or a 30 Waves mission
-// (#1627, services/challenges/campaign-contracts.ts): its tasks are goals of
-// the mission, and only the server's own report of a goal counts them. Unlike
-// the campaign's step, which pays once per player, a contract counts the goal
-// again each time the player takes it.
+// A contract whose tasks are goals of a Machine Attacks episode or a 30 Waves
+// mission (`data.stepKey`): only the server's own report of a goal counts them.
+// The Market has no new ones (#1627, services/challenges/
+// campaigns-leave-market.ts), but one a player holds can still be finished.
+// Unlike the campaign's step, which pays once per player, a contract counts
+// the goal again each time the player takes it.
 import { ContractTaskModel } from "@hype/db";
 
 import { trackedRun } from "../challenges-contracts/contract-booster";

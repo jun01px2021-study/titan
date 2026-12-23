@@ -30,6 +30,7 @@ import { TURNS_PER_DAY } from "../../../progression/contract-rotation";
 import { ARCADE_SIDE_CONTRACTS } from "../arcade-contracts-data";
 import { RANK_CONTRACTS } from "../rank-contracts-data";
 import { SIDE_CONTRACTS } from "../side-contracts-data";
+import { CAMPAIGN_IDEA_JOBS } from "./campaign-ideas-jobs";
 import { CLASS_REUNION_MIGRATION_ID } from "./class-reunion";
 import { GUILD_JOBS, POOL_JOBS } from "./index";
 import { NEW_MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
@@ -137,36 +138,63 @@ test("waits for a missing goal code and leaves staff edits alone", async () => {
 });
 
 test("a pool written before #1482 gets the jobs added since, once", async () => {
+	const since1482 =
+		NEW_MACHINE_ATTACKS_JOBS.length +
+		SPECIAL_ROBOT_JOBS.length +
+		CAMPAIGN_IDEA_JOBS.length;
 	await needs();
 	await mongoose.connection
 		.collection<{ _id: string }>("data_migrations")
 		.insertOne({ _id: JOB_POOL_MIGRATION_ID });
 	expect(await run()).toMatchObject({
-		created: NEW_MACHINE_ATTACKS_JOBS.length + SPECIAL_ROBOT_JOBS.length,
+		created: since1482,
 		done: true,
 		skipped: [],
 	});
 	// Staff delete one: it stays gone.
 	await ContractModel.deleteOne({ name: NEW_MACHINE_ATTACKS_JOBS[0]?.name });
 	expect(await run()).toEqual({ done: true, stocked: 0 });
-	expect(await ContractModel.countDocuments({})).toBe(
-		NEW_MACHINE_ATTACKS_JOBS.length + SPECIAL_ROBOT_JOBS.length - 1
-	);
+	expect(await ContractModel.countDocuments({})).toBe(since1482 - 1);
 });
 
-test("a pool written before #1715 gets the special robot jobs, once", async () => {
+test("a pool written before #1715 gets the jobs added since, once", async () => {
 	await needs();
 	await mongoose.connection
 		.collection<{ _id: string }>("data_migrations")
 		.insertMany([{ _id: JOB_POOL_MIGRATION_ID }, { _id: "job-pool-1482" }]);
 	expect(await run()).toMatchObject({
-		created: SPECIAL_ROBOT_JOBS.length,
+		created: SPECIAL_ROBOT_JOBS.length + CAMPAIGN_IDEA_JOBS.length,
 		done: true,
 		skipped: [],
 	});
 	expect(await run()).toEqual({ done: true, stocked: 0 });
 	expect(await ContractModel.countDocuments({ origin: "pool" })).toBe(
-		SPECIAL_ROBOT_JOBS.length
+		SPECIAL_ROBOT_JOBS.length + CAMPAIGN_IDEA_JOBS.length
+	);
+});
+
+test("a pool written before #1627 gets the jobs from campaign ideas, once", async () => {
+	await needs();
+	await mongoose.connection
+		.collection<{ _id: string }>("data_migrations")
+		.insertMany([
+			{ _id: JOB_POOL_MIGRATION_ID },
+			{ _id: "job-pool-1482" },
+			{ _id: "job-pool-1715" },
+		]);
+	expect(await run()).toMatchObject({
+		created: CAMPAIGN_IDEA_JOBS.length,
+		done: true,
+		skipped: [],
+	});
+	expect(await run()).toEqual({ done: true, stocked: 0 });
+	const jobs = await ContractModel.find({ origin: "pool" }).lean();
+	expect(jobs.map((job) => job.name).sort()).toEqual(
+		CAMPAIGN_IDEA_JOBS.map((job) => job.name).sort()
+	);
+	// One goal each: a job, not a pack.
+	expect(await ContractTaskModel.countDocuments({ runId: null })).toBe(
+		CAMPAIGN_IDEA_JOBS.length
 	);
 });
 

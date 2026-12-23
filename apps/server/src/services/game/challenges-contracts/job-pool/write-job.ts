@@ -1,7 +1,6 @@
 // Writes one job of the pool (#853, #1411): the contract, its game meta, task
 // templates and rewards, all in one transaction. Shared by the pool seed
-// (./seed.ts), the ended themes (services/challenges/theme-jobs.ts) and the
-// contracts of the campaign (services/challenges/campaign-contracts.ts).
+// (./seed.ts) and the ended themes (services/challenges/theme-jobs.ts).
 import {
 	ContractModel,
 	ContractTaskModel,
@@ -30,22 +29,18 @@ export interface JobTask {
 	lawModuleId: Id;
 	map: string;
 	parameters: string;
-	/** A Machine Attacks or 30 Waves goal it counts (`Challenge.stepKey`). */
-	stepKey?: string;
 }
 
 export interface JobToWrite {
 	/** Who the card names; the guild when left out. */
 	author?: string;
-	/** The campaign pack this contract stands for (#1627). */
-	campaignSetId?: Id;
 	description: string;
 	/** Holiday the job is limited to (`Contract.event`). */
 	event?: string;
 	/** Stars on the card. */
 	level: number;
 	name: string;
-	origin: "campaign" | "guild" | "pool" | "theme";
+	origin: "guild" | "pool" | "theme";
 	rewards: { credits: number; xp: number };
 	/** The challenge an ended theme's job was made from. */
 	sourceChallengeId?: Id;
@@ -84,7 +79,6 @@ export function writeJob(
 					maxQuantity: JOB_OFFER.copies,
 					name: job.name,
 					origin: job.origin,
-					...(job.campaignSetId ? { campaignSetId: job.campaignSetId } : {}),
 					...(job.event ? { event: job.event } : {}),
 					...(job.sourceChallengeId
 						? { sourceChallengeId: job.sourceChallengeId }
@@ -118,7 +112,6 @@ export function writeJob(
 					gamemode: t.gamemode,
 					map: t.map,
 					parameters: t.parameters,
-					...(t.stepKey ? { stepKey: t.stepKey } : {}),
 				},
 				description: t.description,
 				filter: t.filter,

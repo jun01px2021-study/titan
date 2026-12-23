@@ -9,7 +9,6 @@ import {
 	ChallengeRewardModel,
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
-	ContractModel,
 	ContractOfferModel,
 	ContractRunModel,
 	ContractTaskModel,
@@ -25,7 +24,6 @@ import {
 } from "@hype/game-contract";
 
 import { startLiveSets } from "../../challenges/auto-start";
-import { syncCampaignContracts } from "../../challenges/campaign-contracts";
 import { MVM_STEP } from "../../challenges/mode-modules";
 import { carryOverMvmChallenges } from "../../challenges/mvm-carry-over";
 import {
@@ -46,6 +44,7 @@ import {
 	setupSuite,
 	suite,
 } from "./challenges-contracts.fixtures";
+import { rewardItemIds, writeJob } from "./job-pool/write-job";
 
 setupSuite();
 beforeEach(async () => {
@@ -281,20 +280,48 @@ describe("mvm.challenge.complete", () => {
 	});
 });
 
-describe("the contract of an episode (#1627)", () => {
-	/** The packs and their contracts, with Episode 1 taken by player A. */
+describe("a held contract with an episode's goals (#1627)", () => {
+	const STEPS = ["ma/ep1/finish", "ma/ep1/giant_boss", "ma/ep1/sewer_route"];
+
+	/** Player A holds a contract that asks for the goals of Episode 1. */
 	async function takeEpisode(): Promise<Id> {
-		const { liveIds } = await syncCampaignContracts(new Date(), {
-			inPlay: everything,
-			servers: [],
-		});
-		await restockContracts({ contractIds: liveIds });
-		const { _id: campaignSetId } = await setOf("ma-ep1");
-		const contract = await ContractModel.findOne({ campaignSetId }).lean();
-		if (!contract) {
-			throw new Error("no contract");
+		const [items, step] = await Promise.all([
+			rewardItemIds(),
+			ChallengeModel.findOne({ stepKey: STEPS[0] }).lean(),
+		]);
+		if (!(items && step?.lawModuleId)) {
+			throw new Error("no reward items or no step");
 		}
-		const contractId = contract._id;
+		const { lawModuleId } = step;
+		const contractId = await writeJob(
+			{
+				description: "",
+				level: 2,
+				name: "Episode 1",
+				origin: "pool",
+				rewards: { credits: 5, xp: 2500 },
+				tasks: STEPS.map((description) => ({
+					description,
+					filter: { v: 1 },
+					gamemode: "",
+					goal: 1,
+					lawModuleId,
+					map: "",
+					parameters: "",
+				})),
+				timeLimitSeconds: 172_800,
+			},
+			items
+		);
+		await Promise.all(
+			STEPS.map((stepKey) =>
+				ContractTaskModel.updateOne(
+					{ contractId, description: stepKey },
+					{ $set: { "data.stepKey": stepKey } }
+				)
+			)
+		);
+		await restockContracts({ contractIds: [contractId] });
 		const offer = await ContractOfferModel.findOne({ contractId }).lean();
 		const taken = await emit(
 			"contracts.accept",

@@ -184,26 +184,9 @@ describe("the layout of the cards (#990)", () => {
 	});
 });
 
-describe("contracts of a campaign (#1627)", () => {
-	const episode = card("Ep 3", {
-		campaign: { image: null, name: "Ep 3: Machine Attacks", setId: "s3" },
-	});
-	const list = [...LIST, episode];
-
-	test("the Campaign filter has its own word in the URL", () => {
-		const v = viewFromQuery({ from: "campaign,nope" });
-		expect(v).toEqual(view({ from: ["campaign"] }));
-		expect(viewToQuery(v)).toBe("from=campaign");
-		expect(activeFilterCount(v)).toBe(1);
-	});
-
-	test("it keeps only them, counts them, and the search finds the word", () => {
-		expect(ids({ from: ["campaign"] }, list)).toEqual(["Ep 3"]);
-		expect(ids({ from: ["campaign"], kind: ["class"] }, list)).toEqual([]);
-		expect(ids({ q: "machine attacks" }, list)).toEqual(["Ep 3"]);
-		const { facets } = applyHubView(list, view({}), NOW);
-		expect(facets.from).toMatchObject([{ count: 1, value: "campaign" }]);
-	});
+test("an old link with the Campaign filter shows the normal view (#1627)", () => {
+	expect(viewFromQuery({ from: "campaign" })).toEqual(view({}));
+	expect(hasViewParams({ from: "campaign" })).toBe(false);
 });
 
 describe("applyHubView", () => {

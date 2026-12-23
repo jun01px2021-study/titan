@@ -2,6 +2,7 @@
 // (services/progression/contract-rotation.ts), and the guild contracts, which
 // only guilds see (services/guilds/contracts.ts). ./seed.ts writes them once.
 
+import { CAMPAIGN_IDEA_JOBS } from "./campaign-ideas-jobs";
 import { DEMOMAN_JOBS, ENGINEER_JOBS, HEAVY_JOBS } from "./class-jobs-defense";
 import { PYRO_JOBS, SCOUT_JOBS, SOLDIER_JOBS } from "./class-jobs-offense";
 import { MEDIC_JOBS, SNIPER_JOBS, SPY_JOBS } from "./class-jobs-support";
@@ -33,6 +34,7 @@ export const POOL_JOBS: readonly JobSeed[] = [
 	...MVM_JOBS,
 	...MACHINE_ATTACKS_JOBS,
 	...SPECIAL_ROBOT_JOBS,
+	...CAMPAIGN_IDEA_JOBS,
 ];
 
 export { GUILD_JOBS } from "./guild-jobs";

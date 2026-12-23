@@ -30,8 +30,6 @@ export const HUB_KINDS = [
 	"quest",
 	"challenge",
 ] as const satisfies readonly ContractKind[];
-/** campaign: a Market contract of a campaign pack (#1627). */
-export const HUB_FROM = ["campaign"] as const;
 export const HUB_CLASSES = [
 	"scout",
 	"soldier",
@@ -80,7 +78,6 @@ export const HUB_FACETS = [
 	"track",
 	"status",
 	"kind",
-	"from",
 	"cls",
 	"mode",
 	"map",
@@ -100,8 +97,6 @@ const nameList = z.array(z.string().trim().toLowerCase().min(1).max(MAX_NAME));
 
 export const HubViewSchema = z.object({
 	cls: z.array(z.enum([...HUB_CLASSES, ANY])),
-	/** Left out by a page opened before the filter existed. */
-	from: z.array(z.enum(HUB_FROM)).default([]),
 	kind: z.array(z.enum(HUB_KINDS)),
 	/** Left out by a page opened before the switch existed. */
 	layout: z.enum(HUB_LAYOUTS).default("grid"),
@@ -143,7 +138,6 @@ export const DEFAULT_STATUS: readonly HubStatus[] = ["new", "active", "ready"];
 
 export const DEFAULT_VIEW: HubView = {
 	cls: [],
-	from: [],
 	kind: [],
 	layout: "grid",
 	level: [],
@@ -226,7 +220,6 @@ export function viewFromQuery(input: QueryInput): HubView {
 	const sort = read(input, "sort");
 	return {
 		cls: pickAll(read(input, "cls"), [...HUB_CLASSES, ANY]),
-		from: pickAll(read(input, "from"), HUB_FROM),
 		kind: pickAll(read(input, "kind"), HUB_KINDS),
 		layout: HUB_LAYOUTS.find((l) => l === layout) ?? DEFAULT_VIEW.layout,
 		level: pickAll(read(input, "level"), HUB_LEVELS),

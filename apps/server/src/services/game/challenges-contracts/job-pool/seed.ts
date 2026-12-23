@@ -6,6 +6,7 @@
 import { ContractModel, LawModuleModel, mongoose } from "@hype/db";
 
 import { taskFilter } from "../../../progression/contract-templates";
+import { CAMPAIGN_IDEA_JOBS } from "./campaign-ideas-jobs";
 import { GUILD_JOBS, POOL_JOBS } from "./index";
 import { NEW_MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
 import { JOB_LEVELS, type JobSeed } from "./seed-kit";
@@ -22,6 +23,7 @@ type Id = mongoose.Types.ObjectId;
 export const JOB_POOL_MIGRATION_ID = "job-pool-853";
 const MACHINE_ATTACKS_MIGRATION_ID = "job-pool-1482";
 const SPECIAL_ROBOTS_MIGRATION_ID = "job-pool-1715";
+const CAMPAIGN_IDEAS_MIGRATION_ID = "job-pool-1627";
 
 export interface JobPoolReport {
 	created: string[];
@@ -134,9 +136,9 @@ async function seedOnce(id: string, lists: Seeds) {
 }
 
 /**
- * The pool and guild jobs, then the Machine Attacks jobs of #1482 and the
- * special robot jobs of #1715, each once per database. Null: every marker says
- * done.
+ * The pool and guild jobs, then what came after them: the Machine Attacks jobs
+ * of #1482, the special robot jobs of #1715 and the jobs from campaign ideas
+ * of #1627, each once per database. Null: every marker says done.
  */
 export async function seedJobPoolOnce(): Promise<JobPoolReport | null> {
 	const pool = await seedOnce(JOB_POOL_MIGRATION_ID, [
@@ -153,12 +155,16 @@ export async function seedJobPoolOnce(): Promise<JobPoolReport | null> {
 	const robots = await seedOnce(SPECIAL_ROBOTS_MIGRATION_ID, [
 		[SPECIAL_ROBOT_JOBS, "pool"],
 	]);
-	if (pool || !(attacks && robots)) {
-		return pool ?? attacks ?? robots;
+	const ideas = await seedOnce(CAMPAIGN_IDEAS_MIGRATION_ID, [
+		[CAMPAIGN_IDEA_JOBS, "pool"],
+	]);
+	const later = [attacks, robots, ideas].filter((report) => report !== null);
+	if (pool || later.length === 0) {
+		return pool;
 	}
 	return {
-		created: [...attacks.created, ...robots.created],
-		existing: [...attacks.existing, ...robots.existing],
-		skipped: [...attacks.skipped, ...robots.skipped],
+		created: later.flatMap((report) => report.created),
+		existing: later.flatMap((report) => report.existing),
+		skipped: later.flatMap((report) => report.skipped),
 	};
 }
