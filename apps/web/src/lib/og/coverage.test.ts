@@ -50,6 +50,7 @@ const WAITING: readonly string[] = [
 	"bots/[slug]",
 	"calendar/[id]",
 	"collection/[user]",
+	"collection/[user]/checklist",
 	"forum/category/[id]",
 	"forum/thread/[id]/reply/[replyId]",
 	"guilds/[tag]",

@@ -14,6 +14,7 @@ const BOARDS = Object.fromEntries(
 );
 
 const PROFILE = /^\/u\/[^/]+$/;
+const COLLECTION = /^\/collection(?:\/(?!checklist$)[^/]+)?$/;
 
 /** `?tab=<tab>` and `?view=staff` of a profile are pages below it. */
 const PROFILE_TABS: AddressRule = {
@@ -31,8 +32,23 @@ const PROFILE_TABS: AddressRule = {
 	},
 };
 
+/** `?view=checklist` of a collection, yours or a player's, is a page below it. */
+const COLLECTION_VIEWS: AddressRule = {
+	from: COLLECTION,
+	keys: ["view"],
+	to: (query, pathname) => {
+		if (!query.has("view")) {
+			return null;
+		}
+		return query.get("view") === "checklist"
+			? `${pathname}/checklist`
+			: pathname;
+	},
+};
+
 /** Old addresses (#1637) of profiles, the collection book, the home feed and the leaderboards. */
 export const PROFILE_ADDRESSES: readonly AddressRule[] = [
 	pageByKey(LEADERBOARDS, "tab", BOARDS),
 	PROFILE_TABS,
+	COLLECTION_VIEWS,
 ];

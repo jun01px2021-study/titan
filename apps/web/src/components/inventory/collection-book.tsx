@@ -46,6 +46,7 @@ import { Num } from "@/components/core/num";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { PageHeader } from "@/components/site/page-header";
 import { QueryError, QueryState } from "@/components/site/query-state";
+import { type CollectionView, collectionHref } from "@/config/collection-views";
 import { ApiError, api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -71,7 +72,7 @@ export function CollectionBook({
 	view,
 }: {
 	user: string;
-	view: "book" | "checklist";
+	view: CollectionView;
 }) {
 	const [slotting, setSlotting] = useState<CollectionItem | null>(null);
 	const query = useQuery({
@@ -118,8 +119,10 @@ export function CollectionBook({
 		);
 	}
 
-	const base =
-		user === "me" ? "/collection" : `/collection/${data.owner.steamId}`;
+	const other = collectionHref(
+		view === "book" ? "checklist" : "book",
+		user === "me" ? undefined : data.owner.steamId
+	);
 	const canSlot = data.owner.isOwner && view === "book";
 	const percent = data.total > 0 ? data.percent : null;
 	const sections = visibleSections(data.sections);
@@ -131,13 +134,7 @@ export function CollectionBook({
 					<div className="flex flex-wrap gap-2">
 						<Button
 							nativeButton={false}
-							render={
-								<Link
-									href={
-										(view === "book" ? `${base}?view=checklist` : base) as Route
-									}
-								/>
-							}
+							render={<Link href={other as Route} />}
 							size="sm"
 							variant="outline"
 						>

@@ -60,3 +60,21 @@ describe("old profile addresses", () => {
 		expect(movedTo(`/u/${ID}?present=abc123`)).toBeNull();
 	});
 });
+
+describe("old collection addresses", () => {
+	const ID = "76561198000000001";
+
+	test("the checklist has its own page, yours and a player's", () => {
+		expect(movedTo("/collection?view=checklist")).toBe("/collection/checklist");
+		expect(movedTo(`/collection/${ID}?view=checklist&from=discord`)).toBe(
+			`/collection/${ID}/checklist?from=discord`
+		);
+	});
+
+	test("any other view is the book", () => {
+		expect(movedTo("/collection?view=nope")).toBe("/collection");
+		expect(movedTo(`/collection/${ID}?view=book`)).toBe(`/collection/${ID}`);
+		expect(movedTo("/collection")).toBeNull();
+		expect(movedTo(`/collection/${ID}`)).toBeNull();
+	});
+});
