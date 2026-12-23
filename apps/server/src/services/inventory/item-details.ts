@@ -98,7 +98,11 @@ function defUses(def: StoreItemLike): ItemUse[] {
 		refusable("gift", giftBlockReason(def)),
 		refusable("market", marketBlockReason(def)),
 		refusable("shop", isSellable(def) ? null : "The shop does not buy it."),
-		{ allowed: craft !== null, kind: "craft", note: craft },
+		{
+			allowed: craft !== null,
+			kind: "craft",
+			note: craft ?? "No recipe uses it.",
+		},
 		refusable(
 			"delete",
 			isKeepsakeItemType(def.type)

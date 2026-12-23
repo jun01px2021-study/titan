@@ -17,7 +17,9 @@ import { ViewerDate } from "@/components/core/viewer-date";
 import { GiftGlyph } from "@/components/items/gift-badge";
 import { WeaponStats } from "@/components/items/item-details";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
+import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
+import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 
@@ -159,6 +161,8 @@ function GiftLine({ gift }: { gift: ItemGiftView }) {
  */
 export function ItemPapers({ history }: { history: ItemHistory }) {
 	const { item, serial, stats } = history;
+	// How it looks or sounds in game, as in the item popover (#1651).
+	const preview = useItemPreview(fromMarketItem(item));
 	return (
 		<section
 			className="relative overflow-hidden rounded-3xl bg-card p-4 sm:p-7"
@@ -216,12 +220,9 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					) : null}
 					<StateLine history={history} />
 					{history.gift ? <GiftLine gift={history.gift} /> : null}
-					<ItemSoundPlayer
-						className="max-w-md"
-						item={{ itemId: item.id, type: item.type }}
-						name={plainText(item.name)}
-						quality={item.quality}
-					/>
+					{preview.kind === "none" ? null : (
+						<LazyItemPreview className="max-w-md" item={preview.item} />
+					)}
 				</div>
 			</div>
 			<dl className="relative mt-5 grid grid-cols-3 gap-2 sm:mt-7 sm:gap-3">

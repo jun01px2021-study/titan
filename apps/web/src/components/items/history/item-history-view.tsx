@@ -8,11 +8,9 @@ import Link from "next/link";
 import { useCursorList } from "@/components/market/use-cursor-list";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
-import {
-	ITEM_DESCRIPTION_CLASS,
-	itemDescriptionText,
-} from "@/lib/item-description";
+import { ITEM_DESCRIPTION_CLASS } from "@/lib/item-description";
 import { ItemDetailsBlock } from "../item-details";
+import { previewDescription } from "../preview/preview-data";
 import { ITEMS_KEY } from "../query-keys";
 import { ShareHistoryButton } from "../share/share-history";
 import { HistoryTimeline } from "./history-timeline";
@@ -33,6 +31,9 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 		queryKey: [...ITEMS_KEY, "history", initial.serial],
 		select: (page) => ({ items: page.events, nextCursor: page.nextCursor }),
 	});
+	// Null for the old "No description." filler too.
+	const { description: text, name } = initial.item;
+	const description = previewDescription({ description: text, name });
 	return (
 		<PageContainer className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
@@ -68,11 +69,11 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 					<ItemDetailsBlock details={initial.details} place="page" />
 				</section>
 			) : null}
-			{initial.item.description ? (
+			{description ? (
 				<p
 					className={`${ITEM_DESCRIPTION_CLASS} max-w-prose px-1 text-muted-foreground text-sm`}
 				>
-					{itemDescriptionText(initial.item.description)}
+					{description}
 				</p>
 			) : null}
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
