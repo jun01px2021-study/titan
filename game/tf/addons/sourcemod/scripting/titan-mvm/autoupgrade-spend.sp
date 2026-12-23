@@ -468,7 +468,7 @@ static void AutoUpgrade_SetRefused(int client, int slot, int index)
 }
 
 /** What was seen of an upgrade on this map, AUTO_KNOWN_* bits: kept when TF2 is asked again. */
-static int AutoUpgrade_Known(int client, int slot, int index)
+int AutoUpgrade_Known(int client, int slot, int index)
 {
 	int known = 0;
 	if (s_hAutoKnown[client] != null)
