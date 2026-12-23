@@ -235,7 +235,7 @@ export function Tf2Builder() {
 						sample={SAMPLE_CATALOG}
 					>
 						{(items, isSample) => (
-							<>
+							<div className="space-y-5">
 								<Backpack
 									catalog={items}
 									key={`${loadout.cls}-${at}`}
@@ -259,7 +259,7 @@ export function Tf2Builder() {
 										slot={at}
 									/>
 								) : null}
-							</>
+							</div>
 						)}
 					</SkeletonOf>
 				</div>
