@@ -3,6 +3,7 @@
 // recorder's rows (`novus_mission_completions`, `novus_waves`: one per player).
 // Which missions there are, and what a ranked row is: ./mission-records.
 import type {
+	MissionOlderRun,
 	MissionRunWave,
 	MissionTimeRow,
 	MissionTimesBoard,
@@ -23,6 +24,7 @@ import { cached } from "./cache";
 import {
 	missionRecords,
 	missionsOfMap,
+	OLDER,
 	playedMissions,
 	RANKED,
 	type SavedAs,
@@ -142,25 +144,26 @@ interface Choice {
 	x1000: boolean;
 }
 
+const missionIn = (savedAs: readonly SavedAs[]) =>
+	savedAs.map(({ map, popfile }) => ({ map, popfile }));
+
 const rowsOf = ({ savedAs, team, x1000 }: Choice) => ({
 	...RANKED,
-	$or: savedAs.map(({ map, popfile }) => ({ map, popfile })),
+	$or: missionIn(savedAs),
 	x1000,
 	...(team === null ? {} : { teamSize: team }),
 });
 
-/** The best run of each team. */
-async function readRuns(choice: Choice): Promise<MissionRun[]> {
+/** The runs of these rows, in the time asked for. */
+async function runsOf(
+	match: Record<string, unknown>,
+	span: Choice["span"]
+): Promise<MissionRun[]> {
 	const runs = await NovusMissionCompletionModel.aggregate<{
 		_id: Id;
 		rows: [RunRow, ...RunRow[]];
 	}>([
-		{
-			$match: {
-				...rowsOf(choice),
-				...(choice.span ? { completedAt: choice.span } : {}),
-			},
-		},
+		{ $match: { ...match, ...(span ? { completedAt: span } : {}) } },
 		{ $sort: { time: 1, completedAt: 1, _id: 1 } },
 		{ $limit: MAX_ROWS },
 		{
@@ -181,7 +184,22 @@ async function readRuns(choice: Choice): Promise<MissionRun[]> {
 			},
 		},
 	]);
-	return bestPerTeam(runs.map((run) => toRun(run._id, run.rows)));
+	return runs.map((run) => toRun(run._id, run.rows));
+}
+
+/** The best run of each team. */
+const readRuns = async (choice: Choice) =>
+	bestPerTeam(await runsOf(rowsOf(choice), choice.span));
+
+/** The best run of each team from before the rules, whose rows say less. */
+async function readOlder({ savedAs, span, team, x1000 }: Choice) {
+	const runs = await runsOf(
+		{ ...OLDER, $or: missionIn(savedAs), x1000: x1000 || { $ne: true } },
+		span
+	);
+	return bestPerTeam(
+		runs.filter((run) => team === null || run.teamSize === team)
+	);
 }
 
 /* ---------------------------------- waves --------------------------------- */
@@ -334,15 +352,20 @@ async function playerCards(
 async function readBoard(
 	choice: Choice,
 	decorate: (players: PlayerRef[]) => Promise<unknown>
-): Promise<{ items: MissionTimeRow[]; waves: MissionWaveBest[] }> {
+): Promise<{
+	items: MissionTimeRow[];
+	older: MissionOlderRun[];
+	waves: MissionWaveBest[];
+}> {
 	if (choice.savedAs.length === 0) {
-		return { items: [], waves: [] };
+		return { items: [], older: [], waves: [] };
 	}
-	const [runs, waves] = await Promise.all([
+	const [runs, older, waves] = await Promise.all([
 		readRuns(choice),
+		readOlder(choice),
 		readBestWaves(choice),
 	]);
-	const everyone = [...runs, ...waves].flatMap((run) =>
+	const everyone = [...runs, ...older, ...waves].flatMap((run) =>
 		run.players.map((player) => player.steamId)
 	);
 	const [cards, games] = await Promise.all([
@@ -369,6 +392,12 @@ async function readBoard(
 				),
 			};
 		}),
+		older: older.map(({ completedAt, players, seconds, teamSize }) => ({
+			completedAt: completedAt.toISOString(),
+			players: withCards(players),
+			seconds,
+			teamSize,
+		})),
 		waves: waves.map((wave) => ({
 			...wave,
 			completedAt: wave.completedAt.toISOString(),

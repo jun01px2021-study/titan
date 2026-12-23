@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+	MissionOlderRun,
 	MissionRunWave,
 	MissionTimePlayer,
 	MissionTimeRow,
@@ -230,6 +231,44 @@ export function MissionTimesTable({
 					: undefined
 			}
 			rowKey={(r) => String(r.rank)}
+			rows={rows}
+		/>
+	);
+}
+
+/** Runs from before the ranked rules, fastest first, without a rank. */
+export function MissionOlderTable({
+	caption,
+	rows,
+}: {
+	caption: string;
+	rows: MissionOlderRun[];
+}) {
+	const me = useMySteamId();
+	const columns: Column<MissionOlderRun>[] = [
+		{
+			align: "right",
+			cell: (r) => <TimeCell completedAt={r.completedAt} seconds={r.seconds} />,
+			className: "w-px max-sm:align-top",
+			header: "Time",
+			id: "time",
+			sort: (r) => r.seconds,
+		},
+		{
+			cell: (r) => <Team me={me} players={r.players} />,
+			className: TEAM_CELL,
+			header: "Players",
+			id: "players",
+		},
+		dateColumn<MissionOlderRun>(),
+	];
+	return (
+		<DataTable
+			caption={caption}
+			columns={columns}
+			defaultSort={{ desc: false, id: "time" }}
+			noun="teams"
+			rowKey={(r) => r.players.map((player) => player.steamId).join()}
 			rows={rows}
 		/>
 	);

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CursorPage } from "@hype/contracts/pagination";
+import { isMvmMap } from "@hype/contracts/staff-map-pools";
 import {
 	Empty,
 	EmptyDescription,
@@ -16,6 +17,7 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import {
 	InfiniteEnd,
 	nextPageParam,
@@ -25,6 +27,7 @@ import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SAMPLE_PROFILE_SESSIONS } from "@/components/social/social-samples";
 import type { ProfileSession } from "@/components/social/types";
+import { missionMapHref } from "@/components/stats/mission-times";
 import { api } from "@/lib/api-client";
 
 /** "1h 05m" / "12m" / "40s". */
@@ -35,6 +38,22 @@ export function formatSessionLength(seconds: number): string {
 		return `${h}h ${String(m).padStart(2, "0")}m`;
 	}
 	return m > 0 ? `${m}m` : `${Math.max(0, Math.floor(seconds))}s`;
+}
+
+/** The map; an MvM one opens its records (#1443). */
+function SessionMap({ map }: { map: string }) {
+	return isMvmMap(map) ? (
+		<Link
+			className="rounded-sm underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			href={missionMapHref(map)}
+			prefetch={false}
+			title="MvM records on this map"
+		>
+			{map}
+		</Link>
+	) : (
+		map || "—"
+	);
 }
 
 /** profiles.php Sessions tab: recent game sessions (disconnects), newest first. */
@@ -90,7 +109,7 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 										{s.server}
 									</TableCell>
 									<TableCell className="font-mono text-xs">
-										{s.map || "—"}
+										<SessionMap map={s.map} />
 									</TableCell>
 									<TableCell className="text-right font-mono tabular-nums">
 										{formatSessionLength(s.seconds)}

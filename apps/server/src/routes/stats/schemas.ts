@@ -445,6 +445,18 @@ export const missionTimesResponse = z.object({
 	missions: z
 		.array(missionTimeMission)
 		.describe("Every mission of the same map"),
+	older: z
+		.array(
+			z.object({
+				completedAt: z.string(),
+				players: missionPlayers,
+				seconds: z
+					.number()
+					.describe("The whole run, breaks and lost tries included"),
+				teamSize: z.number(),
+			})
+		)
+		.describe("Runs from before the ranked rules, without a rank"),
 	season: z.number().nullable().describe("null for all time"),
 	seasons: z.array(z.object({ name: z.string(), number: z.number() })),
 	team: z.number().nullable().describe("null for any team size"),

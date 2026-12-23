@@ -162,10 +162,13 @@ function RecordSection({
 /** profiles.php Statistics tab. */
 export function ProfileStats({
 	legends,
+	missions,
 	profile,
 }: {
 	/** The Legends section (profile-legends.tsx), after the past events. */
 	legends?: ReactNode;
+	/** Their MvM records (profile-missions.tsx), after the legends. */
+	missions?: ReactNode;
 	profile: ProfileView;
 }) {
 	const { stats, activity, casino, ranking } = profile;
@@ -349,6 +352,7 @@ export function ProfileStats({
 				tone="blue"
 			/>
 			{legends}
+			{missions}
 			<RecordSection
 				rows={[
 					{

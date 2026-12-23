@@ -43,7 +43,7 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		"/missions/board",
 		describe({
 			description:
-				"The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them.",
+				"The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board.",
 			errors: [...SCOPE_ERRORS, { code: "NOT_FOUND", status: 404 }],
 			response: missionTimesResponse,
 			summary: "Fastest teams on an MvM mission (top 25), and on each wave",

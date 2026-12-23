@@ -8,6 +8,7 @@ import {
 	type MemberCardResponse,
 	memberCardResponseSchema,
 } from "@hype/contracts/member-card";
+import type { PlayerMissionTimes } from "@hype/contracts/mission-times";
 import {
 	type PlayerLevelsResponse,
 	playerLevelsResponseSchema,
@@ -69,6 +70,7 @@ import {
 	deleteWallComment,
 	listWallComments,
 } from "../../services/social/wall";
+import { playerMissionTimes } from "../../services/stats/player-missions";
 import { featuredStatsViewSchema } from "../me/featured-stats";
 import { actorOf, viewerOf } from "./context";
 
@@ -76,6 +78,23 @@ const STEAMID64_RE = /^\d{17}$/;
 
 const steamIdParam = z.object({
 	steamId: z.string().regex(STEAMID64_RE, "Invalid SteamID64"),
+});
+
+const playerMissionTimesSchema = z.object({
+	items: z.array(
+		z.object({
+			completedAt: z.string(),
+			id: z.string().describe("The mission's popfile name, lower case"),
+			map: z.string(),
+			name: z.string(),
+			record: z.boolean().describe("Nobody was faster at this difficulty"),
+			seconds: z.number(),
+			stars: z.number().optional(),
+			teamSize: z.number().optional(),
+			x1000: z.boolean(),
+		})
+	),
+	total: z.number().describe("All their times; `items` has the first 12"),
 });
 
 async function assertViewable(
@@ -330,6 +349,22 @@ export const profileRoutes = new Hono<AppEnv>()
 			return c.json(
 				await profileAnalysis(steamId, range, new Date(), timezone)
 			);
+		}
+	)
+	/** GET /profiles/:steamId/missions: their best MvM times (#1443). */
+	.get(
+		"/:steamId/missions",
+		describe({
+			response: playerMissionTimesSchema,
+			summary:
+				"A player's best ranked time on each MvM mission and difficulty, records first",
+		}),
+		validate("param", steamIdParam),
+		async (c) => {
+			const { steamId } = c.req.valid("param");
+			await assertViewable(steamId, viewerOf(c));
+			const body: PlayerMissionTimes = await playerMissionTimes(steamId);
+			return c.json(body);
 		}
 	)
 	/** GET /profiles/:steamId/activity: play per UTC day for the last 53 weeks (profile graph). */

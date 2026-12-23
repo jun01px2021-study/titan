@@ -45,6 +45,15 @@ export interface MissionTimeRow {
 	waveTimes: MissionRunWave[];
 }
 
+/**
+ * A run from before the ranked rules, or one whose waves were not all saved.
+ * `seconds` is the whole run, breaks and lost tries included, so it has no rank.
+ */
+export type MissionOlderRun = Pick<
+	MissionTimeRow,
+	"completedAt" | "players" | "seconds" | "teamSize"
+>;
+
 /** The best ranked time of one wave of a mission. */
 export interface MissionWaveBest extends MissionRunWave {
 	/** ISO time the wave was won. */
@@ -100,6 +109,8 @@ export interface MissionTimesBoard {
 	mission: MissionTimeMission;
 	/** Every mission of the same map. */
 	missions: MissionTimeMission[];
+	/** Runs without a rank, the fastest 25 teams, at the same choices. */
+	older: MissionOlderRun[];
 	/** The season shown, `null` for all time. */
 	season: number | null;
 	/** Every season to pick, newest first. */
@@ -112,4 +123,29 @@ export interface MissionTimesBoard {
 	waves: MissionWaveBest[];
 	/** The board shown is the one of x1000 runs, a difficulty of its own. */
 	x1000: boolean;
+}
+
+/** A player's best ranked time on a mission, at one difficulty. */
+export interface PlayerMissionTime {
+	/** ISO time the mission was finished. */
+	completedAt: string;
+	/** The mission's popfile name, lower case. */
+	id: string;
+	map: string;
+	name: string;
+	/** Nobody was faster at this difficulty. */
+	record: boolean;
+	seconds: number;
+	/** Absent when the run was saved without them. */
+	stars?: number;
+	teamSize?: number;
+	x1000: boolean;
+}
+
+/** GET /api/social/profiles/:steamId/missions: records first, then newest. */
+export interface PlayerMissionTimes {
+	/** The first 12. */
+	items: PlayerMissionTime[];
+	/** Missions with a time, each difficulty on its own. */
+	total: number;
 }

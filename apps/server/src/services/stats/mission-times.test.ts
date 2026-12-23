@@ -255,7 +255,7 @@ describe("board", () => {
 		}
 	});
 
-	test("unranked runs and rows older than the rules never show", async () => {
+	test("unranked runs and rows older than the rules have no rank", async () => {
 		await saveRun(100, { unranked: null });
 		await saveWave(1, 10, { unranked: null });
 		await Promise.all(
@@ -419,7 +419,7 @@ test("every read is served by an index", async () => {
 		await board(ADVANCED);
 	});
 	for (const [name, count] of [
-		["novus_mission_completions", 2],
+		["novus_mission_completions", 4],
 		["novus_waves", 4],
 	] as const) {
 		const reads = readsOn(ops, name);

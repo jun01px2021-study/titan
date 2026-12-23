@@ -7,6 +7,7 @@ import { runLegendHeals } from "../../legends/heal-tick";
 import { payPendingDefeatLoot } from "../../legends/loot-grant";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
+import { nameOldRuns } from "../../stats/old-runs";
 import { rateAgain } from "./mvm-rate-again";
 import { updateStarTimes } from "./mvm-star-times";
 import { retimeRuns } from "./mvm-won-times";
@@ -98,7 +99,8 @@ export const legendsBadgesJob = defineJob({
  * only" their new time (./mvm-won-times.ts, #1443), works out what each MvM
  * mission's recorded ranked clears ask for (./mvm-star-times.ts, #1483), then
  * rates the runs that were finished before their mission had star times
- * (./mvm-rate-again.ts).
+ * (./mvm-rate-again.ts). Last it finds the mission of runs from before the
+ * ranked rules (services/stats/old-runs.ts, #1443).
  */
 export const mvmStarTimesJob = defineJob({
 	name: "mvm-star-times",
@@ -107,9 +109,10 @@ export const mvmStarTimesJob = defineJob({
 			...(await retimeRuns()),
 			...(await updateStarTimes()),
 			...(await rateAgain()),
+			...(await nameOldRuns()),
 		};
-		const { offBoards, retimed, runs, updated, waves } = result;
-		if (offBoards + retimed + runs + updated + waves > 0) {
+		const { named, offBoards, retimed, runs, updated, waves } = result;
+		if (named + offBoards + retimed + runs + updated + waves > 0) {
 			ctx.log("mvm star times", { ...result });
 		}
 		return result;

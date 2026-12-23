@@ -23,7 +23,11 @@ import {
 	missionTimesHref,
 	teamLabel,
 } from "./mission-times";
-import { MissionTimesTable, MissionWavesTable } from "./mission-times-table";
+import {
+	MissionOlderTable,
+	MissionTimesTable,
+	MissionWavesTable,
+} from "./mission-times-table";
 
 const CHIPS = "page-bleed flex gap-1.5 overflow-x-auto py-1";
 
@@ -109,7 +113,7 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 
 /** The records of one mission: the fastest teams, then the best of each wave. */
 export function MissionBoard({ board }: { board: MissionTimesBoard }) {
-	const { items, mission, season, team, waves, x1000 } = board;
+	const { items, mission, older, season, team, waves, x1000 } = board;
 	const map = prettyMap(mission.map);
 	const name = x1000 ? `${mission.name} at x1000` : mission.name;
 	const facts = [
@@ -172,6 +176,20 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 								caption={`Best time of each wave of ${name}`}
 								key={`${mission.id}:${x1000}:${team}:${season}`}
 								rows={waves}
+							/>
+						</section>
+					) : null}
+					{older.length > 0 ? (
+						<section aria-labelledby="mission-older">
+							<MissionHeading id="mission-older">Older runs</MissionHeading>
+							<p className="mb-3 text-muted-foreground text-sm">
+								From before the ranked rules, so without a rank. The time is the
+								whole run, breaks and lost tries included.
+							</p>
+							<MissionOlderTable
+								caption={`Older runs of ${name}`}
+								key={`${mission.id}:${x1000}:${team}:${season}`}
+								rows={older}
 							/>
 						</section>
 					) : null}

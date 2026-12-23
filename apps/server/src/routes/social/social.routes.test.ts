@@ -298,6 +298,42 @@ describe("profile analysis", () => {
 	});
 });
 
+describe("profile MvM times", () => {
+	const path = () => `/api/social/profiles/${alice.steamId}/missions`;
+	const privately = (value: boolean) =>
+		ProfileModel.updateOne(
+			{ steamId: alice.steamId },
+			{ $set: { "settings.privateProfile": value } }
+		);
+
+	test("are open to everybody, unless the profile is private", async () => {
+		await db.NovusMissionCompletionModel.collection.insertOne({
+			completedAt: new Date(),
+			map: "mvm_coaltown",
+			popfile: "",
+			sessionId: new mongoose.Types.ObjectId(),
+			steamId: alice.steamId,
+			teamSize: 1,
+			time: 420,
+			unranked: "",
+			x1000: false,
+		});
+		const res = await call("GET", path());
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			items: [{ id: "mvm_coaltown", record: true, seconds: 420 }],
+			total: 1,
+		});
+		await privately(true);
+		try {
+			expect((await call("GET", path(), { user: bob })).status).toBe(403);
+			expect((await call("GET", path(), { user: alice })).status).toBe(200);
+		} finally {
+			await privately(false);
+		}
+	});
+});
+
 describe("profile activity graph", () => {
 	const DAY = 86_400_000;
 	const path = () => `/api/social/profiles/${alice.steamId}/activity`;

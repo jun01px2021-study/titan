@@ -28,6 +28,7 @@ const MAX_SECONDS = 43_200;
 const MAX_PAIRS = 5000;
 const RECORDS_CACHE_MS = 60_000;
 const CATALOGUE_CACHE_MS = 5 * 60_000;
+const OLDER_CACHE_MS = 10 * 60_000;
 
 /** A ranked row with a real time: not unknown (-1), not cut to the limit. */
 export const RANKED = {
@@ -36,6 +37,14 @@ export const RANKED = {
 	time: { $gt: 0, $lt: MAX_SECONDS },
 	unranked: "",
 	x1000: { $type: "bool" },
+} as const;
+
+/** A row with a real time from before the rules. It has no rank. */
+export const OLDER = {
+	extendedUpgrades: RANKED.extendedUpgrades,
+	sessionId: RANKED.sessionId,
+	time: RANKED.time,
+	unranked: { $exists: false },
 } as const;
 
 /** A mission as the recorder saved it (its map in any case, its old name). */
@@ -172,6 +181,24 @@ const readWaveMissions = () =>
 		{ $limit: MAX_PAIRS },
 	]);
 
+/** Missions with a run from before the rules: they are listed too. */
+const readOlderMissions = (): Promise<SavedAs[]> =>
+	cached(
+		"mission-times:older",
+		OLDER_CACHE_MS,
+		async () => {
+			const rows = await NovusMissionCompletionModel.aggregate<{
+				_id: SavedAs;
+			}>([
+				{ $match: { ...OLDER, map: { $gt: "" } } },
+				{ $group: { _id: { map: "$map", popfile: "$popfile" } } },
+				{ $limit: MAX_PAIRS },
+			]);
+			return rows.map((row) => row._id);
+		},
+		STALE_MS
+	);
+
 const fastest = (a: number | null, b: number) => Math.min(a ?? b, b);
 const isNumber = (value: unknown): value is number => typeof value === "number";
 
@@ -181,7 +208,11 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 		"mission-times:played",
 		RECORDS_CACHE_MS,
 		async () => {
-			const [runs, waves] = await Promise.all([readRuns(), readWaveMissions()]);
+			const [runs, waves, older] = await Promise.all([
+				readRuns(),
+				readWaveMissions(),
+				readOlderMissions(),
+			]);
 			const out = new Map<string, Played>();
 			const played = ({ map, popfile }: SavedAs): Played => {
 				const id = missionId({ map, popfile });
@@ -219,8 +250,8 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 					]),
 				].sort((a, b) => a - b);
 			}
-			for (const row of waves) {
-				played(row._id);
+			for (const mission of [...waves.map((row) => row._id), ...older]) {
+				played(mission);
 			}
 			return out;
 		},

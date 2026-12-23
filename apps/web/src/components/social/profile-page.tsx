@@ -11,6 +11,7 @@ import type { FollowCounts } from "@hype/contracts/follows";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
+import type { PlayerMissionTimes } from "@hype/contracts/mission-times";
 import type { PlayerBanHistory } from "@hype/contracts/public-bans";
 import type { Eligibility } from "@hype/contracts/staff-eligibility";
 import type { WornLooks } from "@hype/contracts/worn-look";
@@ -36,6 +37,7 @@ import { CollectorWindowHost } from "@/components/social/collector-window-host";
 import { inTheme, ProfileFrame } from "@/components/social/profile-frame";
 import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
+import { ProfileMissions } from "@/components/social/profile-missions";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
 import {
 	ProfileSponsoredSlot,
@@ -306,6 +308,12 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					() => null
 				)
 			: null,
+		// Their best times on the MvM missions (#1443).
+		STEAMID64_RE.test(steamId)
+			? apiGet<PlayerMissionTimes>(
+					`/api/social/profiles/${steamId}/missions`
+				).catch(() => null)
+			: null,
 	]);
 }
 
@@ -342,6 +350,7 @@ export async function ProfilePage({
 		staffProgress,
 		blocked,
 		trophies,
+		missions,
 	] = await loadProfilePage(steamId, place);
 	if (!read) {
 		notFound();
@@ -470,6 +479,7 @@ export async function ProfilePage({
 						statistics={
 							<ProfileStats
 								legends={<ProfileLegends data={legends} />}
+								missions={<ProfileMissions data={missions} />}
 								profile={data}
 							/>
 						}

@@ -98,6 +98,11 @@ novusCompletionSchema.index(
 	),
 	{ partialFilterExpression: { unranked: "" } }
 );
+// Runs from before the ranked rules: they have no `unranked`, which a partial
+// index cannot ask for.
+novusCompletionSchema.index(
+	ordered(["map", 1], ["popfile", 1], ["unranked", 1], ["time", 1])
+);
 export const NovusMissionCompletionModel = defineModel(
 	"NovusMissionCompletion",
 	novusCompletionSchema
