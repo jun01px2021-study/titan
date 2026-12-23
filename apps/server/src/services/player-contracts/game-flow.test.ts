@@ -214,6 +214,43 @@ describe("player contracts in game", () => {
 		expect(done?.status).toBe("complete");
 	});
 
+	test("a contract is done without its bonus, and a stacked pace is a streak and a timer", async () => {
+		const task = { classes: [], gamemodes: [], maps: [], teams: [] };
+		const { pc } = await liveJob({
+			tasks: [
+				{ ...task, code: "kill", goal: 10 },
+				{
+					...task,
+					bonus: true,
+					code: "kill",
+					goal: 2,
+					pace: { count: 5, during: "life", within: "s60" },
+				},
+			],
+		});
+		await acceptJob(B, pc.contractId);
+		const before = await section(B);
+		expect(before?.tasks.map((t) => t.bonus === true)).toEqual([false, true]);
+		expect(before?.tasks[1]?.name).toBe(
+			"2. Bonus: 5 Kills in one life within 1 minute (real players)"
+		);
+		expect(before?.tasks[1]?.filter).toMatchObject({
+			streak: { kind: "onelife", max: 4 },
+			timer: { count: 4, seconds: 60 },
+		});
+		const count = async (id: string | undefined, n: number) => {
+			sim.counter(B, `contract:${before?.runId}:${id}`, n);
+			sim.flushCounters(B);
+			await sim.flush();
+			return await section(B);
+		};
+		const bonus = await count(before?.tasks[1]?.id, 1);
+		expect(bonus?.tasks.map((t) => t.progress)).toEqual([0, 1]);
+		expect(bonus?.status).not.toBe("complete");
+		const done = await count(before?.tasks[0]?.id, 10);
+		expect(done?.status).toBe("complete");
+	});
+
 	test("turn-in pays the reward from escrow once (duplicate and concurrent), no kernel grant, no completion notice", async () => {
 		const { authorId, bId, pc } = await liveJob();
 		const authorBefore = await creditsOf(authorId);

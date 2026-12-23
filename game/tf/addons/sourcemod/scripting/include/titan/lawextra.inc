@@ -13,6 +13,9 @@
 //   startTimer (legacy `stimer;N;S`): like timer, but the only window is the
 //              first S seconds of the round, and it can count once per round.
 //
+// Stacked parts (#1003, "5 kills in one life within 1 minute"): the event counts
+// when it passes every part at once, and only then do they all restart.
+//
 // Lifecycle (all fired by titan-law through Titan_OnLaw):
 //   LAW_INTERNAL_SPAWN / LAW_INTERNAL_DEATH (client = the player) → LawState_OnLife
 //   LAW_INTERNAL_ROUNDSTART / LAW_INTERNAL_ROUNDEND (client = every human) → LawState_OnRound
@@ -125,12 +128,17 @@ stock void LawState_Reset(LawState st)
 	st.startRan = false;
 }
 
-/** The player spawned or died: one-life streaks restart. */
+/**
+ * The player spawned or died: one-life streaks restart, and with them the window
+ * of a timer stacked on one (#1003), so a set is made in one life AND in time.
+ */
 stock void LawState_OnLife(LawExtra x, LawState st)
 {
 	if (x.streakKind == LAW_STREAK_ONELIFE)
 	{
 		st.counter = 0;
+		st.timerCounter = 0;
+		st.timerStart = 0.0;
 	}
 }
 
@@ -159,14 +167,7 @@ stock bool Law_StateAccept(LawExtra x, LawState st, int points, float roundStart
 	if (x.streakKind != LAW_STREAK_NONE)
 	{
 		st.counter += points;
-		if (st.counter > x.streakMax)
-		{
-			st.counter = 0;
-		}
-		else
-		{
-			pass = false;
-		}
+		pass = st.counter > x.streakMax;
 	}
 	if (x.timerSeconds > 0)
 	{
@@ -176,15 +177,7 @@ stock bool Law_StateAccept(LawExtra x, LawState st, int points, float roundStart
 			st.timerCounter = 0;
 		}
 		st.timerCounter += points;
-		if (st.timerCounter > x.timerCount)
-		{
-			st.timerCounter = 0;
-			st.timerStart = 0.0;
-		}
-		else
-		{
-			pass = false;
-		}
+		pass = pass && st.timerCounter > x.timerCount;
 	}
 	if (x.startSeconds > 0)
 	{
@@ -195,16 +188,13 @@ stock bool Law_StateAccept(LawExtra x, LawState st, int points, float roundStart
 		else
 		{
 			st.startCounter += points;
-			if (st.startCounter > x.startCount)
-			{
-				st.startRan = true;
-				st.startCounter = 0;
-			}
-			else
-			{
-				pass = false;
-			}
+			pass = pass && st.startCounter > x.startCount;
 		}
+	}
+	if (pass)
+	{
+		LawState_Reset(st);
+		st.startRan = x.startSeconds > 0;
 	}
 	return pass;
 }

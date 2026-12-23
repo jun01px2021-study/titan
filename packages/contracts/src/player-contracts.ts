@@ -15,6 +15,7 @@ import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW_CODES,
+	PLAYER_CONTRACT_PACE_DURINGS,
 	PLAYER_CONTRACT_PACE_IDS,
 	PLAYER_CONTRACT_PACE_MAX,
 	PLAYER_CONTRACT_PACE_MIN,
@@ -34,6 +35,7 @@ import {
 } from "./player-contract-targets";
 import { BOUNTY_QUEUE_SORTS } from "./staff-list-options";
 
+export * from "./player-contract-pace";
 export * from "./player-contract-rules";
 
 const objectIdString = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
@@ -57,13 +59,17 @@ const pickList = (ids: readonly string[], max: number) =>
 		.max(max)
 		.optional();
 
-/** `count` of the objective in one life, one round or some seconds (#1003). */
+/**
+ * `count` of the objective in one life, one round or some seconds (#1003), or
+ * some seconds of one life or one round (`during`).
+ */
 const paceSchema = z.object({
 	count: z
 		.number()
 		.int()
 		.min(PLAYER_CONTRACT_PACE_MIN)
 		.max(PLAYER_CONTRACT_PACE_MAX),
+	during: z.enum(PLAYER_CONTRACT_PACE_DURINGS).optional(),
 	within: z.enum(
 		PLAYER_CONTRACT_PACE_IDS as [
 			PlayerContractPaceId,
@@ -99,6 +105,13 @@ export type PlayerContractTaskInput = z.infer<
 	typeof playerContractTaskInputSchema
 >;
 
+/** A task of a Workshop contract: it can also be an optional step (#1003). */
+export const playerContractStepInputSchema =
+	playerContractTaskInputSchema.extend({
+		/** The contract is done without it, and it pays nothing extra. */
+		bonus: z.boolean().optional(),
+	});
+
 /**
  * POST /api/player-contracts. Money in cents; the reward is whole dollars,
  * items, or both (0 cents needs at least one item).
@@ -124,7 +137,7 @@ export const playerContractCreateSchema = z.object({
 		.min(L.runLimitMinHours)
 		.max(L.runLimitMaxHours),
 	slots: z.number().int().min(L.slotsMin).max(L.slotsMax),
-	tasks: z.array(playerContractTaskInputSchema).min(L.tasksMin).max(L.tasksMax),
+	tasks: z.array(playerContractStepInputSchema).min(L.tasksMin).max(L.tasksMax),
 });
 export type PlayerContractCreateInput = z.infer<
 	typeof playerContractCreateSchema
@@ -163,6 +176,8 @@ export const playerContractIdParamSchema = z.object({ id: objectIdString });
 export const playerContractTaskSchema = z.object({
 	/** Counts only once the task before it is done. Left out: at any time. */
 	after: z.boolean().optional(),
+	/** The contract is done without it. Left out: it is needed. */
+	bonus: z.boolean().optional(),
 	classes: z.array(z.enum(PLAYER_CONTRACT_CLASSES)),
 	code: z.string(),
 	gamemodes: z.array(z.string()),

@@ -50,7 +50,7 @@ static bool Progress_GoalReached(int client)
 	}
 	for (int i = 0; i < g_Contract[client].taskCount; i++)
 	{
-		if (Contracts_TaskCurrent(client, i) < g_Tasks[client][i].goal)
+		if (!g_Tasks[client][i].bonus && Contracts_TaskCurrent(client, i) < g_Tasks[client][i].goal)
 		{
 			return false;
 		}

@@ -28,9 +28,9 @@ import { toSummaries } from "./dto";
 import { contractInvalid, PlayerContractError } from "./errors";
 import { authorReasons, standingOf } from "./gates";
 import { copiesOf, holdItemsFor, prepareItems, type StaffGiver } from "./items";
-import { buildTasks } from "./law";
 import { fundContract, usd } from "./money";
 import { goLive, isTrustedAuthor } from "./state";
+import { buildSteps } from "./steps";
 import { authorDisplayName, cleanContractText } from "./text";
 
 const DAY_MS = 86_400_000;
@@ -82,7 +82,7 @@ export async function createPlayerContract(
 		);
 	}
 	const text = cleanContractText(input);
-	const tasks = await buildTasks(input.tasks, input.runLimitHours);
+	const tasks = await buildSteps(input.tasks, input.runLimitHours);
 	const cost = playerContractCost(input.rewardCents, input.slots);
 	if (cost.poolCents > L.poolMaxCents) {
 		throw contractInvalid(
@@ -219,7 +219,9 @@ export async function createPlayerContract(
 						t.data.killTypes.length > 0 ? "killTypes" : "",
 						t.data.servers.length > 0 ? "servers" : "",
 						t.data.after ? "after" : "",
+						t.data.bonus ? "bonus" : "",
 						t.data.pace ? `pace:${t.data.pace.within}` : "",
+						t.data.pace?.during ? `during:${t.data.pace.during}` : "",
 					]
 						.filter(Boolean)
 						.join("+") || "any"

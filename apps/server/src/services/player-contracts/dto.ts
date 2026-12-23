@@ -37,11 +37,15 @@ const strings = (value: unknown): string[] =>
 
 /** The stored pace of a task (undefined: at any pace). */
 function paceOf(value: unknown): PlayerContractPace | undefined {
-	const { count, within } = (value ?? {}) as Record<string, unknown>;
+	const { count, during, within } = (value ?? {}) as Record<string, unknown>;
 	return typeof count === "number" &&
 		typeof within === "string" &&
 		Object.hasOwn(PLAYER_CONTRACT_PACES, within)
-		? { count, within: within as PlayerContractPaceId }
+		? {
+				count,
+				...(during === "life" || during === "round" ? { during } : {}),
+				within: within as PlayerContractPaceId,
+			}
 		: undefined;
 }
 
@@ -55,6 +59,7 @@ function toTask(t: {
 	const pace = paceOf(data.pace);
 	return {
 		...(data.after === true ? { after: true } : {}),
+		...(data.bonus === true ? { bonus: true } : {}),
 		classes: strings(data.classes).filter((c): c is PlayerContractClass =>
 			(PLAYER_CONTRACT_CLASSES as readonly string[]).includes(c)
 		),

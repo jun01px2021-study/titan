@@ -19,8 +19,8 @@ import {
 	type PlayerContractPace,
 	type PlayerContractTaskInput,
 	playerContractGoalRange,
+	playerContractPaceProblem,
 	playerContractPaceRange,
-	playerContractTakesPace,
 	playerContractTaskName,
 } from "@hype/contracts/player-contracts";
 import { LawModuleModel, type mongoose } from "@hype/db";
@@ -89,38 +89,35 @@ export function isTracked(code: string, gamemodes: readonly string[]): boolean {
 
 /**
  * The plugin counts the event that goes past the number, then starts over
- * (@hype/game-contract law/gate), so "5 in one life" is a streak of 4.
+ * (@hype/game-contract law/gate), so "5 in one life" is a streak of 4. A time
+ * in one life or one round is both, and the event has to pass the two.
  */
 function paceFilter({
 	count,
+	during,
 	within,
 }: PlayerContractPace): Pick<LawFilter, "streak" | "timer"> {
 	const { seconds } = PLAYER_CONTRACT_PACES[within];
-	if (seconds > 0) {
-		return { timer: { count: count - 1, seconds } };
-	}
-	const kind = within === "round" ? "oneround" : "onelife";
-	return { streak: { kind, max: count - 1 } };
+	const span = seconds > 0 ? during : within;
+	const kind = span === "round" ? "oneround" : "onelife";
+	return {
+		...(span ? { streak: { kind, max: count - 1 } } : {}),
+		...(seconds > 0 ? { timer: { count: count - 1, seconds } } : {}),
+	};
 }
 
 /** The goal range of a task; a pace the game cannot count is refused. */
 function paceRange(
 	n: string,
-	{ code, pace }: PlayerContractTaskInput,
+	{ code, killTypes, pace }: PlayerContractTaskInput,
 	range: { max: number; min: number }
 ) {
 	if (!pace) {
 		return range;
 	}
-	if (!playerContractTakesPace(code)) {
-		throw contractInvalid(
-			`${n}: only things you count, like kills, can be asked for in one life or within a time.`,
-			"pace"
-		);
-	}
-	const { label, max } = PLAYER_CONTRACT_PACES[pace.within];
-	if (pace.count > max) {
-		throw contractInvalid(`${n}: at most ${max} ${label}.`, "pace");
+	const problem = playerContractPaceProblem({ code, killTypes, pace });
+	if (problem) {
+		throw contractInvalid(`${n}: ${problem}.`, "pace");
 	}
 	return playerContractPaceRange(range, pace.count);
 }

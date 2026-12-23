@@ -199,15 +199,15 @@ describe("player contract rules", () => {
 		expect(nextTaskStarts(tasks, [10, 0, 0])).toBe(true);
 	});
 
-	test("a pace is for counted things, and its goal is as much work as without", () => {
+	test("a pace is for counted things, and its goal leaves room for 20 tries each", () => {
 		expect(playerContractTakesPace("kill")).toBe(true);
 		expect(playerContractTakesPace("damage")).toBe(false);
 		expect(playerContractPaceRange({ max: 10_000, min: 10 }, 5)).toEqual({
-			max: 2000,
+			max: 100,
 			min: 2,
 		});
 		expect(playerContractPaceRange({ max: 10_000, min: 10 }, 25)).toEqual({
-			max: 400,
+			max: 20,
 			min: 1,
 		});
 		// No pace is faster than one a second or than the server lets count.

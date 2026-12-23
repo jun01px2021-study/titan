@@ -67,6 +67,7 @@ import {
 	turnInPlayerJob,
 } from "./player-jobs";
 import { grantResolved } from "./rewards";
+import { isBonus, stepsComplete } from "./steps";
 import { taskObjectives } from "./task-objective";
 
 type Id = mongoose.Types.ObjectId;
@@ -118,6 +119,7 @@ export async function loadContractsSection(
 			score: Math.max(0, Math.floor(run.score ?? 0)),
 			status: run.status === "complete" ? "complete" : "active",
 			tasks: tasks.map((t, i) => ({
+				...(isBonus(t) ? { bonus: true } : {}),
 				// The plugin loads the run again when a rule it lacked arrives.
 				...(taskWaits(tasks, i)
 					? {}
@@ -459,7 +461,7 @@ export async function applyContractCounters(
 	const complete =
 		info.scoreGoal > 0
 			? score >= info.scoreGoal
-			: tasks.every((t, i) => (progress[i] ?? 0) >= Math.max(0, t.goal ?? 0));
+			: stepsComplete(tasks, progress);
 	const counted = ignored.length < entries.length;
 	// Always written: concurrent counter batches of one run conflict on this document.
 	await ContractRunModel.updateOne(

@@ -103,6 +103,22 @@ export const CONTRACT_TEMPLATES: readonly ContractTemplate[] = [
 		[task("kill", 5, { pace: { count: "5", within: "life" } })]
 	),
 	template(
+		"warm-up",
+		"Warm-Up",
+		"Get going, then go on a spree before the clock runs out. A crit spree is the bonus.",
+		[
+			task("kill", 25),
+			task("kill", 2, {
+				after: true,
+				pace: { count: "5", during: "life", within: "s60" },
+			}),
+			task("kill_crit", 2, {
+				bonus: true,
+				pace: { count: "5", within: "life" },
+			}),
+		]
+	),
+	template(
 		"payload-run",
 		"Payload Run",
 		"Win fights and take checkpoints on any Payload map.",

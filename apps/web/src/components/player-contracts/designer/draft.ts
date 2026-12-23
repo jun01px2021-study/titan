@@ -3,20 +3,23 @@
 // same again and has the last word. Every target list of a task is a
 // wildcard: empty is "any", else a group or a list of picks (#1003).
 import {
+	playerContractPaceProblem,
+	playerContractStepsProblem,
+	playerContractTakesPace,
+} from "@hype/contracts/player-contract-pace";
+import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_LAW,
-	PLAYER_CONTRACT_PACE_MIN,
-	PLAYER_CONTRACT_PACES,
 	type PlayerContractClass,
 	type PlayerContractLawClass,
 	type PlayerContractLawCode,
+	type PlayerContractPaceDuring,
 	type PlayerContractPaceId,
 	type PlayerContractTeam,
 	playerContractCost,
 	playerContractGoalRange,
 	playerContractPaceRange,
-	playerContractTakesPace,
 } from "@hype/contracts/player-contract-rules";
 import {
 	killTypeOf,
@@ -44,9 +47,18 @@ import {
 	type RewardStock,
 } from "./reward-draft";
 
+/** How many in one life, one round or a time, or (`during`) in both. */
+export interface PaceDraft {
+	count: string;
+	during?: PlayerContractPaceDuring;
+	within: PlayerContractPaceId;
+}
+
 export interface TaskDraft {
 	/** Counts only once the task before it is done. */
 	after: boolean;
+	/** The contract is done without it (Workshop contracts only). */
+	bonus: boolean;
 	classes: PlayerContractClass[];
 	code: PlayerContractLawCode;
 	gamemodes: string[];
@@ -56,7 +68,7 @@ export interface TaskDraft {
 	maps: string[];
 	mapTypes: string[];
 	/** Null: at any pace. Else the goal is how many times to do it. */
-	pace: { count: string; within: PlayerContractPaceId } | null;
+	pace: PaceDraft | null;
 	/** Server ids (options.servers). */
 	servers: string[];
 	team: PlayerContractTeam | "";
@@ -79,6 +91,7 @@ export interface Draft {
 
 export const newTask = (code: PlayerContractLawCode = "kill"): TaskDraft => ({
 	after: false,
+	bonus: false,
 	classes: [],
 	code,
 	gamemodes: [],
@@ -140,23 +153,17 @@ export type GoalLimit =
 	| number
 	| ((lawClass: PlayerContractLawClass) => { max: number; min: number });
 
-/** The number of a pace; null while it is not one the game can count. */
-function paceCount({ count, within }: NonNullable<TaskDraft["pace"]>) {
-	const n = int(count);
-	return n !== null &&
-		n >= PLAYER_CONTRACT_PACE_MIN &&
-		n <= PLAYER_CONTRACT_PACES[within].max
-		? n
-		: null;
-}
+/** A pace as the API has it; 0 stands for a number that is not one. */
+const paceInput = ({ count, ...pace }: PaceDraft) => ({
+	...pace,
+	count: int(count) ?? 0,
+});
 
 /** The problem with a task's pace in plain words (null: fine). */
-export function paceProblem({ pace }: TaskDraft): string | null {
-	if (!pace || paceCount(pace) !== null) {
-		return null;
-	}
-	const { label, max } = PLAYER_CONTRACT_PACES[pace.within];
-	return `${PLAYER_CONTRACT_PACE_MIN} to ${max} ${label}`;
+export function paceProblem({ code, killTypes, pace }: TaskDraft) {
+	return pace
+		? playerContractPaceProblem({ code, killTypes, pace: paceInput(pace) })
+		: null;
 }
 
 /** Goal range of a task under its limit, with the hint shown at the picker. */
@@ -166,8 +173,10 @@ export function goalLimits(task: TaskDraft, limit: GoalLimit) {
 		typeof limit === "function"
 			? limit(lawClass)
 			: playerContractGoalRange(lawClass, limit);
-	const count = task.pace && paceCount(task.pace);
-	const range = count ? playerContractPaceRange(free, count) : free;
+	const range =
+		task.pace && !paceProblem(task)
+			? playerContractPaceRange(free, paceInput(task.pace).count)
+			: free;
 	return {
 		...range,
 		hint: `at least ${formatNumber(range.min)}, at most ${formatNumber(range.max)}`,
@@ -317,15 +326,17 @@ export function draftProblems(draft: Draft): string[] {
 			out.push(`Task ${i + 1}: ${problem.toLowerCase()}.`);
 		}
 	});
+	const steps = playerContractStepsProblem(draft.tasks);
+	if (steps) {
+		out.push(steps);
+	}
 	return out;
 }
 
 /** The order and pace of a task as the API has them: nothing when free. */
 const whenInput = ({ after, pace }: TaskDraft) => ({
 	...(after ? { after } : {}),
-	...(pace
-		? { pace: { count: int(pace.count) ?? 0, within: pace.within } }
-		: {}),
+	...(pace ? { pace: paceInput(pace) } : {}),
 });
 
 /** The tasks without task `i`; the first one has none to wait for. */
@@ -340,6 +351,7 @@ function previewTask(
 	serverName: (id: string) => string
 ): Omit<PlayerContractTask, "label" | "name"> {
 	return {
+		...(t.bonus ? { bonus: true } : {}),
 		classes: t.classes,
 		code: t.code,
 		gamemodes: t.gamemodes,
@@ -394,12 +406,16 @@ export function toInput(draft: Draft): PlayerContractCreateInput {
 		rewardCents: (int(draft.reward) ?? 0) * 100,
 		runLimitHours: draft.runLimitHours,
 		slots: int(draft.slots) ?? 0,
-		tasks: draft.tasks.map(taskInput),
+		tasks: draft.tasks.map((t) => ({
+			...taskInput(t),
+			...(t.bonus ? { bonus: true } : {}),
+		})),
 	};
 }
 
 /** A saved task: one of a Workshop contract, or of an event campaign. */
 type SavedTask = Omit<PlayerContractTaskInput, "code" | "servers"> & {
+	bonus?: boolean;
 	code: string;
 	servers?: string[];
 };
@@ -412,6 +428,7 @@ export function taskDraft(t: SavedTask): TaskDraft | null {
 	}
 	return fitTargets({
 		after: t.after === true,
+		bonus: t.bonus === true,
 		classes: t.classes,
 		code,
 		gamemodes: t.gamemodes,
@@ -419,9 +436,7 @@ export function taskDraft(t: SavedTask): TaskDraft | null {
 		killTypes: t.killTypes ?? [],
 		maps: t.maps,
 		mapTypes: t.mapTypes ?? [],
-		pace: t.pace
-			? { count: String(t.pace.count), within: t.pace.within }
-			: null,
+		pace: t.pace ? { ...t.pace, count: String(t.pace.count) } : null,
 		servers: t.servers ?? [],
 		team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
 		weaponGroups: t.weaponGroups ?? [],

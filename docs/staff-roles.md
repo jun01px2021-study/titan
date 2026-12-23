@@ -26,7 +26,7 @@ actions.
 | Discord announcements (`/admin/discord`) | mod | mod | mentions disabled |
 | Help topics delete, article reject | admin / mod | admin / mod | need a reason (sent to the article's author) |
 | Contract restock, contract tasks and rewards, campaign rewards | admin | admin | restock needs a reason; reward and task edits are audited with every item and quantity |
-| Player jobs: approve, reject, take down (`/admin/progression/player-contracts`) | (new) | mod | need a reason; no credits are minted (reject refunds pool and fee, take down refunds the unpaid escrow), so moderators can act on reports at once |
+| Workshop contracts: approve, reject, take down (`/admin/progression/player-contracts`) | (new) | mod | need a reason; no credits are minted (reject refunds pool and fee, take down refunds the unpaid escrow), so moderators can act on reports at once |
 | Game API trust tiers | – | admin | a trust change needs a reason |
 | Sponsored servers: next billing cycle | master | root | needs a reason |
 | Waiting counts in the console (`GET /api/admin/queues`) | – | mod | counts only: open tickets, events to review, open map requests, help articles to review |

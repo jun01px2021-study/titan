@@ -51,11 +51,7 @@ function streakAccept(gate: LawGate, st: LawGateState, points: number) {
 		return true;
 	}
 	st.counter += points;
-	if (st.counter > gate.streakMax) {
-		st.counter = 0;
-		return true;
-	}
-	return false;
+	return st.counter > gate.streakMax;
 }
 
 function timerAccept(
@@ -73,12 +69,7 @@ function timerAccept(
 		st.timerCounter = 0;
 	}
 	st.timerCounter += points;
-	if (st.timerCounter > (gate.timerCount ?? 0)) {
-		st.timerCounter = 0;
-		st.timerStart = 0;
-		return true;
-	}
-	return false;
+	return st.timerCounter > (gate.timerCount ?? 0);
 }
 
 function startTimerAccept(
@@ -95,12 +86,7 @@ function startTimerAccept(
 		return false;
 	}
 	st.startCounter += points;
-	if (st.startCounter > (gate.startCount ?? 0)) {
-		st.startRan = true;
-		st.startCounter = 0;
-		return true;
-	}
-	return false;
+	return st.startCounter > (gate.startCount ?? 0);
 }
 
 /**
@@ -111,6 +97,9 @@ function startTimerAccept(
  * timer only the event past `timerCount` within `timerSeconds` (then
  * restarts), a start timer once per round when `startCount` is exceeded
  * within `startSeconds` of the round start. `now`/`roundStart` in seconds.
+ *
+ * Stacked parts (#1003): the event counts when it passes every part at once,
+ * and only then do they all restart. A part that is ready waits for the others.
  */
 export function lawStateAccept(
 	gate: LawGate,
@@ -123,5 +112,28 @@ export function lawStateAccept(
 	const streak = streakAccept(gate, st, points);
 	const timer = timerAccept(gate, st, points, now);
 	const start = startTimerAccept(gate, st, points, now - roundStart);
-	return streak && timer && start;
+	if (!(streak && timer && start)) {
+		return false;
+	}
+	st.counter = 0;
+	st.timerCounter = 0;
+	st.timerStart = 0;
+	st.startCounter = 0;
+	st.startRan = (gate.startSeconds ?? 0) > 0;
+	return true;
+}
+
+/**
+ * The player spawned (`LawState_OnLife`, `Objective_OnSpawn`), for a gate whose
+ * streak is a one-life one: the streak restarts, and with it the window of a
+ * timer stacked on it, so that a set is made in one life AND within the time
+ * (#1003).
+ */
+export function lawStateOnLife(gate: LawGate, st: LawGateState): void {
+	if (gate.streakMax === undefined) {
+		return;
+	}
+	st.counter = 0;
+	st.timerCounter = 0;
+	st.timerStart = 0;
 }

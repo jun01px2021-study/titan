@@ -139,12 +139,17 @@ stock bool Objective_Gate(TitanObjectiveState st, int points, float roundStart)
 	return pass;
 }
 
-/** The player (re)spawned: `onelife` streaks restart (legacy internal_spawn). */
+/**
+ * The player (re)spawned: `onelife` streaks restart (legacy internal_spawn), and
+ * with them the window of a timer stacked on one (LawState_OnLife, #1003).
+ */
 stock void Objective_OnSpawn(TitanObjectiveState st)
 {
 	if (st.streakKind == OBJECTIVE_STREAK_ONELIFE)
 	{
 		st.streakPoints = 0;
+		st.timerPoints = 0;
+		st.timerStart = 0.0;
 	}
 }
 

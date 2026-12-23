@@ -77,6 +77,7 @@ enum struct ContractTask
 	int goal;              // tasks: points to reach; score: CP per hit
 	int progress;
 	bool local;
+	bool bonus;            // the contract is done without it (#1003)
 	int filter;            // index into g_hFilters[client], -1 = none
 	int classMask;         // classes it counts for (bit 1 << TFClassType), 0 = any
 	TitanObjectiveState st;

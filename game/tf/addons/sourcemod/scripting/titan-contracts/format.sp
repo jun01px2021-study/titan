@@ -13,7 +13,7 @@
 #define PACE_MIN_FRACTION 0.05
 #define PACE_MIN_SECONDS 120
 
-/** Share of the contract done, 0.0 to 1.0 (every task weighs the same). */
+/** Share of the contract done, 0.0 to 1.0 (every task weighs the same, a bonus nothing: #1003). */
 float Format_FractionDone(int client)
 {
 	if (g_Contract[client].scoreMode)
@@ -21,19 +21,20 @@ float Format_FractionDone(int client)
 		int goal = g_Contract[client].goal;
 		return goal > 0 ? float(Contracts_ScoreCurrent(client)) / float(goal) : 0.0;
 	}
-	int count = g_Contract[client].taskCount;
-	if (count <= 0)
-	{
-		return 0.0;
-	}
+	int count = 0;
 	float sum = 0.0;
-	for (int i = 0; i < count; i++)
+	for (int i = 0; i < g_Contract[client].taskCount; i++)
 	{
+		if (g_Tasks[client][i].bonus)
+		{
+			continue;
+		}
+		count++;
 		int goal = g_Tasks[client][i].goal;
 		float part = goal > 0 ? float(Contracts_TaskCurrent(client, i)) / float(goal) : 1.0;
 		sum += part > 1.0 ? 1.0 : part;
 	}
-	return sum / float(count);
+	return count > 0 ? sum / float(count) : 0.0;
 }
 
 // Class contract ranks, lowest first (as CLASS_TIERS and RANK_NAMES in
@@ -146,8 +147,11 @@ void Format_Progress(int client, char[] progress, int progressLen, char[] bar, i
 	{
 		for (int i = 0; i < g_Contract[client].taskCount; i++)
 		{
-			current += Contracts_TaskCurrent(client, i);
-			total += g_Tasks[client][i].goal;
+			if (!g_Tasks[client][i].bonus)
+			{
+				current += Contracts_TaskCurrent(client, i);
+				total += g_Tasks[client][i].goal;
+			}
 		}
 	}
 	float part = total > 0 ? float(current) / float(total) : 0.0;
@@ -181,7 +185,7 @@ void Format_Bar(float part, char[] bar, int barLen)
 }
 
 /**
- * The objective line of the side panel (#981): the first task's objective as
+ * The objective line of the side panel (#981): the first open task's objective as
  * the website words it (the API sends the staff label or the hub's sentence
  * as the task name), "(+N more)" for further tasks, cut to `limit` bytes to
  * fit the panel.
@@ -191,14 +195,19 @@ void Format_Objective(int client, char[] out, int maxlen, int limit = OBJECTIVE_
 {
 	out[0] = '\0';
 	int count = g_Contract[client].taskCount;
-	if (count <= 0 || g_Tasks[client][0].name[0] == '\0')
+	int first = 0;
+	while (first < count - 1 && !g_Contract[client].scoreMode && Contracts_TaskCurrent(client, first) >= g_Tasks[client][first].goal)
+	{
+		first++; // done: the next one is what to do now (#1003)
+	}
+	if (count <= 0 || g_Tasks[client][first].name[0] == '\0')
 	{
 		return;
 	}
-	Format_Clip(g_Tasks[client][0].name, out, maxlen, limit);
-	if (count > 1)
+	Format_Clip(g_Tasks[client][first].name, out, maxlen, limit);
+	if (count - first > 1)
 	{
-		Format(out, maxlen, "%s (+%d more)", out, count - 1);
+		Format(out, maxlen, "%s (+%d more)", out, count - first - 1);
 	}
 }
 

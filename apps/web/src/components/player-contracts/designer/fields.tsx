@@ -96,6 +96,7 @@ export function DesignerFields({
 			<Block title="Tasks">
 				{draft.tasks.map((task, i) => (
 					<TaskLine
+						canBeBonus={draft.tasks.length > 1 || task.bonus}
 						canWait={i > 0}
 						index={i}
 						// biome-ignore lint/suspicious/noArrayIndexKey: tasks are ordered and have no id

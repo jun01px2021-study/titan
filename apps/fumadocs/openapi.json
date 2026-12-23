@@ -28885,7 +28885,7 @@
 																				"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
 																				"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																				"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
-																				"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+																				"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
 																				"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 																				"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
 																				"weaponGroups": {
@@ -29202,7 +29202,7 @@
 																				"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
 																				"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																				"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
-																				"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+																				"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
 																				"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 																				"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
 																				"weaponGroups": {
@@ -29900,7 +29900,7 @@
 																								"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
 																								"pace": {
 																									"type": "object",
-																									"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																									"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
 																									"required": ["count","within"],
 																									"additionalProperties": false
 																								},
@@ -30083,6 +30083,7 @@
 																		"type": "object",
 																		"properties": {
 																			"after": {"type":"boolean"},
+																			"bonus": {"type":"boolean"},
 																			"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																			"code": {"type":"string"},
 																			"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -30092,7 +30093,7 @@
 																			"maps": {"type":"array","items":{"type":"string"}},
 																			"mapTypes": {"type":"array","items":{"type":"string"}},
 																			"name": {"type":"string"},
-																			"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																			"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 																			"serverNames": {"type":"array","items":{"type":"string"}},
 																			"servers": {"type":"array","items":{"type":"string"}},
 																			"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -64470,6 +64471,7 @@
 															"type": "object",
 															"properties": {
 																"after": {"type":"boolean"},
+																"bonus": {"type":"boolean"},
 																"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -64479,7 +64481,7 @@
 																"maps": {"type":"array","items":{"type":"string"}},
 																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 																"serverNames": {"type":"array","items":{"type":"string"}},
 																"servers": {"type":"array","items":{"type":"string"}},
 																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -64629,6 +64631,7 @@
 														"type": "object",
 														"properties": {
 															"after": {"type":"boolean"},
+															"bonus": {"type":"boolean"},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -64638,7 +64641,7 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -64769,7 +64772,7 @@
 												"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
 												"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 												"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
-												"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+												"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
 												"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 												"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
 												"weaponGroups": {
@@ -64853,7 +64856,8 @@
 															"your_eternal_reward"
 														]
 													}
-												}
+												},
+												"bonus": {"type":"boolean"}
 											},
 											"required": ["code","goal"]
 										}
@@ -64916,6 +64920,7 @@
 												"type": "object",
 												"properties": {
 													"after": {"type":"boolean"},
+													"bonus": {"type":"boolean"},
 													"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 													"code": {"type":"string"},
 													"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -64925,7 +64930,7 @@
 													"maps": {"type":"array","items":{"type":"string"}},
 													"mapTypes": {"type":"array","items":{"type":"string"}},
 													"name": {"type":"string"},
-													"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+													"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 													"serverNames": {"type":"array","items":{"type":"string"}},
 													"servers": {"type":"array","items":{"type":"string"}},
 													"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65089,6 +65094,7 @@
 														"type": "object",
 														"properties": {
 															"after": {"type":"boolean"},
+															"bonus": {"type":"boolean"},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -65098,7 +65104,7 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65203,6 +65209,7 @@
 														"type": "object",
 														"properties": {
 															"after": {"type":"boolean"},
+															"bonus": {"type":"boolean"},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -65212,7 +65219,7 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65313,6 +65320,7 @@
 														"type": "object",
 														"properties": {
 															"after": {"type":"boolean"},
+															"bonus": {"type":"boolean"},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -65322,7 +65330,7 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65423,6 +65431,7 @@
 														"type": "object",
 														"properties": {
 															"after": {"type":"boolean"},
+															"bonus": {"type":"boolean"},
 															"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -65432,7 +65441,7 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65541,6 +65550,7 @@
 															"type": "object",
 															"properties": {
 																"after": {"type":"boolean"},
+																"bonus": {"type":"boolean"},
 																"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -65550,7 +65560,7 @@
 																"maps": {"type":"array","items":{"type":"string"}},
 																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 																"serverNames": {"type":"array","items":{"type":"string"}},
 																"servers": {"type":"array","items":{"type":"string"}},
 																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65675,6 +65685,7 @@
 															"type": "object",
 															"properties": {
 																"after": {"type":"boolean"},
+																"bonus": {"type":"boolean"},
 																"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
@@ -65684,7 +65695,7 @@
 																"maps": {"type":"array","items":{"type":"string"}},
 																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
 																"serverNames": {"type":"array","items":{"type":"string"}},
 																"servers": {"type":"array","items":{"type":"string"}},
 																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},

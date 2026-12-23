@@ -34,6 +34,13 @@ static void Cache_String(int client, const char[] path, char[] out, int maxlen)
 	}
 }
 
+static bool Cache_Bool(int client, const char[] path)
+{
+	bool value = false;
+	TitanAPI_GetBool(client, path, value);
+	return value;
+}
+
 static void Cache_Status(int client)
 {
 	char status[16];
@@ -95,6 +102,8 @@ void Cache_Load(int client)
 		task.goal = Cache_Int(client, path);
 		Format(path, sizeof(path), "contracts.active.tasks.%d.progress", i);
 		task.progress = Cache_Int(client, path);
+		Format(path, sizeof(path), "contracts.active.tasks.%d.bonus", i);
+		task.bonus = Cache_Bool(client, path);
 		task.filter = -1;
 		task.local = false;
 		Format(path, sizeof(path), "contracts.active.tasks.%d.filter", i);
@@ -197,6 +206,10 @@ bool Cache_StuckHere(int client)
 	bool open = false;
 	for (int i = 0; i < g_Contract[client].taskCount; i++)
 	{
+		if (open && !s_bRuled[client][i])
+		{
+			continue; // waits for the task before it (#1003)
+		}
 		if (!s_bRuled[client][i])
 		{
 			return false; // not known yet
