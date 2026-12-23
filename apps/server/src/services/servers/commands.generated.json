@@ -1430,8 +1430,14 @@
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_theme <info/night/off/auto> [next]",
-		"description": "The sky, light and fog of this map, or of the next one: sm_theme <info/night/off/auto> [next]. Staff only (admin flag i)."
+		"command": "sm_theme <info/night/storm/foggy/sunset/random/off/auto> [now/next/always/every]",
+		"description": "The sky, light and fog of a map: sm_theme <info/night/storm/foggy/sunset/random/off/auto> [now/next/always/every]. Staff only (admin flag i)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_themes",
+		"description": "Menu to choose the sky, light and fog of this map or of every map. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",

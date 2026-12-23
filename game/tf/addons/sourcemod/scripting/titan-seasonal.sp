@@ -19,7 +19,8 @@
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), the themes of a map (themes_pure,
-// themes: another sky, light and fog, first the night of New Year's Eve, #330, #1768), fools, rickmay, gamemodes,
+// themes, themes_choose, themes_menu: another sky, light and fog, chosen with !themes or by
+// the date: the night of New Year's Eve, #330, #1768), fools, rickmay, gamemodes,
 // the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
 // #1540), word of the next one and of a midnight that has passed (newyear_notice:
 // #1684), the fireworks of that show and of an MvM victory (newyear_show_pure,
@@ -59,6 +60,7 @@
 #include <titan/common/tag>
 #include <titan/common/worldtext>
 #include <titan/events/presentation-gamemodes>
+#include <titan/menu>
 #include <titan/seasonal>
 #include <titan/spots>
 #undef REQUIRE_PLUGIN
@@ -91,6 +93,8 @@
 #include "titan-seasonal/weather_snow.sp"
 #include "titan-seasonal/weather.sp"
 #include "titan-seasonal/themes.sp"
+#include "titan-seasonal/themes_choose.sp"
+#include "titan-seasonal/themes_menu.sp"
 #include "titan-seasonal/fools.sp"
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"

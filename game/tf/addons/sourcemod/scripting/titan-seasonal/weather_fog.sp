@@ -1,7 +1,9 @@
 // titan-seasonal: the weather looks and their fog (weather.sp,
 // titantf/titan#1131, #1299; legacy CreateFog of titan/event/winter). Included
 // before weather.sp. The fog of the map's theme (themes.sp, titantf/titan#330) is one
-// more look, with its values from the table in themes_pure.sp.
+// more look, with its values from the table in themes_pure.sp and a controller for
+// each theme, so one theme blends into the next. An admin can look at a theme
+// alone first (Fog_Preview): a controller only that player gets.
 //
 // One fog controller of our own per look, set on players with `snow` on: the
 // map's fog is never changed, so players with `snow` off keep the map's look,
@@ -13,10 +15,14 @@
 // colour glides a little brighter over 1.2 s and back over 1.2 s (the client
 // blends, the server only sends the two colours). At 30% density the picture
 // brightens by under a tenth, far below what counts as a flash (photosensitive
-// players), and there is no white screen, light change, strobe or sound.
+// players), and there is no white screen, light change, strobe or sound. The storm
+// of a theme (sm_theme storm) has the same.
 
 #define FOG_NONE_NAME   "titan_map_fog"  // the map's own fog when it had no name, or our controller without fog
 #define FOG_GONE_NAME   "titan_old_fog"  // ours, on its way out
+#define FOG_THEME_NAME  "titan_theme_fog" // with "_" and the name of the theme behind it
+#define FOG_PREVIEW_NAME "titan_theme_fog_preview" // the theme one admin looks at alone
+#define FOG_THEME_BLEND 3.0 // seconds a theme's fog takes to come up
 
 #define LIGHTNING_GAP_MIN   25.0
 #define LIGHTNING_GAP_MAX   55.0
@@ -38,15 +44,19 @@ enum WeatherType
 stock const char g_sWeatherNames[][] = { "none", "rain", "snow", "ash", "fog", "storm", "theme" };
 
 // The fog of each look ("" = none). Snow's is the Christmas fog, only up at Christmas (Weather_FogWanted).
-static const char s_sFogName[][] = { "", "", "titan_snow_fog", "titan_ash_fog", "titan_weather_fog", "titan_storm_fog", "titan_theme_fog" };
+static const char s_sFogName[][] = { "", "", "titan_snow_fog", "titan_ash_fog", "titan_weather_fog", "titan_storm_fog", FOG_THEME_NAME };
 static const char s_sFogColor[][] = { "", "", "221 249 241", "104 94 86", "190 198 204", "92 100 112", "" };
 static const float s_flFogStart[] = { 0.0, 0.0, -100.0, 100.0, 0.0, 100.0, 0.0 };
 static const float s_flFogEnd[] = { 0.0, 0.0, 500.0, 1800.0, 1500.0, 1800.0, 0.0 };
 static const float s_flFogDensity[] = { 0.0, 0.0, 0.10, 0.28, 0.30, 0.30, 0.0 };
 static const int s_iStormColor[4] = { 92, 100, 112, 255 };
 static const int s_iLightningColor[4] = { 170, 182, 200, 255 };
+static const int s_iThemeLightningColor[4] = { 130, 142, 160, 255 }; // the storm of a theme is darker
 
 static WeatherType s_eFogLook = Weather_None;  // the look whose fog players with `snow` on have
+static char s_sFogUp[32];                      // ... and the name of its controller
+static int s_iFogPreview;                      // the player who looks at a theme alone (0 = nobody)
+static ThemeId s_eFogPreview = Theme_None;     // ... and that theme
 static bool s_bFogGiven[MAXPLAYERS + 1];       // this player got a fog of ours on this map
 static Handle s_hLightning;                    // the storm's next step (one-shot timers, one at a time)
 
@@ -54,6 +64,8 @@ void Fog_OnMapStart()
 {
 	// The map change removed the controllers and stopped the timer.
 	s_eFogLook = Weather_None;
+	s_sFogUp[0] = '\0';
+	s_iFogPreview = 0;
 	s_hLightning = null;
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
@@ -64,6 +76,10 @@ void Fog_OnMapStart()
 void Fog_OnClientDisconnect(int client)
 {
 	s_bFogGiven[client] = false;
+	if (client == s_iFogPreview)
+	{
+		Fog_PreviewEnd();
+	}
 }
 
 /** The look whose fog is up on this map (Weather_None = no fog of ours). */
@@ -91,7 +107,7 @@ static int Fog_Find(const char[] name)
 /** A name of our own weather fogs (never the map's fog). */
 static bool Fog_IsOurs(const char[] name)
 {
-	if (StrEqual(name, FOG_GONE_NAME))
+	if (StrEqual(name, FOG_GONE_NAME) || StrContains(name, FOG_THEME_NAME) == 0)
 	{
 		return true;
 	}
@@ -105,12 +121,22 @@ static bool Fog_IsOurs(const char[] name)
 	return false;
 }
 
-/** The colour ("r g b") and the numbers of a look's fog. */
-static void Fog_Values(WeatherType look, char[] color, int maxlen, float &start, float &end, float &density)
+/** The name of the controller of a look: a theme has one of its own. */
+static void Fog_Name(WeatherType look, char[] name, int maxlen)
 {
 	if (look == Weather_Theme)
 	{
-		ThemeId theme = Theme_Current();
+		Format(name, maxlen, "%s_%s", FOG_THEME_NAME, g_sThemeNames[Theme_Current()]);
+		return;
+	}
+	strcopy(name, maxlen, s_sFogName[look]);
+}
+
+/** The colour ("r g b") and the numbers of the fog of a look, or of `theme` for the look of a theme. */
+static void Fog_Values(WeatherType look, ThemeId theme, char[] color, int maxlen, float &start, float &end, float &density)
+{
+	if (look == Weather_Theme)
+	{
 		Format(color, maxlen, "%d %d %d", g_iThemeFogColor[theme][0], g_iThemeFogColor[theme][1], g_iThemeFogColor[theme][2]);
 		start = g_flThemeFogStart[theme];
 		end = g_flThemeFogEnd[theme];
@@ -127,7 +153,13 @@ static void Fog_Values(WeatherType look, char[] color, int maxlen, float &start,
 static int Fog_Controller(WeatherType look)
 {
 	char name[32];
-	strcopy(name, sizeof(name), look == Weather_None ? FOG_NONE_NAME : s_sFogName[look]);
+	Fog_Name(look, name, sizeof(name));
+	return Fog_Make(look, Theme_Current(), look == Weather_None ? FOG_NONE_NAME : name);
+}
+
+/** The controller `name` with the fog of a look, or of `theme`; made when missing. */
+static int Fog_Make(WeatherType look, ThemeId theme, const char[] name)
+{
 	int fog = Fog_Find(name);
 	if (fog != -1 || !Titan_CanSpawnEntity())
 	{
@@ -144,14 +176,14 @@ static int Fog_Controller(WeatherType look)
 	{
 		char color[16];
 		float start, end, density;
-		Fog_Values(look, color, sizeof(color), start, end, density);
+		Fog_Values(look, theme, color, sizeof(color), start, end, density);
 		DispatchKeyValue(fog, "fogblend", "0");
 		DispatchKeyValue(fog, "fogcolor", color);
 		DispatchKeyValue(fog, "fogcolor2", color);
 		DispatchKeyValueFloat(fog, "fogstart", start);
 		DispatchKeyValueFloat(fog, "fogend", end);
 		DispatchKeyValueFloat(fog, "fogmaxdensity", density);
-		DispatchKeyValueFloat(fog, "foglerptime", LIGHTNING_BLEND);
+		DispatchKeyValueFloat(fog, "foglerptime", look == Weather_Theme ? FOG_THEME_BLEND : LIGHTNING_BLEND);
 	}
 	DispatchSpawn(fog);
 	if (look != Weather_None)
@@ -172,7 +204,9 @@ bool Fog_Set(WeatherType look)
 	{
 		look = Weather_None;
 	}
-	if (look == s_eFogLook && (look == Weather_None || Fog_Find(s_sFogName[look]) != -1))
+	char name[32], old[32];
+	Fog_Name(look, name, sizeof(name));
+	if (look == s_eFogLook && StrEqual(name, s_sFogUp) && (look == Weather_None || Fog_Find(name) != -1))
 	{
 		return true;
 	}
@@ -183,6 +217,8 @@ bool Fog_Set(WeatherType look)
 	}
 	WeatherType before = s_eFogLook;
 	s_eFogLook = look;
+	strcopy(old, sizeof(old), s_sFogUp);
+	strcopy(s_sFogUp, sizeof(s_sFogUp), name);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Seasonal_IsHuman(client))
@@ -190,12 +226,9 @@ bool Fog_Set(WeatherType look)
 			Fog_Apply(client);
 		}
 	}
-	int old = before == Weather_None || before == look ? -1 : Fog_Find(s_sFogName[before]);
-	if (old != -1)
+	if (old[0] != '\0' && !StrEqual(old, name))
 	{
-		// Removed at the end of the frame: renamed first, so nothing finds it again until then.
-		DispatchKeyValue(old, "targetname", FOG_GONE_NAME);
-		RemoveEntity(old);
+		Fog_Remove(old);
 	}
 	if (look == Weather_None)
 	{
@@ -204,21 +237,82 @@ bool Fog_Set(WeatherType look)
 	}
 	char color[16];
 	float start, end, density;
-	Fog_Values(look, color, sizeof(color), start, end, density);
-	LogMessage("Weather: %s fog on (%s, density %.2f%s)", g_sWeatherNames[look], s_sFogName[look], density,
-		look == Weather_Storm ? ", soft lightning every 25 to 55 s" : "");
-	if (look == Weather_Storm && s_hLightning == null)
+	Fog_Values(look, Theme_Current(), color, sizeof(color), start, end, density);
+	LogMessage("Weather: %s fog on (%s, density %.2f%s)", g_sWeatherNames[look], name, density,
+		Fog_Stormy() ? ", soft lightning every 25 to 55 s" : "");
+	if (Fog_Stormy() && s_hLightning == null)
 	{
 		Lightning_Wait();
 	}
 	return true;
 }
 
+/** Takes a controller away. That happens at the end of the frame: renamed first, so nothing finds it again until then. */
+static void Fog_Remove(const char[] name)
+{
+	int fog = Fog_Find(name);
+	if (fog != -1)
+	{
+		DispatchKeyValue(fog, "targetname", FOG_GONE_NAME);
+		RemoveEntity(fog);
+	}
+}
+
+/** The fog that is up has lightning: the storm of the weather or of a theme. */
+static bool Fog_Stormy()
+{
+	return s_eFogLook == Weather_Storm || (s_eFogLook == Weather_Theme && Theme_Current() == Theme_Storm);
+}
+
+/** Shows one player the fog of a theme (themes_menu.sp), until Fog_PreviewEnd or the end of the map. */
+void Fog_Preview(int client, ThemeId theme)
+{
+	Fog_PreviewEnd();
+	if (theme != Theme_None)
+	{
+		Fog_Make(Weather_Theme, theme, FOG_PREVIEW_NAME); // no room for it: a preview without fog
+	}
+	s_iFogPreview = client;
+	s_eFogPreview = theme;
+	Fog_Apply(client);
+}
+
+/** The player who looks at a theme alone, 0 for nobody. */
+int Fog_PreviewClient()
+{
+	return s_iFogPreview;
+}
+
+/** The theme this player sees: the one they look at alone, else the map's. */
+ThemeId Fog_ThemeSeen(int client)
+{
+	return client == s_iFogPreview ? s_eFogPreview : Theme_Current();
+}
+
+/** The player who looks at a theme alone has the fog of everyone else again. */
+void Fog_PreviewEnd()
+{
+	int client = s_iFogPreview;
+	s_iFogPreview = 0;
+	if (client != 0 && Seasonal_IsHuman(client))
+	{
+		Fog_Apply(client);
+	}
+	Fog_Remove(FOG_PREVIEW_NAME);
+}
+
 /** Gives the player the fog of the weather, or the map's own back (`snow` off or no fog up). */
 void Fog_Apply(int client)
 {
 	Theme_SkyFog(client);
-	if (s_eFogLook == Weather_None || !g_bSnowSetting[client])
+	if (client == s_iFogPreview && g_bSnowSetting[client] && Fog_Find(FOG_PREVIEW_NAME) != -1)
+	{
+		s_bFogGiven[client] = true;
+		SetVariantString(FOG_PREVIEW_NAME);
+		AcceptEntityInput(client, "SetFogController");
+		return;
+	}
+	if (s_eFogLook == Weather_None || !g_bSnowSetting[client] || client == s_iFogPreview)
 	{
 		Fog_Restore(client);
 		return;
@@ -228,7 +322,7 @@ void Fog_Apply(int client)
 		return;
 	}
 	s_bFogGiven[client] = true;
-	SetVariantString(s_sFogName[s_eFogLook]);
+	SetVariantString(s_sFogUp);
 	AcceptEntityInput(client, "SetFogController");
 }
 
@@ -292,7 +386,7 @@ static void Lightning_Wait()
 public Action Timer_LightningRise(Handle timer)
 {
 	s_hLightning = null;
-	if (Lightning_Blend(s_iLightningColor))
+	if (Lightning_Blend(true))
 	{
 		s_hLightning = CreateTimer(LIGHTNING_HOLD, Timer_LightningFall, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
@@ -302,25 +396,38 @@ public Action Timer_LightningRise(Handle timer)
 public Action Timer_LightningFall(Handle timer)
 {
 	s_hLightning = null;
-	if (Lightning_Blend(s_iStormColor))
+	if (Lightning_Blend(false))
 	{
 		Lightning_Wait();
 	}
 	return Plugin_Stop;
 }
 
-/** The storm fog glides to `color` over LIGHTNING_BLEND seconds. False when the storm is over: the timers end. */
-static bool Lightning_Blend(const int color[4])
+/** The storm fog glides to the lightning's colour, or back to its own. False when the storm is over: the timers end. */
+static bool Lightning_Blend(bool rise)
 {
-	int fog = s_eFogLook == Weather_Storm ? Fog_Find(s_sFogName[Weather_Storm]) : -1;
+	int fog = Fog_Stormy() ? Fog_Find(s_sFogUp) : -1;
 	if (fog == -1)
 	{
 		return false;
 	}
+	bool theme = s_eFogLook == Weather_Theme;
+	int color[4] = { 0, 0, 0, 255 };
+	for (int i = 0; i < 3; i++)
+	{
+		if (rise)
+		{
+			color[i] = theme ? s_iThemeLightningColor[i] : s_iLightningColor[i];
+		}
+		else
+		{
+			color[i] = theme ? g_iThemeFogColor[Theme_Storm][i] : s_iStormColor[i];
+		}
+	}
 	// The controller never sets its distance targets itself, so they are given with every blend.
-	SetVariantFloat(s_flFogStart[Weather_Storm]);
+	SetVariantFloat(theme ? g_flThemeFogStart[Theme_Storm] : s_flFogStart[Weather_Storm]);
 	AcceptEntityInput(fog, "SetStartDistLerpTo");
-	SetVariantFloat(s_flFogEnd[Weather_Storm]);
+	SetVariantFloat(theme ? g_flThemeFogEnd[Theme_Storm] : s_flFogEnd[Weather_Storm]);
 	AcceptEntityInput(fog, "SetEndDistLerpTo");
 	SetVariantColor(color);
 	AcceptEntityInput(fog, "SetColorLerpTo");

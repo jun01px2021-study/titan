@@ -1,5 +1,5 @@
 // The themes of a map of titan-seasonal (titan-seasonal/themes_pure.sp,
-// titantf/titan#330, #1768): the table, the maps that are night already and the
+// titantf/titan#330, #1768): the table, who chooses, the maps that are night already and the
 // hours of New Year's night. Part of test-titan-seasonal.sp.
 
 #define TEST_NIGHT_UTC 1798761600 // 2027-01-01 00:00 UTC
@@ -7,6 +7,9 @@
 void Themes_RunTests()
 {
 	Tests_Run("Themes: the table", Test_ThemeTable);
+	Tests_Run("Themes: what an admin can choose", Test_ThemeChoices);
+	Tests_Run("Themes: who goes first", Test_ThemeOrder);
+	Tests_Run("Themes: random", Test_ThemeRandom);
 	Tests_Run("Themes: maps that are night already", Test_ThemeNightSkies);
 	Tests_Run("Themes: the light of a map", Test_ThemeLight);
 	Tests_Run("Themes: the hours of New Year's night", Test_ThemeNightHours);
@@ -17,7 +20,7 @@ void Test_ThemeTable()
 {
 	int count = view_as<int>(Theme_Count);
 	AssertTrue("a line for each theme in every table", sizeof(g_sThemeNames) == count && sizeof(g_sThemeSky) == count
-		&& sizeof(g_iThemeLight) == count && sizeof(g_bThemeDark) == count && sizeof(g_iThemeFogColor) == count
+		&& sizeof(g_iThemeLight) == count && sizeof(g_sThemeTitles) == count && sizeof(g_iThemeFogColor) == count
 		&& sizeof(g_flThemeFogStart) == count && sizeof(g_flThemeFogEnd) == count && sizeof(g_flThemeFogDensity) == count
 		&& sizeof(g_iThemeSkyFogColor) == count);
 	for (int i = 1; i < count; i++)
@@ -25,6 +28,8 @@ void Test_ThemeTable()
 		AssertTrue("a name", g_sThemeNames[i][0] != '\0');
 		AssertEq("found by it", view_as<int>(Theme_ByName(g_sThemeNames[i])), i);
 		AssertEq("a sky", StrContains(g_sThemeSky[i], "sky_"), 0);
+		AssertTrue("a title that fits a menu line", g_sThemeTitles[i][0] != '\0' && strlen(g_sThemeTitles[i]) <= 24);
+		AssertTrue("a sky of ours", Theme_IsOurSky(g_sThemeSky[i]));
 		AssertTrue("light enough to see players", g_iThemeLight[i] >= 'h' && g_iThemeLight[i] <= 'p');
 		AssertTrue("nobody can hide in the fog", g_flThemeFogDensity[i] <= THEME_FOG_MAX);
 		AssertTrue("it starts before it ends", g_flThemeFogStart[i] < g_flThemeFogEnd[i]);
@@ -33,6 +38,59 @@ void Test_ThemeTable()
 	AssertEq("nor is a wrong name", view_as<int>(Theme_ByName("nigh")), 0);
 	AssertEq("capitals do not matter", view_as<int>(Theme_ByName("Night")), view_as<int>(Theme_Night));
 	AssertTrue("the night's own sky is a night sky", Theme_IsNightSky(g_sThemeSky[Theme_Night]));
+}
+
+void Test_ThemeChoices()
+{
+	char name[16];
+	for (int i = 0; i < THEME_CHOICES; i++)
+	{
+		Theme_ChoiceName(i, name, sizeof(name));
+		AssertEq(name, Theme_ChoiceByName(name), i);
+	}
+	AssertEq("off is the map's own look", Theme_ChoiceByName("off"), 0);
+	AssertEq("random", Theme_ChoiceByName("random"), THEME_RANDOM);
+	AssertEq("a wrong name", Theme_ChoiceByName("nigh"), THEME_UNSET);
+	AssertEq("an empty one, from the saved file", Theme_ChoiceByName(""), THEME_UNSET);
+	Theme_ChoiceName(THEME_UNSET, name, sizeof(name));
+	AssertStrEq("nobody chose is saved as nothing", name, "");
+	char title[32];
+	Theme_ChoiceTitle(THEME_RANDOM, title, sizeof(title));
+	AssertStrEq("its title", title, "Random");
+	Theme_ChoiceTitle(0, title, sizeof(title));
+	AssertStrEq("the title of off", title, "The map's own look");
+	AssertFalse("the map's sky is not ours", Theme_IsOurSky("sky_tf2_04") || Theme_IsOurSky(""));
+}
+
+void Test_ThemeOrder()
+{
+	ThemeFrom from;
+	int night = view_as<int>(Theme_Night);
+	int storm = view_as<int>(Theme_Storm);
+	int foggy = view_as<int>(Theme_Foggy);
+	AssertEq("nobody chose", Theme_Choose(THEME_UNSET, false, THEME_UNSET, THEME_UNSET, from), 0);
+	AssertEq("and says so", view_as<int>(from), view_as<int>(ThemeFrom_Nobody));
+	AssertEq("every map", Theme_Choose(THEME_UNSET, false, THEME_UNSET, storm, from), storm);
+	AssertEq("this map goes before it", Theme_Choose(THEME_UNSET, false, foggy, storm, from), foggy);
+	AssertEq("its own look too", Theme_Choose(THEME_UNSET, false, 0, storm, from), 0);
+	AssertEq("because it is saved for it", view_as<int>(from), view_as<int>(ThemeFrom_Map));
+	AssertEq("New Year's Eve goes before both", Theme_Choose(THEME_UNSET, true, foggy, storm, from), night);
+	AssertEq("because of the date", view_as<int>(from), view_as<int>(ThemeFrom_Date));
+	AssertEq("an admin goes before all", Theme_Choose(foggy, true, storm, storm, from), foggy);
+	AssertEq("also with the map's own look", Theme_Choose(0, true, storm, storm, from), 0);
+	AssertEq("because of the admin", view_as<int>(from), view_as<int>(ThemeFrom_Admin));
+}
+
+void Test_ThemeRandom()
+{
+	for (int roll = 0; roll < 20; roll++)
+	{
+		ThemeId theme = Theme_Random(roll, Theme_Storm, true);
+		AssertTrue("a theme", theme > Theme_None && theme < Theme_Count);
+		AssertTrue("not the last one, no night on a night map", theme != Theme_Storm && theme != Theme_Night);
+	}
+	AssertEq("all of them can come", view_as<int>(Theme_Random(0, Theme_None, false)), view_as<int>(Theme_Night));
+	AssertTrue("each its own", Theme_Random(1, Theme_None, false) != Theme_Random(2, Theme_None, false));
 }
 
 void Test_ThemeNightSkies()
@@ -57,6 +115,7 @@ void Test_ThemeLight()
 	AssertEq("a sunny map gets darker", Theme_LightFor(Theme_Night, 500), 'i');
 	AssertEq("a dim map keeps its light", Theme_LightFor(Theme_Night, 60), THEME_LIGHT_MAP);
 	AssertEq("so does one without a sun", Theme_LightFor(Theme_Night, -1), THEME_LIGHT_MAP);
+	AssertEq("in a storm too", Theme_LightFor(Theme_Storm, 60), THEME_LIGHT_MAP);
 	int light = THEME_LIGHT_MAP;
 	int steps = 0;
 	while (light != 'i' && steps < 26)
