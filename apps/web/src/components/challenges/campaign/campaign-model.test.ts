@@ -13,6 +13,7 @@ import {
 	segmentsOf,
 	showOf,
 	startWords,
+	stepSentence,
 	unlockPrice,
 	waitWords,
 } from "./campaign-model";
@@ -29,6 +30,16 @@ const challenge = (name: string, progress = 0): HubChallenge => ({
 	rewards: [],
 	status: null,
 	unlockAt: null,
+});
+
+test("a step whose text is only a place or a part says what to do", () => {
+	expect(stepSentence("Win a round", "on Act I")).toBe("Win a round on Act I");
+	expect(stepSentence("Eliminate Players (IX)", "Stage 9")).toBe(
+		"Eliminate Players (IX), stage 9"
+	);
+	expect(stepSentence("Survive", "Wave 16 - 30")).toBe("Survive, wave 16 - 30");
+	expect(stepSentence("Giants", "Kill 4 giants.")).toBe("Kill 4 giants.");
+	expect(stepSentence("Reach Merasmus", "")).toBe("Reach Merasmus");
 });
 
 const set = (id: string, patch: Partial<HubSet> = {}): HubSet => ({

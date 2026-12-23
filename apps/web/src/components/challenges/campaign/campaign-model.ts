@@ -179,6 +179,23 @@ export function bonusGoal(c: Campaign): string {
 	return `Finish ${c.bonusTarget} of ${total} steps`;
 }
 
+/** Texts that only say which part it is: "Stage 9", "Wave 16 - 30", "6 Waves". */
+const ONLY_A_PART = /^((stage|wave) \d+( - \d+)?|\d+ waves?)$/i;
+
+/**
+ * What to do in a step. Some staff texts name only a place or a part ("on
+ * Christmas Wonderland", "Stage 9"): the step's name says what to do there.
+ */
+export function stepSentence(name: string, about: string): string {
+	if (!(name && about)) {
+		return about || name;
+	}
+	if (about.startsWith("on ")) {
+		return `${name} ${about}`;
+	}
+	return ONLY_A_PART.test(about) ? `${name}, ${about.toLowerCase()}` : about;
+}
+
 export interface Segment {
 	done: boolean;
 	id: string;

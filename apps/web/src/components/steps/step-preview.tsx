@@ -15,6 +15,7 @@ import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { ClassMark, FillBar } from "@/components/contracts-hub/task-bar";
+import { formatNumberFull } from "@/lib/format";
 
 import { StepMarker } from "./step-marker";
 import { STATE_WORDS, type StepView } from "./step-model";
@@ -63,7 +64,7 @@ function StepHead({
 						{STATE_WORDS[step.state][0]?.toUpperCase()}
 						{STATE_WORDS[step.state].slice(1)}
 						{step.goal > 0 && step.state !== "locked"
-							? ` · ${Math.min(step.progress, step.goal)} of ${step.goal}`
+							? ` · ${formatNumberFull(Math.min(step.progress, step.goal))} of ${formatNumberFull(step.goal)}`
 							: ""}
 					</SheetDescription>
 				</div>

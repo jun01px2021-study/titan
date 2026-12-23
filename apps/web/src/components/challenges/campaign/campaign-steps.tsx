@@ -27,6 +27,7 @@ import {
 	hasBonus,
 	plusWords,
 	rewardWords,
+	stepSentence,
 } from "./campaign-model";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
@@ -50,7 +51,6 @@ const afterWords = (n: number) => (n > 1 ? `Opens after step ${n - 1}` : "");
 function viewOf(step: CampaignStep): StepView {
 	const c = step.challenge;
 	const paid = c.rewards.length > 0;
-	const about = c.description?.trim() ?? "";
 	return {
 		classes: c.rules?.classes ?? [],
 		detail: "",
@@ -60,11 +60,7 @@ function viewOf(step: CampaignStep): StepView {
 		progress: step.progress,
 		reward: null,
 		rewardLarge: paid ? <RewardWords rewards={c.rewards} /> : null,
-		// "on Christmas Wonderland" is only a place: say what to do there.
-		sentence:
-			about.startsWith("on ") && c.name
-				? `${c.name} ${about}`
-				: about || c.name || "",
+		sentence: stepSentence(c.name ?? "", c.description?.trim() ?? ""),
 		state: step.state,
 		title: c.name ?? "Hidden step",
 		unlockAt: c.locked ? c.unlockAt : null,
