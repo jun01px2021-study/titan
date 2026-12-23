@@ -23,7 +23,6 @@ import { groupsOf, pickCampaign, showOf } from "./campaign/campaign-model";
 import { CampaignView, ShowSwitch } from "./campaign/campaign-view";
 import { ChallengesFaq } from "./faq";
 import { searchHub } from "./hub-search";
-import type { LeaderboardTarget } from "./leaderboard-dialog";
 import type { ActivationResult, Hub } from "./types";
 import { errorMessage } from "./utils";
 
@@ -81,9 +80,8 @@ export function ChallengesHub({
 	const params = useSearchParams();
 	const show = showOf(params.get("show"));
 	const setId = params.get("set");
-	const [leaderboard, setLeaderboard] = useState<LeaderboardTarget | null>(
-		null
-	);
+	/** The campaign whose leaderboard is open. */
+	const [leaderboard, setLeaderboard] = useState<string | null>(null);
 	const [codeOpen, setCodeOpen] = useState(false);
 	const boardOpened = useOpenedOnce(leaderboard !== null);
 	const codeOpened = useOpenedOnce(codeOpen);
@@ -164,7 +162,7 @@ export function ChallengesHub({
 						groups={groups}
 						newIds={newIds}
 						nowMs={nowMs}
-						onLeaderboard={(type, id) => setLeaderboard({ id, type })}
+						onLeaderboard={setLeaderboard}
 						onSelect={(id) => replaceParams({ set: id })}
 						query={query}
 						show={show}
@@ -176,7 +174,7 @@ export function ChallengesHub({
 			{boardOpened ? (
 				<LeaderboardDialog
 					onClose={() => setLeaderboard(null)}
-					target={leaderboard}
+					setId={leaderboard}
 				/>
 			) : null}
 			{codeOpened ? (

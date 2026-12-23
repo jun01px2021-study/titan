@@ -10,8 +10,8 @@ import {
 	SheetTitle,
 } from "@hype/ui/components/sheet";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useRef } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, TrophyIcon } from "lucide-react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { ClassMark, FillBar } from "@/components/contracts-hub/task-bar";
@@ -130,7 +130,8 @@ function StepBody({
 /**
  * One step up close: what to do, its map, class and mode rules, the time
  * rule and what it pays. Previous and next walk the other steps, locked ones
- * too, so a player can read ahead. A 420 px sheet from the right on wide
+ * too, so a player can read ahead. The step's leaderboard opens in the same
+ * sheet, with a way back (#1740). A 420 px sheet from the right on wide
  * screens, a bottom drawer on phones (titan#1329).
  */
 export function StepPreview({
@@ -142,7 +143,7 @@ export function StepPreview({
 	limit,
 	accent,
 	nowMs,
-	actions,
+	leaderboard,
 }: {
 	steps: StepView[];
 	/** The step open now; null: closed. */
@@ -153,19 +154,27 @@ export function StepPreview({
 	limit?: ReactNode;
 	accent: string;
 	nowMs: number;
-	/** Extra buttons for the open step (its leaderboard). */
-	actions?: (index: number) => ReactNode;
+	/** The leaderboard of a step; null when it has none. */
+	leaderboard?: (index: number) => ReactNode;
 }) {
 	const phone = useIsMobile();
 	const popupRef = useRef<HTMLDivElement>(null);
+	const [boardOpen, setBoardOpen] = useState(false);
+	/** Step or leaderboard. The button pressed goes, so the sheet takes focus. */
+	const turnTo = (showBoard: boolean) => {
+		setBoardOpen(showBoard);
+		popupRef.current?.focus();
+	};
 	const step = index === null ? null : (steps[index] ?? null);
 	const n = (index ?? 0) + 1;
 	const total = steps.length;
+	const board = index === null ? null : leaderboard?.(index);
 	const place = ordered ? `Step ${n} of ${total}` : `${n} of ${total}`;
 	return (
 		<Sheet
 			onOpenChange={(open) => {
 				if (!open) {
+					setBoardOpen(false);
 					onIndex(null);
 				}
 			}}
@@ -181,10 +190,30 @@ export function StepPreview({
 				style={{ "--kind": accent, "--step": accent } as CSSProperties}
 			>
 				{step ? (
+					<StepHead heading={heading} n={n} place={place} step={step} />
+				) : null}
+				{step && boardOpen ? (
 					<>
-						<StepHead heading={heading} n={n} place={place} step={step} />
+						<div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
+							<Section title="Leaderboard">{board}</Section>
+						</div>
+						<SheetFooter className="mt-0 flex-row">
+							<Button onClick={() => turnTo(false)} variant="outline">
+								<ChevronLeftIcon aria-hidden="true" />
+								Back to step
+							</Button>
+						</SheetFooter>
+					</>
+				) : null}
+				{step && !boardOpen ? (
+					<>
 						<StepBody limit={limit} nowMs={nowMs} step={step}>
-							{actions && index !== null ? actions(index) : null}
+							{board ? (
+								<Button onClick={() => turnTo(true)} size="sm" variant="ghost">
+									<TrophyIcon aria-hidden="true" />
+									Leaderboard
+								</Button>
+							) : null}
 						</StepBody>
 						<SheetFooter className="mt-0 flex-row justify-between">
 							<Button

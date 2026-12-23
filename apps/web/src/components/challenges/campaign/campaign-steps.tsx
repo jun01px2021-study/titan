@@ -1,8 +1,9 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
-import { TrophyIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type CSSProperties, useState } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
@@ -16,6 +17,7 @@ import {
 } from "@/components/steps/step-model";
 import { StepPreview } from "@/components/steps/step-preview";
 
+import { startsAt } from "../hub-search";
 import { RewardTile } from "../reward-tile";
 import {
 	bonusEarned,
@@ -28,6 +30,12 @@ import {
 } from "./campaign-model";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
+
+/* A chunk of its own, loaded when a step's leaderboard first opens. */
+const StepLeaderboard = dynamic(
+	() => import("./step-leaderboard").then((m) => m.StepLeaderboard),
+	{ loading: () => <Skeleton className="h-10" />, ssr: false }
+);
 
 /** The colour of the rings and bars: titan blue. */
 const ACCENT = {
@@ -253,11 +261,9 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 export function CampaignSteps({
 	campaign,
 	nowMs,
-	onStepLeaderboard,
 }: {
 	campaign: Campaign;
 	nowMs: number;
-	onStepLeaderboard: (id: string) => void;
 }) {
 	const [all, setAll] = useState(false);
 	const [openAt, setOpenAt] = useState<number | null>(null);
@@ -313,24 +319,15 @@ export function CampaignSteps({
 			{hasBonus(campaign) ? <BonusRow campaign={campaign} /> : null}
 			<StepPreview
 				accent="var(--brand)"
-				actions={(index) => (
-					<Button
-						onClick={() => {
-							const id = steps[index]?.challenge.id;
-							if (id) {
-								setOpenAt(null);
-								onStepLeaderboard(id);
-							}
-						}}
-						size="sm"
-						variant="ghost"
-					>
-						<TrophyIcon aria-hidden="true" />
-						Step leaderboard
-					</Button>
-				)}
 				heading={set.name}
 				index={openAt}
+				leaderboard={(index) => {
+					// A step that is not open yet has no leaderboard.
+					const step = steps[index]?.challenge;
+					return step && !(step.locked || startsAt(set)) ? (
+						<StepLeaderboard id={step.id} />
+					) : null;
+				}}
 				nowMs={nowMs}
 				onIndex={setOpenAt}
 				ordered={ordered}

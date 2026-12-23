@@ -44,15 +44,13 @@ export interface ActivationResult {
 	status: "accepted" | "reenabled" | "disabled" | "redeemed";
 }
 
+/** A player who completed the step (#1740). */
 export interface ChallengeLeaderboardRow {
+	/** null: completed before the date was kept. */
 	completedAt: string | null;
-	percent: number;
-	pinned: boolean;
-	points: number;
-	progress: number;
-	receivedAt: string;
-	status: UserChallengeStatus;
-	/** Seconds between accepting and completing (null unless completed with a recorded date). */
+	/** The place among everyone who completed it, from 1. */
+	rank: number;
+	/** Seconds between accepting and completing (null without a recorded date). */
 	timeTakenSeconds: number | null;
 	user: UserView | null;
 }
@@ -70,7 +68,10 @@ interface LeaderboardBase {
 	description: string;
 	id: string;
 	name: string;
-	/** Players with progress on this challenge / set (may exceed `rows.length`). */
+	/**
+	 * Players who completed this challenge, or have progress on this set (may
+	 * exceed `rows.length`).
+	 */
 	participants: number;
 }
 

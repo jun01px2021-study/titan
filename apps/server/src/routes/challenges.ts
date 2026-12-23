@@ -7,7 +7,7 @@
 // POST   /sets/:id/accept                   accept or re-enable a set (accept_challenge.php, disable.php)
 // POST   /sets/:id/disable                  disable a set, progress kept (disable_challenge.php)
 // POST   /redeem { code }                   redeem an event code (challenges.php ?code=)
-// GET    /leaderboards/challenge/:id        per-challenge progress of every player
+// GET    /leaderboards/challenge/:id        the players who completed a challenge (?page=)
 // GET    /leaderboards/set/:id              per-set progress of every player (load_challenge_leaderboards.php)
 // GET    /law-modules                       Titan LAW modules (law_modules.php)
 // GET    /community                         current week + recent weeks + reward chests + your part
@@ -48,6 +48,7 @@ import {
 } from "../services/challenges/community-history";
 import { buildHub } from "../services/challenges/hub";
 import {
+	CHALLENGE_BOARD_PAGE,
 	challengeLeaderboard,
 	LEADERBOARD_MAX_ROWS,
 	setLeaderboard,
@@ -117,13 +118,20 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.get(
 		"/leaderboards/challenge/:id",
 		describe({
-			summary: `Per-goal progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
+			summary: `Players who completed a goal, first one first (${CHALLENGE_BOARD_PAGE} per page)`,
 			tags: TAGS,
 		}),
 		validate("param", idParam),
+		validate(
+			"query",
+			z.object({
+				page: z.coerce.number().int().min(1).max(10_000).default(1),
+			})
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const board = await challengeLeaderboard(id);
+			const { page } = c.req.valid("query");
+			const board = await challengeLeaderboard(id, { page });
 			cacheFor(c, 2, { staleWhileRevalidate: 0 });
 			return c.json(board);
 		}

@@ -83,7 +83,8 @@ export function CampaignView({
 	words: readonly string[];
 	nowMs: number;
 	onSelect: (id: string) => void;
-	onLeaderboard: (type: "challenge" | "set", id: string) => void;
+	/** Opens the leaderboard of a whole campaign. */
+	onLeaderboard: (id: string) => void;
 	/** The questions, under both columns. */
 	faq: ReactNode;
 }) {
@@ -120,13 +121,12 @@ export function CampaignView({
 							<CampaignHeader
 								campaign={campaign}
 								nowMs={nowMs}
-								onLeaderboard={() => onLeaderboard("set", campaign.set.id)}
+								onLeaderboard={() => onLeaderboard(campaign.set.id)}
 							/>
 							<CampaignSteps
 								campaign={campaign}
 								key={campaign.set.id}
 								nowMs={nowMs}
-								onStepLeaderboard={(id) => onLeaderboard("challenge", id)}
 							/>
 						</>
 					) : null}

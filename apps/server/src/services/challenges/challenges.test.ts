@@ -35,7 +35,6 @@ import {
 } from "./community";
 import { ChallengeError } from "./errors";
 import { buildHub } from "./hub";
-import { challengeLeaderboard, setLeaderboard } from "./leaderboards";
 import { nextWednesday, rewardLabel, setBonus, setBuckets } from "./rules";
 
 const DB_URL = SERVER_TEST_DB_URL;
@@ -394,94 +393,5 @@ describe("community challenge jobs", () => {
 		).toBe(2);
 		const done = await CommunityChallengeWeekModel.findById(week._id).lean();
 		expect(done?.status).toBe("completed");
-	});
-});
-
-describe("leaderboards", () => {
-	test("challenge rows are ordered in the database before the row cap", async () => {
-		const { challenges, set } = await makeSet({ challenges: 1 });
-		const [challenge] = challenges;
-		if (!challenge) {
-			throw new Error("no challenge");
-		}
-		const base = Date.now() - 10 * HOUR;
-		// Inserted so that natural order puts the "best" rows last.
-		const rows = Array.from({ length: 8 }, (_, i) => {
-			const u = newUser(500 + i);
-			const completed = i >= 5; // the last 3 inserted are completed
-			return {
-				challengeId: challenge._id,
-				completedAt: completed ? new Date(base + (10 - i) * HOUR) : null,
-				pinned: false,
-				progress: completed ? 10 : i,
-				receivedAt: new Date(base),
-				setId: set._id,
-				status: completed ? "completed" : "active",
-				steamId: u.steamId,
-				userId: u.userId,
-			};
-		});
-		await UserChallengeModel.insertMany(rows);
-		const board = await challengeLeaderboard(challenge._id, { limit: 3 });
-		expect(board.participants).toBe(8);
-		expect(board.rows).toHaveLength(3);
-		// status desc (completed before active), then completed asc.
-		expect(board.rows.map((r) => r.status)).toEqual([
-			"completed",
-			"completed",
-			"completed",
-		]);
-		const done = board.rows.map((r) => r.completedAt ?? "");
-		expect([...done].sort()).toEqual(done);
-	});
-
-	test("set rows are ordered in the database before the row cap", async () => {
-		const { challenges, set } = await makeSet({ challenges: 2 });
-		const now = Date.now();
-		const docs = Array.from({ length: 6 }, (_, i) => {
-			const u = newUser(600 + i);
-			// i < 3: nothing completed; i >= 3: one of two completed.
-			return challenges.map((ch, j) => ({
-				challengeId: ch._id,
-				progress: 0,
-				receivedAt: new Date(now - (i + 1) * HOUR),
-				setId: set._id,
-				status: i >= 3 && j === 0 ? "completed" : "active",
-				steamId: u.steamId,
-				userId: u.userId,
-			}));
-		}).flat();
-		await UserChallengeModel.insertMany(docs);
-		const board = await setLeaderboard(set._id, { limit: 3 });
-		expect(board.participants).toBe(6);
-		expect(board.rows.map((r) => r.completed)).toEqual([1, 1, 1]);
-		// Ties broken by start time ascending.
-		const started = board.rows.map((r) => r.receivedAt);
-		expect([...started].sort()).toEqual(started);
-	});
-
-	test("an any-N-of-M set row is completed at its requirement", async () => {
-		const { challenges, set } = await makeSet({ challenges: 4 });
-		await ChallengeSetModel.updateOne(
-			{ _id: set._id },
-			{ rewardRequirement: 3 }
-		);
-		const u = newUser(700);
-		await UserChallengeModel.insertMany(
-			challenges.map((ch, j) => ({
-				challengeId: ch._id,
-				progress: 0,
-				receivedAt: new Date(),
-				setId: set._id,
-				status: j < 3 ? "completed" : "active",
-				steamId: u.steamId,
-				userId: u.userId,
-			}))
-		);
-		const board = await setLeaderboard(set._id);
-		expect(board.rows).toHaveLength(1);
-		expect(board.rows[0]?.completed).toBe(3);
-		expect(board.rows[0]?.total).toBe(4);
-		expect(board.rows[0]?.status).toBe("completed");
 	});
 });

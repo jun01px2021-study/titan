@@ -1,4 +1,4 @@
-// Per-challenge and per-set progress of every player
+// Who completed a challenge, and the per-set progress of every player
 // (load_challenge_leaderboards.php).
 import type {
 	ChallengeLeaderboard,
@@ -11,7 +11,6 @@ import {
 	ChallengeSetModel,
 	type mongoose,
 	UserChallengeModel,
-	type UserChallengeStatus,
 } from "@hype/db";
 
 import { ChallengeError } from "./errors";
@@ -20,8 +19,11 @@ import { userViews } from "./views";
 
 type Id = mongoose.Types.ObjectId;
 
+/** Players per page of a challenge's leaderboard. */
+export const CHALLENGE_BOARD_PAGE = 50;
+
 /**
- * Rows returned per leaderboard (legacy returned every row). The ordering is
+ * Rows returned per set leaderboard (legacy returned every row). The ordering is
  * done in the database before the cap so the top of the ranking is always
  * complete; `participants` reports how many players there are in total.
  */
@@ -40,24 +42,25 @@ export interface LeaderboardOptions {
 	now?: Date;
 }
 
-interface LeaderboardDoc {
+interface FinishedDoc {
 	completedAt: Date | null;
-	pinned: boolean;
-	progress: number;
 	receivedAt: Date;
-	status: UserChallengeStatus;
 	userId: Id;
 }
 
 const time = (d: Date | null | undefined) => (d ? d.getTime() : 0);
 
 /**
- * Rows ordered like the legacy DataTable: pinned asc, status desc,
- * completed asc, time taken asc.
+ * The players who completed a challenge, a page at a time: who finished first
+ * is first, and completions without a recorded date come last (#1740).
  */
 export async function challengeLeaderboard(
 	challengeId: Id | string,
-	{ limit = LEADERBOARD_MAX_ROWS, now = new Date() }: LeaderboardOptions = {}
+	{
+		limit = CHALLENGE_BOARD_PAGE,
+		now = new Date(),
+		page = 1,
+	}: LeaderboardOptions & { page?: number } = {}
 ): Promise<ChallengeLeaderboard> {
 	const challenge = await ChallengeModel.findById(challengeId).lean();
 	const set = challenge
@@ -70,69 +73,43 @@ export async function challengeLeaderboard(
 	) {
 		throw new ChallengeError("NOT_FOUND", { message: "Goal not found" });
 	}
-	// Legacy DataTable order, done in Mongo before the cap. Status strings sort
-	// alphabetically as active < completed < disabled, so `status: -1` matches
-	// the legacy numeric "status desc".
-	const match = { challengeId: challenge._id };
-	const [rows, participants] = await Promise.all([
-		UserChallengeModel.aggregate<LeaderboardDoc>([
+	const match = {
+		challengeId: challenge._id,
+		status: "completed" as const,
+	};
+	const skip = (page - 1) * limit;
+	const [docs, participants] = await Promise.all([
+		UserChallengeModel.aggregate<FinishedDoc>([
 			{ $match: match },
 			{
 				$addFields: {
-					timeTaken: {
-						$cond: [
-							{
-								$and: [
-									{ $eq: ["$status", "completed"] },
-									{ $ne: [{ $ifNull: ["$completedAt", null] }, null] },
-								],
-							},
-							{ $subtract: ["$completedAt", "$receivedAt"] },
-							0,
-						],
-					},
+					timeTaken: { $subtract: ["$completedAt", "$receivedAt"] },
+					undated: { $eq: [{ $ifNull: ["$completedAt", null] }, null] },
 				},
 			},
-			{
-				$sort: {
-					pinned: 1,
-					status: -1,
-					completedAt: 1,
-					timeTaken: 1,
-					_id: 1,
-				},
-			},
+			{ $sort: { undated: 1, completedAt: 1, timeTaken: 1, _id: 1 } },
+			{ $skip: skip },
 			{ $limit: limit },
 		]),
 		UserChallengeModel.countDocuments(match),
 	]);
-	const users = await userViews(rows.map((r) => r.userId));
-	const out = rows.map((r): ChallengeLeaderboardRow => {
-		const { status } = r;
-		const done = status === "completed" && r.completedAt;
-		return {
-			completedAt: done ? (r.completedAt as Date).toISOString() : null,
-			percent: percent(r.progress, challenge.points),
-			pinned: r.pinned,
-			points: challenge.points,
-			progress: r.progress,
-			receivedAt: r.receivedAt.toISOString(),
-			status,
-			timeTakenSeconds: done
-				? Math.max(
-						0,
-						Math.round((time(r.completedAt) - time(r.receivedAt)) / 1000)
-					)
+	const users = await userViews(docs.map((r) => r.userId));
+	const rows = docs.map(
+		({ completedAt, receivedAt, userId }, i): ChallengeLeaderboardRow => ({
+			completedAt: completedAt?.toISOString() ?? null,
+			rank: skip + i + 1,
+			timeTakenSeconds: completedAt
+				? Math.max(0, Math.round((time(completedAt) - time(receivedAt)) / 1000))
 				: null,
-			user: users.get(String(r.userId)) ?? null,
-		};
-	});
+			user: users.get(String(userId)) ?? null,
+		})
+	);
 	return {
 		description: unescapeNewlines(challenge.description ?? ""),
 		id: String(challenge._id),
 		name: challenge.name,
 		participants,
-		rows: out,
+		rows,
 		type: "challenge",
 	};
 }

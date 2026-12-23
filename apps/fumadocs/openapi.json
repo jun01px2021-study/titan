@@ -12699,8 +12699,8 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Per-goal progress of every player (top 500)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]
+				"summary": "Players who completed a goal, first one first (50 per page)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}}]
 			}
 		},
 		"/api/challenges/leaderboards/set/{id}": {
