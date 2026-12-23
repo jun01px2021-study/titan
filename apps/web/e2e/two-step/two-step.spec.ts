@@ -127,6 +127,12 @@ async function connectApp(page: Page, shots = false) {
 	return { app, codes };
 }
 
+/** What an admin route answers this browser: "ok", or why not. */
+async function adminRoute(page: Page): Promise<string> {
+	const res = await page.request.get("/api/admin/staff");
+	return res.ok() ? "ok" : ((await res.json()) as Refusal).error.code;
+}
+
 /** A new sign-in, then a staff page behind the owner's app. */
 async function ownerOpens(path: string) {
 	await signIn(owner.context, OWNER.key);
@@ -137,10 +143,25 @@ async function ownerOpens(path: string) {
 	await expect(owner.page).not.toHaveURL(TO_TWO_STEP);
 }
 
+test("while the rule is off nothing is asked, and the setup page opens", async () => {
+	expect(twoStepScript("--off")).toContain("the rule is off");
+	await expectState(owner.page, "ok");
+	await owner.page.goto("/admin/staff");
+	await expect(owner.page).toHaveURL(TEAM);
+	await expect(owner.page.getByRole("table", { name: "Team" })).toBeVisible();
+	expect(await adminRoute(owner.page)).toBe("ok");
+
+	await owner.page.goto("/two-step");
+	await expect(heading(owner.page, SETUP_TITLE)).toBeVisible();
+	await expect(heading(owner.page, "Choose your second step")).toBeVisible();
+	await shoot(owner.page, "00-rule-off");
+});
+
 test("an owner with nothing set up does it on the spot and goes on", async () => {
 	expect(twoStepScript("--on")).toContain("switched on");
 	const { page } = owner;
 	await expectState(page, "setup");
+	expect(await adminRoute(page)).toBe("TWO_STEP_SETUP");
 	await page.goto("/");
 	await expect(
 		page.getByText("Set up two-step sign-in to use staff tools")
@@ -156,6 +177,7 @@ test("an owner with nothing set up does it on the spot and goes on", async () =>
 	await expect(page).toHaveURL(TEAM);
 	await expect(page.getByRole("table", { name: "Team" })).toBeVisible();
 	await expectState(page, "ok");
+	expect(await adminRoute(page)).toBe("ok");
 	await page.goto(SECURITY);
 	await expect(page.getByText("On", { exact: true }).first()).toBeVisible();
 	await shoot(page, "05-security-on");
@@ -345,4 +367,15 @@ test("the only owner lost everything: the server step lets them back in", async 
 	expect(fresh.codes).not.toContain(ownerCodes[1]);
 	await expect(page).toHaveURL(CONSOLE);
 	await shoot(page, "17-owner-back-in");
+});
+
+test("switching the rule off opens staff tools again without a check", async () => {
+	const { context, page } = owner;
+	await signIn(context, OWNER.key);
+	await expectState(page, "confirm");
+	expect(twoStepScript("--off")).toContain("switched off");
+	await expectState(page, "ok");
+	await page.goto("/admin/staff");
+	await expect(page).toHaveURL(TEAM);
+	expect(await adminRoute(page)).toBe("ok");
 });
