@@ -368,6 +368,20 @@ describe("store", () => {
 		await mongoose.disconnect();
 	}, 30_000);
 
+	test("publish lists each folder under one spelling", async () => {
+		const files = ["m/CoF/a.vtf", "m/CoF/b.vtf", "m/cof/c.vtf"].map((path) =>
+			file(path)
+		);
+		const { pack } = await publishPack({ files, key: "case", name: "Case" });
+		expect(pack.files.map(({ path }) => path)).toEqual([
+			"m/CoF/a.vtf",
+			"m/CoF/b.vtf",
+			"m/CoF/c.vtf",
+		]);
+		expect(pack.files[2]?.url).toBe(files[2]?.url);
+		expect(await deletePack("case")).toBe(true);
+	});
+
 	test("publish → list → manifest, idempotent re-publish, delta bump", async () => {
 		const first = await publishPack(
 			{ files: [file("a/x.vtf"), file("b/y.mdl")], key: "core", name: "Core" },

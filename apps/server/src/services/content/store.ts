@@ -1,6 +1,7 @@
 // Database access for content packs.
 import { ContentPackModel } from "@hype/db";
 
+import { oneFolderSpelling } from "./folder-case";
 import {
 	type ContentPackManifest,
 	type ContentPackSummary,
@@ -33,7 +34,7 @@ export async function publishPack(
 	now = new Date()
 ): Promise<PublishResult> {
 	const data = publishPackInput.parse(input);
-	const files = sortFiles(data.files);
+	const files = sortFiles(oneFolderSpelling(data.files));
 	const treeHash = computeTreeHash(files);
 	const existing = await ContentPackModel.findOne({ key: data.key })
 		.select("treeHash version publishedAt")

@@ -54,6 +54,7 @@ import { parseArgs } from "node:util";
 import { createDb, mongoose } from "@hype/db";
 
 import { FF2_PACK, ff2PackFiles } from "../src/services/content/ff2-pack";
+import { oneFolderSpelling } from "../src/services/content/folder-case";
 import {
 	type ContentFileInput,
 	computeTreeHash,
@@ -347,7 +348,9 @@ async function buildPack(
 	options: RunOptions
 ): Promise<PublishPackInput | null> {
 	const listed = isListed(spec);
-	const files: ContentFileInput[] = await scanPack(spec, options);
+	const files: ContentFileInput[] = oneFolderSpelling(
+		await scanPack(spec, options)
+	);
 	if (listed) {
 		options.published.set(spec.key, files);
 		for (const file of files) {

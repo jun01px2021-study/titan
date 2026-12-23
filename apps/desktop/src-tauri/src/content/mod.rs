@@ -426,8 +426,20 @@ async fn write_state(dir: &Path, local: &LocalPack) -> AppResult<()> {
     Ok(())
 }
 
+/// How the disk tells two paths apart: Windows ignores case, so a file of a
+/// pack that spells a folder two ways (`CoF`, `cof`) is found under the
+/// spelling that was made first (titan#1541).
+fn disk_name(path: &str) -> String {
+    if cfg!(windows) {
+        path.to_lowercase()
+    } else {
+        path.to_owned()
+    }
+}
+
 /// Removes everything in `dir` that isn't one of `keep` (stale staging data).
 async fn prune(dir: PathBuf, keep: HashSet<String>) -> AppResult<()> {
+    let keep: HashSet<String> = keep.iter().map(|path| disk_name(path)).collect();
     tokio::task::spawn_blocking(move || -> AppResult<()> {
         if !dir.is_dir() {
             return Ok(());
@@ -443,7 +455,7 @@ async fn prune(dir: PathBuf, keep: HashSet<String>) -> AppResult<()> {
                 .join("/");
             if entry.file_type().is_dir() {
                 dirs.push(entry.path().to_path_buf());
-            } else if !keep.contains(&rel) {
+            } else if !keep.contains(&disk_name(&rel)) {
                 std::fs::remove_file(entry.path())?;
             }
         }

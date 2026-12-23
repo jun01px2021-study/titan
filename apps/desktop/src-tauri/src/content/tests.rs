@@ -124,6 +124,26 @@ async fn prune_and_scan() {
     assert_eq!(scanned[0].path, "a/b/keep.vtf");
 }
 
+/// titan#1541: on Windows a folder keeps the spelling it was made with, and
+/// the files that the pack lists under another spelling stay.
+#[tokio::test]
+async fn prune_keeps_files_of_a_folder_spelled_two_ways() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path().to_path_buf();
+    let files = ["models/CoF/face.vtf", "models/cof/face_normal.vtf"];
+    for file in files {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        std::fs::write(path, "x").expect("write");
+    }
+    std::fs::write(root.join("models/CoF/stale.vtf"), "x").expect("write");
+    prune(root.clone(), files.map(str::to_owned).into()).await.expect("prune");
+    for file in files {
+        assert!(root.join(file).is_file(), "{file}");
+    }
+    assert!(!root.join("models/CoF/stale.vtf").exists());
+}
+
 /// titan#1100: Cancel all while a pack is Comparing (re-hashing what an
 /// earlier, cancelled run left in staging) stops at once, also in the middle
 /// of a file, instead of when every staged file has been hashed.

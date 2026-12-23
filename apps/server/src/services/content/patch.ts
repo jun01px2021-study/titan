@@ -5,6 +5,7 @@
 // version, which launchers fetch; an unchanged one keeps its version.
 import { ContentPackModel } from "@hype/db";
 
+import { oneFolderSpelling } from "./folder-case";
 import {
 	type ContentFileInput,
 	computeManifestHash,
@@ -39,7 +40,7 @@ export function patchFiles(
 	const there = fileAt(files, target.path);
 	if ("add" in change) {
 		if (!there) {
-			return sortFiles([...files, change.add]);
+			return sortFiles(oneFolderSpelling([...files, change.add]));
 		}
 		if (there.sha256 !== change.add.sha256) {
 			throw new PackPathTakenError(change.add.path);
