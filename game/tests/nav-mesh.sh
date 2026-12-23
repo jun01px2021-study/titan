@@ -6,6 +6,7 @@
 #
 # The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
 # (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
+# nav-doors.py then takes out the way into rooms that players can lock.
 #
 # The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
 # count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
@@ -94,6 +95,7 @@ end=$((SECONDS + 1500))
 while [[ ! -s $TF/maps/$MAP.nav ]] && ((SECONDS < end)); do alive || die "the server stopped while it made the mesh"; sleep 3; done
 [[ -s $TF/maps/$MAP.nav ]] || die "no mesh after 25 minutes"
 sleep 5
+python3 "$ROOT/game/tests/nav-doors.py" "$TF/maps/$MAP.bsp" "$TF/maps/$MAP.nav" || die "the doors of the mesh"
 mkdir -p "$OUT"; cp "$TF/maps/$MAP.nav" "$OUT/"
 ls -l "$OUT/$MAP.nav"; sha256sum "$OUT/$MAP.nav"
 grep -aiE 'nav|areas|sampl|mesh start|error' $LOG | tail -n 15 || true
