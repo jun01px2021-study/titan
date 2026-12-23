@@ -45,6 +45,11 @@
 #define TITAN_EV_ADMIN_PRESENCE_CLASS "admin"
 #define TITAN_EV_ADMIN_PRESENCE_FLAGS (TitanEmit_ServerScoped)
 
+// admin.strike [admin], v1
+#define TITAN_EV_ADMIN_STRIKE "admin.strike"
+#define TITAN_EV_ADMIN_STRIKE_CLASS "admin"
+#define TITAN_EV_ADMIN_STRIKE_FLAGS TitanEmit_Default
+
 // admin.unban [admin], v1
 #define TITAN_EV_ADMIN_UNBAN "admin.unban"
 #define TITAN_EV_ADMIN_UNBAN_CLASS "admin"

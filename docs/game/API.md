@@ -15,6 +15,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `admin.ip.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.log` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.presence` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.strike` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `casino.age.answer` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.bounty.claim` | [casino](./api/casino.md) | `casino` | yes |

@@ -25,6 +25,7 @@ Your appeal stays on the ban page under **Your appeal**, with what staff answere
 - Staff vote to keep your ban or to lift it, each with a reason. The staff member who banned you can't vote.
 - A side wins when enough staff agree: 30% of the staff who can vote, and at least 2 of them.
 - The result is posted on your appeal, and you get an email. If the ban is lifted, you can sign in again.
+- If staff decide it was a false ban, the staff member who gave it gets a strike.
 
 ## Good to know
 
@@ -40,12 +41,16 @@ Your appeal stays on the ban page under **Your appeal**, with what staff answere
 - What happened from your side, in a few clear sentences.
 - Any screenshots or video that show the ban was a mistake.
 
-Related: [What does a website ban do?](/help) · [Bans docs](https://titan.tf/docs/help/bans)
+## Banned at your third strike?
+
+Your strikes are listed on the ban page too. If one of them is wrong, say which one and why. When staff take it back and you are below three again, the ban is lifted.
+
+Related: [What are strikes?](/help/article/220) · [What does a website ban do?](/help) · [Bans docs](https://titan.tf/docs/help/bans)
 `,
 		featured: true,
 		legacy: true,
 		number: 13,
-		revised: "2026-12-22T12:00:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "bans-how-to-appeal-a-ban",
 		title: "How and where can I appeal a ban?",
 	},
@@ -158,7 +163,7 @@ If you pay for Titan+ by card subscription and the ban is permanent, or is still
 ## When does it end?
 
 - A **timed** ban ends on its own at the expiry time. Sign in with Steam again after that.
-- A **permanent** ban stays until staff lift it.
+- A **permanent** ban stays until staff lift it. Your third [strike](/help/article/220) is a permanent ban.
 
 ## Rules while banned
 
@@ -173,8 +178,53 @@ Related: [Bans docs](https://titan.tf/docs/help/bans) · [Rules](/rules)
 		featured: false,
 		legacy: false,
 		number: 212,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "bans-what-happens-when-banned",
 		title: "What happens when I am banned?",
+	},
+	{
+		category: "bans",
+		content: `A strike is a warning from staff that counts. Your first and second strike are warnings. Your third strike is a permanent ban from titan.tf and every Titan server.
+
+## How it works
+
+| Strike | What happens |
+|---|---|
+| 1st | A warning. Staff can add a timed ban or a mute. |
+| 2nd | The last warning. Staff can add a timed ban or a mute. |
+| 3rd | A permanent ban on the website and every Titan server. |
+
+- You are told at once, with the reason and the count, such as "Strike 2 of 3": in game if you are on a server, and in your notifications.
+- One incident gives you one strike at most.
+- Strikes do not expire.
+- Cheating, raiding our Discord server and spam floods are a permanent ban at once, without strikes.
+
+## See your strikes
+
+Open the [Ban Board](/bans) while signed in. If you have strikes, they are at the top under **Your strikes**, with the reason and date of each one. While you are banned, they are on your ban page. Only you and the staff can see them.
+
+## A strike is wrong
+
+- **You can sign in:** open a [support ticket](/tickets/new) and explain what happened.
+- **You are banned:** [appeal the ban](/help/article/13) and say which strike is wrong.
+
+When staff take a strike back, it no longer counts. If you are below three again, the permanent ban that came from it is lifted.
+
+## Staff get strikes too
+
+Staff who abuse their rights or give a false ban get a strike. At the third they lose their staff rights and are banned for good.
+
+## Not the same as the chat warning
+
+The anti-spam filter in game also counts strikes when you repeat the same line. Those only lead to a short gag. See [Can I be muted or gagged?](/help/article/210).
+
+Related: [Rules](/rules) · [Bans docs](https://titan.tf/docs/help/bans#strikes)
+`,
+		featured: false,
+		legacy: false,
+		number: 220,
+		revised: "2026-12-23T12:00:00.000Z",
+		slug: "bans-strikes",
+		title: "What are strikes?",
 	},
 ];

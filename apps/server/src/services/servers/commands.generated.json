@@ -1118,6 +1118,12 @@
 	{
 		"alias": "",
 		"category": "Staff",
+		"command": "sm_strike <target> <reason>",
+		"description": "sm_strike <target> <reason> - give a player a strike (at the limit: a permanent ban). Staff only (admin flag c)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
 		"command": "sm_extendvote [minutes]",
 		"description": "sm_extendvote [minutes] - start a vote to extend the current map. Staff only (admin flag b)."
 	},

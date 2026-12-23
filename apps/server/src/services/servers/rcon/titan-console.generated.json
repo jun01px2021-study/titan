@@ -265,6 +265,12 @@
 			"plugin": "titan-admin"
 		},
 		{
+			"args": "<target> <reason>",
+			"description": "sm_strike <target> <reason> - give a player a strike (at the limit: a permanent ban)",
+			"name": "sm_strike",
+			"plugin": "titan-admin"
+		},
+		{
 			"args": "[minutes]",
 			"description": "sm_extendvote [minutes] - start a vote to extend the current map",
 			"name": "sm_extendvote",
