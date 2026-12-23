@@ -12,6 +12,7 @@ const read = (path: string) => readFileSync(join(DIR, path), "utf8");
 const panel = read("titan-contracts/panel.sp");
 const format = read("titan-contracts/format.sp");
 const missions = read("titan-missions/hud.sp");
+const teamPanel = read("titan-missions/panel.sp");
 const challenges = read("titan-challenges/panel.sp");
 const hud = read("titan-hud/panel.sp");
 const pages = read("titan-hud/pages.sp");
@@ -59,7 +60,7 @@ describe("side panel spacing (#889)", () => {
 	});
 
 	test("team contract and tracked quests end in a blank line", () => {
-		expect(missions).toContain('StrCat(text, maxlen, " \\n");');
+		expect(teamPanel).toContain('\\n%s\\n%s\\n%s\\n \\n", when, reward');
 		expect(challenges.match(/\\n \\n", text/gu)?.length).toBe(2);
 	});
 
