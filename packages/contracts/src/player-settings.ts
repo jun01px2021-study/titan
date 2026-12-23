@@ -156,13 +156,13 @@ export const PLAYER_SETTINGS = [
 		}),
 		flag("mvmAutoUpgrade", "MvM Auto-Upgrade", true, {
 			description:
-				"In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
+				"Auto-upgrade spends your MvM cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
 			needsStamp: true,
 		}),
 		{
 			default: "",
 			description:
-				"What auto-upgrade buys first, per class. In game: !upgradeorder.",
+				"What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades. In game: !upgradeorder.",
 			key: "mvmUpgradeOrder" as const,
 			label: "MvM Upgrade Order",
 			maxLength: 480,

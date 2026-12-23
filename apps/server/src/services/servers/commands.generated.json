@@ -1275,13 +1275,13 @@
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!autoupgrade",
-		"description": "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan"
+		"description": "Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you"
 	},
 	{
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!upgradeorder",
-		"description": "Choose what MvM auto-upgrade buys first: weapons, body, canteen and single upgrades, per class"
+		"description": "Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades"
 	},
 	{
 		"alias": "",

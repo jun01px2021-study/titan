@@ -164,8 +164,8 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !mission [popfile]||Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]|Mann vs. Machine
 !missions||Open the mission menu of this MvM map|Mann vs. Machine
 !upgrades||Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)|Mann vs. Machine
-!autoupgrade||Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan|Mann vs. Machine
-!upgradeorder||Choose what MvM auto-upgrade buys first: weapons, body, canteen and single upgrades, per class|Mann vs. Machine
+!autoupgrade||Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you|Mann vs. Machine
+!upgradeorder||Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades|Mann vs. Machine
 !chaos||Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)|Mann vs. Machine
 !fastmode||Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own|Mann vs. Machine
 !spot||Mark the nearest robots of the wave for a few seconds (MvM)|Mann vs. Machine

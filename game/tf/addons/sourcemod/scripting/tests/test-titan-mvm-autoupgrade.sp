@@ -1,6 +1,7 @@
 // Tests of the upgrade names and the packing of the auto-upgrade hint (titan-mvm/autoupgrade-names.sp,
-// #1327): readable names, the fallback, and pages that never cut or drop an upgrade; and of the text
-// form of a player's own upgrade order (titan-mvm/autoupgrade-order-pure.sp). Run by
+// #1327): readable names, the fallback, and pages that never cut or drop an upgrade; of the text form
+// of a player's own upgrade order (titan-mvm/autoupgrade-order-pure.sp); and that TF2 shows the whole of
+// each chat line about it (titan-mvm/autoupgrade-text.sp, #1550). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -8,6 +9,7 @@
 #include <sourcemod>
 
 #include "harness.sp"
+#include "../titan-mvm/autoupgrade-text.sp"
 #include "../titan-mvm/autoupgrade-names.sp"
 #include "../titan-mvm/autoupgrade-order-pure.sp"
 
@@ -28,7 +30,26 @@ public void OnPluginStart()
 	Tests_Run("AutoOrder_Read", Test_OrderText);
 	Tests_Run("AutoOrder_Toggle", Test_OrderChange);
 	Tests_Run("AutoOrder_Rank", Test_OrderRank);
+	Tests_Run("AUTO_TEXT", Test_ChatLines);
 	Tests_End();
+}
+
+/** TITAN_CHAT_LINE_BYTES (titan/common/chat.inc) less the closing NUL: a longer line is cut. */
+#define CHAT_LINE_MAX 252
+
+void Test_ChatLines()
+{
+	char texts[][] =
+	{
+		AUTO_TEXT_ON, AUTO_TEXT_ON_ORDER, AUTO_TEXT_OFF, AUTO_TEXT_OFF_ORDER, AUTO_TEXT_START_OFF, AUTO_TEXT_ORDER_WAITS
+	};
+	for (int i = 0; i < sizeof(texts); i++)
+	{
+		int bytes = strlen(TITAN_TAG) + strlen(texts[i]);
+		PrintToServer("chat line %d: %d of %d bytes", i, bytes, CHAT_LINE_MAX);
+		AssertTrue("fits one chat line", bytes <= CHAT_LINE_MAX);
+		AssertEq("no format character", FindCharInString(texts[i], '%'), -1);
+	}
 }
 
 void Test_Names()

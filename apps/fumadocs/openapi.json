@@ -35102,13 +35102,13 @@
 												},
 												"mvmAutoUpgrade": {
 													"type": "boolean",
-													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+													"description": "MvM Auto-Upgrade. Auto-upgrade spends your MvM cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
 												"mvmUpgradeOrder": {
 													"type": "string",
 													"maxLength": 480,
 													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
-													"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+													"description": "MvM Upgrade Order. What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades. In game: !upgradeorder. Used by: game."
 												},
 												"buildingHats": {
 													"type": "boolean",
@@ -35571,13 +35571,13 @@
 												},
 												"mvmAutoUpgrade": {
 													"type": "boolean",
-													"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+													"description": "MvM Auto-Upgrade. Auto-upgrade spends your MvM cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 												},
 												"mvmUpgradeOrder": {
 													"type": "string",
 													"maxLength": 480,
 													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
-													"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+													"description": "MvM Upgrade Order. What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades. In game: !upgradeorder. Used by: game."
 												},
 												"buildingHats": {
 													"type": "boolean",
@@ -36024,13 +36024,13 @@
 									},
 									"mvmAutoUpgrade": {
 										"type": "boolean",
-										"description": "MvM Auto-Upgrade. In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+										"description": "MvM Auto-Upgrade. Auto-upgrade spends your MvM cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 									},
 									"mvmUpgradeOrder": {
 										"type": "string",
 										"maxLength": 480,
 										"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
-										"description": "MvM Upgrade Order. What auto-upgrade buys first, per class. In game: !upgradeorder. Used by: game."
+										"description": "MvM Upgrade Order. What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades. In game: !upgradeorder. Used by: game."
 									},
 									"buildingHats": {
 										"type": "boolean",

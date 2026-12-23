@@ -46,13 +46,14 @@
 //   autoupgrade: <player> had it off|on in game: turned off|on in !settings too
 //
 // What was bought shows in a centre hint (autoupgrade-hint.sp), with one upgrade sound per batch.
-// Each player who has it on gets one chat line about it when a mission starts (their first spawn on
-// RED with that mission). Who turned it off is left alone.
+// When a mission starts (a player's first spawn on RED with it), chat says once whether it is on or
+// off and which command changes that (#1550).
 
 #undef REQUIRE_EXTENSIONS
 #include <clientprefs>
 #define REQUIRE_EXTENSIONS
 
+#include "autoupgrade-say.sp"
 #include "autoupgrade-data.sp"
 #include "autoupgrade-items.sp"
 #include "autoupgrade-hint.sp"
@@ -108,8 +109,8 @@ void AutoUpgrade_OnMapStart()
 			// The choice while titan-api lacks the setting.
 			s_hAutoCookie = new Cookie("titan_mvm_autoupgrade", "MvM auto-upgrade while the setting mvmAutoUpgrade is not stored (1 on, 0 off)", CookieAccess_Private);
 		}
-		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan");
-		RegConsoleCmd("sm_upgradeorder", Command_UpgradeOrder, "Choose what MvM auto-upgrade buys first: weapons, body, canteen and single upgrades, per class");
+		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you");
+		RegConsoleCmd("sm_upgradeorder", Command_UpgradeOrder, "Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades");
 		HookEventEx("mvm_begin_wave", AutoUpgrade_OnWaveStart, EventHookMode_PostNoCopy);
 		HookEventEx("mvm_wave_failed", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
 		HookEventEx("upgrades_file_changed", AutoUpgrade_OnRetry);
@@ -164,10 +165,14 @@ Action AutoUpgrade_MissionHint(Handle timer, int user)
 	{
 		return Plugin_Stop;
 	}
-	if (AutoUpgrade_Choice(client) == AutoChoice_On)
+	AutoChoice choice = AutoUpgrade_Choice(client);
+	if (choice == AutoChoice_Loading)
 	{
-		Titan_PrintToChat(client, "Auto-upgrade is on: your cash buys your class's upgrades. Type !upgradeorder to set what comes first, !autoupgrade to turn it off.");
+		// A stored off may still be on its way: AUTO_LOAD_WAIT seconds at most.
+		CreateTimer(3.0, AutoUpgrade_MissionHint, user, TIMER_FLAG_NO_MAPCHANGE);
+		return Plugin_Stop;
 	}
+	AutoSay_MissionStart(client, choice == AutoChoice_On);
 	return Plugin_Stop;
 }
 
@@ -231,7 +236,7 @@ public Action Command_UpgradeOrder(int client, int args)
 	AutoUpgrade_Own(client);
 	if (AutoUpgrade_Choice(client) == AutoChoice_Off)
 	{
-		Titan_PrintToChat(client, "Auto-upgrade is off, so this order waits. Type !autoupgrade to turn it on.");
+		Titan_PrintToChat(client, AUTO_TEXT_ORDER_WAITS);
 	}
 	AutoOrder_Open(client);
 	return Plugin_Handled;
@@ -239,7 +244,7 @@ public Action Command_UpgradeOrder(int client, int args)
 
 /**
  * Saves the choice where it lasts (the setting, else the cookie, else this session) and always
- * answers with the new state: a short line, so chat never drops or cuts it (#1327).
+ * answers with the new state: short lines, so chat never drops or cuts them (#1327, #1550).
  */
 static void AutoUpgrade_Set(int client, bool on)
 {
@@ -269,14 +274,7 @@ static void AutoUpgrade_Set(int client, bool on)
 	char steamid[32];
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	LogMessage("autoupgrade: %s turned it %s with !autoupgrade (kept in %s)", steamid, on ? "on" : "off", kept);
-	if (on)
-	{
-		Titan_PrintToChat(client, "Auto-upgrade is on: your cash buys your class's upgrades for you. Type !autoupgrade again to turn it off.");
-	}
-	else
-	{
-		Titan_PrintToChat(client, "Auto-upgrade is off: you buy your own upgrades. Type !autoupgrade to turn it on again.");
-	}
+	AutoSay_Switched(client, on);
 }
 
 /** Resets a client's state when the slot changed hands. */
