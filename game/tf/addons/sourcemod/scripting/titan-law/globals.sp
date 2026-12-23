@@ -19,10 +19,6 @@ int g_iRoundDamage[MAXPLAYERS + 1];
 int g_iPlayedSeconds[MAXPLAYERS + 1];
 int g_iPlayedUserId[MAXPLAYERS + 1];
 
-/** GetEngineTime() of the last round start (Machine Attacks episode length). */
-float g_flRoundStart;
-bool g_bEpisodeCompleted;
-
 void Globals_Init()
 {
 	g_cvDevProgress = CreateConVar("titan_law_dev_progress", "0", "Fire law progress on development servers (legacy: never).", _, true, 0.0, true, 1.0);
@@ -58,8 +54,6 @@ void Globals_RefreshServerType()
 void Globals_OnMapStart()
 {
 	Globals_RefreshServerType();
-	g_flRoundStart = GetEngineTime();
-	g_bEpisodeCompleted = false;
 	for (int client = 0; client <= MaxClients; client++)
 	{
 		g_iRoundDamage[client] = 0;

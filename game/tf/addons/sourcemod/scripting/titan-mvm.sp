@@ -193,6 +193,8 @@
 #include "titan-mvm/rating-load-pure.sp"
 #include "titan-mvm/rating-load.sp"
 #include "titan-mvm/rating-times.sp"
+#include "titan-mvm/episode-pure.sp"
+#include "titan-mvm/episode.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -255,6 +257,7 @@ public void OnPluginStart()
 	Times_Init();
 	Rating_Init();
 	Timer_Init();
+	Episode_Init();
 	Guide_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -317,6 +320,7 @@ public void OnMapStart()
 	Times_OnMapStart();
 	Rating_OnMapStart();
 	Timer_OnMapStart();
+	Episode_OnMapStart();
 	Guide_OnMapStart();
 }
 

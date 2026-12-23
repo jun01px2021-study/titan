@@ -1,6 +1,7 @@
 // Gameplay XP and career stats (legacy titan/progression/event.sp): kills,
-// assists, robots, zombies, bowling pins, rounds, MvM waves/missions/tanks and
-// Machine Attacks episodes. Base XP per award comes from the contract
+// assists, robots, zombies, bowling pins, rounds and MvM waves/missions/tanks.
+// A won Machine Attacks episode is a finished mission: titan-mvm sends its
+// mvm_mission_complete (#1789). Base XP per award comes from the contract
 // (ECONOMY_XP_BASE); the server boosts and caps it. A kill or assist on an AFK
 // human is reported with the `afkVictim` modifier (the server grants 0 XP) and
 // counts no career stats, so idle players can not be farmed.
@@ -8,7 +9,6 @@
 // are in stats.sp; the kill based ones come from here through Stats_OnKill.
 
 bool g_bInSpawn[MAXPLAYERS + 1];
-bool g_bEpisodeCompleted;
 
 void Progression_Init()
 {
@@ -17,7 +17,6 @@ void Progression_Init()
 	HookEvent("mvm_wave_complete", Event_ProgressionWaveComplete);
 	HookEvent("mvm_mission_complete", Event_ProgressionMissionComplete);
 	HookEvent("mvm_tank_destroyed_by_players", Event_ProgressionTankKilled, EventHookMode_PostNoCopy);
-	AddCommandListener(Listener_ChangeLevel, "changelevel");
 
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "func_respawnroom")) != -1)
@@ -28,7 +27,6 @@ void Progression_Init()
 
 void Progression_OnMapStart()
 {
-	g_bEpisodeCompleted = false;
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		g_bInSpawn[i] = false;
@@ -288,48 +286,4 @@ public void Event_ProgressionTankKilled(Event event, const char[] name, bool don
 			Economy_AwardXP(client, 0, Awards_Milli(50.0), "tankDestroyed", "Tank Destroyed");
 		}
 	}
-}
-
-/**
- * Machine Attacks: the episode ends with a changelevel after ≥ 25 min. Award
- * the episode, flush the counters and delay the map change by 5 s (legacy).
- */
-public Action Listener_ChangeLevel(int client, const char[] command, int argc)
-{
-	// Command listeners also see CLIENT-sent commands (`cmd changelevel <map>`):
-	// only the server console / engine may end an episode.
-	if (client != 0 || !Gamemode_IsMachineAttacks() || g_bEpisodeCompleted || Round_Seconds() < 1500.0)
-	{
-		return Plugin_Continue;
-	}
-	g_bEpisodeCompleted = true;
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (Economy_IsHuman(i))
-		{
-			Economy_AwardXP(i, 0, Awards_Milli(2000.0), "episodeCompleted", "Episode Completed");
-		}
-	}
-	if (g_bApi)
-	{
-		TitanAPI_FlushCounters(0, true);
-	}
-	char map[PLATFORM_MAX_PATH];
-	GetCmdArg(1, map, sizeof(map));
-	DataPack pack = new DataPack();
-	pack.WriteString(map);
-	CreateTimer(5.0, Timer_DelayedChangeLevel, pack, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
-	return Plugin_Stop;
-}
-
-public Action Timer_DelayedChangeLevel(Handle timer, DataPack pack)
-{
-	char map[PLATFORM_MAX_PATH];
-	pack.Reset();
-	pack.ReadString(map, sizeof(map));
-	if (map[0] != '\0' && IsMapValid(map))
-	{
-		ForceChangeLevel(map, "Machine Attacks episode completed");
-	}
-	return Plugin_Stop;
 }

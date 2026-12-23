@@ -8,6 +8,11 @@
 // itself. It blocks nothing: the rest stays refused because titan-lock (TITAN_LOCK=1) keeps the
 // server commands of maps off.
 //
+// Each such ask is also told to other plugins, whatever map comes next (titantf/titan#1789):
+//   forward void TitanEpisodes_OnEnded();   // the map ended its episode, on its own
+// titan-mvm counts a won episode with it. An admin's map change, a vote and an episode that asks for
+// itself after a lost round never call it.
+//
 // A map vote or sm_setnextmap wins over the episode. titan-mapfetch knows who picked the next map
 // and keeps it in data/titan-map.txt (titantf/titan#714). Until somebody picks one, sm_nextmap is the
 // next episode too, so "nextmap" tells players the right map. Built by setup.sh with TITAN_GAMEMODES=mvm.
@@ -49,6 +54,7 @@ char g_sUnknown[128];     // the last ask for an episode the rotation does not h
 char g_sBadName[256];     // the last picked name that is not a map name (logged once)
 char g_sFetching[MAP_LEN]; // the episode titan-mapfetch downloads for the rotation ("" = none)
 StringMap g_hFailed;      // episodes whose download failed on this map: the rotation passes over them
+GlobalForward g_hEnded;   // TitanEpisodes_OnEnded
 StringMap g_hTold;        // map -> when staff were last told its download failed
 
 public Plugin myinfo =
@@ -84,6 +90,7 @@ public void OnPluginStart()
 	g_hAcceptInput.AddParam(HookParamType_CBaseEntity);
 	g_hAcceptInput.AddParam(HookParamType_Object, VARIANT_SIZE, DHookPass_ByVal | DHookPass_ODTOR | DHookPass_OCTOR | DHookPass_OASSIGNOP);
 	g_hAcceptInput.AddParam(HookParamType_Int);
+	g_hEnded = new GlobalForward("TitanEpisodes_OnEnded", ET_Ignore);
 	g_hFailed = new StringMap();
 	g_hTold = new StringMap();
 
@@ -299,6 +306,8 @@ bool EpisodeOf(const char[] map, char[] id, int maxlen)
 // after this map, so episode 11 goes on to 12b1 instead of staying.
 void EpisodeEnded(const char[] ask, const char[] asked, const char[] here)
 {
+	Call_StartForward(g_hEnded);
+	Call_Finish();
 	bool skipped = !RotationMap(asked, false, g_sEpisode, sizeof(g_sEpisode));
 	if (skipped && !RotationMap(here, true, g_sEpisode, sizeof(g_sEpisode)))
 	{

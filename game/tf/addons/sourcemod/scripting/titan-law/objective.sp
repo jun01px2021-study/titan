@@ -140,10 +140,6 @@ public void Objective_DeployCharge(Event event, const char[] name, bool dontBroa
 /** Round / wave start: consumers restart their timers and one-round streaks. */
 public void Objective_RoundStart(Event event, const char[] name, bool dontBroadcast)
 {
-	if (StrEqual(name, "teamplay_round_start"))
-	{
-		g_flRoundStart = GetEngineTime();
-	}
 	for (int client = 0; client <= MaxClients; client++)
 	{
 		g_iRoundDamage[client] = 0;

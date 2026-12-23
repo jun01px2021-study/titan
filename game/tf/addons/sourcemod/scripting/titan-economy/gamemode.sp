@@ -25,11 +25,6 @@ bool Gamemode_PlayingMvM()
 	return GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
 }
 
-bool Gamemode_IsMachineAttacks()
-{
-	return Gamemode_MapContains("mvm_ma_");
-}
-
 bool Gamemode_IsBowling()
 {
 	return Gamemode_MapContains("bowl_");

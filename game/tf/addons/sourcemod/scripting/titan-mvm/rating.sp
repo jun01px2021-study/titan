@@ -10,11 +10,14 @@
 //             lies around, RATING_POLLS seconds later at the latest. mvm.mission.complete waits for
 //             it: the players on it are those of the end of the mission, and the website takes a
 //             player who left up to 30 s ago.
+//   episodes  the last wave of a Machine Attacks episode still runs for TF2 when the map ends it
+//             (episode.sp, #1789): it gets no grade of its own, and the mission waits only
+//             RATING_POLLS_MIN seconds, as the map changes after 5.
 //
 // Log lines (grep "rating:"):
 //   rating: wave <n> of <map> (<popfile>) credits <a> of <d>, <grade>
 //   rating: mission <map> (<popfile>) credits <a> of <d>, <grade>
-//   rating: mission <map> (<popfile>) won in <s> s, <n> stars, credits <grade>, <xp> XP paid to <n> players
+//   rating: mission <map> (<popfile>) won in <s> s, <n> stars | no star times, credits <grade>, <xp> XP paid to <n> players
 
 #define RATING_POLLS_MIN 2      // seconds before the money of the last robots lies around
 #define RATING_POLLS 10         // seconds to wait for the money at most
@@ -148,6 +151,10 @@ void Rating_OnWaveStart(int wave)
 void Rating_OnWaveEnd(int wave)
 {
 	RatingTimes_OnWaveEnd();
+	if (Episode_Ending())
+	{
+		return; // TF2 has not closed this wave: its last closed one is another
+	}
 	s_iRatingWave = wave;
 	s_iRatingPolls = 0;
 }
@@ -158,7 +165,7 @@ void Rating_OnMission(JSONObject payload, int seconds)
 	Rating_Send(true); // one that still waits, which can not happen in a normal game
 	s_hRatingMission = payload;
 	s_iRatingSeconds = seconds;
-	s_iRatingPolls = 0;
+	s_iRatingPolls = Episode_Ending() ? RATING_POLLS - RATING_POLLS_MIN : 0;
 	s_iRatingDropped = 0;
 	s_iRatingAcquired = 0;
 	Rating_Mission(s_sRatingDone, sizeof(s_sRatingDone));
@@ -245,13 +252,14 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 {
 	Times_OnAnswer(status, eventId, code, result, data);
 	if ((status != TitanEvent_Applied && status != TitanEvent_Duplicate) || result == null
-		|| !result.HasKey("stars") || result.IsNull("stars"))
+		|| (!result.HasKey("stars") && !result.HasKey("creditGrade")))
 	{
 		return; // still queued, refused, or a website from before the ratings
 	}
 	int seconds = view_as<int>(data) & 0xFFFF;
-	int stars = result.GetInt("stars");
-	char grade[8], clock[16], starText[RATING_STARS_LEN];
+	// No stars while the mission's star times are not known: the grade and its XP still count.
+	int stars = !result.HasKey("stars") || result.IsNull("stars") ? 0 : result.GetInt("stars");
+	char grade[8], clock[16], starText[RATING_STARS_LEN], starLog[16];
 	if (!result.HasKey("creditGrade") || result.IsNull("creditGrade") || !result.GetString("creditGrade", grade, sizeof(grade)))
 	{
 		strcopy(grade, sizeof(grade), "none");
@@ -259,7 +267,19 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 	Times_Clock(seconds, clock, sizeof(clock));
 	Rating_StarText(stars, starText, sizeof(starText));
 	bool late = GetEngineTime() - s_flRatingSent > RATING_ANSWER_MAX;
-	if (!late)
+	if (stars < 1)
+	{
+		strcopy(starLog, sizeof(starLog), "no star times");
+		if (!late)
+		{
+			Titan_PrintToChatAll("Mission done in %s, credit grade %s%s%s.", clock, TITAN_COLOR_GOLD, grade, TITAN_COLOR_DEFAULT);
+		}
+	}
+	else
+	{
+		FormatEx(starLog, sizeof(starLog), "%d stars", stars);
+	}
+	if (!late && stars > 0)
 	{
 		Titan_PrintToChatAll("Mission rating: %s%s%s for %s, credit grade %s%s%s.",
 			TITAN_COLOR_GOLD, starText, TITAN_COLOR_DEFAULT, clock, TITAN_COLOR_GOLD, grade, TITAN_COLOR_DEFAULT);
@@ -286,7 +306,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 		}
 		delete rows;
 	}
-	LogMessage("rating: mission %s won in %d s, %d stars, credits %s, %d XP paid to %d players", s_sRatingDone, seconds, stars, grade, total, paid);
+	LogMessage("rating: mission %s won in %d s, %s, credits %s, %d XP paid to %d players", s_sRatingDone, seconds, starLog, grade, total, paid);
 	if (late)
 	{
 		return;
@@ -316,7 +336,11 @@ int Rating_ClientOf(const char[] steamId)
 /** The rating on the screen for a while, and the player's own bonus in chat. */
 static void Rating_Show(int client, const char[] clock, int stars, const char[] grade, int xp)
 {
-	char bonus[48], number[24];
+	char bonus[48], number[24], starText[24];
+	if (stars > 0)
+	{
+		FormatEx(starText, sizeof(starText), "%d of 5 stars, ", stars);
+	}
 	if (xp > 0)
 	{
 		Titan_FormatNumber(xp, number, sizeof(number));
@@ -324,5 +348,5 @@ static void Rating_Show(int client, const char[] clock, int stars, const char[] 
 		Titan_PrintToChat(client, "Your rating bonus: %s+%s XP%s on top of the mission's XP.", TITAN_COLOR_GOOD, number, TITAN_COLOR_DEFAULT);
 	}
 	SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, RATING_SHOW_SECONDS, 224, 218, 102, 255);
-	ShowSyncHudText(client, s_hRatingHud, "Mission done in %s\n%d of 5 stars, credits %s%s", clock, stars, grade, bonus);
+	ShowSyncHudText(client, s_hRatingHud, "Mission done in %s\n%scredits %s%s", clock, starText, grade, bonus);
 }

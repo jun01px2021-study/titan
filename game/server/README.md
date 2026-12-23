@@ -304,7 +304,8 @@ there once setup writes them.
   only for an episode in the rotation (the episodes branch, so not only the next one); the last one,
   16b, asks for episode 1. `nextmap` shows the next episode. The winner of a map vote or the map of
   `sm_setnextmap` goes first; the change waits for a vote that runs and for a picked map's download.
-  An episode that is not on disk is downloaded first ([MA-SERVER.md](MA-SERVER.md#episodes-on-disk)).
+  The ask also tells `titan-mvm` that the episode ended: a won one is a finished mission, a lost or
+  skipped one is not (titantf/titan#1789; `episode:` lines in the SourceMod log). An episode that is not on disk is downloaded first ([MA-SERVER.md](MA-SERVER.md#episodes-on-disk)).
   A picked name that is not a plain map name (letters, digits, `_`, `-`, `.`) is logged and skipped.
   Of the settings the maps send, the plugin sets only `tf_spells_enabled` and `tf_grapplinghook_enable`
   to 0 or 1 (spells in episode 10b, the grappling hook in episode 13), and the MvM

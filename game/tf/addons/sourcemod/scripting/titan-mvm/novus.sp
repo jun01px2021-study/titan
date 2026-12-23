@@ -5,7 +5,8 @@
 // `mvm.wave` lists every loaded human on RED; mvm_mission_complete makes
 // `mvm.mission.complete`, which rating.sp sends once the last money is counted
 // (#1483). A game is one `sessionKey` (random, plugin-side)
-// from its first wave until the mission is won or the map changes.
+// from its first wave until the mission is won or the map changes. A won Machine
+// Attacks episode gets its mvm_mission_complete from episode.sp (#1789).
 
 enum struct WaveStats
 {
@@ -83,6 +84,7 @@ void Novus_OnWaveStart()
 	{
 		Novus_NewSessionKey();
 	}
+	Episode_OnWaveStart();
 	g_iWaveNumber = wave;
 	g_iWaveStartTick = GetGameTickCount();
 	g_flWaveStartTime = GetEngineTime();

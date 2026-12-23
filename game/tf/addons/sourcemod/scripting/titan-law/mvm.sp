@@ -29,7 +29,6 @@ void MvM_Init()
 	HookEvent("medigun_shield_blocked_damage", MvM_ShieldDamage);
 	HookEvent("mvm_sentrybuster_detonate", MvM_SentryBusterDetonate);
 	HookEvent("mvm_pickup_currency", MvM_Currency);
-	AddCommandListener(MvM_ChangeLevel, "changelevel");
 }
 
 void MvM_OnMapStart()
@@ -140,19 +139,12 @@ public void MvM_MissionComplete(Event event, const char[] name, bool dontBroadca
 	int seconds = MvM_MissionSeconds();
 	LogMessage("titan-law: mission won, complete_mission time %d s%s", seconds, seconds < 0 ? " (start not seen)" : "");
 	Law_FireAll(LAW_COMPLETE_MISSION, 0, 0, seconds);
-	MvM_ClearMissionTime();
-}
-
-/** A Machine Attacks episode counts when the map changes after 25 minutes of play. */
-public Action MvM_ChangeLevel(int client, const char[] command, int args)
-{
-	// Only the server console / engine (client 0), never a client-sent command.
-	if (client == 0 && g_bMachineAttacks && !g_bEpisodeCompleted && GetEngineTime() - g_flRoundStart >= 1500.0)
+	if (g_bMachineAttacks)
 	{
-		g_bEpisodeCompleted = true;
+		// titan-mvm sends the event for a won episode (#1789).
 		Law_FireAll(LAW_COMPLETE_MA_EPISODE);
 	}
-	return Plugin_Continue;
+	MvM_ClearMissionTime();
 }
 
 public void MvM_ShieldDamage(Event event, const char[] name, bool dontBroadcast)
