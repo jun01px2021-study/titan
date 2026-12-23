@@ -1,14 +1,15 @@
 # Machine Attacks only server
 
-The DE and VA servers on titan-mm-eu-1 and titan-mm-us-1 run Machine Attacks only since 21 Dec 2026
-(titantf/titan#1193). Before that they ran the old Multi-Mod modes as "x1000". They are set up like
-HK 2 MvM ([MvM x1000 server](README.md#mvm-x1000-server)), with the same `TITAN_PLUGINS`, `TITAN_SM_STOCK`,
-`TITAN_HUB_PLUGINS`, 32 slots and 10 defenders. Their copies of the MvM hub plugins (`comcycle`,
+The DE server on titan-mm-eu-1 runs Machine Attacks only since 21 Dec 2026 (titantf/titan#1193); before
+that it ran the old Multi-Mod modes as "x1000". Its US twin, titan-mm-us-1, is
+[closed](CLOSED-SERVERS.md) since 23 Dec 2026. It is set up like HK 2 MvM
+([MvM x1000 server](README.md#mvm-x1000-server)), with the same `TITAN_PLUGINS`, `TITAN_SM_STOCK`,
+`TITAN_HUB_PLUGINS`, 32 slots and 10 defenders. Its copies of the MvM hub plugins (`comcycle`,
 `mvm_mobileupgrades` ...) sit in `plugins/disabled/archive/hub-aot/` and `hub-dev/`, which setup also
 searches; they are the same builds as HK 2's `plugins/disabled/hub/`. These lines of `server.env` differ:
 
 ```bash
-TITAN_HOSTNAME="titan.tf DE | Machine Attacks"   # "titan.tf US | Machine Attacks" on titan-mm-us-1
+TITAN_HOSTNAME="titan.tf DE | Machine Attacks"
 TITAN_MAP=mvm_ma_ep1_3_v4
 TITAN_GAMEMODES=mvm
 TITAN_MVM_DEFENDERS=10
