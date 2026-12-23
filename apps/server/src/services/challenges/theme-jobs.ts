@@ -53,7 +53,7 @@ interface Theme {
 	name: string;
 }
 
-interface ChallengeRow {
+export interface ChallengeRow {
 	_id: Id;
 	description?: string | null;
 	filter?: unknown;
@@ -66,7 +66,7 @@ interface ChallengeRow {
 }
 
 /** Packs of an event: they stay ended (#1495). */
-const eventPacks = () =>
+export const eventPacks = () =>
 	EVENT_PACK_IDS.map((id) => new mongoose.Types.ObjectId(id));
 
 /** Packs that ended before ./unlock-past.ts took their end date off. */
@@ -122,7 +122,7 @@ async function endedThemes(now: Date): Promise<Theme[]> {
 }
 
 /** The challenge's stored rule, or the one its legacy text gives. */
-function filterOf(row: ChallengeRow): LawFilter {
+export function challengeFilter(row: ChallengeRow): LawFilter {
 	if (row.filter) {
 		return row.filter as LawFilter;
 	}
@@ -153,7 +153,7 @@ async function convert(
 ): Promise<{ id: Id; name: string } | string> {
 	let filter: LawFilter;
 	try {
-		filter = filterOf(row);
+		filter = challengeFilter(row);
 	} catch (error) {
 		return error instanceof Error ? error.message : "unreadable rule";
 	}

@@ -17,6 +17,7 @@ import {
 	ANY,
 	HUB_CLASSES,
 	HUB_FACETS,
+	HUB_FROM,
 	HUB_KINDS,
 	HUB_LEVELS,
 	HUB_REWARDS,
@@ -58,6 +59,7 @@ const unique = (values: string[]): string[] => [...new Set(values)];
 /** Values a facet lists in a fixed order; the rest sort A to Z. */
 const ORDER: Partial<Record<HubFacet, readonly string[]>> = {
 	cls: [...HUB_CLASSES, ANY],
+	from: HUB_FROM,
 	kind: HUB_KINDS,
 	level: HUB_LEVELS,
 	reward: HUB_REWARDS,
@@ -94,6 +96,7 @@ function facetValues(
 	}
 	return {
 		cls: classes.length > 0 ? classes : [ANY],
+		from: c.campaign ? ["campaign"] : [],
 		kind: [c.kind],
 		level: c.level > 0 ? [String(Math.min(5, c.level))] : [],
 		map: maps.length > 0 ? maps : [ANY],
@@ -109,6 +112,9 @@ function facetValues(
 /** Everything the text search looks in, lower case. */
 function searchText(c: HubContract): string {
 	const parts = [hubTitle(c), c.name, c.description, c.author, c.kind];
+	if (c.campaign) {
+		parts.push("campaign", c.campaign.name);
+	}
 	if (c.pack) {
 		parts.push(c.pack.group);
 		for (const step of c.pack.steps) {

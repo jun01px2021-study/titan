@@ -264,6 +264,14 @@ export type HubPack = z.infer<typeof HubPackSchema>;
 
 export const HubContractSchema = z.object({
 	author: z.string(),
+	/** The campaign pack a Market contract stands for (#1627). */
+	campaign: z
+		.object({
+			image: z.string().nullable(),
+			name: z.string(),
+			setId: z.string(),
+		})
+		.optional(),
 	claimedAt: iso.nullable(),
 	completedAt: iso.nullable(),
 	/** Null: no time limit (quests). */

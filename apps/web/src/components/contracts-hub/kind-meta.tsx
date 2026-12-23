@@ -85,31 +85,42 @@ export const kindVars = (kind: ContractKind): CSSProperties =>
 	}) as CSSProperties;
 
 /**
- * What a contract is called on its tag: "Market", "Daily", "S Class", or
- * "Team" for a team contract (#1251).
+ * What a contract is called on its tag: "Market", "Daily", "S Class", "Team"
+ * for a team contract (#1251), or "Campaign" for the Market contract of a
+ * campaign pack (#1627).
  */
 export const kindLabel = (
-	c: Pick<HubContract, "kind" | "tier"> & Partial<Pick<HubContract, "team">>
+	c: Pick<HubContract, "kind" | "tier"> &
+		Partial<Pick<HubContract, "campaign" | "team">>
 ): string => {
 	if (c.team) {
 		return "Team";
+	}
+	if (c.campaign) {
+		return KIND.challenge.label;
 	}
 	return c.tier ? TIERS[c.tier].name : KIND[c.kind].label;
 };
 
 /**
  * The folder tab at the top of a card. Needs `kindVars` on a parent. A team
- * contract (#1251) reads "Team" with the team icon instead of its kind.
+ * contract (#1251) reads "Team" with the team icon instead of its kind, a
+ * contract of a campaign pack (#1627) "Campaign" with the trophy.
  */
 export function KindTab({
 	contract,
 	className,
 }: {
 	contract: Pick<HubContract, "hard" | "kind" | "tier"> &
-		Partial<Pick<HubContract, "team">>;
+		Partial<Pick<HubContract, "campaign" | "team">>;
 	className?: string;
 }) {
-	const Icon = contract.team ? UsersIcon : KIND[contract.kind].Icon;
+	let { Icon } = KIND[contract.kind];
+	if (contract.team) {
+		Icon = UsersIcon;
+	} else if (contract.campaign) {
+		({ Icon } = KIND.challenge);
+	}
 	return (
 		<span
 			className={cn(

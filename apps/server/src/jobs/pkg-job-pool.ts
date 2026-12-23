@@ -1,4 +1,6 @@
-// The job pool (#853) and the themes that feed it (#1411).
+// The job pool (#853), the themes that feed it (#1411) and the contracts of
+// the campaign (#1627).
+import { syncCampaignContracts } from "../services/challenges/campaign-contracts";
 import { endGatheringOnce } from "../services/challenges/gathering-ended";
 import { convertEndedThemes } from "../services/challenges/theme-jobs";
 import { raiseClassReunionOnce } from "../services/game/challenges-contracts/job-pool/class-reunion";
@@ -78,6 +80,36 @@ export const convertEndedThemesJob = defineJob({
 });
 
 /**
+ * Every campaign pack in play has its own contract on the board (#1627): new
+ * packs get one within the hour, a pack out of play takes its contract off.
+ * Contracts players took are put back up each hour, whatever the turns are.
+ */
+export const campaignContractsJob = defineJob({
+	name: "campaign-contracts",
+	async run(ctx) {
+		const now = ctx.startedAt;
+		const { liveIds, ...report } = await syncCampaignContracts(now);
+		if (liveIds.length === 0) {
+			return { ...report, live: 0, stocked: 0 };
+		}
+		const { stocked } = await restockContracts({
+			contractIds: liveIds,
+			now,
+			onlyEmpty: true,
+			runKey: `campaign:${hourKey(now)}`,
+		});
+		await markOffered(liveIds, now);
+		const result = { ...report, live: liveIds.length, stocked };
+		if (report.created.length + report.parked.length > 0) {
+			ctx.log("campaign contracts changed", result);
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "23 * * * *",
+});
+
+/**
  * The 2026 Gathering is over (#1495): a one-time step at the first deploy
  * takes its jobs off the board and puts its pack's end date back
  * (services/challenges/gathering-ended.ts), a single marker read after that.
@@ -98,5 +130,6 @@ const endGatheringJob = defineJob({
 export const jobPoolJobs: readonly Job[] = [
 	seedJobPoolJob,
 	convertEndedThemesJob,
+	campaignContractsJob,
 	endGatheringJob,
 ];

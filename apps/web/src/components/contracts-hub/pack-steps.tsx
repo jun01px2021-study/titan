@@ -30,7 +30,7 @@ function stateOf(task: HubTask | undefined, packLocked: boolean): StepState {
 }
 
 /** The pack art: the banner of its group across the top of the card. */
-export function PackArt({ pack }: { pack: HubPack }) {
+export function PackArt({ pack }: { pack: Pick<HubPack, "image"> }) {
 	const [broken, setBroken] = useState(false);
 	if (!pack.image || broken) {
 		return null;

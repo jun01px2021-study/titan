@@ -168,6 +168,28 @@ describe("hub view in the URL", () => {
 	});
 });
 
+describe("contracts of a campaign (#1627)", () => {
+	const episode = card("Ep 3", {
+		campaign: { image: null, name: "Ep 3: Machine Attacks", setId: "s3" },
+	});
+	const list = [...LIST, episode];
+
+	test("the Campaign filter has its own word in the URL", () => {
+		const v = viewFromQuery({ from: "campaign,nope" });
+		expect(v).toEqual(view({ from: ["campaign"] }));
+		expect(viewToQuery(v)).toBe("from=campaign");
+		expect(activeFilterCount(v)).toBe(1);
+	});
+
+	test("it keeps only them, counts them, and the search finds the word", () => {
+		expect(ids({ from: ["campaign"] }, list)).toEqual(["Ep 3"]);
+		expect(ids({ from: ["campaign"], kind: ["class"] }, list)).toEqual([]);
+		expect(ids({ q: "machine attacks" }, list)).toEqual(["Ep 3"]);
+		const { facets } = applyHubView(list, view({}), NOW);
+		expect(facets.from).toMatchObject([{ count: 1, value: "campaign" }]);
+	});
+});
+
 describe("applyHubView", () => {
 	test("default: open work in board order, tracked first", () => {
 		expect(ids({})).toEqual(["Pyro hunt", "Event pack", "Sweeper", "Rank S"]);

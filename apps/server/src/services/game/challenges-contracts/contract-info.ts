@@ -43,6 +43,8 @@ export interface ContractInfo {
 	/** Accept voice line (`Contract.acceptSound`, #328), else unset. */
 	acceptSound?: string;
 	author: string;
+	/** The campaign pack it stands for (`Contract.campaignSetId`), else unset. */
+	campaignSetId?: Id;
 	category: ContractCategory;
 	description: string;
 	id: Id;
@@ -80,7 +82,14 @@ export async function contractInfos(
 	const [contracts, metas] = await Promise.all([
 		ContractModel.find(
 			{ _id: { $in: ids }, ...(enabledOnly ? { enabled: true } : {}) },
-			{ acceptSound: 1, description: 1, kind: 1, name: 1, season: 1 },
+			{
+				acceptSound: 1,
+				campaignSetId: 1,
+				description: 1,
+				kind: 1,
+				name: 1,
+				season: 1,
+			},
 			opt(session)
 		).lean(),
 		GameContractMetaModel.find(
@@ -112,11 +121,14 @@ export async function contractInfos(
 		contracts.map((c) => {
 			const meta = metaById.get(String(c._id));
 			const category = categoryOf(meta?.category);
+			// Only a class contract has a rank.
+			const rank = category === "class" ? (meta?.tier ?? null) : null;
 			return [
 				String(c._id),
 				{
 					...(c.acceptSound ? { acceptSound: c.acceptSound } : {}),
 					author: meta?.author ?? "",
+					...(c.campaignSetId ? { campaignSetId: c.campaignSetId } : {}),
 					category,
 					description: contractWords(c.description ?? ""),
 					id: c._id,
@@ -126,14 +138,11 @@ export async function contractInfos(
 					player: c.kind === "player",
 					scoreGoal: Math.max(0, Math.floor(meta?.scoreGoal ?? 0)),
 					...(c.season ? { season: c.season } : {}),
-					tier:
-						category === "class"
-							? ((meta?.tier as ClassTier | null | undefined) ?? null)
-							: null,
+					tier: rank as ClassTier | null,
 					timeLimit:
 						meta && meta.timeLimitSeconds > 0
 							? meta.timeLimitSeconds
-							: defaultLimit(category === "class" ? meta?.tier : null),
+							: defaultLimit(rank),
 				},
 			];
 		})

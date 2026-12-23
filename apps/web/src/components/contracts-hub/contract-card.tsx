@@ -191,6 +191,7 @@ export function ContractCard({
 			? (first.label ?? describeRule(first.rule, first.goal).sentence)
 			: contract.name;
 	const pending = actions.pending.includes(contract.id);
+	const art = contract.pack ?? contract.campaign;
 	let body: ReactNode;
 	if (contract.mode === "score") {
 		body = <ScoreBody contract={contract} />;
@@ -235,7 +236,7 @@ export function ContractCard({
 			</div>
 
 			<div className="flex flex-1 flex-col gap-3 px-4 pt-2.5 pb-4">
-				{contract.pack ? <PackArt pack={contract.pack} /> : null}
+				{art ? <PackArt pack={art} /> : null}
 				<div>
 					<h3
 						className={cn(
