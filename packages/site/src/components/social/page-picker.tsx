@@ -50,8 +50,11 @@ export function PagePicker({
 	open: boolean;
 }) {
 	const [query, setQuery] = useState("");
-	const [kind, setKind] = useState<PageKind>();
-	const { groups, state } = usePageSearch(open ? query : null, kind);
+	const [kind, setKind] = useState<PageKind | "all">("all");
+	const { groups, state } = usePageSearch(
+		open ? query : null,
+		kind === "all" ? undefined : kind
+	);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="gap-3 sm:max-w-md">
@@ -70,10 +73,10 @@ export function PagePicker({
 					aria-label="Kind"
 					className="w-full flex-wrap"
 					onValueChange={([next = "all"]) =>
-						setKind(isPageKind(next) ? next : undefined)
+						setKind(isPageKind(next) ? next : "all")
 					}
 					size="sm"
-					value={[kind ?? "all"]}
+					value={[kind]}
 					variant="outline"
 				>
 					{KINDS.map(({ label, value }) => (
