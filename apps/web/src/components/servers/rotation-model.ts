@@ -3,12 +3,11 @@
  * filtered by a search, the time on the current map, and a map's display
  * name. Bun-tested in rotation-model.test.ts.
  */
-import {
-	bareMap,
-	type RotationGroup,
-	type ServerRotation,
-	sameMap,
+import type {
+	RotationGroup,
+	ServerRotation,
 } from "@hype/contracts/server-rotation";
+import { bareMap, sameMap } from "@hype/contracts/server-rotation-rules";
 import type { Route } from "next";
 
 /** A Workshop map known only by its id ("workshop_123"). */

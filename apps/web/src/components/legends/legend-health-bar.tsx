@@ -1,4 +1,4 @@
-import { legendHealthPercent } from "@hype/contracts/legends-hunt";
+import { legendHealthPercent } from "@hype/contracts/legend-health";
 
 import { Num } from "@/components/core/num";
 

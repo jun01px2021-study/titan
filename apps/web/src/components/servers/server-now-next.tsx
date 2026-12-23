@@ -1,6 +1,6 @@
 "use client";
 
-import { rotationMapCount } from "@hype/contracts/server-rotation";
+import { rotationMapCount } from "@hype/contracts/server-rotation-rules";
 import {
 	Card,
 	CardContent,

@@ -2,15 +2,17 @@
 
 import type { Legend } from "@hype/contracts/legends-hunt";
 import { fullNumber } from "@hype/contracts/number-format";
+import type {
+	PlayLive,
+	PlayLiveGoal,
+	PlayLiveMe,
+	PlayLiveNext,
+	PlayLiveRaid,
+} from "@hype/contracts/play-live";
 import {
 	PLAY_LIVE_ME_PATH,
 	PLAY_LIVE_PATH,
-	type PlayLive,
-	type PlayLiveGoal,
-	type PlayLiveMe,
-	type PlayLiveNext,
-	type PlayLiveRaid,
-} from "@hype/contracts/play-live";
+} from "@hype/contracts/play-live-paths";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";

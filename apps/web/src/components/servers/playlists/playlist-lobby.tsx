@@ -1,6 +1,7 @@
 "use client";
 
-import { PLAY_LIVE_PATH, type PlayLive } from "@hype/contracts/play-live";
+import type { PlayLive } from "@hype/contracts/play-live";
+import { PLAY_LIVE_PATH } from "@hype/contracts/play-live-paths";
 import {
 	Dialog,
 	DialogContent,

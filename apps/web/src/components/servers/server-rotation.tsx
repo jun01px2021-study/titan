@@ -1,11 +1,13 @@
 "use client";
 
+import type {
+	ServerRotation,
+	ServerRotations,
+} from "@hype/contracts/server-rotation";
 import {
 	rotationMapCount,
-	type ServerRotation,
-	type ServerRotations,
 	sameMap,
-} from "@hype/contracts/server-rotation";
+} from "@hype/contracts/server-rotation-rules";
 import {
 	Dialog,
 	DialogContent,
