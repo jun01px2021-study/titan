@@ -14,6 +14,8 @@ import type { NameKind } from "@/lib/mvm/names/own";
 
 import { FieldLabel, type FieldLook } from "./options/field-label";
 import { NamePicker } from "./options/name-field";
+import { OptionButton } from "./options/option-button";
+import type { ChipLook } from "./spawn-point-look";
 import { TOUCH_ROW } from "./touch";
 
 /** A button that opens a box for one name the lists do not have. */
@@ -113,6 +115,7 @@ const PICKED = "bg-brand/20 ring-2 ring-brand hover:bg-brand/30";
 export function ChipField({
 	addLabel,
 	kind,
+	lookOf,
 	onChange,
 	options,
 	value,
@@ -121,6 +124,8 @@ export function ChipField({
 	addLabel: string;
 	/** The list the other names are searched in; without one they are typed. */
 	kind?: NameKind;
+	/** The picture and the plain word of a name. */
+	lookOf?: (name: string) => ChipLook;
 	onChange: (value: string[]) => void;
 	options: readonly string[];
 	value: readonly string[];
@@ -147,6 +152,16 @@ export function ChipField({
 			<div className="flex flex-wrap items-center gap-1">
 				{names.map((name) => {
 					const on = value.includes(name);
+					if (lookOf) {
+						return (
+							<OptionButton
+								key={name}
+								{...lookOf(name)}
+								on={on}
+								onClick={() => toggle(name)}
+							/>
+						);
+					}
 					return (
 						<Button
 							aria-pressed={on}

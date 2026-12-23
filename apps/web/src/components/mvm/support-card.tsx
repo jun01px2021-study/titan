@@ -289,7 +289,7 @@ export function SupportCard({
 }) {
 	const [openId, setOpenId] = useState<string | null>(null);
 	return (
-		<Card>
+		<Card className="overflow-clip">
 			<CardHeader>
 				<CardTitle>Support missions</CardTitle>
 				<CardDescription>

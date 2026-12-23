@@ -26,8 +26,9 @@ import {
 } from "@/lib/mvm/robots";
 import type { Single } from "@/lib/mvm/squad";
 import { useMissionScene } from "./mission-scene";
+import { OptionButton } from "./options/option-button";
 import { RobotIcon } from "./robot-face";
-import { TOUCH_ICON, TOUCH_ROW } from "./touch";
+import { TOUCH_ICON } from "./touch";
 
 const TILES = "grid grid-cols-3 gap-2 sm:grid-cols-5";
 const BUSTER = "T_TFBot_SentryBuster";
@@ -75,15 +76,13 @@ function ClassFilter({
 	value: BotClass | null;
 }) {
 	return (
-		<div className="flex flex-wrap gap-1">
-			<Button
-				aria-pressed={value === null}
-				className={TOUCH_ROW}
+		<div className="flex flex-wrap items-center gap-1.5">
+			<OptionButton
+				group="players"
+				label="All"
+				on={value === null}
 				onClick={() => onChange(null)}
-				variant={value === null ? "default" : "outline"}
-			>
-				All
-			</Button>
+			/>
 			{BOT_CLASSES.map((botClass) => {
 				const on = value === botClass;
 				return (

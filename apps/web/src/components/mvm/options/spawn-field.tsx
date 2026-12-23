@@ -4,6 +4,7 @@
 // and a search over all of them.
 
 import { ChipField } from "../chip-field";
+import { spawnPointLook } from "../spawn-point-look";
 import { useSpawnPoints } from "./use-names";
 
 /** Points shown as chips; the search has the others. */
@@ -23,6 +24,7 @@ export function SpawnField({
 			group="spawn"
 			kind="spawnpoint"
 			label="Where they come from"
+			lookOf={spawnPointLook}
 			onChange={onChange}
 			options={points.slice(0, SHOWN)}
 			value={value}

@@ -65,7 +65,11 @@ export function WavePanel({
 	const summary = summarizeWave(wave);
 	const label = `Wave ${index + 1}`;
 	return (
-		<Card data-wave-panel="" {...pieceAttribute("wave", wave.id)}>
+		<Card
+			className="overflow-clip"
+			data-wave-panel=""
+			{...pieceAttribute("wave", wave.id)}
+		>
 			<CardHeader className="flex flex-wrap items-center justify-between gap-2">
 				<div className="grid gap-0.5">
 					<CardTitle className="flex items-center gap-1.5">

@@ -5,6 +5,7 @@
 // it waits for and every other squad setting is behind Advanced.
 
 import type { SupportMode, Wave, WaveSpawn } from "@/lib/mvm/mission";
+import { facesOf } from "@/lib/mvm/squad";
 
 import { Advanced } from "./advanced";
 import { CheckedField, CheckPlaceProvider } from "./check-notes";
@@ -13,14 +14,15 @@ import {
 	type ChoiceOption,
 	FIELD_GRID,
 	Hint,
-	PickField,
 	TextField,
 	ToggleField,
 } from "./fields";
+import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
 import { SpawnField } from "./options/spawn-field";
+import { RobotIcon } from "./robot-face";
 import { SpawnerFields } from "./spawner-fields";
 
 /** The squad settings that have a place above the search. */
@@ -86,6 +88,7 @@ function WaitFields({
 	const others = wave.spawns
 		.filter((other) => other.id !== spawn.id)
 		.map((other) => other.name.trim());
+	const { templates } = useMissionScene();
 	const names = [
 		...new Set([...others, spawn.waitForAllSpawned, spawn.waitForAllDead]),
 	].filter((name) => name.trim());
@@ -96,21 +99,31 @@ function WaitFields({
 			</Hint>
 		);
 	}
-	const options = [
-		{ label: "Nobody", value: NOBODY },
-		...names.map((name) => ({ label: name, value: name })),
+	const options: readonly ChoiceOption<string>[] = [
+		{ group: "auto", label: "Nobody", value: NOBODY },
+		...names.map((name) => {
+			const other = wave.spawns.find((entry) => entry.name.trim() === name);
+			const [face] = other ? facesOf(other.spawner, templates) : [];
+			return {
+				group: "other",
+				icon: face ? <RobotIcon face={face} size="sm" /> : undefined,
+				label: name,
+				tip: other ? undefined : "No squad of this wave has this name.",
+				value: name,
+			};
+		}),
 	];
 	const written = (value: string) => (value === NOBODY ? "" : value);
 	return (
 		<>
-			<PickField
+			<ChoiceField
 				group="timer"
 				label="Starts once all have come"
 				onChange={(value) => set({ waitForAllSpawned: written(value) })}
 				options={options}
 				value={spawn.waitForAllSpawned || NOBODY}
 			/>
-			<PickField
+			<ChoiceField
 				group="death"
 				label="Starts once all are dead"
 				onChange={(value) => set({ waitForAllDead: written(value) })}
