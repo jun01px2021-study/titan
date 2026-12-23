@@ -1,7 +1,7 @@
 // Test data that puts one live item, Name Tag: Arcade, in places a signed-out
 // visitor cannot see it, so its card can be shot from each of them (#1621).
 // The set "contract-item" of web-shots-fixtures.mjs: "refetch" first, then
-// the first item reward on /contracts/bounties is that name tag. The sets
+// the first item reward on /contracts/market is that name tag. The sets
 // "inventory", "chest-open" and "santa-tag" hold it too.
 // It is on sale in the live shop and market as well.
 

@@ -54602,6 +54602,7 @@
 														"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 														"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 														"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+														"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 														"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 														"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 														"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -54613,7 +54614,7 @@
 														"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 														"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 													},
-													"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+													"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 													"additionalProperties": false
 												},
 												"ids": {"type":"array","items":{"type":"string"}},
@@ -54879,6 +54880,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -54890,7 +54892,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -55172,6 +55174,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -55183,7 +55186,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -55475,6 +55478,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -55486,7 +55490,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -55786,6 +55790,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -55797,7 +55802,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -56083,6 +56088,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -56094,7 +56100,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -56377,6 +56383,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -56388,7 +56395,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -56676,6 +56683,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -56687,7 +56695,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -56968,6 +56976,7 @@
 																"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+																"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 																"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 																"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -56979,7 +56988,7 @@
 																"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 																"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 															},
-															"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+															"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 															"additionalProperties": false
 														},
 														"ids": {"type":"array","items":{"type":"string"}},
@@ -57055,6 +57064,7 @@
 										"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 										"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 										"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+										"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 										"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 										"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 										"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
@@ -57066,7 +57076,7 @@
 										"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 										"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 									},
-									"required": ["cls","from","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+									"required": ["cls","from","kind","layout","level","map","mode","q","reward","sort","status","tier","time","track"],
 									"additionalProperties": false
 								}
 							}
@@ -57096,6 +57106,7 @@
 									"cls": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]}},
 									"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 									"kind": {"type":"array","items":{"type":"string","enum":["job","side","class","quest","challenge"]}},
+									"layout": {"default":"grid","type":"string","enum":["grid","stack","list"]},
 									"level": {"type":"array","items":{"type":"string","enum":["1","2","3","4","5"]}},
 									"map": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 									"mode": {"maxItems":20,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},

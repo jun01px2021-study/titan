@@ -1,13 +1,8 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@hype/ui/components/collapsible";
 import { cn } from "@hype/ui/lib/utils";
-import { ChevronDownIcon, PinIcon } from "lucide-react";
+import { PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { NewMark } from "@/components/site/new-mark";
@@ -17,7 +12,7 @@ import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
 import { PackArt, PackSteps } from "./pack-steps";
 import { RewardRow } from "./reward-row";
-import { RuleDisclosure } from "./rule-disclosure";
+import { RuleDetails } from "./rule-details";
 import { TakeAction } from "./take-action";
 import { takesFromBoard } from "./take-words";
 import { Count, FillBar, TaskBar } from "./task-bar";
@@ -35,7 +30,7 @@ const FRAME: Record<DisplayState, string> = {
 };
 
 /** The stamped rank of a class contract: S, SS, SSS, GQ, 10Y, 100Y. */
-function TierStamp({ contract }: { contract: HubContract }) {
+export function TierStamp({ contract }: { contract: HubContract }) {
 	if (!contract.tier) {
 		return null;
 	}
@@ -49,7 +44,7 @@ function TierStamp({ contract }: { contract: HubContract }) {
 	);
 }
 
-function PinButton({
+export function PinButton({
 	contract,
 	title,
 	onPin,
@@ -82,7 +77,7 @@ function PinButton({
 }
 
 /** Score contracts: one bar for the score, then what adds to it. */
-function ScoreBody({ contract }: { contract: HubContract }) {
+export function ScoreBody({ contract }: { contract: HubContract }) {
 	return (
 		<div className="space-y-2">
 			<div className="flex items-center gap-3">
@@ -159,6 +154,18 @@ function MainAction({
 	return null;
 }
 
+/** A daily contract with one task is named by its objective. */
+const isSolo = (contract: HubContract): boolean =>
+	contract.kind === "quest" && contract.tasks.length === 1;
+
+/** What a contract is called everywhere: its name, or a daily's objective. */
+export function contractTitle(contract: HubContract): string {
+	const [first] = contract.tasks;
+	return isSolo(contract) && first
+		? (first.label ?? describeRule(first.rule, first.goal).sentence)
+		: contract.name;
+}
+
 /**
  * One contract of any kind as a card: the kind tab, the name (a quest's
  * name is its objective), a bar per task, the rewards, the clock, and the
@@ -184,12 +191,8 @@ export function ContractCard({
 	const state = displayState(contract, nowMs);
 	const open = isOpen(state);
 	const waiting = state === "offered" || state === "locked";
-	const solo = contract.kind === "quest" && contract.tasks.length === 1;
-	const [first] = contract.tasks;
-	const title =
-		solo && first
-			? (first.label ?? describeRule(first.rule, first.goal).sentence)
-			: contract.name;
+	const solo = isSolo(contract);
+	const title = contractTitle(contract);
 	const pending = actions.pending.includes(contract.id);
 	const art = contract.pack ?? contract.campaign;
 	let body: ReactNode;
@@ -268,36 +271,17 @@ export function ContractCard({
 				<TimeStrip contract={contract} nowMs={nowMs} state={state} />
 			</div>
 
-			<Collapsible>
-				<div className="flex items-center justify-between gap-2 border-t px-2 py-1.5">
-					<CollapsibleTrigger
-						render={
-							<Button
-								className="group text-muted-foreground"
-								size="sm"
-								variant="ghost"
-							/>
-						}
-					>
-						{contract.tasks.length === 1
-							? "How this is counted"
-							: "How tasks are counted"}
-						<ChevronDownIcon className="transition-transform group-data-[panel-open]:rotate-180 motion-reduce:transition-none" />
-					</CollapsibleTrigger>
-					{viewer ? (
-						<CardActions
-							actions={actions}
-							contract={contract}
-							credits={viewer.credits}
-							state={state}
-							title={title}
-						/>
-					) : null}
-				</div>
-				<CollapsibleContent>
-					<RuleDisclosure contract={contract} />
-				</CollapsibleContent>
-			</Collapsible>
+			<RuleDetails contract={contract}>
+				{viewer ? (
+					<CardActions
+						actions={actions}
+						contract={contract}
+						credits={viewer.credits}
+						state={state}
+						title={title}
+					/>
+				) : null}
+			</RuleDetails>
 		</article>
 	);
 }

@@ -8,6 +8,7 @@ import { merchantById } from "@hype/contracts/merchants";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+import type { BoardTab } from "@/components/contracts-hub/hub-tabs";
 import { useMe } from "@/hooks/use-me";
 
 import {
@@ -37,6 +38,7 @@ import {
 } from "./merchant-feeds";
 import { readMemory } from "./merchant-memory";
 import { MerchantScene } from "./merchant-scene";
+import type { MerchantStance } from "./merchant-stage";
 
 const QUARTERMASTER = merchantById("quartermaster");
 const BROKER = merchantById("broker");
@@ -73,14 +75,17 @@ function useHandlerNews(): Record<HandlerTopic, MerchantNews[] | null> {
 	const mine = useHandlerFact("mine");
 	// The contracts he told about before this visit are not new any more.
 	const [seen] = useState(() => new Set(readMemory("handler").seen));
+	const board = hub ? contractsNews(hub, seen) : null;
 	return {
-		bounties: hub ? contractsNews(hub, seen) : null,
 		campaign: viewed === undefined ? null : campaignNews(viewed),
 		community: community.fact
 			? communityNews(community.fact, community.at)
 			: null,
 		daily: hub ? dailyNews(hub) : null,
+		elite: board,
+		market: board,
 		mine: mine.fact ? mineNews(mine.fact) : null,
+		side: board,
 		team: team ? teamNews(team) : null,
 		workshop: workshop.fact ? workshopNews(workshop.fact) : null,
 	};
@@ -96,6 +101,33 @@ export function HandlerLive() {
 			merchant={HANDLER}
 			news={topic ? news[topic] : null}
 			topic={topic ?? undefined}
+		/>
+	);
+}
+
+/** How he stands on each board tab (#1667): Elite work makes him nervous. */
+const STANCES: Record<BoardTab, MerchantStance> = {
+	elite: { act: { clip: "loser" } },
+	market: {},
+	side: { held: "melee" },
+};
+
+/** In a board tab's banner: only him; the banner shows what he says. */
+export function BoardHandlerLive({
+	onSay,
+	tab,
+}: {
+	onSay: (text: string) => void;
+	tab: BoardTab;
+}) {
+	const news = useHandlerNews();
+	return (
+		<MerchantScene
+			merchant={HANDLER}
+			news={news[tab]}
+			onSay={onSay}
+			stance={STANCES[tab]}
+			topic={tab}
 		/>
 	);
 }

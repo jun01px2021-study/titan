@@ -34,6 +34,7 @@ import {
 	SwordsIcon,
 	TicketIcon,
 	TicketsIcon,
+	TimerIcon,
 	TruckIcon,
 	UsersIcon,
 	VaultIcon,
@@ -156,6 +157,30 @@ export const economyNavGroup: NavGroup = {
 		},
 		{
 			children: [
+				// The board's three tabs (#1667). The market keeps the id of its first
+				// address, so menus players arranged themselves stay as they were.
+				{
+					href: "/contracts/market",
+					icon: BriefcaseBusinessIcon,
+					id: "contracts.bounties",
+					keywords: ["contract market", "jobs", "job market", "bounties"],
+					longTitle: "Contract market",
+					title: "Market",
+				},
+				{
+					href: "/contracts/side",
+					icon: TimerIcon,
+					keywords: ["side hustle", "side contracts", "favours", "quick"],
+					longTitle: "Side Hustle contracts",
+					title: "Side Hustle",
+				},
+				{
+					href: "/contracts/elite",
+					icon: CrownIcon,
+					keywords: ["elite class", "class contracts", "hard contracts"],
+					longTitle: "Elite Class contracts",
+					title: "Elite Class",
+				},
 				{
 					href: "/contracts/daily",
 					icon: CalendarCheckIcon,
@@ -188,19 +213,6 @@ export const economyNavGroup: NavGroup = {
 					keywords: ["team contracts", "red vs blu", "running now"],
 					longTitle: "Team contracts",
 					title: "Team",
-				},
-				{
-					href: "/contracts/bounties",
-					icon: BriefcaseBusinessIcon,
-					keywords: [
-						"contract market",
-						"jobs",
-						"job market",
-						"bounties",
-						"side contracts",
-					],
-					longTitle: "Contract market",
-					title: "Market",
 				},
 			],
 			href: "/contracts",

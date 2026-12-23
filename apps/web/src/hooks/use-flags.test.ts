@@ -32,11 +32,13 @@ describe("feature flags on the web", () => {
 		expect(navItems.map((i) => i.href)).not.toContain("/challenges");
 		expect(contractsEntry?.children?.map((c) => c.href)).toEqual(
 			expect.arrayContaining([
+				"/contracts/market",
+				"/contracts/side",
+				"/contracts/elite",
 				"/contracts/daily",
 				"/contracts/campaign",
 				"/contracts/community",
 				"/contracts/team",
-				"/contracts/bounties",
 			])
 		);
 		if (!contractsEntry) {

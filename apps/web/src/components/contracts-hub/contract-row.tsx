@@ -1,0 +1,147 @@
+"use client";
+
+import { Button } from "@hype/ui/components/button";
+import { Dialog, DialogContent, DialogTitle } from "@hype/ui/components/dialog";
+import { cn } from "@hype/ui/lib/utils";
+import { type ReactNode, useState } from "react";
+
+import { NewMark } from "@/components/site/new-mark";
+
+import { contractTitle } from "./contract-card";
+import { displayState, isOpen } from "./hub-model";
+import { clockLine, nextReward } from "./hub-sections";
+import { KindTab, kindVars, Stars } from "./kind-meta";
+import { RewardRow } from "./reward-row";
+import { TakeAction } from "./take-action";
+import { takesFromBoard } from "./take-words";
+import { FillBar } from "./task-bar";
+import type { HubActions, HubContract } from "./types";
+
+/** What a row's bar counts: the score, the one task, or the tasks done. */
+function progressOf(contract: HubContract): { max: number; value: number } {
+	const { mode, score, scoreGoal, tasks } = contract;
+	if (mode === "score") {
+		return { max: scoreGoal, value: score };
+	}
+	const [only] = tasks;
+	return tasks.length === 1 && only
+		? { max: only.goal, value: only.progress }
+		: {
+				max: tasks.length,
+				value: tasks.filter((t) => t.progress >= t.goal).length,
+			};
+}
+
+/** How far a running contract is, as one short bar. */
+function RowProgress({ contract }: { contract: HubContract }) {
+	return (
+		<FillBar
+			className="h-1.5 w-24"
+			label="Progress"
+			{...progressOf(contract)}
+		/>
+	);
+}
+
+/**
+ * One contract as a row of the list (#990): what it is, what it pays next, its
+ * clock and its one action. The name opens the whole card in a window, a
+ * drawer from the bottom on a phone.
+ */
+export function ContractRow({
+	actions,
+	card,
+	contract,
+	holding,
+	isNew = false,
+	nowMs,
+	signedIn,
+}: {
+	actions: HubActions;
+	/** The contract's own card, for the window. */
+	card: ReactNode;
+	contract: HubContract;
+	holding: string | null;
+	isNew?: boolean;
+	nowMs: number;
+	signedIn: boolean;
+}) {
+	const [open, setOpen] = useState(false);
+	const state = displayState(contract, nowMs);
+	const title = contractTitle(contract);
+	const pending = actions.pending.includes(contract.id);
+	const running = state === "active" || state === "late";
+	let action: ReactNode = null;
+	if (state === "offered" && takesFromBoard(contract)) {
+		action = (
+			<TakeAction
+				compact
+				contract={contract}
+				holding={holding}
+				onTake={actions.onTake}
+				pending={pending}
+				signedIn={signedIn}
+				state={state}
+			/>
+		);
+	} else if (state === "ready" && signedIn) {
+		action = (
+			<Button
+				aria-label={`Claim ${title}`}
+				busy={pending}
+				onClick={() => actions.onClaim([contract.id])}
+				size="sm"
+			>
+				{pending ? "Claiming…" : "Claim"}
+			</Button>
+		);
+	}
+	return (
+		<article
+			aria-label={title}
+			className={cn(
+				"flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border-(--kind) border-l-4 bg-card py-3 pr-3 pl-4",
+				!isOpen(state) && "opacity-80"
+			)}
+			style={kindVars(contract.kind)}
+		>
+			<div className="min-w-0 flex-1 basis-56">
+				<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+					<KindTab className="rounded-md" contract={contract} />
+					<Stars level={contract.tier ? 0 : contract.level} />
+					{isNew ? <NewMark /> : null}
+				</div>
+				<h3 className="mt-1.5">
+					<button
+						className="text-left font-display font-extrabold text-lg uppercase leading-tight underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						onClick={() => setOpen(true)}
+						type="button"
+					>
+						{title}
+					</button>
+				</h3>
+				<p
+					className={cn(
+						"mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums",
+						state === "late" && "text-destructive"
+					)}
+				>
+					{clockLine(contract, nowMs)}
+				</p>
+				{running ? (
+					<div className="mt-2">
+						<RowProgress contract={contract} />
+					</div>
+				) : null}
+			</div>
+			<RewardRow className="min-w-0" rewards={nextReward(contract)} />
+			{action ? <div className="ml-auto shrink-0">{action}</div> : null}
+			<Dialog onOpenChange={setOpen} open={open}>
+				<DialogContent>
+					<DialogTitle className="sr-only">{title}</DialogTitle>
+					{card}
+				</DialogContent>
+			</Dialog>
+		</article>
+	);
+}

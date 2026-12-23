@@ -60,7 +60,7 @@ export const KIND: Record<
 		plural: "Daily",
 	},
 	side: {
-		color: "var(--accent-teal)",
+		color: "var(--accent-green)",
 		Icon: TimerIcon,
 		ink: DARK_INK,
 		label: "Side",

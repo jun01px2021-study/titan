@@ -3,16 +3,14 @@
 // The right side panel of a hub tab (#1264): every clock and count of the tab
 // in one place, beside its list, instead of a summary row, zone headings and
 // tiles that each said part of it. Daily contracts get their drop details
-// (next drop, slots), as the drops column did before the tabs; the Contract
-// market its restock and today's side contracts. On a phone it sits over the
-// list, so "Claim all" stays above the fold; the market's four rows stand two by
-// two there, so its contracts start on the first screen (#1602).
+// (next drop, slots), as the drops column did before the tabs. The board's
+// tabs have their own panel on top instead (active-contract.tsx, #1667). On a
+// phone it sits over the list, so "Claim all" stays above the fold.
 import { formatSpan } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LocalTime } from "./hub-clock";
 import {
 	displayState,
 	endingSoonest,
@@ -21,7 +19,7 @@ import {
 	PLUS_DAILY_SLOTS,
 	readyIds,
 } from "./hub-model";
-import type { ContractsTab } from "./hub-tabs";
+import type { ListTab } from "./hub-tabs";
 import { kindLabel } from "./kind-meta";
 import type { ContractsHub, HubActions } from "./types";
 
@@ -111,31 +109,6 @@ function SoonestRow({ hub, nowMs }: CellProps) {
 	);
 }
 
-function RestockRow({ hub, nowMs }: CellProps) {
-	const restock = ms(hub.jobs.nextRestockAt) ?? nowMs;
-	return (
-		<Row
-			label="Market restocks in"
-			note={
-				<>
-					<LocalTime date={restock} nowMs={nowMs} />, your time
-				</>
-			}
-			value={formatSpan(restock - nowMs)}
-		/>
-	);
-}
-
-function SideRow({ hub }: Pick<CellProps, "hub">) {
-	return (
-		<Row
-			label="Side contracts today"
-			note="They pop up during a round on a Titan server"
-			value={`${hub.side.today} of ${hub.side.perDay}`}
-		/>
-	);
-}
-
 function DropRow({ hub, nowMs }: CellProps) {
 	const drop = ms(hub.quests.nextDropAt);
 	const held = openCount(hub.contracts, "quest", nowMs);
@@ -182,8 +155,7 @@ function SlotsRow({ hub, nowMs }: CellProps) {
 	);
 }
 
-const TITLE: Record<ContractsTab, string> = {
-	bounties: "Market",
+const TITLE: Record<ListTab, string> = {
 	campaign: "Progress",
 	daily: "Drops",
 };
@@ -200,7 +172,7 @@ export function HubPanel({
 	className,
 }: CellProps & {
 	actions: HubActions;
-	tab: ContractsTab;
+	tab: ListTab;
 	className?: string;
 }) {
 	const showReady =
@@ -217,13 +189,7 @@ export function HubPanel({
 				>
 					{TITLE[tab]}
 				</h2>
-				<dl
-					className={cn(
-						"divide-y",
-						tab === "bounties" &&
-							"max-lg:grid max-lg:grid-cols-2 max-lg:*:nth-3:border-b-0 max-lg:*:even:border-l"
-					)}
-				>
+				<dl className="divide-y">
 					{showReady ? (
 						<ReadyRow actions={actions} hub={hub} nowMs={nowMs} />
 					) : null}
@@ -235,12 +201,6 @@ export function HubPanel({
 					) : (
 						<SoonestRow hub={hub} nowMs={nowMs} />
 					)}
-					{tab === "bounties" ? (
-						<>
-							<RestockRow hub={hub} nowMs={nowMs} />
-							<SideRow hub={hub} />
-						</>
-					) : null}
 				</dl>
 			</section>
 		</aside>

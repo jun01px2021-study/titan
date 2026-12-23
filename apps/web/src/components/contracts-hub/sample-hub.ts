@@ -1,11 +1,25 @@
 // Made-up hub data for the preview page. Everything hangs off `now`, so the
 // server render and the browser draw the same board.
 import { DAY, HOUR, MINUTE } from "@hype/contracts/contract-time";
+import {
+	BOARD_STATES,
+	type BoardState,
+	offer,
+	sampleBoard,
+} from "./sample-board";
 import { finished, jobs, sideAndClass } from "./sample-contracts";
 import { BLANK, gems, PAYLOAD, resetTaskIds, task, xp } from "./sample-parts";
 import type { ContractsHub, HubContract } from "./types";
 
-export type SampleState = "busy" | "empty" | "signed-out" | "loading";
+export type SampleState =
+	| "busy"
+	| "empty"
+	| "signed-out"
+	| "loading"
+	| BoardState;
+
+const isBoardState = (state: SampleState): state is BoardState =>
+	(BOARD_STATES as readonly string[]).includes(state);
 
 function quests(at: (offset: number) => string): HubContract[] {
 	const base = { ...BLANK, kind: "quest" as const };
@@ -116,24 +130,10 @@ function smissmasPack(
 	};
 }
 
-function board(at: (offset: number) => string): HubContract[] {
-	const offer = (c: HubContract): HubContract => ({
-		...c,
-		completedAt: null,
-		deadline: null,
-		dropFeeCents: null,
-		graceEndsAt: null,
-		lastProgressAt: null,
-		offerEndsAt: at(14 * HOUR),
-		pinned: false,
-		playedSeconds: null,
-		startedAt: null,
-		status: "offered",
-		tasks: c.tasks.map((t) => ({ ...t, progress: 0 })),
-		timeLimitSeconds: 3 * 86_400,
-	});
-	return jobs(at).slice(0, 3).map(offer);
-}
+const board = (at: (offset: number) => string): HubContract[] =>
+	jobs(at)
+		.slice(0, 3)
+		.map((job) => offer(job, at, 72));
 
 /** The hub of the sample player at `now` (ms). */
 export function sampleHub(now: number, state: SampleState): ContractsHub {
@@ -155,13 +155,18 @@ export function sampleHub(now: number, state: SampleState): ContractsHub {
 		contracts = [...board(at), smissmasPack(at, false)];
 	} else if (state === "signed-out") {
 		contracts = board(at);
+	} else if (isBoardState(state)) {
+		contracts = sampleBoard(at, state);
 	}
 	return {
 		contracts,
 		jobs: { nextRestockAt: new Date(midnight).toISOString() },
 		now: at(0),
 		quests: { max: 5, nextDropAt: signedIn ? at(100 * MINUTE) : null },
-		side: { perDay: 6, today: state === "busy" ? 2 : 0 },
+		side: {
+			perDay: 6,
+			today: state === "busy" ? 2 : Number(isBoardState(state)),
+		},
 		syncedAt: state === "busy" ? at(-12_000) : null,
 		viewer: signedIn
 			? { credits: 12_000, name: "Sample Player", userId: "sample" }

@@ -11,15 +11,23 @@ import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { newFirst } from "@/hooks/use-news";
 
-import { ContractCard } from "./contract-card";
+import { BoardView } from "./board-view";
+import { ContractCards } from "./contract-cards";
 import { ContractsHeader } from "./contracts-header";
 import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import { ms, sortContracts } from "./hub-model";
+import { sectionsOf } from "./hub-sections";
 import { FilterEmpty, HubEmpty, HubSkeleton, ZoneHeading } from "./hub-states";
 import { HubPanel } from "./hub-summary";
-import { type ContractsTab, scopeHub, TAB_HREF } from "./hub-tabs";
-import { heldContract } from "./take-words";
+import {
+	type ContractsTab,
+	isBoardTab,
+	type ListTab,
+	scopeHub,
+	TAB_HREF,
+} from "./hub-tabs";
+import { SectionHeading } from "./section-heading";
 import type {
 	ContractsHub,
 	HubActions,
@@ -28,14 +36,14 @@ import type {
 	HubViewResult,
 } from "./types";
 
-interface BoardProps {
+interface ListProps {
 	actions: HubActions;
 	hub: ContractsHub;
 	/** What came since the player's last visit (#1559): marked, and first. */
 	newIds?: ReadonlySet<string>;
 	nowMs: number;
 	onViewChange: (next: HubView) => void;
-	tab: ContractsTab;
+	tab: ListTab;
 	view: HubView;
 }
 
@@ -70,78 +78,13 @@ function inOrder(hub: ContractsHub, ids: readonly string[]): HubContract[] {
 	});
 }
 
-function Cards({
-	list,
-	hub,
-	newIds,
-	nowMs,
-	actions,
-	className = "grid gap-4 md:grid-cols-2 xl:grid-cols-3",
-}: Pick<BoardProps, "actions" | "hub" | "newIds" | "nowMs"> & {
-	list: HubContract[];
-	className?: string;
-}) {
-	const holding = heldContract(hub.contracts);
-	return (
-		<ul className={className}>
-			{list.map((contract) => (
-				<li className="flex [&>article]:w-full" key={contract.id}>
-					<ContractCard
-						actions={actions}
-						contract={contract}
-						holding={holding}
-						isNew={newIds?.has(contract.id)}
-						nowMs={nowMs}
-						viewer={hub.viewer}
-					/>
-				</li>
-			))}
-		</ul>
-	);
-}
-
-/**
- * The tab's cards, one list with no heading or tiles of its own: the side
- * panel holds the clocks and counts (#1264). A tab with nothing to show says
- * what comes next; a filter that matches nothing says so.
- */
-function Board(props: BoardProps & { visible: HubContract[] }) {
-	const { hub, newIds, nowMs, view, actions, onViewChange, tab, visible } =
-		props;
-	if (
-		hub.contracts.length === 0 ||
-		(visible.length === 0 && isDefaultView(view))
-	) {
-		return <HubEmpty hub={hub} nowMs={nowMs} tab={tab} />;
-	}
-	if (visible.length === 0) {
-		return (
-			<FilterEmpty
-				hub={hub}
-				onReset={() => onViewChange({ ...DEFAULT_VIEW, sort: view.sort })}
-				view={view}
-			/>
-		);
-	}
-	return (
-		<Cards
-			actions={actions}
-			className="grid gap-4 md:grid-cols-2"
-			hub={hub}
-			list={visible}
-			newIds={newIds}
-			nowMs={nowMs}
-		/>
-	);
-}
-
 /** What a visitor is asked to sign in for, per tab. */
+const TAKE = {
+	description:
+		"Take a contract from the Contract market, finish its tasks on a Titan server before the time runs out, and claim the pay here.",
+	title: "Sign in to take contracts",
+};
 const SIGN_IN: Record<ContractsTab, { description: string; title: string }> = {
-	bounties: {
-		description:
-			"Take a contract from the Contract market, finish its tasks on a Titan server before the time runs out, and claim the pay here.",
-		title: "Sign in to take contracts",
-	},
 	campaign: {
 		description:
 			"Campaign contracts count on their own while you play. Sign in to see your progress and claim rewards here.",
@@ -152,30 +95,96 @@ const SIGN_IN: Record<ContractsTab, { description: string; title: string }> = {
 			"Daily contracts drop while you play on a Titan server and are tracked on their own. Sign in to see yours and claim rewards here.",
 		title: "Sign in to get daily contracts",
 	},
+	elite: TAKE,
+	market: TAKE,
+	side: TAKE,
 };
 
-/** A visitor: why to sign in, and the board as it stands today. */
+function SignIn({ tab }: { tab: ContractsTab }) {
+	return <SignInRequired callbackURL={TAB_HREF[tab]} {...SIGN_IN[tab]} />;
+}
+
+/**
+ * The list of Daily or Campaign, in the view the player picked (#990). While
+ * it holds contracts in more than one state, each state has its own heading
+ * and colour. A tab with nothing to show says what comes next; a filter that
+ * matches nothing says so.
+ */
+function List(props: ListProps & { visible: HubContract[] }) {
+	const { hub, newIds, nowMs, view, actions, onViewChange, tab, visible } =
+		props;
+	if (
+		hub.contracts.length === 0 ||
+		(visible.length === 0 && isDefaultView({ ...view, layout: "grid" }))
+	) {
+		return <HubEmpty tab={tab} />;
+	}
+	if (visible.length === 0) {
+		return (
+			<FilterEmpty
+				onReset={() =>
+					onViewChange({
+						...DEFAULT_VIEW,
+						layout: view.layout,
+						sort: view.sort,
+					})
+				}
+				view={view}
+			/>
+		);
+	}
+	const sections = sectionsOf(visible, nowMs);
+	return (
+		<div className="space-y-6">
+			{sections.map((section) => (
+				<section
+					aria-labelledby={
+						sections.length > 1 ? `section-${section.id}` : undefined
+					}
+					key={section.id}
+				>
+					{sections.length > 1 ? (
+						<SectionHeading id={`section-${section.id}`} section={section} />
+					) : null}
+					<ContractCards
+						actions={actions}
+						className="md:grid-cols-2"
+						holding={null}
+						label="Contracts"
+						layout={view.layout}
+						list={section.list}
+						newIds={newIds}
+						nowMs={nowMs}
+						viewer={hub.viewer}
+					/>
+				</section>
+			))}
+		</div>
+	);
+}
+
+/** A visitor on Daily or Campaign: why to sign in, and what runs today. */
 function Visitor({
 	actions,
 	hub,
 	nowMs,
 	tab,
-}: Pick<BoardProps, "actions" | "hub" | "nowMs" | "tab">) {
+	view,
+}: Pick<ListProps, "actions" | "hub" | "nowMs" | "tab" | "view">) {
 	return (
 		<div className="space-y-8">
-			<SignInRequired callbackURL={TAB_HREF[tab]} {...SIGN_IN[tab]} />
+			<SignIn tab={tab} />
 			{hub.contracts.length > 0 ? (
 				<section aria-labelledby="zone-board">
-					<ZoneHeading
-						id="zone-board"
-						note="Take one here once you sign in, or on a Titan server"
-						title="On the board today"
-					/>
-					<Cards
+					<ZoneHeading id="zone-board" title="Running today" />
+					<ContractCards
 						actions={actions}
-						hub={hub}
+						holding={null}
+						label="Contracts running today"
+						layout={view.layout}
 						list={sortContracts(hub.contracts, nowMs)}
 						nowMs={nowMs}
+						viewer={null}
 					/>
 				</section>
 			) : null}
@@ -183,22 +192,75 @@ function Visitor({
 	);
 }
 
+/** Daily or Campaign: the list, and one side panel with its clocks and counts. */
+function ListView(props: Omit<ListProps, "hub"> & { hub: ContractsHub }) {
+	const {
+		actions,
+		hub: fullHub,
+		newIds,
+		nowMs,
+		onViewChange,
+		tab,
+		view,
+	} = props;
+	const hub = useMemo(() => scopeHub(fullHub, tab), [fullHub, tab]);
+	if (!hub.viewer) {
+		return (
+			<Visitor
+				actions={actions}
+				hub={hub}
+				nowMs={nowMs}
+				tab={tab}
+				view={view}
+			/>
+		);
+	}
+	const result = viewResult(hub, view, nowMs);
+	const visible = newFirst(
+		inOrder(hub, result.ids),
+		(contract) => newIds?.has(contract.id) ?? false
+	);
+	return (
+		<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+			<HubPanel
+				actions={actions}
+				className="lg:col-start-2 lg:row-start-1"
+				hub={hub}
+				nowMs={nowMs}
+				tab={tab}
+			/>
+			<div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
+				{hub.contracts.length > 0 ? (
+					<HubFilters
+						facets={result.facets}
+						hub={hub}
+						onChange={onViewChange}
+						shown={visible.length}
+						view={view}
+					/>
+				) : null}
+				<List {...props} hub={hub} visible={visible} />
+			</div>
+		</div>
+	);
+}
+
 /**
- * One tab of the Contracts page on the hub's data: Daily contracts, the
- * Contract market, or Campaign contracts while the campaign sets are off.
- * Signed in, the tab is its list with one side panel on the right (on a
- * phone, over the list). It only draws what it is given; a container
- * fetches the hub, keeps the view (in the URL and per user) and wires the
- * actions.
+ * One tab of the Contracts page on the hub's data. The board's three tabs
+ * (Market, Side Hustle, Elite Class) share the board page (#1667); Daily and
+ * Campaign are a list with one side panel on the right (on a phone, over the
+ * list). It only draws what it is given; a container fetches the hub, keeps
+ * the view (in the URL and per user) and wires the actions.
  */
 export function ContractsHubView({
-	hub: fullHub,
+	hub,
 	tab,
 	view,
 	onViewChange,
 	actions,
 	loading = false,
 	newIds,
+	still,
 }: {
 	/** The whole hub: the tab picks its own kinds out of it. */
 	hub: ContractsHub;
@@ -208,52 +270,25 @@ export function ContractsHubView({
 	actions: HubActions;
 	loading?: boolean;
 	newIds?: ReadonlySet<string>;
+	/** The loading page: no Handler to load for it. */
+	still?: boolean;
 }) {
-	const hub = useMemo(() => scopeHub(fullHub, tab), [fullHub, tab]);
 	const nowMs = useHubClock(ms(hub.now) ?? 0);
+	const shared = { actions, hub, newIds, nowMs, onViewChange, view };
 	let body: ReactNode;
 	if (loading) {
 		body = <HubSkeleton />;
-	} else if (hub.viewer) {
-		const result = viewResult(hub, view, nowMs);
-		const visible = newFirst(
-			inOrder(hub, result.ids),
-			(contract) => newIds?.has(contract.id) ?? false
-		);
+	} else if (isBoardTab(tab)) {
 		body = (
-			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
-				<HubPanel
-					actions={actions}
-					className="lg:col-start-2 lg:row-start-1"
-					hub={hub}
-					nowMs={nowMs}
-					tab={tab}
-				/>
-				<div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
-					{hub.contracts.length > 0 ? (
-						<HubFilters
-							facets={result.facets}
-							hub={hub}
-							onChange={onViewChange}
-							shown={visible.length}
-							view={view}
-						/>
-					) : null}
-					<Board
-						actions={actions}
-						hub={hub}
-						newIds={newIds}
-						nowMs={nowMs}
-						onViewChange={onViewChange}
-						tab={tab}
-						view={view}
-						visible={visible}
-					/>
-				</div>
-			</div>
+			<BoardView
+				{...shared}
+				signIn={<SignIn tab={tab} />}
+				still={still}
+				tab={tab}
+			/>
 		);
 	} else {
-		body = <Visitor actions={actions} hub={hub} nowMs={nowMs} tab={tab} />;
+		body = <ListView {...shared} tab={tab} />;
 	}
 
 	return (

@@ -33,7 +33,7 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	battlepass: "/battlepass",
 	bought: "/market/orders",
 	campaign: "/contracts/campaign",
-	"contract-market": "/contracts/bounties",
+	"contract-market": "/contracts/market",
 	daily: "/contracts/daily",
 	events: "/events",
 	giveaways: "/arcade/giveaways",

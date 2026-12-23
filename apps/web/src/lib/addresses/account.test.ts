@@ -120,7 +120,7 @@ describe("old account addresses (#1637)", () => {
 			"/contracts?kind=job,quest",
 			"/contracts?sort=ending",
 			"/contracts/daily?status=ready",
-			"/contracts/bounties?kind=side",
+			"/contracts/side?sort=reward",
 			"/support/report",
 			"/admin/commerce/key-payments/trades?view=reversed",
 			"/admin/forum?author=a&state=removed",

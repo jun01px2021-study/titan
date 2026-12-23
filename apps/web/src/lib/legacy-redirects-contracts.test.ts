@@ -98,13 +98,17 @@ describe("old contract addresses (#62)", () => {
 		}
 	});
 
-	test("the market's kinds open the market", () => {
-		expect(queryTarget("kind=job")).toBe("/contracts/bounties");
-		expect(queryTarget("kind=side")).toBe("/contracts/bounties");
-		expect(queryTarget("kind=class")).toBe("/contracts/bounties");
+	test("the old market and its kinds open the market", () => {
+		expect(queryTarget("kind=job")).toBe("/contracts/market");
 		expect(queryTarget("kind=job,side,class&sort=ending")).toBe(
-			"/contracts/bounties"
+			"/contracts/market"
 		);
+		expect(pathTarget("/contracts/bounties")).toBe("/contracts/market");
+	});
+
+	test("its side and class kinds are tabs of their own (#1667)", () => {
+		expect(queryTarget("kind=side")).toBe("/contracts/side");
+		expect(queryTarget("kind=class")).toBe("/contracts/elite");
 	});
 
 	test("a mix of tabs is left to the page, not to next.config", () => {
@@ -119,11 +123,9 @@ describe("old contract addresses (#62)", () => {
 	test("the page sends what next.config did not catch to a tab", () => {
 		expect(legacyContractsHref({})).toBeNull();
 		expect(legacyContractsHref({ sort: "ending" })).toBe(
-			"/contracts/daily?sort=ending"
+			"/contracts/market?sort=ending"
 		);
 		expect(legacyContractsHref({ kind: "job,quest" })).toBe("/contracts/daily");
-		expect(legacyContractsHref({ kind: "job,side" })).toBe(
-			"/contracts/bounties?kind=job%2Cside"
-		);
+		expect(legacyContractsHref({ kind: "job,side" })).toBe("/contracts/market");
 	});
 });

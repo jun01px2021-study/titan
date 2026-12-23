@@ -114,6 +114,7 @@ describe("GET /hub with filters", () => {
 			cls: [],
 			from: [],
 			kind: ["class"],
+			layout: "list",
 			level: [],
 			map: [],
 			mode: [],
@@ -129,7 +130,7 @@ describe("GET /hub with filters", () => {
 		expect(saved.status).toBe(200);
 		expect(await saved.json()).toEqual(view);
 		const row = await HubViewModel.findOne({ userId: me.userId }).lean();
-		expect(row?.query).toBe("status=new&kind=class&sort=az");
+		expect(row?.query).toBe("status=new&kind=class&sort=az&layout=list");
 
 		const mine = await hubOf(await send("GET", "/hub?use=saved", me.userId));
 		expect(mine.view?.filter).toEqual(view);

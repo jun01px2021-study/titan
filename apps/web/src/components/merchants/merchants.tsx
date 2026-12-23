@@ -10,6 +10,8 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
+import type { BoardTab } from "@/components/contracts-hub/hub-tabs";
+
 const QuartermasterLive = dynamic(
 	() => import("./merchant-live").then((m) => m.QuartermasterLive),
 	{ loading: () => null, ssr: false }
@@ -20,6 +22,10 @@ const BrokerLive = dynamic(
 );
 const HandlerLive = dynamic(
 	() => import("./merchant-live").then((m) => m.HandlerLive),
+	{ loading: () => null, ssr: false }
+);
+const BoardHandlerLive = dynamic(
+	() => import("./merchant-live").then((m) => m.BoardHandlerLive),
 	{ loading: () => null, ssr: false }
 );
 const VaultkeeperLive = dynamic(
@@ -73,13 +79,24 @@ export function MarketMerchant() {
 	);
 }
 
-/** Sniper, the Handler, on every tab of Contracts. */
+/** Sniper, the Handler, above the tabs of Contracts (tabs-merchant.tsx). */
 export function ContractsMerchant() {
 	return (
 		<MerchantBand compact label="The Handler, Contracts merchant">
 			<HandlerLive />
 		</MerchantBand>
 	);
+}
+
+/** The Handler in a board tab's banner: he fills the box, the banner speaks. */
+export function BoardHandler({
+	onSay,
+	tab,
+}: {
+	onSay: (text: string) => void;
+	tab: BoardTab;
+}) {
+	return <BoardHandlerLive onSay={onSay} tab={tab} />;
 }
 
 /** The Handler again, on the lists of Workshop contracts. */

@@ -10,7 +10,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { CheckIcon } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -21,28 +21,33 @@ import { dropWords } from "./hub-words";
 import { ReportQuestDialog } from "./report-quest-dialog";
 import type { HubActions, HubContract } from "./types";
 
-function DropAction({
+/** Give a contract up: the dialog says what it costs before it happens. */
+export function DropAction({
 	contract,
 	title,
 	credits,
 	onDrop,
-}: {
+	className = "text-muted-foreground",
+	label = "Drop",
+	variant = "ghost",
+}: Pick<ComponentProps<typeof Button>, "className" | "variant"> & {
 	contract: HubContract;
 	title: string;
 	credits: number;
 	onDrop: HubActions["onDrop"];
+	label?: string;
 }) {
 	const [open, setOpen] = useState(false);
 	const words = dropWords(contract, credits);
 	return (
 		<>
 			<Button
-				className="text-muted-foreground"
+				className={className}
 				onClick={() => setOpen(true)}
 				size="sm"
-				variant="ghost"
+				variant={variant}
 			>
-				Drop
+				{label}
 			</Button>
 			{words.canPay ? (
 				<ConfirmDialog

@@ -10,7 +10,6 @@ import { describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
 
 import { HubEmpty } from "@/components/contracts-hub/hub-states";
-import type { ContractsHub } from "@/components/contracts-hub/types";
 import { OpenSection } from "@/components/core/open-section";
 import { Landing } from "@/components/landing/landing";
 import { LegendsChapter } from "@/components/legends/legends-chapter";
@@ -92,10 +91,6 @@ const BROWSER: BrowserResponse = {
 	updatedAt: "2026-12-07T00:00:00.000Z",
 };
 
-const HUB = {
-	jobs: { nextRestockAt: "2026-12-07T06:00:00.000Z" },
-} as ContractsHub;
-
 const SERVERS_CHAPTER = CHAPTERS.find((chapter) => chapter.id === "servers");
 const TAUNTS_CHAPTER = CHAPTERS.find((chapter) => chapter.id === "taunts");
 
@@ -126,9 +121,7 @@ async function views(switches: typeof OFF) {
 	});
 	const render = (node: ReactNode) => renderWithSwitches(node, switches);
 	return {
-		hub: render(
-			<HubEmpty hub={HUB} nowMs={Date.parse("2026-12-07T00:00:00.000Z")} />
-		),
+		hub: render(<HubEmpty />),
 		landing: render(landing),
 		legends: chapterView(SERVERS_CHAPTER, switches),
 		map: render(<MapServers servers={[SERVER]} />),

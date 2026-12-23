@@ -1,4 +1,3 @@
-import { formatSpan } from "@hype/contracts/contract-time";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -11,9 +10,9 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
-import type { ContractsTab } from "./hub-tabs";
+import type { ListTab } from "./hub-tabs";
 import { KIND } from "./kind-meta";
-import type { ContractsHub, HubView } from "./types";
+import type { HubView } from "./types";
 
 /** A zone title in the display face with a short note beside it. */
 export function ZoneHeading({
@@ -42,10 +41,7 @@ const same = (a: readonly string[], b: readonly string[]) =>
 	a.length === b.length && a.every((value) => b.includes(value));
 
 /** What would fill the list, when only the status (and one type) is picked. */
-function hint(view: HubView, hub: ContractsHub): string {
-	if (view.kind.length === 1 && view.kind[0] === "side") {
-		return `Side contracts pop up while you play. Today: ${hub.side.today} of ${hub.side.perDay}.`;
-	}
+function hint(view: HubView): string {
 	if (same(view.status, ["ready"])) {
 		return "A contract shows up here when every task is done. Daily contracts pay out on their own.";
 	}
@@ -64,11 +60,9 @@ function hint(view: HubView, hub: ContractsHub): string {
 /** A view that matches nothing: say so, what would fill it, and a way back. */
 export function FilterEmpty({
 	view,
-	hub,
 	onReset,
 }: {
 	view: HubView;
-	hub: ContractsHub;
 	onReset: () => void;
 }) {
 	const kind = view.kind.length === 1 && view.kind[0] ? view.kind[0] : null;
@@ -82,7 +76,7 @@ export function FilterEmpty({
 		<Empty className="border border-dashed">
 			<EmptyHeader>
 				<EmptyTitle>{title}</EmptyTitle>
-				<EmptyDescription>{hint(view, hub)}</EmptyDescription>
+				<EmptyDescription>{hint(view)}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
 				<button
@@ -98,11 +92,7 @@ export function FilterEmpty({
 }
 
 /** What a player who holds nothing on a tab yet is told comes next. */
-function emptyWords(tab: ContractsTab, hub: ContractsHub, nowMs: number) {
-	if (tab === "bounties") {
-		const restock = new Date(hub.jobs.nextRestockAt).getTime();
-		return `The Contract market restocks in ${formatSpan(restock - nowMs)}. Side contracts pop up during a round on a Titan server. Everything you take is tracked here on its own.`;
-	}
+function emptyWords(tab: ListTab) {
 	if (tab === "campaign") {
 		return "No campaign is running for you right now. New ones open with events and updates, and count on their own while you play.";
 	}
@@ -110,20 +100,12 @@ function emptyWords(tab: ContractsTab, hub: ContractsHub, nowMs: number) {
 }
 
 /** A player who holds nothing on the tab yet: what comes, and where to play. */
-export function HubEmpty({
-	hub,
-	nowMs,
-	tab = "daily",
-}: {
-	hub: ContractsHub;
-	nowMs: number;
-	tab?: ContractsTab;
-}) {
+export function HubEmpty({ tab = "daily" }: { tab?: ListTab }) {
 	return (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
 				<EmptyTitle>Nothing to track yet</EmptyTitle>
-				<EmptyDescription>{emptyWords(tab, hub, nowMs)}</EmptyDescription>
+				<EmptyDescription>{emptyWords(tab)}</EmptyDescription>
 			</EmptyHeader>
 			<OpenSection href="/servers">
 				<EmptyContent>

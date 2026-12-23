@@ -40,6 +40,7 @@ export interface HubActions {
 export type {
 	HubFacet,
 	HubFacets,
+	HubLayout,
 	HubSort,
 	HubStatus,
 	HubView,

@@ -7,8 +7,8 @@ import type {
 import { type UnifiedContract, unifiedId } from "../unified";
 import { contract } from "./shared";
 
-/** The old board lives on the quest pool. */
-const BOARD_HREF = "/contracts/bounties";
+/** The board's first tab. */
+const BOARD_HREF = "/contracts/market";
 
 /**
  * Progress over a board contract's tasks: one task shows its own count, more

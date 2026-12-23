@@ -1,8 +1,8 @@
-// The server half of a hub tab of the Contracts page (Daily contracts and the
-// Contract market; Campaign has its own page): one read of
+// The server half of a hub tab of the Contracts page (Market, Side
+// Hustle, Elite Class and Daily; Campaign has its own page): one read of
 // `GET /api/progression/hub` with the tab's view, or the player's saved view
-// when the URL holds none. The Handler above every tab is in the page's layout
-// (app/(site)/contracts/layout.tsx).
+// when the URL holds none. The Handler stands in the banner of
+// the board's tabs, and above the others (app/(site)/contracts/layout.tsx).
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
 
 import { apiGet } from "@/lib/api";
@@ -22,7 +22,7 @@ const readHub = (qs: string) =>
 
 /**
  * A hub tab. `tab: "saved"` is the bare /contracts: it opens the tab of the
- * player's saved view (Daily for visitors and players who saved none), and
+ * player's saved view (Market for visitors and players who saved none), and
  * the page then shows that tab's address.
  */
 export async function HubTab({
@@ -40,8 +40,9 @@ export async function HubTab({
 	const saved = fromUrl ? null : (hub.view?.filter ?? null);
 	let tab: ContractsTab;
 	if (asked === "saved") {
-		// Campaign has its own page: a saved campaign view opens Daily.
-		tab = tabOfView(saved) === "bounties" ? "bounties" : "daily";
+		// Campaign has its own page: a saved campaign view opens Market.
+		const last = tabOfView(saved);
+		tab = last === "campaign" ? "market" : last;
 	} else {
 		tab = asked;
 	}

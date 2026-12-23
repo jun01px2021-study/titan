@@ -2,9 +2,9 @@
 // pool, the challenges hub and the job board became the Daily contracts,
 // Campaign contracts and Contract market tabs; the community contract moved
 // from Campaign to its own tab, and the LAW modules page is gone (#1504). The path redirects are in
-// LEGACY_REDIRECTS (legacy-redirects.ts); the old `/contracts?kind=job` links
-// (a filter of the market) are matched on their query here (next.config.ts
-// `redirects()`). Next keeps the query string, so a filter in the old link
+// LEGACY_REDIRECTS (legacy-redirects.ts). The market's three kinds are tabs of
+// their own (#1667), so `?kind=side` on the old market or on /contracts is
+// matched on its query here (next.config.ts `redirects()`). Next keeps the query string, so a filter in the old link
 // still applies on the tab. The links that chose a tab (`?view=pool`,
 // `?kind=quest`, `?kind=challenge`) are in lib/addresses/account.ts.
 // Anything these do not catch (a mix of kinds, only a sort) is sent on by
@@ -13,13 +13,18 @@
 
 /** The tabs' addresses. */
 export const CONTRACTS_TAB_PATHS = {
-	bounties: "/contracts/bounties",
 	campaign: "/contracts/campaign",
 	community: "/contracts/community",
 	daily: "/contracts/daily",
+	elite: "/contracts/elite",
+	market: "/contracts/market",
+	side: "/contracts/side",
 } as const;
 
-/** The board kinds (the API's `job`, `side` and `class`) as a comma list. */
+/** The market's address while its three kinds shared one tab (#1667). */
+const OLD_MARKET = "/contracts/bounties";
+
+/** A mix of the board kinds (the API's `job`, `side` and `class`). */
 const BOARD_KINDS = "(?:job|side|class)(?:,(?:job|side|class))*";
 
 export interface QueryRedirect {
@@ -31,16 +36,23 @@ export interface QueryRedirect {
 
 /** [query key, value pattern, tab path], first match wins. */
 const QUERY_RULES: [string, string, string][] = [
-	["kind", BOARD_KINDS, CONTRACTS_TAB_PATHS.bounties],
+	["kind", "side", CONTRACTS_TAB_PATHS.side],
+	["kind", "class", CONTRACTS_TAB_PATHS.elite],
+	["kind", BOARD_KINDS, CONTRACTS_TAB_PATHS.market],
 ];
 
-/** Old `/contracts?...` links to their tab (permanent). */
-export const CONTRACTS_QUERY_REDIRECTS: QueryRedirect[] = QUERY_RULES.map(
-	([key, value, destination]) => ({
-		destination,
-		has: [{ key, type: "query", value }],
-		source: "/contracts",
-	})
+/** Old `/contracts?...` and market links to their tab (permanent). */
+export const CONTRACTS_QUERY_REDIRECTS: QueryRedirect[] = [
+	"/contracts",
+	OLD_MARKET,
+].flatMap((source) =>
+	QUERY_RULES.map(
+		([key, value, destination]): QueryRedirect => ({
+			destination,
+			has: [{ key, type: "query", value }],
+			source,
+		})
+	)
 );
 
 /**
@@ -51,6 +63,7 @@ export const CONTRACTS_QUERY_REDIRECTS: QueryRedirect[] = QUERY_RULES.map(
  * catch-all of /challenges).
  */
 export const CONTRACTS_PATH_REDIRECTS: [string, string][] = [
+	[OLD_MARKET, CONTRACTS_TAB_PATHS.market],
 	["/quests", CONTRACTS_TAB_PATHS.daily],
 	["/quests/:path+", CONTRACTS_TAB_PATHS.daily],
 	// The public pool is staff only now (#1268).

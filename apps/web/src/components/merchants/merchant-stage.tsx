@@ -29,6 +29,14 @@ export interface MerchantStageHandle {
 	spin: () => void;
 }
 
+/** How he stands when it is not as merchants.json says. */
+export interface MerchantStance {
+	/** A TF2 clip he plays instead of his idle. */
+	act?: MercSpec["act"];
+	/** What he holds instead of his look's own weapon. */
+	held?: Merchant["look"]["held"];
+}
+
 /** Nearly square to the camera, still a little side-on. */
 const FACING_YAW = -0.08;
 const TURN_MS = 320;
@@ -39,10 +47,11 @@ const SPIN_MS = 1100;
 export function merchantSpec(
 	merchant: Merchant,
 	egg: boolean,
-	catalog: ClassCatalog
+	catalog: ClassCatalog,
+	stance: MerchantStance = {}
 ): MercSpec {
 	const { look } = merchant;
-	const held = (egg ? look.egg.held : undefined) ?? look.held;
+	const held = (egg ? look.egg.held : undefined) ?? stance.held ?? look.held;
 	const team = (egg ? look.egg.team : undefined) ?? look.team;
 	const defindexes =
 		egg && look.egg.items ? [...look.items, ...look.egg.items] : look.items;
@@ -52,6 +61,7 @@ export function merchantSpec(
 		held
 	);
 	return {
+		...(stance.act && !egg ? { act: stance.act } : {}),
 		cls: merchant.class,
 		items: outfit.items,
 		pose: outfit.pose ?? held,
@@ -73,10 +83,12 @@ export function MerchantStage({
 	egg,
 	merchant,
 	ref,
+	stance,
 }: {
 	egg: boolean;
 	merchant: Merchant;
 	ref: Ref<MerchantStageHandle>;
+	stance?: MerchantStance;
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const pending = useRef<Promise<MercStage | null> | null>(null);
@@ -91,7 +103,7 @@ export function MerchantStage({
 	const label = `merchant ${merchant.id}`;
 	const { catalog, state } = useCatalog(merchant.class);
 	const specKey = catalog
-		? JSON.stringify(merchantSpec(merchant, egg, catalog))
+		? JSON.stringify(merchantSpec(merchant, egg, catalog, stance))
 		: null;
 
 	useEffect(() => {

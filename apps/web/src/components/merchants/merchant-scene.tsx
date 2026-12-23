@@ -24,7 +24,11 @@ import { MercStill } from "@/components/tf2/merc-still";
 import { useStill3d } from "@/hooks/use-lite";
 import type { MerchantNews } from "./merchant-events";
 import { readMemory } from "./merchant-memory";
-import { MerchantStage, type MerchantStageHandle } from "./merchant-stage";
+import {
+	MerchantStage,
+	type MerchantStageHandle,
+	type MerchantStance,
+} from "./merchant-stage";
 import { createVoice, type MerchantVoice } from "./merchant-voice";
 
 type EggGesture = "double" | "hold" | "taps";
@@ -52,10 +56,54 @@ interface Hold {
 	timer: number;
 }
 
+/** What he says, in a bubble that points at him. */
+function Bubble({
+	compact,
+	name,
+	text,
+}: {
+	compact: boolean;
+	name: string;
+	text: string;
+}) {
+	return (
+		<p
+			className={cn(
+				"motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl bg-card px-3 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base",
+				compact ? "py-1" : "py-2"
+			)}
+		>
+			<span
+				aria-hidden="true"
+				className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-card"
+			/>
+			<span
+				className={cn(
+					"font-display font-extrabold text-muted-foreground text-xs uppercase tracking-wide",
+					compact ? "mr-1.5 sm:mr-0 sm:block" : "block"
+				)}
+			>
+				{name}
+			</span>
+			{text}
+		</p>
+	);
+}
+
+/** The width of his box: all of it where he stands alone. */
+function boxWidth(alone: boolean, compact: boolean): string {
+	if (alone) {
+		return "w-full";
+	}
+	return compact ? "w-16 sm:w-36" : "w-24 sm:w-36";
+}
+
 export function MerchantScene({
 	compact = false,
 	merchant,
 	news,
+	onSay,
+	stance,
 	topic,
 }: {
 	/** Smaller on a phone, for a band that leaves the page its first screen. */
@@ -63,6 +111,10 @@ export function MerchantScene({
 	merchant: Merchant;
 	/** What the page's data gives him to say; null while it loads. */
 	news: readonly MerchantNews[] | null;
+	/** Set where the page shows his words itself: he then has no bubble. */
+	onSay?: (text: string) => void;
+	/** How he stands here, when it is not his usual look. */
+	stance?: MerchantStance;
 	/** The page he talks about, when he stands above several. */
 	topic?: string;
 }) {
@@ -74,11 +126,15 @@ export function MerchantScene({
 	const stage = useRef<MerchantStageHandle | null>(null);
 	const taps = useRef<number[]>([]);
 	const hold = useRef<Hold>({ fired: false, timer: 0 });
+	const tell = useRef(onSay);
+	tell.current = onSay;
+	const alone = onSay !== undefined;
 
 	useEffect(() => {
-		const next = createVoice(merchant, (text) =>
-			setSaid((prev) => ({ n: (prev?.n ?? 0) + 1, text }))
-		);
+		const next = createVoice(merchant, (text) => {
+			tell.current?.(text);
+			setSaid((prev) => ({ n: (prev?.n ?? 0) + 1, text }));
+		});
 		voice.current = next;
 		next.greet();
 		const pressing = hold.current;
@@ -159,12 +215,12 @@ export function MerchantScene({
 
 	return (
 		<div className="flex h-full items-center gap-2 sm:gap-4">
-			<div className="relative h-full shrink-0">
+			<div className={cn("relative h-full shrink-0", alone && "w-full")}>
 				<button
 					aria-label={`Talk to ${merchant.name}`}
 					className={cn(
-						"h-full cursor-pointer touch-manipulation select-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-36",
-						compact ? "w-16" : "w-24"
+						"h-full cursor-pointer touch-manipulation select-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+						boxWidth(alone, compact)
 					)}
 					onBlur={() => stage.current?.face(false)}
 					onClick={onClick}
@@ -190,7 +246,12 @@ export function MerchantScene({
 						/>
 					) : null}
 					{still ? null : (
-						<MerchantStage egg={egg} merchant={merchant} ref={stage} />
+						<MerchantStage
+							egg={egg}
+							merchant={merchant}
+							ref={stage}
+							stance={stance}
+						/>
 					)}
 				</button>
 				{offer ? (
@@ -201,34 +262,21 @@ export function MerchantScene({
 					/>
 				) : null}
 			</div>
-			<div
-				className="max-h-full min-w-0 max-w-xl flex-1 overflow-y-auto py-1 pl-2"
-				role="status"
-			>
-				{said ? (
-					<p
-						className={cn(
-							"motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl bg-card px-3 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base",
-							compact ? "py-1" : "py-2"
-						)}
-						key={said.n}
-					>
-						<span
-							aria-hidden="true"
-							className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-card"
+			{alone ? null : (
+				<div
+					className="max-h-full min-w-0 max-w-xl flex-1 overflow-y-auto py-1 pl-2"
+					role="status"
+				>
+					{said ? (
+						<Bubble
+							compact={compact}
+							key={said.n}
+							name={merchant.name}
+							text={said.text}
 						/>
-						<span
-							className={cn(
-								"font-display font-extrabold text-muted-foreground text-xs uppercase tracking-wide",
-								compact ? "mr-1.5 sm:mr-0 sm:block" : "block"
-							)}
-						>
-							{merchant.name}
-						</span>
-						{said.text}
-					</p>
-				) : null}
-			</div>
+					) : null}
+				</div>
+			)}
 		</div>
 	);
 }

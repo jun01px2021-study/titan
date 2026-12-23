@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	BAR_TABS,
+	BOARD_TABS,
 	HEADER_TABS,
+	isBoardTab,
 	savedView,
 	scopeHub,
 	scopeView,
@@ -25,41 +28,52 @@ describe("contracts tabs", () => {
 
 	test("community (#1504) and team contracts (#1251) have their own tabs", () => {
 		expect(HEADER_TABS.map((tab) => TAB_TITLE[tab])).toEqual([
+			"Market",
+			"Side Hustle",
+			"Elite Class",
 			"Daily",
 			"Campaign",
 			"Community",
 			"Team",
-			"Market",
 		]);
 		expect(TAB_HREF.community).toBe("/contracts/community");
 		expect(TAB_HREF.team).toBe("/contracts/team");
 	});
 
+	test("the quiet bar has one entry for the board's three tabs (#1667)", () => {
+		expect(BAR_TABS.filter(isBoardTab)).toEqual(["market"]);
+		expect(BAR_TABS).toHaveLength(HEADER_TABS.length - 2);
+	});
+
 	test("a saved view opens the tab it was saved on", () => {
-		expect(tabOfView(null)).toBe("daily");
-		expect(tabOfView(viewOf({}))).toBe("daily");
+		expect(tabOfView(null)).toBe("market");
+		expect(tabOfView(viewOf({}))).toBe("market");
 		expect(tabOfView(viewOf({ kind: ["quest"] }))).toBe("daily");
-		expect(tabOfView(viewOf({ kind: ["job", "side"] }))).toBe("bounties");
+		expect(tabOfView(viewOf({ kind: ["side"] }))).toBe("side");
+		expect(tabOfView(viewOf({ kind: ["class"] }))).toBe("elite");
+		// Saved on the market while its kinds shared one tab.
+		expect(tabOfView(viewOf({ kind: ["job", "side"] }))).toBe("market");
 		expect(tabOfView(viewOf({ kind: ["challenge"] }))).toBe("campaign");
-		// A mix belongs to no one tab: Daily, the default.
+		// A mix with the daily ones belongs to no one tab: Daily.
 		expect(tabOfView(viewOf({ kind: ["job", "quest"] }))).toBe("daily");
 	});
 
 	test("a tab keeps only its own kinds, and saves them written out", () => {
 		expect(
-			scopeView(viewOf({ kind: ["quest", "side"] }), "bounties").kind
-		).toEqual(["side"]);
+			scopeView(viewOf({ kind: ["quest", "side"] }), "market").kind
+		).toEqual([]);
 		expect(scopeView(viewOf({ kind: ["quest"] }), "daily").kind).toEqual([]);
-		expect(savedView(viewOf({}), "bounties").kind).toEqual([
-			"job",
-			"side",
-			"class",
-		]);
-		expect(savedView(viewOf({ kind: ["class"] }), "bounties").kind).toEqual([
-			"class",
-		]);
-		expect(tabOfView(savedView(viewOf({}), "bounties"))).toBe("bounties");
+		expect(savedView(viewOf({}), "elite").kind).toEqual(["class"]);
+		for (const tab of BOARD_TABS) {
+			expect(tabOfView(savedView(viewOf({}), tab))).toBe(tab);
+		}
 		expect(tabOfView(savedView(viewOf({}), "daily"))).toBe("daily");
+	});
+
+	test("the board's tabs have no status filter: each state has a section", () => {
+		const claimed = viewOf({ sort: "reward", status: ["claimed"] });
+		expect(scopeView(claimed, "side")).toEqual(viewOf({ sort: "reward" }));
+		expect(scopeView(claimed, "daily").status).toEqual(["claimed"]);
 	});
 
 	test("a tab's hub holds only its contracts", () => {
@@ -68,11 +82,13 @@ describe("contracts tabs", () => {
 		expect(daily.contracts.length).toBeGreaterThan(0);
 		expect(daily.contracts.every((c) => c.kind === "quest")).toBe(true);
 		expect(daily.view).toBeUndefined();
-		const bounties = scopeHub(hub, "bounties");
-		expect(
-			bounties.contracts.every((c) => ["job", "side", "class"].includes(c.kind))
-		).toBe(true);
-		expect(daily.contracts.length + bounties.contracts.length).toBeLessThan(
+		const board = BOARD_TABS.map((tab) => scopeHub(hub, tab).contracts);
+		expect(board.map((list) => [...new Set(list.map((c) => c.kind))])).toEqual([
+			["job"],
+			["side"],
+			["class"],
+		]);
+		expect(daily.contracts.length + board.flat().length).toBeLessThan(
 			hub.contracts.length + 1
 		);
 	});
@@ -80,7 +96,7 @@ describe("contracts tabs", () => {
 	test("the progress time is about the tab's own contracts (#1434)", () => {
 		const hub = sampleHub(Date.UTC(2026, 0, 1, 12), "busy");
 		const [quest] = scopeHub(hub, "daily").contracts;
-		const [job] = scopeHub(hub, "bounties").contracts;
+		const [job] = scopeHub(hub, "market").contracts;
 		if (!(quest && job)) {
 			throw new Error("the sample has no daily and market contracts");
 		}
@@ -96,6 +112,6 @@ describe("contracts tabs", () => {
 			syncedAt: newer,
 		};
 		expect(scopeHub(mixed, "daily").syncedAt).toBeNull();
-		expect(scopeHub(mixed, "bounties").syncedAt).toBe(newer);
+		expect(scopeHub(mixed, "market").syncedAt).toBe(newer);
 	});
 });

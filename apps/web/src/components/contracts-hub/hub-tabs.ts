@@ -1,15 +1,16 @@
-// The tabs of the one Contracts page (titantf/titan#62): Daily contracts (the
-// ones that drop while you play), Campaign contracts (long-running sets), the
-// community contract (one goal for everyone, #1504), the team contracts the
-// servers run (#1251) and the Contract market
-// (board, side and class contracts; it keeps its first address,
-// /contracts/bounties). The community and team tabs list no contracts of the
-// player's own, so they are header tabs only and have no contract kinds. Each tab is
+// The tabs of the one Contracts page (titantf/titan#62). The board is three
+// big tabs (#1667): Market (the API's jobs), Side Hustle and Elite Class
+// (class contracts). In the quiet bar on top they are one entry, "Contracts",
+// beside Daily (the ones that drop while you play), Campaign (long-running
+// sets), the community contract (one goal for everyone, #1504) and the team
+// contracts the servers run (#1251). The community and team tabs list no
+// contracts of the player's own, so they have no contract kinds. Each tab is
 // its own address under /contracts. The hub API answers with every
 // contract at once; a tab shows only its kinds, so its filters, counts and
 // empty states are about that tab alone. The enum values ("quest",
 // "challenge", "job") are the API's and stay as they are.
 import {
+	DEFAULT_STATUS,
 	type HubView,
 	hasViewParams,
 	type QueryInput,
@@ -19,25 +20,39 @@ import {
 
 import type { ContractKind, ContractsHub } from "./types";
 
-export const CONTRACTS_TABS = ["daily", "campaign", "bounties"] as const;
-export type ContractsTab = (typeof CONTRACTS_TABS)[number];
+/** The big tabs of the board, in their order. */
+export const BOARD_TABS = ["market", "side", "elite"] as const;
+export type BoardTab = (typeof BOARD_TABS)[number];
 
-/** Every tab of the page's tab bar, in its order. */
-export const HEADER_TABS = [
+export const CONTRACTS_TABS = [...BOARD_TABS, "daily", "campaign"] as const;
+export type ContractsTab = (typeof CONTRACTS_TABS)[number];
+/** The tabs that are a list with a side panel: Daily and Campaign. */
+export type ListTab = Exclude<ContractsTab, BoardTab>;
+
+/** Every tab with an address of its own. */
+export const HEADER_TABS = [...CONTRACTS_TABS, "community", "team"] as const;
+export type HeaderTab = (typeof HEADER_TABS)[number];
+
+/** The quiet bar on top: "market" stands for the whole board. */
+export const BAR_TABS = [
+	"market",
 	"daily",
 	"campaign",
 	"community",
 	"team",
-	"bounties",
-] as const;
-export type HeaderTab = (typeof HEADER_TABS)[number];
+] as const satisfies readonly HeaderTab[];
 
-/** Where each tab lives. Bare /contracts opens Daily (or the saved tab). */
+export const isBoardTab = (tab: string): tab is BoardTab =>
+	(BOARD_TABS as readonly string[]).includes(tab);
+
+/** Where each tab lives. Bare /contracts opens Market (or the saved tab). */
 export const TAB_HREF = {
-	bounties: "/contracts/bounties",
 	campaign: "/contracts/campaign",
 	community: "/contracts/community",
 	daily: "/contracts/daily",
+	elite: "/contracts/elite",
+	market: "/contracts/market",
+	side: "/contracts/side",
 	team: "/contracts/team",
 } as const satisfies Record<HeaderTab, string>;
 
@@ -46,55 +61,75 @@ export const TAB_HREF = {
  * sidebar and the phone menu use the same ones (config/nav-groups.ts, #1329).
  */
 export const TAB_TITLE: Record<HeaderTab, string> = {
-	bounties: "Market",
 	campaign: "Campaign",
 	community: "Community",
 	daily: "Daily",
+	elite: "Elite Class",
+	market: "Market",
+	side: "Side Hustle",
 	team: "Team",
 };
 
-/** The one plain line under the tab bar: what the tab is, for a new player. */
+/**
+ * The one plain line on what a tab is, for a new player: under the title, and
+ * on the board's tabs (where the banner says it) for search results only.
+ */
 export const TAB_LINE: Record<HeaderTab, string> = {
-	bounties:
-		"Take a contract from the Contract market, finish it in time, get paid.",
 	campaign: "Long-running sets that count on their own.",
 	community:
 		"One goal for everyone on our servers, new every week. Help and get paid.",
 	daily: "Drops while you play. Finish them for credits and XP.",
+	elite:
+		"The hardest contracts on the board, for players who earned their rank.",
+	market:
+		"Take a contract from the Contract market, finish it in time, get paid.",
+	side: "Quick favours: little work, a short clock, paid when you claim.",
 	team: "Team Contracts start on a server during the match. Help your team win one and get paid.",
 };
 
 /** The contract kinds each tab shows (the API's enum values). */
 export const TAB_KINDS = {
-	bounties: ["job", "side", "class"],
 	campaign: ["challenge"],
 	daily: ["quest"],
+	elite: ["class"],
+	market: ["job"],
+	side: ["side"],
 } as const satisfies Record<ContractsTab, readonly ContractKind[]>;
 
 const inTab = (tab: ContractsTab, kind: ContractKind): boolean =>
 	(TAB_KINDS[tab] as readonly ContractKind[]).includes(kind);
 
-/** The tab a filter belongs on: the market when it only asks for its kinds. */
-export function tabOfView(view: Pick<HubView, "kind"> | null | undefined) {
+/** Board contracts of any of its three tabs. */
+export const onBoard = (kind: ContractKind): boolean =>
+	BOARD_TABS.some((tab) => inTab(tab, kind));
+
+/**
+ * The tab a filter belongs on: the one tab that shows all its kinds. No kind,
+ * or a mix of the board's (saved before they were tabs), is the Market; a mix
+ * with others is Daily.
+ */
+export function tabOfView(
+	view: Pick<HubView, "kind"> | null | undefined
+): ContractsTab {
 	const kinds = view?.kind ?? [];
-	if (kinds.length > 0 && kinds.every((k) => inTab("bounties", k))) {
-		return "bounties" as const;
+	if (kinds.length === 0) {
+		return "market";
 	}
-	if (kinds.length > 0 && kinds.every((k) => inTab("campaign", k))) {
-		return "campaign" as const;
-	}
-	return "daily" as const;
+	const one = CONTRACTS_TABS.find((tab) => kinds.every((k) => inTab(tab, k)));
+	return one ?? (kinds.every(onBoard) ? "market" : "daily");
 }
 
 /**
  * The view as the tab shows it: kinds of other tabs drop out, and every kind
- * of the tab picked reads as none picked (the shortest URL).
+ * of the tab picked reads as none picked (the shortest URL). The board's tabs
+ * show every state in a section of its own, so they have no status filter.
  */
 export function scopeView(view: HubView, tab: ContractsTab): HubView {
 	const kind = view.kind.filter((k) => inTab(tab, k));
 	return {
 		...view,
 		kind: kind.length === TAB_KINDS[tab].length ? [] : kind,
+		status: isBoardTab(tab) ? [...DEFAULT_STATUS] : view.status,
 	};
 }
 
@@ -108,6 +143,10 @@ export function savedView(view: HubView, tab: ContractsTab): HubView {
 		? scoped
 		: { ...scoped, kind: [...TAB_KINDS[tab]] };
 }
+
+/** The tab an address belongs to, or null for a page that is no hub tab. */
+export const tabOfPath = (pathname: string): ContractsTab | null =>
+	CONTRACTS_TABS.find((tab) => TAB_HREF[tab] === pathname) ?? null;
 
 /** The tab's page URL for a view; the default view is the bare tab. */
 export function tabViewHref(tab: ContractsTab, view: HubView): string {

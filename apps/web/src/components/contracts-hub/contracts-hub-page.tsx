@@ -35,9 +35,11 @@ const SAVE_DELAY_MS = 800;
 
 /** The counter each tab clears (#1559). */
 const SECTION: Record<ContractsTab, NewsSection> = {
-	bounties: "contract-market",
 	campaign: "campaign",
 	daily: "daily",
+	elite: "contract-market",
+	market: "contract-market",
+	side: "contract-market",
 };
 
 /** Where a card's pin goes: a daily contract's own store, else the contract run. */
@@ -60,6 +62,7 @@ export function ContractsHubPage({
 	initial,
 	initialView,
 	saved,
+	still,
 	tab,
 }: {
 	initial: ContractsHub;
@@ -71,6 +74,8 @@ export function ContractsHubPage({
 	 * as is never overwrites what was saved.
 	 */
 	saved?: HubView | null;
+	/** The loading page, drawn from a sample: no Handler to load for it. */
+	still?: boolean;
 	tab: ContractsTab;
 }) {
 	const router = useRouter();
@@ -260,6 +265,7 @@ export function ContractsHubPage({
 			hub={hub}
 			newIds={newIds}
 			onViewChange={changeView}
+			still={still}
 			tab={tab}
 			view={view}
 		/>

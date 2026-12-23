@@ -58,17 +58,44 @@ export interface Spot {
 	z: number;
 }
 
+/** The shape of a ring: how small, how high and how far out its cards go. */
+export interface Ring {
+	/** Size of a card at the back. */
+	back: number;
+	/** How much higher a card at the back sits. */
+	lean: number;
+	/** How far out to each side it reaches, in card widths. */
+	orbit: number;
+}
+
+const PHOTO_RING: Ring = { back: BACK_SCALE, lean: LEAN, orbit: ORBIT };
+
 /** Where picture `index` sits when the stack is at `turn`. */
-export function spotOf(index: number, turn: number, count: number): Spot {
+export function spotOf(
+	index: number,
+	turn: number,
+	count: number,
+	ring: Ring = PHOTO_RING
+): Spot {
 	const angle = (index - turn) * ((Math.PI * 2) / count);
 	// 1 in front, 0 at the back.
 	const near = (Math.cos(angle) + 1) / 2;
 	return {
-		scale: mix(BACK_SCALE, 1, near),
-		x: Math.sin(angle) * ORBIT,
-		y: -(1 - near) * LEAN,
+		scale: mix(ring.back, 1, near),
+		x: Math.sin(angle) * ring.orbit,
+		y: -(1 - near) * ring.lean,
 		z: Math.round(near * 100),
 	};
+}
+
+/**
+ * Steps from the front to card `index`, the short way round: 0 in front,
+ * 1 the next one, -1 the one before. A stack longer than its ring uses it to
+ * place only the cards near the front.
+ */
+export function ringOffset(index: number, turn: number, count: number): number {
+	const steps = (((index - turn) % count) + count) % count;
+	return steps > count / 2 ? steps - count : steps;
 }
 
 /** The slot's transform for a spot. Percentages are of the card itself. */

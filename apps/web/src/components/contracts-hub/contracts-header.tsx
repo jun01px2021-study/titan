@@ -1,7 +1,9 @@
-// The header of the one Contracts page (#62): the Daily contracts, Campaign
-// contracts, community contract, team contracts and Contract market tabs, the
-// page title and one plain line on what the open tab is.
-// Only the market keeps quiet links beside the title (two), so nothing else
+// The header of the one Contracts page (#62): the quiet bar (Contracts, Daily,
+// Campaign, Community, Team), the page title and one plain line on what the
+// open tab is. "Contracts" is the board, whose own three tabs (Market, Side
+// Hustle, Elite Class) are the big ones under the contract you hold (#1667);
+// their banner says what they are, so the board has no line here.
+// Only the board keeps quiet links beside the title (two), so nothing else
 // competes with the contracts above the fold.
 import { buttonVariants } from "@hype/ui/components/button";
 import { BriefcaseIcon, CrosshairIcon } from "lucide-react";
@@ -13,8 +15,9 @@ import { PageHeader } from "@/components/site/page-header";
 import { SubNav } from "@/components/site/sub-nav";
 
 import {
-	HEADER_TABS,
+	BAR_TABS,
 	type HeaderTab,
+	isBoardTab,
 	TAB_HREF,
 	TAB_LINE,
 	TAB_TITLE,
@@ -27,10 +30,10 @@ import {
 export function ContractsTabs({ view }: { view: HeaderTab | "dailies" }) {
 	return (
 		<SubNav
-			items={HEADER_TABS.map((tab) => ({
-				active: view === tab,
+			items={BAR_TABS.map((tab) => ({
+				active: tab === "market" ? isBoardTab(view) : view === tab,
 				href: TAB_HREF[tab],
-				title: TAB_TITLE[tab],
+				title: tab === "market" ? "Contracts" : TAB_TITLE[tab],
 			}))}
 			label="Contracts"
 		/>
@@ -56,9 +59,9 @@ function HeaderLink({
 	);
 }
 
-/** The quiet links beside the title: the market's; the other tabs have none. */
+/** The quiet links beside the title: the board's; the other tabs have none. */
 function TabLinks({ tab }: { tab: HeaderTab }) {
-	if (tab !== "bounties") {
+	if (!isBoardTab(tab)) {
 		return null;
 	}
 	return (
@@ -79,7 +82,7 @@ export function ContractsHeader({ tab }: { tab: HeaderTab }) {
 			<ContractsTabs view={tab} />
 			<PageHeader
 				actions={<TabLinks tab={tab} />}
-				description={TAB_LINE[tab]}
+				description={isBoardTab(tab) ? undefined : TAB_LINE[tab]}
 				title="Contracts"
 			/>
 		</>

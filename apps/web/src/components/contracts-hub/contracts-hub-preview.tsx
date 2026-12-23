@@ -15,6 +15,10 @@ import type { ContractsHub, HubActions, HubView } from "./types";
 
 const STATES: { id: SampleState; label: string }[] = [
 	{ id: "busy", label: "Busy" },
+	{ id: "none", label: "Nothing taken" },
+	{ id: "taken", label: "Taken" },
+	{ id: "ready", label: "Ready to claim" },
+	{ id: "sold-out", label: "Empty Market" },
 	{ id: "empty", label: "New player" },
 	{ id: "signed-out", label: "Signed out" },
 	{ id: "loading", label: "Loading" },
@@ -34,7 +38,7 @@ export function ContractsHubPreview({
 	/** The server clock of this request, in ms. */
 	now: number;
 	state: SampleState;
-	/** The Contracts tab drawn (Daily, Campaign or the Contract market). */
+	/** The Contracts tab drawn. */
 	tab: ContractsTab;
 }) {
 	// The clock the sample "server" answers with: `base` at the moment it was

@@ -22,7 +22,13 @@ const ICONS: Partial<Record<HubReward["kind"], Currency>> = {
 const CHIP =
 	"inline-flex h-7 items-center gap-1.5 rounded-md bg-tint pr-2 pl-1.5 font-semibold text-xs tabular-nums";
 
-function RewardChip({ reward }: { reward: HubReward }) {
+/** The same chip in the panel of the contract the player holds (#1667). */
+const BIG_CHIP =
+	"inline-flex min-h-10 items-center gap-2 rounded-lg bg-tint py-1 pr-3 pl-2 font-bold text-base tabular-nums";
+
+function RewardChip({ big, reward }: { big: boolean; reward: HubReward }) {
+	const chip = big ? BIG_CHIP : CHIP;
+	const icon = big ? "size-6" : "size-4";
 	const currency = ICONS[reward.kind];
 	if (
 		currency === "credits" ||
@@ -30,18 +36,18 @@ function RewardChip({ reward }: { reward: HubReward }) {
 		currency === "luckycoins"
 	) {
 		return (
-			<li className={CHIP}>
+			<li className={chip}>
 				<CurrencyAmount
 					amount={reward.amount}
 					currency={currency}
-					iconClassName="size-4"
+					iconClassName={icon}
 				/>
 			</li>
 		);
 	}
 	if (reward.item) {
 		return (
-			<li className={CHIP}>
+			<li className={chip}>
 				<RewardItem
 					item={{ ...fromBasic(reward.item), count: reward.amount }}
 					label={rewardText(reward)}
@@ -51,12 +57,12 @@ function RewardChip({ reward }: { reward: HubReward }) {
 	}
 	let art: ReactNode = null;
 	if (reward.kind === "plus") {
-		art = <PlusCrest className="size-4" size={16} tier="gold" />;
+		art = <PlusCrest className={icon} size={big ? 24 : 16} tier="gold" />;
 	} else if (currency) {
-		art = <CurrencyIcon className="size-4" currency={currency} />;
+		art = <CurrencyIcon className={icon} currency={currency} />;
 	}
 	return (
-		<li className={CHIP}>
+		<li className={chip}>
 			{art}
 			{rewardText(reward)}
 		</li>
@@ -67,8 +73,11 @@ function RewardChip({ reward }: { reward: HubReward }) {
 export function RewardRow({
 	rewards,
 	label = "Rewards",
+	big = false,
 	className,
 }: {
+	/** Larger chips, for the contract the player holds. */
+	big?: boolean;
 	rewards: HubReward[];
 	label?: string;
 	className?: string;
@@ -77,9 +86,12 @@ export function RewardRow({
 		return null;
 	}
 	return (
-		<ul aria-label={label} className={cn("flex flex-wrap gap-1.5", className)}>
+		<ul
+			aria-label={label}
+			className={cn("flex flex-wrap", big ? "gap-2" : "gap-1.5", className)}
+		>
 			{rewards.map((reward) => (
-				<RewardChip key={rewardText(reward)} reward={reward} />
+				<RewardChip big={big} key={rewardText(reward)} reward={reward} />
 			))}
 		</ul>
 	);

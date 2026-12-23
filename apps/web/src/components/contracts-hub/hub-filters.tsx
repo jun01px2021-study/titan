@@ -35,6 +35,7 @@ import {
 	SORT_WORDS,
 	STATUS_WORDS,
 } from "./hub-filter-words";
+import { HubLayoutSwitch } from "./hub-layout-switch";
 import { kindVars } from "./kind-meta";
 import type { ContractKind, ContractsHub, HubStatus } from "./types";
 
@@ -278,15 +279,18 @@ function PickedChips({
  * (tracking, class, mode, map, reward, difficulty, tier, time limit). The
  * rest opens under the bar on a computer or tablet. On a phone every group,
  * type and status too, opens from the Filters button in the shared sheet
- * from the bottom.
+ * from the bottom. `board` leaves the status out: the board's tabs show each
+ * state in a place of its own (#1667). The view switch (#990) is at the end.
  */
 export function HubFilters({
+	board = false,
 	hub,
 	view,
 	facets,
 	shown,
 	onChange,
 }: {
+	board?: boolean;
 	hub: ContractsHub;
 	view: HubView;
 	facets: HubFacets;
@@ -300,9 +304,11 @@ export function HubFilters({
 	const sheetOn = activeFilterCount(view) - (view.q.trim() === "" ? 0 : 1);
 	const panelOn = PANEL.reduce((n, facet) => n + view[facet].length, 0);
 	const anyOn = activeFilterCount(view) > 0;
-	const clear = () => onChange({ ...DEFAULT_VIEW, sort: view.sort });
+	const clear = () =>
+		onChange({ ...DEFAULT_VIEW, layout: view.layout, sort: view.sort });
 	const kinds = chipValues(facets, "kind", view);
-	const statuses = facets.status ?? [];
+	const statuses = board ? [] : (facets.status ?? []);
+	const sheet = SHEET.filter((facet) => !(board && facet === "status"));
 	const sources = chipValues(facets, "from", view);
 	const allKinds = kinds.reduce((n, f) => n + f.count, 0);
 
@@ -313,17 +319,24 @@ export function HubFilters({
 					onSearch={(q) => onChange({ ...view, q: q.trim() })}
 					q={view.q}
 				/>
-				<div className="flex items-center gap-2">
-					<OptionSelect<HubSort>
-						aria-label="Sort"
-						className="h-9 w-44 rounded-full"
-						onValueChange={(sort) => onChange({ ...view, sort })}
-						options={SORT_OPTIONS}
-						value={view.sort}
+				<div className="flex min-w-0 items-center gap-2 max-md:w-full">
+					<div className="min-w-0 max-md:flex-[3]">
+						<OptionSelect<HubSort>
+							aria-label="Sort"
+							className="h-9 rounded-full md:w-44"
+							onValueChange={(sort) => onChange({ ...view, sort })}
+							options={SORT_OPTIONS}
+							value={view.sort}
+						/>
+					</div>
+					<HubLayoutSwitch
+						className="max-md:flex-[2]"
+						layout={view.layout}
+						onLayout={(layout) => onChange({ ...view, layout })}
 					/>
 					<FiltersButton
 						active={sheetOn}
-						className="h-9 rounded-full px-3 md:hidden"
+						className="h-9 shrink-0 rounded-full px-3 md:hidden"
 						onClick={() => setSheetOpen(true)}
 					/>
 					<Button
@@ -390,23 +403,25 @@ export function HubFilters({
 						</Chip>
 					</div>
 				))}
-				{/* biome-ignore lint/a11y/useSemanticElements: same as the type row */}
-				<div
-					aria-label="Status"
-					className="flex flex-wrap gap-1.5 max-md:hidden"
-					role="group"
-				>
-					{statuses.map((f) => (
-						<Chip
-							count={f.count}
-							key={f.value}
-							onPress={() => onChange(toggled(view, "status", f.value))}
-							pressed={(view.status as readonly string[]).includes(f.value)}
-						>
-							{STATUS_WORDS[f.value as HubStatus] ?? f.value}
-						</Chip>
-					))}
-				</div>
+				{statuses.length > 0 ? (
+					// biome-ignore lint/a11y/useSemanticElements: same as the type row
+					<div
+						aria-label="Status"
+						className="flex flex-wrap gap-1.5 max-md:hidden"
+						role="group"
+					>
+						{statuses.map((f) => (
+							<Chip
+								count={f.count}
+								key={f.value}
+								onPress={() => onChange(toggled(view, "status", f.value))}
+								pressed={(view.status as readonly string[]).includes(f.value)}
+							>
+								{STATUS_WORDS[f.value as HubStatus] ?? f.value}
+							</Chip>
+						))}
+					</div>
+				) : null}
 				{hub.syncedAt ? (
 					<p className="text-muted-foreground text-xs">
 						Progress from the game:{" "}
@@ -442,7 +457,12 @@ export function HubFilters({
 				<FilterSheet
 					canClear={sheetOn > 0}
 					onClear={() =>
-						onChange({ ...DEFAULT_VIEW, q: view.q, sort: view.sort })
+						onChange({
+							...DEFAULT_VIEW,
+							layout: view.layout,
+							q: view.q,
+							sort: view.sort,
+						})
 					}
 					onOpenChange={setSheetOpen}
 					open={sheetOpen}
@@ -451,7 +471,7 @@ export function HubFilters({
 					}
 				>
 					<div className="space-y-5 pb-2">
-						{SHEET.map((facet) => (
+						{sheet.map((facet) => (
 							<FacetGroup
 								facet={facet}
 								facets={facets}

@@ -8,6 +8,8 @@ import { splitPictures } from "@/components/social/photo-stack/split-pictures";
 import {
 	boxRatio,
 	frontIndex,
+	ringOffset,
+	spotOf,
 	stepsToFront,
 } from "@/components/social/photo-stack/stack-geometry";
 
@@ -70,5 +72,20 @@ describe("stack geometry", () => {
 		expect(frontIndex(-1, 5)).toBe(4);
 		expect(stepsToFront(4, 0, 5)).toBe(-1);
 		expect(stepsToFront(2, 0, 5)).toBe(2);
+	});
+
+	test("a long stack places its cards by their short way to the front", () => {
+		expect(ringOffset(0, 0, 12)).toBe(0);
+		expect(ringOffset(11, 0, 12)).toBe(-1);
+		expect(ringOffset(1, 13, 12)).toBe(0);
+		expect(ringOffset(3, -1, 12)).toBe(4);
+		expect(ringOffset(1, 0, 2)).toBe(1);
+	});
+
+	test("a ring of its own shape keeps the front card full size", () => {
+		const ring = { back: 0.8, lean: 28, orbit: 0.36 };
+		expect(spotOf(0, 0, 6, ring)).toMatchObject({ scale: 1, z: 100 });
+		expect(spotOf(3, 0, 6, ring).scale).toBeCloseTo(0.8);
+		expect(spotOf(3, 0, 6, ring).y).toBeCloseTo(-28);
 	});
 });

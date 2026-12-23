@@ -168,6 +168,22 @@ describe("hub view in the URL", () => {
 	});
 });
 
+describe("the layout of the cards (#990)", () => {
+	test("it is kept in the URL and is not a filter", () => {
+		const stack = viewFromQuery({ layout: "stack", sort: "az" });
+		expect(stack.layout).toBe("stack");
+		expect(viewToQuery(stack)).toBe("sort=az&layout=stack");
+		expect(viewFromQuery(new URLSearchParams(viewToQuery(stack)))).toEqual(
+			stack
+		);
+		expect(hasViewParams({ layout: "list" })).toBe(true);
+		expect(isDefaultView(view({ layout: "list" }))).toBe(true);
+		expect(activeFilterCount(view({ layout: "list" }))).toBe(0);
+		expect(viewFromQuery({ layout: "carousel" }).layout).toBe("grid");
+		expect(ids({ layout: "list" })).toEqual(ids({}));
+	});
+});
+
 describe("contracts of a campaign (#1627)", () => {
 	const episode = card("Ep 3", {
 		campaign: { image: null, name: "Ep 3: Machine Attacks", setId: "s3" },

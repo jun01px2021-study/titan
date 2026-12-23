@@ -111,9 +111,11 @@ function PaceRow({
 
 function Running({
 	contract,
+	leadless,
 	nowMs,
 }: {
 	contract: HubContract;
+	leadless: boolean;
 	nowMs: number;
 }) {
 	const end = ms(contract.deadline);
@@ -126,6 +128,16 @@ function Running({
 			</p>
 		) : (
 			<PaceRow contract={contract} nowMs={nowMs} />
+		);
+	}
+	if (leadless) {
+		return (
+			<>
+				<p className="text-muted-foreground text-xs">
+					Ends <LocalTime date={end} nowMs={nowMs} />
+				</p>
+				<PaceRow contract={contract} nowMs={nowMs} />
+			</>
 		);
 	}
 	const share = shareLeft(ms(contract.startedAt), end, nowMs);
@@ -237,19 +249,22 @@ function Waiting({
 /**
  * The clock of a card, for the state it is in: time left against the limit
  * and the estimate while running, what being late costs, when to claim by.
+ * `leadless` leaves the time left out, where a ring beside it says it (#1667).
  */
 export function TimeStrip({
 	contract,
 	state,
 	nowMs,
+	leadless = false,
 }: {
 	contract: HubContract;
 	state: DisplayState;
 	nowMs: number;
+	leadless?: boolean;
 }) {
 	let body: ReactNode;
 	if (state === "active") {
-		body = <Running contract={contract} nowMs={nowMs} />;
+		body = <Running contract={contract} leadless={leadless} nowMs={nowMs} />;
 	} else if (state === "late") {
 		body = <Late contract={contract} nowMs={nowMs} />;
 	} else if (state === "ready") {

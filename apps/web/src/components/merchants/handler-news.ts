@@ -16,7 +16,7 @@ import {
 } from "@/components/challenges/campaign/campaign-model";
 import { setsIn } from "@/components/challenges/hub-search";
 import { openCount, readyIds } from "@/components/contracts-hub/hub-model";
-import { scopeHub } from "@/components/contracts-hub/hub-tabs";
+import { onBoard, scopeHub } from "@/components/contracts-hub/hub-tabs";
 import { rewardsLine } from "@/components/contracts-hub/hub-words";
 import { countLabel, formatNumber } from "@/lib/format";
 
@@ -31,12 +31,6 @@ import {
 
 type HandlerNews = MerchantNews<"handler">;
 
-const BOARD_KINDS: ReadonlySet<HubContract["kind"]> = new Set([
-	"job",
-	"side",
-	"class",
-]);
-
 const nameOf = (contract: HubContract) =>
 	plainText(contract.name) || plainText(contract.description);
 
@@ -47,7 +41,6 @@ function newContractNews(
 	const offered = hub.contracts.filter(
 		(contract) =>
 			contract.status === "offered" &&
-			BOARD_KINDS.has(contract.kind) &&
 			nameOf(contract) !== "" &&
 			!seen.has(contract.id)
 	);
@@ -126,15 +119,18 @@ const SIGNED_OUT: HandlerNews = {
 };
 
 /**
- * The Contract market: finished work to claim, a late or nearly late
- * contract, a job the viewer has not heard about (`seen`), the restock.
- * Visitors hear about the board and that a contract needs a name.
+ * The board, the same on its three tabs: finished work to claim, a late or
+ * nearly late contract, a job the viewer has not heard about (`seen`), the
+ * restock. Visitors hear about the board and that a contract needs a name.
  */
 export function contractsNews(
 	all: ContractsHub,
 	seen: ReadonlySet<string>
 ): HandlerNews[] {
-	const hub = scopeHub(all, "bounties");
+	const hub = {
+		...all,
+		contracts: all.contracts.filter((c) => onBoard(c.kind)),
+	};
 	const nowMs = Date.parse(hub.now);
 	const news = hub.viewer ? heldNews(hub, nowMs) : [];
 	const fresh = newContractNews(hub, seen);

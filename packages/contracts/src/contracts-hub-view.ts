@@ -69,6 +69,12 @@ export const HUB_SORTS = [
 	"az",
 ] as const;
 export type HubSort = (typeof HUB_SORTS)[number];
+/**
+ * How the page draws the cards (#990): cards side by side, one stack to turn,
+ * or a compact list. Saved with the view, but never a filter.
+ */
+export const HUB_LAYOUTS = ["grid", "stack", "list"] as const;
+export type HubLayout = (typeof HUB_LAYOUTS)[number];
 
 export const HUB_FACETS = [
 	"track",
@@ -97,6 +103,8 @@ export const HubViewSchema = z.object({
 	/** Left out by a page opened before the filter existed. */
 	from: z.array(z.enum(HUB_FROM)).default([]),
 	kind: z.array(z.enum(HUB_KINDS)),
+	/** Left out by a page opened before the switch existed. */
+	layout: z.enum(HUB_LAYOUTS).default("grid"),
 	level: z.array(z.enum(HUB_LEVELS)),
 	map: nameList.max(MAX_NAMES),
 	mode: nameList.max(MAX_NAMES),
@@ -137,6 +145,7 @@ export const DEFAULT_VIEW: HubView = {
 	cls: [],
 	from: [],
 	kind: [],
+	layout: "grid",
 	level: [],
 	map: [],
 	mode: [],
@@ -206,18 +215,20 @@ function statusFrom(input: QueryInput): HubStatus[] {
 
 /** True when the URL carries any part of a view (else the saved one applies). */
 export function hasViewParams(input: QueryInput): boolean {
-	return ["q", "sort", "show", ...HUB_FACETS].some(
+	return ["q", "sort", "layout", "show", ...HUB_FACETS].some(
 		(key) => read(input, key) !== null
 	);
 }
 
 /** Read a view from query params. Unknown values drop out, never fail. */
 export function viewFromQuery(input: QueryInput): HubView {
+	const layout = read(input, "layout");
 	const sort = read(input, "sort");
 	return {
 		cls: pickAll(read(input, "cls"), [...HUB_CLASSES, ANY]),
 		from: pickAll(read(input, "from"), HUB_FROM),
 		kind: pickAll(read(input, "kind"), HUB_KINDS),
+		layout: HUB_LAYOUTS.find((l) => l === layout) ?? DEFAULT_VIEW.layout,
 		level: pickAll(read(input, "level"), HUB_LEVELS),
 		map: names(read(input, "map")),
 		mode: names(read(input, "mode")),
@@ -261,11 +272,15 @@ function rawQuery(view: HubView): URLSearchParams {
 	if (view.sort !== DEFAULT_VIEW.sort) {
 		query.set("sort", view.sort);
 	}
+	if (view.layout !== DEFAULT_VIEW.layout) {
+		query.set("layout", view.layout);
+	}
 	return query;
 }
 
+/** No filter, search or sort of the player's own. The layout is none of them. */
 export const isDefaultView = (view: HubView): boolean =>
-	viewToQuery(view) === "";
+	viewToQuery({ ...view, layout: DEFAULT_VIEW.layout }) === "";
 
 /** How many filters are on (each selected value, and the search). */
 export function activeFilterCount(view: HubView): number {

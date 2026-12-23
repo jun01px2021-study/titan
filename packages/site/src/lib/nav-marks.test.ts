@@ -25,7 +25,7 @@ const contracts = {
 	children: [
 		{ href: "/contracts/daily" },
 		{ href: "/contracts/campaign" },
-		{ href: "/contracts/bounties" },
+		{ href: "/contracts/market" },
 	],
 	href: "/contracts",
 };

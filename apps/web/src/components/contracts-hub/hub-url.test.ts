@@ -18,17 +18,20 @@ describe("hub view in the URL", () => {
 	});
 
 	test("writes the shortest URL on the view's tab", () => {
-		expect(viewHref(DEFAULT_VIEW)).toBe("/contracts/daily");
+		expect(viewHref(DEFAULT_VIEW)).toBe("/contracts/market");
 		// Daily shows one kind: picking it is no filter.
-		expect(viewHref(viewOf({ kind: ["quest"] }))).toBe("/contracts/daily");
-		expect(viewHref(viewOf({ sort: "ending", status: [] }))).toBe(
+		expect(viewHref(viewOf({ kind: ["quest"] }), "daily")).toBe(
+			"/contracts/daily"
+		);
+		expect(viewHref(viewOf({ sort: "ending", status: [] }), "daily")).toBe(
 			"/contracts/daily?status=any&sort=ending"
 		);
-		expect(viewHref(viewOf({ kind: ["side"] }), "bounties")).toBe(
-			"/contracts/bounties?kind=side"
+		expect(viewHref(viewOf({ kind: ["side"] }), "side")).toBe(
+			"/contracts/side"
 		);
-		expect(
-			viewHref(viewOf({ kind: ["job", "side", "class"] }), "bounties")
-		).toBe("/contracts/bounties");
+		// A board tab shows every state: its status is no filter (#1667).
+		expect(viewHref(viewOf({ sort: "az", status: [] }), "side")).toBe(
+			"/contracts/side?sort=az"
+		);
 	});
 });

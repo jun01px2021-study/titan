@@ -1,6 +1,5 @@
-// The Contract market tab (#62; it keeps its first address): the board of the
-// API's `job`, `side` and `class` kinds, with the side objectives running on
-// the servers over it.
+// The Side Hustle tab of the board (#1667): the API's `side` kind, quick favours
+// with a short clock and a number of them per day.
 import type { Metadata } from "next";
 
 import { HubTab } from "@/components/contracts-hub/hub-route";
@@ -9,15 +8,15 @@ import type { PageSearchParams } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-	description: TAB_LINE.bounties,
-	path: TAB_HREF.bounties,
-	title: "Contract market",
+	description: TAB_LINE.side,
+	path: TAB_HREF.side,
+	title: "Side Hustle contracts",
 });
 
-export default async function ContractMarketPage({
+export default async function SideHustlePage({
 	searchParams,
 }: {
 	searchParams: Promise<PageSearchParams>;
 }) {
-	return <HubTab params={await searchParams} tab="bounties" />;
+	return <HubTab params={await searchParams} tab="side" />;
 }
