@@ -1,8 +1,8 @@
-// Bug reports on the staff console (#1363): the tickets of the Bugs category
-// group, listed and opened at /admin/bug-reports instead of the
-// Support tickets queue. Read side here; create, edit and delete in
-// ./bug-report-write.ts. Severity and area are the ticket's `bug` triage
-// (absent on older tickets), the linked issue is its `github.issue` (#972).
+// Bug reports on the staff console (#1363): the bugs, map bugs and exploits in
+// their own collection (#1629, ./cases.ts), at /admin/bug-reports. Read side
+// here; create, edit and delete in ./bug-report-write.ts. Severity and area
+// are the report's `bug` triage (absent on older ones), the linked issue is
+// its `github.issue` (#972).
 //
 //   GET /api/support/admin/bug-reports?status&severity&area&reporter&issue&q&sort&cursor
 //   GET /api/support/admin/bug-reports/:number
@@ -20,14 +20,14 @@ import {
 	bugIssueUrl,
 } from "@hype/contracts/bug-reports";
 import type { TicketSource } from "@hype/contracts/support";
-import { SupportTicketModel } from "@hype/db";
+import { BugReportModel } from "@hype/db";
 import {
 	cursorPage,
 	decodeCursor,
 	InvalidCursorError,
 } from "@hype/db/lib/pagination";
 
-import { groupMembers } from "./categories";
+import { BUG_GROUPS, membersOf } from "./categories";
 import { supportNotFound } from "./errors";
 import { type ClientSession, ObjectId, type ObjectIdType } from "./mongo";
 import { loadPeople, type PersonSummary, personOrUnknown } from "./people";
@@ -37,8 +37,8 @@ import { allOf, searchFilter, statusFilter } from "./ticket-query";
 
 type Filter = Record<string, unknown>;
 
-/** Categories of the Bugs group (no name prefixes in this group). */
-export const bugCategories = (): string[] => groupMembers("bugs").names;
+/** Categories of the bug groups (no name prefixes in these groups). */
+export const bugCategories = (): string[] => membersOf(BUG_GROUPS).names;
 
 export const isBugReportCategory = (category: string): boolean =>
 	bugCategories().includes(category);
@@ -74,7 +74,6 @@ function issueFilter(issue: BugReportIssueFilter | undefined): Filter {
 /** Mongo filter of the list, without the cursor. */
 export function bugReportFilter(query: Omit<BugReportQuery, "limit">): Filter {
 	return allOf(
-		{ category: { $in: bugCategories() } },
 		statusFilter(query.status),
 		triageFilter("bug.severity", query.severity),
 		triageFilter("bug.area", query.area),
@@ -171,7 +170,7 @@ export async function listBugReports(
 	query: BugReportQuery
 ): Promise<BugReportListResponse> {
 	const direction = query.sort === "newest" ? -1 : 1;
-	const docs = await SupportTicketModel.find(
+	const docs = await BugReportModel.find(
 		allOf(bugReportFilter(query), bugCursorFilter(query.cursor, query.sort))
 	)
 		.sort({ number: direction })
@@ -195,15 +194,12 @@ export async function listBugReports(
 	};
 }
 
-/** The bug report with this ticket number (404 for any other ticket). */
+/** The bug report with this number (404 for a ticket's). */
 export async function loadBugTicket(
 	number: number,
 	session?: ClientSession
 ): Promise<BugTicketDoc> {
-	const ticket = await SupportTicketModel.findOne({
-		category: { $in: bugCategories() },
-		number,
-	})
+	const ticket = await BugReportModel.findOne({ number })
 		.select({ ...BUG_ROW_FIELDS, attachments: 1, message: 1 })
 		.session(session ?? null)
 		.lean<BugTicketDoc | null>();

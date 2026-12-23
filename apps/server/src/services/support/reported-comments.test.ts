@@ -10,7 +10,7 @@ import {
 	test,
 } from "bun:test";
 import type { CommentReportType } from "@hype/contracts/support";
-import { mongoose, SupportTicketModel, TICKET_STATUS } from "@hype/db";
+import { mongoose, PlayerReportModel, TICKET_STATUS } from "@hype/db";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -51,7 +51,7 @@ beforeAll(async () => {
 	process.env.NODE_ENV = "test";
 	await mongoose.connect(DB_URL);
 	await resetTestDatabase();
-	await SupportTicketModel.createIndexes();
+	await PlayerReportModel.createIndexes();
 }, 120_000);
 
 afterAll(async () => {
@@ -144,7 +144,7 @@ describe("reported comments", () => {
 		const res = await restoreReportedComment(first, actor("mod", "Mod"));
 		expect(res.restored).toBe(FOLD_FOR_ALL_AT);
 		expect(res.status).toBe(TICKET_STATUS.closed);
-		const ticket = await SupportTicketModel.findOne({ number: first }).lean();
+		const ticket = await PlayerReportModel.findOne({ number: first }).lean();
 		expect(ticket?.status).toBe(TICKET_STATUS.closed);
 
 		const folds = [

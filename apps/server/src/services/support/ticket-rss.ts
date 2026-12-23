@@ -1,6 +1,6 @@
-// rss_tickets.php: the staff feed of the latest support tickets.
-import { SupportTicketModel } from "@hype/db";
-
+// rss_tickets.php: the staff feed of the latest support tickets and bug
+// reports.
+import { everyCase } from "./cases";
 import { statusLabel } from "./ticket-list";
 import { adminTicketHref } from "./ticket-replies";
 
@@ -15,13 +15,21 @@ const xml = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c] ?? c);
 
 /** rss_tickets.php: 10 latest tickets as RSS 2.0 (staff only). */
 export async function ticketsRss(siteUrl: string): Promise<string> {
-	const docs = await SupportTicketModel.find(
-		{},
-		{ category: 1, createdAt: 1, message: 1, number: 1, status: 1, subject: 1 }
-	)
-		.sort({ number: -1 })
-		.limit(10)
-		.lean();
+	const latest = await everyCase(({ records }, own) =>
+		records
+			.find(own, {
+				category: 1,
+				createdAt: 1,
+				message: 1,
+				number: 1,
+				status: 1,
+				subject: 1,
+			})
+			.sort({ number: -1 })
+			.limit(10)
+			.lean()
+	);
+	const docs = latest.sort((a, b) => b.number - a.number).slice(0, 10);
 	const items = docs
 		.map((t) => {
 			const link = `${siteUrl}${adminTicketHref(t.number)}`;

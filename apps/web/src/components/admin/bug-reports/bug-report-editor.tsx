@@ -67,7 +67,7 @@ const EMPTY: Draft = {
 };
 
 /** Legacy ticket status (0 Closed, 2 Support Reply) as the edit choice. */
-const statusOf = (status: number): BugReportSetStatus => {
+export const statusOf = (status: number): BugReportSetStatus => {
 	if (status === 0) {
 		return "closed";
 	}
@@ -101,7 +101,7 @@ const CATEGORY_CHOICES = BUG_REPORT_CATEGORIES.map((value) => ({
 	label: value,
 	value,
 }));
-const STATUS_CHOICES = [
+export const STATUS_CHOICES = [
 	{ label: "Open", value: "open" },
 	{ label: "Waiting on player", value: "waiting" },
 	{ label: "Closed", value: "closed" },
@@ -211,7 +211,8 @@ function Fields({
 	);
 }
 
-function EditorDialog({
+/** The form dialog of both editors, bug reports and player reports. */
+export function EditorDialog({
 	open,
 	onOpenChange,
 	title,
@@ -308,7 +309,7 @@ export function AddBugReportButton() {
 			</Button>
 			<EditorDialog
 				busy={create.isPending}
-				description="For a bug a player told staff about. It opens a ticket for them, as if they had sent it, and goes to the staff log."
+				description="For a bug a player told staff about. It is filed as if they had sent it, so replies reach them, and goes to the staff log."
 				onOpenChange={setOpen}
 				onSubmit={form.onSubmit(send, () => ({
 					[ids.issue]: issueError(),
@@ -376,7 +377,7 @@ export function EditBugReportButton({ report }: { report: BugReportDetail }) {
 			</Button>
 			<EditorDialog
 				busy={update.isPending}
-				description="Changes go to the staff log. Closing tells the player, as on the ticket page."
+				description="Changes go to the staff log. Closing tells the player."
 				onOpenChange={setOpen}
 				onSubmit={form.onSubmit(send, () => ({ [ids.issue]: issueError() }))}
 				open={open}

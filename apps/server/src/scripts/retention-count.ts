@@ -1,9 +1,9 @@
 /**
  * Count-only pass of the retention sweep: prints per rule how many rows are
  * past their period, how many a hold keeps and how many a deleting run would
- * remove, or close (open support tickets with no reply for 12 months, rule
- * idle_support_tickets, in their own row and column), plus the profiles that
- * still have lastIp. Reads only, whatever RETENTION_MODE says, and builds no
+ * remove, or close (open support tickets, bug reports and player reports with
+ * no reply for 12 months, the idle_* rules, in their own rows and column),
+ * plus the profiles that still have lastIp. Reads only, whatever RETENTION_MODE says, and builds no
  * indexes.
  *   bun run --cwd apps/server retention:count
  */

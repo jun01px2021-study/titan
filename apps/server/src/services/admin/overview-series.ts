@@ -26,10 +26,10 @@ import {
 	AdminXpEventModel,
 	BanAppealMessageModel,
 	type mongoose,
+	PlayerReportModel,
 	ProfileModel,
 	SERVER_STAT_ALL,
 	SupportReplyModel,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 
@@ -37,7 +37,8 @@ import { chartZone, dayIn, dayKey, dayOf, dayStart } from "../core/zone-days";
 import { getServerViews } from "../servers/live";
 import { aggregateSamples, DAY_MS, HOUR_MS, hourStart } from "../stats/samples";
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
-import { groupFilter, STATUS_VALUES } from "../support/ticket-query";
+import { copiedTicketIds, MOVED_STORES } from "../support/cases";
+import { STATUS_VALUES } from "../support/ticket-query";
 import { countWaitingAppeals } from "./ban-appeals";
 
 const CACHE_MS = 5 * 60_000;
@@ -209,17 +210,19 @@ async function readNewPlayers(w: Windows) {
 
 type ActionFacets = CountFacets<{ day: string; source: string }>;
 
-/** Bans, mutes, kicks and appeals from the ledger; ticket and appeal replies. */
+/** Bans, mutes, kicks and appeals from the ledger; staff replies to every kind of record. */
 async function readActions(w: Windows) {
 	const span = { $gte: w.prevFrom, $lt: w.now };
-	const staffReplies = [
-		{ $match: { createdAt: span, staff: true } },
+	// The replies of a ticket that got a record of its own count there (#1629).
+	const copied = await copiedTicketIds();
+	const staffReplies = (where: { ticketId?: { $nin: typeof copied } }) => [
+		{ $match: { ...where, createdAt: span, staff: true } },
 		facetsOf(w, "createdAt", {
 			day: dayOf("$createdAt", w.zone),
 			source: { $literal: "ticket" },
 		}),
 	];
-	const [[ledger], [replies], [appealReplies]] = await Promise.all([
+	const [[ledger], [replies], [appealReplies], ...moved] = await Promise.all([
 		AdminXpEventModel.aggregate<ActionFacets>([
 			{
 				$match: {
@@ -233,11 +236,15 @@ async function readActions(w: Windows) {
 				source: "$source",
 			}),
 		]),
-		SupportReplyModel.aggregate<ActionFacets>(staffReplies),
-		// Ban appeals have their own messages (#1629); they count as before.
-		BanAppealMessageModel.aggregate<ActionFacets>(staffReplies),
+		SupportReplyModel.aggregate<ActionFacets>(
+			staffReplies({ ticketId: { $nin: copied } })
+		),
+		BanAppealMessageModel.aggregate<ActionFacets>(staffReplies({})),
+		...MOVED_STORES.map(({ messages }) =>
+			messages.aggregate<ActionFacets>(staffReplies({}))
+		),
 	]);
-	const facets = [ledger, replies, appealReplies];
+	const facets = [ledger, replies, appealReplies, ...moved.map(([row]) => row)];
 	const daily = new Map<string, Partial<Record<ActionKind, number>>>();
 	for (const r of facets.flatMap((f) => f?.daily ?? [])) {
 		const kind = ACTION_OF[r._id.source];
@@ -438,21 +445,11 @@ async function readServers(now: Date): Promise<OverviewServer[]> {
 	);
 }
 
-/** Tickets of a group that need a reply (open, or the player answered). */
-// groupFilter() is an untyped Mongo clause, which countDocuments' typed
-// filter does not take; a $match stage does.
-const reportsWaiting = async () => {
-	const [row] = await SupportTicketModel.aggregate<{ n: number }>([
-		{
-			$match: {
-				...groupFilter("reports"),
-				status: { $in: STATUS_VALUES["needs-reply"] },
-			},
-		},
-		{ $count: "n" },
-	]);
-	return row?.n ?? 0;
-};
+/** Player and content reports that need a reply (open, or the player answered). */
+const reportsWaiting = () =>
+	PlayerReportModel.countDocuments({
+		status: { $in: [...STATUS_VALUES["needs-reply"]] },
+	});
 
 export async function adminOverviewSeries(
 	range: AdminOverviewRange,

@@ -46,11 +46,15 @@ const modelCollections = () =>
 	].sort();
 
 describe("allow-list", () => {
-	test("it is the eight collections the periods cover, plus staff applications and their votes", () => {
+	test("it is the collections the periods cover, plus staff applications and their votes", () => {
 		expect([...SWEPT_COLLECTIONS].sort()).toEqual([
+			"bug_report_messages",
+			"bug_reports",
 			"chat_messages",
 			"device_sessions",
 			"notifications",
+			"player_report_messages",
+			"player_reports",
 			"server_connects",
 			"server_disconnects",
 			"staff_application_votes",

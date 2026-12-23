@@ -49,6 +49,7 @@ import { BAN_APPEALS_NAV_ITEM } from "@/components/admin/ban-appeals/ban-appeals
 import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
 import { PLAYER_ECONOMY_NAV_ITEMS } from "@/components/admin/commerce/player-economy-nav";
 import { MISSION_SUBMISSIONS_NAV_ITEM } from "@/components/admin/mission-submissions/mission-submissions-nav";
+import { REPORTS_NAV_ITEM } from "@/components/admin/reports/reports-nav";
 import { SPONSOR_LINES_NAV_ITEM } from "@/components/admin/sponsor-lines/sponsor-lines-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_BANS_NAV_ITEM } from "@/components/admin/trade-bans/trade-bans-nav";
@@ -425,6 +426,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Tickets",
 			},
 			BUG_REPORTS_NAV_ITEM,
+			REPORTS_NAV_ITEM,
 			SPONSORSHIPS_NAV_ITEM,
 			APPLICATIONS_NAV_ITEM,
 			{

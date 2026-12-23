@@ -1,7 +1,7 @@
-// Bug reports on the staff console (#1363): the support tickets of the Bugs
-// category group (the Bug Report form, the in-game `!report` bug menu, the bug
-// categories of the new-ticket form), with their own list and detail page at
-// /admin/bug-reports instead of the Support tickets queue. Shared by
+// Bug reports on the staff console (#1363, #1629): what the Bug Report form,
+// the in-game `!report` bug menu and the bug, map bug and exploit categories
+// of the new-ticket form send in. They have records of their own, no support
+// ticket, with their list and detail page at /admin/bug-reports. Shared by
 // the API (/api/support/admin/bug-reports) and the staff console.
 import { z } from "zod";
 
@@ -9,8 +9,8 @@ import { z } from "zod";
 export const BUG_REPORTS_PATH = "/admin/bug-reports";
 
 /**
- * Categories of the Bugs group (the server's category registry; a test keeps
- * the two equal). Map bugs are map work and stay in the Maps queue.
+ * Categories of the bug, map bug and exploit groups (the server's category
+ * registry; a test keeps the two equal).
  */
 export const BUG_REPORT_CATEGORIES = [
 	"Bug Report",
@@ -23,6 +23,11 @@ export const BUG_REPORT_CATEGORIES = [
 	"Item/Loot Bug",
 	"Quest Bug",
 	"Item Bug",
+	"Map Bug",
+	"Map Exploit",
+	"Gamebreaking Exploit",
+	"Website Exploit",
+	"Forum Exploit",
 ] as const;
 export type BugReportCategory = (typeof BUG_REPORT_CATEGORIES)[number];
 
@@ -46,14 +51,20 @@ export const BUG_AREAS = [
 	"mvm",
 	"items",
 	"quests",
+	"maps",
+	"exploits",
+	"map-exploits",
 	"other",
 ] as const;
 export type BugArea = (typeof BUG_AREAS)[number];
 export const BUG_AREA_LABELS: Record<BugArea, string> = {
 	discord: "Discord",
+	exploits: "Exploits",
 	forum: "Forum",
 	gamemodes: "Gamemodes",
 	items: "Items and loot",
+	"map-exploits": "Map exploits",
+	maps: "Maps",
 	mvm: "Mann vs Machine",
 	other: "Other",
 	quests: "Contracts",
@@ -182,13 +193,14 @@ export const bugReportUpdateInput = z.object({
 });
 export type BugReportUpdateInput = z.input<typeof bugReportUpdateInput>;
 
-const person = z.object({
+/** A player as the staff report lists name them (player reports too). */
+export const reportPersonSchema = z.object({
 	avatar: z.string(),
 	id: z.string(),
 	name: z.string(),
 	steamId: z.string().nullable(),
 });
-export type BugReportPerson = z.infer<typeof person>;
+export type BugReportPerson = z.infer<typeof reportPersonSchema>;
 
 export const bugReportRowSchema = z.object({
 	area: z.enum(BUG_AREAS).nullable(),
@@ -199,7 +211,7 @@ export const bugReportRowSchema = z.object({
 	lastReplyAt: z.string().nullable(),
 	number: z.number().int(),
 	replyCount: z.number().int(),
-	reporter: person,
+	reporter: reportPersonSchema,
 	severity: z.enum(BUG_SEVERITIES).nullable(),
 	/** Where it came from: site, discord, steam or game. */
 	source: z.string(),
@@ -215,7 +227,7 @@ export const bugReportListResponse = z.object({
 	/** Pass as `cursor` for the next page; null = the last page. */
 	nextCursor: z.string().nullable(),
 	/** The player of the reporter filter, so the page can name them. */
-	reporter: person.nullable(),
+	reporter: reportPersonSchema.nullable(),
 });
 export type BugReportListResponse = z.infer<typeof bugReportListResponse>;
 

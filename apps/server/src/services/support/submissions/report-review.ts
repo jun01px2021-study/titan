@@ -1,5 +1,5 @@
-// Staff review of a report ticket (player and cheater reports, bug reports,
-// content reports): "Approve report" credits the reporter reward tickets
+// Staff review of a report (player and cheater reports, bug reports, content
+// reports): "Approve report" credits the reporter reward tickets
 // once per ticket (services/reward-tickets/grants.ts, keyed on the ticket
 // number); "Reverse approval" takes them back. Closing or replying to the
 // ticket grants nothing. The approval also pays the approving staff member
@@ -9,7 +9,7 @@ import type {
 	ReportReviewResult,
 } from "@hype/contracts/reward-tickets";
 import { COMMENT_REPORT_TYPES } from "@hype/contracts/support";
-import { type mongoose, SupportTicketModel } from "@hype/db";
+import { type mongoose, PlayerReportModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction } from "../../admin/logs";
 import {
@@ -22,6 +22,7 @@ import {
 	reverseApproval,
 } from "../../reward-tickets/grants";
 import { getTicketSettings } from "../../reward-tickets/settings";
+import { storeOfNumber } from "../cases";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
 import { type Actor, closeTicket } from "../tickets";
 import { isReportTicket as isReport } from "./report-kind";
@@ -46,10 +47,9 @@ async function ticketOf(
 	number: number,
 	session?: ClientSession
 ): Promise<TicketRow> {
-	const ticket = await SupportTicketModel.findOne(
-		{ number },
-		{ category: 1, number: 1, ref: 1, userId: 1 }
-	)
+	const { records } = await storeOfNumber(number, session);
+	const ticket = await records
+		.findOne({ number }, { category: 1, number: 1, ref: 1, userId: 1 })
 		.session(session ?? null)
 		.lean<TicketRow>();
 	if (!ticket) {
@@ -179,7 +179,7 @@ export async function restoreReportedComment(number: number, actor: Actor) {
 			"This ticket is not a comment report."
 		);
 	}
-	const res = await SupportTicketModel.updateMany(
+	const res = await PlayerReportModel.updateMany(
 		{ "ref.id": id, "ref.type": type, restoredAt: { $exists: false } },
 		{ $set: { restoredAt: new Date() } }
 	);

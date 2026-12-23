@@ -20,8 +20,8 @@ import {
 const {
 	InventoryItemModel,
 	mongoose,
+	PlayerReportModel,
 	ProfileModel,
-	SupportTicketModel,
 	TradeOfferModel,
 	TradePostModel,
 } = await import("@hype/db");
@@ -149,7 +149,7 @@ describe("offers and reports over HTTP", () => {
 			});
 		const first = await report(post.id);
 		expect(first.status).toBe(201);
-		const ticket = await SupportTicketModel.findOne({
+		const ticket = await PlayerReportModel.findOne({
 			"ref.id": post.id,
 			"ref.type": "trade_post",
 		}).lean();

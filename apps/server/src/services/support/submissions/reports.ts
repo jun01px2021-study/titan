@@ -1,15 +1,16 @@
 // Player / bug reports (report.php) and content reports (report_post/comment/
-// forum_comment/thread.php). Each one opens a support ticket plus an index row.
+// forum_comment/thread.php). A bug report is kept with the bug reports, the
+// others with the player reports (../cases.ts, #1629), each with an index row.
 import type { ContentReportType } from "@hype/contracts/support";
 import {
 	ForumCommentModel,
 	ForumThreadModel,
 	GuestbookPostModel,
 	PlayerContractModel,
+	PlayerReportModel,
 	PostModel,
 	ReplyModel,
 	SupportReportModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 	type TicketRefType,
 	TradeOfferModel,
@@ -345,7 +346,7 @@ export async function submitContentReport(
 		throw supportNotFound(`${target.label} not found.`);
 	}
 	const refType: TicketRefType = input.type;
-	const existing = await SupportTicketModel.exists({
+	const existing = await PlayerReportModel.exists({
 		"ref.id": input.targetId,
 		"ref.type": refType,
 		status: { $ne: TICKET_STATUS.closed },

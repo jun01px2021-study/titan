@@ -102,9 +102,13 @@ export const PROTECTED_COLLECTIONS: ReadonlySet<string> = new Set([
  * anything.
  */
 export const SWEPT_COLLECTIONS: ReadonlySet<string> = new Set([
+	"bug_report_messages",
+	"bug_reports",
 	"chat_messages",
 	"device_sessions",
 	"notifications",
+	"player_report_messages",
+	"player_reports",
 	"server_connects",
 	"server_disconnects",
 	"staff_application_votes",

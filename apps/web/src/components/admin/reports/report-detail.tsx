@@ -1,0 +1,94 @@
+"use client";
+
+// The facts of one player or content report (/admin/reports/:number, #1629)
+// with its Edit and Delete buttons. The page puts the conversation under it.
+import { REPORTS_PATH, type ReportDetail } from "@hype/contracts/admin-reports";
+import { Button } from "@hype/ui/components/button";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+
+import {
+	Fact,
+	SOURCE_TEXT,
+} from "@/components/admin/bug-reports/bug-report-detail";
+import {
+	statusTone,
+	statusWords,
+} from "@/components/admin/bug-reports/bug-report-text";
+import { Person } from "@/components/admin/kit/person";
+import { StaffTime } from "@/components/admin/kit/staff-time";
+import { StatusPill } from "@/components/admin/kit/status-pill";
+import { Panel } from "@/components/admin/kit/surface";
+import { ConfirmDialog } from "@/components/core/confirm-button";
+import { toast } from "@/lib/toast";
+
+import { EditReportButton } from "./report-editor";
+import { aboutWords } from "./report-text";
+import { useDeleteReport, useReport } from "./use-reports";
+
+function DeleteButton({ number }: { number: number }) {
+	const router = useRouter();
+	const remove = useDeleteReport(number, () => {
+		toast.success(`Report #${number} deleted.`);
+		router.replace(REPORTS_PATH as Route);
+	});
+	return (
+		<ConfirmDialog
+			confirmLabel="Delete report"
+			description="The report, its conversation and its files are gone for good. What was reported stays. Logged in the staff log."
+			destructive
+			onConfirm={() => remove.mutate(null)}
+			title={`Delete report #${number}?`}
+			trigger={<Button busy={remove.isPending} variant="destructive" />}
+		>
+			Delete
+		</ConfirmDialog>
+	);
+}
+
+export function ReportDetailView({
+	initial,
+	canDelete,
+}: {
+	initial: ReportDetail;
+	/** Admins delete (the API checks the same). */
+	canDelete: boolean;
+}) {
+	const { data: r } = useReport(initial.number, initial);
+	return (
+		<Panel className="grid gap-4">
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<Person
+					avatar={r.reporter.avatar}
+					id={r.reporter.id}
+					name={r.reporter.name}
+					steamId={r.reporter.steamId}
+					sub="Reported it"
+				/>
+				<div className="flex flex-wrap items-center gap-2">
+					<StatusPill tone={statusTone(r.status)}>
+						{statusWords(r.status)}
+					</StatusPill>
+					<EditReportButton key={r.number} report={r} />
+					{canDelete ? <DeleteButton number={r.number} /> : null}
+				</div>
+			</div>
+			<dl className="grid gap-3 text-sm">
+				<Fact label="Category">{r.category}</Fact>
+				<Fact label="About">
+					{aboutWords(r.about) ?? (
+						<span className="text-muted-foreground">Not named</span>
+					)}
+				</Fact>
+				<Fact label="Sent from">{SOURCE_TEXT[r.source] ?? r.source}</Fact>
+				<Fact label="Reported">
+					<StaffTime date={r.createdAt} />
+				</Fact>
+				<Fact label="Replies">{r.replyCount.toLocaleString("en-US")}</Fact>
+				<Fact label="Last reply">
+					<StaffTime date={r.lastReplyAt} empty="No replies yet" />
+				</Fact>
+			</dl>
+		</Panel>
+	);
+}

@@ -24,7 +24,8 @@ import { EditBugReportButton } from "./bug-report-editor";
 import { SEVERITY_TONE, statusTone, statusWords } from "./bug-report-text";
 import { useBugReport, useDeleteBugReport } from "./use-bug-reports";
 
-const SOURCE_TEXT: Record<string, string> = {
+/** Where a report came from, in words. */
+export const SOURCE_TEXT: Record<string, string> = {
 	discord: "Discord",
 	game: "In game (!report)",
 	site: "Website",
@@ -33,7 +34,14 @@ const SOURCE_TEXT: Record<string, string> = {
 
 const quiet = "text-muted-foreground";
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+/** One line of a report's facts. */
+export function Fact({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
 	return (
 		<div className="grid gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
 			<dt className={quiet}>{label}</dt>

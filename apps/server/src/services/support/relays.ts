@@ -59,9 +59,13 @@ const quote = (s: string): string => {
 };
 
 /** The plain-text message the player gets (no markdown: Steam shows it raw). */
-export function relayText(ticket: RelayTicket, event: RelayEvent): string {
+export function relayText(
+	ticket: RelayTicket,
+	event: RelayEvent,
+	name = "Ticket"
+): string {
 	const link = `${SITE_URL}${ticketHref(ticket.number)}`;
-	const head = `Ticket #${ticket.number} (${ticket.subject})`;
+	const head = `${name} #${ticket.number} (${ticket.subject})`;
 	if (event.kind === "closed") {
 		return `${head} was closed by staff. If it is not solved, reply on the site to reopen it: ${link}`;
 	}
@@ -98,7 +102,9 @@ async function relayTarget(
 export async function queueTicketRelay(
 	ticket: RelayTicket,
 	event: RelayEvent,
-	session: ClientSession
+	session: ClientSession,
+	/** What the message calls the record (./cases.ts). */
+	name = "Ticket"
 ): Promise<void> {
 	const to = await relayTarget(ticket, session);
 	if (!to) {
@@ -109,8 +115,9 @@ export async function queueTicketRelay(
 			{
 				channel: to.channel,
 				target: to.target,
-				text: relayText(ticket, event),
+				text: relayText(ticket, event, name),
 				ticketId: ticket._id,
+				ticketNumber: ticket.number,
 			},
 		],
 		{ session }
@@ -175,14 +182,15 @@ export async function claimRelays(
 				number: 1,
 			})
 			.lean();
-		// A row whose ticket is gone is skipped; a notice made without a
-		// ticket (account deleted) goes out with ticket 0.
-		if (row && (row.ticketId || !ticketId)) {
+		// Rows keep their record's number since #1629; an older row reads it
+		// from the ticket and is skipped when that is gone. A notice made
+		// without a ticket (account deleted) goes out with ticket 0.
+		if (row && (row.ticketNumber || row.ticketId || !ticketId)) {
 			items.push({
 				id: String(row._id),
 				target: row.target,
 				text: row.text,
-				ticket: row.ticketId?.number ?? 0,
+				ticket: row.ticketNumber ?? row.ticketId?.number ?? 0,
 			});
 		}
 	}

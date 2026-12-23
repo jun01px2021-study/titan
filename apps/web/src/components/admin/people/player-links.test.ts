@@ -23,7 +23,7 @@ describe("links from a player's staff page to their records (#1702)", () => {
 			`/admin/logs?actor=${ID}`,
 			`/admin/support/servers?q=${STEAM_ID}`,
 			`/admin/support/tickets?status=all&user=${ID}`,
-			`/admin/support/tickets?group=reports&status=all&user=${ID}`,
+			`/admin/reports?reporter=${ID}&status=all`,
 			`/bans?steamId=${STEAM_ID}`,
 			`/inventory/${STEAM_ID}`,
 		]) {

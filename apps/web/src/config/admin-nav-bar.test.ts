@@ -153,6 +153,7 @@ describe("waiting counts", () => {
 			helpArticles: 3,
 			mapRequests: 4,
 			missionSubmissions: 0,
+			reports: 0,
 			tickets: 5,
 			tradeBanAppeals: 0,
 		};

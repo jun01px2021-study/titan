@@ -15,9 +15,11 @@ process.env.JOBS_ENABLED = "false";
 process.env.GAME_REV_WATCHER = "false";
 
 const {
+	BugReportModel,
 	IdempotencyRecordModel,
 	mongoose,
 	NotificationModel,
+	PlayerReportModel,
 	PLUS_LIFETIME,
 	ProfileModel,
 	RewardTicketEntryModel,
@@ -53,7 +55,8 @@ const balanceOf = async (user: Player) =>
 
 async function reportTicket(by: Player, refType: "bug" | "player" = "player") {
 	seq += 1;
-	await SupportTicketModel.create({
+	const records = refType === "bug" ? BugReportModel : PlayerReportModel;
+	await records.create({
 		category: refType === "bug" ? "Bug Report" : "Player Report",
 		number: seq,
 		ref: { id: "x", type: refType },
@@ -90,6 +93,8 @@ beforeAll(async () => {
 			IdempotencyRecordModel,
 			ServerLogModel,
 			NotificationModel,
+			BugReportModel,
+			PlayerReportModel,
 			SupportTicketModel,
 			WorkshopSubmissionModel,
 			RewardTicketWalletModel,
@@ -151,7 +156,7 @@ describe("earning on approved reports", () => {
 		).toBe(2);
 	});
 
-	test("a legacy bug ticket without a ref counts as a report", async () => {
+	test("an old bug ticket that was not copied, without a ref, counts as a report", async () => {
 		const author = await makeUser("tickets-legacy-bug");
 		seq += 1;
 		await SupportTicketModel.create({

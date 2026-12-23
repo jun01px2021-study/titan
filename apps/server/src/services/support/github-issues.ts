@@ -1,5 +1,6 @@
-// Bug tickets open GitHub issues (#972). Every ticket of a bug category (site
-// form, in-game `!report`, Discord /bug) gets a public issue in the code repo,
+// Bug reports open GitHub issues (#972). Every report of a bug or map bug
+// category (site form, in-game `!report`, Discord /bug) gets a public issue in
+// the code repo; exploits stay with staff (#1629). An issue is
 // written by ./github-issue-text.ts without personal data. The same bug again
 // within 24 h (same category and map, near-identical text) becomes a comment on
 // the first one's issue. Staff tests are left out, and staff can say "Don't
@@ -16,10 +17,11 @@
 // the retry finds the ticket's hidden marker on GitHub instead of posting again.
 import { hasRole } from "@hype/auth";
 import type { TicketGithub } from "@hype/contracts/support";
-import { GameServerModel, SupportTicketModel, TICKET_STATUS } from "@hype/db";
+import { BugReportModel, GameServerModel, TICKET_STATUS } from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
-import { membersOf } from "./categories";
+import { storeOfNumber } from "./cases";
+import { EXPLOIT_AREAS, isExploit, membersOf } from "./categories";
 import { SITE_URL } from "./constants";
 import { supportConflict, supportNotFound } from "./errors";
 import {
@@ -70,12 +72,12 @@ export type FileOutcome =
 	| { state: "error"; error: string };
 
 type TicketDoc = NonNullable<
-	Awaited<ReturnType<typeof SupportTicketModel.findOne>>
+	Awaited<ReturnType<typeof BugReportModel.findOne>>
 >;
 
 /** Take the ticket for filing (one replica, one try at a time). */
 function claim(number: number, now: Date) {
-	return SupportTicketModel.findOneAndUpdate(
+	return BugReportModel.findOneAndUpdate(
 		{
 			$or: [
 				{ "github.claimAt": { $exists: false } },
@@ -91,7 +93,7 @@ function claim(number: number, now: Date) {
 }
 
 const settle = (number: number, set: Record<string, unknown>) =>
-	SupportTicketModel.updateOne(
+	BugReportModel.updateOne(
 		{ number },
 		{
 			$set: Object.fromEntries(
@@ -111,7 +113,7 @@ async function staffTest(ticket: TicketDoc): Promise<boolean> {
 
 /** The earlier ticket of the same bug that has an issue, within 24 h. */
 async function earlierSameBug(ticket: TicketDoc, now: Date) {
-	const candidates = await SupportTicketModel.find({
+	const candidates = await BugReportModel.find({
 		category: ticket.category,
 		createdAt: { $gte: new Date(now.getTime() - DEDUPE_MS) },
 		"github.issue": { $exists: true },
@@ -224,7 +226,7 @@ async function postOnce<T>(
 	body: Record<string, unknown>,
 	now: Date
 ): Promise<T> {
-	await SupportTicketModel.updateOne(
+	await BugReportModel.updateOne(
 		{ number },
 		{ $set: { "github.postedAt": now } }
 	);
@@ -233,7 +235,7 @@ async function postOnce<T>(
 	} catch (error) {
 		// A 4xx answer means GitHub did not take it: nothing to look for later.
 		if (error instanceof GithubError && error.status < 500) {
-			await SupportTicketModel.updateOne(
+			await BugReportModel.updateOne(
 				{ number },
 				{ $unset: { "github.postedAt": "" } }
 			);
@@ -317,6 +319,10 @@ export async function fileTicketIssue(
 	if (!ticket) {
 		return { state: "busy" };
 	}
+	if (isExploit(ticket)) {
+		await settle(number, { skip: "exploit" });
+		return { reason: "exploit", state: "skipped" };
+	}
 	if (!isBugCategory(ticket.category)) {
 		await settle(number, { skip: "not-a-bug" });
 		return { reason: "not-a-bug", state: "skipped" };
@@ -356,6 +362,7 @@ function pendingIssueFilter(now: Date) {
 				updatedAt: { $lt: new Date(now.getTime() - SLOW_RETRY_MS) },
 			},
 		],
+		"bug.area": { $nin: [...EXPLOIT_AREAS] },
 		category: { $in: membersOf(["bugs", "map-bugs"]).names },
 		"github.issue": { $exists: false },
 		"github.skip": { $exists: false },
@@ -375,7 +382,7 @@ export async function filePendingIssues(
 	if (!issueFilingEnabled(deps)) {
 		return { off: 1 };
 	}
-	const pending = await SupportTicketModel.find(
+	const pending = await BugReportModel.find(
 		pendingIssueFilter(deps.now ?? new Date())
 	)
 		.sort({ number: 1 })
@@ -421,7 +428,9 @@ export function ticketIssueView(ticket: {
 }
 
 async function issueViewOf(number: number): Promise<TicketGithub> {
-	const ticket = await SupportTicketModel.findOne({ number })
+	const { records } = await storeOfNumber(number);
+	const ticket = await records
+		.findOne({ number })
 		.select({ category: 1, github: 1 })
 		.lean();
 	if (!ticket) {
@@ -446,7 +455,7 @@ export async function setTicketIssueFiling(
 	await issueViewOf(number);
 	const open = { "github.issue": { $exists: false }, number };
 	if (!file) {
-		await SupportTicketModel.updateOne(open, {
+		await BugReportModel.updateOne(open, {
 			$set: { "github.skip": "staff" },
 			$unset: { "github.error": "" },
 		});
@@ -458,7 +467,7 @@ export async function setTicketIssueFiling(
 			"GitHub filing is off on this server (no GITHUB_ISSUES_TOKEN)."
 		);
 	}
-	await SupportTicketModel.updateOne(open, {
+	await BugReportModel.updateOne(open, {
 		$unset: {
 			"github.attempts": "",
 			"github.claimAt": "",

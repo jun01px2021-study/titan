@@ -16,6 +16,8 @@ import {
 	parseBugIssue,
 } from "@hype/contracts/bug-reports";
 import {
+	BugReportMessageModel,
+	BugReportModel,
 	SupportRelayModel,
 	SupportReplyModel,
 	SupportReportModel,
@@ -29,6 +31,7 @@ import { logStaffAction, type StaffActor } from "../admin/logs";
 import { adminXpReportsReopened } from "../admin-xp/hooks-site";
 import { findGrant } from "../reward-tickets/grants";
 import { getBugReport, loadBugTicket } from "./bug-reports";
+import { isExploit } from "./categories";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { SupportError, supportConflict, supportNotFound } from "./errors";
 import { queueTicketIssue } from "./github-issues";
@@ -40,7 +43,8 @@ import { type Actor, closeTicket, openTicket } from "./tickets";
 /** The parsed create body (the route's zod schema fills the defaults). */
 export type BugReportCreate = Required<BugReportCreateInput>;
 
-const staffOf = (actor: Actor): StaffActor => ({
+/** The staff member of a request, for the staff log. */
+export const staffOf = (actor: Actor): StaffActor => ({
 	id: actor.userId,
 	name: actor.name,
 	steamId: actor.steamId,
@@ -128,7 +132,7 @@ export async function createBugReport(
 			...(issue === null ? {} : issueUpdate(issue).set),
 		};
 		if (Object.keys(triage).length > 0) {
-			await SupportTicketModel.updateOne(
+			await BugReportModel.updateOne(
 				{ _id: t._id },
 				{ $set: triage },
 				{ session }
@@ -148,7 +152,7 @@ export async function createBugReport(
 		);
 		await logStaffAction(
 			staffOf(actor),
-			`logged bug report ticket #${t.number} "${input.subject}" for user ${userId}`,
+			`logged bug report #${t.number} "${input.subject}" for user ${userId}`,
 			{ session }
 		);
 		return t;
@@ -165,7 +169,8 @@ export async function createBugReport(
 	return { number: ticket.number };
 }
 
-const STATUS_OF = {
+/** What an edit sets the status to (player reports too). */
+export const STATUS_OF = {
 	closed: TICKET_STATUS.closed,
 	open: TICKET_STATUS.open,
 	waiting: TICKET_STATUS.supportReply,
@@ -265,6 +270,15 @@ function fieldChanges(
 		input.area ? BUG_AREA_LABELS[input.area] : null
 	);
 	issueChange(changes, input.issue, t.github?.issue ?? null);
+	// An exploit filed under another category is still one: its text stays off
+	// the public GitHub until staff file it by hand.
+	if (
+		changes.set.category &&
+		isExploit(t) &&
+		!(t.github?.issue || changes.set["github.issue"])
+	) {
+		changes.set["github.skip"] ??= "exploit";
+	}
 	return changes;
 }
 
@@ -294,7 +308,7 @@ export async function updateBugReport(
 			return false;
 		}
 		if (Object.keys(set).length > 0 || unset.length > 0) {
-			await SupportTicketModel.updateOne(
+			await BugReportModel.updateOne(
 				{ _id: t._id },
 				{
 					...(Object.keys(set).length > 0 ? { $set: set } : {}),
@@ -305,7 +319,7 @@ export async function updateBugReport(
 		}
 		await logStaffAction(
 			staffOf(actor),
-			`edited bug report ticket #${number}: ${said.join(", ")}`,
+			`edited bug report #${number}: ${said.join(", ")}`,
 			{ session }
 		);
 		return wasClosed;
@@ -322,9 +336,10 @@ export async function updateBugReport(
 }
 
 /**
- * DELETE /api/support/admin/bug-reports/:number: the ticket, its replies,
- * relays, report row and files. A report whose approval paid reward tickets
- * is refused until the approval is reversed.
+ * DELETE /api/support/admin/bug-reports/:number: the report, its replies,
+ * relays, report row and files, and the ticket it was copied from (#1629, the
+ * same id). A report whose approval paid reward tickets is refused until the
+ * approval is reversed.
  */
 export async function deleteBugReport(
 	number: number,
@@ -340,13 +355,15 @@ export async function deleteBugReport(
 			);
 		}
 		const byTicket = { ticketId: t._id };
+		await BugReportMessageModel.deleteMany(byTicket, { session });
 		await SupportReplyModel.deleteMany(byTicket, { session });
 		await SupportRelayModel.deleteMany(byTicket, { session });
 		await SupportReportModel.deleteMany(byTicket, { session });
+		await BugReportModel.deleteOne({ _id: t._id }, { session });
 		await SupportTicketModel.deleteOne({ _id: t._id }, { session });
 		await logStaffAction(
 			staffOf(actor),
-			`deleted bug report ticket #${number} "${t.subject}" (${t.category}) by user ${String(t.userId)}`,
+			`deleted bug report #${number} "${t.subject}" (${t.category}) by user ${String(t.userId)}`,
 			{ session }
 		);
 		return t.attachments ?? [];

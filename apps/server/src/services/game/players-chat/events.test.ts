@@ -4,11 +4,11 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
+	BugReportModel,
 	ChatMessageModel,
 	GamePlayerSocialModel,
 	ProfileModel,
 	SupportReportModel,
-	SupportTicketModel,
 } from "@hype/db";
 
 import type { App } from "../../../app";
@@ -278,7 +278,7 @@ describe("support.report", () => {
 		expect(applied).toHaveLength(1);
 		const result = applied[0]?.result as { ticket: number; url: string };
 		expect(result.url.endsWith(`/tickets/${result.ticket}`)).toBe(true);
-		const tickets = await SupportTicketModel.find({}).lean();
+		const tickets = await BugReportModel.find({}).lean();
 		expect(tickets).toHaveLength(1);
 		expect(tickets[0]).toMatchObject({
 			category: "Map Bug",
@@ -308,7 +308,7 @@ describe("support.report", () => {
 		});
 		const flush = await sim.flush();
 		expect(resultOf(sim, flush, row).status).toBe("applied");
-		const ticket = await SupportTicketModel.findOne({}).lean();
+		const ticket = await BugReportModel.findOne({}).lean();
 		expect(ticket?.subject).toBe("Map Bug (pl_upward @ 203.0.113.40:27015)");
 	});
 
@@ -321,6 +321,6 @@ describe("support.report", () => {
 		});
 		const flush = await sim.flush();
 		expect(resultOf(sim, flush, row).status).toBe("rejected");
-		expect(await SupportTicketModel.countDocuments({})).toBe(0);
+		expect(await BugReportModel.countDocuments({})).toBe(0);
 	});
 });

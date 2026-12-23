@@ -1,8 +1,8 @@
 // Bug reports on the staff console (#1363), end to end through the app: only
 // staff see them and only admins delete; the filters (status, severity, area,
 // reporter, linked issue), cursor paging, create / edit / delete with their
-// staff log rows; bug tickets leave the Support tickets queue, and the old
-// ticket page points at the bug report's own page.
+// staff log rows. They are records of their own (#1629), not in the Support
+// tickets queue, and the old ticket page points at the bug report's page.
 import { describe, expect, test } from "bun:test";
 import {
 	BUG_REPORT_CATEGORIES,
@@ -13,14 +13,20 @@ import {
 import type { TicketThread } from "@hype/contracts/support";
 import type { AdminTicketList } from "@hype/contracts/support-queues";
 import {
+	BugReportMessageModel,
+	BugReportModel,
 	ServerLogModel,
-	SupportReplyModel,
 	SupportReportModel,
 	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
-import { groupMembers } from "../../services/support/categories";
+import { storeOf } from "../../services/support/cases";
+import {
+	BUG_GROUPS,
+	groupMembers,
+	membersOf,
+} from "../../services/support/categories";
 import type { SessionUser } from "../../testing/session-users";
 import { loadParityAdminSuite } from "../admin/parity-admin.fixtures";
 
@@ -39,14 +45,15 @@ async function playerNamed(name: string): Promise<SessionUser> {
 async function ticket(fields: Record<string, unknown> = {}, who = "ann") {
 	const player = await playerNamed(who);
 	nextNumber += 1;
-	const doc = await SupportTicketModel.create({
-		category: "Bug Report",
+	const category = String(fields.category ?? "Bug Report");
+	const doc = await storeOf(category).records.create({
 		message: "It broke",
 		number: nextNumber,
 		status: TICKET_STATUS.open,
 		subject: `Bug test ${nextNumber}`,
 		userId: player.id,
 		...fields,
+		category,
 	});
 	return doc.number;
 }
@@ -65,9 +72,9 @@ const numbersOf = (page: BugReportListResponse) =>
 	page.items.map((r) => r.number);
 
 describe("bug reports (#1363)", () => {
-	test("the contract's categories are the registry's Bugs group", () => {
+	test("the contract's categories are the registry's bug, map bug and exploit groups", () => {
 		expect<string[]>([...BUG_REPORT_CATEGORIES].sort()).toEqual(
-			[...groupMembers("bugs").names].sort()
+			[...membersOf(BUG_GROUPS).names].sort()
 		);
 		expect(groupMembers("bugs").prefixes).toEqual([]);
 	});
@@ -196,7 +203,7 @@ describe("bug reports (#1363)", () => {
 		expect(await codeOf(bad)).toBe("INVALID_CURSOR");
 	});
 
-	test("bug tickets leave the Support queue; its counts agree", async () => {
+	test("bug reports are not in the Support queue; its counts agree", async () => {
 		const bug = await ticket({ category: "Website Bug", subject: "Numbat" });
 		const other = await ticket({ category: "General", subject: "Numbat" });
 		const res = await call(
@@ -252,7 +259,8 @@ describe("bug reports (#1363)", () => {
 		});
 		expect(created.status).toBe(201);
 		const { number } = await json<{ number: number }>(created);
-		const stored = await SupportTicketModel.findOne({ number }).lean();
+		const stored = await BugReportModel.findOne({ number }).lean();
+		expect(await SupportTicketModel.exists({ number })).toBeNull();
 		expect(String(stored?.userId)).toBe(carol.id);
 		expect(stored?.category).toBe("Bug Report");
 		expect(stored?.bug).toEqual({ area: "forum", severity: "medium" });
@@ -261,7 +269,7 @@ describe("bug reports (#1363)", () => {
 		).toBe(1);
 		expect(
 			await ServerLogModel.countDocuments({
-				message: { $regex: `logged bug report ticket #${number}\\b` },
+				message: { $regex: `logged bug report #${number}\\b` },
 			})
 		).toBe(1);
 
@@ -295,7 +303,7 @@ describe("bug reports (#1363)", () => {
 		});
 		expect(
 			await ServerLogModel.countDocuments({
-				message: { $regex: `edited bug report ticket #${number}:` },
+				message: { $regex: `edited bug report #${number}:` },
 			})
 		).toBe(1);
 
@@ -317,20 +325,34 @@ describe("bug reports (#1363)", () => {
 			user: staff.admin,
 		});
 		expect(deleted.status).toBe(200);
-		expect(await SupportTicketModel.exists({ number })).toBeNull();
+		expect(await BugReportModel.exists({ number })).toBeNull();
 		expect(
 			await SupportReportModel.countDocuments({ ticketId: stored?._id })
 		).toBe(0);
 		expect(
-			await SupportReplyModel.countDocuments({ ticketId: stored?._id })
+			await BugReportMessageModel.countDocuments({ ticketId: stored?._id })
 		).toBe(0);
 		expect(
 			await ServerLogModel.countDocuments({
-				message: { $regex: `deleted bug report ticket #${number}\\b` },
+				message: { $regex: `deleted bug report #${number}\\b` },
 			})
 		).toBe(1);
 		const again = await call("GET", `${BASE}/${number}`, { user: staff.mod });
 		expect(again.status).toBe(404);
+	});
+
+	test("deleting a copied bug report deletes its old ticket too", async () => {
+		const number = await ticket();
+		const copy = await BugReportModel.findOne({ number }).lean();
+		await SupportTicketModel.collection.insertOne({
+			...copy,
+			_id: copy?._id,
+		});
+		const res = await call("DELETE", `${BASE}/${number}`, {
+			user: staff.admin,
+		});
+		expect(res.status).toBe(200);
+		expect(await SupportTicketModel.exists({ number })).toBeNull();
 	});
 
 	test("logging a bug for an unknown account is refused", async () => {

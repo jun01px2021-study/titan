@@ -12,6 +12,7 @@ import {
 import {
 	mongoose,
 	NotificationModel,
+	PlayerReportModel,
 	SupportReplyModel,
 	SupportTicketModel,
 	TICKET_STATUS,
@@ -152,7 +153,7 @@ describe("tickets", () => {
 				type: "forum_thread",
 			})
 		).rejects.toMatchObject({ code: "ALREADY_REPORTED" });
-		const ticket = await SupportTicketModel.findOne({ "ref.id": targetId });
+		const ticket = await PlayerReportModel.findOne({ "ref.id": targetId });
 		expect(ticket?.category).toBe("Report Thread");
 		expect(ticket?.message).toContain(`/forum/thread/${targetId}`);
 	});

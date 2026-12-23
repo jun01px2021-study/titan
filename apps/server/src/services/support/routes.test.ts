@@ -35,7 +35,6 @@ const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
 const { STARTUP_REGIONS } = await import("./constants");
 const { rememberHostingPlan } = await import("./startups/prices");
-const { TICKET_CATEGORIES } = await import("./categories");
 
 setDefaultTimeout(60_000);
 
@@ -95,7 +94,7 @@ const call = (
 const json = async (res: Response): Promise<any> => await res.json();
 
 const ticketBody = (subject = "Help me") => ({
-	category: TICKET_CATEGORIES[0],
+	category: "General",
 	message: "Something is broken.",
 	subject,
 });

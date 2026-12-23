@@ -13,6 +13,7 @@
 //   /admin/**          staff consoles           (tickets.php, external/admin *, review.php, rss_tickets.php)
 //                      and ticket bulk actions  (#785, ./support/ticket-bulk.ts)
 //                      and bug reports          (#1363, ./support/bug-reports.ts)
+//                      and player reports       (#1629, ./support/player-reports.ts)
 //   /meta              static form data (ticket categories)
 import { Hono } from "hono";
 
@@ -23,6 +24,7 @@ import { applicationRoutes, candidateRoutes } from "./support/applications";
 import { bugReportRoutes } from "./support/bug-reports";
 import { cardDesignerReviewRoutes } from "./support/card-designer-review";
 import { helpRoutes } from "./support/help";
+import { playerReportRoutes } from "./support/player-reports";
 import { reportReviewRoutes } from "./support/report-review";
 import { startupRoutes } from "./support/startups";
 import { reportRoutes, sponsorshipRoutes } from "./support/submissions";
@@ -43,4 +45,5 @@ export const supportRoutes = new Hono<AppEnv>()
 	.route("/admin", supportAdminRoutes)
 	.route("/admin", reportReviewRoutes)
 	.route("/admin", cardDesignerReviewRoutes)
-	.route("/admin", bugReportRoutes);
+	.route("/admin", bugReportRoutes)
+	.route("/admin", playerReportRoutes);

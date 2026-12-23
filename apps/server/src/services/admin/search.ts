@@ -1,10 +1,12 @@
 // The staff console's one search (#1126, GET /api/admin/search): one query
 // over players, their orders, items, game servers, support tickets, reports,
-// bug issues, ban appeals, ban reviews and invoices. The player lookup is the staff player search (names,
-// every SteamID format, Steam profile links), and its players also find
-// their own tickets, reviews and orders. Each group runs only for a role
-// that may open its pages, so a moderator never gets an admin's results.
+// bug reports, ban appeals, ban reviews and invoices. The player lookup is the
+// staff player search (names, every SteamID format, Steam profile links), and
+// its players also find their own tickets, reviews and orders. Each group runs
+// only for a role that may open its pages, so a moderator never gets an
+// admin's results.
 import { hasRole, type Role } from "@hype/auth/role-rank";
+import { REPORTS_PATH } from "@hype/contracts/admin-reports";
 import {
 	ADMIN_SEARCH_GROUP_LIMIT,
 	ADMIN_SEARCH_KINDS,
@@ -16,6 +18,7 @@ import {
 	recordNumberOf,
 } from "@hype/contracts/admin-search";
 import { BAN_APPEAL_STATUS_TEXT } from "@hype/contracts/ban-appeal";
+import { BUG_REPORTS_PATH } from "@hype/contracts/bug-reports";
 import { cleanServerName } from "@hype/contracts/server-name";
 import {
 	BanAppealModel,
@@ -26,7 +29,6 @@ import {
 	mongoose,
 	StartupInvoiceModel,
 	StoreItemModel,
-	SupportTicketModel,
 	TICKET_STATUS_LABELS,
 	type TicketStatus,
 } from "@hype/db";
@@ -36,7 +38,7 @@ import { SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { serverRegion } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
 import { adminAppealHref } from "../support/ban-appeal-store";
-import { BAN_APPEAL_CATEGORY, groupMembers } from "../support/categories";
+import { CASE_STORES, REAL_TICKET } from "../support/cases";
 import { searchUsers, type UserRow } from "./users";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -137,34 +139,31 @@ async function searchServers(q: string): Promise<AdminSearchHit[]> {
 		}));
 }
 
-const REPORT_NAMES = groupMembers("reports").names;
-const REPORT_CATEGORIES = { $in: REPORT_NAMES };
-/** Not a ticket any more (#1629): searchAppeals finds them. */
-const NO_APPEAL = { $ne: BAN_APPEAL_CATEGORY };
-const FILED = { $gt: 0 };
-
 /**
- * The three groups a support ticket can land in, never two at once: player
- * and content reports, bug tickets with a GitHub issue, and the rest.
+ * Records with a number, a subject and a conversation: player and content
+ * reports, bug reports and support tickets, each from their own collection
+ * (#1629). The old ticket copies of records that moved out are not found.
  */
-const TICKET_SLICES = {
-	issues: { category: NO_APPEAL, "github.issue": FILED },
-	reports: { category: REPORT_CATEGORIES, "github.issue": { $not: FILED } },
+const CASE_SLICES = {
+	issues: { href: `${BUG_REPORTS_PATH}/`, store: CASE_STORES.bug, where: {} },
+	reports: { href: `${REPORTS_PATH}/`, store: CASE_STORES.report, where: {} },
 	tickets: {
-		category: { $nin: [...REPORT_NAMES, BAN_APPEAL_CATEGORY] },
-		"github.issue": { $not: FILED },
+		href: "/admin/support/tickets/",
+		store: CASE_STORES.ticket,
+		where: REAL_TICKET,
 	},
-} as const;
+};
 
 const ticketStatus = (status: number): string =>
 	TICKET_STATUS_LABELS[status as TicketStatus] ?? "Ticket";
 
-/** Tickets, reports or issues by number, by subject, or of the players found. */
-async function searchTickets(
-	slice: keyof typeof TICKET_SLICES,
+/** Tickets, reports or bugs by number, by subject, or of the players found. */
+async function searchCases(
+	slice: keyof typeof CASE_SLICES,
 	q: string,
 	userIds: ObjectId[]
 ): Promise<AdminSearchHit[]> {
+	const { href, store, where } = CASE_SLICES[slice];
 	const n = recordNumberOf(q);
 	const numbers: Record<string, number>[] = [];
 	if (n !== null) {
@@ -173,14 +172,15 @@ async function searchTickets(
 			numbers.push({ "github.issue": n });
 		}
 	}
-	const tickets = await SupportTicketModel.find({
-		...TICKET_SLICES[slice],
-		$or: [
-			...numbers,
-			{ subject: contains(q) },
-			...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
-		],
-	})
+	const rows = await store.records
+		.find({
+			...where,
+			$or: [
+				...numbers,
+				{ subject: contains(q) },
+				...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
+			],
+		})
 		.sort({ number: -1 })
 		.select({
 			category: 1,
@@ -192,13 +192,13 @@ async function searchTickets(
 		.limit(LIMIT)
 		.maxTimeMS(SEARCH_MAX_TIME_MS)
 		.lean();
-	return tickets.map((t) => ({
-		href: `/admin/support/tickets/${t.number}`,
+	return rows.map((t) => ({
+		href: `${href}${t.number}`,
 		id: String(t._id),
 		sub: [
-			slice === "issues" ? `GitHub #${t.github?.issue}` : null,
-			`${slice === "issues" ? "Ticket " : ""}#${t.number}`,
-			slice === "reports" ? t.category : null,
+			`#${t.number}`,
+			t.github?.issue ? `GitHub #${t.github.issue}` : null,
+			slice === "tickets" ? null : t.category,
 			ticketStatus(t.status),
 		]
 			.filter(Boolean)
@@ -304,14 +304,14 @@ export async function adminSearch(
 	const runs: Record<AdminSearchKind, () => Promise<AdminSearchHit[]>> = {
 		appeals: () => searchAppeals(q, userIds),
 		invoices: () => searchInvoices(q, userIds),
-		issues: () => searchTickets("issues", q, userIds),
+		issues: () => searchCases("issues", q, userIds),
 		items: () => searchItems(q),
 		orders: async () => orderHits(players),
 		players: async () => playerHits(players),
-		reports: () => searchTickets("reports", q, userIds),
+		reports: () => searchCases("reports", q, userIds),
 		reviews: () => searchReviews(q, userIds),
 		servers: () => searchServers(q),
-		tickets: () => searchTickets("tickets", q, userIds),
+		tickets: () => searchCases("tickets", q, userIds),
 	};
 	const kinds = ADMIN_SEARCH_KINDS.filter(may);
 	const settled = await Promise.allSettled(kinds.map((kind) => runs[kind]()));

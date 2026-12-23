@@ -1,6 +1,8 @@
 // Work package: support
 //
-// Sponsored servers (startups/invoices) and support tickets. Reports and
+// Sponsored servers (startups/invoices) and support tickets (their shape is in
+// ./support-case, shared with the bug reports in ./support-bugs and the player
+// reports in ./support-player-reports). Report index rows and
 // sponsorship requests (thin indexes over tickets) live in
 // ./support-submissions, staff applications in ./staff-applications
 // (re-exported below), the help center in ./support-help.
@@ -14,19 +16,17 @@
 // new rows draw from `SupportCounter`, see `nextSupportNumber`).
 
 import { SPONSORED_SERVER_PLANS } from "@hype/contracts/staff-sponsored-servers";
-import { CONTENT_REPORT_TYPES, TICKET_SOURCES } from "@hype/contracts/support";
-import { TICKET_PRIORITIES } from "@hype/contracts/support-bulk";
 import type { Model } from "mongoose";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
-import {
-	ticketAttachmentSchema,
-	ticketBugSchema,
-} from "./support-ticket-parts";
+import { supportCaseMessageSchema, supportCaseSchema } from "./support-case";
 
 export * from "./staff-applications";
+export * from "./support-bugs";
+export * from "./support-case";
+export * from "./support-player-reports";
 export * from "./support-relays";
 
 const { ObjectId } = Schema.Types;
@@ -85,115 +85,7 @@ export async function nextSupportNumber(
 /* SupportTicket — legacy `support_ticket`.                                    */
 /* -------------------------------------------------------------------------- */
 
-/** Legacy int status (kept numeric so "ORDER BY status DESC" keeps its meaning). */
-export const TICKET_STATUS = {
-	closed: 0,
-	open: 1,
-	supportReply: 2,
-	userReply: 3,
-} as const;
-export type TicketStatus = (typeof TICKET_STATUS)[keyof typeof TICKET_STATUS];
-export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
-	0: "Closed",
-	1: "Open",
-	2: "Support Reply",
-	3: "User Reply",
-};
-
-/** What a ticket is about, for reports / orders (dedupe + deep links). */
-export const TICKET_REF_TYPES = [
-	...CONTENT_REPORT_TYPES,
-	"player",
-	"bug",
-	"application",
-	"sponsorship",
-	"startup_order",
-] as const;
-export type TicketRefType = (typeof TICKET_REF_TYPES)[number];
-
-/**
- * The public GitHub issue of a bug ticket (new, #972; the server's
- * services/support/github-issues). Absent until the filer looks at it.
- */
-const ticketGithubSchema = new Schema(
-	{
-		/** Tries so far; the job stops after a few, staff can still file by hand. */
-		attempts: { type: Number },
-		/** A filer is working on it since (one at a time across replicas). */
-		claimAt: { type: Date },
-		/** Same bug as this earlier ticket: added as a comment to its issue. */
-		duplicateOf: { type: Number },
-		/** Last failure; retried by the job. */
-		error: { type: String },
-		filedAt: { type: Date },
-		/** Issue number in the code repo. */
-		issue: { type: Number },
-		/**
-		 * Last post sent to GitHub whose answer may have been lost; a retry
-		 * looks there for the ticket's marker before posting again.
-		 */
-		postedAt: { type: Date },
-		/** Not filed on purpose: "staff" (Don't file), "staff-test", "not-a-bug". */
-		skip: { type: String },
-		url: { type: String },
-	},
-	{ _id: false }
-);
-
-const supportTicketSchema = new Schema(
-	{
-		...legacyField, // id
-		/** Staff member working on it (new, #785); absent = nobody. */
-		assigneeId: { ref: "User", type: ObjectId },
-		attachments: { default: undefined, type: [ticketAttachmentSchema] },
-		/** Staff triage of a bug report (new, #1363): severity and area. */
-		bug: { default: undefined, type: ticketBugSchema },
-		category: { required: true, trim: true, type: String }, // category
-		github: { default: undefined, type: ticketGithubSchema },
-		lastReplyAt: { type: Date }, // derived (support_reply max(date))
-		message: { default: "", type: String }, // message (markdown)
-		number: { required: true, type: Number }, // id (display "Ticket #")
-		/** Staff triage priority (new, #785); absent = normal. */
-		priority: { enum: TICKET_PRIORITIES, type: String },
-		ref: {
-			id: { type: String },
-			type: { enum: TICKET_REF_TYPES, type: String },
-		},
-		replyCount: { default: 0, type: Number }, // derived
-		/** A comment report staff closed with "show it again" (new, #201). */
-		restoredAt: { type: Date },
-		/** Where it was opened (TICKET_SOURCES); absent = the website. */
-		source: { enum: TICKET_SOURCES, type: String },
-		status: {
-			default: TICKET_STATUS.open,
-			enum: Object.values(TICKET_STATUS),
-			type: Number,
-		}, // status
-		steamId: { type: String }, // steamid (Steam3 → SteamID64), denormalized
-		subject: { required: true, trim: true, type: String }, // subject
-		/** Staff labels (new, #785): lower-case-dashed, at most 10. */
-		tags: { default: undefined, type: [String] },
-		userId: { ref: "User", required: true, type: ObjectId }, // steamid → user
-	},
-	{ collection: "support_tickets", timestamps: true } // createdAt ← date
-);
-supportTicketSchema.plugin(legacyPlugin);
-supportTicketSchema.index({ number: 1 }, { unique: true });
-supportTicketSchema.index({ userId: 1, status: -1, number: -1 });
-supportTicketSchema.index({ status: -1, number: -1 });
-// Staff queues (apps/server services/support/ticket-list.ts): queue, group and
-// category clauses on `category`, the status filter, newest/oldest by `number`;
-// the facet counts group by (category, status) from this index alone.
-supportTicketSchema.index({ category: 1, status: 1, number: -1 });
-supportTicketSchema.index(
-	{ userId: 1, "ref.type": 1, "ref.id": 1 },
-	{ partialFilterExpression: { "ref.type": { $gt: "" } } }
-);
-// Reports of a page of comments, whoever filed them (services/support/reported-comments.ts).
-supportTicketSchema.index(
-	{ "ref.type": 1, "ref.id": 1 },
-	{ partialFilterExpression: { "ref.type": { $gt: "" } } }
-);
+const supportTicketSchema = supportCaseSchema("support_tickets");
 
 export const SupportTicketModel = defineModel(
 	"SupportTicket",
@@ -204,19 +96,10 @@ export type SupportTicket = InferSchemaType<typeof supportTicketSchema>;
 /* -------------------------------------------------------------------------- */
 /* SupportReply — legacy `support_reply`.                                      */
 /* -------------------------------------------------------------------------- */
-const supportReplySchema = new Schema(
-	{
-		...legacyField, // id
-		message: { required: true, type: String }, // message (markdown)
-		staff: { default: false, type: Boolean }, // staff
-		steamId: { type: String }, // steamid (author), denormalized
-		ticketId: { ref: "SupportTicket", required: true, type: ObjectId }, // ticket
-		userId: { ref: "User", required: true, type: ObjectId }, // steamid → user
-	},
-	{ collection: "support_replies", timestamps: true } // createdAt ← date
+const supportReplySchema = supportCaseMessageSchema(
+	"support_replies",
+	"SupportTicket"
 );
-supportReplySchema.plugin(legacyPlugin);
-supportReplySchema.index({ ticketId: 1, createdAt: 1 });
 
 export const SupportReplyModel = defineModel(
 	"SupportReply",

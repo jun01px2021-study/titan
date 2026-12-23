@@ -18,10 +18,10 @@ import {
 	BanAppealMessageModel,
 	BanAppealModel,
 	BanReviewModel,
+	BugReportModel,
 	EventModel,
 	GamePresenceModel,
 	mongoose,
-	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
@@ -170,7 +170,7 @@ async function githubIssueSteps(ctx: BackfillCtx): Promise<BackfillStep[]> {
 
 /** Closed staff game server bug tickets that never got a GitHub issue. */
 async function ticketIssueSteps(ctx: BackfillCtx): Promise<BackfillStep[]> {
-	const rows = await SupportTicketModel.find(
+	const rows = await BugReportModel.find(
 		{
 			$or: [
 				{ userId: { $in: staffOids(ctx) } },

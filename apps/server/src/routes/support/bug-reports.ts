@@ -41,7 +41,7 @@ export const bugReportRoutes = new Hono<AppEnv>()
 			errors: [{ code: "INVALID_CURSOR", status: 400 }],
 			response: bugReportListResponse,
 			summary:
-				"Bug reports (tickets of the Bugs group), newest first, with status, severity, area, reporter and linked issue filters",
+				"Bug reports, newest first, with status, severity, area, reporter and linked issue filters",
 		}),
 		requireRole("mod"),
 		validate("query", bugReportListQuery),

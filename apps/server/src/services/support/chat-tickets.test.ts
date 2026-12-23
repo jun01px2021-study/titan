@@ -32,8 +32,13 @@ process.env.TRADEBOT_API_TOKEN_SHA256 = sha256(CHAT_TOKEN);
 process.env.TRADEBOT_HMAC_SECRET = CHAT_HMAC;
 
 const { call, steamIds, userIds } = await bootBotApi();
-const { RateLimitModel, SupportRelayModel, SupportTicketModel, UserModel } =
-	await import("@hype/db");
+const {
+	BugReportModel,
+	RateLimitModel,
+	SupportRelayModel,
+	SupportTicketModel,
+	UserModel,
+} = await import("@hype/db");
 const { createApp } = await import("../../app");
 const { ENV } = await import("../../env.server");
 const { auth } = await import("../../services");
@@ -44,6 +49,10 @@ const { claimRelays, RELAY_CLAIM_MS } = await import("./relays");
 const { sweepTicketFiles } = await import("./ticket-attachments");
 
 const app = createApp();
+/** Tickets and bug reports opened so far: each kind has its own records. */
+const openedCount = async () =>
+	(await SupportTicketModel.countDocuments()) +
+	(await BugReportModel.countDocuments());
 const staff = {
 	name: "Mod",
 	role: "mod",
@@ -232,7 +241,7 @@ describe("a ticket from Discord", () => {
 	});
 
 	test("an account that is not linked opens nothing", async () => {
-		const before = await SupportTicketModel.countDocuments();
+		const before = await openedCount();
 		const res = await fromDiscord(ID.nobody, {
 			files: [file("shot.png")],
 			kind: "bug",
@@ -243,7 +252,7 @@ describe("a ticket from Discord", () => {
 			status: "not_linked",
 			ticket: null,
 		});
-		expect(await SupportTicketModel.countDocuments()).toBe(before);
+		expect(await openedCount()).toBe(before);
 		expect(
 			(await fromDiscord(undefined, { kind: "bug", message: "x" })).status
 		).toBe(400);
@@ -359,9 +368,9 @@ describe("a bot that sends the same ticket again (#804)", () => {
 		send: () => Promise<{ body: Answer; status: number }>
 	) {
 		await RateLimitModel.deleteMany({});
-		const before = await SupportTicketModel.countDocuments();
+		const before = await openedCount();
 		const answers = await Promise.all(Array.from({ length: 8 }, send));
-		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		expect(await openedCount()).toBe(before + 1);
 		const done = answers.filter((a) => a.status === 200);
 		expect(done.length).toBeGreaterThanOrEqual(1);
 		const numbers = new Set(done.map((a) => numberOf(a.body)));
@@ -375,7 +384,7 @@ describe("a bot that sends the same ticket again (#804)", () => {
 		const again = await send();
 		expect(again.status).toBe(200);
 		expect(numberOf(again.body)).toBe([...numbers][0] ?? -1);
-		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		expect(await openedCount()).toBe(before + 1);
 	}
 
 	test("from Discord, twice in a row: one ticket, the same answer", async () => {
@@ -387,11 +396,11 @@ describe("a bot that sends the same ticket again (#804)", () => {
 			message: "Twice",
 			subject: "Twice",
 		};
-		const before = await SupportTicketModel.countDocuments();
+		const before = await openedCount();
 		const first = await fromDiscordKeyed(ID.alpha, ask, key);
 		const second = await fromDiscordKeyed(ID.alpha, ask, key);
 		expect(second).toEqual(first);
-		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		expect(await openedCount()).toBe(before + 1);
 		// Another request under that key is refused, not opened.
 		const other = await fromDiscordKeyed(
 			ID.alpha,
@@ -399,7 +408,7 @@ describe("a bot that sends the same ticket again (#804)", () => {
 			key
 		);
 		expect(other.status).toBe(409);
-		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		expect(await openedCount()).toBe(before + 1);
 		// A new key is a new ticket.
 		const fresh = await fromDiscordKeyed(ID.alpha, ask, randomUUID());
 		expect(numberOf(fresh.body)).not.toBe(numberOf(first.body));
@@ -420,11 +429,11 @@ describe("a bot that sends the same ticket again (#804)", () => {
 		await RateLimitModel.deleteMany({});
 		const ask = { kind: "bug", message: "Twice", steamId: steamIds.Alpha };
 		const key = randomUUID();
-		const before = await SupportTicketModel.countDocuments();
+		const before = await openedCount();
 		const first = await fromSteam("/tickets", ask, CHAT_TOKEN, key);
 		const second = await fromSteam("/tickets", ask, CHAT_TOKEN, key);
 		expect(second).toEqual(first);
-		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		expect(await openedCount()).toBe(before + 1);
 		const race = randomUUID();
 		await eightAtOnce(() =>
 			fromSteam("/tickets", { ...ask, message: "Race" }, CHAT_TOKEN, race)
@@ -445,7 +454,7 @@ test("files of deleted tickets are swept, files of kept tickets stay", async () 
 		kind: "bug",
 		message: "deleted later",
 	});
-	await SupportTicketModel.deleteOne({ number: numberOf(gone.body) });
+	await BugReportModel.deleteOne({ number: numberOf(gone.body) });
 	// Too young to be touched today.
 	expect(await sweepTicketFiles()).toBe(0);
 	expect(await sweepTicketFiles(new Date(Date.now() + 25 * 3_600_000))).toBe(1);

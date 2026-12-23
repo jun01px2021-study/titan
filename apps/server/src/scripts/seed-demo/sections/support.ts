@@ -5,9 +5,9 @@ import {
 	HelpArticleModel,
 	HelpCategoryModel,
 	StartupOrderModel,
-	SupportTicketModel,
 } from "@hype/db";
 
+import { storeOf } from "../../../services/support/cases";
 import type { Seeder } from "../context";
 
 const TICKETS: [string, string, string, "open" | "answered" | "closed"][] = [
@@ -62,11 +62,11 @@ export async function seedSupport(s: Seeder): Promise<void> {
 			subject,
 		});
 	}
-	const tickets = await SupportTicketModel.find({}).sort({ _id: 1 }).lean();
-	for (const [i, ticket] of tickets.entries()) {
-		const state = TICKETS[i]?.[3];
-		const { number } = ticket as { number?: number };
-		const owner = s.user(TICKETS[i]?.[0] ?? "u06");
+	for (const [key, category, subject, state] of TICKETS) {
+		// Bugs are kept apart from the tickets (#1629).
+		const ticket = await storeOf(category).records.findOne({ subject }).lean();
+		const number = ticket?.number;
+		const owner = s.user(key);
 		if (state === "open" || number === undefined) {
 			continue;
 		}

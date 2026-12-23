@@ -5,7 +5,7 @@
 // ./submissions/report-review.ts), which stamps `restoredAt` on every report
 // of that comment so it never folds again for those reports.
 import type { CommentFold, CommentReportType } from "@hype/contracts/support";
-import { SupportTicketModel, TICKET_STATUS } from "@hype/db";
+import { PlayerReportModel, TICKET_STATUS } from "@hype/db";
 
 /** Distinct players with open reports that fold a comment for everyone. */
 export const FOLD_FOR_ALL_AT = 3;
@@ -26,7 +26,7 @@ export async function commentFolds(
 	if (comments.length === 0) {
 		return folds;
 	}
-	const rows = await SupportTicketModel.find(
+	const rows = await PlayerReportModel.find(
 		{
 			"ref.id": { $in: comments.map((c) => c.id) },
 			"ref.type": type,

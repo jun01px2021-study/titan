@@ -1,24 +1,24 @@
-// Closed support tickets, 2 years after they were closed, with their replies
-// and their report index rows (reports are tickets). How a close is dated:
-// ./ticket-parts.
+// Closed support tickets, bug reports and player reports, 2 years after they
+// were closed, with their replies and their report index rows. How a close is
+// dated: ./ticket-parts.
 //
 // Never deleted by this rule, whatever their age: tickets of held players,
 // tickets that name a held player (by SteamID or, for a player report, by
 // nickname), and tickets another record points at: a sponsored-server order
 // (a payment) or a sponsorship request. Staff application tickets follow
 // their application (./application-rule).
-import { type mongoose, SupportTicketModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import {
+	CASE_STORES,
+	type CaseStore,
+	copiedTicketIds,
+	MOVED_STORES,
+} from "../support/cases";
 import { notHeldPlayer } from "./hold-filters";
 import { CLOSED_TICKET_RETENTION_DAYS } from "./periods";
-import type {
-	Filter,
-	RemoveResult,
-	RetentionRule,
-	Row,
-	RuleContext,
-} from "./rule";
+import type { Filter, RemoveResult, RetentionRule } from "./rule";
 import {
 	closedBefore,
 	countTicketDependents,
@@ -31,43 +31,66 @@ import {
 
 type Id = mongoose.Types.ObjectId;
 
-const keepNamingHeld = (rows: Row[], ctx: RuleContext) =>
-	ticketsNamingHeld(rows as unknown as TicketRow[], ctx);
-
 /**
  * One transaction: re-read which of `ids` still match (a reply reopens a
- * ticket), then delete their replies, report rows and the tickets.
+ * record), then delete their messages, report rows and the records.
  */
-function removeTickets(ids: Id[], filter: Filter): Promise<RemoveResult> {
+function removeCases(
+	store: CaseStore,
+	ids: Id[],
+	filter: Filter
+): Promise<RemoveResult> {
+	const { collection } = store.records;
 	return withTransaction(async (session): Promise<RemoveResult> => {
-		const still = await SupportTicketModel.collection
+		const still = await collection
 			.find({ $and: [{ _id: { $in: ids } }, filter] }, { session })
 			.project<{ _id: Id }>({ _id: 1 })
 			.toArray();
 		if (still.length === 0) {
 			return { deleted: 0, dependents: {} };
 		}
-		const { support_tickets: deleted = 0, ...dependents } =
+		const { [collection.collectionName]: deleted = 0, ...dependents } =
 			await deleteTicketsWithDependents(
 				still.map((t) => t._id),
-				session
+				session,
+				store
 			);
 		return { deleted, dependents };
 	});
 }
 
-export const closedTicketRule: RetentionRule = {
+/** The rule for one kind of record. */
+const closedCaseRule = (store: CaseStore): RetentionRule => ({
 	ageField: "_id",
-	countDependents: countTicketDependents,
-	dependents: ["support_replies", "support_reports"],
+	countDependents: (ids) => countTicketDependents(ids, store),
+	dependents: [store.messages.collection.collectionName, "support_reports"],
 	days: CLOSED_TICKET_RETENTION_DAYS,
 	expired: closedBefore,
-	keep: keepNamingHeld,
-	model: SupportTicketModel,
+	keep: (rows, ctx) =>
+		ticketsNamingHeld(rows as unknown as TicketRow[], ctx, store),
+	model: store.records,
 	notHeld: async ({ holds }) => ({
 		...notHeldPlayer(holds, { steamId: "steamId", users: ["userId"] }),
 		...(await notReferencedTicket()),
 	}),
 	projection: TICKET_TEXT_PROJECTION,
-	remove: removeTickets,
+	remove: (ids, filter) => removeCases(store, ids, filter),
+});
+
+/**
+ * Support tickets. An old ticket copied to a record of its own stays as long
+ * as that record does: they share their report rows, and the record may have
+ * been answered since.
+ */
+export const closedTicketRule: RetentionRule = {
+	...closedCaseRule(CASE_STORES.ticket),
+	notHeld: async ({ holds }) => ({
+		...notHeldPlayer(holds, { steamId: "steamId", users: ["userId"] }),
+		...(await notReferencedTicket()),
+		_id: { $nin: await copiedTicketIds() },
+	}),
 };
+
+/** Bug reports and player reports; run before the tickets (./rules.ts). */
+export const closedReportRules: readonly RetentionRule[] =
+	MOVED_STORES.map(closedCaseRule);

@@ -3,6 +3,7 @@
 // (legacy support.php). Every category the site, the game plugins or the
 // legacy import writes is listed here; a category that is not (a typo, a
 // retired legacy name) falls into General, so no ticket is ever lost.
+import type { BugArea } from "@hype/contracts/bug-reports";
 import {
 	applicationCategory,
 	STAFF_POSITIONS,
@@ -48,6 +49,38 @@ export const SECTION_CATEGORIES: readonly string[] = [
  * by nobody, so their numbers lead to the appeal instead.
  */
 export const BAN_APPEAL_CATEGORY = "Appeal a Ban";
+
+/** Groups whose records are bug reports (#1629, ./cases.ts), with their area. */
+const BUG_GROUP_AREAS: Partial<Record<TicketGroupId, BugArea | null>> = {
+	bugs: null,
+	exploits: "exploits",
+	"map-bugs": "maps",
+	"map-exploits": "map-exploits",
+};
+export const BUG_GROUPS: readonly TicketGroupId[] = TICKET_GROUP_IDS.filter(
+	(g) => g in BUG_GROUP_AREAS
+);
+
+/** The group whose records are player and content reports (#1629, ./cases.ts). */
+export const REPORT_GROUP: TicketGroupId = "reports";
+
+/** The area a bug report starts with; undefined when its category says none. */
+export const bugAreaOf = (category: string): BugArea | undefined =>
+	BUG_GROUP_AREAS[categoryGroup(category)] ?? undefined;
+
+/** Areas staff keep to themselves: never filed on the public GitHub. */
+export const EXPLOIT_AREAS = ["exploits", "map-exploits"] as const;
+
+/** An exploit report, by its area or its category. */
+export function isExploit(report: {
+	bug?: { area?: string | null } | null;
+	category: string;
+}): boolean {
+	const areas: readonly string[] = EXPLOIT_AREAS;
+	return [report.bug?.area, bugAreaOf(report.category)].some(
+		(area) => Boolean(area) && areas.includes(area as string)
+	);
+}
 
 /** True for a category that lives in its own staff section. */
 export const inOwnSection = (category: string): boolean =>
@@ -135,6 +168,9 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ group: "reports", name: "Report Post" },
 	{ group: "reports", name: "Report Comment" },
 	{ group: "reports", name: "Report Thread" },
+	{ group: "reports", name: "Report Contract" },
+	{ group: "reports", name: "Report Trade Post" },
+	{ group: "reports", name: "Report Trade" },
 	// "Moderator Application", "Admin Application", "Hero Application",
 	// "Card designer Application".
 	...STAFF_POSITIONS.map(

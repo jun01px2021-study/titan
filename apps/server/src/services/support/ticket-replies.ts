@@ -1,13 +1,10 @@
-// What every reply to a support ticket writes, whoever posts it: the author
-// or staff (./tickets.ts replyToTicket, "Post & Close" included) and the
+// What every reply to a support ticket or report writes, whoever posts it: the
+// author or staff (./tickets.ts replyToTicket, "Post & Close" included) and the
 // closing note the retention sweep posts on a ticket with no reply for 12
 // months (services/retention/idle-ticket-rule.ts).
-import {
-	SupportReplyModel,
-	SupportTicketModel,
-	type TicketStatus,
-} from "@hype/db";
+import type { TicketStatus } from "@hype/db";
 
+import type { CaseStore } from "./cases";
 import type { ClientSession, ObjectIdType } from "./mongo";
 import type { SupportNotification } from "./notify";
 
@@ -16,21 +13,23 @@ export const adminTicketHref = (n: number) => `/admin/support/tickets/${n}`;
 
 /** The notification the ticket's author gets when staff close it. */
 export const ticketClosedNotification = (
-	number: number
+	number: number,
+	name = "Ticket"
 ): SupportNotification => ({
 	href: ticketHref(number),
-	message: `Ticket #${number} has been closed. If your issue has not been resolved, you can reopen it by adding a reply.`,
+	message: `${name} #${number} has been closed. If your issue has not been resolved, you can reopen it by adding a reply.`,
 	ref: number,
-	title: "Ticket Closed",
+	title: `${name} Closed`,
 	type: "support.ticket.closed",
 });
 
 /** The notification the ticket's author gets for a staff reply. */
 export const supportReplyNotification = (
-	number: number
+	number: number,
+	name = "Ticket"
 ): SupportNotification => ({
 	href: ticketHref(number),
-	message: `Ticket #${number} has a new support reply.`,
+	message: `${name} #${number} has a new support reply.`,
 	ref: number,
 	title: "Support Reply",
 	type: "support.ticket.reply",
@@ -43,6 +42,8 @@ export interface TicketReplyInput {
 	staff: boolean;
 	/** The ticket's status after the reply. */
 	status: TicketStatus;
+	/** Where the record and its messages are kept (./cases.ts). */
+	store: CaseStore;
 	ticketId: ObjectIdType;
 }
 
@@ -57,7 +58,7 @@ export async function writeTicketReply(
 	input: TicketReplyInput,
 	session: ClientSession
 ): Promise<{ _id: ObjectIdType }> {
-	const [reply] = await SupportReplyModel.create(
+	const [reply] = await input.store.messages.create(
 		[
 			{
 				message: input.message,
@@ -72,7 +73,7 @@ export async function writeTicketReply(
 	if (!reply) {
 		throw new Error("reply insert failed");
 	}
-	await SupportTicketModel.updateOne(
+	await input.store.records.updateOne(
 		{ _id: input.ticketId },
 		{
 			$inc: { replyCount: 1 },

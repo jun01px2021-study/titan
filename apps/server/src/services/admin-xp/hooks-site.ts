@@ -20,9 +20,10 @@
 //   someone else's event comment, pays the staff member once per item; the
 //   target is the author. Restoring it takes the XP back at any age: a
 //   restore says the removal was wrong.
-import { type mongoose, SupportTicketModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
+import { storeOfNumber } from "../support/cases";
 import { categoryGroup } from "../support/categories";
 import { isReportTicket } from "../support/submissions/report-kind";
 import { grantAdminXpSafely, takeBackAdminXpSafely } from "./ledger";
@@ -69,10 +70,13 @@ export async function adminXpForReport(
 	}
 	let ticket: ReportTicket | null;
 	try {
-		ticket = await SupportTicketModel.findOne(
-			{ number },
-			{ category: 1, number: 1, ref: 1, steamId: 1, userId: 1 }
-		).lean<ReportTicket>();
+		const { records } = await storeOfNumber(number);
+		ticket = await records
+			.findOne(
+				{ number },
+				{ category: 1, number: 1, ref: 1, steamId: 1, userId: 1 }
+			)
+			.lean<ReportTicket>();
 	} catch (error) {
 		logEvent(
 			"warn",

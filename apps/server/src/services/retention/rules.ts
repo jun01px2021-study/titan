@@ -19,7 +19,7 @@ import {
 import { deleteChatLinesQuietly } from "../chat/live/quiet-delete";
 import { decidedApplicationRule } from "./application-rule";
 import { notHeldPlayer } from "./hold-filters";
-import { idleTicketRule } from "./idle-ticket-rule";
+import { idleReportRules, idleTicketRule } from "./idle-ticket-rule";
 import {
 	CHAT_MESSAGE_RETENTION_DAYS,
 	DEVICE_SESSION_RETENTION_DAYS,
@@ -27,7 +27,7 @@ import {
 	NOTIFICATION_RETENTION_DAYS,
 } from "./periods";
 import type { RetentionRule, RuleContext } from "./rule";
-import { closedTicketRule } from "./ticket-rule";
+import { closedReportRules, closedTicketRule } from "./ticket-rule";
 
 const olderThan = (field: string) => (cutoff: Date) => ({
 	[field]: { $lt: cutoff },
@@ -116,14 +116,17 @@ export const STATS_SOURCE_RULES: readonly RetentionRule[] = [
 ];
 
 /**
- * Every rule a run applies, in order: the device list, closed tickets,
- * decided applications and idle tickets. Idle tickets close last, so the
- * holds they still make apply to every deleting rule of the same run. The
+ * Every rule a run applies, in order: the device list, closed bug and player
+ * reports, closed tickets (the old copies of those reports with them), decided
+ * applications and idle reports and tickets. Those close last, so the holds
+ * they still make apply to every deleting rule of the same run. The
  * stats source collections are not here (STATS_SOURCE_RULES).
  */
 export const RETENTION_RULES: readonly RetentionRule[] = [
 	deviceSessionRule,
+	...closedReportRules,
 	closedTicketRule,
 	decidedApplicationRule,
+	...idleReportRules,
 	idleTicketRule,
 ];

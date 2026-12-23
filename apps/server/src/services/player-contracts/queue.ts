@@ -9,7 +9,7 @@ import {
 import type { BountyQueueSort } from "@hype/contracts/staff-list-options";
 import {
 	PlayerContractModel,
-	SupportTicketModel,
+	PlayerReportModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
@@ -21,9 +21,9 @@ const PAGE = 25;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const ENDED = ["ended", "cancelled", "rejected", "taken_down"] as const;
 
-/** Open report tickets per player contract id. */
+/** Open reports per player contract id. */
 async function openReports(): Promise<Map<string, number>> {
-	const rows = await SupportTicketModel.aggregate<{ _id: string; n: number }>([
+	const rows = await PlayerReportModel.aggregate<{ _id: string; n: number }>([
 		{
 			$match: {
 				"ref.type": "contract",

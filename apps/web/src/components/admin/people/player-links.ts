@@ -68,11 +68,7 @@ const byId = (id: string): PlayerLink[] => [
 	},
 	{
 		hint: "Players and content they reported",
-		href: query("/admin/support/tickets", {
-			group: "reports",
-			status: "all",
-			user: id,
-		}),
+		href: query("/admin/reports", { reporter: id, status: "all" }),
 		label: "Reports they made",
 		minRole: "mod",
 		tab: "moderation",

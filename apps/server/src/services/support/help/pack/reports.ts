@@ -13,7 +13,7 @@ export const reportsArticles: HelpPackArticle[] = [
 3. **Description**: a detailed explanation, with the exact steps to make it happen again.
 4. Choose **Submit report**.
 
-This opens a **Bug Report** ticket. You can follow it under **My Reports**. You can send up to 5 player or bug reports every 10 minutes.
+This sends a **Bug Report** to the staff. You can follow it under **My Reports**. You can send up to 5 player or bug reports every 10 minutes.
 
 ## In game
 
@@ -59,7 +59,7 @@ Related: [What happens after I report?](/help) · [Reporting docs](https://titan
 5. **Description**: explain what the player did in the evidence and which rule they broke.
 6. Choose **Submit report**.
 
-Your report opens a **Player Report** ticket that staff review. You can follow it under **My Reports** on the same page.
+Your report goes to the staff, who review it. You can follow it under **My Reports** on the same page.
 
 ## Before you submit
 
@@ -107,7 +107,7 @@ Related: [What happens after I report?](/help) · [Reporting docs](https://titan
 2. In **Reason**, say what is wrong and which [rule](/rules) it breaks. You can write up to 2,000 characters.
 3. Choose **Submit report**.
 
-Your report opens a support ticket for staff, which you can see on your [Tickets](/tickets) page.
+Your report goes to the staff. You can see it on your [Tickets](/tickets) page.
 
 ## Limits
 
@@ -170,7 +170,7 @@ Reporting a player or a bug? The [Reports](/support/report) page guides you thro
 - If staff close it, you get a notification.
 - A closed ticket is never final: reply to it to reopen it.
 
-Reports, staff applications and sponsorship requests also open tickets, so they all show on the same page.
+Your reports, staff applications and sponsorship requests show on the same page.
 
 Related: [What happens after I report someone?](/help) · [Tickets docs](https://titan.tf/docs/help/tickets)
 `,
@@ -230,14 +230,14 @@ Related: [How do I report a player?](/help) · [Reporting docs](https://titan.tf
 	},
 	{
 		category: "reports",
-		content: `Every report opens a private support ticket, and the staff are alerted so they can review it. You follow the report from that ticket, and you get a notification when staff reply or close it.
+		content: `Every report has its own private page, and the staff are alerted so they can review it. You follow the report from that page, and you get a notification when staff reply or close it.
 
 ## Where to follow your report
 
-- Player and bug reports are listed under **My Reports** on the [Reports](/support/report) page, with the ticket status.
+- Player and bug reports are listed under **My Reports** on the [Reports](/support/report) page, with their status.
 - All reports, including reports of posts and threads, show on your [Tickets](/tickets) page.
 
-Only you and the staff can see the ticket. The player you reported cannot.
+Only you and the staff can see your report. The player you reported cannot.
 
 ## What the statuses mean
 

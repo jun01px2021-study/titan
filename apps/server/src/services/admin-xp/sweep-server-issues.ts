@@ -14,8 +14,8 @@
 import { staffRoleQuery } from "@hype/auth";
 import {
 	AdminXpEventModel,
+	BugReportModel,
 	type mongoose,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 
@@ -109,7 +109,7 @@ export async function serverIssueCandidates(
 	if (staff.length === 0) {
 		return [];
 	}
-	const rows = await SupportTicketModel.find(
+	const rows = await BugReportModel.find(
 		{
 			"github.duplicateOf": { $exists: false },
 			"github.filedAt": since ? { $gte: since } : { $exists: true },

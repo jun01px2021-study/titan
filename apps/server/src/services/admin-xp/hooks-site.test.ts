@@ -19,10 +19,9 @@ import type { XpUser } from "./testing";
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { AdminXpEventModel, mongoose, SupportTicketModel } = await import(
-	"@hype/db"
-);
+const { AdminXpEventModel, mongoose } = await import("@hype/db");
 await import("../../services");
+const { storeOf } = await import("../support/cases");
 const {
 	adminXpForGallery,
 	adminXpForRemoval,
@@ -61,7 +60,7 @@ async function ticket(
 	ref?: { id: string; type: string }
 ): Promise<number> {
 	ticketSeq += 1;
-	await SupportTicketModel.collection.insertOne({
+	await storeOf(category).records.collection.insertOne({
 		category,
 		createdAt: at,
 		message: "test",

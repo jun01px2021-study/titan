@@ -19,7 +19,7 @@ import type { XpUser } from "./testing";
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { AdminXpEventModel, mongoose, SupportTicketModel } = await import(
+const { AdminXpEventModel, BugReportModel, mongoose } = await import(
 	"@hype/db"
 );
 await import("../../services");
@@ -52,7 +52,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await AdminXpEventModel.deleteMany({});
-	await SupportTicketModel.deleteMany({});
+	await BugReportModel.deleteMany({});
 	issues.clear();
 	calls.length = 0;
 });
@@ -68,14 +68,14 @@ const xpOf = async (userId: XpUser["userId"]) =>
 		0
 	);
 
-/** A bug ticket by `owner` filed as GitHub issue `issue`. */
+/** A bug report by `owner` filed as GitHub issue `issue`. */
 async function filed(
 	owner: XpUser,
 	issue: number,
 	fields: Record<string, unknown> = {}
 ): Promise<void> {
 	seq += 1;
-	await SupportTicketModel.collection.insertOne({
+	await BugReportModel.collection.insertOne({
 		category: "Server Bug",
 		createdAt: now,
 		github: { filedAt: new Date("2026-12-18T00:00:00Z"), issue },

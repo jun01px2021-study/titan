@@ -7,6 +7,7 @@ import {
 	BookOpenIcon,
 	CalendarIcon,
 	CircleCheckIcon,
+	FlagIcon,
 	GavelIcon,
 	HandshakeIcon,
 	ImageIcon,
@@ -44,6 +45,14 @@ const QUEUES: Queue[] = [
 		key: "tickets",
 		title: "Tickets",
 		waiting: (n) => (n === 1 ? "ticket needs a reply" : "tickets need a reply"),
+	},
+	{
+		empty: "No open reports",
+		href: "/admin/reports" as Route,
+		icon: FlagIcon,
+		key: "reports",
+		title: "Reports",
+		waiting: (n) => (n === 1 ? "report needs a reply" : "reports need a reply"),
 	},
 	{
 		empty: "No events to review",
@@ -131,6 +140,7 @@ const SAMPLE_QUEUES: StaffQueues = {
 	helpArticles: 0,
 	mapRequests: 4,
 	missionSubmissions: 0,
+	reports: 0,
 	tickets: 12,
 	tradeBanAppeals: 0,
 };

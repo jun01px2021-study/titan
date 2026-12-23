@@ -1,0 +1,224 @@
+"use client";
+
+// The list of /admin/reports (#1629): players, posts, comments, threads,
+// contracts and trades that were reported, newest first, endless. Filters
+// stay in the address bar; on a phone they open in a sheet from the bottom.
+import type { ReportRow } from "@hype/contracts/admin-reports";
+import type { BugReportPerson } from "@hype/contracts/bug-reports";
+import { OptionSelect } from "@hype/ui/components/option-select";
+import { FlagIcon } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useState } from "react";
+
+import { ReporterFilter } from "@/components/admin/bug-reports/bug-report-list";
+import {
+	SORT_OPTIONS,
+	STATUS_CHIPS,
+	statusTone,
+	statusWords,
+} from "@/components/admin/bug-reports/bug-report-text";
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import {
+	FilterChips,
+	SearchField,
+	SortSelect,
+} from "@/components/admin/kit/controls";
+import { Person } from "@/components/admin/kit/person";
+import { StaffTime } from "@/components/admin/kit/staff-time";
+import { StatusPill } from "@/components/admin/kit/status-pill";
+import { EmptyState } from "@/components/admin/kit/surface";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FiltersButton } from "@/components/site/filters-button";
+import { InfiniteEnd } from "@/components/site/infinite-list";
+import { QueryState, SkeletonList } from "@/components/site/query-state";
+
+import {
+	aboutWords,
+	CATEGORY_OPTIONS,
+	type ReportFilters,
+	reportHref,
+} from "./report-text";
+import {
+	type SetReportFilters,
+	useReportFilters,
+	useReportList,
+} from "./use-reports";
+
+/* The phone's filter sheet is a chunk of its own, loaded on first open. */
+const FilterSheet = dynamic(
+	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
+	{ ssr: false }
+);
+
+/** Filters that are on, for "Filters (2)" (the search box is apart). */
+const activeFilters = (f: ReportFilters): number =>
+	[f.category, f.reporter, f.status !== "open"].filter(Boolean).length;
+
+const CLEARED = { category: "", reporter: "", status: "" };
+
+interface ControlProps {
+	filters: ReportFilters;
+	reporter: BugReportPerson | null;
+	setFilters: SetReportFilters;
+}
+
+/** Status, category, reporter and sort. */
+function FilterControls({ filters, setFilters, reporter }: ControlProps) {
+	return (
+		<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+			<FilterChips
+				label="Status"
+				onChange={(next) => setFilters({ status: next })}
+				options={STATUS_CHIPS}
+				value={filters.status}
+			/>
+			<OptionSelect
+				aria-label="Category"
+				className="sm:w-44"
+				onValueChange={(next) => setFilters({ category: next })}
+				options={CATEGORY_OPTIONS}
+				value={filters.category ?? ""}
+			/>
+			<ReporterFilter
+				picked={reporter}
+				reporter={filters.reporter}
+				setFilters={setFilters}
+			/>
+			<SortSelect
+				onChange={(next) => setFilters({ sort: next })}
+				options={SORT_OPTIONS}
+				value={filters.sort}
+			/>
+		</div>
+	);
+}
+
+function PhoneFilters(props: ControlProps) {
+	const [open, setOpen] = useState(false);
+	const mounted = useOpenedOnce(open);
+	const active = activeFilters(props.filters);
+	return (
+		<>
+			<FiltersButton
+				active={active}
+				className="sm:hidden"
+				onClick={() => setOpen(true)}
+			/>
+			{mounted ? (
+				<FilterSheet
+					canClear={active > 0}
+					onClear={() => props.setFilters(CLEARED)}
+					onOpenChange={setOpen}
+					open={open}
+					showLabel="Show reports"
+				>
+					<div className="pb-2">
+						<FilterControls {...props} />
+					</div>
+				</FilterSheet>
+			) : null}
+		</>
+	);
+}
+
+const COLUMNS =
+	"sm:grid sm:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1.2fr)_7.5rem] sm:items-center sm:gap-4";
+
+const quiet = "text-muted-foreground";
+
+function Row({ row }: { row: ReportRow }) {
+	const about = aboutWords(row.about);
+	return (
+		<Link
+			className={`flex flex-col gap-2 rounded-xl px-3 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring ${COLUMNS}`}
+			href={reportHref(row.number)}
+		>
+			<span className="grid min-w-0 gap-0.5">
+				<span className="truncate font-medium text-sm">
+					<span className={`${quiet} tabular-nums`}>#{row.number}</span>{" "}
+					{row.subject}
+				</span>
+				<span className={`truncate text-xs ${quiet}`}>
+					{row.category} · <StaffTime date={row.lastReplyAt ?? row.createdAt} />
+				</span>
+			</span>
+			<Person avatar={row.reporter.avatar} name={row.reporter.name} size="sm" />
+			<span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:contents">
+				<span className={about ? "truncate" : `truncate ${quiet}`}>
+					{about ?? "Not named"}
+				</span>
+				<span>
+					<StatusPill tone={statusTone(row.status)}>
+						{statusWords(row.status)}
+					</StatusPill>
+				</span>
+			</span>
+		</Link>
+	);
+}
+
+/** Player and content reports with their filters, newest first. */
+export function ReportList() {
+	const [filters, setFilters] = useReportFilters();
+	const [search, setSearch] = useSearchText(filters.q ?? "", (next) =>
+		setFilters({ q: next })
+	);
+	const { items, query, reporter } = useReportList(filters);
+	const filtered = Boolean(filters.q) || activeFilters(filters) > 0;
+	const controls = { filters, reporter, setFilters };
+	return (
+		<div className="space-y-3">
+			<div className="flex items-center gap-2">
+				<SearchField
+					label="Search reports"
+					onChange={setSearch}
+					placeholder="Subject, category or #number"
+					value={search}
+				/>
+				<PhoneFilters {...controls} />
+			</div>
+			<div className="hidden sm:block">
+				<FilterControls {...controls} />
+			</div>
+			<QueryState
+				empty={
+					<EmptyState
+						hint={
+							filtered
+								? "Clear a filter to see more."
+								: "Reports from the website, the in-game !report menu and staff show up here."
+						}
+						icon={FlagIcon}
+						title={filtered ? "No report matches" : "No reports"}
+					/>
+				}
+				error={query.error}
+				isEmpty={items.length === 0}
+				loading={query.isPending}
+				onRetry={query.refetch}
+				skeleton={<SkeletonList className="h-16" count={6} />}
+			>
+				<div aria-hidden className={`hidden px-3 text-xs ${quiet} ${COLUMNS}`}>
+					<span>Report</span>
+					<span>Reporter</span>
+					<span>About</span>
+					<span>Status</span>
+				</div>
+				<ul className="grid gap-1">
+					{items.map((row) => (
+						<li key={row.number}>
+							<Row row={row} />
+						</li>
+					))}
+				</ul>
+			</QueryState>
+			<InfiniteEnd
+				count={items.length}
+				noun="reports"
+				query={query}
+				skeletonClassName="h-16 rounded-xl"
+			/>
+		</div>
+	);
+}

@@ -1,8 +1,8 @@
 // Holds: players whose rows no retention rule deletes while the hold lasts.
 // - Active bans: a `bans` row that is permanent or not yet expired and not
 //   revoked, or the ban mirrored onto `user.banned` (the sign-in check).
-// - Open tickets (reports are tickets) and open ban appeals: the author, every SteamID
-//   written in the ticket or its replies, and the player a player report
+// - Open tickets, bug and player reports and ban appeals: the author, every
+//   SteamID written in them or their replies, and the player a player report
 //   names (`ref.id`, the nickname typed in the form).
 // Each held player is held by user id, SteamID64 and lower-case name, so a
 // row that carries only one of them is still found.
@@ -11,12 +11,17 @@ import {
 	BanAppealMessageModel,
 	BanAppealModel,
 	BanModel,
-	SupportReplyModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 	UserModel,
 } from "@hype/db";
 
+import {
+	CASE_STORES,
+	type CaseStore,
+	copiedTicketIds,
+	MOVED_STORES,
+} from "../support/cases";
+import type { ObjectIdType } from "../support/mongo";
 import { steamIdsIn } from "./steam-mentions";
 
 /** Case-insensitive, like the names players type into a report. */
@@ -27,7 +32,7 @@ export interface Holds {
 	activeBans: number;
 	/** Lower-case names of held players and nicknames named by open reports. */
 	names: ReadonlySet<string>;
-	/** Open ban appeals count here too. */
+	/** Open reports and ban appeals count here too. */
 	openTickets: number;
 	steamIds: ReadonlySet<string>;
 	userIds: ReadonlySet<string>;
@@ -74,18 +79,24 @@ async function addActiveBans(seeds: Seeds, now: Date): Promise<number> {
 	return rows.length + mirrored.length;
 }
 
-async function addOpenTickets(seeds: Seeds): Promise<number> {
-	const tickets = await SupportTicketModel.find(
-		{ status: { $ne: TICKET_STATUS.closed } },
-		{ message: 1, ref: 1, steamId: 1, subject: 1, userId: 1 }
-	).lean();
+/** Open records of one kind; `own` leaves out the old copies of moved ones. */
+async function addOpenCases(
+	seeds: Seeds,
+	store: CaseStore,
+	own: { _id?: { $nin: ObjectIdType[] } }
+): Promise<number> {
+	const tickets = await store.records
+		.find(
+			{ ...own, status: { $ne: TICKET_STATUS.closed } },
+			{ message: 1, ref: 1, steamId: 1, subject: 1, userId: 1 }
+		)
+		.lean();
 	if (tickets.length === 0) {
 		return 0;
 	}
-	const replies = await SupportReplyModel.find(
-		{ ticketId: { $in: tickets.map((t) => t._id) } },
-		{ message: 1 }
-	).lean();
+	const replies = await store.messages
+		.find({ ticketId: { $in: tickets.map((t) => t._id) } }, { message: 1 })
+		.lean();
 	const texts = replies.map((r) => r.message);
 	for (const ticket of tickets) {
 		addId(seeds.userIds, ticket.userId);
@@ -102,6 +113,18 @@ async function addOpenTickets(seeds: Seeds): Promise<number> {
 		}
 	}
 	return tickets.length;
+}
+
+/** Open support tickets, bug reports and player reports. */
+async function addOpenTickets(seeds: Seeds): Promise<number> {
+	let open = await addOpenCases(seeds, CASE_STORES.ticket, {
+		_id: { $nin: await copiedTicketIds() },
+	});
+	for (const store of MOVED_STORES) {
+		// biome-ignore lint/performance/noAwaitInLoops: one kind at a time keeps the load flat
+		open += await addOpenCases(seeds, store, {});
+	}
+	return open;
 }
 
 async function addOpenAppeals(seeds: Seeds): Promise<number> {

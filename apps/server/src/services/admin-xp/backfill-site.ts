@@ -20,12 +20,11 @@ import {
 	PostModel,
 	ReplyModel,
 	ServerLogModel,
-	SupportReplyModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
+import { CASE_STORES, everyCase, MOVED_STORES } from "../support/cases";
 import { categoryGroup } from "../support/categories";
 import {
 	type BackfillCollector,
@@ -90,33 +89,45 @@ export interface LastReply {
 	userId: ObjectId;
 }
 
-/** The last reply of each ticket. */
+/** The last reply of each record; one that moved out of the tickets wins over its old copy. */
 export async function lastReplies(
 	ids: ObjectId[]
 ): Promise<Map<string, LastReply>> {
-	const rows = await SupportReplyModel.aggregate<LastReply>([
-		{ $match: { ticketId: { $in: ids } } },
-		{ $sort: { ticketId: 1, createdAt: 1 } },
-		{
-			$group: {
-				_id: "$ticketId",
-				at: { $last: "$createdAt" },
-				staff: { $last: "$staff" },
-				steamId: { $last: "$steamId" },
-				userId: { $last: "$userId" },
-			},
-		},
-	]);
-	return new Map(rows.map((r) => [String(r._id), r]));
+	const rows = await Promise.all(
+		[CASE_STORES.ticket, ...MOVED_STORES].map(({ messages }) =>
+			messages.aggregate<LastReply>([
+				{ $match: { ticketId: { $in: ids } } },
+				{ $sort: { ticketId: 1, createdAt: 1 } },
+				{
+					$group: {
+						_id: "$ticketId",
+						at: { $last: "$createdAt" },
+						staff: { $last: "$staff" },
+						steamId: { $last: "$steamId" },
+						userId: { $last: "$userId" },
+					},
+				},
+			])
+		)
+	);
+	return new Map(rows.flat().map((r) => [String(r._id), r]));
 }
 
 /** Closed tickets: the staff reply that is the last word, else the assignee of a report. */
 async function closedTicketSteps(ctx: BackfillCtx): Promise<BackfillStep[]> {
 	const tickets = (
-		await SupportTicketModel.find(
-			{ status: TICKET_STATUS.closed, ...sinceFilter(ctx, "updatedAt") },
-			TICKET_FIELDS
-		).lean<TicketRow[]>()
+		await everyCase(({ records }, own) =>
+			records
+				.find(
+					{
+						...own,
+						status: TICKET_STATUS.closed,
+						...sinceFilter(ctx, "updatedAt"),
+					},
+					TICKET_FIELDS
+				)
+				.lean<TicketRow[]>()
+		)
 	).filter((t) => categoryGroup(t.category ?? "") !== "bans");
 	const steps: BackfillStep[] = [];
 	for (let at = 0; at < tickets.length; at += BATCH) {
@@ -201,14 +212,15 @@ async function reportLogSteps(
 			? [{ grant: Boolean(grant), line, number }]
 			: [];
 	});
-	const tickets = new Map(
-		(
-			await SupportTicketModel.find(
-				{ number: { $in: [...new Set(parsed.map((p) => p.number))] } },
-				TICKET_FIELDS
-			).lean<TicketRow[]>()
-		).map((t) => [t.number, t])
+	const numbers = [...new Set(parsed.map((p) => p.number))];
+	const rows = await Promise.all(
+		[CASE_STORES.ticket, ...MOVED_STORES].map(({ records }) =>
+			records
+				.find({ number: { $in: numbers } }, TICKET_FIELDS)
+				.lean<TicketRow[]>()
+		)
 	);
+	const tickets = new Map(rows.flat().map((t) => [t.number, t]));
 	return parsed.flatMap(({ grant, line, number }) => {
 		const t = tickets.get(number);
 		if (!grant) {

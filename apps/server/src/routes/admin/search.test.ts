@@ -43,11 +43,19 @@ beforeAll(async () => {
 	});
 	await db.SupportTicketModel.create([
 		ticket(9101, "General", "Wobbly question"),
+		// The old ticket of report 9102, kept by the copy (#1629): not found twice.
 		ticket(9102, "Player Report", "Wobbly aimbot"),
+	]);
+	await db.PlayerReportModel.create([
+		ticket(9102, "Player Report", "Wobbly aimbot"),
+	]);
+	await db.BugReportModel.create([
 		ticket(9103, "Website Bug", "Wobbly button", {
 			github: { issue: 4242, url: "https://github.com/example/repo/issues/1" },
 		}),
-		ticket(9104, "Website Bug", "Wobbly menu"),
+		ticket(9105, "Map Exploit", "Wobbly fence", {
+			bug: { area: "map-exploits" },
+		}),
 	]);
 });
 afterAll(tearDown);
@@ -74,12 +82,12 @@ describe("GET /api/admin/search", () => {
 		const found = await search("wobbly", cast.mod);
 		expect(kinds(found)).toEqual(["tickets", "reports", "issues"]);
 		const hrefs = (kind: string) => group(found, kind).map((t) => t.href);
-		expect(hrefs("tickets")).toEqual([
-			"/admin/support/tickets/9104",
-			"/admin/support/tickets/9101",
+		expect(hrefs("tickets")).toEqual(["/admin/support/tickets/9101"]);
+		expect(hrefs("reports")).toEqual(["/admin/reports/9102"]);
+		expect(hrefs("issues")).toEqual([
+			"/admin/bug-reports/9105",
+			"/admin/bug-reports/9103",
 		]);
-		expect(hrefs("reports")).toEqual(["/admin/support/tickets/9102"]);
-		expect(hrefs("issues")).toEqual(["/admin/support/tickets/9103"]);
 	});
 
 	test("an issue is found by its GitHub number and its ticket number", async () => {
@@ -89,7 +97,7 @@ describe("GET /api/admin/search", () => {
 		]);
 		for (const found of [byIssue, byTicket]) {
 			expect(group(found, "issues")[0]).toMatchObject({
-				href: "/admin/support/tickets/9103",
+				href: "/admin/bug-reports/9103",
 				title: "Wobbly button",
 			});
 		}

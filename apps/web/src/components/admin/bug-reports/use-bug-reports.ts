@@ -81,7 +81,9 @@ export function useBugReport(number: number, initial: BugReportDetail) {
  * A staff write with an idempotency key per attempt and an error toast; the
  * list refetches after it.
  */
-function useWrite<I, O>(
+export function useReportWrite<I, O>(
+	/** Query key of the section whose list changed. */
+	section: readonly string[],
 	send: (input: I, key: string) => Promise<O>,
 	onDone: (out: O) => void
 ) {
@@ -96,7 +98,7 @@ function useWrite<I, O>(
 		onSuccess: (out) => {
 			attempt.reset();
 			onDone(out);
-			client.invalidateQueries({ queryKey: [...BUG_REPORTS_KEY, "list"] });
+			client.invalidateQueries({ queryKey: [...section, "list"] });
 		},
 	});
 }
@@ -104,7 +106,8 @@ function useWrite<I, O>(
 export const useCreateBugReport = (
 	onDone: (created: { number: number }) => void
 ) =>
-	useWrite(
+	useReportWrite(
+		BUG_REPORTS_KEY,
 		(input: BugReportCreateInput, key) =>
 			api.post<{ number: number }>(PATH, input, { idempotencyKey: key }),
 		onDone
@@ -112,7 +115,8 @@ export const useCreateBugReport = (
 
 export function useUpdateBugReport(number: number, onDone: () => void) {
 	const client = useQueryClient();
-	return useWrite(
+	return useReportWrite(
+		BUG_REPORTS_KEY,
 		(input: BugReportUpdateInput, key) =>
 			api.patch<BugReportDetail>(`${PATH}/${number}`, input, {
 				idempotencyKey: key,
@@ -125,7 +129,8 @@ export function useUpdateBugReport(number: number, onDone: () => void) {
 }
 
 export const useDeleteBugReport = (number: number, onDone: () => void) =>
-	useWrite(
+	useReportWrite(
+		BUG_REPORTS_KEY,
 		(_: null, key) =>
 			api.delete<{ ok: true }>(`${PATH}/${number}`, undefined, {
 				idempotencyKey: key,

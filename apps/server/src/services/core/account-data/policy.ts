@@ -89,6 +89,10 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"rcon_commands",
 	"server_logs",
 	// Kept under the support retention rules (services/retention).
+	"bug_report_messages",
+	"bug_reports",
+	"player_report_messages",
+	"player_reports",
 	"staff_application_votes",
 	"staff_applications",
 	"support_replies",

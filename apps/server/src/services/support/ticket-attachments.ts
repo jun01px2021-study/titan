@@ -12,9 +12,10 @@
 // (routes/support/tickets.ts).
 import { randomUUID } from "node:crypto";
 import { hasRole } from "@hype/auth";
-import { mongoose, SupportTicketModel } from "@hype/db";
+import { mongoose } from "@hype/db";
 
 import { gridFsStorage, type UploadStorage } from "../../lib/upload-storage";
+import { CASE_STORES, storeOfNumber } from "./cases";
 import { supportNotFound } from "./errors";
 import type { ObjectIdType } from "./mongo";
 import { type FileType, fileTypeOf } from "./ticket-file-type";
@@ -202,10 +203,13 @@ export async function readTicketFile(
 	name: string;
 }> {
 	const missing = () => supportNotFound("This file does not exist.");
-	const doc = await SupportTicketModel.findOne(
-		{ "attachments._id": id, number: ticket },
-		{ attachments: 1, userId: 1 }
-	).lean();
+	const { records } = await storeOfNumber(ticket);
+	const doc = await records
+		.findOne(
+			{ "attachments._id": id, number: ticket },
+			{ attachments: 1, userId: 1 }
+		)
+		.lean();
 	const file = doc?.attachments?.find((a) => String(a._id) === id);
 	if (
 		!(doc && file) ||
@@ -240,13 +244,16 @@ export async function sweepTicketFiles(now = new Date()): Promise<number> {
 		)
 		.toArray();
 	const keys = files.map((file) => file.filename);
-	const kept = new Set<unknown>(
-		keys.length > 0
-			? await SupportTicketModel.distinct("attachments.key", {
-					"attachments.key": { $in: keys },
-				})
-			: []
-	);
+	const kept = new Set<unknown>();
+	for (const { records } of keys.length > 0 ? Object.values(CASE_STORES) : []) {
+		// biome-ignore lint/performance/noAwaitInLoops: two reads once a day
+		const found = await records.distinct("attachments.key", {
+			"attachments.key": { $in: keys },
+		});
+		for (const key of found) {
+			kept.add(key);
+		}
+	}
 	const orphans = keys.filter((key) => !kept.has(key));
 	for (const key of orphans) {
 		// biome-ignore lint/performance/noAwaitInLoops: a handful a day at most

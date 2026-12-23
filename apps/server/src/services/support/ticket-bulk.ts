@@ -36,7 +36,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { adminXpReportsReopened } from "../admin-xp/hooks-site";
-import { BAN_APPEAL_CATEGORY } from "./categories";
+import { REAL_TICKET } from "./cases";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { SupportError } from "./errors";
 import type { ClientSession, ObjectIdType } from "./mongo";
@@ -367,8 +367,9 @@ export async function bulkTickets(
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per ticket, in order
 		const step = await withTransaction(async (session) => {
 			const t = await SupportTicketModel.findOne({
-				// An old ban appeal is its copy in /admin/ban-appeals now (#1629).
-				category: { $ne: BAN_APPEAL_CATEGORY },
+				// An old ban appeal or bug report is its copy in its own section
+				// now (#1629).
+				...REAL_TICKET,
 				number,
 			})
 				.session(session)

@@ -39,8 +39,10 @@ const supportRelaySchema = new Schema(
 		target: { required: true, type: String },
 		/** The plain-text message, ready to send. */
 		text: { required: true, type: String },
-		/** The ticket it answers; null for a notice that is not about one. */
+		/** The record it answers; null for a notice that is not about one. */
 		ticketId: { default: null, ref: "SupportTicket", type: ObjectId },
+		/** Its number, whatever its kind (#1629); absent on older rows. */
+		ticketNumber: { type: Number },
 	},
 	{ collection: "support_relays", timestamps: true, versionKey: false }
 );

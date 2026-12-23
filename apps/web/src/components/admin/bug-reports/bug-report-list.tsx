@@ -66,8 +66,8 @@ const activeFilters = (f: BugFilters): number => {
 
 const CLEARED = { area: "", issue: "", reporter: "", severity: "", status: "" };
 
-/** "Reported by": a player picked in the staff player search. */
-function ReporterFilter({
+/** "Reported by": a player picked in the staff player search (player reports too). */
+export function ReporterFilter({
 	reporter,
 	picked,
 	setFilters,
@@ -76,7 +76,7 @@ function ReporterFilter({
 	reporter: string | undefined;
 	/** That player, named by the API (null while it loads or if unknown). */
 	picked: BugReportPerson | null;
-	setFilters: SetBugFilters;
+	setFilters: (patch: { reporter: string }) => void;
 }) {
 	const [open, setOpen] = useState(false);
 	if (reporter) {
@@ -102,7 +102,7 @@ function ReporterFilter({
 				<UserIcon /> Reporter
 			</Button>
 			<PickerShell
-				description="Show only the bugs this player reported."
+				description="Show only what this player reported."
 				onOpenChange={setOpen}
 				open={open}
 				title="Filter by reporter"

@@ -23,6 +23,8 @@ export interface StaffQueues {
 	mapRequests: number;
 	/** Mission Maker missions waiting for a decision. */
 	missionSubmissions: number;
+	/** Player and content reports that are new or have an unanswered player reply. */
+	reports: number;
 	/** Support tickets that are new or have a player reply staff has not answered. */
 	tickets: number;
 	/** Appeals of trade bans that are still in force. */

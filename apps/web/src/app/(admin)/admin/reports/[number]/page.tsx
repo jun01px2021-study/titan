@@ -1,0 +1,84 @@
+import { hasRole } from "@hype/auth/role-rank";
+import type { ReportDetail } from "@hype/contracts/admin-reports";
+import type { TicketThread } from "@hype/contracts/support";
+import { buttonVariants } from "@hype/ui/components/button";
+import { ArrowLeftIcon } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { StaffPage } from "@/components/admin/kit/surface";
+import { ReportDetailView } from "@/components/admin/reports/report-detail";
+import { requireAdminRole } from "@/components/admin/require-role";
+import { ReportReviewPanel } from "@/components/support/report-review";
+import { ReportedCommentPanel } from "@/components/support/reported-comment";
+import { load } from "@/components/support/server-api";
+import { StaffDenied } from "@/components/support/staff-denied";
+import { TicketReplyBox } from "@/components/support/ticket-reply-box";
+import { TicketThreadView } from "@/components/support/ticket-thread";
+
+export const metadata: Metadata = { title: "Report" };
+
+/** The conversation with the reporter: review, what was reported, replies. */
+function Conversation({ thread }: { thread: TicketThread }) {
+	const { ticket } = thread;
+	return (
+		<>
+			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
+			<ReportedCommentPanel
+				number={ticket.number}
+				refType={ticket.ref?.type}
+				status={ticket.status}
+			/>
+			<TicketThreadView thread={thread} />
+			<TicketReplyBox
+				mode="staff"
+				number={ticket.number}
+				status={ticket.status}
+			/>
+		</>
+	);
+}
+
+/** One player or content report (mod+; delete: admin) and its conversation. */
+export default async function ReportPage({
+	params,
+}: {
+	params: Promise<{ number: string }>;
+}) {
+	const n = Number.parseInt((await params).number, 10);
+	if (!(n > 0)) {
+		notFound();
+	}
+	const me = await requireAdminRole("mod", `/admin/reports/${n}`);
+	const [res, thread] = await Promise.all([
+		load<ReportDetail>(`/api/support/admin/reports/${n}`),
+		load<TicketThread>(`/api/support/admin/tickets/${n}`),
+	]);
+	if (!res.ok && res.status === 404) {
+		notFound();
+	}
+	return (
+		<StaffPage title={res.ok ? `#${n} ${res.data.subject}` : "Report"}>
+			<Link
+				className={buttonVariants({
+					className: "-ml-2 w-fit",
+					size: "sm",
+					variant: "ghost",
+				})}
+				href="/admin/reports"
+			>
+				<ArrowLeftIcon /> Reports
+			</Link>
+			{res.ok ? (
+				<ReportDetailView
+					canDelete={hasRole(me.user.role, "admin")}
+					initial={res.data}
+				/>
+			) : (
+				<StaffDenied status={res.status} />
+			)}
+			{res.ok && thread.ok ? <Conversation thread={thread.data} /> : null}
+		</StaffPage>
+	);
+}

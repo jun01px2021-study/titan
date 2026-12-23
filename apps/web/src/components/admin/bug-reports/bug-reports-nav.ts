@@ -8,7 +8,7 @@ import type { AdminNavItem } from "@/config/admin-nav";
  * can read the nav too.
  */
 export const BUG_REPORTS_NAV_ITEM: AdminNavItem = {
-	description: "Bugs players reported, by severity, area and GitHub issue",
+	description: "Bugs, map bugs and exploits by severity, area and GitHub issue",
 	href: "/admin/bug-reports",
 	icon: BugIcon,
 	minRole: "mod",

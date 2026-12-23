@@ -6,11 +6,13 @@
 import { afterAll, beforeAll } from "bun:test";
 import {
 	BanModel,
+	BugReportModel,
 	ChallengeSetModel,
 	ExchangeOrderModel,
 	IdempotencyRecordModel,
 	LedgerEntryModel,
 	mongoose,
+	PlayerReportModel,
 	ProfileModel,
 	SupportTicketModel,
 	UserModel,
@@ -42,6 +44,8 @@ const INDEXED_MODELS = [
 	ProfileModel,
 	BanModel,
 	LedgerEntryModel,
+	BugReportModel,
+	PlayerReportModel,
 	SupportTicketModel,
 	ExchangeOrderModel,
 	ChallengeSetModel,

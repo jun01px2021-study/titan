@@ -1,5 +1,7 @@
 // Support tickets (legacy support.php, tickets.php, external/accounts ticket(s).php,
-// external/admin ticket(s).php, rss_tickets.php).
+// external/admin ticket(s).php, rss_tickets.php). Bug reports and player reports are
+// opened, answered and closed by the same functions, in their own collections
+// (./cases.ts, #1629).
 
 import { hasRole } from "@hype/auth";
 import {
@@ -8,7 +10,6 @@ import {
 } from "@hype/contracts/support";
 import {
 	nextSupportNumber,
-	SupportReplyModel,
 	SupportTicketModel,
 	TICKET_STATUS,
 	type TicketRefType,
@@ -17,7 +18,12 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { adminXpForReport } from "../admin-xp/hooks-site";
 import { emailTicketReply } from "../email/triggers";
-import { BAN_APPEAL_CATEGORY, ticketSectionHref } from "./categories";
+import { CASE_STORES, MOVED_STORES, storeOf, storeOfNumber } from "./cases";
+import {
+	BAN_APPEAL_CATEGORY,
+	bugAreaOf,
+	ticketSectionHref,
+} from "./categories";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { supportForbidden, supportNotFound } from "./errors";
@@ -71,17 +77,20 @@ export interface OpenTicketInput {
 	subject: string;
 }
 
-/** Insert a ticket (status 1 Open) with the next ticket number. */
+/** Insert a ticket, bug report or report (status 1 Open), next ticket number. */
 export async function openTicket(input: OpenTicketInput) {
+	const { records } = storeOf(input.category);
+	const area = bugAreaOf(input.category);
 	return await withTransaction(
 		async (session) => {
 			const number = await nextSupportNumber("ticket", SupportTicketModel);
-			const [ticket] = await SupportTicketModel.create(
+			const [ticket] = await records.create(
 				[
 					{
 						attachments: input.attachments?.length
 							? input.attachments
 							: undefined,
+						bug: area ? { area } : undefined,
 						category: input.category,
 						message: input.message,
 						number,
@@ -129,22 +138,23 @@ function alertNewTicket(
 		color: DISCORD_COLORS.created,
 		description: body.message,
 		ticketNumber: number,
-		title: `New Ticket #${number}: ${body.category} (${body.subject})${viaSource(source)}`,
+		title: `New ${storeOf(body.category).name} #${number}: ${body.category} (${body.subject})${viaSource(source)}`,
 	});
 }
 
 export { escapeRegex } from "@hype/db/lib/text";
 
-/** Load a ticket by number and enforce owner-or-staff access (legacy IDOR fixed). */
+/** Load a record by number, with its store, and enforce owner-or-staff access (legacy IDOR fixed). */
 async function loadTicketFor(
 	number: number,
 	actor: Actor,
 	asStaff: boolean,
 	session?: ClientSession
 ) {
-	const ticket = await SupportTicketModel.findOne({ number }).session(
-		session ?? null
-	);
+	const store = await storeOfNumber(number, session);
+	const ticket = await store.records
+		.findOne({ number })
+		.session(session ?? null);
 	// The tickets ban appeals were until they got their own records (#1629).
 	if (!ticket || ticket.category === BAN_APPEAL_CATEGORY) {
 		throw supportNotFound("This ticket does not exist.");
@@ -156,7 +166,7 @@ async function loadTicketFor(
 			? supportForbidden()
 			: supportNotFound("This ticket does not exist.");
 	}
-	return ticket;
+	return { store, ticket };
 }
 
 /**
@@ -179,8 +189,9 @@ export async function getTicketThread(
 	actor: Actor,
 	asStaff = false
 ) {
-	const ticket = await loadTicketFor(number, actor, asStaff);
-	const replies = await SupportReplyModel.find({ ticketId: ticket._id })
+	const { store, ticket } = await loadTicketFor(number, actor, asStaff);
+	const replies = await store.messages
+		.find({ ticketId: ticket._id })
 		.sort({ createdAt: 1, _id: 1 })
 		.lean();
 	const people = await loadPeople([
@@ -232,37 +243,51 @@ export async function replyToTicket(
 ) {
 	const asStaff = opts.asStaff === true;
 	const result = await withTransaction(async (session) => {
-		const ticket = await loadTicketFor(number, actor, asStaff, session);
+		const { store, ticket } = await loadTicketFor(
+			number,
+			actor,
+			asStaff,
+			session
+		);
 		let status: TicketStatus = TICKET_STATUS.open;
 		if (asStaff) {
 			status = opts.close ? TICKET_STATUS.closed : TICKET_STATUS.supportReply;
 		}
 		const reply = await writeTicketReply(
-			{ author: actor, message, staff: asStaff, status, ticketId: ticket._id },
+			{
+				author: actor,
+				message,
+				staff: asStaff,
+				status,
+				store,
+				ticketId: ticket._id,
+			},
 			session
 		);
 		if (asStaff) {
 			await notifyUser(
 				ticket.userId,
-				supportReplyNotification(ticket.number),
+				supportReplyNotification(ticket.number, store.name),
 				session
 			);
 			if (opts.close) {
 				await notifyUser(
 					ticket.userId,
-					ticketClosedNotification(ticket.number),
+					ticketClosedNotification(ticket.number, store.name),
 					session
 				);
 			}
 			await queueTicketRelay(
 				ticket,
 				{ close: opts.close === true, kind: "reply", message },
-				session
+				session,
+				store.name
 			);
 		}
 		return {
 			category: ticket.category,
 			message: ticket.message,
+			name: store.name,
 			number: ticket.number,
 			ownerId: ticket.userId,
 			replyId: String(reply._id),
@@ -274,14 +299,14 @@ export async function replyToTicket(
 		color: DISCORD_COLORS.reply,
 		description: `${actor.name} replied: ${message}`,
 		ticketNumber: result.number,
-		title: `Ticket #${result.number} Reply: ${result.subject} (${result.category})`,
+		title: `${result.name} #${result.number} Reply: ${result.subject} (${result.category})`,
 	});
 	if (result.status === TICKET_STATUS.closed) {
 		alertStaff({
 			color: DISCORD_COLORS.closed,
 			description: result.message,
 			ticketNumber: result.number,
-			title: `Ticket #${result.number} Closed: ${result.subject} (${result.category})`,
+			title: `${result.name} #${result.number} Closed: ${result.subject} (${result.category})`,
 		});
 		// Only staff close with a reply: an answered ticket pays (#1164).
 		await adminXpForReport(result.number, actor.userId, { answered: true });
@@ -313,9 +338,14 @@ export async function closeTicket(
 	opts: { asStaff?: boolean } = {}
 ) {
 	const asStaff = opts.asStaff === true;
-	const changed = await withTransaction(async (session) => {
-		const ticket = await loadTicketFor(number, actor, asStaff, session);
-		const res = await SupportTicketModel.updateOne(
+	const closed = await withTransaction(async (session) => {
+		const { store, ticket } = await loadTicketFor(
+			number,
+			actor,
+			asStaff,
+			session
+		);
+		const res = await store.records.updateOne(
 			{ _id: ticket._id, status: { $ne: TICKET_STATUS.closed } },
 			{ $set: { status: TICKET_STATUS.closed } },
 			{ session }
@@ -326,19 +356,20 @@ export async function closeTicket(
 		if (asStaff) {
 			await notifyUser(
 				ticket.userId,
-				ticketClosedNotification(ticket.number),
+				ticketClosedNotification(ticket.number, store.name),
 				session
 			);
-			await queueTicketRelay(ticket, { kind: "closed" }, session);
+			await queueTicketRelay(ticket, { kind: "closed" }, session, store.name);
 		}
-		return ticket;
+		return { name: store.name, ticket };
 	});
-	if (changed) {
+	if (closed) {
+		const { name, ticket: changed } = closed;
 		alertStaff({
 			color: DISCORD_COLORS.closed,
 			description: changed.message,
 			ticketNumber: changed.number,
-			title: `Ticket #${changed.number} Closed: ${changed.subject} (${changed.category})`,
+			title: `${name} #${changed.number} Closed: ${changed.subject} (${changed.category})`,
 		});
 		await adminXpForReport(changed.number, asStaff ? actor.userId : null, {
 			answered: changed.status === TICKET_STATUS.supportReply,
@@ -351,13 +382,20 @@ export async function closeTicket(
 	};
 }
 
-/** Ticket status by id for the reports / applications / sponsorships tables. */
+/**
+ * Status by record id for the reports / applications / sponsorships tables. A
+ * record that left the tickets has the id of the ticket it was, so those are
+ * read last and win.
+ */
 export async function ticketStatusMap(ids: ObjectIdType[]) {
-	const docs = await SupportTicketModel.find(
-		{ _id: { $in: ids } },
-		{ number: 1, status: 1 }
-	).lean();
+	const rows = await Promise.all(
+		[CASE_STORES.ticket, ...MOVED_STORES].map(({ records }) =>
+			records.find({ _id: { $in: ids } }, { number: 1, status: 1 }).lean()
+		)
+	);
 	return new Map(
-		docs.map((d) => [String(d._id), { number: d.number, status: d.status }])
+		rows
+			.flat()
+			.map((d) => [String(d._id), { number: d.number, status: d.status }])
 	);
 }

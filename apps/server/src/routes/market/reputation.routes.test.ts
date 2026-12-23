@@ -7,8 +7,8 @@ import type {
 	Reputations,
 } from "@hype/contracts/trade-reputation";
 import {
+	PlayerReportModel,
 	ProfileModel,
-	SupportTicketModel,
 	TradeOfferModel,
 	TradeRatingModel,
 } from "@hype/db";
@@ -120,7 +120,7 @@ describe("reports", () => {
 		const id = await finished(ann, ben);
 		await refused(await report(outsider, "trade_offer", id), 404, "NOT_FOUND");
 		expect((await report(ben, "trade_offer", id)).status).toBe(201);
-		const ticket = await SupportTicketModel.findOne({ "ref.id": id }).lean();
+		const ticket = await PlayerReportModel.findOne({ "ref.id": id }).lean();
 		const text = ticket?.message ?? "";
 		expect(text).toMatch(SENDER_LINE);
 		expect(text).toContain("- 2.00 credits");
@@ -140,7 +140,7 @@ describe("reports", () => {
 		const id = items[0]?.id ?? "";
 		await refused(await report(ann, "trade_rating", id), 404, "NOT_FOUND");
 		expect((await report(ben, "trade_rating", id)).status).toBe(201);
-		const ticket = await SupportTicketModel.findOne({ "ref.id": id }).lean();
+		const ticket = await PlayerReportModel.findOne({ "ref.id": id }).lean();
 		expect(ticket?.message).toContain("negative");
 		// What a player typed is text in the ticket, never a link.
 		expect(ticket?.message).not.toContain("[click](");

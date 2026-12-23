@@ -12,9 +12,9 @@ import {
 	test,
 } from "bun:test";
 import {
+	BugReportModel,
 	GameServerModel,
 	mongoose,
-	SupportTicketModel,
 	TICKET_STATUS,
 	UserModel,
 } from "@hype/db";
@@ -117,17 +117,17 @@ const gameBug = (actor: Actor, map = "mvm_coaltown", message?: string) =>
 	});
 
 const githubOf = async (number: number) =>
-	(await SupportTicketModel.findOne({ number }).lean())?.github;
+	(await BugReportModel.findOne({ number }).lean())?.github;
 
 beforeAll(async () => {
 	process.env.NODE_ENV = "test";
 	await mongoose.connect(DB_URL);
 	await resetTestDatabase();
-	await SupportTicketModel.createIndexes();
+	await BugReportModel.createIndexes();
 }, 120_000);
 
 beforeEach(async () => {
-	await SupportTicketModel.deleteMany({});
+	await BugReportModel.deleteMany({});
 });
 
 afterAll(async () => {
@@ -261,7 +261,20 @@ describe("GitHub issues of bug tickets", () => {
 			message: "hi",
 			subject: "hi",
 		});
-		expect(await fileTicketIssue(general.number, gh.deps)).toMatchObject({
+		// A plain ticket is no bug report (#1629): nothing to file.
+		expect(await fileTicketIssue(general.number, gh.deps)).toEqual({
+			state: "busy",
+		});
+		// Exploits stay with staff: never on the public GitHub.
+		const exploit = await openTicket({
+			actor: player(),
+			category: "Map Exploit",
+			message: "a way out of the map",
+			subject: "Out of bounds",
+		});
+		expect(exploit.bug?.area).toBe("map-exploits");
+		expect(await fileTicketIssue(exploit.number, gh.deps)).toEqual({
+			reason: "exploit",
 			state: "skipped",
 		});
 		expect(gh.calls).toHaveLength(1);
@@ -316,7 +329,7 @@ describe("GitHub issues of bug tickets", () => {
 
 	test("the job files open bug tickets (backfill), slows down after failures and stops in the end", async () => {
 		const closed = await gameBug(player(), "pl_upward");
-		await SupportTicketModel.updateOne(
+		await BugReportModel.updateOne(
 			{ _id: closed._id },
 			{ status: TICKET_STATUS.closed }
 		);
@@ -361,7 +374,7 @@ describe("GitHub issues of bug tickets", () => {
 		const staff: Actor = { ...player(), role: "mod" };
 		const thread = await getTicketThread(t.number, staff, true);
 		expect(thread.ticket.github).toMatchObject({ issue: 101, skip: null });
-		const owner = await SupportTicketModel.findOne({ number: t.number }).lean();
+		const owner = await BugReportModel.findOne({ number: t.number }).lean();
 		const own = await getTicketThread(t.number, {
 			...player(),
 			userId: String(owner?.userId),

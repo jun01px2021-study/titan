@@ -11,6 +11,7 @@ import {
 	type BanAppealEvidence,
 	type BanAppealStatusFilter,
 } from "@hype/contracts/admin-ban-appeals";
+import { REPORTS_PATH } from "@hype/contracts/admin-reports";
 import {
 	isOpenBanAppeal,
 	OPEN_BAN_APPEAL_STATUSES,
@@ -19,8 +20,8 @@ import {
 	BanAppealModel,
 	BanReviewModel,
 	type mongoose,
+	PlayerReportModel,
 	ProfileModel,
-	SupportTicketModel,
 } from "@hype/db";
 import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
@@ -40,7 +41,6 @@ import {
 } from "../support/ban-appeal-store";
 import { embedExcerpt } from "../support/discord";
 import { loadPeople } from "../support/people";
-import { adminTicketHref } from "../support/ticket-replies";
 import { type AppealViewer, appealPowers } from "./ban-appeal-powers";
 import {
 	type BanFields,
@@ -196,7 +196,7 @@ async function reportsAbout(appeal: AppealRow): Promise<BanAppealEvidence[]> {
 	if (or.length === 0) {
 		return [];
 	}
-	const rows = await SupportTicketModel.find(
+	const rows = await PlayerReportModel.find(
 		{ $or: or, category: PLAYER_REPORT_CATEGORY },
 		{ createdAt: 1, message: 1, number: 1, subject: 1 }
 	)
@@ -213,7 +213,7 @@ async function reportsAbout(appeal: AppealRow): Promise<BanAppealEvidence[]> {
 		>();
 	return rows.map((r) => ({
 		createdAt: r.createdAt.toISOString(),
-		href: adminTicketHref(r.number),
+		href: `${REPORTS_PATH}/${r.number}`,
 		id: String(r._id),
 		text: embedExcerpt(r.message ?? "", EVIDENCE_TEXT),
 		title: r.subject,

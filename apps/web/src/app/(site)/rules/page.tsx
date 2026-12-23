@@ -260,8 +260,8 @@ const SECTIONS: LegalDocSection[] = [
 					Report a player at <Link href="/support/report">Support, Report</Link>{" "}
 					with their name and Steam identity, your evidence, a description of
 					what happened and any files that show it. You need to be signed in.
-					Each report becomes a Player Report ticket for staff. On a game
-					server, !report sends a bug report.
+					Staff read each report and answer you there. On a game server, !report
+					sends a bug report.
 				</p>
 			</>
 		),

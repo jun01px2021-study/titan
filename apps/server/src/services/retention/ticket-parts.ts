@@ -1,6 +1,8 @@
 // What the ticket rules share: closed support tickets (./ticket-rule), idle
 // open tickets to close (./idle-ticket-rule) and decided staff applications,
-// whose tickets go with them (./application-rule).
+// whose tickets go with them (./application-rule). Bug reports and player
+// reports follow the ticket rules in their own collections (#1629), so the
+// parts take the store they work on (support/cases.ts).
 //
 // Tickets have no close date. A closed ticket was closed at or before its
 // last write (`updatedAt`, set by the close itself) and, for a ticket
@@ -12,18 +14,16 @@ import {
 	SponsorshipRequestModel,
 	StaffApplicationModel,
 	StartupOrderModel,
-	SupportReplyModel,
 	SupportReportModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
+import { CASE_STORES, type CaseStore } from "../support/cases";
 import type { Filter, RuleContext } from "./rule";
 import { steamIdsIn } from "./steam-mentions";
 
 type Id = mongoose.Types.ObjectId;
 
-const replies = SupportReplyModel.collection;
 const reports = SupportReportModel.collection;
 
 /** The `_id` made at `date`: rows with a smaller `_id` were made before it. */
@@ -74,10 +74,11 @@ function namesHeldPlayer(
  */
 export async function ticketsNamingHeld(
 	tickets: readonly TicketRow[],
-	ctx: RuleContext
+	ctx: RuleContext,
+	store: CaseStore = CASE_STORES.ticket
 ): Promise<Set<string>> {
 	const byTicket = new Map<string, string[]>();
-	const found = await replies
+	const found = await store.messages.collection
 		.find(
 			{ ticketId: { $in: tickets.map((t) => t._id) } },
 			{ projection: { message: 1, ticketId: 1 } }
@@ -148,28 +149,33 @@ export async function notReferencedTicket(
 	};
 }
 
-/** Replies and report rows of `ticketIds`, by collection. */
+/** Messages and report rows of the records `ticketIds`, by collection. */
 export async function countTicketDependents(
-	ticketIds: readonly Id[]
+	ticketIds: readonly Id[],
+	{ messages }: CaseStore = CASE_STORES.ticket
 ): Promise<Record<string, number>> {
 	const ids = [...ticketIds];
-	const [supportReplies, supportReports] = await Promise.all([
-		replies.countDocuments({ ticketId: { $in: ids } }),
+	const [replies, supportReports] = await Promise.all([
+		messages.collection.countDocuments({ ticketId: { $in: ids } }),
 		reports.countDocuments({ ticketId: { $in: ids } }),
 	]);
-	return { support_replies: supportReplies, support_reports: supportReports };
+	return {
+		[messages.collection.collectionName]: replies,
+		support_reports: supportReports,
+	};
 }
 
 /**
- * Delete `ticketIds` with their replies and report rows, inside the caller's
- * transaction. Counts by collection.
+ * Delete the records `ticketIds` with their messages and report rows, inside
+ * the caller's transaction. Counts by collection.
  */
 export async function deleteTicketsWithDependents(
 	ticketIds: readonly Id[],
-	session: mongoose.mongo.ClientSession
+	session: mongoose.mongo.ClientSession,
+	{ messages, records }: CaseStore = CASE_STORES.ticket
 ): Promise<Record<string, number>> {
 	const ids = [...ticketIds];
-	const supportReplies = await replies.deleteMany(
+	const replies = await messages.collection.deleteMany(
 		{ ticketId: { $in: ids } },
 		{ session }
 	);
@@ -177,13 +183,13 @@ export async function deleteTicketsWithDependents(
 		{ ticketId: { $in: ids } },
 		{ session }
 	);
-	const tickets = await SupportTicketModel.collection.deleteMany(
+	const tickets = await records.collection.deleteMany(
 		{ _id: { $in: ids } },
 		{ session }
 	);
 	return {
-		support_replies: supportReplies.deletedCount,
+		[messages.collection.collectionName]: replies.deletedCount,
+		[records.collection.collectionName]: tickets.deletedCount,
 		support_reports: supportReports.deletedCount,
-		support_tickets: tickets.deletedCount,
 	};
 }

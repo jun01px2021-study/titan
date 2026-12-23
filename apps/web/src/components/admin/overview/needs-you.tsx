@@ -38,7 +38,7 @@ export function NeedsYou({
 	const queue = (n: number | null | undefined) => (isError ? null : n);
 	const tiles: Tile[] = [
 		{
-			href: "/admin/support/tickets?group=reports" as Route,
+			href: "/admin/reports" as Route,
 			key: "reports",
 			label: "Reports",
 			n: reports,

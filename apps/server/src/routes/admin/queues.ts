@@ -7,6 +7,7 @@ import {
 	EventModel,
 	HelpArticleModel,
 	MapRequestModel,
+	PlayerReportModel,
 	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
@@ -21,11 +22,8 @@ import { countOpenTradeBanAppeals } from "../../services/admin/trade-ban-views";
 import { countPassedSuggestions } from "../../services/balance/suggestion-decisions";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
 import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
-import { bugCategories } from "../../services/support/bug-reports";
-import {
-	BAN_APPEAL_CATEGORY,
-	SECTION_CATEGORIES,
-} from "../../services/support/categories";
+import { MOVED_CATEGORIES } from "../../services/support/cases";
+import { SECTION_CATEGORIES } from "../../services/support/categories";
 
 const queuesSchema = z.object({
 	balanceSuggestions: z.number().int(),
@@ -36,9 +34,13 @@ const queuesSchema = z.object({
 	helpArticles: z.number().int(),
 	mapRequests: z.number().int(),
 	missionSubmissions: z.number().int(),
+	reports: z.number().int(),
 	tickets: z.number().int(),
 	tradeBanAppeals: z.number().int(),
 });
+
+/** Open, or the player answered. */
+const NEEDS_REPLY = [TICKET_STATUS.open, TICKET_STATUS.userReply];
 
 /**
  * Counts only: every staff role may see how much is waiting in each queue.
@@ -54,6 +56,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		helpArticles,
 		mapRequests,
 		missionSubmissions,
+		reports,
 		tickets,
 		tradeBanAppeals,
 	] = await Promise.all([
@@ -69,12 +72,11 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		HelpArticleModel.countDocuments({ status: "pending" }),
 		MapRequestModel.countDocuments({ status: "open" }),
 		countWaitingMissions(),
+		PlayerReportModel.countDocuments({ status: { $in: NEEDS_REPLY } }),
 		SupportTicketModel.countDocuments({
 			// Records with their own section are no tickets to answer (#1363, #1629).
-			category: {
-				$nin: [...SECTION_CATEGORIES, ...bugCategories(), BAN_APPEAL_CATEGORY],
-			},
-			status: { $in: [TICKET_STATUS.open, TICKET_STATUS.userReply] },
+			category: { $nin: [...SECTION_CATEGORIES, ...MOVED_CATEGORIES] },
+			status: { $in: NEEDS_REPLY },
 		}),
 		countOpenTradeBanAppeals(),
 	]);
@@ -87,6 +89,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		helpArticles,
 		mapRequests,
 		missionSubmissions,
+		reports,
 		tickets,
 		tradeBanAppeals,
 	};

@@ -305,7 +305,7 @@ describe("delete and select all matching", () => {
 	test("a filter stays in the queue the list shows (#857)", async () => {
 		const support = await ticket({ subject: "Quokka lag spike" });
 		const map = await ticket({
-			category: "Map Bug",
+			category: "Map Request (Update)",
 			subject: "Quokka cp_dustbowl stuck spot",
 		});
 		const maps = await bulkOk(staff.mod, {
@@ -324,8 +324,14 @@ describe("delete and select all matching", () => {
 
 describe("the staff list's open count (#857)", () => {
 	test("each queue's open count is what its Open tab lists", async () => {
-		await ticket({ category: "Map Bug", subject: "Wombat koth_harvest hole" });
-		await ticket({ category: "Map Bug", subject: "Wombat pl_upward clip" });
+		await ticket({
+			category: "Map Request (Update)",
+			subject: "Wombat koth_harvest hole",
+		});
+		await ticket({
+			category: "Map Request (Update)",
+			subject: "Wombat pl_upward clip",
+		});
 		await ticket({ subject: "Wombat payment question" });
 		const lists = await Promise.all(
 			(["support", "maps"] as const).map(async (queue) => {
