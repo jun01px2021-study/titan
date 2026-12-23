@@ -94,6 +94,8 @@ const SECTIONS = {
 	},
 	servers: {
 		path: "/servers",
+		// Large enough that the player counts are past the card's edge.
+		place: { width: 1190 },
 		steps: hidePlayersNow,
 		top: '[aria-labelledby="servers-title"]',
 	},
