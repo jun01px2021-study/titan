@@ -67,7 +67,7 @@ export function DonationsTab() {
 						<RelativeTime date={d.at} />
 					</TableCell>
 					<TableCell>
-						<PlayerName name={d.name} steamId={d.steamId} />
+						<PlayerName name={d.name} steamId={d.steamId} userId={d.userId} />
 					</TableCell>
 					<TableCell className="max-w-md whitespace-normal">
 						{donationItems(d.items)}{" "}

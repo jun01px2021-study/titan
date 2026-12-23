@@ -36,6 +36,7 @@ import {
 	groupFilter,
 	mapFilter,
 	orderStages,
+	ownerFilter,
 	queueFilter,
 	type StatusParam,
 	searchFilter,
@@ -54,6 +55,8 @@ export interface TicketQueueInput {
 	sort?: TicketSort;
 	/** `open` = not closed (the filter before queues existed). */
 	status?: StatusParam;
+	/** Tickets of one player (user id). */
+	user?: string;
 }
 
 /** Defaults applied; map filters and grouping only exist in the Maps queue. */
@@ -71,6 +74,7 @@ export function resolveTicketQuery(input: TicketQueueInput) {
 		queue,
 		sort: input.sort ?? defaultTicketSort(status === "open" ? "all" : status),
 		status,
+		user: input.user ?? null,
 	};
 }
 
@@ -103,11 +107,12 @@ export async function listQueueTickets(input: TicketQueueInput) {
 	const group = query.group ? groupFilter(query.group) : {};
 	const category = categoryFilter(query.category);
 	const map = mapFilter(query.map);
+	const owner = ownerFilter(query.user);
 
 	const [facets, maps, queues] = await Promise.all([
-		categoryStatusFacets(query.queue, allOf(queue, search, map), query),
+		categoryStatusFacets(query.queue, allOf(queue, search, map, owner), query),
 		query.queue === "maps"
-			? mapFacet(allOf(queue, search, status, group, category))
+			? mapFacet(allOf(queue, search, status, group, category, owner))
 			: Promise.resolve(null),
 		openPerQueue(),
 	]);
@@ -119,7 +124,7 @@ export async function listQueueTickets(input: TicketQueueInput) {
 		status: STATUS_SECTIONS,
 	};
 	const docs = await SupportTicketModel.aggregate<QueueDoc>([
-		{ $match: allOf(queue, search, status, group, category, map) },
+		{ $match: allOf(queue, search, status, group, category, map, owner) },
 		...orderStages(query.sort, query.groupBy, sectionOrder[query.groupBy]),
 		{ $skip: skip },
 		{ $limit: limit },

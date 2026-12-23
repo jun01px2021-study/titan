@@ -125,7 +125,7 @@ export function SubscribersTable({
 	onEnd,
 }: {
 	items: SubscriberRow[];
-	/** Root only: ends a player's Titan Plus. Omit to hide the row menu. */
+	/** Ends a player's Titan Plus. Omit to hide the row menu. */
 	onEnd?: ((row: SubscriberRow) => void) | undefined;
 }) {
 	return (

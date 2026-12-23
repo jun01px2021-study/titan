@@ -120,6 +120,8 @@ export interface AdminTicketQuery {
 	sort: TicketSort;
 	/** `open` (not closed) is the filter of clients from before the queues. */
 	status: TicketStatusFilter | "open";
+	/** Tickets of one player (user id). */
+	user: string | null;
 }
 
 export interface AdminTicketList extends PageResult<AdminTicketListItem> {

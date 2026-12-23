@@ -168,6 +168,7 @@ describe("a gift", () => {
 		expect(all.items.find((d) => d.id === input.tradeOfferId)).toMatchObject({
 			name: "late",
 			steamId,
+			userId: String(userId),
 		});
 	});
 

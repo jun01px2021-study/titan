@@ -149,7 +149,12 @@ adminDonationRoutes.get(
 	describe({
 		response: z.object({
 			items: z.array(
-				botDonationSchema.extend({ name: z.string(), steamId: z.string() })
+				botDonationSchema.extend({
+					name: z.string(),
+					steamId: z.string(),
+					/** null: no account on the site. */
+					userId: z.string().nullable(),
+				})
 			),
 			limit: z.number().int(),
 			page: z.number().int(),

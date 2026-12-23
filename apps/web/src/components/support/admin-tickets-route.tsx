@@ -17,6 +17,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { OnePlayerParam } from "@/components/admin/kit/one-player-filter";
 import {
 	ClearListFilters,
 	ListFilter,
@@ -41,6 +42,9 @@ const SORT_OPTIONS = TICKET_SORTS.map((value) => ({
 }));
 /** The server's own default for these tabs (only "needs reply" waits longest). */
 const DEFAULT_SORT: TicketSort = "newest";
+
+/** The `user` param: the tickets of one player (#1702). */
+const OBJECT_ID = /^[a-f0-9]{24}$/;
 
 /** Old searches for sponsorships: they have their own section now (#1363). */
 const SPONSORSHIP_SEARCHES = new Set([
@@ -70,7 +74,12 @@ function keptParams(params: Record<string, string | undefined>) {
 /** Old links to a group with its own section (bug reports, #1363) go there. */
 function sectionHref(
 	path: string,
-	{ q, sort, status }: { q?: string; sort: TicketSort; status: string }
+	{
+		q,
+		sort,
+		status,
+		user,
+	}: { q?: string; sort: TicketSort; status: string; user?: string }
 ) {
 	const query = new URLSearchParams();
 	if (status !== "open") {
@@ -81,6 +90,9 @@ function sectionHref(
 	}
 	if (sort === "oldest") {
 		query.set("sort", sort);
+	}
+	if (user) {
+		query.set("reporter", user);
 	}
 	const search = query.toString();
 	return (search ? `${path}?${search}` : path) as Route;
@@ -105,6 +117,7 @@ export async function AdminTicketsRoute({
 		q?: string;
 		sort?: string;
 		status?: string;
+		user?: string;
 	}>;
 }) {
 	const sp = await searchParams;
@@ -123,9 +136,10 @@ export async function AdminTicketsRoute({
 	const group: TicketGroupId | undefined = TICKET_GROUP_IDS.find(
 		(g) => g === sp.group
 	);
+	const user = sp.user && OBJECT_ID.test(sp.user) ? sp.user : undefined;
 	const section = group ? TICKET_GROUP_SECTIONS[group] : undefined;
 	if (section) {
-		redirect(sectionHref(section, { q, sort, status }));
+		redirect(sectionHref(section, { q, sort, status, user }));
 	}
 	const sortQuery = sort === DEFAULT_SORT ? undefined : sort;
 	const res = await load<AdminTicketListData>("/api/support/admin/tickets", {
@@ -136,14 +150,16 @@ export async function AdminTicketsRoute({
 		queue,
 		sort,
 		status,
+		user,
 	});
 	const label = TICKET_QUEUE_LABELS[queue];
 	// Groups belong to one queue, so a queue switch drops the group.
-	const view = { group, q, sort: sortQuery, status };
+	const view = { group, q, sort: sortQuery, status, user };
 	const hidden = keptParams({
 		group,
 		sort: sortQuery,
 		status,
+		user,
 	});
 	const groupOptions = res.ok
 		? res.data.facets.groups
@@ -173,7 +189,7 @@ export async function AdminTicketsRoute({
 									className={segment(key === queue)}
 									href={{
 										pathname: TICKET_QUEUE_PAGES[key].path,
-										query: { q, sort: sortQuery, status },
+										query: { q, sort: sortQuery, status, user },
 									}}
 									key={key}
 								>
@@ -197,6 +213,7 @@ export async function AdminTicketsRoute({
 							))}
 						</nav>
 					</div>
+					{user ? <OnePlayerParam id={user} param="user" /> : null}
 					<ListToolbar
 						search={
 							<ListSearch
@@ -218,11 +235,11 @@ export async function AdminTicketsRoute({
 							options={SORT_OPTIONS}
 							value={sort}
 						/>
-						<ClearListFilters params={["group"]} />
+						<ClearListFilters params={["group", "user"]} />
 					</ListToolbar>
 					{res.data.items.length === 0 ? (
 						<p className="rounded-lg bg-tint p-6 text-center text-muted-foreground text-sm">
-							{emptyText(label, status, Boolean(q || group))}
+							{emptyText(label, status, Boolean(q || group || user))}
 						</p>
 					) : (
 						<AdminTicketList
@@ -241,6 +258,7 @@ export async function AdminTicketsRoute({
 							queue={queue}
 							sort={sort}
 							status={status}
+							user={user}
 						/>
 					)}
 				</div>

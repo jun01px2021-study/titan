@@ -597,7 +597,7 @@ test("coinflip result is a polite status for every viewer", async ({
 	await context.close();
 });
 
-test("admin: after Ban, focus lands on Unban (not <body>)", async ({
+test("admin: after Ban, focus is back on Actions (not <body>)", async ({
 	browser,
 }) => {
 	const { context, page } = await session(browser, "admin");
@@ -613,7 +613,10 @@ test("admin: after Ban, focus lands on Unban (not <body>)", async ({
 	await unban();
 	await page.goto(`/admin/users/${target?.id}`);
 	await settle(page);
-	await page.getByRole("button", { exact: true, name: "Ban" }).focus();
+	const actions = page.getByRole("button", { exact: true, name: "Actions" });
+	await actions.focus();
+	await page.keyboard.press("Enter");
+	await page.getByRole("menuitem", { exact: true, name: "Ban" }).focus();
 	await page.keyboard.press("Enter");
 	const dialog = page.getByRole("dialog", { name: "Ban user" });
 	// Empty reason: explained inline, focus on the field.
@@ -624,9 +627,7 @@ test("admin: after Ban, focus lands on Unban (not <body>)", async ({
 	await dialog.getByRole("button", { exact: true, name: "Ban" }).focus();
 	await page.keyboard.press("Enter");
 	await expect(dialog).toBeHidden();
-	await expect(page.getByRole("button", { name: /Unban/u })).toBeFocused({
-		timeout: 5000,
-	});
+	await expect(actions).toBeFocused({ timeout: 5000 });
 	await unban();
 	await context.close();
 });

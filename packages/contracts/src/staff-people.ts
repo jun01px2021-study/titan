@@ -136,7 +136,17 @@ export type SubscriberPage = PageResult<SubscriberRow> & {
 	counts: SubscriberCounts;
 };
 
-/** POST /api/commerce/admin/subscribers/:id/end response. */
+/** The lengths staff give Titan+ for with one press; a date or for life besides. */
+export const PLUS_GIFT_DAYS = [7, 30] as const;
+
+/** How long a Titan+ from staff lasts. */
+export type PlusGiftInput =
+	| { days: (typeof PLUS_GIFT_DAYS)[number]; kind: "days" }
+	| { kind: "lifetime" }
+	/** ISO date and time. */
+	| { kind: "until"; until: string };
+
+/** POST /api/commerce/admin/subscribers/:id/end and /grant response. */
 export interface EndSubscriptionResult {
 	ok: true;
 	/** Where Titan Plus ends after the action (ISO date). */

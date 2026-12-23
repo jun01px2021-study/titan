@@ -1,4 +1,4 @@
-// End a player's Titan Plus now (root, /admin/subscribers).
+// End a player's Titan Plus now (admin, /admin/subscribers and the player page).
 //
 // Timed Titan Plus goes through `shortenPlus`, the path refunds and
 // revocations use: it only moves `Profile.plusUntil` and never touches a

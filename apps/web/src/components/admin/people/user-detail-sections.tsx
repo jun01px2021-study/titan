@@ -22,6 +22,8 @@ import type { ReactNode } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { CopyButton } from "@/components/core/copy-button";
+import { playerBansHref } from "@/lib/ban-board";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { formatViewerDate } from "@/lib/utc";
 
@@ -76,28 +78,29 @@ function ListPanel({
 	);
 }
 
+/** A panel's button to the page with all of it, already on this player. */
+const seeAll = (href: string, label: string) => (
+	<Button
+		nativeButton={false}
+		render={<Link href={href as Route} />}
+		size="sm"
+		variant="outline"
+	>
+		{label}
+	</Button>
+);
+
 export function LedgerPanel({
 	data,
 	fullLedger,
 }: {
 	data: Detail;
-	/** The whole ledger page, for staff who may open it. */
-	fullLedger?: string;
+	/** The whole ledger, or one currency, for staff who may open it. */
+	fullLedger?: (currency?: string) => string;
 }) {
 	return (
 		<ListPanel
-			actions={
-				fullLedger ? (
-					<Button
-						nativeButton={false}
-						render={<Link href={fullLedger as Route} />}
-						size="sm"
-						variant="outline"
-					>
-						Full ledger
-					</Button>
-				) : null
-			}
+			actions={fullLedger ? seeAll(fullLedger(), "Full ledger") : null}
 			empty={data.ledger.length === 0 ? "No balance changes yet." : null}
 			hint="The last 25 balance changes"
 			title="Ledger"
@@ -120,7 +123,16 @@ export function LedgerPanel({
 								<StaffTime date={e.createdAt} />
 							</TableCell>
 							<TableCell className="max-w-72 whitespace-normal">
-								<span className="block break-words">{e.reason}</span>
+								{fullLedger ? (
+									<Link
+										className="block break-words hover:underline"
+										href={fullLedger(e.currency) as Route}
+									>
+										{e.reason}
+									</Link>
+								) : (
+									<span className="block break-words">{e.reason}</span>
+								)}
 								{e.meta?.note ? (
 									<span className="block break-words text-muted-foreground text-xs">
 										{e.meta.note}
@@ -170,10 +182,16 @@ const ROW = "rounded-lg bg-tint p-3";
 
 export function BanHistoryPanel({ data }: { data: Detail }) {
 	const bans = data.bans ?? [];
+	const { steamId } = data.user;
 	// Names for scoped rows; no request when every ban covers all servers.
 	const choices = useServerChoices(bans.some((b) => !isAllServers(b.servers)));
 	return (
 		<ListPanel
+			actions={
+				steamId && bans.length > 0
+					? seeAll(playerBansHref(steamId), "On the Ban Board")
+					: null
+			}
 			empty={bans.length === 0 ? "No bans on record." : null}
 			hint="Website and in-game bans, newest first"
 			title="Ban history"
@@ -181,6 +199,7 @@ export function BanHistoryPanel({ data }: { data: Detail }) {
 			<ul className={ROWS}>
 				{bans.map((b) => {
 					const state = banState(b);
+					const banId = String(b.legacyId ?? b.id);
 					return (
 						<li
 							className={cn(
@@ -191,10 +210,15 @@ export function BanHistoryPanel({ data }: { data: Detail }) {
 						>
 							<div className="min-w-0 space-y-1">
 								<p className="break-words">{b.reason || "No reason given"}</p>
-								<p className="text-muted-foreground text-xs tabular-nums">
-									Ban ID {b.legacyId ?? b.id},{" "}
-									{scopeText(b.servers, choices.data).toLowerCase()}
-								</p>
+								<div className="flex flex-wrap items-center gap-x-1 text-muted-foreground text-xs tabular-nums">
+									<span className="break-all">Ban ID {banId}</span>
+									<CopyButton
+										label="Copy ban ID"
+										size="icon-xs"
+										value={banId}
+									/>
+									<span>{scopeText(b.servers, choices.data)}</span>
+								</div>
 							</div>
 							<div className="flex items-center gap-3 text-sm">
 								<StatusPill tone={state.tone}>{state.label}</StatusPill>
@@ -266,12 +290,20 @@ const LOG_STATUS: Partial<
 };
 
 /** What this player did as staff. Left out for players who never acted as staff. */
-export function StaffActivityPanel({ data }: { data: Detail }) {
+export function StaffActivityPanel({
+	data,
+	fullLog,
+}: {
+	data: Detail;
+	/** The audit log on this staff member, for staff who may open it. */
+	fullLog?: string;
+}) {
 	if (data.logs.length === 0) {
 		return null;
 	}
 	return (
 		<ListPanel
+			actions={fullLog ? seeAll(fullLog, "Full log") : null}
 			empty={null}
 			hint="The last 10 staff actions this player logged"
 			title="Staff activity"

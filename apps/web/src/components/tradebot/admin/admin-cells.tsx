@@ -3,6 +3,9 @@
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 
+import { staffPlayerHref } from "@/components/admin/kit/person";
+import { PlayerLink } from "@/components/social/profile-hover";
+
 import type { AdminKeyOrder, AdminKeyPayment } from "../types";
 import {
 	canClose,
@@ -12,17 +15,32 @@ import {
 	STATUS_VARIANT,
 } from "./admin-rules";
 
-/** Name over SteamID64. */
+/** Name over SteamID64; with `userId` the name leads to their staff page. */
 export function PlayerName({
 	name,
 	steamId,
+	userId,
 }: {
 	name: string;
 	steamId: string;
+	userId?: string | null;
 }) {
+	const shown = name || "No name";
 	return (
 		<>
-			<div className="font-medium">{name || "No name"}</div>
+			<div className="font-medium">
+				{userId ? (
+					<PlayerLink
+						className="hover:underline"
+						href={staffPlayerHref(userId)}
+						steamId={steamId}
+					>
+						{shown}
+					</PlayerLink>
+				) : (
+					shown
+				)}
+			</div>
 			<div className="font-mono text-muted-foreground text-xs">{steamId}</div>
 		</>
 	);
@@ -32,7 +50,9 @@ export const PlayerCell = ({
 	row,
 }: {
 	row: AdminKeyOrder | AdminKeyPayment;
-}) => <PlayerName name={row.user.name} steamId={row.steamId} />;
+}) => (
+	<PlayerName name={row.user.name} steamId={row.steamId} userId={row.userId} />
+);
 
 /** Status badge plus the stuck and refunded flags and the last decline. */
 export function OrderStatus({ order }: { order: AdminKeyOrder }) {

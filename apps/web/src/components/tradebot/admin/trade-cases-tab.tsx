@@ -6,11 +6,14 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 
+import { OnePlayerFilter } from "@/components/admin/kit/one-player-filter";
+import { staffPlayerHref } from "@/components/admin/kit/person";
 import {
 	IN_PLACE,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
 import { RelativeTime } from "@/components/site/relative-time";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -75,7 +78,7 @@ const COLUMNS: AdminColumn[] = [
 ];
 
 // Module constant: useUrlFilters wants a stable object.
-const VIEW_DEFAULTS = { view: "held" };
+const VIEW_DEFAULTS = { user: "", view: "held" };
 
 const isView = (value: string): value is View =>
 	VIEWS.some((v) => v.value === value);
@@ -104,7 +107,15 @@ function CaseRow({ row }: { row: TradeCase }) {
 			<TableCell className="whitespace-nowrap">
 				{row.at ? <RelativeTime date={row.at} /> : "—"}
 			</TableCell>
-			<TableCell className="font-mono text-xs">{row.steamId}</TableCell>
+			<TableCell className="font-mono text-xs">
+				<PlayerLink
+					className="hover:underline"
+					href={staffPlayerHref(row.userId)}
+					steamId={row.steamId}
+				>
+					{row.steamId}
+				</PlayerLink>
+			</TableCell>
 			<TableCell className="font-mono text-xs">{row.code ?? "—"}</TableCell>
 			<TableCell>
 				<Badge variant="secondary">{row.status}</Badge>
@@ -150,19 +161,23 @@ function CaseRow({ row }: { row: TradeCase }) {
 export function TradeCasesTab() {
 	const [filters, set] = useUrlFilters(VIEW_DEFAULTS, IN_PLACE);
 	const view: View = isView(filters.view) ? filters.view : "held";
+	const { user } = filters;
 	const cases = useQuery({
 		queryFn: () =>
 			api.get<{ cases: TradeCase[]; view: View }>(
 				"/api/tradebot/admin/trades",
-				{ view }
+				{ user: user || undefined, view }
 			),
-		queryKey: [...ADMIN_KEY_PAYMENTS_KEY, "trades", view],
+		queryKey: [...ADMIN_KEY_PAYMENTS_KEY, "trades", view, user],
 		refetchInterval: livePoll(30_000),
 	});
 	const hint = VIEWS.find((v) => v.value === view)?.hint ?? "";
 
 	return (
 		<div className="space-y-3">
+			{user ? (
+				<OnePlayerFilter id={user} onClear={() => set({ user: "" })} />
+			) : null}
 			<div className="flex flex-wrap items-center gap-2">
 				{VIEWS.map((v) => (
 					<Button

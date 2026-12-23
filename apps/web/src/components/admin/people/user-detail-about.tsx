@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { CopyButton } from "@/components/core/copy-button";
 import { Num } from "@/components/core/num";
 
 import { dayCount, joinDate, plusState, roleEnd } from "./people-format";
@@ -88,8 +89,9 @@ export function AboutPanel({ data }: { data: Detail }) {
 					{profile ? <PlusFact profile={profile} /> : muted("None")}
 				</Fact>
 				<Fact label="Where now">{profile?.status || muted("Offline")}</Fact>
-				<Fact label="User id">
-					<span className="tabular-nums">{user.id}</span>
+				<Fact label="User ID">
+					<span className="break-all tabular-nums">{user.id}</span>
+					<CopyButton label="Copy User ID" size="icon-xs" value={user.id} />
 				</Fact>
 			</dl>
 		</Panel>

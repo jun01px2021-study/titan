@@ -115,21 +115,27 @@ const ORDER_FILTERS: Record<
 	pending: () => ({ status: { $in: ["pending", "accepted"] } }),
 };
 
-/** One staff view of the trade cases, newest first. */
+/** One staff view of the trade cases, newest first; `userId`: of one player. */
 export async function listTradeCases(
 	view: TradeCaseView,
+	userId?: string,
 	now = new Date(),
 	limit = 200
 ): Promise<{ cases: TradeCase[]; view: TradeCaseView }> {
 	const since = new Date(now.getTime() - RECENT_MS);
+	const player = userId ? { userId } : {};
 	if (view !== "reversed") {
-		const orders = await KeyPaymentOrderModel.find(ORDER_FILTERS[view](since))
+		const orders = await KeyPaymentOrderModel.find({
+			...ORDER_FILTERS[view](since),
+			...player,
+		})
 			.sort({ updatedAt: -1 })
 			.limit(limit)
 			.lean<OrderLean[]>();
 		return { cases: orders.map(orderCase), view };
 	}
 	const payments = await KeyPaymentModel.find({
+		...player,
 		"refund.flaggedAt": { $gte: since },
 		"refund.reason": "STEAM_ROLLBACK",
 	})

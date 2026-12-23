@@ -44,12 +44,11 @@ const NO_FLAIR_ALLOWED: Record<string, string> = {
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
+	"apps/web/src/components/admin/people/player-header.tsx": "staff tool",
 	"apps/web/src/components/admin/search/admin-search-results.tsx": "staff tool",
 	"apps/web/src/components/admin/shared.tsx": "staff tool",
-	"apps/web/src/components/admin/user-detail.tsx": "staff tool",
 	"apps/web/src/components/coinflip/jackpot-draw.tsx":
 		"the spinning strip: square pictures, the winner's burn when it stops",
-	"apps/web/src/components/commerce/admin-orders.tsx": "staff tool",
 	"apps/web/src/components/core/search-result.tsx":
 		"the picture of an item, map or event found; a player found uses PlayerPicture",
 	"apps/web/src/components/flair/flair-preview.tsx":

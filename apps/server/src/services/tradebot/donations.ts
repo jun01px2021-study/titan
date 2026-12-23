@@ -453,14 +453,20 @@ export async function adminListDonations(query: {
 	]);
 	const profiles = await ProfileModel.find(
 		{ steamId: { $in: rows.map((d) => d.steamId) } },
-		"steamId name"
-	).lean<{ name?: string; steamId: string }[]>();
-	const names = new Map(profiles.map((p) => [p.steamId, p.name ?? ""]));
+		"steamId name userId"
+	).lean<{ name?: string; steamId: string; userId: unknown }[]>();
+	const donors = new Map(
+		profiles.map(({ name, steamId, userId }) => [
+			steamId,
+			{ name: name ?? "", userId: String(userId) },
+		])
+	);
 	return pageResult(
 		rows.map((d) => ({
 			...serializeDonation(d),
-			name: names.get(d.steamId) ?? "",
+			name: donors.get(d.steamId)?.name ?? "",
 			steamId: d.steamId,
+			userId: donors.get(d.steamId)?.userId ?? null,
 		})),
 		total,
 		{ limit, page }

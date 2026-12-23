@@ -104,6 +104,7 @@ export function AdminTicketList({
 	queue,
 	sort,
 	status,
+	user,
 }: {
 	first: PageResult<TicketListItem>;
 	/** Category group the list is narrowed to. */
@@ -117,6 +118,8 @@ export function AdminTicketList({
 	queue: TicketQueue;
 	sort: TicketSort;
 	status: "open" | "closed" | "all";
+	/** Only the tickets of this player. */
+	user?: string;
 }) {
 	const router = useRouter();
 	const me = useMe();
@@ -124,14 +127,14 @@ export function AdminTicketList({
 		first,
 		key: (t) => t.id,
 		path: "/api/support/admin/tickets",
-		query: { group, limit, q, queue, sort, status },
+		query: { group, limit, q, queue, sort, status, user },
 		queryKey: ["support", "tickets", "admin"],
 	});
 	const ids = useMemo(() => items.map((t) => String(t.number)), [items]);
 	const selection = useBulkSelection(
 		ids,
 		first.total,
-		`${queue}|${status}|${group ?? ""}|${q ?? ""}|${sort}`
+		`${queue}|${status}|${group ?? ""}|${q ?? ""}|${sort}|${user ?? ""}`
 	);
 	// A real link to the next page, so "Load more" works before the script.
 	const next =
@@ -147,7 +150,7 @@ export function AdminTicketList({
 		? [...ACTIONS, DELETE]
 		: ACTIONS;
 	const target: TicketBulkTarget = selection.allMatching
-		? { filter: { group, q: q || undefined, queue, status } }
+		? { filter: { group, q: q || undefined, queue, status, user } }
 		: { numbers: selection.ids.map(Number) };
 
 	return (

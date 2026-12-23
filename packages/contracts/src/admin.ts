@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { isoDateTimeSchema } from "./dates";
+import type { LinkedAccountProvider } from "./linked-accounts";
 
 import type { PageResult } from "./pagination";
 
@@ -358,7 +359,19 @@ export interface BanHistoryRow {
 	servers: string[];
 }
 
+/** An account linked to the player's Steam account. */
+export interface AdminLinkedAccount {
+	/** The account's own id; null for staff who may not see it. */
+	accountId: string | null;
+	linkedAt: string;
+	provider: LinkedAccountProvider;
+	/** Null when unknown, or for staff who may not see it. */
+	username: string | null;
+}
+
 export interface AdminUserDetail {
+	/** Linked Discord and GitHub accounts (older API builds omit it). */
+	accounts?: AdminLinkedAccount[];
 	balances: Record<string, number>;
 	/** Ban history, newest first (older API builds omit it). */
 	bans?: BanHistoryRow[];

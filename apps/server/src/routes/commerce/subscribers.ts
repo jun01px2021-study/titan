@@ -1,8 +1,10 @@
 // Titan Plus subscribers for staff (/admin/subscribers). Mounted under
-// /api/commerce/admin by ./admin.ts. The list is for admins; ending a
-// player's Titan Plus is root only, like every other Titan Plus grant.
+// /api/commerce/admin by ./admin.ts. For admins: the list, giving a player
+// Titan+ and ending it. Recording a payment by hand stays root (./admin.ts).
 import { staffReasonSchema } from "@hype/contracts/admin";
+import { isoDateTimeSchema } from "@hype/contracts/dates";
 import {
+	PLUS_GIFT_DAYS,
 	SUBSCRIBER_SORTS,
 	SUBSCRIBER_SOURCES,
 	SUBSCRIBER_STATUS_ALL,
@@ -17,6 +19,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { endPlus } from "../../services/commerce/subscriber-end";
+import { giftPlus } from "../../services/commerce/subscriber-grant";
 import { listSubscribers } from "../../services/commerce/subscribers";
 
 const subscriberQuery = pageQuerySchema.extend({
@@ -70,6 +73,15 @@ const endSchema = staffReasonSchema.extend({
 	lifetime: z.boolean().optional(),
 });
 
+const grantSchema = staffReasonSchema.extend({
+	/** Days, a date, or for life. */
+	gift: z.discriminatedUnion("kind", [
+		z.object({ days: z.literal([...PLUS_GIFT_DAYS]), kind: z.literal("days") }),
+		z.object({ kind: z.literal("lifetime") }),
+		z.object({ kind: z.literal("until"), until: isoDateTimeSchema }),
+	]),
+});
+
 const endResultSchema = z.object({
 	ok: z.literal(true),
 	plusUntil: z.string(),
@@ -108,7 +120,49 @@ export const subscriberRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * POST /admin/subscribers/:id/end { reason, lifetime? } (root): ends the
+	 * POST /admin/subscribers/:id/grant { gift, reason } (admin): gives the
+	 * player Titan+ for some days on top of what they have, until a date, or
+	 * for life. Refused for staff and for a lifetime Titan+ (409, see the
+	 * service).
+	 */
+	.post(
+		"/subscribers/:id/grant",
+		describe({
+			errors: [
+				{ code: "PROFILE_NOT_FOUND", status: 404 },
+				{ code: "PLUS_ALREADY_LIFETIME", status: 409 },
+				{ code: "PLUS_ENDS_LATER", status: 409 },
+				{ code: "PLUS_STAFF_PERK", status: 409 },
+				{ code: "PLUS_SUBSCRIPTION_RENEWS", status: 409 },
+			],
+			response: endResultSchema,
+			summary: "Give a player Titan Plus (admin)",
+			tags: ["commerce"],
+		}),
+		requireRole("admin"),
+		idempotent(),
+		validate("param", z.object({ id: objectId })),
+		validate("json", grantSchema),
+		async (c) => {
+			const { gift, reason } = c.req.valid("json");
+			const result = await giftPlus({
+				actor: staffActorOf(c),
+				gift:
+					gift.kind === "until"
+						? { kind: "until", until: new Date(gift.until) }
+						: gift,
+				reason,
+				userId: c.req.valid("param").id,
+			});
+			return c.json({
+				ok: true as const,
+				plusUntil: result.plusUntil,
+				previousPlusUntil: result.previousPlusUntil,
+			});
+		}
+	)
+	/**
+	 * POST /admin/subscribers/:id/end { reason, lifetime? } (admin): ends the
 	 * player's Titan Plus now. Lifetime needs `lifetime: true`. Refused for
 	 * staff and for a subscription that renews (409, see the service).
 	 */
@@ -123,10 +177,10 @@ export const subscriberRoutes = new Hono<AppEnv>()
 				{ code: "PLUS_LIFETIME_CONFIRM", status: 409 },
 			],
 			response: endResultSchema,
-			summary: "End a player's Titan Plus now (root)",
+			summary: "End a player's Titan Plus now (admin)",
 			tags: ["commerce"],
 		}),
-		requireRole("root"),
+		requireRole("admin"),
 		idempotent(),
 		validate("param", z.object({ id: objectId })),
 		validate("json", endSchema),

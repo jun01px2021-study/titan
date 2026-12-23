@@ -39,6 +39,7 @@ const target = {
 			q: z.string().max(100).optional(),
 			queue: z.enum(TICKET_QUEUES).optional(),
 			status: z.enum([...TICKET_STATUS_FILTERS, "open"]).optional(),
+			user: objectId.optional(),
 		})
 		.optional()
 		.describe("Every ticket the staff list filter matches"),

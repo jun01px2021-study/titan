@@ -9,7 +9,7 @@ import {
 	type TicketSort,
 	type TicketStatusFilter,
 } from "@hype/contracts/support-queues";
-import { type mongoose, TICKET_STATUS } from "@hype/db";
+import { mongoose, TICKET_STATUS } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
 import {
@@ -116,6 +116,10 @@ export const mapFilter = (map: string | null): Filter =>
 
 export const categoryFilter = (category: string | null): Filter =>
 	category ? { category } : {};
+
+/** Tickets one player opened. A pipeline casts nothing, so the id is real here. */
+export const ownerFilter = (user: string | null): Filter =>
+	user ? { userId: new mongoose.Types.ObjectId(user) } : {};
 
 /** AND of clauses, dropping empty ones. */
 export function allOf(...clauses: Filter[]): Filter {

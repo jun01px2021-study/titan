@@ -25,7 +25,8 @@
 //   payment was made before 22 Jan 2019, when the old site began storing
 //   dates. With no dated record at all, from the day their Titan+ role was
 //   given on this site, or from 22 Jan 2019 for a role imported from the old
-//   site (#879).
+//   site (#879). Titan+ for life from staff (#1702) has a Donation without a
+//   length: it counts from that day.
 //
 // Gaps need no special case: new time always starts where the old time ended
 // or now, so a lapse adds nothing and takes nothing away.
@@ -123,6 +124,15 @@ async function challengePlusMs(setIds: ObjectId[]): Promise<number> {
  * old site stored no date for it).
  */
 export async function lifetimeStart(userId: ObjectId): Promise<number> {
+	const gift = await DonationModel.findOne(
+		{ grantedById: { $exists: true }, months: 0, userId },
+		{ date: 1 }
+	)
+		.sort({ date: -1 })
+		.lean<{ date?: Date | null }>();
+	if (gift?.date) {
+		return gift.date.getTime();
+	}
 	const grant = await RoleGrantModel.findOne(
 		{ userId },
 		{ createdAt: 1, legacyId: 1 }

@@ -1,4 +1,4 @@
-// HTTP-level checks of POST /api/commerce/admin/subscribers/:id/end: root
+// HTTP-level checks of POST /api/commerce/admin/subscribers/:id/end: admins
 // only, reason required, the audit row with before and after, the explicit
 // confirmation for lifetime, and the refusals (staff, a renewing
 // subscription, nothing to end).
@@ -58,12 +58,11 @@ beforeAll(async () => {
 afterAll(tearDown);
 
 describe("POST /api/commerce/admin/subscribers/:id/end", () => {
-	test("root only, with an Idempotency-Key and a reason", async () => {
+	test("admins only, with an Idempotency-Key and a reason", async () => {
 		const target = await subscriber("End Guard", 15);
 		const body = { reason: "refund dispute" };
 		expect((await end(target, body, cast.member)).status).toBe(403);
 		expect((await end(target, body, cast.mod)).status).toBe(403);
-		expect((await end(target, body, cast.admin)).status).toBe(403);
 		const signedOut = await call("POST", `${LIST}/${target.id}/end`, {
 			body,
 			key: randomUUID(),
@@ -123,6 +122,13 @@ describe("POST /api/commerce/admin/subscribers/:id/end", () => {
 		const again = await end(target, { reason: "refund dispute" });
 		expect(again.status).toBe(409);
 		expect(await errorCode(again)).toBe("PLUS_NOT_ACTIVE");
+	});
+
+	test("an admin may end it", async () => {
+		const target = await subscriber("End By Admin", 15);
+		const res = await end(target, { reason: "asked for it" }, cast.admin);
+		expect(res.status).toBe(200);
+		expect((await plusOf(target))?.getTime()).toBeLessThanOrEqual(Date.now());
 	});
 
 	test("a grant with other flags keeps them", async () => {

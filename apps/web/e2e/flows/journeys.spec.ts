@@ -341,7 +341,18 @@ test("admin: ban a user from the console", async ({ browser }) => {
 		reason: "e2e reset",
 	});
 	await admin.page.goto(`/admin/users/${target?.id}`);
-	await admin.page.getByRole("button", { name: "Ban", exact: true }).click();
+	// The actions with consequences are together in one menu (#1702).
+	const actions = admin.page.getByRole("button", {
+		name: "Actions",
+		exact: true,
+	});
+	const banItem = admin.page.getByRole("menuitem", {
+		name: "Ban",
+		exact: true,
+	});
+	const unbanItem = admin.page.getByRole("menuitem", { name: "Unban" });
+	await actions.click();
+	await banItem.click();
 	const dialog = admin.page.getByRole("dialog", { name: "Ban user" });
 	await dialog.getByLabel("Reason").fill("Spamming trade chat (e2e)");
 	const banned = admin.page.waitForResponse((r) =>
@@ -350,17 +361,18 @@ test("admin: ban a user from the console", async ({ browser }) => {
 	await dialog.getByRole("button", { name: "Ban", exact: true }).click();
 	expect((await banned).status()).toBe(200);
 	await expect(dialog).toBeHidden();
-	await expect(admin.page.getByRole("button", { name: /Unban/ })).toBeVisible();
+	await actions.click();
+	await expect(unbanItem).toBeVisible();
 	const detail = await admin.api.get<{
 		user?: { banned?: boolean };
 		banned?: boolean;
 	}>(`/api/admin/users/${target?.id}`);
 	expect(detail.body.user?.banned ?? detail.body.banned).toBe(true);
-	// The ban is listed in the history; unban asks for a reason first.
+	// The page says why they are banned; unban asks for a reason first.
 	await expect(
 		admin.page.getByText("Spamming trade chat (e2e)").first()
 	).toBeVisible();
-	await admin.page.getByRole("button", { name: /Unban/ }).click();
+	await unbanItem.click();
 	const unbanDialog = admin.page.getByRole("dialog", { name: /Unban/ });
 	const confirm = unbanDialog.getByRole("button", {
 		name: "Unban",
@@ -376,9 +388,8 @@ test("admin: ban a user from the console", async ({ browser }) => {
 	);
 	await confirm.click();
 	expect((await unbanned).status()).toBe(200);
-	await expect(
-		admin.page.getByRole("button", { name: "Ban", exact: true })
-	).toBeVisible();
+	await actions.click();
+	await expect(banItem).toBeVisible();
 });
 
 test("Titan+ keys: create a key payment order and cancel it", async ({

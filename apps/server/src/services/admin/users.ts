@@ -3,8 +3,10 @@
 
 import { hasRole, highestRole, type Role } from "@hype/auth/lib/roles";
 import { WALLET_CURRENCIES } from "@hype/contracts/ledger";
+import { LINKED_ACCOUNT_PROVIDERS } from "@hype/contracts/linked-accounts";
 import type { AdminUserSort } from "@hype/contracts/staff-people";
 import {
+	AccountModel,
 	LedgerEntryModel,
 	type mongoose,
 	ProfileModel,
@@ -264,6 +266,31 @@ const seasonFlag = (user: {
 	seasonExcludedReason: user.seasonExcludedReason ?? null,
 });
 
+/**
+ * The Discord and GitHub accounts linked to this one. Who they are is personal
+ * like a session's address, so it follows the same rule (`details`).
+ */
+async function linkedAccounts(
+	userId: mongoose.Types.ObjectId,
+	details: boolean
+) {
+	const rows = await AccountModel.find(
+		{ providerId: { $in: [...LINKED_ACCOUNT_PROVIDERS] }, userId },
+		{ accountId: 1, createdAt: 1, providerId: 1, username: 1 }
+	).lean();
+	return LINKED_ACCOUNT_PROVIDERS.flatMap((provider) => {
+		const row = rows.find((r) => r.providerId === provider);
+		return row
+			? {
+					accountId: details ? row.accountId : null,
+					linkedAt: row.createdAt,
+					provider,
+					username: details ? (row.username ?? null) : null,
+				}
+			: [];
+	});
+}
+
 /** Everything the user detail page shows (sessions redacted per viewer). */
 export async function getUserDetail(
 	userId: string | mongoose.Types.ObjectId,
@@ -291,23 +318,25 @@ export async function getUserDetail(
 	});
 	const staffWithPlus =
 		hasRole(user.role, "mod") && isPlusActive(profile?.plusUntil, now);
-	const [grant, sessions, ledger, logs, bans, perk] = await Promise.all([
-		steamId ? RoleGrantModel.findOne({ steamId }).lean() : null,
-		loadSessions(user._id, sessionDetails),
-		LedgerEntryModel.find({
-			currency: { $in: [...WALLET_CURRENCIES] },
-			userId,
-		})
-			.sort({ createdAt: -1 })
-			.limit(25)
-			.lean(),
-		ServerLogModel.find({ actorId: userId })
-			.sort({ createdAt: -1 })
-			.limit(10)
-			.lean(),
-		banHistory(steamId),
-		staffWithPlus ? staffPerkUserIds(now, [user._id]) : new Set<string>(),
-	]);
+	const [grant, accounts, sessions, ledger, logs, bans, perk] =
+		await Promise.all([
+			steamId ? RoleGrantModel.findOne({ steamId }).lean() : null,
+			linkedAccounts(user._id, sessionDetails),
+			loadSessions(user._id, sessionDetails),
+			LedgerEntryModel.find({
+				currency: { $in: [...WALLET_CURRENCIES] },
+				userId,
+			})
+				.sort({ createdAt: -1 })
+				.limit(25)
+				.lean(),
+			ServerLogModel.find({ actorId: userId })
+				.sort({ createdAt: -1 })
+				.limit(10)
+				.lean(),
+			banHistory(steamId),
+			staffWithPlus ? staffPerkUserIds(now, [user._id]) : new Set<string>(),
+		]);
 	// The shown wallets: retired daily tokens (#1000) stay stored, unlisted.
 	const balances = Object.fromEntries(
 		WALLET_CURRENCIES.map((c) => [c, profile?.[c] ?? 0])
@@ -319,6 +348,7 @@ export async function getUserDetail(
 			(b.permanent || (b.expiresAt !== null && b.expiresAt > now))
 	);
 	return {
+		accounts,
 		balances,
 		bans,
 		ledger: ledger.map((l) => ({

@@ -108,7 +108,8 @@ async function donationFacts(
 			at: r.lastDate?.getTime() ?? null,
 			// Null when every payment is undated (old imports).
 			first: r.first?.getTime() ?? null,
-			months: r.months,
+			// Gifts of days are parts of a month (./subscriber-grant).
+			months: Math.floor(r.months),
 			source,
 		});
 	}

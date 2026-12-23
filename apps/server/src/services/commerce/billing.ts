@@ -81,7 +81,8 @@ export async function billingHistory(userId: Id) {
 			date: d.date ? d.date.toISOString() : null,
 			id: String(d._id),
 			invoice: typeof d.legacyId === "number" ? d.legacyId : null,
-			months: d.months ?? 0,
+			// A gift of days is a part of a month: no month count to show.
+			months: Math.floor(d.months ?? 0),
 		})),
 		gems: gems.map(serializeOrder),
 		giftcards: giftcards.map((g) => ({

@@ -13,6 +13,7 @@ import {
 	STAFF_ROLE_VALUES,
 } from "@hype/contracts/admin";
 import {
+	AccountModel,
 	DeviceSessionModel,
 	mongoose,
 	ProfileModel,
@@ -273,6 +274,32 @@ describe("user detail session redaction", () => {
 		const asRoot = await getUserDetail(target.id, { id: "r", role: "root" });
 		expect(asRoot?.sessionDetails).toBe(true);
 		expect(asRoot?.sessions[0]?.ipAddress).toBe("203.0.113.9");
+	});
+
+	test("linked accounts: mods see that one is linked, not whose it is", async () => {
+		const target = await makeUser("user");
+		await AccountModel.create([
+			{
+				accountId: `dc-${target.steamId}`,
+				accessToken: "secret-token",
+				providerId: "discord",
+				userId: target.id,
+				username: "medic.main",
+			},
+		]);
+		const asMod = await getUserDetail(target.id, { id: "m", role: "mod" });
+		expect(asMod?.accounts).toHaveLength(1);
+		expect(asMod?.accounts[0]).toMatchObject({
+			accountId: null,
+			provider: "discord",
+			username: null,
+		});
+		const asAdmin = await getUserDetail(target.id, { id: "a", role: "admin" });
+		expect(asAdmin?.accounts[0]).toMatchObject({
+			accountId: `dc-${target.steamId}`,
+			username: "medic.main",
+		});
+		expect(JSON.stringify(asAdmin)).not.toContain("secret-token");
 	});
 });
 

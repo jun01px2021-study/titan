@@ -30,7 +30,9 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
+import { OnePlayerParam } from "@/components/admin/kit/one-player-filter";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import type { CursorPage } from "@/lib/types";
 import { errorMessage, LogStatusBadge, TableSkeleton, When } from "./shared";
@@ -57,6 +59,24 @@ const DEFAULTS = { q: "", server: "all", sort: "newest", status: "all" };
 
 const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 	values.find((v) => v === value) ?? or;
+
+/** Who did it: their staff page, and their profile card on the name. */
+function Actor({ row }: { row: ServerLogRow }) {
+	const name = row.name || row.steamId || "Unknown";
+	if (!row.actorId) {
+		return name;
+	}
+	const href = userHref(row.actorId);
+	return row.steamId ? (
+		<PlayerLink className="hover:underline" href={href} steamId={row.steamId}>
+			{name}
+		</PlayerLink>
+	) : (
+		<Link className="hover:underline" href={href}>
+			{name}
+		</Link>
+	);
+}
 
 /**
  * Full staff audit log (legacy serverlogs) with filters and infinite scroll.
@@ -102,6 +122,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 
 	return (
 		<div className="space-y-3">
+			{actor ? <OnePlayerParam id={actor} param="actor" /> : null}
 			<FilterBar>
 				<SearchField
 					label="Search logs"
@@ -169,16 +190,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 										<When date={r.createdAt} />
 									</TableCell>
 									<TableCell className="max-w-40 truncate text-xs">
-										{r.actorId ? (
-											<Link
-												className="hover:underline"
-												href={userHref(r.actorId)}
-											>
-												{r.name || r.steamId}
-											</Link>
-										) : (
-											r.name || r.steamId || "Unknown"
-										)}
+										<Actor row={r} />
 									</TableCell>
 									<TableCell className="max-w-32 truncate font-mono text-xs">
 										{r.hostname}

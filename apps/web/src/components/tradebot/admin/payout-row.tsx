@@ -151,7 +151,7 @@ export function PayoutRow({
 				<RelativeTime date={row.date} />
 			</TableCell>
 			<TableCell>
-				<PlayerName name={row.name} steamId={row.steamId} />
+				<PlayerName name={row.name} steamId={row.steamId} userId={row.userId} />
 				<PlayerFlags row={row} />
 			</TableCell>
 			<TableCell className="tabular-nums">

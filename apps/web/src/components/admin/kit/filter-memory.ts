@@ -23,6 +23,7 @@ const LOOKUPS = new Set([
 	"sponsor",
 	"thread",
 	"to",
+	"user",
 ]);
 
 /** A part of an address that is one record's id, not a page. */

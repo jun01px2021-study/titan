@@ -1,7 +1,6 @@
 "use client";
 
 import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -21,12 +20,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { Person } from "@/components/admin/kit/person";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-import { avatarAt, smallAvatar } from "@/lib/avatar";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { formatViewerDate, formatViewerDateTime } from "@/lib/utc";
@@ -188,23 +186,14 @@ export function AdminOrdersQueue() {
 											</TableCell>
 											<TableCell>{formatViewerDate(r.date)}</TableCell>
 											<TableCell>
-												<a
-													className="flex items-center gap-2 hover:underline"
-													href={`https://steamcommunity.com/profiles/${r.user.steamId}`}
-													rel="noopener noreferrer"
-													target="_blank"
-												>
-													<Avatar className="size-6">
-														<AvatarImage
-															alt=""
-															src={smallAvatar(r.user.avatar)}
-														/>
-														<ClassAvatarFallback seed={r.user.name} />
-													</Avatar>
-													<span className="max-w-40 truncate">
-														{r.user.name}
-													</span>
-												</a>
+												<Person
+													avatar={r.user.avatar}
+													className="max-w-48"
+													id={r.user.id}
+													name={r.user.name}
+													size="sm"
+													steamId={r.user.steamId}
+												/>
 												<RequirementNotes row={r} />
 											</TableCell>
 											<TableCell>{r.type}</TableCell>
@@ -277,16 +266,14 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 				return (
 					<div className="space-y-4">
 						<div className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-3">
-							<Avatar className="size-10">
-								<AvatarImage alt="" src={avatarAt(shown.user.avatar, 40)} />
-								<ClassAvatarFallback seed={shown.user.name} />
-							</Avatar>
-							<div className="flex-1">
-								<p className="font-medium">{shown.user.name}</p>
-								<p className="font-mono text-muted-foreground text-xs">
-									{shown.user.steamId}
-								</p>
-							</div>
+							<Person
+								avatar={shown.user.avatar}
+								className="flex-1"
+								id={userId}
+								name={shown.user.name}
+								steamId={shown.user.steamId}
+								sub={shown.user.steamId}
+							/>
 							<p className="text-sm">
 								<CurrencyAmount amount={shown.user.gems} currency="gems" />
 							</p>

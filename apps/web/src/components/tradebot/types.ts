@@ -117,6 +117,8 @@ export interface AdminKeyPayment {
 export interface AdminDonation extends BotDonation {
 	name: string;
 	steamId: string;
+	/** null: no account on the site. */
+	userId: string | null;
 }
 
 export interface Paged<T> {

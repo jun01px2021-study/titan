@@ -9,6 +9,8 @@ import {
 import { pageQuerySchema } from "@hype/db/lib/pagination";
 import { z } from "zod";
 
+import { objectId } from "../../lib/http";
+
 export const ticketQueueQuery = pageQuerySchema.extend({
 	category: z.string().max(100).optional().describe("Exact ticket category"),
 	group: z.enum(TICKET_GROUP_IDS).optional().describe("Category group"),
@@ -31,4 +33,5 @@ export const ticketQueueQuery = pageQuerySchema.extend({
 		.enum([...TICKET_STATUS_FILTERS, "open"])
 		.optional()
 		.describe("Default needs-reply; open = not closed (older clients)"),
+	user: objectId.optional().describe("Tickets of this player (user id)"),
 });

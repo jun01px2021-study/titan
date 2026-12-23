@@ -17214,14 +17214,92 @@
 					}
 				},
 				"tags": ["commerce"],
-				"summary": "End a player's Titan Plus now (root)",
+				"summary": "End a player's Titan Plus now (admin)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"lifetime":{"type":"boolean"}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
-				"x-required-role": "root"
+				"x-required-role": "admin"
+			}
+		},
+		"/api/commerce/admin/subscribers/{id}/grant": {
+			"post": {
+				"operationId": "post_api_commerce_admin_subscribers_id_grant",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {"type":"object","properties":{"ok":{"type":"boolean","const":true},"plusUntil":{"type":"string"},"previousPlusUntil":{"type":["string","null"]}},"required":["ok","plusUntil","previousPlusUntil"],"additionalProperties":false}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PROFILE_NOT_FOUND`",
+						"x-error-codes": ["PROFILE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUS_ALREADY_LIFETIME`; `PLUS_ENDS_LATER`; `PLUS_STAFF_PERK`; `PLUS_SUBSCRIPTION_RENEWS`",
+						"x-error-codes": ["PLUS_ALREADY_LIFETIME","PLUS_ENDS_LATER","PLUS_STAFF_PERK","PLUS_SUBSCRIPTION_RENEWS"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Give a player Titan Plus (admin)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"reason": {"type":"string","minLength":3,"maxLength":500},
+									"gift": {
+										"oneOf": [
+											{"type":"object","properties":{"days":{"type":"number","enum":[7,30]},"kind":{"type":"string","const":"days"}},"required":["days","kind"]},
+											{"type":"object","properties":{"kind":{"type":"string","const":"lifetime"}},"required":["kind"]},
+											{
+												"type": "object",
+												"properties": {
+													"kind": {"type":"string","const":"until"},
+													"until": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+															},
+															{
+																"type": "string",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+																"description": "Deprecated: zone-less = UTC"
+															}
+														]
+													}
+												},
+												"required": ["kind","until"]
+											}
+										]
+									}
+								},
+								"required": ["reason","gift"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
 			}
 		},
 		"/api/commerce/admin/supply/daily-drop": {
@@ -80405,7 +80483,9 @@
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {
-					"content": {"application/json":{"schema":{"type":"object","properties":{"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"guildOnly":{"type":"boolean"}}}}},
+					"content": {
+						"application/json": {"schema":{"type":"object","properties":{"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"guildOnly":{"type":"boolean"}}}}
+					},
 					"required": true
 				},
 				"security": [{"session":[]}],
@@ -85224,7 +85304,8 @@
 					{"in":"query","name":"q","required":false,"schema":{"description":"Subject, category or #number","type":"string","maxLength":100}},
 					{"in":"query","name":"queue","required":false,"schema":{"description":"Default support","type":"string","enum":["support","maps"]}},
 					{"in":"query","name":"sort","required":false,"schema":{"description":"Default waiting for needs-reply, newest otherwise","type":"string","enum":["waiting","newest","oldest","activity","replies"]}},
-					{"in":"query","name":"status","required":false,"schema":{"description":"Default needs-reply; open = not closed (older clients)","type":"string","enum":["needs-reply","waiting","closed","all","open"]}}
+					{"in":"query","name":"status","required":false,"schema":{"description":"Default needs-reply; open = not closed (older clients)","type":"string","enum":["needs-reply","waiting","closed","all","open"]}},
+					{"in":"query","name":"user","required":false,"schema":{"description":"Tickets of this player (user id)","type":"string","pattern":"^[a-f0-9]{24}$"}}
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
@@ -85826,7 +85907,8 @@
 													"group": {"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},
 													"q": {"type":"string","maxLength":100},
 													"queue": {"type":"string","enum":["support","maps"]},
-													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]}
+													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]},
+													"user": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 												}
 											},
 											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
@@ -85845,7 +85927,8 @@
 													"group": {"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},
 													"q": {"type":"string","maxLength":100},
 													"queue": {"type":"string","enum":["support","maps"]},
-													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]}
+													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]},
+													"user": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 												}
 											},
 											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
@@ -85864,7 +85947,8 @@
 													"group": {"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},
 													"q": {"type":"string","maxLength":100},
 													"queue": {"type":"string","enum":["support","maps"]},
-													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]}
+													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]},
+													"user": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 												}
 											},
 											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
@@ -85883,7 +85967,8 @@
 													"group": {"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},
 													"q": {"type":"string","maxLength":100},
 													"queue": {"type":"string","enum":["support","maps"]},
-													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]}
+													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]},
+													"user": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 												}
 											},
 											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
@@ -85902,7 +85987,8 @@
 													"group": {"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},
 													"q": {"type":"string","maxLength":100},
 													"queue": {"type":"string","enum":["support","maps"]},
-													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]}
+													"status": {"type":"string","enum":["needs-reply","waiting","closed","all","open"]},
+													"user": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 												}
 											},
 											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
@@ -95370,9 +95456,10 @@
 													"unpricedItems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"valueCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"name": {"type":"string"},
-													"steamId": {"type":"string"}
+													"steamId": {"type":"string"},
+													"userId": {"type":["string","null"]}
 												},
-												"required": ["at","id","items","reversed","unpricedItems","valueCents","name","steamId"],
+												"required": ["at","id","items","reversed","unpricedItems","valueCents","name","steamId","userId"],
 												"additionalProperties": false
 											}
 										},
@@ -95630,9 +95717,10 @@
 															{"type":"null"}
 														]
 													},
-													"tradeOfferId": {"type":["string","null"]}
+													"tradeOfferId": {"type":["string","null"]},
+													"userId": {"type":"string"}
 												},
-												"required": ["approvedAt","banned","canApprove","date","id","items","missing","name","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","steamWaitSince","tradeOfferId"],
+												"required": ["approvedAt","banned","canApprove","date","id","items","missing","name","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","steamWaitSince","tradeOfferId","userId"],
 												"additionalProperties": false
 											}
 										},
@@ -95777,7 +95865,7 @@
 				},
 				"tags": ["tradebot"],
 				"summary": "Held, pending, reversed and failed bot trades",
-				"parameters": [{"in":"query","name":"view","required":false,"schema":{"type":"string","enum":["held","pending","reversed","failed"]}}],
+				"parameters": [{"in":"query","name":"user","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"view","required":false,"schema":{"type":"string","enum":["held","pending","reversed","failed"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}

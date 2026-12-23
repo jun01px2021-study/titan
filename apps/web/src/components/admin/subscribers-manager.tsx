@@ -258,23 +258,21 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 				>
 					<SubscribersTable
 						items={items}
-						onEnd={isRoot ? (row) => setEnding({ open: true, row }) : undefined}
+						onEnd={(row) => setEnding({ open: true, row })}
 					/>
 				</Panel>
 			) : null}
 			{data && items.length > 0 ? (
 				<InfiniteEnd count={items.length} noun="subscribers" query={query} />
 			) : null}
-			{isRoot ? (
-				<EndDialog
-					onClose={() => setEnding((e) => ({ ...e, open: false }))}
-					onDone={() =>
-						queryClient.invalidateQueries({ queryKey: SUBSCRIBERS_KEY })
-					}
-					open={ending.open}
-					row={ending.row}
-				/>
-			) : null}
+			<EndDialog
+				onClose={() => setEnding((e) => ({ ...e, open: false }))}
+				onDone={() =>
+					queryClient.invalidateQueries({ queryKey: SUBSCRIBERS_KEY })
+				}
+				open={ending.open}
+				row={ending.row}
+			/>
 		</StaffPage>
 	);
 }

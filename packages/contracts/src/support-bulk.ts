@@ -66,6 +66,8 @@ export interface TicketBulkFilter {
 	/** The queue the list shows; Support when left out (#857). */
 	queue?: TicketQueue;
 	status?: TicketStatusFilter | "open";
+	/** Tickets of one player (user id). */
+	user?: string;
 }
 
 /** Which tickets: picked numbers, or every ticket the filter matches. */

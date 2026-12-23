@@ -210,6 +210,7 @@ export const botPayoutRowSchema = z.object({
 	/** The bot wants to take it, and Steam has not answered since then. */
 	steamWaitSince: z.iso.datetime().nullable(),
 	tradeOfferId: z.string().nullable(),
+	userId: z.string(),
 });
 export type BotPayoutRow = z.infer<typeof botPayoutRowSchema>;
 

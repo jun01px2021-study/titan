@@ -41,9 +41,12 @@ export function CopySteamIds({ items }: { items: SubscriberRow[] }) {
 	);
 }
 
-const endToast = (row: SubscriberRow) => `end-plus-${row.id}`;
+/** What ending needs to know of a player: a list row, or their staff page. */
+type EndTarget = Pick<SubscriberRow, "id" | "lifetime" | "name">;
 
-/** Confirm with a reason, then end the player's Titan Plus (owners only). */
+const endToast = (row: EndTarget) => `end-plus-${row.id}`;
+
+/** Confirm with a reason, then end the player's Titan Plus (admins). */
 export function EndDialog({
 	row,
 	open,
@@ -51,13 +54,13 @@ export function EndDialog({
 	onDone,
 }: {
 	/** The last chosen row; kept while the dialog closes so its text stays put. */
-	row: SubscriberRow | null;
+	row: EndTarget | null;
 	open: boolean;
 	onClose: () => void;
 	onDone: () => void;
 }) {
 	const end = useMutation({
-		mutationFn: (input: { reason: string; target: SubscriberRow }) =>
+		mutationFn: (input: { reason: string; target: EndTarget }) =>
 			api.post<EndSubscriptionResult>(
 				`/api/commerce/admin/subscribers/${input.target.id}/end`,
 				{ lifetime: input.target.lifetime || undefined, reason: input.reason }

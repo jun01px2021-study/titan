@@ -1,0 +1,78 @@
+// What staff may do to a player on their staff page (#1702). Pure (bun-tested
+// in player-actions.test.ts); the server checks each action again.
+import { hasRole, outranks } from "@hype/auth/role-rank";
+import type { AdminUserDetail } from "@hype/contracts/admin";
+
+import { plusState } from "./people-format";
+
+export type PlayerAction =
+	| "balance"
+	| "ban"
+	| "end-plus"
+	| "grant-plus"
+	| "role"
+	| "season"
+	| "sign-out"
+	| "unban";
+
+export interface Viewer {
+	id: string;
+	role: string;
+}
+
+type Player = Pick<AdminUserDetail, "profile" | "serverBan" | "staff" | "user">;
+
+/** Same rule as the API: never yourself, only below your own role (an owner: anyone). */
+export const canModerate = ({ user }: Pick<Player, "user">, viewer: Viewer) =>
+	viewer.id !== user.id &&
+	(hasRole(viewer.role, "root") || outranks(viewer.role, user.role));
+
+/** What an admin may do with the player's Titan+ (staff have it by role). */
+function plusActions(player: Player): PlayerAction[] {
+	if (!player.profile || hasRole(player.user.role, "mod")) {
+		return [];
+	}
+	switch (plusState(player.profile).kind) {
+		case "active":
+			return ["grant-plus", "end-plus"];
+		case "lifetime":
+			return ["end-plus"];
+		case "staff":
+			return [];
+		default:
+			return ["grant-plus"];
+	}
+}
+
+/** Everything this viewer may do to this player, in the order of the menu. */
+export function playerActions(player: Player, viewer: Viewer): PlayerAction[] {
+	const { user } = player;
+	const admin = hasRole(viewer.role, "admin");
+	const root = hasRole(viewer.role, "root");
+	const moderate = canModerate(player, viewer);
+	const allowed: PlayerAction[] = [];
+	if (admin) {
+		allowed.push(...plusActions(player));
+	}
+	if (root) {
+		allowed.push("balance");
+		if (viewer.id !== user.id) {
+			allowed.push("role");
+		}
+	}
+	if (admin) {
+		allowed.push("season");
+	}
+	if (moderate && admin) {
+		allowed.push("sign-out");
+	}
+	// A game-only ban (chosen servers) leaves the website open: Unban lifts
+	// it, Ban can still widen it to every server.
+	if (moderate && (user.banned || player.serverBan)) {
+		allowed.push("unban");
+	}
+	if (moderate && !user.banned) {
+		allowed.push("ban");
+	}
+	return allowed;
+}

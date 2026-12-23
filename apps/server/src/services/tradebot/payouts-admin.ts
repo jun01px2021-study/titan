@@ -198,6 +198,7 @@ export async function adminListPayouts(
 			steamId: r.steamId ?? "",
 			steamWaitSince: isoOrNull(r.payout?.steamWaitSince),
 			tradeOfferId: r.payout?.tradeOfferId ?? null,
+			userId: String(r.userId),
 		})),
 		maxRefined: config.payouts.maxRefined,
 		notBefore: PAYOUTS_NOT_BEFORE.toISOString(),

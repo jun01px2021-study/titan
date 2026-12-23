@@ -4,7 +4,7 @@
 //
 //   user   GET  /trade-hold              my Steam trade hold right now
 //   bot    POST /bot/trades/escrow       { orderId, tradeOfferId, days? } (accepted offer is InEscrow)
-//   admin  GET  /admin/trades?view=held|pending|reversed|failed
+//   admin  GET  /admin/trades?view=held|pending|reversed|failed&user=<user id>
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -125,6 +125,16 @@ adminTradeRoutes.get(
 		summary: "Held, pending, reversed and failed bot trades",
 		tags,
 	}),
-	validate("query", z.object({ view: z.enum(TRADE_CASE_VIEWS).optional() })),
-	async (c) => c.json(await listTradeCases(c.req.valid("query").view ?? "held"))
+	validate(
+		"query",
+		z.object({
+			/** Only the trades of this player. */
+			user: objectId.optional(),
+			view: z.enum(TRADE_CASE_VIEWS).optional(),
+		})
+	),
+	async (c) => {
+		const { user, view } = c.req.valid("query");
+		return c.json(await listTradeCases(view ?? "held", user));
+	}
 );

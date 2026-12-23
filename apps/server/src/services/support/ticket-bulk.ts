@@ -48,6 +48,7 @@ import { statusLabel } from "./ticket-list";
 import {
 	allOf,
 	groupFilter,
+	ownerFilter,
 	queueFilter,
 	searchFilter,
 	statusFilter,
@@ -104,12 +105,14 @@ export async function bulkTargets(input: TicketBulkInput): Promise<number[]> {
 		q: input.filter?.q,
 		queue: input.filter?.queue,
 		status: input.filter?.status,
+		user: input.filter?.user,
 	});
 	const match = allOf(
 		queueFilter(query.queue),
 		query.group ? groupFilter(query.group) : {},
 		searchFilter(query.q),
-		statusFilter(query.status)
+		statusFilter(query.status),
+		ownerFilter(query.user)
 	);
 	const docs = await SupportTicketModel.find(match, { number: 1 })
 		.sort({ number: -1 })

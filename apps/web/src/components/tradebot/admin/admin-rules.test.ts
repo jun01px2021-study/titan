@@ -195,6 +195,7 @@ describe("trade bot admin rules", () => {
 			steamId: "76561198000000001",
 			steamWaitSince: null,
 			tradeOfferId: null,
+			userId: "u1",
 			...r,
 		});
 		expect(canApprove(row(), false)).toBe(false);

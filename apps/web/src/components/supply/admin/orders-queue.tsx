@@ -22,11 +22,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { staffPlayerHref } from "@/components/admin/kit/person";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
-import { profileHref } from "@/components/site/user-chip";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { livePoll } from "@/lib/query-policy";
@@ -96,14 +97,20 @@ function emptyText(searching: boolean, oneOffer: boolean): string {
 }
 
 function Player({ player }: { player: SupplyPlayer }) {
-	const href = profileHref(player.steamId);
+	const href = staffPlayerHref(player.id);
 	const name = player.name || player.steamId || "Unknown player";
-	return href ? (
-		<Link className="hover:underline" href={href} prefetch={false}>
+	return player.steamId ? (
+		<PlayerLink
+			className="hover:underline"
+			href={href}
+			steamId={player.steamId}
+		>
+			{name}
+		</PlayerLink>
+	) : (
+		<Link className="hover:underline" href={href}>
 			{name}
 		</Link>
-	) : (
-		<span>{name}</span>
 	);
 }
 

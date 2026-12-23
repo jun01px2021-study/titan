@@ -15,7 +15,7 @@ actions.
 | Users: search, detail, ban, unban (lifts website **and** in-game bans), ban history | mod | mod | unchanged; unban needs a reason |
 | Strikes (on the player's admin page, `!strike` in game) | (new) | mod | only below your own role and never the owner; needs a reason; the third (a root setting) bans for good and takes a staff member's rights; staff strikes show to higher roles only; taking back someone else's strike is admin, and staff whose role covers some servers can not decide a permanent ban |
 | Sign a user out everywhere | admin | admin | needs a reason |
-| Adjust balances, Titan+ / gem / credit grants, promo codes | master | root | money; the recipient is confirmed by name first |
+| Adjust balances, Titan+ / gem / credit payments recorded by hand, promo codes | master | root | money; the recipient is confirmed by name first |
 | Staff roles (`/admin/staff`) | master | root | removing a role needs a reason |
 | Staff email (`/admin/email`): an @titan.tf address forwarded by Cloudflare Email Routing | – | admin (own) / root (everyone's) | admins set, check and remove only their own; rules set up by hand in Cloudflare are shown to owners only and deleted only when an owner types the handle; every change is in the audit log with the destination masked |
 | Titanium distributor | mod | admin | a grant to oneself or an alt could be sold on the market; **self-grants are refused** (another admin grants it) |
@@ -46,7 +46,8 @@ actions.
 | Events manager (`/admin/events`): approve, reject, restore | mod | mod | a staff rejection needs a reason (sent to the host) and is now in the audit log |
 | News manager (`/admin/news`): in-game news | mod | mod | unchanged |
 | News manager: publish, unpublish, pin blog posts | admin | admin | moderators can look; there is no delete, unpublish takes a post down; patch notes are a read-only archive |
-| Subscribers (`/admin/subscribers`): who has Titan Plus, since when, until when | – | admin | no payment amounts in the list; ending a subscription early is root only and needs a reason |
+| Subscribers (`/admin/subscribers`): who has Titan Plus, since when, until when | – | admin | no payment amounts in the list; ending Titan+ early needs a reason |
+| Give, extend or end a player's Titan+ (`/admin/users/:id`) | – | admin | free of charge: 7 or 30 days, until a date, or for life; needs a reason, goes in the staff log, and the player is told |
 
 The player-facing comparison on `/apply` (moderator vs admin) is
 `apps/web/src/components/apply/staff-roles.ts`; change it with this table.
