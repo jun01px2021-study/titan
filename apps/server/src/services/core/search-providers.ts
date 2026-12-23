@@ -2,6 +2,7 @@
 // search registry so `/api/core/search` returns every one of them. Here: the
 // ones that read live state or text (servers, activity, forum, blog, patch
 // notes). What is found by its name alone is in ./search-sources-*.ts.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { MATCH, matchScore } from "@hype/contracts/search-rank";
 import { cleanServerName } from "@hype/contracts/server-name";
 import {
@@ -90,6 +91,7 @@ async function searchServers(
 		}));
 }
 
+/** The authors' names as a reader sees them, without colour codes. */
 async function authorNames(
 	ids: (mongoose.Types.ObjectId | null | undefined)[]
 ): Promise<Map<string, string>> {
@@ -100,7 +102,9 @@ async function authorNames(
 	})
 		.select({ name: 1, userId: 1 })
 		.lean();
-	return new Map(profiles.map((p) => [String(p.userId), p.name ?? ""]));
+	return new Map(
+		profiles.map((p) => [String(p.userId), plainPlayerName(p.name)])
+	);
 }
 
 async function searchPosts(q: string, limit: number): Promise<SearchResult[]> {

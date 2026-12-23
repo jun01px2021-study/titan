@@ -67,6 +67,12 @@ beforeAll(async () => {
 		},
 	]);
 	const authorId = new mongoose.Types.ObjectId();
+	await ProfileModel.create({
+		name: "<#ef8141>Quill Man",
+		score: 1,
+		steamId: String(base + 9005n),
+		userId: authorId,
+	});
 	await ForumThreadModel.insertMany(
 		Array.from({ length: 300 }, (_, i) => ({
 			authorId,
@@ -191,6 +197,10 @@ describe("globalSearch", () => {
 		]);
 		const activity = result.find((s) => s.key === "activity");
 		expect(activity?.items).toHaveLength(1);
+		// The author's name goes without its colour codes.
+		for (const item of [...(forum?.items ?? []), ...(activity?.items ?? [])]) {
+			expect(item.description).toBe("Quill Man");
+		}
 		for (const op of ops) {
 			const ns = String(op.ns);
 			if (ns.endsWith(".forum_threads") || ns.endsWith(".social_posts")) {
