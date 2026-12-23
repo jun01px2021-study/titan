@@ -17,6 +17,8 @@ import {
 	NotificationModel,
 } from "@hype/db";
 
+import { expireCoinflips } from "../../jobs/pkg-coinflip";
+import { fireTogether } from "../../jobs/test-helpers";
 import { setValueStakesForTests } from "../../lib/value-stakes";
 import { buildTestClient, errorCode } from "../casino/test-app";
 import {
@@ -143,6 +145,24 @@ describe("closed item stakes", () => {
 				await NotificationModel.countDocuments({ recipientId: user.userId })
 			).toBe(1);
 		}
+	});
+
+	test("the hourly job returns them once, also when it fires twice", async () => {
+		const host = await makeUser();
+		const lone = await makeUser();
+		const hostItems = await makeStakeItems(host, [500]);
+		const loneItems = await makeStakeItems(lone, [900]);
+		await createCoinflip(host, 1, hostItems);
+		const { round } = await ensureCurrentRound();
+		await depositToJackpot(lone, round, loneItems);
+
+		await fireTogether(expireCoinflips);
+		await fireTogether(expireCoinflips);
+
+		expect(await rowsOf(host)).toEqual(hostItems);
+		expect(await rowsOf(lone)).toEqual(loneItems);
+		expect(await countOpenStakes()).toEqual(NOTHING_OPEN);
+		expect(await NotificationModel.countDocuments({})).toBe(2);
 	});
 
 	test("a settled flip and a jackpot with two players are left alone", async () => {
