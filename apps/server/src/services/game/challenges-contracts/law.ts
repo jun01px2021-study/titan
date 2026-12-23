@@ -11,6 +11,7 @@ import {
 	UNREADABLE_FILTER,
 } from "@hype/game-contract";
 
+import { mapRuleNow } from "../../servers/map-pools/renames";
 import { logGameError } from "../core/log";
 
 export interface LawSource {
@@ -32,7 +33,37 @@ function reportUnread(what: string, detail: unknown): void {
 	logGameError(`law rule can't be read, it counts nothing: ${what}`, detail);
 }
 
-export function filterOf(source: LawSource): LawFilter {
+type MapRules = NonNullable<NonNullable<LawFilter["maps"]>["any"]>;
+
+const namesNow = (rules: MapRules): MapRules =>
+	rules.map((rule) =>
+		rule.match === "exact"
+			? { ...rule, pattern: mapRuleNow(rule.pattern) }
+			: rule
+	);
+
+/**
+ * A rule on a mission renamed since (#1151) means its name now: the server has
+ * no mission of the old name, so the contract never went up (#1747).
+ */
+function withMissionsNow(filter: LawFilter): LawFilter {
+	const { any, none } = filter.maps ?? {};
+	return filter.maps
+		? {
+				...filter,
+				maps: {
+					...filter.maps,
+					...(any && { any: namesNow(any) }),
+					...(none && { none: namesNow(none) }),
+				},
+			}
+		: filter;
+}
+
+export const filterOf = (source: LawSource): LawFilter =>
+	withMissionsNow(storedFilter(source));
+
+function storedFilter(source: LawSource): LawFilter {
 	if (source.filter !== null && source.filter !== undefined) {
 		const parsed = LawFilterSchema.safeParse(source.filter);
 		if (parsed.success) {

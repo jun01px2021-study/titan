@@ -34,6 +34,25 @@ describe("filterOf", () => {
 		expect(isUnreadableFilter(filter)).toBe(true);
 	});
 
+	it("means a renamed mission by its name now, stored or legacy", () => {
+		const rule = (pattern: string) => ({
+			caseSensitive: false,
+			match: "exact" as const,
+			pattern,
+			wave: 3,
+		});
+		const filter = (pattern: string) => ({
+			maps: { any: [rule(pattern)] },
+			v: 1 as const,
+		});
+		expect(filterOf({ filter: filter("mvm_skullcove_Ultimate") })).toEqual(
+			filter("mvm_skullcove_int_ultimate")
+		);
+		expect(filterOf({ filter: filter("mvm_skullcove") })).toEqual(
+			filter("mvm_skullcove")
+		);
+	});
+
 	it("an empty rule still counts everywhere (Play, Win Rounds)", () => {
 		expect(filterOf({ parameters: "" })).toEqual({ v: 1 });
 	});

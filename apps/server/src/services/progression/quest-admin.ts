@@ -143,10 +143,21 @@ function countedTerms(terms: HeldTerms) {
 }
 
 /**
- * Before a change of the goal, the objective or the reward: the players who
- * hold the contract keep it as they got it. Those who kept older terms already
- * keep those.
+ * The players who hold the contract keep it as they got it. Those who kept
+ * older terms already keep those.
  */
+export async function keepTerms(
+	base: QuestBase,
+	session: Session
+): Promise<void> {
+	await PlayerQuestModel.updateMany(
+		{ held: null, questId: base.quest._id, status: QUEST_STATUS.active },
+		{ $set: { held: termsOf(codeOf(base), base.quest) } },
+		{ session }
+	);
+}
+
+/** Before a change of the goal, the objective or the reward: `keepTerms`. */
 async function keepHeld(
 	base: QuestBase,
 	built: BuiltQuest,
@@ -154,14 +165,9 @@ async function keepHeld(
 ): Promise<void> {
 	const before = termsOf(codeOf(base), base.quest);
 	const after = termsOf(built.def.code, { ...base.quest, ...built.quest });
-	if (isDeepStrictEqual(countedTerms(before), countedTerms(after))) {
-		return;
+	if (!isDeepStrictEqual(countedTerms(before), countedTerms(after))) {
+		await keepTerms(base, session);
 	}
-	await PlayerQuestModel.updateMany(
-		{ held: null, questId: base.quest._id, status: QUEST_STATUS.active },
-		{ $set: { held: before } },
-		{ session }
-	);
 }
 
 export function createDailyContract(

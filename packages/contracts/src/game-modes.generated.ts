@@ -31,7 +31,8 @@ export const GAME_MODE_LIST = [
 		maps: "",
 		name: "Attack on Teufort",
 		servertypes: "",
-		sets: "combat support engineer movement mvm worldboss event redround",
+		sets:
+			"combat support engineer objective movement mvm worldboss event redround",
 	},
 	{
 		id: "battle-royale",
@@ -201,7 +202,8 @@ export const GAME_MODE_LIST = [
 		maps: "ma_ mvm_ma_ mvm_machine_attacks_",
 		name: "Machine Attacks",
 		servertypes: "",
-		sets: "combat support engineer movement mvm worldboss event redround",
+		sets:
+			"combat support engineer objective movement mvm worldboss event redround",
 	},
 	{
 		id: "mann-vs-mann",

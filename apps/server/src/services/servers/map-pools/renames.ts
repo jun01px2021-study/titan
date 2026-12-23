@@ -25,6 +25,16 @@ for (const row of Object.values(table)) {
 export const missionNow = (name: string): string =>
 	NOW.get(name.toLowerCase()) ?? name;
 
+/** Map names, lower case: a map's own name can also be an old mission name. */
+const MAPS = new Set(Object.keys(table).map((map) => map.toLowerCase()));
+
+/**
+ * A name of a law rule as it is now. The rule means a map or a mission, so the
+ * name of a map stays the map.
+ */
+export const mapRuleNow = (name: string): string =>
+	MAPS.has(name.toLowerCase()) ? name : missionNow(name);
+
 /** The names a mission had before (none when it was never renamed). */
 export const missionNamesBefore = (name: string): readonly string[] =>
 	BEFORE.get(name.toLowerCase()) ?? [];

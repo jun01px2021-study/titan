@@ -31,17 +31,34 @@ export const codes = new Map(
 	])
 );
 
+/** The plugins of titan, without their comments. */
+const PLUGINS = readdirSync(SCRIPTING, { recursive: true })
+	.map((file) => String(file).replaceAll("\\", "/"))
+	.filter((file) => file.startsWith("titan-") && file.endsWith(".sp"))
+	.map((file) => ({ file, text: source(file) }));
+
 /** The codes titan plugins send. titan-law also picks some into a variable first. */
 export const sent = new Set(
-	readdirSync(SCRIPTING, { recursive: true })
-		.map((file) => String(file).replaceAll("\\", "/"))
-		.filter((file) => file.startsWith("titan-") && file.endsWith(".sp"))
-		.flatMap((file) => {
-			const text = source(file);
-			const sending = file.startsWith("titan-law/")
-				? text
-				: (text.match(SENDING_CALL) ?? []).join("\n");
-			return sending.match(CONSTANT) ?? [];
-		})
-		.map((constant) => codes.get(constant))
+	PLUGINS.flatMap(({ file, text }) => {
+		const sending = file.startsWith("titan-law/")
+			? text
+			: (text.match(SENDING_CALL) ?? []).join("\n");
+		return sending.match(CONSTANT) ?? [];
+	}).map((constant) => codes.get(constant))
+);
+
+/** Sent with 0 for the other player, or for a whole team at once. */
+const ALONE =
+	/\bLaw_(?:Fire|Progress)\([^;]*?, 0, (?<name>LAW_[A-Z0-9_]+)|\bLaw_FireAll\((?<all>LAW_[A-Z0-9_]+)/gu;
+const WITH_ANOTHER =
+	/\bLaw_(?:Fire|Progress)\([^;]*?, (?!0,)[^,;]+, (?<name>LAW_[A-Z0-9_]+)/gu;
+const sentBy = (call: RegExp): string[] =>
+	PLUGINS.flatMap(({ text }) => [...text.matchAll(call)]).flatMap(
+		(m) => codes.get(m.groups?.name ?? m.groups?.all ?? "") ?? []
+	);
+const withAnother = new Set(sentBy(WITH_ANOTHER));
+
+/** The codes that never have another player: a rule on one never counts. */
+export const alone = new Set(
+	sentBy(ALONE).filter((code) => !withAnother.has(code))
 );

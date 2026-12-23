@@ -4,7 +4,12 @@ import { describe, expect, test } from "bun:test";
 
 import { POOL_MISSIONS, withKnownMissions } from "./catalog";
 import table from "./mission-renames.json";
-import { missionNamesBefore, missionNow, missionsNow } from "./renames";
+import {
+	mapRuleNow,
+	missionNamesBefore,
+	missionNow,
+	missionsNow,
+} from "./renames";
 
 describe("renamed missions", () => {
 	test("an old name, in any case, is the name now; other names stay", () => {
@@ -22,6 +27,14 @@ describe("renamed missions", () => {
 
 	test("a default mission <map>.pop has a difficulty now", () => {
 		expect(missionNow("mvm_airdrop_rc3")).toBe("mvm_airdrop_rc3_int_default");
+	});
+
+	test("a law rule: an old mission is renamed, a map stays the map", () => {
+		expect(mapRuleNow("mvm_alps_solo_one_mann_army")).toBe(
+			"mvm_alps_int_solo_one_mann_army"
+		);
+		expect(mapRuleNow("mvm_airdrop_rc3")).toBe("mvm_airdrop_rc3");
+		expect(mapRuleNow("cp_dustbowl")).toBe("cp_dustbowl");
 	});
 
 	test("the old names of a mission, for stats saved under them", () => {

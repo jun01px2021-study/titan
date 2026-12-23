@@ -1,6 +1,7 @@
 // The job pool (#853), the themes that feed it (#1411) and the campaign copies
 // that left it (#1627).
 import { campaignsLeaveMarket } from "../services/challenges/campaigns-leave-market";
+import { fitContractsOnce } from "../services/challenges/contract-fit";
 import { endGatheringOnce } from "../services/challenges/gathering-ended";
 import { convertEndedThemes } from "../services/challenges/theme-jobs";
 import { raiseClassReunionOnce } from "../services/game/challenges-contracts/job-pool/class-reunion";
@@ -117,9 +118,32 @@ const endGatheringJob = defineJob({
 	schedule: "19 * * * *",
 });
 
+/**
+ * Contracts whose rule did not fit their mode or their own words (#1747): put
+ * right once at the first deploy (services/challenges/contract-fit.ts), a
+ * single marker read after that.
+ */
+const fitContractsJob = defineJob({
+	name: "contracts-fit-modes",
+	async run(ctx) {
+		const result = await fitContractsOnce(ctx.startedAt);
+		const done = result && {
+			changed: result.changed.length,
+			left: result.left,
+		};
+		if (done) {
+			ctx.log("contracts put right", done);
+		}
+		return done;
+	},
+	runOnStart: true,
+	schedule: "17 * * * *",
+});
+
 export const jobPoolJobs: readonly Job[] = [
 	seedJobPoolJob,
 	convertEndedThemesJob,
 	campaignsLeaveMarketJob,
 	endGatheringJob,
+	fitContractsJob,
 ];
