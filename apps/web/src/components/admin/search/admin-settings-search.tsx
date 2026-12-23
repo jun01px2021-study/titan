@@ -61,12 +61,14 @@ export function AdminSettingsSearch({ children }: { children: ReactNode }) {
 		setQuery(next);
 		writeQuery(next.trim() ? next : "");
 	};
-	/** On this page its row is shown and lit; on another, that page does it. */
+	/** Its row is shown and lit, here or once the page it is on has drawn it. */
 	const picked = (href: string) => {
 		setQuery("");
 		stop.current?.();
 		if (href.startsWith(`${window.location.pathname}#`)) {
 			stop.current = reveal({ anchor: anchorOf(href) });
+		} else {
+			reveal({ anchor: anchorOf(href) });
 		}
 	};
 

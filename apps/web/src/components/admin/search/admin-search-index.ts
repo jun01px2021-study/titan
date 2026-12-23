@@ -11,14 +11,24 @@ import {
 import {
 	BellRingIcon,
 	CalendarClockIcon,
+	CoinsIcon,
 	type LucideIcon,
 	MegaphoneIcon,
+	PackagePlusIcon,
+	ReceiptIcon,
 	ScaleIcon,
+	ScrollTextIcon,
 	ServerCogIcon,
+	TagIcon,
 	TicketIcon,
 	ToggleRightIcon,
+	TruckIcon,
 } from "lucide-react";
 
+import {
+	ITEM_PAGE_ROLES,
+	NEW_ITEM_HREF,
+} from "@/components/admin/items/item-pages";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 
 import type { LocalEntry } from "./admin-search-match";
@@ -39,6 +49,37 @@ interface AdminSetting {
 	sub: string;
 	title: string;
 }
+
+/**
+ * Pages with no row of their own in the menu: they are opened from another
+ * page. admin-search-index.test.ts fails when a page is in neither list.
+ */
+const EXTRA_PAGES: (ConsoleEntry & { minRole: Role })[] = [
+	{
+		href: NEW_ITEM_HREF,
+		icon: PackagePlusIcon,
+		keywords: "page create add store",
+		minRole: ITEM_PAGE_ROLES.create,
+		sub: "Economy · add an item to the store",
+		title: "New item",
+	},
+	{
+		href: "/admin/commerce/economy/ledger",
+		icon: ScrollTextIcon,
+		keywords: "page all players entries money",
+		minRole: "admin",
+		sub: "Economy · every player's ledger entries in one list",
+		title: "Economy ledger",
+	},
+	{
+		href: "/admin/support/invoices/new",
+		icon: ReceiptIcon,
+		keywords: "page create add bill sponsored server",
+		minRole: "root",
+		sub: "Support · bill a sponsored server",
+		title: "New invoice",
+	},
+];
 
 /** Settings drawn by their own forms, with the id of the field to land on. */
 const FORM_SETTINGS: AdminSetting[] = [
@@ -240,6 +281,114 @@ const FORM_SETTINGS: AdminSetting[] = [
 		sub: "Server config · Discord channel for new server builds",
 		title: "Patch announcement webhook",
 	},
+	{
+		anchor: "v-required",
+		icon: TagIcon,
+		keywords: "force update optional patch build plugin",
+		minRole: "root",
+		page: "/admin/servers/version",
+		sub: "Version · make servers take the new build",
+		title: "Force update",
+	},
+	{
+		anchor: "v-announce",
+		icon: TagIcon,
+		keywords: "new patch discord post build",
+		minRole: "root",
+		page: "/admin/servers/version",
+		sub: "Version · post each new patch on Discord",
+		title: "Announce new patches",
+	},
+	{
+		anchor: "rotation-enabled",
+		icon: TruckIcon,
+		keywords: "daily drop rotation on off switch",
+		minRole: "admin",
+		page: "/admin/supply?tab=rotation",
+		sub: "Supply Store · rare items added every day",
+		title: "Daily drop",
+	},
+	{
+		anchor: "rotation-minCount",
+		icon: TruckIcon,
+		keywords: "daily drop rotation minimum",
+		minRole: "admin",
+		page: "/admin/supply?tab=rotation",
+		sub: "Supply Store · daily drop",
+		title: "Daily drop: fewest items",
+	},
+	{
+		anchor: "rotation-maxCount",
+		icon: TruckIcon,
+		keywords: "daily drop rotation maximum",
+		minRole: "admin",
+		page: "/admin/supply?tab=rotation",
+		sub: "Supply Store · daily drop",
+		title: "Daily drop: most items",
+	},
+	{
+		anchor: "rotation-markupPercent",
+		icon: TruckIcon,
+		keywords: "daily drop price market percent",
+		minRole: "admin",
+		page: "/admin/supply?tab=rotation",
+		sub: "Supply Store · on top of the market price",
+		title: "Daily drop: markup",
+	},
+	{
+		anchor: "rotation-perPlayerLimit",
+		icon: TruckIcon,
+		keywords: "daily drop limit buy",
+		minRole: "admin",
+		page: "/admin/supply?tab=rotation",
+		sub: "Supply Store · how many one player may buy",
+		title: "Daily drop: per player",
+	},
+	{
+		anchor: "commerce-grant",
+		icon: CoinsIcon,
+		keywords: "give grant titan plus gems credits giveaway balance",
+		minRole: "root",
+		page: "/admin/commerce",
+		sub: "Commerce · Titan+, gems or credits",
+		title: "Give to a player",
+	},
+	{
+		anchor: "commerce-promo",
+		icon: CoinsIcon,
+		keywords: "coupon code discount create",
+		minRole: "root",
+		page: "/admin/commerce",
+		sub: "Commerce · a new code players can redeem",
+		title: "Add promo code",
+	},
+	{
+		anchor: "commerce-stock",
+		icon: CoinsIcon,
+		keywords: "exchange amount units",
+		minRole: "admin",
+		page: "/admin/commerce",
+		sub: "Commerce · how many of each item are left",
+		title: "Exchange stock",
+	},
+	{
+		anchor: "commerce-deals",
+		icon: CoinsIcon,
+		keywords: "daily deal sale discount shop",
+		minRole: "root",
+		page: "/admin/commerce",
+		sub: "Commerce · what is on sale in the shop today",
+		title: "Daily shop deals",
+	},
+	{
+		anchor: "commerce-codes",
+		icon: CoinsIcon,
+		keywords: "coupon code list switch off",
+		minRole: "admin",
+		page: "/admin/commerce",
+		sub: "Commerce · every code, with search",
+		title: "Promo codes",
+	},
 ];
 
 const CLAUSE_END = /[:.]/u;
@@ -286,5 +435,8 @@ export function consoleEntries(
 			title: item.title,
 		}))
 	);
-	return [...pages, ...settingEntries(role)];
+	const extra = EXTRA_PAGES.filter((page) => hasRole(role, page.minRole)).map(
+		({ minRole: _minRole, ...page }) => page
+	);
+	return [...pages, ...extra, ...settingEntries(role)];
 }

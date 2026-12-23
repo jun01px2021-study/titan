@@ -1,8 +1,8 @@
 "use client";
 
+import { hasRole } from "@hype/auth/role-rank";
 import { opensNewTab } from "@hype/contracts/own-site";
 import {
-	CommandDialog,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
@@ -11,8 +11,9 @@ import {
 } from "@hype/ui/components/command";
 import { ExternalLinkIcon, SearchIcon, Settings2Icon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { SEARCH_MAX } from "@/components/core/site-search";
 import {
@@ -35,12 +36,23 @@ import { viewerOf } from "@/lib/staff-role";
 
 import { CommandRecentPlayers } from "./command-recent-players";
 import { CommandResults } from "./command-results";
+import { SearchDialog } from "./search-dialog";
+
+// Staff only: the console's results never load for a player.
+const ConsoleResults = dynamic(
+	() =>
+		import("@/components/admin/search/admin-search-results").then(
+			(m) => m.ConsoleResults
+		),
+	{ ssr: false }
+);
 
 /**
  * ⌘K palette body (cmdk): the site search's results (the same as /search),
  * the settings that match (signed in; the settings search's own index) and
  * the pages the viewer can open; empty and signed in, their recent players
- * (#1056). Loaded on first open by `CommandMenu`, so cmdk is not part of
+ * (#1056); for staff also what the console search finds (#1126). Loaded on
+ * first open by `CommandMenu`, so cmdk is not part of
  * every route's first-load JS.
  */
 export function CommandPalette({
@@ -52,11 +64,6 @@ export function CommandPalette({
 }) {
 	const [query, setQuery] = useState("");
 	const list = useRef<HTMLDivElement>(null);
-	// The first open is also the first render (the palette is fetched on that
-	// click or shortcut), and a dialog that starts open does not animate. So
-	// it starts closed and opens one render later, like every later time.
-	const [mounted, setMounted] = useState(false);
-	useEffect(() => setMounted(true), []);
 	const router = useRouter();
 	const { data: me } = useMe();
 	const viewer = viewerOf(me);
@@ -93,13 +100,16 @@ export function CommandPalette({
 	// Words typed but not searched yet count as searching, so the results of
 	// the last words never stand under new ones.
 	const searching = search.ready && (search.isPending || words !== trimmed);
-	const adminGroups = visibleAdminNavGroups(viewer?.role, flags);
+	const nothing = search.total === 0 && settings.length === 0 && !searching;
+	const staffRole = hasRole(viewer?.role, "mod") ? viewer?.role : null;
+	// Typed words go to the console search; before that, its pages are listed.
+	const adminGroups = trimmed ? [] : visibleAdminNavGroups(viewer?.role, flags);
 
 	return (
-		<CommandDialog
+		<SearchDialog
 			description="Search players, servers, items and posts, or jump to a page."
 			onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-			open={open && mounted}
+			open={open}
 			title="Search"
 		>
 			<CommandInput
@@ -114,9 +124,9 @@ export function CommandPalette({
 				value={query}
 			/>
 			<CommandList ref={list}>
-				{search.total > 0 || settings.length > 0 || searching ? null : (
+				{nothing && !(staffRole && trimmed) ? (
 					<CommandEmpty>Nothing matches.</CommandEmpty>
-				)}
+				) : null}
 				{trimmed ? (
 					<CommandGroup forceMount heading="Search">
 						<CommandItem
@@ -154,6 +164,14 @@ export function CommandPalette({
 						onPick={go}
 						searching={searching}
 						sections={search.sections}
+					/>
+				) : null}
+				{staffRole && trimmed ? (
+					<ConsoleResults
+						empty={nothing}
+						onDone={close}
+						query={trimmed}
+						role={staffRole}
 					/>
 				) : null}
 				{viewer && !trimmed ? <CommandRecentPlayers onPick={go} /> : null}
@@ -212,6 +230,6 @@ export function CommandPalette({
 					</CommandGroup>
 				))}
 			</CommandList>
-		</CommandDialog>
+		</SearchDialog>
 	);
 }

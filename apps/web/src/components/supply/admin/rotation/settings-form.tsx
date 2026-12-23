@@ -6,7 +6,7 @@ import type {
 	SupplyDropSettings,
 } from "@hype/contracts/supply-drop";
 import { Button } from "@hype/ui/components/button";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -27,6 +27,9 @@ import {
 } from "./settings-fields";
 import { ROTATION_API, useRotationWrite } from "./use-rotation";
 
+/** Field ids start with this: the console search lands on them (#1126). */
+const ID = "rotation";
+
 type TopKey = "markupPercent" | "maxCount" | "minCount" | "perPlayerLimit";
 
 /**
@@ -42,7 +45,6 @@ export function SettingsForm({
 	/** Start the form over from `settings` (drops the edits and errors). */
 	onReset: () => void;
 }) {
-	const base = useId();
 	const form = useFormErrors();
 	const attempt = useAttemptKey();
 	const [draft, setDraft] = useState<SettingsDraft>(() =>
@@ -70,7 +72,7 @@ export function SettingsForm({
 		() => "Daily rotation settings saved"
 	);
 
-	const id = (path: string) => `${base}-${path.replaceAll(".", "-")}`;
+	const id = (path: string) => `${ID}-${path.replaceAll(".", "-")}`;
 	const wiring: FieldWiring = {
 		clear: (path) => form.clear(id(path)),
 		error: (path) => form.error(id(path)),

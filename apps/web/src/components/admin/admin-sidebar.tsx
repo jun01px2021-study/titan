@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 
 import { AdminDrawer } from "@/components/admin/admin-drawer";
 import { AdminNavGroup } from "@/components/admin/admin-nav-group";
+import { CommandMenu } from "@/components/site/command-menu";
 import { IntentLink } from "@/components/site/intent-link";
 import { LogoMark } from "@/components/site/logo";
 import { ICON_BOX, order, RowIcon, rowClass } from "@/components/site/nav-row";
@@ -78,7 +79,7 @@ function AccountRow() {
  * trees and hover flyouts. Kept open or not is the site's own saved setting
  * (RailSidebarProvider): the account menu's "Keep sidebar open" switch and
  * Ctrl/Cmd+B work here as on the site, and one choice holds for both (#1333).
- * Each staff section is a row (admin-nav-group.tsx); "Back to titan.tf" is
+ * The console's search is the first row (#1126), each staff section is a row (admin-nav-group.tsx); "Back to titan.tf" is
  * a row of the same kind right under Support, and the foot holds the
  * account row. Below `md` the bottom tab bar (admin-bottom-tabs.tsx) stands
  * in for it, and its last slot opens the site's phone drawer (AdminDrawer).
@@ -142,11 +143,14 @@ export function AdminSidebar({ role }: { role: string }) {
 						className="my-auto flex flex-col [[data-quiet]_&]:my-0"
 					>
 						<ul className="space-y-0.5">
+							<li style={order(0)}>
+								<CommandMenu scope="console" variant="rail" />
+							</li>
 							{groups.map((group, index) => (
 								<AdminNavGroup
 									activeHref={activeHref}
 									group={group}
-									index={index}
+									index={index + 1}
 									key={group.title}
 									pathname={pathname}
 									queues={queues}
@@ -157,7 +161,7 @@ export function AdminSidebar({ role }: { role: string }) {
 								<IntentLink
 									className={rowClass("rail")}
 									href="/"
-									style={order(groups.length)}
+									style={order(groups.length + 1)}
 									title="Back to titan.tf"
 								>
 									<span className={ICON_BOX}>

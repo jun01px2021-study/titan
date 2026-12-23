@@ -44,7 +44,7 @@ const NO_FLAIR_ALLOWED: Record<string, string> = {
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
-	"apps/web/src/components/admin/search/admin-search-palette.tsx": "staff tool",
+	"apps/web/src/components/admin/search/admin-search-results.tsx": "staff tool",
 	"apps/web/src/components/admin/shared.tsx": "staff tool",
 	"apps/web/src/components/admin/user-detail.tsx": "staff tool",
 	"apps/web/src/components/coinflip/jackpot-draw.tsx":

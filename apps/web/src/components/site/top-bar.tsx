@@ -28,7 +28,8 @@ const SignedInActions = dynamic(
 );
 
 /**
- * Phone top bar of the admin console (below `md`): logo, search, account.
+ * Phone top bar of the admin console (below `md`): logo, the console's
+ * search, account.
  * The console's sections are in its bottom tab bar (admin/admin-bottom-
  * tabs.tsx). The site itself has no header on a phone, only the bottom bar
  * (bottom-tabs.tsx). The widgets only mount on a phone: one search shortcut
@@ -44,7 +45,7 @@ export function TopBar() {
 				<LogoMark className="size-8" small />
 			</IntentLink>
 			<div className="flex flex-1 items-center">
-				{isMobile ? <CommandMenu /> : null}
+				{isMobile ? <CommandMenu scope="console" /> : null}
 			</div>
 			{isMobile ? (
 				<div className="flex items-center gap-1.5">
