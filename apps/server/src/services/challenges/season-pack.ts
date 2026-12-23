@@ -18,6 +18,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import type { LawFilter } from "@hype/game-contract";
 
+import { coverFor, mapCovers } from "../maps/covers";
 import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
 
 // The season challenge check (scripts/game/season-challenges.test.ts) reads
@@ -48,6 +49,8 @@ export interface SeasonPack {
 	 * so a campaign never shows without art (#1329). Staff edits stay.
 	 */
 	banner?: string;
+	/** The map whose cover is the banner, read from the maps database. */
+	bannerMap?: string;
 	/** Category by name; made (enabled) when missing. */
 	category: string;
 	challenges: SeasonChallenge[];
@@ -200,8 +203,9 @@ const GHOST_TOWN_MAP: LawFilter = {
  * packs outside Halloween too, so the souls count all year.
  */
 export const GHOST_TOWN: SeasonPack = {
-	// Ghost Town's own TF2 map picture, as the servers page shows it (#1329).
-	banner: "/servers/stock/mvm_ghost_town.webp",
+	// Until the maps database has a cover of the map (#1617).
+	banner: "/servers/covers/mvm.webp",
+	bannerMap: "mvm_ghost_town",
 	category: "Mann vs. Machine",
 	challenges: [
 		{
@@ -274,16 +278,33 @@ export type EnsurePackResult =
 			missing?: string[];
 	  };
 
+/** The pack's banner: the cover of its map, else its own picture. */
+async function bannerOf(
+	pack: Pick<SeasonPack, "banner" | "bannerMap">
+): Promise<string> {
+	const cover = pack.bannerMap
+		? coverFor(await mapCovers(), pack.bannerMap)
+		: null;
+	return cover ?? pack.banner ?? "";
+}
+
+/**
+ * A banner the pack job once wrote, TF2's menu collage of Ghost Town. The
+ * picture is gone from the site, so it counts as no banner (#1617).
+ */
+const RETIRED_BANNER = "/servers/stock/mvm_ghost_town.webp";
+
 /** Gives the pack's category its banner while the category has none. */
 export async function fillCategoryBanner(
-	pack: Pick<SeasonPack, "banner" | "category">
+	pack: Pick<SeasonPack, "banner" | "bannerMap" | "category">
 ) {
-	if (!pack.banner) {
+	const banner = await bannerOf(pack);
+	if (!banner) {
 		return;
 	}
 	await ChallengeCategoryModel.updateOne(
-		{ banner: { $in: ["", null] }, name: pack.category },
-		{ $set: { banner: pack.banner } }
+		{ banner: { $in: ["", null, RETIRED_BANNER] }, name: pack.category },
+		{ $set: { banner } }
 	);
 }
 
@@ -386,7 +407,7 @@ export async function ensureSeasonPack(
 			reason: "missing-items",
 		};
 	}
-	const category = await categoryId(pack.category, pack.banner);
+	const category = await categoryId(pack.category, await bannerOf(pack));
 	const unlockAt =
 		pack.unlockAt.getTime() > now.getTime() ? pack.unlockAt : now;
 	try {

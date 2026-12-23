@@ -23,8 +23,8 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
-import { mapCover, mapPicture } from "./map-pictures";
-import { MODES, modeCover, modeOf } from "./modes";
+import { MapPicture } from "./map-picture";
+import { type ModeKey, modeOf } from "./modes";
 import {
 	filterRotation,
 	groupHas,
@@ -33,7 +33,6 @@ import {
 	prettyMap,
 } from "./rotation-model";
 import type { ServerView } from "./types";
-import { useMapThumbnails } from "./use-map-thumbnails";
 import { serverName } from "./utils";
 
 /** A search box once a rotation has more maps than this. */
@@ -99,11 +98,12 @@ export function NextMap({ map }: { map: string | null }) {
 
 function MapTile({
 	map,
-	src,
+	mode,
 	mark,
 }: {
 	map: string;
-	src: string;
+	/** The server's mode, for a map whose name tells none. */
+	mode: ModeKey;
 	mark: "Now" | "Next" | null;
 }) {
 	return (
@@ -114,14 +114,11 @@ function MapTile({
 				title={map}
 			>
 				<span className="relative block">
-					{/* biome-ignore lint/performance/noImgElement: map pictures live on media.titan.tf or a host staff choose */}
-					<img
-						alt=""
-						className="aspect-video w-full rounded-md bg-muted object-cover"
-						decoding="async"
+					<MapPicture
+						className="aspect-video w-full rounded-md"
 						height={90}
-						loading="lazy"
-						src={src}
+						map={map}
+						mode={mode}
 						width={160}
 					/>
 					{mark ? (
@@ -157,21 +154,11 @@ export function RotationGrid({
 	rotation: ServerRotation;
 	server: Pick<ServerView, "tags" | "state">;
 }) {
-	const thumbnails = useMapThumbnails();
 	const [query, setQuery] = useState("");
 	const groups = filterRotation(rotation, query);
 	const now = server.state?.map ?? null;
 	const next = server.state?.nextMap ?? null;
-	const fallback = modeOf(server).key;
-	const pictureOf = (map: string) => {
-		const lower = map.toLowerCase();
-		const mode = MODES.find((m) => m.prefixes.some((p) => lower.startsWith(p)));
-		return (
-			mapCover(thumbnails, map) ||
-			mapPicture(map) ||
-			modeCover(mode?.key ?? fallback)
-		);
-	};
+	const mode = modeOf(server).key;
 	const markOf = (map: string) => {
 		if (now && sameMap(map, now)) {
 			return "Now" as const;
@@ -208,12 +195,7 @@ export function RotationGrid({
 					) : null}
 					<ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
 						{group.maps.map((map) => (
-							<MapTile
-								key={map}
-								map={map}
-								mark={markOf(map)}
-								src={pictureOf(map)}
-							/>
+							<MapTile key={map} map={map} mark={markOf(map)} mode={mode} />
 						))}
 					</ul>
 				</section>

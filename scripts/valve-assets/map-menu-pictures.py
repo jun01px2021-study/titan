@@ -1,4 +1,4 @@
-"""Map pictures from the maps themselves, for server rows, map cards and the map pages.
+"""Map pictures from the maps themselves, for the map library.
 
 Custom maps: the map's own map select picture packed in its BSP
 (materials/vgui/maps/menu_photos_<map>.vtf, else menu_thumb_<map>.vtf), read from FastDL.
@@ -10,8 +10,8 @@ per map: map, BSP crc, source file, size, tint, or picture null when the map pac
 Run on a build server, not a PC:
   uv venv venv && VIRTUAL_ENV=$PWD/venv uv pip install srctools Pillow
   venv/bin/python map-menu-pictures.py maps.txt out [--stock vtf-folder]
-Re-runs skip maps already in out/manifest.jsonl. Stock cards go to
-apps/web/public/servers/stock (stock-map-pictures.ts); custom map cards go to the media bucket
+Re-runs skip maps already in out/manifest.jsonl. Never put these cards on the site as files:
+a map's picture is its cover in the maps database (#1617). Custom map cards go to the media bucket
 at maps/<map>/<crc>/menu.webp and into the map library's thumbnail (staff can replace it).
 """
 import bz2, io, json, os, re, struct, sys, urllib.request, zlib

@@ -12,6 +12,7 @@ import {
 } from "@hype/ui/components/card";
 import { cn } from "@hype/ui/lib/utils";
 
+import { MapPicture } from "@/components/servers/map-picture";
 import { type Mission, STOCK_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
 
 import { ChipField, TypedName } from "./chip-field";
@@ -59,16 +60,7 @@ function MapField({
 							onClick={() => onChange(stock)}
 							type="button"
 						>
-							{/* biome-ignore lint/performance/noImgElement: a small map picture from public/, served as it is */}
-							<img
-								alt=""
-								className="aspect-video w-full object-cover"
-								decoding="async"
-								height={180}
-								loading="lazy"
-								src={`/servers/stock/${stock}.webp`}
-								width={320}
-							/>
+							<MapPicture className="aspect-video w-full" map={stock} />
 							<span className="truncate px-2.5 py-2 font-medium text-sm">
 								{mapLabel(stock)}
 							</span>

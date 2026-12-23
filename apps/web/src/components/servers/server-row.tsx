@@ -18,6 +18,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 
 import type { Row } from "./browser-model";
 import { FavoriteStar } from "./favorite-toggle";
+import { MapPicture } from "./map-picture";
 import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
 import { PlayerFace } from "./player-faces";
@@ -199,25 +200,6 @@ function Badges({ row }: { row: Row }) {
 	);
 }
 
-/** The map's picture, else its mode's cover (modes.ts `coverOf`). */
-function Cover({ src, dead }: { src: string; dead: boolean }) {
-	return (
-		// biome-ignore lint/performance/noImgElement: staff thumbnails live on any https host staff choose
-		<img
-			alt=""
-			className={cn(
-				"hidden aspect-video w-16 shrink-0 rounded-md bg-muted object-cover sm:block",
-				dead && "opacity-50 grayscale"
-			)}
-			decoding="async"
-			height={36}
-			loading="lazy"
-			src={src}
-			width={64}
-		/>
-	);
-}
-
 /** One server: where, what is on, who is on it, your ping, and the way in. */
 export function ServerRow({
 	row,
@@ -265,7 +247,17 @@ export function ServerRow({
 						signedIn={favorites.signedIn}
 					/>
 				) : null}
-				<Cover dead={dead} src={coverOf(server, thumbnails)} />
+				<MapPicture
+					className={cn(
+						"hidden aspect-video w-16 shrink-0 rounded-md sm:block",
+						dead && "opacity-50 grayscale"
+					)}
+					cover={coverOf(server, thumbnails)}
+					height={36}
+					map={s?.map}
+					mode={row.mode.key}
+					width={64}
+				/>
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
 						<Hint
