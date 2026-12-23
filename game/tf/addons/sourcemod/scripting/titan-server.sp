@@ -305,6 +305,7 @@ public void OnClientDisconnect(int client)
 
 public void TitanAPI_OnBootstrap()
 {
+	Status_OnBootstrap();
 	Sponsor_OnBootstrap();
 	Content_OnBootstrap();
 	Version_OnBootstrap();

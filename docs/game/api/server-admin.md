@@ -1555,7 +1555,7 @@ Active IP bans (`IpBan`, at most 500: staff bans and the longest first, StAC's l
 
 ### Server section `server`
 
-The calling `GameServer` (name, address, region, tags, trust tier, capabilities). Plugins read `server.trust` before emitting `admin.*` (official only).
+The calling `GameServer` (name, address, region, tags, trust tier, capabilities). Plugins read `server.trust` before emitting `admin.*` (official only), and send `afk` in player rows only when `server.readsAfk` is there (an older API refuses the row).
 
 ```json
 {
@@ -1576,6 +1576,10 @@ The calling `GameServer` (name, address, region, tags, trust tier, capabilities)
     "name": {
       "type": "string"
     },
+    "readsAfk": {
+      "type": "boolean",
+      "const": true
+    },
     "region": {
       "type": "string"
     },
@@ -1594,6 +1598,7 @@ The calling `GameServer` (name, address, region, tags, trust tier, capabilities)
     "capabilities",
     "countryId",
     "name",
+    "readsAfk",
     "region",
     "tags",
     "trust"

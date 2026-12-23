@@ -12,6 +12,8 @@ const read = (name: string) =>
 	readFileSync(join(SERVER, name), "utf8").replaceAll("\r\n", "\n");
 const TELLS_THE_SITE =
 	/void TitanAfk_OnChanged\(int client, bool afk\)\n\{\n\tStatus_OnAfkChanged\(client\);/u;
+const ONLY_WHEN_READ =
+	/\tif \(s_bApiReadsAfk\)\n\t\{\n\t\trow\.SetBool\("afk"/u;
 
 describe("AFK players on the site (#200)", () => {
 	test("every row of the live player list says whether the player is AFK", () => {
@@ -19,6 +21,13 @@ describe("AFK players on the site (#200)", () => {
 			'row.SetBool("afk", TitanAfk_Is(client));'
 		);
 		expect(read("heartbeat.sp")).toContain("Status_SetPlayer(row, client);");
+	});
+
+	test("nothing is sent to an API that does not say it reads it", () => {
+		const status = read("status.sp");
+		expect(status).toContain('TitanAPI_GetServerInt("server.readsAfk", reads)');
+		expect(status).toMatch(ONLY_WHEN_READ);
+		expect(status).toContain("if (s_bApiReadsAfk && s_bListed[client]");
 	});
 
 	test("going AFK and coming back are both reported, vote or no vote", () => {

@@ -50,7 +50,8 @@ Rules (pure, `reduce-a2s.ts`, `reduce-plugin.ts`, `players.ts`):
   written after it or re-adds a player who left after it.
 - **Away.** A player row with `afk` shows as away everywhere the website shows who is online
   (`liveCrowd` in `read.ts`; #200). titan-server sends the row again when the player goes AFK or
-  comes back. A row without `afk` (an older plugin) is not away.
+  comes back. A row without `afk` (an older plugin) is not away. The plugin sends `afk` only to an
+  API whose bootstrap says `server.readsAfk`: an older one refuses the whole row.
 - **Nobody there.** When A2S counts no client at all, rows older than one poll are removed: those
   players left without a leave event (a crash, a quick restart, a leave during a map change), and
   an empty server hibernates, so its next snapshot may be far away.

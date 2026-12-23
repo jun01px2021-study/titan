@@ -259,6 +259,13 @@ static void Status_CheckPlayer(int client, int team)
 	Status_SendPlayer(client, "update");
 }
 
+/** Bootstrap (re)loaded: does this API read `afk`? An older one does not say so. */
+void Status_OnBootstrap()
+{
+	int reads;
+	s_bApiReadsAfk = g_bApi && TitanAPI_GetServerInt("server.readsAfk", reads) && reads != 0;
+}
+
 /** The player went AFK or came back: the site shows them as away or not (#200). */
 void Status_OnAfkChanged(int client)
 {
