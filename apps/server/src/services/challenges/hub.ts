@@ -19,6 +19,7 @@ import {
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { countActiveChallenges } from "./activation";
+import { packArt } from "./mvm-pack-art";
 import {
 	isExpired,
 	percent,
@@ -196,6 +197,8 @@ interface HubContext {
 	hosts: Map<string, UserView>;
 	lockedBy: Map<string, string[]>;
 	now: Date;
+	/** Picture of a Machine Attacks pack, by season key (#1557). */
+	packArt: Map<string, string>;
 	rewardMap: Map<string, RewardView[]>;
 	rowByChallenge: Map<string, RowDoc>;
 	setRewardMap: Map<string, RewardView[]>;
@@ -215,6 +218,7 @@ interface SetDoc {
 	name: string;
 	plusMonths?: number | null;
 	rewardRequirement: number;
+	seasonKey?: string | null;
 	unlockAt?: Date | null;
 }
 
@@ -270,7 +274,11 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 		hasCode: set.code !== "",
 		host: set.authorId ? (ctx.hosts.get(String(set.authorId)) ?? null) : null,
 		id,
-		image: set.image || event?.banner || null,
+		image:
+			set.image ||
+			event?.banner ||
+			ctx.packArt.get(set.seasonKey ?? "") ||
+			null,
 		lockedBy: ctx.lockedBy.get(id) ?? [],
 		name: set.name,
 		plusMonths,
@@ -333,13 +341,15 @@ export async function buildHub(
 		).lean<EventDoc[]>(),
 	]);
 
-	const [rewardMap, lockedBy] = await Promise.all([
+	const [rewardMap, lockedBy, art] = await Promise.all([
 		challengeRewards(
 			challenges
 				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
 				.map((c) => c._id)
 		),
 		lockedByMap(requirements, rows),
+		// A pack without its picture still shows, with its group's.
+		packArt().catch(() => new Map<string, string>()),
 	]);
 	const ctx: HubContext = {
 		challengesBySet: groupBy(challenges, (c) => String(c.setId)),
@@ -347,6 +357,7 @@ export async function buildHub(
 		hosts,
 		lockedBy,
 		now,
+		packArt: art,
 		rewardMap,
 		rowByChallenge: new Map(rows.map((r) => [String(r.challengeId), r])),
 		setRewardMap,
