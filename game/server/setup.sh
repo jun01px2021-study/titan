@@ -450,7 +450,7 @@ mp_timelimit 30; mp_autoteambalance 1
 titan_idle ${TITAN_IDLE:-0}                    // TITAN_IDLE=1: idle server (IDLE-SERVER.md)
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
 exec titan-mvm.cfg               // MvM defenders (TITAN_MVM_DEFENDERS)
-titan_weather_snow 0; titan_weather_precipitation 0 // crash test: titan#1453, AOT#94
+titan_weather_snow 0; titan_weather_snowfall ${TITAN_SNOWFALL:-0} // TITAN_SNOWFALL=1 (2: MvM maps too): the snow trial (titan#1326)
 log on
 sv_logbans 1
 sv_logecho 1

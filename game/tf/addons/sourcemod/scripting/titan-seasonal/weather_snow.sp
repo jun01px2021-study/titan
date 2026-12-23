@@ -1,9 +1,9 @@
 // titan-seasonal: crash-safe snow (titantf/titan#1326), included by weather.sp.
 //
 // The map-wide func_precipitation crashed TF2 clients on big maps
-// (AttackonTeufort/AOT#94, "CUtlLinkedList overflow!") and stays off
-// (titan_weather_precipitation 0). Snow now falls as one stock particle system
-// on each player's own view instead: env_snow_light_001 of particles/water.pcf,
+// (AttackonTeufort/AOT#94, "CUtlLinkedList overflow!") and is gone. This is the
+// snow that came after it, off as well (see the end), one stock particle system
+// on each player's own view: env_snow_light_001 of particles/water.pcf,
 // which every TF2 client preloads ("!particles/water.pcf" in the particle
 // manifest), so nothing is downloaded or precached as a file. The system emits
 // 128 flakes a second (at most 1000 alive) in a 450-unit disc 900 units above
@@ -21,6 +21,7 @@
 //
 // Off by default (titantf/titan#900): on 22 Dec three groups of players dropped at once in crowded rounds with
 // this snow on, and none since it went off. The crash file stops in a particle sprite. Not proven as the cause.
+// The snow in use is snowfall.sp.
 
 #define SNOW_PARTICLE             "env_snow_light_001"
 #define SNOW_STOP_EFFECT          "ParticleEffectStop"

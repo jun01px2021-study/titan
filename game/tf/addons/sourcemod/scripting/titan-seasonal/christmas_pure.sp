@@ -10,8 +10,8 @@
 #define XM_PERIOD      40    // seconds for the colours to go red, green and back to red
 #define XM_STEP        2     // seconds between two colour changes: each one goes to every player (#900)
 
-static const int g_iXMRed[3] = { 255, 40, 40 };
-static const int g_iXMGreen[3] = { 40, 220, 80 };
+stock const int g_iXMRed[3] = { 255, 40, 40 };
+stock const int g_iXMGreen[3] = { 40, 220, 80 };
 
 /** The 50 hours of `year` in which it is 25 December somewhere (`end` is the first second after). */
 void XM_Window(int year, int &start, int &end)

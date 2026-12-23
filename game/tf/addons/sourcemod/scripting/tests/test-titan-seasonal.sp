@@ -4,7 +4,8 @@
 // #1243) and what their show may do (#1540); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611);
 // and the MvM victory fireworks (titan-seasonal/fireworks_pure.sp,
 // #1524); and the season's spawn room music (titan-seasonal/spawntrack_pure.sp,
-// #162). Run by `bun run game:test:sm`.
+// #162); and the snow's boxes and limits (titan-seasonal/snowfall_pure.sp, #1326).
+// Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -16,6 +17,8 @@
 #include "../titan-seasonal/christmas_pure.sp"
 #include "../titan-seasonal/fireworks_pure.sp"
 #include "../titan-seasonal/spawntrack_pure.sp"
+#include "../titan-seasonal/snowfall_pure.sp"
+#include "seasonal-snowfall.sp"
 
 public Plugin myinfo =
 {
@@ -49,6 +52,7 @@ public void OnPluginStart()
 	Tests_Run("Victory fireworks one at a time", Test_VictoryOneAtATime);
 	Tests_Run("Victory fireworks end", Test_VictoryEnd);
 	Tests_Run("Spawn room music", Test_SpawnTrack);
+	Snowfall_RunTests();
 	Tests_End();
 }
 
@@ -316,6 +320,8 @@ void Test_NewYearLedger()
 		AssertTrue("a slot for each", NY_Take(ends, weights, 4, 200.0, 1, 5.0, 250));
 	}
 	AssertFalse("no slot left", NY_Take(ends, weights, 4, 200.0, 1, 5.0, 250));
+}
+
 #define TEST_XMAS_START 1798106400 // 2026-12-24 10:00 UTC
 #define TEST_XMAS_END   1798286400 // 2026-12-26 12:00 UTC
 
