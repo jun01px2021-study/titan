@@ -2,6 +2,7 @@
 // table the shop, inventory and collection book read), searchable and
 // filterable, and one item's page with how to get it, its market value and
 // how many copies exist. Read-only.
+import { catalogHref } from "@hype/contracts/item-catalog";
 import type {
 	CatalogBrief,
 	CatalogDetail,
@@ -94,6 +95,17 @@ async function loadSnapshot(): Promise<Snapshot> {
 
 const snapshot = () =>
 	cached(SNAPSHOT_KEY, CATALOG_SNAPSHOT_TTL_MS, loadSnapshot);
+
+/** Every catalog item's name and page, for the site search (#819). */
+export async function catalogNames(): Promise<
+	(CatalogBrief & { href: string })[]
+> {
+	const { entries } = await snapshot();
+	return entries.map(({ item }) => ({
+		...brief(item),
+		href: catalogHref(item),
+	}));
+}
 
 const NO_MARKET = { listed: 0, lowest: null };
 

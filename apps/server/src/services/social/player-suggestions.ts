@@ -414,8 +414,8 @@ registerSearchProvider({
 	search: async (q, limit, viewerId) =>
 		viewerId
 			? (await searchUsersFor(viewerId, q, limit)).map((u) =>
-					toPlayerResult(u, signalNote(u))
+					toPlayerResult(u, q, signalNote(u))
 				)
-			: (await searchUsers(q, limit)).map((u) => toPlayerResult(u)),
+			: (await searchUsers(q, limit)).map((u) => toPlayerResult(u, q)),
 	title: "Players",
 });

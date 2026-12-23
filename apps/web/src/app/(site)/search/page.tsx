@@ -16,7 +16,7 @@ export default async function SearchPage({
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Players, servers, items, posts and forum threads."
+				description="Pages, players, items, maps, guilds, help and everything else on the site."
 				title="Search"
 			/>
 			<SearchView initialQuery={(q ?? "").slice(0, 64)} />

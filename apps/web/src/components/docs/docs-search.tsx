@@ -7,11 +7,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import {
-	DOCS_SEARCH_ROUTE,
-	type DocsSearchHit,
-	normalizeSearchQuery,
-} from "@/lib/docs/shared";
+import { docsSearchKey, searchDocs } from "@/lib/docs/search-client";
+import { normalizeSearchQuery } from "@/lib/docs/shared";
 
 /** How long typing must pause before the search is asked (ms). */
 const TYPING_PAUSE = 160;
@@ -24,20 +21,6 @@ function useSettled(value: string): string {
 		return () => clearTimeout(timer);
 	}, [value]);
 	return settled;
-}
-
-async function searchDocs(
-	term: string,
-	signal: AbortSignal
-): Promise<DocsSearchHit[]> {
-	const response = await fetch(
-		`${DOCS_SEARCH_ROUTE}?query=${encodeURIComponent(term)}`,
-		{ signal }
-	);
-	if (!response.ok) {
-		throw new Error(`Docs search answered ${response.status}`);
-	}
-	return response.json();
 }
 
 const HIT_ICONS = {
@@ -63,7 +46,7 @@ export function DocsSearchResults({
 		enabled: term.length > 0,
 		placeholderData: keepPreviousData,
 		queryFn: ({ signal }) => searchDocs(term, signal),
-		queryKey: ["docs-search", term],
+		queryKey: docsSearchKey(term),
 		staleTime: 5 * 60_000,
 	});
 	const hits = search.data;

@@ -372,6 +372,8 @@ export interface SearchSection {
 		href: string;
 		id: string;
 		image?: string;
+		/** How well its name fits what was typed (./search-rank.ts). */
+		score?: number;
 		/** Players: the name tags they wear (`title` is the bare name). */
 		tags?: NameTags | null;
 		title: string;

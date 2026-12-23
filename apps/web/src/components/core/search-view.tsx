@@ -1,5 +1,6 @@
 "use client";
 
+import { opensNewTab } from "@hype/contracts/own-site";
 import {
 	Card,
 	CardContent,
@@ -19,23 +20,61 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { SEARCH_MAX, SEARCH_MIN } from "@/components/core/site-search";
+
+import { SEARCH_MAX } from "@/components/core/site-search";
+import { revealSetting } from "@/lib/settings-reveal";
+import type { FoundItem } from "@/lib/site-results";
+
 import { RecentPlayersCard } from "./recent-players";
 import { SearchResultBody } from "./search-result";
-import { useDebouncedQuery, useSiteSearch } from "./use-site-search";
+import { useSiteSearch } from "./use-site-search";
+
+const ROW = "flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted";
+
+function ResultLink({ group, item }: { group: string; item: FoundItem }) {
+	const body = (
+		<SearchResultBody
+			group={group}
+			item={item}
+			titleClassName="font-medium text-sm"
+		/>
+	);
+	if (item.external) {
+		const away = opensNewTab(item.href);
+		return (
+			<a
+				className={ROW}
+				href={item.href}
+				rel={away ? "noopener" : undefined}
+				target={away ? "_blank" : undefined}
+			>
+				{body}
+			</a>
+		);
+	}
+	const { reveal } = item;
+	return (
+		<Link
+			className={ROW}
+			href={item.href as Route}
+			onClick={reveal ? () => revealSetting(reveal) : undefined}
+		>
+			{body}
+		</Link>
+	);
+}
 
 export function SearchView({ initialQuery }: { initialQuery: string }) {
 	const router = useRouter();
 	const pathname = usePathname();
 	const [value, setValue] = useState(initialQuery);
-	const query = useDebouncedQuery(value);
-	const search = useSiteSearch(query);
+	const { failed, groups, nothing, searching, words } = useSiteSearch(value);
 
 	// The address keeps the words, so a result's Back lands on the same list.
 	useEffect(() => {
-		const qs = query ? `?q=${encodeURIComponent(query)}` : "";
+		const qs = words ? `?q=${encodeURIComponent(words)}` : "";
 		router.replace(`${pathname}${qs}` as Route, { scroll: false });
-	}, [query, pathname, router]);
+	}, [words, pathname, router]);
 
 	return (
 		<div className="space-y-4">
@@ -47,53 +86,51 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 					className="h-10 pl-8"
 					maxLength={SEARCH_MAX}
 					onChange={(e) => setValue(e.target.value)}
-					placeholder="Search players, servers, items…"
+					placeholder="Search the whole site…"
 					value={value}
 				/>
 			</div>
-			{search.ready ? null : (
-				<p className="text-muted-foreground text-sm">
-					Type at least {SEARCH_MIN} characters.
-				</p>
-			)}
 			{value.trim() ? null : <RecentPlayersCard />}
-			{search.isPending ? (
-				<div className="grid gap-3 md:grid-cols-2">
-					<Skeleton className="h-40" />
-					<Skeleton className="h-40" />
-				</div>
+			{failed ? (
+				<p className="text-muted-foreground text-sm" role="status">
+					Only pages and settings are listed: the search is not answering right
+					now. Try again in a moment.
+				</p>
 			) : null}
-			{search.isSuccess && search.total === 0 ? (
+			{nothing ? (
 				<Empty className="border border-dashed">
 					<EmptyHeader>
 						<EmptyTitle>No results</EmptyTitle>
-						<EmptyDescription>Nothing matches “{query}”.</EmptyDescription>
+						<EmptyDescription>
+							Nothing matches “{value.trim()}”. Try a shorter or different word.
+						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
 			) : null}
-			{search.total > 0 ? (
+			{groups.length > 0 || searching ? (
 				<div className="grid gap-3 md:grid-cols-2">
-					{search.sections.map((section) => (
-						<Card key={section.key} size="sm">
+					{groups.map((group) => (
+						<Card key={group.key} size="sm">
 							<CardHeader>
-								<CardTitle>{section.title}</CardTitle>
+								<CardTitle>{group.title}</CardTitle>
 							</CardHeader>
 							<CardContent className="space-y-1">
-								{section.items.map((item) => (
-									<Link
-										className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted"
-										href={item.href as Route}
-										key={`${section.key}-${item.id}`}
-									>
-										<SearchResultBody
-											item={item}
-											titleClassName="font-medium text-sm"
-										/>
-									</Link>
+								{group.items.map((item) => (
+									<ResultLink
+										group={group.key}
+										item={item}
+										key={`${group.key}-${item.id}`}
+									/>
 								))}
 							</CardContent>
 						</Card>
 					))}
+					{searching ? (
+						<>
+							<Skeleton className="h-40" />
+							<Skeleton className="h-40" />
+						</>
+					) : null}
 				</div>
 			) : null}
 		</div>

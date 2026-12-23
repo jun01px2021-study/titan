@@ -2,8 +2,8 @@
 // and what of the answer is shown. `useSiteSearch` and its tests use these.
 import type { SearchSection } from "./types";
 
-/** Legacy navbar search: minimum 3 characters. */
-export const SEARCH_MIN = 3;
+/** Two letters are a word here: "hp", "2f" (#819). The API asks as many. */
+export const SEARCH_MIN = 2;
 /** The longest query the API takes. */
 export const SEARCH_MAX = 64;
 

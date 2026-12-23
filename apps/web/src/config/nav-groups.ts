@@ -127,6 +127,7 @@ export const navGroups: NavGroup[] = [
 				],
 				href: "/leaderboards",
 				icon: TrophyIcon,
+				keywords: ["ranks", "rankings", "top players"],
 				title: "Leaderboards",
 			},
 			eventsNavItem,
@@ -240,7 +241,15 @@ export const navGroups: NavGroup[] = [
 					{
 						auth: true,
 						href: "/bank",
-						keywords: ["gems", "exchange", "wallet", "cheat codes"],
+						keywords: [
+							"gems",
+							"exchange",
+							"wallet",
+							"cheat codes",
+							"cash",
+							"money",
+							"balance",
+						],
 						title: "Bank",
 					},
 					{ auth: true, href: "/promotions", title: "Promotions" },
@@ -254,13 +263,13 @@ export const navGroups: NavGroup[] = [
 					{
 						auth: true,
 						href: "/bank/tickets",
-						keywords: ["rewards", "reward tickets", "titan+", "plus"],
+						keywords: ["rewards", "titan+ rewards", "plus rewards"],
 						title: "Reward tickets",
 					},
 				],
 				href: "/shop",
 				icon: ShoppingBagIcon,
-				keywords: ["store", "buy"],
+				keywords: ["store", "buy", "hats", "cosmetics", "weapons"],
 				title: "Shop",
 			},
 			{
@@ -271,7 +280,7 @@ export const navGroups: NavGroup[] = [
 					{
 						auth: true,
 						href: "/trading",
-						keywords: ["trading", "offers"],
+						keywords: ["trading", "offers", "swap"],
 						// A new offer starts from a profile or an item; the empty
 						// offer page is out of the rail (#1334).
 						pages: [

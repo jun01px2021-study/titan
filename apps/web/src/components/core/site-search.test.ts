@@ -18,9 +18,9 @@ const section = (key: string, ids: string[]): SearchSection => ({
 
 describe("searchReady", () => {
 	test("sends a query from SEARCH_MIN characters on", () => {
-		expect(SEARCH_MIN).toBe(3);
-		expect(searchReady("lu")).toBe(false);
-		expect(searchReady("lum")).toBe(true);
+		expect(SEARCH_MIN).toBe(2);
+		expect(searchReady("l")).toBe(false);
+		expect(searchReady("lu")).toBe(true);
 		expect(searchReady("")).toBe(false);
 	});
 });
@@ -53,7 +53,7 @@ describe("searchResults", () => {
 	});
 
 	test("a query too short shows nothing, even with an older answer held", () => {
-		expect(searchResults("lu", [section("players", ["a"])])).toEqual({
+		expect(searchResults("l", [section("players", ["a"])])).toEqual({
 			sections: [],
 			total: 0,
 		});

@@ -95,7 +95,12 @@ export const siteNavGroups: NavGroup[] = [
 				title: "Stats",
 			},
 			{ href: "/worldmap", icon: GlobeIcon, title: "World Map" },
-			{ href: "/downloads", icon: DownloadIcon, title: "Downloads" },
+			{
+				href: "/downloads",
+				icon: DownloadIcon,
+				keywords: ["launcher", "app", "desktop app"],
+				title: "Downloads",
+			},
 			{
 				href: "/brand",
 				icon: PaletteIcon,
@@ -109,7 +114,11 @@ export const siteNavGroups: NavGroup[] = [
 		items: [
 			{
 				children: [
-					{ href: "/support/report", keywords: ["abuse"], title: "Report" },
+					{
+						href: "/support/report",
+						keywords: ["abuse", "report a player", "hacker"],
+						title: "Report",
+					},
 					{ href: "/apply", keywords: ["staff"], title: "Apply" },
 					{
 						href: "/sponsorship",
@@ -119,6 +128,14 @@ export const siteNavGroups: NavGroup[] = [
 				],
 				href: "/support",
 				icon: LifeBuoyIcon,
+				keywords: [
+					"appeal",
+					"ban appeal",
+					"unban",
+					"contact",
+					"refund",
+					"lost item",
+				],
 				title: "Support",
 			},
 			{
@@ -190,6 +207,7 @@ export const siteNavGroups: NavGroup[] = [
 				],
 				href: "/settings",
 				icon: SettingsIcon,
+				keywords: ["preferences", "account", "options"],
 				title: "Settings",
 			},
 			{

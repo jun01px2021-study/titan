@@ -32,6 +32,7 @@ import {
 import { useNoticePage } from "./lib/notices";
 import { keys, useContentProgressListener, useEvent } from "./lib/queries";
 import { signInErrorText } from "./lib/sign-in-error";
+import { useSearchKey } from "./lib/site-search";
 import { dismissSplash } from "./lib/splash";
 import { call, errorMessage } from "./lib/tauri";
 import { useTwoStepWatch } from "./lib/two-step-watch";
@@ -143,6 +144,8 @@ export function App() {
 			pushPage(hashOf(next));
 		}
 	}, []);
+
+	useSearchKey(!(ban || customising));
 
 	// The shell is on screen: the startup splash (index.html) fades out.
 	useEffect(() => {

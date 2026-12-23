@@ -23,7 +23,9 @@ export function SearchDialog({
 	description,
 	filter = true,
 	onOpenChange,
+	onSelectedChange,
 	open,
+	selected,
 	title,
 }: {
 	children: ReactNode;
@@ -31,7 +33,11 @@ export function SearchDialog({
 	/** Off when the list only holds what already matches. */
 	filter?: boolean;
 	onOpenChange: (open: boolean) => void;
+	/** Told the row the arrow keys or the pointer moved to. */
+	onSelectedChange?: (value: string) => void;
 	open: boolean;
+	/** The highlighted row, where the list's owner says which. */
+	selected?: string;
 	title: string;
 }) {
 	const phone = useIsMobile();
@@ -48,7 +54,9 @@ export function SearchDialog({
 					<Command
 						className="min-h-0 flex-1 bg-transparent **:data-[slot=command-list]:max-h-none **:data-[slot=command-list]:min-h-0 **:data-[slot=command-list]:flex-1"
 						label={title}
+						onValueChange={onSelectedChange}
 						shouldFilter={filter}
+						value={selected}
 					>
 						{children}
 					</Command>
@@ -66,7 +74,12 @@ export function SearchDialog({
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription>{description}</DialogDescription>
 				</DialogHeader>
-				<Command label={title} shouldFilter={filter}>
+				<Command
+					label={title}
+					onValueChange={onSelectedChange}
+					shouldFilter={filter}
+					value={selected}
+				>
 					{children}
 				</Command>
 			</DialogContent>

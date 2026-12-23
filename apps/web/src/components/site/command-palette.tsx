@@ -9,33 +9,25 @@ import {
 	CommandItem,
 	CommandList,
 } from "@hype/ui/components/command";
-import { ExternalLinkIcon, SearchIcon, Settings2Icon } from "lucide-react";
+import { ExternalLinkIcon, SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { SEARCH_MAX } from "@/components/core/site-search";
-import {
-	useDebouncedQuery,
-	useSiteSearch,
-} from "@/components/core/use-site-search";
+import { useSiteSearch } from "@/components/core/use-site-search";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 import { isNavVisible, type NavEntry, navGroups } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openNavHref } from "@/lib/open-nav-href";
-import {
-	entryGroup,
-	entryHref,
-	menuSettings,
-	type SettingsEntry,
-} from "@/lib/settings-index";
 import { revealSetting } from "@/lib/settings-reveal";
+import type { FoundItem } from "@/lib/site-results";
 import { viewerOf } from "@/lib/staff-role";
 
 import { CommandRecentPlayers } from "./command-recent-players";
-import { CommandResults } from "./command-results";
+import { CommandResults, resultValue } from "./command-results";
 import { SearchDialog } from "./search-dialog";
 
 // Staff only: the console's results never load for a player.
@@ -47,13 +39,15 @@ const ConsoleResults = dynamic(
 	{ ssr: false }
 );
 
+/** The keys that move through the list. */
+const MOVES = new Set(["ArrowDown", "ArrowUp", "End", "Home"]);
+
 /**
- * ⌘K palette body (cmdk): the site search's results (the same as /search),
- * the settings that match (signed in; the settings search's own index) and
- * the pages the viewer can open; empty and signed in, their recent players
- * (#1056); for staff also what the console search finds (#1126). Loaded on
- * first open by `CommandMenu`, so cmdk is not part of
- * every route's first-load JS.
+ * ⌘K palette body (cmdk). With words typed: what the site search finds (the
+ * same as /search, #819), the best match on top and highlighted; for staff
+ * also what the console search finds (#1126). Empty: the pages the viewer can
+ * open and, signed in, their recent players (#1056). Loaded on first open by
+ * `CommandMenu`, so cmdk is not part of every route's first-load JS.
  */
 export function CommandPalette({
 	open,
@@ -63,6 +57,9 @@ export function CommandPalette({
 	onOpenChange: (open: boolean) => void;
 }) {
 	const [query, setQuery] = useState("");
+	const [selected, setSelected] = useState("");
+	// The viewer moved to a row themself: later answers leave it there.
+	const [moved, setMoved] = useState(false);
 	const list = useRef<HTMLDivElement>(null);
 	const router = useRouter();
 	const { data: me } = useMe();
@@ -85,87 +82,69 @@ export function CommandPalette({
 		}
 		go(item.href);
 	};
-	// Like a result of the settings search: its tab, then the row lit up.
-	const openSetting = (entry: SettingsEntry) => {
-		revealSetting({ anchor: entry.anchor, card: entry.card });
-		go(entryHref(entry) as Route);
+	const openFound = ({ external, href, reveal }: FoundItem) => {
+		if (external) {
+			close();
+			openNavHref(href);
+			return;
+		}
+		// Like a result of the settings search: its tab, then the row lit up.
+		if (reveal) {
+			revealSetting(reveal);
+		}
+		go(href as Route);
 	};
 	const trimmed = query.trim();
-	const settings = useMemo(
-		() => (me && trimmed ? menuSettings(trimmed) : []),
-		[me, trimmed]
-	);
-	const words = useDebouncedQuery(query);
-	const search = useSiteSearch(words);
-	// Words typed but not searched yet count as searching, so the results of
-	// the last words never stand under new ones.
-	const searching = search.ready && (search.isPending || words !== trimmed);
-	const nothing = search.total === 0 && settings.length === 0 && !searching;
+	const { failed, groups, nothing, searching } = useSiteSearch(query);
+	const [bestGroup] = groups;
+	const [best] = bestGroup?.items ?? [];
+	const all = `search ${trimmed}`;
+	const first = bestGroup && best ? resultValue(bestGroup, best) : all;
+	/** From here on the viewer moves, starting at the lit row. */
+	const hold = () => {
+		if (!moved) {
+			setMoved(true);
+			setSelected(first);
+		}
+	};
 	const staffRole = hasRole(viewer?.role, "mod") ? viewer?.role : null;
-	// Typed words go to the console search; before that, its pages are listed.
+	// Typed words go to the searches; before that, every page is listed.
 	const adminGroups = trimmed ? [] : visibleAdminNavGroups(viewer?.role, flags);
+	const pages = trimmed ? [] : navGroups;
 
 	return (
 		<SearchDialog
-			description="Search players, servers, items and posts, or jump to a page."
+			description="Search everything on the site, or jump to a page."
+			filter={false}
 			onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+			onSelectedChange={setSelected}
 			open={open}
+			selected={trimmed && !moved ? first : selected}
 			title="Search"
 		>
 			<CommandInput
 				aria-label="Search"
 				maxLength={SEARCH_MAX}
+				onKeyDown={(event) => {
+					if (MOVES.has(event.key)) {
+						hold();
+					}
+				}}
 				onValueChange={(next) => {
 					setQuery(next);
+					setMoved(false);
 					// New words start at their best match, not where the last list was.
 					list.current?.scrollTo({ top: 0 });
 				}}
-				placeholder="Search players, servers, items, pages…"
+				placeholder="Search the whole site…"
 				value={query}
 			/>
-			<CommandList ref={list}>
-				{nothing && !(staffRole && trimmed) ? (
+			{/* Before the row under the pointer lights up by itself. */}
+			<CommandList onPointerMoveCapture={hold} ref={list}>
+				{nothing && !staffRole ? (
 					<CommandEmpty>Nothing matches.</CommandEmpty>
 				) : null}
-				{trimmed ? (
-					<CommandGroup forceMount heading="Search">
-						<CommandItem
-							forceMount
-							onSelect={() =>
-								go(`/search?q=${encodeURIComponent(trimmed)}` as Route)
-							}
-							value={`search ${trimmed}`}
-						>
-							<SearchIcon />
-							See all results for “{trimmed}”
-						</CommandItem>
-					</CommandGroup>
-				) : null}
-				{settings.length > 0 ? (
-					<CommandGroup forceMount heading="Settings">
-						{settings.map(({ entry }) => (
-							<CommandItem
-								forceMount
-								key={`${entryHref(entry)}-${entry.label}`}
-								onSelect={() => openSetting(entry)}
-								value={`setting ${entryHref(entry)} ${entry.label}`}
-							>
-								<Settings2Icon />
-								<span className="min-w-0 flex-1 truncate">{entry.label}</span>
-								<span className="max-w-[45%] shrink-0 truncate text-muted-foreground text-xs">
-									{entryGroup(entry)}
-								</span>
-							</CommandItem>
-						))}
-					</CommandGroup>
-				) : null}
-				{trimmed ? (
-					<CommandResults
-						onPick={go}
-						searching={searching}
-						sections={search.sections}
-					/>
-				) : null}
+				<CommandResults groups={groups} onPick={openFound} />
 				{staffRole && trimmed ? (
 					<ConsoleResults
 						empty={nothing}
@@ -174,8 +153,29 @@ export function CommandPalette({
 						role={staffRole}
 					/>
 				) : null}
+				{searching || failed ? (
+					<p className="px-3 py-2 text-muted-foreground text-sm" role="status">
+						{failed
+							? "The search is not answering right now. Try again in a moment."
+							: "Searching…"}
+					</p>
+				) : null}
+				{trimmed ? (
+					<CommandGroup forceMount>
+						<CommandItem
+							forceMount
+							onSelect={() =>
+								go(`/search?q=${encodeURIComponent(trimmed)}` as Route)
+							}
+							value={all}
+						>
+							<SearchIcon />
+							See all results for “{trimmed}”
+						</CommandItem>
+					</CommandGroup>
+				) : null}
 				{viewer && !trimmed ? <CommandRecentPlayers onPick={go} /> : null}
-				{navGroups.map((group) => {
+				{pages.map((group) => {
 					const items = group.items.filter((item) =>
 						isNavVisible(item, viewer, flags)
 					);

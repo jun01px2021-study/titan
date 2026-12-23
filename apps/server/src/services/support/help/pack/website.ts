@@ -305,23 +305,21 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 	},
 	{
 		category: "website",
-		content: `Press **Ctrl K** (or **⌘K** on a Mac) on any page, or click **Search** in the menu. A search box opens where you can find players, servers, items and pages.
+		content: `Press **Ctrl K** (or **⌘K** on a Mac) on any page, or click **Search** in the menu. A search box opens that finds everything on the site: pages, settings, items, maps, players and more.
 
 On a phone, tap the **Search** button in the top bar or the bottom tabs.
 
 ## What you can search for
 
-Type at least 3 characters. Results are grouped into sections:
+Pages, settings and achievements show from the first letter. The rest needs at least 2. Results are grouped, with the best match first:
 
-- **Players**
-- **Servers**
-- **Items**
-- **Activity** posts
-- **Forum** threads
-- **Blog** posts
-- **Patch notes**
+- **The site:** pages, your settings, help articles, docs, blog posts and patch notes
+- **Players and groups:** players, guilds and servers
+- **Items:** the item catalog, market listings and trade posts
+- **The game:** maps, missions, campaigns, battle passes, achievements, titles and chat commands
+- **The community:** forum threads, activity posts, events, giveaways, votes and Workshop submissions
 
-The same box also lists site pages, so you can type "settings" or "shop" and jump straight there without using the menu.
+You don't need the exact name. Type "cash" for the Bank or "appeal" for Support, and a small typo such as "inventroy" still finds the right page. A setting opens on its own page with the row lit up.
 
 ## Using the search box
 
@@ -332,7 +330,7 @@ The same box also lists site pages, so you can type "settings" or "shop" and jum
 
 ## See every result
 
-Choose **See all results for** your search to open the full [Search](/search) page. It shows players, servers, items, posts and forum threads, and you can keep refining your search there.
+Choose **See all results for** your search to open the full [Search](/search) page. It has the same groups on a page of its own, and you can keep changing your search there.
 
 ## Tips
 
@@ -345,7 +343,7 @@ Related: [Profiles](/profiles) · [Commands](/commands)
 		featured: false,
 		legacy: false,
 		number: 203,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T10:00:00.000Z",
 		slug: "website-search",
 		title: "How do I search the site?",
 	},

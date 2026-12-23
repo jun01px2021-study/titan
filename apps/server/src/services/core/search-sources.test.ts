@@ -1,0 +1,113 @@
+// The site search finds what has a page of its own by its name (#819):
+// guilds, events, help articles, workshop, votes. Hidden ones stay hidden.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+
+import {
+	EventModel,
+	GiveawayModel,
+	GuildModel,
+	HelpArticleModel,
+	mongoose,
+	ServerCommandModel,
+	UserModel,
+	WorkshopSubmissionModel,
+} from "@hype/db";
+
+import { testDatabaseUrl } from "../../testing/db";
+import { clearCache } from "../stats/cache";
+import { globalSearch } from "./search";
+import { SEARCH_NAMES_CACHE } from "./search-names";
+import "./search-providers";
+
+const id = () => new mongoose.Types.ObjectId();
+const minor = id();
+
+/** Rows as they are stored, without the fields a search never reads. */
+const put = (
+	model: { collection: { insertMany: (rows: never[]) => Promise<unknown> } },
+	rows: Record<string, unknown>[]
+) => model.collection.insertMany(rows as never[]);
+
+const found = async (q: string, key: string, viewer: string | null = null) =>
+	(await globalSearch(q, viewer)).find((s) => s.key === key)?.items ?? [];
+
+beforeAll(async () => {
+	await mongoose.connect(testDatabaseUrl("search_sources"));
+	await mongoose.connection.dropDatabase();
+	const soon = new Date(Date.now() + 86_400_000);
+	await Promise.all([
+		put(GuildModel, [
+			{ memberCount: 12, name: "Walrus Club", score: 5, tag: "WC" },
+			{ memberCount: 1, name: "Seals", score: 1, tag: "SEAL" },
+		]),
+		put(EventModel, [
+			{ deleted: false, pending: false, startAt: soon, title: "Walrus night" },
+			{ deleted: false, pending: true, startAt: soon, title: "Walrus secret" },
+			{ deleted: true, pending: false, startAt: soon, title: "Walrus gone" },
+		]),
+		put(HelpArticleModel, [
+			{ number: 7, status: "published", title: "How do I feed a walrus?" },
+			{ number: 8, status: "draft", title: "Walrus draft" },
+		]),
+		put(WorkshopSubmissionModel, [
+			{ deleted: false, title: "Walrus hat", type: "Item", views: 3 },
+			{ deleted: true, title: "Walrus boots", type: "Item", views: 9 },
+		]),
+		put(ServerCommandModel, [
+			{ alias: "!wave, !hi", command: "!walrus", description: "Waves" },
+		]),
+		put(GiveawayModel, [
+			{ endsAt: soon, number: 4, status: "active", title: "Walrus giveaway" },
+		]),
+		put(UserModel, [{ _id: minor, ageBracket: "under18", name: "Kid" }]),
+	]);
+	clearCache(SEARCH_NAMES_CACHE);
+});
+
+afterAll(async () => {
+	clearCache(SEARCH_NAMES_CACHE);
+	await mongoose.connection.dropDatabase();
+	await mongoose.disconnect();
+});
+
+describe("sections found by name", () => {
+	test("each result opens the thing itself", async () => {
+		expect((await found("walrus", "guilds"))[0]).toMatchObject({
+			description: "[WC] · 12 members",
+			href: "/guilds/WC",
+			title: "Walrus Club",
+		});
+		expect((await found("walrus", "help"))[0]?.href).toBe("/help/article/7");
+		expect((await found("walrus", "commands"))[0]?.href).toBe(
+			"/commands?q=!walrus"
+		);
+		expect((await found("walrus", "giveaways"))[0]?.href).toBe(
+			"/arcade/giveaways/4"
+		);
+	});
+
+	test("what is hidden, waiting or deleted is not found", async () => {
+		const titles = async (key: string) =>
+			(await found("walrus", key)).map((item) => item.title);
+		expect(await titles("events")).toEqual(["Walrus night"]);
+		expect(await titles("help")).toEqual(["How do I feed a walrus?"]);
+		expect(await titles("workshop")).toEqual(["Walrus hat"]);
+	});
+
+	test("two letters, a slip of the finger and another name all work", async () => {
+		expect((await found("wc", "guilds"))[0]?.title).toBe("Walrus Club");
+		expect((await found("warlus club", "guilds"))[0]?.title).toBe(
+			"Walrus Club"
+		);
+		expect((await found("wave", "commands"))[0]?.title).toBe("!walrus");
+	});
+
+	test("the section with the best match comes first", async () => {
+		const [first] = await globalSearch("walrus club");
+		expect(first?.key).toBe("guilds");
+	});
+
+	test("a player under 18 is not shown giveaways", async () => {
+		expect(await found("walrus", "giveaways", String(minor))).toEqual([]);
+	});
+});

@@ -29,8 +29,9 @@ import {
 	rowClass,
 } from "@hype/site/components/site/nav-row";
 import type { Mark } from "@hype/site/lib/nav-marks";
+import { Kbd } from "@hype/ui/components/kbd";
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, SearchIcon } from "lucide-react";
 import {
 	type CSSProperties,
 	type KeyboardEventHandler,
@@ -48,6 +49,7 @@ import {
 import { hideItem, stepItem } from "../lib/nav-places";
 import { activeNav, type NavItem, placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
+import { isSearch, openSearch, SEARCH_KEYS } from "../lib/site-search";
 import { useNavMarks } from "../lib/use-nav-marks";
 import { useNavPlaces } from "../lib/use-nav-places";
 import { menuKeys, useContextMenu } from "./context-menu";
@@ -116,6 +118,39 @@ function ChildRow({
 				{rail ? null : <RowCount {...mark} className="ml-2" />}
 			</button>
 		</li>
+	);
+}
+
+/**
+ * titan.tf's search (#819), above the list as on the site: not one of the
+ * player's own rows, so it can't be moved or hidden.
+ */
+function SearchRow({ lit, rail }: { lit: boolean; rail: boolean }) {
+	return (
+		<button
+			aria-current={lit ? "page" : undefined}
+			aria-keyshortcuts={SEARCH_KEYS.aria}
+			className={cn(
+				rowClass("rail"),
+				rail ? ICON_ONLY : FIT,
+				lit && "font-bold"
+			)}
+			data-active={lit || undefined}
+			data-tip-side={rail ? "right" : undefined}
+			onClick={openSearch}
+			title={rail ? `Search (${SEARCH_KEYS.label})` : undefined}
+			type="button"
+		>
+			<span className={ICON_BOX}>
+				<RowIcon active={lit} icon={SearchIcon} />
+			</span>
+			<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
+				Search
+			</span>
+			{rail ? null : (
+				<Kbd className="ml-3 @max-[14.5rem]:hidden">{SEARCH_KEYS.label}</Kbd>
+			)}
+		</button>
 	);
 }
 
@@ -270,6 +305,9 @@ export function SidebarNav({
 			<ul
 				className={cn("my-auto flex flex-col gap-0.5", rail && "items-center")}
 			>
+				<li>
+					<SearchRow lit={isSearch(current)} rail={rail} />
+				</li>
 				{shown.map((nav, at) => {
 					const menuItems = () =>
 						navMenuItems(
