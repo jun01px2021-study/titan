@@ -42,6 +42,8 @@ enum struct OutpostDetail
 }
 
 static OutpostDetail g_Detail[MAXPLAYERS + 1];
+/** The listing, or the trader whose newest one, a player waits for: OutpostDetails_Retry. */
+static char s_DetailAsked[MAXPLAYERS + 1][OUTPOST_REF_LEN];
 static char g_sDetailText[MAXPLAYERS + 1][OUTPOST_DETAIL_LEN];
 static OutpostAction g_DetailKeys[MAXPLAYERS + 1][OUTPOST_ACTION_KEYS + 1];
 
@@ -94,6 +96,21 @@ public Action Command_Trade(int client, int args)
 	return Plugin_Handled;
 }
 
+/** Retry on the loading panel: the listing asked for last, or (newest) the latest one of that player. */
+static void OutpostDetails_Retry(int client, any newest)
+{
+	char asked[OUTPOST_REF_LEN];
+	strcopy(asked, sizeof(asked), s_DetailAsked[client]);
+	if (newest)
+	{
+		OutpostDetails_Newest(client, asked);
+	}
+	else
+	{
+		OutpostDetails_Read(client, asked, g_Detail[client].openPage, g_Detail[client].orNewest);
+	}
+}
+
 /** A listing picked from the list. */
 void OutpostDetails_Open(int client, const char[] ref)
 {
@@ -115,7 +132,9 @@ static void OutpostDetails_Read(int client, const char[] ref, bool openPage, boo
 	}
 	char path[64];
 	Format(path, sizeof(path), "/outpost/%s", ref);
+	strcopy(s_DetailAsked[client], sizeof(s_DetailAsked[]), ref);
 	Items_Loading(client);
+	Titan_LoadingRetry(client, OutpostDetails_Retry, false);
 	TitanAPI_Get(path, null, OutpostDetails_OnListing, Items_RequestData(client));
 }
 
@@ -128,7 +147,9 @@ static void OutpostDetails_Newest(int client, const char[] steamId)
 		return;
 	}
 	g_Detail[client].named = steamId[0] != '\0';
+	strcopy(s_DetailAsked[client], sizeof(s_DetailAsked[]), steamId);
 	Items_Loading(client);
+	Titan_LoadingRetry(client, OutpostDetails_Retry, true);
 	StringMap query = new StringMap();
 	query.SetString("limit", "5"); // the first may be sold out and left out
 	if (steamId[0] != '\0')
@@ -148,7 +169,7 @@ public void OutpostDetails_OnNewest(int status, JSON body, const char[] error, a
 	}
 	if (status != 200 || body == null)
 	{
-		Items_Unavailable(client);
+		Titan_LoadingFailed(client, "The trade listing did not load.");
 		return;
 	}
 	char ref[OUTPOST_REF_LEN];
@@ -192,7 +213,7 @@ public void OutpostDetails_OnListing(int status, JSON body, const char[] error, 
 	}
 	if (status != 200 || body == null)
 	{
-		Items_Unavailable(client);
+		Titan_LoadingFailed(client, "The trade listing did not load.");
 		return;
 	}
 	TitanPerf_Log(g_Detail[client].openPage ? "trade" : "outpost", "api", g_Detail[client].since);

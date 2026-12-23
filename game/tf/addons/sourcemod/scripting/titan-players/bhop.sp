@@ -10,6 +10,9 @@
 // and forgotten on map start. The server switch fc_bhop_enabled 0 still turns
 // it off for everyone.
 
+/** Plain `!bhop`: the other way round from what is saved. */
+#define BHOP_SWITCH -1
+
 static bool g_bBhopWanted[MAXPLAYERS + 1] = { true, ... };
 static bool g_bBhopSlotOff[MAXPLAYERS + 1];
 
@@ -80,18 +83,18 @@ public Action Command_Bhop(int client, int args)
 	{
 		return Plugin_Handled;
 	}
-	bool on = !g_bBhopWanted[client];
+	int choice = BHOP_SWITCH;
 	if (args >= 1)
 	{
 		char arg[8];
 		GetCmdArg(1, arg, sizeof(arg));
 		if (StrEqual(arg, "on", false) || StrEqual(arg, "1"))
 		{
-			on = true;
+			choice = 1;
 		}
 		else if (StrEqual(arg, "off", false) || StrEqual(arg, "0"))
 		{
-			on = false;
+			choice = 0;
 		}
 		else
 		{
@@ -99,11 +102,14 @@ public Action Command_Bhop(int client, int args)
 			return Plugin_Handled;
 		}
 	}
-	if (!g_bApi || !TitanAPI_IsPlayerLoaded(client))
-	{
-		Players_Reply(client, "Your settings are still loading. Try again in a moment.");
-		return Plugin_Handled;
-	}
+	Titan_LoadingUntil(client, Players_SettingsReady, Bhop_Save, choice, "Loading your settings");
+	return Plugin_Handled;
+}
+
+/** 1 = on, 0 = off, BHOP_SWITCH = the other way round from the saved choice. */
+static void Bhop_Save(int client, any choice)
+{
+	bool on = choice == BHOP_SWITCH ? !g_bBhopWanted[client] : choice == 1;
 	TitanAPI_SetSetting(client, "bunnyHop", on ? 1 : 0);
 	Bhop_Set(client, on);
 	if (!CommandExists("sm_bhop_enabled"))
@@ -118,5 +124,4 @@ public Action Command_Bhop(int client, int args)
 	{
 		Players_Reply(client, "Bunny hopping is %s for you from your next spawn, on every server that has it.", on ? "on" : "off");
 	}
-	return Plugin_Handled;
 }

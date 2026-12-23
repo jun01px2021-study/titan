@@ -34,6 +34,7 @@
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/color>
+#include <titan/common/loading>
 #include <titan/common/ragdoll>
 #include <titan/common/model>
 #include <titan/common/tag>

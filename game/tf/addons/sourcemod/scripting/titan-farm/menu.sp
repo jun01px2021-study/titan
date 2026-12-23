@@ -37,7 +37,8 @@ void Menu_Fetch(int client, bool wait)
 	}
 	if (wait)
 	{
-		Titan_ShowLoading(client);
+		Titan_ShowLoading(client, "Loading your farm");
+		Titan_LoadingRetry(client, Menu_Retry);
 		g_Waiting[client] = true;
 	}
 	float now = GetEngineTime();
@@ -52,6 +53,11 @@ void Menu_Fetch(int client, bool wait)
 	StringMap query = new StringMap();
 	TitanAPI_Get(path, query, Menu_OnLoaded, GetClientUserId(client));
 	delete query;
+}
+
+static void Menu_Retry(int client, any data)
+{
+	Menu_Load(client);
 }
 
 public void Menu_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
@@ -84,7 +90,7 @@ public void Menu_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 		}
 		if (!Farm_HasView(client))
 		{
-			Farm_Unavailable(client);
+			Titan_LoadingFailed(client, "Your farm did not load.");
 			return;
 		}
 		Menu_Show(client);

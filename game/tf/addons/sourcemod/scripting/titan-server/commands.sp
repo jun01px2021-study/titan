@@ -118,9 +118,15 @@ public Action Command_CommandsMenu(int client, int args)
 		Commands_Search(client, query);
 		return Plugin_Handled;
 	}
-	Titan_ShowLoading(client);
-	TitanAPI_Get("/server/commands", null, Commands_OnCategories, GetClientUserId(client), COMMANDS_CACHE_SECONDS, 0, COMMANDS_FRESH_SECONDS);
+	Commands_LoadCategories(client, 0);
 	return Plugin_Handled;
+}
+
+static void Commands_LoadCategories(int client, any data)
+{
+	Titan_ShowLoading(client, "Loading commands");
+	Titan_LoadingRetry(client, Commands_LoadCategories);
+	TitanAPI_Get("/server/commands", null, Commands_OnCategories, GetClientUserId(client), COMMANDS_CACHE_SECONDS, 0, COMMANDS_FRESH_SECONDS);
 }
 
 public void Commands_OnCategories(int httpStatus, JSON body, const char[] error, any userId)
@@ -130,24 +136,26 @@ public void Commands_OnCategories(int httpStatus, JSON body, const char[] error,
 	{
 		return;
 	}
+	if (httpStatus != 200 || body == null)
+	{
+		Titan_LoadingFailed(client, "The commands did not load.\ntitan.tf/commands has the full list.");
+		return;
+	}
 	Menu menu = new Menu(Commands_CategoriesHandler, MENU_ACTIONS_DEFAULT);
 	TitanMenu_SetTitle(menu, "Commands"); // shared header (include/titan/menu.inc, #906)
 	menu.AddItem("#web", "Web UI: Commands");
-	if (httpStatus == 200 && body != null)
+	JSONArray categories = view_as<JSONArray>(view_as<JSONObject>(body).Get("categories"));
+	if (categories != null)
 	{
-		JSONArray categories = view_as<JSONArray>(view_as<JSONObject>(body).Get("categories"));
-		if (categories != null)
+		char name[64];
+		for (int i = 0; i < categories.Length; i++)
 		{
-			char name[64];
-			for (int i = 0; i < categories.Length; i++)
+			if (categories.GetString(i, name, sizeof(name)) && name[0] != '\0')
 			{
-				if (categories.GetString(i, name, sizeof(name)) && name[0] != '\0')
-				{
-					menu.AddItem(name, name);
-				}
+				menu.AddItem(name, name);
 			}
-			delete categories;
 		}
+		delete categories;
 	}
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -192,8 +200,25 @@ static void Commands_Begin(int client)
 	g_CommandsView[client].page = 1;
 	g_CommandsView[client].labels = new ArrayList(ByteCountToCells(448));
 	g_CommandsView[client].descriptions = new ArrayList(ByteCountToCells(256));
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading commands");
+	Titan_LoadingRetry(client, Commands_Retry);
 	Commands_FetchPage(client);
+}
+
+/** Ask for the same category or search again (copies: the view is reset first). */
+static void Commands_Retry(int client, any data)
+{
+	char text[COMMANDS_QUERY_LEN];
+	bool search = g_CommandsView[client].search;
+	strcopy(text, sizeof(text), search ? g_CommandsView[client].query : g_CommandsView[client].category);
+	if (search)
+	{
+		Commands_Search(client, text);
+	}
+	else
+	{
+		Commands_Load(client, text);
+	}
 }
 
 static void Commands_Load(int client, const char[] category)
@@ -270,9 +295,10 @@ public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any d
 				TitanAPI_SanitizeRemoteText(command, sizeof(command));
 				TitanAPI_SanitizeRemoteText(alias, sizeof(alias));
 				TitanAPI_SanitizeRemoteText(description, sizeof(description));
-				FormatEx(label, sizeof(label), "%s\nAlias: %s\n \n", command, alias[0] == '\0' ? "None" : alias);
-				g_CommandsView[client].labels.PushString(label);
-				g_CommandsView[client].descriptions.PushString(description);
+				g_CommandsView[client].labels.PushString(command);
+				// The other names of the command go with its description in chat (#1704).
+				FormatEx(label, sizeof(label), alias[0] == '\0' ? "%s" : "%s Also: %s", description, alias);
+				g_CommandsView[client].descriptions.PushString(label);
 			}
 			delete items;
 		}
@@ -297,16 +323,14 @@ static void Commands_Show(int client)
 {
 	int count = g_CommandsView[client].labels.Length;
 	bool search = g_CommandsView[client].search;
+	if (count == 0 && g_CommandsView[client].failed)
+	{
+		Titan_LoadingFailed(client, "The commands did not load.\ntitan.tf/commands has the full list.");
+		return;
+	}
 	if (search && count == 0)
 	{
-		if (g_CommandsView[client].failed)
-		{
-			PrintToChat(client, "%sThe command search is not available right now. titan.tf/commands has the full list.", TITAN_CHAT_TAG);
-		}
-		else
-		{
-			PrintToChat(client, "%sNo commands match %s. Type !commands for the full list.", TITAN_CHAT_TAG, g_CommandsView[client].query);
-		}
+		PrintToChat(client, "%sNo commands match %s. Type !commands for the full list.", TITAN_CHAT_TAG, g_CommandsView[client].query);
 		return;
 	}
 	Menu menu = new Menu(Commands_ListHandler, MENU_ACTIONS_DEFAULT);

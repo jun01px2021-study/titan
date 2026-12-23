@@ -33,6 +33,7 @@
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/common/loading>
+#include <titan/common/fit>
 #include <titan/common/string>
 #include <titan/common/tf2>
 #undef REQUIRE_PLUGIN

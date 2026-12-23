@@ -81,6 +81,11 @@ void TopTime_Reopen(int client)
 	TopTime_Fetch(client);
 }
 
+static void TopTime_Retry(int client, any data)
+{
+	TopTime_Fetch(client);
+}
+
 static void TopTime_Fetch(int client)
 {
 	if (!g_bApi)
@@ -95,7 +100,8 @@ static void TopTime_Fetch(int client)
 	query.SetString("period", g_bTopTimeWeek[client] ? "week" : "all");
 	query.SetString("page", page);
 	query.SetString("size", size);
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading the leaderboard");
+	Titan_LoadingRetry(client, TopTime_Retry);
 	TitanAPI_Get("/leaderboards/playtime", query, OnTopTime, GetClientUserId(client), 60, 0, 60);
 	delete query;
 }
@@ -118,7 +124,7 @@ public void OnTopTime(int status, JSON body, const char[] error, any userid)
 	}
 	if (status != 200 || body == null)
 	{
-		Players_Reply(client, "Service temporarily unavailable.");
+		Titan_LoadingFailed(client, "The leaderboard did not load.");
 		return;
 	}
 	JSONObject obj = view_as<JSONObject>(body);
@@ -140,7 +146,7 @@ public void OnTopTime(int status, JSON body, const char[] error, any userid)
 		row.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		TopTime_Hours(row.GetInt("seconds"), hours, sizeof(hours));
-		Format(line, sizeof(line), "#%d %s  %s%s", row.GetInt("rank"), name, hours, i == count - 1 ? "\n \n" : "");
+		Format(line, sizeof(line), "#%d %s  %s", row.GetInt("rank"), name, hours);
 		panel.DrawItem(line);
 		delete row;
 	}

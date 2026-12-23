@@ -117,12 +117,19 @@ void Couples_Fetch(int client, int after = COUPLE_AFTER_NONE)
 	if (after == COUPLE_AFTER_COUPLE || after == COUPLE_AFTER_PROPOSALS || after == COUPLE_AFTER_DIVORCE)
 	{
 		Titan_ShowLoading(client);
+		Titan_LoadingRetry(client, Couples_Retry, after);
 	}
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(++g_iCoupleSeq[client]);
 	pack.WriteCell(after);
 	TitanAPI_Get(path, null, Couples_OnState, pack);
+}
+
+/** Retry on the loading panel: `after` is the menu it was for. */
+static void Couples_Retry(int client, any after)
+{
+	Couples_Fetch(client, after);
 }
 
 public void Couples_OnState(int status, JSON body, const char[] error, any data)
@@ -149,6 +156,11 @@ public void Couples_OnState(int status, JSON body, const char[] error, any data)
 	}
 	if (after == COUPLE_AFTER_NONE)
 	{
+		return;
+	}
+	if (!ok && menu)
+	{
+		Titan_LoadingFailed(client, "Your couple did not load.");
 		return;
 	}
 	if (!ok)

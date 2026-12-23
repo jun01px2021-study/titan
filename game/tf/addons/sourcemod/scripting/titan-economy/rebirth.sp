@@ -43,13 +43,13 @@ public Action Command_Rebirth(int client, int args)
 		ReplyToCommand(client, "%sIn-game only.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
-	if (!g_bApi || !g_bLoaded[client])
-	{
-		Titan_PrintToChat(client, "Your profile is still loading.");
-		return Plugin_Handled;
-	}
-	Rebirth_ShowInfo(client);
+	Titan_LoadingUntil(client, Rebirth_Loaded, Rebirth_ShowInfo, 0, "Loading your profile");
 	return Plugin_Handled;
+}
+
+static bool Rebirth_Loaded(int client)
+{
+	return g_bApi && g_bLoaded[client];
 }
 
 static bool Rebirth_Ready(int client)
@@ -78,7 +78,7 @@ static void Rebirth_SiteUrl(char[] out, int maxlen)
 	Format(out, maxlen, "%s%s", site, REBIRTH_PAGE);
 }
 
-static void Rebirth_ShowInfo(int client)
+static void Rebirth_ShowInfo(int client, any data)
 {
 	int next = g_iRebirths[client] + 1;
 	char now[TITAN_LEVEL_TEXT], lifetime[16], name[TITAN_REBIRTH_NAME], needed[16], multiplier[16], line[256];

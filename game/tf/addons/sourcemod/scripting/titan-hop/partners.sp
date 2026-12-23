@@ -54,7 +54,7 @@ void Partners_Confirm(int client, const char[] key)
 	strcopy(s_sPartnerKey[client], sizeof(s_sPartnerKey[]), key);
 	Panel panel = new Panel();
 	char line[256];
-	Format(line, sizeof(line), "Join %s?\n \n%s\n ", partner.name, partner.title);
+	Format(line, sizeof(line), "Join %s?\n%s", partner.name, partner.title);
 	Titan_PanelTitle(panel, line);
 	panel.DrawText(partner.text);
 	bool open = partner.address[0] != '\0';
@@ -92,7 +92,10 @@ public int Partners_ConfirmHandler(Menu menu, MenuAction action, int client, int
 	}
 	if (!Cache_FindPartner(s_sPartnerKey[client], partner) || partner.address[0] == '\0')
 	{
-		Titan_PrintToChat(client, "No partner server is open right now. Try again in a moment.");
+		// Closed since the panel was drawn: it now says so, with Join greyed out.
+		char key[32];
+		strcopy(key, sizeof(key), s_sPartnerKey[client]);
+		Partners_Confirm(client, key);
 		return 0;
 	}
 	Join_ConnectTo(client, partner.name, partner.address);

@@ -73,7 +73,7 @@ void Loadout_Menu(int client)
 	}
 	Panel panel = new Panel();
 	char text[256];
-	Format(text, sizeof(text), "Loadout\n%d/%d\n \n", page + 1, pages);
+	Format(text, sizeof(text), "Loadout %d/%d", page + 1, pages);
 	Titan_PanelTitle(panel, text);
 
 	char key[SLOT_KEY_LEN];
@@ -84,27 +84,24 @@ void Loadout_Menu(int client)
 		if (!Slots_MenuRow(row, key, sizeof(key), label, sizeof(label), filter, sizeof(filter)))
 		{
 			// Padding rows keep the 6-per-page key layout of the legacy panel.
-			panel.DrawText(" ");
 			panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-			panel.DrawText(" ");
 			continue;
 		}
-		panel.DrawText(label);
 		int i = Slots_IndexOf(key);
 		if (i < 0 || (!g_bSlotFilled[client][i] && !g_bSlotRandom[client][i]))
 		{
-			panel.DrawItem("[    ]\n \n");
+			Format(text, sizeof(text), "%s: -", label);
 		}
 		else if (!g_bSlotFilled[client][i])
 		{
-			panel.DrawItem("[↻]\n \n");
+			Format(text, sizeof(text), "%s: ↻", label);
 		}
 		else
 		{
-			Format(text, sizeof(text), "[%s%s %s]\n \n", g_bSlotRandom[client][i] ? "(↻) " : "", g_sSlotQuality[client][i], g_sSlotName[client][i]);
+			Format(text, sizeof(text), "%s: %s%s %s", label, g_bSlotRandom[client][i] ? "↻ " : "", g_sSlotQuality[client][i], g_sSlotName[client][i]);
 			Titan_RemoveHexColors(text, sizeof(text));
-			panel.DrawItem(text);
 		}
+		panel.DrawItem(text);
 	}
 	Format(text, sizeof(text), "[Current Preset: %c]", 'A' + g_iPreset[client]);
 	panel.DrawItem(text, ITEMDRAW_CONTROL);

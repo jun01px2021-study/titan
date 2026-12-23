@@ -32,7 +32,7 @@ void Place_ShowTargets(int client)
 	{
 		menu.AddItem("", "There is no one on the server.", ITEMDRAW_DISABLED);
 	}
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -41,6 +41,10 @@ public int Place_TargetHandler(Menu menu, MenuAction action, int client, int par
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack && Casino_IsHuman(client))
+	{
+		Board_Load(client);
 	}
 	else if (action == MenuAction_Select)
 	{

@@ -32,11 +32,17 @@ void Contents_Open(int client, int page)
 	Format(path, sizeof(path), "/catalog/chests/%s/contents", g_Selected[client].itemRef);
 	IntToString(page, number, sizeof(number));
 	Items_Loading(client);
+	Titan_LoadingRetry(client, Contents_Retry);
 	StringMap query = new StringMap();
 	query.SetString("limit", CONTENTS_PAGE_SIZE);
 	query.SetString("page", number);
 	TitanAPI_Get(path, query, Contents_OnPage, Items_RequestData(client), CONTENTS_CACHE_SECONDS, 0, CONTENTS_FRESH_SECONDS);
 	delete query;
+}
+
+static void Contents_Retry(int client, any data)
+{
+	Contents_Open(client, g_iContentsPage[client]);
 }
 
 public void Contents_OnPage(int status, JSON body, const char[] error, any data)
@@ -54,7 +60,7 @@ public void Contents_OnPage(int status, JSON body, const char[] error, any data)
 	}
 	if (status != 200 || body == null)
 	{
-		Items_Unavailable(client);
+		Titan_LoadingFailed(client, "The contents did not load.");
 		return;
 	}
 	Contents_Menu(client, view_as<JSONObject>(body));
@@ -88,7 +94,7 @@ static void Contents_Menu(int client, JSONObject body)
 	{
 		unusual[0] = '\0';
 	}
-	Titan_MenuTitle(menu, "Backpack -> Possible contents\n%s: %s%s\n \n", label, size, unusual);
+	Titan_MenuTitle(menu, "Backpack -> Possible contents\n" ... FIT_NAME ... ": %s%s\n \n", label, size, unusual);
 	JSONArray rows = view_as<JSONArray>(body.Get("items"));
 	int count = rows == null ? 0 : rows.Length;
 	char name[ITEM_NAME_LEN], quality[32], chance[16], display[256];
@@ -100,7 +106,7 @@ static void Contents_Menu(int client, JSONObject body)
 		row.GetString("c", chance, sizeof(chance));
 		delete row;
 		Items_Label(quality, name, display, sizeof(display));
-		Format(display, sizeof(display), "%s [%s]", display, chance);
+		Format(display, sizeof(display), FIT_NAME ... " [%s]", display, chance);
 		menu.AddItem("", display, ITEMDRAW_DISABLED);
 	}
 	delete rows;
@@ -113,6 +119,7 @@ static void Contents_Menu(int client, JSONObject body)
 		menu.AddItem("#more", "[More...]");
 	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "chest contents");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 

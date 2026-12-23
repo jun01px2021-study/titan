@@ -4,24 +4,6 @@
 // favourite). Search text is sent as a query value (percent-encoded by
 // titan-api, escaped server-side): the legacy SQL injection is gone.
 
-static const char g_TypeFilters[][][] =
-{
-	{ "Miscellaneous", "Miscellaneous" }, { "Passive", "Passive" }, { "Consumable", "Consumables" },
-	{ "Emote", "Emotes" }, { "Badge", "Badge" }, { "Name Tag", "Name Tags" }, { "Name Dye", "Name Paints" },
-	{ "Chat Dye", "Chat Paints" }, { "Battle Call", "Battle Cries" }, { "Medic Cry", "Medic Calls" },
-	{ "Taunt Reaction", "Taunt Music" }, { "Ubercharge Reaction", "Ubercharge Music" },
-	{ "Death Cry", "Death Cries" }, { "Trail", "Trails" }, { "REM", "Round End Music" },
-	{ "Dispenser Theme", "Dispenser Music" }, { "Spawn Music", "Spawn Music" }, { "Upgrade Station Music", "Upgrade Station Music" }, { "Charge Reaction", "Charge Reaction" },
-	{ "Weapon", "Weapon" }, { "Prefix Divider", "Prefix Dividers" }, { "Hud Title", "Hud Titles" }, { "Join Message", "Join Messages" },
-	{ "Join Team Message", "Join Team Messages" }, { "Leave Message", "Leave Messages" }, { "Death Card", "Death Cards" }, { "Gravestone Message", "Gravestone Messages" },
-	{ "Spectator Tag", "Spectator Tags" }, { "Dead Tag", "*DEAD* Tags" }, { "Chat Bubble", "Chat Bubbles" }, { "Building Title", "Building Titles" }, { "Death Ragdoll", "Death Ragdolls" }
-};
-
-static const char g_Rarities[][] =
-{
-	"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium"
-};
-
 /**
  * Shortcut commands that open one type of the backpack (legacy
  * Command_LoadoutFilter_*): command, the type's name players see (the command
@@ -162,7 +144,15 @@ void Backpack_Open(int client, BackpackView view, const char[] filter, int page 
 		return;
 	}
 	Items_Loading(client);
+	Titan_LoadingRetry(client, Backpack_Retry);
 	InvCache_Fetch(client, view, filter, page, Items_RequestData(client), startedAt);
+}
+
+static void Backpack_Retry(int client, any data)
+{
+	char filter[64];
+	strcopy(filter, sizeof(filter), g_Menu[client].filter);
+	Backpack_Open(client, g_Menu[client].view, filter, g_Menu[client].page);
 }
 
 /** A backpack page read for a waiting player (InvCache_OnPage). */
@@ -175,7 +165,7 @@ public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 	}
 	if (status != 200 || body == null)
 	{
-		Items_Unavailable(client);
+		Titan_LoadingFailed(client, "Your items did not load.");
 		return;
 	}
 	Backpack_Display(client, view_as<JSONObject>(body));
@@ -250,7 +240,7 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		}
 		case View_Search:
 		{
-			Titan_MenuTitle(menu, "Backpack -> \"%s\"\n \n", g_Menu[client].filter);
+			Titan_MenuTitle(menu, "Backpack -> \"" ... FIT_NAME ... "\"\n \n", g_Menu[client].filter);
 		}
 		default:
 		{
@@ -285,7 +275,7 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		row.GetString("name", name, sizeof(name));
 		row.GetString("quality", quality, sizeof(quality));
 		int quantity = row.GetInt("count");
-		Format(display, sizeof(display), "%s%s%s %s", row.GetBool("equipped") ? "✔ " : "", row.GetBool("favourite") ? "★ " : "", quality, name);
+		Format(display, sizeof(display), "%s%s%s " ... FIT_NAME, row.GetBool("equipped") ? "✔ " : "", row.GetBool("favourite") ? "★ " : "", quality, name);
 		if (quantity >= 2)
 		{
 			Format(display, sizeof(display), "%s [x%d]", display, quantity);
@@ -305,6 +295,7 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		menu.AddItem("", "Empty.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "backpack");
 	return menu;
 }
 
@@ -434,66 +425,4 @@ void Backpack_ProcessPrevious(int client)
 	char filter[64];
 	strcopy(filter, sizeof(filter), g_Menu[client].filter);
 	Backpack_Open(client, g_Menu[client].view, filter);
-}
-
-void Backpack_TypePicker(int client)
-{
-	Menu menu = new Menu(Backpack_TypePickerHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Backpack\n \n");
-	for (int i = 0; i < sizeof(g_TypeFilters); i++)
-	{
-		menu.AddItem(g_TypeFilters[i][0], g_TypeFilters[i][1]);
-	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Backpack_TypePickerHandler(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack && Items_IsHuman(client))
-	{
-		Backpack_Open(client, View_All, "");
-	}
-	else if (action == MenuAction_Select && Items_IsHuman(client))
-	{
-		char type[ITEM_TYPE_LEN];
-		menu.GetItem(item, type, sizeof(type));
-		Backpack_Open(client, View_Type, type);
-	}
-	return 0;
-}
-
-void Backpack_RarityPicker(int client)
-{
-	Menu menu = new Menu(Backpack_RarityPickerHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Backpack\n \n");
-	for (int i = 0; i < sizeof(g_Rarities); i++)
-	{
-		menu.AddItem(g_Rarities[i], g_Rarities[i]);
-	}
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Backpack_RarityPickerHandler(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack && Items_IsHuman(client))
-	{
-		Backpack_Open(client, View_All, "");
-	}
-	else if (action == MenuAction_Select && Items_IsHuman(client))
-	{
-		char rarity[32];
-		menu.GetItem(item, rarity, sizeof(rarity));
-		Backpack_Open(client, View_Rarity, rarity);
-	}
-	return 0;
 }

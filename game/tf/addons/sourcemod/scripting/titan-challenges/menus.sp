@@ -390,7 +390,7 @@ void Menus_Actions(int client, const char[] id)
 		Objective_TimeToString(slot.expiresAt - TitanAPI_Now(), ends, sizeof(ends));
 		FormatEx(left, sizeof(left), "\nEnds in %s", ends);
 	}
-	FormatEx(extra, sizeof(extra), "\n \nPack: %s\nProgress: %s/%s%s%s", pack, progress, goal, left,
+	FormatEx(extra, sizeof(extra), "\nPack: %s\nProgress: %s/%s%s%s", pack, progress, goal, left,
 		slot.local ? "" : "\nNot on this map");
 	StrCat(about, sizeof(about), extra);
 

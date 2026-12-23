@@ -97,11 +97,11 @@ void Hop_RowText(const HopServer server, char[] out, int maxlen)
 	Hop_RegionTag(server, tag, sizeof(tag));
 	if (!server.online)
 	{
-		Format(out, maxlen, "%s%s (offline)", tag, name);
+		Format(out, maxlen, "%s" ... FIT_NAME ... " (offline)", tag, name);
 		return;
 	}
 	Hop_ShortMap(server.map, map, sizeof(map));
-	Format(out, maxlen, "%s%s · %s · %d/%d", tag, name, map, server.players, server.slots);
+	Format(out, maxlen, "%s" ... FIT_NAME ... " · " ... FIT_NAME ... " · %d/%d", tag, name, map, server.players, server.slots);
 	if (server.here)
 	{
 		StrCat(out, maxlen, " (you're here)");

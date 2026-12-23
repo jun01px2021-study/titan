@@ -195,24 +195,21 @@ static void Inspect_CostLine(Panel panel, const CatalogItem item, int quantity, 
 	int bulk = quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
 	if (item.sale > 0.0 && bulk > 0)
 	{
-		Format(line, sizeof(line), "Cost: %s (-%.0f%%, bulk -%d%%)", cost, item.sale * 100.0, bulk);
+		Format(line, sizeof(line), "Buy %dx for %s (-%.0f%%, bulk -%d%%)", quantity, cost, item.sale * 100.0, bulk);
 	}
 	else if (item.sale > 0.0)
 	{
-		Format(line, sizeof(line), "Cost: %s (-%.0f%%)", cost, item.sale * 100.0);
+		Format(line, sizeof(line), "Buy %dx for %s (-%.0f%%)", quantity, cost, item.sale * 100.0);
 	}
 	else if (bulk > 0)
 	{
-		Format(line, sizeof(line), "Cost: %s (bulk -%d%%)", cost, bulk);
+		Format(line, sizeof(line), "Buy %dx for %s (bulk -%d%%)", quantity, cost, bulk);
 	}
 	else
 	{
-		Format(line, sizeof(line), "Cost: %s", cost);
+		Format(line, sizeof(line), "Buy %dx for %s", quantity, cost);
 	}
-	panel.DrawItem(line, ITEMDRAW_RAWLINE);
-	Format(line, sizeof(line), "Purchase %dx", quantity);
 	panel.DrawItem(line, credits >= total ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	panel.DrawItem(" ", ITEMDRAW_RAWLINE);
 }
 
 void Inspect_Panel(int client, const char[] id, const char[] description)
@@ -239,7 +236,7 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	{
 		strcopy(kind, sizeof(kind), typeName);
 	}
-	Format(title, sizeof(title), "%s\n%s\n \n%s\n \n", display, kind, description);
+	Format(title, sizeof(title), "%s\n%s\n%s", display, kind, description);
 	Titan_RemoveHexColors(title, sizeof(title));
 
 	int credits = Store_GetCredits(client);
@@ -249,7 +246,6 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	Inspect_CostLine(panel, item, 5, credits);
 	Inspect_CostLine(panel, item, 10, credits);
 	panel.DrawItem("Add to Cart");
-	panel.DrawItem(" ", ITEMDRAW_RAWLINE);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);

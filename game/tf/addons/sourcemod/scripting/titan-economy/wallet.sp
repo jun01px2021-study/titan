@@ -167,13 +167,23 @@ public Action Command_Balance(int client, int args)
 		ReplyToCommand(client, "%sIn-game only.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
-	if (!g_bWalletKnown[client] || !Wallet_BalanceText(client, credits, sizeof(credits)))
-	{
-		Titan_PrintToChat(client, "Your wallet is still loading.");
-		return Plugin_Handled;
-	}
-	Titan_PrintToChat(client, "Wallet Balance: \x074BDEFF%s\x07FFFFFF.", credits);
+	Titan_LoadingUntil(client, Wallet_Ready, Wallet_PrintBalance, 0, "Loading your wallet");
 	return Plugin_Handled;
+}
+
+static bool Wallet_Ready(int client)
+{
+	char credits[40];
+	return g_bWalletKnown[client] && Wallet_BalanceText(client, credits, sizeof(credits));
+}
+
+static void Wallet_PrintBalance(int client, any data)
+{
+	char credits[40];
+	if (Wallet_BalanceText(client, credits, sizeof(credits)))
+	{
+		Titan_PrintToChat(client, "Wallet Balance: \x074BDEFF%s\x07FFFFFF.", credits);
+	}
 }
 
 static bool Wallet_Cooldown(int client)

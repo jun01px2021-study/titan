@@ -30,7 +30,7 @@ const PLUGIN_TABLES = [
 	"titan-battlepass/globals.sp",
 	"titan-consumables/globals.sp",
 	"titan-store/globals.sp",
-	"titan-items/backpack.sp",
+	"titan-items/backpack_filters.sp",
 	"titan-economy/pure.sp",
 ];
 

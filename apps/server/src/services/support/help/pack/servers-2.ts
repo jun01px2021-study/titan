@@ -4,7 +4,7 @@ import type { HelpPackArticle } from "./types";
 export const servers2Articles: HelpPackArticle[] = [
 	{
 		category: "servers",
-		content: `Type \`!version\` (or \`!v\`) in chat on any Titan server. The server replies with the build it is running and whether a newer one exists.
+		content: `Type \`!version\` (or \`!v\`) in chat on any Titan server. The server replies in one line: the build it is running and whether a newer one is out.
 
 The game description in the Steam server browser no longer shows a version number. It shows the server's game mode instead.
 
@@ -12,12 +12,11 @@ The game description in the Steam server browser no longer shows a version numbe
 
 | Reply | Meaning |
 | --- | --- |
-| **Server is running on build ...** | The Titan version this server runs right now. |
-| **Server is running the latest build on the network.** | Nothing to worry about: the server is up to date. |
-| **A newer build was found on the network ...** | An update is out and the server installs it by itself. See [This server is running an older Titan version](/help/article/4). |
-| **Server is running a build newer than the network's ...** | The server is testing a build that is not out yet. There is nothing to install. |
-| **Server is running on a development build.** | The server is testing a build. Once a stable build is out, it goes back to it at the next map change. |
-| **Attempting to discover newer builds on the global network..** | The server has not heard about the latest build yet. Try again in a minute. |
+| **titan.tf 3.2.1.628 (9afa8bc9), up to date** | The version this server runs, with its code revision in brackets. Nothing newer is out. |
+| **titan.tf ..., 3.2.1.630 is out** | An update is out and the server installs it by itself. See [This server is running an older Titan version](/help/article/4). |
+| **titan.tf ..., newer than 3.2.1.630 on the network** | The server is testing a build that is not out yet. There is nothing to install. |
+| **titan.tf ..., development build** | The server is testing a build. Once a stable build is out, it goes back to it at the next map change. |
+| **titan.tf ..., checking for updates** | The server has not heard about the latest build yet. Try again in a minute. |
 
 You can also type the command in the developer console as \`sm_version\`.
 
@@ -30,7 +29,7 @@ Related: [What do the numbers in a Titan version mean?](/help/article/2)
 		featured: false,
 		legacy: true,
 		number: 3,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T14:00:00.000Z",
 		slug: "servers-version-in-game-description",
 		title: "How do I check which Titan version a server runs?",
 	},

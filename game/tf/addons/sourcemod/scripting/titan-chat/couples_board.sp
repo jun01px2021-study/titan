@@ -49,7 +49,8 @@ static void CouplesBoard_Fetch(int client)
 	IntToString(COUPLES_BOARD_PAGE_SIZE, size, sizeof(size));
 	query.SetString("page", page);
 	query.SetString("size", size);
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading the top couples");
+	Titan_LoadingRetry(client, CouplesBoard_Retry);
 	TitanAPI_Get("/couples/top", query, CouplesBoard_OnPage, GetClientUserId(client), 60, 0, 60);
 	delete query;
 }
@@ -68,6 +69,11 @@ static void CouplesBoard_Partner(JSONArray partners, int index, char[] out, int 
 	delete partner;
 }
 
+static void CouplesBoard_Retry(int client, any data)
+{
+	CouplesBoard_Fetch(client);
+}
+
 public void CouplesBoard_OnPage(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
@@ -77,7 +83,7 @@ public void CouplesBoard_OnPage(int status, JSON body, const char[] error, any u
 	}
 	if (status != 200 || body == null)
 	{
-		Chat_Reply(client, "Service temporarily unavailable.");
+		Titan_LoadingFailed(client, "The top couples did not load.");
 		return;
 	}
 	JSONObject obj = view_as<JSONObject>(body);
@@ -99,7 +105,7 @@ public void CouplesBoard_OnPage(int status, JSON body, const char[] error, any u
 		CouplesBoard_Partner(partners, 1, second, sizeof(second));
 		delete partners;
 		Titan_FormatNumber(row.GetInt("score"), score, sizeof(score));
-		Format(line, sizeof(line), "#%d %s & %s  %s%s", row.GetInt("rank"), first, second, score, i == count - 1 ? "\n \n" : "");
+		Format(line, sizeof(line), "#%d %s & %s  %s", row.GetInt("rank"), first, second, score);
 		panel.DrawText(line);
 		delete row;
 	}

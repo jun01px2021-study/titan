@@ -294,12 +294,18 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 			else
 			{
 				// The panel came from the cached row: the sell price is not known yet.
-				Items_Loading(client);
-				Inspect_Fetch(client, g_Selected[client].inventoryId, INSPECT_SELL, Items_RequestData(client), GetEngineTime());
+				Inspect_LoadSell(client, 0);
 			}
 		}
 	}
 	return 0;
+}
+
+static void Inspect_LoadSell(int client, any data)
+{
+	Items_Loading(client);
+	Titan_LoadingRetry(client, Inspect_LoadSell);
+	Inspect_Fetch(client, g_Selected[client].inventoryId, INSPECT_SELL, Items_RequestData(client), GetEngineTime());
 }
 
 /** "Use" of consumables and miscellaneous items belongs to the store plugins. */

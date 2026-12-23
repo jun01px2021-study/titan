@@ -403,14 +403,14 @@ void CouplesMenus_ShowCouple(int client)
 		Format(since, sizeof(since), "%d %s %d", day, g_sTitanUtcMonths[month - 1], year);
 		Titan_FormatNumber(g_Couple[client].score + Couples_Pending(client, COUPLE_COUNTER_SCORE), score, sizeof(score));
 		Couples_Hours(g_Couple[client].seconds + Couples_Pending(client, COUPLE_COUNTER_SECONDS), hours, sizeof(hours));
-		Titan_MenuTitle(menu, "Your Couple\n \nPartner: %s\nMarried since: %s\nScore: %s\nTime together: %s\nRank: #%d\n \n",
+		Titan_MenuTitle(menu, "Your Couple\nPartner: %s\nMarried since: %s\nScore: %s\nTime together: %s\nRank: #%d\n \n",
 			g_Couple[client].partnerName, since, score, hours, g_Couple[client].rank);
 		menu.AddItem("board", "Top couples");
 		menu.AddItem("divorce", "Divorce");
 	}
 	else
 	{
-		Titan_MenuTitle(menu, "Your Couple\n \nYou are not married.\n \n");
+		Titan_MenuTitle(menu, "Your Couple\nYou are not married.\n \n");
 		menu.AddItem("marry", "Propose to a player");
 		Format(proposals, sizeof(proposals), "Proposals (%d)", g_Couple[client].incoming);
 		menu.AddItem("proposals", proposals);

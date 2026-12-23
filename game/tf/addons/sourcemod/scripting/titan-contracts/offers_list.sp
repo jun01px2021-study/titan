@@ -162,11 +162,17 @@ public void Offers_OnFetched(int httpStatus, JSON body, const char[] error, any 
 		if (view >= CONTRACT_VIEW_MAIN && view <= CONTRACT_VIEW_LIST)
 		{
 			g_iWaiting[client] = CONTRACT_VIEW_NONE;
-			if (Titan_HideLoading(client))
+			if (!Titan_HideLoading(client))
 			{
-				Offers_Draw(client, view, false);
-				TitanPerf_Log(s_ViewNames[view], "api", g_fWaitingAt[client]);
+				continue;
 			}
+			TitanPerf_Log(s_ViewNames[view], "api", g_fWaitingAt[client]);
+			if (!s_bHaveOffers && view != CONTRACT_VIEW_MAIN)
+			{
+				Titan_LoadingFailed(client, "The contracts did not load.");
+				continue;
+			}
+			Offers_Draw(client, view, false); // the ConTracker also has the player's own contracts
 		}
 		else if (changed && g_hShown[client] != null && g_iShown[client] >= CONTRACT_VIEW_MAIN && g_iShown[client] <= CONTRACT_VIEW_LIST)
 		{
@@ -188,6 +194,7 @@ void Offers_Open(int client, int view, const char[] loading, float started)
 		g_iWaiting[client] = view;
 		g_fWaitingAt[client] = started;
 		Titan_ShowLoading(client, loading);
+		Titan_LoadingRetry(client, Offers_Retry, view);
 		Offers_Revalidate();
 		return;
 	}
@@ -196,6 +203,11 @@ void Offers_Open(int client, int view, const char[] loading, float started)
 	Offers_Draw(client, view, false);
 	TitanPerf_Log(s_ViewNames[view], "cache", started);
 	Offers_Revalidate();
+}
+
+static void Offers_Retry(int client, any view)
+{
+	Offers_Open(client, view, "Loading contracts", GetEngineTime());
 }
 
 /** quiet: a background redraw of the open menu (no sound). */

@@ -26,12 +26,6 @@
 #define CONTRACT_VIEW_LIST 3
 #define CONTRACT_VIEW_DETAIL 4
 
-/**
- * Bytes the text of a contract's page may use (#1269): TF2 shows 511 bytes of a
- * menu, and its action lines and the Back / Next / Exit keys need the rest.
- */
-#define CONTRACT_PAGE_BYTES 380
-
 #define SND_CYOA_OPEN "ui/cyoa_map_open.wav"
 #define SND_CYOA_CLOSE "ui/cyoa_map_close.wav"
 #define SND_CYOA_ACTIVATE "ui/cyoa_node_activate.wav"

@@ -94,13 +94,19 @@ static void Menu_Back(int client)
 	}
 }
 
+static bool Menu_Ready(int client)
+{
+	return g_bLoaded[client];
+}
+
+/** The list; right after joining the loading panel first, until the contracts are here (#1703). */
 void Menu_ShowQuests(int client)
 {
-	if (!g_bLoaded[client])
-	{
-		Titan_PrintToChat(client, "Your daily contracts are still loading. Try again in a moment.");
-		return;
-	}
+	Titan_LoadingUntil(client, Menu_Ready, Menu_DrawQuests, 0, "Loading daily contracts");
+}
+
+static void Menu_DrawQuests(int client, any data)
+{
 	char track[64], slots[32], done[16], subtitle[128];
 	Menu_MilestoneTrack(client, track, sizeof(track));
 	Menu_Slots(client, slots, sizeof(slots));
@@ -192,7 +198,7 @@ void Menu_ShowActions(int client, int slot)
 	QL_Number(g_Quest[index].progress, progress, sizeof(progress));
 	QL_Number(g_Quest[index].goal, goal, sizeof(goal));
 	Menu_Reward(index, reward, sizeof(reward));
-	FormatEx(extra, sizeof(extra), "\n \nProgress: %s/%s%s\nReward: %s", progress, goal, g_Quest[index].hard ? " (Hard)" : "", reward);
+	FormatEx(extra, sizeof(extra), "\nProgress: %s/%s%s\nReward: %s", progress, goal, g_Quest[index].hard ? " (Hard)" : "", reward);
 	StrCat(about, sizeof(about), extra);
 
 	char info[8];

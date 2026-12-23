@@ -126,10 +126,17 @@ bool Board_Open(int client, int item)
 	Format(path, sizeof(path), "/players/%s/snapshot", steamId);
 	StringMap query = new StringMap();
 	query.SetString("sections", "profile,social,stats");
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading the profile");
+	Titan_LoadingRetry(client, Board_Retry, item);
 	TitanAPI_Get(path, query, OnBoardProfile, GetClientUserId(client), 30);
 	delete query;
 	return true;
+}
+
+/** Retry on the loading panel: `item` is the board key that was picked. */
+static void Board_Retry(int client, any item)
+{
+	Board_Open(client, item);
 }
 
 /** Section `name` of the snapshot's `flat` values, or null when it failed. */
@@ -181,7 +188,7 @@ public void OnBoardProfile(int status, JSON body, const char[] error, any userid
 	}
 	if (status != 200 || body == null)
 	{
-		Players_Reply(client, "Service temporarily unavailable.");
+		Titan_LoadingFailed(client, "The profile did not load.");
 		return;
 	}
 	JSONObject obj = view_as<JSONObject>(body);
@@ -230,7 +237,7 @@ public void OnBoardProfile(int status, JSON body, const char[] error, any userid
 	delete flat;
 	if (p.steamId[0] == '\0')
 	{
-		Players_Reply(client, "Service temporarily unavailable.");
+		Titan_LoadingFailed(client, "The profile did not load.");
 		return;
 	}
 	g_BoardProfile[client] = p;
@@ -266,9 +273,9 @@ static void Board_ShowProfile(int client)
 	Board_Rank(p.rankNational, national, sizeof(national));
 
 	Menu menu = new Menu(Menu_BoardProfile, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "%s's Profile\n%s\n \nUser Id: %s\nCountry: %s\n \nLevel: %s\nXP: %s / %s\nTotal XP: %s\nGlobal Rank: %s\nNational Rank: %s\n \n",
-		p.name, p.plus ? "Titan Plus" : "Player", p.userId[0] != '\0' ? p.userId : "-",
-		p.country[0] != '\0' ? p.country : "Unknown", level, xp, span, total, rank, national);
+	Titan_MenuTitle(menu, "%s (%s)\nLevel %s, %s / %s XP\nTotal XP: %s\nRank: %s, %s in %s\nUser Id: %s\n \n",
+		p.name, p.plus ? "Titan Plus" : "Player", level, xp, span, total, rank, national,
+		p.country[0] != '\0' ? p.country : "Unknown", p.userId[0] != '\0' ? p.userId : "-");
 	menu.AddItem("stats", "Statistics");
 	menu.AddItem("web", "[Web UI: Profile]");
 	menu.ExitBackButton = true;
@@ -316,14 +323,13 @@ static void Board_ShowStatistics(int client)
 	Menu menu = new Menu(Menu_BoardStatistics, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "%s's Statistics\n%s\n \n", p.name, p.plus ? "Titan Plus" : "Player");
 	Profile_AddStatistics(menu, "stats", p.kills, p.assists, p.deaths, p.roundsWon, p.robotKills, p.robotAssists, p.robotDeaths);
-	menu.AddItem("back", "Back");
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
 public int Menu_BoardStatistics(Menu menu, MenuAction action, int client, int item)
 {
-	if (action == MenuAction_Select)
+	if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{
 		Board_ShowProfile(client);
 	}

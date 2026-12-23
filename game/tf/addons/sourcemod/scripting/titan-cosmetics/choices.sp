@@ -453,11 +453,11 @@ public Action Listener_OldTrail(int client, const char[] command, int args)
 	return Plugin_Stop;
 }
 
-/** The answer when nothing is loaded yet and no old plugin answers. */
-void Choices_ReplyLoading(int client, const char[] oldPlugin)
+/** Nothing is loaded yet and no old plugin answers: the loading panel until `ready`, then `open`. */
+void Choices_Wait(int client, const char[] oldPlugin, TitanLoadingReady ready, TitanLoadingOpen open, any data = 0)
 {
 	if (Cosmetics_IsHuman(client) && FindPluginByFile(oldPlugin) == null)
 	{
-		Cosmetics_Reply(client, "Your settings are still loading. Try again in a moment.");
+		Titan_LoadingUntil(client, ready, open, data, "Loading your settings");
 	}
 }

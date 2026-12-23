@@ -51,7 +51,7 @@ void Duels_ShowGameMenu(int client, DuelGame game)
 		menu.AddItem("rps:practice", "Practice with AI");
 		menu.AddItem("rps:compete", "Start a Wits Battle");
 	}
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -60,6 +60,10 @@ public int Duels_GameMenuHandler(Menu menu, MenuAction action, int client, int p
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack && Casino_IsHuman(client))
+	{
+		Menu_ShowHub(client);
 	}
 	else if (action == MenuAction_Select)
 	{

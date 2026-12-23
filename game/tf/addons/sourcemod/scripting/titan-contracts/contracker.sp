@@ -163,20 +163,25 @@ static void ConTracker_State(int client, char[] out, int maxlen)
 void ConTracker_Main(int client, int market, bool quiet = false)
 {
 	Menu menu = new Menu(ConTracker_MainHandler);
-	TitanMenu_SetTitle(menu, "Contracts"); // shared header (include/titan/menu.inc, #906)
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
 	}
-	char line[128], fit[96], state[48];
+	char line[128], fit[96], state[96];
+	state[0] = '\0';
 	if (g_Contract[client].active)
 	{
 		Format(line, sizeof(line), "%s: %s", ConTracker_IsSide(client) ? "Side contract" : "Your contract", g_Contract[client].name);
 		TitanMenu_Fit(fit, sizeof(fit), line);
 		ConTracker_State(client, state, sizeof(state));
-		Format(line, sizeof(line), Cache_StuckHere(client) ? "%s\n  %s\n  Can't progress on this map" : "%s\n  %s", fit, state);
-		menu.AddItem("current", line);
+		if (Cache_StuckHere(client))
+		{
+			StrCat(state, sizeof(state), "\nNo progress on this map");
+		}
+		menu.AddItem("current", fit);
 	}
+	// Shared header (include/titan/menu.inc, #906); the state of the contract is its subtitle (#1704).
+	TitanMenu_SetTitle(menu, "Contracts", state);
 	if (CommandExists("sm_quest"))
 	{
 		menu.AddItem("daily", "Daily contracts");
@@ -306,12 +311,12 @@ void ConTracker_Active(int client)
 		Objective_Number(g_Tasks[client][i].goal, goal, sizeof(goal));
 		if (g_Contract[client].scoreMode)
 		{
-			Format(text, sizeof(text), "- %s +%s CP", g_Tasks[client][i].name, goal);
+			Format(text, sizeof(text), "- " ... FIT_NAME ... " +%s CP", g_Tasks[client][i].name, goal);
 		}
 		else
 		{
 			Objective_Number(Contracts_TaskCurrent(client, i), number, sizeof(number));
-			Format(text, sizeof(text), "- %s %s/%s", g_Tasks[client][i].name, number, goal);
+			Format(text, sizeof(text), "- " ... FIT_NAME ... " %s/%s", g_Tasks[client][i].name, number, goal);
 		}
 		Contracts_AddWrapped(details, sizeof(details), "  ", text);
 	}
@@ -324,7 +329,7 @@ void ConTracker_Active(int client)
 		if (TitanAPI_GetString(client, path, label, sizeof(label)))
 		{
 			TitanAPI_SanitizeRemoteText(label, sizeof(label));
-			Format(text, sizeof(text), "- %s", label);
+			Format(text, sizeof(text), "- " ... FIT_NAME, label);
 			Contracts_AddWrapped(details, sizeof(details), "  ", text);
 		}
 	}
@@ -332,19 +337,18 @@ void ConTracker_Active(int client)
 	{
 		StrCat(details, sizeof(details), "\n  No rewards");
 	}
-	StrCat(details, sizeof(details), "\n \n");
 	// Title: the name, what it asks and who gave it; side contracts are solo
 	// daily extras and show no guild or author (#62).
 	char title[1024], stars[32];
 	Objective_Stars(g_Contract[client].level, stars, sizeof(stars));
 	strcopy(title, sizeof(title), "Contracts -> Your contract");
-	Format(text, sizeof(text), "%s %s", g_Contract[client].name, stars);
+	Format(text, sizeof(text), FIT_NAME ... " %s", g_Contract[client].name, stars);
 	Contracts_AddWrapped(title, sizeof(title), "", text);
-	// The page is one TF2 menu (CONTRACT_PAGE_BYTES): a long objective list
-	// matters more than the flavour text.
-	if (strlen(title) + strlen(g_Contract[client].description) + strlen(details) < CONTRACT_PAGE_BYTES)
+	// The page is one TF2 menu: Titan_FitMenu shortens the names and this text first.
+	if (g_Contract[client].description[0] != '\0')
 	{
-		Contracts_AddWrapped(title, sizeof(title), "", g_Contract[client].description);
+		Format(text, sizeof(text), FIT_DETAIL, g_Contract[client].description);
+		Contracts_AddWrapped(title, sizeof(title), "", text);
 	}
 	if (ConTracker_IsSide(client))
 	{
@@ -352,10 +356,9 @@ void ConTracker_Active(int client)
 	}
 	else
 	{
-		Format(text, sizeof(text), "From %s", g_Contract[client].author);
+		Format(text, sizeof(text), "From " ... FIT_NAME, g_Contract[client].author);
 		Contracts_AddWrapped(title, sizeof(title), "", text);
 	}
-	StrCat(title, sizeof(title), "\n \n");
 	Titan_MenuTitle(menu, "%s", title);
 	menu.AddItem("current", details);
 
@@ -372,6 +375,7 @@ void ConTracker_Active(int client)
 	menu.AddItem("Track", TitanTracking_Is(client, "contract", g_Contract[client].runId)
 		? "Untrack (hide from side panel)" : "Track (show on side panel)");
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "contract page");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 

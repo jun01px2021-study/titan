@@ -40,6 +40,7 @@
 #include <titan/common/chat>
 #include <titan/common/complete>
 #include <titan/common/loading>
+#include <titan/common/fit>
 #include <titan/common/zone>
 #include <titan/perf>
 #include <titan/challenges>

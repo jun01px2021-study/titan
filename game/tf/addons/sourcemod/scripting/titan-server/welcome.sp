@@ -33,9 +33,15 @@ public Action Command_Welcome(int client, int args)
 	StringMap query = new StringMap();
 	query.SetString("gamemode", type);
 	Titan_ShowLoading(client);
+	Titan_LoadingRetry(client, Welcome_Retry);
 	TitanAPI_Get("/server/welcome", query, Welcome_OnLoaded, GetClientUserId(client), WELCOME_CACHE_SECONDS, 0, WELCOME_FRESH_SECONDS);
 	delete query;
 	return Plugin_Handled;
+}
+
+static void Welcome_Retry(int client, any data)
+{
+	Command_Welcome(client, 0);
 }
 
 public void Welcome_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)

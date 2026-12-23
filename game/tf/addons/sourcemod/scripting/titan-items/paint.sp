@@ -72,6 +72,12 @@ void Paint_Use(int client)
 		return;
 	}
 	Items_Loading(client);
+	Titan_LoadingRetry(client, Paint_Retry);
+}
+
+static void Paint_Retry(int client, any data)
+{
+	Paint_Use(client);
 }
 
 /** Add the paintable rows of an inventory page to the player's list. */
@@ -105,6 +111,15 @@ static void Paint_AddRows(int client, JSON body)
 	delete rows;
 }
 
+/** The list did not load: say so while the player still waits for it. */
+static void Paint_Failed(int client)
+{
+	if (Titan_HideLoading(client))
+	{
+		Titan_LoadingFailed(client, "Your name tags and titles did not load.");
+	}
+}
+
 public void Paint_OnTags(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
@@ -114,28 +129,30 @@ public void Paint_OnTags(int status, JSON body, const char[] error, any data)
 	}
 	if (status != 200)
 	{
-		Titan_HideLoading(client);
-		Items_Unavailable(client);
+		Paint_Failed(client);
 		return;
 	}
 	Paint_AddRows(client, body);
 	if (!Paint_Read(client, PAINT_TITLE_TYPE, Paint_OnTitles))
 	{
-		Titan_HideLoading(client);
-		Items_Unavailable(client);
+		Paint_Failed(client);
 	}
 }
 
 public void Paint_OnTitles(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
-	if (client == 0 || !Titan_HideLoading(client))
+	if (client == 0)
 	{
 		return;
 	}
 	if (status != 200)
 	{
-		Items_Unavailable(client);
+		Paint_Failed(client);
+		return;
+	}
+	if (!Titan_HideLoading(client))
+	{
 		return;
 	}
 	Paint_AddRows(client, body);
@@ -152,16 +169,19 @@ static void Paint_Menu(int client)
 		return;
 	}
 	Menu menu = new Menu(Paint_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Use %s on which item?\nPainting again replaces the colour.", s_PaintCanName[client]);
+	Titan_MenuTitle(menu, "Use " ... FIT_NAME ... " on which item?\nPainting again replaces the colour.", s_PaintCanName[client]);
 	char info[2 * ITEM_ID_LEN + 2];
+	char row[256];
 	PaintTarget target;
 	for (int i = 0; i < s_PaintTargets[client].Length; i++)
 	{
 		s_PaintTargets[client].GetArray(i, target);
 		FormatEx(info, sizeof(info), "%s|%s", target.inventoryId, s_PaintCanId[client]);
-		menu.AddItem(info, target.label);
+		FormatEx(row, sizeof(row), FIT_NAME, target.label);
+		menu.AddItem(info, row);
 	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "paint");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 

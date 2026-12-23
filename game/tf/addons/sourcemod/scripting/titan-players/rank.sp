@@ -157,6 +157,11 @@ void Leaderboards_Reopen(int client)
 	Leaderboards_Fetch(client);
 }
 
+static void Leaderboards_Retry(int client, any data)
+{
+	Leaderboards_Fetch(client);
+}
+
 static void Leaderboards_Fetch(int client)
 {
 	if (!g_bApi)
@@ -173,7 +178,8 @@ static void Leaderboards_Fetch(int client)
 	{
 		query.SetString("country", g_sCountry[client]);
 	}
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading the leaderboard");
+	Titan_LoadingRetry(client, Leaderboards_Retry);
 	TitanAPI_Get("/leaderboards/players", query, OnLeaderboards, GetClientUserId(client), 30, 0, 30);
 	delete query;
 }
@@ -187,7 +193,7 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 	}
 	if (status != 200 || body == null)
 	{
-		Players_Reply(client, "Service temporarily unavailable.");
+		Titan_LoadingFailed(client, "The leaderboard did not load.");
 		return;
 	}
 	JSONObject obj = view_as<JSONObject>(body);
@@ -215,7 +221,7 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 		Titan_FormatNumber(row.GetInt("score"), score, sizeof(score));
 		// `rebirths` is absent for a player without one.
 		TitanLevel_Format(row.GetInt("level"), row.HasKey("rebirths") ? row.GetInt("rebirths") : 0, level, sizeof(level));
-		Format(line, sizeof(line), "[#%d] %s - %s xp (Lvl %s)%s", row.GetInt("rank"), name, score, level, i == count - 1 ? "\n \n" : "");
+		Format(line, sizeof(line), "[#%d] %s - %s xp (Lvl %s)", row.GetInt("rank"), name, score, level);
 		panel.DrawItem(line);
 		delete row;
 	}
@@ -284,6 +290,11 @@ public int Panel_Leaderboards(Menu menu, MenuAction action, int client, int item
 	return 0;
 }
 
+static void TopNations_Retry(int client, any data)
+{
+	Command_TopNations(client, 0);
+}
+
 public Action Command_TopNations(int client, int args)
 {
 	if (!Players_IsHuman(client))
@@ -296,7 +307,8 @@ public Action Command_TopNations(int client, int args)
 		return Plugin_Handled;
 	}
 	g_fLastFunCommand[client] = GetEngineTime();
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading the top countries");
+	Titan_LoadingRetry(client, TopNations_Retry);
 	TitanAPI_Get("/leaderboards/nations", null, OnTopNations, GetClientUserId(client), 300, 0, 300);
 	return Plugin_Handled;
 }
@@ -310,7 +322,7 @@ public void OnTopNations(int status, JSON body, const char[] error, any userid)
 	}
 	if (status != 200 || body == null)
 	{
-		Players_Reply(client, "Service temporarily unavailable.");
+		Titan_LoadingFailed(client, "The leaderboard did not load.");
 		return;
 	}
 	JSONArray items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));

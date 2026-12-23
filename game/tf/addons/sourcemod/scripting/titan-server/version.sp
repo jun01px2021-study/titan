@@ -9,17 +9,15 @@
 // reloads an empty server after 30 s (also when the last player leaves),
 // otherwise it is applied at the next map change. Either reload waits until a
 // new titan-server.smx is on disk (a pinned server keeps its older release, so
-// a reload would only change the map). `!version` prints the
-// running build (and the commit it was built from, TITAN_COMMIT); how it
-// compares with the published build goes to staff and the console only
-// (titantf/titan#1044). The published build follows the plugins-stable release
+// a reload would only change the map). `!version` prints one
+// line: the running build, its commit (TITAN_COMMIT) and how it compares with the
+// published build (titantf/titan#1705). The published build follows the plugins-stable release
 // by itself (API job published-build-sync, #952), numbered like TITAN_VERSION (#1414).
 
 #define VERSION_CHECK_SECONDS 60.0
 
 int g_iVersionGlobal[4];
 char g_sVersionGlobal[32];
-char g_sVersionCommit[64];
 bool g_bVersionKnown;
 static bool s_bVersionRequired;
 // VERSION_CHECK_SECONDS passed since the map start: decisions may run.
@@ -157,51 +155,47 @@ static int Version_Compare()
 	return 0;
 }
 
-public Action Command_Version(int client, int args)
+/** How the running build compares with the published one: "up to date", "3.2.1.630 is out". */
+static void Version_State(char[] text, int maxlen)
 {
-	// The commit the plugins were built from (compile.sh --commit, version.inc), 12 characters
-	// like setup.sh's build name; not repeated when the build is named after it.
-	bool chat = client > 0 && GetCmdReplySource() == SM_REPLY_TO_CHAT;
-	char commit[13];
-	strcopy(commit, sizeof(commit), TITAN_COMMIT);
-	if (commit[0] != '\0' && !StrEqual(commit, TITAN_VERSION))
-	{
-		ReplyToCommand(client, "%sServer is running on build %s%s (commit %s)", client > 0 ? TITAN_CHAT_TAG : "", chat ? "\x074BDEFF" : "", TITAN_VERSION, commit);
-	}
-	else
-	{
-		ReplyToCommand(client, "%sServer is running on build %s%s", client > 0 ? TITAN_CHAT_TAG : "", chat ? "\x074BDEFF" : "", TITAN_VERSION);
-	}
-	// The comparison with the published build is for staff and the console only: a mismatch is
-	// theirs to act on, and players have nothing to do with it.
-	if (client > 0 && !CheckCommandAccess(client, "sm_version_staff", ADMFLAG_GENERIC, true))
-	{
-		return Plugin_Handled;
-	}
 	bool dev = Version_IsDev();
-	if (dev)
-	{
-		ReplyToCommand(client, "%s[!] Server is running on a development build.", chat ? "\x07CF7336" : "");
-	}
 	if (!g_bVersionKnown)
 	{
-		ReplyToCommand(client, "%sAttempting to discover newer builds on the global network..", chat ? "\x0799CCFF" : "");
+		strcopy(text, maxlen, dev ? "development build" : "checking for updates");
 	}
 	else if (Version_Compare() > 0)
 	{
-		ReplyToCommand(client, "%sA %s build was found on the network - Titan %s (%s). The server will automatically %s.", chat ? "\x07E0DA66" : "",
-			dev ? "stable" : "newer", g_sVersionGlobal, g_sVersionCommit,
-			dev ? "revert to a stable build when it's ready" : "update when it's ready");
+		Format(text, maxlen, dev ? "development build, %s is out" : "%s is out", g_sVersionGlobal);
+	}
+	else if (dev)
+	{
+		strcopy(text, maxlen, "development build");
 	}
 	else if (Version_Compare() < 0)
 	{
-		// Running a build newer than the published one (a test build): nothing to install.
-		ReplyToCommand(client, "%sServer is running a build newer than the network's (Titan %s).", chat ? "\x07E0DA66" : "", g_sVersionGlobal);
+		Format(text, maxlen, "newer than %s on the network", g_sVersionGlobal);
 	}
 	else
 	{
-		ReplyToCommand(client, "%s✔ Server is running the latest build on the network.", chat ? "\x0764E765" : "");
+		strcopy(text, maxlen, "up to date");
 	}
+}
+
+/** One line: "titan.tf 3.2.1.628 (9afa8bc9), up to date" (#1705). */
+public Action Command_Version(int client, int args)
+{
+	// The commit the plugins were built from (compile.sh --commit, version.inc). setup.sh names
+	// its builds after the commit: not repeated there.
+	char commit[9], build[64], state[64];
+	strcopy(commit, sizeof(commit), TITAN_COMMIT);
+	strcopy(build, sizeof(build), TITAN_VERSION);
+	if (commit[0] != '\0' && StrContains(build, commit) == -1)
+	{
+		Format(build, sizeof(build), "%s (%s)", build, commit);
+	}
+	Version_State(state, sizeof(state));
+	bool chat = client > 0 && GetCmdReplySource() == SM_REPLY_TO_CHAT;
+	ReplyToCommand(client, "%stitan.tf %s, %s", chat ? "\x01" : "", build, state);
 	return Plugin_Handled;
 }
 
@@ -234,7 +228,6 @@ public void Version_OnResponse(int httpStatus, JSON body, const char[] error, an
 	g_iVersionGlobal[1] = obj.GetInt("minor");
 	g_iVersionGlobal[2] = obj.GetInt("revision");
 	g_iVersionGlobal[3] = obj.GetInt("build");
-	obj.GetString("commit", g_sVersionCommit, sizeof(g_sVersionCommit));
 	obj.GetString("version", g_sVersionGlobal, sizeof(g_sVersionGlobal));
 	s_bVersionRequired = obj.GetBool("required");
 	g_bVersionKnown = true;
@@ -259,7 +252,6 @@ static bool Version_ReadSection()
 	g_iVersionGlobal[1] = minor;
 	g_iVersionGlobal[2] = revision;
 	g_iVersionGlobal[3] = build;
-	TitanAPI_GetServerString("version.commit", g_sVersionCommit, sizeof(g_sVersionCommit));
 	strcopy(g_sVersionGlobal, sizeof(g_sVersionGlobal), published);
 	s_bVersionRequired = required != 0;
 	g_bVersionKnown = true;

@@ -11,6 +11,8 @@
 
 #define KILLSTREAK_MAX 100
 #define KILLSTREAK_ON 10
+/** Plain `!ks`: off when it is on, on when it is off. */
+#define KILLSTREAK_SWITCH -1
 #define KILLSTREAK_SLOTS 6
 
 #define ATTR_KILLSTREAK_EFFECT 2013
@@ -187,12 +189,20 @@ public Action Listener_Killstreak(int client, const char[] command, int args)
 	{
 		return Plugin_Continue;
 	}
-	int amount;
-	if (args > 0)
-	{
-		amount = Killstreak_Clamp(GetCmdArgInt(1));
-	}
-	else
+	Killstreak_Save(client, args > 0 ? Killstreak_Clamp(GetCmdArgInt(1)) : KILLSTREAK_SWITCH);
+	return Plugin_Stop;
+}
+
+static bool Killstreak_Ready(int client)
+{
+	return Choices_TakesOver(client, KILLSTREAK_KEY);
+}
+
+/** KILLSTREAK_SWITCH: off when it is on, on when it is off. */
+static void Killstreak_Save(int client, any wanted)
+{
+	int amount = wanted;
+	if (amount == KILLSTREAK_SWITCH)
 	{
 		Choices_Get(client, KILLSTREAK_KEY, amount);
 		amount = amount > 0 ? 0 : KILLSTREAK_ON;
@@ -207,12 +217,12 @@ public Action Listener_Killstreak(int client, const char[] command, int args)
 	{
 		Cosmetics_Reply(client, "You no longer spawn with a killstreak.");
 	}
-	return Plugin_Stop;
 }
 
 public Action Command_Killstreak(int client, int args)
 {
-	Choices_ReplyLoading(client, "killstreak.smx");
+	Choices_Wait(client, "killstreak.smx", Killstreak_Ready, Killstreak_Save,
+		args > 0 ? Killstreak_Clamp(GetCmdArgInt(1)) : KILLSTREAK_SWITCH);
 	return Plugin_Handled;
 }
 
@@ -223,26 +233,36 @@ public Action Listener_Sheen(int client, const char[] command, int args)
 	{
 		return Plugin_Continue;
 	}
+	Sheen_Open(client, Sheen_Arg());
+	return Plugin_Stop;
+}
+
+/** The first letter of the list asked for: 's'heen, 'e'ffect, anything else is the menu with both. */
+static int Sheen_Arg()
+{
 	char which[8];
 	GetCmdArg(1, which, sizeof(which));
-	if (StrEqual(which, "sheen"))
+	return StrEqual(which, "sheen") || StrEqual(which, "effect") ? which[0] : 0;
+}
+
+static bool Sheen_Ready(int client)
+{
+	return Choices_TakesOver(client, "killstreakSheen");
+}
+
+static void Sheen_Open(int client, any which)
+{
+	switch (which)
 	{
-		Choices_Menu(client, "killstreakSheen", Menu_Sheen);
+		case 's': Choices_Menu(client, "killstreakSheen", Menu_Sheen);
+		case 'e': Choices_Menu(client, "killstreakEffect", Menu_Effect);
+		default: Killstreak_Menu(client);
 	}
-	else if (StrEqual(which, "effect"))
-	{
-		Choices_Menu(client, "killstreakEffect", Menu_Effect);
-	}
-	else
-	{
-		Killstreak_Menu(client);
-	}
-	return Plugin_Stop;
 }
 
 public Action Command_Sheen(int client, int args)
 {
-	Choices_ReplyLoading(client, "sheens.smx");
+	Choices_Wait(client, "sheens.smx", Sheen_Ready, Sheen_Open, Sheen_Arg());
 	return Plugin_Handled;
 }
 

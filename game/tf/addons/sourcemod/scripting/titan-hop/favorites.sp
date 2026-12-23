@@ -41,6 +41,12 @@ bool Favorites_Allowed()
 	return value;
 }
 
+static void Favorites_Failed(int client)
+{
+	Titan_LoadingRetry(client, Menu_Retry); // the view is still Favourites
+	Titan_LoadingFailed(client, "Your favourites did not load.");
+}
+
 /** Load the player's favourites (cached), then show them. */
 void Favorites_Open(int client)
 {
@@ -52,13 +58,13 @@ void Favorites_Open(int client)
 	char steamId[32];
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
-		Titan_PrintToChat(client, "Your favourites are not available right now. Try again in a moment.");
-		Menu_ShowTop(client);
+		Favorites_Failed(client);
 		return;
 	}
 	char path[96];
 	Format(path, sizeof(path), "/players/%s/favorite-servers", steamId);
 	Titan_ShowLoading(client);
+	Titan_LoadingRetry(client, Menu_Retry);
 	TitanAPI_Get(path, null, Favorites_OnList, GetClientUserId(client));
 }
 
@@ -76,8 +82,7 @@ public void Favorites_OnList(int httpStatus, JSON body, const char[] error, any 
 	}
 	if (ids == null)
 	{
-		Titan_PrintToChat(client, "Your favourites are not available right now. Try again in a moment.");
-		Menu_ShowTop(client);
+		Favorites_Failed(client);
 		return;
 	}
 	strcopy(s_sFavorites[client], sizeof(s_sFavorites[]), ";");

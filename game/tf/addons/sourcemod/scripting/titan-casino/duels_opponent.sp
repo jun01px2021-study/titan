@@ -98,17 +98,17 @@ static void Duels_ShowOpponentMenu(int opponent, int challenger, bool coin, int 
 	Menu menu = new Menu(Duels_OpponentHandler);
 	if (coin)
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a coinflip battle\nfor $%s\n \n%N has chose %s!\n \n", challenger, money, challenger, g_sCoinSideNames[choice]);
+		Titan_MenuTitle(menu, "%N challenged you to a coinflip battle\nfor $%s\n%N has chose %s!\n \n", challenger, money, challenger, g_sCoinSideNames[choice]);
 	}
 	else if (bluff > 0)
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor $%s\n \n%N has claimed that he chose %s!\nBut did he?\n \n", challenger, money, challenger, g_sRpsUpper[bluff]);
+		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor $%s\n%N has claimed that he chose %s!\nBut did he?\n \n", challenger, money, challenger, g_sRpsUpper[bluff]);
 	}
 	else
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor $%s\n \n%N did not tell you what he chose.\n \n", challenger, money, challenger);
+		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor $%s\n%N did not tell you what he chose.\n \n", challenger, money, challenger);
 	}
-	menu.AddItem("withdraw", "Run Away\n(not up for it? you can choose to withdraw)\n \n");
+	menu.AddItem("withdraw", "Run Away (withdraw)");
 	if (coin)
 	{
 		int other = choice == 1 ? 2 : 1;

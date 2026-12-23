@@ -10,6 +10,9 @@
 #define INSPECT_BEHIND_LAST 2  // the same, after an item moved during the first read (no third read)
 #define INSPECT_SELL 3         // a player waits: then the sell panel
 
+/** The item (inventory row or item id) a player waits for: Inspect_Retry. */
+static char s_InspectAsked[MAXPLAYERS + 1][ITEM_ID_LEN];
+
 /**
  * Open the inspect panel of an owned inventory row. From memory at once when
  * the row or its detail is cached (titan-items/invcache.sp); the detail
@@ -29,7 +32,9 @@ void Inspect_Open(int client, const char[] inventoryId)
 	bool fresh;
 	if (!Inspect_FromCache(client, inventoryId, item, fresh))
 	{
+		strcopy(s_InspectAsked[client], sizeof(s_InspectAsked[]), inventoryId);
 		Items_Loading(client);
+		Titan_LoadingRetry(client, Inspect_Retry, false);
 		Inspect_Fetch(client, inventoryId, INSPECT_WAIT, Items_RequestData(client), startedAt);
 		return;
 	}
@@ -170,12 +175,29 @@ void Inspect_OpenByRef(int client, const char[] itemRef)
 		Items_Unavailable(client);
 		return;
 	}
+	strcopy(s_InspectAsked[client], sizeof(s_InspectAsked[]), itemRef);
 	Items_Loading(client);
+	Titan_LoadingRetry(client, Inspect_Retry, true);
 	StringMap query = new StringMap();
 	query.SetString("itemId", itemRef);
 	query.SetString("limit", "1");
 	TitanAPI_Get(path, query, Inspect_OnFirstCopy, Items_RequestData(client));
 	delete query;
+}
+
+/** Retry on the loading panel: the item asked for last, by inventory row or (byRef) by item. */
+static void Inspect_Retry(int client, any byRef)
+{
+	char asked[ITEM_ID_LEN];
+	strcopy(asked, sizeof(asked), s_InspectAsked[client]);
+	if (byRef)
+	{
+		Inspect_OpenByRef(client, asked);
+	}
+	else
+	{
+		Inspect_Open(client, asked);
+	}
 }
 
 public void Inspect_OnFirstCopy(int status, JSON body, const char[] error, any data)
@@ -187,7 +209,7 @@ public void Inspect_OnFirstCopy(int status, JSON body, const char[] error, any d
 	}
 	if (status != 200 || body == null)
 	{
-		Items_Unavailable(client);
+		Titan_LoadingFailed(client, "The item did not load.");
 		return;
 	}
 	JSONArray rows = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));
@@ -238,7 +260,7 @@ public void Inspect_OnDetail(int status, JSON body, const char[] error, any data
 	}
 	if (status != 200 || body == null)
 	{
-		Items_Unavailable(client);
+		Titan_LoadingFailed(client, "The item did not load.");
 		return;
 	}
 	InvCache_PutDetail(client, inventoryId, epoch, body);

@@ -36,6 +36,7 @@
 #include <titan/site>
 #include <titan/common/wrap>
 #include <titan/common/loading>
+#include <titan/common/fit>
 #include <titan/perf>
 #include <titan/menu>
 #include <titan/items>
@@ -54,6 +55,7 @@
 #include "titan-items/actions.sp"
 #include "titan-items/actions_results.sp"
 #include "titan-items/backpack.sp"
+#include "titan-items/backpack_filters.sp"
 #include "titan-items/invcache.sp"
 #include "titan-items/invcache_filter.sp"
 #include "titan-items/invcache_details.sp"

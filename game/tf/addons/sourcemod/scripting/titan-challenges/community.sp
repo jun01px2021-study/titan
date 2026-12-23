@@ -118,7 +118,7 @@ void Community_FormatAbout(int client, char[] out, int maxlen)
 	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
 	Objective_Number(Community_Contribution(client), mine, sizeof(mine));
 	Objective_TimeToString(g_iCommunityExpires - TitanAPI_Now(), left, sizeof(left));
-	FormatEx(extra, sizeof(extra), "\n \nEveryone: %s/%s\nYou: +%s\nEnds in %s", total, goal, mine, left);
+	FormatEx(extra, sizeof(extra), "\nEveryone: %s/%s\nYou: +%s\nEnds in %s", total, goal, mine, left);
 	strcopy(out, maxlen, name);
 	StrCat(out, maxlen, extra);
 }

@@ -113,8 +113,18 @@ public Action Listener_Footprints(int client, const char[] command, int args)
 
 public Action Command_Footprints(int client, int args)
 {
-	Choices_ReplyLoading(client, "footprints.smx");
+	Choices_Wait(client, "footprints.smx", Footprints_Ready, Footprints_Open);
 	return Plugin_Handled;
+}
+
+static bool Footprints_Ready(int client)
+{
+	return Choices_TakesOver(client, FOOTPRINTS_KEY);
+}
+
+static void Footprints_Open(int client, any data)
+{
+	Choices_Menu(client, FOOTPRINTS_KEY, Menu_Footprints);
 }
 
 public int Menu_Footprints(Menu menu, MenuAction action, int client, int item)

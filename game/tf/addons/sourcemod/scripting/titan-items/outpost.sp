@@ -10,10 +10,10 @@
 #define OUTPOST_CURSOR_LEN 128
 /** Room for a Has or Wants text of the API at any width. */
 #define OUTPOST_TEXT_LEN 256
-/** The Has text: one menu line next to its key. Wants gets 60% of it. */
+/** One listing is one menu line (#1704): its Has and Wants texts are cut to fit; its page shows them whole. */
 #define OUTPOST_WIDTH "32"
-#define OUTPOST_WIDTH_BYTES 33
-#define OUTPOST_NAME_BYTES 12
+#define OUTPOST_HAS_BYTES 24
+#define OUTPOST_WANTS_BYTES 16
 #define OUTPOST_KEY_FILTER 6
 /** A page somebody just read is shown again without a round trip. */
 #define OUTPOST_FRESH_SECONDS 15
@@ -137,6 +137,7 @@ static void Outpost_Load(int client, int page)
 	g_Outpost[client].page = page;
 	g_Outpost[client].since = GetEngineTime();
 	Items_Loading(client);
+	Titan_LoadingRetry(client, Outpost_Retry);
 	StringMap query = new StringMap();
 	query.SetString("width", OUTPOST_WIDTH);
 	switch (g_Outpost[client].filter)
@@ -156,6 +157,11 @@ static void Outpost_Load(int client, int page)
 	delete query;
 }
 
+static void Outpost_Retry(int client, any data)
+{
+	Outpost_Load(client, g_Outpost[client].page);
+}
+
 public void Outpost_OnPage(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
@@ -165,7 +171,7 @@ public void Outpost_OnPage(int status, JSON body, const char[] error, any data)
 	}
 	if (status != 200 || body == null || g_hOutpostCursors[client] == null)
 	{
-		Items_Unavailable(client);
+		Titan_LoadingFailed(client, "The trade listings did not load.");
 		return;
 	}
 	TitanPerf_Log("outpost", "api", g_Outpost[client].since);
@@ -220,22 +226,15 @@ static void Outpost_Panel(int client, JSONObject body)
 	delete panel;
 }
 
-/** "<has>" over "<trader> wants <wants>": five of these fit in TF2's 511 bytes. */
+/** "<has> for <wants>": the trader is on the listing's own page. */
 static void Outpost_Row(JSONObject row, char[] out, int maxlen)
 {
-	char has[OUTPOST_TEXT_LEN], wants[OUTPOST_TEXT_LEN], name[MAX_NAME_LENGTH * 2];
+	char has[OUTPOST_TEXT_LEN], wants[OUTPOST_TEXT_LEN];
 	row.GetString("has", has, sizeof(has));
 	row.GetString("wants", wants, sizeof(wants));
-	JSONObject trader = view_as<JSONObject>(row.Get("trader"));
-	if (trader != null)
-	{
-		trader.GetString("name", name, sizeof(name));
-		delete trader;
-	}
-	Outpost_Clean(has, sizeof(has), OUTPOST_WIDTH_BYTES);
-	Outpost_Clean(wants, sizeof(wants), OUTPOST_WIDTH_BYTES);
-	Outpost_Clean(name, sizeof(name), OUTPOST_NAME_BYTES);
-	Format(out, maxlen, "%s\n  %s wants %s", has, name, wants);
+	Outpost_Clean(has, sizeof(has), OUTPOST_HAS_BYTES);
+	Outpost_Clean(wants, sizeof(wants), OUTPOST_WANTS_BYTES);
+	Format(out, maxlen, "%s for %s", has, wants);
 }
 
 static void Outpost_EmptyText(int client, char[] out, int maxlen)

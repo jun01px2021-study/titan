@@ -72,14 +72,14 @@ void Menus_ShowMain(int client)
 	char wallet[32];
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
 	Menu menu = new Menu(Menus_MainHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Item Shop\nWallet: %s\n \n", wallet);
-	menu.AddItem("Web", "Web UI: Shop\nBrowse the shop on the web.\n \n");
-	menu.AddItem("Cart", "Shopping Cart\nView your shopping cart.\n \n");
-	menu.AddItem("Hot", "Hot Items\nSee what's popular right now.\n \n");
-	menu.AddItem("Sale", "On Sale\nSweep home items that are on\ndiscount for a limited period of\ntime!\n \n");
-	menu.AddItem("New", "Newest Items\nView items that has been\nrecently added.\n \n");
-	menu.AddItem("Browse", "Browse Shop\nBrowse through all the items\navailable in the shop.\n \n");
-	menu.AddItem("Search", "Search\nSearch for a specific set of\nitems in the shop.\n \n");
+	Titan_MenuTitle(menu, "Item Shop\nWallet: %s", wallet);
+	menu.AddItem("Browse", "Browse");
+	menu.AddItem("Sale", "On Sale");
+	menu.AddItem("Hot", "Hot");
+	menu.AddItem("New", "Newest");
+	menu.AddItem("Search", "Search");
+	menu.AddItem("Cart", "Cart (website)");
+	menu.AddItem("Web", "Shop on titan.tf");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -275,19 +275,30 @@ static ArrayList Menus_CachedList(const char[] key)
 	return list;
 }
 
+static bool Menus_CatalogReady(int client)
+{
+	return Catalog_Count() > 0;
+}
+
+static void Menus_OpenList(int client, any data)
+{
+	Menus_Back(client);
+}
+
 /** Open a list: "Hot", "Sale", "New", "Search" or a Browse category key. */
 void Menus_ShowCategory(int client, const char[] key)
 {
 	float started = GetEngineTime();
-	if (Catalog_Count() == 0)
+	strcopy(g_sCategory[client], sizeof(g_sCategory[]), key);
+	if (!Menus_CatalogReady(client))
 	{
-		// Only before the very first sync of a plugin start with no local copy.
-		Titan_PrintToChat(client, "The shop is still loading. Please try again in a moment.");
+		// Only before the very first sync of a plugin start with no local copy: the list opens when it lands.
 		Catalog_Sync();
+		Titan_LoadingUntil(client, Menus_CatalogReady, Menus_OpenList, 0, "Loading the shop");
+		Titan_LoadingRetry(client, Menus_OpenList); // asks for the catalog again
 		TitanPerf_Log("shop-page", "api", started);
 		return;
 	}
-	strcopy(g_sCategory[client], sizeof(g_sCategory[]), key);
 
 	char title[96];
 	int limit = 0;
@@ -378,11 +389,11 @@ void Menus_ShowCategory(int client, const char[] key)
 		Store_FormatCents(Store_UnitPrice(item), price, sizeof(price));
 		if (item.sale > 0.0)
 		{
-			Format(line, sizeof(line), "%s [%s] (-%.0f%%)", display, price, item.sale * 100.0);
+			Format(line, sizeof(line), FIT_NAME ... " [%s] (-%.0f%%)", display, price, item.sale * 100.0);
 		}
 		else
 		{
-			Format(line, sizeof(line), "%s [%s]", display, price);
+			Format(line, sizeof(line), FIT_NAME ... " [%s]", display, price);
 		}
 		menu.AddItem(item.id, line);
 	}
@@ -395,6 +406,7 @@ void Menus_ShowCategory(int client, const char[] key)
 		menu.AddItem("", StrEqual(key, "Sale") ? "No items are on sale." : "No items found.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "shop list");
 	menu.DisplayAt(client, g_iPage[client], MENU_TIME_FOREVER);
 	TitanPerf_Log("shop-page", "cache", started);
 }
@@ -411,7 +423,15 @@ public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
 		g_iPage[client] = 0;
-		Menus_ShowBrowse(client);
+		ShopCategory cat;
+		if (Categories_Find(g_sCategory[client], cat))
+		{
+			Menus_ShowBrowse(client);
+		}
+		else
+		{
+			Menus_ShowMain(client); // Hot, On Sale, Newest and a search open from the main menu
+		}
 	}
 	else if (action == MenuAction_End)
 	{

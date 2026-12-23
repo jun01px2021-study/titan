@@ -5,6 +5,9 @@
 // (events_data.sp). `!boosts` (Command_Boosts of titan/progression/command.sp)
 // belongs to titan-economy.
 
+/** Row that asks titan.tf for its events again. */
+#define EVENTS_RETRY "#retry"
+
 enum EventCategory
 {
 	Category_HappeningNow = 0,
@@ -34,11 +37,11 @@ public Action Command_Events(int client, int args)
 	}
 	Menu menu = new Menu(Menu_Events, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Events\n \n");
-	menu.AddItem("calendar", "Calendar\nSee all live and upcoming events.\n \n");
-	menu.AddItem("0", "Happening Now\nSee what's live now.\n \n");
-	menu.AddItem("1", "Upcoming\nWhat's coming up next?\n \n");
-	menu.AddItem("2", "Inactive\nThese are not currently active.\n \n");
-	menu.AddItem("3", "Recurring\nServer events that happen regularly.");
+	menu.AddItem("calendar", "Calendar");
+	menu.AddItem("0", "Happening Now");
+	menu.AddItem("1", "Upcoming");
+	menu.AddItem("2", "Inactive");
+	menu.AddItem("3", "Recurring");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 	return Plugin_Handled;
@@ -87,7 +90,8 @@ static void Events_FetchList(int client)
 {
 	if (g_bApi && (g_eCategory[client] == Category_HappeningNow || g_eCategory[client] == Category_Upcoming))
 	{
-		Titan_ShowLoading(client);
+		Titan_ShowLoading(client, "Loading events");
+		Titan_LoadingRetry(client, Events_Retry);
 		TitanAPI_Get("/events/upcoming", null, OnEventsList, GetClientUserId(client), 60, 0, 60);
 		return;
 	}
@@ -106,8 +110,13 @@ public void OnEventsList(int status, JSON body, const char[] error, any userid)
 	{
 		items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));
 	}
-	Events_ShowList(client, items);
+	Events_ShowList(client, items, items == null);
 	delete items;
+}
+
+static void Events_Retry(int client, any data)
+{
+	Events_FetchList(client);
 }
 
 /** The website events of the category (live for Happening Now, not started for Upcoming), "web:<id>" items. */
@@ -136,7 +145,8 @@ static void Events_AddWebsiteItems(int client, Menu menu, EventCategory category
 	}
 }
 
-static void Events_ShowList(int client, JSONArray website)
+/** `failed`: titan.tf gave no list; the events this server knows itself still show. */
+static void Events_ShowList(int client, JSONArray website, bool failed = false)
 {
 	EventCategory category = g_eCategory[client];
 	Menu menu = new Menu(Menu_EventList, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
@@ -157,7 +167,11 @@ static void Events_ShowList(int client, JSONArray website)
 	}
 	delete labels;
 	delete keys;
-	if (menu.ItemCount == 0)
+	if (failed)
+	{
+		menu.AddItem(EVENTS_RETRY, "titan.tf events: load again");
+	}
+	else if (menu.ItemCount == 0)
 	{
 		menu.AddItem("", "No events found.", ITEMDRAW_DISABLED);
 	}
@@ -173,6 +187,11 @@ public int Menu_EventList(Menu menu, MenuAction action, int client, int item)
 		{
 			char key[48];
 			menu.GetItem(item, key, sizeof(key));
+			if (StrEqual(key, EVENTS_RETRY))
+			{
+				Events_FetchList(client);
+				return 0;
+			}
 			if (StrContains(key, "web:") == 0)
 			{
 				char path[64];
@@ -217,11 +236,11 @@ static void Events_ShowDetail(int client, const char[] key)
 	Menu menu = new Menu(Menu_EventDetail, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Events -> %s\n \n", key);
 	char text[512];
-	Format(text, sizeof(text), "When: %s\n \n", g_sEventDetailWhen[index]);
+	Format(text, sizeof(text), "When: %s", g_sEventDetailWhen[index]);
 	menu.AddItem("", text);
-	Format(text, sizeof(text), "Type: %s\n \n", g_sEventDetailType[index]);
+	Format(text, sizeof(text), "Type: %s", g_sEventDetailType[index]);
 	menu.AddItem("", text);
-	Format(text, sizeof(text), "Description\n%s\n \n", g_sEventDetailDescription[index]);
+	Format(text, sizeof(text), "%s", g_sEventDetailDescription[index]);
 	menu.AddItem("", text);
 	menu.AddItem("", g_sEventDetailChanges[index]);
 	menu.ExitBackButton = true;

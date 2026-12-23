@@ -87,6 +87,12 @@ stock bool Players_IsHuman(int client)
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
+/** The saved settings are here (Titan_LoadingUntil). */
+stock bool Players_SettingsReady(int client)
+{
+	return g_bApi && TitanAPI_IsPlayerLoaded(client);
+}
+
 /** Tagged message (format is plugin text; remote/user text only as arguments). */
 stock void Players_Reply(int client, const char[] format, any ...)
 {

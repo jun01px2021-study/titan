@@ -16,13 +16,13 @@ void Today_TimeXpLine(JSONObject feed, char[] text, int maxlen)
 	Titan_FormatNumber(timeXp.GetInt("cap"), cap, sizeof(cap));
 	if (timeXp.GetInt("remaining") > 0)
 	{
-		Format(text, maxlen, "%s\n  Time XP today: %s/%s", text, earned, cap);
+		Format(text, maxlen, "%s\nTime XP today: %s/%s", text, earned, cap);
 	}
 	else
 	{
 		char left[32];
 		Titan_DurationToString(timeXp.GetInt("resetsAt") - GetTime(), left, sizeof(left));
-		Format(text, maxlen, "%s\n  Time XP cap reached (%s/%s, resets in %s)", text, earned, cap, left);
+		Format(text, maxlen, "%s\nTime XP cap reached, resets in %s", text, left);
 	}
 	delete timeXp;
 }

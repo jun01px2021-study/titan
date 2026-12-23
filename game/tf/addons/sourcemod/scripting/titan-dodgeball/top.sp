@@ -80,9 +80,15 @@ void Top_Request(int client)
 	query.SetString("metric", g_sMetrics[g_iTopMetric[client]]);
 	IntToString(g_iTopPage[client], value, sizeof(value));
 	query.SetString("page", value);
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading the leaderboard");
+	Titan_LoadingRetry(client, Top_Retry);
 	TitanAPI_Get("/dodgeball/leaderboard", query, Top_OnPage, GetClientUserId(client), 60, 0, 60);
 	delete query;
+}
+
+static void Top_Retry(int client, any data)
+{
+	Top_Request(client);
 }
 
 public void Top_OnPage(int httpStatus, JSON body, const char[] error, any userid)
@@ -94,7 +100,7 @@ public void Top_OnPage(int httpStatus, JSON body, const char[] error, any userid
 	}
 	if (httpStatus != 200 || body == null)
 	{
-		Db_PrintToChat(client, "The leaderboard is temporarily unavailable.");
+		Titan_LoadingFailed(client, "The leaderboard did not load.");
 		return;
 	}
 	JSONObject page = view_as<JSONObject>(body);

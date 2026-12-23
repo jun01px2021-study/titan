@@ -215,19 +215,14 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 	}
 }
 
-/** "  line\n  line" block for the today menu ("" when empty). */
-void Events_BuildText(int client, EventCategory category, char[] out, int maxlen)
+/** How many events of `category` run or are planned here (the count in the !today menu). */
+int Events_Count(int client, EventCategory category)
 {
 	ArrayList labels = new ArrayList(ByteCountToCells(128));
 	ArrayList keys = new ArrayList(ByteCountToCells(48));
 	Events_BuildList(client, category, labels, keys);
-	out[0] = '\0';
-	char line[128];
-	for (int i = 0; i < labels.Length; i++)
-	{
-		labels.GetString(i, line, sizeof(line));
-		Format(out, maxlen, "%s\n  %s", out, line);
-	}
+	int count = labels.Length;
 	delete labels;
 	delete keys;
+	return count;
 }

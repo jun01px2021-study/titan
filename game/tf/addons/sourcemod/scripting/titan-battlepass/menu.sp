@@ -38,12 +38,13 @@ void Menu_ShowBattlePass(int client)
 		QL_Number(g_iXp[client], xp, sizeof(xp));
 		QL_Number(g_iXpPerLevel[client], perLevel, sizeof(perLevel));
 		bool maxed = g_iMaxLevel[client] > 0 && g_iLevel[client] >= g_iMaxLevel[client];
-		Titan_MenuTitle(menu, "Battle Pass: %s\nEnds in %s\n \nLevel %d / %d%s\n%s / %s XP\n \nEarn Battle Pass XP by completing contracts.\n \n",
+		Titan_MenuTitle(menu, "Battle Pass: " ... FIT_NAME ... "\nEnds in %s\nLevel %d / %d%s, %s / %s XP\nContracts give Battle Pass XP.",
 			g_sCampaign[client], endsIn, g_iLevel[client], g_iMaxLevel[client], maxed ? " (MAX)" : "", xp, perLevel);
 		menu.AddItem("web", "[Web UI: Battle Pass]");
 		menu.AddItem("track", "Reward Track");
 	}
 	menu.ExitBackButton = CommandExists("sm_today");
+	Titan_FitMenu(menu, "battle pass");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -65,8 +66,7 @@ public int Menu_BattlePassHandler(Menu menu, MenuAction action, int client, int 
 		}
 		else if (StrEqual(info, "track"))
 		{
-			Titan_ShowLoading(client);
-			TitanAPI_Get("/battlepass/current", null, Menu_OnTrack, GetClientUserId(client), BATTLEPASS_TRACK_CACHE, 0, BATTLEPASS_TRACK_CACHE);
+			Menu_LoadTrack(client, 0);
 		}
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
@@ -76,6 +76,13 @@ public int Menu_BattlePassHandler(Menu menu, MenuAction action, int client, int 
 	return 0;
 }
 
+static void Menu_LoadTrack(int client, any data)
+{
+	Titan_ShowLoading(client, "Loading the reward track");
+	Titan_LoadingRetry(client, Menu_LoadTrack);
+	TitanAPI_Get("/battlepass/current", null, Menu_OnTrack, GetClientUserId(client), BATTLEPASS_TRACK_CACHE, 0, BATTLEPASS_TRACK_CACHE);
+}
+
 public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
@@ -83,20 +90,25 @@ public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 	{
 		return;
 	}
+	if (status == 404)
+	{
+		Titan_PrintToChat(client, "No campaign is running.");
+		return;
+	}
 	if (status != 200 || body == null)
 	{
-		Titan_PrintToChat(client, status == 404 ? "No campaign is running." : "The reward track is unavailable right now.");
+		Titan_LoadingFailed(client, "The reward track did not load.");
 		return;
 	}
 	JSONObject track = view_as<JSONObject>(body);
 	JSONArray levels = view_as<JSONArray>(track.Get("levels"));
 	if (levels == null)
 	{
-		Titan_PrintToChat(client, "The reward track is unavailable right now.");
+		Titan_LoadingFailed(client, "The reward track did not load.");
 		return;
 	}
 	Menu menu = new Menu(Menu_TrackHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "Battle Pass: %s\nReward Track (your level: %d)\n \n", g_sCampaign[client], g_iLevel[client]);
+	Titan_MenuTitle(menu, "Battle Pass: " ... FIT_NAME ... "\nReward Track (your level: %d)\n \n", g_sCampaign[client], g_iLevel[client]);
 	char name[96];
 	char quality[32];
 	char text[192];
@@ -120,7 +132,7 @@ public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 			entry.GetString("quality", quality, sizeof(quality));
 			TitanAPI_SanitizeRemoteText(name, sizeof(name));
 			TitanAPI_SanitizeRemoteText(quality, sizeof(quality));
-			Format(text, sizeof(text), "%sLevel %d: %s (%s)", number <= g_iLevel[client] ? "✔ " : "", number, name, quality);
+			Format(text, sizeof(text), "%sLevel %d: " ... FIT_NAME ... " (%s)", number <= g_iLevel[client] ? "✔ " : "", number, name, quality);
 			menu.AddItem("", text, ITEMDRAW_DISABLED);
 			delete entry;
 		}
@@ -133,6 +145,7 @@ public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 		menu.AddItem("", "No rewards on this track.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "battle pass rewards");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 

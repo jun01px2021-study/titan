@@ -32,6 +32,7 @@
 #include <titan/common/hudplace>
 #include <titan/common/stocks>
 #include <titan/common/loading>
+#include <titan/common/fit>
 #include <titan/perf>
 #include <titan/events/store>
 #include <titan/arcade>

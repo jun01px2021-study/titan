@@ -32,24 +32,29 @@ static bool Around_Cooldown(int client)
 
 public Action Command_Around(int client, int args)
 {
-	if (!Players_IsHuman(client) || Around_Cooldown(client))
+	if (Players_IsHuman(client) && !Around_Cooldown(client))
 	{
-		return Plugin_Handled;
+		Around_Fetch(client, 0);
 	}
+	return Plugin_Handled;
+}
+
+static void Around_Fetch(int client, any data)
+{
 	char steamId[24], size[8];
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
 		Players_Reply(client, "Service temporarily unavailable.");
-		return Plugin_Handled;
+		return;
 	}
 	IntToString(AROUND_SIZE, size, sizeof(size));
 	StringMap query = new StringMap();
 	query.SetString("around", steamId);
 	query.SetString("size", size);
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading the leaderboard");
+	Titan_LoadingRetry(client, Around_Fetch);
 	TitanAPI_Get("/leaderboards/players", query, OnAround, GetClientUserId(client));
 	delete query;
-	return Plugin_Handled;
 }
 
 public void OnAround(int status, JSON body, const char[] error, any userid)
@@ -61,7 +66,7 @@ public void OnAround(int status, JSON body, const char[] error, any userid)
 	}
 	if (status != 200 || body == null)
 	{
-		Players_Reply(client, "Service temporarily unavailable.");
+		Titan_LoadingFailed(client, "The leaderboard did not load.");
 		return;
 	}
 	JSONArray items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));

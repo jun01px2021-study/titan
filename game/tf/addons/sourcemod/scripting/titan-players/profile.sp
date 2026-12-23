@@ -141,10 +141,11 @@ void Profile_Show(int client, int target, bool fromBoard = false)
 	Titan_FormatNumber(g_Player[target].lucky, lucky, sizeof(lucky));
 
 	Menu menu = new Menu(Menu_Profile, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "%N's Profile\n%s\n \nUser Id: %s\nCountry: %s\nSession: %.0f min\n \nLevel: %s\nXP: %s / %s\nTotal XP: %s\nGlobal Rank: #%s\nNational Rank: #%s\n \nGems: %s\nCredits: %s\nLucky Coins: %s\n \n",
-		target, Profile_IsPlus(target) ? "Titan Plus" : "Player", userId[0] != '\0' ? userId : "-",
-		g_Player[target].country[0] != '\0' ? g_Player[target].country : "Unknown", GetClientTime(target) / 60.0,
-		level, xp, span, total, rank, national, gems, credits, lucky);
+	// One line per fact group (#1704): the page stays short enough for Statistics to show.
+	Titan_MenuTitle(menu, "%N (%s)\nLevel %s, %s / %s XP\nTotal XP: %s\nRank: #%s, #%s in %s\nGems: %s, Lucky Coins: %s\nCredits: %s\nSession: %.0f min\nUser Id: %s\n \n",
+		target, Profile_IsPlus(target) ? "Titan Plus" : "Player", level, xp, span, total, rank, national,
+		g_Player[target].country[0] != '\0' ? g_Player[target].country : "Unknown", gems, lucky, credits,
+		GetClientTime(target) / 60.0, userId[0] != '\0' ? userId : "-");
 	char info[24];
 	Format(info, sizeof(info), "%d,Statistics", GetClientUserId(target));
 	menu.AddItem(info, "Statistics");
@@ -197,38 +198,36 @@ void Profile_ShowStatistics(int client, int target)
 	IntToString(GetClientUserId(target), id, sizeof(id));
 	Profile_AddStatistics(menu, id, g_Player[target].kills, g_Player[target].assists, g_Player[target].deaths,
 		g_Player[target].roundsWon, g_Player[target].robotKills, g_Player[target].robotAssists, g_Player[target].robotDeaths);
-	menu.AddItem(id, "Back");
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
-/** The PvP, PvE and Titan blocks of a statistics page (each item carries `info`). */
+/** The rows of a statistics page, text only (each item carries `info`). */
 void Profile_AddStatistics(Menu menu, const char[] info, int kills, int assists, int deaths, int roundsWon,
 	int robotKills, int robotAssists, int robotDeaths)
 {
-	char text[512], k[16], a[16], d[16], rounds[16];
+	char text[128], k[16], a[16], d[16], rounds[16];
 	Titan_FormatNumber(kills, k, sizeof(k));
 	Titan_FormatNumber(assists, a, sizeof(a));
 	Titan_FormatNumber(deaths, d, sizeof(d));
 	Titan_FormatNumber(roundsWon, rounds, sizeof(rounds));
-	Format(text, sizeof(text), "PvP\n  Kills: %s\n  Crit Kills: -\n  Assists: %s\n  Deaths: %s\n  KDR: %.2f\n  Headshots: -\n  Backstabs: -\n  Deflects: -\n  Rounds Won: %s\n \n",
-		k, a, d, Players_Kdr(kills, deaths), rounds);
-	menu.AddItem(info, text);
+	Format(text, sizeof(text), "Players: %s K, %s A, %s D, %.2f KDR", k, a, d, Players_Kdr(kills, deaths));
+	menu.AddItem(info, text, ITEMDRAW_DISABLED);
+	Format(text, sizeof(text), "Rounds won: %s", rounds);
+	menu.AddItem(info, text, ITEMDRAW_DISABLED);
 	Titan_FormatNumber(robotKills, k, sizeof(k));
 	Titan_FormatNumber(robotAssists, a, sizeof(a));
 	Titan_FormatNumber(robotDeaths, d, sizeof(d));
-	Format(text, sizeof(text), "PvE\n  Kills: %s\n  Assists: %s\n  Deaths: %s\n  KDR: %.2f\n  G. Kills: -\n  G. Assists: -\n  G. Deaths: -\n  Waves Won: -\n  Missions Completed: -\n \n",
-		k, a, d, Players_Kdr(robotKills, robotDeaths));
-	menu.AddItem(info, text);
-	menu.AddItem(info, "Titan\n  Items Used: -\n  Consumables Used: -\n  Chests Opened: -\n  S. Drop Fragments: -\n  S. Chests Opened: -\n \n");
+	Format(text, sizeof(text), "Robots: %s K, %s A, %s D, %.2f KDR", k, a, d, Players_Kdr(robotKills, robotDeaths));
+	menu.AddItem(info, text, ITEMDRAW_DISABLED);
 }
 
 public int Menu_ProfileStatistics(Menu menu, MenuAction action, int client, int item)
 {
-	if (action == MenuAction_Select)
+	if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{
 		char id[16];
-		menu.GetItem(item, id, sizeof(id));
+		menu.GetItem(0, id, sizeof(id));
 		int target = GetClientOfUserId(StringToInt(id));
 		if (target > 0)
 		{

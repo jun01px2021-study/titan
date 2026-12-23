@@ -58,12 +58,12 @@ void Menu_ShowHub(int client)
 	Titan_FormatAmount(lucky, coins, sizeof(coins));
 
 	Menu menu = new Menu(Menu_HubHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "Casino\nLucky Coins: %s\n \n", coins);
-	menu.AddItem("1", "[Bounty Hunt]\nAdd a bounty reward to a player.\n \n");
-	menu.AddItem("2", "[Jackpot]\nDeposit cash into the pot. Winner takes\nit all.\n \n");
-	menu.AddItem("3", "[Towers]\nClimb to the top of the tower to win!\nBail out anytime.\n \n");
-	menu.AddItem("4", "[Betrayal Rock, Paper, Scissors]\nChallenge someone to an intense game\nof rps testing each other's wits.\n \n");
-	menu.AddItem("5", "[Coinflip]\nChallenge someone to a coinflip duel.\n \n");
+	Titan_MenuTitle(menu, "Casino\nLucky Coins: %s", coins);
+	menu.AddItem("1", "Bounty Hunt");
+	menu.AddItem("2", "Jackpot");
+	menu.AddItem("3", "Towers");
+	menu.AddItem("4", "Betrayal Rock, Paper, Scissors");
+	menu.AddItem("5", "Coinflip");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -120,7 +120,7 @@ static void Menu_ShowExplanation(int client)
 		return;
 	}
 	char title[96];
-	Format(title, sizeof(title), "Casino -> %s\n \n", s_GameNames[game]);
+	Format(title, sizeof(title), "Casino -> %s", s_GameNames[game]);
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	switch (game)
@@ -129,49 +129,49 @@ static void Menu_ShowExplanation(int client)
 		{
 			panel.DrawText("Place a bounty reward on a player with credits.");
 			panel.DrawText("The player who eliminates said player wins the");
-			panel.DrawText("total bounty amount placed by everyone.\n \n");
+			panel.DrawText("total bounty amount placed by everyone.");
 			panel.DrawText("You can also find the list of active bounties and");
-			panel.DrawText("try to eliminate those players listed.\n \n");
+			panel.DrawText("try to eliminate those players listed.");
 		}
 		case Game_Jackpot:
 		{
 			panel.DrawText("Deposit any amount into the pot to enter. The");
-			panel.DrawText("winner takes the entire pot of bets home.\n \n");
-			panel.DrawText("The higher the amount deposited by a player, the");
-			panel.DrawText("the higher the chance he has to win the pot.\n \n");
+			panel.DrawText("winner takes the entire pot of bets home.");
+			panel.DrawText("The more a player deposits, the higher the");
+			panel.DrawText("chance to win the pot.");
 			panel.DrawText("The pot will start picking the winner in 15 seconds");
 			panel.DrawText("after there are 2 players in the pot. The pot will");
-			panel.DrawText("reset its timer when another player joins the pot.\n \n");
+			panel.DrawText("reset its timer when another player joins the pot.");
 		}
 		case Game_Towers:
 		{
 			panel.DrawText("You can bet any amount you want for this game.");
 			panel.DrawText("This game functions as minesweeper, avoid the");
 			panel.DrawText("bomb and climb to the last level of the tower to");
-			panel.DrawText("win.\n \n");
+			panel.DrawText("win.");
 			panel.DrawText("Number of levels vary depending on the amount you");
 			panel.DrawText("bet and the type differs from difficulty to");
-			panel.DrawText("difficulty.\n \n");
+			panel.DrawText("difficulty.");
 			panel.DrawText("You can leave the tower with your current winnings");
-			panel.DrawText("any time you wish, if you think you cannot continue.\n \n");
+			panel.DrawText("any time you wish, if you think you cannot continue.");
 		}
 		case Game_Rps:
 		{
 			panel.DrawText("Practice with AI or challenge someone on the server");
-			panel.DrawText("to an intense battle of RPS!\n \n");
+			panel.DrawText("to an intense battle of RPS!");
 			panel.DrawText("Make your selection and crown the winner. The winner");
-			panel.DrawText("will receive the winning bet from the loser's wallet.\n \n");
+			panel.DrawText("will receive the winning bet from the loser's wallet.");
 		}
 		case Game_Coinflip:
 		{
 			panel.DrawText("Flip a coin for fun or challenge someone on the server");
-			panel.DrawText("to an intense battle of coinflip!\n \n");
+			panel.DrawText("to an intense battle of coinflip!");
 			panel.DrawText("Make your selection and crown the winner. The winner");
-			panel.DrawText("will receive the winning bet from the loser's wallet.\n \n");
+			panel.DrawText("will receive the winning bet from the loser's wallet.");
 		}
 	}
 	panel.DrawItem("Play Game");
-	panel.DrawItem("Game Rules\n \n");
+	panel.DrawItem("Game Rules");
 	for (int i = 0; i < 5; i++)
 	{
 		panel.DrawItem(" ", ITEMDRAW_NOTEXT);
@@ -203,7 +203,7 @@ static void Menu_ShowRules(int client)
 {
 	CasinoGame game = s_Selected[client];
 	char title[96];
-	Format(title, sizeof(title), "Casino -> %s\n \n", s_GameNames[game]);
+	Format(title, sizeof(title), "Casino -> %s", s_GameNames[game]);
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	switch (game)
@@ -242,7 +242,7 @@ static void Menu_ShowRules(int client)
 		}
 	}
 	panel.DrawItem("Play Game");
-	panel.DrawItem("Game Explanation\n \n");
+	panel.DrawItem("Game Explanation");
 	panel.DrawItem("Return to Casino");
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem("Leave Casino", ITEMDRAW_CONTROL);

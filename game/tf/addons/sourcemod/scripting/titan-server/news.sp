@@ -32,9 +32,15 @@ public Action Command_News(int client, int args)
 		Titan_PrintToChat(client, "There is no news right now.");
 		return Plugin_Handled;
 	}
-	Titan_ShowLoading(client);
-	TitanAPI_Get("/news", null, News_OnLoaded, GetClientUserId(client), NEWS_CACHE_SECONDS, 0, NEWS_FRESH_SECONDS);
+	News_Load(client, 0);
 	return Plugin_Handled;
+}
+
+static void News_Load(int client, any data)
+{
+	Titan_ShowLoading(client, "Loading the news");
+	Titan_LoadingRetry(client, News_Load);
+	TitanAPI_Get("/news", null, News_OnLoaded, GetClientUserId(client), NEWS_CACHE_SECONDS, 0, NEWS_FRESH_SECONDS);
 }
 
 /** True for a bare `sm_<name>` command (the only console input news may trigger). */
@@ -67,11 +73,12 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 	{
 		return;
 	}
-	JSONArray items = null;
-	if (httpStatus == 200 && body != null)
+	if (httpStatus != 200 || body == null)
 	{
-		items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));
+		Titan_LoadingFailed(client, "The news did not load.");
+		return;
 	}
+	JSONArray items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));
 	if (items == null || items.Length == 0)
 	{
 		delete items;

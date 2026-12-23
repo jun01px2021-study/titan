@@ -39,23 +39,22 @@ void Respawn_Menu(int client, int position)
 	char current[64];
 	strcopy(current, sizeof(current), g_Cos[client].respawn);
 	bool none = current[0] == '\0';
-	menu.AddItem(":", none ? "Off ✓\n \nFree Effects" : "Off\n \nFree Effects", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	menu.AddItem(":", none ? "Off ✓" : "Off", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	char label[128], info[128];
-	int last = sizeof(g_sRespawnFree) - 1;
 	for (int i = 0; i < sizeof(g_sRespawnFree); i++)
 	{
 		bool selected = StrEqual(current, g_sRespawnFree[i]);
-		Format(label, sizeof(label), "%s%s%s", g_sRespawnFreeNames[i], selected ? " ✓" : "", i == last ? "\n \nTitan Plus Effects" : "");
+		Format(label, sizeof(label), "%s%s", g_sRespawnFreeNames[i], selected ? " ✓" : "");
 		Format(info, sizeof(info), "%s:%s", g_sRespawnFree[i], g_sRespawnFreeNames[i]);
 		menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	bool plus = g_Cos[client].plus;
 	bool random = StrEqual(current, "Random");
-	menu.AddItem("Random:Random", random ? "Random ✓" : "Random", (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem("Random:Random", random ? "Random ✓" : (plus ? "Random" : "Random (Titan Plus)"), (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	for (int i = 0; i < sizeof(g_sRespawnPlus); i++)
 	{
 		bool selected = StrEqual(current, g_sRespawnPlus[i]);
-		Format(label, sizeof(label), "%s%s", g_sRespawnPlusNames[i], selected ? " ✓" : "");
+		Format(label, sizeof(label), "%s%s", g_sRespawnPlusNames[i], selected ? " ✓" : (plus ? "" : " (Titan Plus)"));
 		Format(info, sizeof(info), "%s:%s", g_sRespawnPlus[i], g_sRespawnPlusNames[i]);
 		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}

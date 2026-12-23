@@ -34,7 +34,8 @@ stock bool Titan_WrapIsHex(int c)
 stock int Titan_WrapCodeBytes(const char[] text, int i)
 {
 	int c = text[i] & 0xFF;
-	if (c >= 0x01 && c <= 0x06)
+	// 0x10..0x13: the marks of titan/common/fit.
+	if ((c >= 0x01 && c <= 0x06) || (c >= 0x10 && c <= 0x13))
 	{
 		return 1;
 	}

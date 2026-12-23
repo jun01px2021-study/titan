@@ -116,11 +116,13 @@ public Action Command_Fov(int client, int args)
 		Players_Reply(client, "Usage: !fov <%d-%d>, or !fov 0 for your game's own.", FOV_MIN, FOV_MAX);
 		return Plugin_Handled;
 	}
-	if (!g_bApi || !TitanAPI_IsPlayerLoaded(client))
-	{
-		Players_Reply(client, "Your settings are still loading. Try again in a moment.");
-		return Plugin_Handled;
-	}
+	Titan_LoadingUntil(client, Players_SettingsReady, Fov_Save, fov, "Loading your settings");
+	return Plugin_Handled;
+}
+
+static void Fov_Save(int client, any data)
+{
+	int fov = data;
 	TitanAPI_SetSetting(client, "fov", fov);
 	g_iFovWanted[client] = fov;
 	Fov_Apply(client);
@@ -132,5 +134,4 @@ public Action Command_Fov(int client, int args)
 	{
 		Players_Reply(client, "Your field of view is %d on every server.", fov);
 	}
-	return Plugin_Handled;
 }

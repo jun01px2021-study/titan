@@ -60,9 +60,13 @@ static void Menu_Show(int client, HopView view, const char[] key)
 /** cache.sp: the list this player waited for is ready (or unusable). */
 void Menu_OnList(int client, bool usable)
 {
+	if (!Titan_HideLoading(client))
+	{
+		return; // cancelled, or another menu is open by now
+	}
 	if (!usable)
 	{
-		Titan_PrintToChat(client, "The server list is unavailable right now. Try again in a moment, or visit titan.tf/servers.");
+		Titan_LoadingFailed(client, "The server list did not load.\nIt is also on titan.tf/servers.");
 		return;
 	}
 	switch (s_View[client])
@@ -289,6 +293,7 @@ static void Menu_ShowServers(int client)
 			ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "server list");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -315,6 +320,7 @@ void Menu_ShowFavorites(int client)
 		menu.AddItem("", "No favourites yet: star servers on titan.tf/servers", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "favourite servers");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -322,6 +328,12 @@ void Menu_ShowFavorites(int client)
 void Menu_Return(int client)
 {
 	Menu_Show(client, s_View[client], s_sViewKey[client]);
+}
+
+/** Retry on the loading panel: the view the player waited for. */
+void Menu_Retry(int client, any data)
+{
+	Menu_Return(client);
 }
 
 /** Back from a server list: a region or mode goes to its group list, the rest to the top. */
@@ -376,7 +388,7 @@ static void Menu_Confirm(int client, const char[] id)
 	char line[160];
 	char tag[24];
 	Hop_RegionTag(server, tag, sizeof(tag));
-	Format(line, sizeof(line), "Join this server?\n \n%s%s\n ", tag, server.name);
+	Format(line, sizeof(line), "Join this server?\n%s%s", tag, server.name);
 	Titan_PanelTitle(panel, line);
 	Format(line, sizeof(line), "Map: %s", server.map);
 	panel.DrawText(line);

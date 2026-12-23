@@ -36,6 +36,7 @@
 #include <titan/level>
 #include <titan/version>
 #include <titan/common/hudplace>
+#include <titan/common/loading>
 #include <titan/common/stocks>
 #include <titan/common/tag>
 #include <titan/events/economy>

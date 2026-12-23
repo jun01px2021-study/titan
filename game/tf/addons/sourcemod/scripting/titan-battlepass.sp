@@ -28,6 +28,7 @@
 #include <titan/site>
 #include <titan/common/chat>
 #include <titan/common/loading>
+#include <titan/common/fit>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-battlepass/globals.sp"

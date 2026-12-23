@@ -38,6 +38,12 @@ void Cache_Init()
  */
 void Cache_Request(int client)
 {
+	if (client > 0)
+	{
+		// A fresh list answers below, before the first frame is drawn.
+		Titan_ShowLoading(client);
+		Titan_LoadingRetry(client, Menu_Retry);
+	}
 	int now = GetTime();
 	int waiter = client > 0 ? GetClientUserId(client) : client;
 	if (g_iFetchedAt > 0 && now - g_iFetchedAt < HOP_REFRESH_SECONDS)

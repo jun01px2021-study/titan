@@ -100,7 +100,7 @@ static int HelpGuide_Mode(char[] mod, int modLen)
 	return Help_Mode(id, GameRules_GetProp("m_bPlayingMannVsMachine") != 0, mod);
 }
 
-/** The hub: seven entries, each with a line on what is there. Back opens !today. */
+/** The hub: seven entries, one line each (#1704). Back opens !today. */
 void Help_Show(int client)
 {
 	if (!Players_IsHuman(client))
@@ -110,13 +110,12 @@ void Help_Show(int client)
 	s_HelpCommands[client] = 0;
 	Menu menu = new Menu(Menu_HelpHub, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	TitanMenu_SetTitle(menu, "Help");
-	char info[4], name[HELP_LABEL_LEN], note[HELP_LABEL_LEN], line[HELP_LABEL_LEN * 2 + 4];
+	char info[4], name[HELP_LABEL_LEN], note[HELP_LABEL_LEN];
 	for (int i = 0; i < HELP_PAGES; i++)
 	{
 		IntToString(i, info, sizeof(info));
 		Help_PageText(i, name, sizeof(name), note, sizeof(note));
-		Format(line, sizeof(line), "%s\n   %s", name, note);
-		menu.AddItem(info, line);
+		menu.AddItem(info, name);
 	}
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);

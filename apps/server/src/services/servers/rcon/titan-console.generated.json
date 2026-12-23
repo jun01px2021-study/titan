@@ -525,6 +525,14 @@
 			"plugin": "titan-content"
 		},
 		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-economy"
+		},
+		{
 			"default": "255 215 0 255",
 			"description": "Glow colour of supply drops, chests, faucets, vaults, fragments, item drops and oddities (red green blue alpha, 0 to 255 each)",
 			"max": null,
@@ -795,6 +803,14 @@
 			"min": "0",
 			"name": "titan_law_trace",
 			"plugin": "titan-law"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-quests"
 		},
 		{
 			"default": "https://titan.tf/contracts/daily",
@@ -1523,6 +1539,22 @@
 			"min": "0",
 			"name": "titan_extend_vote_percent",
 			"plugin": "titan-admin"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-cosmetics"
+		},
+		{
+			"default": "1",
+			"description": "Golden skin: weapons in TF2's own Australium gold, everything else in the gold tint, no wrench metal (#1659)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_gold_stock",
+			"plugin": "titan-cosmetics"
 		},
 		{
 			"default": "0",

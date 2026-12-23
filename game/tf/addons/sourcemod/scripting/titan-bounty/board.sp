@@ -30,7 +30,7 @@ public Action Command_Bounties(int client, int args)
 	return Plugin_Handled;
 }
 
-static void Board_Load(int client)
+void Board_Load(int client)
 {
 	if (!g_bApi)
 	{
@@ -43,9 +43,15 @@ static void Board_Load(int client)
 	query.SetString("page", value);
 	IntToString(BOARD_PAGE_SIZE, value, sizeof(value));
 	query.SetString("limit", value);
-	Titan_ShowLoading(client);
+	Titan_ShowLoading(client, "Loading bounties");
+	Titan_LoadingRetry(client, Board_Retry);
 	TitanAPI_Get("/bounties/top", query, Board_OnLoaded, GetClientUserId(client), 15, 0, 10);
 	delete query;
+}
+
+static void Board_Retry(int client, any data)
+{
+	Board_Load(client);
 }
 
 public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
@@ -57,7 +63,7 @@ public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	}
 	if (httpStatus != 200 || body == null)
 	{
-		Casino_Reply(client, "Bounties are temporarily unavailable. Please try again later.");
+		Titan_LoadingFailed(client, "The bounties did not load.");
 		return;
 	}
 	JSONObject root = view_as<JSONObject>(body);
@@ -75,7 +81,7 @@ public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		Titan_FormatCredits(item.GetInt("totalCents"), money, sizeof(money));
 		Titan_TimeAgo(item.GetInt("lastPlacedAt"), now, ago, sizeof(ago));
-		Format(line, sizeof(line), "[#%d] %s - %s (%s)%s", item.GetInt("rank"), name, money, ago, i == BOARD_PAGE_SIZE - 1 ? "\n \n" : "");
+		Format(line, sizeof(line), "[#%d] %s - %s (%s)", item.GetInt("rank"), name, money, ago);
 		panel.DrawItem(line);
 		delete item;
 	}

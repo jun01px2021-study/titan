@@ -35,6 +35,7 @@
 #include <titan/common/number>
 #include <titan/site>
 #include <titan/common/chat>
+#include <titan/common/loading>
 #include <titan/perf>
 #include <titan/events/quests-law>
 #include <titan/tracking>

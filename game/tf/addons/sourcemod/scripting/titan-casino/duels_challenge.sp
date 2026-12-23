@@ -200,7 +200,7 @@ static void Duels_ShowChoice(int client)
 	Menu menu = new Menu(Duels_ChoiceHandler);
 	Titan_MenuTitle(menu, "%s Battle\nwith %N ($%s)\n \n", g_DuelSetup[client].game == Duel_Coinflip ? "Coinflip" : "Betrayal RPS", target, money);
 	Duels_AddChoiceItems(menu, g_DuelSetup[client].game);
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -209,6 +209,10 @@ public int Duels_ChoiceHandler(Menu menu, MenuAction action, int client, int par
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack && Casino_IsHuman(client))
+	{
+		Duels_ShowGameMenu(client, g_DuelSetup[client].game);
 	}
 	else if (action == MenuAction_Select)
 	{
@@ -237,10 +241,10 @@ static void Duels_ShowBluff(int client)
 	char money[24];
 	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
 	Menu menu = new Menu(Duels_BluffHandler);
-	Titan_MenuTitle(menu, "Betrayal RPS Battle\nwith %N ($%s)\n \n(now this time tell your opponent what\nyou have chosen.. trick them or not?)\n \n", target, money);
+	Titan_MenuTitle(menu, "Betrayal RPS Battle\nwith %N ($%s)\n(now this time tell your opponent what\nyou have chosen.. trick them or not?)\n \n", target, money);
 	menu.AddItem("0", "Skip");
 	Duels_AddChoiceItems(menu, Duel_Rps);
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -249,6 +253,10 @@ public int Duels_BluffHandler(Menu menu, MenuAction action, int client, int para
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack && Casino_IsHuman(client))
+	{
+		Duels_ShowChoice(client);
 	}
 	else if (action == MenuAction_Select)
 	{

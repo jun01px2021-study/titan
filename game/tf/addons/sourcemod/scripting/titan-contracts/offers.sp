@@ -83,7 +83,13 @@ void Offers_Detail(int client)
 	g_iWaiting[client] = CONTRACT_VIEW_DETAIL;
 	g_fWaitingAt[client] = started;
 	Titan_ShowLoading(client, "Loading Contract");
+	Titan_LoadingRetry(client, Offers_RetryDetail);
 	Offers_FetchDetail(g_sDetailContract[client]);
+}
+
+static void Offers_RetryDetail(int client, any data)
+{
+	Offers_Detail(client);
 }
 
 /** Ask one contract's detail in the background unless it is fresh or already asked. */
@@ -153,6 +159,7 @@ public void Offers_OnDetail(int httpStatus, JSON body, const char[] error, any d
 	// What the players see: this answer, or null = "not available right now" (as before).
 	JSONObject detail = null;
 	bool changed = false;
+	bool failed = false;
 	if (httpStatus == 200 && body != null)
 	{
 		detail = view_as<JSONObject>(body);
@@ -182,6 +189,7 @@ public void Offers_OnDetail(int httpStatus, JSON body, const char[] error, any d
 	else
 	{
 		detail = entry.json; // offline: the last answer, if any
+		failed = true;
 	}
 	s_Details.SetArray(contractId, entry, sizeof(entry));
 	for (int client = 1; client <= MaxClients; client++)
@@ -193,11 +201,17 @@ public void Offers_OnDetail(int httpStatus, JSON body, const char[] error, any d
 		if (g_iWaiting[client] == CONTRACT_VIEW_DETAIL)
 		{
 			g_iWaiting[client] = CONTRACT_VIEW_NONE;
-			if (Titan_HideLoading(client))
+			if (!Titan_HideLoading(client))
 			{
-				Offers_DrawDetail(client, detail, false);
-				TitanPerf_Log("contract-detail", "api", g_fWaitingAt[client]);
+				continue;
 			}
+			TitanPerf_Log("contract-detail", "api", g_fWaitingAt[client]);
+			if (failed && detail == null)
+			{
+				Titan_LoadingFailed(client, "The contract did not load.");
+				continue;
+			}
+			Offers_DrawDetail(client, detail, false);
 		}
 		else if (changed && g_hShown[client] != null && g_iShown[client] == CONTRACT_VIEW_DETAIL)
 		{
@@ -224,13 +238,13 @@ static void Offers_Block(JSONObject detail, const char[] key, bool score, char[]
 			row.GetString("name", text, sizeof(text));
 			TitanAPI_SanitizeRemoteText(text, sizeof(text));
 			Objective_Number(row.GetInt("goal"), number, sizeof(number));
-			Format(line, sizeof(line), score ? "- %s +%s CP" : "- %s (%s)", text, number);
+			Format(line, sizeof(line), score ? "- " ... FIT_NAME ... " +%s CP" : "- " ... FIT_NAME ... " (%s)", text, number);
 		}
 		else
 		{
 			row.GetString("label", text, sizeof(text));
 			TitanAPI_SanitizeRemoteText(text, sizeof(text));
-			Format(line, sizeof(line), "- %s", text);
+			Format(line, sizeof(line), "- " ... FIT_NAME, text);
 		}
 		delete row;
 		Contracts_AddWrapped(out, maxlen, "  ", line);
@@ -249,7 +263,7 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	if (detail == null)
 	{
 		TitanMenu_SetTitle(menu, "Contracts -> Contract");
-		menu.AddItem("", "No longer on offer.\n  Check back later.");
+		menu.AddItem("", "No longer on offer.");
 		menu.ExitBackButton = true;
 		if (menu.Display(client, MENU_TIME_FOREVER))
 		{
@@ -283,14 +297,14 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	{
 		char goal[16];
 		Objective_Number(detail.GetInt("goal"), goal, sizeof(goal));
-		Format(objectives, sizeof(objectives), "Objectives (0/%s CP)%s\n \n", goal, block);
+		Format(objectives, sizeof(objectives), "Objectives (0/%s CP)%s", goal, block);
 	}
 	else
 	{
-		Format(objectives, sizeof(objectives), "Objectives%s\n \n", block);
+		Format(objectives, sizeof(objectives), "Objectives%s", block);
 	}
 	Offers_Block(detail, "rewards", false, block, sizeof(block));
-	Format(rewards, sizeof(rewards), "Rewards%s\n \n", block[0] == '\0' ? "\n  No rewards" : block);
+	Format(rewards, sizeof(rewards), "Rewards%s", block[0] == '\0' ? "\n  No rewards" : block);
 
 	// Class contracts: the rank and what it takes (staff tune it on the site).
 	char rank[24], stamp[8], requirement[96], rankBlock[384];
@@ -307,43 +321,40 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	}
 	char title[1024];
 	strcopy(title, sizeof(title), side ? "Daily contracts -> Side contract" : "Contracts -> Contract market");
-	Contracts_AddWrapped(title, sizeof(title), "", name);
-	// The page is one TF2 menu (CONTRACT_PAGE_BYTES): a long objective list
-	// matters more than the flavour text.
-	if (strlen(title) + strlen(description) + strlen(rankBlock) + strlen(objectives) + strlen(rewards) < CONTRACT_PAGE_BYTES)
+	Format(line, sizeof(line), FIT_NAME, name);
+	Contracts_AddWrapped(title, sizeof(title), "", line);
+	// The page is one TF2 menu: Titan_FitMenu shortens the names and this text first.
+	if (description[0] != '\0')
 	{
-		Contracts_AddWrapped(title, sizeof(title), "", description);
+		Format(line, sizeof(line), FIT_DETAIL, description);
+		Contracts_AddWrapped(title, sizeof(title), "", line);
 	}
 	if (!side)
 	{
-		Format(line, sizeof(line), "From %s", author);
+		Format(line, sizeof(line), "From " ... FIT_NAME, author);
 		Contracts_AddWrapped(title, sizeof(title), "", line);
 	}
 	StrCat(title, sizeof(title), rankBlock);
 	Format(line, sizeof(line), "\nDifficulty %s\nExpires in %s", stars, expires);
 	StrCat(title, sizeof(title), line);
+	bool busy = g_Contract[client].active;
+	if (!busy)
+	{
+		// The rule of this contract: when it is due if you take it now.
+		char end[32], zone[16];
+		int zoneOffset = Titan_PlayerZone(client, zone, sizeof(zone));
+		Titan_FormatZoneWeekdayTime(GetTime() + detail.GetInt("timeLimit"), zoneOffset, end, sizeof(end));
+		Format(line, sizeof(line), "\nTake now: due %s %s", end, zone);
+		StrCat(title, sizeof(title), line);
+	}
 	Titan_MenuTitle(menu, "%s", title);
 	menu.AddItem("", objectives, ITEMDRAW_DISABLED);
 	menu.AddItem("", rewards, ITEMDRAW_DISABLED);
-
-	bool busy = g_Contract[client].active;
-	if (busy)
-	{
-		strcopy(line, sizeof(line), "Take this contract\n  You already have one.");
-	}
-	else
-	{
-		int timeLimit = detail.GetInt("timeLimit");
-		char end[32], due[32], zone[16];
-		int zoneOffset = Titan_PlayerZone(client, zone, sizeof(zone));
-		Titan_FormatZoneWeekdayTime(GetTime() + timeLimit, zoneOffset, end, sizeof(end));
-		Objective_TimeToString(timeLimit, due, sizeof(due));
-		Format(line, sizeof(line), "Take this contract\nDue %s %s if taken now\n%s to finish", end, zone, due);
-	}
 	char info[72];
 	Format(info, sizeof(info), "%s|%s", g_sDetailContract[client], offerId);
-	menu.AddItem(info, line, busy ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	menu.AddItem(info, busy ? "Take it (you already have one)" : "Take this contract", busy ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "contract offer");
 	if (menu.Display(client, MENU_TIME_FOREVER))
 	{
 		Offers_Shown(client, menu, CONTRACT_VIEW_DETAIL);
@@ -431,8 +442,8 @@ void Offers_Tutorial(int client)
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Contract market -> How it works");
-	panel.DrawItem("First come, first served\nEveryone sees the same offers.\nA taken contract is gone.\nSome are rare.\n \n");
-	panel.DrawItem("Be on time\nLate turn-ins pay less.\nCancelling costs a fee.\n \n");
+	panel.DrawItem("First come, first served\nA taken contract is gone.");
+	panel.DrawItem("Be on time\nLate turn-ins pay less.\nCancelling costs a fee.");
 	panel.DrawItem("Back to the market");
 	panel.DrawItem(" ", ITEMDRAW_SPACER);
 	for (int i = 0; i < 5; i++)

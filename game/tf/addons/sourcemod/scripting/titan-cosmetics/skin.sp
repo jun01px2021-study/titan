@@ -193,34 +193,26 @@ void Skin_Menu(int client, int position)
 	char current[SKIN_VALUE_MAX];
 	Skin_Current(client, current, sizeof(current));
 	bool none = current[0] == '\0';
-	menu.AddItem(":", none ? "Default ✓\n \nFree Skins" : "Default\n \nFree Skins", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	int last = -1;
-	for (int i = 0; i < sizeof(g_sSkinFree); i++)
-	{
-		if (Skin_Fits(g_sSkinFree[i], cls))
-		{
-			last = i;
-		}
-	}
+	menu.AddItem(":", none ? "Default ✓" : "Default", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	char label[192], info[192];
-	for (int i = 0; i <= last; i++)
+	for (int i = 0; i < sizeof(g_sSkinFree); i++)
 	{
 		if (!Skin_Fits(g_sSkinFree[i], cls))
 		{
 			continue;
 		}
 		bool selected = StrEqual(current, g_sSkinFree[i]);
-		Format(label, sizeof(label), "%s%s%s", g_sSkinFreeNames[i], selected ? " ✓" : "", i == last ? "\n \nTitan Plus Skins" : "");
+		Format(label, sizeof(label), "%s%s", g_sSkinFreeNames[i], selected ? " ✓" : "");
 		Format(info, sizeof(info), "%s:%s", g_sSkinFree[i], g_sSkinFreeNames[i]);
 		menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	bool plus = g_Cos[client].plus;
 	bool random = StrEqual(current, "Random");
-	menu.AddItem("Random:Random", random ? "Random ✓" : "Random", (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem("Random:Random", random ? "Random ✓" : (plus ? "Random" : "Random (Titan Plus)"), (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	for (int i = 0; i < sizeof(g_sStatueSkin); i++)
 	{
 		bool selected = StrEqual(current, g_sStatueSkin[i]);
-		Format(label, sizeof(label), "%s%s", g_sStatueSkin[i], selected ? " ✓" : "");
+		Format(label, sizeof(label), "%s%s", g_sStatueSkin[i], selected ? " ✓" : (plus ? "" : " (Titan Plus)"));
 		Format(info, sizeof(info), "%s:%s", g_sStatueSkin[i], g_sStatueSkin[i]);
 		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
@@ -233,7 +225,7 @@ void Skin_Menu(int client, int position)
 			continue;
 		}
 		bool selected = StrEqual(current, g_sSkinPlus[i]);
-		Format(label, sizeof(label), "%s%s", g_sSkinPlusNames[i], selected ? " ✓" : "");
+		Format(label, sizeof(label), "%s%s", g_sSkinPlusNames[i], selected ? " ✓" : (plus ? "" : " (Titan Plus)"));
 		Format(info, sizeof(info), "%s:%s", g_sSkinPlus[i], g_sSkinPlusNames[i]);
 		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}

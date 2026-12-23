@@ -59,6 +59,9 @@
 /** Between the title and the items of a page while a menu is measured. */
 #define TITAN_FIT_ROW 0x1F
 
+/** Longest title or item of a menu, with its marks. */
+#define TITAN_FIT_ROW_LEN 1024
+
 enum struct TitanFitPart
 {
 	int start; // first byte after the mark
@@ -337,42 +340,69 @@ stock int Titan_FitMenuKeys(Menu menu, bool paged)
  */
 stock bool Titan_FitMenu(Menu menu, const char[] key)
 {
+	static char row[TITAN_FIT_ROW_LEN];
+	static char info[256];
+	int style;
 	int count = menu.ItemCount;
 	int perPage = menu.Pagination;
 	if (perPage <= 0 || perPage > count)
 	{
 		perPage = count;
 	}
-	int keys = Titan_FitMenuKeys(menu, perPage < count);
+	int limit = TITAN_LIMIT_MENU - Titan_FitMenuKeys(menu, perPage < count);
+	// SourceMod cannot change the text of an item: the items are taken out and added again.
+	ArrayList rows = new ArrayList(ByteCountToCells(sizeof(row)));
+	bool marked = false;
 	bool fits = true;
 	int first = 0;
 	do
 	{
-		int last = first + perPage;
-		if (last > count)
-		{
-			last = count;
-		}
-		if (!Titan_FitMenuPage(menu, first, last, TITAN_LIMIT_MENU - keys, key))
+		int last = first + perPage < count ? first + perPage : count;
+		if (!Titan_FitMenuPage(menu, first, last, limit, key, rows, marked))
 		{
 			fits = false;
 		}
 		first = last;
 	}
 	while (first < count);
+	if (marked)
+	{
+		ArrayList infos = new ArrayList(ByteCountToCells(sizeof(info)));
+		ArrayList styles = new ArrayList();
+		for (int i = 0; i < count; i++)
+		{
+			menu.GetItem(i, info, sizeof(info), style);
+			infos.PushString(info);
+			styles.Push(style);
+		}
+		menu.RemoveAllItems();
+		for (int i = 0; i < count; i++)
+		{
+			infos.GetString(i, info, sizeof(info));
+			rows.GetString(i, row, sizeof(row));
+			menu.AddItem(info, row, styles.Get(i));
+		}
+		delete infos;
+		delete styles;
+	}
+	delete rows;
 	return fits;
 }
 
-/** Fit the title and the items `first` up to `last` (exclusive) of a menu. */
-stock bool Titan_FitMenuPage(Menu menu, int first, int last, int limit, const char[] key)
+/**
+ * Fit the title and the items `first` up to `last` (exclusive) of a menu: the
+ * new title is set, the new item texts are added to `rows`. `marked` turns true
+ * when an item had marks.
+ */
+stock bool Titan_FitMenuPage(Menu menu, int first, int last, int limit, const char[] key, ArrayList rows, bool &marked)
 {
-	char page[3072];
-	char row[512];
-	char info[256];
+	static char page[4096];
+	static char row[TITAN_FIT_ROW_LEN];
+	char info[2];
 	int style;
-	menu.GetTitle(page, sizeof(row));
+	menu.GetTitle(page, TITAN_FIT_ROW_LEN);
 	int w = strlen(page);
-	bool marked = StrContains(page, "\x13") != -1;
+	bool title = StrContains(page, "\x13") != -1;
 	for (int i = first; i < last; i++)
 	{
 		menu.GetItem(i, info, sizeof(info), style, row, sizeof(row));
@@ -380,24 +410,17 @@ stock bool Titan_FitMenuPage(Menu menu, int first, int last, int limit, const ch
 		{
 			marked = true;
 		}
-		if (w + strlen(row) + 2 > sizeof(page))
-		{
-			return false;
-		}
 		page[w++] = TITAN_FIT_ROW;
-		w += strcopy(page[w], sizeof(page) - w, row);
+		w += strcopy(page[w], sizeof(page) - w - (last - i), row);
 		// "->1. " before the text; its line break counts as TITAN_FIT_ROW.
 		limit -= 5;
 	}
-	// The line break after the title.
+	page[w] = '\0';
+	// One more byte: the line break after the title.
 	int size = Titan_FitMarked(page, limit - 1, key);
-	if (!marked)
-	{
-		return size <= limit - 1;
-	}
 
 	int from = 0;
-	for (int part = first - 1; part < last; part++)
+	for (int i = first - 1; i < last; i++)
 	{
 		int end = from;
 		while (page[end] != '\0' && page[end] != TITAN_FIT_ROW)
@@ -406,25 +429,13 @@ stock bool Titan_FitMenuPage(Menu menu, int first, int last, int limit, const ch
 		}
 		bool more = page[end] != '\0';
 		page[end] = '\0';
-		if (part < first)
+		if (i >= first)
+		{
+			rows.PushString(page[from]);
+		}
+		else if (title)
 		{
 			menu.SetTitle("%s", page[from]);
-		}
-		else
-		{
-			menu.GetItem(part, info, sizeof(info), style, row, sizeof(row));
-			if (StrContains(row, "\x13") != -1)
-			{
-				menu.RemoveItem(part);
-				if (part >= menu.ItemCount)
-				{
-					menu.AddItem(info, page[from], style);
-				}
-				else
-				{
-					menu.InsertItem(part, info, page[from], style);
-				}
-			}
 		}
 		from = more ? end + 1 : end;
 	}
