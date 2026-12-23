@@ -1,5 +1,5 @@
 // The effects of Unusual titles (#1449): every kind is on the list, each id
-// once, and only titles and building titles can be Unusual.
+// once, and only titles, building titles and Gravestone Messages can be Unusual.
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -7,7 +7,12 @@ import {
 	unusualGameSpec,
 	unusualView,
 } from "./unusual-effect-list";
-import { canBeUnusual, unusualLine, unusualName } from "./unusual-effects";
+import {
+	canBeUnusual,
+	unusualLine,
+	unusualName,
+	unusualTypeWords,
+} from "./unusual-effects";
 
 const GAME_SPEC = /^(hat|taunt|weapon) \w{1,63}$/;
 
@@ -49,10 +54,20 @@ describe("unusualGameSpec", () => {
 });
 
 describe("Unusual titles", () => {
-	test("titles and building titles only", () => {
+	test("titles, building titles and gravestones only (#1722)", () => {
 		expect(canBeUnusual("Player Title")).toBe(true);
 		expect(canBeUnusual("Building Title")).toBe(true);
-		for (const type of ["Hud Title", "Name Tag", "", null, undefined]) {
+		expect(canBeUnusual("Gravestone Message")).toBe(true);
+		expect(canBeUnusual("Limited Building Title")).toBe(true);
+		expect(unusualTypeWords()).toBe("title, building title or gravestone");
+		for (const type of [
+			"Hud Title",
+			"Name Tag",
+			"Death Card",
+			"",
+			null,
+			undefined,
+		]) {
 			expect(canBeUnusual(type)).toBe(false);
 		}
 	});

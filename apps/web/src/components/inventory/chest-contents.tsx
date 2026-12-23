@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/chest-contents";
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import type { ChestKind } from "@hype/contracts/inventory";
+import { unusualTypeWords } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -143,7 +144,7 @@ export function ChestContentsPanel({ itemId }: { itemId: string }) {
 			</p>
 			{contents.data.unusual ? (
 				<p className="text-muted-foreground text-xs">
-					A title or building title has a{" "}
+					A {unusualTypeWords()} has a{" "}
 					<span className="font-medium text-foreground">
 						{formatChance(contents.data.unusual.chancePct)} chance
 					</span>{" "}

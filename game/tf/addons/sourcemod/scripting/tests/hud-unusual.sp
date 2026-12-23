@@ -27,6 +27,20 @@ void Test_UnusualHeight()
 		FloatAbs(Unusual_Height(UNUSUAL_TAUNT, 92.0, 12.0) - 56.8) < 0.01);
 }
 
+void Test_UnusualStones()
+{
+	AssertEq("the first stone", Unusual_StoneSlot(130, 0, false), 130);
+	AssertEq("its message", Unusual_StoneSlot(130, 0, true), 131);
+	for (int stone = 0; stone < 12; stone++)
+	{
+		int slot = Unusual_StoneSlot(130, stone, false);
+		int message = Unusual_StoneSlot(130, stone, true);
+		AssertEq("stone of its slot", Unusual_StoneOf(130, slot), stone);
+		AssertEq("stone of the message's slot", Unusual_StoneOf(130, message), stone);
+		AssertTrue("which of the two", !Unusual_IsMessage(130, slot) && Unusual_IsMessage(130, message));
+	}
+}
+
 void Test_UnusualNearest()
 {
 	float distance[5] = { 500.0, 100.0, -1.0, 300.0, 200.0 };

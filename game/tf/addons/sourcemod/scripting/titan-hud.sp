@@ -25,7 +25,8 @@
 // never over a hidden player, #1445, #1446), event-host (the Event host role over
 // the host's head while their event runs on this server, #836), building-titles
 // (the worn Building Title above the owner's Engineer buildings, #1346),
-// gravestones (a gravestone with the owner's message where they die, #255).
+// gravestones (a gravestone with the owner's message where they die, #255),
+// unusual (the TF2 effect of an Unusual title or gravestone, #1449, #1722).
 #pragma semicolon 1
 #pragma newdecls required
 

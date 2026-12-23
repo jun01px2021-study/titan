@@ -90,7 +90,7 @@ describe("chest contents (#125)", () => {
 		expect(pools[0]?.items.map((i) => i.name)).toEqual(["Y", "Z"]);
 	});
 
-	test("shows the Unusual odds only when a title can drop (#1449)", async () => {
+	test("shows the Unusual odds only when a title or gravestone can drop (#1449)", async () => {
 		const chest = await makeItem({
 			function: "Chest",
 			price: 100,
@@ -112,7 +112,15 @@ describe("chest contents (#125)", () => {
 		});
 		expect((await chestContents(String(chest._id))).unusual).toEqual(odds);
 		await StoreItemModel.deleteOne({ _id: epic._id });
-		await makeItem({ price: 10, quality: "Rare", type: "Player Title" });
+		const title = await makeItem({
+			price: 10,
+			quality: "Rare",
+			type: "Player Title",
+		});
+		expect((await chestContents(String(chest._id))).unusual).toEqual(odds);
+		// A Gravestone Message alone shows them as well (#1722).
+		await StoreItemModel.deleteOne({ _id: title._id });
+		await makeItem({ price: 10, quality: "Rare", type: "Gravestone Message" });
 		expect((await chestContents(String(chest._id))).unusual).toEqual(odds);
 	});
 

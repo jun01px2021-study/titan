@@ -65,6 +65,25 @@ float Unusual_Height(int kind, float height, float size)
 }
 
 /**
+ * The slots of the gravestones' effects start at `first`, two a stone: the one
+ * at the stone, then the one around its message.
+ */
+int Unusual_StoneSlot(int first, int stone, bool message)
+{
+	return first + stone * 2 + (message ? 1 : 0);
+}
+
+int Unusual_StoneOf(int first, int slot)
+{
+	return (slot - first) / 2;
+}
+
+bool Unusual_IsMessage(int first, int slot)
+{
+	return (slot - first) % 2 == 1;
+}
+
+/**
  * The at most `limit` nearest of `count` effects, in `shown`. `distance` is
  * squared, below 0 for one this player may not see. `shown` comes in as it was.
  */

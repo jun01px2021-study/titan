@@ -61,6 +61,7 @@ public void OnPluginStart()
 	Tests_Run("Unusual_Parse", Test_UnusualParse);
 	Tests_Run("Unusual_Height", Test_UnusualHeight);
 	Tests_Run("Unusual_Nearest", Test_UnusualNearest);
+	Tests_Run("Unusual_StoneSlot", Test_UnusualStones);
 	Tests_End();
 }
 

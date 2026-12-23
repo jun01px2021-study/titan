@@ -16,6 +16,8 @@
 //   marker.
 // - A Dead Ringer death leaves the same stone as a real one: a missing or a
 //   different one would give the Spy away. Their real death moves it.
+// - An Unusual one (#1722) has its TF2 effect at the stone, and around the
+//   message for a player who has that on their screen (unusual.sp).
 // - Bots never leave one, and players who turned Gravestones off get none sent.
 // - The server checked the text (and Titan+ for an own one); it is checked again here.
 // Off on Slender Fortress, like the title over the head.
@@ -31,6 +33,7 @@
 #define GRAVE_ANNOTATION_UP   50.0    // above the floor, as in the old plugin
 #define GRAVE_ANNOTATION_BASE 0x7B00  // + stone; clear of the other plugins' annotation ids
 #define GRAVE_MIDDLE          22.0    // the stone's middle above the floor
+#define GRAVE_MESSAGE_MIDDLE  64.0    // the middle of the message: its box is over the annotation's point
 #define GRAVE_SCALE           0.6
 #define GRAVE_ROOM_CLEAR      64.0
 #define GRAVE_OBJECTIVE_CLEAR 200.0
@@ -92,7 +95,7 @@ void Grave_OnMapStart()
 	g_iGraveNumber = 0;
 	g_iGraveLogTick = 0;
 	CreateTimer(GRAVE_TICK, Timer_Gravestones, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	LogMessage("Gravestones ready: up to %d at once, %d seconds each, message in a TF2 annotation within %.0f units (#1571)",
+	LogMessage("Gravestones ready: up to %d at once, %d seconds each, message in a TF2 annotation within %.0f units (#1571), an Unusual one with its effect at the stone and the message (#1722)",
 		TITAN_FX_GRAVESTONE_CAP, TITAN_FX_GRAVESTONE_SECONDS, GRAVE_RANGE);
 }
 
@@ -117,6 +120,7 @@ void Grave_Load(int client)
 	{
 		g_sGraveText[client][0] = '\0';
 	}
+	Unusual_LoadGrave(client);
 	int value;
 	g_bGraveShow[client] = !TitanAPI_GetSetting(client, "gravestones", value) || value != 0;
 }
@@ -136,6 +140,7 @@ static void Grave_Remove(int stone, const char[] reason)
 		LogMessage("Gravestone %d: annotation removed (%s), it was shown %d time(s)", g_iStoneNumber[stone], reason,
 			g_iStoneReaders[stone]);
 	}
+	Unusual_RemoveStone(stone);
 	int entity = EntRefToEntIndex(g_iStoneRef[stone]);
 	g_iStoneRef[stone] = INVALID_ENT_REFERENCE;
 	g_iStoneOwner[stone] = 0;
@@ -280,6 +285,13 @@ void Grave_OnDeath(Event event)
 		g_flGraveSeen[viewer][stone] = 0.0;
 	}
 	g_iGravePlaced++;
+	Unusual_AddStone(stone, entity, client, GRAVE_MIDDLE, GRAVE_MESSAGE_MIDDLE);
+}
+
+/** Unusual_Tick: does `client` have stone `stone`, or its message, on their screen? */
+bool Grave_Sees(int client, int stone, bool message)
+{
+	return g_bGraveShow[client] && (!message || (g_iGraveShown[client] & (1 << stone)) != 0);
 }
 
 /** Players who turned Gravestones off are not sent any. */

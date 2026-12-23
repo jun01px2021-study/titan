@@ -24,6 +24,7 @@ import {
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 import { LOADOUT_SLOTS as GAME_SLOTS } from "@hype/game-contract";
 
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
@@ -35,6 +36,7 @@ import {
 	readItemCount,
 	resetItemCounterCache,
 } from "./item-counter";
+import { handOver } from "./item-gateway";
 import { reserveSerials } from "./item-history";
 import { clearItemText, getItemText, setItemText } from "./item-text";
 import type { Owner } from "./items";
@@ -360,6 +362,34 @@ describe("own Gravestone Message needs Titan+ (#255)", () => {
 		await plusUntil(owner, Date.now() - DAY);
 		await clearItemText(owner, inventoryId);
 		expect(await ItemTextModel.countDocuments({})).toBe(0);
+	});
+
+	test("an Unusual one keeps its effect in a trade, also with own words (#1722)", async () => {
+		const { inventoryId } = await give(owner, "Gravestone Message", "#FFFFFF|");
+		await InventoryItemModel.updateOne(
+			{ _id: inventoryId },
+			{ $set: { unusual: 13 } }
+		);
+		await withTransaction(async (session) => {
+			await handOver(
+				inventoryId,
+				owner.userId,
+				other,
+				{ event: "traded", ref: { id: inventoryId, type: "TradeOffer" } },
+				session
+			);
+		});
+		const moved = await InventoryItemModel.findOne({
+			userId: other.userId,
+		}).lean();
+		expect(moved?.unusual).toBe(13);
+		await plusUntil(other, Date.now() + DAY);
+		await equipItem(other, String(moved?._id), 0, slotOf("gravestone"));
+		await setItemText(other, String(moved?._id), "Back in ten");
+		expect((await gameSlots(other)).gravestone).toMatchObject({
+			function: "#FFFFFF|Back in ten",
+			unusual: "hat superrare_burning1",
+		});
 	});
 
 	test("a premade message shows without Titan+", async () => {

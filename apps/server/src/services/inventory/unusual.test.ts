@@ -1,6 +1,6 @@
-// Unusual titles (#1449): the roll (titles only, listed effects only, about
-// the shown chance), the copy a chest gives, and that the effect stays with
-// the copy on the market.
+// Unusual titles (#1449) and gravestones (#1722): the roll (their types only,
+// listed effects only, about the shown chance), the copy a chest gives, and
+// that the effect stays with the copy.
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -37,9 +37,13 @@ describe("rollUnusual", () => {
 		}
 	});
 
-	test("titles and building titles, at the shown chance, from the list", () => {
+	test("titles, building titles and gravestones, at the shown chance, from the list", () => {
 		const rolls = 20_000;
-		for (const type of ["Player Title", "Building Title"]) {
+		for (const type of [
+			"Player Title",
+			"Building Title",
+			"Gravestone Message",
+		]) {
 			let hits = 0;
 			for (let i = 0; i < rolls; i += 1) {
 				const id = rollUnusual({ type });

@@ -100,7 +100,10 @@ export function ItemPreview({
 	}
 	if (kind === "effect") {
 		const effect = (
-			<EffectPreview item={{ fn: item.function, type: item.type }} />
+			<EffectPreview
+				item={{ fn: item.function, type: item.type }}
+				unusual={item.unusual?.id}
+			/>
 		);
 		return className ? <div className={className}>{effect}</div> : effect;
 	}

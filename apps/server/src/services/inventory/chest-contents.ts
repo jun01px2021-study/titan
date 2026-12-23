@@ -2,7 +2,7 @@
 // a chest definition's pools are the same for every player. Every pool comes
 // from `chestDropFilter` + `dropCandidates`, the exact filter `openChest`
 // draws from, so the list and the opening can never disagree. The odds of an
-// Unusual title (#1449) come from ./unusual.ts, which rolls them too.
+// Unusual title or gravestone (#1449, #1722) come from ./unusual.ts, which rolls them too.
 import type {
 	ChestContents,
 	ChestContentsPool,

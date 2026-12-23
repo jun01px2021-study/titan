@@ -1,13 +1,17 @@
-// titan-hud: the effect of an Unusual title (#1449). A title or building title
-// from a chest can come out Unusual; the snapshot then has its TF2 effect in
-// `profile.title.unusual` and `loadout.slots.buildingtitle.unusual`, and it
-// plays around the title over the head (overhead.sp) or over the building
-// (building-titles.sp). The effects are the game's own particle systems, which
+// titan-hud: the effect of an Unusual title (#1449) or gravestone (#1722). A
+// title, building title or Gravestone Message from a chest can come out Unusual;
+// the snapshot then has its TF2 effect in `profile.title.unusual`,
+// `loadout.slots.buildingtitle.unusual` and `loadout.slots.gravestone.unusual`,
+// and it plays around the title over the head (overhead.sp) or over the building
+// (building-titles.sp), or at the gravestone (gravestones.sp).
+// The effects are the game's own particle systems, which
 // every player has: nothing is downloaded.
 // - One info_particle_system per title, parented like the text, at the middle
 //   of its letters; it moves with the title at any player size.
 // - It comes and goes with the title: hidden with a cloaked or disguised
 //   wearer, gone on death, not on a blueprint or a carried building.
+// - A gravestone has two: one at the stone, one around its message, which only
+//   a player who reads the message sees. Both go with the stone.
 // - A player who hides particle effects (`hideEffects`: !effects, or the site's
 //   settings) sees none. The others see at most UNUSUAL_NEAR of them, the
 //   nearest within UNUSUAL_RANGE, so a full server stays smooth.
@@ -15,17 +19,20 @@
 #define UNUSUAL_RANGE     1200.0
 #define UNUSUAL_NEAR      6
 #define UNUSUAL_BUILDINGS 64
-#define UNUSUAL_SLOTS     (MAXPLAYERS + 1 + UNUSUAL_BUILDINGS)   // a player's own index, then buildings
+#define UNUSUAL_STONES    (MAXPLAYERS + 1 + UNUSUAL_BUILDINGS)   // the first gravestone's slot
+#define UNUSUAL_SLOTS     (UNUSUAL_STONES + 2 * TITAN_FX_GRAVESTONE_CAP)   // a player's own index, buildings, then a stone and its message
 
 static int s_iTitleKind[MAXPLAYERS + 1];
 static char s_sTitleSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
 static int s_iBuildingKind[MAXPLAYERS + 1];
 static char s_sBuildingSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
+static int s_iGraveKind[MAXPLAYERS + 1];
+static char s_sGraveSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
 
 static int s_iEffect[UNUSUAL_SLOTS] = {INVALID_ENT_REFERENCE, ...};
 static int s_iBuilding[UNUSUAL_SLOTS] = {INVALID_ENT_REFERENCE, ...};
 static float s_flHeight[UNUSUAL_SLOTS];
-static float s_vBuildingAt[UNUSUAL_SLOTS][3];
+static float s_vBuildingAt[UNUSUAL_SLOTS][3];         // a building or a gravestone: where it stands
 static bool s_bSeen[UNUSUAL_SLOTS][MAXPLAYERS + 1];   // [slot][viewer], each tick
 static int s_iSlotOf[TITAN_ENTITY_SLOTS];             // effect entity → its slot, 0 = none
 
@@ -63,6 +70,13 @@ void Unusual_LoadBuilding(int client)
 		sizeof(s_sBuildingSystem[]));
 }
 
+/** Grave_Load: the effect of the next gravestone. One that stands keeps its own. */
+void Unusual_LoadGrave(int client)
+{
+	Unusual_Read(client, "loadout.slots.gravestone.unusual", s_iGraveKind[client], s_sGraveSystem[client],
+		sizeof(s_sGraveSystem[]));
+}
+
 void Unusual_ResetClient(int client)
 {
 	Unusual_Remove(client);
@@ -70,6 +84,8 @@ void Unusual_ResetClient(int client)
 	s_sTitleSystem[client][0] = '\0';
 	s_iBuildingKind[client] = UNUSUAL_NONE;
 	s_sBuildingSystem[client][0] = '\0';
+	s_iGraveKind[client] = UNUSUAL_NONE;
+	s_sGraveSystem[client][0] = '\0';
 	for (int slot = 0; slot < UNUSUAL_SLOTS; slot++)
 	{
 		s_bSeen[slot][client] = false;
@@ -152,7 +168,7 @@ static void Unusual_Follow(int client)
 static int Unusual_BuildingSlot(int building)
 {
 	int ref = EntIndexToEntRef(building);
-	for (int slot = MAXPLAYERS + 1; slot < UNUSUAL_SLOTS; slot++)
+	for (int slot = MAXPLAYERS + 1; slot < UNUSUAL_STONES; slot++)
 	{
 		if (s_iBuilding[slot] == ref)
 		{
@@ -170,7 +186,7 @@ void Unusual_AddBuilding(int building, int owner, float height)
 	{
 		return;
 	}
-	for (int slot = MAXPLAYERS + 1; slot < UNUSUAL_SLOTS; slot++)
+	for (int slot = MAXPLAYERS + 1; slot < UNUSUAL_STONES; slot++)
 	{
 		if (EntRefToEntIndex(s_iEffect[slot]) > MaxClients)
 		{
@@ -197,9 +213,37 @@ void Unusual_RemoveBuilding(int building)
 	}
 }
 
+/** Grave_OnDeath: `owner`'s gravestone `stone` stands; its middle and its message are `middle` and `message` above the ground. */
+void Unusual_AddStone(int stone, int entity, int owner, float middle, float message)
+{
+	Unusual_RemoveStone(stone);
+	if (s_iGraveKind[owner] == UNUSUAL_NONE)
+	{
+		return;
+	}
+	for (int part = 0; part < 2; part++)
+	{
+		if (!Titan_CanSpawnEntity())
+		{
+			return;
+		}
+		int slot = Unusual_StoneSlot(UNUSUAL_STONES, stone, part == 1);
+		Unusual_Create(slot, entity, s_sGraveSystem[owner],
+			Unusual_Height(s_iGraveKind[owner], part == 1 ? message : middle, 0.0));
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", s_vBuildingAt[slot]);
+	}
+}
+
+/** Grave_Remove: the stone goes, and its effects with it. */
+void Unusual_RemoveStone(int stone)
+{
+	Unusual_Remove(Unusual_StoneSlot(UNUSUAL_STONES, stone, false));
+	Unusual_Remove(Unusual_StoneSlot(UNUSUAL_STONES, stone, true));
+}
+
 /**
  * End of Timer_Overhead: the effects of the titles that are up, then which of
- * them each player sees. The transmit hook only reads the result.
+ * all effects each player sees. The transmit hook only reads the result.
  */
 void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPLAYERS + 1])
 {
@@ -248,6 +292,11 @@ void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPL
 			}
 			else
 			{
+				if (slot >= UNUSUAL_STONES
+					&& !Grave_Sees(v, Unusual_StoneOf(UNUSUAL_STONES, slot), Unusual_IsMessage(UNUSUAL_STONES, slot)))
+				{
+					continue;
+				}
 				d = GetVectorDistance(s_vBuildingAt[slot], origin[v], true);
 			}
 			if (d <= UNUSUAL_RANGE * UNUSUAL_RANGE)
@@ -281,7 +330,7 @@ public Action Unusual_Transmit(int entity, int viewer)
 /** Once a minute with the title lines: how many effects play. */
 void Unusual_Log()
 {
-	int players = 0, buildings = 0;
+	int players = 0, buildings = 0, stones = 0;
 	for (int slot = 1; slot < UNUSUAL_SLOTS; slot++)
 	{
 		if (EntRefToEntIndex(s_iEffect[slot]) <= MaxClients)
@@ -292,14 +341,18 @@ void Unusual_Log()
 		{
 			players++;
 		}
-		else
+		else if (slot < UNUSUAL_STONES)
 		{
 			buildings++;
 		}
+		else if (!Unusual_IsMessage(UNUSUAL_STONES, slot))
+		{
+			stones++;
+		}
 	}
-	if (players + buildings > 0)
+	if (players + buildings + stones > 0)
 	{
-		LogMessage("Unusual titles: effects over %d players and %d buildings", players, buildings);
+		LogMessage("Unusual titles: effects over %d players and %d buildings, at %d gravestones", players, buildings, stones);
 	}
 }
 

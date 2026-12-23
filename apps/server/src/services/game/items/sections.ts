@@ -3,7 +3,7 @@
 // random-from-favourites choices come from `GameLoadoutRoll`) and emit keys in
 // a fixed order, so the snapshot ETag is stable. A painted name tag or title
 // slot (#1357) shows its paint: `function` its colour, `gradient` its spec.
-// An Unusual title or building title (#1449) has its effect in `unusual`. The
+// An Unusual title, building title (#1449) or gravestone (#1722) has its effect in `unusual`. The
 // styles of the copy (#1678) are already in it: still colours have no
 // `gradient`, a quiet one has no `unusual`.
 import {

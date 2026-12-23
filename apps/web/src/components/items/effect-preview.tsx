@@ -7,6 +7,7 @@
 // with its chat line. On the game's dark panel in both site themes. Chat items
 // are chat-preview.tsx. Display only: the server and the plugins decide what is
 // really shown.
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
 import { BubbleArt } from "./bubble-art";
@@ -15,6 +16,10 @@ import { GravestoneCallout } from "./gravestone-callout";
 import { CHAT_WHITE, TEAM_RED } from "./preview/chat-lines";
 import { ChatLine } from "./preview/chat-preview";
 import { useViewerName } from "./preview/viewer-name";
+
+const UnusualBackdrop = dynamic(() =>
+	import("./preview/unusual-backdrop").then((m) => m.UnusualBackdrop)
+);
 
 /** Text in the middle of the screen, in the game's HUD letters. */
 function Hud({ children }: { children: ReactNode }) {
@@ -25,8 +30,17 @@ function Hud({ children }: { children: ReactNode }) {
 	);
 }
 
-/** The in-game look of a text item, or null for any other item. */
-export function EffectPreview({ item }: { item: EffectItem }) {
+/**
+ * The in-game look of a text item, or null for any other item. `unusual` is
+ * the copy's effect, which a gravestone has at the stone and its message.
+ */
+export function EffectPreview({
+	item,
+	unusual,
+}: {
+	item: EffectItem;
+	unusual?: number | null;
+}) {
 	const name = useViewerName();
 	const effect = effectItemOf(item);
 	if (!effect) {
@@ -54,7 +68,13 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 			);
 			break;
 		case "Gravestone Message":
-			scene = <GravestoneCallout name={name} text={text} />;
+			scene = (
+				<GravestoneCallout
+					effect={unusual ? <UnusualBackdrop effectId={unusual} /> : null}
+					name={name}
+					text={text}
+				/>
+			);
 			break;
 		default:
 			// Chat Bubble: over the head, and the same words in chat.
