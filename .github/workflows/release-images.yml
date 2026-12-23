@@ -66,6 +66,10 @@ jobs:
           - app: discord-bot
             file: apps/discord-bot/Dockerfile
             args: ""
+          # Its presence service (gateway, roles, chat bridge): moved the same way (#194).
+          - app: discord-presence
+            file: apps/discord-bot/Dockerfile.presence
+            args: ""
           # The trade bot: built here only; no deploy starts it.
           - app: trade-bot
             file: apps/trade-bot/Dockerfile
