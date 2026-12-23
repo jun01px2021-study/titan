@@ -60,6 +60,7 @@ describe("old contract addresses (#62)", () => {
 	test("the quest pool opens the Daily tab", () => {
 		expect(pathTarget("/quests")).toBe("/contracts/daily");
 		expect(pathTarget("/quests/12")).toBe("/contracts/daily");
+		expect(pathTarget("/contracts/daily/pool")).toBe("/contracts/daily");
 	});
 
 	test("the challenges hub and its old tabs open the Campaign tab", () => {
@@ -97,32 +98,26 @@ describe("old contract addresses (#62)", () => {
 		}
 	});
 
-	test("old /contracts filters open their tab", () => {
+	test("the market's kinds open the market", () => {
 		expect(queryTarget("kind=job")).toBe("/contracts/bounties");
 		expect(queryTarget("kind=side")).toBe("/contracts/bounties");
 		expect(queryTarget("kind=class")).toBe("/contracts/bounties");
 		expect(queryTarget("kind=job,side,class&sort=ending")).toBe(
 			"/contracts/bounties"
 		);
-		expect(queryTarget("view=pool")).toBe("/contracts/daily");
-		expect(queryTarget("view=pool&q=airblast")).toBe("/contracts/daily");
-		expect(queryTarget("kind=quest")).toBe("/contracts/daily");
-		expect(queryTarget("kind=challenge")).toBe("/contracts/campaign");
 	});
 
 	test("a mix of tabs is left to the page, not to next.config", () => {
 		expect(queryTarget("kind=job,quest")).toBeUndefined();
 		expect(queryTarget("sort=ending")).toBeUndefined();
+		// These chose a tab: lib/addresses/account.ts.
+		expect(queryTarget("view=pool")).toBeUndefined();
+		expect(queryTarget("kind=quest")).toBeUndefined();
 		expect(queryTarget("")).toBeUndefined();
 	});
 
 	test("the page sends what next.config did not catch to a tab", () => {
 		expect(legacyContractsHref({})).toBeNull();
-		// The public daily pool is gone (#1268): its links open Daily.
-		expect(legacyContractsHref({ view: "pool" })).toBe("/contracts/daily");
-		expect(legacyContractsHref({ q: "airblast", view: "pool" })).toBe(
-			"/contracts/daily"
-		);
 		expect(legacyContractsHref({ sort: "ending" })).toBe(
 			"/contracts/daily?sort=ending"
 		);

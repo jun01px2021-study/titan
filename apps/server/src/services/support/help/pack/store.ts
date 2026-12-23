@@ -132,7 +132,7 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Inventory](/invento
 
 ## Refined Metal: gems and credits
 
-The [Pay by trade](/bank?tab=trade) tab of the Bank takes Refined Metal.
+The [Pay by trade](/bank/trade) tab of the Bank takes Refined Metal.
 
 | You send | You get |
 | --- | --- |
@@ -151,7 +151,7 @@ Placing an order changes no balance. Up to 200 Refined Metal per order, one orde
 
 ## TF2 keys: Titan+
 
-The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank?tab=trade&want=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
+The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank/trade?want=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
 
 Put your SteamID64 and name in the trade offer message. Staff credit your Titan+ by hand after they check the trade.
 

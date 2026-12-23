@@ -34,7 +34,7 @@ Routes for your own account need you to be signed in with Steam on the website. 
 
 ## Building something?
 
-Be gentle with the API: cache what you can and respect rate limits. If you find a bug in a route, send a [bug report](/support/report?type=bug).
+Be gentle with the API: cache what you can and respect rate limits. If you find a bug in a route, send a [bug report](/support/report/bug).
 `,
 		featured: false,
 		legacy: false,

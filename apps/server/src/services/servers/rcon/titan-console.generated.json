@@ -797,7 +797,7 @@
 			"plugin": "titan-law"
 		},
 		{
-			"default": "https://titan.tf/contracts?view=pool",
+			"default": "https://titan.tf/contracts/daily",
 			"description": "Website contracts page opened from the !mycontracts menu.",
 			"max": null,
 			"min": null,

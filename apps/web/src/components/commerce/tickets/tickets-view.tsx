@@ -30,6 +30,7 @@ import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { SectionTitle } from "@/components/site/section-title";
+import { REPORT_PAGES } from "@/config/report-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { countLabel, formatDate } from "@/lib/format";
@@ -162,12 +163,12 @@ const EARN: {
 	what: (s: RewardTicketSummary["settings"]) => string;
 }[] = [
 	{
-		href: "/support/report?type=player" as Route,
+		href: REPORT_PAGES.player.path,
 		label: "Report a player or cheater",
 		what: (s) => `${tickets(s.perReport)} when staff approve your report`,
 	},
 	{
-		href: "/support/report?type=bug" as Route,
+		href: REPORT_PAGES.bug.path,
 		label: "Report a bug",
 		what: (s) => `${tickets(s.perReport)} when staff approve your report`,
 	},

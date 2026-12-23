@@ -79,7 +79,7 @@ Related: [Terms](/terms), [Billing](/billing), [What is Titan+?](/help/article/1
 	},
 	{
 		category: "plus",
-		content: `Open **Your perks** on the [Titan+](/plus?tab=perks) page (the same settings are in the **Site** part of your [Loadout](/loadout/site#plus)), change what you want and press **Save profile** or **Save in-game look** on that card. The profile ones are also under **Titan+ profile** in [Settings](/settings/general). You need an active Titan+ membership.
+		content: `Open **Your perks** on the [Titan+](/plus/perks) page (the same settings are in the **Site** part of your [Loadout](/loadout/site#plus)), change what you want and press **Save profile** or **Save in-game look** on that card. The profile ones are also under **Titan+ profile** in [Settings](/settings/general). You need an active Titan+ membership.
 
 ## Profile
 
@@ -139,7 +139,7 @@ If you do not have Titan+, these commands reply "You must be a Titan Plus subscr
 
 ## On the site
 
-1. Open **Your perks** on the [Titan+](/plus?tab=perks) page.
+1. Open **Your perks** on the [Titan+](/plus/perks) page.
 2. In the **In-game** card, fill in **Custom title** (up to 32 characters) and **Custom title colour**.
 3. Press **Save in-game look**.
 
@@ -190,7 +190,7 @@ The [Titan+](/plus) page shows every option.
 
 | Way | What you get |
 | --- | --- |
-| **Keys**: TF2 keys sent by Steam trade offer, on [Pay by trade](/bank?tab=trade&want=plus) in the Bank | 1 key = 1 month, 3 keys = 3 months, 10 keys = 12 months |
+| **Keys**: TF2 keys sent by Steam trade offer, on [Pay by trade](/bank/trade?want=plus) in the Bank | 1 key = 1 month, 3 keys = 3 months, 10 keys = 12 months |
 | **Free trial** for members of the [Titan Steam group](https://steamcommunity.com/groups/titantf) | 7 days, once per account. Your Steam profile must be public. |
 | **Gift pass** from the [Gifts](/gifts) shop, paid in gems | 1 month when used from the inventory |
 | **Card** subscription through our payment partner, Polar | Monthly, renews until you cancel |

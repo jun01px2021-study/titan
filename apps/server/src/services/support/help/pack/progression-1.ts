@@ -13,7 +13,7 @@ There is nothing to accept. Every live contract counts while you play, from the 
 ## Goals and rules
 
 - **Order:** a contract's goals show in order, each done, counting or locked. Goals that unlock later show when they unlock.
-- **Rules:** the pack card under Campaign on [Contracts](/contracts?kind=challenge) lists the rules of each goal, such as maps, MvM waves, game modes and the class you play.
+- **Rules:** the pack card under Campaign on [Contracts](/contracts/campaign) lists the rules of each goal, such as maps, MvM waves, game modes and the class you play.
 - **Prerequisites:** some contracts stay locked until you finish every goal in one or more other contracts.
 - **Expiry:** time-limited contracts show when they end. If one ends while you still have goals in it, it moves to **Expired**.
 - **Bonus rewards:** some contracts pay extra when you finish all of their goals, or a set number of them.
@@ -233,7 +233,6 @@ Type \`!quests\` (or \`!q\`, \`!quest\`) in game to see your Daily contracts, th
 ## On the website
 
 - Your current Daily contracts are on the [Contracts](/contracts) page, where you can also pin them.
-- The [Daily pool](/contracts?view=pool) page lists every Daily contract in the game, the disabled ones, and the most reported ones.
 
 Related: [Daily contracts docs](https://titan.tf/docs/progression/quests), [Battle pass](/battlepass). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,

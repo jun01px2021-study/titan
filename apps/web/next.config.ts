@@ -129,7 +129,7 @@ const nextConfig: NextConfig = {
 				permanent: true,
 				source: "/trade",
 			},
-			// Old /contracts?kind=... and ?view=pool links to their tab (#62).
+			// Old /contracts?kind=... links of the market's kinds (#62).
 			...CONTRACTS_QUERY_REDIRECTS.map((redirect) => ({
 				...redirect,
 				permanent: true,

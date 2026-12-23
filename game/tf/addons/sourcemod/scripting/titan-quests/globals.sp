@@ -67,7 +67,7 @@ ConVar g_cvWebUrl;
 
 void Globals_Init()
 {
-	g_cvWebUrl = CreateConVar("titan_quests_web_url", "https://titan.tf/contracts?view=pool", "Website contracts page opened from the !mycontracts menu.");
+	g_cvWebUrl = CreateConVar("titan_quests_web_url", "https://titan.tf/contracts/daily", "Website contracts page opened from the !mycontracts menu.");
 	AutoExecConfig(true, "titan-quests");
 	Globals_RefreshServerType();
 }

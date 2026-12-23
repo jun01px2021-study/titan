@@ -209,7 +209,7 @@ Titan's custom item sounds, particles and models download in game once step 1 is
 
 ## 3. Report it
 
-If everyone on the server sees the same missing file, the server is probably not sending it. That is a problem on our side, so please send a [bug report](/support/report?type=bug) with:
+If everyone on the server sees the same missing file, the server is probably not sending it. That is a problem on our side, so please send a [bug report](/support/report/bug) with:
 
 - the server and map you were on,
 - what is missing (a model, texture or sound) and where you saw it.
@@ -261,7 +261,7 @@ You have another file with the same map name, and the game does not replace it b
 
 ## Still missing?
 
-If the map is not in the Map Database or the download is broken, let us know through a [bug report](/support/report?type=bug) with the map name.
+If the map is not in the Map Database or the download is broken, let us know through a [bug report](/support/report/bug) with the map name.
 
 Related: [Why are models, textures or sounds missing?](/help/article/28)
 `,
@@ -306,7 +306,7 @@ Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 	},
 	{
 		category: "troubleshoot",
-		content: `Use the [bug report form](/support/report?type=bug). Sign in with Steam, show how to make the bug happen, and staff follow up with you in a support ticket.
+		content: `Use the [bug report form](/support/report/bug). Sign in with Steam, show how to make the bug happen, and staff follow up with you in a support ticket.
 
 ## What to send
 
@@ -347,7 +347,7 @@ When you join a Titan server that runs a map you do not have, your game download
 ## A download is stuck or fails
 
 - Disconnect, wait a moment and join again.
-- If one file always fails, send a [bug report](/support/report?type=bug) with the server, the map and the file name from the console.
+- If one file always fails, send a [bug report](/support/report/bug) with the server, the map and the file name from the console.
 
 Related: [Why can't I join because of a missing map?](/help/article/27)
 `,

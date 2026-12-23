@@ -42,16 +42,6 @@ export const TAB_HREF = {
 } as const satisfies Record<HeaderTab, string>;
 
 /**
- * The old public daily pool (`?view=pool`). The pool is staff only now
- * (#1268, /admin/progression/daily-pool); its links open Daily contracts.
- */
-export function isPoolView(params: QueryInput): boolean {
-	const raw =
-		params instanceof URLSearchParams ? params.get("view") : params.view;
-	return (Array.isArray(raw) ? raw[0] : raw) === "pool";
-}
-
-/**
  * The tabs' names, short because the page is already called Contracts; the
  * sidebar and the phone menu use the same ones (config/nav-groups.ts, #1329).
  */
@@ -144,16 +134,11 @@ export function scopeHub(hub: ContractsHub, tab: ContractsTab): ContractsHub {
 }
 
 /**
- * Where an old `/contracts?...` link goes when next.config.ts did not send it
- * on (a mix of kinds, only a sort or a search): the tab of its kinds, with
- * the filter kept. The old public daily pool (`?view=pool`, #1268) is gone:
- * it opens the Daily contracts tab. Null when the link has no filter (the
- * saved tab opens).
+ * Where an old `/contracts?...` link goes when nothing before the page sent
+ * it on (a mix of kinds, only a sort or a search): the tab of its kinds, with
+ * the filter kept. Null when the link has no filter (the saved tab opens).
  */
 export function legacyContractsHref(params: QueryInput): string | null {
-	if (isPoolView(params)) {
-		return TAB_HREF.daily;
-	}
 	if (!hasViewParams(params)) {
 		return null;
 	}

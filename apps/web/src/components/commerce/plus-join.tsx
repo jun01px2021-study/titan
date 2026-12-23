@@ -155,7 +155,7 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 			<CardFooter>
 				<Button
 					nativeButton={false}
-					render={<Link href="/bank?tab=trade&want=plus" />}
+					render={<Link href="/bank/trade?want=plus" />}
 				>
 					<KeyRoundIcon />
 					Pay with keys

@@ -25,13 +25,13 @@ import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 const SIGN_IN = /sign in/i;
 const HREF = /href="([^"]+)"/g;
 
-/** `node` on /plus?tab=perks; `inGame` null is signed out. */
+/** `node` on /plus/perks; `inGame` null is signed out. */
 function render(node: ReactNode, inGame: boolean | null = null) {
 	const client = new QueryClient();
 	client.setQueryData(ME_QUERY_KEY, inGame === null ? null : { inGame });
 	return renderToStaticMarkup(
-		<PathnameContext.Provider value="/plus">
-			<SearchParamsContext.Provider value={new URLSearchParams("tab=perks")}>
+		<PathnameContext.Provider value="/plus/perks">
+			<SearchParamsContext.Provider value={new URLSearchParams()}>
 				<QueryClientProvider client={client}>{node}</QueryClientProvider>
 			</SearchParamsContext.Provider>
 		</PathnameContext.Provider>
@@ -57,7 +57,7 @@ describe("QueryError", () => {
 		expect(html).toContain(FULL_SIGN_IN_LINE);
 		expect(html).toContain(FULL_SIGN_IN_LABEL);
 		expect(html).not.toContain("Retry");
-		expect(returnsTo(html)).toEqual(["/plus?tab=perks"]);
+		expect(returnsTo(html)).toEqual(["/plus/perks"]);
 	});
 
 	test("keeps Retry for a real failure", () => {

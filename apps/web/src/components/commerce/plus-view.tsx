@@ -46,7 +46,7 @@ import { GAME_PERKS, WEBSITE_PERKS } from "./plus-perks";
 import { PetLists } from "./plus-pets-list";
 import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
 import { PlusTry, TRY_PERKS, type TryPerk } from "./plus-try";
-import { PlusMemberTabs, type PlusTab, usePlusTab } from "./plus-your-perks";
+import { PlusMemberTabs, usePlusTab } from "./plus-your-perks";
 import type { PlusPage } from "./types";
 
 /** Who is signed in comes from the session, never from a missing status. */
@@ -58,14 +58,7 @@ function offersFirstTime(status: PlusPage["status"], signedIn: boolean) {
  * plus.php: status, purchase options, free trial, gifting, perks, top
  * subscribers. Members also get Your perks, every Titan+ setting (#913).
  */
-export function PlusView({
-	initial,
-	initialTab,
-}: {
-	initial: PlusPage | null;
-	/** Members only: the part `?tab=` asks for. */
-	initialTab: PlusTab;
-}) {
+export function PlusView({ initial }: { initial: PlusPage | null }) {
 	const { data, error, refetch } = useQuery({
 		initialData: initial ?? undefined,
 		queryFn: () => api.get<PlusPage>("/api/commerce/plus"),
@@ -79,7 +72,7 @@ export function PlusView({
 	const goal = data?.goal ?? null;
 	// Card checkout off: no Subscribe tab at all (no dead button); Keys first.
 	const card = Boolean(data?.checkoutAvailable);
-	const [tab, selectTab] = usePlusTab(initialTab);
+	const [tab, selectTab] = usePlusTab();
 	const [tryPerk, setTryPerk] = useState<TryPerk>("Custom tag");
 	const tryIt = (title: string) => {
 		if (TRY_PERKS.has(title)) {
