@@ -18,6 +18,7 @@ import { ItemThumb } from "../item-thumb";
  */
 export function TextItemCard({
 	fn,
+	head,
 	href,
 	id,
 	image,
@@ -40,10 +41,12 @@ export function TextItemCard({
 			<ItemThumb
 				alt={name}
 				color={fn || null}
-				effect={{ fn, type }}
+				effect={{ fn, head, type }}
 				image={image}
 				preview={
-					id ? { function: fn, image, itemId: id, name, quality, type } : false
+					id
+						? { function: fn, head, image, itemId: id, name, quality, type }
+						: false
 				}
 				quality={quality}
 				size={36}

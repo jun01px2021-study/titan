@@ -173,6 +173,29 @@ function viewOf(
 	);
 }
 
+/**
+ * The view of the head on each of these copies, by serial: for a copy that a
+ * text or a post names.
+ */
+export async function headsBySerial(
+	serials: readonly number[]
+): Promise<Map<string, BountyHead>> {
+	if (serials.length === 0) {
+		return new Map();
+	}
+	const rows = await InventoryItemModel.find(
+		{ serial: { $in: serials } },
+		{ bountyHead: 1, serial: 1 }
+	).lean<{ bountyHead?: StoredBountyHead | null; serial: number }[]>();
+	const views = await bountyHeadViews(rows.map((row) => row.bountyHead));
+	return new Map(
+		rows.flatMap((row, i) => {
+			const head = views[i];
+			return head ? [[String(row.serial), head] as const] : [];
+		})
+	);
+}
+
 /** The stored head on each of these inventory copies, by copy id. */
 export async function headsOnCopies(
 	ids: readonly string[]

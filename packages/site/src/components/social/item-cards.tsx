@@ -1,5 +1,6 @@
 "use client";
 
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import {
 	type ReactNode,
 	type RefObject,
@@ -17,6 +18,17 @@ interface ItemSlot {
 	slot: HTMLElement;
 }
 
+/** The head of a Bounty Head copy (#52), as the server wrote it on the link. */
+function readHead(json: string | undefined): BountyHead | undefined {
+	let head: BountyHead | undefined;
+	try {
+		head = json ? (JSON.parse(json) as BountyHead) : undefined;
+	} catch {
+		// Not the server's own: the item's plain picture stands.
+	}
+	return head;
+}
+
 /** An item link's place in the text, and what its card shows. */
 function readSlot(link: HTMLElement, key: number): ItemSlot {
 	const slot = document.createElement("span");
@@ -24,6 +36,7 @@ function readSlot(link: HTMLElement, key: number): ItemSlot {
 	return {
 		item: {
 			fn: link.dataset.fn ?? "",
+			head: readHead(link.dataset.head),
 			href: link.getAttribute("href") ?? "",
 			id: link.dataset.item ?? "",
 			image: link.dataset.image ?? "",

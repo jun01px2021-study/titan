@@ -8,11 +8,13 @@
 // of an item in a text (../core/item-links.ts): a Gift Wrap present stays a
 // present, and a copy in a private inventory shows only what kind of item it
 // is. Posts from before #840 hold only a count and keep their text.
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import { itemTargetHref } from "@hype/contracts/item-mentions";
 import { DELETED } from "@hype/db";
 
 import {
 	type CopyState,
+	copyHeads,
 	copyStates,
 	type LinkedItem,
 	loadDefinitions,
@@ -39,6 +41,8 @@ export interface PostItemsPayload {
 /** One tile, as the site's item card takes it (ItemCardProps). */
 export interface PostItem {
 	fn: string;
+	/** Whose head this Bounty Head copy is (#52): its picture. */
+	head?: BountyHead;
 	/** The page it opens. */
 	href: string;
 	/** The definition; empty for a present. */
@@ -59,6 +63,8 @@ export interface PostItems {
 export interface PostItemLookup {
 	copies: ReadonlyMap<string, CopyState>;
 	definitions: ReadonlyMap<string, LinkedItem>;
+	/** The heads among the copies, by serial. */
+	heads?: ReadonlyMap<string, BountyHead>;
 }
 
 function refOf(raw: unknown): PostItemRef[] {
@@ -88,6 +94,7 @@ export function storedItems(payloadRaw: unknown): PostItemsPayload | null {
 
 const tile = (item: LinkedItem, href: string): PostItem => ({
 	fn: item.fn,
+	...(item.head && { head: item.head }),
 	href,
 	id: item.id,
 	image: item.image,
@@ -109,13 +116,10 @@ function tileOf(ref: PostItemRef, lookup: PostItemLookup): PostItem | null {
 		return null;
 	}
 	// Who holds a copy in a private inventory is theirs to say: its tile opens
-	// the item's catalog page, not the copy's.
-	return tile(
-		item,
-		copy && !copy.privateOwner
-			? copyHref
-			: itemTargetHref({ place: "catalog", ref: item.id })
-	);
+	// the item's catalog page, not the copy's, and shows no head taken.
+	return copy && !copy.privateOwner
+		? tile({ ...item, head: lookup.heads?.get(serial) }, copyHref)
+		: tile(item, itemTargetHref({ place: "catalog", ref: item.id }));
 }
 
 /** The tiles of one post; an item that cannot be shown counts as "more". */
@@ -167,8 +171,9 @@ export async function loadPostItems(
 			)
 		)
 	);
+	const heads = await copyHeads(copies, definitions);
 	for (const [id, items] of stored) {
-		const shown = postItemsOf(items, { copies, definitions });
+		const shown = postItemsOf(items, { copies, definitions, heads });
 		if (shown) {
 			out.set(id, shown);
 		}

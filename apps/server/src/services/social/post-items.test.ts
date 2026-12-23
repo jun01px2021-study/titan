@@ -1,6 +1,7 @@
 // Item tiles on system posts (#840): what a stored payload shows, what stays
 // hidden, and which rows make up one lottery contribution. No database needed.
 import { describe, expect, test } from "bun:test";
+import type { BountyHead } from "@hype/contracts/bounty-head";
 
 import type { CopyState, LinkedItem } from "../core/item-links";
 import { itemRefOf, latestBatch } from "./activity-items";
@@ -72,6 +73,31 @@ describe("postItemsOf", () => {
 		const out = show([{ itemId: HAT, serial: 7 }], { privateOwner: HOLDER });
 		expect(out?.list[0]?.href).toBe(`/items/${HAT}`);
 		expect(JSON.stringify(out)).not.toContain(HOLDER);
+	});
+
+	test("a bounty head copy brings its head, unless its inventory is private", () => {
+		const head: BountyHead = {
+			amountCents: 500,
+			class: "spy",
+			claimedAt: "2026-12-21T00:00:00.000Z",
+			items: [],
+			server: null,
+			team: "red",
+			victim: { name: "Bo", steamId: "76561198200009101" },
+		};
+		const listOf = (privateOwner: string | null) =>
+			postItemsOf(
+				{ itemRefs: [{ itemId: HAT, serial: 7 }], itemTotal: 1 },
+				{
+					copies: new Map([
+						["7", { itemId: HAT, privateOwner, wrapped: false }],
+					]),
+					definitions: new Map([[HAT, hat]]),
+					heads: new Map([["7", head]]),
+				}
+			)?.list[0];
+		expect(listOf(null)?.head).toEqual(head);
+		expect(listOf(HOLDER)?.head).toBeUndefined();
 	});
 
 	test("a present never says what is in it", () => {

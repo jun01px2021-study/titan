@@ -5,6 +5,8 @@
  * shared with the editors (@hype/contracts/item-mentions).
  */
 import { randomUUID } from "node:crypto";
+import type { BountyHead } from "@hype/contracts/bounty-head";
+import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { plainText } from "@hype/contracts/colour-codes";
 import { PRESENT_IMAGE, PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
@@ -22,6 +24,7 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import type sanitizeHtml from "sanitize-html";
+import { headsBySerial } from "../bounty-heads/view";
 import { type StoreItemLike, toItemDefView } from "../inventory/catalog";
 
 type Id = mongoose.Types.ObjectId;
@@ -30,6 +33,8 @@ type Id = mongoose.Types.ObjectId;
 export interface LinkedItem {
 	/** Its colour or text, for the items drawn from it (a name tag); or "". */
 	fn: string;
+	/** Whose head this Bounty Head copy is (#52): its picture. */
+	head?: BountyHead;
 	/** Item definition; empty for a wrapped present, which hides it. */
 	id: string;
 	/** Site path or address of the picture. */
@@ -178,19 +183,36 @@ export async function loadDefinitions(
 	return found;
 }
 
+/** The heads among the copies (#52), by serial; not the one in a present. */
+export function copyHeads(
+	copies: ReadonlyMap<string, CopyState>,
+	definitions: ReadonlyMap<string, LinkedItem>
+): Promise<ReadonlyMap<string, BountyHead>> {
+	return headsBySerial(
+		[...copies].flatMap(([serial, { itemId, wrapped }]) =>
+			!wrapped && isBountyHeadType(definitions.get(itemId)?.type)
+				? [Number(serial)]
+				: []
+		)
+	);
+}
+
 /** What a page shows: its item, hidden in a present, or a private copy's. */
 function shownItem(
 	item: LinkedItem | undefined,
-	copy: CopyState | undefined
+	copy: CopyState | undefined,
+	head: BountyHead | undefined
 ): LinkedItem | undefined {
 	if (copy?.wrapped) {
 		return PRESENT;
 	}
 	const ownerId = copy?.privateOwner;
-	return item && ownerId ? { ...item, ownerId } : item;
+	return (
+		item && { ...item, ...(head && { head }), ...(ownerId && { ownerId }) }
+	);
 }
 
-/** Finds the items the texts name (one or two indexed queries, or none). */
+/** Finds the items the texts name (a few indexed queries, or none). */
 export async function lookupItems(
 	texts: readonly string[]
 ): Promise<ItemDirectory> {
@@ -221,10 +243,12 @@ export async function lookupItems(
 		}
 	}
 	const definitions = await loadDefinitions(refs);
+	const heads = await copyHeads(copies, definitions);
 	const directory = new Map<string, LinkedItem>();
 	for (const [href, target] of targets) {
 		const copy = target.place === "copy" ? copies.get(target.ref) : undefined;
-		const item = shownItem(definitions.get(refOf(target) ?? ""), copy);
+		const head = copy ? heads.get(target.ref) : undefined;
+		const item = shownItem(definitions.get(refOf(target) ?? ""), copy, head);
 		if (item) {
 			directory.set(href, item);
 		}
@@ -259,7 +283,14 @@ const titleField = (value: string) =>
 const itemLink = (item: LinkedItem, href: string) =>
 	`[${mdLabel(item.name)}](${href} "${[
 		ITEM_LINK_TITLE,
-		...[item.id, item.quality, item.type, item.image, item.fn].map(titleField),
+		...[
+			item.id,
+			item.quality,
+			item.type,
+			item.image,
+			item.fn,
+			item.head ? JSON.stringify(item.head) : "",
+		].map(titleField),
 	].join(TITLE_SEP)}")`;
 
 /** A copy in a private inventory shows only in texts of its owner. */
@@ -294,6 +325,7 @@ export function linkItems(
 /** The attributes an item link may carry; the sanitizers allow these. */
 export const ITEM_DATA_ATTRIBUTES = [
 	"data-fn",
+	"data-head",
 	"data-image",
 	"data-item",
 	"data-quality",
@@ -312,14 +344,16 @@ export function itemAttributes(
 		return attribs;
 	}
 	const { title: _title, ...rest } = attribs;
-	const [id = "", quality = "", type = "", image = "", fn = ""] = title
-		.split(TITLE_SEP)
-		.slice(1)
-		.map((field) => decodeURIComponent(field));
+	const [id = "", quality = "", type = "", image = "", fn = "", head = ""] =
+		title
+			.split(TITLE_SEP)
+			.slice(1)
+			.map((field) => decodeURIComponent(field));
 	return {
 		...rest,
 		class: "item-card",
 		"data-fn": fn,
+		...(head && { "data-head": head }),
 		"data-image": image,
 		"data-item": id,
 		"data-quality": quality,
