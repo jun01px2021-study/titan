@@ -56,7 +56,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (63 commands). Run them
 | --- | --- | --- | --- |
 | `sm_startmission` |  | `i` | Start a goal team contract (any argument forces the scoring mode). |
 | `sm_setmission <key>` |  | `i` | Switch the goal team contract to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. |
-| `sm_forcecontract <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|target\|quiz\|typeword\|math\|mathlong\|class\|taunt\|build\|killtype\|pack\|memory\|seen\|unseen\|sentence\|reverse\|goal\|random\|stop> [red\|blue]` | `sm_sidequest` | `b` | Force-start a team contract on this server now: <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|target\|quiz\|typeword\|math\|mathlong\|class\|taunt\|build\|killtype\|pack\|memory\|seen\|unseen\|sentence\|reverse\|goal\|random\|stop> [red\|blue]. Staff tests: goto moves you or the named players to the objective. |
+| `sm_forcecontract <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|target\|quiz\|typeword\|math\|mathlong\|class\|taunt\|build\|killtype\|pack\|memory\|seen\|unseen\|sentence\|reverse\|goal\|random\|stop\|menu> [red\|blue]` | `sm_sidequest` | `b` | Force-start a team contract on this server now: <escort\|protect\|defend\|destroy\|capture\|extract\|line\|crits\|noupgrades\|giant\|money\|buster\|medic\|nest\|hotzone\|crate\|wanted\|king\|wager\|pumpkin\|goldrush\|ducks\|heist\|cart\|defuse\|tank\|sniper\|supply\|laststand\|fort\|target\|quiz\|typeword\|math\|mathlong\|class\|taunt\|build\|killtype\|pack\|memory\|seen\|unseen\|sentence\|reverse\|goal\|random\|stop\|menu> [red\|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu. |
 
 ## titan-modes (Game modes)
 
@@ -101,7 +101,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (63 commands). Run them
 | Command | Aliases | Flag | Description |
 | --- | --- | --- | --- |
 | `sm_overchargestorm [seconds]` |  | `z` | sm_overchargestorm [seconds]: start an Overcharge Storm on this MvM map (3x charged robots, 1.5x their XP); 0 or off ends it |
-| `sm_specialrobot [overclocked, australium, cursed, storm or off] [class]` |  | `z` | sm_specialrobot [overclocked, australium, cursed, storm or off] [class]: bring a special robot to this normal server now, several with storm; off sends them away |
+| `sm_specialrobot <overclocked\|australium\|cursed\|random> [class\|@aim\|@blue\|robot name] [count] [giant]` |  | `b` | sm_specialrobot <overclocked\|australium\|cursed\|random> [class\|@aim\|@blue\|robot name] [count] [giant]: bring special robots in on MvM maps, or turn living ones, for no XP or drops. off undoes it, menu opens a menu. On a normal server a tier, a class or storm brings guests (owners only). |
 | `sm_mvmboss [monoculus\|merasmus\|skeleton]` |  | `z` | Bring a Halloween boss into the running wave now: [monoculus\|merasmus\|skeleton] |
 
 ## titan-seasonal (Seasonal events)

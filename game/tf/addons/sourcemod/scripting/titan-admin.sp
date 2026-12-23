@@ -50,6 +50,7 @@
 #include <adminmenu>
 #include <sourcebanspp>
 #include <titan/afk>
+#include <titan/stafftest>
 #define REQUIRE_PLUGIN
 
 #include "titan-api/sha256.sp"
@@ -64,6 +65,7 @@
 #include "titan-admin/commands.sp"
 #include "titan-admin/warn.sp"
 #include "titan-admin/strike.sp"
+#include "titan-admin/testmenu.sp"
 #include "titan-admin/extend.sp"
 #include "titan-admin/presence.sp"
 #include "titan-admin/rtdguard.sp"

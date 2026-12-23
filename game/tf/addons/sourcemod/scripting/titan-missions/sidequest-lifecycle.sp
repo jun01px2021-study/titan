@@ -16,8 +16,8 @@ void SideQuest_Init()
 	LoadTranslations("common.phrases");
 	// #1251: one staff command; sm_sidequest is only its old name (same help, so
 	// the docs list it as an alias, not a second command).
-	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
-	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
+	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
@@ -173,7 +173,12 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestNpc_RemoveAll();
 	SideQuestEscort_Reset();
 	SideQuestKinds_End();
-	if (won)
+	if (won && g_bContractForced)
+	{
+		LogMessage("Team contract %s won as a staff test, paying nothing to %d contributors (run %s): %s", g_sSqKindIds[g_iSqKind],
+			count, g_sSqRunKey, why);
+	}
+	else if (won)
 	{
 		// #1251: the payout line; the API grants it and each player's
 		// `teamcontracts.rewarded` notice logs again (notices.sp).
@@ -187,6 +192,7 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestMvM_Reset();
 	g_iSqKind = SQ_KIND_NONE;
 	g_bSqCoop = false;
+	g_bContractForced = false;
 	SideQuest_DelayDraw();
 }
 
@@ -218,6 +224,11 @@ public Action SideQuest_TickTimer(Handle timer)
 
 public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
+	int dead = GetClientOfUserId(event.GetInt("userid"));
+	if (Titan_IsForcedRobot(dead) && !g_bSqBot[dead])
+	{
+		return; // a robot staff brought in or changed (#1639)
+	}
 	if (SideQuest_IsKillRace(g_iSqKind))
 	{
 		SideQuestKills_OnDeath(event); // kill races (#941) read the whole event

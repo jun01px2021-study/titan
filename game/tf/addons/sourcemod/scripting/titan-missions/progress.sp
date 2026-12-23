@@ -46,7 +46,10 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 				g_Objective[i].bluePoints += amount;
 			}
 			contribution = amount;
-			Law_Progress(client, 0, LAW_CONTRIBUTE_TEAMMISION);
+			if (!g_bContractForced)
+			{
+				Law_Progress(client, 0, LAW_CONTRIBUTE_TEAMMISION);
+			}
 			QL_Number(amount, a, sizeof(a));
 			QL_Number(red ? g_Objective[i].redPoints : g_Objective[i].bluePoints, b, sizeof(b));
 			QL_Number(g_Objective[i].points, c, sizeof(c));
@@ -62,7 +65,10 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 				g_iBlueScore += g_Objective[i].score;
 			}
 			contribution = g_Objective[i].score;
-			Law_Progress(client, 0, LAW_SCORE_TEAMMISION);
+			if (!g_bContractForced)
+			{
+				Law_Progress(client, 0, LAW_SCORE_TEAMMISION);
+			}
 			QL_Number(g_Objective[i].score, a, sizeof(a));
 			QL_Number(red ? g_iRedScore : g_iBlueScore, b, sizeof(b));
 			QL_Number(g_iPlayingTo, c, sizeof(c));

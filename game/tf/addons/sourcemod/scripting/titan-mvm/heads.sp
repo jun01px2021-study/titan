@@ -117,8 +117,8 @@ public Action Event_HeadsDeath(Event event, const char[] name, bool dontBroadcas
 	{
 		return Plugin_Continue;
 	}
-	// A shot Sentry Buster still blows up first: Event_HeadsBuster.
-	if (Extras_IsBuster(robot))
+	// A shot Sentry Buster still blows up first: Event_HeadsBuster. Staff's robots drop nothing (#1639).
+	if (Extras_IsBuster(robot) || Special_IsForced(robot))
 	{
 		return Plugin_Continue;
 	}

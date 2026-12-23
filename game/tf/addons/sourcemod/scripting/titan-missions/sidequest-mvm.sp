@@ -26,6 +26,7 @@ int g_iSqSettled;                 // an event decided the quest: 1 won, -1 faile
 char g_sSqSettledWhy[96];
 float g_flSqGiantWaitUntil;       // giant hunt waits for a giant until this engine time (0 not waiting)
 int g_iSqGiantWaitTeam;
+bool g_bSqGiantWaitForced;        // staff forced that giant hunt (#1639)
 bool g_bSqWaveOver;               // money: the wave ended, the game collects the rest
 int g_iSqPacks[SQ_MONEY_MAX];     // money: tracked credit packs (entity references)
 bool g_bSqPackPicked[SQ_MONEY_MAX];
@@ -189,10 +190,10 @@ bool SideQuestMvM_IsBuster(int client, int team)
 	return SideQuestMvM_IsRobot(client, team) && SideQuestMvM_IsBusterModel(client);
 }
 
-/** A living giant robot against `team` (a Sentry Buster is not one). */
+/** A living giant robot against `team` (a Sentry Buster is not one, nor a robot staff brought in or changed, #1639). */
 bool SideQuestMvM_IsGiant(int client, int team)
 {
-	return SideQuestMvM_IsRobot(client, team) && HasEntProp(client, Prop_Send, "m_bIsMiniBoss")
+	return SideQuestMvM_IsRobot(client, team) && !Titan_IsForcedRobot(client) && HasEntProp(client, Prop_Send, "m_bIsMiniBoss")
 		&& GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0 && !SideQuestMvM_IsBusterModel(client);
 }
 
@@ -239,6 +240,7 @@ void SideQuestMvM_WaitForGiant(int team)
 {
 	g_flSqGiantWaitUntil = GetGameTime() + SQ_GIANT_WAIT;
 	g_iSqGiantWaitTeam = team;
+	g_bSqGiantWaitForced = g_bContractForced;
 }
 
 /** Marks `client` as the quest's robot, `from` units from its goal (the hatch or the sentry). */
@@ -383,4 +385,40 @@ public void SideQuestMvM_OnBusterKilled(Event event, const char[] name, bool don
 	{
 		g_bSqTargetLethal = true;
 	}
+}
+
+/** One tick of the giant hunt (sidequest-kinds-tick.sp). `status` gets the HUD's second line. */
+int SideQuestMvM_GiantTick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
+{
+	int giant = g_iSqTarget;
+	if (giant <= 0 || !IsClientInGame(giant))
+	{
+		strcopy(why, whyLen, "the giant left the game");
+		return -1;
+	}
+	if (Titan_IsForcedRobot(giant))
+	{
+		strcopy(why, whyLen, "staff changed the giant"); // sm_specialrobot (#1639)
+		return -1;
+	}
+	if (!IsPlayerAlive(giant))
+	{
+		return 1;
+	}
+	float at[3];
+	GetClientAbsOrigin(giant, at);
+	float hatch = SideQuestMvM_HatchDistance(at);
+	FormatEx(status, maxlen, "Giant %s %d/%d HP, %d%% of the way to the hatch", g_sSqClassNames[TF2_GetPlayerClass(giant)],
+		SideQuestMvM_TargetHealth(), SideQuestMvM_TargetMost(), SideQuest_WayPercent(g_flSqTargetFrom, hatch, SQ_GIANT_HATCH));
+	if (hatch >= 0.0 && hatch <= SQ_GIANT_HATCH)
+	{
+		strcopy(why, whyLen, "the giant reached the hatch");
+		return -1;
+	}
+	if (timeUp)
+	{
+		strcopy(why, whyLen, "the clock ran out");
+		return -1;
+	}
+	return 0;
 }

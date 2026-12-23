@@ -130,25 +130,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		}
 		case SQ_KIND_GIANT:
 		{
-			int giant = g_iSqTarget;
-			if (giant <= 0 || !IsClientInGame(giant))
-			{
-				strcopy(why, whyLen, "the giant left the game");
-				return -1;
-			}
-			if (!IsPlayerAlive(giant))
-			{
-				return 1;
-			}
-			GetClientAbsOrigin(giant, at);
-			float hatch = SideQuestMvM_HatchDistance(at);
-			FormatEx(status, maxlen, "Giant %s %d/%d HP, %d%% of the way to the hatch", g_sSqClassNames[TF2_GetPlayerClass(giant)],
-				SideQuestMvM_TargetHealth(), SideQuestMvM_TargetMost(), SideQuest_WayPercent(g_flSqTargetFrom, hatch, SQ_GIANT_HATCH));
-			if (hatch >= 0.0 && hatch <= SQ_GIANT_HATCH)
-			{
-				strcopy(why, whyLen, "the giant reached the hatch");
-				return -1;
-			}
+			return SideQuestMvM_GiantTick(timeUp, status, maxlen, why, whyLen);
 		}
 		case SQ_KIND_MONEY:
 		{

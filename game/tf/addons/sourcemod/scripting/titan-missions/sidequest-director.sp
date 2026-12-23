@@ -129,6 +129,7 @@ void SideQuest_ReactGiant(int client)
 	{
 		team = g_iSqGiantWaitTeam;
 		g_flSqGiantWaitUntil = 0.0;
+		g_bContractForced = Contract_IsRunning() ? g_bContractForced : g_bSqGiantWaitForced;
 	}
 	else if (!Titan_IsMvM() || !SideQuestMvM_WaveRunning() || !SideQuest_CanReact(SQ_KIND_GIANT))
 	{
@@ -138,7 +139,12 @@ void SideQuest_ReactGiant(int client)
 	g_iSqPick = client;
 	if (!SideQuest_Begin(SQ_KIND_GIANT, team, why, sizeof(why)))
 	{
+		SideQuest_ForcedEnd();
 		LogMessage("Team contract giant skipped: %s", why);
+	}
+	else if (g_bContractForced)
+	{
+		Titan_MarkTestRun("a forced Team Contract");
 	}
 	g_iSqPick = 0;
 }
@@ -247,6 +253,15 @@ public Action SideQuest_DrawTimer(Handle timer)
 	return Plugin_Continue;
 }
 
+/** A start that staff asked for did not happen: the next contract is an ordinary one again. */
+static void SideQuest_ForcedEnd()
+{
+	if (!Contract_IsRunning())
+	{
+		g_bContractForced = false;
+	}
+}
+
 /** `sm_forcecontract` (and its old name `sm_sidequest`): staff force-start, stop or goto (#1251). */
 public Action Command_ForceContract(int client, int args)
 {
@@ -259,7 +274,8 @@ public Action Command_ForceContract(int client, int args)
 	GetCmdArg(1, arg, sizeof(arg));
 	if (args < 1)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_forcecontract <id|random|stop> [red|blue], sm_forcecontract goal [pool key], or sm_forcecontract goto (player).");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_forcecontract menu, sm_forcecontract <id|random|stop> [red|blue], sm_forcecontract goal [pool key], or sm_forcecontract goto (player).");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "A contract you force is a test: no reward, and the run is not ranked.");
 		SideQuest_ReplyIds(client);
 		if (SideQuest_IsActive())
 		{
@@ -269,6 +285,11 @@ public Action Command_ForceContract(int client, int args)
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: a goal contract (run %s).", g_sMissionKey);
 		}
+		return Plugin_Handled;
+	}
+	if (StrEqual(arg, "menu", false))
+	{
+		SideQuestMenu_Open(client);
 		return Plugin_Handled;
 	}
 	bool goalRuns = Mission_IsActive() || g_bStarting;
@@ -331,7 +352,7 @@ public Action Command_ForceContract(int client, int args)
 	bool pickRandom = StrEqual(arg, "random", false);
 	if (kind == SQ_KIND_NONE && !pickRandom)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown team contract \"%s\". Also: goal, random, stop.", arg);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown team contract \"%s\". Also: goal, random, stop, menu.", arg);
 		SideQuest_ReplyIds(client);
 		return Plugin_Handled;
 	}
@@ -349,16 +370,19 @@ public Action Command_ForceContract(int client, int args)
 	// #1274: on PvP a one-team kind is a RED and BLU race, unless staff named a team.
 	g_bSqForcedTeam = QL_SingleTeam() == -1 && (StrEqual(side, "red", false) || StrEqual(side, "blue", false) || StrEqual(side, "blu", false));
 	char why[96];
+	g_bContractForced = true; // #1639: it pays nothing
 	bool started = pickRandom
 		? SideQuest_BeginRandom(team, why, sizeof(why))
 		: SideQuest_Begin(kind, team, why, sizeof(why));
 	g_bSqForcedTeam = false;
 	if (!started)
 	{
+		SideQuest_ForcedEnd();
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "The team contract did not start: %s.", why);
 		LogAction(client, -1, "\"%L\" tried to force team contract \"%s\": %s", client, arg, why);
 		return Plugin_Handled;
 	}
+	Titan_MarkTestRun("a forced Team Contract");
 	if (g_bSqRace)
 	{
 		LogAction(client, -1, "\"%L\" forced team contract \"%s\" for RED and BLU (run %s)", client, g_sSqKindIds[g_iSqKind], g_sSqRunKey);

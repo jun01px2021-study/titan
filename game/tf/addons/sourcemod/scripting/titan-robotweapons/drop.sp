@@ -65,7 +65,8 @@ public void Drop_OnMissionEnd(Event event, const char[] name, bool dontBroadcast
 public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
-	if (victim == 0 || !RobotWeapons_Active() || (event.GetInt("death_flags") & 32) || GetClientTeam(victim) != 3)
+	if (victim == 0 || !RobotWeapons_Active() || (event.GetInt("death_flags") & 32) || GetClientTeam(victim) != 3
+		|| Titan_IsForcedRobot(victim)) // staff brought it in or changed it (#1639)
 	{
 		return Plugin_Continue;
 	}

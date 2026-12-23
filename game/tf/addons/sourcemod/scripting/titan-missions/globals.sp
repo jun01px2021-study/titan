@@ -124,6 +124,9 @@ void Settings_Load(int client)
 	g_bStats[client] = QL_SettingEnabled(client, "missionStats");
 }
 
+/** Staff started the contract that runs now (#1639): it pays nothing and counts for nothing. */
+bool g_bContractForced = false;
+
 bool Mission_IsActive()
 {
 	return g_iObjectiveCount > 0;

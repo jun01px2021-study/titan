@@ -26,6 +26,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
+#include <titan/stafftest>
 #include <titan/events/presentation-gamemodes>
 
 #include "titan-mvm-challenges/globals.sp"

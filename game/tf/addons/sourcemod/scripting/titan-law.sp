@@ -38,6 +38,7 @@
 #include <titan/lawextra>
 #include <titan/autoplay>
 #include <titan/modes>
+#include <titan/stafftest>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-law/globals.sp"

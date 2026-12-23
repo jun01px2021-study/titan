@@ -145,8 +145,8 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]",
-			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.",
+			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]",
+			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.",
 			"name": "sm_forcecontract",
 			"plugin": "titan-missions"
 		},
@@ -265,8 +265,8 @@
 			"plugin": "titan-mvm"
 		},
 		{
-			"args": "[overclocked, australium, cursed, storm or off] [class]",
-			"description": "sm_specialrobot [overclocked, australium, cursed, storm or off] [class]: bring a special robot to this normal server now, several with storm; off sends them away",
+			"args": "<overclocked|australium|cursed|random> [class|@aim|@blue|robot name] [count] [giant]",
+			"description": "sm_specialrobot <overclocked|australium|cursed|random> [class|@aim|@blue|robot name] [count] [giant]: bring special robots in on MvM maps, or turn living ones, for no XP or drops. off undoes it, menu opens a menu. On a normal server a tier, a class or storm brings guests (owners only).",
 			"name": "sm_specialrobot",
 			"plugin": "titan-mvm"
 		},

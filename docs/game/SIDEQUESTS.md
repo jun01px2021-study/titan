@@ -327,7 +327,7 @@ start the no upgrades round.
 
 ## Command
 
-`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]` (staff, `b`; #1251).
+`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]` (staff, `b`; #1251).
 `sm_sidequest` is its old name and takes the same arguments. `goal [pool key]` starts a goal
 contract and `stop` ends one, both only for staff who may use `sm_startmission`;
 `sm_startmission` and `sm_setmission` stay. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
@@ -335,6 +335,10 @@ logs `Team contract <id> won, paying <xp> XP each ...` (a goal contract `Team co
 `Team contract reward paid: <player> got <xp> XP and <item> (<id>)`.
 Starts that kind now for the named team (ignored on one-team modes and for races; on PvP no
 team starts a race for both, #1274), or a random kind the map can host, or stops the running quest (no reward).
+A contract staff started is a test (#1639): the win gives no reward and no objective progress, the
+API gets it as failed without contributors, the log says `won as a staff test, paying nothing`, and
+an MvM run with one is not ranked. `menu` (also `sm_admin` > Test > Team Contracts) lists the kinds
+that can start on this map now, the goal contracts and the stop.
 Without arguments it prints the usage and the running quest. It answers why a kind cannot
 start ("no free spot on this map", "MvM only: ...", ...), and the server log records it.
 

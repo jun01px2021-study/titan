@@ -48,6 +48,7 @@
 #include <titan/items>
 #include <titan/afk>
 #include <titan/autoplay>
+#include <titan/stafftest>
 
 #include "titan-economy/pure.sp"
 #include "titan-economy/globals.sp"

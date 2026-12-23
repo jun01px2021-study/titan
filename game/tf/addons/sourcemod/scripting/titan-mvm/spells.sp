@@ -120,7 +120,7 @@ public void Event_SpellsDeath(Event event, const char[] name, bool dontBroadcast
 		return;
 	}
 	int robot = GetClientOfUserId(event.GetInt("userid"));
-	if (!Mods_IsRobot(robot) || !Mods_IsDefender(GetClientOfUserId(event.GetInt("attacker")))
+	if (!Mods_IsRobot(robot) || Special_IsForced(robot) || !Mods_IsDefender(GetClientOfUserId(event.GetInt("attacker")))
 		|| (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) != 0
 		|| !Spells_Drops(now, g_fSpellsNext, Spells_CountBooks(), g_cvSpellsLive.IntValue)
 		|| !Spells_Active() || !Extras_WaveRunning())

@@ -56,6 +56,7 @@
 #include <titan/chat>
 #include <titan/found-weapon>
 #include <titan/hud>
+#include <titan/stafftest>
 #include <titan/mvm-upgrades>
 #include <titan/x1000>
 #include <tf2attributes>

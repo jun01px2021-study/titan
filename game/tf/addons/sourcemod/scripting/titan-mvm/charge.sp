@@ -73,6 +73,7 @@ void Charge_OnMapStart()
 	Trait_OnMapStart();
 	Storm_OnMapStart();
 	Visitor_OnMapStart();
+	Special_OnMapStart();
 }
 
 void Charge_OnMapEnd()
@@ -88,6 +89,7 @@ void Charge_OnMapEnd()
 void Charge_OnPluginEnd()
 {
 	Visitor_OnPluginEnd();
+	Special_OnPluginEnd();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -106,6 +108,7 @@ void Charge_OnDisconnect(int client)
 	Charge_Clear(client, false);
 	Look_ForgetViewer(client);
 	Visitor_OnDisconnect(client);
+	Special_Forget(client);
 	g_iChargePaid[client] = 0;
 	g_bChargeRolled[client] = false;
 }
@@ -128,7 +131,7 @@ bool Charge_IsRobot(int client)
 }
 
 /** Sentry Busters, robots with the boss bar and titan-legends' legends stay as they are. */
-static bool Charge_IsExempt(int client)
+bool Charge_IsExempt(int client)
 {
 	char icon[64];
 	if (HasEntProp(client, Prop_Send, "m_iszClassIcon"))
@@ -155,6 +158,7 @@ public void Event_ChargeSpawn(Event event, const char[] name, bool dontBroadcast
 	{
 		return;
 	}
+	Special_OnSpawn(client);
 	Charge_HookDamage(client);
 	// The bot's last robot: its effect follows it into this life unless it goes now.
 	Charge_Clear(client, false);
@@ -168,7 +172,7 @@ public void Event_ChargeSpawn(Event event, const char[] name, bool dontBroadcast
 public Action Timer_ChargeRoll(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client <= 0 || g_bChargeRolled[client] || !Charge_IsRobot(client) || !IsPlayerAlive(client) || !Charge_Active() || Charge_IsExempt(client))
+	if (client <= 0 || g_bChargeRolled[client] || Special_IsForced(client) || !Charge_IsRobot(client) || !IsPlayerAlive(client) || !Charge_Active() || Charge_IsExempt(client))
 	{
 		return Plugin_Stop;
 	}
@@ -322,6 +326,11 @@ public void Event_ChargeDeath(Event event, const char[] name, bool dontBroadcast
 	Charge_Clear(victim, false);
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
 	int assister = GetClientOfUserId(event.GetInt("assister"));
+	if (Special_IsForced(victim))
+	{
+		LogMessage("Special robot: %s %s of staff destroyed: no XP, drops or progress", g_sChargeNames[tier], label);
+		return;
+	}
 	if (guest)
 	{
 		Visitor_Reward(tier, burst, label, attacker, assister); // its own XP and cap, in place of the wave's
@@ -373,6 +382,7 @@ public Action Timer_ChargeTick(Handle timer)
 	float now = GetGameTime();
 	Storm_Tick(now);
 	Visitor_Tick(now);
+	Special_Tick(now);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (g_iChargeTier[client] == CHARGE_NONE || !IsClientInGame(client) || !IsPlayerAlive(client))

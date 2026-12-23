@@ -79,6 +79,7 @@
 #include <titan/hud>
 #include <titan/revives>
 #include <titan/chat>
+#include <titan/stafftest>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"
@@ -88,6 +89,7 @@
 #include "titan-missions/panel.sp"
 #include "titan-missions/hud.sp"
 #include "titan-missions/run.sp"
+#include "titan-missions/run-staff.sp"
 #include "titan-missions/scale.sp"
 #include "titan-missions/progress.sp"
 #include "titan-missions/notices.sp"
@@ -156,6 +158,7 @@
 #include "titan-missions/sidequest-kinds-tick.sp"
 #include "titan-missions/sidequest-capture.sp"
 #include "titan-missions/sidequest-director.sp"
+#include "titan-missions/sidequest-menu.sp"
 #include "titan-missions/sidequest-lifecycle.sp"
 
 public Plugin myinfo =

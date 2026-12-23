@@ -185,6 +185,12 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 		SideQuestHud_WonSound();
 		return;
 	}
+	if (g_bContractForced)
+	{
+		Titan_PrintPlainAll("%s This was a staff test, so it gives no reward.", head);
+		SideQuestHud_WonSound();
+		return;
+	}
 	char first[TITAN_CHAT_NAME_BYTES];
 	char second[TITAN_CHAT_NAME_BYTES];
 	QL_FormatName(contributors[0], first, sizeof(first));
@@ -208,7 +214,7 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 }
 
 /** The kind's title as a contract name: "DEFUSE THE BOMB" reads "Defuse the Bomb". */
-static void SideQuestHud_Title(int kind, char[] out, int maxlen)
+void SideQuestHud_Title(int kind, char[] out, int maxlen)
 {
 	strcopy(out, maxlen, g_sSqKindTitles[kind]);
 	for (int i = 1; out[i] != '\0'; i++)

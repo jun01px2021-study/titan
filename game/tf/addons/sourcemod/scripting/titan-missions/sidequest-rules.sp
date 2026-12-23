@@ -5,6 +5,8 @@
 // tests/test-titan-missions-sidequests.sp. Everything here is `stock`: the
 // plugin and the test each use their own part.
 
+#include <titan/giant>
+
 #define SQ_KIND_NONE -1
 #define SQ_KIND_ESCORT 0
 #define SQ_KIND_PROTECT 1
@@ -388,30 +390,7 @@ stock int SideQuest_NestResult(bool teleporterStanding, bool timeUp)
  */
 stock int SideQuest_NestGiantHealth(int cls)
 {
-	switch (cls)
-	{
-		case 1:
-		{
-			return 1600; // Giant Scout
-		}
-		case 3:
-		{
-			return 3800; // Giant Soldier
-		}
-		case 4:
-		{
-			return 3300; // Giant Demoman
-		}
-		case 6:
-		{
-			return 5000; // Giant Heavy
-		}
-		case 7:
-		{
-			return 3000; // Giant Pyro
-		}
-	}
-	return 0;
+	return Titan_GiantHealth(cls);
 }
 
 /** TF2's own max health of TFClassType `cls` (the base a health bonus adds to), 125 for none. */

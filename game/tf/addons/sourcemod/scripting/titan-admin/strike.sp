@@ -64,6 +64,7 @@ public void OnAdminMenuReady(Handle topmenu)
 		return; // called again for the same menu
 	}
 	g_hStrikeAdminMenu = menu;
+	TestMenu_Add(menu);
 	TopMenuObject category = menu.FindCategory(ADMINMENU_PLAYERCOMMANDS);
 	if (category != INVALID_TOPMENUOBJECT)
 	{

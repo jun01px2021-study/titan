@@ -57,7 +57,7 @@ void Visitor_Init()
 	g_cvVisitorXpCap = CreateConVar("titan_mvm_guest_xp_cap", "240", "Most base XP one player gets from special robots on a normal server a map (0 no cap)", _, true, 0.0, true, 5000.0);
 	g_cvVisitorBurst = CreateConVar("titan_mvm_guest_burst", "10", "Percent of the visits that are an Overcharge Storm: several special robots at once, 1.5x their XP", _, true, 0.0, true, 100.0);
 	g_cvVisitorBurstRobots = CreateConVar("titan_mvm_guest_burst_robots", "3", "Special robots of an Overcharge Storm on a normal server (at most titan_mvm_guest_most)", _, true, 2.0, true, 8.0);
-	RegAdminCmd("sm_specialrobot", Command_SpecialRobot, ADMFLAG_ROOT, "sm_specialrobot [overclocked, australium, cursed, storm or off] [class]: bring a special robot to this normal server now, several with storm; off sends them away");
+	RegAdminCmd("sm_specialrobot", Command_SpecialRobot, ADMFLAG_GENERIC, "sm_specialrobot <overclocked|australium|cursed|random> [class|@aim|@blue|robot name] [count] [giant]: bring special robots in on MvM maps, or turn living ones, for no XP or drops. off undoes it, menu opens a menu. On a normal server a tier, a class or storm brings guests (owners only).");
 }
 
 void Visitor_OnMapStart()
@@ -342,8 +342,26 @@ static int Visitor_Pay(int client, int baseXp, const char[] reason)
 
 // ---- staff ----
 
+/** Special robots may come to this server: a normal one with titan-legends, and not switched off. */
+bool Visitor_Allowed()
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanLegends_AddGuest") == FeatureStatus_Available
+		&& g_cvVisitor.BoolValue && g_cvCharge.BoolValue && !Mvm_Playing() && !Visitor_IsIdle();
+}
+
+/** On MvM maps special-command.sp answers (#1639). */
 public Action Command_SpecialRobot(int client, int args)
 {
+	if (Mvm_Playing())
+	{
+		return Special_Command(client, args);
+	}
+	// A guest pays XP, a robot staff bring in on an MvM map does not: calling one stays with the owners.
+	if (!CheckCommandAccess(client, "sm_specialrobot_guest", ADMFLAG_ROOT, true))
+	{
+		Visitor_Reply(client, "Your staff rights cover special robots on MvM maps only.");
+		return Plugin_Handled;
+	}
 	int tier = CHARGE_NONE;
 	int class = 0;
 	bool burst = false;
@@ -357,6 +375,15 @@ public Action Command_SpecialRobot(int client, int args)
 			LogAction(client, -1, "\"%L\" sent %d special robots away", client, sent);
 			Visitor_Reply(client, sent > 0 ? "The special robots leave." : "No special robot is here.");
 			return Plugin_Handled;
+		}
+		if (StrEqual(arg, "menu", false) && Mvm_IsHuman(client))
+		{
+			SpecialMenu_Open(client);
+			return Plugin_Handled;
+		}
+		if (StrEqual(arg, "random", false))
+		{
+			continue;
 		}
 		if (StrEqual(arg, "storm", false))
 		{
@@ -372,11 +399,11 @@ public Action Command_SpecialRobot(int client, int args)
 		class = view_as<int>(TF2_GetClass(arg));
 		if (class == 0)
 		{
-			Visitor_Reply(client, "Usage: sm_specialrobot [overclocked, australium, cursed, storm or off] [class]");
+			Visitor_Reply(client, "Usage: sm_specialrobot [overclocked, australium, cursed, random, storm, off or menu] [class]");
 			return Plugin_Handled;
 		}
 	}
-	if (GetFeatureStatus(FeatureType_Native, "TitanLegends_AddGuest") != FeatureStatus_Available || !g_cvVisitor.BoolValue || !g_cvCharge.BoolValue || Mvm_Playing() || Visitor_IsIdle())
+	if (!Visitor_Allowed())
 	{
 		Visitor_Reply(client, "Special robots are off here (titan_mvm_guest, normal servers with titan-legends only).");
 		return Plugin_Handled;
@@ -395,7 +422,7 @@ public Action Command_SpecialRobot(int client, int args)
 }
 
 /** "australium" is CHARGE_MEGA; CHARGE_NONE when no tier is called that. */
-static int Visitor_TierByName(const char[] name)
+int Visitor_TierByName(const char[] name)
 {
 	for (int tier = CHARGE_NONE + 1; tier < CHARGE_TIERS; tier++)
 	{
@@ -407,7 +434,7 @@ static int Visitor_TierByName(const char[] name)
 	return CHARGE_NONE;
 }
 
-static void Visitor_Reply(int client, const char[] text)
+void Visitor_Reply(int client, const char[] text)
 {
 	if (client > 0 && IsClientInGame(client))
 	{

@@ -116,6 +116,10 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 	{
 		return Plugin_Continue;
 	}
+	if (Titan_IsForcedRobot(victim) || Titan_IsForcedRobot(attacker))
+	{
+		return Plugin_Continue; // staff brought this robot in or changed it: no XP, no stats (#1639)
+	}
 	bool mvm = Gamemode_IsMvM();
 	bool botVictim = IsFakeClient(victim);
 	// The idle detector's state of the victim; the server applies the 0 XP rule.

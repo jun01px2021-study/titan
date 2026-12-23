@@ -23,9 +23,17 @@ void Contract_RunKey(int startedAt, char[] out, int maxlen)
 	FormatEx(out, maxlen, "tc-%d-%04x", startedAt, GetRandomInt(0, 0xFFFF));
 }
 
-/** "1,000 XP + item chance": what each contributor of a won `entry` gets. No percent sign (#1307). */
+/**
+ * "1,000 XP + item chance": what each contributor of a won `entry` gets. No percent sign (#1307).
+ * A contract staff forced pays nothing (#1639).
+ */
 void Contract_RewardText(const char[] entry, char[] out, int maxlen)
 {
+	if (g_bContractForced)
+	{
+		strcopy(out, maxlen, "staff test, no reward");
+		return;
+	}
 	char xp[16];
 	QL_Number(TitanTeamContract_Xp(entry), xp, sizeof(xp));
 	FormatEx(out, maxlen, "%s XP + %s", xp, TitanTeamContract_ItemPercent(entry) >= 100 ? "item" : "item chance");
@@ -71,10 +79,16 @@ void Contract_SendStart(const char[] entry, const char[] runKey, const char[] te
  * They read at once that it is complete and the rewards are on the way (#1516);
  * the win sound plays with the announcement of the win, so none is added here.
  * `objectives` only for a won goal contract; the caller deletes it.
+ * One that staff forced (#1639) goes to the server as failed without contributors, so nobody is paid.
  */
 void Contract_SendEnd(const char[] entry, const char[] runKey, const char[] team, bool won, int startedAt,
 	const int[] contributors, int count, JSONObject objectives = null)
 {
+	bool paid = won && !g_bContractForced;
+	if (g_bContractForced)
+	{
+		count = 0;
+	}
 	char steamId[24];
 	char title[MISSION_NAME_LEN];
 	Contract_Title(entry, title, sizeof(title));
@@ -82,7 +96,7 @@ void Contract_SendEnd(const char[] entry, const char[] runKey, const char[] team
 	JSONArray ids = new JSONArray();
 	for (int i = 0; i < count; i++)
 	{
-		if (won)
+		if (paid)
 		{
 			Law_Progress(contributors[i], 0, LAW_WIN_TEAMMISSION);
 			Titan_GoalReached(contributors[i], runKey, title, "", "Team Contract complete: '%s'. Your rewards are on the way.", title);
@@ -95,16 +109,16 @@ void Contract_SendEnd(const char[] entry, const char[] runKey, const char[] team
 	payload.SetString("runKey", runKey);
 	payload.SetString("entry", entry);
 	payload.SetString("team", team);
-	payload.SetString("outcome", won ? "won" : "failed");
+	payload.SetString("outcome", paid ? "won" : "failed");
 	payload.SetInt("startedAt", startedAt);
 	payload.Set("contributors", ids);
-	if (objectives != null)
+	if (objectives != null && !g_bContractForced)
 	{
 		payload.Set("objectives", objectives);
 	}
-	Notices_Expect(won && count > 0, runKey, entry);
+	Notices_Expect(paid && count > 0, runKey, entry);
 	TitanAPI_Emit(0, TITAN_EV_TEAMCONTRACTS_COMPLETE, payload, TITAN_EV_TEAMCONTRACTS_COMPLETE_FLAGS);
-	if (won && count > 0)
+	if (paid && count > 0)
 	{
 		TitanAPI_RequestFlush(); // players wait for these rewards: not with the next 5 s batch (#1516)
 	}

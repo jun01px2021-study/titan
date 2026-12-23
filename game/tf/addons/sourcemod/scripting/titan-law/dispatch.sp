@@ -70,6 +70,10 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	{
 		client2 = 0;
 	}
+	if (!internal && Titan_IsForcedRobot(client2))
+	{
+		return false; // a robot staff brought in or changed counts for nothing (#1639)
+	}
 	Call_StartForward(g_fwdOnLaw);
 	Call_PushCell(client);
 	Call_PushString(code);
