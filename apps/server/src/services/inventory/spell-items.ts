@@ -16,8 +16,10 @@ import { ensureReleasedItems, type ReleasedItemDef } from "./released-items";
 /** Legacy ids 4160 on in SPELLS order, between the paint cans (4100) and the say sounds (4200). */
 export const SPELL_FIRST_ID = 4160;
 
-/** Spells whose picture `art/items/spell-<name>.webp` is made. Add a function here with its picture. */
-export const SPELL_PICTURES: readonly SpellFunction[] = [];
+/** Spells whose picture `art/items/spell-<name>.webp` is made: all of them. A new spell goes on sale with its picture. */
+export const SPELL_PICTURES: readonly SpellFunction[] = SPELLS.map(
+	(spell) => spell.function
+);
 
 /** Prices next to the other consumables: Chat Megaphone 2,999, Deflator 3,999, Party Pack 7,999. */
 const TIERS = {
