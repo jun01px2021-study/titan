@@ -144,7 +144,7 @@ async function seedHeld(userId: Id) {
 	return { off };
 }
 
-async function seedOffPack(categoryId: unknown) {
+async function seedOffPack(categoryId: Id) {
 	const set = await ChallengeSetModel.create({
 		categoryId,
 		enabled: false,

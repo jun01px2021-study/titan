@@ -8,7 +8,7 @@ import {
 	BlockModel,
 	FollowModel,
 	InventoryItemModel,
-	ItemEventModel,
+	ItemHistoryModel,
 	LoadoutSlotModel,
 	NotificationModel,
 	StoreItemModel,
@@ -94,7 +94,7 @@ describe("a present sent as a gift", () => {
 		});
 		expect(JSON.stringify(notices)).not.toContain("Party Hat");
 
-		const moves = await ItemEventModel.find({
+		const moves = await ItemHistoryModel.find({
 			serial,
 			via: "giftwrap",
 		}).lean();

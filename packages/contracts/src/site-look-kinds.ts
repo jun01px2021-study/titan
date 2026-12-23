@@ -154,7 +154,8 @@ export interface SiteLookFields {
 	effect?: string | null;
 	function?: string | null;
 	image?: string | null;
-	legacyId?: number | string | null;
+	/** A number or its text; anything else is no number of the site. */
+	legacyId?: unknown;
 	type?: string | null;
 }
 

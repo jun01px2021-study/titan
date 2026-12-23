@@ -75,7 +75,7 @@ export function playerContractPaceMax(
 	}
 	const hard = killTypes.length > 0 ? KILL_TYPE_LIMITS : own;
 	const { max, seconds } = PLAYER_CONTRACT_PACES[pace.within];
-	const caps = [max];
+	const caps: number[] = [max];
 	if (seconds > 0) {
 		caps.push(Math.floor(seconds / Math.max(own.seconds, hard.seconds)));
 	}

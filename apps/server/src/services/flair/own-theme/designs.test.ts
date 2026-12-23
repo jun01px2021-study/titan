@@ -164,7 +164,7 @@ describe("worn", () => {
 		await equipFlair(owner.steamId, "frame", "frame-ring");
 		await equipFlair(owner.steamId, "hat", "hat-party");
 		const id = await worn(owner);
-		expect(await shown(owner)).toEqual({
+		expect(await shown(owner)).toEqual<unknown>({
 			frame: "frame-ring",
 			hat: "hat-party",
 			own: { id, look: LOOK },
@@ -218,7 +218,7 @@ describe("worn", () => {
 			{ userId: owner.userId },
 			{ plusUntil: owner.plusUntil }
 		);
-		expect((await shown(owner))?.own).toEqual({ id, look: LOOK });
+		expect((await shown(owner))?.own).toEqual<unknown>({ id, look: LOOK });
 	});
 
 	test("a piece that is sold leaves the worn design, the rest stays", async () => {

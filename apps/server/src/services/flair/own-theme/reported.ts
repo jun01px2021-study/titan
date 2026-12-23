@@ -2,6 +2,7 @@
 // shows, because that is the only time a visitor sees it.
 import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 import { ProfileModel, ThemeDesignModel } from "@hype/db";
+import type { Types } from "mongoose";
 
 import { wornFlair } from "../ref";
 import { picturesOf } from "./parts";
@@ -11,7 +12,7 @@ export async function reportedTheme(
 	id: string
 ): Promise<{ picture: string | null; steamId: string } | null> {
 	const design = await ThemeDesignModel.findById(id, { userId: 1 }).lean<{
-		userId: unknown;
+		userId: Types.ObjectId;
 	}>();
 	const profile = design
 		? await ProfileModel.findOne(

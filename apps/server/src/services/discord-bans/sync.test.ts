@@ -93,7 +93,9 @@ async function linkedPlayer() {
 	seq += 1;
 	const steamId = String(76_561_198_460_000_000n + BigInt(seq));
 	const discordId = String(300_000_000_000_000_000n + BigInt(seq));
-	const user = await UserModel.create({
+	const userId = new mongoose.Types.ObjectId();
+	await UserModel.create({
+		_id: userId,
 		email: `${steamId}@steam.invalid`,
 		name: `Player ${seq}`,
 		steamId,
@@ -101,9 +103,9 @@ async function linkedPlayer() {
 	await AccountModel.create({
 		accountId: discordId,
 		providerId: "discord",
-		userId: user._id,
+		userId,
 	});
-	return { discordId, steamId, target: { id: user._id, steamId } };
+	return { discordId, steamId, target: { id: userId, steamId } };
 }
 
 type Player = Awaited<ReturnType<typeof linkedPlayer>>;
