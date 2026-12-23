@@ -10,9 +10,10 @@
 // (LoggedInElsewhere) starts the same wait. The watchdog covers anything
 // Steam drops silently. The game is never forced (no kickPlayingSession).
 //
-// With IDLE_SERVER the game carries that server's address, so Steam shows the
-// bot in TF2 on it with Join Game for friends (#1332), and `setAway` lets the
-// idle seat (idle-seat.ts) take the game off while the bot works.
+// With an idle server the game carries that server's address, so Steam shows
+// the bot in TF2 on it with Join Game for friends (#1332). `setAway` lets the
+// idle seat (idle-seat.ts) take the game off while the bot works, and `moveTo`
+// follows the server's live record (idle-record.ts).
 import type { Logger } from "pino";
 
 /** Re-send the game played this often (no-op while another session plays). */
@@ -31,8 +32,8 @@ export interface PlayingOptions {
 	appId: number;
 	/** Logged on and not stopped. */
 	canPlay: () => boolean;
-	/** What to send instead of the bare app id (the idle server). */
-	game?: GamePlayed;
+	/** What to send instead of the bare app id (the idle server); null: nothing until `moveTo`. */
+	game?: GamePlayed | null;
 	graceMs?: number;
 	/** Name of the idle server, for the log. */
 	label?: string;
@@ -44,7 +45,7 @@ export interface PlayingOptions {
 
 export class PlayingStatus {
 	private readonly appId: number;
-	private readonly game: GamePlayed;
+	private game: GamePlayed | null;
 	private readonly graceMs: number;
 	private readonly yieldMs: number;
 	private readonly label: string | undefined;
@@ -68,7 +69,7 @@ export class PlayingStatus {
 
 	constructor(options: PlayingOptions) {
 		this.appId = options.appId;
-		this.game = options.game ?? options.appId;
+		this.game = options.game === undefined ? options.appId : options.game;
 		this.canPlay = options.canPlay;
 		this.graceMs = options.graceMs ?? PLAYING_STATE_GRACE_MS;
 		this.yieldMs = options.yieldMs ?? 0;
@@ -188,6 +189,20 @@ export class PlayingStatus {
 			this.assert(reason);
 			return;
 		}
+		this.takeOff(reason, "left the game server for work");
+	}
+
+	/** The idle server has another address now; null: it is gone, so show no game. */
+	moveTo(game: GamePlayed | null): void {
+		this.game = game;
+		if (game === null) {
+			this.takeOff("server-gone", "the game server is gone: no game shown");
+			return;
+		}
+		this.assert("server-address");
+	}
+
+	private takeOff(reason: string, message: string): void {
 		if (!this.isShowing()) {
 			return;
 		}
@@ -197,10 +212,7 @@ export class PlayingStatus {
 		}
 		try {
 			this.send([]);
-			this.log.info(
-				{ reason, server: this.label },
-				"left the game server for work"
-			);
+			this.log.info({ reason, server: this.label }, message);
 		} catch (error) {
 			this.log.warn({ err: error, reason }, "could not clear the game played");
 		}
@@ -212,7 +224,9 @@ export class PlayingStatus {
 
 	/** Never forced: `send` must not kick another session. */
 	private assert(reason: string): void {
+		const { game } = this;
 		if (
+			game === null ||
 			this.appId === 0 ||
 			!this.canPlay() ||
 			this.isAwaiting() ||
@@ -232,7 +246,6 @@ export class PlayingStatus {
 		this.lastSent = now;
 		try {
 			// A copy: steam-user rewrites game_ip_address in the object it gets.
-			const { game } = this;
 			const showing = this.isShowing();
 			this.send([typeof game === "number" ? game : { ...game }]);
 			this.showing = true;

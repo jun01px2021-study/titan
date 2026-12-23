@@ -151,11 +151,15 @@ desktop client while the bot plays makes Steam ask that client whether to take
 over; being kicked that way (`LoggedInElsewhere`) starts the same wait. The game
 is never forced (no `kickPlayingSession`).
 
-**Idling on the game server (#1332).** With `IDLE_SERVER` (`ip:port`, set on
-the host only, never in the repo) the game carries that server's address, so
-the profile and friends list show the bot in TF2 on `IDLE_SERVER_NAME` (the HK
-x1000 server) with Join Game. It is presence only: no TF2 client runs, so the
-server's own player list does not show the bot. Work takes the game off at once
+**Idling on the game server (#1332).** With `IDLE_SERVER_ID` (the server's id
+on the site, set on the host only, never in the repo) the game carries the
+address of that server's live record, so the profile and friends list show the
+bot in TF2 on `IDLE_SERVER_NAME` (the Idle server) with Join Game. The record is
+read every 5 minutes: a server that moves is followed, and one that is off the
+list is not shown. `IDLE_SERVER` (`ip:port`) is a fixed address instead, or the
+one to use until the record is read. It is presence only: no TF2 client runs.
+The server gives one of its own bots the account's name meanwhile
+(`game/server/IDLE-SERVER.md`). Work takes the game off at once
 (an offer being checked, a withdrawal being sent, a Steam chat message), and
 the bot goes back `IDLE_RESUME_MS` (2 minutes) after the last work. Log lines:
 `idling on the game server`, `work came in: stepping away`, `no work: back to
@@ -301,8 +305,9 @@ Bot (`apps/trade-bot/.env`, see `.env.example`):
 | `STEAM_CHAT_TICKETS` | off | `on` takes tickets from Steam chat (see [Tickets from Steam chat](#tickets-from-steam-chat)) |
 | `PLAYING_APP_ID` | `440` | game shown as playing; `0` = none |
 | `PLAYING_YIELD_MS` | `1800000` | no game this long after another session of the account played or kicked the bot |
-| `IDLE_SERVER` | unset | `ip:port` of the game server to idle on between jobs (host only); see [Playing status](#playing-status) |
-| `IDLE_SERVER_NAME`, `IDLE_RESUME_MS` | `titan.tf HK \| x1000`, `120000` | server name for the logs; back on the server this long after the last work |
+| `IDLE_SERVER_ID` | unset | id of the game server to idle on between jobs, address from its live record (host only); see [Playing status](#playing-status) |
+| `IDLE_SERVER` | unset | fixed `ip:port` instead, or until the record is read (host only) |
+| `IDLE_SERVER_NAME`, `IDLE_RESUME_MS` | `titan.tf HK \| Idle`, `120000` | server name for the logs; back on the server this long after the last work |
 | `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | required, ≥ 32 chars |
 | `BACKEND_URL` | – | required; https (http only for localhost/`server`; no `user:pass@`) |
 | `ALERT_WEBHOOK_URL` | – | https webhook for page-worthy events (`{ text }`) |

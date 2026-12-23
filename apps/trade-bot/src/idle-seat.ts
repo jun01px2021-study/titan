@@ -1,4 +1,4 @@
-// Idle on one game server (IDLE_SERVER, the HK x1000 server) while the bot has
+// Idle on one game server (the Idle server) while the bot has
 // nothing to do (#1332). Work (an offer being checked, a withdrawal being
 // sent, a Steam chat message) takes the game off at once; IDLE_RESUME_MS after
 // the last work the bot is back on the server. Whether a game may be shown at

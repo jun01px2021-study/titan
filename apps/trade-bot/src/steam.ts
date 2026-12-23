@@ -18,7 +18,7 @@ import SteamCommunity from "steamcommunity";
 
 import { backoffDelay } from "./backoff";
 import { countKeysIn, holdsAssets, readBackpack } from "./backpack";
-import { type BotConfig, hasPasswordLogin } from "./config";
+import { type BotConfig, hasPasswordLogin, idles } from "./config";
 import type { HealthStatus } from "./health";
 import { idleServerGame } from "./idle-seat";
 import { PlayingStatus } from "./playing";
@@ -175,12 +175,14 @@ export class SteamBot implements SteamPort {
 			manager: this.manager as unknown as AskingManager,
 		});
 		const { IDLE_SERVER: idle, PLAYING_APP_ID: appId } = this.config;
+		// Only the record's id is set: no game until its address is read.
+		const unread = this.config.IDLE_SERVER_ID ? null : undefined;
 		this.playing = new PlayingStatus({
 			appId,
 			canPlay: () => !this.isStopped() && this.status.loggedOn,
-			game: idle ? idleServerGame(appId, idle) : undefined,
+			game: idle ? idleServerGame(appId, idle) : unread,
 			graceMs: options.playingStateGraceMs,
-			label: idle ? this.config.IDLE_SERVER_NAME : undefined,
+			label: idles(this.config) ? this.config.IDLE_SERVER_NAME : undefined,
 			log: this.log,
 			send: (apps) => this.client.gamesPlayed(apps as never),
 			yieldMs: this.config.PLAYING_YIELD_MS,

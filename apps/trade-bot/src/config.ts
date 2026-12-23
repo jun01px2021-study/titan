@@ -20,6 +20,9 @@ const STEAM_SECRET = /^[A-Za-z0-9+/]{27}=$/;
 const IPV4_PORT =
 	/^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d):([1-9]\d{0,4})$/;
 
+/** A server's id on the site. */
+const SERVER_ID = /^[0-9a-f]{24}$/;
+
 export const SECRET_KEYS = [
 	"STEAM_PASSWORD",
 	"STEAM_SHARED_SECRET",
@@ -27,6 +30,12 @@ export const SECRET_KEYS = [
 	"BOT_HMAC_SECRET",
 	"ALERT_WEBHOOK_URL",
 ] as const;
+
+/** A server to idle on is set, by address or by its record on the site. */
+export const idles = (config: {
+	IDLE_SERVER?: string | undefined;
+	IDLE_SERVER_ID?: string | undefined;
+}): boolean => Boolean(config.IDLE_SERVER || config.IDLE_SERVER_ID);
 
 /** https anywhere, http only to a local host; never credentials in the URL. */
 export function isSafeBackendUrl(raw: string): boolean {
@@ -90,14 +99,20 @@ const envSchema = z
 			.default(2 * 60_000),
 		/**
 		 * "IPv4:port" of the game server the bot idles on while it has no work
-		 * (the HK x1000 server, #1332). Unset: no idling. Set on the host only.
+		 * (the Idle server, #1332). With IDLE_SERVER_ID it is only the address
+		 * until the live record is read. Set on the host only.
 		 */
 		IDLE_SERVER: z
 			.string()
 			.regex(IPV4_PORT, "IDLE_SERVER must be IPv4:port")
 			.optional(),
+		/** `serverId` of the idle server on the site: its address is read from there and followed. */
+		IDLE_SERVER_ID: z
+			.string()
+			.regex(SERVER_ID, "IDLE_SERVER_ID must be 24 hex digits")
+			.optional(),
 		/** Name of the idle server in the log. */
-		IDLE_SERVER_NAME: z.string().min(1).default("titan.tf HK | x1000"),
+		IDLE_SERVER_NAME: z.string().min(1).default("titan.tf HK | Idle"),
 		/** Above this many keys in the bot inventory: stop taking orders until swept. */
 		INVENTORY_HARD_CAP: z.coerce.number().int().min(1).default(200),
 		/** Above this many keys in the bot inventory: alert (sweep to cold storage). */
@@ -283,9 +298,9 @@ export function loadConfig(
 			"PAYOUTS_ENABLED is on: the bot sends approved withdrawals as trade offers"
 		);
 	}
-	if (config.IDLE_SERVER && config.PLAYING_APP_ID === 0) {
+	if (idles(config) && config.PLAYING_APP_ID === 0) {
 		warnings.push(
-			"IDLE_SERVER is ignored while PLAYING_APP_ID is 0: set it to 440 to idle on the server"
+			"The idle server is ignored while PLAYING_APP_ID is 0: set it to 440 to idle on the server"
 		);
 	}
 	if (hasPasswordLogin(config)) {

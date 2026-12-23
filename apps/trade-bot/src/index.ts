@@ -10,9 +10,11 @@ import {
 	type BotConfig,
 	backendSettings,
 	ConfigError,
+	idles,
 	loadConfig,
 } from "./config";
 import { evaluateHealth, startHealthServer } from "./health";
+import { IdleRecord } from "./idle-record";
 import { IdleSeat } from "./idle-seat";
 import { acquireInstanceLock, InstanceLockError } from "./instance-lock";
 import { createLifecycle, ExitCode } from "./lifecycle";
@@ -35,14 +37,14 @@ const LEASE_WAIT_MS = 2 * 60_000;
 /** Well below LEASE_TTL: the lease is renewed only after the start. */
 const OFFERS_WAIT_MS = 20_000;
 
-/** #1332: idle on the HK x1000 server between jobs (IDLE_SERVER, set on the host only). */
+/** #1332: idle on the Idle server between jobs (IDLE_SERVER_ID or IDLE_SERVER, set on the host only). */
 function idleSeat(
 	config: BotConfig,
 	orders: OfferProcessor,
 	steam: SteamBot,
 	logger: Logger
 ): IdleSeat | null {
-	if (!config.IDLE_SERVER || config.PLAYING_APP_ID === 0) {
+	if (!idles(config) || config.PLAYING_APP_ID === 0) {
 		return null;
 	}
 	const seat = new IdleSeat({
@@ -54,6 +56,24 @@ function idleSeat(
 	});
 	steam.onFriendMessage(() => seat.work("chat"));
 	return seat;
+}
+
+/** #1332: the Idle server's address follows its live record on the site. */
+function idleRecord(
+	config: BotConfig,
+	steam: SteamBot,
+	logger: Logger
+): IdleRecord | null {
+	if (!config.IDLE_SERVER_ID || config.PLAYING_APP_ID === 0) {
+		return null;
+	}
+	return new IdleRecord({
+		appId: config.PLAYING_APP_ID,
+		backendUrl: config.BACKEND_URL,
+		log: logger,
+		playing: steam.playing,
+		serverId: config.IDLE_SERVER_ID,
+	});
 }
 
 /** How often a sender looks. Off: it only finishes what is open, as rarely as the rest. */
@@ -114,6 +134,7 @@ async function main() {
 	let payouts: PayoutSender | null = null;
 	let orderOffers: OrderOfferSender | null = null;
 	let seat: IdleSeat | null = null;
+	let record: IdleRecord | null = null;
 	const timers: ReturnType<typeof setInterval>[] = [];
 
 	const reconcile = () => {
@@ -192,7 +213,10 @@ async function main() {
 		}
 		steam.status.shuttingDown = true;
 	});
-	life.onStop("seat", () => seat?.stop());
+	life.onStop("seat", () => {
+		seat?.stop();
+		record?.stop();
+	});
 	life.onStop("order offers", () => orderOffers?.stop(20_000));
 	life.onStop("processor", () => processor?.stop(20_000));
 	life.onStop("payouts", () => payouts?.stop(20_000));
@@ -239,6 +263,7 @@ async function main() {
 	});
 	orderOffers = asker;
 	seat = idleSeat(config, orders, steam, logger);
+	record = idleRecord(config, steam, logger);
 
 	const monitor = new BotMonitor({
 		alert: (event, fields) => alert(event, fields),
@@ -295,6 +320,7 @@ async function main() {
 	}
 	steam.start();
 	seat?.start();
+	record?.start();
 	timers.push(
 		setInterval(() => {
 			reconcile();
