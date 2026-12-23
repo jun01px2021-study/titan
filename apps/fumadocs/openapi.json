@@ -19408,7 +19408,7 @@
 								"type": "object",
 								"properties": {
 									"channel": {"type":"string","minLength":1,"maxLength":260},
-									"mentions": {"type":"array","maxItems":5,"items":{"type":"string","pattern":"^\\d{17}$"}},
+									"mentions": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},
 									"message": {"type":"string","minLength":1,"maxLength":1000}
 								},
 								"required": ["channel","message"]
