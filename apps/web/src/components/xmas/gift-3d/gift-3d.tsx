@@ -5,7 +5,7 @@
 // the screen, and keeps the fallback when WebGL is missing or fails. Draws
 // only on screen and in a visible tab, and frees the GPU on unmount.
 // Reduced motion and the Quiet look: no shake, the reward fades in.
-// Data saver: the drawn present stays and three.js never loads, as the coins
+// Data saver and low performance mode: the drawn present stays and three.js never loads, as the coins
 // do (`prefersDataSaver` in core/coin/coin-3d.tsx).
 
 import { cn } from "@hype/ui/lib/utils";
@@ -13,7 +13,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { prefersDataSaver } from "@/components/core/coin/coin-3d";
 import { useReached } from "@/components/worn-look/use-reached";
-import { prefersReducedMotion } from "@/lib/a11y";
+import { isLite, prefersReducedMotion } from "@/lib/a11y";
 
 import type { GiftFraming, GiftScene } from "./gift-scene";
 import type { GiftReward } from "./reward-kind";
@@ -27,6 +27,9 @@ function prefersCalm(): boolean {
 		document.documentElement.hasAttribute("data-quiet")
 	);
 }
+
+/** The drawn present is enough: data saver or low performance mode. */
+const staysDrawn = () => prefersDataSaver() || isLite();
 
 /** three.js, the stage kit and the scene code, in one lazy step. */
 async function loadScene() {
@@ -49,7 +52,7 @@ async function loadScene() {
  * when the reveal starts. Safe to call often: everything loads once.
  */
 export function warmGift3D(): void {
-	if (prefersDataSaver()) {
+	if (staysDrawn()) {
 		return;
 	}
 	loadScene().catch(() => undefined);
@@ -100,12 +103,11 @@ export function Gift3D({
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const holder = box.current;
-		// Data saver: the drawn present is the still, with nothing to load.
 		if (!(reached && canvas && holder)) {
 			return;
 		}
 		const giveUp = () => latest.current.onLive?.(false);
-		if (prefersDataSaver()) {
+		if (staysDrawn()) {
 			giveUp();
 			return;
 		}

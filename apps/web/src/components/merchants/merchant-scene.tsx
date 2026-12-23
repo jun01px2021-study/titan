@@ -1,7 +1,8 @@
 "use client";
 
 // A merchant on his page: the 3D merc (a button: click to talk, hover to
-// turn him your way) and his speech bubble. Each has one hidden gesture that
+// turn him your way) and his speech bubble. In low performance mode he is a
+// picture, with a small button beside him for the 3D one. Each has one hidden gesture that
 // changes his look until it is done again, remembered across pages:
 // - the Quartermaster: five quick clicks (he takes out his Shotgun),
 // - the Broker: press and hold (he puts on his BLU disguise),
@@ -18,6 +19,9 @@ import {
 	useState,
 } from "react";
 
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
+import { MercStill } from "@/components/tf2/merc-still";
+import { useStill3d } from "@/hooks/use-lite";
 import type { MerchantNews } from "./merchant-events";
 import { readMemory } from "./merchant-memory";
 import { MerchantStage, type MerchantStageHandle } from "./merchant-stage";
@@ -63,6 +67,7 @@ export function MerchantScene({
 	topic?: string;
 }) {
 	const gesture = GESTURES[merchant.id];
+	const { hold: still, offer, show } = useStill3d();
 	const [said, setSaid] = useState<Said | null>(null);
 	const [egg, setEgg] = useState(() => readMemory(merchant.id).egg);
 	const voice = useRef<MerchantVoice | null>(null);
@@ -154,31 +159,48 @@ export function MerchantScene({
 
 	return (
 		<div className="flex h-full items-center gap-2 sm:gap-4">
-			<button
-				aria-label={`Talk to ${merchant.name}`}
-				className={cn(
-					"h-full shrink-0 cursor-pointer touch-manipulation select-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-36",
-					compact ? "w-16" : "w-24"
-				)}
-				onBlur={() => stage.current?.face(false)}
-				onClick={onClick}
-				onContextMenu={(event) => {
-					if (gesture === "hold") {
-						event.preventDefault();
-					}
-				}}
-				onFocus={() => stage.current?.face(true)}
-				onKeyDown={onKeyDown}
-				onKeyUp={endHold}
-				onPointerCancel={endHold}
-				onPointerDown={startHold}
-				onPointerEnter={onPointerEnter}
-				onPointerLeave={onPointerLeave}
-				onPointerUp={endHold}
-				type="button"
-			>
-				<MerchantStage egg={egg} merchant={merchant} ref={stage} />
-			</button>
+			<div className="relative h-full shrink-0">
+				<button
+					aria-label={`Talk to ${merchant.name}`}
+					className={cn(
+						"h-full cursor-pointer touch-manipulation select-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-36",
+						compact ? "w-16" : "w-24"
+					)}
+					onBlur={() => stage.current?.face(false)}
+					onClick={onClick}
+					onContextMenu={(event) => {
+						if (gesture === "hold") {
+							event.preventDefault();
+						}
+					}}
+					onFocus={() => stage.current?.face(true)}
+					onKeyDown={onKeyDown}
+					onKeyUp={endHold}
+					onPointerCancel={endHold}
+					onPointerDown={startHold}
+					onPointerEnter={onPointerEnter}
+					onPointerLeave={onPointerLeave}
+					onPointerUp={endHold}
+					type="button"
+				>
+					{offer ? (
+						<MercStill
+							cls={merchant.class}
+							team={(egg ? merchant.look.egg.team : null) ?? merchant.look.team}
+						/>
+					) : null}
+					{still ? null : (
+						<MerchantStage egg={egg} merchant={merchant} ref={stage} />
+					)}
+				</button>
+				{offer ? (
+					<ShowIn3dButton
+						className="top-auto right-0 bottom-0 left-auto"
+						compact
+						onClick={show}
+					/>
+				) : null}
+			</div>
 			<div
 				className="max-h-full min-w-0 max-w-xl flex-1 overflow-y-auto py-1 pl-2"
 				role="status"

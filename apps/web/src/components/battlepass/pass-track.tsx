@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
+import { prefersReducedMotion } from "@/lib/a11y";
 import {
 	isMilestone,
 	railFill,
@@ -17,7 +18,7 @@ import type { PassData } from "./types";
 
 const reducedMotion = () =>
 	typeof window !== "undefined" &&
-	(window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+	(prefersReducedMotion() ||
 		document.documentElement.hasAttribute("data-quiet"));
 
 /**

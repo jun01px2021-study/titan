@@ -8,9 +8,8 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { RotateCcwIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { announce } from "@/lib/a11y";
+import { announce, prefersReducedMotion } from "@/lib/a11y";
 import { playSfx, revealSfxFor } from "@/lib/sfx";
-
 import {
 	BEAT_MS,
 	beatHold,
@@ -31,10 +30,7 @@ import { SantaGift3D } from "./santa-gift-3d";
 
 /** Reduced motion, or the site's Quiet look: no sequence, a plain fade. */
 function prefersCalm(): boolean {
-	return (
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-		"quiet" in document.documentElement.dataset
-	);
+	return prefersReducedMotion() || "quiet" in document.documentElement.dataset;
 }
 
 /** The sound and the screen reader line as a beat starts. */

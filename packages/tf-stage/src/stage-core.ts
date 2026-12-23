@@ -167,9 +167,12 @@ export async function createStageCore(
 	};
 }
 
+/** Hold still: the system asks for it, or the site's low performance mode
+ * (`data-lite` on <html>) is on. */
 export function prefersReducedMotion(): boolean {
 	return (
 		typeof window !== "undefined" &&
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		(window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+			document.documentElement.hasAttribute("data-lite"))
 	);
 }

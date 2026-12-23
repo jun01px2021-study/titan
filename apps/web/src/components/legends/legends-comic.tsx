@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/lib/a11y";
 import styles from "./legends-comic.module.css";
 import {
 	box,
@@ -393,8 +394,7 @@ export function LegendsComic() {
 
 	useEffect(() => {
 		const root = strip.current;
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-		if (!root || still.matches) {
+		if (!root || prefersReducedMotion()) {
 			return;
 		}
 		const watch = new IntersectionObserver(

@@ -149,6 +149,36 @@ describe("livePoll", () => {
 		).toBe(5000);
 	});
 
+	test("low performance mode asks for counters a third as often (#1646)", () => {
+		setLiveState({ scopes: [], status: "fallback" });
+		const query = {
+			queryKey: ["not", "live"],
+			state: {
+				data: undefined,
+				error: null,
+				fetchFailureCount: 0,
+				status: "success",
+			},
+		};
+		const had = Object.getOwnPropertyDescriptor(globalThis, "document");
+		Object.defineProperty(globalThis, "document", {
+			configurable: true,
+			value: { documentElement: { hasAttribute: () => true } },
+		});
+		try {
+			expect(livePoll(15_000)(query)).toBe(45_000);
+			// A running game keeps its pace.
+			expect(livePoll(3000)(query)).toBe(3000);
+		} finally {
+			if (had) {
+				Object.defineProperty(globalThis, "document", had);
+			} else {
+				Reflect.deleteProperty(globalThis, "document");
+			}
+		}
+		expect(livePoll(15_000)(query)).toBe(15_000);
+	});
+
 	test("fast polled queries take the poll as their retry", async () => {
 		const { readFileSync } = await import("node:fs");
 		for (const file of [

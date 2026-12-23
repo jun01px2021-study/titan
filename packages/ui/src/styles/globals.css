@@ -12,6 +12,7 @@
 @import "./classic.css";
 @import "./navy.css";
 @import "./titan-accent.css";
+@import "./lite.css";
 @plugin "@tailwindcss/typography";
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";

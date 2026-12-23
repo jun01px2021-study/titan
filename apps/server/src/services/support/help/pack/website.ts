@@ -210,10 +210,13 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 | --- | --- |
 | **Full width** | On: pages use the whole window. Off: a narrower column for easier reading on wide screens |
 | **Quiet look** | One calm column with plain text menus, your device's font and no side panels |
+| **Low performance mode** | For a slow phone or PC, lag or low fps. 3D views become still pictures with a **Show in 3D** button, effects and blur go, and videos wait for you to press play |
 | **Snow** | Falling snow from 1 December to 15 January |
 | **Sounds** | Plays sounds when you open crates and buy things |
 
-**Quiet look** and **Snow** are saved on the device you set them on, so set them again on other devices.
+**Low performance mode** has three choices. **Auto** (the default) turns it on by itself when your device is weak or the page stays slow, and tells you once with an **Undo** button. **On** and **Off** stay as you set them.
+
+**Quiet look**, **Low performance mode** and **Snow** are saved on the device you set them on, so set them again on other devices.
 
 ## What you wear
 

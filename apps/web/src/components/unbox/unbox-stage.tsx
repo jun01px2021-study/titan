@@ -10,6 +10,7 @@ import {
 	useState,
 } from "react";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
 import { hushRevealSounds, RevealCard } from "./reveal-card";
@@ -29,10 +30,7 @@ function readCalm() {
 	if (typeof window === "undefined") {
 		return false;
 	}
-	return (
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-		"quiet" in document.documentElement.dataset
-	);
+	return prefersReducedMotion() || "quiet" in document.documentElement.dataset;
 }
 
 interface Schedule {

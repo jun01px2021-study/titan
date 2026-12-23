@@ -10,6 +10,7 @@ import {
 	lookAttributes,
 	parseAccent,
 	parseDepth,
+	parseLite,
 	serializeLook,
 } from "@/lib/accent";
 import {
@@ -30,11 +31,11 @@ function subscribe(listener: () => void) {
 // One string per state, so useSyncExternalStore sees a stable snapshot.
 const readKey = () => {
 	const { dataset } = document.documentElement;
-	return `${parseAccent(dataset.accent)}|${parseDepth(dataset.depth)}|${"fullWidth" in dataset ? 1 : 0}|${"quiet" in dataset ? 1 : 0}|${dataset.flairOthers === "off" ? 0 : 1}|${dataset.navbar ?? ""}|${"navbarInverse" in dataset ? 1 : 0}|${"navDock" in dataset ? 1 : 0}`;
+	return `${parseAccent(dataset.accent)}|${parseDepth(dataset.depth)}|${"fullWidth" in dataset ? 1 : 0}|${"quiet" in dataset ? 1 : 0}|${dataset.flairOthers === "off" ? 0 : 1}|${dataset.navbar ?? ""}|${"navbarInverse" in dataset ? 1 : 0}|${"navDock" in dataset ? 1 : 0}|${parseLite(dataset.liteChoice)}|${"lite" in dataset ? 1 : 0}`;
 };
-// The default look has no nav colour: the last three parts are empty, 0 and 0.
+// The default look has no nav colour: those parts are empty and 0.
 const serverKey = () =>
-	`${DEFAULT_LOOK.accent}|${DEFAULT_LOOK.depth}|${DEFAULT_LOOK.fullWidth ? 1 : 0}|${DEFAULT_LOOK.quiet ? 1 : 0}|${DEFAULT_LOOK.flairOthers ? 1 : 0}||0|${DEFAULT_LOOK.navDock ? 1 : 0}`;
+	`${DEFAULT_LOOK.accent}|${DEFAULT_LOOK.depth}|${DEFAULT_LOOK.fullWidth ? 1 : 0}|${DEFAULT_LOOK.quiet ? 1 : 0}|${DEFAULT_LOOK.flairOthers ? 1 : 0}||0|${DEFAULT_LOOK.navDock ? 1 : 0}|${DEFAULT_LOOK.lite}|0`;
 
 function fromKey(key: string): Look {
 	const [
@@ -46,12 +47,18 @@ function fromKey(key: string): Look {
 		navbar,
 		navbarInverse,
 		navDock,
+		liteChoice,
+		liteNow,
 	] = key.split("|");
+	const lite = parseLite(liteChoice);
 	return {
 		accent: parseAccent(accent),
 		depth: parseDepth(depth),
 		flairOthers: flairOthers !== "0",
 		fullWidth: fullWidth === "1",
+		lite,
+		// Only "auto" keeps what was found; a pick of On or Off settles it.
+		liteAuto: lite === "auto" && liteNow === "1",
 		navDock: navDock === "1",
 		navbar: parseNavbarValue(navbar, navbarInverse === "1"),
 		quiet: quiet === "1",

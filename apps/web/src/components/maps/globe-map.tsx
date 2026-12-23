@@ -31,7 +31,7 @@ import type {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useIsSample } from "@/components/site/skullet";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import { type GlobePalette, globePalette, shade } from "./globe-palette";
 
 export const COUNTRIES_URL = "/maps/countries-110m.json";
@@ -184,8 +184,7 @@ interface Tip {
 	y: number;
 }
 
-const stillMotion = () =>
-	window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stillMotion = () => prefersReducedMotion();
 
 export function GlobeMap({
 	label,

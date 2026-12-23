@@ -166,6 +166,10 @@
 		top: 0.75rem;
 		right: 3.25rem;
 	}
+	/* Nothing to drag while the still picture stands in (low performance). */
+	.worn-stage:has([data-show-3d]) .worn-stage-hint {
+		display: none;
+	}
 	.worn-stage-fill .worn-look {
 		inset: 0;
 	}

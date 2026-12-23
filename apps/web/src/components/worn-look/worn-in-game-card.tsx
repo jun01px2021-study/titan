@@ -29,10 +29,13 @@ import { BackdropArt } from "@/components/flair/art";
 import { ownerAttr } from "@/components/flair/flair-owner";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { RelativeTime } from "@/components/site/relative-time";
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { classTitle } from "@/components/tf2/classes";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
+import { MercStill } from "@/components/tf2/merc-still";
 import { useCatalog } from "@/components/tf2/use-catalog";
+import { useStill3d } from "@/hooks/use-lite";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { useReached } from "./use-reached";
@@ -64,6 +67,7 @@ function WornStage({
 	spec: MercSpec | null;
 	steamId: string;
 }) {
+	const { hold, offer, show } = useStill3d();
 	const [stage, setStage] = useState<MercStageState>("loading");
 	// The last figure stays on the stage while the next class's catalog
 	// loads, so the canvas is made once.
@@ -73,8 +77,10 @@ function WornStage({
 			setShown(spec);
 		}
 	}, [spec]);
-	const failed = noModels || stage === "failed";
-	const loading = !failed && (shown !== spec || !spec || stage === "loading");
+	const failed = !offer && (noModels || stage === "failed");
+	const loading =
+		!(failed || offer) &&
+		(hold || shown !== spec || !spec || stage === "loading");
 	return (
 		<div className="worn-stage worn-card-stage" data-team={look.team}>
 			<span aria-hidden="true" className="worn-stage-floor" />
@@ -87,7 +93,19 @@ function WornStage({
 					<BackdropArt id={backdrop} />
 				</span>
 			) : null}
-			{shown && !failed ? (
+			{offer ? (
+				<>
+					<div className="worn-card-cover">
+						<MercStill
+							cls={look.class}
+							label={`${name} played ${classTitle(look.class)}`}
+							team={look.team}
+						/>
+					</div>
+					<ShowIn3dButton onClick={show} />
+				</>
+			) : null}
+			{shown && !(failed || hold) ? (
 				<MercStageView
 					className="worn-card-canvas"
 					label={`${name} as ${classTitle(shown.cls)}, as worn in game`}
@@ -108,7 +126,7 @@ function WornStage({
 					</span>
 				</>
 			) : null}
-			{loading || failed ? null : (
+			{loading || failed || offer ? null : (
 				<p className="worn-stage-hint">Drag to turn, tap to jump</p>
 			)}
 			{failed ? (

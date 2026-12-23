@@ -2,13 +2,14 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/lib/a11y";
 
 const TURN_MS = 700;
 /** At least one full turn, so a refresh that answers at once still reads. */
 const MIN_MS = TURN_MS;
 
 function reducedMotion() {
-	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	return prefersReducedMotion();
 }
 
 /**

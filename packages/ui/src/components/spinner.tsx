@@ -15,16 +15,25 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 function subscribeMotion(listener: () => void) {
 	const query = window.matchMedia(REDUCED_MOTION);
 	query.addEventListener("change", listener);
-	return () => query.removeEventListener("change", listener);
+	const look = new MutationObserver(listener);
+	look.observe(document.documentElement, {
+		attributeFilter: ["data-lite", "data-quiet"],
+		attributes: true,
+	});
+	return () => {
+		query.removeEventListener("change", listener);
+		look.disconnect();
+	};
 }
 
-/** Reduced motion, or the site's quiet look (`data-quiet` on <html>). */
+/** Reduced motion, or the site's quiet look or low performance mode
+ * (`data-quiet` and `data-lite` on <html>). */
 function useStill(): boolean {
 	return useSyncExternalStore(
 		subscribeMotion,
 		() =>
 			window.matchMedia(REDUCED_MOTION).matches ||
-			document.documentElement.hasAttribute("data-quiet"),
+			document.documentElement.matches("[data-quiet], [data-lite]"),
 		() => true
 	);
 }

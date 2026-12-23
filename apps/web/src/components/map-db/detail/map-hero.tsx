@@ -2,42 +2,20 @@
 
 import type { MapCreator, MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type KeyboardEvent,
-	useCallback,
-	useEffect,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
 
 import {
 	MediaViewer,
 	VIEWER_THUMB,
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
-
+import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
 import { safeTint } from "../shared/map-cover";
 import { ModeChip } from "../shared/mode-chip";
 import { cameraCaption, uploadCredit } from "./format";
 import { HeroControls, HeroCreators } from "./hero-parts";
 
 const SLIDE_MS = 7000;
-const REDUCED = "(prefers-reduced-motion: reduce)";
-
-function subscribeReduced(onChange: () => void) {
-	const query = window.matchMedia(REDUCED);
-	query.addEventListener("change", onChange);
-	return () => query.removeEventListener("change", onChange);
-}
-
-/** True under prefers-reduced-motion; true on the server too (no autoplay before hydration). */
-function useReducedMotion(): boolean {
-	return useSyncExternalStore(
-		subscribeReduced,
-		() => window.matchMedia(REDUCED).matches,
-		() => true
-	);
-}
 
 const TITLE =
 	"text-balance font-display font-extrabold text-[clamp(2rem,8.5vw,4.25rem)] text-white uppercase leading-[0.92] drop-shadow-sm";
@@ -69,7 +47,7 @@ export function MapHero({
 	const [paused, setPaused] = useState(false);
 	const [held, setHeld] = useState(false);
 	const [viewing, setViewing] = useState(false);
-	const reduced = useReducedMotion();
+	const reduced = usePrefersReducedMotion();
 	const autoplay = count > 1 && !reduced && !paused && !held && !viewing;
 
 	useEffect(() => {

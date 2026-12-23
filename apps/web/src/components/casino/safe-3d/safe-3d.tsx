@@ -9,6 +9,9 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
+import { useStill3d } from "@/hooks/use-lite";
+import { prefersReducedMotion } from "@/lib/a11y";
 import type { SafeOutcome, SafeStage } from "./stage";
 
 export type { SafeOutcome } from "./stage";
@@ -26,7 +29,8 @@ export interface SafeHandle {
 
 /**
  * The 3D safe of Break the Safe. three.js loads after the page, so the
- * first paint shows a plain lock; without WebGL the lock simply stays.
+ * first paint shows a plain lock; without WebGL the lock simply stays, and
+ * in low performance mode it stays until the player asks for the 3D safe.
  */
 export function Safe3D({
 	className,
@@ -37,17 +41,17 @@ export function Safe3D({
 }) {
 	const host = useRef<HTMLDivElement>(null);
 	const stage = useRef<SafeStage | null>(null);
+	const { hold, offer, show } = useStill3d();
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 
 	useEffect(() => {
 		const el = host.current;
-		if (!el) {
+		if (!el || hold) {
 			return;
 		}
+		setState("loading");
 		let gone = false;
-		const reduced = window.matchMedia(
-			"(prefers-reduced-motion: reduce)"
-		).matches;
+		const reduced = prefersReducedMotion();
 		import("./stage")
 			.then(({ createStage }) => {
 				if (gone) {
@@ -66,7 +70,7 @@ export function Safe3D({
 			stage.current?.dispose();
 			stage.current = null;
 		};
-	}, []);
+	}, [hold]);
 
 	useImperativeHandle(
 		ref,
@@ -86,16 +90,22 @@ export function Safe3D({
 			data-state={state}
 		>
 			<div className="absolute inset-0" ref={host} />
-			{state === "ready" ? null : (
+			{state === "ready" && !hold ? null : (
 				<div className="absolute inset-0 flex items-center justify-center">
 					<LockKeyholeIcon
 						className={cn(
 							"size-14 text-muted-foreground",
-							state === "loading" && "motion-safe:animate-pulse"
+							state === "loading" && !offer && "motion-safe:animate-pulse"
 						)}
 					/>
 				</div>
 			)}
+			{offer ? (
+				<ShowIn3dButton
+					className="inset-x-0 top-auto bottom-2"
+					onClick={show}
+				/>
+			) : null}
 		</div>
 	);
 }

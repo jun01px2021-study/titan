@@ -3,6 +3,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
+import { useStill3d } from "@/hooks/use-lite";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { type BadgeKey, badgeModelUrl, badgeNumberText } from "./badge-keys";
 import { type BadgeFace, EMBLEM_BOX } from "./badge-paint";
@@ -102,7 +104,8 @@ const DRAG_TURN = 0.012;
  * one WebGL context (badge-runtime.ts), and three.js loads only after the
  * page is idle and a badge is visible. Reduced motion or the Quiet look:
  * one still 3D frame. Data saver, no WebGL or a model that won't load: the
- * 2D badge stays.
+ * 2D badge stays. In low performance mode it stays too; a full view
+ * (`interactive`) then has a button for the 3D one.
  */
 export function Badge3D({
 	badgeKey,
@@ -121,6 +124,7 @@ export function Badge3D({
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const badgeRef = useRef<LiveBadge | null>(null);
 	const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+	const { hold, offer, show } = useStill3d();
 	const [live, setLive] = useState(false);
 	const url = badgeModelUrl(badgeKey);
 	const shown =
@@ -131,7 +135,7 @@ export function Badge3D({
 	useEffect(() => {
 		const box = boxRef.current;
 		const canvas = canvasRef.current;
-		if (!(box && canvas && url && mayLoad())) {
+		if (hold || !(box && canvas && url && mayLoad())) {
 			return;
 		}
 		const faceLook: Badge3DFace | null = faceKey ? JSON.parse(faceKey) : null;
@@ -200,7 +204,17 @@ export function Badge3D({
 			badgeRef.current = null;
 			setLive(false);
 		};
-	}, [url, shown, claspText, faceKey, fit, numberOutline, seasonColor, calm]);
+	}, [
+		hold,
+		url,
+		shown,
+		claspText,
+		faceKey,
+		fit,
+		numberOutline,
+		seasonColor,
+		calm,
+	]);
 
 	return (
 		<span
@@ -264,6 +278,12 @@ export function Badge3D({
 				)}
 				ref={canvasRef}
 			/>
+			{interactive && offer && url ? (
+				<ShowIn3dButton
+					className="inset-x-0 top-auto -bottom-2"
+					onClick={show}
+				/>
+			) : null}
 		</span>
 	);
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { prefersReducedMotion } from "@/lib/a11y";
 
 /** When the winner has landed on the plinth (podium.css: the entry timeline). */
 const LANDED_MS = 1150;
@@ -14,7 +15,7 @@ export function PodiumConfetti() {
 	const [show, setShow] = useState(false);
 	useEffect(() => {
 		const quiet = document.documentElement.hasAttribute("data-quiet");
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const still = prefersReducedMotion();
 		if (quiet || still) {
 			return;
 		}

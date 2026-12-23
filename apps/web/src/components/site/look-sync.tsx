@@ -15,8 +15,6 @@ import {
 	accentToAccount,
 	depthFromAccount,
 	type Look,
-	parseAccent,
-	parseDepth,
 } from "@/lib/accent";
 import {
 	modeFromAccount,
@@ -27,7 +25,6 @@ import {
 	type NavbarChoice,
 	navbarFromAccount,
 	navbarToAccount,
-	parseNavbarValue,
 	sameNavbar,
 } from "@/lib/navbar";
 
@@ -123,28 +120,18 @@ function AccountLook() {
 		) {
 			return;
 		}
-		const { dataset } = document.documentElement;
-		const current: Look = {
-			accent: parseAccent(dataset.accent),
-			depth: parseDepth(dataset.depth),
-			flairOthers: dataset.flairOthers !== "off",
-			fullWidth: "fullWidth" in dataset,
-			navDock: "navDock" in dataset,
-			navbar: parseNavbarValue(dataset.navbar, "navbarInverse" in dataset),
-			quiet: "quiet" in dataset,
-		};
+		const current = readLook();
 		// Quiet, the docked menu and the flair switch are not on the account
-		// yet: this browser's choice stays.
+		// yet, and low performance mode is about this device: this browser's
+		// choice stays.
 		const next: Look = {
+			...current,
 			accent: accentFromAccount(accent),
 			depth:
 				depthFromAccount(modeFromAccount(appearance)?.dark ?? 0) ??
 				current.depth,
-			flairOthers: current.flairOthers,
 			fullWidth,
-			navDock: current.navDock,
 			navbar: navbarFromAccount({ navbar, navbarIntensity, navbarInverse }),
-			quiet: current.quiet,
 		};
 		if (
 			next.accent !== current.accent ||

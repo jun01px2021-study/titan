@@ -16,6 +16,7 @@
  * which of the two is at work, and each flame's box carries it as `data-fire`.
  */
 
+import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 import { type CpuFlame, drawFlameCpu } from "./flame-cpu";
 import { FRAGMENT, UNIFORMS, VERTEX } from "./flame-shader";
 
@@ -371,10 +372,9 @@ function watch() {
 		light = !root.classList.contains("dark");
 		repaint();
 	}).observe(root, { attributeFilter: ["class"], attributes: true });
-	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-	still = reduced.matches;
-	reduced.addEventListener("change", () => {
-		still = reduced.matches;
+	still = prefersReducedMotion();
+	subscribeReducedMotion(() => {
+		still = prefersReducedMotion();
 		repaint();
 	});
 }

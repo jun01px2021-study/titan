@@ -19,6 +19,7 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { Credits } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useLite } from "@/hooks/use-lite";
 
 import { unlockState } from "./state";
 import { Wardrobe3D } from "./wardrobe-3d";
@@ -134,12 +135,17 @@ function UnlockAction({
 	}
 }
 
-/** The item's still, or its loop when it has one. */
+/**
+ * The item's still, or its loop when it has one. In low performance mode the
+ * loop waits for a press on play.
+ */
 function ItemPicture({ item }: { item: Item }) {
+	const lite = useLite();
 	return item.clip ? (
 		<video
-			autoPlay
+			autoPlay={lite === false}
 			className="size-full object-cover"
+			controls={lite === true}
 			loop
 			muted
 			playsInline

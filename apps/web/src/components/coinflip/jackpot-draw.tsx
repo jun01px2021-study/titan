@@ -15,10 +15,10 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { Credits } from "@/components/core/num";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { avatarAt } from "@/lib/avatar";
 import { playSfx } from "@/lib/sfx";
 import { playTf2Sound, warmTf2Sounds } from "@/lib/tf2-sound-player";
-
 import { PlayerChip } from "./bits";
 import { type DrawStrip, drawStrip, shadeAt } from "./jackpot-lib";
 import type { JackpotParticipant, JackpotResult, PlayerCard } from "./types";
@@ -29,7 +29,7 @@ const AVATAR_SIZE_PX = 44;
 
 function stillPage() {
 	return (
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+		prefersReducedMotion() ||
 		document.documentElement.hasAttribute("data-quiet")
 	);
 }

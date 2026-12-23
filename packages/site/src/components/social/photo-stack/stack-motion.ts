@@ -6,20 +6,13 @@
 
 import type { RefObject } from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeToMotion(onChange: () => void) {
-	const query = window.matchMedia(REDUCED_MOTION);
-	query.addEventListener("change", onChange);
-	return () => query.removeEventListener("change", onChange);
-}
-
-/** True when the person asked the system for less motion. */
+/** True when nothing may move (lib/a11y.ts), live. */
 export function useReducedMotion(): boolean {
 	return useSyncExternalStore(
-		subscribeToMotion,
-		() => window.matchMedia(REDUCED_MOTION).matches,
+		subscribeReducedMotion,
+		prefersReducedMotion,
 		() => false
 	);
 }

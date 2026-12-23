@@ -4,7 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
 import { TitanMark } from "@/components/site/logo";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import { COLOURS, type ColourKey } from "./data";
 
 /* ---------------------------------- hero ---------------------------------- */
@@ -29,7 +29,7 @@ export function Hero() {
 		if (!el) {
 			return;
 		}
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		if (prefersReducedMotion()) {
 			return;
 		}
 		const host = el.closest("section");

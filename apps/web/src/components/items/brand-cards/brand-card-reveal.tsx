@@ -11,9 +11,8 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx, revealSfxFor } from "@/lib/sfx";
-
 import { BrandCard } from "./brand-card";
 import { BrandCardArt } from "./brand-card-art";
 import { MATERIALS, TITAN_BLUE } from "./parts";
@@ -43,10 +42,7 @@ function useIsClient(): boolean {
 }
 
 function wantsCalm(): boolean {
-	return (
-		"quiet" in document.documentElement.dataset ||
-		window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-	);
+	return "quiet" in document.documentElement.dataset || prefersReducedMotion();
 }
 
 /** The light behind the card, from its material. */

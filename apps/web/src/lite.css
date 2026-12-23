@@ -1,0 +1,141 @@
+/*
+ * Low performance mode (#1646): `<html data-lite>`, set by the server from the
+ * look cookie or by hooks/use-look.ts. Instant animations, solid colours for
+ * glass and no large shadows, on every page: packages/ui globals.css. Here is
+ * what single parts of the site need on top: what their reduced-motion rule
+ * hides or holds still (lib/lite-guard.test.ts fails when one that hides
+ * something is missing here), and the glows and shines that cost the most.
+ */
+
+/* ------------------------------- hidden ------------------------------- */
+:root[data-lite] .bp-stub-unlock,
+:root[data-lite] .buy-burst,
+:root[data-lite] .buy-ring,
+:root[data-lite] .buy-stamp::after,
+:root[data-lite] .cg-season-glow,
+:root[data-lite] .coin-stage .coin-live,
+:root[data-lite] .confetti,
+:root[data-lite] .ct-stamp[data-live]::before,
+:root[data-lite] .flair-fx-aurora i,
+:root[data-lite] .item-frame[data-shine]::before,
+:root[data-lite] .market-tape-copy,
+:root[data-lite] .roll .roll-out,
+:root[data-lite] .season-hero-glow,
+:root[data-lite] .tl-reel [data-copy],
+:root[data-lite] .unbox-burst,
+:root[data-lite] .unbox-rays {
+	display: none;
+}
+
+/* ---------------------------- without blur ---------------------------- */
+:root[data-lite]
+:is(.coin-shadow, .flair-effect i, .ff-reel[data-state="roll"] .ff-strip),
+:root[data-lite] .streak-fire::after {
+	filter: none;
+}
+:root[data-lite][data-quiet] [data-quiet-bar] > div {
+	background: var(--background);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+/* ------------------------- moving, held still ------------------------- */
+:root[data-lite]
+:is(
+	.adv-marker,
+	.coin-face,
+	.coin-lift,
+	.coin-ring,
+	.coin-shadow,
+	.coin-spin,
+	.flair-anim,
+	.flair-anim *,
+	.flair-effect i,
+	.item-frame,
+	.market-tape-row,
+	.rm-ember,
+	.rm-flake,
+	.streak-fire,
+	.tl-reel
+),
+:root[data-lite] .flair-anim::before,
+:root[data-lite] .flair-anim::after,
+:root[data-lite] .streak-fire::before,
+:root[data-lite] .streak-fire::after {
+	animation: none !important;
+	will-change: auto;
+}
+:root[data-lite] .coin-stage .coin {
+	visibility: visible;
+	animation: none !important;
+}
+:root[data-lite] :is(.market-tape-view, .tl-reel-row) {
+	overflow-x: auto;
+}
+:root[data-lite] .rm-flake {
+	transform: translateY(var(--fy));
+}
+:root[data-lite] .xmas-reward-flakes circle {
+	transform: translateY(var(--y, 60px));
+}
+:root[data-lite] .lny-packet {
+	transform: rotate(6deg);
+}
+:root[data-lite] .titan-bday-hat {
+	transform: rotate(-6deg);
+}
+:root[data-lite] .buy-stamp-tick path {
+	stroke-dashoffset: 0;
+}
+:root[data-lite] .legacy-medal-shine,
+:root[data-lite] .globe-pin[data-tone="live"] .globe-pin-dot::after {
+	opacity: 0;
+}
+:root[data-lite] .t2-ledger li[data-seen] .t2-stamp {
+	opacity: 0.9;
+	transform: rotate(-9deg);
+}
+:root[data-lite] .tf-plot[data-wet] .tf-plot-wet {
+	opacity: 0.4;
+}
+
+/* An opened case: the cards swap instead of turning over. */
+:root[data-lite] .unbox-card-inner {
+	transform: none !important;
+}
+:root[data-lite] :is(.unbox-card-back, .unbox-card-face) {
+	transform: none;
+}
+:root[data-lite] .unbox-card-face,
+:root[data-lite] .unbox-card[data-flipped] .unbox-card-back {
+	opacity: 0;
+}
+:root[data-lite] .unbox-card[data-flipped] .unbox-card-face,
+:root[data-lite] .unbox[data-charging] .unbox-slot:not([data-charge]) {
+	opacity: 1;
+}
+
+/* An opened birthday gift: the lid lies beside the box, the wrap is gone. */
+:root[data-lite]
+	.bgift-art[data-state="opening"]
+	:is(.bgift-bow, .bgift-paper, .bgift-ribbon, .bgift-bit) {
+	opacity: 0;
+	animation: none !important;
+}
+:root[data-lite] .bgift-art[data-state="opening"] .bgift-lid {
+	transform: translate(-26px, -46px) rotate(-22deg);
+	animation: none !important;
+}
+
+/* ------------------------------ long lists ----------------------------- */
+/* What is off the screen isn't drawn; the margin keeps a hover frame whole. */
+:root[data-lite] [data-long-list] > * {
+	content-visibility: auto;
+	overflow-clip-margin: 0.75rem;
+}
+:root[data-lite] [data-long-list="cards"] > * {
+	contain-intrinsic-block-size: auto 16rem;
+}
+:root[data-lite] [data-long-list="tiles"] > * {
+	contain-intrinsic-size: auto 6rem auto 6rem;
+}

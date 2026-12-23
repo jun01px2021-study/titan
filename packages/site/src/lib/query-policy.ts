@@ -6,6 +6,7 @@
 import { LIVE_SAFETY_POLL_MS } from "@hype/contracts/live";
 import type { QueryKey } from "@tanstack/react-query";
 
+import { isLite } from "@/lib/a11y";
 import { ApiError, isUnauthorized, outcomeUncertain } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { getLiveState } from "@/lib/live/status-store";
@@ -97,6 +98,15 @@ export function pollInterval(
 	return Math.max(backoff, retryAfterOf(state.error) ?? 0);
 }
 
+/**
+ * In low performance mode (#1646) counters and lists ask a third as often.
+ * Faster polls stay: they follow a game that is running right now.
+ */
+const LITE_POLL_FACTOR = 3;
+const LITE_SLOWS_FROM_MS = 10_000;
+const calmer = (ms: number) =>
+	ms >= LITE_SLOWS_FROM_MS && isLite() ? ms * LITE_POLL_FACTOR : ms;
+
 /** What TanStack passes to a `refetchInterval` function (the parts read here). */
 export interface PolledQuery<TData> {
 	queryKey: QueryKey;
@@ -118,7 +128,8 @@ export interface PolledQuery<TData> {
  * so an outage gets no 1 s / 2 s retries stacked on a 3 s interval. `base`
  * may depend on the data (e.g. stop once a round ended, live or not). The
  * live layer refetches these queries when the stream drops, so the new
- * interval applies at once (`lib/live/cache-sync.ts`).
+ * interval applies at once (`lib/live/cache-sync.ts`). Low performance mode
+ * asks less often ({@link calmer}).
  */
 export function livePoll<TData>(
 	base: number | false | ((data: TData | undefined) => number | false)
@@ -130,11 +141,11 @@ export function livePoll<TData>(
 		}
 		if (liveCoversKey(getLiveState(), query.queryKey)) {
 			return Math.max(
-				LIVE_SAFETY_POLL_MS,
+				calmer(LIVE_SAFETY_POLL_MS),
 				retryAfterOf(query.state.error) ?? 0
 			);
 		}
-		return pollInterval(interval, query.state);
+		return pollInterval(calmer(interval), query.state);
 	};
 }
 

@@ -14,6 +14,7 @@ import { tryOn } from "@/components/flair/flair-model";
 import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
 import { ThemeThumb } from "@/components/flair/theme-scene";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
+import { useLite } from "@/hooks/use-lite";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
@@ -65,14 +66,19 @@ function FlairTryOn({ item }: { item: FlairItem }) {
 	);
 }
 
-/** The Wardrobe piece moving, or its still when it has no clip. */
+/**
+ * The Wardrobe piece moving, or its still when it has no clip. In low
+ * performance mode the clip waits for a press on play.
+ */
 function WardrobeLoop({ item }: { item: WardrobeItem }) {
+	const lite = useLite();
 	return (
 		<div className="aspect-[16/10] overflow-hidden rounded-lg bg-[#4a1d19]">
 			{item.clip ? (
 				<video
-					autoPlay
+					autoPlay={lite === false}
 					className="size-full object-cover"
+					controls={lite === true}
 					loop
 					muted
 					playsInline

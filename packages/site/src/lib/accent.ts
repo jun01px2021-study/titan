@@ -81,6 +81,14 @@ export function parseDepth(value: string | null | undefined): Depth {
 		: "black";
 }
 
+/** The low performance mode a viewer picked. */
+export const LITE_MODES = ["auto", "on", "off"] as const;
+export type LiteMode = (typeof LITE_MODES)[number];
+
+export function parseLite(value: string | null | undefined): LiteMode {
+	return LITE_MODES.find((mode) => mode === value) ?? "auto";
+}
+
 export interface Look {
 	accent: Accent;
 	depth: Depth;
@@ -97,6 +105,15 @@ export interface Look {
 	 * the account like the accent.
 	 */
 	fullWidth: boolean;
+	/**
+	 * Low performance mode (Settings, Theme): still pictures instead of 3D, no
+	 * moving decorations, solid colours (`<html data-lite>`, read by
+	 * lib/a11y.ts and the lite rules in the stylesheets). "auto" follows
+	 * `liteAuto`. Kept in this browser: it is about the device.
+	 */
+	lite: LiteMode;
+	/** What "auto" found: this device, or this page on it, is slow. */
+	liteAuto: boolean;
 	/** The navigation bar colour; null is the default nav (lib/navbar.ts). */
 	navbar: NavbarChoice | null;
 	/**
@@ -119,6 +136,8 @@ export const DEFAULT_LOOK: Look = {
 	depth: "black",
 	flairOthers: true,
 	fullWidth: false,
+	lite: "auto",
+	liteAuto: false,
 	navDock: false,
 	navbar: null,
 	quiet: false,
@@ -186,6 +205,8 @@ export function parseLook(
 		depth: parseDepth(params.get("depth")),
 		flairOthers: params.get("noflair") !== "1",
 		fullWidth: params.get("full") === "1",
+		lite: parseLite(params.get("lite")),
+		liteAuto: params.get("liteauto") === "1",
 		navDock: params.get("dock") === "1",
 		navbar: parseNavbarValue(params.get("nav"), params.get("navinv") === "1"),
 		quiet: params.get("quiet") === "1",
@@ -209,6 +230,12 @@ export function serializeLook(look: Look): string {
 	if (!look.flairOthers) {
 		params.set("noflair", "1");
 	}
+	if (look.lite !== "auto") {
+		params.set("lite", look.lite);
+	}
+	if (look.liteAuto) {
+		params.set("liteauto", "1");
+	}
 	if (look.navbar) {
 		params.set("nav", navbarValue(look.navbar));
 		if (look.navbar.inverse) {
@@ -217,6 +244,10 @@ export function serializeLook(look: Look): string {
 	}
 	return params.toString();
 }
+
+/** Whether a look is in low performance mode now. */
+export const isLiteLook = ({ lite, liteAuto }: Look) =>
+	lite === "on" || (lite === "auto" && liteAuto);
 
 /**
  * The attributes for <html>: none for the defaults. The nav colour's custom
@@ -228,6 +259,8 @@ export function lookAttributes(look: Look) {
 		"data-depth": look.depth === "black" ? undefined : look.depth,
 		"data-flair-others": look.flairOthers ? undefined : "off",
 		"data-full-width": look.fullWidth ? "" : undefined,
+		"data-lite": isLiteLook(look) ? "" : undefined,
+		"data-lite-choice": look.lite === "auto" ? undefined : look.lite,
 		"data-nav-dock": look.navDock ? "" : undefined,
 		"data-navbar": look.navbar ? navbarValue(look.navbar) : undefined,
 		"data-navbar-inverse": look.navbar?.inverse ? "" : undefined,

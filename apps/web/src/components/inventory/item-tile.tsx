@@ -291,7 +291,10 @@ export function ItemGrid({
 }) {
 	return (
 		// The tighter gap on a phone fits a fourth tile in a 390 px wide row.
-		<div className={cn("flex flex-wrap gap-1.5 sm:gap-2", className)}>
+		<div
+			className={cn("flex flex-wrap gap-1.5 sm:gap-2", className)}
+			data-long-list="tiles"
+		>
 			{children}
 		</div>
 	);

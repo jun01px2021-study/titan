@@ -90,6 +90,11 @@ const PushSync = dynamic(
 	() => import("./core/push-sync").then((m) => m.PushSync),
 	{ ssr: false }
 );
+/** Turns low performance mode on by itself on a slow device (#1646). */
+const LiteWatch = dynamic(
+	() => import("@/components/site/lite-watch").then((m) => m.LiteWatch),
+	{ ssr: false }
+);
 /** "Confirm it's you" before critical staff actions (#484). */
 const TwoStepHost = dynamic(
 	() => import("./security/two-step/two-step-host").then((m) => m.TwoStepHost),
@@ -274,6 +279,7 @@ export default function Providers({
 					<PlayerMenu />
 					<TwoStepHost />
 					<PushSync />
+					<LiteWatch />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>

@@ -6,10 +6,9 @@ import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
-
 import { bestRow, type Row } from "../browser-model";
 import { DenseList } from "../dense-list";
 import { livePick } from "../lobby/lobby-look";
@@ -245,7 +244,7 @@ export function PlayView({
 	const pick = (next: Row) => {
 		setPickedId(next.server.serverId);
 		lobby.pick(playlistKey(playlistName(next)));
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const still = prefersReducedMotion();
 		heroRef.current?.scrollIntoView({
 			behavior: still ? "auto" : "smooth",
 			block: "start",

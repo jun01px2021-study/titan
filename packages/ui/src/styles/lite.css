@@ -1,0 +1,57 @@
+/* Low performance mode (`<html data-lite>`, lib/a11y.ts in packages/site):
+ * what prefers-reduced-motion does in globals.css, whatever the device says, and nothing follows the scroll. */
+:root[data-lite],
+:root[data-lite] *,
+:root[data-lite] *::before,
+:root[data-lite] *::after {
+	animation-duration: 0.01ms !important;
+	animation-iteration-count: 1 !important;
+	animation-timeline: auto !important;
+	scroll-behavior: auto !important;
+	transition-duration: 0.01ms !important;
+}
+
+/* Blur and glass become solid colours, and large shadows go. */
+:root[data-lite] [class*="backdrop-blur"] {
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+}
+:root[data-lite] [class*="backdrop-blur"][class*="bg-background/"] {
+	background-color: var(--background);
+}
+:root[data-lite] [class*="backdrop-blur"][class*="bg-muted/"] {
+	background-color: var(--muted);
+}
+:root[data-lite] [class*="backdrop-blur"][class*="bg-popover/"] {
+	background-color: var(--popover);
+}
+:root[data-lite]
+	:is(
+		[data-slot="alert-dialog-overlay"],
+		[data-slot="dialog-overlay"],
+		[data-slot="sheet-overlay"]
+	) {
+	background-color: rgb(0 0 0 / 0.5);
+}
+:root[data-lite]
+	:is(
+		[class*="shadow-lg"],
+		[class*="shadow-xl"],
+		[class*="shadow-2xl"],
+		[class*="shadow-[0_"]
+	) {
+	--tw-shadow: 0 0 #0000 !important;
+}
+:root[data-lite] [class*="drop-shadow"] {
+	--tw-drop-shadow: initial !important;
+}
+
+/* `motion-reduce:` utilities also hold in low performance mode (data-lite). */
+@custom-variant motion-reduce {
+	@media (prefers-reduced-motion: reduce) {
+		@slot;
+	}
+	&:where([data-lite] *) {
+		@slot;
+	}
+}

@@ -4,7 +4,7 @@
 // poster's backdrop, the items he wears under him, and the loadout's name.
 // Pressing it opens the loadout in the builder. The still is drawn once the
 // card comes into view; where 3D cannot be drawn the items stand on the
-// backdrop instead. While the still or the icons come, Skullet draws their
+// backdrop instead, as they do in low performance mode. While the still or the icons come, Skullet draws their
 // skeleton; a skeleton's sample card asks for neither.
 
 import { type ClassCatalog, catalogItem, type MercSpec } from "@hype/tf-stage";
@@ -19,6 +19,7 @@ import {
 	useIsSample,
 } from "@/components/site/skullet";
 
+import { useLite } from "@/hooks/use-lite";
 import { classTitle } from "../classes";
 import { Tf2ItemTile } from "../item-tile";
 import { BACKDROP } from "../merc-poster";
@@ -72,6 +73,7 @@ function useStill(
 		!sample,
 		payload.items.some((item) => item.slot === "taunt")
 	);
+	const lite = useLite();
 	const [shot, setShot] = useState<{ key: string; url: string | null } | null>(
 		null
 	);
@@ -79,7 +81,7 @@ function useStill(
 	const key = catalog ? JSON.stringify(payloadMerc(payload, catalog)) : "";
 
 	useEffect(() => {
-		if (!(seen && key) || sample) {
+		if (!(seen && key) || sample || lite !== false) {
 			return;
 		}
 		let live = true;
@@ -91,9 +93,9 @@ function useStill(
 		return () => {
 			live = false;
 		};
-	}, [key, sample, seen]);
+	}, [key, lite, sample, seen]);
 
-	if (state === "failed") {
+	if (state === "failed" || lite) {
 		return { catalog, still: NONE };
 	}
 	if (!shot || shot.key !== key) {

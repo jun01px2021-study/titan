@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 import { useLook } from "@/hooks/use-look";
+import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 import { isSeason, type Season, SNOW_STORAGE_KEY } from "@/lib/seasonal-theme";
 
 /* The season: `data-season` on <html> is the source of truth. */
@@ -74,20 +75,11 @@ export function useSnowSetting(): [boolean, (enabled: boolean) => void] {
 	return [enabled, setSnowEnabled];
 }
 
-/* Reduced motion. */
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeMotion(listener: () => void) {
-	const query = window.matchMedia(REDUCED_MOTION);
-	query.addEventListener("change", listener);
-	return () => query.removeEventListener("change", listener);
-}
-
+/** Reduced motion or low performance mode, live; true until known. */
 export function usePrefersReducedMotion(): boolean {
 	return useSyncExternalStore(
-		subscribeMotion,
-		() => window.matchMedia(REDUCED_MOTION).matches,
+		subscribeReducedMotion,
+		prefersReducedMotion,
 		() => true
 	);
 }

@@ -6,7 +6,6 @@ import {
 	motion,
 	type Transition,
 	useMotionValue,
-	useReducedMotion,
 	useTransform,
 } from "motion/react";
 import {
@@ -18,6 +17,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
 
 // The springs of beui's bouncy accordion (beui.dev/components/motion/bouncy-accordion).
 // Only the motion is borrowed: the row keeps the landing page's own look.
@@ -39,7 +39,7 @@ const INSTANT: Transition = { duration: 0 };
 // question's own bottom padding so it never covers text.
 const MAX_UNDERSHOOT = 10;
 
-function springFor(open: boolean, reduce: boolean | null): Transition {
+function springFor(open: boolean, reduce: boolean): Transition {
 	if (reduce) {
 		return INSTANT;
 	}
@@ -57,7 +57,7 @@ export function LandingQuestion({
 	children: ReactNode;
 	question: string;
 }) {
-	const reduce = useReducedMotion();
+	const reduce = usePrefersReducedMotion();
 	// What the reader asked for. Drives the plus and minus sign at once.
 	const [open, setOpen] = useState(false);
 	// The details element's own open attribute. It stays set until the close

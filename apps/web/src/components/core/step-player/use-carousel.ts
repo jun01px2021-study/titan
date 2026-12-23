@@ -6,22 +6,15 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(listener: () => void) {
-	const query = window.matchMedia(REDUCED_MOTION);
-	query.addEventListener("change", listener);
-	return () => query.removeEventListener("change", listener);
-}
-const readReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
 const noReducedMotion = () => false;
 
-/** True when the viewer asked the OS for reduced motion (false on the server). */
+/** True when nothing may move (lib/a11y.ts), live; false on the server. */
 export function useReducedMotion(): boolean {
 	return useSyncExternalStore(
 		subscribeReducedMotion,
-		readReducedMotion,
+		prefersReducedMotion,
 		noReducedMotion
 	);
 }

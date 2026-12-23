@@ -8,7 +8,7 @@ import {
 } from "@hype/ui/lib/titan-accent";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useId, useState } from "react";
-
+import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 import { type PlusTierId, tierById } from "./plus-loyalty-model";
 
 /**
@@ -112,12 +112,10 @@ const STAR_XS: Record<number, number[]> = {
 function useReducedMotion(): boolean {
 	const [reduced, setReduced] = useState(true);
 	useEffect(() => {
-		const q = window.matchMedia("(prefers-reduced-motion: reduce)");
 		const quiet = () => document.documentElement.hasAttribute("data-quiet");
-		const update = () => setReduced(q.matches || quiet());
+		const update = () => setReduced(prefersReducedMotion() || quiet());
 		update();
-		q.addEventListener("change", update);
-		return () => q.removeEventListener("change", update);
+		return subscribeReducedMotion(update);
 	}, []);
 	return reduced;
 }

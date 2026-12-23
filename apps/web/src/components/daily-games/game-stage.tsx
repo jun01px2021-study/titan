@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import { CoinFlip, DailyCoin } from "./art/coin";
 import {
 	LockerMatchBoard,
@@ -182,7 +182,7 @@ export function GameStage({
 		if (!flipping) {
 			return;
 		}
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const still = prefersReducedMotion();
 		const timer = window.setTimeout(
 			() => setFlipping(false),
 			still ? 0 : FLIP_MS

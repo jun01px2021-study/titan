@@ -6,8 +6,8 @@ import { canTurn } from "@/components/core/coin/coin-3d";
 import { addLiveCoin } from "@/components/core/coin/coin-runtime";
 import type { CoinStage } from "@/components/core/coin/coin-scene";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx } from "@/lib/sfx";
-
 import {
 	IDLE_TILT,
 	idlePose,
@@ -30,7 +30,7 @@ const EDGES = [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8];
 /** No travel: reduced motion or the Quiet look. */
 function stillPage() {
 	return (
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+		prefersReducedMotion() ||
 		document.documentElement.hasAttribute("data-quiet")
 	);
 }

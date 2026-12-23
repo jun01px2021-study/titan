@@ -147,7 +147,10 @@ export function ShopGrid({
 			sample={SAMPLE_SHOP_ITEMS}
 		>
 			{(shown) => (
-				<div className={cn(ITEM_TILES, faded && "opacity-60")}>
+				<div
+					className={cn(ITEM_TILES, faded && "opacity-60")}
+					data-long-list="cards"
+				>
 					{equipDialog.layer}
 					{shown.map((item, index) => (
 						<ItemCard

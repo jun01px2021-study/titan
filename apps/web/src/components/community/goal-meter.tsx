@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import {
 	clampPercent,
 	freshlyReached,
@@ -34,7 +34,7 @@ function motionAllowed(): boolean {
 	if (document.documentElement.hasAttribute("data-quiet")) {
 		return false;
 	}
-	return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+	return !prefersReducedMotion();
 }
 
 /** True once the element has been on screen (at once without motion). */

@@ -9,9 +9,8 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx } from "@/lib/sfx";
-
 import {
 	type CoinFlight,
 	clampCenterX,
@@ -61,10 +60,7 @@ function useIsClient(): boolean {
 
 /** Reduced motion or the Quiet look: a stamp and a chip, nothing flies. */
 function wantsCalm(): boolean {
-	return (
-		"quiet" in document.documentElement.dataset ||
-		window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-	);
+	return "quiet" in document.documentElement.dataset || prefersReducedMotion();
 }
 
 /** Where one moment plays, measured from the button it starts at. */

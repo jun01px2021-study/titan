@@ -4,7 +4,7 @@
 // the site's one stage (@hype/tf-stage), which loads once the card is near
 // the screen, rests off it and holds still for reduced motion. Until the
 // class is in, and for good on a weak phone or without 3D, its still stands
-// there.
+// there. Low performance mode keeps it too, with a button for the 3D one.
 
 import type { WeaponClass } from "@hype/contracts/weapon-loadout";
 import type { MercSpec } from "@hype/tf-stage";
@@ -12,10 +12,12 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { BACKDROP } from "@/components/tf2/merc-poster";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
+import { useStill3d } from "@/hooks/use-lite";
 
 import { type MercWeapons, weaponMercSpec } from "./weapon-merc-spec";
 
@@ -56,7 +58,10 @@ export function WeaponMerc({
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const reached = useReached(box);
-	const { catalog } = useCatalog(cls.id, reached && !keepsStill());
+	const { hold, offer, show } = useStill3d();
+	const [asked, setAsked] = useState(false);
+	const wanted = !hold && (asked || !keepsStill());
+	const { catalog } = useCatalog(cls.id, reached && wanted);
 	const key =
 		catalog && items
 			? JSON.stringify(
@@ -100,7 +105,15 @@ export function WeaponMerc({
 					width={320}
 				/>
 			)}
-			{spec ? (
+			{offer ? (
+				<ShowIn3dButton
+					onClick={() => {
+						setAsked(true);
+						show();
+					}}
+				/>
+			) : null}
+			{spec && wanted ? (
 				<MercStageView
 					className={cn(
 						"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",

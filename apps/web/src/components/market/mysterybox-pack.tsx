@@ -5,8 +5,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx } from "@/lib/sfx";
-
 import { ItemImage } from "./item-tile";
 import type { StakeItem } from "./types";
 
@@ -19,7 +19,7 @@ const DENSE_FROM = 19;
 /** No travel: reduced motion or the Quiet look. */
 export function stillPage() {
 	return (
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+		prefersReducedMotion() ||
 		document.documentElement.hasAttribute("data-quiet")
 	);
 }

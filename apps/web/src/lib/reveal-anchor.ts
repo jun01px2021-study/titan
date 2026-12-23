@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "@/lib/a11y";
+
 // Jump to a part of a page and light it up for a moment: the settings search
 // (#740) and the staff console search (#1126) both land here after opening
 // a page, before the page has drawn the part they found.
@@ -53,7 +55,7 @@ export function reveal(target: RevealTarget): () => void {
 			}
 			return;
 		}
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const still = prefersReducedMotion();
 		element.scrollIntoView({
 			behavior: still ? "auto" : "smooth",
 			block: "center",

@@ -6,11 +6,13 @@
  * area and fits the 3D bed onto the page's plot box, so everything the page
  * still draws over the plot stays in place. Until the world is up, or where
  * WebGL or a model is missing, the flat farm art shows as before; once it is
- * up `onReady(true)` lets the scene hide the flat art.
+ * up `onReady(true)` lets the scene hide the flat art. `hold` keeps it flat
+ * (low performance mode, until the player asks for 3D).
  */
 
 import { hasWebGL } from "@hype/tf-stage";
 import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { plotFrame } from "./farm-3d-frame";
 import type { FarmTheme, FarmWorld } from "./farm-3d-world";
 import type { FarmStage } from "./farm-art-crops";
@@ -26,6 +28,7 @@ export function Farm3D({
 	fx,
 	pours,
 	wet,
+	hold,
 	onReady,
 }: {
 	crop: string | null;
@@ -35,6 +38,7 @@ export function Farm3D({
 	fx: CropFx;
 	pours: number;
 	wet: number;
+	hold: boolean;
 	onReady: (up: boolean) => void;
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -44,17 +48,16 @@ export function Farm3D({
 	const report = useRef(onReady);
 	report.current = onReady;
 
-	// The world, once: three.js loads on demand, so the page shows first.
+	// The world, once it may: three.js loads on demand, so the page shows first.
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (!(canvas && hasWebGL())) {
+		if (hold || !(canvas && hasWebGL())) {
 			return;
 		}
 		let gone = false;
 		let made: FarmWorld | null = null;
 		const still =
-			window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-			canvas.closest("[data-quiet]") !== null;
+			prefersReducedMotion() || canvas.closest("[data-quiet]") !== null;
 		import("./farm-3d-world")
 			.then(({ createFarmWorld }) =>
 				createFarmWorld(canvas, {
@@ -80,9 +83,10 @@ export function Farm3D({
 		return () => {
 			gone = true;
 			made?.dispose();
+			setWorld(null);
 			report.current(false);
 		};
-	}, []);
+	}, [hold]);
 
 	// Fit the bed onto the plot box whenever the page moves it. A watering
 	// draws the plot box anew, so it is looked up on each fit and the new one

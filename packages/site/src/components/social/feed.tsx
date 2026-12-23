@@ -9,6 +9,7 @@ import {
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { QueryState } from "@/components/site/query-state";
+import { isLite } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { socialFreshKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -53,6 +54,9 @@ const FeedEmpty = dynamic(
  */
 const FIRST_PAGE = 25;
 const NEXT_PAGE = 30;
+/** The next page in low performance mode (#1646). */
+const LITE_NEXT_PAGE = 12;
+const nextPage = () => (isLite() ? LITE_NEXT_PAGE : NEXT_PAGE);
 const POLL_MS = 10_000;
 
 /**
@@ -191,7 +195,7 @@ export function ActivityFeed({
 			api.get<FeedPage>("/api/social/feed", {
 				author,
 				cursor: pageParam,
-				limit: pageParam ? NEXT_PAGE : FIRST_PAGE,
+				limit: pageParam ? nextPage() : FIRST_PAGE,
 				scope,
 			}),
 		queryKey: key,

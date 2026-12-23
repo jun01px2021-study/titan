@@ -12,6 +12,7 @@ import {
 import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type { BattlepassLevel } from "@/components/progression/types";
+import { prefersReducedMotion } from "@/lib/a11y";
 import {
 	isBigTier,
 	type TierState,
@@ -39,7 +40,7 @@ function keyStep(key: string, count: number): number | null {
 
 const reducedMotion = () =>
 	typeof window !== "undefined" &&
-	(window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+	(prefersReducedMotion() ||
 		document.documentElement.hasAttribute("data-quiet"));
 
 /** The `data-pick` of a reward on the track: its tier and place in it. */

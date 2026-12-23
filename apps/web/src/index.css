@@ -71,6 +71,8 @@
 @import "./legal.css";
 @import "./video-link-card.css";
 @import "./mention.css";
+/* Low performance mode (#1646), last: it calms everything above. */
+@import "./lite.css";
 
 /*
  * Tailwind scans the website's folder on its own. The pages it shares with

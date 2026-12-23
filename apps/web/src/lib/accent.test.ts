@@ -9,6 +9,26 @@ import {
 	serializeLook,
 } from "@/lib/accent";
 
+describe("low performance mode (#1646)", () => {
+	test("is Auto by default, off until the device is slow", () => {
+		expect(DEFAULT_LOOK.lite).toBe("auto");
+		expect(serializeLook(DEFAULT_LOOK)).not.toContain("lite");
+		expect(lookAttributes(DEFAULT_LOOK)["data-lite"]).toBeUndefined();
+	});
+
+	test("Auto that found a slow device, On and Off round-trip", () => {
+		for (const [change, on] of [
+			[{ lite: "auto", liteAuto: true }, true],
+			[{ lite: "on" }, true],
+			[{ lite: "off" }, false],
+		] as const) {
+			const look = { ...DEFAULT_LOOK, ...change };
+			expect(parseLook(serializeLook(look))).toEqual(look);
+			expect(lookAttributes(look)["data-lite"]).toBe(on ? "" : undefined);
+		}
+	});
+});
+
 describe("full width look", () => {
 	test("is off by default and sets no attribute", () => {
 		expect(DEFAULT_LOOK.fullWidth).toBe(false);

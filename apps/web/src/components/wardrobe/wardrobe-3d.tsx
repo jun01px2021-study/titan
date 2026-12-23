@@ -5,6 +5,7 @@ import type { MercSpec } from "@hype/tf-stage";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import {
 	CLASS_NAME,
@@ -12,6 +13,7 @@ import {
 	WornStageRoom,
 	WornStageScene,
 } from "@/components/worn-look/worn-look-stage";
+import { useStill3d } from "@/hooks/use-lite";
 import { useLook } from "@/hooks/use-look";
 import { accentTeam, type FigureTeam } from "@/lib/accent";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
@@ -24,7 +26,7 @@ const MercStageView = dynamic(
 );
 
 /** The merc in one of TF2's animations; the picture until he is in, and when
- * he cannot be drawn. */
+ * he cannot be drawn. Low performance mode keeps the picture until asked. */
 function WardrobeMerc({
 	label,
 	picture,
@@ -34,25 +36,29 @@ function WardrobeMerc({
 	picture: ReactNode;
 	spec: MercSpec;
 }) {
+	const { hold, offer, show } = useStill3d();
 	const [state, setState] = useState<MercStageState>("loading");
 	// Once he stands there, he stays while the next class loads.
 	const [stood, setStood] = useState(false);
 	return (
 		<>
-			<MercStageView
-				className="worn-card-canvas"
-				label={label}
-				onState={(next) => {
-					setState(next);
-					setStood(
-						(before) => next !== "failed" && (before || next === "ready")
-					);
-				}}
-				spec={spec}
-			/>
-			{stood && state !== "failed" ? null : (
+			{hold ? null : (
+				<MercStageView
+					className="worn-card-canvas"
+					label={label}
+					onState={(next) => {
+						setState(next);
+						setStood(
+							(before) => next !== "failed" && (before || next === "ready")
+						);
+					}}
+					spec={spec}
+				/>
+			)}
+			{stood && state !== "failed" && !hold ? null : (
 				<div className="worn-card-cover">{picture}</div>
 			)}
+			{offer ? <ShowIn3dButton onClick={show} /> : null}
 		</>
 	);
 }

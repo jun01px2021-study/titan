@@ -2,7 +2,14 @@
 
 // Small display hooks of the Fort Fortune screen. None of them decides
 // anything: they time animations around the server's answers.
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 
 /** CSS custom properties for a `style` prop. */
 export const cssVars = (vars: Record<string, string | number>): CSSProperties =>
@@ -40,19 +47,13 @@ export function useBumps<T>(
 	return count;
 }
 
-const REDUCE = "(prefers-reduced-motion: reduce)";
-
-/** True when the player asked the system for less motion. */
+/** True when nothing may move (lib/a11y.ts), live. */
 export function useReducedMotion(): boolean {
-	const [reduced, setReduced] = useState(false);
-	useEffect(() => {
-		const query = window.matchMedia(REDUCE);
-		setReduced(query.matches);
-		const onChange = () => setReduced(query.matches);
-		query.addEventListener("change", onChange);
-		return () => query.removeEventListener("change", onChange);
-	}, []);
-	return reduced;
+	return useSyncExternalStore(
+		subscribeReducedMotion,
+		prefersReducedMotion,
+		() => false
+	);
 }
 
 /** Calls `fn` once after `ms`, unless `key` changes or the part unmounts first. */

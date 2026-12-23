@@ -11,9 +11,12 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { type CSSProperties, useState } from "react";
 import { ClassIcon } from "@/components/servers/player-faces";
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
+import { useStill3d } from "@/hooks/use-lite";
 import { classTitle } from "./classes";
 import type { MercStageState } from "./merc-stage-view";
+import { MercStill } from "./merc-still";
 
 /*
  * The 3D stage (merc-stage-view.tsx and the stage code it drives) is a chunk
@@ -63,7 +66,9 @@ export function MercPoster({
 	spec: MercSpec;
 }) {
 	const [state, setState] = useState<MercStageState>("loading");
+	const { hold, offer, show } = useStill3d();
 	const title = classTitle(spec.cls);
+	const label = name ? `${title} in ${name}` : `${title} in this loadout`;
 	return (
 		<div
 			className={cn(
@@ -83,13 +88,26 @@ export function MercPoster({
 				) : null}
 			</div>
 			<div className="relative min-h-0 flex-1" data-poster-stage="">
-				<MercStageView
-					className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"
-					label={name ? `${title} in ${name}` : `${title} in this loadout`}
-					onState={setState}
-					spec={spec}
-				/>
-				{state === "loading" ? (
+				{hold ? null : (
+					<MercStageView
+						className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"
+						label={label}
+						onState={setState}
+						spec={spec}
+					/>
+				)}
+				{offer ? (
+					<>
+						<MercStill
+							className="absolute inset-0"
+							cls={spec.cls}
+							label={title}
+							team={spec.team}
+						/>
+						<ShowIn3dButton onClick={show} />
+					</>
+				) : null}
+				{state === "loading" && !offer ? (
 					<>
 						<LoadingBox
 							className="pointer-events-none absolute inset-0"
@@ -103,7 +121,7 @@ export function MercPoster({
 						</span>
 					</>
 				) : null}
-				{state === "failed" ? (
+				{state === "failed" && !offer ? (
 					<>
 						<ClassIcon
 							className="pointer-events-none absolute inset-x-0 top-[6%] h-[64%] w-full"

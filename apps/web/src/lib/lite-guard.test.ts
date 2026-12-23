@@ -1,0 +1,150 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/*
+ * Low performance mode (#1646). Every effect asks one place whether it may
+ * move: lib/a11y.ts (`prefersReducedMotion`, `isLite`) or hooks/use-lite.ts
+ * (`useLite`, `useStill3d`). A new effect or 3D view that doesn't is found
+ * here. In CSS, what a reduced-motion rule hides is hidden in lite.css too.
+ */
+const ROOT = join(import.meta.dir, "../../../..");
+const COMMENT = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
+const CODE = /\.tsx?$/;
+const NOT_CODE = /\.(test|d)\.tsx?$/;
+
+function readAll(dirs: string[], wanted: (file: string) => boolean) {
+	return new Map(
+		dirs
+			.flatMap((dir) =>
+				readdirSync(join(ROOT, dir), { recursive: true }).map(
+					(file) => `${dir}/${String(file).replaceAll("\\", "/")}`
+				)
+			)
+			.filter(wanted)
+			.map((file) => [
+				file,
+				readFileSync(join(ROOT, file), "utf8").replace(COMMENT, ""),
+			])
+	);
+}
+const code = readAll(
+	["apps/web/src", "packages/site/src"],
+	(file) => CODE.test(file) && !NOT_CODE.test(file)
+);
+const styles = readAll(["apps/web/src"], (file) => file.endsWith(".css"));
+
+const ASKS_THE_BROWSER = /prefers-reduced-motion/;
+const STARTS_3D =
+	/<MercStageView\b|\bcreate(?:Merc|Play)Stage\(|\bWebGLRenderer\(|getContext\(\s*["']webgl|import\("@hype\/tf-stage"\)/;
+const GATE = /\buse(?:Still3d|Lite)\(|\bisLite\(|\bprefersReducedMotion\(/;
+
+/** Files that draw 3D for the one file that decides whether it may start. */
+const DECIDED_IN: Record<string, string> = {
+	"apps/web/src/components/arcade/farm/farm-3d-world.ts":
+		"apps/web/src/components/arcade/farm/farm-3d.tsx",
+	"apps/web/src/components/casino/safe-3d/stage.ts":
+		"apps/web/src/components/casino/safe-3d/safe-3d.tsx",
+	"apps/web/src/components/merchants/merchant-stage.tsx":
+		"apps/web/src/components/merchants/merchant-scene.tsx",
+	"apps/web/src/components/tf2/loadouts/portraits.ts":
+		"apps/web/src/components/tf2/loadouts/loadout-face.tsx",
+	"apps/web/src/components/tf2-scene/merc/merc-world.ts":
+		"apps/web/src/components/tf2-scene/merc/use-merc-world.ts",
+	"apps/web/src/components/worn-look/engine-shared.ts":
+		"apps/web/src/components/worn-look/worn-look-3d.tsx",
+	"apps/web/src/components/xmas/gift-3d/gift-scene.ts":
+		"apps/web/src/components/xmas/gift-3d/gift-3d.tsx",
+	"packages/site/src/components/badges-3d/badge-stage.ts":
+		"packages/site/src/components/badges-3d/badge-3d.tsx",
+};
+/** 3D that a player opens on purpose, or that isn't a view at all. */
+const ON_PURPOSE = [
+	// The Climb: the 3D is the game.
+	"apps/web/src/components/arcade/climb/use-climb.ts",
+	// The group photo opens with a button of its own.
+	"apps/web/src/components/thanks/group-world.ts",
+	// The view itself; every file that shows it is checked.
+	"apps/web/src/components/tf2/merc-stage-view.tsx",
+	// Asks for the name of the graphics card.
+	"packages/site/src/components/site/lite-watch.tsx",
+];
+
+const REDUCED = /@media \(prefers-reduced-motion: reduce\)\s*\{/g;
+const RULE = /([^{}]+)\{([^{}]*)\}/g;
+const HIDES = /display:\s*none/;
+const SPACE = /\s+/g;
+
+/** Selectors that a reduced-motion block of this stylesheet hides. */
+function hiddenIn(css: string): string[] {
+	const hidden: string[] = [];
+	for (const block of css.matchAll(REDUCED)) {
+		const start = block.index + block[0].length;
+		let depth = 1;
+		let end = start;
+		while (depth > 0 && end < css.length) {
+			if (css[end] === "{") {
+				depth += 1;
+			} else if (css[end] === "}") {
+				depth -= 1;
+			}
+			end += 1;
+		}
+		for (const [, selectors, body] of css
+			.slice(start, end - 1)
+			.matchAll(RULE)) {
+			if (HIDES.test(body ?? "")) {
+				hidden.push(
+					...(selectors ?? "")
+						.split(",")
+						.map((one) => one.replace(SPACE, " ").trim())
+				);
+			}
+		}
+	}
+	return hidden;
+}
+
+describe("low performance mode", () => {
+	test("effects ask lib/a11y.ts, not the browser", () => {
+		const own = [...code]
+			.filter(([, text]) => ASKS_THE_BROWSER.test(text))
+			.map(([file]) => file);
+		expect(code.size).toBeGreaterThan(1000);
+		expect(own).toEqual(["packages/site/src/lib/a11y.ts"]);
+	});
+
+	test("every 3D view waits for the mode", () => {
+		const loose = [...code]
+			.filter(
+				([file, text]) =>
+					STARTS_3D.test(text) &&
+					!GATE.test(text) &&
+					!GATE.test(code.get(DECIDED_IN[file] ?? "") ?? "") &&
+					!ON_PURPOSE.includes(file)
+			)
+			.map(([file]) => file);
+		expect(loose).toEqual([]);
+	});
+
+	test("the lists above name files that exist", () => {
+		const gone = [...Object.keys(DECIDED_IN), ...ON_PURPOSE].filter(
+			(file) => !existsSync(join(ROOT, file))
+		);
+		expect(gone).toEqual([]);
+	});
+
+	test("what reduced motion hides, lite.css hides", () => {
+		const lite = (styles.get("apps/web/src/lite.css") ?? "").replace(
+			SPACE,
+			" "
+		);
+		const hidden = [...styles.values()].flatMap(hiddenIn);
+		expect(hidden).toContain(".confetti");
+		expect(
+			hidden.filter(
+				(selector) => !lite.includes(`:root[data-lite] ${selector}`)
+			)
+		).toEqual([]);
+	});
+});

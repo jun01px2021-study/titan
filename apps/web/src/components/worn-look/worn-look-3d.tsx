@@ -4,6 +4,9 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ClassIcon } from "@/components/servers/player-faces";
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
+import { useStill3d } from "@/hooks/use-lite";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { classOfModelUrl, reportModelFailure } from "@/lib/model-failure";
 import type { Viewer, WornView } from "./engine";
 import type { AttachedEffect, WornModels } from "./look";
@@ -28,6 +31,8 @@ const live = new Set<symbol>();
  * draws them all. With reduced motion or the Quiet
  * look the figure stands still in its best moment; it can still be turned.
  * Drawing stops while the figure is off screen or the tab is hidden.
+ * In low performance mode the fallback stays, with a button that loads the
+ * figure (a figure without a label is one of many and gets no button).
  * `models.effects` can change without loading the figure again.
  * Styles: worn-look.css.
  */
@@ -60,6 +65,7 @@ export function WornLook3D({
 	shared?: boolean;
 }) {
 	const stage = useRef<HTMLSpanElement>(null);
+	const { hold, offer, show } = useStill3d();
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 	const ready = useRef(onReady);
 	const fail = useRef(onFail);
@@ -80,6 +86,10 @@ export function WornLook3D({
 		if (!host) {
 			return;
 		}
+		if (hold) {
+			setState("loading");
+			return;
+		}
 		if (!shared && live.size >= MAX_LIVE) {
 			setState("failed");
 			fail.current?.();
@@ -97,7 +107,7 @@ export function WornLook3D({
 		host.append(canvas);
 		const still =
 			!animate ||
-			window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+			prefersReducedMotion() ||
 			document.documentElement.hasAttribute("data-quiet");
 		let viewer: Viewer | null = null;
 		let gone = false;
@@ -169,7 +179,7 @@ export function WornLook3D({
 			canvas.remove();
 			live.delete(me);
 		};
-	}, [key, view, turn, animate, shared]);
+	}, [hold, key, view, turn, animate, shared]);
 
 	// After the effect above, so a figure that is still loading takes these.
 	useEffect(() => {
@@ -178,20 +188,25 @@ export function WornLook3D({
 		current.current?.setEffects(list ?? []);
 	}, [effectsKey]);
 
+	const named = label
+		? ({ "aria-label": label, role: "img" } as const)
+		: ({ "aria-hidden": true } as const);
+	const button = offer && label !== undefined;
 	return (
 		<span
-			{...(label
-				? { "aria-label": label, role: "img" }
-				: { "aria-hidden": true })}
+			// An image hides what is in it, so beside the button only the
+			// picture is one.
+			{...(button ? {} : named)}
 			className={cn("worn-look", className)}
 			data-state={state}
 		>
 			{state === "ready" ? null : (
-				<span className="worn-look-fallback">
+				<span className="worn-look-fallback" {...(button ? named : {})}>
 					{fallback ?? <ClassPicture player={models.player} />}
 				</span>
 			)}
 			<span className="worn-look-stage" ref={stage} />
+			{button ? <ShowIn3dButton onClick={show} /> : null}
 		</span>
 	);
 }

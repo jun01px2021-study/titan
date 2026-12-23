@@ -14,11 +14,13 @@ import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { ClassIcon } from "@/components/servers/player-faces";
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { classTitle } from "@/components/tf2/classes";
 import { BACKDROP } from "@/components/tf2/merc-poster";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
+import { useStill3d } from "@/hooks/use-lite";
 import { LegendsHuntTime } from "./legends-hunt-time";
 import type { RosterEntry } from "./legends-roster";
 import type { SevenLegend } from "./legends-seven-data";
@@ -136,6 +138,7 @@ function UpCloseStage({
 	entry: RosterEntry;
 	live3d: boolean;
 }) {
+	const { hold, offer, show } = useStill3d();
 	return (
 		<div
 			className="rotl-seven-stage"
@@ -145,11 +148,14 @@ function UpCloseStage({
 			<span aria-hidden="true" className="rotl-seven-stage-numeral">
 				{entry.numeral}
 			</span>
-			{entry.seven && live3d ? (
+			{entry.seven && live3d && !hold ? (
 				<SevenStage legend={entry.seven} />
 			) : (
 				<UpCloseStill entry={entry} />
 			)}
+			{offer && entry.seven && live3d ? (
+				<ShowIn3dButton onClick={show} />
+			) : null}
 		</div>
 	);
 }

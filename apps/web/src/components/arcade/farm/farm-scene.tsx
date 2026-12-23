@@ -27,6 +27,9 @@ import "./farm-3d.css";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
+import { useStill3d } from "@/hooks/use-lite";
+
 import { Farm3D } from "./farm-3d";
 import { FARM_STAGE_NAMES, type FarmStage } from "./farm-art-crops";
 import { FarmArtDefs } from "./farm-art-parts";
@@ -98,6 +101,7 @@ export function FarmScene(props: FarmSceneProps) {
 	const plants = useBumps(crop?.id ?? null, (prev, next) => !prev && !!next);
 	const burst = useBurst(pending === "harvesting", crop?.id ?? null);
 	const [solid, setSolid] = useState(false);
+	const { hold, offer, show } = useStill3d();
 
 	return (
 		<section
@@ -113,6 +117,7 @@ export function FarmScene(props: FarmSceneProps) {
 			<Farm3D
 				crop={crop?.id ?? null}
 				fx={fx}
+				hold={hold}
 				onReady={setSolid}
 				pours={pours}
 				ready={canHarvest && crop !== null}
@@ -133,6 +138,9 @@ export function FarmScene(props: FarmSceneProps) {
 					/>
 				</div>
 			</header>
+			{offer ? (
+				<ShowIn3dButton className="static z-5 m-0 self-end" onClick={show} />
+			) : null}
 			<FarmField
 				burst={burst}
 				canHarvest={canHarvest}

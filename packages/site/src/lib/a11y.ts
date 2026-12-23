@@ -4,13 +4,52 @@
 /** Id of the shell's single <main> (also the skip link's target). */
 export const MAIN_CONTENT_ID = "main-content";
 
-/** True when the viewer asked the OS for reduced motion. */
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+/** The attribute on <html> while low performance mode is on (lib/accent.ts). */
+export const LITE_ATTRIBUTE = "data-lite";
+
+/** True while low performance mode is on (React: hooks/use-lite.ts). */
+export function isLite(): boolean {
+	return (
+		typeof document !== "undefined" &&
+		(document.documentElement?.hasAttribute?.(LITE_ATTRIBUTE) ?? false)
+	);
+}
+
+/**
+ * True when nothing may move: the viewer asked the OS for reduced motion, or
+ * low performance mode is on. Every effect asks this, never the media query
+ * itself (lib/lite-guard.test.ts in apps/web).
+ */
 export function prefersReducedMotion(): boolean {
 	return (
-		typeof window !== "undefined" &&
-		typeof window.matchMedia === "function" &&
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		isLite() ||
+		(typeof window !== "undefined" &&
+			typeof window.matchMedia === "function" &&
+			window.matchMedia(REDUCED_MOTION).matches)
 	);
+}
+
+/** Calls `listener` when low performance mode goes on or off. */
+export function subscribeLite(listener: () => void): () => void {
+	const observer = new MutationObserver(listener);
+	observer.observe(document.documentElement, {
+		attributeFilter: [LITE_ATTRIBUTE],
+		attributes: true,
+	});
+	return () => observer.disconnect();
+}
+
+/** Calls `listener` when the answer of `prefersReducedMotion` may change. */
+export function subscribeReducedMotion(listener: () => void): () => void {
+	const query = window.matchMedia(REDUCED_MOTION);
+	query.addEventListener("change", listener);
+	const stop = subscribeLite(listener);
+	return () => {
+		query.removeEventListener("change", listener);
+		stop();
+	};
 }
 
 /** `behavior` for scrollIntoView / scrollTo: smooth unless reduced motion. */

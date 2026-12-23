@@ -313,6 +313,12 @@ function build(): SettingsEntry[] {
 				label: "Quiet look",
 			},
 			{
+				anchor: "setting-lite",
+				description:
+					"For a slow phone or PC, lag, low fps or bad performance: still pictures instead of 3D, no moving effects, no blur.",
+				label: "Low performance mode",
+			},
+			{
 				description:
 					"Falling snow over the site from 1 December to 15 January.",
 				label: "Snow",

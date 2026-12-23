@@ -1,33 +1,42 @@
 "use client";
 
 import { hasWebGL, type TeamId, type TfClass } from "@hype/tf-stage";
-import { type RefObject, useEffect, useRef, useState } from "react";
-
+import {
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import {
+	isLite,
+	prefersReducedMotion,
+	subscribeReducedMotion,
+} from "@/lib/a11y";
 import { createMercWorld, type MercWorld } from "./merc-world";
 import type { TrailLook } from "./trail";
 
 /** Loading the map, running live, or drawing the flat strip instead. */
 export type MercStatus = "flat" | "live" | "loading" | "waiting";
 
-/** Devices with this much memory or less (GB) get the flat strip. */
+/** Devices with this much memory or less (GB) get the flat strip, and so does
+ * low performance mode. */
 const SMALL_MEMORY = 4;
 
 function canRun3d(): boolean {
 	const memory = (navigator as Navigator & { deviceMemory?: number })
 		.deviceMemory;
-	return hasWebGL() && !(memory !== undefined && memory <= SMALL_MEMORY);
+	return (
+		!isLite() && hasWebGL() && !(memory !== undefined && memory <= SMALL_MEMORY)
+	);
 }
 
 function useReducedMotion(): boolean {
-	const [reduced, setReduced] = useState(false);
-	useEffect(() => {
-		const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-		const update = () => setReduced(query.matches);
-		update();
-		query.addEventListener("change", update);
-		return () => query.removeEventListener("change", update);
-	}, []);
-	return reduced;
+	return useSyncExternalStore(
+		subscribeReducedMotion,
+		prefersReducedMotion,
+		() => false
+	);
 }
 
 /** Whether the element is on screen and the tab is showing. */

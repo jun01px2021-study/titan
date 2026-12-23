@@ -12,7 +12,7 @@ import { ItemName } from "@/components/items/item-name";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
-
+import { prefersReducedMotion } from "@/lib/a11y";
 import type { ShopItem } from "../types";
 import { DealCartButton } from "./deal-cart-button";
 import { artRounding } from "./front-tile";
@@ -37,8 +37,7 @@ function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
 		<div
 			className="shop-art relative flex min-h-56 flex-1 items-center justify-center overflow-hidden"
 			onPointerEnter={(e) => {
-				const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-				if (can && e.pointerType === "mouse" && !still.matches) {
+				if (can && e.pointerType === "mouse" && !prefersReducedMotion()) {
 					timer.current = window.setTimeout(
 						() => setPlaying(true),
 						HOVER_DELAY_MS

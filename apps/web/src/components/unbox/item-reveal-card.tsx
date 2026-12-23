@@ -13,6 +13,7 @@ import { ItemImg } from "@/components/items/item-image";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { TitanMark } from "@/components/site/logo";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { normalizeQuality, qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
 
@@ -44,10 +45,7 @@ export function wantsCalmMotion(): boolean {
 	if (typeof window === "undefined") {
 		return true;
 	}
-	return (
-		"quiet" in document.documentElement.dataset ||
-		window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-	);
+	return "quiet" in document.documentElement.dataset || prefersReducedMotion();
 }
 
 /** "Rolled level 42 of 1 to 100." when the item rolls a level, else "". */

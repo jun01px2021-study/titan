@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
+import { useLite } from "@/hooks/use-lite";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { addLiveCoin } from "./coin-runtime";
 
@@ -24,7 +25,8 @@ export function prefersDataSaver(): boolean {
 	return connection?.saveData === true;
 }
 
-/** A coin may be drawn live: no reduced motion, Quiet look or data saver. */
+/** A coin may be drawn live: no reduced motion, low performance mode, Quiet
+ * look or data saver. */
 export function canTurn(): boolean {
 	if (prefersReducedMotion()) {
 		return false;
@@ -41,7 +43,7 @@ export function canTurn(): boolean {
  * across it now and then. All live coins on a page share one
  * WebGL context (coin-runtime.ts), and three.js loads only after the page
  * is idle, so the coin never slows a page's first load. Until then, and with
- * reduced motion, the Quiet look, data saver or no WebGL, the coin is the
+ * reduced motion, low performance mode, the Quiet look, data saver or no WebGL, the coin is the
  * still picture rendered from the same model (coin-scene.js). Drawing stops
  * while the coin is off screen or the tab is hidden.
  *
@@ -62,11 +64,12 @@ export function Coin3D({
 	className?: string;
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const lite = useLite();
 	const [live, setLive] = useState(false);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (!(canvas && canTurn())) {
+		if (lite !== false || !(canvas && canTurn())) {
 			return;
 		}
 		let coin: ReturnType<typeof addLiveCoin> | null = null;
@@ -97,8 +100,9 @@ export function Coin3D({
 			}
 			observer?.disconnect();
 			coin?.stop();
+			setLive(false);
 		};
-	}, [currency, size]);
+	}, [currency, lite, size]);
 
 	const named = label
 		? ({ "aria-label": label, role: "img" } as const)

@@ -23,8 +23,10 @@
 //                        test data replaces it
 //
 // `SHOT_OPTIONS`, split by spaces: save-data (navigator.connection.saveData),
-// reduced-motion, no-webgl, video (a .webm per size and theme) and requests
-// (a .txt with every request; three.js and .glb files marked "3D").
+// reduced-motion, no-webgl, lite (low performance mode on), lite-auto (its
+// "Auto" may look at this browser, as it does for a player), video (a .webm
+// per size and theme) and requests (a .txt with every request; three.js and
+// .glb files marked "3D").
 //
 // `SHOT_FIXTURES`: names from web-shots-fixtures.mjs, split by spaces. Those
 // API paths are answered with test data inside this browser. While it is on
@@ -55,6 +57,8 @@ const prefix = (process.env.SHOT_PREFIX || "shot").replace(NOT_FILE_NAME, "-");
 const out = process.env.SHOT_OUT || "shots";
 
 const OPTIONS = [
+	"lite",
+	"lite-auto",
 	"no-webgl",
 	"reduced-motion",
 	"requests",
@@ -108,7 +112,10 @@ let missing = 0;
 let leaked = 0;
 
 /** In the page, before its own code: what the browser says about itself. */
-function setUpPage({ cutOff, saveData, theme }) {
+function setUpPage({ asPlayer, cutOff, saveData, theme }) {
+	if (asPlayer) {
+		Object.defineProperty(navigator, "webdriver", { get: () => false });
+	}
 	// next-themes reads its choice from localStorage "theme".
 	localStorage.setItem("theme", theme);
 	if (saveData) {
@@ -384,7 +391,13 @@ async function shoot(chrome, theme, size) {
 		viewport,
 		...contextExtras(viewport),
 	});
+	if (options.has("lite")) {
+		await context.addCookies([
+			{ name: "titan-look", url: new URL(url).origin, value: "lite=on" },
+		]);
+	}
 	await context.addInitScript(setUpPage, {
+		asPlayer: options.has("lite-auto"),
 		cutOff: fixtureNames.length > 0,
 		saveData: options.has("save-data"),
 		theme,

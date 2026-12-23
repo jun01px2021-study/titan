@@ -4,6 +4,8 @@ import { linkTargetProps } from "@hype/contracts/own-site";
 import Link from "next/link";
 import { type ComponentProps, useState } from "react";
 
+import { isLite } from "@/lib/a11y";
+
 /**
  * A link of the app shell (rail, drawer, bottom tabs, balances) that
  * prefetches its page on intent only: pointing at it, focusing it or the
@@ -12,6 +14,7 @@ import { type ComponentProps, useState } from "react";
  * nobody had asked for. The pattern is next/link's own (docs: Link,
  * "Prefetching on hover"): `prefetch={false}` until the intent, then the
  * default, which prefetches at once because the link is in view.
+ * Low performance mode loads a page only when it is opened.
  * A menu may hold an address elsewhere (Discord): that opens a new tab.
  */
 export function IntentLink({
@@ -21,20 +24,21 @@ export function IntentLink({
 	...props
 }: Omit<ComponentProps<typeof Link>, "prefetch">) {
 	const [intent, setIntent] = useState(false);
+	const mean = () => setIntent(!isLite());
 	return (
 		<Link
 			{...(typeof props.href === "string" ? linkTargetProps(props.href) : {})}
 			{...props}
 			onFocus={(event) => {
-				setIntent(true);
+				mean();
 				onFocus?.(event);
 			}}
 			onMouseEnter={(event) => {
-				setIntent(true);
+				mean();
 				onMouseEnter?.(event);
 			}}
 			onTouchStart={(event) => {
-				setIntent(true);
+				mean();
 				onTouchStart?.(event);
 			}}
 			prefetch={intent ? null : false}

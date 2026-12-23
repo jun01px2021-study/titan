@@ -14,10 +14,12 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { type CSSProperties, useMemo, useRef, useState } from "react";
 
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { BACKDROP } from "@/components/tf2/merc-poster";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
+import { useStill3d } from "@/hooks/use-lite";
 import type { HuntCardPick } from "./legends-hunt-card-pick";
 import type { SevenLegend } from "./legends-seven-data";
 import { sevenSpec } from "./legends-seven-spec";
@@ -114,6 +116,7 @@ export function LegendsHuntStage({
 }) {
 	const stageRef = useRef<HTMLDivElement>(null);
 	const reached = useReached(stageRef);
+	const { hold, offer, show } = useStill3d();
 	const [merc, setMerc] = useState<MercStageState>("loading");
 	const { seven } = pick;
 	const style = {
@@ -134,13 +137,16 @@ export function LegendsHuntStage({
 				<img
 					alt=""
 					className="rotl-hc-still"
-					data-hidden={merc === "ready" ? "" : undefined}
+					data-hidden={merc === "ready" && !hold ? "" : undefined}
 					decoding="async"
 					height={1000}
 					src={seven.poster}
 					width={640}
 				/>
-				{reached ? <HuntMerc legend={seven} onState={setMerc} /> : null}
+				{reached && !hold ? (
+					<HuntMerc legend={seven} onState={setMerc} />
+				) : null}
+				{offer ? <ShowIn3dButton onClick={show} /> : null}
 				<StageChip pick={pick} />
 				<HuntMarks pick={pick} />
 			</div>

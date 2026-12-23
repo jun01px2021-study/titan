@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect } from "react";
+import { prefersReducedMotion } from "@/lib/a11y";
 
 /** Tilt range in degrees, either side of flat. */
 const TILT_X = 14;
@@ -14,10 +15,7 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /** Reduced motion or the Quiet look: the card rests and never moves. */
 function wantsCalm(): boolean {
-	return (
-		"quiet" in document.documentElement.dataset ||
-		window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-	);
+	return "quiet" in document.documentElement.dataset || prefersReducedMotion();
 }
 
 type OrientationCtor = typeof DeviceOrientationEvent & {

@@ -10,6 +10,7 @@ import {
 	SaveNote,
 } from "@/components/core/player-setting-rows";
 import {
+	OptionSelect,
 	SettingRow,
 	SettingsCard,
 	SettingsSkeleton,
@@ -28,7 +29,14 @@ import { TeamPicker } from "@/components/site/team-picker";
 import { useLook } from "@/hooks/use-look";
 import { useMode } from "@/hooks/use-mode";
 import { openCustomise } from "@/hooks/use-nav-layout";
-import { type Accent, accentToAccount, DEFAULT_ACCENT } from "@/lib/accent";
+import {
+	type Accent,
+	accentToAccount,
+	DEFAULT_ACCENT,
+	isLiteLook,
+	type Look,
+	parseLite,
+} from "@/lib/accent";
 import { MODES, type Mode } from "@/lib/mode";
 import {
 	optionLabel,
@@ -44,6 +52,26 @@ const LOOK_SETTINGS = settingsIn("look", "site");
 const LOOK_KEYS = LOOK_SETTINGS.map(({ key }) => key);
 const THEME_ROWS = themeRows(LOOK_SETTINGS);
 const nameOf = (key: PlayerSettingKey) => sentenceLabel(settingOf(key).label);
+const LITE_OPTIONS = [
+	{
+		label: "Auto",
+		note: "Turns on by itself on a slow device",
+		value: "auto",
+	},
+	{ label: "On", value: "on" },
+	{ label: "Off", value: "off" },
+];
+
+/** What the mode does, and what "Auto" chose for this device. */
+function liteNote(look: Look): string {
+	const does =
+		"For slow phones and PCs: still pictures instead of 3D, no moving effects, no blur, and videos wait for you. Saved on this device.";
+	if (look.lite !== "auto") {
+		return does;
+	}
+	return `${does} ${isLiteLook(look) ? "On now, because this device looks slow." : "Off now."}`;
+}
+
 const accentName = (accent: Accent) =>
 	optionLabel("accent", accentToAccount(accent));
 
@@ -316,6 +344,21 @@ export function CustomizationSettings() {
 					aria-label="Quiet look"
 					checked={look.quiet}
 					onCheckedChange={(quiet) => setLook({ quiet })}
+				/>
+			</SettingRow>
+			<SettingRow
+				description={liteNote(look)}
+				id="setting-lite"
+				label="Low performance mode"
+			>
+				<OptionSelect
+					aria-label="Low performance mode"
+					onChange={(value) =>
+						// "Auto" looks at the device again.
+						setLook({ lite: parseLite(String(value)), liteAuto: false })
+					}
+					options={LITE_OPTIONS}
+					value={look.lite}
 				/>
 			</SettingRow>
 			<SnowSettingRow />

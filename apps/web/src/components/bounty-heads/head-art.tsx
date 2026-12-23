@@ -5,7 +5,8 @@
 // them all (portraits.ts), so a page full of heads costs one 3D canvas.
 // `HeadStage` is the head to turn by hand, one to a view. Both show the class
 // silhouette until the head is in, and the trophy picture of the item where
-// 3D cannot be drawn.
+// 3D cannot be drawn. Low performance mode draws no still (it takes the 3D
+// models too): tiles show the trophy, and the stage waits for a press.
 
 import type { HeadLook } from "@hype/contracts/bounty-head";
 import type { MercSpec } from "@hype/tf-stage";
@@ -14,10 +15,12 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ClassIcon } from "@/components/servers/player-faces";
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { HEAD_SIZE, portraitOf } from "@/components/tf2/loadouts/portraits";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useReached } from "@/components/worn-look/use-reached";
 
+import { useLite, useStill3d } from "@/hooks/use-lite";
 import { useHeadSpec } from "./use-head-spec";
 
 const MercStageView = dynamic(
@@ -70,7 +73,9 @@ export function HeadArt({
 	look: HeadLook;
 }) {
 	const ref = useRef<HTMLSpanElement>(null);
-	const { failed, spec } = useHeadSpec(look, useReached(ref));
+	const lite = useLite();
+	const reached = useReached(ref);
+	const { failed, spec } = useHeadSpec(look, reached && lite === false);
 	const [shot, setShot] = useState<{ key: string; url: string | null } | null>(
 		null
 	);
@@ -91,7 +96,7 @@ export function HeadArt({
 		};
 	}, [key]);
 	const drawn = shot?.key === key ? shot : null;
-	const undrawn = failed || drawn?.url === null;
+	const undrawn = lite || failed || drawn?.url === null;
 	return (
 		<span
 			aria-label={label}
@@ -127,18 +132,25 @@ export function HeadStage({
 	look: HeadLook;
 }) {
 	const [stage, setStage] = useState<MercStageState>("loading");
-	const { failed: noModels, spec } = useHeadSpec(look);
-	const failed = noModels || stage === "failed";
+	const { hold, offer, show } = useStill3d();
+	const { failed: noModels, spec } = useHeadSpec(look, !hold);
+	const failed = offer || noModels || stage === "failed";
 	return (
 		<div className={cn("relative size-full", className)}>
 			{failed ? <Trophy /> : null}
 			{failed || stage === "ready" ? null : <Silhouette look={look} />}
-			{spec && !failed ? (
+			{spec && !(failed || hold) ? (
 				<MercStageView
 					className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"
 					label={label}
 					onState={setStage}
 					spec={spec}
+				/>
+			) : null}
+			{offer ? (
+				<ShowIn3dButton
+					className="inset-x-0 top-auto bottom-0"
+					onClick={show}
 				/>
 			) : null}
 		</div>

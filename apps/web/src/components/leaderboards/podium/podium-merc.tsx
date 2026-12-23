@@ -6,6 +6,7 @@
 // the merc loads, and on a device that cannot draw it, the player's picture
 // stands on the plinth as a cardboard standee. A merc that fails is logged
 // (model-failure.ts), tried once more on its own, then offers a retry button.
+// In low performance mode the standee stays, with a button for the merc.
 // A player with no stored look (or who hides it) keeps the standee.
 
 import type { WardrobeLoadout } from "@hype/contracts/wardrobe-catalog";
@@ -17,11 +18,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { classTitle } from "@/components/tf2/classes";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
 import { wornSpec } from "@/components/worn-look/worn-spec";
+import { useStill3d } from "@/hooks/use-lite";
 import { api } from "@/lib/api-client";
 import { reportModelFailure } from "@/lib/model-failure";
 import { PodiumFigureSlot } from "./podium-figure-slot";
@@ -92,6 +95,7 @@ export function PodiumMerc({
 }: PodiumMercProps) {
 	const box = useRef<HTMLSpanElement>(null);
 	const reached = useReached(box);
+	const { hold, offer, show } = useStill3d();
 	const worn = useQuery({
 		enabled: reached,
 		queryFn: () => api.get<WornLooks>(`/api/worn-look/players/${steamId}`),
@@ -145,16 +149,25 @@ export function PodiumMerc({
 		<span className="podium-merc" data-state={state} ref={box}>
 			<PodiumFigureSlot rank={rank}>
 				<span className="podium-merc-stage" data-team={look.team}>
-					<MercTry
-						key={tries}
-						look={look}
-						name={name}
-						onState={onState}
-						wardrobe={worn.data?.wardrobe}
-					/>
-					{state === "ready" ? null : (
+					{hold ? null : (
+						<MercTry
+							key={tries}
+							look={look}
+							name={name}
+							onState={onState}
+							wardrobe={worn.data?.wardrobe}
+						/>
+					)}
+					{state === "ready" && !hold ? null : (
 						<span className="podium-merc-wait">{standee}</span>
 					)}
+					{offer ? (
+						<ShowIn3dButton
+							className="inset-x-0 top-auto bottom-1"
+							compact
+							onClick={show}
+						/>
+					) : null}
 				</span>
 			</PodiumFigureSlot>
 			{gaveUp ? (
