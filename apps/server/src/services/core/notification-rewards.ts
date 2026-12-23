@@ -6,14 +6,13 @@ import type {
 	NotificationRewards,
 } from "@hype/contracts/core";
 import { StoreItemModel } from "@hype/db";
+import { isObjectIdString } from "@hype/db/lib/text";
 import { z } from "zod";
-
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/u;
 
 const storedReward = z.object({
 	amount: z.number().int().nullable(),
 	currency: z.enum(["credits", "gems"]).nullable(),
-	itemId: z.string().regex(OBJECT_ID_RE).nullable(),
+	itemId: z.string().refine(isObjectIdString).nullable(),
 	name: z.string(),
 });
 type StoredReward = z.infer<typeof storedReward>;
