@@ -233,8 +233,9 @@ const SECTIONS: LegalDocSection[] = [
 						sell items to other players on the market for credits.
 					</li>
 					<li>
-						Some casino games put items or credits at stake. You can lose what
-						you stake.
+						Coinflips, jackpots, duels and Towers do not take items, credits or
+						gems as a stake. The lottery and Break the Safe are played with
+						lucky coins, and lucky coins you spend there do not come back.
 					</li>
 				</ul>
 			</>
@@ -368,7 +369,7 @@ export default function TermsPage() {
 				}
 				sections={SECTIONS}
 				title="Terms of Service"
-				updated="2026-12-12"
+				updated="2026-12-24"
 			/>
 		</>
 	);

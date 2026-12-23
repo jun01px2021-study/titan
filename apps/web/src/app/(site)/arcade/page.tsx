@@ -44,7 +44,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Titan's arcade for TF2 players: the weekly Lottery, Break the Safe, item Coinflips, Super Jackpot, giveaways, Titan Farm, The Climb and the top arcade players.",
+		"Titan's arcade for TF2 players: the weekly Lottery, Break the Safe, Coinflips, Super Jackpot, giveaways, Titan Farm, The Climb and the top arcade players.",
 	path: "/arcade",
 	title: "Arcade",
 });
@@ -155,7 +155,7 @@ export default async function ArcadePage() {
 		<PageContainer className="space-y-6">
 			<JsonLd data={BREADCRUMBS} />
 			<PageHeader
-				description="Grow a crop on Titan Farm, spend lucky coins earned on the servers, flip items and host giveaways. Every game that picks a winner is provably fair."
+				description="Grow a crop on Titan Farm, spend lucky coins earned on the servers and host giveaways. Every game that picks a winner is provably fair."
 				title="Arcade"
 			/>
 			{view === "sign-in" ? <ArcadeSignInCard /> : null}
@@ -198,13 +198,13 @@ export default async function ArcadePage() {
 					/>
 					<GameCard
 						art="/art/site/coinflip.svg"
-						description="1v1 item flips within ±3% of the host's wager."
+						description="A 50/50 flip between two players. Closed while it changes to lucky coins."
 						href="/arcade/coinflips"
 						title="Coinflips"
 					/>
 					<GameCard
 						art="/art/site/jackpot.svg"
-						description="Pool items; your share is your chance."
+						description="One pot, one winner. Closed while it changes to lucky coins."
 						href="/arcade/jackpot"
 						title="Super Jackpot"
 					/>

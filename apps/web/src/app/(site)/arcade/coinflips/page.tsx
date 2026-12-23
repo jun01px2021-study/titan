@@ -12,7 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Flip TF2 items from your inventory 1v1 on red or blue against other Titan players. Provably fair: the winner takes the pot, minus a 10% cut for the lottery.",
+		"Titan's 1v1 coinflips on red or blue, provably fair. Closed while they change to lucky coins; finished flips stay in the history with their fairness check.",
 	path: "/arcade/coinflips",
 	title: "Coinflips",
 });
@@ -48,7 +48,7 @@ export default async function CoinflipsPage({
 				])}
 			/>
 			<PageHeader
-				description="Wager items from your inventory 1v1 on red or blue. Provably fair; the winner takes the pot to their inventory, minus a 10% house cut item that goes to the lottery."
+				description="A 50/50 flip between two players, on red or blue. Provably fair."
 				title="Coinflips"
 			/>
 			<CasinoSubNav links={COINFLIP_LINKS} />

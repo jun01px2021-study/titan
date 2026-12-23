@@ -47,7 +47,9 @@ Related: [Lottery](/arcade/lottery), [Break the Safe docs](https://titan.tf/docs
 	},
 	{
 		category: "arcade",
-		content: `A coinflip is a 50/50 game between two players, played with items. The winner takes every item in the pot, minus a small house cut that goes to the lottery. Play on the [Coinflips](/arcade/coinflips) page.
+		content: `A coinflip is a 50/50 game between two players. [Coinflips](/arcade/coinflips) are closed while they change to lucky coins: you can't bet items any more, and items in an open coinflip go back to their owner's inventory.
+
+The rules below are those of the finished item coinflips in the history.
 
 ## Creating a coinflip
 
@@ -87,7 +89,7 @@ Related: [Super Jackpot](/arcade/jackpot), [House cut docs](https://titan.tf/doc
 		featured: false,
 		legacy: false,
 		number: 163,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-coinflips",
 		title: "How do coinflips work?",
 	},
@@ -141,17 +143,17 @@ Related: [Provably fair docs](https://titan.tf/docs/casino/provably-fair), [Give
 	},
 	{
 		category: "arcade",
-		content: `Only coinflips and the Super Jackpot take a house cut. It is at most one item, worth up to 10% of the pot, and it goes into the lottery prize. No website game charges any other fee.
+		content: `No game takes a fee or a house cut right now. Coinflips and Super Jackpot rounds played with items took at most one item, worth up to 10% of the pot, for the lottery prize. Both are closed while they change to lucky coins.
 
-## How the cut works
+## How the cut worked
 
-When a coinflip or Super Jackpot round ends:
+When a coinflip or Super Jackpot round ended:
 
-1. Titan works out 10% of the total pot value.
-2. It picks the single most valuable item in the pot worth no more than that amount.
-3. That item goes into the current [lottery](/arcade/lottery) prize pot. Every other item goes to the winner.
+1. Titan worked out 10% of the total pot value.
+2. It picked the single most valuable item in the pot worth no more than that amount.
+3. That item went into the [lottery](/arcade/lottery) prize pot. Every other item went to the winner.
 
-If no item is cheap enough, no cut is taken and the winner gets everything.
+If no item was cheap enough, no cut was taken and the winner got everything.
 
 **Example:** a pot holds items worth $60, $30, $8 and $2, so the total is $100 and 10% is $10. The most valuable item worth $10 or less is the $8 item, so it goes to the lottery. The winner gets $92 in items.
 
@@ -166,52 +168,38 @@ If no item is cheap enough, no cut is taken and the winner gets everything.
 
 ## In-game casino
 
-When you play on a Titan server, the in-game jackpot pays the whole pot to the winner, and coin bets and rock-paper-scissors pay the winner both stakes. No cut is taken.
+No cut is taken in the games on our servers.
 
 ## The cut goes back to players
 
-The house cut is not kept by Titan. Every item taken goes into the lottery pot, and one lottery ticket holder wins it.
+Titan did not keep the house cut. Every item taken went into the lottery pot, and one lottery ticket holder wins it.
 
 Related: [Coinflips](/arcade/coinflips), [Super Jackpot](/arcade/jackpot), [Arcade docs](https://titan.tf/docs/casino). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 165,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-house-cut",
 		title: "Does the arcade take a fee or house cut?",
 	},
 	{
 		category: "arcade",
-		content: `When you play on a Titan server, you can play casino games in chat with your credits. Type \`!casino\` to open the menu, or use the commands below.
+		content: `When you play on a Titan server, type \`!casino\` to open the casino menu, or use the commands below. Duels for $0 and bounties are open. The jackpot, Towers and duels with a bet are closed while they change from credits to lucky coins, and no credits are taken for them.
 
 ## The games
 
-| Game | Command | Stake |
+| Game | Command | Now |
 | --- | --- | --- |
-| Jackpot | \`!jackpot <amount>\` (or \`!deposit\`, \`!jp\`) | $0.10 to $5,000 |
-| Coinflip duel | \`!coinbet <amount>\` | $0 to $100,000 |
-| Rock, paper, scissors duel | \`!rpsbet <amount>\` | $0 to $100,000 |
-| Towers | \`!towers <amount>\` | $0.10 to $100, plus 15 lucky coins per attempt |
-| Bounties | \`!bounty\`, then \`!setbounty <amount>\` | $0.10 to $100,000 |
-
-## Jackpot
-
-You can join a round once, and it holds up to 32 players. A second deposit starts a 15-second countdown, and each new deposit restarts it. Your chance is your share of the pot, and the winner takes it all.
+| Coinflip duel | \`!coinbet 0\` | Open for $0 |
+| Rock, paper, scissors duel | \`!rpsbet 0\` | Open for $0 |
+| Jackpot | \`!jackpot\` | Closed |
+| Towers | \`!towers\` | Closed |
+| Bounties | \`!bounty\`, then \`!setbounty <amount>\` | Open, $0.10 to $100,000 of credits |
 
 ## Duels
 
-Pick an opponent on the server with enough credits. They have 30 seconds to accept. The winner gets both stakes, and a rock, paper, scissors draw returns them. \`!coinflip\` (or \`!flip\`) and \`!rps\` are free practice modes.
-
-## Towers
-
-Pick a difficulty, then a staircase on each row. Each row you clear raises your multiplier, and you can claim at any time. Hitting a bomb loses your stake.
-
-| Difficulty | Staircases per row | Bombs per row | Multiplier |
-| --- | --- | --- | --- |
-| Easy | 3 | 1 | x1.2 to x3.0 |
-| Medium | 2 | 1 | x1.3 to x4.0 |
-| Hard | 3 | 2 | x1.4 to x5.0 |
+Pick an opponent on the server. They have 30 seconds to accept. \`!coinflip\` (or \`!flip\`) and \`!rps\` are free practice modes.
 
 ## Bounties
 
@@ -219,12 +207,10 @@ Pick a difficulty, then a staircase on each row. Each row you clear raises your 
 
 ## Limits and refunds
 
-- You can lose at most $10,000 in duels and bounties per UTC day.
+- You can lose at most $10,000 in bounties per UTC day.
 - The same two players can play at most 20 duels a day.
-- On a map change, open jackpot deposits, unfinished Towers stakes and open duel challenges are refunded.
-- When you leave the server, your unfinished Towers stake is refunded and your open duel challenges are cancelled.
-- If a server crashes, a stake still held 2 hours after its last action is refunded.
-- Towers lucky coins are never refunded.
+- When you leave the server or the map changes, your open duel challenges are cancelled.
+- A stake from before the change that is still held is refunded 2 hours after its last action.
 
 In-game seeds are not shown, so you can't verify these results yourself.
 
@@ -233,20 +219,18 @@ Related: [Arcade](/arcade), [In-game casino docs](https://titan.tf/docs/casino/i
 		featured: false,
 		legacy: false,
 		number: 166,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-in-game-casino",
 		title: "How does the in-game casino work?",
 	},
 	{
 		category: "arcade",
-		content: `When you put items into a game, they leave your inventory and are held by that game until it ends. They are safe, and they either come back to you or go to the winner.
+		content: `When you put items into a game, they leave your inventory and are held by that game until it ends. They are safe, and they either come back to you or go to the winner. No game takes items as a bet: [Coinflips](/arcade/coinflips) and the [Super Jackpot](/arcade/jackpot) are closed while they change to lucky coins.
 
 ## What holds items
 
 | Where | When the items leave |
 | --- | --- |
-| [Coinflips](/arcade/coinflips) | When you create or join a coinflip |
-| [Super Jackpot](/arcade/jackpot) | When you join a round |
 | [Giveaways](/arcade/giveaways) | When you create a giveaway |
 | [Lottery](/arcade/lottery) | When you press **Contribute** |
 | [Mystery boxes](/market) | When you put a box up for sale |
@@ -263,30 +247,28 @@ At the top of your [inventory](/inventory), the count shows how many of your ite
 
 | What happens | Where your items go |
 | --- | --- |
-| You cancel your coinflip before anyone joins | Back to your inventory |
-| Nobody joins your coinflip within 7 days | Back to your inventory |
-| Nobody else joins your jackpot round within 24 hours | Back to your inventory |
+| Your coinflip or jackpot round was still open when they closed | Back to your inventory |
 | Nobody enters your giveaway | Back to your inventory |
 | You **Withdraw** an unsold mystery box | Back to your inventory |
-| You win | The pot goes straight to your inventory |
-| You lose, or your giveaway or box finds a new owner | To the winner or buyer |
+| You win | The prize goes straight to your inventory |
+| Your giveaway or box finds a new owner | To the winner or buyer |
 
 Lottery contributions are part of the prize and don't come back. If nobody buys a ticket, they carry over to the next lottery.
-
-When you win a coinflip or the Super Jackpot, one item may be kept as the [house cut](https://titan.tf/docs/casino) for the lottery.
 
 Related: [Arcade](/arcade), [Inventory](/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 167,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-items-in-games",
 		title: "Where are my items while they are in a game?",
 	},
 	{
 		category: "arcade",
-		content: `The Super Jackpot is a shared pot of items. Everyone deposits items, one player wins the whole pot, and the more value you put in, the bigger your chance. Play on the [Super Jackpot](/arcade/jackpot) page.
+		content: `The Super Jackpot is a shared pot with one winner. The [Super Jackpot](/arcade/jackpot) is closed while it changes to lucky coins: you can't put items in any more, and a deposit nobody else joined goes back to its owner's inventory.
+
+The rules below are those of the finished item rounds in the history.
 
 ## Joining a round
 
@@ -321,7 +303,7 @@ Related: [Coinflips](/arcade/coinflips), [Jackpot docs](https://titan.tf/docs/ca
 		featured: false,
 		legacy: false,
 		number: 168,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-jackpot",
 		title: "How does the Super Jackpot work?",
 	},
@@ -389,7 +371,7 @@ Your chance is your tickets divided by all tickets sold. Every ticket is an equa
 
 The pot is made of items. It grows from:
 
-- the house cut of every coinflip and Super Jackpot round, and
+- the house cut of every coinflip and Super Jackpot round played with items, and
 - items players give with **Contribute**.
 
 Contributing is a gift to the winner. It does not raise your chance. Only tickets count.
@@ -416,13 +398,13 @@ Related: [Break the Safe](/arcade/breakthesafe), [Gems history](/bank/history), 
 		featured: false,
 		legacy: false,
 		number: 170,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-lottery",
 		title: "How does the lottery work?",
 	},
 	{
 		category: "arcade",
-		content: `Lucky coins are a free currency you earn by playing on Titan servers. You spend them on lottery tickets, Break the Safe guesses and Towers. They reset to 0 after every lottery draw, so spend them each week.
+		content: `Lucky coins are a free currency you earn by playing on Titan servers. You spend them on lottery tickets and Break the Safe guesses. They reset to 0 after every lottery draw, so spend them each week.
 
 ## How to earn them
 
@@ -442,7 +424,6 @@ There is no cap on how many you can hold. Your balance shows in the site header,
 | --- | --- |
 | [Lottery](/arcade/lottery) | 1 lucky coin per ticket |
 | [Break the Safe](/arcade/breakthesafe) | 5 lucky coins per guess |
-| Towers (in-game casino) | 15 lucky coins per attempt, plus your credit stake |
 
 Lucky coins can't be added to trade offers. Only items, credits and gems can.
 
@@ -455,7 +436,7 @@ Related: [Lottery](/arcade/lottery), [Break the Safe](/arcade/breakthesafe), [Ec
 		featured: false,
 		legacy: false,
 		number: 171,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-lucky-coins",
 		title: "What are lucky coins and how do I get them?",
 	},

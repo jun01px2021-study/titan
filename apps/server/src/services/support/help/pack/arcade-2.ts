@@ -4,7 +4,7 @@ import type { HelpPackArticle } from "./types";
 export const arcade2Articles: HelpPackArticle[] = [
 	{
 		category: "arcade",
-		content: `The [Arcade](/arcade) is where you play games on titan.tf with lucky coins, items or nothing at all. Every game that picks a winner is provably fair, so you can check the result yourself.
+		content: `The [Arcade](/arcade) is where you play games on titan.tf with lucky coins or nothing at all. Every game that picks a winner is provably fair, so you can check the result yourself.
 
 ## The games
 
@@ -12,14 +12,14 @@ export const arcade2Articles: HelpPackArticle[] = [
 | --- | --- | --- |
 | [Lottery](/arcade/lottery) | Lucky coins | Weekly draw. One lucky coin per ticket |
 | [Break the Safe](/arcade/breakthesafe) | Lucky coins | Guess the 4-digit code for 5 lucky coins |
-| [Coinflips](/arcade/coinflips) | Items | 1v1 flips within ±3% of the host's wager |
-| [Super Jackpot](/arcade/jackpot) | Items | Pool items. Your share of the pot is your chance |
+| [Coinflips](/arcade/coinflips) | Closed for now | 1v1 flips. Changing to lucky coins |
+| [Super Jackpot](/arcade/jackpot) | Closed for now | One pot, one winner. Changing to lucky coins |
 | [Giveaways](/arcade/giveaways) | Free to join | Host or join item giveaways |
 | [Chests](/inventory?category=Chest) | Your chests | Open chests in your inventory |
 | [Titan Farm](/arcade/farm) | Drips from playing | Grow crops and harvest them for credits and XP |
 | [The Climb](/arcade/climb) | Nothing | A daily tower to climb for a high score |
 
-When you play on a Titan server, there are more games in chat, such as coin bets and Towers. Type \`!casino\` in game to see them.
+When you play on a Titan server, there are more games in chat, such as duels and bounties. Type \`!casino\` in game to see them.
 
 ## Who can play
 
@@ -31,7 +31,7 @@ You earn lucky coins by playing on Titan servers. The lottery and Break the Safe
 
 ## Items in games
 
-Coinflips, the Super Jackpot and giveaways take items straight from your inventory. While a game holds an item, you can't trade, sell or use it. Favourited items are never offered, so favourite anything you want to keep out of games.
+No game takes items as a bet. A giveaway you host takes its prizes straight from your inventory. While a game holds an item, you can't trade, sell or use it. Favourited items are never offered, so favourite anything you want to keep out of games.
 
 ## Leaderboard
 
@@ -42,21 +42,21 @@ Related: [Arcade docs](https://titan.tf/docs/casino), [Provably fair](https://ti
 		featured: true,
 		legacy: false,
 		number: 172,
-		revised: "2026-12-23T17:57:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-overview",
 		title: "What is the Titan arcade?",
 	},
 	{
 		category: "arcade",
-		content: `Arcade games are for fun. Only stake items and credits you are happy to lose, because results are random and can't be reversed. Here are the tools and limits that help you stay in control.
+		content: `Arcade games are for fun. No game of chance takes your items or credits as a stake. Lucky coins you spend don't come back, because results are random and can't be reversed. Here are the tools and limits that help you stay in control.
 
 ## Protect the items you want to keep
 
-**Favourite** an item (the heart in its inspect window in your [inventory](/inventory)) and it is never offered when you pick items for a coinflip, the Super Jackpot or a giveaway. Unfavourite it only if you really want to play it.
+**Favourite** an item (the heart in its inspect window in your [inventory](/inventory)) and it is never offered when you pick items for a giveaway.
 
 ## Play the free games
 
-Not every game needs a stake:
+Many games cost nothing:
 
 | Game | Cost |
 | --- | --- |
@@ -69,18 +69,14 @@ Not every game needs a stake:
 
 | Limit | Value |
 | --- | --- |
-| Coinflips | 1 to 100 items per side. The joiner must match within ±3% |
-| Super Jackpot | 1 to 50 items per deposit, one deposit per round |
-| In-game jackpot | $0.10 to $5,000 per deposit |
-| In-game duels | $0 to $100,000 per stake. At most 20 duels a day between the same two players |
-| In-game Towers | $0.10 to $100 per attempt, plus 15 lucky coins |
-| Duels and bounties | You can lose at most $10,000 per UTC day |
+| Coinflips, Super Jackpot, in-game jackpot and Towers | Closed while they change to lucky coins |
+| In-game duels | $0 only. At most 20 duels a day between the same two players |
+| Bounties | You can lose at most $10,000 per UTC day |
 
 ## Good habits
 
-- Decide before you start how much you are willing to lose, and stop when you reach it.
-- Never try to win back losses with bigger stakes.
-- Check what an item is worth on the [Marketplace](/market) before you stake it.
+- Decide before you start how many lucky coins you want to spend, and stop when you reach it.
+- Never try to win back losses.
 - Take breaks. The arcade will still be there.
 - Every website game that picks a winner is provably fair. Check any round on its verify page if you are unsure.
 
@@ -91,7 +87,7 @@ Related: [Arcade](/arcade), [Arcade docs](https://titan.tf/docs/casino). Still s
 		featured: false,
 		legacy: false,
 		number: 173,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T22:45:00.000Z",
 		slug: "arcade-play-responsibly",
 		title: "How do I play the arcade responsibly?",
 	},

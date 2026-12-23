@@ -55,6 +55,7 @@ const NO_TIP: Record<string, string[]> = {
 		"web",
 		"welcome",
 	],
+	"closed while it changes to Lucky Coins (#1770)": ["jackpot", "towers"],
 	"needed only inside another menu or for one item": [
 		"cqr",
 		"divorce",

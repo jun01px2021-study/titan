@@ -38,7 +38,7 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "play",
 		href: "/arcade/coinflips",
-		line: "Wager items 1v1 on red or blue. Provably fair, winner takes the pot",
+		line: "1v1 on red or blue. Provably fair, winner takes the pot",
 		name: "Coinflips",
 	},
 	{

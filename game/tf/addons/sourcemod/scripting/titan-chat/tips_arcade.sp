@@ -3,16 +3,14 @@
 // below, in the same `command` format (Tips_Format). A tip is skipped while
 // the plugin with its command is not loaded on this server (CommandExists).
 
-static const char g_sArcadeTipCommands[][] = { "sm_bounties", "sm_rps", "sm_coinflip", "sm_jackpot", "sm_towers", "sm_casino", "sm_setbounty" };
+static const char g_sArcadeTipCommands[][] = { "sm_bounties", "sm_rps", "sm_coinflip", "sm_casino", "sm_setbounty" };
 
 static const char g_sArcadeTips[][] =
 {
 	"Type `/bounties` to see who has a price on their head, or `/setbounty (amount)` to put one on a player.",
-	"Challenge another player to Betrayal Rock, Paper, Scissors with `/rps`, or bet on it with `/rpsbet (amount)`.",
-	"Flip a coin for fun with `/coinflip`, or challenge someone to a duel with `/coinbet (amount)`.",
-	"Put credits in the pot with `/jackpot (amount)`. The more you put in, the better your chance to take it all.",
-	"Climb up to 10 rows without hitting a bomb in `/towers (amount)`. Bail out any time to keep what you have won.",
-	"Type `/casino` to open the casino: bounty hunt, jackpot, towers, rock paper scissors and coinflip.",
+	"Challenge another player to Betrayal Rock, Paper, Scissors with `/rpsbet 0`, or practise with `/rps`.",
+	"Flip a coin for fun with `/coinflip`, or challenge someone to a duel with `/coinbet 0`.",
+	"Type `/casino` to open the casino: bounty hunt, rock paper scissors and coinflip.",
 	"Kill a player with a bounty to collect every open bounty on them. See the list with `/bounties`."
 };
 

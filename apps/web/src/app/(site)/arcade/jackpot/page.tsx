@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Deposit TF2 items into Titan's Super Jackpot: the more value you put in, the higher your chance. Drawn every half hour once 2 players join, or at 500 items.",
+		"Titan's Super Jackpot: one pot, one winner, provably fair. Closed while it changes to lucky coins; past rounds stay in the history with their fairness check.",
 	path: "/arcade/jackpot",
 	title: "Super Jackpot",
 });
@@ -43,7 +43,7 @@ export default async function JackpotPage({
 				])}
 			/>
 			<PageHeader
-				description="Deposit items from your inventory; the more value you put in, the higher your chance. Drawn every half hour once 2 players joined, or instantly at 500 items."
+				description="One pot, one winner. The more you put in, the higher your chance. Provably fair."
 				title="Super Jackpot"
 			/>
 			<CasinoSubNav links={JACKPOT_LINKS} />

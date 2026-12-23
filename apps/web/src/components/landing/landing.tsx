@@ -179,8 +179,8 @@ function Earn({ chapters }: { chapters: Chapters }) {
 /* ------------------------------------------------------------------ */
 
 const GAMES = [
-	["Coinflips", "A 50/50 flip between two players, staked with items."],
-	["Super Jackpot", "One pot. Your odds follow the value you put in."],
+	["Coinflips", "A 50/50 flip between two players. Changing to lucky coins."],
+	["Super Jackpot", "One pot, one winner. Changing to lucky coins."],
 	["Lottery", "Tickets for lucky coins. One is drawn every week."],
 	["Break the Safe", "First player to guess the 4-digit PIN takes the pot."],
 	["Giveaways", "Free to enter. One random entrant wins."],
@@ -199,7 +199,7 @@ function RiskIt({ chapters }: { chapters: Chapters }) {
 			}
 			chapters={chapters}
 			id="risk-it"
-			lead="The arcade runs on items and lucky coins, and every website game that picks a winner at random is provably fair: the outcome is committed and published as a hash before the round starts."
+			lead="The arcade runs on lucky coins you earn by playing, and every website game that picks a winner at random is provably fair: the outcome is committed and published as a hash before the round starts."
 		>
 			<div className="mt-8 grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @4xl:gap-9 gap-6">
 				<div>
@@ -224,7 +224,8 @@ function RiskIt({ chapters }: { chapters: Chapters }) {
 						))}
 					</ul>
 					<p className="mt-4 text-sm text-white/85 leading-relaxed">
-						Arcade games are for fun. Only stake items you are happy to lose.
+						Arcade games are for fun. They never take your items or credits as a
+						stake.
 					</p>
 					<TextLink className="mt-5" href="/arcade">
 						Open the arcade
