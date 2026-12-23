@@ -29,6 +29,12 @@ const MAX_GATEWAY_RETRIES = 5;
 const GATEWAY_STATUSES: ReadonlySet<number> = new Set([502, 504]);
 /** An automatic retry waits at most this long; a longer Retry-After is left to the next poll / the user. */
 const MAX_AUTO_RETRY_WAIT_MS = 10_000;
+/**
+ * Too many reads from one address in a few seconds (#1577). The edge in front
+ * of the site refuses for 10 s, so that is the wait when none was sent.
+ */
+const TOO_MANY_REQUESTS = 429;
+const REFUSED_WAIT_MS = 10_000;
 /** Polling never backs off further than this. */
 export const MAX_POLL_BACKOFF_MS = 60_000;
 
@@ -37,8 +43,9 @@ const retryAfterOf = (error: unknown): number | undefined =>
 
 /**
  * Reads retry network errors and 5xx twice, and a proxy's 502/504 five
- * times (a deploy); 4xx answers (429 included) are final, and so is a 5xx
- * whose Retry-After is longer than a retry would wait.
+ * times (a deploy). A 429 is read again after its wait, like the phone app
+ * does. Every other 4xx is final, and so is any answer whose Retry-After is
+ * longer than a retry would wait.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown) {
 	const gateway =
@@ -46,7 +53,11 @@ export function shouldRetryQuery(failureCount: number, error: unknown) {
 	if (failureCount >= (gateway ? MAX_GATEWAY_RETRIES : MAX_QUERY_RETRIES)) {
 		return false;
 	}
-	if (error instanceof ApiError && error.status < 500) {
+	if (
+		error instanceof ApiError &&
+		error.status < 500 &&
+		error.status !== TOO_MANY_REQUESTS
+	) {
 		return false;
 	}
 	return (retryAfterOf(error) ?? 0) <= MAX_AUTO_RETRY_WAIT_MS;
@@ -54,9 +65,11 @@ export function shouldRetryQuery(failureCount: number, error: unknown) {
 
 /** TanStack's back-off (1 s, 2 s, 4 s… ≤ 30 s), never sooner than Retry-After. */
 export function queryRetryDelay(attempt: number, error: unknown): number {
+	const refused =
+		error instanceof ApiError && error.status === TOO_MANY_REQUESTS;
 	return Math.max(
 		Math.min(1000 * 2 ** attempt, 30_000),
-		retryAfterOf(error) ?? 0
+		retryAfterOf(error) ?? (refused ? REFUSED_WAIT_MS : 0)
 	);
 }
 
