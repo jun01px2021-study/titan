@@ -78,6 +78,8 @@ async function loadTrade(id: string): Promise<PageFacts | null> {
 	);
 }
 
+/** Rows from before a field was added don't have it, whatever the type says:
+ * most events have no list of co-hosts. */
 async function loadEvent(id: string): Promise<PageFacts | null> {
 	const event = await EventModel.findById(
 		id,
@@ -86,8 +88,11 @@ async function loadEvent(id: string): Promise<PageFacts | null> {
 	if (!event) {
 		return null;
 	}
-	const { deleted, hostId } = event;
-	const hosts = deleted ? only(hostId) : only(hostId, ...event.coHostIds);
+	const { hostId } = event;
+	const deleted = Boolean(event.deleted);
+	const hosts = deleted
+		? only(hostId)
+		: only(hostId, ...(event.coHostIds ?? []));
 	return page({
 		closed: deleted,
 		href: `/events/${id}`,

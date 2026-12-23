@@ -203,6 +203,24 @@ describe("who may read and write", () => {
 		expect(await readCounts([comment.id], ann)).toEqual([]);
 	});
 
+	test("an event from before co-hosts has comments like any other", async () => {
+		const host = await viewer("Host");
+		const ann = await viewer("Ann");
+		const id = await event(host);
+		await EventModel.collection.updateOne(
+			{ _id: oid(id) },
+			{ $unset: { coHostIds: "", deleted: "", pending: "" } }
+		);
+		expect(await listPageComments("event", id, ann)).toMatchObject({
+			items: [],
+			rules: { canReply: true, closed: false },
+		});
+		await addPageComment(ann, "event", id, "old but gold");
+		expect((await listPageComments("event", id, null)).items).toMatchObject([
+			{ message: "old but gold" },
+		]);
+	});
+
 	test("a closed trade keeps its comments and takes no new ones", async () => {
 		const owner = await viewer("Owner");
 		const ann = await viewer("Ann");

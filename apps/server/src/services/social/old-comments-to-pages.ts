@@ -175,13 +175,14 @@ async function threadsOf(
 	}
 	for (const id of asked.filter((page) => !known.has(page))) {
 		tally.pages += 1;
+		// A page that is gone keeps its comments, for nobody to read. A count
+		// reads the pages too, so one that can't be read stops it before a copy.
+		// biome-ignore lint/performance/noAwaitInLoops: one page after the other
+		const page = await loadPage(type, id);
 		if (!write) {
 			known.set(id, null);
 			continue;
 		}
-		// A page that is gone keeps its comments, for nobody to read.
-		// biome-ignore lint/performance/noAwaitInLoops: one page after the other
-		const page = await loadPage(type, id);
 		const thread = await ensureThread(type, {
 			id,
 			ownerId: page?.ownerId ?? null,
