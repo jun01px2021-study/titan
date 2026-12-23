@@ -49,6 +49,7 @@ int g_iOverheadGradMode[MAXPLAYERS + 1];                              // TITAN_G
 int g_iOverheadGradStops[MAXPLAYERS + 1][TITAN_GRADIENT_STOPS_MAX];   // 0xRRGGBB
 int g_iOverheadGradCount[MAXPLAYERS + 1];
 float g_flOverheadGradPeriod[MAXPLAYERS + 1];
+bool g_bOverheadStill[MAXPLAYERS + 1];                                // the wearer picked still colours (#1678)
 float g_flOverheadDimUntil[MAXPLAYERS + 1];
 bool g_bOverheadShown[MAXPLAYERS + 1];
 bool g_bOverheadNear[MAXPLAYERS + 1][MAXPLAYERS + 1];   // [owner][viewer], each tick
@@ -86,6 +87,7 @@ void Overhead_ResetClient(int client)
 	g_iOverheadRgb[client][0] = g_iOverheadRgb[client][1] = g_iOverheadRgb[client][2] = 255;
 	g_iOverheadGradMode[client] = TITAN_GRADIENT_NONE;
 	g_iOverheadGradCount[client] = 0;
+	g_bOverheadStill[client] = false;
 	for (int i = 0; i <= MaxClients; i++)
 	{
 		g_bOverheadNear[client][i] = false;
@@ -105,6 +107,9 @@ void Overhead_LoadColor(int client)
 	}
 	g_iOverheadGradMode[client] = Titan_ParseGradient(spec, g_iOverheadGradStops[client],
 		g_iOverheadGradCount[client], g_flOverheadGradPeriod[client]);
+
+	bool still;
+	g_bOverheadStill[client] = TitanAPI_GetBool(client, "profile.title.still", still) && still;
 
 	char hex[32];
 	if (!TitanAPI_GetString(client, "profile.title.color", hex, sizeof(hex)))
@@ -132,13 +137,14 @@ static int Overhead_Alpha(int client)
 /**
  * The gradient of `client`'s title (#1343): the snapshot's, else the Titan+
  * set on the Titan+ title (an API from before #1343). Its mode
- * (TITAN_GRADIENT_*); none while the Event host role shows.
+ * (TITAN_GRADIENT_*); none while the Event host role shows, or when the wearer
+ * picked still colours for the title (#1678).
  */
 static int Overhead_Gradient(int client, int stops[TITAN_GRADIENT_STOPS_MAX], int &count, float &period)
 {
 	count = 0;
 	period = TITAN_SHIMMER_PERIOD;
-	if (EventHost_Is(client))
+	if (EventHost_Is(client) || g_bOverheadStill[client])
 	{
 		return TITAN_GRADIENT_NONE;
 	}

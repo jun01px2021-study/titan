@@ -41,6 +41,7 @@ import {
 } from "../../inventory";
 import { wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
+import { copyStyles, styleRows } from "../../inventory/style-view";
 import type { ObjectId } from "../core/types";
 import {
 	type ItemDefLike,
@@ -257,7 +258,7 @@ export async function inventoryDetail(
 	if (wrap && !wrap.self) {
 		return await presentDetail(userId, preset, String(row._id), wrap);
 	}
-	const [count, slots, [shown], [gift]] = await Promise.all([
+	const [count, slots, [shown], [gift], [styles]] = await Promise.all([
 		InventoryItemModel.countDocuments({
 			...seenBy(userId),
 			itemId: row.itemId,
@@ -271,7 +272,10 @@ export async function inventoryDetail(
 		giftViews([row.origin as OriginRead | null | undefined], {
 			id: String(userId),
 		}),
+		// A present its owner wrapped keeps its styles until it is unwrapped.
+		wrap ? [] : copyStyles([{ copy: row, item }], String(userId), true),
 	]);
+	const rows = styleRows(styles);
 	// TF2's paint, effect and gift attributes (#1357, #1449, #1351) under the
 	// text: "Paint Color: <name>", "Unusual Effect: <name>", "Gifted by
 	// <player> · <date>".
@@ -298,6 +302,8 @@ export async function inventoryDetail(
 		priceCents: Math.trunc(item.price ?? 0),
 		sellable: !(row.favourite || wrap) && isSellable(item),
 		sellPriceCents: sellPrice(item, row.paidPrice),
+		// The styles this copy offers (#1678), for the picker in !inventory.
+		...(rows.length > 0 ? { styles: rows } : {}),
 		typeExplanation: itemTypeExplanation(item.type, item.function) ?? "",
 		...itemFields(shown ?? item),
 	};

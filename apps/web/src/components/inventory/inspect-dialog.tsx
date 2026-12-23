@@ -3,6 +3,7 @@
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { styledName } from "@hype/contracts/item-styles";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	AlertDialog,
@@ -24,7 +25,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import {
 	HeartIcon,
 	HeartOffIcon,
@@ -61,6 +62,7 @@ import { ShareInventoryButton } from "@/components/items/share/share-inventory";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isPaintCanType } from "@/components/paint/paint-look";
 import { PaintPanel } from "@/components/paint/paint-panel";
+import { StylePicker } from "@/components/styles/style-picker";
 import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
@@ -69,7 +71,7 @@ import { OpenManyPanel } from "./chest-kinds";
 import { previewCommand, qualityColor } from "./constants";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { toastError, useInvalidateInventory } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
 import { InspectPicture } from "./inspect-picture";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
@@ -78,6 +80,7 @@ import { medalInspect } from "./medal-inspect-lazy";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
+import { useInspect } from "./use-inspect";
 import { useKindOpening } from "./use-kind-opening";
 
 /**
@@ -137,12 +140,7 @@ export function InspectDialog({
 	id: string | null;
 	onOpenChange: (open: boolean) => void;
 }) {
-	const query = useQuery({
-		enabled: Boolean(id),
-		queryFn: () => api.get<InspectResult>(`/api/inventory/items/${id}`),
-		queryKey: [...INVENTORY_KEY, "item", id],
-	});
-	const { data } = query;
+	const { data } = useInspect(id);
 	const close = () => onOpenChange(false);
 	// Both live here, not in the dialog body, so they outlast it closing.
 	const brandReveal = useBrandReveal();
@@ -228,7 +226,7 @@ export function InspectBody({
 			<DialogHeader>
 				<DialogTitle style={{ color: qualityColor(item.quality) }}>
 					{unusualName(item.unusual, item.quality)}{" "}
-					<ColouredText text={shownName(item)} />
+					<ColouredText text={styledName(shownName(item), item.styles)} />
 				</DialogTitle>
 				<DialogDescription className="flex flex-wrap gap-1.5">
 					<InspectBadges item={item} />
@@ -265,6 +263,7 @@ export function InspectBody({
 			{item.wrap ? null : (
 				<PaintPanel item={item} onDone={onDone} owned={Boolean(actions)} />
 			)}
+			<StylePicker item={item} owned={Boolean(actions)} />
 			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}
 			{actions && equipping ? (
 				<EquipPanel

@@ -6,11 +6,13 @@
 // own description, and how it looks or sounds in game (the compact
 // ItemPreview, the same choice as the dialogs make). Fields the place
 // showing the item did not have are read from the item catalog.
+import { styledName } from "@hype/contracts/item-styles";
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import { BookCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
+import { drawnSpec } from "@/components/styles/style-look";
 import { GiftGlyph } from "../gift-badge";
 import {
 	ItemDetailsBlock,
@@ -50,12 +52,12 @@ function Render({ item }: { item: PreviewItem }) {
 	}
 	return (
 		<ItemImg
-			alt={plainText(item.name)}
+			alt={styledName(plainText(item.name), item.styles)}
 			color={item.paint ? null : (tagColours(item) ?? item.color)}
 			effect={
 				item.type
 					? {
-							fn: item.paint?.spec ?? item.function,
+							fn: drawnSpec(item),
 							head: item.head,
 							type: item.type,
 						}

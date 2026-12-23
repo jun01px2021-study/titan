@@ -108,6 +108,11 @@ describe("name tags", () => {
 		const spec = "sweep 7 9EFFEF D1FFD6";
 		const flowing = { ...tag("Name Tag: PRO"), paint: { key: "x", spec } };
 		expect(lines(flowing)[0]?.[0]?.gradient).toBe(spec);
+		const still: ChatItem = {
+			...flowing,
+			styles: { level: null, offered: ["still"], picked: ["still"] },
+		};
+		expect(lines(still)[0]?.[0]).toEqual({ color: "#9effef", text: "PRO" });
 	});
 });
 

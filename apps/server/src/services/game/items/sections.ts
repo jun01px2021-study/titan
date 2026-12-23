@@ -3,14 +3,19 @@
 // random-from-favourites choices come from `GameLoadoutRoll`) and emit keys in
 // a fixed order, so the snapshot ETag is stable. A painted name tag or title
 // slot (#1357) shows its paint: `function` its colour, `gradient` its spec.
-// An Unusual title or building title (#1449) has its effect in `unusual`.
+// An Unusual title or building title (#1449) has its effect in `unusual`. The
+// styles of the copy (#1678) are already in it: still colours have no
+// `gradient`, a quiet one has no `unusual`.
 import {
 	type ItemPaint,
 	isPaintableItemType,
 	paintColour,
 	paintGradient,
 } from "@hype/contracts/item-paint";
-import { formatTitleGradient } from "@hype/contracts/title-gradient";
+import {
+	formatTitleGradient,
+	parseTitleGradient,
+} from "@hype/contracts/title-gradient";
 import { unusualGameSpec } from "@hype/contracts/unusual-effect-list";
 import { canBeUnusual } from "@hype/contracts/unusual-effects";
 import {
@@ -29,7 +34,9 @@ import {
 } from "@hype/game-contract";
 
 import { isCollectableTier, withEffectFunctions } from "../../inventory";
+import { hasAnyStyle, hasStyle } from "../../inventory/style-view";
 import { NOT_WRAPPED, wrappedOnlyDefs } from "../../inventory/wrapped";
+import { titleItemColour } from "../../titles/equipped";
 import type { SectionLoadCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import {
@@ -153,28 +160,61 @@ function painted(
 	};
 }
 
-/** What one copy adds to its item: its paint (#1357) and Unusual effect (#1449). */
+/**
+ * A slot in still colours (#1678): the paint's or the item's one colour, and
+ * no gradient, neither of the paint nor of the item's own `function`.
+ */
+function stilled(view: LoadoutSlotView): LoadoutSlotView {
+	const { gradient: _moving, ...still } = view;
+	return parseTitleGradient(view.function)
+		? { ...still, function: titleItemColour(view) }
+		: still;
+}
+
+/**
+ * What one copy adds to its item: its paint (#1357), Unusual effect (#1449)
+ * and styles (#1678).
+ */
 interface CopyMarks {
 	paint?: ItemPaint | null;
+	styles?: string[] | null;
 	unusual?: number | null;
 }
 
-/** A slot as the worn copy shows it: painted, and with its Unusual effect. */
+/** A slot as the worn copy shows it: painted, styled and with its effect. */
 function marked(
 	view: LoadoutSlotView,
 	marks: CopyMarks | undefined
 ): LoadoutSlotView {
-	const shown = painted(view, marks?.paint);
-	const unusual = canBeUnusual(view.type)
-		? unusualGameSpec(marks?.unusual)
-		: null;
+	const paint = painted(view, marks?.paint);
+	const shown =
+		hasStyle(marks, "still") && isPaintableItemType(view.type)
+			? stilled(paint)
+			: paint;
+	const unusual =
+		canBeUnusual(view.type) && !hasStyle(marks, "quiet")
+			? unusualGameSpec(marks?.unusual)
+			: null;
 	return unusual ? { ...shown, unusual } : shown;
 }
 
+const marksOfRow = ({ paint, styles, unusual }: CopyMarks): CopyMarks => ({
+	paint,
+	styles,
+	unusual,
+});
+
+/** Whether `copy` shows rather than `kept`, both read newest paint first. */
+const shownBefore = (copy: CopyMarks, kept: CopyMarks): boolean => {
+	const unusual = Number(Boolean(copy.unusual)) - Number(Boolean(kept.unusual));
+	const styled = Number(hasAnyStyle(copy)) - Number(hasAnyStyle(kept));
+	return (unusual || styled) > 0;
+};
+
 /**
  * The copy each worn name tag, title or building title shows: an Unusual one
- * first, then the most recently painted, of those the owner holds unwrapped,
- * like the site's name tags.
+ * first, then one with a style, then the most recently painted, of those the
+ * owner holds unwrapped, like the site's name tags.
  */
 async function marksByDef(
 	userId: ObjectId,
@@ -189,20 +229,24 @@ async function marksByDef(
 	}
 	const rows = await InventoryItemModel.find(
 		{
-			$or: [{ paint: { $ne: null } }, { unusual: { $gt: 0 } }],
+			$or: [
+				{ paint: { $ne: null } },
+				{ "styles.0": { $exists: true } },
+				{ unusual: { $gt: 0 } },
+			],
 			itemId: { $in: ids },
 			userId,
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1, paint: 1, unusual: 1 }
+		{ itemId: 1, paint: 1, styles: 1, unusual: 1 }
 	)
 		.sort({ "paint.at": -1 })
 		.lean();
 	for (const row of rows) {
 		const key = String(row.itemId);
 		const seen = marks.get(key);
-		if (!seen || (row.unusual && !seen.unusual)) {
-			marks.set(key, { paint: row.paint, unusual: row.unusual });
+		if (!seen || shownBefore(row, seen)) {
+			marks.set(key, marksOfRow(row));
 		}
 	}
 	return marks;
@@ -231,11 +275,11 @@ export async function loadLoadoutSection(
 			userId,
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1, paint: 1, unusual: 1 }
+		{ itemId: 1, paint: 1, styles: 1, unusual: 1 }
 	).lean();
 	const rollItemOf = new Map(rollRows.map((r) => [String(r._id), r.itemId]));
 	const rollMarksOf = new Map<string, CopyMarks>(
-		rollRows.map((r) => [String(r._id), { paint: r.paint, unusual: r.unusual }])
+		rollRows.map((r) => [String(r._id), marksOfRow(r)])
 	);
 	const itemIds = [
 		...rows.map((r) => r.itemId).filter(Boolean),

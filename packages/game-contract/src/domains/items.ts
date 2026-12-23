@@ -17,6 +17,7 @@ import { z } from "zod";
 import { Cents, ObjectIdString, SteamId64 } from "../common";
 import { defineEvent, defineSection } from "../registry";
 import { LoadoutPreset, LoadoutSlotKey } from "./items-slots";
+import { ItemStyleRow } from "./items-style";
 
 /** Domain key. */
 export const itemsDomain = "items" as const;
@@ -337,6 +338,8 @@ export const InventoryItemDetailSchema = z.object({
 	priceCents: z.number().int(),
 	sellable: z.boolean(),
 	sellPriceCents: z.number().int(),
+	/** The styles this copy offers (#1678, ./items-style.ts); absent when none. */
+	styles: z.array(ItemStyleRow).optional(),
 	/** What every item of this type does (one shared text per type, "" when none). */
 	typeExplanation: z.string().optional(),
 	...ItemDefFields,

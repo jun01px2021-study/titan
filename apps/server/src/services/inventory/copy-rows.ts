@@ -42,6 +42,7 @@ export function classCopies(
 		origin: 1,
 		paint: 1,
 		serial: 1,
+		styles: 1,
 		unseen: 1,
 		unusual: 1,
 		"weapon.durability": 1,
@@ -57,7 +58,7 @@ export function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-/** Level, gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap: copies view only. A bounty head is in both. */
+/** Level, gift origin, paint, serial, styles, Unusual effect, weapon wear and Gift Wrap: copies view only. A bounty head is in both. */
 export interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
@@ -86,6 +87,7 @@ export function copyRows(
 				origin: copy.origin ?? null,
 				paint: copy.paint ?? null,
 				serial: copy.serial ?? null,
+				styles: copy.styles ?? null,
 				unseen: copy.unseen === true,
 				unusual: copy.unusual ?? null,
 				weapon: copy.weapon ?? null,

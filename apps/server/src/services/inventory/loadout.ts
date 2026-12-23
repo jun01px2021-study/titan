@@ -14,7 +14,7 @@ import {
 import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
 import { takeOffLostLook } from "../flair/lost-look";
-import { forgetEquippedTitle } from "../titles/equipped";
+import { forgetEquippedTitle, shownTitleCopies } from "../titles/equipped";
 import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
 	canRandomizeSlot,
@@ -311,6 +311,8 @@ export async function setActivePreset(owner: Owner, preset: number) {
 /* ---------------------------------- reads --------------------------------- */
 
 export interface LoadoutSlotView extends LoadoutSlotDef {
+	/** Title slot: the copy that is worn, whose styles can be picked (#1678). */
+	copyId?: string;
 	favourite: boolean;
 	item: ItemDefView | null;
 	/** Random slots: favourite item definitions that fit (null otherwise). */
@@ -319,6 +321,17 @@ export interface LoadoutSlotView extends LoadoutSlotDef {
 	/** Random slots: the favourite the game uses now. */
 	rolled: ItemDefView | null;
 }
+
+/** Title slot: the copy that is worn, when the title is still owned. */
+const wornCopy = (
+	slot: number,
+	item: ItemDefView | null,
+	titleCopies: ReadonlyMap<string, string>
+): Pick<LoadoutSlotView, "copyId"> => {
+	const copyId =
+		slot === TITLE_SLOT_ID && item ? titleCopies.get(item.itemId) : null;
+	return copyId ? { copyId } : {};
+};
 
 /**
  * loadout.php: every preset with every slot. Slots whose item the user no
@@ -330,7 +343,7 @@ export async function getLoadout(userId: Id) {
 	const itemIds = [
 		...new Set(rows.filter((r) => r.itemId).map((r) => String(r.itemId))),
 	];
-	const [defs, owned, favs, random] = await Promise.all([
+	const [defs, owned, favs, random, titleCopies] = await Promise.all([
 		StoreItemModel.find({ _id: { $in: itemIds } }).lean(),
 		InventoryItemModel.distinct("itemId", {
 			itemId: { $in: itemIds },
@@ -344,6 +357,12 @@ export async function getLoadout(userId: Id) {
 		randomSlotDetails(
 			userId,
 			rows.filter((r) => !r.itemId)
+		),
+		shownTitleCopies(
+			userId,
+			rows.flatMap((r) =>
+				r.slot === TITLE_SLOT_ID && r.itemId ? [String(r.itemId)] : []
+			)
 		),
 	]);
 	const ownedSet = new Set(owned.map(String));
@@ -360,13 +379,13 @@ export async function getLoadout(userId: Id) {
 			const row = bySlot.get(`${preset}:${def.slot}`);
 			const id = row?.itemId ? String(row.itemId) : null;
 			const isRandom = Boolean(row && !row.itemId);
-			const details = isRandom
-				? random.get(`${preset}:${def.slot}`)
-				: undefined;
+			const details = random.get(`${preset}:${def.slot}`);
+			const item = id ? (defMap.get(id) ?? null) : null;
 			return {
 				...def,
+				...wornCopy(def.slot, item, titleCopies),
 				favourite: id ? favSet.has(id) : false,
-				item: id ? (defMap.get(id) ?? null) : null,
+				item,
 				poolSize: isRandom ? (details?.poolSize ?? 0) : null,
 				random: isRandom,
 				rolled: details?.rolled ?? null,

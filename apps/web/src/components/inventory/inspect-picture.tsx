@@ -1,4 +1,5 @@
 import { plainText } from "@hype/contracts/colour-codes";
+import { styledName } from "@hype/contracts/item-styles";
 import { cn } from "@hype/ui/lib/utils";
 import { HeadStage } from "@/components/bounty-heads/head-art";
 import { headLabel } from "@/components/bounty-heads/head-text";
@@ -20,7 +21,7 @@ export function InspectPicture({ item }: { item: InventoryRow }) {
 				<HeadStage label={headLabel(item.head)} look={item.head} />
 			) : (
 				<ItemImage
-					alt={plainText(item.name)}
+					alt={styledName(plainText(item.name), item.styles)}
 					item={item}
 					// The dialog already shows this item in full: no preview card.
 					preview={null}

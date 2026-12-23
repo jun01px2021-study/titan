@@ -71,6 +71,7 @@ enum struct SelectedItem
 	int priceCents;
 	int count;
 	int level;  // rolled by the server at grant; 0 = no level
+	char styles[STYLE_PACK_LEN];  // the styles the copy offers (style-pure.sp); "" = none
 	/** Filled from GET .../inventory/:id; false while only the cached backpack row is known. */
 	bool detailed;
 }
@@ -131,7 +132,8 @@ enum InspectAction
 	Action_Close,
 	Action_More,
 	Action_Paint, // a Paint Can: pick the name tag or title to paint (paint.sp)
-	Action_Contents // a chest: the items it can give (chestcontents.sp)
+	Action_Contents, // a chest: the items it can give (chestcontents.sp)
+	Action_Style // a copy that offers styles: pick one (style.sp)
 }
 
 InspectAction g_InspectKeys[MAXPLAYERS + 1][11];

@@ -7,6 +7,7 @@ import type { ItemDetails } from "./item-details";
 import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
+import type { ItemStylesView } from "./item-styles";
 import type { PageResult } from "./pagination";
 import type { UnusualEffectView } from "./unusual-effects";
 import type { WeaponWear } from "./weapon-wear";
@@ -60,6 +61,17 @@ export interface InventoryRow extends ItemDef {
 	 * someone else wrapped (its history names the item inside).
 	 */
 	serial?: number | null;
+	/**
+	 * The styles this copy offers its owner and the ones that are on (#1678,
+	 * ./item-styles). Single copies only; absent or null when it offers and
+	 * shows none. `styledName` words the level it shows.
+	 */
+	styles?: ItemStylesView | null;
+	/**
+	 * Registry key of a role or result title (./title-keys): its gradient may
+	 * be a preset. Single copies only; absent when the item has none.
+	 */
+	titleKey?: string;
 	/**
 	 * True while the owner has not opened this copy since it arrived (#226).
 	 * Sent to the owner only, on single copies; absent otherwise.
@@ -164,6 +176,12 @@ export interface InspectResult {
 }
 
 export interface LoadoutSlotView extends LoadoutSlotDef {
+	/**
+	 * Title slot only: the copy (inventory id) that is worn when the player
+	 * holds more than one, whose styles can be picked (#1678). Absent when the
+	 * slot is empty and on every other slot.
+	 */
+	copyId?: string;
 	favourite: boolean;
 	item: ItemDef | null;
 	/**

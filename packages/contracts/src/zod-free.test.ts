@@ -40,6 +40,7 @@ describe("zod-free contract entry points", () => {
 		"donor-levels.ts",
 		"feed-settings.ts",
 		"maps-limits.ts",
+		"item-styles.ts",
 		"item-text-rules.ts",
 		"legend-health.ts",
 		"link-cards.ts",

@@ -4,7 +4,8 @@
 // (use, equip, favourite, delete, sell, what a chest can give), the loadout panel with presets A–H,
 // random-from-favourites slots, `/refresh`, `/preview`, the store hub,
 // in-game trade requests, the Outpost's trade listings (#1379) with the chat ads
-// of Titan+ players (#1372), and Paint Cans on name tags and titles (#1357).
+// of Titan+ players (#1372), Paint Cans on name tags and titles (#1357), and
+// item styles (#1678).
 // Replaces titan/item/inventory/*, titan/item/loadout/*,
 // titan/item/function/{preview,item,message,rarity}.sp, titan/item/trade.sp and
 // titan/item/store.sp.
@@ -48,6 +49,7 @@
 #include <titan/effects>
 #define REQUIRE_PLUGIN
 
+#include "titan-items/style-pure.sp"
 #include "titan-items/globals.sp"
 #include "titan-items/paint-pure.sp"
 #include "titan-items/slots.sp"
@@ -73,6 +75,7 @@
 #include "titan-items/outpost_ads.sp"
 #include "titan-items/chestoffer.sp"
 #include "titan-items/paint.sp"
+#include "titan-items/style.sp"
 
 public Plugin myinfo =
 {
@@ -108,6 +111,7 @@ public void OnPluginStart()
 	OutpostDetails_Init();
 	OutpostAds_Init();
 	AutoExecConfig(true, "titan-items");
+	LogMessage("titan-items: item styles ready (up to %d per item)", STYLE_ROWS_MAX);
 }
 
 public void OnAllPluginsLoaded()
@@ -173,6 +177,7 @@ public void OnClientDisconnect(int client)
 	OutpostDetails_OnClientDisconnect(client);
 	InvCache_OnDisconnect(client); // also on a map change: the pages stay for the same player
 	Paint_OnClientDisconnect(client);
+	Style_OnClientDisconnect(client);
 	ChestOffer_OnClientDisconnect(client);
 }
 

@@ -3,18 +3,20 @@
 import type { BountyHead } from "@hype/contracts/bounty-head";
 import type { ItemDef } from "@hype/contracts/inventory";
 import type { ItemPaint } from "@hype/contracts/item-paint";
+import type { ItemStylesView } from "@hype/contracts/item-styles";
 import type { MarketItem } from "@hype/contracts/market";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
 import type { ShownItem } from "./preview-data";
 
-/** An item definition, or an inventory copy (with its level, count, paint and effect). */
+/** An item definition, or an inventory copy (with its level, count, paint, styles and effect). */
 export const fromItemDef = (
 	item: ItemDef & {
 		count?: number;
 		head?: BountyHead | null;
 		level?: number | null;
 		paint?: ItemPaint | null;
+		styles?: ItemStylesView | null;
 		unusual?: UnusualEffectView | null;
 	}
 ): ShownItem => ({
@@ -31,6 +33,7 @@ export const fromItemDef = (
 	name: item.name,
 	paint: item.paint ?? null,
 	quality: item.quality,
+	styles: item.styles ?? null,
 	type: item.type,
 	typeExplanation: item.typeExplanation ?? null,
 	unusual: item.unusual ?? null,

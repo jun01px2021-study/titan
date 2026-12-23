@@ -20,6 +20,7 @@ import { alignMedalRarities } from "../services/medals/rarity";
 import { runTitleAwards } from "../services/titles/award";
 import { giveTitlesTheirPicture } from "../services/titles/item-art";
 import { backfillTitleItemInfo } from "../services/titles/item-info";
+import { refreshChangedLevels } from "../services/titles/level-refresh";
 import { runRoleTitleSync } from "../services/titles/role-sync";
 import { defineJob, type Job } from "./types";
 
@@ -251,7 +252,8 @@ export const numberMembersJob = defineJob({
  * runs, and the per-player sync after each role change, notify. Idempotent.
  * Each run first gives title items made without a picture the name tag
  * (#1171, services/titles/item-art.ts) and title items without their quality
- * or description both (#1281, services/titles/item-info.ts).
+ * or description both (#1281, services/titles/item-info.ts). Each run ends with
+ * the levels worn titles show (#1678, services/titles/level-refresh.ts).
  */
 export const syncRoleTitles = defineJob({
 	name: "titles-role-sync",
@@ -269,6 +271,10 @@ export const syncRoleTitles = defineJob({
 			signal: ctx.signal,
 		});
 		ctx.log("role titles synced", { ...result });
+		const levels = await refreshChangedLevels();
+		if (levels > 0) {
+			ctx.log("levels shown on worn titles refreshed", { levels });
+		}
 		if (result.failed > 0) {
 			await ctx.alert(
 				"role-titles-failed",

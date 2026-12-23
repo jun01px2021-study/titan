@@ -3,6 +3,7 @@
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { ContributorLevel } from "@hype/contracts/contributor-levels";
 import type { DonorLevel } from "@hype/contracts/donor-levels";
+import { levelSuffix } from "@hype/contracts/item-styles";
 import type { CommunityLevel } from "@hype/contracts/role-levels";
 import {
 	Card,
@@ -89,7 +90,7 @@ export function ProfileMedalsCard({
 	roleLevels?: readonly CommunityLevel[];
 	steamId: string;
 }) {
-	const { sources } = useProfileMedals(steamId);
+	const { levelOf, sources } = useProfileMedals(steamId);
 	const shelves = useMemo(
 		() => (sources ? earnedShelves(sources) : []),
 		[sources]
@@ -103,7 +104,12 @@ export function ProfileMedalsCard({
 	const requests = useMemo(() => {
 		const map = new Map<string, BadgeSheetRequest>();
 		if (sources) {
-			const holder = { fallback: { career, rebirths }, sources, who };
+			const holder = {
+				fallback: { career, rebirths },
+				sources,
+				styled: ({ id }: Medal) => ({ after: levelSuffix(levelOf(id)) }),
+				who,
+			};
 			for (const { group, medals: own } of shelves) {
 				for (const medal of own) {
 					map.set(medal.id, medalRequest(group, medal, holder));
@@ -111,7 +117,7 @@ export function ProfileMedalsCard({
 			}
 		}
 		return map;
-	}, [career, rebirths, shelves, sources, who]);
+	}, [career, levelOf, rebirths, shelves, sources, who]);
 	const linked = requests.get(useSearchParams().get(PARAM) ?? "");
 	useEffect(() => {
 		if (linked && openBadgeWindow(linked)) {
@@ -146,7 +152,12 @@ export function ProfileMedalsCard({
 					<StaffLevelShelfView key={s.source.kind} shelf={s} who={who} />
 				))}
 				{shelves.map((s) => (
-					<Shelf key={s.title} requests={requests} shelf={s} />
+					<Shelf
+						key={s.title}
+						levelOf={levelOf}
+						requests={requests}
+						shelf={s}
+					/>
 				))}
 			</CardContent>
 		</Card>
@@ -154,9 +165,12 @@ export function ProfileMedalsCard({
 }
 
 function Shelf({
+	levelOf,
 	requests,
 	shelf,
 }: {
+	/** The level the player shows on a medal (#1678), by the medal's id. */
+	levelOf: (medalId: string) => number | null;
 	/** What a press on each medal opens, by the medal's id. */
 	requests: ReadonlyMap<string, BadgeSheetRequest>;
 	shelf: MedalShelf;
@@ -182,10 +196,10 @@ function Shelf({
 						<li className="flex min-w-0" key={m.id} title={m.detail ?? m.name}>
 							{request ? (
 								<BadgeTrigger className="flex w-full min-w-0" request={request}>
-									<MedalFace medal={m} />
+									<MedalFace level={levelOf(m.id)} medal={m} />
 								</BadgeTrigger>
 							) : (
-								<MedalFace medal={m} />
+								<MedalFace level={levelOf(m.id)} medal={m} />
 							)}
 						</li>
 					);
@@ -207,12 +221,13 @@ function Shelf({
 	);
 }
 
-function MedalFace({ medal }: { medal: Medal }) {
+function MedalFace({ level, medal }: { level: number | null; medal: Medal }) {
 	return (
 		<span className="flex w-full flex-col items-center gap-1 rounded-md px-0.5 py-1 text-center transition-colors hover:bg-muted/60">
 			<MedalArt3D art={medal.art} calm size={ART} />
 			<span className="line-clamp-2 text-[11px] text-muted-foreground leading-tight">
 				{medal.name}
+				{levelSuffix(level)}
 			</span>
 		</span>
 	);

@@ -3,7 +3,8 @@
 // and the XP bonus the boosts panel shows. The title is the one the player
 // wears (#945): the item in their Title slot, picked in Loadout >
 // Title on the site or with !titles in game. Nothing is shown without one.
-// The XP bonus comes from the titles they hold, worn or not.
+// The XP bonus comes from the titles they hold, worn or not. The styles of the
+// worn copy (#1678) are part of it: the level it shows ends its name.
 //
 // The Sponsor role title (#945) is account-wide on the site, but in game a
 // sponsor is marked only on the server they sponsor, by titan-chat's
@@ -13,6 +14,7 @@
 // Staff also get their admin XP rank (`profile.adminBadge`, #1164), shown
 // next to the name; a change of rank or level reaches connected players
 // through refreshGameTitles like a title.
+import { levelSuffix } from "@hype/contracts/item-styles";
 import {
 	formatTitleGradient,
 	gameTitleGradient,
@@ -43,8 +45,10 @@ export interface GameTitle {
 	 * contracts/title-gradient.ts); absent on a solid title.
 	 */
 	gradient?: string;
-	/** Text of the tag ("Gift Giver", "Admin"), "" without a title. */
+	/** Text of the tag ("Gift Giver", "Admin", "Admin Lv 5"), "" without a title. */
 	name: string;
+	/** Its owner stopped colours that would move (#1678); absent otherwise. */
+	still?: true;
 	/** Effect of an Unusual title (#1449), as the plugin reads it; absent without one. */
 	unusual?: string;
 	/** XP bonus in percent while holding it (0 = none). */
@@ -148,7 +152,8 @@ export async function gameTitleOf(
 		...(gradient
 			? { gradient: formatTitleGradient(gameTitleGradient(gradient)) }
 			: {}),
-		name: shown?.name ?? "",
+		name: shown ? `${shown.name}${levelSuffix(shown.level)}` : "",
+		...(shown?.still ? { still: true as const } : {}),
 		...(unusual ? { unusual } : {}),
 		xpBoostPct,
 	};

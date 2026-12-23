@@ -12,11 +12,15 @@ import type { ReactNode } from "react";
 
 /** One level (or medal) of the list. */
 export interface BadgeSheetStep {
+	/** Right after its name: the level its holder shows (" Lv 5", #1678). */
+	after?: ReactNode;
 	/** The badge drawn `size` px large; `interactive`: a drag turns it. */
 	art: (size: number, interactive: boolean) => ReactNode;
 	/** One more line under how to earn it ("Season 3 and Season 5"). */
 	detail?: string | null;
 	earned: boolean;
+	/** One more section under it while it is shown large (its styles, #1678). */
+	extra?: ReactNode;
 	/** The heading it is listed under; none when the list has one group. */
 	group?: string;
 	/** How it is earned, in a sentence. */

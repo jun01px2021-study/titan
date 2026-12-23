@@ -351,11 +351,16 @@ export const ProfileSectionSchema = z.object({
 	 * <seconds> <RRGGBB>..." with every stop lifted to read on black, "" or
 	 * absent for a solid title. `unusual` is the effect of an Unusual title
 	 * (#1449), "<hat|taunt|weapon> <particle system>", absent without one.
+	 * The styles of the worn copy (#1678) are already in it: `name` ends with
+	 * the level it shows ("Architect Lv 5"), and `still` is only there, always
+	 * true, when the owner stopped the title's colours: `gradient` is absent
+	 * then.
 	 */
 	title: z.object({
 		color: z.string(),
 		gradient: z.string().optional(),
 		name: z.string(),
+		still: z.literal(true).optional(),
 		unusual: z.string().optional(),
 		xpBoostPct: z.number().int().min(0),
 	}),

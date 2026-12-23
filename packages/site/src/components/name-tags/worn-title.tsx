@@ -1,4 +1,5 @@
 import { plainText } from "@hype/contracts/colour-codes";
+import { levelSuffix } from "@hype/contracts/item-styles";
 import {
 	titleGradientOf,
 	titleGradientStyle,
@@ -37,7 +38,11 @@ const BASE =
  * Reduced motion keeps the gradient, still.
  *
  * A title that only repeats a role (Titan+, Admin, Mod, Contributor) is not
- * drawn: the role's symbol beside the name says it (#1502).
+ * drawn: the role's symbol beside the name says it (#1502). With the level its
+ * owner shows ("Admin Lv 5", item styles, #1678) it says more, so it is drawn.
+ *
+ * A title whose owner picked still colours (#1678) is one plain colour, also
+ * where its key has a gradient of its own.
  *
  * An Unusual title (#1449) has a small mark after its words that names its
  * effect; the mark is in the title's block, so a cut line drops both.
@@ -49,10 +54,15 @@ export function WornTitle({
 	className?: string;
 	title?: TitleRef | null;
 }) {
-	const name = plainText(title?.name ?? "").trim();
-	if (!(title && name) || isRoleMarkTitleKey(title.key)) {
+	const words = plainText(title?.name ?? "").trim();
+	if (!(title && words)) {
 		return null;
 	}
+	const level = levelSuffix(title.level);
+	if (isRoleMarkTitleKey(title.key) && !level) {
+		return null;
+	}
+	const name = `${words}${level}`;
 	if (!title.unusual) {
 		return <TitleWords className={className} name={name} title={title} />;
 	}
@@ -79,11 +89,11 @@ function TitleWords({
 	title,
 }: {
 	className?: string;
-	/** The words, without colour codes. */
+	/** The words, without colour codes, and the level when it is shown. */
 	name: string;
 	title: TitleRef;
 }) {
-	const gradient = titleGradientOf(title);
+	const gradient = title.still ? null : titleGradientOf(title);
 	if (gradient) {
 		const look = titleGradientStyle(gradient);
 		return (

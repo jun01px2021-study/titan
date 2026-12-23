@@ -28,6 +28,48 @@ describe("PlayerName: titles that repeat a role (#1502)", () => {
 	});
 });
 
+describe("PlayerName: the styles of the worn title (#1678)", () => {
+	const draw = (worn: Parameters<typeof PlayerName>[0]["title"]) =>
+		renderToStaticMarkup(<PlayerName title={worn}>Demo</PlayerName>);
+	const MOVING = "data-title-gradient";
+
+	test("the level stands after the title", () => {
+		const title = { color: "EF4293", id: "t1", name: "Architect" };
+		expect(draw({ ...title, level: 5 })).toContain("Architect Lv 5");
+		expect(draw(title)).not.toContain("Lv");
+	});
+
+	test("a title that repeats a role is drawn once it shows a level", () => {
+		for (const key of ["role.admin", "role.mod", "contributor"]) {
+			const title = { color: "EF4293", id: "t1", key, name: "Admin" };
+			expect(draw(title)).not.toContain("Admin");
+			expect(draw({ ...title, level: 3 })).toContain("Admin Lv 3");
+		}
+	});
+
+	test("still colours stop the gradient of the title and of its key", () => {
+		const daily = {
+			color: "FFD700",
+			id: "t1",
+			key: "leaderboard.daily.gift-giver",
+			name: "Gift Giver",
+		};
+		const own = {
+			color: "FFD700",
+			gradient: "sweep 7 9EFFEF D1FFD6",
+			id: "t1",
+			name: "Architect",
+		};
+		for (const title of [daily, own]) {
+			expect(draw(title)).toContain(MOVING);
+			const still = draw({ ...title, still: true });
+			expect(still).toContain(title.name);
+			expect(still).not.toContain(MOVING);
+			expect(still).not.toContain("flair-name--spectrum");
+		}
+	});
+});
+
 describe("PlayerName: chat colour codes in a Steam name (#745)", () => {
 	test("a plain name is drawn as it is", () => {
 		expect(renderToStaticMarkup(<PlayerName>Poot Man</PlayerName>)).toBe(

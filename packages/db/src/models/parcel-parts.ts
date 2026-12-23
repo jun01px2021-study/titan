@@ -28,6 +28,8 @@ export const parcelItemSchema = new Schema(
 		quantity: { default: 1, min: 0, type: Number },
 		/** InventoryItem.serial, carried through: the copy's item history goes on. */
 		serial: { min: 1, type: Number },
+		/** InventoryItem.styles (the look its owner picked, #1678), carried through (ITEM_COPY_FIELDS). */
+		styles: { default: undefined, type: [String] },
 		/** InventoryItem.unusual (an Unusual title, #1449), carried through (ITEM_COPY_FIELDS). */
 		unusual: { min: 1, type: Number },
 		/** Shop value when wrapped, cents (Secret Santa checks its minimum on it). */

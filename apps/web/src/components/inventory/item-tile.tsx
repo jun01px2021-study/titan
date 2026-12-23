@@ -5,6 +5,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemPaint } from "@hype/contracts/item-paint";
+import { type ItemStylesView, styledName } from "@hype/contracts/item-styles";
 import {
 	type UnusualEffectView,
 	unusualLine,
@@ -24,6 +25,7 @@ import { tagColours } from "@/components/items/preview/tag-colours";
 import { UnusualMark } from "@/components/items/unusual-mark";
 import { WearBar, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
+import { drawnSpec } from "@/components/styles/style-look";
 import { formatNumber } from "@/lib/format";
 
 export interface TileItem {
@@ -50,6 +52,8 @@ export interface TileItem {
 	quality: string;
 	/** Serial of this copy: the preview card links to its history (#1402). */
 	serial?: number | null;
+	/** How its owner styled this copy (#1678): its level, still colours. */
+	styles?: ItemStylesView | null;
 	type?: string | null;
 	typeExplanation?: string | null;
 	/** Arrived since you last looked (#226): draws the "New" mark. */
@@ -91,6 +95,7 @@ export function ItemImage({
 		paint?: ItemPaint | null;
 		/** The rarity: a Gravestone Message has a stone for each (#1497). */
 		quality?: string | null;
+		styles?: ItemStylesView | null;
 		type?: string | null;
 	} | null;
 }) {
@@ -102,7 +107,7 @@ export function ItemImage({
 			effect={
 				item
 					? {
-							fn: item.paint?.spec ?? item.function,
+							fn: drawnSpec(item),
 							head: item.head,
 							type: item.type,
 						}
@@ -133,6 +138,7 @@ export const tilePreview = (item: TileItem, count?: number): ShownItem => ({
 	paint: item.paint ?? null,
 	quality: item.quality,
 	serial: item.serial ?? null,
+	styles: item.styles ?? null,
 	type: item.type ?? null,
 	typeExplanation: item.typeExplanation ?? null,
 	unusual: item.unusual ?? null,
@@ -147,7 +153,7 @@ const tileLabel = (
 	count?: number
 ): string =>
 	[
-		`${item.quality} ${plainText(item.name)}`,
+		`${item.quality} ${styledName(plainText(item.name), item.styles)}`,
 		count ? `${formatNumber(count)} copies` : null,
 		item.head ? headLabel(item.head) : null,
 		item.unusual ? unusualLine(item.unusual) : null,
@@ -283,7 +289,7 @@ export function ItemTile({
 			{...itemFrame(missing ? null : item.quality)}
 		>
 			<ItemImage
-				alt={plainText(item.name)}
+				alt={styledName(plainText(item.name), item.styles)}
 				item={item}
 				preview={
 					preview && !hidden

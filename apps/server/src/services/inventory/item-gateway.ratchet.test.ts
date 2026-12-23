@@ -134,6 +134,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 			"InventoryItemModel.updateOne",
 		],
 	},
+	"services/inventory/item-styles.ts": {
+		reason:
+			"Item styles: turns one style of a copy its owner holds on or off in place, and gives the title of a new level the look of the one it replaces (#1678)",
+		writes: ["InventoryItemModel.updateOne"],
+	},
 	"services/inventory/paint.ts": {
 		reason:
 			"Paint Cans: sets or removes the paint of a name tag or title copy in place, in the transaction that spends the can (#1357)",

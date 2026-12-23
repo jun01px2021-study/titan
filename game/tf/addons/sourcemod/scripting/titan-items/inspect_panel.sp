@@ -138,6 +138,10 @@ void Inspect_Panel(int client)
 	{
 		Inspect_Key(panel, client, key, "Possible contents", Action_Contents);
 	}
+	if (key < 6 && g_Selected[client].styles[0] != '\0')
+	{
+		Inspect_Key(panel, client, key, "Style", Action_Style);
+	}
 	panel.DrawText(" ");
 	while (key < 6)
 	{
@@ -213,6 +217,10 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		case Action_Paint:
 		{
 			Paint_Use(client);
+		}
+		case Action_Style:
+		{
+			Style_Menu(client);
 		}
 		case Action_Contents:
 		{

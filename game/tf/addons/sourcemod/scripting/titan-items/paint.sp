@@ -229,8 +229,8 @@ static void Paint_Send(int client, const char[] targetId, const char[] canId, co
 	Items_Loading(client);
 }
 
-/** The server's reason in an error answer ({ error: { message } }), "" when none. */
-static void Paint_ErrorText(JSON body, char[] out, int maxlen)
+/** The server's reason in an error answer ({ error: { message } }), "" when none; style.sp reads it too. */
+void Paint_ErrorText(JSON body, char[] out, int maxlen)
 {
 	out[0] = '\0';
 	if (body == null || !view_as<JSONObject>(body).HasKey("error"))

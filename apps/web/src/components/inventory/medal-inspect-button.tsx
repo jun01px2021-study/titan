@@ -9,6 +9,7 @@ import {
 	preloadBadgeWindow,
 } from "@/components/badges/badge-window-store";
 import { useProfileMedals } from "@/components/social/use-profile-medals";
+import { CopyLevel, CopyStyles } from "@/components/styles/copy-styles";
 import { toast } from "@/lib/toast";
 
 import { medalItemRequest } from "./medal-inspect";
@@ -19,10 +20,13 @@ import { medalItemRequest } from "./medal-inspect";
  * the Inventory. In a chunk of its own: it brings the medals and their art.
  */
 export function MedalInspectButton({
+	copyId,
 	id,
 	onOpen,
 	owner,
 }: {
+	/** The copy it was opened from: its level and styles show (#1678). */
+	copyId: string;
 	/** The medal's id in the collection. */
 	id: string;
 	onOpen: () => void;
@@ -33,7 +37,10 @@ export function MedalInspectButton({
 		// Without the levels, a medal the player has would read as not earned.
 		const request =
 			sources?.levels &&
-			medalItemRequest(id, sources, owner.isOwner ? "You" : owner.name);
+			medalItemRequest(id, sources, owner.isOwner ? "You" : owner.name, {
+				after: <CopyLevel copyId={copyId} />,
+				extra: <CopyStyles copyId={copyId} />,
+			});
 		if (!request) {
 			toast.error("This medal did not load. Open the item again to retry.");
 			return;

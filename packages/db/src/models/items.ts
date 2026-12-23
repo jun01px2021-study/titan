@@ -240,6 +240,13 @@ const inventoryItemSchema = new Schema(
 		serial: { min: 1, type: Number },
 		steamId: { type: String }, // steamid (denormalized)
 		/**
+		 * The styles its owner picked (#1678), ids of ITEM_STYLES
+		 * (@hype/contracts/item-styles); absent for the default look. Set only by
+		 * services/inventory/item-styles.ts and carried like the paint. The level a
+		 * style shows is read live and never stored here.
+		 */
+		styles: { default: undefined, type: [String] },
+		/**
 		 * True while its owner has not looked at this copy since it came to them
 		 * (#226); absent once seen. It belongs to the owner, not to the copy, so
 		 * it is not in ITEM_COPY_FIELDS: the item gateway sets it on arrival.
@@ -289,6 +296,8 @@ export const ITEM_COPY_FIELDS = [
 	"paint",
 	"quantity",
 	"serial",
+	// The look its owner picked goes with the copy (#1678).
+	"styles",
 	// An Unusual title keeps its effect (#1449).
 	"unusual",
 	// A kept MvM weapon keeps its exact stats (#1348).
@@ -303,6 +312,7 @@ export const BANK_COPY_FIELDS = [
 	"paidPrice",
 	"paint",
 	"serial",
+	"styles",
 	"unusual",
 	"weapon",
 	"wrap",
@@ -367,6 +377,8 @@ const bankItemSchema = new Schema(
 		sourceInventoryItemId: { type: ObjectId }, // id_of_item (resolved)
 		sourceInventoryLegacyId: { type: Number }, // id_of_item (original store_inventory.id)
 		steamId: { type: String }, // steamid (denormalized)
+		/** InventoryItem.styles, carried while the copy is held (#1678). */
+		styles: { default: undefined, type: [String] },
 		/** InventoryItem.unusual, carried while the copy is held (#1449). */
 		unusual: { min: 1, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId }, // current owner (prefix of {userId,locked,deleted})

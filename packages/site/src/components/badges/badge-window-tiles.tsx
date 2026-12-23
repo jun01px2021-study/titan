@@ -93,7 +93,10 @@ function BigBadge({
 					className="space-y-0.5 max-sm:text-center"
 					role="status"
 				>
-					<h3 className="font-bold text-base">{step.name}</h3>
+					<h3 className="font-bold text-base">
+						{step.name}
+						{step.after}
+					</h3>
 					<EarnedLine step={step} />
 				</div>
 				<div className="space-y-0.5 text-xs">
@@ -214,6 +217,7 @@ function StepTile({
 					)}
 				>
 					{step.name}
+					{step.after}
 				</span>
 				{step.lines.map((line) => (
 					<span
@@ -279,6 +283,7 @@ export function BadgeSheetView({ sheet }: { sheet: BadgeSheet }) {
 	return (
 		<div className="min-w-0 space-y-4" ref={box}>
 			{step ? <BigBadge sheet={sheet} step={step} /> : null}
+			{step?.extra}
 			{sheet.steps.length > 1
 				? groups.map((group) => (
 						<section key={group.name}>

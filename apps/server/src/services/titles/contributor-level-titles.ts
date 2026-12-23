@@ -2,8 +2,8 @@
 // Tinkerer to Architect (@hype/contracts/contributor-levels), from the merged
 // pull requests and completed issues the GitHub sync counted on the linked
 // account (../github/contributor-levels.ts). A contributor holds exactly
-// their level's title: a level-up swaps it, and unlinking GitHub takes it
-// back. Level 1 is the Contributor title ("contributor"), which everyone with
+// their level's title: a level-up swaps it (the look and the slot of the old
+// one go along, ./level-swap.ts), and unlinking GitHub takes it back. Level 1 is the Contributor title ("contributor"), which everyone with
 // a level keeps next to it, with or without a commit of their own. Nothing
 // here equips a title.
 //

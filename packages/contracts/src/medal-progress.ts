@@ -70,6 +70,12 @@ export const playerMedalsSchema = z.object({
 		owned: z.array(z.string()),
 	}),
 	progress: medalProgressSchema,
+	/**
+	 * The levels the player shows on their medals (#1678): of each medal whose
+	 * item is set to "Show level", the level by medal id ("career-2-1").
+	 * Absent when they show none.
+	 */
+	styleLevels: z.record(z.string(), z.number().int().min(1)).optional(),
 });
 export type PlayerMedals = z.infer<typeof playerMedalsSchema>;
 

@@ -9,6 +9,7 @@ import type { ItemGiftView } from "@hype/contracts/item-origin";
 import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import { type ItemStylesView, styledName } from "@hype/contracts/item-styles";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
 import {
 	type UnusualEffectView,
@@ -64,6 +65,8 @@ export interface PreviewItem {
 	quality?: string | null;
 	/** Serial of this copy, when the place shows one: links to its history. */
 	serial?: number | null;
+	/** How its owner styled this copy (#1678): its level, still colours. */
+	styles?: ItemStylesView | null;
 	/** A TF2 item from the TF2 builder (no site quality, level or function). */
 	tf2?: Tf2PreviewItem | null;
 	type?: string | null;
@@ -153,7 +156,7 @@ export const previewNameColor = (item: PreviewItem): string =>
  */
 export function previewTitle(item: PreviewItem): string {
 	const quality = item.tf2 ? null : normalizeQuality(item.quality);
-	const name = shownName(item);
+	const name = styledName(shownName(item), item.styles);
 	if (!quality || quality === "Common" || item.name.startsWith(quality)) {
 		return unusualName(item.unusual, name);
 	}

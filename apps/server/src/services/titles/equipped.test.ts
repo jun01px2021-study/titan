@@ -1,6 +1,7 @@
 // The worn title (#945): only the item in the Title slot of the active
 // preset counts, the player must still own a copy, an empty slot is None, and
-// the in-memory copy for the site follows a change once it is forgotten.
+// the in-memory copy for the site follows a change once it is forgotten. The
+// styles of the worn copy (#1678) are part of the title, here and in the game.
 import {
 	afterAll,
 	beforeAll,
@@ -14,12 +15,18 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import type { TestPlayer } from "./testing";
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { InventoryItemModel, LoadoutSlotModel, ProfileModel, StoreItemModel } =
-	await import("@hype/db");
+const {
+	InventoryItemModel,
+	LoadoutSlotModel,
+	ProfileModel,
+	RoleLevelModel,
+	StoreItemModel,
+} = await import("@hype/db");
 await import("../../services");
 const { equipItem, setActivePreset, unequipSlot } = await import(
 	"../inventory"
@@ -30,13 +37,16 @@ const {
 	equippedTitles,
 	forgetEquippedTitle,
 	loadEquippedTitleCache,
+	shownTitleCopies,
 	toEquippedTitle,
 	wornTitleOf,
 } = await import("./equipped");
+const { gameTitleOf } = await import("./game-tag");
 const { ensureGrant, ensureTitleDefinition } = await import("./grants");
 const { makePlayer } = await import("./testing");
 
 const ADMIN = { color: "#e7b53b", key: "role.admin", text: "Admin" };
+const HERO = { color: "#4fe3d0", key: "hero", text: "Hero" };
 const MOD = { color: "#3b9be7", key: "role.mod", text: "Mod" };
 const TITLE_SLOT = 77;
 const HEX = /^[0-9A-F]{6}$/;
@@ -54,12 +64,12 @@ afterAll(async () => {
 	await clearTestDatabase();
 });
 
-/** A player holding the Admin title (not worn). */
-async function admin() {
-	await ensureTitleDefinition(ADMIN);
+/** A player holding the title `def` (not worn). */
+async function holderOf(def: typeof ADMIN) {
+	await ensureTitleDefinition(def);
 	const player = await makePlayer();
 	await ensureGrant({
-		key: ADMIN.key,
+		key: def.key,
 		silent: true,
 		source: "test",
 		userId: player.id,
@@ -73,6 +83,8 @@ async function admin() {
 	const owner = { steamId: player.steamId, userId: player.userId };
 	return { copy, owner, player };
 }
+
+const admin = () => holderOf(ADMIN);
 
 describe("equippedTitleOf", () => {
 	test("a held title is not worn until it is put in the Title slot", async () => {
@@ -210,6 +222,105 @@ describe("worn title in memory", () => {
 		);
 		await loadEquippedTitleCache(new Date(now.getTime() + 31_000));
 		expect(wornTitleOf(player.id)).toBeNull();
+	});
+});
+
+describe("the styles of the worn copy (#1678)", () => {
+	const GRADIENT = "sweep 7 4FE3D0 B48CFF";
+
+	const pick = (id: TestPlayer["userId"], ...styles: string[]) =>
+		InventoryItemModel.updateOne({ _id: id }, { $set: { styles } });
+
+	const setLevel = (userId: TestPlayer["userId"], level: number) =>
+		RoleLevelModel.updateOne(
+			{ role: "hero", userId },
+			{ $set: { level, reason: "Test", setAt: new Date(), setBy: userId } },
+			{ upsert: true }
+		);
+
+	test("the level shows only when picked, and is the one held now", async () => {
+		const { copy, owner, player } = await holderOf(HERO);
+		await setLevel(player.userId, 2);
+		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		expect(await equippedTitleOf(player.id)).not.toHaveProperty("level");
+		expect((await gameTitleOf(player.id)).name).toBe("Hero");
+
+		await pick(copy._id, "level");
+		expect(await equippedTitleOf(player.id)).toMatchObject({
+			level: 2,
+			name: "Hero",
+		});
+		await setLevel(player.userId, 3);
+		expect((await equippedTitleOf(player.id))?.level).toBe(3);
+		expect((await gameTitleOf(player.id)).name).toBe("Hero Lv 3");
+
+		// Without a level the title is only its words.
+		await RoleLevelModel.deleteMany({ userId: player.userId });
+		expect(await equippedTitleOf(player.id)).not.toHaveProperty("level");
+		expect((await gameTitleOf(player.id)).name).toBe("Hero");
+	});
+
+	test("still colours and no effect, on the site and in the game", async () => {
+		const { copy, owner, player } = await admin();
+		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		// Nothing to stop: a solid title is not told apart.
+		await pick(copy._id, "quiet", "still");
+		expect(await equippedTitleOf(player.id)).not.toHaveProperty("still");
+
+		await StoreItemModel.updateOne(
+			{ _id: copy.itemId },
+			{ $set: { function: GRADIENT } }
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: copy._id },
+			{ $set: { unusual: 13 } }
+		);
+		for (const title of await Promise.all([
+			equippedTitleOf(player.id),
+			gameTitleOf(player.id),
+		])) {
+			expect(title).toMatchObject({ name: "Admin", still: true });
+			expect(title).not.toHaveProperty("gradient");
+			expect(title).not.toHaveProperty("unusual");
+		}
+
+		await pick(copy._id);
+		for (const title of await Promise.all([
+			equippedTitleOf(player.id),
+			gameTitleOf(player.id),
+		])) {
+			expect(title).toHaveProperty("gradient");
+			expect(title).toHaveProperty("unusual");
+			expect(title).not.toHaveProperty("still");
+		}
+	});
+
+	test("the Unusual copy is worn, then a styled one, never a wrapped one", async () => {
+		const { copy, owner, player } = await admin();
+		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		const more = (fields: Record<string, unknown>) =>
+			InventoryItemModel.create({
+				itemId: copy.itemId,
+				steamId: owner.steamId,
+				userId: owner.userId,
+				...fields,
+			});
+		const wornId = async () => {
+			const worn = (await equippedTitleOf(player.id))?.inventoryId;
+			const itemId = String(copy.itemId);
+			// The loadout names the same copy.
+			expect((await shownTitleCopies(player.id, [itemId])).get(itemId)).toBe(
+				worn
+			);
+			return worn;
+		};
+		const wrap = { at: new Date(), by: owner.userId };
+		await more({ styles: ["still"], wrap });
+		expect(await wornId()).toBe(String(copy._id));
+		const styled = await more({ styles: ["still"] });
+		expect(await wornId()).toBe(String(styled._id));
+		const unusual = await more({ unusual: 13 });
+		expect(await wornId()).toBe(String(unusual._id));
 	});
 });
 

@@ -1,7 +1,7 @@
 // A Gift Wrap present (#1351) as tiles and the inspect view show it: until
 // it is unwrapped, a player who did not wrap it sees the present, not the
 // item inside (its name, picture, quality, level, gift mark, Unusual effect,
-// wear and the serial of its history page stay hidden).
+// styles, wear and the serial of its history page stay hidden).
 // The player who wrapped it still sees the item.
 import {
 	type ItemWrapView,
@@ -10,6 +10,7 @@ import {
 	presentFrom,
 } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
+import type { ItemStylesView } from "@hype/contracts/item-styles";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import type { WeaponWear } from "@hype/contracts/weapon-wear";
 
@@ -24,6 +25,7 @@ interface PresentLike {
 	name: string;
 	quality: string;
 	serial?: number | null;
+	styles?: ItemStylesView | null;
 	type?: string | null;
 	typeExplanation?: string | null;
 	unusual?: UnusualEffectView | null;
@@ -49,6 +51,7 @@ export function asPresent<T extends PresentLike>(item: T): T {
 		name: PRESENT_NAME,
 		quality: "Uncommon",
 		serial: null,
+		styles: null,
 		type: "Present",
 		typeExplanation: null,
 		unusual: null,

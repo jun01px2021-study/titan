@@ -126,6 +126,7 @@ static void Inspect_Fill(JSONObject obj, SelectedItem item)
 	item.count = obj.GetInt("count");
 	// Optional keys: the copy's server-rolled level and the shared type text.
 	item.level = obj.HasKey("level") ? obj.GetInt("level") : 0;
+	Style_FromJson(obj, item.styles, sizeof(item.styles));
 	item.explanation[0] = '\0';
 	if (obj.HasKey("typeExplanation"))
 	{
@@ -153,6 +154,7 @@ static int Inspect_Sig(SelectedItem item)
 	sig = Items_Hash(sig, item.type);
 	sig = Items_Hash(sig, item.description);
 	sig = Items_Hash(sig, item.explanation);
+	sig = Items_Hash(sig, item.styles);
 	return Items_Hash(sig, item.equippedSlot);
 }
 

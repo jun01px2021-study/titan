@@ -7,7 +7,7 @@ import type {
 	SeasonsResponse,
 } from "@hype/contracts/progression";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import type { MedalSources } from "@/components/inventory/medals/medal-catalog";
 import { api } from "@/lib/api-client";
@@ -34,7 +34,8 @@ function useRead<T>(key: readonly unknown[], path: string, enabled: boolean) {
  * What a player's medals are worked out from, read once for everything on the
  * profile that shows them: the Medals card, the header's badge row and its
  * picker (#1430). `sources` is null until the reads are in, and stays null
- * when the medals can't be read (`failed`; private).
+ * when the medals can't be read (`failed`; private). `levelOf` is the level
+ * the player shows on a medal, if any (#1678).
  */
 export function useProfileMedals(steamId: string, enabled = true) {
 	const medals = useRead<PlayerMedals>(
@@ -75,5 +76,15 @@ export function useProfileMedals(steamId: string, enabled = true) {
 				: null,
 		[ready, levels.data, medals.data, overview.data, seasons.data]
 	);
-	return { failed: medals.isError, refetch: () => medals.refetch(), sources };
+	const styleLevels = medals.data?.styleLevels;
+	const levelOf = useCallback(
+		(medalId: string): number | null => styleLevels?.[medalId] ?? null,
+		[styleLevels]
+	);
+	return {
+		failed: medals.isError,
+		levelOf,
+		refetch: () => medals.refetch(),
+		sources,
+	};
 }

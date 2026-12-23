@@ -1,16 +1,18 @@
 "use client";
 
+import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { NameLoadout } from "@/components/name-tags/name-loadout";
 import { NAME_TAG_SLOT } from "@/components/name-tags/types";
 import { QueryError } from "@/components/site/query-state";
 import { SKULLET_BLOCK } from "@/components/site/skullet";
+import { TitleStyleButton } from "@/components/styles/copy-styles";
 import { ChatBubbleLoadout } from "./chat-bubble-loadout";
 import { PRESETS } from "./constants";
 import { ItemGridSkeleton } from "./item-tile";
@@ -145,11 +147,15 @@ export function LoadoutManager() {
 						activePreset={active}
 						preset={preset}
 						renderSlot={(slot) => (
-							<SlotTile
-								key={slot.slot}
-								onClick={() => setPicking({ preset, slot })}
-								slot={slot}
-							/>
+							<Fragment key={slot.slot}>
+								<SlotTile
+									onClick={() => setPicking({ preset, slot })}
+									slot={slot}
+								/>
+								{slot.slot === TITLE_SLOT_ID ? (
+									<TitleStyleButton slot={slot} />
+								) : null}
+							</Fragment>
 						)}
 						slots={nameSlots}
 					/>

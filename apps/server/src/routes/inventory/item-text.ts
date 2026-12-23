@@ -16,6 +16,7 @@ import {
 import { giftWrapRoutes } from "./gift-wrap";
 import { paintRoutes } from "./paint";
 import { idParam, itemActionLimit, me } from "./shared";
+import { styleRoutes } from "./style";
 
 const TEXT_ERRORS = [
 	{ code: "ITEM_NOT_FOUND", status: 404 },
@@ -39,6 +40,8 @@ export const itemTextRoutes = new Hono<AppEnv>()
 	.route("/", giftWrapRoutes)
 	// Paint Cans (#1357): POST and DELETE /items/:id/paint.
 	.route("/", paintRoutes)
+	// Item styles (#1678): PUT /items/:id/style.
+	.route("/", styleRoutes)
 	.get(
 		"/items/:id/text",
 		describe({

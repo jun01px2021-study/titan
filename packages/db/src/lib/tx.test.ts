@@ -9,6 +9,7 @@ import { createDb, mongoose } from "../index";
 import { testDatabaseUrl } from "../testing";
 import {
 	CommitOutcomeUnknownError,
+	outsideTransaction,
 	runWithCommitHook,
 	withTransaction,
 } from "./tx";
@@ -213,5 +214,22 @@ describe("runWithCommitHook", () => {
 				_id: { $in: ["fence-marker", "fence-effect"] },
 			})
 		).toBe(0);
+	});
+});
+
+describe("outsideTransaction", () => {
+	test("reads what is committed, and leaves the transaction as it was", async () => {
+		const Probe = mongoose.model(
+			"TxProbe",
+			new mongoose.Schema({ _id: String }, { collection: "tx_probe" })
+		);
+		const count = async () => await Probe.countDocuments({ _id: "outside" });
+		await mongoose.connection.transaction(async () => {
+			await Probe.create({ _id: "outside" });
+			expect(await count()).toBe(1);
+			expect(await outsideTransaction(count)).toBe(0);
+			expect(await count()).toBe(1);
+		});
+		expect(await outsideTransaction(count)).toBe(1);
 	});
 });

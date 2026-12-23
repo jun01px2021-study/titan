@@ -7,6 +7,7 @@
 import { firstColour, shownName } from "@hype/contracts/colour-codes";
 import { starTag } from "@hype/contracts/item-effects";
 import type { ItemPaint } from "@hype/contracts/item-paint";
+import type { ItemStylesView } from "@hype/contracts/item-styles";
 import {
 	isBackMade,
 	parseNameDye,
@@ -14,6 +15,8 @@ import {
 	tagFromItem,
 } from "@hype/contracts/name-tags";
 import { parseTitleGradient } from "@hype/contracts/title-gradient";
+
+import { drawnSpec } from "@/components/styles/style-look";
 
 import { effectItemOf, type ParsedEffectItem } from "../effect-art";
 
@@ -51,6 +54,8 @@ export interface ChatItem {
 	name: string;
 	/** The paint on this copy of a name tag (#1357). */
 	paint?: ItemPaint | null;
+	/** How its owner styled this copy (#1678): still colours. */
+	styles?: ItemStylesView | null;
 	type?: string | null;
 }
 
@@ -73,7 +78,7 @@ const run = (color: string, text: string): ChatRun => ({ color, text });
 
 /** The words of a name tag, in its own colours, or in the copy's paint. */
 function tagRuns(item: ChatItem): ChatRun[] {
-	const spec = item.paint?.spec ?? (item.function ?? "").trim();
+	const spec = (drawnSpec(item) ?? "").trim();
 	const tag = tagFromItem({
 		// Paint covers the tag's own colours.
 		colouredName: item.paint ? undefined : item.colouredName,

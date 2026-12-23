@@ -10,10 +10,13 @@
 //                                              (#1349), each with its wear (private)
 //   POST /paint                                {steamId, itemId, canId, spec?}: paint a
 //                                              name tag or title with a Paint Can (#1357)
+//   POST /style                                {steamId, itemId, style, on}: turn a style
+//                                              of an owned item on or off (#1678)
 //
 // Private reads follow the snapshot rule (§7.1): the player must have an open
 // session on the calling server (or one that ended < 10 min ago). So does the
-// paint, which also needs the `value` capability (it uses up a can).
+// paint, which also needs the `value` capability (it uses up a can), and the
+// style, which does not (it is free and can be undone).
 import { paintLine } from "@hype/contracts/item-paint";
 import {
 	type GameWeapons,
@@ -24,6 +27,8 @@ import {
 	InventoryQuery,
 	ItemPaintBody,
 	ItemPaintResponse,
+	ItemStyleBody,
+	ItemStyleResponse,
 	ObjectIdString,
 	SteamId64,
 } from "@hype/game-contract";
@@ -40,8 +45,10 @@ import {
 	itemDefinition,
 	playerOf,
 } from "../../../services/game/items/reads";
+import { setItemStyle } from "../../../services/inventory/item-styles";
 import { gameWeapons } from "../../../services/inventory/loadout-weapons";
 import { applyPaint } from "../../../services/inventory/paint";
+import { styleRows } from "../../../services/inventory/style-view";
 import { refreshGameTitles } from "../../../services/titles/game-tag";
 import { type GameEnv, perServerLimit, requireCapability } from "../auth";
 import { assertPrivateRead } from "../private-reads";
@@ -167,6 +174,46 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 					message: done.message,
 					paint: paint.key,
 					spec: paint.spec,
+				})
+			);
+		}
+	)
+	.post(
+		"/style",
+		describe({
+			description:
+				"Turns one style of an item the player owns (`itemId`) on or off, for free: `level` shows their real level after its name, `still` stops the moving colours of a title, `quiet` hides the effect of an Unusual title. The player must be on the calling server. `styles` lists every style the item offers, as set now; errors answer { error: { code, message } }.",
+			errors: [
+				{ code: "ITEM_NOT_FOUND", status: 404 },
+				{ code: "NOT_OFFERED", status: 409 },
+				{ code: "ITEM_WRAPPED", status: 409 },
+				{ code: "ITEM_GONE", status: 409 },
+			],
+			response: ItemStyleResponse,
+			summary: "Turn a style of an item on or off",
+			tags: ["game"],
+		}),
+		perServerLimit("game.items.style", 120),
+		validate("json", ItemStyleBody),
+		async (c) => {
+			const { itemId, on, steamId, style } = c.req.valid("json");
+			const player = await privatePlayer(c, steamId);
+			const done = await setItemStyle({
+				itemId,
+				on,
+				steamId,
+				style,
+				userId: player.userId,
+			});
+			if (done.title) {
+				await refreshGameTitles([steamId]);
+			}
+			return c.json(
+				ItemStyleResponse.parse({
+					itemId: done.itemId,
+					message: done.message,
+					name: done.name,
+					styles: styleRows(done.styles),
 				})
 			);
 		}

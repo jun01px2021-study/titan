@@ -7,8 +7,10 @@
 // player must still own a copy of it. Ended, revoked, sold or traded copies
 // leave the inventory, so they never count. A Paint Can's colour (#1357) on
 // the worn copy replaces the item's own, and an Unusual copy (#1449) brings
-// its effect: the worn copy is an Unusual one before the others, then the
-// player's most recently painted copy of the item, else their first.
+// its effect: the worn copy is an Unusual one before the others, then one with
+// a style (#1678), then the player's most recently painted copy of the item,
+// else their first. Its styles stop the colours, leave the effect out or show
+// the player's real level; that level is read only for the copies that show it.
 //
 // `equippedTitles` / `equippedTitleOf` read the database. The site's player
 // references are built by synchronous mappers, so every worn title is also
@@ -22,6 +24,7 @@ import {
 	paintColour,
 	paintGradient,
 } from "@hype/contracts/item-paint";
+import { styleLevelSource } from "@hype/contracts/item-styles";
 import { normalizeQuality, qualityHex } from "@hype/contracts/items";
 import {
 	TITLE_ITEM_TYPE,
@@ -43,6 +46,11 @@ import {
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
+import { outsideTransaction } from "@hype/db/lib/tx";
+
+import { readStyleLevels } from "../inventory/style-levels";
+import { hasAnyStyle, hasStyle } from "../inventory/style-view";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -58,17 +66,21 @@ export interface EquippedTitle {
 	 */
 	gradient?: string;
 	/**
-	 * The worn copy: of several an Unusual one, then the most recently painted
-	 * one, else the first.
+	 * The worn copy: of several an Unusual one, then one with a style, then the
+	 * most recently painted one, else the first.
 	 */
 	inventoryId: string;
 	/** The store item. */
 	itemId: string;
 	/** Registry key of a role or result title ("plus"); absent on other titles. */
 	key?: string;
-	/** The words shown ("Admin", not "Title: Admin"). */
+	/** The player's real level in the role, only while the copy shows it (#1678). */
+	level?: number;
+	/** The words shown ("Admin", not "Title: Admin"), without the level. */
 	name: string;
-	/** The effect of an Unusual copy (#1449); absent on a normal one. */
+	/** The copy's style stops colours that would move (#1678): no `gradient`. */
+	still?: true;
+	/** The effect of an Unusual copy (#1449); absent on a normal or quiet one. */
 	unusual?: UnusualEffectView;
 }
 
@@ -132,6 +144,23 @@ export function toEquippedTitle(
 	};
 }
 
+/** A worn title as the styles of its copy show it (#1678). */
+function withStyles(
+	title: EquippedTitle,
+	copy: Pick<CopyRow, "styles">,
+	level: number | null
+): EquippedTitle {
+	const { gradient, unusual, ...plain } = title;
+	const still = gradient !== undefined && hasStyle(copy, "still");
+	return {
+		...plain,
+		...(gradient && !still ? { gradient } : {}),
+		...(level && hasStyle(copy, "level") ? { level } : {}),
+		...(still ? { still: true as const } : {}),
+		...(unusual && !hasStyle(copy, "quiet") ? { unusual } : {}),
+	};
+}
+
 const toObjectIds = (userIds: string[]): ObjectId[] =>
 	[...new Set(userIds.map(String))]
 		.filter((id) => mongoose.isValidObjectId(id))
@@ -181,11 +210,12 @@ async function wornItemIds(slots: SlotRow[]): Promise<Map<string, string>> {
 	return worn;
 }
 
-/** A copy of a worn title, with its paint (#1357) and effect (#1449). */
+/** A copy of a worn title, with its paint (#1357), styles (#1678) and effect (#1449). */
 interface CopyRow {
 	_id: ObjectId;
 	itemId: ObjectId;
 	paint?: { at?: Date | null; key: string; spec: string } | null;
+	styles?: string[] | null;
 	unusual?: number | null;
 	userId: ObjectId;
 }
@@ -196,11 +226,68 @@ const paintedAt = (copy: CopyRow): number =>
 		? new Date(copy.paint.at ?? 0).getTime()
 		: -1;
 
-/** Whether `copy` is worn rather than `kept`: Unusual first, then the newest paint. */
+/**
+ * Whether `copy` is worn rather than `kept`: Unusual first, then one with a
+ * style, then the newest paint.
+ */
 const wornBefore = (copy: CopyRow, kept: CopyRow): boolean => {
 	const unusual = Number(Boolean(copy.unusual)) - Number(Boolean(kept.unusual));
-	return unusual === 0 ? paintedAt(copy) > paintedAt(kept) : unusual > 0;
+	const styled = Number(hasAnyStyle(copy)) - Number(hasAnyStyle(kept));
+	const first = unusual || styled;
+	return first === 0 ? paintedAt(copy) > paintedAt(kept) : first > 0;
 };
+
+/**
+ * The copy each owner shows of each title item they hold, "<user>:<item>" →
+ * copy. A present is never worn, so a wrapped copy is none of them.
+ */
+async function shownCopies(
+	userIds: ObjectId[],
+	itemIds: ObjectId[]
+): Promise<Map<string, CopyRow>> {
+	const copies = await InventoryItemModel.find(
+		{
+			itemId: { $in: itemIds },
+			quantity: { $ne: 0 },
+			userId: { $in: userIds },
+			...NOT_WRAPPED,
+		},
+		{ itemId: 1, paint: 1, styles: 1, unusual: 1, userId: 1 },
+		OUTSIDE_TX
+	)
+		.sort({ _id: 1 })
+		.lean<CopyRow[]>();
+	const shown = new Map<string, CopyRow>();
+	for (const copy of copies) {
+		const key = `${String(copy.userId)}:${String(copy.itemId)}`;
+		const kept = shown.get(key);
+		if (!kept || wornBefore(copy, kept)) {
+			shown.set(key, copy);
+		}
+	}
+	return shown;
+}
+
+/**
+ * The inventory id of the copy `userId` shows of a title item while it is in
+ * their Title slot, by item id. The loadout names it, so its styles can be
+ * picked there (#1678).
+ */
+export async function shownTitleCopies(
+	userId: unknown,
+	itemIds: string[]
+): Promise<Map<string, string>> {
+	if (itemIds.length === 0) {
+		return new Map();
+	}
+	const shown = await shownCopies(
+		toObjectIds([String(userId)]),
+		toObjectIds(itemIds)
+	);
+	return new Map(
+		[...shown.values()].map((copy) => [String(copy.itemId), String(copy._id)])
+	);
+}
 
 /** The worn titles of the slot rows `slots`, by user id. */
 async function resolveWorn(
@@ -212,51 +299,43 @@ async function resolveWorn(
 		return result;
 	}
 	const itemIds = toObjectIds([...worn.values()]);
-	const [items, copies] = await Promise.all([
+	const [items, wornCopy] = await Promise.all([
 		StoreItemModel.find(
 			{ _id: { $in: itemIds }, type: TITLE_ITEM_TYPE },
 			{ function: 1, name: 1, quality: 1, titleKey: 1 },
 			OUTSIDE_TX
 		).lean<TitleItem[]>(),
-		InventoryItemModel.find(
-			{
-				itemId: { $in: itemIds },
-				quantity: { $ne: 0 },
-				userId: { $in: toObjectIds([...worn.keys()]) },
-			},
-			{ itemId: 1, paint: 1, unusual: 1, userId: 1 },
-			OUTSIDE_TX
-		)
-			.sort({ _id: 1 })
-			.lean<CopyRow[]>(),
+		shownCopies(toObjectIds([...worn.keys()]), itemIds),
 	]);
 	const itemById = new Map(items.map((item) => [String(item._id), item]));
-	const wornCopy = new Map<string, CopyRow>();
-	for (const copy of copies) {
-		const key = `${String(copy.userId)}:${String(copy.itemId)}`;
-		const kept = wornCopy.get(key);
-		if (!kept || wornBefore(copy, kept)) {
-			wornCopy.set(key, copy);
-		}
-	}
-	for (const [userId, itemId] of worn) {
+	const shown = [...worn].flatMap(([userId, itemId]) => {
 		const item = itemById.get(itemId);
 		const copy = wornCopy.get(`${userId}:${itemId}`);
-		if (item && copy) {
-			const paint =
-				copy.paint?.key && copy.paint.spec
-					? { key: copy.paint.key, spec: copy.paint.spec }
-					: null;
-			result.set(
-				userId,
-				toEquippedTitle(
-					item,
-					String(copy._id),
-					paint,
-					unusualView(copy.unusual)
-				)
-			);
-		}
+		return item && copy ? [{ copy, item, userId }] : [];
+	});
+	const levelOf = await outsideTransaction(() =>
+		readStyleLevels(
+			shown.flatMap(({ copy, item, userId }) => {
+				const source = hasStyle(copy, "level") ? styleLevelSource(item) : null;
+				return source ? [{ source, userId }] : [];
+			})
+		)
+	);
+	for (const { copy, item, userId } of shown) {
+		const paint =
+			copy.paint?.key && copy.paint.spec
+				? { key: copy.paint.key, spec: copy.paint.spec }
+				: null;
+		const title = toEquippedTitle(
+			item,
+			String(copy._id),
+			paint,
+			unusualView(copy.unusual)
+		);
+		result.set(
+			userId,
+			withStyles(title, copy, levelOf(userId, styleLevelSource(item)))
+		);
 	}
 	return result;
 }
@@ -264,7 +343,8 @@ async function resolveWorn(
 /**
  * The titles `userIds` wear now, by user id. Players without one (empty
  * slot, a copy they no longer own, an item that is not a title) are left
- * out. Four queries whatever the number of players.
+ * out. Four queries whatever the number of players, and the level reads of
+ * those who show one.
  */
 export async function equippedTitles(
 	userIds: string[]
@@ -282,6 +362,16 @@ export async function equippedTitleOf(
 ): Promise<EquippedTitle | null> {
 	const key = String(userId);
 	return (await equippedTitles([key])).get(key) ?? null;
+}
+
+/** The level of everyone whose worn title shows one (#1678), by user id. */
+export async function wornTitleLevels(): Promise<Map<string, number>> {
+	const worn = await resolveWorn(await titleSlotRows());
+	return new Map(
+		[...worn].flatMap(([userId, { level }]) =>
+			level ? [[userId, level] as const] : []
+		)
+	);
 }
 
 /* --------------------------------- cache ----------------------------------- */

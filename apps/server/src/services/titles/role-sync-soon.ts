@@ -19,6 +19,8 @@ function startSync(userId: Id): void {
 	const run = import("./role-sync")
 		.then(async ({ syncRoleTitlesOf }) => {
 			await syncRoleTitlesOf(userId);
+			const { refreshShownLevel } = await import("./level-refresh");
+			await refreshShownLevel(userId);
 		})
 		.catch((error: unknown) => {
 			logEvent(

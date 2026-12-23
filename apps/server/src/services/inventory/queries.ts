@@ -346,14 +346,15 @@ export async function listInventory(
 		skip: (input.page - 1) * input.limit,
 		take: input.limit,
 	};
-	const { rows, total } =
-		input.mode === "group"
-			? await groupedPage(defs, await presentsOnTop(owner, input, viewer), q)
-			: await copiesPage(defs, {
-					...q,
-					filtered: orphans || defs.length < owned.length,
-				});
-	const marks = await copyMarks(rows, viewer);
+	const grouped = input.mode === "group";
+	const { rows, total } = grouped
+		? await groupedPage(defs, await presentsOnTop(owner, input, viewer), q)
+		: await copiesPage(defs, {
+				...q,
+				filtered: orphans || defs.length < owned.length,
+			});
+	const styled = { items: rows.map((row) => row.item), ownerId: owner };
+	const marks = await copyMarks(rows, viewer, grouped ? null : styled);
 	const items: InventoryRow[] = rows.map((row, index) => ({
 		...presentView(toItemDefView(row.item), marks[index]?.wrap),
 		count: row.count,
@@ -402,7 +403,8 @@ export async function inspectItem(
 	if (!item) {
 		return null;
 	}
-	const [marks] = await copyMarks([row], viewer);
+	const styled = { items: [item], ownerId: row.userId };
+	const [marks] = await copyMarks([row], viewer, styled);
 	const hidden = hidesItem(marks?.wrap);
 	const view = presentView(toItemDefView(item as StoreItemLike), marks?.wrap);
 	const inBook =
@@ -433,6 +435,8 @@ export async function inspectItem(
 			level: hidden ? null : (keptLevel(row.level) ?? null),
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
+			styles: marks?.styles ?? null,
+			...(marks?.titleKey ? { titleKey: marks.titleKey } : {}),
 			unusual: marks?.unusual ?? null,
 			wear: marks?.wear ?? null,
 			wrap: marks?.wrap ?? null,

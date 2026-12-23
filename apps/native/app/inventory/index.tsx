@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { InventoryPage, InventoryRow } from "@hype/contracts/inventory";
+import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { router } from "expo-router";
 import { Input, useThemeColor } from "heroui-native";
@@ -33,11 +34,12 @@ function ItemRow({
 }) {
 	const foreground = useThemeColor("foreground");
 	const muted = useThemeColor("muted");
+	const name = styledName(item.name, item.styles);
 	return (
 		<View className="flex-row items-center border-border border-b">
 			<Pressable
 				accessibilityHint="Shows actions for this item"
-				accessibilityLabel={`${item.name}, ${item.quality}${item.count > 1 ? `, ${item.count} copies` : ""}`}
+				accessibilityLabel={`${name}, ${item.quality}${item.count > 1 ? `, ${item.count} copies` : ""}`}
 				accessibilityRole="button"
 				className="flex-1 flex-row items-center gap-3 py-3 pl-4 active:opacity-60"
 				onPress={() =>
@@ -50,7 +52,7 @@ function ItemRow({
 						className="font-medium text-foreground text-sm"
 						numberOfLines={1}
 					>
-						{item.name}
+						{name}
 					</Text>
 					<Text className="text-muted text-xs" numberOfLines={1}>
 						{item.quality} · {itemTypeName(item.type)}

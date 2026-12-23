@@ -6,6 +6,7 @@
 // (./contributor-level-titles.ts), the donor level (./donor-level-titles.ts)
 // and Hero, YouTube and Twitch (./role-levels.ts) are granted and taken back
 // through grants.ts. Nothing here equips a title: players choose to wear one.
+// A level-up keeps the look and the slot of the title it swaps (./level-swap.ts).
 //
 // - syncRoleTitlesSoon (./role-sync-soon.ts) runs `syncRoleTitlesOf` after the
 //   write that changes a role: staff console, role grant sync, Titan+ start
@@ -69,9 +70,9 @@ import {
 import {
 	ensureGrant,
 	ensureTitleDefinition,
-	revokeGrant,
 	type TitleDefinitionInput,
 } from "./grants";
+import { takeTitleBack } from "./level-swap";
 import {
 	TITLE_LEVEL_DEFINITIONS,
 	TITLE_LEVEL_ROLES,
@@ -356,7 +357,7 @@ async function applyChange(
 	result: RoleTitleSyncResult
 ): Promise<void> {
 	if (change.op === "revoke") {
-		if (await revokeGrant({ key: change.key, userId: change.userId })) {
+		if (await takeTitleBack(change.userId, change.key)) {
 			result.revoked += 1;
 		}
 		return;

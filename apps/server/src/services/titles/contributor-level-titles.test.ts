@@ -3,6 +3,8 @@
 // it with no staff action. Past contributors get theirs in a silent backfill
 // of its own (no "New title" notice), and a rerun changes nothing.
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
+import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
+
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -14,6 +16,8 @@ process.env.JOBS_ENABLED = "false";
 
 const {
 	AccountModel,
+	InventoryItemModel,
+	LoadoutSlotModel,
 	mongoose,
 	NotificationModel,
 	RoleLevelModel,
@@ -138,6 +142,55 @@ test("new work swaps the level's title, unlinking takes it back", async () => {
 	await AccountModel.deleteOne({ userId: player.userId });
 	await syncRoleTitlesOf(player.userId);
 	expect(await keysOf(player)).toEqual([]);
+});
+
+/** The player's copy of a title item, and whether they wear it. */
+async function copyOf(player: Player, titleKey: string) {
+	const item = await StoreItemModel.findOne({ titleKey }).lean();
+	const copy = await InventoryItemModel.findOne({
+		itemId: item?._id,
+		userId: player.userId,
+	}).lean();
+	const worn = await LoadoutSlotModel.countDocuments({
+		itemId: item?._id,
+		slot: TITLE_SLOT_ID,
+		userId: player.userId,
+	});
+	return { copy, itemId: item?._id, worn };
+}
+
+test("a level-up keeps the look and the slot of the title (#1678)", async () => {
+	const player = await makePlayer();
+	await link(player, 2);
+	const other = await makePlayer();
+	await link(other, 2);
+	await runRoleTitleSync();
+	const before = await copyOf(player, "contributor.2");
+	const paint = { at: new Date(), key: "test", spec: "FF0000" };
+	await InventoryItemModel.updateOne(
+		{ _id: before.copy?._id },
+		{ $set: { paint, styles: ["level"] } }
+	);
+	await LoadoutSlotModel.create({
+		itemId: before.itemId,
+		preset: 0,
+		slot: TITLE_SLOT_ID,
+		userId: player.userId,
+	});
+
+	await AccountModel.updateMany({}, { $set: { githubMergedPrs: 14 } });
+	expect(await runRoleTitleSync()).toMatchObject({ granted: 2, revoked: 2 });
+	const after = await copyOf(player, "contributor.4");
+	expect(after.worn).toBe(1);
+	expect([...(after.copy?.styles ?? [])]).toEqual(["level"]);
+	expect(after.copy?.paint).toMatchObject({ key: "test", spec: "FF0000" });
+	expect((await copyOf(player, "contributor.2")).copy).toBeNull();
+
+	// Who wore and picked nothing gets the plain title, not worn.
+	const plain = await copyOf(other, "contributor.4");
+	expect(plain.copy).not.toBeNull();
+	expect(plain.copy?.styles ?? []).toHaveLength(0);
+	expect(plain.worn).toBe(0);
 });
 
 test("a level staff set is the least a player has (#1431)", async () => {

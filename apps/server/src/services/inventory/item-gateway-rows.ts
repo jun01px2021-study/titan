@@ -26,6 +26,8 @@ export interface InventoryRowLean {
 	quantity?: number;
 	serial?: number | null;
 	steamId?: string | null;
+	/** The styles its owner turned on (#1678), carried with the copy. */
+	styles?: string[] | null;
 	/** The effect id of an Unusual title (#1449), carried with the copy. */
 	unusual?: number | null;
 	userId: ObjectId;

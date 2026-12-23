@@ -3,9 +3,10 @@
 // for a Gift Wrap present (#1351), who wrapped it; and the serial that links
 // it to its history page (#1402); the paint of a painted name tag or title
 // (#1357); the effect of an Unusual title (#1449); the wear of a kept MvM
-// weapon (#1599); and whose head a Bounty Head is (#52,
-// ../bounty-heads/view.ts). Read side only; wrapping and unwrapping are in
-// ./gift-wrap.ts, painting in ./paint.ts.
+// weapon (#1599); whose head a Bounty Head is (#52, ../bounty-heads/view.ts);
+// and its styles (#1678, ./style-view.ts). Read side only; wrapping and
+// unwrapping are in ./gift-wrap.ts, painting in ./paint.ts, picking a style in
+// ./item-styles.ts.
 import type { BountyHead } from "@hype/contracts/bounty-head";
 import {
 	GIFT_WRAP_FUNCTION,
@@ -13,6 +14,7 @@ import {
 } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
+import type { ItemStylesView } from "@hype/contracts/item-styles";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { type WeaponWear, weaponWear } from "@hype/contracts/weapon-wear";
@@ -21,6 +23,7 @@ import type { mongoose } from "@hype/db";
 import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import type { HistoryViewer } from "./history-players";
 import { giftViews, type OriginRead } from "./item-gifts";
+import { copyStyles, type StyledItem } from "./style-view";
 
 type Id = string | mongoose.Types.ObjectId;
 
@@ -50,6 +53,8 @@ export interface MarkRead {
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
 	serial?: number | null;
+	/** The styles that are on (#1678). */
+	styles?: string[] | null;
 	/** Unusual effect id (#1449). */
 	unusual?: number | null;
 	/** A kept MvM weapon (#1348). */
@@ -67,6 +72,10 @@ export interface CopyMarks {
 	paint?: ItemPaintView | null;
 	/** Its history page, `/item/<serial>` (#1402). */
 	serial?: number | null;
+	/** The styles it offers its owner and the ones that are on (#1678). */
+	styles?: ItemStylesView | null;
+	/** The registry key of a role or result title, for its gradient (#1678). */
+	titleKey?: string;
 	/** The effect of an Unusual title (#1449). */
 	unusual?: UnusualEffectView | null;
 	/** Wear of a kept robot or giant weapon (#1599). */
@@ -119,22 +128,58 @@ export const paintView = (
 			}
 		: null;
 
+/** Whose copies `copyMarks` reads and what each is a copy of: its styles. */
+export interface StyledRows {
+	/** The definition of each row, in the order of the rows. */
+	items: readonly StyledItem[];
+	ownerId: Id;
+}
+
+/** The styles of each copy; a wrapped present has none until it is opened. */
+async function rowStyles(
+	rows: readonly MarkRead[],
+	styled: StyledRows,
+	viewer: HistoryViewer | null
+): Promise<(ItemStylesView | null)[]> {
+	const ownerId = String(styled.ownerId);
+	return await copyStyles(
+		rows.map((copy, i) => ({
+			copy: copy.wrap ? {} : copy,
+			item: copy.wrap ? {} : (styled.items[i] ?? {}),
+		})),
+		ownerId,
+		viewer !== null && String(viewer.id) === ownerId
+	);
+}
+
+/** The styles of a copy, and the key of the title it is a copy of. */
+const styleMarks = (
+	item: StyledItem | undefined,
+	styles: ItemStylesView | null | undefined
+): Pick<CopyMarks, "styles" | "titleKey"> => ({
+	styles: styles ?? null,
+	...(item?.titleKey ? { titleKey: item.titleKey } : {}),
+});
+
 /**
- * Gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap of
- * each copy, in order, as `viewer` sees them. A present someone else wrapped
- * has no serial: its history page names the item inside.
+ * Gift origin, paint, serial, styles, Unusual effect, weapon wear and Gift
+ * Wrap of each copy, in order, as `viewer` sees them. A present someone else
+ * wrapped has no serial: its history page names the item inside. `styled` is
+ * left out when a row stands for several copies: styles are of one copy.
  */
 export async function copyMarks(
 	rows: readonly MarkRead[],
-	viewer: HistoryViewer | null
+	viewer: HistoryViewer | null,
+	styled: StyledRows | null = null
 ): Promise<CopyMarks[]> {
-	const [gifts, wraps, heads] = await Promise.all([
+	const [gifts, wraps, heads, styles] = await Promise.all([
 		giftViews(
 			rows.map((r) => r.origin),
 			viewer
 		),
 		wrapViews(rows, viewer),
 		bountyHeadViews(rows.map((r) => r.bountyHead)),
+		styled ? rowStyles(rows, styled, viewer) : [],
 	]);
 	return rows.map((row, i) => {
 		const wrap = wraps[i] ?? null;
@@ -145,6 +190,7 @@ export async function copyMarks(
 			head: hidden ? null : (heads[i] ?? null),
 			paint: hidden ? null : paintView(row.paint),
 			serial: hidden ? null : (row.serial ?? null),
+			...styleMarks(hidden ? undefined : styled?.items[i], styles[i]),
 			unusual: hidden ? null : unusualView(row.unusual),
 			wear: hidden || !row.weapon ? null : weaponWear(row.weapon),
 			wrap,
@@ -158,6 +204,8 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.head ? { head: marks.head } : {}),
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
+	...(marks?.styles ? { styles: marks.styles } : {}),
+	...(marks?.titleKey ? { titleKey: marks.titleKey } : {}),
 	...(marks?.unusual ? { unusual: marks.unusual } : {}),
 	...(marks?.wear ? { wear: marks.wear } : {}),
 	...(marks?.wrap ? { wrap: marks.wrap } : {}),

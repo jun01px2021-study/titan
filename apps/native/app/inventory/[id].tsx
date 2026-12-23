@@ -3,6 +3,7 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotDef,
 } from "@hype/contracts/inventory";
+import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
@@ -163,6 +164,7 @@ export default function InventoryItemScreen() {
 		);
 	}
 	const { actions, item } = data;
+	const name = styledName(item.name, item.styles);
 
 	return (
 		<ScrollView
@@ -172,11 +174,11 @@ export default function InventoryItemScreen() {
 				<Refresh onRefresh={inspect.refresh} refreshing={inspect.refreshing} />
 			}
 		>
-			<Stack.Screen options={{ title: item.name }} />
+			<Stack.Screen options={{ title: name }} />
 			<View className="items-center gap-2 px-4 pt-6">
 				<ItemThumb size={120} uri={item.image} />
 				<Text className="text-center font-semibold text-foreground text-xl">
-					{item.name}
+					{name}
 				</Text>
 				<Text className="text-muted text-sm">
 					{item.quality} · {itemTypeName(item.type)}

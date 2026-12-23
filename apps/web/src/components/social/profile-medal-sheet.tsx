@@ -30,6 +30,8 @@ interface MedalHolder {
 	/** The profile's career level and rebirths, until the levels are read. */
 	fallback: { career: number; rebirths?: number | undefined };
 	sources: MedalSources;
+	/** What a medal shows besides itself: the level and styles of a copy (#1678). */
+	styled?: (medal: Medal) => Pick<BadgeSheetStep, "after" | "extra">;
 	/** "You", or the player's name. */
 	who: string;
 }
@@ -88,6 +90,7 @@ function setPlace(group: MedalGroup): Place {
 function medalStep(medal: Medal, holder: MedalHolder): BadgeSheetStep {
 	const inspected = inspectMedal(medal, holder.sources, holder.fallback);
 	return {
+		...holder.styled?.(medal),
 		art: (size, interactive) => (
 			<MedalArt3D
 				art={medal.art}

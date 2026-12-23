@@ -36,6 +36,17 @@ describe("Inspect on an Inventory medal (#1546)", () => {
 		expect(sheet?.steps.find((s) => s.key === "career-2-1")?.earned).toBe(true);
 	});
 
+	test("the styles of the copy are on that medal only (#1678)", () => {
+		const styled = { after: " Lv 60", extra: "Style" };
+		const steps =
+			medalItemRequest("career-2-1", SOURCES, "You", styled)?.sheet().steps ??
+			[];
+		expect(steps.filter((s) => s.after || s.extra).map((s) => s.key)).toEqual([
+			"career-2-1",
+		]);
+		expect(steps.find((s) => s.key === "career-2-1")).toMatchObject(styled);
+	});
+
 	test("an id that is no medal opens nothing", () => {
 		expect(medalItemRequest("nope", SOURCES, "You")).toBeNull();
 	});

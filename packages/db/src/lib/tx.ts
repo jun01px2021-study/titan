@@ -108,6 +108,24 @@ export function ambientSession(): ClientSession | null {
 	return session?.inTransaction() ? session : null;
 }
 
+/**
+ * Run `fn` outside the ambient Mongoose transaction of the caller: its model
+ * calls read and write on their own. For a read that fills something shared
+ * by every request (a cache) through helpers that take no session. `fn` awaits
+ * its own queries: one returned as it is would only run in the caller's
+ * transaction. Outside a transaction this is `fn()`.
+ */
+export function outsideTransaction<T>(fn: () => Promise<T>): Promise<T> {
+	const als = (
+		mongoose as unknown as {
+			transactionAsyncLocalStorage?: {
+				run: (store: AmbientStore, fn: () => Promise<T>) => Promise<T>;
+			};
+		}
+	).transactionAsyncLocalStorage;
+	return als && ambientSession() ? als.run({}, fn) : fn();
+}
+
 function hasErrorLabel(error: unknown, label: string): boolean {
 	if (typeof error !== "object" || error === null) {
 		return false;

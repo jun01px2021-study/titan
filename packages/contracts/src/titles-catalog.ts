@@ -8,6 +8,7 @@
 //
 // Pure and zod free: client bundles, the API and the game snapshot all read
 // names, tones and wording from here. Do not copy the list anywhere else.
+import { levelSuffix } from "./item-styles";
 import { fullNumber } from "./number-format";
 import {
 	isPlayerRegion,
@@ -373,9 +374,19 @@ export interface TitleRef {
 	id: string;
 	/** Registry key of a title a role or result brings ("plus"), ./title-keys.ts. */
 	key?: string;
-	/** The words shown ("Secret Saxton", "Admin"). */
+	/**
+	 * The player's real level in the role, only while the worn copy shows it
+	 * ("Admin Lv 5", item styles, ./item-styles.ts, #1678).
+	 */
+	level?: number;
+	/** The words shown ("Secret Saxton", "Admin"), without the level. */
 	name?: string;
 	others?: string[];
+	/**
+	 * The worn copy shows still colours (#1678): `gradient` is absent and the
+	 * preset of `key` does not move either.
+	 */
+	still?: true;
 	/** The effect of the worn copy when it is Unusual (#1449). */
 	unusual?: UnusualEffectView;
 }
@@ -384,7 +395,10 @@ export interface TitleRef {
 export function titleTooltip(ref: TitleRef): string {
 	const def = titleDef(ref.id);
 	if (!def) {
-		return [ref.name, ref.unusual ? unusualLine(ref.unusual) : ""]
+		return [
+			`${ref.name ?? ""}${levelSuffix(ref.level)}`,
+			ref.unusual ? unusualLine(ref.unusual) : "",
+		]
 			.filter(Boolean)
 			.join(", ");
 	}

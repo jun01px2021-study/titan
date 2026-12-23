@@ -28,6 +28,11 @@ export function medalInspect(
 ): ReactNode {
 	const id = medalIdOfFunction(item.function);
 	return id && owner ? (
-		<MedalInspectButton id={id} onOpen={onOpen} owner={owner} />
+		<MedalInspectButton
+			copyId={item.id}
+			id={id}
+			onOpen={onOpen}
+			owner={owner}
+		/>
 	) : null;
 }
