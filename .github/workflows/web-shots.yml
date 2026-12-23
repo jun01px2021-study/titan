@@ -39,6 +39,10 @@ on:
         description: "Optional, split by spaces: save-data reduced-motion no-webgl lite lite-auto video requests"
         required: false
         default: ""
+      zone:
+        description: "Optional time zone of the browser, e.g. Asia/Singapore; empty is UTC"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -64,6 +68,7 @@ jobs:
           SHOT_SELECTOR: ${{ inputs.selector }}
           SHOT_SIZES: ${{ inputs.sizes }}
           SHOT_URL: ${{ inputs.url }}
+          SHOT_ZONE: ${{ inputs.zone }}
         run: |
           mkdir -p /tmp/shots-run && cd /tmp/shots-run
           npm init -y > /dev/null

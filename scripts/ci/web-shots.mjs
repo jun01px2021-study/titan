@@ -32,6 +32,8 @@
 // per size and theme) and requests (a .txt with every request; three.js and
 // .glb files marked "3D").
 //
+// `SHOT_ZONE`: the time zone of the browser ("Asia/Singapore"); empty is UTC.
+//
 // `SHOT_FIXTURES`: names from web-shots-fixtures.mjs, split by spaces. Those
 // API paths are answered with test data inside this browser. While it is on
 // no write leaves the browser: a POST, PUT, PATCH or DELETE is answered or
@@ -419,6 +421,7 @@ function contextExtras(viewport) {
 			? { recordVideo: { dir: join("/tmp", "shots-video"), size: viewport } }
 			: {}),
 		...(fixtureNames.length > 0 ? { serviceWorkers: "block" } : {}),
+		...(process.env.SHOT_ZONE ? { timezoneId: process.env.SHOT_ZONE } : {}),
 	};
 }
 
@@ -450,6 +453,7 @@ async function shoot(chrome, theme, size) {
 		await answerInBrowser(context, name);
 	}
 	const page = await context.newPage();
+	page.on("pageerror", (error) => console.log(`${name}: page error ${error}`));
 	await page.goto(url, { timeout: 60_000, waitUntil: "domcontentloaded" });
 	const loadedAt = Date.now();
 	await page.waitForTimeout(SETTLE_MS);
