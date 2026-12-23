@@ -18,6 +18,93 @@ export const LEGEND_LIFE_MIN_SHARE = 0.05;
 /** Robot drops one player can get from one legend per UTC day (respawns can't be farmed). */
 export const LEGEND_LIFE_DROPS_PER_DAY = 3;
 
+/** Later legends pay more credits and gems: I x1, II x1.25, up to VII x2.5. */
+const LEGEND_LOOT_SLOT_BONUS = 0.25;
+export const legendLootMultiplier = (slot: number): number =>
+	1 + (Math.max(1, slot) - 1) * LEGEND_LOOT_SLOT_BONUS;
+
+/**
+ * What a place on the damage board gets when a legend falls (#1779). Credits
+ * are in cents, legend I amounts. The one table for the payout, the site and
+ * the docs.
+ */
+export interface LegendLootPlace {
+	/** Rarity of the sure crate. */
+	crate: "Epic" | "Legendary" | "Rare" | null;
+	/** Sure credits, before the legend's multiplier. */
+	credits: number;
+	from: number;
+	/** One roll is an item of at least this rarity. */
+	itemAtLeast: "Epic" | "Rare" | null;
+	/** Extra rolls, never credits or gems for a named place. */
+	rolls: number;
+	/** Last place of the row; null for everyone after it. */
+	to: number | null;
+}
+
+export const LEGEND_LOOT_PLACES = [
+	{
+		crate: "Legendary",
+		credits: 50_000,
+		from: 1,
+		itemAtLeast: "Epic",
+		rolls: 3,
+		to: 1,
+	},
+	{
+		crate: "Epic",
+		credits: 30_000,
+		from: 2,
+		itemAtLeast: "Rare",
+		rolls: 2,
+		to: 3,
+	},
+	{
+		crate: "Rare",
+		credits: 15_000,
+		from: 4,
+		itemAtLeast: null,
+		rolls: 2,
+		to: 10,
+	},
+] as const satisfies readonly LegendLootPlace[];
+
+/** Everyone else over the floor: $10, plus $1 per 5,000 damage, up to $75. */
+export const LEGEND_LOOT_REST = {
+	credits: 1000,
+	creditsMax: 7500,
+	creditsPerStep: 100,
+	damageStep: 5000,
+	rolls: 1,
+} as const;
+
+/** Credits (cents) on top for the player who lands the final blow. */
+export const LEGEND_LOOT_FINAL_BLOW = 10_000;
+
+/** The row of a damage place; null for everyone after the last named place. */
+export const legendLootPlace = (rank: number): LegendLootPlace | null =>
+	LEGEND_LOOT_PLACES.find((p) => rank >= p.from && rank <= p.to) ?? null;
+
+/**
+ * Sure credits (cents) when the legend in `slot` falls, by place and damage,
+ * without the final blow.
+ */
+export function legendLootCredits(
+	slot: number,
+	rank: number,
+	damage: number
+): number {
+	const rest = LEGEND_LOOT_REST;
+	const base =
+		legendLootPlace(rank)?.credits ??
+		Math.min(
+			rest.creditsMax,
+			rest.credits +
+				Math.floor(Math.max(0, damage) / rest.damageStep) * rest.creditsPerStep
+		);
+	return Math.round(base * legendLootMultiplier(slot));
+}
+
 export const LEGEND_LOOT_KINDS = [
 	"credits",
 	"gems",

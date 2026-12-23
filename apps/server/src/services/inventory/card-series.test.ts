@@ -229,7 +229,8 @@ describe("trading card series 3: the legends (#903)", () => {
 			return n / 233_280;
 		};
 		for (let i = 0; i < 500; i += 1) {
-			for (const drop of [...rollDefeat(5, 1, rng), ...rollLife(5, 1, rng)]) {
+			const top = { damage: 0, finalBlow: false, luck: 1, rank: 1 };
+			for (const drop of [...rollDefeat(5, top, rng), ...rollLife(5, 1, rng)]) {
 				expect(drop.slot).toBe(drop.kind === "card" ? 5 : undefined);
 			}
 		}

@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { dropsText } from "./loot-grant";
-import { currencyName, dropView } from "./loot-items";
+import { bestFirst, currencyName, dropView } from "./loot-items";
 
 describe("legend loot text", () => {
 	test("credits are a dollar amount, gems keep their word", () => {
@@ -23,5 +23,29 @@ describe("legend loot text", () => {
 				{ amount: null, kind: "crate", name: "Rare Crate" },
 			])
 		).toBe("$1.84, 45 gems, Rare Crate");
+	});
+
+	test("a chest says its rarity, once", () => {
+		const chest = { amount: null, kind: "crate", name: "Chest" };
+		expect(dropsText([{ ...chest, quality: "Epic" }])).toBe("Epic Chest");
+		const named = { ...chest, name: "Epic Chest", quality: "Epic" };
+		expect(dropsText([named])).toBe("Epic Chest");
+	});
+
+	test("the best reward comes first", () => {
+		const drop = (
+			kind: "card" | "credits" | "crate" | "gems" | "item",
+			name: string,
+			quality: string | null = null,
+			amount: number | null = null
+		) => ({ amount, inventoryId: null, itemId: null, kind, name, quality });
+		const names = bestFirst([
+			drop("gems", "gems", null, 40),
+			drop("item", "rare", "Rare"),
+			drop("credits", "$500", null, 50_000),
+			drop("item", "epic", "Epic"),
+			drop("crate", "legendary", "Legendary"),
+		]).map((d) => d.name);
+		expect(names).toEqual(["$500", "legendary", "epic", "rare", "gems"]);
 	});
 });

@@ -190,15 +190,56 @@ const CURRENCY_QUALITY: Record<"credits" | "gems", ItemQuality> = {
 	gems: "Lost",
 };
 
-/** The name of a stored drop. Credits come from the amount: rows from before #1717 say "2.50 credits". */
+/**
+ * The name of a stored drop. Credits come from the amount: rows from before
+ * #1717 say "2.50 credits". A crate says its rarity: every one is a "Chest".
+ */
 export const dropName = (drop: {
 	amount?: number | null;
 	kind: string;
 	name: string;
-}): string =>
-	drop.kind === "credits" && drop.amount
-		? currencyName("credits", drop.amount)
+	quality?: string | null;
+}): string => {
+	if (drop.kind === "credits" && drop.amount) {
+		return currencyName("credits", drop.amount);
+	}
+	return drop.kind === "crate" &&
+		drop.quality &&
+		!drop.name.includes(drop.quality)
+		? `${drop.quality} ${drop.name}`
 		: drop.name;
+};
+
+/** Credits (cents) that rank next to each rarity, best first. */
+const CREDITS_WORTH = [
+	{ from: 30_000, worth: 5.5 },
+	{ from: 10_000, worth: 4.5 },
+	{ from: 2500, worth: 2.5 },
+] as const;
+const QUALITY_WORTH: Partial<Record<ItemQuality, number>> = {
+	Common: 0,
+	Epic: 4,
+	Legendary: 5,
+	Mythic: 6,
+	Rare: 3,
+	Uncommon: 2,
+};
+
+const worthOf = (drop: LootDrop): number => {
+	if (drop.kind === "gems") {
+		return 1;
+	}
+	if (drop.kind === "credits") {
+		const cents = drop.amount ?? 0;
+		return CREDITS_WORTH.find((c) => cents >= c.from)?.worth ?? 1;
+	}
+	const quality = normalizeQuality(drop.quality);
+	return (quality && QUALITY_WORTH[quality]) ?? 0;
+};
+
+/** Drops with the best reward first; equals keep their order. */
+export const bestFirst = (drops: readonly LootDrop[]): LootDrop[] =>
+	[...drops].sort((a, b) => worthOf(b) - worthOf(a));
 
 /** What chat and the site show for a stored drop. */
 export function dropView(drop: {

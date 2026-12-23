@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	BASE_LOOT_TABLE,
-	defeatShareCents,
+	defeatCredits,
 	legendLootTable,
 	lootOdds,
 	lootShares,
@@ -54,7 +54,7 @@ describe("table", () => {
 		const rare = (odds: typeof one) =>
 			odds.filter((o) => o.row.tier === 4).reduce((s, o) => s + o.chance, 0);
 		expect(rare(seven)).toBeGreaterThan(rare(one));
-		expect(legendLootTable(7)[0]?.max).toBe(1250);
+		expect(legendLootTable(7)[0]?.max).toBe(6250);
 	});
 
 	test("luck only raises the rarer tiers", () => {
@@ -128,19 +128,57 @@ describe("rolls", () => {
 		expect((counts.get("crate:Legendary") ?? 0) / 20_000).toBeLessThan(0.02);
 	});
 
-	test("a defeat pays the sure share then one roll, replayable by seed", () => {
-		const first = rollDefeat(3, 1, seededRng("seed-a"));
-		const again = rollDefeat(3, 1, seededRng("seed-a"));
-		expect(again).toEqual(first);
-		expect(first).toHaveLength(2);
-		expect(first[0]).toEqual({
-			amount: defeatShareCents(3, 1),
-			kind: "credits",
-			tier: 0,
-		});
-		expect(defeatShareCents(1, 0)).toBe(200);
-		expect(defeatShareCents(1, 1)).toBe(400);
-		expect(defeatShareCents(7, 0)).toBe(500);
+	const hitter = (rank: number, damage = 0, finalBlow = false) => ({
+		damage,
+		finalBlow,
+		luck: luckOf(rank, 100),
+		rank,
+	});
+
+	test("a defeat replays from its seed", () => {
+		const first = rollDefeat(3, hitter(1), seededRng("seed-a"));
+		expect(rollDefeat(3, hitter(1), seededRng("seed-a"))).toEqual(first);
+	});
+
+	test("credits by place, times the legend, the final blow on top", () => {
+		expect(defeatCredits(1, hitter(1))).toBe(50_000);
+		expect(defeatCredits(4, hitter(1))).toBe(87_500);
+		expect(defeatCredits(1, hitter(3))).toBe(30_000);
+		expect(defeatCredits(1, hitter(10))).toBe(15_000);
+		expect(defeatCredits(1, hitter(11, 1000))).toBe(1000);
+		expect(defeatCredits(1, hitter(11, 25_000))).toBe(1500);
+		expect(defeatCredits(1, hitter(11, 900_000))).toBe(7500);
+		expect(defeatCredits(7, hitter(11, 900_000))).toBe(18_750);
+		expect(defeatCredits(7, hitter(1, 0, true))).toBe(135_000);
+	});
+
+	test("the crate, the card and the rolls of each place", () => {
+		const rng = seededRng("places");
+		const places = [
+			{ crate: "Legendary", least: 3, rank: 1, rolls: 3 },
+			{ crate: "Epic", least: 2, rank: 2, rolls: 2 },
+			{ crate: "Rare", least: 0, rank: 4, rolls: 2 },
+			{ crate: null, least: 0, rank: 11, rolls: 1 },
+		];
+		for (let i = 0; i < 300; i += 1) {
+			for (const { crate, least, rank, rolls } of places) {
+				const [credits, ...rest] = rollDefeat(2, hitter(rank), rng);
+				expect(credits?.kind).toBe("credits");
+				if (crate) {
+					expect(rest.shift()).toMatchObject({ kind: "crate", quality: crate });
+				}
+				expect(rest.shift()).toEqual({ kind: "card", slot: 2, tier: 1 });
+				expect(rest).toHaveLength(rolls);
+				expect(rest.some((d) => d.kind === "card")).toBe(false);
+				if (rank <= 10) {
+					expect(rest.every((d) => d.amount === undefined)).toBe(true);
+				}
+				if (least > 0) {
+					expect(rest[0]?.kind).toBe("item");
+					expect(rest[0]?.tier).toBeGreaterThanOrEqual(least);
+				}
+			}
+		}
 	});
 
 	test("currency amounts stay inside the row range", () => {

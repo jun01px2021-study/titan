@@ -1,8 +1,9 @@
 // Legend loot (#863) when a legend is beaten: everyone with at least the
 // floor of damage on it (legendLootFloor: 1,000, or 0.02% of a bigger pool)
-// gets a sure credits share and one roll of the legend's table, the top
-// hitters with better odds (loot-roll.ts). Damage is read from
-// legends_damage, the player's total on the legend.
+// gets the credits, crate and extra rolls of their damage place, plus the
+// legend's own card (#1779, LEGEND_LOOT_PLACES and loot-roll.ts); the final
+// blow pays more on top. Damage is read from legends_damage, the player's
+// total on the legend.
 //
 // Exactly once per player and boss: each player is paid in their own
 // transaction that also inserts their LegendLoot row ("defeat"), unique per
@@ -11,7 +12,10 @@
 // (LegendLootRun) only when nobody failed; the `legends-loot` job retries the
 // rest every few minutes. That job is also the catch-up for legends beaten
 // before loot existed.
-import { legendLootFloor } from "@hype/contracts/legends-loot";
+import {
+	LEGEND_LOOT_FINAL_BLOW,
+	legendLootFloor,
+} from "@hype/contracts/legends-loot";
 import {
 	LegendBossModel,
 	LegendDamageModel,
@@ -28,7 +32,13 @@ import { notify } from "../core/notifications";
 import { logGameError } from "../game/core/log";
 import { itemRefs, recordFound } from "../inventory/found";
 import { grantItems } from "../inventory/items";
-import { dropName, type LootDrop, resolveDrop } from "./loot-items";
+import {
+	bestFirst,
+	currencyName,
+	dropName,
+	type LootDrop,
+	resolveDrop,
+} from "./loot-items";
 import { lootShares, rollDefeat, type Share, seededRng } from "./loot-roll";
 import { LEGENDS_PAGE, legendTitle } from "./news";
 
@@ -37,13 +47,20 @@ type Id = mongoose.Types.ObjectId;
 /** The boss fields a payout reads. */
 interface LootBoss {
 	_id: Id;
+	finalBlow?: { steamId?: string | null } | null;
 	maxHealth: number;
 	name: string;
 	season: number;
 	slot: number;
 }
 
-const LOOT_BOSS = { maxHealth: 1, name: 1, season: 1, slot: 1 } as const;
+const LOOT_BOSS = {
+	finalBlow: 1,
+	maxHealth: 1,
+	name: 1,
+	season: 1,
+	slot: 1,
+} as const;
 
 /** Ledger reason of credits and gems paid outside a game event. */
 export const LEGEND_LOOT_REASON = "legends.loot";
@@ -119,11 +136,13 @@ async function payOne(
 		}
 		const seed = randomHex(16);
 		const rng = seededRng(seed);
-		const drops: LootDrop[] = [];
-		for (const rolled of rollDefeat(boss.slot, share.luck, rng)) {
+		const finalBlow = boss.finalBlow?.steamId === share.steamId;
+		const rolls: LootDrop[] = [];
+		for (const rolled of rollDefeat(boss.slot, { ...share, finalBlow }, rng)) {
 			// biome-ignore lint/performance/noAwaitInLoops: the seeded picks must stay in order
-			drops.push(await resolveDrop(rolled, rng, session));
+			rolls.push(await resolveDrop(rolled, rng, session));
 		}
+		const drops = bestFirst(rolls);
 		const owner = { steamId: share.steamId, userId };
 		await giveDrops(owner, drops, boss._id, session);
 		await LegendLootModel.create(
@@ -147,10 +166,13 @@ async function payOne(
 			],
 			{ session }
 		);
+		const blow = finalBlow
+			? ` Your final blow paid ${currencyName("credits", LEGEND_LOOT_FINAL_BLOW)} of it.`
+			: "";
 		await notify(
 			{
 				href: LEGENDS_PAGE,
-				message: `${legendTitle(boss)} fell. You were #${share.rank} with ${Math.floor(share.damage).toLocaleString("en-US")} damage and got: ${dropsText(drops)}.`,
+				message: `${legendTitle(boss)} fell. You were #${share.rank} with ${Math.floor(share.damage).toLocaleString("en-US")} damage and got: ${dropsText(drops)}.${blow}`,
 				recipientId: userId,
 				title: "Legend loot",
 				type: "legends.loot",

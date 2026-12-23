@@ -7,7 +7,14 @@
 // Fair to both teams: only the damage on the legend counts, never the team.
 import { createHash } from "node:crypto";
 
-import type { LegendLootKind } from "@hype/contracts/legends-loot";
+import {
+	LEGEND_LOOT_FINAL_BLOW,
+	LEGEND_LOOT_REST,
+	type LegendLootKind,
+	legendLootCredits,
+	legendLootMultiplier,
+	legendLootPlace,
+} from "@hype/contracts/legends-loot";
 
 /** A random number in [0, 1). */
 export type Rng = () => number;
@@ -54,7 +61,7 @@ export interface LootRow {
 
 /** The table of legend I; weights sum to 1000 (per mille at luck 0). */
 export const BASE_LOOT_TABLE: readonly LootRow[] = [
-	{ kind: "credits", max: 500, min: 100, tier: 0, weight: 300 },
+	{ kind: "credits", max: 2500, min: 500, tier: 0, weight: 300 },
 	{ kind: "gems", max: 120, min: 30, tier: 0, weight: 220 },
 	{ kind: "card", tier: 1, weight: 170 },
 	{ kind: "crate", quality: "Uncommon", tier: 1, weight: 90 },
@@ -66,20 +73,15 @@ export const BASE_LOOT_TABLE: readonly LootRow[] = [
 	{ kind: "crate", quality: "Legendary", tier: 4, weight: 10 },
 ];
 
-/** Each later legend: rarer rows +5% per tier, currency +25%. */
+/** Each later legend: rarer rows +5% per tier (currency: legendLootMultiplier). */
 const SLOT_TIER_BONUS = 0.05;
-const SLOT_CURRENCY_BONUS = 0.25;
 /** Luck 1 (the top hitter) makes each tier half again as likely per tier. */
 const LUCK_TIER_BONUS = 0.5;
-
-/** Currency multiplier of a legend (I = 1, VII = 2.5). */
-export const slotCurrency = (slot: number): number =>
-	1 + (Math.max(1, slot) - 1) * SLOT_CURRENCY_BONUS;
 
 /** The table of the legend in `slot` (1-7): later legends drop rarer loot. */
 export function legendLootTable(slot: number): LootRow[] {
 	const step = Math.max(1, slot) - 1;
-	const money = slotCurrency(slot);
+	const money = legendLootMultiplier(slot);
 	return BASE_LOOT_TABLE.map((row) => ({
 		...row,
 		...(row.min === undefined || row.max === undefined
@@ -195,17 +197,76 @@ function rolledOf(row: LootRow, rng: Rng): RolledDrop {
 	};
 }
 
-/** Credits (cents) everyone paid at a defeat gets for sure: 2.00 on legend I, double for the top hitter. */
-export const DEFEAT_SHARE_CENTS = 200;
+/** Lowest tier of an item of each rarity a place can be sure of. */
+const ITEM_TIER = { Epic: 3, Rare: 2 } as const;
+const CRATE_TIER = { Epic: 3, Legendary: 4, Rare: 2 } as const;
 
-export const defeatShareCents = (slot: number, luck: number): number =>
-	Math.round(DEFEAT_SHARE_CENTS * slotCurrency(slot) * (1 + luck));
+/**
+ * The table of a defeat roll: never the card (everyone gets it for sure), and
+ * no credits or gems for a named place.
+ */
+export const defeatTable = (slot: number, currency: boolean): LootRow[] =>
+	legendLootTable(slot).filter(
+		(row) => row.kind !== "card" && (currency || row.tier > 0)
+	);
 
-/** A beaten legend: the sure credits share, then one roll of the table. */
-export function rollDefeat(slot: number, luck: number, rng: Rng): RolledDrop[] {
+/** Who is paid when a legend falls. */
+export interface DefeatShare extends Pick<Share, "damage" | "luck" | "rank"> {
+	finalBlow: boolean;
+}
+
+/**
+ * The extra rolls of a place (#1779): the sure item first, then the rest.
+ * `rolls` is how many of the place's rolls to make.
+ */
+export function rollExtras(
+	slot: number,
+	{ luck, rank }: Pick<DefeatShare, "luck" | "rank">,
+	rng: Rng,
+	rolls = legendLootPlace(rank)?.rolls ?? LEGEND_LOOT_REST.rolls
+): RolledDrop[] {
+	const place = legendLootPlace(rank);
+	const table = defeatTable(slot, !place);
+	const drops: RolledDrop[] = [];
+	for (let i = 0; i < rolls; i += 1) {
+		const least = i === 0 ? place?.itemAtLeast : null;
+		const rows = least
+			? table.filter(
+					(row) => row.kind === "item" && row.tier >= ITEM_TIER[least]
+				)
+			: table;
+		drops.push(rolledOf(pickRow(rows, luck, rng), rng));
+	}
+	return drops;
+}
+
+/** The sure crate of a place, if it has one. */
+export function sureCrate(rank: number): RolledDrop[] {
+	const crate = legendLootPlace(rank)?.crate;
+	return crate
+		? [{ kind: "crate", quality: crate, tier: CRATE_TIER[crate] }]
+		: [];
+}
+
+/** Sure credits (cents) of a place, with the final blow on top. */
+export const defeatCredits = (slot: number, share: DefeatShare): number =>
+	legendLootCredits(slot, share.rank, share.damage) +
+	(share.finalBlow ? LEGEND_LOOT_FINAL_BLOW : 0);
+
+/**
+ * A beaten legend (#1779): the credits and crate of the place, the legend's
+ * own card, then the extra rolls.
+ */
+export function rollDefeat(
+	slot: number,
+	share: DefeatShare,
+	rng: Rng
+): RolledDrop[] {
 	return [
-		{ amount: defeatShareCents(slot, luck), kind: "credits", tier: 0 },
-		withSlot(rolledOf(pickRow(legendLootTable(slot), luck, rng), rng), slot),
+		{ amount: defeatCredits(slot, share), kind: "credits", tier: 0 },
+		...sureCrate(share.rank),
+		withSlot({ kind: "card", tier: 1 }, slot),
+		...rollExtras(slot, share, rng),
 	];
 }
 
