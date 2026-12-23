@@ -56,6 +56,9 @@ app.use(async (c, next) => {
 				>)
 			: null
 	);
+	// onError writes a 500 to the request's log.
+	const log = { error: () => undefined, warn: () => undefined };
+	c.set("log", log as unknown as AppEnv["Variables"]["log"]);
 	await next();
 });
 app.route("/api/climb", climbRoutes);
