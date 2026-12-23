@@ -89,7 +89,8 @@ export function ItemPlaceLinks({
 		return null;
 	}
 	const look = LOOK[place];
-	// The first tiles keep their place while the others are read.
+	// The first tiles keep their place while the others are read. An item that
+	// is not a copy mostly gets three links, one row; a copy gets two rows.
 	const count = isLoading ? 3 : tiles.length + (copyId ? 1 : 0);
 	const leave = place === "popover" ? closePopover : onDone;
 	const add = (id: string) => {
@@ -112,7 +113,7 @@ export function ItemPlaceLinks({
 			className={cn(
 				"grid grid-cols-6 content-start gap-1",
 				look.grid,
-				isLoading && look.pending
+				isLoading && (copy ? look.pending : "min-h-11")
 			)}
 		>
 			{tiles.map(({ href, name, ...face }, index) => (

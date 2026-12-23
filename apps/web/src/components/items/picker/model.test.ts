@@ -216,3 +216,18 @@ describe("the filters and sort a page keeps", () => {
 		});
 	});
 });
+
+test("a present is found as the present, never by the item inside", () => {
+	const wrapped = item("w", {
+		name: "Golden Horn",
+		quality: "Legendary",
+		wrap: { at: "2026-12-20T00:00:00Z", by: null, self: false },
+	});
+	const search = (words: string) =>
+		pickerResults([wrapped], { ...EMPTY_QUERY, search: words }, new Set());
+	expect(search("golden")).toEqual([]);
+	expect(search("present")).toEqual([wrapped]);
+	expect(pickerFacets([wrapped]).types.map(({ value }) => value)).toEqual([
+		"Present",
+	]);
+});

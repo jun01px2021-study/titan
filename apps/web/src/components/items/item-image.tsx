@@ -178,6 +178,9 @@ function ownArt(
 		: null;
 }
 
+/** Drawn art whose colour is the item's function. */
+const COLOURED_ART = new Set<string>(["chat-dye", "name-dye", "tag"]);
+
 /** The picture element itself (a hook: it remembers a failed load). */
 function useItemArt({
 	image,
@@ -204,13 +207,14 @@ function useItemArt({
 }): ReactElement {
 	// A title is drawn as a tag with its words in its colour (#1171), also
 	// before the server has given an old title item its name tag picture; a
-	// building title (#1346) too.
+	// building title (#1346) too. A dye's function is its colour.
 	const drawn =
 		isTitleItemType(effect?.type) || isBuildingTitleItemType(effect?.type)
 			? "tag"
 			: generatedArtKind(image);
 	const kind = alt ? drawn : null;
-	const tagColor = color ?? (kind === "tag" ? effect?.fn : null);
+	const ownColour = kind !== null && COLOURED_ART.has(kind);
+	const tagColor = color ?? (ownColour ? effect?.fn : null);
 	const src = paintedArt(image, alt) ?? itemImageUrl(image);
 	// Legacy art comes resized to WebP (lib/art-src.ts); when that fails the
 	// original loads, and when that fails too the placeholder icon shows.

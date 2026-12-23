@@ -52,7 +52,11 @@ export function ItemPicture({
 		<ItemImg
 			alt={alt ?? styledName(plainText(shown.name), shown.styles)}
 			className={className}
-			color={tagColours(shown)}
+			color={
+				shown.paint
+					? undefined
+					: (tagColours(shown) ?? shown.color ?? undefined)
+			}
 			effect={{ fn: drawnSpec(shown), head: shown.head, type: shown.type }}
 			iconClassName={iconClassName}
 			image={shown.image}

@@ -284,7 +284,8 @@ export function ItemTile({
 				unownedLook(missing, past),
 				selected &&
 					"ring-2 ring-foreground ring-offset-2 ring-offset-background",
-				!onClick && "cursor-default",
+				// In a link or a button the tile keeps the hand of what it is in.
+				!onClick && tooltip && "cursor-default",
 				className
 			)}
 			{...(interactive

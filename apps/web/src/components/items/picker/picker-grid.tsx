@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { styledName } from "@hype/contracts/item-styles";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
@@ -13,7 +14,9 @@ import {
 	useState,
 } from "react";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { itemFrame } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
+import { asPresent } from "@/components/items/present";
 import { UnusualMark } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
@@ -41,6 +44,7 @@ function PickerTile<T extends PickerItem>({
 }) {
 	const reasonId = useId();
 	const blocked = Boolean(item.blocked);
+	const shown = asPresent(item);
 	return (
 		<button
 			aria-describedby={blocked ? reasonId : undefined}
@@ -65,33 +69,20 @@ function PickerTile<T extends PickerItem>({
 					"item-frame relative flex aspect-square items-center justify-center overflow-hidden rounded-lg sm:rounded-xl",
 					blocked && "opacity-45 grayscale"
 				)}
-				{...itemFrame(item.quality)}
+				{...itemFrame(shown.quality)}
 			>
-				<ItemImg
+				<ItemPicture
 					alt={unusualName(
-						item.unusual,
-						`${item.quality} ${plainText(item.name)}`
+						shown.unusual,
+						`${shown.quality} ${styledName(plainText(shown.name), shown.styles)}`
 					)}
 					className="p-1.5"
-					effect={{ fn: item.function, type: item.type }}
-					image={item.image}
-					preview={{
-						function: item.function ?? null,
-						image: item.image,
-						itemId: item.itemId ?? null,
-						name: item.name,
-						quality: item.quality,
-						serial: item.serial,
-						type: item.type ?? null,
-						unusual: item.unusual ?? null,
-						wear: item.wear ?? null,
-					}}
-					quality={item.quality}
+					item={{ ...item, itemId: item.itemId ?? null }}
 				/>
-				{item.unusual ? (
+				{shown.unusual ? (
 					<UnusualMark
 						className="absolute bottom-1 left-1"
-						unusual={item.unusual}
+						unusual={shown.unusual}
 					/>
 				) : null}
 			</span>
@@ -101,7 +92,7 @@ function PickerTile<T extends PickerItem>({
 					blocked && "text-muted-foreground"
 				)}
 			>
-				<ColouredText text={item.name} />
+				<ColouredText text={shown.name} />
 			</span>
 			{meta ? (
 				<span className="text-muted-foreground text-xs tabular-nums">

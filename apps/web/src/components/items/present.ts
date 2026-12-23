@@ -12,6 +12,7 @@ import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 
 interface PresentLike extends Omit<ItemCopyView, "paint"> {
+	color?: string | null;
 	colouredName?: string;
 	description?: string | null;
 	function?: string | null;
@@ -33,6 +34,7 @@ export function asPresent<T extends PresentLike>(item: T): T {
 	// Same fields, other values: the cast only widens the literal back to T.
 	return {
 		...item,
+		color: null,
 		colouredName: undefined,
 		description: `${presentFrom(item.wrap)}. Unwrap it to see what is inside.`,
 		function: "",

@@ -12,6 +12,8 @@ import type { ShownItem, Tf2PreviewItem } from "./preview-data";
 
 /** An item of any API answer: a definition, a copy, a listing, a stake. */
 export interface SiteItem extends Omit<ItemCopyView, "paint"> {
+	/** The colour of a drawn title whose name does not say it (#1715). */
+	color?: string | null;
 	/** `name` with its colour codes, when it has any (#1534). */
 	colouredName?: string;
 	/** Copies held, when the place showing it knows. */
@@ -54,6 +56,7 @@ export function shownItem(site: SiteItem): ShownItem {
 	const item = asPresent(site);
 	return {
 		...copyFields(item),
+		color: item.color ?? null,
 		colouredName: item.colouredName,
 		count: item.count ?? null,
 		description: item.description ?? undefined,

@@ -5,11 +5,15 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
-import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
-import type { WeaponWear } from "@hype/contracts/weapon-wear";
 
-/** One item a player can pick (a copy, a stack or a catalogue item). */
-export interface PickerItem {
+import { asPresent } from "../present";
+import type { SiteItem } from "../preview/preview-from";
+
+/**
+ * One item a player can pick (a copy, a stack or a catalogue item). Hand over
+ * the whole item: the tile and its card show what the copy has (#1621).
+ */
+export interface PickerItem extends SiteItem {
 	/** When it came into the inventory, ISO: the "Newest" sort. */
 	addedAt?: string | null;
 	/** Why it cannot be picked here (shown greyed out with this), or null. */
@@ -18,27 +22,18 @@ export interface PickerItem {
 	classes?: readonly string[] | null;
 	/** Copies in this stack (a badge when more than 1). */
 	count?: number | null;
-	function?: string | null;
 	id: string;
 	image: string;
 	/** Catalogue id: the preview card reads what the tile lacks. */
 	itemId?: string | null;
-	name: string;
 	quality: string;
-	/** Serial of the copy: its stats and history in the hover card. */
-	serial?: number | null;
 	/** False for a copy that cannot be traded; null or absent when unknown. */
 	tradable?: boolean | null;
-	type?: string | null;
-	/** The effect of an Unusual title (#1449). */
-	unusual?: UnusualEffectView | null;
 	/**
 	 * Value in cents (shop or market price), or in any one unit the whole list
 	 * shares: the value sorts. Never shown.
 	 */
 	valueCents?: number | null;
-	/** Durability left of a weapon kept in MvM (#1599), for the hover card. */
-	wear?: WeaponWear | null;
 }
 
 export type PickerSort =
@@ -251,33 +246,36 @@ const THEN_KEY: Partial<Record<PickerSort, (item: PickerItem) => number>> = {
 /**
  * The items to show for a query, in order. Items that cannot be picked go
  * after the ones that can (they stay listed, greyed out, with the reason).
- * The sort is stable: ties keep the order the feature handed in.
+ * The sort is stable: ties keep the order the feature handed in. A present is
+ * found and sorted as the present, so the picker never says what is inside.
  */
 export function pickerResults<T extends PickerItem>(
 	items: readonly T[],
 	query: PickerQuery,
 	picked: ReadonlySet<string>
 ): T[] {
-	const out = items.filter(
-		(item) =>
-			(!query.pickedOnly || picked.has(item.id)) &&
-			(!query.tradableOnly || item.tradable !== false) &&
-			(!query.type || itemFilterType(item.type ?? "") === query.type) &&
-			(!query.quality || sameQuality(item.quality, query.quality)) &&
-			(!query.cls || (item.classes ?? []).includes(query.cls)) &&
-			matchesSearch(item, query.search)
-	);
+	const out = items
+		.map((item) => ({ item, seen: asPresent(item) }))
+		.filter(
+			({ item, seen }) =>
+				(!query.pickedOnly || picked.has(item.id)) &&
+				(!query.tradableOnly || item.tradable !== false) &&
+				(!query.type || itemFilterType(seen.type ?? "") === query.type) &&
+				(!query.quality || sameQuality(seen.quality, query.quality)) &&
+				(!query.cls || (item.classes ?? []).includes(query.cls)) &&
+				matchesSearch(seen, query.search)
+		);
 	const keyOf = SORT_KEY[query.sort];
 	const thenOf = THEN_KEY[query.sort];
 	const byName = query.sort === "name" || query.sort === "popular";
 	return out
-		.map((item, index) => ({
+		.map(({ item, seen }, index) => ({
 			blocked: item.blocked ? 1 : 0,
 			index,
 			item,
-			key: keyOf ? keyOf(item) : 0,
-			name: byName ? plainText(item.name) : "",
-			tieKey: thenOf ? thenOf(item) : 0,
+			key: keyOf ? keyOf(seen) : 0,
+			name: byName ? plainText(seen.name) : "",
+			tieKey: thenOf ? thenOf(seen) : 0,
 		}))
 		.sort(
 			(a, b) =>
@@ -306,11 +304,12 @@ const facet = (values: Iterable<string>): Facet[] => {
 };
 
 /** The filter options the data allows: only values some item has. */
-export function pickerFacets(items: readonly PickerItem[]): {
+export function pickerFacets(given: readonly PickerItem[]): {
 	classes: Facet[];
 	qualities: Facet[];
 	types: Facet[];
 } {
+	const items = given.map(asPresent);
 	return {
 		classes: facet(items.flatMap((i) => i.classes ?? [])).sort((a, b) =>
 			a.value.localeCompare(b.value)
