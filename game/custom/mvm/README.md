@@ -107,6 +107,8 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   Their configs also load `ma-weapon-bans` from titantf/Machine-Attacks (titantf/titan#1201) and name the server `<its name> - Machine Attacks`
   from `cfg/titan-ma-hostname.cfg`, which `setup.sh` writes from `TITAN_HOSTNAME` (titantf/titan#929); `server.cfg` puts the normal name back on every other map. `unload_gamemodes.cfg` runs on every map and
   keeps `sig_perf_sendprop_optimize` off, a memory leak of the sigsegv extension (titantf/titan#691).
+  It lets players buy Explode on Ignite for the Gas Passer (`sig_mvm_upgrade_allow_explode_on_ignite`), which
+  the config that ships with sigsegv turns off (titantf/titan#1712).
   It also turns off the spells that episode 10b turns on (titantf/titan#643) and turns the grappling
   hook on for every map (titantf/titan#902): players equip it in the Action slot instead of a canteen,
   robots get it only from a popfile that names it.
