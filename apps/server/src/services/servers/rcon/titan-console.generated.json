@@ -569,6 +569,22 @@
 			"plugin": "titan-items"
 		},
 		{
+			"default": "300",
+			"description": "Seconds between two trade ads of Titan+ players in chat (0 = no trade ads).",
+			"max": "86400",
+			"min": "0",
+			"name": "titan_items_ad_gap",
+			"plugin": "titan-items"
+		},
+		{
+			"default": "1800",
+			"description": "Seconds between two trade ads of the same player.",
+			"max": "86400",
+			"min": "60",
+			"name": "titan_items_ad_player_gap",
+			"plugin": "titan-items"
+		},
+		{
 			"default": "1",
 			"description": "0 turns off every spray on this server: TF2 sprays and Titan spray items",
 			"max": "1",

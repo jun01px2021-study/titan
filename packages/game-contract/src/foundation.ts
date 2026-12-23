@@ -98,6 +98,7 @@ export const GAME_SETTINGS_SHAPE = {
 	targetHudSpawn: flag,
 	thirdPerson: flag,
 	tips: flag,
+	tradeAds: flag,
 	unreadNotifications: flag,
 	voiceChat: flag,
 	volume: z.number().int().min(0).max(100),

@@ -1093,6 +1093,21 @@ Payload:
             }
           ]
         },
+        "tradeAds": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "unreadNotifications": {
           "anyOf": [
             {
@@ -1877,6 +1892,9 @@ Hot paths: none
     "tips": {
       "type": "boolean"
     },
+    "tradeAds": {
+      "type": "boolean"
+    },
     "unreadNotifications": {
       "type": "boolean"
     },
@@ -1963,6 +1981,7 @@ Hot paths: none
     "targetHudSpawn",
     "thirdPerson",
     "tips",
+    "tradeAds",
     "unreadNotifications",
     "voiceChat",
     "volume",
