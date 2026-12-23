@@ -132,6 +132,42 @@
 				}
 			}
 
+			// titan-mvm (#900): a full refund tells every player about each upgrade step, with cost 0.
+			"CMannVsMachineStats::PlayerEvent_Upgraded"
+			{
+				"signature"	"CMannVsMachineStats::PlayerEvent_Upgraded"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"nItemDef"
+					{
+						"type"	"int"
+					}
+					"nAttributeDef"
+					{
+						"type"	"int"
+					}
+					"nQuality"
+					{
+						"type"	"int"
+					}
+					"nCost"
+					{
+						"type"	"int"
+					}
+					"bIsBottle"
+					{
+						"type"	"bool"
+					}
+				}
+			}
+
 			"CPopulationManager::SendUpgradesToPlayer"
 			{
 				"signature"	"CPopulationManager::SendUpgradesToPlayer"
@@ -216,6 +252,13 @@
 				"library"	"server"
 				"linux"		"@_ZN19CMannVsMachineStats30NotifyPlayerActiveUpgradeCostsEP9CTFPlayeri"
 				"linux64"	"@_ZN19CMannVsMachineStats30NotifyPlayerActiveUpgradeCostsEP9CTFPlayeri"
+			}
+
+			"CMannVsMachineStats::PlayerEvent_Upgraded"
+			{
+				"library"	"server"
+				"linux"		"@_ZN19CMannVsMachineStats20PlayerEvent_UpgradedEP9CTFPlayertthsb"
+				"linux64"	"@_ZN19CMannVsMachineStats20PlayerEvent_UpgradedEP9CTFPlayertthsb"
 			}
 
 			// titan-mvm (#1595): what a player bought, and their loadout. 32-bit only: the plugin reads the memory.

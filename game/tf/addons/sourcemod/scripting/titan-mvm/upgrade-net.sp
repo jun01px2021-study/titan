@@ -15,14 +15,24 @@
 // Both messages carry a total, and the player's game keeps only the last one. So this
 // module holds them back and sends one of each per player in the next frame. Nothing is
 // lost, cash stays without a limit, and it covers the station, !upgrades, auto-upgrade,
-// a refund and a class change alike. On load it logs
+// a refund and a class change alike.
+//
+// A full refund (the station's Refund button, the Change Class item) also goes over every step of
+// every upgrade in the station's list for 8 slots, bought or not, and tells every player on the server
+// about each one with cost 0: two messages, about 27 bytes. With the long Machine Attacks list that is
+// about 130 KB for everybody, so three refunds at once could drop the whole team. Those messages add
+// nothing to what a player's game counts, so they are not sent. On load it logs
 //   titan-mvm: upgrade notices once per frame (#900)
+//   titan-mvm: a full refund sends nothing per upgrade step (#900)
 // and when a burst would have been large, at most every 10 seconds per player:
-//   titan-mvm: upgrade burst account=... notices=9600 lists=280 kept_back_kb=141 (#900)
+//   titan-mvm: upgrade burst account=... notices=9600 lists=280 free=0 kept_back_kb=141 (#900)
 // Without the gamedata (tf2.titan.txt) it logs an error and TF2 sends everything.
 
 #define UPNET_COST "CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"
 #define UPNET_LIST "CPopulationManager::SendUpgradesToPlayer"
+#define UPNET_EVENT "CMannVsMachineStats::PlayerEvent_Upgraded"
+/** Bits of the two messages of one upgrade step. */
+#define UPNET_EVENT_BITS 218
 /** Bits of one spending notice: 96 of data and 25 of header. */
 #define UPNET_NOTICE_BITS 121
 /** Notices in one frame that are worth a log line (about 15 KB). */
@@ -31,6 +41,7 @@
 
 static DynamicDetour s_hUpNetCost;
 static DynamicDetour s_hUpNetList;
+static DynamicDetour s_hUpNetEvent;
 static Handle s_hUpNetCallCost;
 static Handle s_hUpNetCallList;
 static int s_iUpNetStats = INVALID_ENT_REFERENCE;    // the entity that sends the notice
@@ -38,6 +49,7 @@ static int s_iUpNetPop = INVALID_ENT_REFERENCE;      // the entity that sends th
 static int s_iUpNetSpent[MAXPLAYERS + 1];            // the last total held back
 static int s_iUpNetNotices[MAXPLAYERS + 1];          // notices held back this frame
 static int s_iUpNetLists[MAXPLAYERS + 1];            // lists held back this frame
+static int s_iUpNetFree[MAXPLAYERS + 1];             // steps with cost 0 not sent this frame
 static float s_fUpNetLogged[MAXPLAYERS + 1];
 static bool s_bUpNetQueued;                          // a send is planned for the next frame
 static bool s_bUpNetSending;                         // our own call: let TF2 send it
@@ -60,7 +72,16 @@ void UpgradeNet_Init()
 
 		s_hUpNetCost = DynamicDetour.FromConf(conf, UPNET_COST);
 		s_hUpNetList = DynamicDetour.FromConf(conf, UPNET_LIST);
+		s_hUpNetEvent = DynamicDetour.FromConf(conf, UPNET_EVENT);
 		delete conf;
+	}
+	if (s_hUpNetEvent != null && s_hUpNetEvent.Enable(Hook_Pre, UpgradeNet_OnEvent))
+	{
+		LogMessage("titan-mvm: a full refund sends nothing per upgrade step (#900)");
+	}
+	else
+	{
+		LogError("titan-mvm: a full refund is not limited (gamedata tf2.titan.txt): several at once can disconnect players (#900)");
 	}
 	// Hold a message back only when it can be sent later.
 	bool cost = s_hUpNetCallCost != null && s_hUpNetCost != null && s_hUpNetCost.Enable(Hook_Pre, UpgradeNet_OnCost);
@@ -77,6 +98,7 @@ void UpgradeNet_OnDisconnect(int client)
 {
 	s_iUpNetNotices[client] = 0;
 	s_iUpNetLists[client] = 0;
+	s_iUpNetFree[client] = 0;
 	s_fUpNetLogged[client] = 0.0;
 }
 
@@ -116,6 +138,21 @@ public MRESReturn UpgradeNet_OnList(int populator, DHookParam params)
 	return MRES_Supercede;
 }
 
+/** One upgrade step, bought or given back. Steps of a full refund have cost 0: nobody needs them. */
+public MRESReturn UpgradeNet_OnEvent(int stats, DHookParam params)
+{
+	if ((params.Get(5) & 0xFFFF) != 0)
+	{
+		return MRES_Ignored;
+	}
+	int client = params.Get(1);
+	if (UpgradeNet_IsHuman(client))
+	{
+		s_iUpNetFree[client]++;
+	}
+	return MRES_Supercede;
+}
+
 /** Our own change to what the player bought (autoupgrade-lost.sp): their game gets the list in the next frame. */
 void UpgradeNet_List(int client, int populator)
 {
@@ -152,8 +189,10 @@ public void UpgradeNet_Send()
 	{
 		int notices = s_iUpNetNotices[client];
 		int lists = s_iUpNetLists[client];
+		int free = s_iUpNetFree[client];
 		s_iUpNetNotices[client] = 0;
 		s_iUpNetLists[client] = 0;
+		s_iUpNetFree[client] = 0;
 		if ((notices == 0 && lists == 0) || !IsClientInGame(client))
 		{
 			continue;
@@ -166,12 +205,12 @@ public void UpgradeNet_Send()
 		{
 			SDKCall(s_hUpNetCallList, s_iUpNetPop, client);
 		}
-		UpgradeNet_Log(client, notices, lists);
+		UpgradeNet_Log(client, notices, lists, free);
 	}
 	s_bUpNetSending = false;
 }
 
-static void UpgradeNet_Log(int client, int notices, int lists)
+static void UpgradeNet_Log(int client, int notices, int lists, int free)
 {
 	float now = GetGameTime();
 	if (notices < UPNET_LOG_MIN || (s_fUpNetLogged[client] > 0.0 && now - s_fUpNetLogged[client] < UPNET_LOG_EVERY))
@@ -179,6 +218,6 @@ static void UpgradeNet_Log(int client, int notices, int lists)
 		return;
 	}
 	s_fUpNetLogged[client] = now;
-	LogMessage("titan-mvm: upgrade burst account=%d notices=%d lists=%d kept_back_kb=%d (#900)",
-		GetSteamAccountID(client), notices, lists, (notices - 1) * UPNET_NOTICE_BITS / 8 / 1024);
+	LogMessage("titan-mvm: upgrade burst account=%d notices=%d lists=%d free=%d kept_back_kb=%d (#900)",
+		GetSteamAccountID(client), notices, lists, free, ((notices - 1) * UPNET_NOTICE_BITS + free * UPNET_EVENT_BITS) / 8 / 1024);
 }
