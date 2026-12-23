@@ -21,6 +21,7 @@ import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { errorMessage } from "@/lib/api-client";
@@ -247,7 +248,9 @@ export function BulkDialog({
 								>
 									<span className="min-w-0 truncate">{row.name}</span>
 									{"change" in plan ? (
-										<span className="shrink-0 tabular-nums">{plan.change}</span>
+										<span className="shrink-0 tabular-nums">
+											<CurrencyText>{plan.change}</CurrencyText>
+										</span>
 									) : (
 										<span className="shrink-0 text-muted-foreground">
 											Skipped: {plan.skip}

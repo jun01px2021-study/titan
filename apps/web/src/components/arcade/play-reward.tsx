@@ -17,6 +17,7 @@ import {
 import { SparklesIcon } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { withCurrency } from "@/components/core/currency-amount";
 import { countLabel, formatNumber } from "@/lib/format";
 
 interface Pop {
@@ -139,7 +140,7 @@ export function PlayRewardPop() {
 				>
 					<SparklesIcon aria-hidden className="size-4 shrink-0 text-primary" />
 					<span>
-						{playRewardText(pop)}
+						{withCurrency(playRewardText(pop))}
 						{pop.level > 0 ? ` Level ${formatNumber(pop.level)}!` : ""}
 					</span>
 				</p>

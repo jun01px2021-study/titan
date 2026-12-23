@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Highlight } from "@/components/site/highlight";
 import { NewMark } from "@/components/site/new-mark";
 import { scrollBehavior } from "@/lib/a11y";
@@ -98,7 +99,7 @@ function RowLine({
 	if (campaign.locked) {
 		return (
 			<span className="block truncate text-muted-foreground text-xs">
-				{lockWords(set, nowMs)}
+				<CurrencyText>{lockWords(set, nowMs)}</CurrencyText>
 			</span>
 		);
 	}

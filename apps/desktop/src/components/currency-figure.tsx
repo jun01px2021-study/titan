@@ -1,3 +1,5 @@
+import { splitCurrency } from "@hype/site/components/core/currency-words";
+
 import { currencyArt } from "../lib/web-assets";
 
 /** A currency's coin art before its amount, sized to the text around it. */
@@ -5,7 +7,7 @@ export function CurrencyFigure({
 	currency,
 	value,
 }: {
-	currency: "credits" | "gems" | "luckycoins";
+	currency: "battlepass-xp" | "credits" | "gems" | "luckycoins" | "xp";
 	/** The amount as text; the label beside the figure names the currency. */
 	value: string;
 }) {
@@ -25,4 +27,28 @@ export function CurrencyFigure({
 			<span className="truncate">{value}</span>
 		</span>
 	);
+}
+
+/**
+ * A sentence with its amounts drawn as the coin art and the number, as the
+ * website's `CurrencyText` does: the words stay for screen readers.
+ */
+export function CurrencyText({ children }: { children: string }) {
+	let at = 0;
+	return splitCurrency(children).map((part) => {
+		if (typeof part === "string") {
+			at += part.length;
+			return part;
+		}
+		const key = at;
+		at += part.words.length;
+		return (
+			<span key={key}>
+				<span aria-hidden="true">
+					<CurrencyFigure currency={part.currency} value={part.figure} />
+				</span>
+				<span className="sr-only">{part.words}</span>
+			</span>
+		);
+	});
 }

@@ -22,6 +22,7 @@ import {
 	playerBalancesKey,
 } from "@/components/admin/pickers/player-field";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
@@ -162,7 +163,11 @@ export function GrantPanel() {
 								player={pending.player}
 							/>
 							<p className="text-sm">
-								Gets <span className="font-medium">{pending.built.what}</span>.
+								Gets{" "}
+								<span className="font-medium">
+									<CurrencyText>{pending.built.what}</CurrencyText>
+								</span>
+								.
 							</p>
 						</div>
 					) : null

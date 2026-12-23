@@ -1,4 +1,5 @@
 import { cn } from "@hype/ui/lib/utils";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CodeDigits } from "./safe-code-digits";
 import type { AttemptReport } from "./safe-report";
 
@@ -54,7 +55,7 @@ export function AttemptStatus({
 						</p>
 						{shown.detail ? (
 							<p className="text-pretty text-muted-foreground text-sm">
-								{shown.detail}
+								<CurrencyText>{shown.detail}</CurrencyText>
 							</p>
 						) : null}
 					</div>

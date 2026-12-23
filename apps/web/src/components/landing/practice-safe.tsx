@@ -3,6 +3,7 @@
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { formatNumber } from "@/lib/format";
 
@@ -139,8 +140,8 @@ export function PracticeSafe() {
 				</output>
 			</div>
 			<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
-				Practice safe: nothing is staked. On the real one a try costs 5 lucky
-				coins.
+				Practice safe: nothing is staked. On the real one a try costs{" "}
+				<CurrencyAmount amount={5} currency="luckycoins" />.
 			</p>
 		</div>
 	);

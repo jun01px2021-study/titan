@@ -2,6 +2,7 @@
 
 import { FieldError } from "@hype/ui/components/field";
 import { type FormEvent, type ReactNode, useCallback, useState } from "react";
+import { withCurrency } from "@/components/core/currency-amount";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -153,7 +154,7 @@ export function useFormErrors(): FormErrors {
 
 	const error = (id: string) =>
 		errors[id] ? (
-			<FieldError id={`${id}-error`}>{errors[id]}</FieldError>
+			<FieldError id={`${id}-error`}>{withCurrency(errors[id])}</FieldError>
 		) : null;
 
 	const invalid = (id: string) =>
@@ -172,7 +173,7 @@ export function useFormErrors(): FormErrors {
 					{entries.map(([key, message]) => (
 						<li key={key}>
 							{labels[key] ? `${labels[key]}: ` : ""}
-							{message}
+							{withCurrency(message)}
 						</li>
 					))}
 				</ul>

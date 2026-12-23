@@ -11,6 +11,7 @@ import {
 import { CheckIcon, ClapperboardIcon, XIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SectionTitle, SIDE_TITLE } from "@/components/site/section-title";
@@ -107,7 +108,9 @@ export default async function SponsorshipPage({
 									)}
 									<div>
 										<div className="font-medium">{r.title}</div>
-										<div className="text-muted-foreground">{r.text}</div>
+										<div className="text-muted-foreground">
+											<CurrencyText>{r.text}</CurrencyText>
+										</div>
 									</div>
 								</li>
 							))}

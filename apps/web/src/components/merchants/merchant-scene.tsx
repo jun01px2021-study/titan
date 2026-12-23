@@ -19,6 +19,7 @@ import {
 	useState,
 } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { MercStill } from "@/components/tf2/merc-still";
 import { useStill3d } from "@/hooks/use-lite";
@@ -85,7 +86,7 @@ function Bubble({
 			>
 				{name}
 			</span>
-			{text}
+			<CurrencyText>{text}</CurrencyText>
 		</p>
 	);
 }

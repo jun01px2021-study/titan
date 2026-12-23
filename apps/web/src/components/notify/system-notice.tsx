@@ -26,6 +26,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
+import { withCurrency } from "@/components/core/currency-amount";
 import { categoryOf } from "@/components/core/notification-categories";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
@@ -86,10 +87,10 @@ export function SystemNotice({
 					type={notice.type}
 				/>
 			}
-			description={notice.message || undefined}
+			description={withCurrency(notice.message || undefined)}
 			eyebrow={meta.label}
 			hue={meta.hue}
-			title={notice.title || notice.type}
+			title={withCurrency(notice.title || notice.type)}
 		/>
 	);
 }

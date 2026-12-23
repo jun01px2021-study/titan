@@ -1,0 +1,105 @@
+import { compactCents, compactNumber } from "@hype/contracts/number-format";
+import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
+
+import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
+import {
+	currencyWords,
+	shortCredits,
+	splitCurrency,
+} from "@/components/core/currency-words";
+
+/** The icon and the number; the words are for the tooltip and screen readers. */
+function Marked({
+	children,
+	className,
+	currency,
+	iconClassName,
+	words,
+}: {
+	children: ReactNode;
+	className?: string;
+	currency: Currency;
+	iconClassName?: string;
+	words: string;
+}) {
+	return (
+		<span
+			className={cn(
+				"inline-flex items-center gap-[0.3em] whitespace-nowrap align-middle tabular-nums",
+				className
+			)}
+			title={words}
+		>
+			<CurrencyIcon
+				className={cn("size-[1em] scale-110", iconClassName)}
+				currency={currency}
+			/>
+			<span aria-hidden="true">{children}</span>
+			<span className="sr-only">{words}</span>
+		</span>
+	);
+}
+
+/**
+ * One currency amount the same way everywhere: the currency icon and the
+ * number ([gem] 3,000), never "3,000 gems" as text. The name is in the
+ * tooltip and read out to screen readers, with the exact number of a
+ * shortened one ("12.3K"). Credits take integer cents and show as dollars, a
+ * whole amount without its cents ("$5"). The icon is 1em by default, so it follows the text size; pass
+ * `iconClassName` to size it on its own.
+ */
+export function CurrencyAmount({
+	amount,
+	className,
+	currency,
+	iconClassName,
+	sign = "",
+}: {
+	amount: number;
+	className?: string;
+	currency: Currency;
+	iconClassName?: string;
+	/** "+" or "-" before the number (rewards, ledger lines). */
+	sign?: "" | "+" | "-";
+}) {
+	return (
+		<Marked
+			className={className}
+			currency={currency}
+			iconClassName={iconClassName}
+			words={`${sign}${currencyWords(currency, amount)}`}
+		>
+			{sign}
+			{currency === "credits"
+				? shortCredits(compactCents(amount))
+				: compactNumber(amount)}
+		</Marked>
+	);
+}
+
+/**
+ * A sentence with its amounts drawn like `CurrencyAmount`: "It costs 3,000
+ * gems." shows the gem icon and 3,000. For text that is made elsewhere, such
+ * as the server's messages. Toasts and confirm dialogs do this themselves.
+ */
+export function CurrencyText({ children }: { children: string }) {
+	let at = 0;
+	return splitCurrency(children).map((part) => {
+		if (typeof part === "string") {
+			at += part.length;
+			return part;
+		}
+		const key = at;
+		at += part.words.length;
+		return (
+			<Marked currency={part.currency} key={key} words={part.words}>
+				{part.figure}
+			</Marked>
+		);
+	});
+}
+
+/** `CurrencyText` where a text may also be drawn already, or be left out. */
+export const withCurrency = (text: ReactNode): ReactNode =>
+	typeof text === "string" ? <CurrencyText>{text}</CurrencyText> : text;

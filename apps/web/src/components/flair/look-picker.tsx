@@ -39,6 +39,7 @@ import {
 } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
+import { withCurrency } from "@/components/core/currency-amount";
 import { tryOn } from "@/components/flair/flair-model";
 import {
 	FlairPicture,
@@ -132,7 +133,7 @@ function NoteBar({
 					note ? "min-w-0 flex-1 text-sm" : "text-muted-foreground text-xs"
 				}
 			>
-				{note === null ? hint : note.text}
+				{withCurrency(note === null ? hint : note.text)}
 			</p>
 			{note?.href ? (
 				<Button

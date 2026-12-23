@@ -24,6 +24,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { PacketArt } from "./farm-art-items";
@@ -185,7 +186,7 @@ export function FarmShopSheet({
 								</p>
 								{item.facts?.length ? (
 									<p className="tf-sheet-facts text-xs">
-										{item.facts.join(". ")}.
+										<CurrencyText>{`${item.facts.join(". ")}.`}</CurrencyText>
 									</p>
 								) : null}
 							</div>

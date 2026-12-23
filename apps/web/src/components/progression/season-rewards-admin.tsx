@@ -49,7 +49,8 @@ function Totals({ of: t }: { of: SeasonPayoutsResponse["totals"] }) {
 			{formatNumberFull(t.paid)} paid:{" "}
 			<CurrencyAmount amount={t.gems} currency="gems" />,{" "}
 			<CurrencyAmount amount={t.creditsCents} currency="credits" />,{" "}
-			{formatNumberFull(t.xp)} XP and {formatNumberFull(t.chests)} chests
+			<CurrencyAmount amount={t.xp} currency="xp" /> and{" "}
+			{formatNumberFull(t.chests)} chests
 		</>
 	);
 }

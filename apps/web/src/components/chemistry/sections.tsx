@@ -10,6 +10,7 @@ import {
 	oneIn,
 } from "@hype/contracts/chemistry-rules";
 import { Button } from "@hype/ui/components/button";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatNumber } from "@/lib/format";
@@ -96,7 +97,9 @@ export function HowItWorks() {
 						<div className="w-16">{step.art}</div>
 						<div className="space-y-1">
 							<p className="font-display font-semibold">{step.title}</p>
-							<p className="text-muted-foreground text-sm">{step.text}</p>
+							<p className="text-muted-foreground text-sm">
+								<CurrencyText>{step.text}</CurrencyText>
+							</p>
 						</div>
 					</li>
 				))}

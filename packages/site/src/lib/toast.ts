@@ -1,6 +1,8 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, createElement } from "react";
 import type { toast as sonnerToast } from "sonner";
 
+import { CurrencyText } from "@/components/core/currency-amount";
+import { splitCurrency } from "@/components/core/currency-words";
 import {
 	continueWithSteam,
 	FULL_SIGN_IN_LABEL,
@@ -22,6 +24,9 @@ import {
  * Every toast wears the titan capsule with a badge (ui toast.css): a plain
  * `toast()` or `toast.message()` without an icon shows as info, and a
  * custom `duration` reaches the closing timer ring as `--toast-ms`.
+ *
+ * An amount in the text ("Bought for 3,000 gems") shows as its icon and
+ * number, also in the server's own messages (#1114).
  *
  * An error toast that carries the line of the in-game sign-in's refusal
  * (lib/full-sign-in.ts) becomes the one toast with "Continue with Steam",
@@ -66,6 +71,13 @@ const idOf = (options: Options): ToastId => {
 	return `toast-${made}`;
 };
 
+/** A text with an amount, drawn with its icon; anything else as it is. */
+const drawn = <T>(text: T) =>
+	typeof text === "string" &&
+	splitCurrency(text).some((part) => typeof part !== "string")
+		? createElement(CurrencyText, null, text)
+		: text;
+
 function later(kind: Kind | null, message: Message, options?: Options) {
 	const id = idOf(options);
 	// A toast without a type or icon would have no badge and no timer.
@@ -73,7 +85,11 @@ function later(kind: Kind | null, message: Message, options?: Options) {
 		(kind === null || kind === "message") && !options?.icon ? "info" : kind;
 	withSonner((sonnerApi) => {
 		const call = as ? sonnerApi[as] : sonnerApi;
-		call(message, timed({ ...options, id }));
+		const description = drawn(options?.description);
+		call(
+			drawn(message),
+			timed({ ...options, ...(description ? { description } : null), id })
+		);
 	});
 	return id;
 }

@@ -22,11 +22,11 @@ import {
 } from "@hype/ui/components/dialog";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-
 import { playRewardText } from "@/components/arcade/play-reward";
 import { LotteryBatchSummary } from "@/components/casino/lottery-batch-result";
 import { SafeBatchSummary } from "@/components/casino/safe-batch-result";
 import { rewardsLine } from "@/components/contracts-hub/hub-words";
+import { CurrencyText } from "@/components/core/currency-amount";
 import {
 	ItemGrid,
 	ItemGridSkeleton,
@@ -180,7 +180,11 @@ function Lines({ job }: { job: BulkJob }) {
 					))}
 				</ul>
 			) : null}
-			{paid.length > 0 ? <p className="text-sm">{paid.join(" ")}</p> : null}
+			{paid.length > 0 ? (
+				<p className="text-sm">
+					<CurrencyText>{paid.join(" ")}</CurrencyText>
+				</p>
+			) : null}
 		</>
 	);
 }

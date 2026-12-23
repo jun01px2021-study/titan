@@ -9,6 +9,10 @@ import {
 } from "@hype/contracts/legends-hunt";
 import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { FIGHT_HREF } from "./legends-fight-text";
@@ -35,7 +39,8 @@ function Standing({ legend, you }: { legend: Legend; you?: LegendYou }) {
 	if (damage <= 0) {
 		return (
 			<p className="rotl-tiers-you">
-				No damage on {legend.name} yet. {nextRewardText(0)}
+				No damage on {legend.name} yet.{" "}
+				<CurrencyText>{nextRewardText(0)}</CurrencyText>
 			</p>
 		);
 	}
@@ -51,7 +56,11 @@ function Standing({ legend, you }: { legend: Legend; you?: LegendYou }) {
 				{you?.rank ? <span>Rank {fullNumber(you.rank)}</span> : null}
 				{tier ? <span data-tier={tier.id}>{tier.label}</span> : null}
 			</p>
-			<p>{[nextRewardText(damage), ...extras].join(" ")}</p>
+			<p>
+				<CurrencyText>
+					{[nextRewardText(damage), ...extras].join(" ")}
+				</CurrencyText>
+			</p>
 		</div>
 	);
 }
@@ -98,7 +107,9 @@ export function FightTiers({ legend }: { legend: Legend }) {
 						<span aria-hidden="true" className="rotl-tier-medal" />
 						<b>{tier.label}</b>
 						<span>{compactNumber(tier.minDamage)} damage</span>
-						<em>{xpText(tier)}</em>
+						<em>
+							<CurrencyAmount amount={tier.xp} currency="xp" sign="+" />
+						</em>
 					</li>
 				))}
 			</ol>

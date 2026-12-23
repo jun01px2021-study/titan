@@ -5,7 +5,6 @@ import {
 import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { formatNumberFull } from "@/lib/format";
 
 /** `seasonRewardText` to look at: gems and credits as icon and number. */
 export function SeasonRewardWords({
@@ -23,7 +22,7 @@ export function SeasonRewardWords({
 		);
 	}
 	if (reward.xp > 0) {
-		parts.push(`${formatNumberFull(reward.xp)} XP`);
+		parts.push(<CurrencyAmount amount={reward.xp} currency="xp" />);
 	}
 	if (reward.chests.count > 0) {
 		parts.push(chestText(reward.chests));

@@ -48,7 +48,8 @@ function totals() {
 		<>
 			<CurrencyAmount amount={gems} currency="gems" />,{" "}
 			<CurrencyAmount amount={cents} currency="credits" />,{" "}
-			{formatNumberFull(xp)} XP and {formatNumberFull(chests)} chests
+			<CurrencyAmount amount={xp} currency="xp" /> and{" "}
+			{formatNumberFull(chests)} chests
 		</>
 	);
 }
@@ -195,9 +196,12 @@ export function SeasonRewards({
 								</p>
 								<p className="font-semibold tabular-nums">{money(t)}</p>
 								<p className="text-muted-foreground">
-									{t.xp > 0
-										? `${formatNumberFull(t.xp)} XP and ${chestText(t.chests)}`
-										: chestText(t.chests)}
+									{t.xp > 0 ? (
+										<>
+											<CurrencyAmount amount={t.xp} currency="xp" /> and{" "}
+										</>
+									) : null}
+									{chestText(t.chests)}
 								</p>
 								{mineHere ? (
 									<p className="inline-flex items-center gap-1 font-semibold text-emerald-600 text-xs dark:text-emerald-400">

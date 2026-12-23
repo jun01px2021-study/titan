@@ -7,7 +7,6 @@ import { CurrencyIcon } from "@/components/core/currency-icon";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { formatNumber } from "@/lib/format";
 
 import type { Reward } from "./types";
 
@@ -94,25 +93,20 @@ export function RewardRows({
 						}
 						key={reward.kind}
 						title={
-							gems ? (
-								<CurrencyAmount
-									amount={reward.amount}
-									currency="gems"
-									sign="+"
-								/>
-							) : (
-								`+${formatNumber(reward.amount)} XP`
-							)
+							<CurrencyAmount
+								amount={reward.amount}
+								currency={gems ? "gems" : "xp"}
+								sign="+"
+							/>
 						}
 						where={
 							total === undefined ? null : (
 								<>
 									You now have{" "}
-									{gems ? (
-										<CurrencyAmount amount={total} currency="gems" />
-									) : (
-										`${formatNumber(total)} XP`
-									)}
+									<CurrencyAmount
+										amount={total}
+										currency={gems ? "gems" : "xp"}
+									/>
 								</>
 							)
 						}

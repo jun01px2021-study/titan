@@ -19,7 +19,7 @@ const SAMPLES: { label: string; show: () => void }[] = [
 	{
 		label: "Credits",
 		show: () =>
-			toast.success("Sold for 1,250 credits", { icon: creditsToastIcon }),
+			toast.success("Sold for $12.50 credits", { icon: creditsToastIcon }),
 	},
 	{
 		label: "Level up",
@@ -74,7 +74,7 @@ const SAMPLES: { label: string; show: () => void }[] = [
 						paidToYou: true,
 						percent: 100,
 						reached: true,
-						reward: "500 credits",
+						reward: "$5.00 credits",
 					},
 					"Weekly goal"
 				)

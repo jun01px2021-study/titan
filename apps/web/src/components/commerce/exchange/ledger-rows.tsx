@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { RelativeTime } from "@/components/site/relative-time";
 
@@ -64,10 +65,10 @@ export function LedgerRows({
 									className="underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-current"
 									href={item.href as Route}
 								>
-									{item.text}
+									<CurrencyText>{item.text}</CurrencyText>
 								</Link>
 							) : (
-								item.text
+								<CurrencyText>{item.text}</CurrencyText>
 							)}
 						</p>
 						<p className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">

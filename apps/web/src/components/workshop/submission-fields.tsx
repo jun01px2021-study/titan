@@ -7,6 +7,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import type { ReactNode } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
 import type { FormState, SetField } from "./submission-form-state";
 
@@ -30,7 +31,11 @@ export function Field({
 		<div className="grid gap-2">
 			<Label htmlFor={htmlFor}>{label}</Label>
 			{children}
-			{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+			{hint ? (
+				<p className="text-muted-foreground text-xs">
+					<CurrencyText>{hint}</CurrencyText>
+				</p>
+			) : null}
 		</div>
 	);
 }

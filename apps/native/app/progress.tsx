@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "heroui-native";
 import { ScrollView, Text, View } from "react-native";
 
+import { GemAmount, GemIcon } from "@/components/gem-amount";
 import {
 	Pill,
 	ProgressBar,
@@ -72,13 +73,7 @@ function Dailies({ state }: { state: DailiesState }) {
 	const claim = useClaimDaily();
 	return (
 		<View>
-			<SectionTitle
-				action={
-					<Text className="text-muted text-xs">
-						{formatNumber(state.gems)} gems
-					</Text>
-				}
-			>
+			<SectionTitle action={<GemAmount amount={state.gems} />}>
 				Daily rewards
 			</SectionTitle>
 			<View className="gap-2 px-4 pb-2">
@@ -218,6 +213,7 @@ function DailyTaskAction({
 			onPress={onClaim}
 			size="sm"
 		>
+			{task.gems === null ? null : <GemIcon />}
 			<Button.Label>
 				{task.gems === null ? "Claim" : `+${task.gems}`}
 			</Button.Label>

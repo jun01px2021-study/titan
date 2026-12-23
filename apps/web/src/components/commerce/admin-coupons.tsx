@@ -30,6 +30,7 @@ import {
 import { useEffect, useState } from "react";
 import { SortSelect } from "@/components/admin/kit/controls";
 import { CopyButton } from "@/components/core/copy-button";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
@@ -83,7 +84,7 @@ const SAMPLE_PAGE: PageResult<AdminCoupon> = {
 		expiresAt: "2026-01-01T00:00:00.000Z",
 		id: `sample-${n}`,
 		kind: "promo",
-		reward: "500 credits",
+		reward: "$5.00 credits",
 		state: "active",
 		uses: 100,
 		usesRemaining: 42,
@@ -280,7 +281,9 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 														{STATE_LABEL[c.state]}
 													</Badge>
 												</TableCell>
-												<TableCell>{c.reward}</TableCell>
+												<TableCell>
+													<CurrencyText>{c.reward}</CurrencyText>
+												</TableCell>
 												<TableCell className="tabular-nums">
 													{usesLabel(c)}
 												</TableCell>

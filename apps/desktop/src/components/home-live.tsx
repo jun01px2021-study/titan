@@ -34,6 +34,7 @@ import { openSitePage } from "../lib/site-pages";
 import { useTimeZone } from "../lib/time";
 import type { FavoriteServer, Server } from "../lib/types";
 import { useNow } from "../lib/use-now";
+import { CurrencyText } from "./currency-figure";
 import { LiveReward } from "./live-reward";
 import { Picture } from "./picture";
 import "./home-live.css";
@@ -442,7 +443,9 @@ function GoalCard({
 				<LiveReward className="mt-3" item={goal.rewardItem} name={reward} />
 			) : null}
 			{goal.rewardTop ? (
-				<p className="mt-2 text-muted-foreground text-xs">{goal.rewardTop}</p>
+				<p className="mt-2 text-muted-foreground text-xs">
+					<CurrencyText>{goal.rewardTop}</CurrencyText>
+				</p>
 			) : null}
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">

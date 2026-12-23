@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { useId } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
 
 /**
@@ -60,7 +61,7 @@ export function CommunityTiers({
 						</div>
 						<CommunityRewardTiles art={art} reward={tier} />
 						<p className="font-semibold tabular-nums">
-							{communityRewardText(tier)}
+							<CurrencyText>{communityRewardText(tier)}</CurrencyText>
 						</p>
 					</li>
 				))}

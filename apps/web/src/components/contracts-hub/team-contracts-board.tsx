@@ -18,11 +18,9 @@ import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, GiftIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-
 import { Countdown } from "@/components/casino/countdown";
-import { CurrencyIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { OpenSection } from "@/components/core/open-section";
-import { formatNumber } from "@/lib/format";
 import { steamConnectUrl } from "@/lib/steam-connect";
 
 const TEAM: Record<
@@ -77,8 +75,11 @@ export function TeamRewards({
 			className={cn("flex flex-wrap gap-1.5", className)}
 		>
 			<li className={CHIP}>
-				<CurrencyIcon className="size-4" currency="xp" />
-				{formatNumber(reward.xp)} XP
+				<CurrencyAmount
+					amount={reward.xp}
+					currency="xp"
+					iconClassName="size-4"
+				/>
 			</li>
 			<li className={CHIP}>
 				<GiftIcon aria-hidden="true" className="size-4" />

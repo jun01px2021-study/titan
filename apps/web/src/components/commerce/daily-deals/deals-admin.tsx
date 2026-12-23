@@ -18,7 +18,7 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useState } from "react";
 
-import { Credits } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import {
 	ItemLine,
@@ -161,7 +161,7 @@ function Today({
 						<li className="rounded-lg bg-tint p-2" key={item.id}>
 							<ItemLine item={item}>
 								<p className="text-xs tabular-nums">
-									<Credits cents={item.salePrice} /> credits,{" "}
+									<CurrencyAmount amount={item.salePrice} currency="credits" />,{" "}
 									{Math.round(item.sale * 100)}% off
 									{pinned.has(item.id) ? ", pinned" : ""}
 								</p>

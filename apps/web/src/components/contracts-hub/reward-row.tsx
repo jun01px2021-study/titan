@@ -1,10 +1,9 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
 import { PlusCrest } from "@/components/commerce/plus-crest";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
+import type { Currency } from "@/components/core/currency-icon";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
 
@@ -30,11 +29,7 @@ function RewardChip({ big, reward }: { big: boolean; reward: HubReward }) {
 	const chip = big ? BIG_CHIP : CHIP;
 	const icon = big ? "size-6" : "size-4";
 	const currency = ICONS[reward.kind];
-	if (
-		currency === "credits" ||
-		currency === "gems" ||
-		currency === "luckycoins"
-	) {
+	if (currency) {
 		return (
 			<li className={chip}>
 				<CurrencyAmount
@@ -55,15 +50,11 @@ function RewardChip({ big, reward }: { big: boolean; reward: HubReward }) {
 			</li>
 		);
 	}
-	let art: ReactNode = null;
-	if (reward.kind === "plus") {
-		art = <PlusCrest className={icon} size={big ? 24 : 16} tier="gold" />;
-	} else if (currency) {
-		art = <CurrencyIcon className={icon} currency={currency} />;
-	}
 	return (
 		<li className={chip}>
-			{art}
+			{reward.kind === "plus" ? (
+				<PlusCrest className={icon} size={big ? 24 : 16} tier="gold" />
+			) : null}
 			{rewardText(reward)}
 		</li>
 	);

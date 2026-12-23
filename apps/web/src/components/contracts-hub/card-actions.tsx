@@ -15,7 +15,6 @@ import { type ComponentProps, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 
-import { CreditWords } from "./credit-words";
 import type { DisplayState } from "./hub-model";
 import { dropWords } from "./hub-words";
 import { ReportQuestDialog } from "./report-quest-dialog";
@@ -52,12 +51,7 @@ export function DropAction({
 			{words.canPay ? (
 				<ConfirmDialog
 					confirmLabel="Drop contract"
-					description={
-						<CreditWords
-							amounts={[contract.dropFeeCents ?? 0]}
-							text={words.description}
-						/>
-					}
+					description={words.description}
 					destructive
 					hold
 					onConfirm={() => onDrop(contract.id)}

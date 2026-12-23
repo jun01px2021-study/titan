@@ -22,6 +22,7 @@ import { openSitePage } from "../lib/site-pages";
 import { call, errorMessage } from "../lib/tauri";
 import { formatDateTime, timeAgo, useTimeZone } from "../lib/time";
 import type { NotificationItem } from "../lib/types";
+import { CurrencyText } from "./currency-figure";
 
 // The website's bell (apps/web/src/components/site/rail-notifications.tsx and
 // notifications-panel.tsx) in the launcher's sidebar: the unread count on the
@@ -59,12 +60,12 @@ function Row({
 						item.read ? "font-medium" : "font-bold"
 					)}
 				>
-					{item.title}
+					<CurrencyText>{item.title}</CurrencyText>
 					{item.read ? null : <span className="sr-only"> (unread)</span>}
 				</span>
 				{item.message ? (
 					<span className="line-clamp-2 text-muted-foreground text-xs leading-4">
-						{item.message}
+						<CurrencyText>{item.message}</CurrencyText>
 					</span>
 				) : null}
 				<span

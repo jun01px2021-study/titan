@@ -8,6 +8,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, UsersIcon } from "lucide-react";
 import { useId } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -93,7 +94,9 @@ function Paid({ art, paid }: { art: RewardArt; paid: CommunityWeekPaid }) {
 				<div className="space-y-2">
 					<CommunityRewardTiles art={art} reward={paid.places} />
 					<p className="tabular-nums">
-						Paid by place: {communityRewardText(paid.places)} in all.
+						Paid by place:{" "}
+						<CurrencyText>{communityRewardText(paid.places)}</CurrencyText> in
+						all.
 					</p>
 				</div>
 			) : null}

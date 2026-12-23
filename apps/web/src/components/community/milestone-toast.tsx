@@ -3,6 +3,7 @@
 import { ToastCard } from "@hype/ui/components/toast-card";
 import { CoinsIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { withCurrency } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { playSfx } from "@/lib/sfx";
@@ -47,7 +48,7 @@ export function MilestoneToastCard({
 					)}
 				</>
 			}
-			description={line(milestone)}
+			description={withCurrency(line(milestone))}
 			eyebrow={scope}
 			title={`${milestone.stretch ? "Stretch milestone" : "Milestone"} reached: ${milestone.percent}%`}
 			tone="success"

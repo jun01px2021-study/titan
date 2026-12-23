@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, type LucideIcon, UserRoundIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
+import { withCurrency } from "@/components/core/currency-amount";
 import type { NotificationActor } from "@/components/core/types";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -218,7 +219,7 @@ export function NotificationBody({
 	ringClassName,
 	sentence,
 	size,
-	text = (s) => s,
+	text = withCurrency,
 }: {
 	entry: NotificationEntry;
 	onFollow?: () => void;

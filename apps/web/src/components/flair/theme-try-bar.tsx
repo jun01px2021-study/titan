@@ -1,11 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import {
-	findFlairItem,
-	flairPriceCents,
-	formatFlairCredits,
-} from "@hype/contracts/flair-catalog";
+import { findFlairItem, flairPriceCents } from "@hype/contracts/flair-catalog";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
@@ -13,6 +9,7 @@ import Link from "next/link";
 import { lookItemId } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 
 import { ThemeThumb } from "./theme-scene";
 import { useMyFlair } from "./use-my-flair";
@@ -61,7 +58,7 @@ export function ThemeTryBar({ id, steamId }: { id: string; steamId: string }) {
 							disabled={mine.isPending}
 							onClick={() => shopItem.open(saleId)}
 						>
-							Buy for {formatFlairCredits(cents)}
+							Buy for <CurrencyAmount amount={cents} currency="credits" />
 						</Button>
 					)}
 				</div>

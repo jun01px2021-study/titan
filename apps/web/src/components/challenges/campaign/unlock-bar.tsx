@@ -5,7 +5,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon } from "lucide-react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { CurrencyAmount } from "@/components/core/currency-amount";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
@@ -89,7 +92,7 @@ export function UnlockBar({
 						: "Unlock it once and it stays yours"}
 				</p>
 				<p className="text-muted-foreground text-sm">
-					{balanceWords(gems, price)}
+					<CurrencyText>{balanceWords(gems, price)}</CurrencyText>
 				</p>
 			</div>
 			<ConfirmButton

@@ -14,6 +14,7 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { LocalTime } from "./hub-clock";
@@ -235,7 +236,7 @@ function Waiting({
 		<>
 			{contract.status === "locked" ? (
 				<Lead icon={<LockIcon aria-hidden="true" />}>
-					{contract.lockedReason ?? "Locked"}
+					<CurrencyText>{contract.lockedReason ?? "Locked"}</CurrencyText>
 				</Lead>
 			) : null}
 			<p className="text-muted-foreground text-xs">

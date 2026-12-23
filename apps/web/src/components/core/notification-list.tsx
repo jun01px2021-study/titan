@@ -25,6 +25,7 @@ import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
 import { PartyInviteAnswer } from "@/components/chat/party-invite-answer";
+import { CurrencyText } from "@/components/core/currency-amount";
 import type { CoreNotification } from "@/components/core/types";
 import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
@@ -305,11 +306,11 @@ function NotificationRow({
 	);
 }
 
-/** Marks the search words in a line. */
+/** Marks the search words in a line; with no search, amounts as icons. */
 function Highlight({ text, query }: { text: string; query?: string }) {
 	const q = query?.trim();
 	if (!q) {
-		return <>{text}</>;
+		return <CurrencyText>{text}</CurrencyText>;
 	}
 	const lower = text.toLowerCase();
 	const needle = q.toLowerCase();

@@ -9,6 +9,7 @@ import {
 import { CheckIcon, ClockIcon, LockIcon, TrophyIcon } from "lucide-react";
 import Link from "next/link";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { stepsLeft } from "@/components/steps/step-model";
 
 import { startsAt } from "../hub-search";
@@ -148,7 +149,7 @@ export function CampaignHeader({
 					</h2>
 					{set.description ? (
 						<p className="line-clamp-2 whitespace-pre-line text-sm text-white/80">
-							{set.description}
+							<CurrencyText>{set.description}</CurrencyText>
 						</p>
 					) : null}
 				</div>

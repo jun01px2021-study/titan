@@ -12,6 +12,7 @@ import { FlameIcon, GiftIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import {
 	currentStreak,
 	lastDoorLine,
@@ -131,7 +132,9 @@ function TodayRow({
 				<p className="flex items-center gap-1.5 font-semibold text-sm">
 					Door {door.day} {status}
 				</p>
-				<p className="truncate text-muted-foreground text-xs">{line}</p>
+				<p className="truncate text-muted-foreground text-xs">
+					<CurrencyText>{line}</CurrencyText>
+				</p>
 				{door.state === "today" ? (
 					<div
 						aria-label="Play time today"

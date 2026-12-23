@@ -12,8 +12,11 @@ import {
 } from "@hype/ui/components/alert-dialog";
 import type { ReactNode, RefObject } from "react";
 
+import { withCurrency } from "@/components/core/currency-amount";
+
 import { HoldButton } from "./micro/hold-button";
 
+/** An amount in a text ("Buy for 3,000 gems") shows as its icon and number. */
 export interface ConfirmDialogText {
 	/** A picture of what will change, between the text and the buttons. */
 	body?: ReactNode;
@@ -58,9 +61,11 @@ export function ConfirmDialogView({
 		<AlertDialog onOpenChange={setOpen} open={open}>
 			<AlertDialogContent finalFocus={finalFocus}>
 				<AlertDialogHeader>
-					<AlertDialogTitle>{title}</AlertDialogTitle>
+					<AlertDialogTitle>{withCurrency(title)}</AlertDialogTitle>
 					{description ? (
-						<AlertDialogDescription>{description}</AlertDialogDescription>
+						<AlertDialogDescription>
+							{withCurrency(description)}
+						</AlertDialogDescription>
 					) : null}
 				</AlertDialogHeader>
 				{body}
@@ -72,7 +77,7 @@ export function ConfirmDialogView({
 							onConfirm={confirm}
 							variant={destructive ? "destructive" : "default"}
 						>
-							Hold to {confirmLabel.toLowerCase()}
+							{withCurrency(`Hold to ${confirmLabel.toLowerCase()}`)}
 						</HoldButton>
 					) : (
 						<AlertDialogAction
@@ -80,7 +85,7 @@ export function ConfirmDialogView({
 							onClick={confirm}
 							variant={destructive ? "destructive" : "default"}
 						>
-							{confirmLabel}
+							{withCurrency(confirmLabel)}
 						</AlertDialogAction>
 					)}
 				</AlertDialogFooter>

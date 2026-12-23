@@ -6,6 +6,7 @@ import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import { useState } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { codeRewardCard } from "@/components/items/brand-cards/spec";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -30,7 +31,7 @@ const SAMPLE_HISTORY: { items: RedeemHistoryItem[] } = {
 		comments: "",
 		id: `sample-${index}`,
 		legacyId: null,
-		reward: "1,000 credits",
+		reward: "$10.00 credits",
 	})),
 };
 
@@ -151,7 +152,13 @@ export function PromotionsView() {
 										</p>
 									</div>
 									<p className="shrink-0 font-display font-extrabold text-lg text-success uppercase tabular-nums">
-										{r.reward ? `+ ${r.reward}` : "Reward not recorded"}
+										{r.reward ? (
+											<>
+												+ <CurrencyText>{r.reward}</CurrencyText>
+											</>
+										) : (
+											"Reward not recorded"
+										)}
 									</p>
 								</li>
 							))}

@@ -2,16 +2,14 @@ import { plainText } from "@hype/contracts/colour-codes";
 import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { formatNumber } from "@/lib/format";
 
 import type { Reward } from "./types";
 
 function rewardPart(reward: Reward): ReactNode {
 	switch (reward.kind) {
 		case "gems":
-			return <CurrencyAmount amount={reward.amount} currency="gems" />;
 		case "xp":
-			return `${formatNumber(reward.amount)} XP`;
+			return <CurrencyAmount amount={reward.amount} currency={reward.kind} />;
 		default:
 			return plainText(reward.item.name);
 	}

@@ -3,6 +3,16 @@
 // launcher's files, and the website's are checked with the website (`@/`
 // means its own folders there). answer.test.ts holds these to the real ones.
 
+declare module "@hype/site/components/core/currency-words" {
+	export interface CurrencyPart {
+		currency: "battlepass-xp" | "credits" | "gems" | "luckycoins" | "xp";
+		figure: string;
+		words: string;
+	}
+
+	export function splitCurrency(text: string): (CurrencyPart | string)[];
+}
+
 declare module "@hype/site/components/flair/flair-owner" {
 	export function othersOffRule(
 		viewerSteamId: string | null | undefined

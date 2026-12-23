@@ -30,6 +30,7 @@ import type {
 	CasinoOverview,
 } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -75,7 +76,9 @@ function GameCard({
 						{title}
 						<NewHere className="ml-2 align-middle" id={href} />
 					</CardTitle>
-					<CardDescription>{description}</CardDescription>
+					<CardDescription>
+						<CurrencyText>{description}</CurrencyText>
+					</CardDescription>
 					<CardAction>
 						<CardArt src={art} />
 					</CardAction>

@@ -93,7 +93,7 @@ describe("shopRows", () => {
 		const squash = shopRows(farm()).find((r) => r.id === "squash");
 		expect(squash).toMatchObject({
 			blurb: "Grows fast and fights back. A good first crop.",
-			facts: ["60 drips to grow", "Pays $3.00 and 50 XP"],
+			facts: ["60 drips to grow", "Pays $3.00 credits and 50 XP"],
 			name: "Sentry Squash",
 			price: 150,
 		});

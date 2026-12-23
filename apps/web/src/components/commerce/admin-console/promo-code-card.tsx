@@ -13,13 +13,13 @@ import { Input } from "@hype/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DicesIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
-
 import { FilterChips } from "@/components/admin/kit/controls";
 import { AmountPicker } from "@/components/admin/pickers/amount-picker";
 import type { DurationChoice } from "@/components/admin/pickers/duration";
 import { describeDuration } from "@/components/admin/pickers/duration";
 import { DurationPicker } from "@/components/admin/pickers/duration-picker";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { LabeledField } from "@/components/core/labeled-field";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -194,7 +194,9 @@ export function PromoCodeCard() {
 				body={
 					pending ? (
 						<div className="space-y-1 rounded-lg bg-tint p-3 text-sm">
-							<p className="font-medium">{pending.what}</p>
+							<p className="font-medium">
+								<CurrencyText>{pending.what}</CurrencyText>
+							</p>
 							<p className="text-muted-foreground">
 								{describeDuration(pending.validity, new Date(), formatDate)}
 							</p>

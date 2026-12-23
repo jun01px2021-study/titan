@@ -13,7 +13,10 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { type CSSProperties, useRef } from "react";
-import { CurrencyAmount } from "@/components/core/currency-amount";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { fromBasic } from "@/components/items/preview/preview-from";
@@ -273,7 +276,7 @@ function ActionSlot({
 				size="xs"
 				variant={variant}
 			>
-				{action.label}
+				<CurrencyText>{action.label}</CurrencyText>
 			</Button>
 		);
 	}
@@ -286,7 +289,7 @@ function ActionSlot({
 			className={cn(buttonVariants({ size: "xs", variant }), "ct-action")}
 			href={detailHref as Route}
 		>
-			{action.label}
+			<CurrencyText>{action.label}</CurrencyText>
 		</Link>
 	);
 }
@@ -460,7 +463,9 @@ export function ContractCard({
 			<div className="ct-body">
 				<ContractHead tagged={tagged} view={view} />
 				<h3 className="ct-title">{view.title}</h3>
-				<p className="ct-objective">{view.objective}</p>
+				<p className="ct-objective">
+					<CurrencyText>{view.objective}</CurrencyText>
+				</p>
 				<ContractDetails view={view} />
 				{hasRewards || hasAction ? (
 					<div className="ct-foot">

@@ -14,6 +14,7 @@ import {
 } from "@hype/ui/components/alert-dialog";
 import { useMutation } from "@tanstack/react-query";
 
+import { withCurrency } from "@/components/core/currency-amount";
 import {
 	toastError,
 	useInvalidateInventory,
@@ -62,8 +63,10 @@ export function AddToBookDialog({
 						This uses up your {copy.name} for good: the copy leaves your
 						inventory and never comes back. It fills its place in the book
 						{copy.xp > 0
-							? ` and gives you at least ${formatNumber(copy.xp)} XP`
-							: ""}
+							? withCurrency(
+									` and gives you at least ${formatNumber(copy.xp)} XP`
+								)
+							: null}
 						.
 					</AlertDialogDescription>
 				</AlertDialogHeader>

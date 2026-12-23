@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { NewMark } from "@/components/site/new-mark";
 
 import { contractTitle, PinButton } from "./contract-card";
@@ -129,7 +130,7 @@ export function ContractRow({
 						state === "late" && "text-destructive"
 					)}
 				>
-					{clockLine(contract, nowMs)}
+					<CurrencyText>{clockLine(contract, nowMs)}</CurrencyText>
 				</p>
 				{running ? (
 					<div className="mt-2">

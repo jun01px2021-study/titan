@@ -31,6 +31,7 @@ import { useEffect, useState } from "react";
 import { lookItemId } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
+import { withCurrency } from "@/components/core/currency-amount";
 import {
 	listedFlairOfKind,
 	lockedLabel,
@@ -169,7 +170,7 @@ function About({
 				</p>
 			) : null}
 			<p className="text-muted-foreground text-sm max-md:text-xs">
-				{note ?? item?.blurb ?? "The wall in your team's colour."}
+				{withCurrency(note ?? item?.blurb ?? "The wall in your team's colour.")}
 			</p>
 		</div>
 	);

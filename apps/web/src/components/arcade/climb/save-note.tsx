@@ -1,8 +1,8 @@
 "use client";
 
 import { CheckIcon, CloudOffIcon, LoaderIcon, LogInIcon } from "lucide-react";
-
 import { playRewardText } from "@/components/arcade/play-reward";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import type { SaveStatus } from "./use-climb-save";
 
@@ -80,7 +80,7 @@ export function SaveNote({
 					? "."
 					: `: the server's replay counts floor ${result.floor}.`}
 				{result.newBest ? " A new best on the leaderboard." : ""}
-				{playText ? ` ${playText}` : ""}
+				{playText ? <CurrencyText>{` ${playText}`}</CurrencyText> : null}
 			</span>
 		</p>
 	);

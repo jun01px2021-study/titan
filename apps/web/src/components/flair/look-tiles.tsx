@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { itemFrame } from "@/components/items/item-image";
 
 // The loadout's slot and choice tiles, shared by the profile look and the
@@ -135,7 +136,7 @@ export function ChoiceTile({
 			</span>
 			{sub ? (
 				<span className="-mt-1 w-full truncate text-center text-[10px] text-muted-foreground">
-					{sub}
+					<CurrencyText>{sub}</CurrencyText>
 				</span>
 			) : null}
 		</div>

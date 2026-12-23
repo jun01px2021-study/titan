@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { withCurrency } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import type { NotificationEntry } from "./notification-groups";
@@ -95,7 +96,7 @@ export function NotificationParts({
 	onOpen,
 	parts,
 	size,
-	text = (s) => s,
+	text = withCurrency,
 }: {
 	onOpen: (part: NotificationEntry) => void;
 	parts: readonly NotificationEntry[];

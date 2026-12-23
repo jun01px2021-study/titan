@@ -11,6 +11,7 @@ import { MinusIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { qualityColor } from "@/components/tf2/outpost/qualities";
@@ -219,7 +220,9 @@ export function BlockNotice({
 			role="note"
 		>
 			<p className="font-semibold text-sm">{title}</p>
-			<p className="text-muted-foreground text-sm">{detail}</p>
+			<p className="text-muted-foreground text-sm">
+				<CurrencyText>{detail}</CurrencyText>
+			</p>
 			{fix === "trim" ? (
 				<Button onClick={onTrim} size="sm">
 					Remove them

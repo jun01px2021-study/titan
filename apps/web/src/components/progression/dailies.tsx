@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { GemsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -82,7 +83,7 @@ function TaskRow({
 				<RelativeTime date={task.resetsAt} prefix="Resets" />
 			);
 	} else {
-		status = task.hint;
+		status = <CurrencyText>{task.hint}</CurrencyText>;
 	}
 	return (
 		<li className="flex items-center gap-3 px-3 py-2.5">

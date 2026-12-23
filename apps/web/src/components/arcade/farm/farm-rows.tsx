@@ -29,7 +29,7 @@ export function shopRows(farm: FarmState): FarmShopRow[] {
 		blurb: crop.blurb,
 		facts: [
 			`${formatNumber(crop.water)} drips to grow`,
-			`Pays ${formatCredits(crop.creditsCents)} and ${formatNumber(crop.xp)} XP`,
+			`Pays ${formatCredits(crop.creditsCents, { unit: true })} and ${formatNumber(crop.xp)} XP`,
 		],
 		id: crop.id,
 		name: crop.name,
