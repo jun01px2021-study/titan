@@ -1,15 +1,23 @@
 "use client";
 
 // The player's own page background: a still they rendered in Easy SFM,
-// shown behind every page of the site. It is kept in this browser
-// (IndexedDB for the picture, localStorage for how dim it sits), and every
-// open tab hears of a change at once. Nothing is uploaded.
+// shown behind every page of the site. Signed in, it is saved to the account
+// (page-background-account.ts) and follows the player to every device. This
+// browser keeps a copy (page-background-db.ts) that shows at once, and that
+// is all there is while signed out or when the account could not be reached.
+// How dim it sits is this browser's alone. Every open tab hears of a change
+// at once.
 
 import { useSyncExternalStore } from "react";
 
-const DB_NAME = "titan-page-background";
-const STORE = "picture";
-const KEY = "current";
+import {
+	afterSync,
+	deleteAccountPicture,
+	fetchAccountPicture,
+	putAccountPicture,
+} from "./page-background-account";
+import { pictureSlot, type SavedPicture } from "./page-background-db";
+
 const DIM_KEY = "titan-page-background-dim";
 const CHANNEL = "titan-page-background";
 
@@ -25,49 +33,31 @@ export type Dim = (typeof DIMS)[number]["id"];
 const DEFAULT_DIM: Dim = "mid";
 
 export interface PageBackground {
+	/** The user id whose account has the picture; null: only this browser. */
+	account: string | null;
 	dim: Dim;
-	/** When it was made, for the settings row. */
-	made: number | null;
+	/** On its way to the account. */
+	sending: boolean;
 	/** An object URL of the picture, or null with none set. */
 	url: string | null;
 }
 
-interface Saved {
-	blob: Blob;
-	made: number;
-}
-
-const NONE: PageBackground = { dim: DEFAULT_DIM, made: null, url: null };
+const NONE: PageBackground = {
+	account: null,
+	dim: DEFAULT_DIM,
+	sending: false,
+	url: null,
+};
 
 let current: PageBackground = NONE;
-let loaded = false;
+let picture: SavedPicture | null = null;
+let ready: Promise<void> | null = null;
+/** Writes to the account go one after the other, in the order they came. */
+let queue: Promise<unknown> = Promise.resolve();
+/** Whose account this page load has already asked. */
+let syncedFor: string | null = null;
 const listeners = new Set<() => void>();
 let channel: BroadcastChannel | null = null;
-
-function open(): Promise<IDBDatabase> {
-	return new Promise((resolve, reject) => {
-		const request = indexedDB.open(DB_NAME, 1);
-		request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-		request.onsuccess = () => resolve(request.result);
-		request.onerror = () => reject(request.error);
-	});
-}
-
-async function run<T>(
-	mode: IDBTransactionMode,
-	act: (store: IDBObjectStore) => IDBRequest<T>
-): Promise<T> {
-	const db = await open();
-	try {
-		return await new Promise<T>((resolve, reject) => {
-			const request = act(db.transaction(STORE, mode).objectStore(STORE));
-			request.onsuccess = () => resolve(request.result);
-			request.onerror = () => reject(request.error);
-		});
-	} finally {
-		db.close();
-	}
-}
 
 function readDim(): Dim {
 	try {
@@ -78,45 +68,59 @@ function readDim(): Dim {
 	}
 }
 
-function publish(next: PageBackground) {
-	if (current.url && current.url !== next.url) {
-		URL.revokeObjectURL(current.url);
-	}
-	current = next;
+function publish(change: Partial<PageBackground>) {
+	current = { ...current, ...change };
 	for (const listener of listeners) {
 		listener();
 	}
 }
 
-/** Reads the saved picture again, as after another tab changed it. */
-async function reload() {
-	let saved: Saved | undefined;
-	try {
-		saved = await run<Saved | undefined>("readonly", (store) => store.get(KEY));
-	} catch {
-		saved = undefined;
+/** Shows `next`; the same picture keeps its URL, so nothing flickers. */
+function show(next: SavedPicture | null) {
+	const old = current.url;
+	const same = Boolean(old) && picture?.made === next?.made;
+	picture = next;
+	const url = next && !same ? URL.createObjectURL(next.blob) : null;
+	publish({ account: next?.account ?? null, url: same ? old : url });
+	if (old && !same) {
+		URL.revokeObjectURL(old);
 	}
-	publish({
-		dim: readDim(),
-		made: saved?.made ?? null,
-		url: saved ? URL.createObjectURL(saved.blob) : null,
-	});
 }
 
-function start() {
-	if (loaded || typeof window === "undefined") {
-		return;
+/** Reads the saved picture again, as after another tab changed it. */
+async function reload() {
+	const saved = await pictureSlot.read();
+	publish({ dim: readDim() });
+	show(saved);
+}
+
+function start(): Promise<void> {
+	if (typeof window === "undefined") {
+		return Promise.resolve();
 	}
-	loaded = true;
-	reload();
-	if ("BroadcastChannel" in window) {
-		channel = new BroadcastChannel(CHANNEL);
-		channel.onmessage = () => reload();
+	if (!ready) {
+		ready = reload();
+		if ("BroadcastChannel" in window) {
+			channel = new BroadcastChannel(CHANNEL);
+			channel.onmessage = () => reload();
+		}
 	}
+	return ready;
 }
 
 function tellOtherTabs() {
 	channel?.postMessage("changed");
+}
+
+/** Keeps and shows `next`; storage that is off keeps it for this page only. */
+async function keep(next: SavedPicture | null): Promise<void> {
+	show(next);
+	try {
+		await pictureSlot.write(next);
+		tellOtherTabs();
+	} catch {
+		// The picture still shows until the page is left.
+	}
 }
 
 function subscribe(listener: () => void) {
@@ -136,33 +140,106 @@ export function usePageBackground(): PageBackground {
 	);
 }
 
-/** Makes a picture the page background, here and in every open tab. */
-export async function setPageBackground(blob: Blob): Promise<void> {
-	start();
-	const saved: Saved = { blob, made: Date.now() };
-	await run("readwrite", (store) => store.put(saved, KEY));
-	publish({ ...current, made: saved.made, url: URL.createObjectURL(blob) });
-	tellOtherTabs();
+function inOrder<T>(act: () => Promise<T>): Promise<T> {
+	const done = queue.then(act);
+	queue = done.catch(() => undefined);
+	return done;
 }
 
-/** Goes back to the site's own background. */
-export async function clearPageBackground(): Promise<void> {
-	start();
-	await run("readwrite", (store) => store.delete(KEY));
-	publish({ ...current, made: null, url: null });
-	tellOtherTabs();
+/**
+ * Brings the account's picture here, once per page load. A failure leaves
+ * this browser's copy as it is.
+ */
+export async function syncPageBackground(userId: string): Promise<void> {
+	if (syncedFor === userId) {
+		return;
+	}
+	syncedFor = userId;
+	await start();
+	await inOrder(async () => {
+		const before = picture;
+		if (before && !before.account) {
+			return;
+		}
+		// Another player's copy (a shared computer) is no answer to "same".
+		const etag = before?.account === userId ? before.etag : undefined;
+		const account = await fetchAccountPicture(etag);
+		const next = afterSync(before, account, userId, Date.now());
+		// A picture set while the answer was on its way wins.
+		if (picture === before && next !== before && account !== "same") {
+			await keep(next);
+		}
+	}).catch(() => undefined);
+}
+
+/**
+ * Sends the picture of this browser to the account. False when it could not
+ * be saved there (offline, refused, too large): it then stays only here.
+ */
+export async function savePictureToAccount(userId: string): Promise<boolean> {
+	await start();
+	return inOrder(async () => {
+		const sent = picture;
+		if (!sent || sent.account === userId) {
+			return true;
+		}
+		publish({ sending: true });
+		try {
+			await putAccountPicture(sent.blob);
+			if (picture?.made === sent.made) {
+				await keep({ ...sent, account: userId, etag: undefined });
+			}
+			return true;
+		} catch {
+			return false;
+		} finally {
+			publish({ sending: false });
+		}
+	});
+}
+
+/**
+ * Makes a picture the page background: at once in this browser and its open
+ * tabs, then on the account of `userId` (null while signed out).
+ */
+export async function setPageBackground(
+	blob: Blob,
+	userId: string | null
+): Promise<void> {
+	await start();
+	await keep({ blob, made: Date.now() });
+	if (userId) {
+		savePictureToAccount(userId);
+	}
+}
+
+/**
+ * Goes back to the site's own background, here and on the account. Throws,
+ * and removes nothing, when the account still has it and can't be reached:
+ * the picture would be back on the next page.
+ */
+export async function clearPageBackground(
+	userId: string | null
+): Promise<void> {
+	await start();
+	await inOrder(async () => {
+		if (userId) {
+			try {
+				await deleteAccountPicture();
+			} catch (error) {
+				if (picture?.account === userId) {
+					throw error;
+				}
+			}
+		}
+		await keep(null);
+	});
 }
 
 /** The picture now set, to put back after an undo; null with none. */
 export async function pageBackgroundBlob(): Promise<Blob | null> {
-	try {
-		const saved = await run<Saved | undefined>("readonly", (store) =>
-			store.get(KEY)
-		);
-		return saved?.blob ?? null;
-	} catch {
-		return null;
-	}
+	await start();
+	return picture?.blob ?? null;
 }
 
 export function setPageBackgroundDim(dim: Dim) {
@@ -171,6 +248,6 @@ export function setPageBackgroundDim(dim: Dim) {
 	} catch {
 		// Storage blocked: the dim holds for this page only.
 	}
-	publish({ ...current, dim });
+	publish({ dim });
 	tellOtherTabs();
 }

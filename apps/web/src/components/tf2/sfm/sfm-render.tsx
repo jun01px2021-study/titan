@@ -2,15 +2,22 @@
 
 // The one big button of Easy SFM: writes the film on the stage out as a
 // poster, a GIF or a video clip, in the browser, and hands it over as a
-// download; or sets the frame as the player's page background. Nothing is
-// uploaded.
+// download; or sets the frame as the player's page background. Files are
+// not uploaded: the last one is kept in this browser (render-store.ts) and
+// offered again, and leaving the page during a render asks first.
 
 import type { SfmStage } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
-import { DownloadIcon } from "lucide-react";
+import { DownloadIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useUnsavedGuard } from "@/components/admin/items/use-unsaved-guard";
+import { ConfirmDialog } from "@/components/core/confirm-button";
+import { useMe } from "@/hooks/use-me";
+import { saveBlob } from "@/lib/file-downloads";
+
 import { Choice } from "../choice";
+import { type RenderedFile, renders } from "./render-store";
 import {
 	BACKGROUND_SIZE,
 	makeBackground,
@@ -54,12 +61,6 @@ const OUTPUTS = [
 type Output = (typeof OUTPUTS)[number];
 export type OutputId = Output["id"];
 
-interface Written {
-	bytes: number;
-	name: string;
-	url: string;
-}
-
 const KB = 1024;
 
 function write(
@@ -75,6 +76,38 @@ function write(
 		return stage.gif({ height, onProgress, width });
 	}
 	return stage.video({ height, onProgress, width });
+}
+
+/** The finished file: save it, or take it off this browser. */
+function FinishedFile({
+	file,
+	onRemove,
+}: {
+	file: RenderedFile;
+	onRemove: () => void;
+}) {
+	return (
+		<div className="flex gap-1.5">
+			<Button
+				className="min-w-0 flex-1"
+				onClick={() => saveBlob(file.blob, file.name)}
+				variant="secondary"
+			>
+				<DownloadIcon aria-hidden />
+				<span className="truncate">
+					Save {file.name}, {Math.max(1, Math.round(file.blob.size / KB))} KB
+				</span>
+			</Button>
+			<Button
+				aria-label={`Remove ${file.name}`}
+				onClick={onRemove}
+				size="icon"
+				variant="ghost"
+			>
+				<Trash2Icon aria-hidden />
+			</Button>
+		</div>
+	);
 }
 
 export function SfmRender({
@@ -93,18 +126,28 @@ export function SfmRender({
 	const [setOver, setSetOver] = useState<{ before: Blob | null } | null>(null);
 	const output = OUTPUTS.find((entry) => entry.id === outputId) ?? OUTPUTS[0];
 	const [progress, setProgress] = useState<number | null>(null);
-	const [written, setWritten] = useState<Written | null>(null);
+	const [written, setWritten] = useState<RenderedFile | null>(null);
 	const [problem, setProblem] = useState("");
+	const { data: me } = useMe();
+	const guard = useUnsavedGuard(progress !== null);
 
-	// The file's blob URL is freed when a new file replaces it or the page goes.
-	useEffect(
-		() => () => {
-			if (written) {
-				URL.revokeObjectURL(written.url);
+	// The last file of an earlier visit, unless a new one is already here.
+	useEffect(() => {
+		let gone = false;
+		renders.last(Date.now()).then((kept) => {
+			if (kept && !gone) {
+				setWritten((now) => now ?? kept);
 			}
-		},
-		[written]
-	);
+		});
+		return () => {
+			gone = true;
+		};
+	}, []);
+
+	function remove() {
+		setWritten(null);
+		renders.forget();
+	}
 
 	async function render() {
 		if (!stage || progress !== null) {
@@ -116,21 +159,24 @@ export function SfmRender({
 		stage.pause();
 		try {
 			if (output.id === "background") {
-				setSetOver(await makeBackground(stage));
+				setSetOver(await makeBackground(stage, me?.user.id ?? null));
 				return;
 			}
 			const blob = await write(stage, output, setProgress);
-			setWritten({
-				bytes: blob.size,
+			const file = {
+				blob,
+				made: Date.now(),
 				name: `${name}.${output.file}`,
-				url: URL.createObjectURL(blob),
-			});
+			};
+			setWritten(file);
+			await renders.keep(file);
 		} catch {
 			setProblem(
 				"The render didn't finish. Try again, or pick another output."
 			);
 		} finally {
 			setProgress(null);
+			guard.stay();
 			if (wasPlaying) {
 				stage.play();
 			}
@@ -179,22 +225,23 @@ export function SfmRender({
 					onUndone={() => setSetOver(null)}
 				/>
 			) : null}
-			{written && output.id !== "background" ? (
-				<Button
-					className="w-full"
-					nativeButton={false}
-					render={<a download={written.name} href={written.url} />}
-					variant="secondary"
-				>
-					<DownloadIcon aria-hidden />
-					Save {written.name}, {Math.max(1, Math.round(written.bytes / KB))} KB
-				</Button>
+			{written && progress === null && output.id !== "background" ? (
+				<FinishedFile file={written} onRemove={remove} />
 			) : null}
 			{problem ? (
 				<p className="text-destructive text-sm" role="alert">
 					{problem}
 				</p>
 			) : null}
+			<ConfirmDialog
+				confirmLabel="Leave"
+				description="The render stops and its file is lost."
+				destructive
+				onConfirm={guard.leave}
+				onOpenChange={(open) => (open ? undefined : guard.stay())}
+				open={guard.pending !== null}
+				title="Leave during the render?"
+			/>
 		</div>
 	);
 }

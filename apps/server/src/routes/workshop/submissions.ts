@@ -3,6 +3,7 @@
 //   GET    /?search&types&statuses&scope&items&maps&sort&page   (page result)
 //          missions: &missionMaps&tiers&waves&rafmod
 //   POST   /                     create (needs 10 gems; item: `placement`, ./placements);
+//                                `attemptId`: one attempt is saved once (409);
 //                                a mission is sent in by /api/tf2/creations/missions
 //   GET    /:id[?view=0]
 //   GET    /:id/mission-copy     the file of a mission, when its maker allows copies
@@ -16,6 +17,7 @@
 //
 // Every mutation requires an Idempotency-Key.
 import { WORKSHOP_MISSION_ERROR_CODES } from "@hype/contracts/workshop";
+import { WORKSHOP_ALREADY_SUBMITTED } from "@hype/contracts/workshop-attempt";
 import type { WorkshopPlacement } from "@hype/contracts/workshop-destinations";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -35,18 +37,15 @@ import {
 	listSubmissionComments,
 } from "../../services/workshop/comments";
 import { WorkshopError } from "../../services/workshop/common";
-import {
-	checkPlacement,
-	setPlacement,
-} from "../../services/workshop/destinations";
+import { checkPlacement } from "../../services/workshop/destinations";
 import { missionCopy } from "../../services/workshop/mission-copy";
+import { createSubmission } from "../../services/workshop/submission-create";
 import {
 	getSubmissionDetail,
 	listSubmissions,
 } from "../../services/workshop/submission-queries";
 import {
 	closeSubmission,
-	createSubmission,
 	deleteSubmission,
 	rateSubmission,
 	updateSubmission,
@@ -98,25 +97,35 @@ export const submissionRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/",
-		describe({ status: 201, summary: "Submit to the workshop" }),
+		describe({
+			errors: [
+				{
+					code: WORKSHOP_ALREADY_SUBMITTED,
+					description:
+						"This `attemptId` was saved before: `details.id` is its submission.",
+					status: 409,
+				},
+			],
+			status: 201,
+			summary: "Submit to the workshop",
+		}),
 		requireUser,
 		rateLimit({ key: "workshop.submit", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("json", submissionBody),
 		async (c) => {
 			const actor = actorOf(c);
-			const input = c.req.valid("json");
+			const { attemptId, ...input } = c.req.valid("json");
 			// Where the item goes and its price there (#1352), checked first so
 			// a pick that is not available creates nothing.
 			const placement =
 				input.type === "Item"
 					? await placementOf(await c.req.json().catch(() => ({})))
 					: undefined;
-			const created = await createSubmission(actor, input);
-			if (placement) {
-				await setPlacement(actor, created.id, placement);
-			}
-			return c.json(created, 201);
+			return c.json(
+				await createSubmission(actor, input, { attemptId, placement }),
+				201
+			);
 		}
 	)
 	.get(

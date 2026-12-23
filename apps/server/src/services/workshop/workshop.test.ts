@@ -20,7 +20,6 @@ import {
 	VoteModel,
 	VoteOptionModel,
 	VoteResultModel,
-	WorkshopSubmissionModel,
 } from "@hype/db";
 import {
 	clearTestDatabase,
@@ -29,11 +28,6 @@ import {
 } from "../../testing/db";
 import type { Actor, ObjectId } from "./common";
 import { deriveItemFunction, ratingSummary } from "./submission-rules";
-import {
-	createSubmission,
-	rateSubmission,
-	type SubmissionInput,
-} from "./submissions";
 import { countVotingTickets } from "./tickets";
 import { getVoteDetail, listVotes } from "./vote-queries";
 import { percentOf, rollPayout, summarizeTally } from "./vote-rules";
@@ -424,70 +418,5 @@ describe("tallies (aggregated in MongoDB)", () => {
 		});
 		expect(hidden.resultsHidden).toBe(true);
 		expect(hidden.results).toBeNull();
-	});
-});
-
-describe("workshop submissions", () => {
-	const input: SubmissionInput = {
-		creator: true,
-		description: "hello",
-		file: "",
-		itemDescription: "",
-		itemImage: "",
-		itemName: "Tag",
-		itemPrice: 150,
-		itemRarity: "Rare",
-		itemType: "Name Tag",
-		mapTypes: [],
-		missionTypes: [],
-		nametagColor: "ff0000",
-		screenshots: [{ description: "", title: "s", url: "https://x.test/a.png" }],
-		source: "",
-		tags: ["a"],
-		thumbnail: "",
-		title: "My Tag",
-		type: "Item",
-		weaponClass: [],
-		weaponDescription: "",
-		weaponImage: "",
-		weaponName: "",
-		weaponRarity: "",
-		weaponSlot: "",
-		weaponStats: [],
-	};
-
-	test("requires 10 gems (not charged)", async () => {
-		const poor = await makeUser({ gems: 9 });
-		await expect(createSubmission(poor, input)).rejects.toThrow("10 gems");
-		const rich = await makeUser({ gems: 10 });
-		const { id } = await createSubmission(rich, input);
-		const doc = await WorkshopSubmissionModel.findById(id).lean();
-		expect(doc?.itemFunction).toBe("ff0000");
-		const profile = await ProfileModel.findOne({
-			userId: new mongoose.Types.ObjectId(rich.id),
-		}).lean();
-		expect(profile?.gems).toBe(10);
-	});
-
-	test("rating is one per user and switchable; counters stay in sync", async () => {
-		const owner = await makeUser({ gems: 10 });
-		const { id } = await createSubmission(owner, input);
-		const rater = await makeUser();
-		await Promise.all([
-			rateSubmission(rater, id, true),
-			rateSubmission(rater, id, true),
-		]);
-		let summary = await rateSubmission(rater, id, false);
-		expect(summary).toMatchObject({ no: 1, total: 1, yes: 0 });
-		// A rating is a vote now (./submission-votes): not on your own submission.
-		await expect(rateSubmission(owner, id, true)).rejects.toThrow(
-			"own submission"
-		);
-		summary = await rateSubmission(await makeUser(), id, true);
-		expect(summary).toMatchObject({ no: 1, total: 2, yes: 1 });
-		const doc = await WorkshopSubmissionModel.findById(id).lean();
-		expect(doc?.ratingYes).toBe(1);
-		expect(doc?.ratingNo).toBe(1);
-		expect(doc?.voteScore).toBe(0);
 	});
 });

@@ -5,9 +5,15 @@
 // colour so text on it stays readable. Off with the quiet look.
 
 import { cn } from "@hype/ui/lib/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { type Dim, usePageBackground } from "./page-background-store";
+import { useMe } from "@/hooks/use-me";
+
+import {
+	type Dim,
+	syncPageBackground,
+	usePageBackground,
+} from "./page-background-store";
 
 /** How much of the page colour lies over the whole picture. */
 const VEIL: Readonly<Record<Dim, string>> = {
@@ -20,6 +26,14 @@ export function PageBackgroundLayer() {
 	const { dim, url } = usePageBackground();
 	// The picture comes in once it has loaded, never half drawn.
 	const [shown, setShown] = useState<string | null>(null);
+	const { data: me } = useMe();
+	const userId = me?.user.id;
+	// Signed in: the picture on the account, set on any device.
+	useEffect(() => {
+		if (userId) {
+			syncPageBackground(userId);
+		}
+	}, [userId]);
 	if (!url) {
 		return null;
 	}

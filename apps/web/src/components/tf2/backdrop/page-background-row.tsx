@@ -5,15 +5,20 @@
 // Easy SFM to make one.
 
 import { Button } from "@hype/ui/components/button";
-import { ClapperboardIcon, Trash2Icon } from "lucide-react";
+import { ClapperboardIcon, CloudUploadIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { SettingRow } from "@/components/core/setting-controls";
+import { useMe } from "@/hooks/use-me";
+import { errorMessage } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
 
 import { Choice } from "../choice";
 import {
 	clearPageBackground,
 	DIMS,
+	savePictureToAccount,
 	setPageBackgroundDim,
 	usePageBackground,
 } from "./page-background-store";
@@ -38,12 +43,42 @@ export function DimPicker({ disabled }: { disabled?: boolean }) {
 	);
 }
 
+/** Where the picture is kept, for the row's description. */
+function whereKept(userId: string | null, onAccount: boolean): string {
+	if (onAccount) {
+		return "Saved to your account.";
+	}
+	return userId ? "Only on this device so far." : "Saved on this device.";
+}
+
 export function PageBackgroundRow() {
-	const { url } = usePageBackground();
+	const { account, sending, url } = usePageBackground();
+	const { data: me } = useMe();
+	const userId = me?.user.id ?? null;
+	const onAccount = userId !== null && account === userId;
+	const [clearing, setClearing] = useState(false);
+
+	async function save() {
+		if (userId && !(await savePictureToAccount(userId))) {
+			toast.error("The picture was not saved to your account. Try again.");
+		}
+	}
+
+	async function clear() {
+		setClearing(true);
+		try {
+			await clearPageBackground(userId);
+		} catch (error) {
+			toast.error(errorMessage(error));
+		} finally {
+			setClearing(false);
+		}
+	}
+
 	if (!url) {
 		return (
 			<SettingRow
-				description="Film a scene in Studio and set it behind every page. Saved on this device."
+				description="Film a scene in Studio and set it behind every page."
 				id="setting-page-background"
 				label="Page background"
 			>
@@ -60,7 +95,7 @@ export function PageBackgroundRow() {
 	}
 	return (
 		<SettingRow
-			description="Your Studio scene behind every page. Hidden with the quiet look. Saved on this device."
+			description={`Your Studio scene behind every page. Hidden with the quiet look. ${whereKept(userId, onAccount)}`}
 			id="setting-page-background"
 			label="Page background"
 		>
@@ -74,6 +109,12 @@ export function PageBackgroundRow() {
 					width={57}
 				/>
 				<DimPicker />
+				{userId && !onAccount ? (
+					<Button busy={sending} onClick={save} size="sm" variant="ghost">
+						<CloudUploadIcon aria-hidden />
+						Save to account
+					</Button>
+				) : null}
 				<Button
 					nativeButton={false}
 					render={<Link href="/studio/film" />}
@@ -85,7 +126,8 @@ export function PageBackgroundRow() {
 				</Button>
 				<Button
 					aria-label="Remove page background"
-					onClick={() => clearPageBackground()}
+					busy={clearing}
+					onClick={clear}
 					size="icon"
 					variant="ghost"
 				>

@@ -1,21 +1,12 @@
 "use client";
 
-import {
-	IDEMPOTENCY_HEADER,
-	newIdempotencyKey,
-} from "@hype/contracts/idempotency";
-import {
-	AUDIO_UPLOAD_PATH,
-	type DesignerKind,
-} from "@hype/contracts/workshop-designer";
-import type { WorkshopUploadResult } from "@hype/contracts/workshop-designs";
+import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { GemIcon, TriangleAlertIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { type RefObject, useId, useRef, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
@@ -24,10 +15,8 @@ import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { moveFocus } from "@/lib/a11y";
-import { ApiError, api, parseApiResponse } from "@/lib/api-client";
 import { mediaUploadStatusQuery } from "@/lib/media-upload";
-import { toast } from "@/lib/toast";
-import { errorMessage, TagsInput } from "../client";
+import { TagsInput } from "../client";
 import {
 	DEFAULT_PLACEMENT_DRAFT,
 	DestinationPicker,
@@ -35,61 +24,20 @@ import {
 	type PlacementDraft,
 	placementOfDraft,
 } from "../destination-picker";
-import {
-	type DesignState,
-	designInput,
-	EDITOR_ID,
-	itemNameOf,
-} from "./designer-state";
+import { type DesignState, EDITOR_ID, itemNameOf } from "./designer-state";
 import { DrawnPicture, type DrawnPictureHandle } from "./drawn-picture";
 import type { SoundHandle } from "./sound-editor";
+import { type SubmitStage, useDesignSubmit } from "./use-design-submit";
 
 /** Gems a player must hold to submit (checked by the server, never spent). */
 const GEMS_REQUIRED = 10;
-/** A 1.3 MB sound on a slow connection needs longer than a normal request. */
-const UPLOAD_TIMEOUT_MS = 120_000;
-type Stage = "cut" | "idle" | "picture" | "submit" | "upload";
 
-const STAGE_LABEL: Record<Exclude<Stage, "idle">, string> = {
+const STAGE_LABEL: Record<Exclude<SubmitStage, "idle">, string> = {
 	cut: "Cutting the sound",
 	picture: "Making the card picture",
 	submit: "Submitting",
 	upload: "Uploading the sound",
 };
-
-/** Why submitting failed, in words: the server's reason when it gave one. */
-function failureText(error: unknown): string {
-	if (error instanceof ApiError) {
-		return errorMessage(error);
-	}
-	if (error instanceof Error && error.name === "TimeoutError") {
-		return "The upload took too long. Check your connection and try again.";
-	}
-	return error instanceof Error && error.message
-		? error.message
-		: errorMessage(error);
-}
-
-/** Send the cut WAV. A retry with the same file gets the same upload back. */
-async function uploadSound(
-	kind: DesignerKind,
-	wav: Uint8Array<ArrayBuffer>
-): Promise<WorkshopUploadResult> {
-	const form = new FormData();
-	form.set("kind", kind.id);
-	form.set("file", new File([wav], "cut.wav", { type: "audio/wav" }));
-	const res = await fetch(AUDIO_UPLOAD_PATH, {
-		body: form,
-		credentials: "include",
-		headers: {
-			Accept: "application/json",
-			[IDEMPOTENCY_HEADER]: newIdempotencyKey(),
-		},
-		method: "POST",
-		signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
-	});
-	return parseApiResponse<WorkshopUploadResult>(res);
-}
 
 /**
  * The last step: what the workshop page of the item says, then submit. For
@@ -110,7 +58,6 @@ export function SubmitStep({
 	sound: RefObject<SoundHandle | null>;
 	state: DesignState;
 }) {
-	const router = useRouter();
 	const { data: me, isLoading } = useMe();
 	const ids = { thumb: useId(), title: useId() };
 	const [title, setTitle] = useState("");
@@ -125,53 +72,15 @@ export function SubmitStep({
 	const drawn = useRef<DrawnPictureHandle | null>(null);
 	// The drawn picture is uploaded like any other, so only where uploads work.
 	const canDraw = useQuery(mediaUploadStatusQuery).data?.enabled === true;
-	const [stage, setStage] = useState<Stage>("idle");
 	const [tried, setTried] = useState(false);
 	const errors = useFormErrors();
 	const itemName = itemNameOf(state, kind);
 
-	const submit = useMutation({
-		mutationFn: async () => {
-			let uploadId: string | null = null;
-			let cut: Awaited<ReturnType<SoundHandle["render"]>> | undefined;
-			if (kind.needs === "sound") {
-				setStage("cut");
-				cut = await sound.current?.render();
-				if (!cut) {
-					throw new Error("Choose a sound file first.");
-				}
-				setStage("upload");
-				uploadId = (await uploadSound(kind, cut.wav)).id;
-			}
-			let picture = thumbnail.trim();
-			if (!picture && drawn.current) {
-				setStage("picture");
-				picture = await drawn.current.upload(cut?.samples);
-			}
-			setStage("submit");
-			return api.post<{ id: string }>("/api/workshop/submissions", {
-				creator: true,
-				description,
-				designer: designInput(state, uploadId),
-				itemName,
-				itemRarity: state.quality,
-				itemType: kind.itemType,
-				...(destinations
-					? { placement: placementOfDraft(placement, destinations) }
-					: {}),
-				tags,
-				thumbnail: picture,
-				title: title.trim() || itemName,
-				type: "Item",
-			});
-		},
-		onError: (error) => toast.error(failureText(error)),
-		onSettled: () => setStage("idle"),
-		onSuccess: (data) => {
-			toast.success("Submission created.");
-			router.push(`/workshop/${data.id}`);
-			router.refresh();
-		},
+	const { pending, stage, submit } = useDesignSubmit({
+		drawn,
+		kind,
+		sound,
+		state,
 	});
 
 	if (isLoading) {
@@ -210,7 +119,6 @@ export function SubmitStep({
 		);
 	}
 
-	const pending = submit.isPending;
 	return (
 		<form
 			className="grid gap-5"
@@ -221,7 +129,15 @@ export function SubmitStep({
 					moveFocus(`#${EDITOR_ID}`);
 					return;
 				}
-				submit.mutate();
+				submit({
+					description,
+					placement: destinations
+						? placementOfDraft(placement, destinations)
+						: undefined,
+					tags,
+					thumbnail,
+					title,
+				});
 			})}
 		>
 			<div className="grid gap-5 lg:grid-cols-2">

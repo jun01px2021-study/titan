@@ -3,7 +3,7 @@
 // accepted into the shop. Pure: no database.
 import { describe, expect, test } from "bun:test";
 
-import { fieldsOf, type SubmissionInput } from "./submissions";
+import { fieldsOf, type SubmissionInput } from "./submission-fields";
 
 const THREE_LINES = "Line one\nLine two\nLine three";
 

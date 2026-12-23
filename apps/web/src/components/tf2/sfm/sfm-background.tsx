@@ -4,23 +4,40 @@
 // player's page background behind every page of the site. This part writes
 // it, says it is set, offers how dim it sits, and an undo.
 
+import { PAGE_BACKGROUND_LIMITS } from "@hype/contracts/page-background";
 import type { SfmStage } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon, Undo2Icon } from "lucide-react";
 import { useState } from "react";
+
+import { useMe } from "@/hooks/use-me";
+import { errorMessage } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
 
 import { DimPicker } from "../backdrop/page-background-row";
 import {
 	clearPageBackground,
 	pageBackgroundBlob,
 	setPageBackground,
+	usePageBackground,
 } from "../backdrop/page-background-store";
 
 /** A wide screen's size: big enough for 1440p, small enough to keep. */
 export const BACKGROUND_SIZE = { height: 1440, width: 2560 } as const;
 
-/** A PNG still as WebP: a page background is a tenth of the size. */
-async function asWebp(png: Blob): Promise<Blob> {
+/**
+ * How a still is packed, best first; a later one only when the picture is
+ * over what an account keeps. JPEG is for a browser without a WebP writer.
+ */
+const PACKINGS = [
+	["image/webp", 0.86],
+	["image/webp", 0.7],
+	["image/jpeg", 0.86],
+	["image/jpeg", 0.7],
+] as const;
+
+/** A PNG still packed small: a page background is a tenth of the size. */
+async function asSmall(png: Blob): Promise<Blob> {
 	try {
 		const bitmap = await createImageBitmap(png);
 		const canvas = document.createElement("canvas");
@@ -28,29 +45,40 @@ async function asWebp(png: Blob): Promise<Blob> {
 		canvas.height = bitmap.height;
 		canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
 		bitmap.close();
-		const webp = await new Promise<Blob | null>((resolve) =>
-			canvas.toBlob(resolve, "image/webp", 0.86)
-		);
-		// A browser without a WebP writer hands back a PNG: keep the smaller.
-		return webp && webp.size < png.size ? webp : png;
+		let smallest = png;
+		for (const [type, quality] of PACKINGS) {
+			// biome-ignore lint/performance/noAwaitInLoops: the next one is only needed when this one is too large.
+			const packed = await new Promise<Blob | null>((resolve) =>
+				canvas.toBlob(resolve, type, quality)
+			);
+			if (packed && packed.size < smallest.size) {
+				smallest = packed;
+			}
+			if (smallest.size <= PAGE_BACKGROUND_LIMITS.uploadBytes) {
+				break;
+			}
+		}
+		return smallest;
 	} catch {
 		return png;
 	}
 }
 
 /**
- * Renders the frame on the stage and sets it as the page background.
+ * Renders the frame on the stage and sets it as the page background, on the
+ * account of `userId` too (null while signed out).
  * Answers the picture it replaced, for an undo (null when there was none).
  */
 export async function makeBackground(
-	stage: SfmStage
+	stage: SfmStage,
+	userId: string | null
 ): Promise<{ before: Blob | null }> {
 	const before = await pageBackgroundBlob();
 	const still = await stage.still(
 		BACKGROUND_SIZE.width,
 		BACKGROUND_SIZE.height
 	);
-	await setPageBackground(await asWebp(still));
+	await setPageBackground(await asSmall(still), userId);
 	return { before };
 }
 
@@ -64,12 +92,20 @@ export function SfmBackgroundSet({
 	onUndone: () => void;
 }) {
 	const [busy, setBusy] = useState(false);
+	const { account, sending } = usePageBackground();
+	const { data: me } = useMe();
+	const userId = me?.user.id ?? null;
+	const onlyHere = userId !== null && !sending && account !== userId;
 
 	async function undo() {
 		setBusy(true);
 		try {
-			await (before ? setPageBackground(before) : clearPageBackground());
+			await (before
+				? setPageBackground(before, userId)
+				: clearPageBackground(userId));
 			onUndone();
+		} catch (error) {
+			toast.error(errorMessage(error));
 		} finally {
 			setBusy(false);
 		}
@@ -82,7 +118,9 @@ export function SfmBackgroundSet({
 		>
 			<span className="flex items-center gap-1.5 font-medium text-sm">
 				<CheckIcon aria-hidden className="size-4 text-primary" />
-				Set behind every page
+				{onlyHere
+					? "Set on this device, not saved to your account"
+					: "Set behind every page"}
 			</span>
 			<div className="ml-auto flex items-center gap-1.5">
 				<DimPicker disabled={busy} />

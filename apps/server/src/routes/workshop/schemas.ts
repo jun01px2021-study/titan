@@ -118,6 +118,8 @@ export const ballotBody = z.object({
 /* ------------------------------- submissions ------------------------------ */
 
 export const submissionBody = z.object({
+	/** One attempt to submit one thing: saved once (services: submission-create). */
+	attemptId: z.uuid().optional(),
 	chatdyeColor: hexColor.optional(),
 	creator: z.boolean().default(false),
 	description: text(20_000).default(""),
@@ -167,12 +169,14 @@ export const submissionBody = z.object({
 		.default([]),
 });
 
-export const submissionEditBody = submissionBody.extend({
-	changelog: z.object({
-		description: text(2000).default(""),
-		title: text(120).pipe(z.string().min(1, "Changelog title required")),
-	}),
-});
+export const submissionEditBody = submissionBody
+	.omit({ attemptId: true })
+	.extend({
+		changelog: z.object({
+			description: text(2000).default(""),
+			title: text(120).pipe(z.string().min(1, "Changelog title required")),
+		}),
+	});
 
 export const submissionListQuery = z.object({
 	items: csv(z.string().max(64)),

@@ -1,7 +1,8 @@
 // Your data (/api/core/account) through the real app and Better Auth sessions:
-// the fresh sign-in rule, the export link and what the file holds (own rows
-// only, secrets and other players redacted), and asking for, repeating and
-// cancelling a deletion with its blockers and the ban refusal.
+// the fresh sign-in rule, what the export file holds (own rows only, secrets
+// and other players redacted), and asking for, repeating and cancelling a
+// deletion with its blockers and the ban refusal. The export's link is in
+// ./account-export-link.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
@@ -14,7 +15,6 @@ import { loadTestApp } from "../../testing/test-app";
 const { app, authEnv } = await loadTestApp();
 const {
 	AccountDeletionModel,
-	AccountExportModel,
 	BanModel,
 	MarketListingModel,
 	mongoose,
@@ -184,47 +184,6 @@ describe("export", () => {
 		expect(row && "apiToken" in row).toBe(false);
 		expect(JSON.stringify(body)).not.toContain("Someone else's notification");
 		expect(JSON.stringify(body)).not.toContain(other.steamId);
-
-		// One export per 10 minutes.
-		const again = await call(user, "POST", "/export");
-		expect(again.status).toBe(429);
-	});
-
-	test("a link works only for its owner and only until it expires", async () => {
-		const user = await makeUser("user");
-		const other = await makeUser("user");
-		const link = (await (await call(user, "POST", "/export")).json()) as {
-			id: string;
-			url: string;
-		};
-		const stolen = await app.request(link.url, {
-			headers: { cookie: other.cookie, origin: authEnv.origin },
-		});
-		expect(stolen.status).toBe(404);
-		expect(await errorCode(stolen)).toBe("EXPORT_EXPIRED");
-
-		await AccountExportModel.updateOne(
-			{ _id: oid(link.id) },
-			{ $set: { expiresAt: new Date(Date.now() - 1000) } }
-		);
-		const late = await app.request(link.url, {
-			headers: { cookie: user.cookie, origin: authEnv.origin },
-		});
-		expect(late.status).toBe(404);
-		expect(await errorCode(late)).toBe("EXPORT_EXPIRED");
-	});
-
-	test("the download needs a fresh sign-in too", async () => {
-		const user = await makeUser("user");
-		const link = (await (await call(user, "POST", "/export")).json()) as {
-			url: string;
-		};
-		await ageSessions(user);
-		const res = await app.request(link.url, {
-			headers: { cookie: user.cookie, origin: authEnv.origin },
-		});
-		expect(res.status).toBe(403);
-		expect(await errorCode(res)).toBe("REAUTH_REQUIRED");
 	});
 });
 

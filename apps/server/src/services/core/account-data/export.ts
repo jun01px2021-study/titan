@@ -3,7 +3,7 @@
 // data is out of scope (CEO decision, 7 Dec 2026).
 //
 // POST /api/core/account/export makes a download link that works for
-// EXPORT_LINK_MINUTES; GET /api/core/account/export/:id builds the file when
+// EXPORT_LINK_MINUTES, or gives back the one that still works; GET /api/core/account/export/:id builds the file when
 // it is downloaded, so the file is never stored (nor in any backup).
 import {
 	type AccountExport,
@@ -144,6 +144,30 @@ export const exportFileName = (now = new Date()) =>
 
 /** Same-site path of an export download. */
 export const exportUrl = (id: string) => `/api/core/account/export/${id}`;
+
+/** A link with less time left than this is not given out again. */
+const LINK_REUSE_MS = 30_000;
+
+/**
+ * The player's newest download link that still works, or null: asking again
+ * after a lost answer or a failed download gives it back (#1721).
+ */
+export async function openExportLink(
+	userId: string,
+	now = new Date()
+): Promise<AccountExportLink | null> {
+	const row = await AccountExportModel.findOne({
+		expiresAt: { $gt: new Date(now.getTime() + LINK_REUSE_MS) },
+		userId: new mongoose.Types.ObjectId(userId),
+	})
+		.sort({ expiresAt: -1 })
+		.lean<{ _id: mongoose.Types.ObjectId; expiresAt: Date }>();
+	if (!row) {
+		return null;
+	}
+	const id = String(row._id);
+	return { expiresAt: row.expiresAt.toISOString(), id, url: exportUrl(id) };
+}
 
 /** A new download link for the player's export. */
 export async function createExportLink(

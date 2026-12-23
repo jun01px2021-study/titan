@@ -1,17 +1,14 @@
 // Workshop submissions — writes (legacy external/events/src/html/workshop*.php):
-// create (needs 10 gems, not charged), edit + changelog, rating, moderation.
-// Reads live in ./submission-queries, pure rules in ./submission-rules.
-import { normalizeItemDescription } from "@hype/contracts/item-description";
+// edit + changelog, rating, moderation. A new one is made in
+// ./submission-create, its fields are in ./submission-fields. Reads live in
+// ./submission-queries, pure rules in ./submission-rules.
 import { WORKSHOP_MISSION_ERROR_CODES } from "@hype/contracts/workshop";
-import type { DesignInput } from "@hype/contracts/workshop-designs";
 import {
-	ProfileModel,
 	type ReviewResult,
 	WorkshopChangelogModel,
 	WorkshopImageModel,
 	WorkshopStatModel,
 	WorkshopSubmissionModel,
-	type WorkshopType,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -21,174 +18,27 @@ import {
 	type ClientSession,
 	forbiddenError,
 	isModerator,
-	normalizeTags,
 	notifyUser,
 	type ObjectId,
 	toObjectId,
 	WorkshopError,
 } from "./common";
-import {
-	planEditedDesign,
-	planNewDesign,
-	saveDesign,
-	withDesign,
-} from "./designer";
+import { planEditedDesign, saveDesign, withDesign } from "./designer";
 import { missionEdit, missionOf } from "./mission-rules";
 import { requestRemoval } from "./publish/request";
-import { canEditSubmission, findVisibleSubmission } from "./submission-queries";
 import {
-	deriveItemFunction,
-	ratingSummary,
-	SUBMISSION_GEMS_REQUIRED,
-} from "./submission-rules";
+	fieldsOf,
+	insertParts,
+	pickAMissionError,
+	type SubmissionInput,
+} from "./submission-fields";
+import { canEditSubmission, findVisibleSubmission } from "./submission-queries";
+import { ratingSummary } from "./submission-rules";
 import {
 	grantWorkshopTickets,
 	reverseWorkshopTickets,
 } from "./submission-tickets";
 import { setSubmissionVote } from "./submission-votes";
-
-/* --------------------------------- writes --------------------------------- */
-
-export interface SubmissionInput {
-	chatdyeColor?: string;
-	creator: boolean;
-	description: string;
-	/** Made in the Item Designer (./designer): decides the item fields. */
-	designer?: DesignInput;
-	file: string;
-	itemDescription: string;
-	itemImage: string;
-	itemName: string;
-	/** Suggested shop price in cents. */
-	itemPrice: number;
-	itemRarity: string;
-	itemType: string;
-	mapTypes: string[];
-	missionTypes: string[];
-	namedyeBlu?: string;
-	namedyeRed?: string;
-	nametagColor?: string;
-	screenshots: { description: string; title: string; url: string }[];
-	source: string;
-	tags: string[];
-	thumbnail: string;
-	title: string;
-	type: WorkshopType;
-	weaponClass: string[];
-	weaponDescription: string;
-	weaponImage: string;
-	weaponName: string;
-	weaponRarity: string;
-	weaponSlot: string;
-	weaponStats: { description: string; type: string }[];
-}
-
-/** The stored fields of a submission (pure; exported for tests). */
-export function fieldsOf(input: SubmissionInput) {
-	const isItem = input.type === "Item";
-	const isWeapon = input.type === "Weapon";
-	return {
-		author: input.creator,
-		description: input.description,
-		file: input.file,
-		// The shop text: LF line breaks once, as the store item keeps it (#1257).
-		itemDescription: isItem
-			? normalizeItemDescription(input.itemDescription)
-			: "",
-		itemFunction: isItem ? deriveItemFunction(input.itemType, input) : "",
-		itemImage: isItem ? input.itemImage : "",
-		itemName: isItem ? input.itemName : "",
-		itemPrice: isItem ? input.itemPrice : 0,
-		itemRarity: isItem ? input.itemRarity : "",
-		itemType: isItem ? input.itemType : "",
-		mapTypes: input.type === "Map" ? input.mapTypes : [],
-		missionTypes: input.type === "Mission" ? input.missionTypes : [],
-		source: input.source,
-		tags: normalizeTags(input.tags),
-		thumbnail: input.thumbnail,
-		title: input.title.trim(),
-		type: input.type,
-		weaponClass: isWeapon ? input.weaponClass : [],
-		weaponDescription: isWeapon ? input.weaponDescription : "",
-		weaponImage: isWeapon ? input.weaponImage : "",
-		weaponName: isWeapon ? input.weaponName : "",
-		weaponRarity: isWeapon ? input.weaponRarity : "",
-		weaponSlot: isWeapon ? input.weaponSlot : "",
-	};
-}
-
-/** Missions come from the Mission Maker, which sends a saved one (#1531). */
-const pickAMissionError = () =>
-	new WorkshopError(
-		422,
-		WORKSHOP_MISSION_ERROR_CODES.pickAMission,
-		"Pick one of your saved missions to send in"
-	);
-
-/** POST /submissions — needs ≥ 10 gems (not charged, as in legacy). */
-export async function createSubmission(actor: Actor, input: SubmissionInput) {
-	if (input.type === "Mission") {
-		throw pickAMissionError();
-	}
-	const userId = toObjectId(actor.id);
-	const profile = await ProfileModel.findOne({ userId }, { gems: 1 }).lean();
-	if ((profile?.gems ?? 0) < SUBMISSION_GEMS_REQUIRED) {
-		throw new WorkshopError(
-			403,
-			"NOT_ENOUGH_GEMS",
-			`You need ${SUBMISSION_GEMS_REQUIRED} gems to submit a workshop item`
-		);
-	}
-	if (!input.title.trim()) {
-		throw new WorkshopError(422, "MISSING_FIELDS", "A title is required");
-	}
-	const design = await planNewDesign(actor, input);
-	const fields = withDesign(fieldsOf(input), design);
-	const id = await withTransaction(async (session) => {
-		const [doc] = await WorkshopSubmissionModel.create(
-			[{ ...fields, steamId: actor.steamId ?? undefined, userId }],
-			{ session }
-		);
-		if (!doc) {
-			throw new Error("insert failed");
-		}
-		if (input.screenshots.length) {
-			await WorkshopImageModel.insertMany(
-				input.screenshots.map((s, position) => ({
-					...s,
-					position,
-					workshopId: doc._id,
-				})),
-				{ session }
-			);
-		}
-		if (input.type === "Weapon" && input.weaponStats.length) {
-			await WorkshopStatModel.insertMany(
-				input.weaponStats.map((s, position) => ({
-					...s,
-					position,
-					workshopId: doc._id,
-				})),
-				{ session }
-			);
-		}
-		await WorkshopChangelogModel.create(
-			[
-				{
-					description: "This is the beginning of the workshop submission.",
-					steamId: actor.steamId ?? undefined,
-					title: "Submission Created",
-					userId,
-					workshopId: doc._id,
-				},
-			],
-			{ session }
-		);
-		await saveDesign(session, actor, doc._id, design);
-		return doc._id;
-	});
-	return { id: String(id) };
-}
 
 /**
  * PATCH /submissions/:id — owner or moderator. Replaces fields, screenshots
@@ -225,26 +75,7 @@ export async function updateSubmission(
 		await saveDesign(session, actor, doc._id, design);
 		await WorkshopImageModel.deleteMany({ workshopId: doc._id }, { session });
 		await WorkshopStatModel.deleteMany({ workshopId: doc._id }, { session });
-		if (input.screenshots.length) {
-			await WorkshopImageModel.insertMany(
-				input.screenshots.map((s, position) => ({
-					...s,
-					position,
-					workshopId: doc._id,
-				})),
-				{ session }
-			);
-		}
-		if (input.type === "Weapon" && input.weaponStats.length) {
-			await WorkshopStatModel.insertMany(
-				input.weaponStats.map((s, position) => ({
-					...s,
-					position,
-					workshopId: doc._id,
-				})),
-				{ session }
-			);
-		}
+		await insertParts(session, doc._id, input);
 		await WorkshopChangelogModel.create(
 			[
 				{

@@ -2,6 +2,7 @@
 // created server-side) and the Steam Web API (free-trial group check).
 import { ENV } from "../../env.server";
 import type { CreatePolarCheckout } from "../../services/commerce/checkout";
+import { checkoutReturnUrl } from "../../services/commerce/checkout-return";
 import { STEAM_GROUP_GID } from "../../services/commerce/constants";
 import { CommerceError, wrapError } from "../../services/commerce/errors";
 import { polarClient } from "../../services/commerce/polar-client";
@@ -29,7 +30,7 @@ export const createPolarCheckout: CreatePolarCheckout = async ({
 			external_customer_id: externalCustomerId,
 			metadata,
 			products,
-			success_url: ENV.POLAR_SUCCESS_URL,
+			success_url: checkoutReturnUrl(ENV.POLAR_SUCCESS_URL),
 		});
 		return { id: checkout.id, url: checkout.url };
 	} catch (error) {

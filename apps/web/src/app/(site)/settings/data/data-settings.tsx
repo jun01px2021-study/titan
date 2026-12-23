@@ -7,7 +7,6 @@ import {
 	type AccountExportLink,
 	BLOCKER_TEXT,
 	EXPORT_LINK_MINUTES,
-	EXPORT_WINDOW_MINUTES,
 } from "@hype/contracts/account-data";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -112,9 +111,9 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 			{status.freshSignIn ? (
 				<div className="flex flex-wrap items-center justify-between gap-3 py-3">
 					<p className="text-muted-foreground text-sm">
-						The file is made when you download it and is not stored. You can
-						export once every {EXPORT_WINDOW_MINUTES} minutes; the link works
-						for {EXPORT_LINK_MINUTES} minutes and only for you.
+						The file is made when you download it and is not stored. For{" "}
+						{EXPORT_LINK_MINUTES} minutes you can download it again here. The
+						download works only for you.
 					</p>
 					<Button
 						busy={exportData.isPending}

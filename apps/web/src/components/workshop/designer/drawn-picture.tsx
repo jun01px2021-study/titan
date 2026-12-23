@@ -21,6 +21,7 @@ import {
 	previewValues,
 } from "./designer-state";
 import type { SoundHandle } from "./sound-editor";
+import { createLastUpload } from "./submit-attempt";
 import {
 	canvasPng,
 	drawThumbnail,
@@ -31,8 +32,8 @@ import {
 export interface DrawnPictureHandle {
 	/**
 	 * Draws the picture once more (with the sound's final cut, when there is
-	 * one), uploads it and gives back its address. Throws a sentence the
-	 * player can read.
+	 * one), uploads it and gives back its address; the same picture is sent
+	 * only once. Throws a sentence the player can read.
 	 */
 	upload: (samples?: Float32Array | null) => Promise<string>;
 }
@@ -82,6 +83,7 @@ export function DrawnPicture({
 	const canvas = useRef<HTMLCanvasElement | null>(null);
 	const [samples, setSamples] = useState<Float32Array | null>(null);
 	const [redraw, setRedraw] = useState(0);
+	const [lastPicture] = useState(() => createLastUpload<string>());
 	const isSound = kind.needs === "sound";
 
 	const spec: ThumbnailSpec = {
@@ -179,10 +181,14 @@ export function DrawnPicture({
 				const file = new File([png], "card-picture.png", {
 					type: "image/png",
 				});
-				return (await uploadPicture(file)).url;
+				return lastPicture.send(
+					"card",
+					new Uint8Array(await png.arrayBuffer()),
+					async () => (await uploadPicture(file)).url
+				);
 			},
 		}),
-		[]
+		[lastPicture]
 	);
 
 	return (

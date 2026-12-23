@@ -18,6 +18,7 @@ import {
 	EXPORT_WINDOW_MINUTES,
 } from "@hype/contracts/account-data";
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 
 import { HttpError } from "../../lib/errors";
@@ -36,6 +37,7 @@ import {
 	buildAccountExport,
 	createExportLink,
 	exportFileName,
+	openExportLink,
 	useExportLink,
 } from "../../services/core/account-data/export";
 import {
@@ -70,6 +72,18 @@ const actorOf = (user: AccountUser, profileSteamId?: string | null) => ({
 	userId: user.id,
 });
 
+/**
+ * Gives back the player's link while it works, so asking again after a lost
+ * answer never meets the "one export" limit below it (#1721).
+ */
+const sameExportLink = createMiddleware<AppEnv>(async (c, next) => {
+	const link = await openExportLink(currentUser(c).id);
+	if (link) {
+		return c.json(link);
+	}
+	await next();
+});
+
 export const accountDataRoutes = new Hono<AppEnv>()
 	.get(
 		"/",
@@ -101,6 +115,8 @@ export const accountDataRoutes = new Hono<AppEnv>()
 	.post(
 		"/export",
 		describe({
+			description:
+				"A link of yours that still works is given back with 200 and does not count as another export.",
 			errors: [REAUTH, RATE_LIMITED],
 			response: accountExportLinkSchema,
 			status: 201,
@@ -109,6 +125,7 @@ export const accountDataRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		requireFreshSignIn,
+		sameExportLink,
 		rateLimit({
 			key: "core.account-export",
 			max: 1,
