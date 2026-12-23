@@ -68,6 +68,7 @@ wait_for() { # seconds, regex in the plugin log, how many
 FIRST=$(head -n 1 <<<"$MAPS")
 cd $SRV
 setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map $FIRST" /dev/null <$FIFO >>$LOG 2>&1 &
+for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done # it takes a moment to start
 
 BAD=0
 check() { # what, regex in the plugin log
