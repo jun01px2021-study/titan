@@ -2,6 +2,7 @@
 
 /** The shop's Equip buttons (#1498): what a player can put on, and where it is. */
 import { describe, expect, test } from "bun:test";
+import { runsOfTag, tagFromItem } from "@hype/contracts/name-tags";
 import { siteItemFunction } from "@hype/contracts/site-items";
 import { InventoryItemModel } from "@hype/db";
 
@@ -10,7 +11,7 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
-import { equipItem } from "./loadout";
+import { equipItem, loadoutOptions } from "./loadout";
 import { equipSlotIds, ownedWearables } from "./loadout-owned";
 import { grantItems } from "./testing";
 
@@ -81,6 +82,26 @@ describe("owned items with an Equip button", () => {
 		const owned = await ownedWearables(owner.userId);
 		expect(owned.map((o) => [o.itemId, o.slots])).toEqual([
 			[String(hat._id), []],
+		]);
+	});
+});
+
+describe("the loadout picker's answer", () => {
+	test("a name tag of several colours keeps them for the preview (#1534)", async () => {
+		const owner = currentOwner();
+		const knight = await makeItem({
+			function: "FFFFFF",
+			name: "Name Tag: #5773f1Bl#6a74eea#7374ecck Knight",
+			type: "Name Tag",
+		});
+		await grantItems(owner, knight._id);
+		const [option] = await loadoutOptions(owner.userId, "Name Tag");
+		expect(option?.name).toBe("Name Tag: Black Knight");
+		// What both previews draw from this answer (tf2-chat.tsx, tag-style.ts).
+		expect(option && runsOfTag(tagFromItem(option))).toEqual([
+			{ color: "5773f1", text: "Bl" },
+			{ color: "6a74ee", text: "a" },
+			{ color: "7374ec", text: "ck Knight" },
 		]);
 	});
 });
