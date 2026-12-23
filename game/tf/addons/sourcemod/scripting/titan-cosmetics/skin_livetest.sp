@@ -8,8 +8,9 @@
 //     skeleton is a wearable merged onto the hidden class model (no custom
 //     model), any other is the custom model plus the wearable. The class,
 //     health and primary weapon stay the same. A clear takes it all off;
-//   - Golden (#1346) on each class's bot is that class's statue model, merged
-//     onto the hidden class model like the others;
+//   - Golden (#1346) and Ice (#1487) on each class's bot are that class's statue
+//     models, merged onto the hidden class model like the others, with the hat
+//     covered (Golden) or tinted (Ice), and off again with the skin;
 //   - on the Spy's bot (#109): while disguised the plain class model shows (no
 //     wearable, no custom model, not hidden), also when a skin is picked during
 //     the disguise; when it drops the skin is back. Cloaked: no wearable and
@@ -135,11 +136,19 @@ static void SkinLiveTest_Class(int client, int cls)
 		SkinLiveTest_Off(client, "%s off %s", name, g_sClassNames[cls]);
 	}
 	char shown[PLATFORM_MAX_PATH];
-	SkinLiveTest_Pick(client, SKIN_GOLDEN);
-	TitanTest_Check(g_eSkinMode[client] == SkinMode_Golden && SkinGolden_Shows(client, shown, sizeof(shown)),
-		"Golden on %s: the living body shows the statue model", g_sClassNames[cls]);
-	SkinLiveTest_Pick(client, "");
-	SkinLiveTest_Off(client, "Golden off %s", g_sClassNames[cls]);
+	SkinStatue_TestHat(client);
+	for (int kind = 0; kind < sizeof(g_sStatueSkin); kind++)
+	{
+		SkinLiveTest_Pick(client, g_sStatueSkin[kind]);
+		TitanTest_Check(SkinApply_LeavesStatue(client) && SkinStatue_Kind(client) == kind && SkinStatue_Shows(client, shown, sizeof(shown)),
+			"%s on %s: the living body shows the statue model", g_sStatueSkin[kind], g_sClassNames[cls]);
+		int hats = 0;
+		int done = SkinCovers_Count(client, kind, hats);
+		TitanTest_Check(hats > 0 && done == hats, "%s on %s: %d of %d hats match", g_sStatueSkin[kind], g_sClassNames[cls], done, hats);
+		SkinLiveTest_Pick(client, "");
+		SkinLiveTest_Off(client, "%s off %s", g_sStatueSkin[kind], g_sClassNames[cls]);
+		TitanTest_Check(SkinCovers_Clean(client), "%s off %s: the hats look normal", g_sStatueSkin[kind], g_sClassNames[cls]);
+	}
 }
 
 /** The skin is on and visible: wearable with the skin's model, player hidden, custom model only off the class skeleton. */

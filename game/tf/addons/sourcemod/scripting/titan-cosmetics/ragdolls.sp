@@ -14,7 +14,7 @@
 //   (`kill`, a team change) gets a styled copy the frame after.
 // - A Dead Ringer's fake body gets the same look as a real one: a plain one
 //   would give the Spy away. The Spy stays hidden.
-// - A Golden skin keeps its own statue (skin_golden.sp), and Midas Touch
+// - Golden and Ice skins keep their own statue (skin_statue.sp), and Midas Touch
 //   (titan-cheats) keeps turning kills to gold instead of the killer's look.
 //
 // `sm_ragdoll_check` (server console, nobody playing) puts every look on the
@@ -101,7 +101,7 @@ static int Ragdolls_Look(int client, const char[] slot)
 void Ragdolls_OnDeath(int victim, int attacker, bool feign)
 {
 	s_iPending[victim] = RAGDOLL_NONE;
-	if (g_eSkinMode[victim] == SkinMode_Golden)
+	if (SkinApply_LeavesStatue(victim))
 	{
 		return;
 	}
@@ -192,7 +192,7 @@ public Action Command_RagdollCheck(int args)
 			LogMessage("Death Ragdoll check: not while players are on.");
 			return Plugin_Handled;
 		}
-		if (IsClientInGame(client) && IsPlayerAlive(client) && g_eSkinMode[client] != SkinMode_Golden)
+		if (IsClientInGame(client) && IsPlayerAlive(client) && !SkinApply_LeavesStatue(client))
 		{
 			bots[count++] = client;
 		}

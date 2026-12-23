@@ -5,10 +5,19 @@
 // scout column). The menu lists only the skins that fit the current class
 // (Skin_Fits, skin_data.sp): a skin built on another class's skeleton moved
 // wrongly on it (#716). A pick or a clear shows at once, on the current class,
-// without a respawn (skin_apply.sp). "Golden" (Titan+, every class, #1346) is
-// no menu model path: the class's own gold statue model (skin_golden.sp).
+// without a respawn (skin_apply.sp). "Golden" (#1346) and "Ice" (#1487), Titan+
+// and every class, are no menu model paths: the class's own statue models, with
+// the hats to match (skin_statue.sp).
 
 #define SKIN_GOLDEN "Golden"
+#define SKIN_ICE "Ice"
+/** The statue skins: indexes of the g_*Statue* tables. */
+#define STATUE_GOLD 0
+#define STATUE_ICE 1
+
+char g_sStatueSkin[][] = { SKIN_GOLDEN, SKIN_ICE };
+/** What a hat, and for Golden a weapon, is tinted. */
+int g_iStatueTint[][] = { { 255, 196, 48 }, { 120, 190, 255 } };
 
 void Skin_Init()
 {
@@ -44,10 +53,23 @@ void Skin_Current(int client, char[] model, int size)
 	}
 }
 
-/** "Random" or "Golden": a menu value that is not a model path. */
+/** "Random" or a statue skin: a menu value that is not a model path. */
 bool Skin_IsSpecial(const char[] model)
 {
-	return StrEqual(model, "Random") || StrEqual(model, SKIN_GOLDEN);
+	return StrEqual(model, "Random") || Skin_Statue(model) != -1;
+}
+
+/** STATUE_GOLD, STATUE_ICE, or -1 for any other skin. */
+int Skin_Statue(const char[] model)
+{
+	for (int i = 0; i < sizeof(g_sStatueSkin); i++)
+	{
+		if (StrEqual(model, g_sStatueSkin[i]))
+		{
+			return i;
+		}
+	}
+	return -1;
 }
 
 /** The skeleton class of a listed skin, 0 for its own, -1 when it is not listed. */
@@ -188,8 +210,13 @@ void Skin_Menu(int client, int position)
 	bool plus = g_Cos[client].plus;
 	bool random = StrEqual(current, "Random");
 	menu.AddItem("Random:Random", random ? "Random ✓" : "Random", (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	bool golden = StrEqual(current, SKIN_GOLDEN);
-	menu.AddItem("Golden:Golden", golden ? "Golden ✓" : "Golden", (plus && !golden) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	for (int i = 0; i < sizeof(g_sStatueSkin); i++)
+	{
+		bool selected = StrEqual(current, g_sStatueSkin[i]);
+		Format(label, sizeof(label), "%s%s", g_sStatueSkin[i], selected ? " ✓" : "");
+		Format(info, sizeof(info), "%s:%s", g_sStatueSkin[i], g_sStatueSkin[i]);
+		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	}
 	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
 	{
 		if (!Skin_Fits(g_sSkinPlus[i], cls))

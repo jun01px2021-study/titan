@@ -13,7 +13,7 @@
 // last-write-wins against website edits). Third person and "hide effects"
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_golden,
+// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_statue, skin_covers,
 // ragdolls, body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
@@ -58,7 +58,8 @@
 #include "titan-cosmetics/skin_data.sp"
 #include "titan-cosmetics/skin.sp"
 #include "titan-cosmetics/skin_apply.sp"
-#include "titan-cosmetics/skin_golden.sp"
+#include "titan-cosmetics/skin_statue.sp"
+#include "titan-cosmetics/skin_covers.sp"
 #include "titan-cosmetics/ragdolls.sp"
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
@@ -111,7 +112,7 @@ public void OnPluginStart()
 	Globals_LoadGameData();
 	Effects_Init();
 	Skin_Init();
-	SkinGolden_Init();
+	SkinStatue_Init();
 	Ragdolls_Init();
 	Body_Init();
 	Respawn_Init();
@@ -174,13 +175,23 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Respawn_OnMapStart();
-	SkinGolden_OnMapStart();
+	SkinStatue_OnMapStart();
 }
 
 public void OnMapEnd()
 {
 	Taunt_OnMapEnd();
 	Radio_OnMapEnd();
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	SkinCovers_OnCreated(entity, classname);
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	SkinCovers_OnDestroyed(entity);
 }
 
 public void OnClientPutInServer(int client)

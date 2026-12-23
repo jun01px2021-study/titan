@@ -19,8 +19,8 @@
 // when the disguise drops. While cloaked (not disguised) the skin wearable is
 // taken off and the player stays hidden, so nothing shows through the cloak.
 //
-// Golden (#1346) is a bone merge too, of the class's statue model, with its
-// own tint, death and log line: skin_golden.sp.
+// Golden (#1346) and Ice (#1487) are bone merges too, of the class's statue
+// models, with their own hats, death and log lines: skin_statue.sp.
 //
 // Death: a bone merged skin becomes the custom model for the ragdoll, so the
 // body looks like the skin; a Dead Ringer's fake death does the same, so it
@@ -34,7 +34,8 @@ enum SkinMode
 	SkinMode_None = 0,      // nothing of ours on the player
 	SkinMode_BoneMerge,     // class model hidden, skin wearable on its bones
 	SkinMode_CustomModel,   // skin as the custom model (+ wearable)
-	SkinMode_Golden         // Golden (skin_golden.sp): statue model, gold statue ragdoll on death
+	SkinMode_Golden,        // Golden (skin_statue.sp): statue model, gold statue ragdoll on death
+	SkinMode_Ice            // Ice (skin_statue.sp): the same in ice
 }
 
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
@@ -47,7 +48,13 @@ void SkinApply_Reset(int client)
 	g_eSkinMode[client] = SkinMode_None;
 	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
 	g_sSkinLive[client][0] = '\0';
-	SkinGolden_Reset(client);
+	SkinStatue_Reset(client);
+}
+
+/** Golden or Ice is on: the player looks like a statue and leaves that statue on death. */
+bool SkinApply_LeavesStatue(int client)
+{
+	return g_eSkinMode[client] == SkinMode_Golden || g_eSkinMode[client] == SkinMode_Ice;
 }
 
 /** Skins may show on this player now: alive, on a team, a mode with skins, not a BLU boss. */
@@ -93,9 +100,9 @@ bool SkinApply_ForeignModel(int client)
 	{
 		return false;
 	}
-	if (g_eSkinMode[client] == SkinMode_Golden)
+	if (SkinApply_LeavesStatue(client))
 	{
-		return !SkinGolden_WearsModel(client);
+		return !SkinStatue_WearsModel(client);
 	}
 	return !(g_eSkinMode[client] == SkinMode_CustomModel && StrEqual(current, g_sSkinLive[client], false));
 }
@@ -147,9 +154,10 @@ void SkinApply_Resolve(int client)
 
 void SkinApply_Put(int client)
 {
-	if (StrEqual(g_sSkinLive[client], SKIN_GOLDEN))
+	int statue = Skin_Statue(g_sSkinLive[client]);
+	if (statue != -1)
 	{
-		SkinGolden_Put(client);
+		SkinStatue_Put(client, statue);
 		return;
 	}
 	char model[SKIN_VALUE_MAX];
@@ -185,6 +193,18 @@ void SkinApply_Put(int client)
 /** Gives the skin wearable (merged onto the player's bones) showing `modelIndex`; -1 when it cannot. */
 int SkinApply_GiveWearable(int client, int modelIndex)
 {
+	int wearable = SkinApply_GiveItem(client, SKIN_WEARABLE_ITEM);
+	if (wearable != -1)
+	{
+		// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision (#890).
+		SetEntProp(wearable, Prop_Send, "m_nModelIndexOverrides", modelIndex, _, 0);
+	}
+	return wearable;
+}
+
+/** Puts a plain `tf_wearable` of the item definition `item` on the player; -1 when it cannot. */
+int SkinApply_GiveItem(int client, int item)
+{
 	if (g_hSDKEquipWearable == null || !Titan_CanSpawnEntity())
 	{
 		return -1;
@@ -192,13 +212,13 @@ int SkinApply_GiveWearable(int client, int modelIndex)
 	int wearable = -1;
 	if (Cosmetics_HasTF2Items())
 	{
-		Handle item = TF2Items_CreateItem(OVERRIDE_ALL | FORCE_GENERATION);
-		TF2Items_SetClassname(item, "tf_wearable");
-		TF2Items_SetItemIndex(item, SKIN_WEARABLE_ITEM);
-		TF2Items_SetQuality(item, 6);
-		TF2Items_SetLevel(item, 1);
-		wearable = TF2Items_GiveNamedItem(client, item);
-		delete item;
+		Handle spec = TF2Items_CreateItem(OVERRIDE_ALL | FORCE_GENERATION);
+		TF2Items_SetClassname(spec, "tf_wearable");
+		TF2Items_SetItemIndex(spec, item);
+		TF2Items_SetQuality(spec, 6);
+		TF2Items_SetLevel(spec, 1);
+		wearable = TF2Items_GiveNamedItem(client, spec);
+		delete spec;
 	}
 	else
 	{
@@ -208,7 +228,7 @@ int SkinApply_GiveWearable(int client, int modelIndex)
 		{
 			char netClass[64];
 			GetEntityNetClass(wearable, netClass, sizeof(netClass));
-			SetEntData(wearable, FindSendPropInfo(netClass, "m_iItemDefinitionIndex"), SKIN_WEARABLE_ITEM);
+			SetEntData(wearable, FindSendPropInfo(netClass, "m_iItemDefinitionIndex"), item);
 			SetEntData(wearable, FindSendPropInfo(netClass, "m_bInitialized"), 1);
 			SetEntData(wearable, FindSendPropInfo(netClass, "m_iEntityQuality"), 6);
 			SetEntData(wearable, FindSendPropInfo(netClass, "m_iEntityLevel"), 1);
@@ -220,8 +240,6 @@ int SkinApply_GiveWearable(int client, int modelIndex)
 		return -1;
 	}
 	SDKCall(g_hSDKEquipWearable, client, wearable);
-	// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision (#890).
-	SetEntProp(wearable, Prop_Send, "m_nModelIndexOverrides", modelIndex, _, 0);
 	SetEntProp(wearable, Prop_Send, "m_bValidatedAttachedEntity", 1);
 	return wearable;
 }
@@ -251,7 +269,7 @@ void SkinApply_Conceal(int client)
 	{
 		return;
 	}
-	if (g_eSkinMode[client] == SkinMode_Golden)
+	if (SkinApply_LeavesStatue(client))
 	{
 		SkinApply_Remove(client);
 		return;
@@ -268,9 +286,9 @@ void SkinApply_Remove(int client)
 	{
 		return;
 	}
-	if (g_eSkinMode[client] == SkinMode_Golden)
+	if (SkinApply_LeavesStatue(client))
 	{
-		SkinGolden_Remove(client);
+		SkinStatue_Remove(client);
 		return;
 	}
 	if (g_eSkinMode[client] == SkinMode_CustomModel && !SkinApply_ForeignModel(client))
@@ -295,9 +313,9 @@ void SkinApply_OnDeath(int client, bool feign)
 	{
 		return;
 	}
-	if (g_eSkinMode[client] == SkinMode_Golden)
+	if (SkinApply_LeavesStatue(client))
 	{
-		SkinGolden_OnDeath(client, feign);
+		SkinStatue_OnDeath(client, feign);
 		return;
 	}
 	SkinApply_KillWearable(client);

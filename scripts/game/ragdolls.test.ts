@@ -59,11 +59,11 @@ describe("death ragdolls (#1485)", () => {
 
 	test("own look first; statues and Midas Touch keep their gold", () => {
 		const death = body(RAGDOLLS, "void Ragdolls_OnDeath(");
-		const golden = death.indexOf("SkinMode_Golden");
+		const statue = death.indexOf("SkinApply_LeavesStatue(victim)");
 		const own = death.indexOf("Ragdolls_Look(victim, RAGDOLL_OWN)");
 		const kills = death.indexOf("Ragdolls_Look(attacker, RAGDOLL_KILLS)");
-		expect(golden).toBeGreaterThan(0);
-		expect(own).toBeGreaterThan(golden);
+		expect(statue).toBeGreaterThan(0);
+		expect(own).toBeGreaterThan(statue);
 		expect(kills).toBeGreaterThan(own);
 		expect(death).toContain("!Ragdolls_Midas(attacker)");
 		expect(
