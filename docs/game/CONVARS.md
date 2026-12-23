@@ -366,7 +366,7 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_last_max` | `6` | 1 … 12 | Most robots outlined or spotted at once |
 | `titan_mvm_last_spot_seconds` | `8` | 1 … 30 | Seconds !spot marks the nearest robots |
 | `titan_mvm_last_spot_cooldown` | `15` | 0 … 300 | Seconds one defender waits between two !spot |
-| `titan_mvm_unstick` | `1` | 0 … 1 | Robots stuck inside a wall during a wave (#883) are moved out, or removed after 10 s so the wave can end (0 off) |
+| `titan_mvm_unstick` | `1` | 0 … 1 | Robots stuck during a wave are moved out, or removed so the wave can end: inside a wall (#883), or trying to walk and getting nowhere (#1543) (0 off) |
 | `titan_mvm_mods` | `1` | 0 … 1 | Run modifiers (#883): Glass Cannon, Low Gravity, Bloodlust, Hardcore and No Respawns for the rest of a mission on mvm_ maps (sm_mvmmod; 0 off) |
 | `titan_mvm_mods_glass` | `1.5` | 1 … 5 | Glass Cannon: damage scale of defender hits on robots and tanks, and of robot hits on defenders |
 | `titan_mvm_mods_gravity` | `0.4` | 0.1 … 1 | Low Gravity: each player's share of the normal gravity |

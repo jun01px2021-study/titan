@@ -1956,7 +1956,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Robots stuck inside a wall during a wave (#883) are moved out, or removed after 10 s so the wave can end (0 off)",
+			"description": "Robots stuck during a wave are moved out, or removed so the wave can end: inside a wall (#883), or trying to walk and getting nowhere (#1543) (0 off)",
 			"max": "1",
 			"min": "0",
 			"name": "titan_mvm_unstick",

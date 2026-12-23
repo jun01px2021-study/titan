@@ -107,7 +107,7 @@ void Test_Scale()
 {
 	AssertEq("Overclocked", Milli(Charge_Scale(1.0, CHARGE_OVER, false)), 1300);
 	AssertEq("Australium capped", Milli(Charge_Scale(1.2, CHARGE_MEGA, false)), 1900);
-	AssertEq("giant capped", Milli(Charge_Scale(1.75, CHARGE_MEGA, true)), 2200);
+	AssertEq("giant capped", Milli(Charge_Scale(1.75, CHARGE_MEGA, true)), 1900);
 	AssertEq("bigger than the cap keeps it", Milli(Charge_Scale(2.5, CHARGE_OVER, true)), 2500);
 	AssertEq("no scale is 1", Milli(Charge_Scale(0.0, CHARGE_NONE, false)), 1000);
 }

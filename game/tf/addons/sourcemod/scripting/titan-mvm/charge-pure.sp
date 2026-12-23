@@ -20,8 +20,10 @@
 #define CHARGE_TIERS 4
 
 // Caps on a charged robot's size, and on a giant's health and damage factor.
+// 1.9 is TF2's own biggest giant: maps are made for it. At 2.2 a giant stuck on Estate, too wide
+// to come within reach of its next path point (#1543).
 #define CHARGE_MAX_SCALE 1.9
-#define CHARGE_MAX_GIANT_SCALE 2.2
+#define CHARGE_MAX_GIANT_SCALE 1.9
 #define CHARGE_MAX_GIANT_HEALTH 3.0
 #define CHARGE_MAX_GIANT_DAMAGE 1.5
 // Of the charged robots, in percent: Overclocked, Australium; the rest Cursed.

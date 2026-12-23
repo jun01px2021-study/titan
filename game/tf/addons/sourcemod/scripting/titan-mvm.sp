@@ -45,7 +45,8 @@
 // charge-pure, charge-look, charge-boost, charge-chaos and charge-storm (Overclocked, gold
 // Australium and purple Cursed robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
-// (robots stuck in a wall), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
+// (robots stuck in a wall), stuck and stuck-pure (robots that get nowhere, #1543), navfix (spots
+// of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
 // !mvmmod).
 // times and times-pure: how long each wave and the mission took, the best ranked time and new
 // records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
@@ -120,6 +121,9 @@
 #include "titan-mvm/last-pure.sp"
 #include "titan-mvm/last.sp"
 #include "titan-mvm/walls.sp"
+#include "titan-mvm/stuck-pure.sp"
+#include "titan-mvm/stuck.sp"
+#include "titan-mvm/navfix.sp"
 #include "titan-mvm/mods-pure.sp"
 #include "titan-mvm/mods.sp"
 #include "titan-mvm/mods-respawn.sp"
@@ -174,6 +178,7 @@ public void OnPluginStart()
 	Boss_Init();
 	Last_Init();
 	Walls_Init();
+	Stuck_Init();
 	Mods_Init();
 	Times_Init();
 	for (int client = 1; client <= MaxClients; client++)
@@ -224,6 +229,8 @@ public void OnMapStart()
 	Boss_OnMapStart();
 	Last_OnMapStart();
 	Walls_OnMapStart();
+	Stuck_OnMapStart();
+	NavFix_OnMapStart();
 	Mods_OnMapStart();
 	CashKeep_OnMapStart();
 	CashCarry_OnMapStart();
@@ -280,6 +287,7 @@ public void OnClientDisconnect(int client)
 	Boss_OnDisconnect(client);
 	Last_OnDisconnect(client);
 	Walls_OnDisconnect(client);
+	Stuck_OnDisconnect(client);
 	Mods_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
 	Times_OnDisconnect(client);

@@ -192,7 +192,11 @@ void Charge_Apply(int client, int tier)
 	SetEntityHealth(client, g_iChargeMaxHealth[client]);
 
 	g_fChargeBaseScale[client] = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
-	Charge_SetScale(client, Charge_Scale(g_fChargeBaseScale[client], tier, giant));
+	float scale = Charge_Scale(g_fChargeBaseScale[client], tier, giant);
+	if (Charge_HasRoom(client, scale))
+	{
+		Charge_SetScale(client, scale);
+	}
 	Charge_Boost(client, tier);
 	if (tier == CHARGE_CHAOS)
 	{
@@ -398,6 +402,33 @@ static void Charge_ClassName(int client, char[] out, int maxlen)
 	}
 	bool giant = g_bChargeGiant[client] || GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0;
 	FormatEx(out, maxlen, "%s%s", giant ? "Giant " : "", g_sChargeClassNames[index]);
+}
+
+/**
+ * The bigger robot fits where it stands. Next to a wall, a prop or the teleporter it spawned on it
+ * would grow into it and never walk again (#1543); it keeps its size there.
+ */
+static bool Charge_HasRoom(int client, float scale)
+{
+	float at[3], mins[3], maxs[3];
+	GetClientAbsOrigin(client, at);
+	Walls_Hull(client, mins, maxs);
+	float now = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+	if (now > 0.0)
+	{
+		ScaleVector(mins, scale / now);
+		ScaleVector(maxs, scale / now);
+	}
+	return Stuck_HullClear(at, mins, maxs);
+}
+
+/** A stuck robot (stuck.sp, #1543) goes back to the size its mission gave it; the charge stays. */
+void Charge_Shrink(int client)
+{
+	if (g_iChargeTier[client] != CHARGE_NONE)
+	{
+		Charge_SetScale(client, g_fChargeBaseScale[client]);
+	}
 }
 
 static void Charge_SetScale(int client, float scale)
