@@ -19,6 +19,7 @@ process.env.JOBS_ENABLED = "false";
 process.env.GAME_REV_WATCHER = "false";
 
 const {
+	LawModuleModel,
 	MapRequestModel,
 	mongoose,
 	NotificationModel,
@@ -107,11 +108,17 @@ const errorCode = async (res: Response) =>
 
 describe("explicit DTOs (no __v, _id only as an alias of id)", () => {
 	test("progression admin", async () => {
+		await LawModuleModel.create({ code: "kill" });
 		const quest = await call("POST", "/api/progression/admin/quests", {
-			description: "Win 3 rounds",
+			description: "Get 3 kills",
 			enabled: true,
-			points: 3,
-			reward: 5,
+			endsAt: null,
+			frequency: "normal",
+			goal: 3,
+			hard: false,
+			pay: null,
+			startsAt: null,
+			task: { code: "kill" },
 		});
 		expect(quest.status).toBe(201);
 		const questBody = (await json(quest)) as { id: string };

@@ -37,7 +37,7 @@ export class ProgressionAdminError extends DomainError {
 	}
 }
 
-interface QuestDoc {
+export interface QuestDoc {
 	_id: Id;
 	description?: string | null;
 	enabled?: boolean | null;
@@ -120,7 +120,10 @@ export function toContractDto(
 
 export async function progressionAdminOverview(): Promise<ProgressionAdminOverview> {
 	const [quests, campaigns, contracts] = await Promise.all([
-		QuestModel.find({}).sort({ description: 1 }).limit(2000).lean<QuestDoc[]>(),
+		QuestModel.find({ removedAt: null })
+			.sort({ description: 1 })
+			.limit(2000)
+			.lean<QuestDoc[]>(),
 		CampaignModel.find({})
 			.sort({ startsAt: -1 })
 			.limit(500)
@@ -141,7 +144,7 @@ export async function progressionAdminOverview(): Promise<ProgressionAdminOvervi
 	};
 }
 
-const notFound = (what: string) =>
+export const notFound = (what: string) =>
 	new ProgressionAdminError(404, "NOT_FOUND", `${what} not found`);
 
 /** A taken campaign slug is `409 SLUG_TAKEN` (unique index, no pre-check race). */
@@ -162,28 +165,6 @@ async function slugGuard<T>(fn: () => Promise<T>): Promise<T> {
 		}
 		throw error;
 	}
-}
-
-export async function createQuest(
-	input: Record<string, unknown>
-): Promise<AdminQuestDto> {
-	const quest = await QuestModel.create(input);
-	return toQuestDto(quest);
-}
-
-export async function updateQuest(
-	id: string,
-	input: Record<string, unknown>
-): Promise<AdminQuestDto> {
-	const quest = await QuestModel.findByIdAndUpdate(
-		id,
-		{ $set: input },
-		{ returnDocument: "after", runValidators: true }
-	).lean<QuestDoc>();
-	if (!quest) {
-		throw notFound("Daily contract");
-	}
-	return toQuestDto(quest);
 }
 
 export function createCampaign(input: {

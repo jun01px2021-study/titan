@@ -26,16 +26,47 @@ export const ownerFilter = (o: QuestOwner) => ({
 	$or: [{ userId: o.userId }, { steamId: o.steamId }],
 });
 
+/**
+ * What a player's contract keeps when staff change it (`PlayerQuest.held`,
+ * #1699): the terms it had when the player got it.
+ */
+export interface HeldTerms {
+	/** Law module code. */
+	code: string;
+	description: string;
+	filter: unknown;
+	pay: QuestReward | null;
+	points: number;
+	reward: number;
+}
+
+/** A held contract as its player gets it: with the terms it kept, if any. */
+export function heldQuest<
+	T extends { description?: string | null; filter?: unknown },
+>(
+	held: HeldTerms | null | undefined,
+	code: string,
+	quest: T
+): { code: string; quest: T } {
+	if (!held) {
+		return { code, quest: playerQuest(code, quest) };
+	}
+	const { code: kept, ...terms } = held;
+	return { code: kept, quest: playerQuest(kept, { ...quest, ...terms }) };
+}
+
 interface QuestLean {
 	_id: ObjectId;
 	description?: string | null;
 	filter?: unknown;
+	pay?: QuestReward | null;
 	points?: number | null;
 	reward?: number | null;
 }
 
 interface PlayerQuestLean {
 	_id: ObjectId;
+	held?: HeldTerms | null;
 	pinned?: boolean | null;
 	progress?: number | null;
 	questId: ObjectId;
@@ -56,7 +87,7 @@ export async function loadActive(
 ): Promise<ActiveQuest[]> {
 	const rows = await PlayerQuestModel.find(
 		{ ...ownerFilter(owner), status: QUEST_STATUS.active },
-		{ pinned: 1, progress: 1, questId: 1, receivedAt: 1 },
+		{ held: 1, pinned: 1, progress: 1, questId: 1, receivedAt: 1 },
 		{ session }
 	)
 		.sort({ receivedAt: 1, createdAt: 1, _id: 1 })
@@ -66,7 +97,7 @@ export async function loadActive(
 	const [quests, defs] = await Promise.all([
 		QuestModel.find(
 			{ _id: { $in: questIds } },
-			{ description: 1, filter: 1, points: 1, reward: 1 },
+			{ description: 1, filter: 1, pay: 1, points: 1, reward: 1 },
 			{ session }
 		).lean<QuestLean[]>(),
 		GameQuestDefModel.find(
@@ -81,12 +112,16 @@ export async function loadActive(
 	const defById = new Map(defs.map((d) => [String(d.questId), d]));
 	return rows.map((pq) => {
 		const def = defById.get(String(pq.questId));
-		const quest = questById.get(String(pq.questId));
+		const stored = questById.get(String(pq.questId));
+		const code = def?.code ?? "";
+		const { code: counts, quest } = stored
+			? heldQuest(pq.held, code, stored)
+			: { code, quest: null };
 		return {
-			code: def?.code ?? "",
+			code: counts,
 			def: def ? { retired: def.retired ?? false, type: def.type ?? "" } : null,
 			pq,
-			quest: quest ? playerQuest(def?.code ?? "", quest) : null,
+			quest,
 		};
 	});
 }
@@ -116,18 +151,25 @@ export const visible = (active: ActiveQuest[]) =>
 		.filter((a) => a.quest && (a.quest.points ?? 0) > 0)
 		.slice(0, QUESTS.maxActivePlus);
 
-export const isHard = (q: QuestLean | null) => q?.reward === QUESTS.hardReward;
+export const isHard = (q: Pick<QuestLean, "reward"> | null) =>
+	q?.reward === QUESTS.hardReward;
 
 /**
  * Completion reward (legacy `T_CompleteQuest`): with an open battle pass,
  * 250 XP + `reward` BP XP only when `reward > 0` (a reward-0 quest paid
  * nothing); without one, `reward == 5` pays the normal tier and EVERY other
- * value (0, 7, 10, 15 …) the HARD tier (`StrEqual(sReward, "5")`).
+ * value (0, 7, 10, 15 …) the HARD tier (`StrEqual(sReward, "5")`). One with a
+ * reward of its own (`pay`, #1699) pays that to everyone; its battle pass XP
+ * needs an open battle pass.
  */
 export function questReward(
-	quest: QuestLean | null,
+	quest: Pick<QuestLean, "pay" | "reward"> | null,
 	bp: BattlepassStatus
 ): QuestReward {
+	if (quest?.pay) {
+		const { battlepassXp, gems, xp } = quest.pay;
+		return { battlepassXp: battlepassOpen(bp) ? battlepassXp : 0, gems, xp };
+	}
 	const reward = Math.trunc(quest?.reward ?? 0);
 	if (battlepassOpen(bp)) {
 		return reward > 0

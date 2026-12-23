@@ -18,13 +18,14 @@ import {
 import { daysAgo, daysFromNow, rng, type Seeder } from "../context";
 import { demoBanner } from "../data";
 
-const QUESTS: [string, number, number][] = [
-	["Destroy 5 tanks", 5, 250],
-	["Win 3 MvM missions on Advanced", 3, 400],
-	["Collect 10,000 credits from robots", 10_000, 300],
-	["Revive 20 teammates", 20, 200],
-	["Kill 500 robots", 500, 350],
-	["Play 2 hours on any server", 120, 150],
+/** Daily contracts: words, objective (code of LAW_MODULES), goal, hard. */
+const QUESTS: [string, string, number, boolean][] = [
+	["Get 25 kills", "kill", 25, false],
+	["Get 100 kills", "kill", 100, true],
+	["Deal damage", "damage", 5000, false],
+	["Deal a lot of damage", "damage", 25_000, true],
+	["Heal your teammates", "heal", 5000, false],
+	["Heal your team all day", "heal", 25_000, true],
 ];
 
 const CONTRACTS: [string, string, number][] = [
@@ -109,12 +110,17 @@ export async function seedProgression(s: Seeder): Promise<void> {
 	}
 
 	// Quests + contracts (admin console).
-	for (const [description, points, reward] of QUESTS) {
+	for (const [description, code, goal, hard] of QUESTS) {
 		await s.attempt(admin, "POST", "/progression/admin/quests", {
 			description,
 			enabled: true,
-			points,
-			reward,
+			endsAt: null,
+			frequency: "normal",
+			goal,
+			hard,
+			pay: null,
+			startsAt: null,
+			task: { code },
 		});
 	}
 	const lawModules = await LawModuleModel.find({}, { code: 1 }).lean();

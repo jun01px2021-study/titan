@@ -58,6 +58,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	// Recounting and checking: changes no balance.
 	"POST /api/admin/economy/snapshot",
 	"POST /api/admin/ledger-check/run",
+	"POST /api/progression/admin/quests/preview",
 	"POST /api/servers/admin/mission-pools/check",
 	"POST /api/stats/statistics/refresh",
 	// Chat, forum and social posts, one at a time.

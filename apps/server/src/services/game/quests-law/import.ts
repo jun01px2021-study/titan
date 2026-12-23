@@ -175,7 +175,8 @@ export async function importQuestDefs(): Promise<QuestImportReport> {
 	const cursor = QuestModel.collection.find<
 		LegacyRow & { filter?: unknown; legacyId?: number | string }
 	>(
-		{ legacyExtra: { $type: "object" } },
+		// One that staff changed on the website keeps their change (#1699).
+		{ editedAt: null, legacyExtra: { $type: "object" } },
 		{ projection: { filter: 1, legacyExtra: 1, legacyId: 1 } }
 	);
 	for await (const quest of cursor) {

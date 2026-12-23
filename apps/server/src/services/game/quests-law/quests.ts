@@ -156,9 +156,19 @@ async function pickQuest(
 	if (ids.length === 0) {
 		return null;
 	}
+	const at = ctx.occurredAt;
 	const enabled = await QuestModel.find(
-		{ _id: { $in: ids }, enabled: true, points: { $gt: 0 } },
-		{ description: 1, filter: 1, points: 1, reward: 1 },
+		{
+			$and: [
+				{ $or: [{ startsAt: null }, { startsAt: { $lte: at } }] },
+				{ $or: [{ endsAt: null }, { endsAt: { $gt: at } }] },
+			],
+			_id: { $in: ids },
+			enabled: true,
+			points: { $gt: 0 },
+			removedAt: null,
+		},
+		{ description: 1, dropWeight: 1, filter: 1, points: 1, reward: 1 },
 		{ session }
 	)
 		.sort({ _id: 1 })
@@ -166,6 +176,7 @@ async function pickQuest(
 			{
 				_id: ObjectId;
 				description?: string;
+				dropWeight?: number | null;
 				filter?: unknown;
 				points?: number;
 				reward?: number;

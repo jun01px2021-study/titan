@@ -30,13 +30,25 @@ interface FullRow {
 	userId?: ObjectId | null;
 }
 
-/** Every active row at or over its quest's goal, one indexed read per quest. */
+const FULL_ROW = { questId: 1, steamId: 1, userId: 1 } as const;
+
+/**
+ * Every active row at or over its goal, one indexed read per quest. One that
+ * staff changed since counts with the goal its player got (`held`, #1699).
+ */
 async function fullRows(): Promise<FullRow[]> {
 	const quests = await QuestModel.find(
 		{ points: { $gt: 0 } },
 		{ points: 1 }
 	).lean<{ _id: ObjectId; points: number }[]>();
-	const rows: FullRow[] = [];
+	const rows = await PlayerQuestModel.find(
+		{
+			$expr: { $gte: ["$progress", "$held.points"] },
+			"held.points": { $gt: 0 },
+			status: QUEST_STATUS.active,
+		},
+		FULL_ROW
+	).lean<FullRow[]>();
 	for (const quest of quests) {
 		const goal = Math.trunc(quest.points);
 		if (goal < 1) {
@@ -45,11 +57,12 @@ async function fullRows(): Promise<FullRow[]> {
 		// biome-ignore lint/performance/noAwaitInLoops: a one-off, one quest at a time keeps the load low
 		const found = await PlayerQuestModel.find(
 			{
+				held: null,
 				progress: { $gte: goal },
 				questId: quest._id,
 				status: QUEST_STATUS.active,
 			},
-			{ questId: 1, steamId: 1, userId: 1 }
+			FULL_ROW
 		).lean<FullRow[]>();
 		rows.push(...found);
 	}

@@ -65745,21 +65745,240 @@
 			"post": {
 				"operationId": "post_api_progression_admin_quests",
 				"responses": {
-					"201": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"_id":{"type":"string"},"description":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"legacyId":{"type":["number","string","null"]},"points":{"type":"number"},"reward":{"type":"number"}},
+									"required": ["_id","description","enabled","id","legacyId","points","reward"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "Error (`{ error: { code, message, details? } }`)"
 					}
 				},
 				"tags": ["progression"],
+				"summary": "Add a daily contract, or a copy of one (audited)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"description":{"type":"string","minLength":1,"maxLength":500},"enabled":{"type":"boolean"},"points":{"type":"integer","minimum":0,"maximum":1000000},"reward":{"type":"integer","minimum":0,"maximum":1000000}},
-								"required": ["description","enabled","points","reward"]
+								"properties": {
+									"description": {"type":"string","maxLength":500},
+									"enabled": {"type":"boolean"},
+									"endsAt": {
+										"anyOf": [
+											{
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+													},
+													{
+														"type": "string",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+														"description": "Deprecated: zone-less = UTC"
+													}
+												]
+											},
+											{"type":"null"}
+										]
+									},
+									"frequency": {"type":"string","enum":["rare","normal","often"]},
+									"goal": {"type":"integer","minimum":1,"maximum":1000000},
+									"hard": {"type":"boolean"},
+									"pay": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},
+												"required": ["battlepassXp","gems","xp"]
+											},
+											{"type":"null"}
+										]
+									},
+									"ruleFrom": {"type":"string","pattern":"^[a-f\\d]{24}$"},
+									"startsAt": {
+										"anyOf": [
+											{
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+													},
+													{
+														"type": "string",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+														"description": "Deprecated: zone-less = UTC"
+													}
+												]
+											},
+											{"type":"null"}
+										]
+									},
+									"task": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+													"code": {
+														"type": "string",
+														"enum": [
+															"absorb_damage",
+															"assist",
+															"boss_damage",
+															"capture_block",
+															"capture_flag",
+															"capture_point",
+															"damage",
+															"damage_tank",
+															"db_kill_fast",
+															"deflect",
+															"deploy_ubercharge",
+															"destroy_building",
+															"destroy_tank",
+															"direct_projectile",
+															"dominate",
+															"escort_score",
+															"extinguish",
+															"ff2_boss_backstab",
+															"ff2_boss_damage",
+															"ff2_boss_kill",
+															"headshot_damage",
+															"heal",
+															"heal_building",
+															"ignite",
+															"kill",
+															"kill_airborne",
+															"kill_bomb_carrier",
+															"kill_capper",
+															"kill_crit",
+															"kill_deliver_bomb",
+															"kill_minicrit",
+															"kill_rocketjump",
+															"kill_sentry",
+															"kill_skeleton",
+															"push_payload",
+															"reset_bomb",
+															"resist_damage",
+															"revive_player",
+															"rocket_jump",
+															"sap_building",
+															"shield_damage",
+															"sticky_jump",
+															"stun",
+															"teleport",
+															"ware_win_boss",
+															"ware_win_game",
+															"ware_win_minigame"
+														]
+													},
+													"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+													"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+													"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+													"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+													"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+													"weaponGroups": {
+														"maxItems": 4,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": [
+																"bows",
+																"explosives",
+																"flamethrowers",
+																"flare_guns",
+																"grenade_launchers",
+																"knives",
+																"melee",
+																"miniguns",
+																"pistols",
+																"revolvers",
+																"rocket_launchers",
+																"scatterguns",
+																"shotguns",
+																"smgs",
+																"sniper_rifles",
+																"stickybomb_launchers",
+																"swords",
+																"syringe_guns"
+															]
+														}
+													},
+													"weapons": {
+														"maxItems": 8,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": [
+																"air_strike",
+																"ambassador",
+																"axtinguisher",
+																"baby_faces_blaster",
+																"backburner",
+																"bazaar_bargain",
+																"beggars_bazooka",
+																"black_box",
+																"brass_beast",
+																"classic",
+																"cow_mangler",
+																"crusaders_crossbow",
+																"degreaser",
+																"direct_hit",
+																"dragons_fury",
+																"equalizer",
+																"eyelander",
+																"force_a_nature",
+																"frontier_justice",
+																"gunslinger",
+																"half_zatoichi",
+																"holy_mackerel",
+																"huntsman",
+																"kunai",
+																"liberty_launcher",
+																"loch_n_load",
+																"loose_cannon",
+																"machina",
+																"manmelter",
+																"market_gardener",
+																"natascha",
+																"original",
+																"phlogistinator",
+																"pomson",
+																"rescue_ranger",
+																"righteous_bison",
+																"sandman",
+																"scottish_resistance",
+																"shortstop",
+																"soda_popper",
+																"sydney_sleeper",
+																"tomislav",
+																"ubersaw",
+																"ullapool_caber",
+																"wrap_assassin",
+																"your_eternal_reward"
+															]
+														}
+													}
+												},
+												"required": ["code"]
+											},
+											{"type":"null"}
+										]
+									}
+								},
+								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
 						}
 					},
@@ -65770,16 +65989,278 @@
 			}
 		},
 		"/api/progression/admin/quests/{id}": {
-			"patch": {
-				"operationId": "patch_api_progression_admin_quests_id",
+			"delete": {
+				"operationId": "delete_api_progression_admin_quests_id",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false}}},"description":"Success"},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "Error (`{ error: { code, message, details? } }`)"
 					}
 				},
 				"tags": ["progression"],
+				"summary": "Remove a daily contract; progress and history stay (audited)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"get": {
+				"operationId": "get_api_progression_admin_quests_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"enabled": {"type":"boolean"},
+										"endsAt": {"type":["string","null"]},
+										"frequency": {"type":"string","enum":["rare","normal","often"]},
+										"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"hard": {"type":"boolean"},
+										"holders": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"id": {"type":"string"},
+										"pay": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},
+													"required": ["battlepassXp","gems","xp"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"startsAt": {"type":["string","null"]},
+										"task": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+														"code": {
+															"type": "string",
+															"enum": [
+																"absorb_damage",
+																"assist",
+																"boss_damage",
+																"capture_block",
+																"capture_flag",
+																"capture_point",
+																"damage",
+																"damage_tank",
+																"db_kill_fast",
+																"deflect",
+																"deploy_ubercharge",
+																"destroy_building",
+																"destroy_tank",
+																"direct_projectile",
+																"dominate",
+																"escort_score",
+																"extinguish",
+																"ff2_boss_backstab",
+																"ff2_boss_damage",
+																"ff2_boss_kill",
+																"headshot_damage",
+																"heal",
+																"heal_building",
+																"ignite",
+																"kill",
+																"kill_airborne",
+																"kill_bomb_carrier",
+																"kill_capper",
+																"kill_crit",
+																"kill_deliver_bomb",
+																"kill_minicrit",
+																"kill_rocketjump",
+																"kill_sentry",
+																"kill_skeleton",
+																"push_payload",
+																"reset_bomb",
+																"resist_damage",
+																"revive_player",
+																"rocket_jump",
+																"sap_building",
+																"shield_damage",
+																"sticky_jump",
+																"stun",
+																"teleport",
+																"ware_win_boss",
+																"ware_win_game",
+																"ware_win_minigame"
+															]
+														},
+														"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+														"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+														"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+														"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+														"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+														"weaponGroups": {
+															"maxItems": 4,
+															"type": "array",
+															"items": {
+																"type": "string",
+																"enum": [
+																	"bows",
+																	"explosives",
+																	"flamethrowers",
+																	"flare_guns",
+																	"grenade_launchers",
+																	"knives",
+																	"melee",
+																	"miniguns",
+																	"pistols",
+																	"revolvers",
+																	"rocket_launchers",
+																	"scatterguns",
+																	"shotguns",
+																	"smgs",
+																	"sniper_rifles",
+																	"stickybomb_launchers",
+																	"swords",
+																	"syringe_guns"
+																]
+															}
+														},
+														"weapons": {
+															"maxItems": 8,
+															"type": "array",
+															"items": {
+																"type": "string",
+																"enum": [
+																	"air_strike",
+																	"ambassador",
+																	"axtinguisher",
+																	"baby_faces_blaster",
+																	"backburner",
+																	"bazaar_bargain",
+																	"beggars_bazooka",
+																	"black_box",
+																	"brass_beast",
+																	"classic",
+																	"cow_mangler",
+																	"crusaders_crossbow",
+																	"degreaser",
+																	"direct_hit",
+																	"dragons_fury",
+																	"equalizer",
+																	"eyelander",
+																	"force_a_nature",
+																	"frontier_justice",
+																	"gunslinger",
+																	"half_zatoichi",
+																	"holy_mackerel",
+																	"huntsman",
+																	"kunai",
+																	"liberty_launcher",
+																	"loch_n_load",
+																	"loose_cannon",
+																	"machina",
+																	"manmelter",
+																	"market_gardener",
+																	"natascha",
+																	"original",
+																	"phlogistinator",
+																	"pomson",
+																	"rescue_ranger",
+																	"righteous_bison",
+																	"sandman",
+																	"scottish_resistance",
+																	"shortstop",
+																	"soda_popper",
+																	"sydney_sleeper",
+																	"tomislav",
+																	"ubersaw",
+																	"ullapool_caber",
+																	"wrap_assassin",
+																	"your_eternal_reward"
+																]
+															}
+														}
+													},
+													"required": ["classes","code","gamemodes","maps","teams"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["description","enabled","endsAt","frequency","goal","hard","holders","id","pay","startsAt","task"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["progression"],
+				"summary": "A daily contract for the editor",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"patch": {
+				"operationId": "patch_api_progression_admin_quests_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"_id":{"type":"string"},"description":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"legacyId":{"type":["number","string","null"]},"points":{"type":"number"},"reward":{"type":"number"}},
+									"required": ["_id","description","enabled","id","legacyId","points","reward"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["progression"],
+				"summary": "Turn a daily contract on or off (audited)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"put": {
+				"operationId": "put_api_progression_admin_quests_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"_id":{"type":"string"},"description":{"type":"string"},"enabled":{"type":"boolean"},"id":{"type":"string"},"legacyId":{"type":["number","string","null"]},"points":{"type":"number"},"reward":{"type":"number"}},
+									"required": ["_id","description","enabled","id","legacyId","points","reward"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["progression"],
+				"summary": "Change a daily contract; players who hold it keep it as it was (audited)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
@@ -65789,7 +66270,497 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"description":{"type":"string","minLength":1,"maxLength":500},"enabled":{"type":"boolean"},"points":{"type":"integer","minimum":0,"maximum":1000000},"reward":{"type":"integer","minimum":0,"maximum":1000000}}
+								"properties": {
+									"description": {"type":"string","maxLength":500},
+									"enabled": {"type":"boolean"},
+									"endsAt": {
+										"anyOf": [
+											{
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+													},
+													{
+														"type": "string",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+														"description": "Deprecated: zone-less = UTC"
+													}
+												]
+											},
+											{"type":"null"}
+										]
+									},
+									"frequency": {"type":"string","enum":["rare","normal","often"]},
+									"goal": {"type":"integer","minimum":1,"maximum":1000000},
+									"hard": {"type":"boolean"},
+									"pay": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},
+												"required": ["battlepassXp","gems","xp"]
+											},
+											{"type":"null"}
+										]
+									},
+									"ruleFrom": {"type":"string","pattern":"^[a-f\\d]{24}$"},
+									"startsAt": {
+										"anyOf": [
+											{
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+													},
+													{
+														"type": "string",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+														"description": "Deprecated: zone-less = UTC"
+													}
+												]
+											},
+											{"type":"null"}
+										]
+									},
+									"task": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+													"code": {
+														"type": "string",
+														"enum": [
+															"absorb_damage",
+															"assist",
+															"boss_damage",
+															"capture_block",
+															"capture_flag",
+															"capture_point",
+															"damage",
+															"damage_tank",
+															"db_kill_fast",
+															"deflect",
+															"deploy_ubercharge",
+															"destroy_building",
+															"destroy_tank",
+															"direct_projectile",
+															"dominate",
+															"escort_score",
+															"extinguish",
+															"ff2_boss_backstab",
+															"ff2_boss_damage",
+															"ff2_boss_kill",
+															"headshot_damage",
+															"heal",
+															"heal_building",
+															"ignite",
+															"kill",
+															"kill_airborne",
+															"kill_bomb_carrier",
+															"kill_capper",
+															"kill_crit",
+															"kill_deliver_bomb",
+															"kill_minicrit",
+															"kill_rocketjump",
+															"kill_sentry",
+															"kill_skeleton",
+															"push_payload",
+															"reset_bomb",
+															"resist_damage",
+															"revive_player",
+															"rocket_jump",
+															"sap_building",
+															"shield_damage",
+															"sticky_jump",
+															"stun",
+															"teleport",
+															"ware_win_boss",
+															"ware_win_game",
+															"ware_win_minigame"
+														]
+													},
+													"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+													"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+													"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+													"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+													"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+													"weaponGroups": {
+														"maxItems": 4,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": [
+																"bows",
+																"explosives",
+																"flamethrowers",
+																"flare_guns",
+																"grenade_launchers",
+																"knives",
+																"melee",
+																"miniguns",
+																"pistols",
+																"revolvers",
+																"rocket_launchers",
+																"scatterguns",
+																"shotguns",
+																"smgs",
+																"sniper_rifles",
+																"stickybomb_launchers",
+																"swords",
+																"syringe_guns"
+															]
+														}
+													},
+													"weapons": {
+														"maxItems": 8,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": [
+																"air_strike",
+																"ambassador",
+																"axtinguisher",
+																"baby_faces_blaster",
+																"backburner",
+																"bazaar_bargain",
+																"beggars_bazooka",
+																"black_box",
+																"brass_beast",
+																"classic",
+																"cow_mangler",
+																"crusaders_crossbow",
+																"degreaser",
+																"direct_hit",
+																"dragons_fury",
+																"equalizer",
+																"eyelander",
+																"force_a_nature",
+																"frontier_justice",
+																"gunslinger",
+																"half_zatoichi",
+																"holy_mackerel",
+																"huntsman",
+																"kunai",
+																"liberty_launcher",
+																"loch_n_load",
+																"loose_cannon",
+																"machina",
+																"manmelter",
+																"market_gardener",
+																"natascha",
+																"original",
+																"phlogistinator",
+																"pomson",
+																"rescue_ranger",
+																"righteous_bison",
+																"sandman",
+																"scottish_resistance",
+																"shortstop",
+																"soda_popper",
+																"sydney_sleeper",
+																"tomislav",
+																"ubersaw",
+																"ullapool_caber",
+																"wrap_assassin",
+																"your_eternal_reward"
+															]
+														}
+													}
+												},
+												"required": ["code"]
+											},
+											{"type":"null"}
+										]
+									}
+								},
+								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/progression/admin/quests/preview": {
+			"post": {
+				"operationId": "post_api_progression_admin_quests_preview",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"hard": {"type":"boolean"},
+										"rewards": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"item": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},
+													"kind": {"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}
+												},
+												"required": ["amount","kind"],
+												"additionalProperties": false
+											}
+										},
+										"rewardsWithPass": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"item": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},
+													"kind": {"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}
+												},
+												"required": ["amount","kind"],
+												"additionalProperties": false
+											}
+										},
+										"rule": {
+											"type": "object",
+											"properties": {"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},
+											"required": ["filter","module","moduleClass","moduleDescription"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["description","goal","hard","rewards","rewardsWithPass","rule"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["progression"],
+				"summary": "The card of a daily contract before it is saved",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"type":"string","maxLength":500},
+									"enabled": {"type":"boolean"},
+									"endsAt": {
+										"anyOf": [
+											{
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+													},
+													{
+														"type": "string",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+														"description": "Deprecated: zone-less = UTC"
+													}
+												]
+											},
+											{"type":"null"}
+										]
+									},
+									"frequency": {"type":"string","enum":["rare","normal","often"]},
+									"goal": {"type":"integer","minimum":1,"maximum":1000000},
+									"hard": {"type":"boolean"},
+									"pay": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {"battlepassXp":{"type":"integer","minimum":0,"maximum":100},"gems":{"type":"integer","minimum":0,"maximum":1000},"xp":{"type":"integer","minimum":0,"maximum":20000}},
+												"required": ["battlepassXp","gems","xp"]
+											},
+											{"type":"null"}
+										]
+									},
+									"ruleFrom": {"type":"string","pattern":"^[a-f\\d]{24}$"},
+									"startsAt": {
+										"anyOf": [
+											{
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+													},
+													{
+														"type": "string",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+														"description": "Deprecated: zone-less = UTC"
+													}
+												]
+											},
+											{"type":"null"}
+										]
+									},
+									"task": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+													"code": {
+														"type": "string",
+														"enum": [
+															"absorb_damage",
+															"assist",
+															"boss_damage",
+															"capture_block",
+															"capture_flag",
+															"capture_point",
+															"damage",
+															"damage_tank",
+															"db_kill_fast",
+															"deflect",
+															"deploy_ubercharge",
+															"destroy_building",
+															"destroy_tank",
+															"direct_projectile",
+															"dominate",
+															"escort_score",
+															"extinguish",
+															"ff2_boss_backstab",
+															"ff2_boss_damage",
+															"ff2_boss_kill",
+															"headshot_damage",
+															"heal",
+															"heal_building",
+															"ignite",
+															"kill",
+															"kill_airborne",
+															"kill_bomb_carrier",
+															"kill_capper",
+															"kill_crit",
+															"kill_deliver_bomb",
+															"kill_minicrit",
+															"kill_rocketjump",
+															"kill_sentry",
+															"kill_skeleton",
+															"push_payload",
+															"reset_bomb",
+															"resist_damage",
+															"revive_player",
+															"rocket_jump",
+															"sap_building",
+															"shield_damage",
+															"sticky_jump",
+															"stun",
+															"teleport",
+															"ware_win_boss",
+															"ware_win_game",
+															"ware_win_minigame"
+														]
+													},
+													"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+													"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+													"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+													"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+													"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+													"weaponGroups": {
+														"maxItems": 4,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": [
+																"bows",
+																"explosives",
+																"flamethrowers",
+																"flare_guns",
+																"grenade_launchers",
+																"knives",
+																"melee",
+																"miniguns",
+																"pistols",
+																"revolvers",
+																"rocket_launchers",
+																"scatterguns",
+																"shotguns",
+																"smgs",
+																"sniper_rifles",
+																"stickybomb_launchers",
+																"swords",
+																"syringe_guns"
+															]
+														}
+													},
+													"weapons": {
+														"maxItems": 8,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": [
+																"air_strike",
+																"ambassador",
+																"axtinguisher",
+																"baby_faces_blaster",
+																"backburner",
+																"bazaar_bargain",
+																"beggars_bazooka",
+																"black_box",
+																"brass_beast",
+																"classic",
+																"cow_mangler",
+																"crusaders_crossbow",
+																"degreaser",
+																"direct_hit",
+																"dragons_fury",
+																"equalizer",
+																"eyelander",
+																"force_a_nature",
+																"frontier_justice",
+																"gunslinger",
+																"half_zatoichi",
+																"holy_mackerel",
+																"huntsman",
+																"kunai",
+																"liberty_launcher",
+																"loch_n_load",
+																"loose_cannon",
+																"machina",
+																"manmelter",
+																"market_gardener",
+																"natascha",
+																"original",
+																"phlogistinator",
+																"pomson",
+																"rescue_ranger",
+																"righteous_bison",
+																"sandman",
+																"scottish_resistance",
+																"shortstop",
+																"soda_popper",
+																"sydney_sleeper",
+																"tomislav",
+																"ubersaw",
+																"ullapool_caber",
+																"wrap_assassin",
+																"your_eternal_reward"
+															]
+														}
+													}
+												},
+												"required": ["code"]
+											},
+											{"type":"null"}
+										]
+									}
+								},
+								"required": ["description","enabled","endsAt","frequency","goal","hard","pay","startsAt","task"]
 							}
 						}
 					},

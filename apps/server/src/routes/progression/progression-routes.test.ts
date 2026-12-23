@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 import type { DailyClaimResponse } from "@hype/contracts/progression";
-import { LedgerEntryModel, QuestModel } from "@hype/db";
+import { LawModuleModel, LedgerEntryModel, QuestModel } from "@hype/db";
 
 import {
 	codeOf,
@@ -83,26 +83,50 @@ describe("POST /dailies/:task/claim", () => {
 });
 
 describe("admin tooling", () => {
-	test("non-admins are rejected", async () => {
+	const quest = {
+		description: "Replay quest",
+		enabled: true,
+		endsAt: null,
+		frequency: "normal",
+		goal: 5,
+		hard: false,
+		pay: null,
+		startsAt: null,
+		task: { code: "kill" },
+	};
+	const id = "0123456789abcdef01234567";
+
+	test.each(["user", "mod"])("a %s changes no contract", async (role) => {
 		const user = await makeUser();
-		const res = await send("POST", "/admin/quests", user, {
-			description: "x",
-			enabled: true,
-			points: 1,
-			reward: 1,
-		});
-		expect(res.status).toBe(403);
+		const answers = await Promise.all([
+			send("POST", "/admin/quests", user, quest, { role }),
+			send("POST", "/admin/quests/preview", user, quest, { role }),
+			send("GET", `/admin/quests/${id}`, user, null, { role }),
+			send("PUT", `/admin/quests/${id}`, user, quest, { role }),
+			send("PATCH", `/admin/quests/${id}`, user, { enabled: false }, { role }),
+			send("DELETE", `/admin/quests/${id}`, user, {}, { role }),
+		]);
+		expect(answers.map((r) => r.status)).toEqual(answers.map(() => 403));
+	});
+
+	test("an objective the game cannot count is refused", async () => {
+		const admin = await makeUser();
+		const bodies = [
+			{ ...quest, task: { code: "win_rounds" } },
+			{ ...quest, task: null },
+		];
+		const answers = await Promise.all(
+			bodies.map((body) =>
+				send("POST", "/admin/quests", admin, body, { role: "admin" })
+			)
+		);
+		expect(answers.map((r) => r.status)).toEqual([400, 400]);
 	});
 
 	test("creating a quest replays instead of creating a duplicate", async () => {
 		const admin = await makeUser();
 		const key = crypto.randomUUID();
-		const quest = {
-			description: "Replay quest",
-			enabled: true,
-			points: 5,
-			reward: 50,
-		};
+		await LawModuleModel.create({ code: "kill" });
 		const first = await send("POST", "/admin/quests", admin, quest, {
 			key,
 			role: "admin",

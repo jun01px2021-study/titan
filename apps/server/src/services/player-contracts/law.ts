@@ -13,6 +13,7 @@ import {
 import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_LAW,
+	type PlayerContractLawClass,
 	type PlayerContractLawCode,
 	type PlayerContractTaskInput,
 	playerContractGoalRange,
@@ -131,12 +132,16 @@ export interface BuiltTask {
 
 /**
  * Validate the designer's tasks against the allowlist, goal ranges and
- * catalogs. `word` names one of them in the errors ("Contract 2: ...").
+ * catalogs. `word` names one of them in the errors ("Contract 2: ..."); empty
+ * when there is only one.
+ * `rangeOf`: the goal range where no time limit sets it (daily contracts).
  */
 export async function buildTasks(
 	tasks: PlayerContractTaskInput[],
 	runLimitHours: number,
-	word = "Task"
+	word = "Task",
+	rangeOf = (lawClass: PlayerContractLawClass) =>
+		playerContractGoalRange(lawClass, runLimitHours)
 ): Promise<BuiltTask[]> {
 	const [options, maps, gamemodes, servers] = await Promise.all([
 		lawOptions(),
@@ -148,12 +153,12 @@ export async function buildTasks(
 	const mapSet = new Map(maps.map((m) => [m.toLowerCase(), m]));
 	const modeSet = new Map(gamemodes.map((g) => [g.toLowerCase(), g]));
 	return tasks.map((input, i) => {
-		const n = `${word} ${i + 1}`;
+		const n = word ? `${word} ${i + 1}` : "Objective";
 		const option = byCode.get(input.code);
 		if (!(option && isTracked(option.code, gamemodes))) {
 			throw contractInvalid(`${n}: this objective is not available.`, "code");
 		}
-		const range = playerContractGoalRange(option.class, runLimitHours);
+		const range = rangeOf(option.class);
 		if (input.goal < range.min || input.goal > range.max) {
 			throw contractInvalid(
 				`${n}: the goal must be between ${range.min.toLocaleString("en-US")} and ${range.max.toLocaleString("en-US")}.`,

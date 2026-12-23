@@ -41,11 +41,9 @@ import {
 	campaignRewards,
 	createCampaign,
 	createContract,
-	createQuest,
 	progressionAdminOverview,
 	updateCampaign,
 	updateContract,
-	updateQuest,
 } from "../../services/progression/admin";
 import {
 	contractMeta,
@@ -64,6 +62,7 @@ import {
 } from "../../services/progression/contracts";
 import { setSeasonEnd } from "../../services/progression/seasons/end";
 import { seasonPayouts } from "../../services/progression/seasons/payouts";
+import { questAdminRoutes } from "./quests-admin";
 
 const idParam = z.object({ id: objectId });
 const seasonNumberParam = z.object({
@@ -101,13 +100,6 @@ const rankRulesResponse = z.object({ rules: rankRulesSchema });
 const rankRulesInput = z.object({
 	reason: staffReasonSchema.shape.reason,
 	rules: rankRulesSchema,
-});
-
-const questInput = z.object({
-	description: z.string().trim().min(1).max(500),
-	enabled: z.boolean(),
-	points: z.number().int().min(0).max(1_000_000),
-	reward: z.number().int().min(0).max(1_000_000),
 });
 
 const campaignInput = z.object({
@@ -187,6 +179,8 @@ const seasonPayoutsSchema = z.object({
 export const progressionAdminRoutes = new Hono<AppEnv>()
 	.use(requireRole("admin"))
 	.get("/overview", async (c) => c.json(await progressionAdminOverview()))
+	/* daily contracts: ./quests-admin */
+	.route("/quests", questAdminRoutes)
 	/** Who was paid for a season's top 100, and what (#753). */
 	.get(
 		"/seasons/:number/rewards",
@@ -228,21 +222,6 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 				)
 			);
 		}
-	)
-	.post(
-		"/quests",
-		describe({ status: 201 }),
-		idempotent(),
-		validate("json", questInput),
-		async (c) => c.json(await createQuest(c.req.valid("json")), 201)
-	)
-	.patch(
-		"/quests/:id",
-		idempotent(),
-		validate("param", idParam),
-		validate("json", questInput.partial()),
-		async (c) =>
-			c.json(await updateQuest(c.req.valid("param").id, c.req.valid("json")))
 	)
 	.post(
 		"/campaigns",

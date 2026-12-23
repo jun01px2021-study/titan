@@ -1,0 +1,117 @@
+// The editor of daily contracts on the server (#1699): an old contract opens
+// with its objective, the card is right before a save, and the staff log says
+// what changed.
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+
+import type { DailyContractInput } from "@hype/contracts/daily-contracts";
+import {
+	GameQuestDefModel,
+	LawModuleModel,
+	QuestModel,
+	ServerLogModel,
+} from "@hype/db";
+
+import { clearGameDb, setupGameTests } from "../game/testing/setup";
+import { input, STAFF } from "./quest-admin.fixtures";
+
+let admin: typeof import("./quest-admin");
+
+beforeAll(async () => {
+	await setupGameTests(["PlayerQuest", "Quest"]);
+	admin = await import("./quest-admin");
+}, 120_000);
+
+beforeEach(async () => {
+	await clearGameDb();
+	await LawModuleModel.create({ code: "kill" });
+});
+
+const add = async (fields: Partial<DailyContractInput> = {}) =>
+	(await admin.createDailyContract(input(fields), STAFF)).id;
+
+const logged = async () =>
+	(await ServerLogModel.find().sort({ _id: 1 }).lean()).map((r) => r.message);
+
+describe("the editor", () => {
+	/** A contract from the old site: no picked objective, only the rule. */
+	async function imported(filter: unknown, code = "kill") {
+		const quest = await QuestModel.create({
+			description: "Old",
+			enabled: false,
+			filter,
+			points: 10,
+			reward: 10,
+		});
+		await GameQuestDefModel.create({ code, questId: quest._id, type: "PvP" });
+		return String(quest._id);
+	}
+
+	test("opens an old contract with its objective in the pickers", async () => {
+		const id = await imported({ self: { classes: ["scout"] }, v: 1 });
+		const opened = await admin.dailyContractForEdit(id);
+		expect(opened).toMatchObject({ goal: 10, hard: true, holders: 0 });
+		expect(opened.task).toMatchObject({ classes: ["scout"], code: "kill" });
+	});
+
+	test("keeps an objective its pickers cannot show", async () => {
+		const filter = { streak: { kind: "onelife", max: 5 }, v: 1 };
+		const id = await imported(filter);
+		expect((await admin.dailyContractForEdit(id)).task).toBeNull();
+		await admin.updateDailyContract(id, input({ task: null }), STAFF);
+		const copy = await add({ ruleFrom: id, task: null });
+		for (const questId of [id, copy]) {
+			// biome-ignore lint/performance/noAwaitInLoops: two reads of a test
+			const row = await QuestModel.findById(questId).lean();
+			expect(row).toMatchObject({ filter, points: 25 });
+		}
+	});
+
+	test("shows the card before it is saved", async () => {
+		const card = await admin.previewDailyContract(input({ hard: true }));
+		expect(card.description).toStartWith("Get kills");
+		expect(card).toMatchObject({ goal: 25, hard: true });
+		expect(card.rule.module).toBe("kill");
+		expect(card.rewards).toEqual([
+			{ amount: 4000, kind: "xp" },
+			{ amount: 200, kind: "gems" },
+		]);
+		expect(card.rewardsWithPass.map((r) => r.kind)).toEqual([
+			"xp",
+			"battlepassXp",
+		]);
+		expect(await QuestModel.countDocuments()).toBe(0);
+		expect(await logged()).toEqual([]);
+	});
+
+	test("does not turn on what the game cannot count, or what is over", async () => {
+		const broken = await QuestModel.create({
+			description: "Win 3 rounds",
+			enabled: false,
+			points: 3,
+		});
+		const over = await add({ enabled: false, endsAt: new Date(0) });
+		await expect(
+			admin.setDailyContractEnabled(String(broken._id), true, STAFF)
+		).rejects.toMatchObject({ code: "NO_OBJECTIVE", status: 409 });
+		await expect(
+			admin.setDailyContractEnabled(over, true, STAFF)
+		).rejects.toMatchObject({ code: "ENDED", status: 409 });
+	});
+
+	test("writes every change in the staff log", async () => {
+		const id = await add();
+		await admin.updateDailyContract(
+			id,
+			input({ frequency: "rare", goal: 50 }),
+			STAFF
+		);
+		await admin.setDailyContractEnabled(id, false, STAFF);
+		await admin.removeDailyContract(id, STAFF);
+		const [added, changed, off, removed, ...rest] = await logged();
+		expect(added).toContain('added the daily contract "Get kills"');
+		expect(changed).toContain("goal 25 → 50, drops normal → rare");
+		expect(off).toContain("turned off the daily contract");
+		expect(removed).toContain("removed the daily contract");
+		expect(rest).toEqual([]);
+	});
+});

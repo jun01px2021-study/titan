@@ -1,0 +1,95 @@
+/**
+ * Daily contracts in the staff editor (#1699, `/api/progression/admin/quests`):
+ * what staff send, the contract as they edit it and its card as players get
+ * it. The objective is a task of the contract designer
+ * (`./player-contracts`), so it can only be something the game counts.
+ */
+import { z } from "zod";
+
+import { HubRewardSchema, LawRuleSchema } from "./contracts-hub";
+import {
+	DAILY_CONTRACT_LIMITS as D,
+	DAILY_FREQUENCIES,
+} from "./daily-contract-rules";
+import { isoDateTimeSchema } from "./dates";
+import { playerContractTaskInputSchema } from "./player-contracts";
+
+const amount = (max: number) => z.number().int().min(0).max(max);
+
+/** What to do and where; the goal is a field of the contract. */
+export const dailyTaskSchema = playerContractTaskInputSchema.omit({
+	goal: true,
+	servers: true,
+});
+export type DailyTask = z.infer<typeof dailyTaskSchema>;
+
+/** A reward of its own. Battle pass XP goes to players with an open pass. */
+export const dailyPaySchema = z.object({
+	battlepassXp: amount(D.battlepassXpMax),
+	gems: amount(D.gemsMax),
+	xp: amount(D.xpMax),
+});
+export type DailyPay = z.infer<typeof dailyPaySchema>;
+
+export const dailyContractInputSchema = z
+	.object({
+		/** Empty: the words of the objective. */
+		description: z.string().trim().max(D.descriptionMax),
+		enabled: z.boolean(),
+		/** Drops until then. Null: no end. */
+		endsAt: isoDateTimeSchema.nullable(),
+		frequency: z.enum(DAILY_FREQUENCIES),
+		goal: z.number().int().min(1).max(D.goalMax),
+		hard: z.boolean(),
+		/** Null: the usual reward of its difficulty. */
+		pay: dailyPaySchema
+			.refine((pay) => pay.xp + pay.gems > 0, "Give XP or gems")
+			.nullable(),
+		/** The contract this one is a copy of, or the one being edited. */
+		ruleFrom: z
+			.string()
+			.regex(/^[a-f\d]{24}$/i, "Invalid id")
+			.optional(),
+		/** Drops from then. Null: at once. */
+		startsAt: isoDateTimeSchema.nullable(),
+		/** Null: keep the objective of the edited (or copied) contract. */
+		task: dailyTaskSchema.nullable(),
+	})
+	.refine(
+		({ endsAt, startsAt }) => !(startsAt && endsAt) || endsAt > startsAt,
+		{ message: "The end must be after the start", path: ["endsAt"] }
+	);
+export type DailyContractInput = z.output<typeof dailyContractInputSchema>;
+/** The same as the website sends it: dates as ISO text. */
+export type DailyContractBody = z.input<typeof dailyContractInputSchema>;
+
+/** A contract as the editor opens it. */
+export const dailyContractForEditSchema = z.object({
+	description: z.string(),
+	enabled: z.boolean(),
+	endsAt: z.string().nullable(),
+	frequency: z.enum(DAILY_FREQUENCIES),
+	goal: z.number().int(),
+	hard: z.boolean(),
+	/** Players who hold it now and keep it as it is. */
+	holders: z.number().int(),
+	id: z.string(),
+	pay: dailyPaySchema.nullable(),
+	startsAt: z.string().nullable(),
+	/** Null: its objective cannot be shown with the pickers of the editor. */
+	task: dailyTaskSchema.nullable(),
+});
+export type DailyContractForEdit = z.infer<typeof dailyContractForEditSchema>;
+
+/** The card of a contract, before it is saved. */
+export const dailyContractPreviewSchema = z.object({
+	description: z.string(),
+	goal: z.number().int(),
+	hard: z.boolean(),
+	/** Without an open battle pass. */
+	rewards: z.array(HubRewardSchema),
+	/** With an open battle pass. */
+	rewardsWithPass: z.array(HubRewardSchema),
+	rule: LawRuleSchema,
+});
+export type DailyContractPreview = z.infer<typeof dailyContractPreviewSchema>;

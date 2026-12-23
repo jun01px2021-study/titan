@@ -1,8 +1,7 @@
 // Staff view of the daily contract pool (#1268): every daily contract that can
 // drop, the disabled ones and the ones players reported. It was a public view
 // of the Contracts page (once /contracts?view=pool); players now see only
-// the daily contracts they hold. Contracts are switched on and off in
-// Progression (/admin/progression).
+// the daily contracts they hold. An admin edits the pool right here (#1699).
 import type { Metadata } from "next";
 
 import { requireAdminRole } from "@/components/admin/require-role";

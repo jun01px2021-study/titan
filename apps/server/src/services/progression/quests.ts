@@ -20,16 +20,19 @@ import {
 	QuestModel,
 	QuestReportModel,
 } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 
-import { playerQuest } from "../game/quests-law/quest-text";
+import { type HeldTerms, heldQuest } from "../game/quests-law/quest-rows";
 
 interface QuestLean {
 	_id: mongoose.Types.ObjectId;
 	description?: string | null;
 	enabled?: boolean | null;
+	endsAt?: Date | null;
 	filter?: unknown;
 	points?: number | null;
 	reward?: number | null;
+	startsAt?: Date | null;
 }
 
 export const toQuestSummary = (q: QuestLean): QuestSummary => ({
@@ -39,11 +42,16 @@ export const toQuestSummary = (q: QuestLean): QuestSummary => ({
 	id: String(q._id),
 	points: q.points ?? 0,
 	reward: q.reward ?? 0,
+	...((q.startsAt || q.endsAt) && {
+		endsAt: isoOrNull(q.endsAt),
+		startsAt: isoOrNull(q.startsAt),
+	}),
 });
 
 /**
  * Active quests (status 0) of a player, matched by user id or SteamID64, with
- * the same text as in the game: it says who counts (titantf/titan#1607).
+ * the same text as in the game: it says who counts (titantf/titan#1607). One
+ * that staff changed since keeps what the player got (#1699).
  */
 export async function activeQuests(
 	userId: string | mongoose.Types.ObjectId,
@@ -56,22 +64,32 @@ export async function activeQuests(
 		.populate<{ questId: QuestLean | null }>("questId")
 		.lean();
 	const quests = rows.flatMap((row) =>
-		row.questId ? [{ progress: row.progress ?? 0, quest: row.questId }] : []
+		row.questId
+			? [
+					{
+						held: row.held as HeldTerms | null | undefined,
+						progress: row.progress ?? 0,
+						quest: row.questId,
+					},
+				]
+			: []
 	);
 	const defs = await GameQuestDefModel.find(
 		{ questId: { $in: quests.map((q) => q.quest._id) } },
 		{ code: 1, questId: 1 }
 	).lean();
 	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
-	return quests.map(({ progress, quest }) => ({
-		...toQuestSummary(playerQuest(codes.get(String(quest._id)) ?? "", quest)),
+	return quests.map(({ held, progress, quest }) => ({
+		...toQuestSummary(
+			heldQuest(held, codes.get(String(quest._id)) ?? "", quest).quest
+		),
 		progress,
 	}));
 }
 
 /** All quests ordered by description (legacy: ORDER BY quest_description ASC). */
 export async function allQuests(): Promise<QuestSummary[]> {
-	const rows = await QuestModel.find({})
+	const rows = await QuestModel.find({ removedAt: null })
 		.sort({ description: 1 })
 		.limit(2000)
 		.lean();
@@ -99,6 +117,7 @@ export async function reportedQuests(): Promise<ReportedQuest[]> {
 			},
 		},
 		{ $unwind: "$quest" },
+		{ $match: { "quest.removedAt": null } },
 		{
 			$replaceWith: {
 				$mergeObjects: [

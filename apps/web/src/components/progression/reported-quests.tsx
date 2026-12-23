@@ -27,6 +27,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { roleOf } from "@/lib/staff-role";
 
+import { DailyContractActions } from "./daily-actions";
 import { formatDateTime } from "./format";
 import { HardBadge } from "./quest-list";
 import { SectionEmpty } from "./section";
@@ -152,7 +153,10 @@ function ReportsTable({ questId }: { questId: string }) {
 	);
 }
 
-/** Reported quests; staff can open the list of player reports (legacy modal). */
+/**
+ * Reported quests; staff can open the list of player reports (legacy modal),
+ * and an admin fixes the contract or turns it off right there (#1699).
+ */
 export function ReportedQuests({
 	quests,
 	words = [],
@@ -188,20 +192,21 @@ export function ReportedQuests({
 						</>
 					);
 					return (
-						<li key={q.id}>
+						<li className="flex items-center gap-2 pr-3" key={q.id}>
 							{isStaff ? (
 								<button
-									className="flex w-full items-start justify-between gap-3 px-3 py-2.5 hover:bg-muted/50"
+									className="flex min-w-0 flex-1 items-start justify-between gap-3 py-2.5 pl-3 hover:bg-muted/50"
 									onClick={() => setOpen(q)}
 									type="button"
 								>
 									{body}
 								</button>
 							) : (
-								<div className="flex items-start justify-between gap-3 px-3 py-2.5">
+								<div className="flex min-w-0 flex-1 items-start justify-between gap-3 py-2.5 pl-3">
 									{body}
 								</div>
 							)}
+							<DailyContractActions quest={q} />
 						</li>
 					);
 				})}
@@ -212,7 +217,16 @@ export function ReportedQuests({
 						<DialogTitle>Contract reports</DialogTitle>
 						<DialogDescription>{open?.description}</DialogDescription>
 					</DialogHeader>
-					{open ? <ReportsTable questId={open.id} /> : null}
+					{open ? (
+						<>
+							<DailyContractActions
+								layout="buttons"
+								onDone={() => setOpen(null)}
+								quest={open}
+							/>
+							<ReportsTable questId={open.id} />
+						</>
+					) : null}
 				</DialogContent>
 			</Dialog>
 		</>

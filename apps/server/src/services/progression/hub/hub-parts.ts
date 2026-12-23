@@ -8,7 +8,11 @@ import type {
 	LawRule,
 } from "@hype/contracts/contracts-hub";
 import { LawModuleModel, StoreItemModel } from "@hype/db";
-import { lawModuleClass, type RewardView } from "@hype/game-contract";
+import {
+	lawModuleClass,
+	type QuestReward,
+	type RewardView,
+} from "@hype/game-contract";
 
 export const isoOf = (d: Date | null | undefined): string | null =>
 	d ? d.toISOString() : null;
@@ -42,6 +46,21 @@ export function ruleOf(
 		moduleClass: lawModuleClass(module),
 		moduleDescription: descriptions.get(module) ?? "",
 	};
+}
+
+/** What a daily contract pays, in the hub's shape. */
+export function questRewards(reward: QuestReward): HubReward[] {
+	const out: HubReward[] = [];
+	if (reward.xp > 0) {
+		out.push({ amount: reward.xp, kind: "xp" });
+	}
+	if (reward.gems > 0) {
+		out.push({ amount: reward.gems, kind: "gems" });
+	}
+	if (reward.battlepassXp > 0) {
+		out.push({ amount: reward.battlepassXp, kind: "battlepassXp" });
+	}
+	return out;
 }
 
 /** Pictures of the store items among `views` (by store item id). */

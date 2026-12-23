@@ -7,6 +7,7 @@ import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_LAW,
 	type PlayerContractClass,
+	type PlayerContractLawClass,
 	type PlayerContractLawCode,
 	type PlayerContractTeam,
 	playerContractCost,
@@ -118,12 +119,21 @@ const WHOLE = /^\d{1,9}$/;
 const int = (s: string): number | null =>
 	WHOLE.test(s.trim()) ? Number(s.trim()) : null;
 
-/** Goal range of a task for the draft's run limit, with the hint shown at the picker. */
-export function goalLimits(task: TaskDraft, runLimitHours: number) {
-	const range = playerContractGoalRange(
-		PLAYER_CONTRACT_LAW[task.code].class,
-		runLimitHours
-	);
+/**
+ * What limits a goal: the hours a player gets, or a rule of its own for a
+ * contract without a time limit (the daily ones, #1699).
+ */
+export type GoalLimit =
+	| number
+	| ((lawClass: PlayerContractLawClass) => { max: number; min: number });
+
+/** Goal range of a task under its limit, with the hint shown at the picker. */
+export function goalLimits(task: TaskDraft, limit: GoalLimit) {
+	const lawClass = PLAYER_CONTRACT_LAW[task.code].class;
+	const range =
+		typeof limit === "function"
+			? limit(lawClass)
+			: playerContractGoalRange(lawClass, limit);
 	return {
 		...range,
 		hint: `at least ${formatNumber(range.min)}, at most ${formatNumber(range.max)}`,
@@ -131,12 +141,9 @@ export function goalLimits(task: TaskDraft, runLimitHours: number) {
 }
 
 /** The problem with a task's goal in plain words (null: fine). */
-export function goalProblem(
-	task: TaskDraft,
-	runLimitHours: number
-): string | null {
+export function goalProblem(task: TaskDraft, limit: GoalLimit): string | null {
 	const goal = int(task.goal);
-	const { max, min } = goalLimits(task, runLimitHours);
+	const { max, min } = goalLimits(task, limit);
 	if (goal === null) {
 		return "Enter a whole number";
 	}
@@ -144,7 +151,10 @@ export function goalProblem(
 		return `At least ${formatNumber(min)}`;
 	}
 	if (goal > max) {
-		return `At most ${formatNumber(max)} with a ${formatNumber(Math.round(runLimitHours))} hour limit`;
+		const most = `At most ${formatNumber(max)}`;
+		return typeof limit === "function"
+			? most
+			: `${most} with a ${formatNumber(Math.round(limit))} hour limit`;
 	}
 	return null;
 }

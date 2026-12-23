@@ -1,13 +1,15 @@
 // Legacy: quests.php (+ load_quest_reports.php modal). The daily contract
 // pool, for staff only (#1268, /admin/progression/daily-pool): every daily
-// contract that can drop, the disabled ones and the reported. Players see
-// only the daily contracts they hold, on the Daily contracts tab.
+// contract that can drop, the disabled ones and the reported. An admin
+// adds, edits, copies, turns on or off and removes them here (#1699). Players
+// see only the daily contracts they hold, on the Daily contracts tab.
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { CircleHelpIcon } from "lucide-react";
 
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 
+import { AddDailyContract } from "./daily-actions";
 import { UnknownProgressList } from "./quest-list";
 import { ReportedQuests } from "./reported-quests";
 import { Section, SectionEmpty } from "./section";
@@ -55,17 +57,20 @@ export function DailyPool({
 
 	return (
 		<div className="space-y-4">
-			<div className="max-w-xl space-y-2">
-				<ListSearch
-					label="Search contracts"
-					placeholder="Search by description, e.g. medic or capture"
-				/>
-				<SearchSummary
-					clearHref={DAILY_POOL_HREF}
-					count={count}
-					noun={["contract", "contracts"]}
-					query={words.length > 0 ? query : ""}
-				/>
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<div className="min-w-56 max-w-xl flex-1 space-y-2">
+					<ListSearch
+						label="Search contracts"
+						placeholder="Search by description, e.g. medic or capture"
+					/>
+					<SearchSummary
+						clearHref={DAILY_POOL_HREF}
+						count={count}
+						noun={["contract", "contracts"]}
+						query={words.length > 0 ? query : ""}
+					/>
+				</div>
+				<AddDailyContract />
 			</div>
 			{words.length > 0 && count === 0 ? (
 				<NoMatches clearHref={DAILY_POOL_HREF} query={query} what="contracts" />
@@ -102,7 +107,10 @@ export function DailyPool({
 					</div>
 					<Section
 						description={
-							<Hint>Every daily contract that can drop for a player.</Hint>
+							<Hint>
+								Every daily contract that is on. One with dates only drops
+								between them.
+							</Hint>
 						}
 						title="Daily pool"
 					>

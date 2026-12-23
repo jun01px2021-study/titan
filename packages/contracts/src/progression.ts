@@ -10,10 +10,14 @@ import type { PlayerRef } from "./stats";
 export interface QuestSummary {
 	description: string;
 	enabled: boolean;
+	/** ISO time it stops dropping; absent or null: no end (#1699). */
+	endsAt?: string | null;
 	hard: boolean;
 	id: string;
 	points: number;
 	reward: number;
+	/** ISO time it starts to drop; absent or null: at once. */
+	startsAt?: string | null;
 }
 
 export interface ActiveQuest extends QuestSummary {

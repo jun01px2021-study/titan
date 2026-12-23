@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { Highlight } from "@/components/site/highlight";
 import { formatNumber } from "@/lib/format";
 
+import { DailyContractActions } from "./daily-actions";
+import { formatDateRange } from "./format";
 import type { QuestSummary } from "./types";
 
 export function HardBadge() {
@@ -19,9 +21,12 @@ export function HardBadge() {
 export function QuestRow({
 	quest,
 	right,
+	note,
 	progress,
 	words = [],
 }: {
+	/** A muted line under the description. */
+	note?: string;
 	quest: QuestSummary;
 	right: ReactNode;
 	progress?: number;
@@ -31,15 +36,20 @@ export function QuestRow({
 	return (
 		<li className="flex flex-col gap-2 px-3 py-2.5">
 			<div className="flex items-start justify-between gap-3">
-				<p className="min-w-0 text-sm leading-snug">
-					<Highlight text={quest.description} words={words} />
-					{quest.hard ? (
-						<span className="ml-2 align-middle">
-							<HardBadge />
-						</span>
+				<div className="min-w-0">
+					<p className="text-sm leading-snug">
+						<Highlight text={quest.description} words={words} />
+						{quest.hard ? (
+							<span className="ml-2 align-middle">
+								<HardBadge />
+							</span>
+						) : null}
+					</p>
+					{note ? (
+						<p className="mt-0.5 text-muted-foreground text-xs">{note}</p>
 					) : null}
-				</p>
-				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+				</div>
+				<span className="flex shrink-0 items-center gap-2 font-mono text-muted-foreground text-xs tabular-nums">
 					{right}
 				</span>
 			</div>
@@ -58,7 +68,16 @@ export function QuestRow({
 	);
 }
 
-/** Quests without the viewer's progress (the pool): each shows its bare target. */
+/** "January 05, 2026 to February 05, 2026 (UTC)"; nothing without dates. */
+function dropDates({ endsAt, startsAt }: QuestSummary): string {
+	const dates = formatDateRange(startsAt ?? "", endsAt ?? "");
+	return dates && `${dates} (UTC)`;
+}
+
+/**
+ * Quests without the viewer's progress (the pool): each shows its bare target,
+ * the dates it drops between, and what an admin can do with it.
+ */
 export function UnknownProgressList({
 	quests,
 	words,
@@ -71,8 +90,14 @@ export function UnknownProgressList({
 			{quests.map((q) => (
 				<QuestRow
 					key={q.id}
+					note={dropDates(q)}
 					quest={q}
-					right={<span title="Target">{formatNumber(q.points)}</span>}
+					right={
+						<>
+							<span title="Target">{formatNumber(q.points)}</span>
+							<DailyContractActions quest={q} />
+						</>
+					}
 					words={words}
 				/>
 			))}

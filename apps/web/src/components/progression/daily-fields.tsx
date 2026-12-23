@@ -1,0 +1,199 @@
+"use client";
+
+// Everything of a daily contract but its objective (#1699): the wording, the
+// difficulty, the reward, how often it drops and between which dates.
+import {
+	DAILY_CONTRACT_LIMITS as D,
+	type DailyFrequency,
+} from "@hype/contracts/daily-contract-rules";
+import { Input } from "@hype/ui/components/input";
+import { Label } from "@hype/ui/components/label";
+import { OptionSelect } from "@hype/ui/components/option-select";
+import { Switch } from "@hype/ui/components/switch";
+import { Textarea } from "@hype/ui/components/textarea";
+import { useId } from "react";
+
+import { Field } from "@/components/challenges/factory/shared";
+import type { useZonedInput } from "@/hooks/use-zoned-input";
+import { formatNumberFull } from "@/lib/format";
+import { zonePlace } from "@/lib/zone";
+
+import type { DailyDraft } from "./daily-draft";
+
+type OnChange = (patch: Partial<DailyDraft>) => void;
+type DateState = ReturnType<typeof useZonedInput>;
+
+const DIFFICULTIES = [
+	{ label: "Normal", value: "normal" },
+	{ label: "Hard", value: "hard" },
+] as const;
+
+const REWARDS = [
+	{ label: "The usual reward of its difficulty", value: "usual" },
+	{ label: "Its own reward", value: "own" },
+] as const;
+
+const FREQUENCIES: { label: string; note: string; value: DailyFrequency }[] = [
+	{ label: "Rarely", note: "A quarter of the usual chance", value: "rare" },
+	{ label: "Normal", note: "The usual chance", value: "normal" },
+	{ label: "Often", note: "Three times the usual chance", value: "often" },
+];
+
+const OLD_WORDS =
+	"The objective changed. Check that these words still fit, or clear them to use the words of the objective.";
+
+export function DailyDescription({
+	draft,
+	onChange,
+	stale,
+}: {
+	draft: DailyDraft;
+	onChange: OnChange;
+	/** The objective changed, the words did not. */
+	stale: boolean;
+}) {
+	const id = useId();
+	return (
+		<Field
+			hint={stale ? OLD_WORDS : "Empty: the words of the objective."}
+			htmlFor={id}
+			label="Description"
+		>
+			<Textarea
+				id={id}
+				maxLength={D.descriptionMax}
+				onChange={(e) => onChange({ description: e.target.value })}
+				rows={2}
+				value={draft.description}
+			/>
+		</Field>
+	);
+}
+
+const PAY = [
+	{ key: "xp", label: "XP", max: D.xpMax },
+	{ key: "gems", label: "Gems", max: D.gemsMax },
+	{ key: "battlepassXp", label: "Battle pass XP", max: D.battlepassXpMax },
+] as const;
+
+function OwnReward({
+	draft,
+	onChange,
+}: {
+	draft: DailyDraft;
+	onChange: OnChange;
+}) {
+	const id = useId();
+	return (
+		<div className="grid gap-3 sm:grid-cols-3">
+			{PAY.map(({ key, label, max }) => (
+				<Field
+					hint={`Up to ${formatNumberFull(max)}`}
+					htmlFor={`${id}-${key}`}
+					key={key}
+					label={label}
+				>
+					<Input
+						className="tabular-nums"
+						id={`${id}-${key}`}
+						inputMode="numeric"
+						onChange={(e) =>
+							onChange({ [key]: e.target.value.replace(/\D/g, "") })
+						}
+						placeholder="0"
+						value={draft[key]}
+					/>
+				</Field>
+			))}
+		</div>
+	);
+}
+
+function DateField({
+	hint,
+	label,
+	state,
+}: {
+	hint: string;
+	label: string;
+	state: DateState;
+}) {
+	const id = useId();
+	return (
+		<Field
+			hint={hint}
+			htmlFor={id}
+			label={`${label} (${zonePlace(state.zone)})`}
+		>
+			<Input
+				className="tabular-nums"
+				id={id}
+				onChange={(e) => state.onChange(e.target.value)}
+				type="datetime-local"
+				value={state.value}
+			/>
+		</Field>
+	);
+}
+
+export function DailyFields({
+	draft,
+	ends,
+	onChange,
+	starts,
+}: {
+	draft: DailyDraft;
+	ends: DateState;
+	onChange: OnChange;
+	starts: DateState;
+}) {
+	const id = useId();
+	return (
+		<>
+			<div className="grid gap-4 sm:grid-cols-2">
+				<Field htmlFor={`${id}-hard`} label="Difficulty">
+					<OptionSelect
+						id={`${id}-hard`}
+						onValueChange={(value) => onChange({ hard: value === "hard" })}
+						options={DIFFICULTIES}
+						value={draft.hard ? "hard" : "normal"}
+					/>
+				</Field>
+				<Field htmlFor={`${id}-often`} label="How often it drops">
+					<OptionSelect
+						id={`${id}-often`}
+						onValueChange={(frequency) => onChange({ frequency })}
+						options={FREQUENCIES}
+						value={draft.frequency}
+					/>
+				</Field>
+			</div>
+			<Field htmlFor={`${id}-reward`} label="Reward">
+				<OptionSelect
+					id={`${id}-reward`}
+					onValueChange={(value) => onChange({ ownReward: value === "own" })}
+					options={REWARDS}
+					value={draft.ownReward ? "own" : "usual"}
+				/>
+			</Field>
+			{draft.ownReward ? <OwnReward draft={draft} onChange={onChange} /> : null}
+			<div className="grid gap-4 sm:grid-cols-2">
+				<DateField hint="Empty: right away." label="Starts" state={starts} />
+				<DateField hint="Empty: no end." label="Ends" state={ends} />
+			</div>
+			<div className="flex items-center justify-between gap-3 rounded-lg bg-tint p-3">
+				<div>
+					<Label htmlFor={`${id}-on`}>Turned on</Label>
+					<p className="text-muted-foreground text-xs">
+						Players can only get it while it is on.
+					</p>
+				</div>
+				<Switch
+					checked={draft.enabled}
+					id={`${id}-on`}
+					onCheckedChange={(enabled) => onChange({ enabled })}
+				/>
+			</div>
+		</>
+	);
+}

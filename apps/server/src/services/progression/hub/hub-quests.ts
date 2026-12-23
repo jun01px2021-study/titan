@@ -2,37 +2,18 @@
 // read as the game's `quests` snapshot section, so the site and the HUD show
 // the same quests, rewards and drop timer) with the report counts.
 
-import type {
-	ContractsHub,
-	HubContract,
-	HubReward,
-} from "@hype/contracts/contracts-hub";
+import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
 import { mongoose, QuestReportModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
-import type { QuestItem } from "@hype/game-contract";
 
 import type { QuestOwner } from "../../game/quests-law/quest-rows";
 import {
 	loadQuestsSection,
 	type QuestProfile,
 } from "../../game/quests-law/quests";
-import { moduleDescriptions, ruleOf } from "./hub-parts";
+import { moduleDescriptions, questRewards, ruleOf } from "./hub-parts";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));
-
-function questRewards(item: QuestItem): HubReward[] {
-	const out: HubReward[] = [];
-	if (item.reward.xp > 0) {
-		out.push({ amount: item.reward.xp, kind: "xp" });
-	}
-	if (item.reward.gems > 0) {
-		out.push({ amount: item.reward.gems, kind: "gems" });
-	}
-	if (item.reward.battlepassXp > 0) {
-		out.push({ amount: item.reward.battlepassXp, kind: "battlepassXp" });
-	}
-	return out;
-}
 
 /** Reports per quest, and the quests this player reported. */
 async function reportCounts(questIds: string[], owner: QuestOwner) {
@@ -109,7 +90,7 @@ export async function heldQuests(
 			playedSeconds: null,
 			reportedByMe: reports.mine.has(q.questId),
 			reports: reports.total.get(q.questId) ?? 0,
-			rewards: questRewards(q),
+			rewards: questRewards(q.reward),
 			score: 0,
 			scoreGoal: 0,
 			startedAt: isoOrNull(fromUnix(q.receivedAt)),

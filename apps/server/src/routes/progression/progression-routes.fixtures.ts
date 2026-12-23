@@ -63,7 +63,7 @@ app.route("/api/progression", progressionRoutes);
 app.onError(onError);
 
 export function send(
-	method: "GET" | "POST" | "PATCH" | "PUT",
+	method: "DELETE" | "GET" | "POST" | "PATCH" | "PUT",
 	path: string,
 	user: Oid,
 	body: unknown,

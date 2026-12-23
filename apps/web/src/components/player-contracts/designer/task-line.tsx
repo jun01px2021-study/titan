@@ -33,7 +33,13 @@ import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { fitTargets, goalLimits, goalProblem, type TaskDraft } from "./draft";
+import {
+	fitTargets,
+	type GoalLimit,
+	goalLimits,
+	goalProblem,
+	type TaskDraft,
+} from "./draft";
 import { PICKER, type PickOption, TargetPicker } from "./target-picker";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -75,6 +81,7 @@ const names = (list: readonly string[]): PickOption[] =>
 export function TaskLine({
 	index,
 	modules,
+	numbered = true,
 	onChange,
 	onRemove,
 	options,
@@ -83,10 +90,13 @@ export function TaskLine({
 }: {
 	index: number;
 	modules: PlayerContractOptions["modules"];
+	/** False for a contract that only ever has one task (a daily one). */
+	numbered?: boolean;
 	onChange: (task: TaskDraft) => void;
 	onRemove: (() => void) | null;
 	options: Pick<PlayerContractOptions, "gamemodes" | "maps" | "servers">;
-	runLimitHours: number;
+	/** The hours a player gets, or the goal range of a contract without them. */
+	runLimitHours: GoalLimit;
 	task: TaskDraft;
 }) {
 	const n = index + 1;
@@ -104,9 +114,11 @@ export function TaskLine({
 	return (
 		<div className="rounded-lg bg-muted/50 p-3">
 			<div className="flex items-start gap-2">
-				<span className="pt-1.5 font-semibold text-muted-foreground text-sm">
-					{n}.
-				</span>
+				{numbered ? (
+					<span className="pt-1.5 font-semibold text-muted-foreground text-sm">
+						{n}.
+					</span>
+				) : null}
 				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-2 text-sm leading-8">
 					<Word>Get</Word>
 					<PlainInput

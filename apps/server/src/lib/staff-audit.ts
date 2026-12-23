@@ -32,6 +32,7 @@ export const READ_ONLY_STAFF_ROUTES = new Set([
 	"POST /api/core/two-step/app/start",
 	"POST /api/core/two-step/confirm/options",
 	"POST /api/core/two-step/passkeys/options",
+	"POST /api/progression/admin/quests/preview",
 	"POST /api/servers/admin/mission-pools/check",
 ]);
 
