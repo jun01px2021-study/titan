@@ -61,6 +61,7 @@
 #include "titan-chat/global.sp"
 #include "titan-chat/report.sp"
 #include "titan-chat/tips_data.sp"
+#include "titan-chat/tips-pure.sp"
 #include "titan-chat/tips.sp"
 #include "titan-chat/bots.sp"
 #include "titan-chat/couples.sp"
