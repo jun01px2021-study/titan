@@ -104,7 +104,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/balloonicorn.webp",
 		command: "!pets",
 		description:
-			"100 more companions to follow you to the battlefield. 41 other pets are free for everyone.",
+			"116 more companions to follow you to the battlefield. 43 other pets are free for everyone.",
 		rarity: "legendary",
 		title: "Pets",
 	},

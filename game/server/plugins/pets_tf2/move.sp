@@ -243,6 +243,8 @@ void Move_Think(int client, int pet, int type)
 		wantAng[1] = move.yaw - g_Pet[type].turn;
 		wantAng[2] = move.nose * Sine(turn) + roll * Cosine(turn);
 	}
+	if (g_Pet[type].hasFeet)
+		FeetTo(type, wantAng, want);
 	bool rests = true;
 	for (int i = 0; i < 3; i++)
 	{
@@ -296,7 +298,9 @@ void Move_Think(int client, int pet, int type)
 	SetPetState(client, pet, type, state);
 	Anim_Think(client, pet, type, state, speed);
 	Acts_Think(client, pet, type, state, speed);
-	MoveParticle(client, want, wantAng);
+	if (g_Pet[type].wheels[0] > 0.0 || g_Pet[type].wheels[1] > 0.0)
+		Wheels_Think(client, pet, type, speed, spin[1], step);
+	MoveParticle(client, move.pos, wantAng);
 	LogMoves(speed * step);
 }
 

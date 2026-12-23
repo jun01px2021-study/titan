@@ -175,7 +175,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Trails+ with \`!ctrail\` and \`!ctc\`
 - Up to 8 Daily contracts at once instead of 5. If your Titan+ ends, you keep the ones you have
 - Player skins (\`!skins\`), lost trails (\`!lt\`) and respawn effects (\`!re\`)
-- 100 Titan+ pets with \`!pets\`. Another 41 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
+- 116 Titan+ pets with \`!pets\`. Another 43 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
 - Fake item messages with \`/fakeitem\`
 
 ### On the site

@@ -198,6 +198,24 @@ const NUMBERED = [
 	"Shield Scanner",
 	"Mini-Me",
 	"PASS Time Ball",
+	"Lamarr",
+	"Ichthyosaur",
+	"Advisor",
+	"Combine Gunship",
+	"Combine Dropship",
+	"Floor Turret",
+	"Barnacle",
+	"Buggy",
+	"Airboat",
+	"Skeleton King",
+	"Macaw",
+	"Small Bird",
+	"RoBro 3000",
+	"Spider",
+	"Bumper Car",
+	"Tank Carrier",
+	"Owl",
+	"Pebbles the Penguin",
 ];
 
 describe("pets.cfg groups (#1444)", () => {
@@ -211,9 +229,11 @@ describe("pets.cfg groups (#1444)", () => {
 			expect.arrayContaining([
 				"Balloonicorn",
 				"Frog",
+				"Lamarr",
 				"Mini Sentry",
 				"Pumpkin",
 				"Skeleton",
+				"Small Bird",
 				"Spycrab",
 				"Watermelon",
 			])

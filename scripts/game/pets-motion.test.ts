@@ -29,6 +29,7 @@ const WORD = /"(\w+)"/g;
 const MOST_MOMENTS = /#define ANIM_MOMENTS\s+(\d+)/;
 const NEW_ENTITY = /CreateEntityByName/g;
 const NAME = /^\w+$/;
+const THREE_NUMBERS = /^(-?\d+(\.\d+)?( |$)){3}/;
 const MOMENT = /^\w+(@0?\.\d+-(0?\.\d+|1(\.0+)?))?$/;
 
 const MOTION_WORDS = MOVE.match(MOTION_LIST)?.[1] ?? "";
@@ -51,7 +52,7 @@ const SETTINGS = [...NUMBERS, "motion", "idle_extra", "anim_kill"];
 
 describe("pets.cfg movement and animations", () => {
 	test("every pet has its three animations and no setting twice", () => {
-		expect(PETS).toHaveLength(143);
+		expect(PETS).toHaveLength(161);
 		for (const { keys, number } of PETS) {
 			const names = keys
 				.map(([key]) => key)
@@ -115,6 +116,20 @@ describe("pets.cfg movement and animations", () => {
 		expect(crocodile.get("anim_kill")).toStartWith("attack");
 		// "swimming" carries the model round in a wide circle, away from its owner.
 		expect(crocodile.get("anim_walk")).not.toStartWith("swimming");
+	});
+
+	test("feet and wheels are three numbers each, wheels only for vehicles (#1605)", () => {
+		for (const key of ["feet", "wheels"]) {
+			expect(CONFIG).toContain(`kv.GetVector("${key}"`);
+			const used = PETS.filter(({ number }) => pet(number).has(key));
+			expect(used.length).toBeGreaterThan(0);
+			for (const { number } of used) {
+				expect(pet(number).get(key)).toMatch(THREE_NUMBERS);
+				if (key === "wheels") {
+					expect(pet(number).get("motion")).toBe("drive");
+				}
+			}
+		}
 	});
 
 	test("the pigeon is a pigeon", () => {

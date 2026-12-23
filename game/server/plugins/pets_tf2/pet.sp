@@ -172,6 +172,15 @@ void PetThink(int client)
 		Move_Think(client, pet, type);
 }
 
+/** From where a pet's feet must be to where its entity must be, for a model with its origin elsewhere ("feet"). */
+void FeetTo(int type, const float ang[3], float pos[3])
+{
+	float ahead[3], right[3], up[3];
+	GetAngleVectors(ang, ahead, right, up);
+	for (int i = 0; i < 3; i++)
+		pos[i] -= (ahead[i] * g_Pet[type].feet[0] - right[i] * g_Pet[type].feet[1] + up[i] * g_Pet[type].feet[2]) * g_Pet[type].modelScale;
+}
+
 /** The mood particle follows the pet. */
 void MoveParticle(int client, const float pos[3], const float ang[3])
 {

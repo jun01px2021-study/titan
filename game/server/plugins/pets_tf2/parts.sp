@@ -1,4 +1,8 @@
 // pets_tf2: the parts of a pet that does things (acts.sp): other models on its bones, or a toy standing loose.
+// And the wheels of a vehicle that has them in its own model.
+
+#define WHEEL_MOST 0.3   // of a turn in one move
+#define WHEEL_TURN 120.0 // degrees a second that take its front wheels all the way
 
 void Parts_Add(int client, int pet, int type)
 {
@@ -155,4 +159,32 @@ void Parts_Think(int client, int type, int state, float speed)
 			}
 		}
 	}
+}
+
+static float g_Wheel[MAXPLAYERS + 1]; // how far the wheels are round, 0 to 1
+static float g_Steer[MAXPLAYERS + 1]; // -1 = all the way to the left, 1 = to the right
+
+/** A vehicle with wheels of its own ("wheels"): they roll as fast as it goes and steer the way it turns. */
+void Wheels_Think(int client, int pet, int type, float speed, float turning, float step)
+{
+	float steer = speed < 5.0 ? 0.0 : turning / -WHEEL_TURN;
+	steer = steer < -1.0 ? -1.0 : (steer > 1.0 ? 1.0 : steer);
+	if (speed < 1.0 && FloatAbs(steer - g_Steer[client]) < 0.02)
+		return;
+	g_Steer[client] += (steer - g_Steer[client]) * 0.3;
+	if (g_Pet[type].wheels[1] > 0.0)
+		SetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", 0.5 + 0.5 * g_Steer[client], RoundToNearest(g_Pet[type].wheels[1]));
+	float radius = g_Pet[type].wheels[0] * g_Pet[type].modelScale;
+	if (radius > 0.0)
+	{
+		// Players see a wheel turn the short way round between two moves, so it never turns half way in one.
+		float part = speed * step / (6.2832 * radius);
+		g_Wheel[client] += part > WHEEL_MOST ? WHEEL_MOST : part;
+		g_Wheel[client] -= float(RoundToFloor(g_Wheel[client]));
+		for (int i = 0; i < 4; i++)
+			SetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", g_Wheel[client], RoundToNearest(g_Pet[type].wheels[2]) + i);
+	}
+	// Players take new poses with a new animation time only, and a still animation has the same one for ever.
+	SetEntPropFloat(pet, Prop_Data, "m_flAnimTime", GetGameTime());
+	ChangeEdictState(pet);
 }

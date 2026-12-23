@@ -41,7 +41,8 @@ bool Acts_Face(int client, int type, const float pos[3], float &face, float &til
 		float eyes[3];
 		GetClientEyeAngles(client, eyes);
 		face = eyes[1];
-		tilt = eyes[0] > 40.0 ? 40.0 : (eyes[0] < -40.0 ? -40.0 : eyes[0]);
+		if (g_Pet[type].height == HEIGHT_CUSTOM) // one that stands stays upright
+			tilt = eyes[0] > 40.0 ? 40.0 : (eyes[0] < -40.0 ? -40.0 : eyes[0]);
 		return true;
 	}
 	int toy = g_Pet[type].acts & ACT_BUILD ? Parts_Get(client, ACT_TOY) : -1;
