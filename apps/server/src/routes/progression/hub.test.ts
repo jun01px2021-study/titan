@@ -92,6 +92,7 @@ describe("GET /hub", () => {
 			{
 				amount: 1,
 				item: {
+					id: expect.any(String),
 					image: "images/items/tag.png",
 					name: "Name Tag",
 					quality: "Rare",

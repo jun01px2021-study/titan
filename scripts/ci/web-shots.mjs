@@ -9,6 +9,7 @@
 // clicked, then 1.5 s pass, so an open menu or drawer can be shot; one not
 // shown at a size is skipped. The other steps:
 //   click:<selector>     click and go on at once (to shoot a moving scene)
+//   hold:<selector>      a finger's long press (opens the item card on a phone)
 //   wait:<ms>            wait
 //   wait-for:<selector>  wait until it shows (30 s at most)
 //   scroll:<selector>    bring it to the top of the page
@@ -304,6 +305,17 @@ const STEPS = {
 	},
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
+	// A long press on a phone, which opens the item card.
+	hold: async (page, _name, target) => {
+		const node = page.locator(target).first();
+		await node.scrollIntoViewIfNeeded({ timeout: 10_000 });
+		const box = await node.boundingBox();
+		await node.dispatchEvent("pointerdown", {
+			clientX: box.x + box.width / 2,
+			clientY: box.y + box.height / 2,
+			pointerType: "touch",
+		});
+	},
 	measure,
 	net: async (page, _name, speed) => {
 		const line = await page.context().newCDPSession(page);
@@ -353,7 +365,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|measure|net|refetch|scroll|shot|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|hold|measure|net|refetch|scroll|shot|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);

@@ -88,6 +88,7 @@ export function hubRewardOf(
 			return {
 				amount,
 				item: {
+					id: view.itemId || undefined,
 					image: images.get(view.itemId ?? "") ?? "",
 					name: view.name,
 					quality: view.quality,
