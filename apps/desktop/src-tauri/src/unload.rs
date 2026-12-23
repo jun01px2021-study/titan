@@ -39,6 +39,10 @@ const WATCH_EVERY: Duration = Duration::from_secs(5);
 /// The platforms whose window is let go (WebView2).
 const ENABLED: bool = cfg!(windows);
 
+/// Nothing smaller is the window's own size (its minimum is 900 x 600): a
+/// minimized one is a stub of about 160 x 28, parked off the screen.
+const SMALLEST: PhysicalSize<u32> = PhysicalSize::new(400, 300);
+
 /// The longest route kept (a hash such as `#/content/maps`).
 const MAX_HASH: usize = 512;
 
@@ -85,9 +89,12 @@ pub struct Frame {
 
 impl Frame {
     /// The frame after looking at the window: a maximized or minimized window
-    /// keeps the size it had before, since that is where it restores to.
+    /// keeps the size it had before, since that is where it restores to. The
+    /// size tells too: Windows forgets that a window is minimized when it is
+    /// hidden after Win+D or a full-screen game minimized it (#1457).
     pub fn seen(self, rect: Option<(PhysicalSize<u32>, PhysicalPosition<i32>)>, maximized: bool, minimized: bool) -> Self {
-        if minimized {
+        let stub = rect.is_some_and(|(size, _)| size.width < SMALLEST.width || size.height < SMALLEST.height);
+        if minimized || stub {
             return self;
         }
         let rect = if maximized { self.rect } else { rect.or(self.rect) };
@@ -183,13 +190,24 @@ pub fn save_view(unload: State<'_, Unload>, hash: String, scroll: f64) {
     }
 }
 
-/// After the main window was hidden, closed to the tray or minimized.
+/// Remembers the size and place of the window, unless it is minimized.
+fn note_frame<R: Runtime>(unload: &Unload, window: &Window<R>) {
+    let rect = window.inner_size().ok().zip(window.outer_position().ok());
+    let (maximized, minimized) = (window.is_maximized().unwrap_or(false), window.is_minimized().unwrap_or(false));
+    let mut frame = locked(&unload.frame);
+    *frame = frame.seen(rect, maximized, minimized);
+}
+
+/// After the main window was resized, hidden, closed to the tray or minimized.
 pub fn window_changed<R: Runtime>(window: &Window<R>) {
     if !ENABLED || window.label() != LABEL {
         return;
     }
     let Some(unload) = window.try_state::<Unload>() else { return };
     let visible = window.is_visible().unwrap_or(true);
+    if visible {
+        note_frame(&unload, window);
+    }
     if visible && unload.playing() && window.is_minimized().unwrap_or(false) {
         to_tray(window);
     } else if !visible {
@@ -235,11 +253,7 @@ fn let_go<R: Runtime>(app: &AppHandle<R>, window: &Window<R>) {
         let mut view = locked(&unload.view);
         *view = std::mem::take(&mut *view).settled(url.as_ref().and_then(|url| url.fragment()));
     }
-    let rect = window.inner_size().ok().zip(window.outer_position().ok());
-    {
-        let mut frame = locked(&unload.frame);
-        *frame = frame.seen(rect, window.is_maximized().unwrap_or(false), window.is_minimized().unwrap_or(false));
-    }
+    note_frame(&unload, window);
     app.state::<crate::live::LiveSlot>().end();
     app.state::<crate::chat::ChatStreamSlot>().0.end();
     app.state::<crate::content::queue::Queue>().page_gone();
@@ -337,6 +351,9 @@ pub fn spawn_watch(app: &AppHandle) {
                 minimized: w.is_minimized().unwrap_or(false),
                 focused: w.is_focused().unwrap_or(true),
             });
+            if let (Some(window), Some(Seen { visible: true, .. })) = (&window, seen) {
+                note_frame(&app.state::<Unload>(), window);
+            }
             let running = crate::steam::running::tf2_running();
             // Idle mode's TF2 is told apart also while no page asks (#1532).
             if let Some(running) = running {
@@ -410,6 +427,18 @@ mod tests {
         assert_eq!(frame.seen(other, true, false), Frame { rect, maximized: true });
         assert_eq!(frame.seen(other, false, true), frame);
         assert_eq!(frame.seen(other, false, false).rect, other);
+    }
+
+    #[test]
+    fn the_stub_of_a_minimized_window_is_never_its_size() {
+        let rect = Some((PhysicalSize::new(1180, 760), PhysicalPosition::new(10, 20)));
+        let frame = Frame::default().seen(rect, false, false);
+        // At 100% and at 500% display scale, with Windows saying "not minimized".
+        for (width, height) in [(144, 19), (800, 140)] {
+            let stub = Some((PhysicalSize::new(width, height), PhysicalPosition::new(-32000, -32000)));
+            assert_eq!(frame.seen(stub, false, false), frame);
+            assert_eq!(Frame::default().seen(stub, false, false).rect, None, "the size of tauri.conf.json");
+        }
     }
 
     #[test]

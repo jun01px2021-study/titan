@@ -29,6 +29,9 @@ const WAIT_MS = 60_000;
 /** The launcher tells the player after 60 s. */
 const TOLD_MS = 90_000;
 
+/** What was wrong without stopping the test: it fails at the end. */
+const faults = [];
+
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 async function until(what, read, wait = WAIT_MS) {
 	const end = Date.now() + wait;
@@ -118,11 +121,20 @@ async function launcherWindow() {
 async function reopen() {
 	spawn(APP, { detached: true, stdio: "ignore" }).unref();
 	const page = await launcherWindow();
-	const size = await page.evaluate(() => {
+	await page.evaluate(() => {
 		location.hash = "home";
-		return `${innerWidth} x ${innerHeight}, ${document.visibilityState}`;
 	});
-	console.log(`the window is back: ${size}`);
+	await sleep(2000);
+	const size = () => page.evaluate(() => [innerWidth, innerHeight]);
+	const [width, height] = await size();
+	console.log(`the window is back: ${width} x ${height}`);
+	if (width < 900 || height < 600) {
+		faults.push(`the window came back at ${width} x ${height}`);
+		powershell(
+			`Add-Type -Name M -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(System.IntPtr h, int x, int y, int w, int t, bool r);'; Get-Process titan-desktop | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [N.M]::MoveWindow($_.MainWindowHandle, 100, 100, 1180, 760, $true) }`
+		);
+		await until("the window has no size", async () => (await size())[0] >= 900);
+	}
 	return page;
 }
 
@@ -240,3 +252,7 @@ await main
 await writeFile(`${OUT}/join-not-started.png`, await main.screenshot());
 console.log("::notice::TF2 never started: the player is told");
 await browser.close();
+for (const fault of faults) {
+	console.log(`::error::${fault}`);
+}
+process.exitCode = faults.length > 0 ? 1 : 0;
