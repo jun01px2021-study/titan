@@ -1,0 +1,126 @@
+// titan-server: idle server (titantf/titan#1530).
+// `titan_idle 1` makes this an idle server, a quiet map to leave the game open on:
+//   - players do each other no damage (falls, drowning and own rockets still count)
+//   - no time limit, instant respawn, no bots, no team limit, no all talk
+//   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
+// Kicking for being AFK is off on every server already (cvars.sp); being AFK follows the same rules
+// here as anywhere. Set by setup.sh (TITAN_IDLE=1, game/server/IDLE-SERVER.md) or by a server template
+// in the admin panel (template.sp): one setting makes any server an idle server. Settings a template
+// lists after titan_idle win over the ones below.
+
+ConVar g_cvIdle;
+static StringMap s_IdleOld;   // cvar -> its value before the idle settings
+static bool s_bIdleOn;        // the idle settings are applied
+
+static const char g_sIdleSettings[][2][32] =
+{
+	{ "mp_timelimit", "0" },
+	{ "mp_winlimit", "0" },
+	{ "mp_disable_respawn_times", "1" },
+	{ "mp_teams_unbalance_limit", "0" },
+	{ "mp_autoteambalance", "0" },
+	{ "mp_scrambleteams_auto", "0" },
+	{ "tf_bot_quota", "0" },
+	{ "sv_alltalk", "0" },
+	{ "sm_servertype", "Idle" }
+};
+
+void Idle_Init()
+{
+	s_IdleOld = new StringMap();
+	// Not in cfg/sourcemod/titan-server.cfg: that runs after server.cfg and would put 0 back.
+	g_cvIdle = CreateConVar("titan_idle", "0", "1 = idle server: no damage between players, no time limit, instant respawn, no bots, named Idle (the name goes back at the next map change).", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
+	g_cvIdle.AddChangeHook(Idle_OnChanged);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client))
+		{
+			Idle_OnClientPutInServer(client);
+		}
+	}
+}
+
+public void Idle_OnChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	if (convar.BoolValue)
+	{
+		Idle_Apply();
+	}
+	else
+	{
+		Idle_Undo();
+	}
+}
+
+/** After Cvars_OnConfigsExecuted, which formats the name, and server.cfg, which sets a time limit. */
+void Idle_OnConfigsExecuted()
+{
+	if (g_cvIdle.BoolValue)
+	{
+		Idle_Apply();
+	}
+}
+
+static void Idle_Apply()
+{
+	char old[64];
+	for (int i = 0; i < sizeof(g_sIdleSettings); i++)
+	{
+		ConVar cvar = FindConVar(g_sIdleSettings[i][0]);
+		if (cvar == null)
+		{
+			LogMessage("Idle server: no cvar %s on this server", g_sIdleSettings[i][0]);
+			continue;
+		}
+		if (!s_bIdleOn)
+		{
+			cvar.GetString(old, sizeof(old));
+			s_IdleOld.SetString(g_sIdleSettings[i][0], old);
+		}
+		cvar.SetString(g_sIdleSettings[i][1], true);
+	}
+	s_bIdleOn = true;
+
+	char region[16], mode[192];
+	Names_Split(g_sOriginalHostname, region, sizeof(region), mode, sizeof(mode));
+	Names_Format("titan.tf | Idle", region, g_sOriginalHostname, sizeof(g_sOriginalHostname));
+	strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), "Idle");
+	FindConVar("hostname").SetString(g_sOriginalHostname, true, true);
+	LogMessage("Idle server on: no damage between players, no time limit, instant respawn, no bots (%s)", g_sOriginalHostname);
+}
+
+static void Idle_Undo()
+{
+	if (!s_bIdleOn)
+	{
+		return;
+	}
+	s_bIdleOn = false;
+	char old[64];
+	for (int i = 0; i < sizeof(g_sIdleSettings); i++)
+	{
+		ConVar cvar = FindConVar(g_sIdleSettings[i][0]);
+		if (cvar != null && s_IdleOld.GetString(g_sIdleSettings[i][0], old, sizeof(old)))
+		{
+			cvar.SetString(old, true);
+		}
+	}
+	s_IdleOld.Clear();
+	LogMessage("Idle server off: the settings from before are back, the name at the next map change");
+}
+
+void Idle_OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_OnTakeDamage, Idle_OnTakeDamage);
+}
+
+/** The attacker of a sentry, a flame or a bleed is the player it belongs to. */
+public Action Idle_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+	if (!g_cvIdle.BoolValue || attacker == victim || attacker < 1 || attacker > MaxClients)
+	{
+		return Plugin_Continue;
+	}
+	damage = 0.0;
+	return Plugin_Handled;
+}

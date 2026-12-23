@@ -446,8 +446,8 @@ sv_rcon_banpenalty 60
 sv_cheats 0
 sv_pausable 0
 tv_enable 0
-mp_timelimit 30
-mp_autoteambalance 1
+mp_timelimit 30; mp_autoteambalance 1
+titan_idle ${TITAN_IDLE:-0}                    // TITAN_IDLE=1: idle server (IDLE-SERVER.md)
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
 exec titan-mvm.cfg               // MvM defenders (TITAN_MVM_DEFENDERS)
 titan_weather_snow 0; titan_weather_precipitation 0 // crash test: titan#1453, AOT#94

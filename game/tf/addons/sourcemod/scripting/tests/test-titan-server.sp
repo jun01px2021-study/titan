@@ -144,6 +144,8 @@ void Test_NamesFormat()
 	AssertStrEq("no region at all", name, "titan.tf | Test Server");
 	Names_Format("titan.tf | Test Server", "SG", name, sizeof(name));
 	AssertStrEq("region added", name, "titan.tf SG | Test Server");
+	Names_Format("titan.tf | Idle", "HK", name, sizeof(name));
+	AssertStrEq("idle server (#1530)", name, "titan.tf HK | Idle");
 	Names_Format("titan.tf HK - Explore and Adventure - Day 2", "US", name, sizeof(name));
 	AssertStrEq("dash inside the mode stays", name, "titan.tf US | Explore and Adventure - Day 2");
 	Names_Format("Some other server", "US", name, sizeof(name));

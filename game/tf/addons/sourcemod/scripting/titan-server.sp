@@ -21,7 +21,8 @@
 // !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
 // lists free of dead entries that crash the server (#1124); launcherlog.sp logs
 // whether a joining player has the Titan launcher (#45), and packwarn.sp tells
-// one with outdated content packs how to update them (#1442). dropwatch.sp
+// one with outdated content packs how to update them (#1442). idle.sp makes this
+// an idle server (#1530). dropwatch.sp
 // logs the moment a player's game goes silent before a "timed out" (#1453).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
@@ -60,6 +61,7 @@
 #include "titan-server/globals.sp"
 #include "titan-server/util.sp"
 #include "titan-server/cvars.sp"
+#include "titan-server/idle.sp"
 #include "titan-server/status.sp"
 #include "titan-server/heartbeat.sp"
 #include "titan-server/rcon.sp"
@@ -120,6 +122,7 @@ public void OnPluginStart()
 	LoadTranslations("common.phrases");
 	Globals_Init();
 	Cvars_Init();
+	Idle_Init();
 	Saysounds_Init();
 	Status_Init();
 	Version_Init();
@@ -218,6 +221,7 @@ public void OnEntityDestroyed(int entity)
 public void OnConfigsExecuted()
 {
 	Cvars_OnConfigsExecuted();
+	Idle_OnConfigsExecuted();
 	Template_OnConfigsExecuted();
 	AfkVotes_OnConfigsExecuted();
 	VoteTally_OnConfigsExecuted();
@@ -238,6 +242,7 @@ public void OnClientAuthorized(int client, const char[] auth)
 public void OnClientPutInServer(int client)
 {
 	Join_OnClientPutInServer(client);
+	Idle_OnClientPutInServer(client);
 	LauncherLog_OnClientPutInServer(client);
 	DropWatch_OnClientPutInServer(client);
 	PackWarn_OnClientPutInServer(client);

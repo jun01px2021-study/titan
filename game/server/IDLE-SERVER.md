@@ -1,0 +1,41 @@
+# Idle server
+
+A quiet server to leave the game open on (titantf/titan#1530). titan-mvm-2, before that HK 2 MvM, is the
+first one since 23 Dec 2026. It runs `trade_minecraft_neon_v197` and nothing else.
+
+`TITAN_IDLE=1` writes `titan_idle 1` to `server.cfg`. titan-server (`titan-server/idle.sp`) then:
+
+- stops all damage between players (falls, drowning and own rockets still count);
+- takes away the time limit, respawn times, bots and the team limit, and keeps all talk off;
+- names the server `titan.tf <place> | Idle` and its gamemode `Idle`.
+
+Nobody is kicked for being AFK, as on every Titan server, and the AFK rules are the same as elsewhere.
+
+## Turn a server into an idle server
+
+1. Keep the old settings: `sudo cp -a /etc/titan /srv/titan/state/backup-idle-$(date +%Y%m%d)`, and
+   `/etc/plugin-pull` next to it.
+2. Change these lines of `/etc/titan/server.env`. Leave out the x1000 and MvM plugins
+   (`titan-mvm titan-mvm-challenges titan-revives titan-robotweapons titan-legends`) and the ones that need
+   fights (`titan-bounty titan-missions titan-minigames`) from `TITAN_PLUGINS`:
+
+   ```bash
+   TITAN_HOSTNAME="titan.tf HK | Idle"
+   TITAN_MAP=trade_minecraft_neon_v197
+   TITAN_MODE=
+   TITAN_GAMEMODES=0
+   TITAN_IDLE=1
+   TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens footprints pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma saysounds stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
+   ```
+
+3. `sudo cp /srv/titan/src/game/server/rotations/idle.txt /etc/titan/mapcycle.txt`
+4. x1000 weapon settings must not come back: `sudo systemctl disable --now weapon-config-pull.timer`. In the
+   server's `/etc/plugin-pull/*.sources`, remove the `Machine-Attacks` line and keep `titan stable`.
+5. With nobody on, run `sudo /srv/titan/src/game/server/setup.sh`. It moves every plugin that is not named
+   to `plugins/disabled/`, and plugin updates never put one back from there.
+
+The log shows `Idle server on: ...` on every map start. To go back, copy the kept files back, turn the timer
+on again and run setup when nobody is on.
+
+An admin can do the same with the server template "Idle" (Admin, Server templates): it sets `titan_idle 1`,
+the one-map pool, and turns the x1000 and MvM plugins off. It applies at the next map change.
