@@ -3,10 +3,12 @@
 // (loadout.sp, #1349). Both are a stock weapon entity with the exact stats, in
 // place of the player's own weapon of that slot, with the MvM upgrades bought
 // for the slot (titan/mvm-upgrades, #1647). Which of them is out decides the size of
-// the hands and the giant sounds (titan/giant-hands, #1422; titan/giant-sounds, #1520).
+// the hands and the giant sounds (titan/giant-hands, #1422; titan/giant-sounds, #1520),
+// and a Mythic or Exotic one gives its robot's powers meanwhile (titan/weapon-powers, #1657).
 
 #include <titan/giant-hands>
 #include <titan/giant-sounds>
+#include <titan/weapon-powers>
 
 /** RobotWeapons_Which: the robot weapon they took. 0 to 2 are the loadout weapon of that slot. */
 #define ROBOTWEAPON_HELD 3
@@ -124,17 +126,19 @@ void RobotWeapons_LoseAll()
 	}
 }
 
-/* ------------------------------ giant weapons ----------------------------- */
+/* --------------------- giant weapons and robot powers --------------------- */
 
 /**
  * The custom weapon in the player's hands is a giant's: the hands grow and the
- * giant sounds play. `picked`: just taken, so the server log gets its lines.
+ * giant sounds play. A Mythic or Exotic one: its robot's powers are on.
+ * `picked`: just taken, so the server log gets its lines.
  */
 void Carry_Update(int client, bool picked)
 {
 	int which = RobotWeapons_Out(client);
 	RobotWeaponItem item;
 	int weapon = which == -1 ? -1 : RobotWeapons_Get(client, which, item);
+	TitanPowers_Carry(client, weapon, item.tier, item.robot, item.title, picked);
 	if (weapon == -1 || item.scale <= 1.0 || (!picked && EntRefToEntIndex(s_iCarried[client]) == weapon))
 	{
 		return;
@@ -149,6 +153,7 @@ void Carry_Forget(int client)
 {
 	TitanHands_Forget(client);
 	TitanGiantSounds_Forget(client);
+	TitanPowers_Forget(client);
 	s_iCarried[client] = INVALID_ENT_REFERENCE;
 }
 

@@ -5,6 +5,8 @@
 // servers they do not. A weapon a server bans (Machine Attacks) is taken away by
 // that server's own plugin, which says why.
 
+#include <titan/weapon-powers>
+
 /* What the player was told in this life: the class and why, 0 for nothing. */
 static int s_iPvpTold[MAXPLAYERS + 1];
 
@@ -83,23 +85,44 @@ static bool Pvp_IsLimited()
 	return !Titan_IsMvM() && !Pvp_IsOn("tf2x1000_enabled");
 }
 
-/** Put a custom weapon's stats on it: its own in MvM and on x1000 servers, within the limits against players. */
+/**
+ * Put a custom weapon's stats on it, and the powers of its robot that its tier
+ * gives (titan/weapon-powers, #1657): all of them in MvM and on x1000 servers,
+ * the two together within the limits against players.
+ */
 void Pvp_SetStats(int weapon, const RobotWeaponItem item)
 {
-	int attrs[TITAN_FOUND_ATTRS_MAX];
-	float values[TITAN_FOUND_ATTRS_MAX];
-	int count = item.attrCount;
-	for (int i = 0; i < count; i++)
+	for (int i = 0; i < item.attrCount; i++)
 	{
-		attrs[i] = item.attrs[i];
-		values[i] = item.values[i];
+		TF2Attrib_SetByDefIndex(weapon, item.attrs[i], item.values[i]);
 	}
-	if (Pvp_IsLimited())
+	bool powers = TitanPowers_Put(weapon, item.defindex, item.tier, item.robot) > 0;
+	if (!Pvp_IsLimited())
 	{
-		count = Pvp_Limit(item.classname, attrs, values, count);
+		return;
 	}
+	int listed[TITAN_FOUND_LISTED];
+	int attrs[TITAN_FOUND_LISTED];
+	float values[TITAN_FOUND_LISTED];
+	int total = TF2Attrib_ListDefIndices(weapon, listed);
+	int count = 0;
+	for (int i = 0; i < total && i < sizeof(listed); i++)
+	{
+		Address attr = TF2Attrib_GetByDefIndex(weapon, listed[i]);
+		if (attr != Address_Null)
+		{
+			attrs[count] = listed[i];
+			values[count++] = TF2Attrib_GetValue(attr);
+		}
+	}
+	count = Pvp_Limit(item.classname, attrs, values, count);
+	TF2Attrib_RemoveAll(weapon);
 	for (int i = 0; i < count; i++)
 	{
 		TF2Attrib_SetByDefIndex(weapon, attrs[i], values[i]);
+	}
+	if (powers)
+	{
+		TF2Attrib_SetByDefIndex(weapon, TITAN_POWER_IN_HAND, 1.0);
 	}
 }

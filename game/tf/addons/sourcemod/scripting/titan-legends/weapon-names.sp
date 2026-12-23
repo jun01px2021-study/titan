@@ -40,6 +40,7 @@ public void WeaponNames_Frame(any userId)
 	{
 		return;
 	}
+	WeaponHold_CarryPowers(client, false);
 	LegendWeaponItem item;
 	if (WeaponHold_Out(client, item))
 	{

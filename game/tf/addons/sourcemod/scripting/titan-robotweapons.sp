@@ -28,6 +28,10 @@
 // with their own weapons (pvp.sp, #1648). The MvM upgrades of a slot work on any of these
 // weapons in it (titan-mvm, autoupgrade-carry.sp, #1647).
 //
+// A weapon is Base, Mythic or Exotic, rolled once when it drops (#1656). A Mythic
+// or Exotic one gives its holder the robot's own attributes too, within limits,
+// while it is in the hands (titan/weapon-powers, #1657).
+//
 // Server side only: a stock weapon entity with item attributes
 // (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow and an annotation.
 // No client file or setting is involved.

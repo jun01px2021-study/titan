@@ -12,11 +12,13 @@
 // (weapon-letgo.sp, #1468).
 // While it is out it has the size it had on the legend: the hands grow with it
 // and go back to the player's own size after (titan/giant-hands, #1422). It
-// keeps its giant sounds too, if TF2 has any (titan/giant-sounds, #1520).
+// keeps its giant sounds too, if TF2 has any (titan/giant-sounds, #1520). A Mythic
+// or Exotic one gives the Legend's powers meanwhile (titan/weapon-powers, #1657).
 
 #include <titan/giant-hands>
 #include <titan/giant-sounds>
 #include <titan/letgo>
+#include <titan/weapon-powers>
 
 /** TF2's own dropped copy within this range and time of a death or swap goes. */
 #define WEAPONHOLD_COPY_RANGE    250.0
@@ -68,6 +70,7 @@ static void WeaponHold_Forget(int client)
 {
 	TitanHands_Forget(client);
 	TitanGiantSounds_Forget(client);
+	TitanPowers_Forget(client);
 	s_Held[client].defindex = 0;
 	s_iHeldUserId[client] = 0;
 	s_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
@@ -108,6 +111,7 @@ bool WeaponHold_Take(int client, LegendWeaponItem item)
 	Titan_SwitchToSlot(client, spec.slot);
 	TitanHands_Carry(client, weapon, s_Held[client].scale, true);
 	TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, true);
+	WeaponHold_CarryPowers(client, true);
 
 	EmitSoundToAll(WEAPONHOLD_SOUND, client);
 	char name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
@@ -140,13 +144,14 @@ bool WeaponHold_Spec(const LegendWeaponItem item, LegendWeaponSpec spec)
 	return spec.slot != -1;
 }
 
-/** The very stats the weapon had on the Legend. */
+/** The very stats the weapon had on the Legend, and the powers its tier gives. */
 static void WeaponHold_OwnStats(int item, const LegendWeaponItem held)
 {
 	for (int i = 0; i < held.attrCount; i++)
 	{
 		TF2Attrib_SetByDefIndex(item, held.attrs[i], held.values[i]);
 	}
+	TitanPowers_Put(item, held.defindex, held.tier, held.robot);
 }
 
 /** The legend's weapon with its stats in the player's slot; -1 if it could not be made. */
@@ -211,6 +216,13 @@ bool WeaponHold_IsOut(int client)
 {
 	int weapon = WeaponHold_IsHolder(client) && IsPlayerAlive(client) ? EntRefToEntIndex(s_iHeldWeapon[client]) : INVALID_ENT_REFERENCE;
 	return weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == weapon;
+}
+
+/** The legend weapon in the player's hands gives its powers, any other weapon does not. `picked`: just taken. */
+void WeaponHold_CarryPowers(int client, bool picked)
+{
+	TitanPowers_Carry(client, WeaponHold_IsOut(client) ? EntRefToEntIndex(s_iHeldWeapon[client]) : -1,
+		s_Held[client].tier, s_Held[client].robot, s_Held[client].title, picked);
 }
 
 /** The legend weapon in the player's hands goes into `item` too (WeaponHold_IsOut); false when it is not out. */
@@ -321,6 +333,7 @@ public void WeaponHold_OnInventory(Event event, const char[] name, bool dontBroa
 	}
 	TitanHands_Forget(client);
 	TitanGiantSounds_Forget(client);
+	TitanPowers_Forget(client);
 	CreateTimer(0.2, Timer_WeaponHoldRegive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -366,6 +379,7 @@ public Action Timer_WeaponHoldRegive(Handle timer, any userId)
 		{
 			Titan_SwitchToSlot(client, spec.slot);
 		}
+		WeaponHold_CarryPowers(client, false);
 		TitanHands_Carry(client, weapon, s_Held[client].scale, false);
 		TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, false);
 		WeaponPickup_Keep(client, s_Held[client], false);
