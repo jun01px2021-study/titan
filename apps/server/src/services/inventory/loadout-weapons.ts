@@ -18,6 +18,7 @@ import {
 	type WeaponCopy,
 	type WeaponLoadout,
 	type WeaponPick,
+	type WeaponRobot,
 	weaponClassOf,
 	weaponOfSlotId,
 	weaponSlotId,
@@ -39,6 +40,7 @@ import { InventoryError, itemNotFound } from "./errors";
 import { weaponStats } from "./item-stats";
 import type { Owner } from "./items";
 import { RARITY_HIGH_FIRST } from "./queries";
+import { weaponRarity } from "./weapon-rarity";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -53,13 +55,21 @@ interface OwnedWeapon {
 	inventoryId: string;
 	itemId: string;
 	quality: string;
+	rarity: string;
+	robot: WeaponRobot | null;
 	scale: number;
 	serial: number | null;
 	slot: number;
 	source: string;
+	tier: GameWeapon["tier"];
 	title: string;
 	wear: WeaponWear | null;
 }
+
+/** A stored attribute list as plain numbers. */
+const plainAttrs = (
+	attrs: readonly { id: number; value: number }[] | null | undefined
+) => (attrs ?? []).map((a) => ({ id: Number(a.id), value: Number(a.value) }));
 
 const WEAPON_ROWS = { $gte: WEAPON_SLOT_BASE, $lte: WEAPON_SLOT_ID_MAX };
 
@@ -92,20 +102,27 @@ async function ownedWeapons(userId: Id): Promise<OwnedWeapon[]> {
 			continue;
 		}
 		owned.push({
-			attrs: (w.attrs ?? []).map((a) => ({
-				id: Number(a.id),
-				value: Number(a.value),
-			})),
+			attrs: plainAttrs(w.attrs),
 			classType: w.classType,
 			defindex: w.defindex,
 			entityClass: w.entityClass,
 			inventoryId: String(row._id),
 			itemId: String(row.itemId),
 			quality: quality.get(String(row.itemId)) ?? "",
+			rarity: weaponRarity(w),
+			robot: w.robot
+				? {
+						attrs: plainAttrs(w.robot.attrs),
+						health: w.robot.health,
+						model: w.robot.model,
+						scale: w.robot.scale,
+					}
+				: null,
 			scale: w.scale ?? 1,
 			serial: row.serial ?? null,
 			slot: w.slot,
 			source: w.source,
+			tier: w.tier ?? "base",
 			title: w.title,
 			wear: weaponWear(w),
 		});
@@ -327,9 +344,12 @@ export async function gameWeapons(
 				inventoryId: w.inventoryId,
 				maxDurability: w.wear?.max ?? 0,
 				quality: w.quality,
+				rarity: w.rarity,
+				robot: w.robot,
 				scale: w.scale,
 				slot: w.slot,
 				source: w.source,
+				tier: w.tier,
 				title: w.title,
 			});
 		}

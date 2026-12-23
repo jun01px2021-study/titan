@@ -91,9 +91,9 @@ const storeItemSchema = new Schema(
 		typeCustom: { default: "", type: String }, // item_type_custom
 		/**
 		 * Weapons kept from MvM robots, giants and Legends (#1348): the key
-		 * `<source>:<defindex>:<title>` of the weapon ("giant:15:Giant Heavy's
-		 * Minigun"), one definition per kept weapon name. Unset on every other
-		 * item. Unique where set.
+		 * `<source>:<defindex>:<title>:<rarity>` of the weapon ("giant:15:Giant
+		 * Heavy's Minigun:Epic"), one definition per kept weapon name and
+		 * rarity (#1656). Unset on every other item. Unique where set.
 		 */
 		weaponKey: { type: String },
 	},

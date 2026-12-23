@@ -1,6 +1,6 @@
 // `items.weapon.keep` (#1348): a weapon picked up from an MvM robot, giant or
 // Legend becomes a real inventory copy carrying the weapon as it dropped; one
-// definition per kept weapon name, one found entry per copy.
+// definition per kept weapon name and rarity (#1656), one found entry per copy.
 //
 // Run: bun test src/services/game/items/weapons.test.ts (test env, see BRIEF)
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
@@ -36,6 +36,8 @@ const MINIGUN: KeptWeapon = {
 	source: "giant",
 	title: "Giant Heavy's Minigun",
 };
+/** As its copy stores it: half more damage is Uncommon (#1656). */
+const STORED: KeptWeapon = { ...MINIGUN, rarity: "Uncommon" };
 
 async function keep(sim: SimServer, weapon: KeptWeapon) {
 	const row = sim.emit("items.weapon.keep", A, { ...weapon });
@@ -56,24 +58,24 @@ describe("items.weapon.keep", () => {
 			quality: string;
 		};
 		expect(result.name).toBe("Giant Heavy's Minigun");
-		expect(result.quality).toBe("Epic");
+		expect(result.quality).toBe("Uncommon");
 
 		const def = await StoreItemModel.findOne({
-			weaponKey: "giant:15:Giant Heavy's Minigun",
+			weaponKey: "giant:15:Giant Heavy's Minigun:Uncommon",
 		}).lean();
 		expect(def).toMatchObject({
 			isGiftable: false,
 			isMarketable: false,
 			isTradable: false,
 			name: "Giant Heavy's Minigun",
-			quality: "Epic",
+			quality: "Uncommon",
 			type: KEPT_WEAPON_ITEM_TYPE,
 		});
 		const copy = await InventoryItemModel.findById(result.inventoryId).lean();
 		expect(String(copy?.itemId)).toBe(String(def?._id));
 		expect(copy?.serial).toBeGreaterThan(0);
 		// The lean copy types attrs as a Mongoose array; compare the values.
-		expect(copy?.weapon as unknown).toEqual(MINIGUN);
+		expect(copy?.weapon as unknown).toEqual(STORED);
 
 		const found = await FoundEntryModel.find({
 			"ref.id": result.inventoryId,
@@ -82,21 +84,29 @@ describe("items.weapon.keep", () => {
 		expect(found[0]).toMatchObject({ method: "drop", seenOn: "game" });
 	});
 
-	test("one definition per name; each copy keeps its own stats", async () => {
+	test("one definition per name and rarity; each copy keeps its own stats", async () => {
 		const sim = await createSimServer(app);
 		sim.connect(A);
 		await sim.flush();
 		const other: KeptWeapon = {
 			...MINIGUN,
-			attrs: [{ id: 2, value: 3 }],
+			attrs: [{ id: 2, value: 1.6 }],
 		};
 		const first = await keep(sim, MINIGUN);
 		const second = await keep(sim, other);
 		expect(second?.status).toBe("applied");
-		const defs = await StoreItemModel.countDocuments({
-			type: KEPT_WEAPON_ITEM_TYPE,
+		const defs = () =>
+			StoreItemModel.countDocuments({ type: KEPT_WEAPON_ITEM_TYPE });
+		expect(await defs()).toBe(1);
+		const better = await keep(sim, {
+			...MINIGUN,
+			attrs: [{ id: 2, value: 3 }],
 		});
-		expect(defs).toBe(1);
+		expect(better?.result).toMatchObject({
+			name: MINIGUN.title,
+			quality: "Epic",
+		});
+		expect(await defs()).toBe(2);
 		const copies = await Promise.all(
 			[first, second].map((r) => {
 				const { inventoryId } = (r?.result ?? {}) as { inventoryId: string };
@@ -139,7 +149,7 @@ describe("items.weapon.keep", () => {
 			maxDurability: 900,
 			scale: 1.75,
 		};
-		expect(await stored(worn)).toEqual(worn);
+		expect(await stored(worn)).toEqual({ ...worn, rarity: "Uncommon" });
 	});
 
 	test("a copy keeps its tier, rarity and robot", async () => {
@@ -197,7 +207,7 @@ describe("items.weapon.keep", () => {
 			source: "robot",
 			tier: "mythic",
 		};
-		expect(await stored(mythic)).toEqual(mythic);
+		expect(await stored(mythic)).toEqual({ ...mythic, rarity: "Mythic" });
 	});
 
 	test("wear is held to the source's maximum, and never 0", async () => {
@@ -213,7 +223,7 @@ describe("items.weapon.keep", () => {
 		// No maximum is no wear data: full.
 		expect(
 			await stored({ ...MINIGUN, durability: 0, maxDurability: 0 })
-		).toEqual(MINIGUN);
+		).toEqual(STORED);
 	});
 
 	test("a Legend's weapon stores no wear", async () => {
@@ -224,6 +234,6 @@ describe("items.weapon.keep", () => {
 		};
 		expect(
 			await stored({ ...legend, durability: 10, maxDurability: 900 })
-		).toEqual(legend);
+		).toEqual({ ...legend, rarity: "Legendary" });
 	});
 });

@@ -99,7 +99,7 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 		"/players/:steamId64/weapons",
 		describe({
 			description:
-				"The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. `tier`, `rarity` and `robot` are from the drop (#1656); `robot` is null for a weapon kept before that. Read it again when the `loadout` section changes. The player must be on the calling server.",
 			response: gameWeaponsSchema,
 			summary: "Custom weapons of the active loadout preset",
 			tags: ["game"],

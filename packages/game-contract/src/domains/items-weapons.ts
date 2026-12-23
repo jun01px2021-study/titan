@@ -8,7 +8,8 @@
 // belongs to, its entity class and every item attribute with its value. The
 // server adds a real inventory copy:
 // - the catalog definition is one StoreItem per kept weapon name ("Giant
-//   Heavy's Minigun"), type `KEPT_WEAPON_ITEM_TYPE`, found by `weaponKey`;
+//   Heavy's Minigun") and rarity, type `KEPT_WEAPON_ITEM_TYPE`, found by
+//   `weaponKey`;
 // - the weapon itself is per-copy data on the inventory row (`weapon`, shaped
 //   as `KeptWeapon` below), carried with the copy like the serial, so two
 //   copies of one name keep their own exact stats.
@@ -112,7 +113,7 @@ export const KeptWeapon = z.object({
 	from: KeptWeaponFrom.optional(),
 	/** Durability of the weapon when fresh (#1599); absent: its source's (@hype/contracts/weapon-wear). */
 	maxDurability: z.number().int().min(0).optional(),
-	/** Rarity decided when it dropped (#1656); absent (older plugins): the definition's. */
+	/** Rarity decided when it dropped (#1656); absent (older plugins): worked out from its tier and stats. */
 	rarity: z.enum(ITEM_RARITY_ORDER).optional(),
 	/** The robot that dropped it; absent: kept before #1656. */
 	robot: KeptWeaponRobot.optional(),
@@ -131,7 +132,7 @@ export type KeptWeapon = z.infer<typeof KeptWeapon>;
 export const itemsWeaponKeep = defineEvent({
 	class: "value",
 	description:
-		"A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-robotweapons, titan-legends): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `<source>:<defindex>:<title>` (type `Custom Weapon`, created on first keep); the copy carries the weapon as dropped (`KeptWeapon`) as its per-copy `weapon`, and the found-items inbox shows it once. Returns the new inventory row and the name and rarity for the chat line.",
+		"A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-robotweapons, titan-legends): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `<source>:<defindex>:<title>:<rarity>` (type `Custom Weapon`, created on first keep); the copy carries the weapon as dropped (`KeptWeapon`) as its per-copy `weapon`, and the found-items inbox shows it once. Returns the new inventory row and the name and rarity for the chat line.",
 	domain: "items",
 	emitters: ["titan-robotweapons", "titan-legends"],
 	limits: { perPlayerPerMinute: 6 },

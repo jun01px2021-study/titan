@@ -35477,12 +35477,30 @@
 													"inventoryId": {"type":"string"},
 													"maxDurability": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"quality": {"type":"string"},
+													"rarity": {"type":"string"},
+													"robot": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"attrs": {"type":"array","items":{"type":"object","properties":{"id":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"value":{"type":"number"}},"required":["id","value"],"additionalProperties":false}},
+																	"health": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"model": {"type":"string"},
+																	"scale": {"type":"number"}
+																},
+																"required": ["attrs","health","model","scale"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"scale": {"type":"number","minimum":1,"maximum":3},
 													"slot": {"type":"integer","minimum":0,"maximum":2},
 													"source": {"type":"string"},
+													"tier": {"type":"string","enum":["base","mythic","exotic"]},
 													"title": {"type":"string"}
 												},
-												"required": ["attrs","classType","defindex","durability","entityClass","inventoryId","maxDurability","quality","scale","slot","source","title"],
+												"required": ["attrs","classType","defindex","durability","entityClass","inventoryId","maxDurability","quality","rarity","robot","scale","slot","source","tier","title"],
 												"additionalProperties": false
 											}
 										}
@@ -35501,7 +35519,7 @@
 				},
 				"tags": ["game"],
 				"summary": "Custom weapons of the active loadout preset",
-				"description": "The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"description": "The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. `tier`, `rarity` and `robot` are from the drop (#1656); `robot` is null for a weapon kept before that. Read it again when the `loadout` section changes. The player must be on the calling server.",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"

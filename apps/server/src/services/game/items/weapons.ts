@@ -1,9 +1,10 @@
 // `items.weapon.keep` (#1348): a player picked up a weapon an MvM robot, giant
 // robot or Legend dropped (titan-robotweapons, titan-legends). The weapon
 // becomes a real inventory copy:
-// - the definition is one StoreItem per kept weapon name, found by its
-//   `weaponKey` `<source>:<defindex>:<title>` and made on the first keep
-//   (type KEPT_WEAPON_ITEM_TYPE, untradable, unmarketable, not giftable);
+// - the definition is one StoreItem per kept weapon name and rarity (#1656),
+//   found by its `weaponKey` `<source>:<defindex>:<title>:<rarity>` and made on
+//   the first keep (type KEPT_WEAPON_ITEM_TYPE, untradable, unmarketable, not
+//   giftable), so a copy shows its own rarity wherever items do;
 // - the copy carries the weapon exactly as it dropped as its per-copy
 //   `weapon` (KeptWeapon), so two copies of one name keep their own stats;
 //   a robot's or giant's weapon also keeps how worn it was (#1599; wear after
@@ -14,7 +15,6 @@
 //   one found-items entry (method `drop`) in the event transaction, seen in
 //   game when the player is here (the plugin prints the chat line from the
 //   result), otherwise waiting for the website or the next join.
-import type { ItemQuality } from "@hype/contracts/items";
 import { WEAPON_DURABILITY } from "@hype/contracts/weapon-wear";
 import { StoreItemModel } from "@hype/db";
 import {
@@ -29,21 +29,13 @@ import type { CauseServer } from "../../inventory";
 import { itemRefs } from "../../inventory/found";
 import { createCopies } from "../../inventory/item-gateway";
 import { invalidateItemCaches } from "../../inventory/staff-items/audit";
+import { type RatedWeapon, weaponRarity } from "../../inventory/weapon-rarity";
 import { addGameFound, type GameFound, recordGameFound } from "../core/found";
 import { causeServer } from "../core/item-cause";
 import { registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import { ownerOf } from "./common";
 import { keptWeaponPicture } from "./weapon-picture";
-
-type QualityBySource = Readonly<Record<KeptWeaponSource, ItemQuality>>;
-
-/** Rarity of a kept weapon by where it came from. */
-export const KEPT_WEAPON_QUALITY: QualityBySource = {
-	giant: "Epic",
-	legend: "Legendary",
-	robot: "Uncommon",
-};
 
 const SOURCE_NAMES: Readonly<Record<KeptWeaponSource, string>> = {
 	giant: "a giant robot",
@@ -68,8 +60,10 @@ const CLASS_NAMES = [
 const SLOT_NAMES = ["primary", "secondary", "melee"] as const;
 
 /** The definition key of a kept weapon. */
-export const keptWeaponKey = (weapon: KeptWeapon): string =>
-	`${weapon.source}:${weapon.defindex}:${weapon.title}`;
+export const keptWeaponKey = (
+	weapon: Pick<KeptWeapon, "defindex" | "title"> & RatedWeapon
+): string =>
+	`${weapon.source}:${weapon.defindex}:${weapon.title}:${weaponRarity(weapon)}`;
 
 /** "Heavy primary weapon, kept from a giant robot in Mann vs. Machine." */
 export function keptWeaponDescription(weapon: KeptWeapon): string {
@@ -133,7 +127,7 @@ export async function ensureKeptWeaponDef(
 				isTradable: false,
 				name: weapon.title,
 				price: 0,
-				quality: KEPT_WEAPON_QUALITY[weapon.source],
+				quality: weaponRarity(weapon),
 				type: KEPT_WEAPON_ITEM_TYPE,
 				weaponKey: key,
 			},
@@ -179,7 +173,7 @@ const storedFrom = (from: KeptWeaponFrom, server: CauseServer) => ({
 	...(from.wave === undefined ? {} : { wave: from.wave }),
 });
 
-/** The weapon as stored on the copy: the payload's fields, its wear held to range. */
+/** The weapon as stored on the copy: the payload's fields, its rarity always, its wear held to range. */
 const storedWeapon = (weapon: KeptWeapon, server: CauseServer): KeptWeapon => ({
 	attrs: weapon.attrs.map((attr) => ({ id: attr.id, value: attr.value })),
 	classType: weapon.classType,
@@ -188,7 +182,7 @@ const storedWeapon = (weapon: KeptWeapon, server: CauseServer): KeptWeapon => ({
 	...(weapon.from === undefined
 		? {}
 		: { from: storedFrom(weapon.from, server) }),
-	...(weapon.rarity === undefined ? {} : { rarity: weapon.rarity }),
+	rarity: weaponRarity(weapon),
 	...(weapon.robot === undefined
 		? {}
 		: {

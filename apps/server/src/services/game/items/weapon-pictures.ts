@@ -12,7 +12,7 @@ import { keptWeaponPicture } from "./weapon-picture";
 
 type Picture = typeof keptWeaponPicture;
 
-/** `<source>:<defindex>:<title>`, as keptWeaponKey (weapons.ts) writes it. */
+/** `<source>:<defindex>:<title>:<rarity>`, as keptWeaponKey (weapons.ts) writes it. */
 const WEAPON_KEY_RE = /^[a-z]+:(?<defindex>\d+):/u;
 
 /** TFClassType 1..9. */

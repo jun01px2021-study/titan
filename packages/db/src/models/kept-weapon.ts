@@ -84,7 +84,7 @@ export const keptWeaponSchema = new Schema(
 		from: { default: undefined, type: keptWeaponFromSchema },
 		/** Durability when fresh; absent = its source's (@hype/contracts/weapon-wear). */
 		maxDurability: { min: 1, type: Number },
-		/** Rarity decided when it dropped (#1656); absent = the definition's. */
+		/** Rarity decided when it dropped (#1656); absent = kept before that and not worked out yet. */
 		rarity: { enum: ITEM_QUALITIES, type: String },
 		/** The robot that dropped it; absent on weapons kept before #1656. */
 		robot: { default: undefined, type: keptWeaponRobotSchema },

@@ -142,6 +142,19 @@ export const setWeaponResponseSchema = z.object({
 });
 export type SetWeaponResponse = z.infer<typeof setWeaponResponseSchema>;
 
+/** The robot a custom weapon came from, as it was when it died. */
+export const weaponRobotSchema = z.object({
+	/** Its own player attributes, not the weapon's. */
+	attrs: z.array(weaponAttrSchema),
+	/** Its full health. */
+	health: z.number().int().min(1),
+	/** Its player model ("models/bots/heavy_boss/bot_heavy_boss.mdl"). */
+	model: z.string(),
+	/** Its size: 1 is a normal player. */
+	scale: z.number(),
+});
+export type WeaponRobot = z.infer<typeof weaponRobotSchema>;
+
 /** One weapon the game server gives (GET /api/game/v1/players/:id/weapons). */
 export const gameWeaponSchema = z.object({
 	attrs: z.array(weaponAttrSchema),
@@ -154,11 +167,17 @@ export const gameWeaponSchema = z.object({
 	/** Durability when fresh; 0 for a weapon that never wears. */
 	maxDurability: z.number().int().min(0),
 	quality: z.string(),
+	/** Rarity of the copy, decided when it dropped (#1656). */
+	rarity: z.string(),
+	/** The robot that dropped it (#1657), or null for a weapon kept before that was saved. */
+	robot: weaponRobotSchema.nullable(),
 	/** Size it is drawn at, 1 to 3 (a giant's weapon is bigger). */
 	scale: z.number().min(1).max(3),
 	slot: weaponSlotSchema,
 	/** Where it was kept from: robot, giant or legend. */
 	source: z.string(),
+	/** What it brings along: base nothing, mythic the robot's attributes, exotic also its health, size and model. */
+	tier: z.enum(["base", "mythic", "exotic"]),
 	title: z.string(),
 });
 export type GameWeapon = z.infer<typeof gameWeaponSchema>;

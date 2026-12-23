@@ -154,9 +154,12 @@ describe("loadout weapons", () => {
 				inventoryId: minigun,
 				maxDurability: 900,
 				quality: "Epic",
+				rarity: "Uncommon",
+				robot: null,
 				scale: 1,
 				slot: PRIMARY,
 				source: "giant",
+				tier: "base",
 				title: "Giant Heavy's Minigun",
 			},
 		]);
@@ -201,6 +204,24 @@ describe("loadout weapons", () => {
 		await setWeapon(owner, 0, HEAVY, PRIMARY, worn);
 		expect(await gameWeapons(owner.userId, 0)).toMatchObject([
 			{ durability: 90, maxDurability: 900, scale: 1.75 },
+		]);
+	});
+
+	test("the game reads a copy's tier, rarity and robot", async () => {
+		const robot = {
+			attrs: [{ id: 107, value: 0.5 }],
+			health: 5000,
+			model: "models/bots/heavy_boss/bot_heavy_boss.mdl",
+			scale: 1.75,
+		};
+		const exotic = await keptWeapon("Giant Heavy's Minigun", {
+			rarity: "Exotic",
+			robot,
+			tier: "exotic",
+		});
+		await setWeapon(owner, 0, HEAVY, PRIMARY, exotic);
+		expect(await gameWeapons(owner.userId, 0)).toMatchObject([
+			{ rarity: "Exotic", robot, tier: "exotic" },
 		]);
 	});
 
