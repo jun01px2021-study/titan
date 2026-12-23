@@ -18,6 +18,8 @@ export const SHOP_ORDERS = [
 	{ label: "Lowest price", value: "6" },
 	{ label: "Highest rarity", value: "7" },
 	{ label: "Lowest rarity", value: "8" },
+	{ label: "Best selling this week", value: "9" },
+	{ label: "Best selling of all time", value: "10" },
 ] as const;
 
 /**

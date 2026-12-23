@@ -17,6 +17,8 @@ export interface CatalogEntry {
 	/** Creation time in ms (0 when unknown). */
 	createdAt: number;
 	item: CatalogItem;
+	/** Copies the shop sold, in total and in the last 7 days. */
+	sold: { total: number; week: number };
 	/** Lower-case "quality name type" for the search. */
 	text: string;
 }
@@ -47,13 +49,17 @@ export function shownInCatalog(
 	return !retired || heldRetired.has(id);
 }
 
+const NOT_SOLD: CatalogEntry["sold"] = { total: 0, week: 0 };
+
 export function catalogEntry(
 	item: CatalogItem,
-	createdAt: Date | null | undefined
+	createdAt: Date | null | undefined,
+	sold: CatalogEntry["sold"] = NOT_SOLD
 ): CatalogEntry {
 	return {
 		createdAt: createdAt ? new Date(createdAt).getTime() || 0 : 0,
 		item,
+		sold,
 		text: `${item.quality} ${item.name} ${item.type} ${itemTypeName(item.type)}`.toLowerCase(),
 	};
 }
@@ -93,6 +99,10 @@ const ORDERS: Record<CatalogQuery["order"], Compare> = {
 	rarity: (a, b) => rank(b.item.quality) - rank(a.item.quality) || byName(a, b),
 	"rarity-asc": (a, b) =>
 		rank(a.item.quality) - rank(b.item.quality) || byName(a, b),
+	sold: (a, b) =>
+		b.sold.total - a.sold.total || b.sold.week - a.sold.week || byName(a, b),
+	"sold-week": (a, b) =>
+		b.sold.week - a.sold.week || b.sold.total - a.sold.total || byName(a, b),
 };
 
 /** The entries `query` matches, in its order (every page, unsliced). */

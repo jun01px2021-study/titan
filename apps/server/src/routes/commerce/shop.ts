@@ -76,7 +76,7 @@ const purchased = (summary: string, errors?: RouteError[]) =>
 const PRICE_CHANGED: RouteError[] = [{ code: "PRICE_CHANGED", status: 409 }];
 
 export const shopRoutes = new Hono<AppEnv>()
-	/** GET /shop/items?category&kind&search&order=1..8&page&limit (load_shop_items.php). */
+	/** GET /shop/items?category&kind&search&order=1..10&page&limit (load_shop_items.php). */
 	.get(
 		"/shop/items",
 		validate(
@@ -85,7 +85,7 @@ export const shopRoutes = new Hono<AppEnv>()
 				category: z.enum(SHOP_CATEGORIES).default("Any"),
 				kind: z.enum(SITE_ITEM_KINDS).optional(),
 				limit: z.coerce.number().int().min(1).max(100).default(60),
-				order: z.coerce.number().int().min(1).max(8).default(1),
+				order: z.coerce.number().int().min(1).max(10).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),
 				search: z.string().max(100).default(""),
 			})

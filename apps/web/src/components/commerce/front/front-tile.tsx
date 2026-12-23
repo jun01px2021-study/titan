@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
+import { SoldThisWeek } from "@/components/items/item-numbers";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { NewMark } from "@/components/site/new-mark";
@@ -132,6 +133,7 @@ export function FrontTile({
 								quality={item.quality}
 							/>
 						)}
+						<SoldThisWeek sold={item.soldThisWeek} />
 						{wide ? (
 							<span className="@xs:line-clamp-2 hidden text-muted-foreground text-sm">
 								{about(item)}

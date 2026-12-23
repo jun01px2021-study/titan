@@ -142,6 +142,8 @@ export const shopItemSchema = z.object({
 	quality: z.string(),
 	sale: z.number(),
 	salePrice: z.number().int(),
+	/** Copies sold in the last 7 days, only on items that sell well (#1631). */
+	soldThisWeek: z.number().int().optional(),
 	type: z.string(),
 	typeExplanation: z.string().nullable(),
 });

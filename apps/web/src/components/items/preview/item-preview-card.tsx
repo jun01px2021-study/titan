@@ -16,6 +16,7 @@ import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { GiftGlyph } from "../gift-badge";
 import { ItemHistoryLink } from "../history/history-link";
 import { ItemImg } from "../item-image";
+import { PreviewNumbers } from "../item-numbers";
 import { WeaponWearLine } from "../weapon-wear";
 import { ItemPreview } from "./item-preview";
 import {
@@ -134,6 +135,9 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			<div className="item-tip-game empty:hidden">
 				<ItemPreview accent={color} compact item={item} />
 			</div>
+			{item.itemId && !item.tf2 ? (
+				<PreviewNumbers itemId={item.itemId} />
+			) : null}
 			{/* This copy's own page (#1402); nothing without a serial. */}
 			<ItemHistoryLink
 				className="item-tip-extra mx-auto flex w-fit py-1 text-[#ebe2ca] text-xs"

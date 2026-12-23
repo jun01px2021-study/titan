@@ -21,6 +21,7 @@ import {
 } from "./catalog";
 import { currentDeals } from "./daily-sales";
 import { dayKey } from "./daily-sales-pick";
+import { withSoldThisWeek } from "./item-sales";
 import {
 	isShopItem,
 	type StoreItemLean,
@@ -175,7 +176,17 @@ export async function loadShopFront(now = new Date()): Promise<ShopFront> {
 		newShelf(),
 		popularShelf(now),
 	]);
-	return { deals, newItems, now: now.toISOString(), popular };
+	const [dealItems, newRows, popularRows] = await Promise.all([
+		withSoldThisWeek(deals?.items ?? []),
+		withSoldThisWeek(newItems),
+		withSoldThisWeek(popular),
+	]);
+	return {
+		deals: deals && { ...deals, items: dealItems },
+		newItems: newRows,
+		now: now.toISOString(),
+		popular: popularRows,
+	};
 }
 
 /**

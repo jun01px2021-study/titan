@@ -5,6 +5,7 @@ import { tagPaint } from "@hype/contracts/name-tags";
 
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
+import { SoldThisWeek } from "@/components/items/item-numbers";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { SectionTitle } from "@/components/supply/section-title";
 
@@ -13,7 +14,7 @@ import type { ShopItem } from "../types";
 import { artRounding } from "./front-tile";
 import { TilePrice } from "./tile-parts";
 
-/** What players bought most this week: rank only, no sales numbers. */
+/** What players bought most this week: most buyers first. */
 export function PopularShelf({
 	items,
 	onInspect,
@@ -64,6 +65,7 @@ export function PopularShelf({
 										itemId={item.id}
 									/>
 								</span>
+								<SoldThisWeek sold={item.soldThisWeek} />
 								<TilePrice item={item} />
 							</span>
 						</button>

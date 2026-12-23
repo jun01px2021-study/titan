@@ -26,6 +26,8 @@ export const catalogSourceLabel = (id: string): string =>
 export const CATALOG_ORDERS = [
 	{ label: "Newest first", value: "newest" },
 	{ label: "Oldest first", value: "oldest" },
+	{ label: "Best selling this week", value: "sold-week" },
+	{ label: "Best selling of all time", value: "sold" },
 	{ label: "Name (A–Z)", value: "name" },
 	{ label: "Highest rarity", value: "rarity" },
 	{ label: "Lowest rarity", value: "rarity-asc" },

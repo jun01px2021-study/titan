@@ -10,9 +10,11 @@ import type {
 	CatalogPage,
 	CatalogQuery,
 } from "@hype/contracts/item-catalog-schemas";
+import type { ItemNumbers } from "@hype/contracts/item-sales";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
+import { allItemSales, itemNumbers, itemSales } from "../commerce/item-sales";
 import { itemRefFilter } from "../commerce/items";
 import { legacyIdFilter } from "../inventory/catalog";
 import type { StaffItemDoc } from "../inventory/staff-items/dto";
@@ -68,9 +70,10 @@ async function heldRetiredIds(
 }
 
 async function loadSnapshot(): Promise<Snapshot> {
-	const [docs, rewarded] = await Promise.all([
+	const [docs, rewarded, sales] = await Promise.all([
 		StoreItemModel.find({}, CATALOG_FIELDS).lean<CatalogDoc[]>(),
 		rewardItemIds(),
+		allItemSales(),
 	]);
 	const heldRetired = await heldRetiredIds(docs);
 	const entries: CatalogEntry[] = [];
@@ -83,7 +86,7 @@ async function loadSnapshot(): Promise<Snapshot> {
 		}
 		const item = toCatalogItem(doc, rewarded);
 		if (item.name) {
-			entries.push(catalogEntry(item, doc.createdAt));
+			entries.push(catalogEntry(item, doc.createdAt, sales.get(item.id)));
 		}
 	}
 	return { entries, facets: catalogFacets(entries) };
@@ -167,9 +170,10 @@ export async function catalogDetail(
 	const id = doc._id as unknown as ObjectId;
 	const series = cardSeriesOf(doc.legacyId);
 	const family = doc.parentId ?? doc._id;
-	const [rewarded, facts] = await Promise.all([
+	const [rewarded, facts, sales] = await Promise.all([
 		rewardItemIds(),
 		factsOf(doc as unknown as StaffItemDoc),
+		itemSales(String(doc._id)),
 	]);
 	const [variants, setItems] = await Promise.all([
 		related({ $or: [{ _id: family }, { parentId: family }] }, id, rewarded),
@@ -196,11 +200,20 @@ export async function catalogDetail(
 			...item,
 			market: { listed: facts.listed, lowest: facts.lowestListing },
 		},
+		sales,
 		setItems,
-		sold: facts.sold,
 		variants,
 		ways: [...shops, ...tables, ...ways.filter((w) => !shops.includes(w))],
 	};
+}
+
+/** What the item card says about an item's sales and copies, or null. */
+export async function catalogNumbers(ref: string): Promise<ItemNumbers | null> {
+	const doc = await StoreItemModel.findOne(itemRefFilter(ref), {
+		name: 1,
+		type: 1,
+	}).lean<Pick<CatalogDoc, "_id" | "name" | "type">>();
+	return doc && isCatalogItem(doc) ? itemNumbers(String(doc._id)) : null;
 }
 
 /** Copies of an item in one player's backpack (the "You own it" line). */

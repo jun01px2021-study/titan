@@ -1,5 +1,6 @@
 // Response shapes of /api/commerce/* (see apps/server/src/routes/commerce/*).
 // Request/response contracts shared with native live in @hype/contracts/commerce.
+import type { ItemNumbers } from "@hype/contracts/item-sales";
 import type { PageResult } from "@hype/contracts/pagination";
 
 export type { PurchaseResult } from "@hype/contracts/commerce";
@@ -27,6 +28,8 @@ export interface ShopItem {
 	/** Discount fraction 0..1. */
 	sale: number;
 	salePrice: number;
+	/** Copies sold in the last 7 days, only on items that sell well (#1631). */
+	soldThisWeek?: number;
 	type: string;
 	/** Shared text of the item's type (one per type, not per item). */
 	typeExplanation?: string | null;
@@ -43,6 +46,8 @@ export interface ShopVariant {
 }
 
 export interface ShopItemDetail extends ShopItem {
+	/** Sold, in circulation and owned by how many (#1631). */
+	numbers?: ItemNumbers;
 	purchasable: boolean;
 	variants?: ShopVariant[];
 }

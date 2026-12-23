@@ -190,6 +190,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/inventory/users/:user/items",
 	"GET /api/items/:storeItemId/recent-history",
 	"GET /api/items/catalog/:ref/mine",
+	"GET /api/items/catalog/:ref/numbers",
 	"GET /api/items/catalog/:ref/owners",
 	"GET /api/items/history/:serial",
 	"GET /api/legends",

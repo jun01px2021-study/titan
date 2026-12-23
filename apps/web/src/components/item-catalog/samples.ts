@@ -75,8 +75,8 @@ const brief = (r: CatalogRow) => ({
 export const SAMPLE_CATALOG_DETAIL: CatalogDetail = {
 	circulation: { copies: 1234, owners: 567 },
 	item: ROWS[0] as CatalogRow,
+	sales: { market: null, shop: null },
 	setItems: [],
-	sold: 890,
 	variants: ROWS.slice(1, 4).map(brief),
 	ways: [
 		{ detail: "", label: "Shop", source: "shop" },

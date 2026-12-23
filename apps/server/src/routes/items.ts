@@ -19,6 +19,7 @@ import {
 	recentHistorySchema,
 	SERIAL_MAX,
 } from "@hype/contracts/item-history";
+import { itemNumbersSchema } from "@hype/contracts/item-sales";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -40,6 +41,7 @@ import {
 } from "../services/inventory/history-views";
 import {
 	catalogDetail,
+	catalogNumbers,
 	listCatalogItems,
 	ownedCopies,
 } from "../services/item-catalog";
@@ -151,6 +153,26 @@ export const itemsRoutes = new Hono<AppEnv>()
 				throw notFound("This item does not exist.");
 			}
 			return c.json(mine);
+		}
+	)
+
+	/** How many the shop and the players sold, exist and are owned (#1631). */
+	.get(
+		"/catalog/:ref/numbers",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: itemNumbersSchema,
+			summary: "Copies of a catalog item sold, in circulation and owned",
+		}),
+		readLimit,
+		validate("param", catalogRefParam),
+		async (c) => {
+			const numbers = await catalogNumbers(c.req.valid("param").ref);
+			if (!numbers) {
+				throw notFound("This item does not exist.");
+			}
+			cacheFor(c, CATALOG_CACHE_SECONDS);
+			return c.json(numbers);
 		}
 	)
 

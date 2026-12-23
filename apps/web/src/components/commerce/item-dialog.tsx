@@ -29,6 +29,7 @@ import {
 	useEquipDialog,
 } from "@/components/inventory/equip-button";
 import { ItemName } from "@/components/items/item-name";
+import { ItemNumberLines } from "@/components/items/item-numbers";
 import {
 	itemKindLabel,
 	TypeExplanation,
@@ -282,6 +283,12 @@ function ItemBody({
 					Each copy rolls its own level between {item.levelRange.min} and{" "}
 					{item.levelRange.max} when you get it.
 				</p>
+			) : null}
+			{item.numbers ? (
+				<ItemNumberLines
+					className="text-muted-foreground text-xs"
+					numbers={item.numbers}
+				/>
 			) : null}
 			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
 				<div className="flex flex-wrap gap-2">

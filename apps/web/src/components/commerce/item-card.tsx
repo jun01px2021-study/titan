@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { itemFrame } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
+import { SoldThisWeek } from "@/components/items/item-numbers";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
@@ -88,6 +89,7 @@ export function ItemCard({
 						) : null}
 						<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={item} />
 					</div>
+					<SoldThisWeek sold={item.soldThisWeek} />
 				</div>
 			</button>
 			{/* Over the bottom corners of the picture (the square under the
