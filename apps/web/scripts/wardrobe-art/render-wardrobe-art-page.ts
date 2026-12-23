@@ -32,6 +32,9 @@ const FAINT = 6;
 /** An effect's haze: this much cover (of 255) goes, and the rest rises to
  * full. Thin smoke is lost on a dark card and a grey smudge on a light one. */
 const HAZE = 36;
+/** Thin soot is unseen on a dark card and a grey ring on a light one: the
+ * darker a pixel, the more of its cover goes, up to this much on top. */
+const SOOT = 80;
 
 const page = window as unknown as ArtPage;
 const canvas = document.querySelector("canvas") as HTMLCanvasElement;
@@ -94,7 +97,9 @@ function glowPixel(from: Uint8Array, at: number, to: Uint8ClampedArray) {
 		to[c] = most > 0 ? encode((light[c] ?? 0) / most) * 255 : 0;
 	}
 	const seen = (cover + (1 - cover) * encode(most - cover)) * 255;
-	to[3] = (Math.max(0, seen - HAZE) * 255) / (255 - HAZE);
+	const lit = Math.max(to[0] ?? 0, to[1] ?? 0, to[2] ?? 0) / 255;
+	const haze = HAZE + SOOT * (1 - lit);
+	to[3] = (Math.max(0, seen - haze) * 255) / (255 - haze);
 }
 
 /** Reads the canvas back, cut to what is drawn on it. */
