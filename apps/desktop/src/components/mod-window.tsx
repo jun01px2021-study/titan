@@ -121,7 +121,7 @@ function PickWindow({ ask }: { ask: PickAsk }) {
 	const running = useTf2Running(true).data;
 	const [picked, setPicked] = useState<readonly string[]>(question.picked);
 	const [configs, setConfigs] = useState(question.configs);
-	const going = useRef(false);
+	const going = useRef<boolean>(false);
 	const settings = useId();
 	const count = configCount(parts, picked);
 	const close = (open: boolean) => {
