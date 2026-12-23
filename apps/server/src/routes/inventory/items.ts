@@ -134,6 +134,11 @@ export const itemRoutes = new Hono<AppEnv>()
 				tradable: z.enum(["1"]).optional(),
 				// Only the copies you have not looked at yet (#226).
 				unseen: z.enum(["1"]).optional(),
+				// Unusual copies: any effect, none, or one effect by its id (#1724).
+				unusual: z
+					.string()
+					.regex(/^(?:any|none|\d{1,6})$/)
+					.optional(),
 			})
 		),
 		async (c) => {
@@ -242,16 +247,31 @@ export const itemRoutes = new Hono<AppEnv>()
 		}
 	)
 
-	/** Speed favourite: every copy of an item definition. */
+	/**
+	 * Speed favourite: every copy of an item definition, or one stack of them
+	 * (#1724): `unusual` is its effect's id, null for the plain copies.
+	 */
 	.post(
 		"/items/favourite",
 		requireUser,
 		itemActionLimit,
-		validate("json", z.object({ favourite: z.boolean(), itemId: objectId })),
+		validate(
+			"json",
+			z.object({
+				favourite: z.boolean(),
+				itemId: objectId,
+				unusual: z.number().int().positive().nullable().optional(),
+			})
+		),
 		async (c) => {
 			const owner = me(c);
-			const { favourite, itemId } = c.req.valid("json");
-			const result = await setFavouriteForItem(owner, itemId, favourite);
+			const { favourite, itemId, unusual } = c.req.valid("json");
+			const result = await setFavouriteForItem(
+				owner,
+				itemId,
+				favourite,
+				unusual
+			);
 			await fillRandomSlotsFromWebsite(owner);
 			return c.json(result);
 		}

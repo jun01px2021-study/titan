@@ -7,6 +7,7 @@ import { useStoredValue } from "@/hooks/use-stored-value";
 import {
 	EMPTY_QUERY,
 	hasTradableChoice,
+	hasUnusualChoice,
 	keptQuery,
 	type PickerItem,
 	type PickerQuery,
@@ -87,20 +88,32 @@ export function useItemPicker<T extends PickerItem>(
 	const pickedOnly = query.pickedOnly && pickedSet.size > 0;
 	const tradableChoice = useMemo(() => hasTradableChoice(items), [items]);
 	const tradableOnly = query.tradableOnly && tradableChoice;
+	const unusualChoice = useMemo(() => hasUnusualChoice(items), [items]);
+	const unusualOnly = query.unusualOnly && unusualChoice;
 	const results = useMemo(
 		() =>
 			pickerResults(
 				items,
-				{ ...query, pickedOnly, search, sort, tradableOnly },
+				{ ...query, pickedOnly, search, sort, tradableOnly, unusualOnly },
 				pickedSet
 			),
-		[items, query, pickedOnly, search, sort, tradableOnly, pickedSet]
+		[
+			items,
+			query,
+			pickedOnly,
+			search,
+			sort,
+			tradableOnly,
+			unusualOnly,
+			pickedSet,
+		]
 	);
 	const facets = useMemo(() => pickerFacets(items), [items]);
 	const filtered =
 		Boolean(query.search || query.type || query.quality || query.cls) ||
 		pickedOnly ||
-		tradableOnly;
+		tradableOnly ||
+		unusualOnly;
 	return {
 		facets,
 		filtered,
@@ -115,5 +128,7 @@ export function useItemPicker<T extends PickerItem>(
 		total: items.length,
 		tradableChoice,
 		tradableOnly,
+		unusualChoice,
+		unusualOnly,
 	};
 }

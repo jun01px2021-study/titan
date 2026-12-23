@@ -22,6 +22,7 @@ import { InventoryError, itemNotFound } from "./errors";
 import { createCopies, endCopy } from "./item-gateway";
 import type { ItemCause, ItemEnd } from "./item-history";
 import { pruneLoadout } from "./loadout";
+import { sameStack } from "./unusual-stacks";
 import { assertNotWrapped, NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -313,14 +314,22 @@ export async function setFavourite(
 	return { favourite };
 }
 
-/** Speed-favourite mode: toggle every copy of an item definition. */
+/**
+ * Speed-favourite mode: toggle every copy of an item definition, or only its
+ * stack with `effect` (null: the plain copies, #1724).
+ */
 export async function setFavouriteForItem(
 	owner: Owner,
 	itemId: Id,
-	favourite: boolean
+	favourite: boolean,
+	effect?: number | null
 ): Promise<{ favourite: boolean; updated: number }> {
 	const res = await InventoryItemModel.updateMany(
-		{ itemId, userId: owner.userId },
+		{
+			...(effect === undefined ? {} : sameStack(effect)),
+			itemId,
+			userId: owner.userId,
+		},
 		{ $set: { favourite } }
 	);
 	if (res.matchedCount === 0) {

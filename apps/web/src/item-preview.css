@@ -161,6 +161,11 @@
 	.item-tip-lines li[data-tone="neutral"] {
 		color: var(--tip-text);
 	}
+	.item-tip-lines li[data-tone="unusual"] {
+		font-size: 15px;
+		font-weight: 600;
+		color: #c9a7e0;
+	}
 	.item-tip-swatch {
 		display: inline-block;
 		flex: none;

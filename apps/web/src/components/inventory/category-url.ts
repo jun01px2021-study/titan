@@ -73,6 +73,8 @@ export interface GridFilters {
 	search: string;
 	/** Only what may be listed or traded. */
 	tradable: boolean;
+	/** Only copies with an Unusual effect (#1724). */
+	unusual: boolean;
 }
 
 /** An item definition id, or the old numbers links still use. */
@@ -97,6 +99,7 @@ export function filtersFromParams(
 		quality: qualityKey(params.get("rarity") ?? ""),
 		search: params.get("q") ?? "",
 		tradable: params.get("tradable") === "1",
+		unusual: params.get("unusual") === "1",
 	};
 }
 
@@ -113,6 +116,7 @@ export function withFilters(query: string, filters: GridFilters): string {
 				? null
 				: String(filters.order),
 		tradable: filters.tradable ? "1" : null,
+		unusual: filters.unusual ? "1" : null,
 	});
 }
 

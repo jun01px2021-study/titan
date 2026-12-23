@@ -103,7 +103,7 @@ function PickerTile<T extends PickerItem>({
 					"item-frame relative flex aspect-square items-center justify-center overflow-hidden rounded-lg sm:rounded-xl",
 					blocked && "opacity-45 grayscale"
 				)}
-				{...itemFrame(shown.quality)}
+				{...itemFrame(shown.quality, { unusual: shown.unusual })}
 			>
 				<ItemPicture
 					alt={unusualName(
@@ -126,8 +126,14 @@ function PickerTile<T extends PickerItem>({
 					blocked && "text-muted-foreground"
 				)}
 			>
+				{shown.unusual ? "Unusual " : null}
 				<ColouredText text={shown.name} />
 			</span>
+			{shown.unusual ? (
+				<span className="line-clamp-2 font-medium text-[#8650AC] text-[11px] leading-tight dark:text-[#C9A7E0]">
+					{shown.unusual.name}
+				</span>
+			) : null}
 			{meta ? (
 				<span className="text-muted-foreground text-xs tabular-nums">
 					{meta}

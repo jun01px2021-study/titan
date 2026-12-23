@@ -276,6 +276,26 @@ describe("trade for it", () => {
 		}
 	});
 
+	test("an Unusual copy is given only when picked (#1724)", async () => {
+		const { buyer, crate, id, key } = await setup();
+		const unusual = await giveItem(buyer, key._id, { unusual: 13 });
+		const plain = await giveItem(buyer, key._id);
+		const box = await giveItem(buyer, crate._id);
+		await expect(tradeForListing(buyer, id)).rejects.toMatchObject({
+			code: "MISSING_ITEMS",
+		});
+		const { wants } = await tradeOptions(buyer.userId, id);
+		expect(wants[0]?.picked).toEqual([String(plain._id)]);
+		const effects = wants[0]?.copies.map((copy) => copy.unusual?.id ?? null);
+		expect(effects?.sort()).toEqual([13, null]);
+		await tradeForListing(
+			buyer,
+			id,
+			[unusual, plain, box].map((copy) => String(copy._id))
+		);
+		expect(await copiesOf(buyer, key._id)).toBe(0);
+	});
+
 	test("two buyers at once: one gets it, the other keeps everything", async () => {
 		const { crate, hat, id, key, seller } = await setup();
 		const buyers = await Promise.all(

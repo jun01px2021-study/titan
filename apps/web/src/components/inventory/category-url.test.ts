@@ -84,6 +84,7 @@ describe("the inventory's search and filters in the address", () => {
 		quality: "",
 		search: "",
 		tradable: false,
+		unusual: false,
 	};
 
 	test("what is written is what Back reads", () => {
@@ -92,6 +93,7 @@ describe("the inventory's search and filters in the address", () => {
 			{ ...DEFAULTS, order: 3, search: "party hat" },
 			{ ...DEFAULTS, fresh: true, order: 8, search: "50% & more" },
 			{ ...DEFAULTS, quality: "Mythic", tradable: true },
+			{ ...DEFAULTS, search: "title", unusual: true },
 			{ ...DEFAULTS, book: "in" as const },
 			{ ...DEFAULTS, book: "missing" as const, item: "42" },
 			{ ...DEFAULTS, item: "6b17c15cc0fdef37b62cd290" },
@@ -104,7 +106,10 @@ describe("the inventory's search and filters in the address", () => {
 	test("the default view leaves the address clean", () => {
 		expect(withFilters("", DEFAULTS)).toBe("");
 		expect(
-			withFilters("q=hat&sort=3&new=1&rarity=Epic&tradable=1", DEFAULTS)
+			withFilters(
+				"q=hat&sort=3&new=1&rarity=Epic&tradable=1&unusual=1",
+				DEFAULTS
+			)
 		).toBe("");
 		expect(withFilters("", { ...DEFAULTS, search: "  " })).toBe("");
 	});

@@ -24,6 +24,7 @@ import { ItemImg, itemFrame } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
 import { ItemPlaceLinks } from "../places/item-place-links";
 import { useItemPlaces } from "../places/use-item-places";
+import { UnusualBehind, unusualCopiesText } from "../unusual-look";
 import { HowToGetLine } from "../ways/how-to-get-line";
 import { ItemPreview } from "./item-preview";
 import {
@@ -132,7 +133,12 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const copy = item.copyId ?? item.serial;
 	const { data: places } = useItemPlaces(placed, copy);
 	// Titanium's metal and its light are the tile's own (item-frame.css).
-	const frame = itemFrame(item.quality);
+	const frame = itemFrame(item.quality, { unusual: item.unusual });
+	// For an item in general: which of your copies are Unusual (#1724).
+	const unusualCopies =
+		copy || item.unusual || !places
+			? null
+			: unusualCopiesText(places.owned, places.unusual);
 	return (
 		<div
 			className="item-tip"
@@ -140,7 +146,12 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			ref={frame.ref}
 			style={{ "--q": color } as CSSProperties}
 		>
-			<div aria-hidden className="item-tip-art">
+			<div
+				aria-hidden
+				className="item-tip-art"
+				data-unusual={frame["data-unusual"]}
+			>
+				<UnusualBehind unusual={item.unusual} />
 				<Render item={item} />
 			</div>
 			<p className="item-tip-name" style={{ color }}>
@@ -169,6 +180,11 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 							<LineText text={line.text} />
 						</li>
 					))}
+				</ul>
+			) : null}
+			{unusualCopies ? (
+				<ul className="item-tip-lines">
+					<li data-tone="unusual">{unusualCopies}</li>
 				</ul>
 			) : null}
 			<ItemDetailsBlock details={details} place="popover" wear={item.wear} />

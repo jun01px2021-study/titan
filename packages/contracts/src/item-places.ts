@@ -6,6 +6,14 @@
 import { z } from "zod";
 
 import { howToGetSchema } from "./item-catalog-schemas";
+import { unusualEffectSchema } from "./unusual-schemas";
+
+/** Copies of an item that have the same Unusual effect (#1724). */
+const unusualCopiesSchema = z.object({
+	count: z.number().int(),
+	effect: unusualEffectSchema,
+});
+export type UnusualCopies = z.infer<typeof unusualCopiesSchema>;
 
 export const itemPlacesSchema = z.object({
 	/**
@@ -41,5 +49,7 @@ export const itemPlacesSchema = z.object({
 	owned: z.number().int(),
 	/** The shop page that opens this item; null when it is not for sale. */
 	shop: z.string().nullable(),
+	/** Which of the viewer's copies are Unusual, by effect; absent for none. */
+	unusual: z.array(unusualCopiesSchema).optional(),
 });
 export type ItemPlaces = z.infer<typeof itemPlacesSchema>;

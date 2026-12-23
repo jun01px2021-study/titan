@@ -5,10 +5,12 @@ import { giftLine } from "@/components/items/gift-line";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { useItemPlaces } from "@/components/items/places/use-item-places";
-import { UnusualPill } from "@/components/items/unusual-mark";
 import type { InventoryRow } from "./types";
 
-/** The badges under the name: kind, limited, Unusual, favourite, book, gift. */
+/**
+ * The badges under the name: kind, limited, favourite, book, gift. An Unusual
+ * effect has a line of its own above them (#1724).
+ */
 export function InspectBadges({ item }: { item: InventoryRow }) {
 	// The same question as the window's links (#1619): asked once.
 	const { data: places } = useItemPlaces(item.itemId, item.id);
@@ -17,7 +19,6 @@ export function InspectBadges({ item }: { item: InventoryRow }) {
 			<Badge variant="outline">{itemKindLabel(item)}</Badge>
 			<MvmOnlyBadge item={item} />
 			{item.limited ? <Badge>Limited</Badge> : null}
-			{item.unusual ? <UnusualPill unusual={item.unusual} /> : null}
 			{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
 			{(places?.book?.collected ?? item.inBook) ? (
 				<Badge className="gap-1" variant="secondary">

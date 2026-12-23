@@ -68,6 +68,7 @@ function useFiltersInAddress({
 	quality,
 	search,
 	tradable,
+	unusual,
 }: GridFilters) {
 	const pathname = usePathname();
 	// Following a link to another mode drops them from the address: put back.
@@ -82,6 +83,7 @@ function useFiltersInAddress({
 			quality,
 			search,
 			tradable,
+			unusual,
 		});
 		if (
 			window.location.pathname === pathname &&
@@ -89,7 +91,18 @@ function useFiltersInAddress({
 		) {
 			window.history.replaceState(null, "", `${pathname}${query}`);
 		}
-	}, [book, fresh, item, order, params, pathname, quality, search, tradable]);
+	}, [
+		book,
+		fresh,
+		item,
+		order,
+		params,
+		pathname,
+		quality,
+		search,
+		tradable,
+		unusual,
+	]);
 }
 
 /** Tiles above the fold get eager, high-priority images. */

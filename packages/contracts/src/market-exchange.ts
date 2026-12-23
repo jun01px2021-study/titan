@@ -14,6 +14,7 @@ import {
 	LISTING_WANT_MAX_QUANTITY,
 	PRICE_HISTORY_RANGES,
 } from "./market-exchange-limits";
+import { unusualEffectSchema } from "./unusual-schemas";
 
 export {
 	BUY_ORDER_DEPTH_LEVELS,
@@ -232,6 +233,8 @@ export const tradeCopySchema = z.object({
 	equipped: z.boolean(),
 	favourite: z.boolean(),
 	inventoryItemId: z.string(),
+	/** Its Unusual effect: such a copy only goes when the viewer picks it. */
+	unusual: unusualEffectSchema.optional(),
 });
 export type TradeCopy = z.infer<typeof tradeCopySchema>;
 

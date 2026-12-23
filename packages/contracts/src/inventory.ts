@@ -84,7 +84,10 @@ export interface InventoryRow extends ItemDef {
 	 * Sent to the owner only, on single copies; absent otherwise.
 	 */
 	unseen?: boolean;
-	/** The effect of an Unusual title (#1449); single copies only. */
+	/**
+	 * The effect of an Unusual copy (#1449). Grouped, the Unusual copies of an
+	 * item are a row per effect, next to the row of the plain ones (#1724).
+	 */
 	unusual?: UnusualEffectView | null;
 	/**
 	 * How worn a weapon kept from an MvM robot or giant is (#1599); single
@@ -132,6 +135,8 @@ export interface InventoryFacets {
 	tradable: number;
 	/** By stored item type. */
 	types: InventoryFacet[];
+	/** Rows with an Unusual effect (#1724); absent when there are none. */
+	unusual?: number;
 }
 
 export interface InventoryPage extends PageResult<InventoryRow> {

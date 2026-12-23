@@ -26,6 +26,14 @@ const render = (items: PickerItem[]) =>
 		null
 	);
 
+test("an Unusual copy has the border and its effect's name (#1724)", () => {
+	const unusual = { id: 13, name: "Burning Flames" };
+	const html = render([{ ...item("three", null), unusual }]);
+	expect(html).toContain('data-unusual=""');
+	expect(html).toContain(">Burning Flames</span>");
+	expect(render([item("four", null)])).not.toContain("data-unusual");
+});
+
 describe("picking several copies of one item", () => {
 	const html = renderWithSwitches(
 		<PickerGrid

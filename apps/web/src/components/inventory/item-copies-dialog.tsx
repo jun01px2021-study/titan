@@ -3,6 +3,7 @@
 // The copies behind a grouped tile (#1624): each with what sets it apart. A
 // copy opens the item window, where it is used, sold or equipped.
 import { shownName } from "@hype/contracts/colour-codes";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	Dialog,
 	DialogContent,
@@ -14,6 +15,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import { ItemGridSkeleton, ItemTile } from "@/components/items/item-tile";
+import { UnusualEffectLine } from "@/components/items/unusual-look";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
@@ -78,7 +80,11 @@ export function ItemCopiesDialog({
 	/** The grid's view: its filters hold here too. */
 	view: GridView;
 }) {
-	const query = useItemPages(user, copiesView(view, item.itemId), true);
+	const query = useItemPages(
+		user,
+		copiesView(view, item.itemId, item.unusual),
+		true
+	);
 	const copies = query.data?.pages.flatMap((page) => page.items) ?? [];
 	const total = query.data?.pages[0]?.total;
 	// The last copy was sold, used up or given away: nothing left to list.
@@ -96,8 +102,10 @@ export function ItemCopiesDialog({
 						className="pr-8"
 						style={{ color: qualityColor(item.quality) }}
 					>
-						{item.quality} <ColouredText text={shownName(item)} />
+						{unusualName(item.unusual, item.quality)}{" "}
+						<ColouredText text={shownName(item)} />
 					</DialogTitle>
+					<UnusualEffectLine unusual={item.unusual} />
 					<DialogDescription>
 						{formatNumber(total ?? item.count)}{" "}
 						{(total ?? item.count) === 1 ? "copy" : "copies"}. Pick one to see

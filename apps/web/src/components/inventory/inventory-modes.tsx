@@ -49,7 +49,7 @@ const MODES: {
 		mode: "favourite",
 	},
 	{
-		hint: "Speed favourite mode: similar items are grouped together; click to (un)favourite every copy",
+		hint: "Speed favourite mode: similar items are grouped together; click to (un)favourite every copy. Unusual copies are a group of their own",
 		icon: ZapIcon,
 		mode: "group",
 	},
@@ -74,6 +74,8 @@ export function useQuickAction(mode: InventoryMode) {
 				await api.post("/api/inventory/items/favourite", {
 					favourite: !row.favourite,
 					itemId: row.itemId,
+					// This group only: the plain copies, or those with its effect.
+					unusual: row.unusual?.id ?? null,
 				});
 			} else {
 				await api.post(`/api/inventory/items/${row.id}/favourite`, {

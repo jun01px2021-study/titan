@@ -202,6 +202,31 @@ describe("add", () => {
 		expect(await LoadoutSlotModel.countDocuments()).toBe(0);
 	});
 
+	test("an Unusual copy is never counted or poured in (#1724)", async () => {
+		const { owner, run, target } = await startedRun(3);
+		const [first] = await InventoryItemModel.find({
+			itemId: target._id,
+		}).lean();
+		await InventoryItemModel.updateOne(
+			{ _id: first?._id },
+			{ $set: { unusual: 13 } }
+		);
+		expect(await countCopies(owner, target._id)).toEqual({
+			eligible: 2,
+			protectedCopies: 0,
+		});
+		const counts = await countEligible(owner, [target._id]);
+		expect(counts.get(String(target._id))).toBe(2);
+		const res = await addCopies(owner, run.id, 10, true);
+		expect(res.added).toBe(2);
+		await expectCode(
+			addCopies(owner, run.id, 1, true),
+			"CHEMISTRY_NOT_ENOUGH_COPIES"
+		);
+		const left = await InventoryItemModel.find().lean();
+		expect(left.map((row) => String(row._id))).toEqual([String(first?._id)]);
+	});
+
 	test("a page of items is counted as each item is alone", async () => {
 		const owner = await makeOwner();
 		const other = await makeOwner();

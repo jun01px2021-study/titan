@@ -43,6 +43,12 @@ import {
 	presentView,
 } from "./present-view";
 import type { SortDir } from "./sort";
+import {
+	askedCopies,
+	type UnusualStack,
+	unusualStacks,
+	withoutStacks,
+} from "./unusual-stacks";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
@@ -137,6 +143,8 @@ const cmpId = (a: string, b: string): number => {
 
 interface OwnedDef {
 	count: number;
+	effect?: number; // The effect of a stack of Unusual copies (#1724).
+	favourite?: boolean; // Known for those stacks only.
 	firstId: string; // Oldest copy (`_id` of the grouped row).
 	item: CatalogItem;
 }
@@ -172,6 +180,15 @@ async function ownedDefs(
 	return { defs, orphans };
 }
 
+/** The stacks of Unusual copies (./unusual-stacks.ts) next to the plain ones. */
+async function stackDefs(stacks: readonly UnusualStack[]): Promise<OwnedDef[]> {
+	const catalog = await storeCatalog(stacks.map((stack) => stack.itemId));
+	return stacks.flatMap(({ count, effect, favourite, firstId, itemId }) => {
+		const item = catalog.get(itemId);
+		return item ? [{ count, effect, favourite, firstId, item }] : [];
+	});
+}
+
 interface PageQuery {
 	match: Record<string, unknown>;
 	order: number;
@@ -198,8 +215,8 @@ async function presentRows(ids: ObjectId[], q: PageQuery): Promise<PageRow[]> {
 }
 
 /**
- * Grouped mode: the `presents`, then one row per definition, identified by
- * its oldest copy.
+ * Grouped mode: the `presents`, then one row per definition and Unusual
+ * effect, identified by its oldest copy. `q.match` finds the plain copies.
  */
 async function groupedPage(
 	defs: OwnedDef[],
@@ -216,11 +233,12 @@ async function groupedPage(
 		Math.max(0, q.skip + q.take - presents.length)
 	);
 	const favourites = new Set<string>();
-	if (page.length > 0) {
+	const plain = page.filter((d) => !d.effect);
+	if (plain.length > 0) {
 		const ids = await InventoryItemModel.distinct("itemId", {
 			...q.match,
 			favourite: true,
-			itemId: { $in: page.map((d) => oid(d.item.id)) },
+			itemId: { $in: plain.map((d) => oid(d.item.id)) },
 		});
 		for (const id of ids) {
 			favourites.add(String(id));
@@ -232,9 +250,10 @@ async function groupedPage(
 	const grouped = page.map((d) => ({
 		bountyHead: heads.get(d.firstId) ?? null,
 		count: d.count,
-		favourite: favourites.has(d.item.id),
+		favourite: d.favourite ?? favourites.has(d.item.id),
 		id: d.firstId,
 		item: d.item,
+		unusual: d.effect ?? null,
 	}));
 	return {
 		rows: [...(await presentRows(presents, q)), ...grouped],
@@ -337,15 +356,22 @@ export async function listInventory(
 	if (input.unseen) {
 		match.unseen = true;
 	}
-	const { defs: owned, orphans } = await ownedDefs(match);
+	// An Unusual copy never counts as one of the plain ones (#1724).
+	const stacks = await unusualStacks(match, viewer?.id ?? null);
+	const plain = withoutStacks(match, stacks);
+	const [{ defs: plainDefs, orphans }, unusual] = await Promise.all([
+		ownedDefs(plain),
+		stackDefs(stacks),
+	]);
+	const owned = [...plainDefs, ...unusual];
 	const defs = pageDefs(owned, input);
+	const grouped = input.mode === "group";
 	const q: PageQuery = {
-		match,
+		match: grouped ? plain : askedCopies(match, stacks, input.unusual),
 		order: input.order,
 		skip: (input.page - 1) * input.limit,
 		take: input.limit,
 	};
-	const grouped = input.mode === "group";
 	const { rows, total } = grouped
 		? await groupedPage(defs, await presentsOnTop(owner, input, viewer), q)
 		: await copiesPage(defs, {

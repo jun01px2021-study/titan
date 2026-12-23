@@ -61,6 +61,7 @@
 :root[data-lite] .flair-anim::before,
 :root[data-lite] .flair-anim::after,
 :root[data-lite] .item-frame::after,
+:root[data-lite] .item-tip-art::after,
 :root[data-lite] .streak-fire::before,
 :root[data-lite] .streak-fire::after {
 	animation: none !important;

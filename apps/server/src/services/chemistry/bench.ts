@@ -227,7 +227,7 @@ export function addCopies(
 				409,
 				"CHEMISTRY_NOT_ENOUGH_COPIES",
 				includeProtected
-					? "You own no copies of this item."
+					? "You own no copies of this item that can be added."
 					: "You own no plain copies of this item. Favourited copies and the copy you have equipped are only added when you pick them."
 			);
 		}

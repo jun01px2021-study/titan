@@ -8,7 +8,10 @@ import { NOT_WRAPPED } from "../inventory/wrapped";
 import type { ObjectId } from "./common";
 import { marketBlockReason, type TradableDef } from "./tradable";
 
-/** The newest copy of `def` that `userId` can list, or null. */
+/**
+ * The newest copy of `def` that `userId` can list, or null. An Unusual one
+ * (#1724) only when there is no plain copy.
+ */
 export async function sellableCopyId(
 	def: TradableDef & { _id: ObjectId },
 	userId: ObjectId
@@ -26,7 +29,7 @@ export async function sellableCopyId(
 		},
 		{ _id: 1 }
 	)
-		.sort({ _id: -1 })
+		.sort({ unusual: 1, _id: -1 })
 		.lean();
 	return copy ? String(copy._id) : null;
 }

@@ -43,7 +43,7 @@ interface ItemFiltersProps {
 	onChange: (change: Partial<GridFilters>) => void;
 }
 
-/** Rarity, collection book and "Tradable only", the same controls as the item picker. */
+/** Rarity, collection book, "Tradable only" and "Unusual only", as in the item picker. */
 function ItemFilters({
 	facets,
 	filters,
@@ -87,6 +87,15 @@ function ItemFilters({
 					onChange={(tradable) => onChange({ tradable })}
 				>
 					Tradable only
+				</FilterPill>
+			) : null}
+			{facets?.unusual || filters.unusual ? (
+				<FilterPill
+					className={cn("shrink-0 text-xs", inSheet && "h-10 self-start px-4")}
+					on={filters.unusual}
+					onChange={(unusual) => onChange({ unusual })}
+				>
+					Unusual only
 				</FilterPill>
 			) : null}
 		</>
@@ -153,6 +162,7 @@ export function InventoryFilters({
 		view === "grid" && filters.quality,
 		view === "grid" && filters.book,
 		view === "grid" && filters.tradable,
+		view === "grid" && filters.unusual,
 	].filter(Boolean).length;
 	return (
 		<>
@@ -188,7 +198,12 @@ export function InventoryFilters({
 					active={active}
 					onClear={() => {
 						onCategory(ANY);
-						onChange({ book: "", quality: "", tradable: false });
+						onChange({
+							book: "",
+							quality: "",
+							tradable: false,
+							unusual: false,
+						});
 					}}
 					showLabel={
 						view === "grid" && found !== undefined

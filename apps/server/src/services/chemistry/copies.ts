@@ -1,27 +1,34 @@
 // Which copies of a target a set may take. Plain copies are rows of the base
 // definition that are not favourited, minus one copy kept for an equipped
-// slot. Favourites, Unusual titles (#1449) and that kept copy are
-// "protected": taken only when the player picked them (`includeProtected`). Rarity variants are other
-// definitions, so they are never counted or taken.
+// slot. Favourites and that kept copy are "protected": taken only when the
+// player picked them (`includeProtected`). An Unusual copy (#1449) is a stack
+// of its own and never one of these (#1724), and rarity variants are other
+// definitions: neither is counted or taken.
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
 import type { ClientSession, Id, Owner } from "../inventory/items";
 import { oid } from "../inventory/queries";
+import { sameStack } from "../inventory/unusual-stacks";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 
 /**
  * One row is one copy; stacked rows (quantity above 1) are not copies. A
- * wrapped present (#1351) is never poured in: not counted, never picked.
+ * wrapped present (#1351) and an Unusual copy (#1724) are never poured in:
+ * not counted, never picked.
  */
-const SINGLE_COPY = { quantity: { $in: [1, null] }, ...NOT_WRAPPED };
+const SINGLE_COPY = {
+	quantity: { $in: [1, null] },
+	...sameStack(null),
+	...NOT_WRAPPED,
+};
 
-/** Copies "Add all" never takes: favourites and Unusual titles (#1449). */
-const SPECIAL = [{ favourite: true }, { unusual: { $gt: 0 } }];
+/** "Add all" never takes a favourite. */
+const NOT_FAVOURITE = { favourite: { $ne: true } };
 
 export interface CopyCounts {
 	/** Plain copies ("Add all" takes these). */
 	eligible: number;
-	/** Favourites, Unusual titles and the copy kept for an equipped slot. */
+	/** Favourites and the copy kept for an equipped slot. */
 	protectedCopies: number;
 }
 
@@ -29,15 +36,14 @@ async function ownedState(owner: Owner, itemId: Id, session?: ClientSession) {
 	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
 	// Sequential: operations on one transaction session must not overlap.
 	const total = await InventoryItemModel.countDocuments(base, { session });
-	const special = await InventoryItemModel.countDocuments(
-		{ ...base, $or: SPECIAL },
+	const plain = await InventoryItemModel.countDocuments(
+		{ ...base, ...NOT_FAVOURITE },
 		{ session }
 	);
 	const equipped = await LoadoutSlotModel.exists({
 		itemId,
 		userId: owner.userId,
 	}).session(session ?? null);
-	const plain = total - special;
 	const kept = equipped && plain > 0 ? 1 : 0;
 	return { kept, plain, total };
 }
@@ -69,7 +75,7 @@ export async function countEligible(
 					itemId: { $in: itemIds.map(oid) },
 					userId: oid(owner.userId),
 					...SINGLE_COPY,
-					$nor: SPECIAL,
+					...NOT_FAVOURITE,
 				},
 			},
 			{ $group: { _id: "$itemId", plain: { $sum: 1 } } },
@@ -90,7 +96,7 @@ export async function countEligible(
 
 /**
  * Up to `count` row ids to pour in: oldest plain copies first, then (only
- * with `includeProtected`) the kept equipped copy, favourites and Unusual titles.
+ * with `includeProtected`) the kept equipped copy and favourites.
  */
 export async function pickCopies(
 	owner: Owner,
@@ -102,7 +108,7 @@ export async function pickCopies(
 	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
 	if (includeProtected) {
 		const rows = await InventoryItemModel.find(base, { _id: 1 }, { session })
-			.sort({ unusual: 1, favourite: 1, _id: 1 })
+			.sort({ favourite: 1, _id: 1 })
 			.limit(count)
 			.lean();
 		return rows.map((r) => r._id);
@@ -113,7 +119,7 @@ export async function pickCopies(
 		return [];
 	}
 	const rows = await InventoryItemModel.find(
-		{ ...base, $nor: SPECIAL },
+		{ ...base, ...NOT_FAVOURITE },
 		{ _id: 1 },
 		{ session }
 	)

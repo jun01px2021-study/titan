@@ -351,6 +351,12 @@ inventoryItemSchema.index(
 	{ userId: 1, "wrap.by": 1, _id: 1 },
 	{ partialFilterExpression: { "wrap.by": { $type: "objectId" } } }
 );
+// The Unusual copies of one player (#1724): a grouped list gives them stacks of
+// their own (services/inventory/unusual-stacks.ts).
+inventoryItemSchema.index(
+	{ userId: 1, unusual: 1, _id: 1 },
+	{ partialFilterExpression: { unusual: { $gt: 0 } } }
+);
 inventoryItemSchema.plugin(legacyPlugin);
 export const InventoryItemModel = defineModel(
 	"InventoryItem",

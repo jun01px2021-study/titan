@@ -71,6 +71,8 @@ export interface PickerQuery {
 	tradableOnly: boolean;
 	/** Only this type ("" for any). */
 	type: string;
+	/** Only Unusual copies (#1724). */
+	unusualOnly: boolean;
 }
 
 /** The default sort is Popular: keys and metal first (#1366). */
@@ -82,12 +84,13 @@ export const EMPTY_QUERY: PickerQuery = {
 	sort: "popular",
 	tradableOnly: false,
 	type: "",
+	unusualOnly: false,
 };
 
 /** The parts of a query a page keeps for the player's next visit. */
 export type KeptQuery = Pick<
 	PickerQuery,
-	"cls" | "quality" | "sort" | "tradableOnly" | "type"
+	"cls" | "quality" | "sort" | "tradableOnly" | "type" | "unusualOnly"
 >;
 
 export const keptQuery = ({
@@ -96,7 +99,15 @@ export const keptQuery = ({
 	sort,
 	tradableOnly,
 	type,
-}: PickerQuery): KeptQuery => ({ cls, quality, sort, tradableOnly, type });
+	unusualOnly,
+}: PickerQuery): KeptQuery => ({
+	cls,
+	quality,
+	sort,
+	tradableOnly,
+	type,
+	unusualOnly,
+});
 
 const isSort = (value: unknown): value is PickerSort =>
 	typeof value === "string" && Object.hasOwn(SORT_LABELS, value);
@@ -124,8 +135,11 @@ export function parseKeptQuery(
 		if (isSort(kept.sort)) {
 			query.sort = kept.sort;
 		}
-		if (typeof kept.tradableOnly === "boolean") {
-			query.tradableOnly = kept.tradableOnly;
+		for (const field of ["tradableOnly", "unusualOnly"] as const) {
+			const on = kept[field];
+			if (typeof on === "boolean") {
+				query[field] = on;
+			}
 		}
 		return query;
 	} catch {
@@ -201,15 +215,20 @@ export function popularRank(item: PickerItem): number {
 		: STAPLES.length + 1;
 }
 
-/** Whether `search` finds an item by its name, type or quality: the one item search. */
+/** Whether `search` finds an item by its name, type, quality or Unusual effect: the one item search. */
 export function itemSearch(search: string): (item: PickerItem) => boolean {
 	if (search.trim() === "") {
 		return () => true;
 	}
 	const found = itemSearchMatcher(search);
-	return ({ name, quality, type }) =>
+	return ({ name, quality, type, unusual }) =>
 		found(
-			itemSearchText({ name, quality }, type ?? "", itemTypeName(type ?? ""))
+			itemSearchText(
+				{ name, quality },
+				type ?? "",
+				itemTypeName(type ?? ""),
+				unusual ? `Unusual ${unusual.name}` : ""
+			)
 		);
 }
 
@@ -258,6 +277,7 @@ export function pickerResults<T extends PickerItem>(
 			({ item, seen }) =>
 				(!query.pickedOnly || picked.has(item.id)) &&
 				(!query.tradableOnly || item.tradable !== false) &&
+				(!query.unusualOnly || Boolean(seen.unusual)) &&
 				(!query.type || itemFilterType(seen.type ?? "") === query.type) &&
 				(!query.quality || sameQuality(seen.quality, query.quality)) &&
 				(!query.cls || (item.classes ?? []).includes(query.cls)) &&
@@ -327,6 +347,11 @@ export function pickerFacets(given: readonly PickerItem[]): {
 export const hasTradableChoice = (items: readonly PickerItem[]): boolean =>
 	items.some((i) => i.tradable === false) &&
 	items.some((i) => i.tradable !== false);
+
+/** True when the list mixes Unusual and plain copies (#1724). */
+export const hasUnusualChoice = (items: readonly PickerItem[]): boolean =>
+	items.some((i) => asPresent(i).unusual) &&
+	items.some((i) => !asPresent(i).unusual);
 
 /**
  * The sorts the data allows: no value sort without values, and so on.

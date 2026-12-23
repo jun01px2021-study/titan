@@ -96,7 +96,7 @@ export interface Tf2PreviewItem {
 	slot: string;
 }
 
-export type LineTone = "positive" | "negative" | "neutral";
+export type LineTone = "positive" | "negative" | "neutral" | "unusual";
 
 export interface PreviewLine {
 	/** A glyph shown before the text: the gift badge's. */
@@ -200,6 +200,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
 	lines.push(...bountyHeadLines(item));
+	lines.push(...unusualLines(item));
 	const explanation = previewExplanation(item);
 	if (explanation) {
 		lines.push({
@@ -236,7 +237,6 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 			tone: "neutral",
 		});
 	}
-	lines.push(...unusualLines(item));
 	lines.push(...tagLines(item, type));
 	if (item.limited) {
 		lines.push({ text: "Limited item", tone: "neutral" });
@@ -281,7 +281,7 @@ const bountyHeadLines = (item: PreviewItem): PreviewLine[] =>
 
 /** An Unusual title's effect (#1449), as TF2 writes it. */
 const unusualLines = (item: PreviewItem): PreviewLine[] =>
-	item.unusual ? [{ text: unusualLine(item.unusual), tone: "positive" }] : [];
+	item.unusual ? [{ text: unusualLine(item.unusual), tone: "unusual" }] : [];
 
 /**
  * Paint (#1357): a painted copy's "Paint Color: Aurora", like TF2, and a

@@ -99,6 +99,14 @@ function ResultLine<T extends PickerItem>({
 					Tradable only
 				</FilterPill>
 			) : null}
+			{picker.unusualChoice ? (
+				<FilterPill
+					on={picker.unusualOnly}
+					onChange={(unusualOnly) => picker.set({ unusualOnly })}
+				>
+					Unusual only
+				</FilterPill>
+			) : null}
 			{picked > 0 ? (
 				<FilterPill
 					on={picker.pickedOnly}

@@ -23,6 +23,7 @@ const VIEW: GridView = {
 	quality: "",
 	search: "",
 	tradable: false,
+	unusual: false,
 };
 const ROW: InventoryRow = {
 	count: 1,
@@ -117,7 +118,18 @@ describe("what the server is asked", () => {
 			presents: undefined,
 			search: "robot",
 			unseen: 1,
+			unusual: "none",
 		});
+	});
+
+	test("a stack opens its own copies: plain, or of one effect (#1724)", () => {
+		const grouped: GridView = { ...VIEW, mode: "group", unusual: true };
+		expect(pageParams(grouped, 1).unusual).toBe("any");
+		expect(pageParams(VIEW, 1).unusual).toBeUndefined();
+		const effect = { id: 13, name: "Burning Flames" };
+		const unusual = copiesView(grouped, ROW.itemId, effect);
+		expect(pageParams(unusual, 1).unusual).toBe("13");
+		expect(pageParams(copiesView(VIEW, ROW.itemId), 1).unusual).toBe("none");
 	});
 });
 

@@ -14,6 +14,7 @@ import { isFlairLocked } from "../market/tradable";
 import { staysWithOwner } from "../medals/locked";
 import type { InventoryMode } from "./catalog";
 import type { CatalogItem } from "./catalog-cache";
+import { fitsUnusual } from "./unusual-stacks";
 
 /** What the owner's collection book has, and what it has a place for (#1619). */
 export interface OwnBook {
@@ -35,10 +36,14 @@ export interface PageFilters {
 	search?: string;
 	/** Only what may be listed or traded on the Marketplace. */
 	tradable?: boolean;
+	/** Unusual copies (#1724): "any", "none" or one effect's id. */
+	unusual?: string;
 }
 
 interface Owned {
 	count: number;
+	/** The effect of a stack of Unusual copies (./unusual-stacks.ts). */
+	effect?: number | null;
 	item: CatalogItem;
 }
 
@@ -92,6 +97,7 @@ function filterTests(filters: PageFilters) {
 		tradable: (item: CatalogItem) => !filters.tradable || isTradable(item),
 		type: (item: CatalogItem) =>
 			type === null || itemFilterType(item.type) === type,
+		unusual: ({ effect }: Owned) => fitsUnusual(effect, filters.unusual),
 	};
 }
 
@@ -102,12 +108,13 @@ export function pageDefs<T extends Owned>(
 ): T[] {
 	const tests = filterTests(filters);
 	return owned.filter(
-		({ item }) =>
-			tests.type(item) &&
-			tests.quality(item) &&
-			tests.tradable(item) &&
-			tests.book(item) &&
-			tests.base(item)
+		(def) =>
+			tests.unusual(def) &&
+			tests.type(def.item) &&
+			tests.quality(def.item) &&
+			tests.tradable(def.item) &&
+			tests.book(def.item) &&
+			tests.base(def.item)
 	);
 }
 
@@ -120,6 +127,54 @@ const facetsOf = (counts: Map<string, number>): InventoryFacet[] =>
 const rarity = (quality: string): number =>
 	(ITEM_QUALITIES as readonly string[]).indexOf(quality);
 
+type Tests = ReturnType<typeof filterTests>;
+
+/** The filters that keep a definition out of the page. */
+const failedFilters = (tests: Tests, def: Owned): string[] =>
+	[
+		tests.type(def.item) ? null : "type",
+		tests.quality(def.item) ? null : "quality",
+		tests.book(def.item) ? null : "book",
+		tests.tradable(def.item) ? null : "tradable",
+		tests.unusual(def) ? null : "unusual",
+	].filter((name) => name !== null);
+
+/** The rows counted so far for each choice of each filter. */
+const newTally = () => ({
+	book: { in: 0, missing: 0 },
+	locked: 0,
+	qualities: new Map<string, number>(),
+	tradable: 0,
+	types: new Map<string, number>(),
+	unusual: 0,
+});
+
+/** Counts one definition's rows for the choices that would list it. */
+function tallyDef(
+	tally: ReturnType<typeof newTally>,
+	{ effect, item }: Owned,
+	rows: number,
+	side: ReturnType<typeof bookSide>,
+	/** Listed when only this one filter is changed. */
+	fits: (filter: string) => boolean
+): void {
+	if (fits("type")) {
+		add(tally.types, itemFilterType(item.type), rows);
+	}
+	if (fits("quality")) {
+		add(tally.qualities, qualityOf(item.quality), rows);
+	}
+	if (side && fits("book")) {
+		tally.book[side] += rows;
+	}
+	if (fits("tradable")) {
+		tally[isTradable(item) ? "tradable" : "locked"] += rows;
+	}
+	if (effect && fits("unusual")) {
+		tally.unusual += rows;
+	}
+}
+
 /**
  * How many rows each choice of a filter would list, with the other filters as
  * they are: what the grid shows after a click on that choice.
@@ -129,39 +184,24 @@ export function pageFacets(
 	filters: PageFilters
 ): InventoryFacets {
 	const tests = filterTests(filters);
-	const types = new Map<string, number>();
-	const qualities = new Map<string, number>();
-	const book = { in: 0, missing: 0 };
-	const tally = { locked: 0, tradable: 0 };
-	for (const { count, item } of owned.filter((def) => tests.base(def.item))) {
-		// Grouped, every definition is one row.
-		const rows = filters.mode === "group" ? 1 : count;
-		const type = tests.type(item);
-		const quality = tests.quality(item);
-		const inBook = tests.book(item);
-		const trades = tests.tradable(item);
-		const side = bookSide(item, filters.ownBook);
-		if (quality && trades && inBook) {
-			add(types, itemFilterType(item.type), rows);
-		}
-		if (type && trades && inBook) {
-			add(qualities, qualityOf(item.quality), rows);
-		}
-		if (type && quality && trades && side) {
-			book[side] += rows;
-		}
-		if (type && quality && inBook) {
-			tally[isTradable(item) ? "tradable" : "locked"] += rows;
-		}
+	const tally = newTally();
+	for (const def of owned.filter(({ item }) => tests.base(item))) {
+		// Grouped, a definition is one row, and one more for each effect.
+		const rows = filters.mode === "group" ? 1 : def.count;
+		const failed = failedFilters(tests, def);
+		tallyDef(tally, def, rows, bookSide(def.item, filters.ownBook), (filter) =>
+			failed.every((name) => name === filter)
+		);
 	}
 	return {
-		...(filters.ownBook ? { book } : {}),
+		...(filters.ownBook ? { book: tally.book } : {}),
 		locked: tally.locked,
-		qualities: facetsOf(qualities).sort(
+		qualities: facetsOf(tally.qualities).sort(
 			(a, b) =>
 				rarity(b.value) - rarity(a.value) || a.value.localeCompare(b.value)
 		),
 		tradable: tally.tradable,
-		types: facetsOf(types),
+		types: facetsOf(tally.types),
+		...(tally.unusual > 0 ? { unusual: tally.unusual } : {}),
 	};
 }

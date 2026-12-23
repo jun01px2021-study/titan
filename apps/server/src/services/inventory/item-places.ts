@@ -19,6 +19,7 @@ import { COLLECTION_REWARDS } from "./collection-data";
 import { bookItemIds } from "./collection-sections";
 import { oid } from "./owned-counts";
 import { listedByItem } from "./staff-items/facts";
+import { unusualCopiesOf } from "./unusual-stacks";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -52,8 +53,8 @@ async function ownPlaces(
 	userId: ObjectId,
 	item: StoreItemLean,
 	copy: string | undefined
-): Promise<Pick<ItemPlaces, "book" | "owned">> {
-	const [owned, slotted, catalog, copyId] = await Promise.all([
+): Promise<Pick<ItemPlaces, "book" | "owned" | "unusual">> {
+	const [copies, slotted, catalog, copyId, unusual] = await Promise.all([
 		// A present someone else wrapped is not counted: it is still a secret.
 		InventoryItemModel.countDocuments({
 			itemId: item._id,
@@ -63,10 +64,15 @@ async function ownPlaces(
 		CollectionSlotModel.exists({ itemId: item._id, userId }),
 		storeCatalog([String(item._id)]),
 		ownCopy(userId, item._id, copy),
+		unusualCopiesOf(userId, item._id, userId),
 	]);
+	const owned = {
+		owned: copies,
+		...(unusual.length > 0 ? { unusual } : {}),
+	};
 	const collected = slotted !== null;
 	if (!(collected || bookItemIds(catalog).has(String(item._id)))) {
-		return { book: null, owned };
+		return { book: null, ...owned };
 	}
 	return {
 		book: {
@@ -74,7 +80,7 @@ async function ownPlaces(
 			copyId: collected ? null : copyId,
 			xp: COLLECTION_REWARDS[item.quality ?? ""] ?? 0,
 		},
-		owned,
+		...owned,
 	};
 }
 

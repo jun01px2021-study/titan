@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChemistryProgressView } from "@hype/contracts/chemistry";
+import { canBeUnusual } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -67,6 +68,9 @@ function AddCopiesForm({
 						? `, plus ${run.protectedCopies} favourited or equipped`
 						: ""}
 					. The set takes {room} more.
+					{canBeUnusual(run.target.type)
+						? " Unusual copies are never added."
+						: ""}
 				</DialogDescription>
 			</DialogHeader>
 			<div className="space-y-4">

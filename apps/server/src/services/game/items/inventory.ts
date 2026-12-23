@@ -56,13 +56,19 @@ export function registerInventoryEvents(): void {
 		if (p.allCopies) {
 			const row = await InventoryItemModel.findOne(
 				{ _id: p.inventoryId, userId: owner.userId },
-				{ itemId: 1 },
+				{ itemId: 1, unusual: 1 },
 				{ session }
 			).lean();
 			if (!row) {
 				return ctx.reject("ITEM_NOT_FOUND");
 			}
-			({ updated } = await setFavouriteForItem(owner, row.itemId, p.favourite));
+			// The copies of the backpack row: Unusual ones have a row of their own.
+			({ updated } = await setFavouriteForItem(
+				owner,
+				row.itemId,
+				p.favourite,
+				row.unusual ?? null
+			));
 		} else {
 			await setFavourite(owner, p.inventoryId, p.favourite);
 		}

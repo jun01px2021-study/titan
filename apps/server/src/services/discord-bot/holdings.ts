@@ -17,7 +17,10 @@ const PRICE_DESC = 5;
 
 type Rows = Awaited<ReturnType<typeof listInventory>>["items"];
 
-/** The most valuable items; the only copy of one says what it has (#1621). */
+/**
+ * The most valuable items; the only copy of one says what it has (#1621), and
+ * a stack of Unusual copies has its effect (#1724).
+ */
 async function topItems(rows: Rows, userId: string) {
 	const alone = rows.filter(({ count }) => count === 1).map(({ id }) => id);
 	const copies = await inventoryCopies(alone, userId);
@@ -29,7 +32,7 @@ async function topItems(rows: Rows, userId: string) {
 				quality: row.quality,
 				type: row.type,
 			},
-			copies.get(row.id)
+			copies.get(row.id) ?? { unusual: row.unusual }
 		);
 		return {
 			count: row.count,

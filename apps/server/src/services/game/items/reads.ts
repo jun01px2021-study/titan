@@ -19,7 +19,7 @@ import {
 	unusualEffect,
 	unusualView,
 } from "@hype/contracts/unusual-effect-list";
-import { unusualLine } from "@hype/contracts/unusual-effects";
+import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 import {
 	InventoryItemModel,
 	itemSearchFilter,
@@ -47,6 +47,7 @@ import {
 import { wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
 import { copyStyles, styleRows } from "../../inventory/style-view";
+import { sameStack, UNUSUAL_KEY } from "../../inventory/unusual-stacks";
 import type { ObjectId } from "../core/types";
 import {
 	type ItemDefLike,
@@ -94,6 +95,32 @@ function tauntSystemOf(id: unknown): { tauntSystem?: string } {
 	return effect?.kind === "taunt" ? { tauntSystem: effect.system } : {};
 }
 
+/**
+ * The item of a backpack row. A row of Unusual copies says so in its name, as
+ * the menu prints it (#1724): "Unusual Title: Boss (Burning Flames)". The
+ * rarity stays as it is: the plugin filters by it.
+ */
+function rowItem(item: ItemDoc, id: number | null) {
+	const fields = itemFields(item);
+	const effect = unusualView(id);
+	return {
+		...fields,
+		...tauntSystemOf(id),
+		name: effect
+			? `${unusualName(effect, fields.name)} (${effect.name})`
+			: fields.name,
+	};
+}
+
+/** `$group` part: `value`, or null for a present from someone else. */
+const unlessPresent = (userId: ObjectId, value: unknown) => ({
+	$cond: [
+		{ $in: [{ $ifNull: ["$wrap.by", null] }, [null, userId]] },
+		value,
+		null,
+	],
+});
+
 /** Copies whose item `userId` may see: plain, or wrapped by themselves. */
 const seenBy = (userId: ObjectId) => ({ "wrap.by": { $in: [null, userId] } });
 
@@ -130,11 +157,14 @@ function itemMatch(q: Query): Record<string, unknown> | null {
 }
 
 /**
- * Grouped backpack page (one row per item, first copy's id, legacy type/name
- * order). The filter picks catalog items first, and copies are grouped before
- * the item is joined: joining it to each copy took up to 14 s for a player with
- * 25,000 copies (#1467). Presents from other players are one row, first, and
- * no filter finds what is inside (#1351).
+ * Grouped backpack page (one row per item and Unusual effect, first copy's id,
+ * legacy type/name order). Selling or deleting a row takes that first copy, so
+ * an Unusual one is never in the plain row (#1724); it comes after it: the
+ * plugin keeps the last effect it reads of a taunt. The filter picks catalog
+ * items first, and copies are grouped before the item is joined: joining it to
+ * each copy took up to 14 s for a player with 25,000 copies (#1467). Presents
+ * from other players are one row, first, and no filter finds what is inside
+ * (#1351).
  */
 export async function inventoryPage(
 	userId: ObjectId,
@@ -147,12 +177,11 @@ export async function inventoryPage(
 		: null;
 	const [result] = await InventoryItemModel.aggregate<{
 		items: {
-			_id: ObjectId | null;
+			_id: { item: ObjectId | null; unusual: number | null };
 			count: number;
 			favourite: boolean;
 			firstId: ObjectId;
 			item?: ItemDoc;
-			unusual: number | null;
 		}[];
 		total: { n: number }[];
 	}>([
@@ -168,16 +197,12 @@ export async function inventoryPage(
 		{
 			$group: {
 				_id: {
-					$cond: [
-						{ $in: [{ $ifNull: ["$wrap.by", null] }, [null, userId]] },
-						"$itemId",
-						null,
-					],
+					item: unlessPresent(userId, "$itemId"),
+					unusual: unlessPresent(userId, UNUSUAL_KEY),
 				},
 				count: { $sum: 1 },
 				favourite: { $max: "$favourite" },
 				firstId: { $min: "$_id" },
-				unusual: { $max: "$unusual" },
 			},
 		},
 		{
@@ -185,12 +210,20 @@ export async function inventoryPage(
 				as: "item",
 				foreignField: "_id",
 				from: StoreItemModel.collection.name,
-				localField: "_id",
+				localField: "_id.item",
 			},
 		},
 		{ $unwind: { path: "$item", preserveNullAndEmptyArrays: true } },
-		{ $match: { $or: [{ _id: null }, { item: { $exists: true } }] } },
-		{ $sort: { "item.type": 1, "item.name": 1, _id: 1 } },
+		{ $match: { $or: [{ "_id.item": null }, { item: { $exists: true } }] } },
+		{
+			$sort: {
+				"item.type": 1,
+				"item.name": 1,
+				"_id.item": 1,
+				// Null, the plain copies, sorts first.
+				"_id.unusual": 1,
+			},
+		},
 		{
 			$facet: {
 				items: [{ $skip: (q.page - 1) * q.limit }, { $limit: q.limit }],
@@ -202,7 +235,11 @@ export async function inventoryPage(
 	const equipped = new Set(
 		(
 			await LoadoutSlotModel.find(
-				{ itemId: { $in: rows.flatMap((r) => r._id ?? []) }, preset, userId },
+				{
+					itemId: { $in: rows.flatMap((r) => r._id.item ?? []) },
+					preset,
+					userId,
+				},
 				{ itemId: 1 }
 			).lean()
 		).map((r) => String(r.itemId))
@@ -211,12 +248,10 @@ export async function inventoryPage(
 	return {
 		items: rows.map((r) => ({
 			count: r.count,
-			equipped: equipped.has(String(r._id)),
+			equipped: equipped.has(String(r._id.item)),
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
-			...(r.item
-				? { ...itemFields(r.item), ...tauntSystemOf(r.unusual) }
-				: PRESENT_FIELDS),
+			...(r.item ? rowItem(r.item, r._id.unusual) : PRESENT_FIELDS),
 		})),
 		page: q.page,
 		pages: Math.max(1, Math.ceil(total / q.limit)),
@@ -276,6 +311,7 @@ export async function inventoryDetail(
 	const [count, slots, [shown], [gift], [styles]] = await Promise.all([
 		InventoryItemModel.countDocuments({
 			...seenBy(userId),
+			...sameStack(row.unusual),
 			itemId: row.itemId,
 			userId,
 		}),

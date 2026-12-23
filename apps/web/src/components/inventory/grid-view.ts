@@ -1,4 +1,6 @@
 // The view of the inventory grid: what it asks the server for, page by page.
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+
 import type { GridFilters } from "./category-url";
 import { INVENTORY_FIRST_PAGE } from "./constants";
 import type { InventoryMode, InventoryPage } from "./types";
@@ -9,6 +11,8 @@ export interface GridView extends GridFilters {
 	mode: InventoryMode;
 	/** Grouped: with the presents you have not opened, each on its own. */
 	presents?: boolean;
+	/** One stack of an item: an Unusual effect's id, or "none" (#1724). */
+	stack?: string;
 }
 
 /** True when a search or a filter besides the category is on. */
@@ -18,16 +22,25 @@ export const isNarrowed = (view: GridView) =>
 			view.fresh ||
 			view.quality ||
 			view.tradable ||
+			view.unusual ||
 			view.book ||
 			view.item
 	);
 
-/** The copies of one item (#1624), with the filters that are on in `view`. */
-export const copiesView = (view: GridView, item: string): GridView => ({
+/**
+ * The copies in one stack (#1624), with the filters that are on in `view`: the
+ * plain copies of an item, or those with the same Unusual effect (#1724).
+ */
+export const copiesView = (
+	view: GridView,
+	item: string,
+	unusual?: UnusualEffectView | null
+): GridView => ({
 	...view,
 	item,
 	mode: "inspect",
 	presents: undefined,
+	stack: unusual ? String(unusual.id) : "none",
 });
 
 /** The view the server page already fetched, in `mode` (see `initialPage`). */
@@ -50,6 +63,7 @@ export const pageParams = (view: GridView, page: number) => ({
 	search: view.search || undefined,
 	tradable: view.tradable ? 1 : undefined,
 	unseen: view.fresh ? 1 : undefined,
+	unusual: view.stack ?? (view.unusual ? "any" : undefined),
 });
 
 export const nextPageOf = (last: InventoryPage) =>

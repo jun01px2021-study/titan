@@ -7,6 +7,7 @@ import {
 	LISTING_WANT_MAX_QUANTITY,
 	type TradeOptions,
 } from "@hype/contracts/market-exchange";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
 import {
 	InventoryItemModel,
 	MarketListingModel,
@@ -115,12 +116,13 @@ interface CopyLean {
 	favourite?: boolean | null;
 	itemId: ObjectId;
 	loadoutSlot?: number | null;
+	unusual?: number | null;
 }
 
 /** Copies of one wanted item a single read looks at. */
 const COPY_SCAN = 50;
 
-/** The buyer's copies of every wanted item, oldest first. */
+/** The buyer's copies of every wanted item: plain ones first, oldest first. */
 async function copiesOf(
 	userId: Id,
 	wants: { itemId: ObjectId; quantity: number }[],
@@ -131,10 +133,10 @@ async function copiesOf(
 		// biome-ignore lint/performance/noAwaitInLoops: at most 4 wants, one session
 		const rows = await InventoryItemModel.find(
 			{ ...NOT_BROKEN, itemId: want.itemId, userId: toObjectId(userId) },
-			{ favourite: 1, itemId: 1, loadoutSlot: 1 },
+			{ favourite: 1, itemId: 1, loadoutSlot: 1, unusual: 1 },
 			session ? { session } : {}
 		)
-			.sort({ _id: 1 })
+			.sort({ unusual: 1, _id: 1 })
 			.limit(COPY_SCAN)
 			.lean<CopyLean[]>();
 		byItem.set(String(want.itemId), rows);
@@ -142,9 +144,11 @@ async function copiesOf(
 	return byItem;
 }
 
-/** The plainest copies: never an equipped or favourited one, oldest first. */
+/** The plainest copies: never equipped, favourited or Unusual, oldest first. */
 const defaultPick = (copies: CopyLean[], quantity: number): CopyLean[] =>
-	copies.filter(isPlainCopy).slice(0, quantity);
+	copies
+		.filter((copy) => isPlainCopy(copy) && !copy.unusual)
+		.slice(0, quantity);
 
 /** What "Trade for it" would move for this viewer (nothing is changed). */
 export async function tradeOptions(
@@ -175,13 +179,17 @@ export async function tradeOptions(
 		return item
 			? [
 					{
-						copies: mine.map((c) => ({
-							equipped: !(
-								c.loadoutSlot === null || c.loadoutSlot === undefined
-							),
-							favourite: Boolean(c.favourite),
-							inventoryItemId: String(c._id),
-						})),
+						copies: mine.map((c) => {
+							const unusual = unusualView(c.unusual);
+							return {
+								equipped: !(
+									c.loadoutSlot === null || c.loadoutSlot === undefined
+								),
+								favourite: Boolean(c.favourite),
+								inventoryItemId: String(c._id),
+								...(unusual ? { unusual } : {}),
+							};
+						}),
 						item,
 						picked: defaultPick(mine, want.quantity).map((c) => String(c._id)),
 						quantity: want.quantity,
@@ -227,7 +235,7 @@ export async function resolveGiven(
 			);
 			if (picked.length < want.quantity) {
 				throw missing(
-					`You need ${want.quantity} × ${itemLabel(items.get(String(want.itemId)))} that are not equipped or favourited. Pick the copies to give, or get more.`,
+					`You need ${want.quantity} × ${itemLabel(items.get(String(want.itemId)))} that are not equipped, favourited or Unusual. Pick the copies to give, or get more.`,
 					{ itemId: String(want.itemId), needed: want.quantity }
 				);
 			}

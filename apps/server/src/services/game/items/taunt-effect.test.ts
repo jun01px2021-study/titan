@@ -12,7 +12,7 @@ import { createSimServer } from "../testing/sim";
 
 const A = "76561198000004655";
 
-test("an Unusual copy of a taunt says its effect; another kind of effect does not", async () => {
+test("an Unusual copy of a taunt is a row that says its effect; another kind of effect is not said", async () => {
 	const app = await setupGameTests([]);
 	const sim = await createSimServer(app);
 	sim.connect(A);
@@ -43,14 +43,20 @@ test("an Unusual copy of a taunt says its effect; another kind of effect does no
 	await give();
 	expect((await list())[0]).not.toHaveProperty("tauntSystem");
 	const hat = await give(effect("hat")?.id);
-	expect((await list())[0]).not.toHaveProperty("tauntSystem");
+	for (const row of await list()) {
+		expect(row).not.toHaveProperty("tauntSystem");
+	}
 	await InventoryItemModel.deleteOne({ _id: hat._id });
 	await give(effect("taunt")?.id);
 	const items = await list();
-	expect(items).toHaveLength(1);
-	expect(items[0]).toMatchObject({
-		count: 2,
+	// The plain copies first (#1724): titan-cosmetics keeps the last effect.
+	expect(items).toHaveLength(2);
+	expect(items[0]).toMatchObject({ count: 1, function: "floss" });
+	expect(items[0]).not.toHaveProperty("tauntSystem");
+	expect(items[1]).toMatchObject({
+		count: 1,
 		function: "floss",
+		name: `Unusual ${items[0]?.name} (${effect("taunt")?.name})`,
 		tauntSystem: effect("taunt")?.system,
 	});
 }, 120_000);

@@ -57,6 +57,7 @@ function CopyPicker({
 				const note = [
 					copy.equipped ? "equipped" : null,
 					copy.favourite ? "favourite" : null,
+					copy.unusual ? "Unusual" : null,
 				]
 					.filter(Boolean)
 					.join(", ");
@@ -72,7 +73,11 @@ function CopyPicker({
 							onClick={() => toggle(copy.inventoryItemId)}
 							type="button"
 						>
-							<ItemTile item={want.item} size={40} tooltip={false} />
+							<ItemTile
+								item={{ ...want.item, unusual: copy.unusual }}
+								size={40}
+								tooltip={false}
+							/>
 							<span className={on ? "font-semibold" : "text-muted-foreground"}>
 								{on ? "Giving" : note || "Keep"}
 							</span>
@@ -87,8 +92,8 @@ function CopyPicker({
 /**
  * "Trade for it": lists exactly what leaves the viewer's inventory and what
  * arrives before they confirm. When they own more copies of a wanted item
- * than asked, they choose which ones go; the default never takes an equipped
- * or favourited copy.
+ * than asked, they choose which ones go; the default never takes an equipped,
+ * favourited or Unusual copy.
  */
 export function TradeForItDialog({
 	listing,
@@ -181,7 +186,7 @@ export function TradeForItDialog({
 													<p className="text-destructive text-xs" role="alert">
 														{want.copies.length < want.quantity
 															? `You need ${want.quantity - want.copies.length} more.`
-															: `Pick ${want.quantity - given.length} more. Equipped and favourited copies are only given when you pick them.`}
+															: `Pick ${want.quantity - given.length} more. Equipped, favourited and Unusual copies are only given when you pick them.`}
 													</p>
 												) : null}
 											</div>

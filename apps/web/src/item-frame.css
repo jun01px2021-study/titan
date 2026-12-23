@@ -275,14 +275,15 @@
 	}
 	/*
 	 * An Unusual copy (#1449, #1724): TF2's Unusual purple all round, inside the
-	 * rarity's own colours, with a slow light that passes and rests. It stands
-	 * still with reduced motion and in low performance mode (lite.css).
+	 * rarity's own colours, with a slow light that passes and rests. The same
+	 * border goes round the picture on the item card (item-preview.css). It
+	 * stands still with reduced motion and in low performance mode (lite.css).
 	 */
-	.item-frame[data-unusual] {
+	:is(.item-frame, .item-tip-art)[data-unusual] {
 		position: relative;
 		isolation: isolate;
 	}
-	.item-frame[data-unusual]::after {
+	:is(.item-frame, .item-tip-art)[data-unusual]::after {
 		position: absolute;
 		inset: 0;
 		padding: 2px;
@@ -297,6 +298,9 @@
 		mask-composite: exclude;
 		animation: item-frame-unusual 7s linear infinite;
 	}
+	.item-tip-art[data-unusual] {
+		border-radius: 16px;
+	}
 	@keyframes item-frame-unusual {
 		0% {
 			background-position: 100% 0;
@@ -307,8 +311,10 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.item-frame[data-quality],
-		.item-frame[data-unusual]::after {
+		.item-frame[data-quality] {
+			animation: none;
+		}
+		:is(.item-frame, .item-tip-art)[data-unusual]::after {
 			animation: none;
 		}
 		.item-frame:hover img {

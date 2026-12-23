@@ -38,7 +38,7 @@ describe("title and name colour", () => {
 			previewLines({ name: "Title: Boss", type: "Player Title", unusual })
 		).toContainEqual({
 			text: "Unusual Effect: Burning Flames",
-			tone: "positive",
+			tone: "unusual",
 		});
 	});
 

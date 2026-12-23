@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	EMPTY_QUERY,
 	hasTradableChoice,
+	hasUnusualChoice,
 	keptQuery,
 	type PickerItem,
 	parseKeptQuery,
@@ -85,6 +86,21 @@ describe("item picker", () => {
 		expect(hasTradableChoice([item("t", { tradable: true }), item("n")])).toBe(
 			false
 		);
+	});
+
+	test("Unusual copies have a filter and are found by their effect (#1724)", () => {
+		const list = [
+			item("plain"),
+			item("flames", { unusual: { id: 13, name: "Burning Flames" } }),
+			item("beams", { unusual: { id: 17, name: "Sunbeams" } }),
+		];
+		const find = (query: Partial<typeof EMPTY_QUERY>) =>
+			ids(pickerResults(list, { ...EMPTY_QUERY, ...query }, new Set()));
+		expect(find({ unusualOnly: true })).toEqual(["beams", "flames"]);
+		expect(find({ search: "unusual" })).toEqual(["beams", "flames"]);
+		expect(find({ search: "sunbeams" })).toEqual(["beams"]);
+		expect(hasUnusualChoice(list)).toBe(true);
+		expect(hasUnusualChoice([item("plain")])).toBe(false);
 	});
 
 	test("sorts, with items that cannot be picked last but still listed", () => {
@@ -204,6 +220,7 @@ describe("the filters and sort a page keeps", () => {
 			sort: "value-asc",
 			tradableOnly: false,
 			type: "Cosmetic",
+			unusualOnly: false,
 		});
 	});
 

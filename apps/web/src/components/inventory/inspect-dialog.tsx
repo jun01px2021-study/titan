@@ -59,6 +59,7 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
+import { UnusualEffectLine } from "@/components/items/unusual-look";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { StylePicker } from "@/components/styles/style-picker";
 import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
@@ -227,6 +228,7 @@ export function InspectBody({
 					{unusualName(item.unusual, item.quality)}{" "}
 					<ColouredText text={styledName(shownName(item), item.styles)} />
 				</DialogTitle>
+				<UnusualEffectLine unusual={item.unusual} />
 				<DialogDescription className="flex flex-wrap gap-1.5">
 					<InspectBadges item={item} />
 				</DialogDescription>
