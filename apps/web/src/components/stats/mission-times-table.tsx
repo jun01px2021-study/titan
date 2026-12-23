@@ -46,7 +46,7 @@ function Team({
 					<li className="min-w-0 sm:max-w-64" key={steamId}>
 						<div className="flex min-w-0 items-center gap-2">
 							{player ? (
-								<PlayerCell nameFirst player={player} showLevel={false} />
+								<PlayerCell player={player} showLevel={false} />
 							) : (
 								<span className="text-muted-foreground">
 									<SteamName name={steamId} steamId={steamId} />

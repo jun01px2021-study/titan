@@ -8,6 +8,7 @@
 
 import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
+import { notifications } from "./web-shots-notifications.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
@@ -456,6 +457,7 @@ export const FIXTURES = {
 	equip: equip(TEST_VIEWER),
 	inventory,
 	"market-buy": marketBuy,
+	notifications: notifications(TEST_VIEWER),
 	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),
 	"santa-hat": santaHat(TEST_VIEWER),

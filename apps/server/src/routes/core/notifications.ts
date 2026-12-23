@@ -28,6 +28,7 @@ import {
 import { loadProfileCards } from "../../services/core/user-cards";
 import { launcherFeed, readOrGone } from "../../services/push/launcher-feed";
 import { clearReadInBrowsers } from "../../services/push/web-dispatch";
+import { quoteLikedPosts } from "../../services/social/like-quotes";
 import {
 	launcherNotifications,
 	notificationPage,
@@ -113,11 +114,14 @@ export const notificationsRoutes = new Hono<AppEnv>()
 				v: d.createdAt,
 			}));
 			// One batched profile read puts a face and a name on each sender.
-			const cards = await loadProfileCards(page.items.map((n) => n.senderId));
+			const [cards, quoted] = await Promise.all([
+				loadProfileCards(page.items.map((n) => n.senderId)),
+				quoteLikedPosts(page.items, user.id),
+			]);
 			return c.json({
 				items: page.items.map((n) =>
 					toNotificationDto(
-						n,
+						{ ...n, message: quoted.get(String(n._id)) ?? n.message },
 						linkFor(n, steamId),
 						notificationActor(n.senderId, cards)
 					)

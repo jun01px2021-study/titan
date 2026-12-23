@@ -50,21 +50,22 @@ export function PlayerRole({
  * tile or a narrow list; false is for a row that draws the marks from its own
  * data and for a guild's own pages, where everyone has the same tag.
  *
+ * `brief` is for a row about something else (a notification, #1662): only the
+ * role symbol and the level, no other mark.
+ *
  * It never shrinks: the name beside it is what gets cut with "…" on a phone.
- * With `drop` (a phone row where the name wins, #766) it is the other way
- * round: it gives up the number, then the badge (`CareerLevelChip`).
  */
 export function PlayerLevel({
+	brief = false,
 	className,
-	drop = false,
 	level,
 	marks = true,
 	rebirths,
 	steamId,
 	symbol = true,
 }: {
+	brief?: boolean;
 	className?: string;
-	drop?: boolean;
 	level?: number | null;
 	marks?: boolean | "icon";
 	rebirths?: number | null;
@@ -79,11 +80,7 @@ export function PlayerLevel({
 		return (
 			<span
 				aria-hidden="true"
-				className={cn(
-					"inline-block h-4 w-8 shrink-0",
-					drop && "max-sm:min-w-0 max-sm:shrink",
-					className
-				)}
+				className={cn("inline-block h-4 w-8 shrink-0", className)}
 			/>
 		);
 	}
@@ -93,8 +90,8 @@ export function PlayerLevel({
 	const chip = (
 		<CareerLevelChip
 			className={marks ? undefined : className}
-			drop={drop}
 			level={shown.level}
+			rebirthMark={!brief}
 			rebirths={shown.rebirths}
 			steamId={steamId}
 		/>
@@ -105,7 +102,7 @@ export function PlayerLevel({
 		>
 			{symbol ? <RoleSymbol tag={read} /> : null}
 			{chip}
-			{read ? (
+			{read && !brief ? (
 				<PlayerMarks icon={marks === "icon"} link={false} player={read} />
 			) : null}
 		</span>

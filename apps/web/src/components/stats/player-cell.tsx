@@ -1,5 +1,4 @@
 import type { PlayerRef } from "@hype/contracts/stats";
-import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
@@ -11,25 +10,24 @@ import { ContributorBadge } from "@/components/social/contributor-badge";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 /**
- * Avatar, coloured name (adjusted for contrast) and level, linking to the
- * profile, with the role's symbol (#1502). `showLevel` is off in a table with a
- * level column of its own.
+ * Avatar, guild tag, coloured name (adjusted for contrast) and the badges,
+ * linking to the profile. `showLevel` is off in a table with a level column of
+ * its own.
  *
- * `nameFirst` is for a board row where the name wins on a phone (#766): the
- * guild tag keeps only its emblem, the worn title is hidden, the name keeps up to about 12 letters before it is cut, and the
- * level gives way, the number first, then the badge. The name, the emblem
- * and the Contributor mark always stay. Wider screens are unchanged.
+ * The name comes first (#766, #1669): it takes the room it needs, and the
+ * badges after it stand in what is left. One that does not fit is left out
+ * whole (it wraps to a hidden second line), the worn title first, then the
+ * level, the Contributor mark and the role's symbol (#1502). Only then is the
+ * name cut. On a phone the guild tag keeps only its emblem.
  *
  * `picture` stands in the place of the avatar (the drawn head of a wanted
  * player, #52).
  */
 export function PlayerCell({
-	nameFirst = false,
 	picture,
 	player,
 	showLevel = true,
 }: {
-	nameFirst?: boolean;
 	picture?: ReactNode;
 	player: PlayerRef;
 	showLevel?: boolean;
@@ -40,30 +38,29 @@ export function PlayerCell({
 			steamId={player.steamId}
 		>
 			{picture ?? <PlayerPicture className="size-6" player={player} />}
-			<GuildTag compact={nameFirst} guild={player.guild} link={false} />
+			<GuildTag compact guild={player.guild} link={false} />
 			<PlayerName
 				birthday={player.birthday}
-				className={cn(
-					"truncate font-medium",
-					nameFirst && "max-sm:max-w-[12ch] max-sm:shrink-0"
-				)}
+				className="min-w-0 truncate font-medium"
 				flair={player.flair}
 				nameColor={player.nameColor}
 				steamId={player.steamId}
 				tags={player.tags}
-				title={nameFirst ? null : player.title}
+				title={null}
 			>
 				{player.name}
 			</PlayerName>
-			{nameFirst ? (
-				<WornTitle className="max-sm:hidden" title={player.title} />
-			) : null}
-			<ContributorBadge contributor={player.contributor} />
-			{showLevel ? (
-				<PlayerLevel drop={nameFirst} marks={false} steamId={player.steamId} />
-			) : (
+			<span className="flex h-6 min-w-0 shrink-[99999] flex-wrap items-center gap-x-2 overflow-hidden">
+				{/* Nothing wide, first on the line: the first thing on a line never
+				    wraps, so with this one every badge can. */}
+				<span aria-hidden className="-me-2 h-6 w-0" />
 				<PlayerRole steamId={player.steamId} />
-			)}
+				<ContributorBadge contributor={player.contributor} />
+				{showLevel ? (
+					<PlayerLevel marks={false} steamId={player.steamId} symbol={false} />
+				) : null}
+				<WornTitle title={player.title} />
+			</span>
 		</PlayerLink>
 	);
 }

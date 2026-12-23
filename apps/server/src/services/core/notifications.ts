@@ -103,9 +103,13 @@ interface LinkInput {
 	message?: string | null;
 	payload?: unknown;
 	title?: string | null;
+	type?: string | null;
 }
 
 const SAFE_PARAM = /^[\w#/-]{1,128}$/u;
+/** A feed post, without the comment. */
+const POST_PATH = /^\/activity\/[a-f0-9]{24}$/u;
+const ROW_ID = /^[a-f0-9]{24}$/u;
 const SAFE_PATH = /^\/(?!\/)[\w\-/.#?=&%]*$/u;
 
 type LinkRule = [
@@ -201,8 +205,20 @@ export function linkFor(
 	n: LinkInput,
 	viewerSteamId?: string | null
 ): string | null {
-	const payload = (n.payload ?? {}) as { href?: unknown; parameters?: unknown };
+	const payload = (n.payload ?? {}) as {
+		href?: unknown;
+		parameters?: unknown;
+		targetId?: unknown;
+	};
 	if (typeof payload.href === "string" && SAFE_PATH.test(payload.href)) {
+		// Likes of a comment were stored with the post's address only (#1662).
+		if (
+			n.type === "social.comment_like" &&
+			POST_PATH.test(payload.href) &&
+			ROW_ID.test(String(payload.targetId))
+		) {
+			return `${payload.href}#comment-${payload.targetId}`;
+		}
 		return payload.href;
 	}
 	const title = n.title ?? "";

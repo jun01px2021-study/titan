@@ -40,7 +40,7 @@ import {
 } from "./errors";
 import { isObjectIdString } from "./ids";
 import { assertItemsShareable } from "./item-share";
-import { notify, notifyMentions, snippet } from "./notify";
+import { mentionHref, notify, notifyMentions, snippet } from "./notify";
 import {
 	recentlyNotified,
 	retryOnDuplicate,
@@ -253,7 +253,15 @@ export async function publishComment(
 	await notify(
 		subscribers.map((s) => ({
 			message: `${viewer.name} replied: "${snippet(content)}"`,
-			payload: { href: `/activity/${postId}`, postId },
+			payload: {
+				commentId: String(comment._id),
+				href: mentionHref({
+					commentId: comment._id,
+					context: "comment",
+					postId,
+				}),
+				postId,
+			},
 			recipientId: s.userId,
 			senderId: authorId,
 			title: "New Comment",
@@ -419,7 +427,7 @@ export async function setCommentLike(
 			{
 				message: `${viewer.name} liked your comment: "${snippet(contentPlainSource(comment))}"`,
 				payload: {
-					href: `/activity/${comment.postId}`,
+					href: `/activity/${comment.postId}#comment-${commentId}`,
 					postId: String(comment.postId),
 					targetId: commentId,
 				},

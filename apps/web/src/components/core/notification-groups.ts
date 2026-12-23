@@ -14,6 +14,11 @@ export interface NotificationEntry {
 	 * rows whose player is gone.
 	 */
 	actors: KnownActor[];
+	/**
+	 * Several things of one kind by one player (notification-bundles.ts): what
+	 * they did in total, and the row of each one.
+	 */
+	bundle?: { action: string; parts: NotificationEntry[] };
 	/** Every notification in the row, so opening it marks them all read. */
 	ids: string[];
 	/** The newest notification: its title, link, time and category lead. */
@@ -26,6 +31,12 @@ export interface NotificationEntry {
 	 */
 	rest: string | null;
 }
+
+/**
+ * These are about the whole post or thread the row links to. Its quote is no
+ * part of the wording: older ones were stored without it.
+ */
+const ON_THE_WHOLE_RE = /^ (?:liked your post|reacted to your thread)\b/u;
 
 /** What may follow a name: "Ana liked" yes, "Anabel liked" (name "Ana") no. */
 const AFTER_NAME_RE = /^[\s,.:;!?']/u;
@@ -59,7 +70,12 @@ export function groupNotifications(
 		const actor = isKnown(n.actor) ? n.actor : null;
 		const key =
 			actor && rest !== null && n.href
-				? [n.type, n.title, n.href, rest].join("\u0000")
+				? [
+						n.type,
+						n.title,
+						n.href,
+						ON_THE_WHOLE_RE.exec(rest)?.[0] ?? rest,
+					].join("\u0000")
 				: null;
 		const into = key ? byKey.get(key) : undefined;
 		if (into && actor) {

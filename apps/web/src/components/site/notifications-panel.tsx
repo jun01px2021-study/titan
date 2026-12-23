@@ -6,7 +6,8 @@
  * all read, and a link to the full page. Opening a notification marks it
  * read; just opening the popover does not. Rows from a player show their
  * face and linked name, with the type's coloured badge (the same colours
- * as the notifications page); likes on one thing fold into "Ana and 2 others".
+ * as the notifications page); likes on one thing fold into "Ana and 2 others",
+ * and several of a kind by one player into a row that opens to each one.
  * The column is header, list, footer: only the list scrolls, so the footer
  * never covers a row.
  */
@@ -27,14 +28,19 @@ import {
 	NotificationBody,
 } from "@/components/core/notification-actor";
 import {
+	notificationRows,
+	rowLabel,
+} from "@/components/core/notification-bundles";
+import {
 	categoryOf,
 	TILE,
 	tileStyle,
 } from "@/components/core/notification-categories";
+import type { NotificationEntry } from "@/components/core/notification-groups";
 import {
-	groupNotifications,
-	type NotificationEntry,
-} from "@/components/core/notification-groups";
+	NotificationParts,
+	useBundleOpen,
+} from "@/components/core/notification-parts";
 import { notificationText } from "@/components/core/notification-text";
 import {
 	ALL_READ,
@@ -51,7 +57,9 @@ import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
 import type { CursorPage, NotificationItem } from "@/lib/types";
 
 /** How many rows the popover shows; the page has the rest. */
-export const POPOVER_LIMIT = 8;
+const POPOVER_ROWS = 8;
+/** How many it reads for them: likes on one post, or by one player, share a row. */
+const POPOVER_LIMIT = 24;
 
 type View = "unread" | "all";
 
@@ -107,7 +115,7 @@ const SAMPLE_NOTIFICATIONS: NotificationItem[] = [
 ];
 
 /** The sample rows as the panel draws them: one entry each. */
-const SAMPLE_ENTRIES = groupNotifications(SAMPLE_NOTIFICATIONS);
+const SAMPLE_ENTRIES = notificationRows(SAMPLE_NOTIFICATIONS);
 
 export function NotificationsPanel({
 	inDialog = false,
@@ -142,7 +150,7 @@ export function NotificationsPanel({
 	]);
 
 	const items = list.data?.items ?? [];
-	const entries = groupNotifications(items);
+	const entries = notificationRows(items).slice(0, POPOVER_ROWS);
 	const open = (entry: NotificationEntry) => {
 		if (!entry.read) {
 			mark.mutate({ ids: entry.ids, read: true });
@@ -231,7 +239,7 @@ export function NotificationsPanel({
 										<NotificationRow
 											entry={entry}
 											onNavigate={onNavigate}
-											onOpen={() => open(entry)}
+											onOpen={open}
 										/>
 									</li>
 								))}
@@ -286,7 +294,8 @@ function NotificationRow({
 	onNavigate,
 }: {
 	entry: NotificationEntry;
-	onOpen: () => void;
+	/** Called with the row, or with the one of its parts that was opened. */
+	onOpen: (opened: NotificationEntry) => void;
 	onNavigate: () => void;
 }) {
 	const n = entry.item;
@@ -294,6 +303,9 @@ function NotificationRow({
 	const Icon = meta.icon;
 	const href = useOpenHref(n.href);
 	const sentence = notificationText(entry);
+	const { bundle } = entry;
+	const [open, toggle] = useBundleOpen(entry.ids);
+	const openRow = () => onOpen(entry);
 	const lead =
 		n.actor && entry.actors.length < 2 ? (
 			<ActorFace
@@ -320,7 +332,7 @@ function NotificationRow({
 		);
 	// The row's link lies under the content, so the player links inside it
 	// stay links of their own (no link in a link).
-	const label = `${entry.read ? "" : "Unread: "}${n.title || n.type}. ${n.message}`;
+	const label = rowLabel(entry);
 	const hit = "absolute inset-0 rounded-xl outline-none";
 	return (
 		<div
@@ -331,24 +343,25 @@ function NotificationRow({
 					: "bg-brand/[0.07] hover:bg-brand/[0.12] has-[>[data-row-hit]:focus-visible]:bg-brand/[0.12]"
 			)}
 		>
-			{href ? (
+			{href && !bundle ? (
 				<Link
 					aria-label={label}
 					className={hit}
 					data-row-hit=""
 					href={href as Route}
 					onClick={() => {
-						onOpen();
+						openRow();
 						onNavigate();
 					}}
 					prefetch={false}
 				/>
 			) : (
 				<button
+					aria-expanded={bundle ? open : undefined}
 					aria-label={label}
 					className={hit}
 					data-row-hit=""
-					onClick={onOpen}
+					onClick={bundle ? toggle : openRow}
 					type="button"
 				/>
 			)}
@@ -358,12 +371,23 @@ function NotificationRow({
 					<NotificationBody
 						entry={entry}
 						onFollow={onNavigate}
+						open={open}
 						ringClassName="ring-popover"
 						sentence={sentence}
 						size="popover"
 					/>
-					<GuildInviteAnswer notice={n} onAnswered={onOpen} />
-					<PartyInviteAnswer notice={n} onAnswered={onOpen} />
+					{bundle && open ? (
+						<NotificationParts
+							onOpen={(part) => {
+								onOpen(part);
+								onNavigate();
+							}}
+							parts={bundle.parts}
+							size="popover"
+						/>
+					) : null}
+					<GuildInviteAnswer notice={n} onAnswered={openRow} />
+					<PartyInviteAnswer notice={n} onAnswered={openRow} />
 				</div>
 				{entry.read ? null : (
 					<span

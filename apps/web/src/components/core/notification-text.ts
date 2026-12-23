@@ -1,5 +1,5 @@
-// How every notification row reads, X style: who (bold), what they did,
-// then the quoted or extra text as a muted second line. One reading for
+// How every notification row reads: who (bold), what they did on the line
+// below, then the quoted or extra text, muted. One reading for
 // every type, worked out from the stored message, so a new type needs no
 // markup of its own.
 import type { NotificationEntry } from "./notification-groups";
@@ -83,6 +83,13 @@ export function notificationText(entry: NotificationEntry): NotificationText {
 	const n = entry.item;
 	const message = n.message.trim();
 	const title = n.title || n.type;
+	if (entry.bundle) {
+		return {
+			action: entry.bundle.action,
+			detail: null,
+			lead: { kind: "players" },
+		};
+	}
 	if (entry.actors.length > 0 && entry.rest !== null) {
 		return { lead: { kind: "players" }, ...splitAction(entry.rest) };
 	}

@@ -2,8 +2,9 @@
 
 // The notifications page's list: rows grouped by day, the acting player's
 // face (or a coloured icon per category for system rows), one sentence per
-// row ("Ana liked your comment", the quote below), likes on one thing folded
-// into one row, read and unread toggles, the empty states and the skeleton.
+// row ("Ana", "liked your comment", the quote), likes on one thing folded into
+// one row, several of a kind by one player into a row that opens, read and
+// unread toggles, the empty states and the skeleton.
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
@@ -30,11 +31,10 @@ import { MoreSkeleton } from "@/components/site/load-more";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import type { CursorPage } from "@/lib/types";
 import { ActorFace, NotificationBody } from "./notification-actor";
+import { notificationRows, rowLabel } from "./notification-bundles";
 import { categoryOf, TILE, tileStyle } from "./notification-categories";
-import {
-	groupNotifications,
-	type NotificationEntry,
-} from "./notification-groups";
+import type { NotificationEntry } from "./notification-groups";
+import { NotificationParts, useBundleOpen } from "./notification-parts";
 import { notificationText } from "./notification-text";
 import { groupByDay, type NotificationView } from "./notification-view";
 
@@ -102,13 +102,13 @@ export function NotificationList({
 							{group.label}
 						</h2>
 						<ul className="space-y-1">
-							{groupNotifications(group.items).map((entry) => (
+							{notificationRows(group.items).map((entry) => (
 								<li key={entry.item.id}>
 									<NotificationRow
 										entry={entry}
-										onOpen={() => {
-											if (!entry.read) {
-												onMark(entry.ids, true);
+										onOpen={(opened) => {
+											if (!opened.read) {
+												onMark(opened.ids, true);
 											}
 										}}
 										onToggleRead={() => onMark(entry.ids, !entry.read)}
@@ -185,7 +185,8 @@ function NotificationRow({
 	query,
 }: {
 	entry: NotificationEntry;
-	onOpen: () => void;
+	/** Called with the row, or with the one of its parts that was opened. */
+	onOpen: (opened: NotificationEntry) => void;
 	onToggleRead: () => void;
 	query?: string;
 }) {
@@ -194,6 +195,10 @@ function NotificationRow({
 	const Icon = meta.icon;
 	const href = useOpenHref(n.href);
 	const sentence = notificationText(entry);
+	const { bundle } = entry;
+	const [open, toggle] = useBundleOpen(entry.ids);
+	const openRow = () => onOpen(entry);
+	const marked = (text: string) => <Highlight query={query} text={text} />;
 	const lead =
 		n.actor && entry.actors.length < 2 ? (
 			<ActorFace
@@ -219,7 +224,7 @@ function NotificationRow({
 		);
 	// The row's link lies under the content, so the player links inside it
 	// stay links of their own (no link in a link).
-	const label = `${entry.read ? "" : "Unread: "}${n.title || n.type}. ${n.message}`;
+	const label = rowLabel(entry);
 	const hit =
 		"absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring";
 	return (
@@ -232,18 +237,19 @@ function NotificationRow({
 			)}
 		>
 			<div className="relative flex min-w-0 flex-1 py-3 pl-3">
-				{href ? (
+				{href && !bundle ? (
 					<Link
 						aria-label={label}
 						className={hit}
 						href={href as Route}
-						onClick={onOpen}
+						onClick={openRow}
 					/>
 				) : (
 					<button
+						aria-expanded={bundle ? open : undefined}
 						aria-label={label}
 						className={hit}
-						onClick={onOpen}
+						onClick={bundle ? toggle : openRow}
 						type="button"
 					/>
 				)}
@@ -252,13 +258,22 @@ function NotificationRow({
 					<div className="min-w-0 flex-1">
 						<NotificationBody
 							entry={entry}
+							open={open}
 							ringClassName="ring-background"
 							sentence={sentence}
 							size="page"
-							text={(text) => <Highlight query={query} text={text} />}
+							text={marked}
 						/>
-						<GuildInviteAnswer notice={n} onAnswered={onOpen} />
-						<PartyInviteAnswer notice={n} onAnswered={onOpen} />
+						{bundle && open ? (
+							<NotificationParts
+								onOpen={onOpen}
+								parts={bundle.parts}
+								size="page"
+								text={marked}
+							/>
+						) : null}
+						<GuildInviteAnswer notice={n} onAnswered={openRow} />
+						<PartyInviteAnswer notice={n} onAnswered={openRow} />
 					</div>
 				</div>
 			</div>

@@ -2,7 +2,7 @@
 
 import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-import { type LucideIcon, UserRoundIcon } from "lucide-react";
+import { ChevronDownIcon, type LucideIcon, UserRoundIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import type { NotificationActor } from "@/components/core/types";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -10,8 +10,8 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
 // The player side of a notification row: the actor's face with the type
-// icon on its corner, the stacked faces of a grouped row, and the message
-// with the name(s) linked. Every face and name of a known player opens the
+// icon on its corner, the stacked faces of a grouped row, the linked name(s)
+// and, on a line of its own, what they did. Every face and name of a known player opens the
 // shared profile hover card; a gone player gets a plain face and no link.
 import { formatNumber } from "@/lib/format";
 import type { KnownActor, NotificationEntry } from "./notification-groups";
@@ -133,9 +133,11 @@ const nameOf = (actor: KnownActor) => actor.name ?? "A player";
 
 function NameLink({
 	actor,
+	badges = false,
 	onFollow,
 }: {
 	actor: KnownActor;
+	badges?: boolean;
 	onFollow?: () => void;
 }) {
 	return (
@@ -143,19 +145,24 @@ function NameLink({
 			<PlayerLink
 				className={cn(
 					ABOVE_ROW,
-					"font-semibold text-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+					"min-w-0 truncate font-semibold text-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
 				)}
 				onClick={onFollow}
 				steamId={actor.steamId}
 			>
 				{nameOf(actor)}
-			</PlayerLink>{" "}
-			<PlayerLevel className="align-middle" steamId={actor.steamId} />
+			</PlayerLink>
+			{badges ? <PlayerLevel brief steamId={actor.steamId} /> : null}
 		</>
 	);
 }
 
-/** The players who lead a row: "Ana", "Ana and Bo", "Ana and 3 others". */
+/**
+ * The players who lead a row, on one line: "Ana", "Ana and Bo", "Ana and 3
+ * others". A long name is cut, never the words after it. One player has
+ * their role symbol and level beside the name; the rest of their badges are
+ * on the hover card and the profile (#1662).
+ */
 function PlayerNames({
 	actors,
 	onFollow,
@@ -172,22 +179,24 @@ function PlayerNames({
 	if (others === 1 && second) {
 		more = (
 			<>
-				{" and "}
+				<span className="shrink-0">and</span>
 				<NameLink actor={second} onFollow={onFollow} />
 			</>
 		);
 	} else if (others > 1) {
 		more = (
-			<span className="font-semibold text-foreground">
-				{` and ${formatNumber(others)} others`}
+			<span className="shrink-0 font-semibold text-foreground">
+				{`and ${formatNumber(others)} others`}
 			</span>
 		);
 	}
 	return (
-		<>
-			<NameLink actor={first} onFollow={onFollow} />
+		<span
+			className={cn("flex min-w-0 items-center", more ? "gap-1" : "gap-1.5")}
+		>
+			<NameLink actor={first} badges={!more} onFollow={onFollow} />
 			{more}
-		</>
+		</span>
 	);
 }
 
@@ -198,13 +207,14 @@ const SIZES = {
 
 /**
  * The text of a row, the same for every type: who (bold, linked to their
- * profile) and what they did, the time on the right, then the quote or
- * other detail as a muted second line. Both lines stop at two lines with an
- * ellipsis.
+ * profile) with the time on the right, what they did on a line of its own,
+ * then the quote or other detail, muted. Who is one line; the others stop at
+ * two lines with an ellipsis.
  */
 export function NotificationBody({
 	entry,
 	onFollow,
+	open = false,
 	ringClassName,
 	sentence,
 	size,
@@ -212,6 +222,8 @@ export function NotificationBody({
 }: {
 	entry: NotificationEntry;
 	onFollow?: () => void;
+	/** A row of several (`entry.bundle`) shows each one below. */
+	open?: boolean;
 	/** Fill ring of the stacked faces, the colour of the row's surface. */
 	ringClassName: string;
 	sentence: NotificationText;
@@ -220,13 +232,18 @@ export function NotificationBody({
 	text?: (s: string) => ReactNode;
 }) {
 	const { lead } = sentence;
-	const n = entry.item;
+	const tone = entry.read ? "text-foreground/80" : "text-foreground";
 	let who: ReactNode;
 	if (lead.kind === "players") {
 		who = <PlayerNames actors={entry.actors} onFollow={onFollow} />;
 	} else {
 		who = (
-			<span className="font-semibold text-foreground">
+			<span
+				className={cn(
+					"break-words font-semibold text-foreground",
+					lead.kind === "name" ? "block truncate" : "line-clamp-2"
+				)}
+			>
 				{text(lead.kind === "name" ? lead.name : lead.title)}
 			</span>
 		);
@@ -242,21 +259,38 @@ export function NotificationBody({
 			) : null}
 			<span className="flex items-baseline gap-2">
 				<span
-					className={cn(
-						"line-clamp-2 min-w-0 flex-1 break-words leading-snug",
-						SIZES[size].line,
-						entry.read ? "text-foreground/80" : "text-foreground"
-					)}
+					className={cn("min-w-0 flex-1 leading-snug", SIZES[size].line, tone)}
 				>
 					{who}
-					{sentence.action ? <> {text(sentence.action)}</> : null}
 				</span>
 				<RelativeTime
 					className="shrink-0 text-muted-foreground text-xs"
-					date={n.createdAt}
+					date={entry.item.createdAt}
 					withTitle
 				/>
 			</span>
+			{sentence.action ? (
+				<span
+					className={cn(
+						"flex items-center gap-1 leading-snug",
+						SIZES[size].line,
+						tone
+					)}
+				>
+					<span className="line-clamp-2 min-w-0 break-words">
+						{text(sentence.action)}
+					</span>
+					{entry.bundle ? (
+						<ChevronDownIcon
+							aria-hidden="true"
+							className={cn(
+								"size-4 shrink-0 text-muted-foreground transition-transform",
+								open && "rotate-180"
+							)}
+						/>
+					) : null}
+				</span>
+			) : null}
 			{sentence.detail ? (
 				<span
 					className={cn(

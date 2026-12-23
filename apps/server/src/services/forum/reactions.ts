@@ -7,7 +7,7 @@ import { reactionGroups } from "./detail";
 import { emoteExists } from "./emotes";
 import { ForumError, isDuplicateKey } from "./errors";
 import { Types } from "./mongo";
-import { notifyForum } from "./notify";
+import { notifyForum, quote } from "./notify";
 import { claimDailyForumReward } from "./rewards";
 import { findThread, type Viewer } from "./shared";
 
@@ -59,7 +59,7 @@ export async function toggleReaction(
 		await notifyForum(
 			[
 				{
-					message: `${viewer.name ?? "Someone"} reacted to your thread.`,
+					message: `${viewer.name ?? "Someone"} reacted to your thread: "${quote(thread.title)}"`,
 					recipientId: thread.authorId,
 					senderId: userId,
 					threadId: thread._id,

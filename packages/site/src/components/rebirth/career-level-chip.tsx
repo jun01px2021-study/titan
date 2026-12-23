@@ -24,36 +24,28 @@ const Badge = dynamic(
  * on the badge opens the badge window on the career badges, on the mark on
  * the rebirth badges (#773); `steamId` and `name` let it show whose they are.
  *
- * `drop` is for a phone row where the name wins (#766): there the chip gives
- * up its room as the row runs out of it, the number first, then the badge.
- * Each goes whole (it wraps to a hidden second line), never cut in half.
+ * `rebirthMark` is false in a row with no room for it (a notification, #1662).
  */
 export function CareerLevelChip({
 	className,
-	drop = false,
 	level,
 	name,
+	rebirthMark = true,
 	rebirths,
 	steamId,
 }: {
 	className?: string;
-	drop?: boolean;
 	level: number;
 	name?: string | null;
+	rebirthMark?: boolean;
 	rebirths?: number | null;
 	steamId?: string | null;
 }) {
 	const n = Math.max(1, Math.floor(level) || 1);
 	const request = { career: n, name, rebirths, steamId };
 	return (
-		<span
-			className={cn(
-				"inline-flex shrink-0 items-center gap-1",
-				drop && "max-sm:min-w-0 max-sm:shrink max-sm:overflow-hidden",
-				className
-			)}
-		>
-			{rebirths && rebirths > 0 ? (
+		<span className={cn("inline-flex shrink-0 items-center gap-1", className)}>
+			{rebirthMark && rebirths && rebirths > 0 ? (
 				<BadgeTrigger
 					className="inline-flex"
 					request={{ ...request, family: "rebirth" }}
@@ -62,18 +54,9 @@ export function CareerLevelChip({
 				</BadgeTrigger>
 			) : null}
 			<BadgeTrigger
-				className={cn(
-					"inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none",
-					drop &&
-						"max-sm:h-4 max-sm:min-w-0 max-sm:flex-wrap max-sm:overflow-hidden"
-				)}
+				className="inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none"
 				request={{ ...request, family: "career" }}
 			>
-				{drop ? (
-					// Nothing wide, first on the line: the badge after it can wrap
-					// away whole too (the first thing on a line never wraps).
-					<span aria-hidden className="-me-1 hidden w-0 max-sm:block" />
-				) : null}
 				<Badge kind="career" level={n} showNumber={false} size={16} />
 				<span aria-hidden>
 					<LevelNum value={n} />

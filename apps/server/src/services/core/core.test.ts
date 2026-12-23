@@ -210,6 +210,18 @@ describe("notifications", () => {
 		);
 	});
 
+	test("a like of a comment opens the comment, also when stored without it", () => {
+		const post = `/activity/${"a".repeat(24)}`;
+		const targetId = "b".repeat(24);
+		const type = "social.comment_like";
+		const exact = `${post}#comment-${targetId}`;
+		expect(linkFor({ payload: { href: post, targetId }, type })).toBe(exact);
+		expect(linkFor({ payload: { href: exact, targetId }, type })).toBe(exact);
+		expect(
+			linkFor({ payload: { href: post, targetId }, type: "social.like" })
+		).toBe(post);
+	});
+
 	test("year filter selects the calendar year", () => {
 		const q = notificationFilterQuery("u", { kind: "year", year: 2020 }) as {
 			createdAt: { $gte: Date; $lt: Date };

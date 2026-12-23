@@ -158,7 +158,7 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 	const columns: Column<BountyClaimRow>[] = [
 		{
 			cell: (r) => <PlayerCell player={r.hunter} />,
-			className: "max-w-28 sm:max-w-56",
+			className: "max-w-36 sm:max-w-56",
 			header: "Hunter",
 			id: "hunter",
 		},
@@ -175,7 +175,7 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 					<PlayerCell player={r.target} />
 				</span>
 			),
-			className: "max-w-36 sm:max-w-64",
+			className: "max-w-40 sm:max-w-64",
 			header: "Target",
 			id: "target",
 		},

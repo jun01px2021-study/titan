@@ -13,6 +13,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { guildPostAudience, inAudience } from "../guilds/post-access";
 import { claimDaily, type DailyReward } from "./daily";
+import { likedPost } from "./like-quotes";
 import { notify } from "./notify";
 import { getVisiblePost } from "./posts";
 import type { Viewer } from "./viewer";
@@ -114,7 +115,7 @@ export async function setPostLike(
 		) {
 			await notify([
 				{
-					message: `${viewer.name} liked your post.`,
+					message: `${viewer.name} ${likedPost(post)}`,
 					payload: { href: `/activity/${postId}`, postId, targetId: postId },
 					recipientId: post.authorId,
 					senderId: userId,
