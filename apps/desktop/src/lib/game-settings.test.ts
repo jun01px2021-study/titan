@@ -7,6 +7,7 @@ import {
 	GAME_SETTINGS,
 	type GameSetting,
 	type GameSettingControl,
+	type GameSettingGroup,
 	GROUPS,
 	inGroups,
 	labelOf,
@@ -84,7 +85,9 @@ describe("game settings", () => {
 				id,
 				options: control.type === "choice" ? control.options : [],
 			}))
-		).toEqual(rust as { group: string; id: string; options: string[] }[]);
+		).toEqual(
+			rust as { group: GameSettingGroup; id: string; options: string[] }[]
+		);
 		expect(settings.every(({ changed }) => !changed)).toBe(true);
 	});
 
