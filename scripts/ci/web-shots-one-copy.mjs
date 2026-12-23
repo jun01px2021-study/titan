@@ -8,7 +8,8 @@
 // - /inventory/me: both copies, two chests that give them and a present,
 // - /market/mine: '#my-listings [data-item-hover]',
 // - any page: the bell ('click:[data-rail-bell]', on a phone
-//   'click:button[aria-label^="Notifications"]').
+//   'click:button[aria-label^="Notifications"]'),
+// - /collection/me: press the title, "Select item to slot" lists its copies.
 // A trade: on /inventory/me open the present, "Send in a trade", type
 // TRADE_URL, "Continue"; the title is on the table then.
 
@@ -201,6 +202,48 @@ const entries = () =>
 		item: marketItem(copy),
 	}));
 
+/** The title three times: as it is, plain with a level, and without a level. */
+const PLAIN = { paint: null, unusual: null };
+const SLOT_COPIES = [
+	row("one-copy-title", TITLE),
+	row("one-copy-plain", { ...TITLE, ...PLAIN, level: 12, serial: 900_003 }),
+	row("one-copy-old", { ...TITLE, ...PLAIN, level: null, serial: 900_004 }),
+];
+
+/** The collection book with that title in it, not slotted yet. */
+const book = (_live, query) => ({
+	count: 0,
+	owner: {
+		avatar: "",
+		isOwner: true,
+		maxSlots: 1000,
+		name: "TEST DATA",
+		privateInventory: false,
+		steamId: "0",
+	},
+	percent: 0,
+	sections: [
+		{
+			count: 0,
+			items: [
+				{
+					available: true,
+					image: TITLE.image,
+					itemId: TITLE.itemId,
+					name: TITLE.name,
+					owned: false,
+					quality: TITLE.quality,
+				},
+			],
+			key: "test-titles",
+			title: "Titles",
+			total: 1,
+		},
+	],
+	total: 1,
+	view: query.get("view") ?? "book",
+});
+
 /** The set for one signed-in test player; the page's own sets fill the rest. */
 export const oneCopy = (viewer, inventory, chestOpen) => () => {
 	const chests = chestOpen(
@@ -215,6 +258,10 @@ export const oneCopy = (viewer, inventory, chestOpen) => () => {
 				...viewer,
 				unreadNotifications: SOLD.length,
 			}),
+			[`/api/inventory/collection/available/${TITLE.itemId}`]: () => ({
+				items: SLOT_COPIES,
+			}),
+			"/api/inventory/collection/me": book,
 			"/api/items/history/900001/details": () => ({
 				details: details(TITLE, {
 					paint: "Titan Teal",

@@ -19,6 +19,7 @@ import { santaHat } from "./web-shots-santa-hat.mjs";
 import { shopBuy } from "./web-shots-shop.mjs";
 import { stocking } from "./web-shots-stocking.mjs";
 import { styles } from "./web-shots-styles.mjs";
+import { theme } from "./web-shots-theme.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
@@ -474,6 +475,7 @@ export const FIXTURES = {
 	"shop-buy": shopBuy(TEST_VIEWER),
 	stocking: stocking(TEST_VIEWER, inventory, chestOpen),
 	styles: styles(TEST_VIEWER, inventory),
+	theme: theme(TEST_VIEWER, inventory),
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
