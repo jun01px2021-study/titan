@@ -15,6 +15,7 @@
 //   shot:<name>          a shot now, as <prefix>-<width>-<theme>-<name>.png
 //   type:<text>          type into the field that was clicked last
 //   tune:<selector>      give a file field a 40 s made-up tune (test-tune.wav)
+//   net:<KB per second>  a slow line from now on; 0 is no internet at all
 //   back                 the browser's Back, then log the address
 //   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
@@ -39,6 +40,7 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
+import { testTune } from "./web-shots-tune.mjs";
 
 const WORDS = /[\s,]+/;
 const NOT_FILE_NAME = /[^\w-]/g;
@@ -293,38 +295,6 @@ function findWide() {
 	};
 }
 
-const TUNE_RATE = 22_050;
-const TUNE_SECONDS = 40;
-/** The notes of the tune, in Hz: A minor, up and down. */
-const TUNE_NOTES = [220, 261.63, 329.63, 440, 329.63, 261.63];
-
-/** A quiet verse and a loud middle, as a mono 16 bit WAV: nobody's song. */
-function testTune() {
-	const count = TUNE_RATE * TUNE_SECONDS;
-	const wav = Buffer.alloc(44 + count * 2);
-	wav.write("RIFF", 0);
-	wav.writeUInt32LE(36 + count * 2, 4);
-	wav.write("WAVEfmt ", 8);
-	wav.writeUInt32LE(16, 16);
-	wav.writeUInt16LE(1, 20);
-	wav.writeUInt16LE(1, 22);
-	wav.writeUInt32LE(TUNE_RATE, 24);
-	wav.writeUInt32LE(TUNE_RATE * 2, 28);
-	wav.writeUInt16LE(2, 32);
-	wav.writeUInt16LE(16, 34);
-	wav.write("data", 36);
-	wav.writeUInt32LE(count * 2, 40);
-	for (let i = 0; i < count; i += 1) {
-		const at = i / TUNE_RATE;
-		const beat = (at * 4) % 1;
-		const note = TUNE_NOTES[Math.floor(at * 4) % TUNE_NOTES.length];
-		const loud = at > 10 && at < 30 ? 0.7 : 0.25;
-		const wave = Math.sin(2 * Math.PI * note * at) * Math.exp(-3 * beat);
-		wav.writeInt16LE(Math.round(wave * loud * 32_767), 44 + i * 2);
-	}
-	return wav;
-}
-
 const STEPS = {
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	back: async (page, name) => {
@@ -335,6 +305,16 @@ const STEPS = {
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
 	measure,
+	net: async (page, _name, speed) => {
+		const line = await page.context().newCDPSession(page);
+		const bytes = Number(speed) * 1024;
+		await line.send("Network.emulateNetworkConditions", {
+			downloadThroughput: bytes,
+			latency: 0,
+			offline: bytes === 0,
+			uploadThroughput: bytes,
+		});
+	},
 	refetch: async (page, _name, _target, loadedAt) => {
 		const left = loadedAt + STALE_MS - Date.now();
 		await page.waitForTimeout(Math.max(0, left));
@@ -373,7 +353,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|measure|refetch|scroll|shot|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|measure|net|refetch|scroll|shot|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
