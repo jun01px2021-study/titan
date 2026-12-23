@@ -73,6 +73,15 @@ bool TauntOwned_Has(int client, int taunt) { return g_bOwned && client > 0 && ta
 int TauntOwned_Effect(int client, int taunt) { return TauntOwned_Has(client, taunt) ? g_iEffect : 0; }
 void TauntOwned_Refresh(int client) { LogMessage("Taunt test: reads the taunts of %N again", client); }
 
+// No bot has a TF2 loadout from titan.tf, so its taunt (taunt_loadout.sp) is never there.
+Action TauntLoadout_Command(int client, const char[] command, int slot)
+{
+	LogMessage("Taunt test: %N types %s %d", client, command, slot);
+	return Plugin_Continue;
+}
+bool TauntLoadout_Play(int client) { return client < 0; }
+void TauntLoadout_AddToMenu(Menu menu, int client) { LogMessage("Taunt test: a menu of %d rows for %N", menu.ItemCount, client); }
+
 #include "titan-cosmetics/taunt_data.sp"
 #include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/taunt.sp"
