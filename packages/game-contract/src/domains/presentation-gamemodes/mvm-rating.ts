@@ -16,12 +16,6 @@ export const MVM_RATING = {
 	/** The most of a star time taken off in one day. */
 	dailyStep: 0.05,
 	/**
-	 * With too few clears: seconds per wave for 5, 4, 3 and 2 stars, breaks
-	 * included. Easier than the star times of Renown's missions, which work out
-	 * at about 3 minutes of fighting per wave for a full team.
-	 */
-	fallbackPace: [360, 450, 540, 720],
-	/**
 	 * The share of the credits dropped that must be picked up for each grade: the
 	 * limits of TF2's own end-of-wave and victory screens
 	 * (`RatingScoreUpdate`, tf_hud_mann_vs_machine_status.cpp and _victory.cpp).
@@ -53,11 +47,6 @@ const perStar = (of: (index: 0 | 1 | 2 | 3) => number): MvmStarTimes => [
 	of(2),
 	of(3),
 ];
-
-/** The star times of a mission with too few recorded clears. */
-export function fallbackStarTimes(waves: number): MvmStarTimes {
-	return perStar((i) => MVM_RATING.fallbackPace[i] * Math.max(1, waves));
-}
 
 /**
  * The star times the recorded clears (seconds) ask for, or null when there are
@@ -113,12 +102,16 @@ export function mvmCreditGrade(
 	return MVM_CREDIT_GRADES.find((g) => share >= MVM_RATING.gradeFrom[g]) ?? "F";
 }
 
-/** The XP bonus of a rating, a share of the mission's normal XP (0 to 0.75). */
+/**
+ * The XP bonus of a rating, a share of the mission's normal XP (0 to 0.75). A
+ * mission without star times pays for the credits only.
+ */
 export function mvmBonusShare(
-	stars: MvmStars,
+	stars: MvmStars | null,
 	grade: MvmCreditGrade | null
 ): number {
 	return (
-		MVM_RATING.starBonus[stars] + (grade ? MVM_RATING.creditBonus[grade] : 0)
+		(stars ? MVM_RATING.starBonus[stars] : 0) +
+		(grade ? MVM_RATING.creditBonus[grade] : 0)
 	);
 }

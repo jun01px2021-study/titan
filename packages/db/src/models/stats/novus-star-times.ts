@@ -1,7 +1,6 @@
 // NovusStarTimes: new (#1483). The star times of a mission per team size and
 // x1000 setting, worked out once a day from the recorded ranked clears
-// (NovusMissionCompletion). No row: too few clears yet, and the times come from
-// the number of waves (`fallbackStarTimes`, @hype/game-contract).
+// (NovusMissionCompletion). No row: too few clears yet, and no star times show.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";

@@ -1,10 +1,9 @@
-// The MvM rating rules (#1483): stars from recorded clears, the fallback with
-// too few clears, small steps, TF2's credit limits and the XP shares.
+// The MvM rating rules (#1483): stars from recorded clears, small steps, TF2's
+// credit limits and the XP shares.
 import { describe, expect, it } from "bun:test";
 
 import {
 	clearedStarTimes,
-	fallbackStarTimes,
 	MVM_RATING,
 	type MvmStarTimes,
 	MvmStarTimesQuery,
@@ -42,13 +41,6 @@ describe("star times from recorded clears", () => {
 		expect(clearedStarTimes(clears(MVM_RATING.clearsNeeded))).toEqual([
 			400, 600, 800, 1000,
 		]);
-	});
-});
-
-describe("star times without enough clears", () => {
-	it("come from the number of waves", () => {
-		expect(fallbackStarTimes(6)).toEqual([2160, 2700, 3240, 4320]);
-		expect(fallbackStarTimes(1)).toEqual([360, 450, 540, 720]);
 	});
 });
 
@@ -113,6 +105,11 @@ describe("XP bonus", () => {
 		expect(mvmBonusShare(3, "B")).toBeCloseTo(0.25);
 		expect(mvmBonusShare(4, "A")).toBeCloseTo(0.5);
 		expect(mvmBonusShare(5, "A+")).toBeCloseTo(0.75);
+	});
+
+	it("is that of the grade alone without star times", () => {
+		expect(mvmBonusShare(null, "A+")).toBeCloseTo(0.25);
+		expect(mvmBonusShare(null, null)).toBe(0);
 	});
 });
 

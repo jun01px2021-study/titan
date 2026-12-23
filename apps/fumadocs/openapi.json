@@ -63141,16 +63141,9 @@
 									"properties": {
 										"clears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"times": {
+											"maxItems": 4,
 											"type": "array",
-											"prefixItems": [
-												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
-											],
-											"items": false,
-											"minItems": 4,
-											"maxItems": 4
+											"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 										}
 									},
 									"required": ["clears","times"],

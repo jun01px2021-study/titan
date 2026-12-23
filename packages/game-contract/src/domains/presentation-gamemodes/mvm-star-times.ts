@@ -9,7 +9,7 @@ export const MvmStarTimesQuery = z.object({
 	popfile: MvmPopfile.default(""),
 	/** Players on the defending team. */
 	teamSize: z.coerce.number().int().min(1).max(100),
-	/** Waves of the mission: the star times come from them until enough clears are recorded. */
+	/** Waves of the mission. */
 	waves: z.coerce.number().int().min(1).max(100),
 	x1000: z.enum(["0", "1"]).default("0"),
 });

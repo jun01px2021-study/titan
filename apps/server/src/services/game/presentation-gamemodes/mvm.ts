@@ -189,6 +189,6 @@ export async function applyMvmMissionComplete(
 		rows: players.length,
 		sessionId: String(sessionId),
 		stars: rating.stars,
-		times: rating.times,
+		times: rating.times ?? [],
 	};
 }

@@ -101,13 +101,11 @@ const TimeResult = {
 	record: z.boolean(),
 };
 
-/** The slowest seconds that still get 5, 4, 3 and 2 stars, in that order (#1483). */
-export const MvmStarTimesSchema = z.tuple([
-	z.number().int(),
-	z.number().int(),
-	z.number().int(),
-	z.number().int(),
-]);
+/**
+ * The slowest seconds that still get 5, 4, 3 and 2 stars, in that order (#1483).
+ * Empty while a mission's star times are not known: too few clears so far.
+ */
+export const MvmStarTimesSchema = z.array(z.number().int()).max(4);
 
 export const mvmWave = defineEvent({
 	class: "progress",
@@ -169,9 +167,9 @@ export const mvmMissionComplete = defineEvent({
 		creditGrade: z.enum(MVM_CREDIT_GRADES).nullable(),
 		rows: z.number().int(),
 		sessionId: z.string(),
-		/** 1 to 5; null for a plugin from before the ranked rules. */
+		/** 1 to 5; null without star times, or for a plugin from before the ranked rules. */
 		stars: z.number().int().min(1).max(5).nullable(),
-		/** The star times this run was rated with. */
+		/** The star times this run was rated with, empty when there were none. */
 		times: MvmStarTimesSchema,
 	}),
 	serverScoped: true,

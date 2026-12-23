@@ -5,7 +5,6 @@
 import { NovusMissionCompletionModel, ProfileModel } from "@hype/db";
 import {
 	ECONOMY_XP_BASE,
-	fallbackStarTimes,
 	MVM_RATING,
 	type MvmCreditGrade,
 	type MvmStars,
@@ -34,7 +33,8 @@ const PARTIAL_RUNS: readonly string[] = ["late", "skipped"];
 export interface Rating {
 	grade: MvmCreditGrade | null;
 	stars: MvmStars | null;
-	times: MvmStarTimes;
+	/** Null while the mission's star times are not known: no stars then. */
+	times: MvmStarTimes | null;
 }
 
 export async function rateMission(
@@ -45,9 +45,12 @@ export async function rateMission(
 	const grade = mvmCreditGrade(p.creditsAcquired ?? 0, p.creditsDropped ?? 0);
 	if (p.unranked === undefined) {
 		// A plugin from before the ranked rules: nothing says what the time covers.
-		return { grade, stars: null, times: fallbackStarTimes(p.waves) };
+		return { grade, stars: null, times: null };
 	}
-	const times = await starTimesOf(ctx, field, p.waves);
+	const times = await starTimesOf(ctx, field);
+	if (!times) {
+		return { grade, stars: null, times };
+	}
 	return {
 		grade,
 		stars: PARTIAL_RUNS.includes(p.unranked)
@@ -102,7 +105,7 @@ export async function payRating(
 ): Promise<Map<string, number>> {
 	const { p, rating, sessionId, waves } = input;
 	const paid = new Map<string, number>();
-	if (p.unranked !== "" || !rating.stars || ctx.server.trust === "dev") {
+	if (p.unranked !== "" || ctx.server.trust === "dev") {
 		return paid;
 	}
 	const baseMilliXp = Math.round(

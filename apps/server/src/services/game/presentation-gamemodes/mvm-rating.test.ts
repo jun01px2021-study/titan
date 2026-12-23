@@ -64,7 +64,8 @@ const FIELD = {
 	x1000: false,
 };
 const WAVES = 4;
-/** Within the 5 star time of a mission with 4 waves and no recorded clears (1440 s). */
+/** The star times most tests rate with, and a run fast enough for 5 stars. */
+const TIMES = [1440, 1800, 2160, 2880];
 const FAST = 1200;
 
 async function server(): Promise<SimServer> {
@@ -138,9 +139,20 @@ async function clears(seconds: readonly number[]) {
 	);
 }
 
+/** The mission has star times: `TIMES`. */
+const known = () =>
+	NovusStarTimesModel.create({
+		...FIELD,
+		clears: 50,
+		day: "2026-01-01",
+		times: TIMES,
+	});
+
 const tenClears = Array.from({ length: 10 }, (_, i) => (i + 1) * 100);
 
 describe("mvm mission rating", () => {
+	beforeEach(known);
+
 	test("a finished mission gets stars, a credit grade and the bonus XP of both", async () => {
 		const sim = await server();
 		await playWaves(sim, "session-one");
@@ -151,11 +163,7 @@ describe("mvm mission rating", () => {
 			complete("session-one")
 		);
 		// 2000 XP is a mission's normal XP: +50% for 5 stars, +25% for A+.
-		expect(rated).toMatchObject({
-			creditGrade: "A+",
-			stars: 5,
-			times: [1440, 1800, 2160, 2880],
-		});
+		expect(rated).toMatchObject({ creditGrade: "A+", stars: 5, times: TIMES });
 		expect(rated.bonus).toHaveLength(2);
 		expect(rated.bonus).toContainEqual({ steamId: A, xp: 1500 });
 		expect((await xpOf(A)) - before).toBe(1500);
@@ -170,6 +178,22 @@ describe("mvm mission rating", () => {
 				stars: 5,
 			});
 		}
+	});
+
+	test("without star times there are no stars, and the credits still pay", async () => {
+		const sim = await server();
+		await NovusStarTimesModel.deleteMany({});
+		await playWaves(sim, "session-one");
+		const rated = await run(
+			sim,
+			"mvm.mission.complete",
+			complete("session-one")
+		);
+		expect(rated).toMatchObject({ creditGrade: "A+", stars: null, times: [] });
+		expect(rated.bonus).toContainEqual({ steamId: A, xp: 500 });
+		const [row] = await NovusMissionCompletionModel.find({ steamId: A }).lean();
+		expect(row).toMatchObject({ bonusXp: 500, creditGrade: "A+" });
+		expect(row?.stars).toBeUndefined();
 	});
 
 	test("a slow run with missed credits still gets one star and no bonus", async () => {
@@ -283,18 +307,26 @@ describe("mvm star times", () => {
 		return (await res.json()) as { clears: number; times: number[] };
 	};
 
-	test("too few clears keep the times from the number of waves", async () => {
+	test("too few clears give no star times", async () => {
 		const sim = await server();
 		await clears(tenClears.slice(1));
 		expect(await updateStarTimes()).toEqual({ missions: 0, updated: 0 });
+		expect(await read(sim)).toEqual({ clears: 0, times: [] });
+	});
+
+	test("the first ones are those of the clears", async () => {
+		const sim = await server();
+		await clears(tenClears);
+		expect(await updateStarTimes()).toEqual({ missions: 1, updated: 1 });
 		expect(await read(sim)).toEqual({
-			clears: 0,
-			times: [1440, 1800, 2160, 2880],
+			clears: 10,
+			times: [400, 600, 800, 1000],
 		});
 	});
 
-	test("with enough clears they get stricter by one small step a day", async () => {
+	test("with faster clears they get stricter by one small step a day", async () => {
 		const sim = await server();
+		await known();
 		await clears(tenClears); // asks for 400, 600, 800, 1000
 		const day = (n: number) => new Date(Date.UTC(2027, 0, n, 4, 40));
 		expect(await updateStarTimes(day(1))).toEqual({ missions: 1, updated: 1 });

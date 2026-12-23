@@ -1,13 +1,12 @@
 // MvM star times (#1483): how fast a mission must be for 2 to 5 stars. They come
 // from the recorded ranked clears of the same mission, team size and x1000
 // setting, worked out once a day by the job `mvm-star-times`; with too few
-// clears they come from the number of waves. The rules and numbers are in
+// clears a mission has none, and nothing shows. The rules and numbers are in
 // @hype/game-contract (MVM_RATING). A changed time never touches stars already
 // given: those are kept on the completion rows.
 import { NovusMissionCompletionModel, NovusStarTimesModel } from "@hype/db";
 import {
 	clearedStarTimes,
-	fallbackStarTimes,
 	MVM_RATING,
 	type MvmStarTimes,
 	type MvmStarTimesQuery,
@@ -27,23 +26,20 @@ interface Stored {
 	times: number[];
 }
 
-const asTimes = (stored: Stored | null, waves: number): MvmStarTimes =>
-	stored?.times.length === 4
-		? (stored.times as MvmStarTimes)
-		: fallbackStarTimes(waves);
+const asTimes = (stored: Stored | null): MvmStarTimes | null =>
+	stored?.times.length === 4 ? (stored.times as MvmStarTimes) : null;
 
-/** The star times a finished run is rated with. */
+/** The star times a finished run is rated with, or null while there are none. */
 export async function starTimesOf(
 	ctx: EventCtx,
-	{ map, popfile, teamSize, x1000 }: TimeField,
-	waves: number
-): Promise<MvmStarTimes> {
+	{ map, popfile, teamSize, x1000 }: TimeField
+): Promise<MvmStarTimes | null> {
 	const stored = await NovusStarTimesModel.findOne(
 		{ map, popfile, teamSize, x1000 },
 		STORED,
 		{ session: ctx.session }
 	).lean<Stored>();
-	return asTimes(stored, waves);
+	return asTimes(stored);
 }
 
 /** `GET /mvm/star-times`: the same times, before and while the mission is played. */
@@ -59,14 +55,13 @@ export async function readStarTimes(
 		},
 		STORED
 	).lean<Stored>();
-	return { clears: stored?.clears ?? 0, times: asTimes(stored, query.waves) };
+	return { clears: stored?.clears ?? 0, times: asTimes(stored) ?? [] };
 }
 
 interface ClearedField {
 	_id: TimeField;
 	/** Seconds of each ranked clear. */
 	clears: number[];
-	waves: number;
 }
 
 /**
@@ -90,7 +85,6 @@ export async function updateStarTimes(
 					x1000: "$x1000",
 				},
 				time: { $min: "$time" },
-				waves: { $max: "$waves" },
 			},
 		},
 		{
@@ -102,7 +96,6 @@ export async function updateStarTimes(
 					x1000: "$_id.x1000",
 				},
 				clears: { $push: "$time" },
-				waves: { $max: "$waves" },
 			},
 		},
 		{
@@ -112,7 +105,7 @@ export async function updateStarTimes(
 		},
 	]).allowDiskUse(true);
 	let updated = 0;
-	for (const { _id: field, clears, waves } of fields) {
+	for (const { _id: field, clears } of fields) {
 		const target = clearedStarTimes(clears);
 		if (!target) {
 			continue;
@@ -131,7 +124,8 @@ export async function updateStarTimes(
 		if (before && before.day >= day) {
 			continue;
 		}
-		const times = stepStarTimes(asTimes(before, waves), target);
+		const known = asTimes(before);
+		const times = known ? stepStarTimes(known, target) : target;
 		await NovusStarTimesModel.updateOne(
 			key,
 			{ $set: { clears: clears.length, day, times } },
