@@ -11,45 +11,29 @@ import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { isColour, opacityOf, withOpacity } from "@/lib/hex-colour";
 import {
 	type ListedSetting,
 	lockReason,
 	type SettingValue,
 } from "@/lib/player-settings";
+import { hasPreview } from "@/lib/setting-previews";
 import { settingAnchor } from "@/lib/settings-index";
 
 import { MvmUpgradeOrder } from "./mvm-upgrade-order";
 import { OptionSelect, SettingRow } from "./setting-controls";
+import { SettingPreview } from "./setting-preview/setting-preview";
 import { useLastSave } from "./use-player-settings";
 import { errorMessage } from "./use-settings";
 
-const HEX = /^[0-9a-f]{6}$/i;
-const HEX_ALPHA = /^[0-9a-f]{6}([0-9a-f]{2})?$/i;
+export {
+	colourStyle,
+	isColour,
+	opacityOf,
+	withOpacity,
+} from "@/lib/hex-colour";
+
 const SAVED_FOR_MS = 3000;
-
-/** A complete colour, or none. With `alpha` it may end in an opacity (RRGGBBAA). */
-export const isColour = (value: string, alpha = false): boolean =>
-	value === "" || (alpha ? HEX_ALPHA : HEX).test(value);
-
-/** The opacity of RRGGBBAA in percent; RRGGBB is opaque. */
-export const opacityOf = (value: string): number =>
-	value.length === 8 && HEX_ALPHA.test(value)
-		? Math.round((Number.parseInt(value.slice(6), 16) / 255) * 100)
-		: 100;
-
-/** RRGGBB with an opacity in percent: RRGGBBAA, or RRGGBB when opaque. */
-export const withOpacity = (value: string, percent: number): string => {
-	const rgb = value.slice(0, 6);
-	if (percent >= 100) {
-		return rgb;
-	}
-	const byte = Math.round((Math.max(0, percent) / 100) * 255);
-	return `${rgb}${byte.toString(16).padStart(2, "0").toUpperCase()}`;
-};
-
-/** A colour for `style`; nothing while there is none or it is half typed. */
-export const colourStyle = (value: string) =>
-	HEX.test(value) ? { color: `#${value}` } : undefined;
 
 /** The reason a setting is locked, beside its name. */
 export function LockBadge({ access }: Pick<ListedSetting, "access">) {
@@ -114,7 +98,7 @@ export function ColourInput({
 	value: string;
 }) {
 	const rgb = value.slice(0, 6);
-	const hasRgb = HEX.test(rgb) && isColour(value, alpha);
+	const hasRgb = rgb !== "" && isColour(rgb) && isColour(value, alpha);
 	const opacity = opacityOf(value);
 	const boxes = (
 		<div className="flex gap-2">
@@ -175,6 +159,8 @@ export function ColourInput({
 
 type ChoiceSetting = Extract<ListedSetting, { type: "choice" | "integer" }>;
 type RangeSetting = Extract<ListedSetting, { type: "integer" }>;
+/** Where a slider is while it is dragged; null when it is let go. */
+type OnMoving = (value: number | null) => void;
 
 /**
  * Every option of a choice; locked ones say why. One the player still has to
@@ -216,12 +202,14 @@ export function SettingSlider({
 	disabled,
 	label,
 	onChange,
+	onMoving,
 	setting,
 	value,
 }: {
 	disabled?: boolean;
 	label: string;
 	onChange: (value: number) => void;
+	onMoving?: OnMoving;
 	setting: RangeSetting;
 	value: number;
 }) {
@@ -235,10 +223,15 @@ export function SettingSlider({
 				disabled={disabled}
 				max={setting.max}
 				min={setting.min}
-				onValueChange={(next) => setMoving(thumbValue(next, shown))}
+				onValueChange={(next) => {
+					const at = thumbValue(next, shown);
+					setMoving(at);
+					onMoving?.(at);
+				}}
 				onValueCommitted={(next) => {
 					const picked = thumbValue(next, shown);
 					setMoving(null);
+					onMoving?.(null);
 					if (picked !== value) {
 						onChange(picked);
 					}
@@ -264,6 +257,7 @@ export function SettingSelect({
 	label,
 	lockedOptions = [],
 	onChange,
+	onMoving,
 	setting,
 	value,
 }: {
@@ -271,6 +265,7 @@ export function SettingSelect({
 	label: string;
 	lockedOptions?: readonly (number | string)[];
 	onChange: (value: number | string) => void;
+	onMoving?: OnMoving;
 	setting: ChoiceSetting;
 	value: number | string;
 }) {
@@ -280,6 +275,7 @@ export function SettingSelect({
 				disabled={disabled}
 				label={label}
 				onChange={onChange}
+				onMoving={onMoving}
 				setting={setting}
 				value={Number(value)}
 			/>
@@ -359,6 +355,7 @@ function SettingControl({
 	label,
 	lockedOptions,
 	onChange,
+	onMoving,
 	setting,
 	value,
 }: {
@@ -366,6 +363,7 @@ function SettingControl({
 	label: string;
 	lockedOptions?: readonly (number | string)[];
 	onChange: (value: SettingValue, onSaved?: () => void) => void;
+	onMoving: OnMoving;
 	setting: ListedSetting;
 	value: SettingValue;
 }) {
@@ -389,6 +387,7 @@ function SettingControl({
 					label={label}
 					lockedOptions={lockedOptions}
 					onChange={onChange}
+					onMoving={onMoving}
 					setting={setting}
 					value={value as number | string}
 				/>
@@ -406,10 +405,17 @@ function SettingControl({
 	}
 }
 
+/** What the drawing shows: where the switch stands, or the value. */
+const shownValue = (setting: ListedSetting, value: SettingValue) =>
+	setting.type === "boolean"
+		? Boolean(value) !== (setting.inverted ?? false)
+		: value;
+
 /**
  * One setting of the shared list as a settings line: its name and
- * description, the control its type asks for, and when the player may not
- * change it the control off with the reason beside the name.
+ * description, a small drawing when it changes how something looks, the
+ * control its type asks for, and when the player may not change it the control
+ * off with the reason beside the name.
  */
 export function PlayerSettingRow({
 	description,
@@ -430,6 +436,7 @@ export function PlayerSettingRow({
 	setting: ListedSetting;
 	value: SettingValue;
 }) {
+	const [moving, setMoving] = useState<number | null>(null);
 	const name = label ?? setting.label;
 	const seasonal = setting.type === "boolean" && setting.seasonal;
 	if (setting.key === "mvmUpgradeOrder") {
@@ -457,12 +464,21 @@ export function PlayerSettingRow({
 			description={description ?? setting.description}
 			id={settingAnchor(setting.key)}
 			label={name}
+			preview={
+				hasPreview(setting.key) ? (
+					<SettingPreview
+						id={setting.key}
+						value={moving ?? shownValue(setting, value)}
+					/>
+				) : undefined
+			}
 		>
 			<SettingControl
 				disabled={locked}
 				label={name}
 				lockedOptions={lockedOptions}
 				onChange={onChange}
+				onMoving={setMoving}
 				setting={setting}
 				value={value}
 			/>

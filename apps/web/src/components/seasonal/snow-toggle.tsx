@@ -3,6 +3,7 @@
 import { Switch } from "@hype/ui/components/switch";
 
 import { SettingRow } from "@/components/core/setting-controls";
+import { SettingPreview } from "@/components/core/setting-preview/setting-preview";
 import { useSeason, useSnowSetting } from "@/hooks/use-seasonal-theme";
 
 /** Settings > Customization: the snow switch, while a snowy season is on. */
@@ -16,6 +17,7 @@ export function SnowSettingRow() {
 		<SettingRow
 			description="Falling snow over the site from 1 December to 15 January. Never shown with the quiet look or reduced motion. Saved on this device."
 			label="Snow"
+			preview={<SettingPreview id="Snow" value={enabled} />}
 		>
 			<Switch
 				aria-label="Snow"

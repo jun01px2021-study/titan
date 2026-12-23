@@ -64,6 +64,15 @@ describe("one setting", () => {
 		expect(row("tips")).not.toContain("Seasonal");
 	});
 
+	test("a setting with a look has its drawing, in the switch's position", () => {
+		const drawing = '<span aria-hidden="true" class="pointer-events-none';
+		expect(row("fov", 90)).toContain("90°");
+		expect(row("hideSprays", false)).toContain(drawing);
+		expect(row("hideSprays", false)).not.toContain("stroke-dasharray");
+		expect(row("hideSprays", true)).toContain("stroke-dasharray");
+		expect(row("volume", 40)).not.toContain(drawing);
+	});
+
 	test("a number shows its unit, a choice its option's name", () => {
 		expect(row("volume", 40)).toContain("40%");
 		expect(row("spectators", 2)).toContain("Count");

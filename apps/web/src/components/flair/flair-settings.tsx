@@ -15,6 +15,7 @@ import { LockIcon } from "lucide-react";
 import { useState } from "react";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
+import { SettingPreview } from "@/components/core/setting-preview/setting-preview";
 import { tryOn } from "@/components/flair/flair-model";
 import {
 	FlairPreview,
@@ -133,6 +134,7 @@ export function ShowOthersRow({
 			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you. Saved on this device."
 			id="setting-show-flair"
 			label="Show other players' flair"
+			preview={<SettingPreview id="show-flair" value={checked} />}
 		>
 			<Switch
 				aria-label="Show other players' flair"

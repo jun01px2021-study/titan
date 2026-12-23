@@ -16,7 +16,8 @@ import type { Option } from "./options";
 
 /**
  * One settings line: label + description on the left, control on the right.
- * `id` lets the settings search jump to it.
+ * `id` lets the settings search jump to it; `preview` is the small drawing of
+ * what the setting does (setting-preview/setting-preview.tsx).
  */
 export function SettingRow({
 	label,
@@ -25,6 +26,7 @@ export function SettingRow({
 	children,
 	className,
 	id,
+	preview,
 }: {
 	label: ReactNode;
 	description?: ReactNode;
@@ -32,7 +34,19 @@ export function SettingRow({
 	children: ReactNode;
 	className?: string;
 	id?: string;
+	preview?: ReactNode;
 }) {
+	const text = (
+		<div className="min-w-0 space-y-0.5">
+			<div className="flex items-center gap-2 font-medium text-sm">
+				{label}
+				{badge}
+			</div>
+			{description ? (
+				<p className="text-muted-foreground text-xs">{description}</p>
+			) : null}
+		</div>
+	);
 	return (
 		<div
 			className={cn(
@@ -41,15 +55,14 @@ export function SettingRow({
 			)}
 			id={id}
 		>
-			<div className="min-w-0 space-y-0.5">
-				<div className="flex items-center gap-2 font-medium text-sm">
-					{label}
-					{badge}
+			{preview ? (
+				<div className="flex min-w-0 items-center gap-3 sm:gap-4">
+					{preview}
+					{text}
 				</div>
-				{description ? (
-					<p className="text-muted-foreground text-xs">{description}</p>
-				) : null}
-			</div>
+			) : (
+				text
+			)}
 			<div className="flex shrink-0 items-center gap-2">{children}</div>
 		</div>
 	);

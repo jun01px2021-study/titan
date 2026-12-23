@@ -4,6 +4,7 @@ import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 
 import { SettingRow } from "@/components/core/setting-controls";
+import { SettingPreview } from "@/components/core/setting-preview/setting-preview";
 import { useLook } from "@/hooks/use-look";
 import {
 	DEFAULT_NAVBAR_NAME,
@@ -43,12 +44,15 @@ export function NavbarPicker() {
 	};
 	return (
 		<div className="space-y-3 py-4">
-			<div className="space-y-0.5">
-				<p className="font-medium text-sm">Navigation bar</p>
-				<p className="text-muted-foreground text-xs">
-					The menu down the side, and the bar at the bottom on a phone. Its
-					words and icons turn light or dark to stay readable on the colour.
-				</p>
+			<div className="flex min-w-0 items-center gap-3 sm:gap-4">
+				<SettingPreview id="Navigation bar" value={current !== null} />
+				<div className="min-w-0 space-y-0.5">
+					<p className="font-medium text-sm">Navigation bar</p>
+					<p className="text-muted-foreground text-xs">
+						The menu down the side, and the bar at the bottom on a phone. Its
+						words and icons turn light or dark to stay readable on the colour.
+					</p>
+				</div>
 			</div>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own box and legend layout into the grid. */}
 			<div

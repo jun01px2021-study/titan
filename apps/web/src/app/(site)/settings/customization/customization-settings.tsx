@@ -15,6 +15,8 @@ import {
 	SettingsCard,
 	SettingsSkeleton,
 } from "@/components/core/setting-controls";
+import { PreviewFrame } from "@/components/core/setting-preview/frame";
+import { SettingPreview } from "@/components/core/setting-preview/setting-preview";
 import {
 	usePlayerSettings,
 	useSavePlayerSettings,
@@ -146,12 +148,7 @@ function ModeTile({
 			onClick={onPick}
 			type="button"
 		>
-			<span
-				className={cn(
-					"relative block aspect-[4/3] overflow-hidden rounded-xl ring-1 ring-foreground/10 transition-shadow",
-					active && "ring-2 ring-foreground"
-				)}
-			>
+			<PreviewFrame active={active}>
 				{mode.dark === 0 ? (
 					<span className="absolute inset-0 flex">
 						<span className="w-1/2 overflow-hidden">
@@ -170,7 +167,7 @@ function ModeTile({
 						<MiniPage dark={mode.dark} />
 					</span>
 				)}
-			</span>
+			</PreviewFrame>
 			<span className="px-1 pb-0.5 font-semibold text-sm">
 				{optionLabel("appearance", mode.id)}
 			</span>
@@ -308,6 +305,7 @@ export function CustomizationSettings() {
 				description="On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Saved on this device."
 				id="setting-nav-dock"
 				label="Menu beside the page"
+				preview={<SettingPreview id="nav-dock" value={look.navDock} />}
 			>
 				<Switch
 					aria-label="Menu beside the page"
@@ -339,6 +337,7 @@ export function CustomizationSettings() {
 				description="One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Saved on this device."
 				id="setting-quiet"
 				label="Quiet look"
+				preview={<SettingPreview id="quiet" value={look.quiet} />}
 			>
 				<Switch
 					aria-label="Quiet look"
@@ -350,6 +349,7 @@ export function CustomizationSettings() {
 				description={liteNote(look)}
 				id="setting-lite"
 				label="Low performance mode"
+				preview={<SettingPreview id="lite" value={isLiteLook(look)} />}
 			>
 				<OptionSelect
 					aria-label="Low performance mode"
