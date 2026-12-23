@@ -18,6 +18,7 @@ import {
 	MARKET_KEY,
 	useMarketAction,
 } from "@/components/market/use-market-action";
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -104,6 +105,7 @@ function RatingRow({
 		<>
 			<PlayerPicture className="size-6" player={rater} />
 			<span className="truncate font-medium">{rater.name}</span>
+			<PlayerLevel steamId={rater.steamId} />
 		</>
 	);
 	const chip = "inline-flex min-w-0 items-center gap-2 text-sm";

@@ -34,6 +34,10 @@ describe("item styles (#1678)", () => {
 			"event.host",
 			"event.legend-slayer",
 			"event.legend-of-titan",
+			"event.robot-australium",
+			"event.robot-collector",
+			"event.robot-cursed",
+			"event.robot-overclocked",
 			"sponsor",
 			"card-designer",
 		]);
