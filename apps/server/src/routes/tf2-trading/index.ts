@@ -9,6 +9,7 @@
 //   /comments      a comment by id (comments.ts)
 //   /bookmarks     the caller's bookmarked trades (bookmarks.ts)
 //   /backpack      the caller's own Steam backpack (backpack.ts)
+//   /key-price     what a key trades for in metal (key-price.ts)
 //   /traders       a trader's page head (traders.ts)
 //   /moderation    reports and staff decisions (moderation.ts)
 
@@ -20,6 +21,7 @@ import { bookmarkRoutes } from "./bookmarks";
 import { classifiedRoutes } from "./classifieds";
 import { commentRoutes } from "./comments";
 import { itemRoutes } from "./items";
+import { keyPriceRoutes } from "./key-price";
 import { listingRoutes } from "./listings";
 import { moderationRoutes } from "./moderation";
 import { traderRoutes } from "./traders";
@@ -31,5 +33,6 @@ export const tf2TradingRoutes = new Hono<AppEnv>()
 	.route("/comments", commentRoutes)
 	.route("/bookmarks", bookmarkRoutes)
 	.route("/backpack", backpackRoutes)
+	.route("/key-price", keyPriceRoutes)
 	.route("/traders", traderRoutes)
 	.route("/moderation", moderationRoutes);

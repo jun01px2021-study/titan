@@ -386,6 +386,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/tf2/trading/items",
 	"GET /api/tf2/trading/items/:defindex",
 	"GET /api/tf2/trading/items/attributes",
+	"GET /api/tf2/trading/key-price",
 	"GET /api/tf2/trading/listings",
 	"GET /api/tf2/trading/listings/:id",
 	"GET /api/tf2/trading/listings/:id/comments",

@@ -55,6 +55,23 @@ const listing = (metal: number, copy: Copy = {}) => ({
 /** Three plain copies at 2 refined: 18 scrap. */
 const PLAIN = [listing(2), listing(2), listing(2)];
 
+describe("a key", () => {
+	const key = wanted(
+		{ defindex: 5021, quality: "unique" },
+		{ name: "Mann Co. Supply Crate Key" }
+	);
+	const UNIQUE = 6;
+
+	test("is priced in metal, usable in crafting or not", () => {
+		const sold = [
+			listing(63.11, { quality: UNIQUE }),
+			listing(63.33, { flag_cannot_craft: true, quality: UNIQUE }),
+			listing(63.22, { intent: "buy", quality: UNIQUE }),
+		];
+		expect(priceOfListings(sold, key)).toEqual({ listings: 3, scrap: 569 });
+	});
+});
+
 describe("the median", () => {
 	test("is the middle of the prices, keys turned into metal", () => {
 		expect(

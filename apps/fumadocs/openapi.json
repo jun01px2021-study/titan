@@ -89618,6 +89618,53 @@
 				"summary": "What an item filter offers: qualities, unusual effects, paints, killstreak tiers"
 			}
 		},
+		"/api/tf2/trading/key-price": {
+			"get": {
+				"operationId": "get_api_tf2_trading_key_price",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"key": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"listings": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"scrap": {"type":"number","minimum":0},
+														"updatedAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														}
+													},
+													"required": ["listings","scrap","updatedAt"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"source": {"type":"object","properties":{"name":{"type":"string"},"url":{"type":"string"}},"required":["name","url"],"additionalProperties":false}
+									},
+									"required": ["key","source"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tf2"],
+				"summary": "What a key trades for in refined metal"
+			}
+		},
 		"/api/tf2/trading/listings": {
 			"get": {
 				"operationId": "get_api_tf2_trading_listings",

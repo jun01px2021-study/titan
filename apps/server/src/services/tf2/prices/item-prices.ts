@@ -15,7 +15,11 @@ import { BUY_GEMS_PER_REFINED } from "../../commerce/constants";
 import { getStock } from "../../commerce/exchange";
 import { cached } from "../../stats/cache";
 import { tradingDeps } from "../trading/live-deps";
-import { type PriceTarget, priceTarget } from "./price-query";
+import {
+	type PriceCatalog,
+	type PriceTarget,
+	priceTarget,
+} from "./price-query";
 import { type SaleFields, saleScrapOf } from "./sale-price";
 
 const MINUTE_MS = 60_000;
@@ -36,7 +40,7 @@ const MAX_QUEUED = 300;
 export const PRICE_PRIORITY = { backpack: 1, trade: 0 } as const;
 type PricePriority = (typeof PRICE_PRIORITY)[keyof typeof PRICE_PRIORITY];
 
-const KEY = 5021;
+export const KEY = 5021;
 /** Metal by definition index, in scrap. */
 const METAL_SCRAP: ReadonlyMap<number, number> = new Map([
 	[5000, 1],
@@ -154,6 +158,40 @@ async function queue(
 		})),
 		{ ordered: false }
 	);
+}
+
+/**
+ * What an item trades for on backpack.tf by its own row, keys too; null while
+ * there is no price young enough. Puts the item in line like a trade's.
+ */
+export async function listedPrice(
+	catalog: PriceCatalog,
+	item: ItemSpec
+): Promise<{ listings: number; scrap: number; updatedAt: string } | null> {
+	const target = priceTarget(catalog, item);
+	if (!target) {
+		return null;
+	}
+	const now = Date.now();
+	const { key } = target;
+	const row = await Tf2ItemPriceModel.findOne({ key }).lean<PriceRow>();
+	if (ENV.BACKPACK_TF_ACCESS_TOKEN) {
+		await queue(
+			new Map([[key, target]]),
+			new Map<string, PriceRow>(row ? [[key, row]] : []),
+			PRICE_PRIORITY.trade,
+			now
+		).catch(() => undefined);
+	}
+	// Any whole number of scrap will do: only the listings' own price is read.
+	const price = rowPrice(row ?? undefined, 1, now);
+	return price?.updatedAt
+		? {
+				listings: price.listings,
+				scrap: price.scrap,
+				updatedAt: price.updatedAt,
+			}
+		: null;
 }
 
 interface PriceRows {

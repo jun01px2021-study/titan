@@ -25,6 +25,9 @@ const MIN_SELLERS_AGREEING = 2 / 3;
 /** A price this many times above or below the median is an outlier. */
 const OUTLIER_FACTOR = 3;
 
+/** Traders count every key the same, usable in crafting or not. */
+const KEY = 5021;
+
 /** Attribute definition indexes of the game files. */
 const ATTRIBUTE = {
 	australium: 2027,
@@ -142,7 +145,8 @@ function isSameItem({ item }: BackpackListing, { spec }: WantedCopy): boolean {
 	return (
 		spec.quality !== undefined &&
 		item.quality === QUALITY_IDS[spec.quality] &&
-		Boolean(item.flag_cannot_craft) === (spec.craftable === false) &&
+		(spec.defindex === KEY ||
+			Boolean(item.flag_cannot_craft) === (spec.craftable === false)) &&
 		effect === spec.effect &&
 		(skin === undefined || skin === spec.skin) &&
 		wear === spec.wear &&
