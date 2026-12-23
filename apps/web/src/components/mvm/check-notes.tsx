@@ -119,7 +119,9 @@ export function CheckedField({
 	const { checks } = useMissionScene();
 	const { entryId, spawnId, waveId } = useContext(PlaceContext);
 	return (
-		<div className="grid min-w-0 content-start gap-1.5">
+		// `grid-cols-1` holds a wide child, like the strip of waves, to the room
+		// there is, so it scrolls. Without it the strip grows past the screen.
+		<div className="grid min-w-0 grid-cols-1 content-start gap-1.5">
 			{children}
 			<CheckNotes
 				checks={checks.filter(

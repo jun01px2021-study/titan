@@ -126,6 +126,9 @@ export function sheetScene(
 		map: sheet.stand.map,
 		mercs: [
 			{
+				// The film opens on the moment itself, as the camera frames it:
+				// a poster is second 0, and a loop starts over without a jolt.
+				blend: 0,
 				clip: sheet.clip?.name ?? "idle",
 				cls: sheet.cls,
 				facing: sheet.mark.facing,

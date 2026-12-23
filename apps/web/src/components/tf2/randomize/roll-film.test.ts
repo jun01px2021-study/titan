@@ -235,6 +235,8 @@ describe("a rolled film", () => {
 				)
 			);
 			expect(LIGHT_IDS).toContain(scene.lighting);
+			// Second 0, the poster, is the moment itself.
+			expect(scene.mercs[0]?.blend).toBe(0);
 			expect(scene.camera.path).toHaveLength(film.reel.length);
 			expect(scene.duration).toBeGreaterThanOrEqual(
 				filmSeconds(undefined, film.reel.length) > 5 ? 6 : 2

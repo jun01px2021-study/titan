@@ -4,6 +4,7 @@
 // as a still at that second.
 
 import { keepInFrame } from "./framing";
+import { HEAD_TALL } from "./head-track";
 
 export type Vec3 = readonly [number, number, number];
 
@@ -286,6 +287,37 @@ export function clearShot(
 	return { fov, position: [at(0), at(1), at(2)], target };
 }
 
+/** How far his head may travel up and down in a named shot before the camera
+ * steps back, as a share of half the picture. */
+const HEAD_TRAVEL = 0.5;
+/** The most times further back it steps: a laughing merc on the floor still
+ * fills some of the picture. */
+const MAX_STEP_BACK = 1.6;
+
+/** How many times further back a named shot stands so a clip that leaps or
+ * drops (Zoomin' Broom, Schadenfreude) stays in one held picture: the top of
+ * his head alone would keep the frame up there while he lands below it. */
+export function stepBack(shot: Shot, focus: Focus): number {
+	const ups = (focus.head ?? []).map(([, up]) => up);
+	if (ups.length === 0) {
+		return 1;
+	}
+	const travel = Math.max(...ups) - Math.min(...ups) - focus.height * HEAD_TALL;
+	const away = Math.hypot(
+		shot.position[0] - shot.target[0],
+		shot.position[1] - shot.target[1],
+		shot.position[2] - shot.target[2]
+	);
+	const half = away * Math.tan((shot.fov * DEG) / 2);
+	return Math.min(MAX_STEP_BACK, Math.max(1, travel / (half * HEAD_TRAVEL)));
+}
+
+/** A named shot with the room its clip needs. */
+function roomyShot(preset: CameraPreset, focus: Focus, aspect: number): Shot {
+	const shot = presetShot(preset, focus, aspect);
+	return zoomed(shot, 1 / stepBack(shot, focus));
+}
+
 /** Every key as a shot in a frame of this aspect. `focus` answers what a
  * preset frames: the merc of that id, or the whole cast. A preset, and a
  * hand camera zoomed from where it was put, slide to keep the heads in the
@@ -302,7 +334,7 @@ export function resolvePath(
 		const framed: Shot =
 			key.position && key.target
 				? { fov: HAND_FOV, position: key.position, target: key.target }
-				: presetShot(key.preset ?? "three-quarter", framing, aspect);
+				: roomyShot(key.preset ?? "three-quarter", framing, aspect);
 		const zoom = key.zoom ?? 1;
 		const zoomedShot = zoomed(framed, zoom);
 		const shot = { ...zoomedShot, fov: key.fov ?? zoomedShot.fov };

@@ -17,14 +17,14 @@ import {
 } from "@/components/items/tf2-item-tile";
 
 import { useItemLook } from "./item-look/use-item-look";
-import {
-	type Kit,
-	type KitItem,
-	SLOTS,
-	type SlotId,
-	slotKind,
-	type WeaponSlot,
-} from "./loadout-kit";
+import { type Kit, type KitItem, type SlotId, slotKind } from "./loadout-kit";
+
+/** Two rows on a phone, one from there up, by how many slots there are. */
+const COLUMNS: Readonly<Record<number, string>> = {
+	5: "grid-cols-3 sm:grid-cols-5",
+	6: "grid-cols-3 sm:grid-cols-6",
+	7: "grid-cols-4 sm:grid-cols-7",
+};
 
 export function LoadoutSlots({
 	at,
@@ -33,7 +33,7 @@ export function LoadoutSlots({
 	held,
 	kit,
 	onOpen,
-	taunts,
+	slots,
 	team,
 }: {
 	/** The slot open in the backpack. */
@@ -42,23 +42,18 @@ export function LoadoutSlots({
 	catalog: ClassCatalog | null;
 	className?: string;
 	/** The weapon slot in the merc's hands. */
-	held: WeaponSlot;
+	held: SlotId;
 	kit: Kit;
 	onOpen: (slot: SlotId) => void;
-	/** Whether there is a taunt slot. */
-	taunts: boolean;
+	/** The slots his class has (slotsFor). */
+	slots: readonly { id: SlotId; name: string }[];
 	/** The team shown, for the colour a team paint leaves. */
 	team: TeamId;
 }) {
-	const slots = SLOTS.filter(({ id }) => taunts || id !== "taunt");
 	return (
 		<fieldset
 			aria-label="Slots"
-			className={cn(
-				"grid min-w-0 gap-1",
-				taunts ? "grid-cols-4 sm:grid-cols-7" : "grid-cols-3 sm:grid-cols-6",
-				className
-			)}
+			className={cn("grid min-w-0 gap-1", COLUMNS[slots.length], className)}
 		>
 			{slots.map(({ id, name }) => (
 				<SlotButton

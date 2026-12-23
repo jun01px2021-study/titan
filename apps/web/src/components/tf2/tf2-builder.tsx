@@ -41,7 +41,9 @@ import {
 	mercSpec,
 	notDrawn,
 	type SlotId,
+	slotAt,
 	slotKind,
+	slotsFor,
 	starterKit,
 	withLook,
 } from "./loadout-kit";
@@ -100,7 +102,8 @@ export function Tf2Builder() {
 	const kit = loadout.kit ?? (catalog ? starterKit(catalog, loadout.cls) : {});
 	// No taunt slot while no list of taunts is out, unless the link has one.
 	const hasTaunts = taunts !== "none" || kit.taunt !== undefined;
-	const at = opening === "taunt" && !hasTaunts ? "primary" : opening;
+	const slots = slotsFor(loadout.cls, kit, hasTaunts);
+	const at = slotAt(slots, opening);
 	const spec = mercSpec(
 		catalog,
 		loadout.cls,
@@ -212,7 +215,7 @@ export function Tf2Builder() {
 					<LoadoutSlots
 						at={at}
 						catalog={catalog}
-						held={loadout.held}
+						held={slotAt(slots, loadout.held)}
 						kit={kit}
 						onOpen={(slot) => {
 							setAt(slot);
@@ -220,7 +223,7 @@ export function Tf2Builder() {
 								setHeld(slot);
 							}
 						}}
-						taunts={hasTaunts}
+						slots={slots}
 						team={team}
 					/>
 					<SkeletonOf

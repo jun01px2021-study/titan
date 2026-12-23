@@ -10,6 +10,8 @@ import {
 	nextItem,
 	notDrawn,
 	poolFor,
+	slotAt,
+	slotsFor,
 	starterKit,
 	withLook,
 	withTaunts,
@@ -154,6 +156,35 @@ describe("loadout link: skins, wears, effects and the taunt", () => {
 		expect(readLoadout("c=soldier&primary=18-k3-w9")?.kit).toEqual({
 			primary: { defindex: 18, skin: 3 },
 		});
+	});
+});
+
+describe("the slots a class has", () => {
+	const ids = (...of: Parameters<typeof slotsFor>) =>
+		slotsFor(...of).map(({ id }) => id);
+
+	test("a Spy has no primary, everyone else does", () => {
+		expect(ids("spy", {}, true)).not.toContain("primary");
+		expect(ids("soldier", {}, true)).toContain("primary");
+	});
+
+	test("taunts show once there is a list, or the kit has one", () => {
+		expect(ids("soldier", {}, false)).not.toContain("taunt");
+		expect(ids("soldier", { taunt: { defindex: 1118 } }, false)).toContain(
+			"taunt"
+		);
+	});
+
+	test("a Spy keeps a primary an old link gave him", () => {
+		expect(ids("spy", { primary: { defindex: 18 } }, true)).toContain(
+			"primary"
+		);
+	});
+
+	test("the first slot opens when the one asked for is not there", () => {
+		const spy = slotsFor("spy", {}, true);
+		expect(slotAt(spy, "primary")).toBe("secondary");
+		expect(slotAt(spy, "melee")).toBe("melee");
 	});
 });
 

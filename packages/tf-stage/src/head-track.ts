@@ -12,6 +12,8 @@ import type { Vec3 } from "./camera";
  * the skull meets the neck. */
 export const CROWN = 0.15;
 export const CHIN = 0.05;
+/** Chin to crown, as a share of his height. */
+export const HEAD_TALL = CROWN + CHIN;
 /** How many times through his clip his head is looked at. */
 export const HEAD_SAMPLES = 16;
 

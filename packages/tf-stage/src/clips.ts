@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { clipIndexUrl, clipsUrl, fetchJsonOnce } from "./assets";
 import { promiseCache } from "./cache";
+import { clipTitle } from "./clip-title";
 import { clipWeaponRule } from "./clip-weapons";
 import { dropFlyaways } from "./flyaways";
 
@@ -87,7 +88,9 @@ export function createClipLibrary(
 	const indexes = promiseCache(async (cls): Promise<ClipInfo[]> => {
 		try {
 			const raw = await fetchJsonOnce<unknown>(clipIndexUrl(base, cls));
-			return clipIndexSchema.parse(raw).clips;
+			return clipIndexSchema
+				.parse(raw)
+				.clips.map((info) => ({ ...info, title: clipTitle(cls, info) }));
 		} catch {
 			return [];
 		}

@@ -173,7 +173,7 @@ export function RandomizeButton({
 				</PopoverTrigger>
 				<PopoverContent
 					align="end"
-					className="max-h-[min(34rem,var(--available-height))] w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-hidden p-0 max-sm:max-h-[50dvh]"
+					className="max-h-[min(34rem,var(--available-height))] w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-hidden p-0 max-sm:max-h-[min(50dvh,var(--available-height))]"
 					collisionPadding={12}
 					onKeyDown={(event) => {
 						if (

@@ -50,6 +50,30 @@ export const SLOTS: readonly { id: SlotId; name: string }[] = [
 	{ id: "taunt", name: "Taunt" },
 ];
 
+/** The weapon slot a class has nothing for in TF2: a Spy's revolver is his
+ * secondary, and he has no primary. */
+const NO_WEAPON: Partial<Record<TfClass, WeaponSlot>> = { spy: "primary" };
+
+/** The slots a class has, in order; one it has nothing for stays only while
+ * an old link or save put something in it. */
+export function slotsFor(cls: TfClass, kit: Kit, taunts: boolean) {
+	return SLOTS.filter(
+		({ id }) =>
+			kit[id] !== undefined || (id === "taunt" ? taunts : id !== NO_WEAPON[cls])
+	);
+}
+
+/** The slot of `slots` that is open or in hand: the one asked for, else the
+ * first there is. */
+export function slotAt(
+	slots: readonly { id: SlotId }[],
+	wanted: SlotId
+): SlotId {
+	return slots.some(({ id }) => id === wanted)
+		? wanted
+		: (slots[0]?.id ?? wanted);
+}
+
 export const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
 	"cosmetic1",
 	"cosmetic2",

@@ -6,6 +6,7 @@ import {
 	presetShot,
 	resolvePath,
 	type Shot,
+	stepBack,
 	type Vec3,
 	zoomed,
 } from "../src/camera";
@@ -180,6 +181,52 @@ describe("resolvePath keeps the head in", () => {
 			)
 		);
 		expect(shot.position).toEqual([0, 0.3, 1]);
+	});
+});
+
+describe("a clip that leaps or drops", () => {
+	const height = 1.9;
+	const still: Focus = {
+		center: [0, 0, 0],
+		head: headPoints(height),
+		height,
+		width: 0.8,
+	};
+	/** Up on the broom, then down on the ground. */
+	const leaping: Focus = {
+		...still,
+		head: [...headPoints(height), ...headPoints(height + 1)],
+	};
+	const framed = (preset: (typeof CAMERA_PRESETS)[number], focus: Focus) =>
+		one(resolvePath([{ ease: "linear", preset, t: 0 }], () => focus, 16 / 9));
+
+	test("steps the camera back, never more than 1.6 times", () => {
+		for (const preset of CAMERA_PRESETS) {
+			const back = stepBack(presetShot(preset, still, 16 / 9), leaping);
+			expect(back).toBeGreaterThanOrEqual(1);
+			expect(back).toBeLessThanOrEqual(1.6);
+		}
+		expect(
+			stepBack(presetShot("three-quarter", still, 16 / 9), leaping)
+		).toBeGreaterThan(1);
+	});
+
+	test("a head that stays put keeps the shot as it was", () => {
+		for (const preset of CAMERA_PRESETS) {
+			const shot = presetShot(preset, still, 16 / 9);
+			expect(stepBack(shot, still)).toBe(1);
+			expect(stepBack(shot, { ...still, head: undefined })).toBe(1);
+		}
+	});
+
+	test("shows his face on the ground as well as at the top", () => {
+		for (const preset of ["front", "three-quarter"] as const) {
+			const shot = framed(preset, leaping);
+			for (const point of leaping.head ?? []) {
+				const [, up] = onScreen(shot, point, 16 / 9);
+				expect(Math.abs(up)).toBeLessThanOrEqual(1);
+			}
+		}
 	});
 });
 
