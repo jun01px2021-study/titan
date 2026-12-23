@@ -17,7 +17,8 @@ const DAY_MS = 86_400_000;
 function bought(itemId: string, daysAgo = 0) {
 	const at = new Date(Date.now() - daysAgo * DAY_MS);
 	return ShopPurchaseModel.create({
-		_id: ObjectId.createFromTime(Math.floor(at.getTime() / 1000)),
+		// Unique per purchase, also for two in the same second.
+		_id: new ObjectId(Math.floor(at.getTime() / 1000)),
 		createdAt: at,
 		currency: "credits",
 		items: [{ itemId, price: 500 }],
