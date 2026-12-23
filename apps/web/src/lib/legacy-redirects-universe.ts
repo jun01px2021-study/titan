@@ -96,7 +96,7 @@ const PAGES: [string, string][] = [
 	["law/challenges", "progression/challenges"],
 	[
 		"law/challenges/community-challenges",
-		"progression/challenges#community-challenges",
+		"progression/challenges#community-goals",
 	],
 	["law/missions", "progression/missions"],
 	["law/jobs", "progression/contracts"],
