@@ -188,9 +188,9 @@ describe("hub map-cfg: VScript modes keep the old mode plugins off", () => {
 	test("Crypto Forest has none of the trade map extras", () => {
 		const crypto = play("crypto_forest_a2");
 		expect(configsFor("crypto_forest_a2")).toEqual(["chill/crypto_.cfg"]);
-		expect([...crypto.plugins].filter((p) => p !== "disabled/qswf")).toEqual(
-			[]
-		);
+		// Loaded on every map.
+		const always = ["disabled/qswf", "disabled/tf_econ_data"];
+		expect([...crypto.plugins].filter((p) => !always.includes(p))).toEqual([]);
 		expect(crypto.cvars.get("sm_servertype")).toBe("Hangout");
 	});
 });

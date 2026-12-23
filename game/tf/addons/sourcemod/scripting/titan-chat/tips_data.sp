@@ -155,6 +155,7 @@ char g_sTips[][] =
 	"{{cmd:sm_pcolor}}Titan+ members pick the colour of their chat prefix with `/pcolor (hex)`. `/pcolor` alone resets it.",
 	"Want a clean, minimal HUD? Titan Launcher installs mysthud for you. Type `/launcher` to get it.",
 	"{{cmd:sm_ref}}Using random loadout slots? Type `/ref` to roll them again and reload your loadout.",
+	"{{cmd:sm_tf2loadout}}Wear any TF2 weapon, hat or taunt for free: build a loadout at `titan.tf`, then type `/tf2loadout` to see what you have on.",
 	"Pick the title you show with `/titles`.",
 	"Change your look with `/skins`, switch view with `/tp` and `/fp`, or turn into a `/zombie`.",
 	"{{cmd:sm_cards}}Type `/cards` for your trading cards, and `/collection` for your collection book.",
