@@ -1,0 +1,39 @@
+/*
+ * An item just wrapped in its window (present-body.tsx): the item shrinks and
+ * the present pops up over it, once. The present itself is GiftWrapArt.
+ * Reduced motion and low performance mode show the present at once.
+ */
+@layer components {
+	.present-tuck {
+		animation: present-tuck 0.55s ease-in both;
+	}
+	.present-pop {
+		animation: present-pop 0.5s 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+	}
+
+	@keyframes present-tuck {
+		40% {
+			opacity: 1;
+			transform: scale(1.06);
+		}
+		100% {
+			opacity: 0;
+			transform: translateY(1.5rem) scale(0.35);
+		}
+	}
+	@keyframes present-pop {
+		from {
+			opacity: 0;
+			transform: scale(0.55);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.present-tuck {
+			display: none;
+		}
+		.present-pop {
+			animation: none;
+		}
+	}
+}

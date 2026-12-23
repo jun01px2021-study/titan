@@ -117,6 +117,11 @@
 	opacity: 1;
 }
 
+/* An item just wrapped: only the present, no item under it. */
+:root[data-lite] .present-tuck {
+	display: none;
+}
+
 /* An opened birthday gift: the lid lies beside the box, the wrap is gone. */
 :root[data-lite]
 	.bgift-art[data-state="opening"]

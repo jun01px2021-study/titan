@@ -3,6 +3,7 @@
 // that says who gave it. Until then only the wrapper sees what is inside, on
 // the site and in the game's backpack, and the present can only be traded.
 import { describe, expect, test } from "bun:test";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { InventoryPageSchema, InventoryQuery } from "@hype/game-contract";
 
@@ -96,12 +97,12 @@ describe("a present from one player to another", () => {
 		const got = await rowIdOf(serial);
 		const present = await seen(got, kim);
 		expect(present?.wrap).toMatchObject({ by: { name: "Dana" }, self: false });
-		expect(present?.name).toBe("Wrapped Present");
+		expect(present?.name).toBe(PRESENT_NAME);
 		// What is inside does not leave the server for anyone but Dana.
 		expect(
 			JSON.stringify(await inspectItem(got, { id: String(kim.userId) }))
 		).not.toContain("Party Hat");
-		expect(await listed(kim, kim)).toEqual(["Wrapped Present"]);
+		expect(await listed(kim, kim)).toEqual([PRESENT_NAME]);
 		expect(await listed(kim, kim, { search: "party" })).toEqual([]);
 		expect(await listed(kim, kim, { mode: "group" })).toEqual([]);
 		expect(await listed(kim, kim, { mode: "sell" })).toEqual([]);
@@ -149,7 +150,7 @@ describe("in the game's backpack", () => {
 		const got = await rowIdOf(serial);
 		const rows = await inGame(kim);
 		expect(rows.map((r) => [r.name, r.count, r.inventoryId])).toEqual([
-			["Wrapped Present", 1, got],
+			[PRESENT_NAME, 1, got],
 			["Party Hat", 1, own.id],
 		]);
 		expect(rows[0]).toMatchObject({ function: "", itemRef: "" });
@@ -161,7 +162,7 @@ describe("in the game's backpack", () => {
 			description:
 				"From Dana. Unwrap it in your inventory on the website to see what is inside.",
 			equipSlots: [],
-			name: "Wrapped Present",
+			name: PRESENT_NAME,
 			sellable: false,
 		});
 		expect(JSON.stringify(present)).not.toContain("Party Hat");
@@ -203,12 +204,12 @@ describe("a present in a grouped list (#1624)", () => {
 		const all = await ask();
 		expect(all.total).toBe(2);
 		expect(all.items.map(({ count, name }) => [name, count])).toEqual([
-			["Wrapped Present", 1],
+			[PRESENT_NAME, 1],
 			["Party Hat", 2],
 		]);
 		expect(JSON.stringify(all.items[0])).not.toContain("Party Hat");
 		// One row a page: the present, then the hats.
-		expect(await names({ limit: 1 })).toEqual([["Wrapped Present", 1]]);
+		expect(await names({ limit: 1 })).toEqual([[PRESENT_NAME, 1]]);
 		expect(await names({ limit: 1, page: 2 })).toEqual([["Party Hat", 2]]);
 		// A filter would tell what is inside, and without `presents` none show.
 		expect(await names({ category: "Trail" })).toEqual([["Party Hat", 2]]);

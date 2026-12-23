@@ -113,6 +113,8 @@ const NOT_ITEMS: ReadonlySet<unknown> = new Set([
 	"Credits",
 	"Gems",
 	PRESENT_NAME,
+	// What a present was called until #1778: stored posts still say it.
+	"Wrapped Present",
 ]);
 
 /** The rows a payload keeps of its items, and how many items there were. */

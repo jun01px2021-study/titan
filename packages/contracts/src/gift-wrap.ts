@@ -39,11 +39,11 @@ export interface GiftWrapResult {
 	message: string;
 }
 
-/** The name a present shows instead of the item inside. */
-export const PRESENT_NAME = "Wrapped Present";
+/** The name a present shows instead of the item inside: TF2's own. */
+export const PRESENT_NAME = "A Carefully Wrapped Gift";
 
-/** The picture a present shows instead of the item inside (the Gift Wrap's). */
-export const PRESENT_IMAGE = "art/items/gift-wrap.webp";
+/** The picture a present shows instead of the item inside. */
+export const PRESENT_IMAGE = "art/items/wrapped-gift.webp";
 
 /** "From <name>" under a present, or a plain line when the wrapper is hidden. */
 export const presentFrom = (wrap: Pick<ItemWrapView, "by">): string =>

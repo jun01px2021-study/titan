@@ -130,7 +130,7 @@ describe("sharing a copy", () => {
 			"wrapped present"
 		);
 		const card = (await lookupItems([token])).get(`/item/${serial}`);
-		expect(card).toMatchObject({ id: "", name: "Wrapped Present" });
+		expect(card).toMatchObject({ id: "", name: "A Carefully Wrapped Gift" });
 		expect(card).not.toHaveProperty("copy");
 	});
 

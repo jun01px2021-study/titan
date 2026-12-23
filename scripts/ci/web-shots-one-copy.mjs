@@ -83,10 +83,10 @@ const OWNED = [
 	row("one-copy-title", TITLE),
 	row("one-copy-gun", GUN),
 	row(PRESENT_ID, {
-		image: "art/items/gift-wrap.webp",
+		image: "art/items/wrapped-gift.webp",
 		itemId: "test-item-present",
 		level: null,
-		name: "Wrapped Present",
+		name: "A Carefully Wrapped Gift",
 		quality: "Uncommon",
 		serial: null,
 		type: "Present",

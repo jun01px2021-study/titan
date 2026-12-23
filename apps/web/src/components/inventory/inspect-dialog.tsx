@@ -1,10 +1,7 @@
 "use client";
 
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
-import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
-import { styledName } from "@hype/contracts/item-styles";
-import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -60,12 +57,9 @@ import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
 import { UnusualEffectLine } from "@/components/items/unusual-look";
-import { ColouredText } from "@/components/name-tags/coloured-text";
 import { StylePicker } from "@/components/styles/style-picker";
 import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
-import { api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { OpenManyPanel } from "./chest-kinds";
 import { previewCommand, qualityColor } from "./constants";
@@ -74,14 +68,18 @@ import { GiftWrapPanel } from "./gift-wrap";
 import { toastError, useInvalidateInventory } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
 import { InspectPicture } from "./inspect-picture";
+import { type ActionKind, runAction } from "./item-action";
+import { ItemFullName } from "./item-full-name";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ListOnMarket } from "./list-on-market";
 import { medalInspect } from "./medal-inspect-lazy";
+import { PresentBody } from "./present-body";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
-import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
+import type { InspectResult, InventoryRow } from "./types";
 import { useInspect } from "./use-inspect";
 import { useKindOpening } from "./use-kind-opening";
+import { ITEM_TITLE, type PresentControls, usePresent } from "./use-present";
 
 /**
  * The buttons sit side by side and wrap, on phones too: one below the other
@@ -89,48 +87,10 @@ import { useKindOpening } from "./use-kind-opening";
  */
 const ACTION_ROWS = "flex-row flex-wrap justify-start gap-2 sm:justify-start";
 
-type ActionKind = "sell" | "delete" | "use" | "open-fragment" | "favourite";
 type Actions = NonNullable<InspectResult["actions"]>;
 
 /** Opening the chest in the window, or several of its kind. */
 type ChestActions = Pick<ReturnType<typeof useKindOpening>, "busy" | "open">;
-
-/** Run an owner action and return the toast message. */
-async function runAction(
-	kind: ActionKind,
-	item: InventoryRow
-): Promise<{ message: string; credits?: boolean }> {
-	const name = unusualName(
-		item.unusual,
-		`${item.quality} ${plainText(item.name)}`
-	);
-	const base = `/api/inventory/items/${item.id}`;
-	if (kind === "sell") {
-		const { payout } = await api.post<{ payout: number }>(`${base}/sell`);
-		return {
-			credits: true,
-			message: `${name} was successfully sold for ${formatCredits(payout)}.`,
-		};
-	}
-	if (kind === "delete") {
-		await api.delete(base);
-		return { message: `${name} was deleted.` };
-	}
-	if (kind === "use") {
-		const { message } = await api.post<{ message: string }>(`${base}/use`);
-		return { message };
-	}
-	if (kind === "open-fragment") {
-		// The server names what the fragment gave in `message`.
-		const { message } = await api.post<FragmentOpenResult>(
-			"/api/inventory/fragments/open",
-			{ id: item.id }
-		);
-		return { message };
-	}
-	await api.post(`${base}/favourite`, { favourite: !item.favourite });
-	return { message: item.favourite ? "Unfavourited" : "Favourited" };
-}
 
 /** load_inventory_item.php: inspect modal with owner actions. */
 export function InspectDialog({
@@ -161,6 +121,7 @@ export function InspectDialog({
 							chests={chests}
 							details={data.details}
 							item={asPresent(data.item)}
+							key={data.item.id}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
 							owner={data.owner}
@@ -180,8 +141,42 @@ export function InspectDialog({
 	);
 }
 
-/** The window's content (exported for its test). */
-export function InspectBody({
+interface InspectBodyProps {
+	actions: InspectResult["actions"];
+	/** Opens the chest, or several of its kind. */
+	chests?: ChestActions;
+	/** What the copy is and what can be done with it (#1651). */
+	details?: InspectResult["details"];
+	item: InventoryRow;
+	onDone: () => void;
+	onRedeemed?: (reveal: RevealOptions) => void;
+	/** Whose item it is: a medal opens with their levels. */
+	owner?: InspectResult["owner"];
+	/** How many of the item they have and ever had (#1666). */
+	ownership?: InspectResult["ownership"];
+}
+
+/**
+ * The window's content (exported for its test): the item, or the present it
+ * is wrapped in. Wrapping and unwrapping turn one into the other in place.
+ */
+export function InspectBody(props: InspectBodyProps) {
+	const { actions, item, onDone } = props;
+	const present = usePresent(item.id);
+	return item.wrap ? (
+		<PresentBody
+			item={item}
+			onDone={onDone}
+			owned={Boolean(actions)}
+			present={present}
+			wrap={item.wrap}
+		/>
+	) : (
+		<ItemBody {...props} present={present} />
+	);
+}
+
+function ItemBody({
 	item,
 	actions,
 	chests,
@@ -190,20 +185,8 @@ export function InspectBody({
 	onRedeemed,
 	owner,
 	ownership,
-}: {
-	item: InventoryRow;
-	actions: InspectResult["actions"];
-	/** Opens the chest, or several of its kind. */
-	chests?: ChestActions;
-	/** What the copy is and what can be done with it (#1651). */
-	details?: InspectResult["details"];
-	onDone: () => void;
-	onRedeemed?: (reveal: RevealOptions) => void;
-	/** Whose item it is: a medal opens with their levels. */
-	owner?: InspectResult["owner"];
-	/** How many of the item they have and ever had (#1666). */
-	ownership?: InspectResult["ownership"];
-}) {
+	present,
+}: InspectBodyProps & { present: PresentControls }) {
 	const [equipping, setEquipping] = useState(false);
 	// No opening for a player under 18.
 	const { minor } = useFlags();
@@ -224,9 +207,12 @@ export function InspectBody({
 	return (
 		<>
 			<DialogHeader>
-				<DialogTitle style={{ color: qualityColor(item.quality) }}>
-					{unusualName(item.unusual, item.quality)}{" "}
-					<ColouredText text={styledName(shownName(item), item.styles)} />
+				<DialogTitle
+					className="outline-none"
+					style={{ color: qualityColor(item.quality) }}
+					{...ITEM_TITLE}
+				>
+					<ItemFullName item={item} />
 				</DialogTitle>
 				<UnusualEffectLine unusual={item.unusual} />
 				<DialogDescription className="flex flex-wrap gap-1.5">
@@ -267,7 +253,7 @@ export function InspectBody({
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			<ToolPanels item={item} onDone={onDone} owned={Boolean(actions)} />
 			<StylePicker item={item} owned={Boolean(actions)} />
-			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}
+			{actions ? <GiftWrapPanel item={item} present={present} /> : null}
 			{actions && equipping ? (
 				<EquipPanel
 					copyId={item.id}
@@ -277,14 +263,14 @@ export function InspectBody({
 					slots={actions.equipSlots}
 				/>
 			) : null}
-			{openable && !item.wrap ? (
+			{openable ? (
 				<OpenManyPanel
 					busy={openable.busy}
 					itemId={item.itemId}
 					onOpen={(count) => openable.open(item, count)}
 				/>
 			) : null}
-			{actions && !item.wrap ? (
+			{actions ? (
 				<ActionBar
 					actions={actions}
 					chests={openable}
@@ -470,9 +456,8 @@ function ActionBar({
 					<AlertDialogHeader>
 						<AlertDialogTitle>Delete this item?</AlertDialogTitle>
 						<AlertDialogDescription>
-							{unusualName(item.unusual, item.quality)}{" "}
-							<ColouredText text={shownName(item)} /> will be permanently
-							removed from your inventory.
+							<ItemFullName item={item} /> will be permanently removed from your
+							inventory.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

@@ -1,5 +1,5 @@
-// Gift Wrap (#1351), at desktop 1440 and phone 390: one player wraps an item
-// and sends the present in a trade, the other accepts it, sees a present and
+// Gift Wrap (#1351, #1778), at desktop 1440 and phone 390: one player wraps an
+// item, the window stays open on the present, and sends it in a trade, the other accepts it, sees a present and
 // not what is inside, unwraps it, and the item says who gave it. On a
 // hand-started (workflow_dispatch) run it also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
@@ -28,7 +28,7 @@ const VIEWS = [
 	{ size: { height: 844, width: 390 }, theme: "dark" },
 ] as const;
 
-const PRESENT = "Wrapped Present";
+const PRESENT = "A Carefully Wrapped Gift";
 /** The inventory, newest first. */
 const NEWEST = "/inventory/me?sort=3";
 
@@ -102,14 +102,17 @@ for (const { size, theme } of VIEWS) {
 		await page.keyboard.down("Space");
 		expect((await wrapped).status()).toBe(200);
 		await page.keyboard.up("Space");
-		await expect(inspect).toBeHidden();
 
-		// The wrapper still sees the item, and sends it from there.
+		// The window stays, on the present and what is inside; also after a reload.
+		const title = inspect.getByRole("heading", { name: PRESENT });
+		await expect(title).toBeVisible();
+		await expect(hold).toBeHidden();
+		await look(page, info, `2-just-wrapped-${at}`);
+		await page.reload();
 		await press(tileOf(page, name));
-		await expect(
-			inspect.getByText("You wrapped this as a present")
-		).toBeVisible();
-		await look(page, info, `2-wrapped-${at}`);
+		await expect(title).toBeVisible();
+		await expect(inspect.getByText("You wrapped this.")).toBeVisible();
+		await look(page, info, `2-reloaded-${at}`);
 		await press(inspect.getByRole("button", { name: "Send in a trade" }));
 		const { body: to } = await friend.api.get<{
 			partner: string;
@@ -156,11 +159,12 @@ for (const { size, theme } of VIEWS) {
 		const unwrapped = other.waitForResponse((r) => r.url().endsWith("/unwrap"));
 		await press(present.getByRole("button", { name: "Unwrap" }));
 		expect((await unwrapped).status()).toBe(200);
-		await other.goto(NEWEST);
-		await press(tileOf(other, name));
 		const opened = other.getByRole("dialog").filter({ hasText: name });
 		await expect(opened).toContainText(`Gifted by ${user.name}`);
-		await look(other, info, `5-gifted-${at}`);
+		await look(other, info, `5-unwrapped-${at}`);
+		await other.goto(NEWEST);
+		await press(tileOf(other, name));
+		await expect(opened).toContainText(`Gifted by ${user.name}`);
 
 		await giver.context.close();
 		await friend.context.close();
