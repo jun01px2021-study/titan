@@ -47,6 +47,7 @@ import type { CheckoutResponse } from "@hype/contracts/commerce";
 import type {
 	Connections,
 	Me,
+	MyGame,
 	NotificationSummary,
 	SettingsResponse,
 } from "@hype/contracts/core";
@@ -206,6 +207,7 @@ export type ContractConformance = [
 	Expect<Check<Json<"/commerce/checkout", "$post">, CheckoutResponse>>,
 	// core
 	Expect<Check<Json<"/core/viewer", "$get">, Me | null>>,
+	Expect<Check<Json<"/core/me/game", "$get">, MyGame>>,
 	Expect<Check<Json<"/core/settings", "$get">, SettingsResponse>>,
 	Expect<Check<Json<"/core/flags/switches", "$get">, FeatureSwitches>>,
 	Expect<Check<Json<"/core/settings/connections", "$get">, Connections>>,

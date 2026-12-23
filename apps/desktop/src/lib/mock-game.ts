@@ -3,6 +3,8 @@
 // - `mac-no-tf2`: a Mac without any Wine bottle;
 // - `mac-bottles`: a Mac with TF2 in a CrossOver and in a Whisky bottle;
 // - `playing`: TF2 runs already (PLAY starts it in any scenario);
+// - `playing-elsewhere`: on a server that isn't titan.tf's (#1319);
+// - `tf2-menu`, `tf2-unknown`: in the menus; Steam doesn't show where;
 // - `idle`: Idle mode's TF2 runs on SEA #2 (Settings → Idle mode);
 // - `idle-auto`: the same, with Auto on SEA #3 (needs `signed-in`);
 // - `idle-no-server`: Idle mode's TF2 opened, but got no server to join;
@@ -10,6 +12,7 @@
 // - `stop-refused`: TF2 runs as administrator, so Stop can't close it;
 // - `no-stop`: the system has no Stop (Linux).
 
+import type { CurrentGame } from "./current-game";
 import type { AutoRun, GameCommands, IdlePhase } from "./game-run";
 import { AUTO, idleServers } from "./idle-mode";
 import { mockServers } from "./mock-servers";
@@ -35,6 +38,41 @@ const AUTO_RUN: AutoRun = {
 	server: { id: "sea3", name: "Titan SEA #3 — MvM" },
 };
 
+/** Where TF2 is (src-tauri/src/current_game.rs). */
+function mockCurrentGame(scenarios: ReadonlySet<string>): CurrentGame {
+	if (scenarios.has("playing-elsewhere")) {
+		return {
+			address: "198.51.100.7:27015",
+			map: "cp_dustbowl",
+			name: "Dustbowl All Day | No Crits",
+			state: "server",
+		};
+	}
+	if (scenarios.has("playing")) {
+		const [first] = mockServers;
+		return {
+			address: first?.address ?? null,
+			map: first?.state?.map ?? null,
+			name: "Titan SEA #1",
+			state: "server",
+		};
+	}
+	return {
+		address: null,
+		map: null,
+		name: null,
+		state: scenarios.has("tf2-unknown") ? "unknown" : "menu",
+	};
+}
+
+const RUNNING = [
+	"playing",
+	"playing-elsewhere",
+	"stop-refused",
+	"tf2-menu",
+	"tf2-unknown",
+];
+
 const fail = (code: string, message: string) =>
 	Object.assign(new Error(message), { code });
 
@@ -47,8 +85,7 @@ export function createGameMock(
 	const autoNow = scenarios.has("idle-auto");
 	const idleNow = Boolean(doubt) || autoNow || scenarios.has("idle");
 	const opened: IdlePhase = doubt?.[1] ?? "running";
-	let running =
-		idleNow || scenarios.has("playing") || scenarios.has("stop-refused");
+	let running = idleNow || RUNNING.some((name) => scenarios.has(name));
 	let idle: IdlePhase | null = idleNow ? opened : null;
 	let auto = autoNow ? AUTO_RUN : null;
 	if (idleNow) {
@@ -63,6 +100,7 @@ export function createGameMock(
 		return null;
 	};
 	return {
+		current_game: () => mockCurrentGame(scenarios),
 		launch_tf2: () => {
 			idle = null;
 			auto = null;

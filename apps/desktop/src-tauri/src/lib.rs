@@ -8,6 +8,7 @@
 //! - `launcher` server list, steam:// links
 //! - `join`     joining a server and starting TF2, logged step by step (#1457)
 //! - `ping`     A2S ping to each server from this PC (#942)
+//! - `current_game` the server TF2 is on, also when it isn't ours (#1319)
 //! - `favorites` saved favourite servers, repaired from the server list
 //! - `favorite_sync` the same favourites on the signed-in titan.tf account
 //! - `account_settings` theme, auto-update and launch options on that account
@@ -37,6 +38,7 @@ pub mod auth;
 pub mod chat;
 pub mod commands;
 pub mod content;
+pub mod current_game;
 pub mod custom;
 pub mod error;
 pub mod favorite_sync;
@@ -276,6 +278,7 @@ pub fn run() {
             live::live_close,
             launcher::connect_server,
             ping::ping_servers,
+            current_game::current_game,
             launcher::launch_tf2,
             play::tf2_state,
             play::stop_tf2,

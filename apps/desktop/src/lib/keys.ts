@@ -6,6 +6,8 @@ export const keys = {
 	backups: ["backups"],
 	chatChannels: ["chat", "channels"],
 	content: ["content"],
+	/** The server TF2 is on (#1319). */
+	currentGame: ["current-game"],
 	custom: ["custom"],
 	files: ["pack-files"],
 	game: ["game"],

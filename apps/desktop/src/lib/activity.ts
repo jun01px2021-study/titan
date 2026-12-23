@@ -111,6 +111,7 @@ export const useActivity = (): Activity =>
 /** Polled queries asked again when the launcher comes back in front. */
 const POLLED = [
 	keys.gameRun,
+	keys.currentGame,
 	keys.servers,
 	keys.liveEvents,
 	keys.news,

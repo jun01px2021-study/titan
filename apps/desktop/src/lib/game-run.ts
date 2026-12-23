@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { pollEvery, setPlaying, useActivity } from "./activity";
+import type { CurrentGame } from "./current-game";
 import { keys } from "./keys";
 import { useCommand, useGame } from "./queries";
 import { call, errorMessage } from "./tauri";
@@ -44,6 +45,8 @@ export type IdlePhase = "noServer" | "running" | "starting" | "unknown";
 
 /** Part of `Commands` in types.ts. */
 export interface GameCommands {
+	/** Where TF2 is (src-tauri/src/current_game.rs); signed in only. */
+	current_game: { args: undefined; result: CurrentGame };
 	launch_tf2: { args: undefined; result: null };
 	/** Idle mode: TF2 in the background joins this live server, or with "auto" the one titan.tf names (src-tauri/src/idle.rs). */
 	start_idle: { args: { serverId: string }; result: null };

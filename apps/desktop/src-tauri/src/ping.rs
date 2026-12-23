@@ -23,7 +23,7 @@ use crate::launcher::validate_address;
 use crate::site_view::send_script;
 
 /// A2S_INFO: four 0xFF, 'T', "Source Engine Query" and its NUL.
-const A2S_INFO: &[u8] = b"\xFF\xFF\xFF\xFFTSource Engine Query\0";
+pub(crate) const A2S_INFO: &[u8] = b"\xFF\xFF\xFF\xFFTSource Engine Query\0";
 /// The first answer to A2S_INFO: a challenge ('A') or the info itself ('I').
 const ANSWERS: [u8; 2] = *b"AI";
 const TF2_PORT: u16 = 27015;
@@ -65,11 +65,17 @@ pub fn is_answer(reply: &[u8]) -> bool {
     reply.len() >= 5 && reply[..4] == [0xFF; 4] && ANSWERS.contains(&reply[4])
 }
 
-/// One try: a fresh socket, so a late answer to an earlier try is never timed.
-async fn one_try(addr: SocketAddr, wait: Duration) -> Option<Duration> {
+/// A fresh UDP socket that hears only `addr`.
+pub(crate) async fn socket_to(addr: SocketAddr) -> Option<UdpSocket> {
     let local: SocketAddr = if addr.is_ipv4() { ([0, 0, 0, 0], 0).into() } else { (std::net::Ipv6Addr::UNSPECIFIED, 0).into() };
     let socket = UdpSocket::bind(local).await.ok()?;
     socket.connect(addr).await.ok()?;
+    Some(socket)
+}
+
+/// One try: a fresh socket, so a late answer to an earlier try is never timed.
+async fn one_try(addr: SocketAddr, wait: Duration) -> Option<Duration> {
+    let socket = socket_to(addr).await?;
     let start = Instant::now();
     socket.send(A2S_INFO).await.ok()?;
     let mut buf = [0u8; 1400];

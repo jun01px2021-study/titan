@@ -423,6 +423,7 @@ export const READS_NEED_STEAM: readonly string[] = [
 	"GET /api/core/account/export/:id",
 	"GET /api/core/bans/appeal",
 	"GET /api/core/email/unsubscribe",
+	"GET /api/core/me/game",
 	"GET /api/core/notifications/launcher",
 	"GET /api/core/push-tokens",
 	"GET /api/core/sessions",

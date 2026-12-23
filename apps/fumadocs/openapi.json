@@ -21105,6 +21105,38 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/core/me/game": {
+			"get": {
+				"operationId": "get_api_core_me_game",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {"type":["string","null"],"description":"host:port; null when hidden by Steam or on no server"},
+										"server": {"type":["string","null"],"description":"The name of one of our servers"},
+										"state": {"type":"string","enum":["menu","server","unknown"]}
+									},
+									"required": ["address","server","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "The server your TF2 is on",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/core/notifications": {
 			"get": {
 				"operationId": "get_api_core_notifications",

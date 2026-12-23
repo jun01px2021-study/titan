@@ -1,13 +1,14 @@
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { cn } from "cn";
 import { ExternalLinkIcon, UserIcon } from "lucide-react";
 
 import { needsAge } from "../lib/age";
+import { type GameLine, gameLine, useCurrentGame } from "../lib/current-game";
 import { formatCredits, formatNumber } from "../lib/format";
 import { latestNotes } from "../lib/home";
 import { RELEASE_NOTES } from "../lib/home-assets";
 import { useAccount, useAppInfo, useServers } from "../lib/queries";
-import { playedServer } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
 import { AnswerAge } from "./age-question";
@@ -67,27 +68,33 @@ function SignedOut() {
 }
 
 /**
- * "Playing on" (#758): the server the game session says this account is on,
- * with its map and site page when the server list has it.
+ * "Playing on" (#758, #1319): the server TF2 is on with its map, and its site
+ * page when it is one of ours; or that TF2 is in the menus or can't be told.
  */
-function PlayingOn({ playing }: { playing: NonNullable<Account["playing"]> }) {
-	const servers = useServers();
-	const listed = playedServer(servers.data, playing.address);
-	const map = listed?.state?.mapName || listed?.state?.map;
+function PlayingOn({ map, server, serverId, text }: GameLine) {
 	return (
 		<div className="flex min-w-0 items-center gap-3">
 			<span
 				aria-hidden="true"
-				className="size-2 shrink-0 rounded-full bg-success"
+				className={cn(
+					"size-2 shrink-0 rounded-full",
+					server ? "bg-success" : "bg-muted-foreground"
+				)}
 			/>
-			<p className="min-w-0 flex-1 truncate text-sm leading-snug">
-				Playing on <span className="font-semibold">{playing.server}</span>
-				{map ? <span className="text-muted-foreground"> · {map}</span> : null}
-			</p>
-			{listed ? (
+			{server ? (
+				<p className="min-w-0 flex-1 truncate text-sm leading-snug">
+					Playing on <span className="font-semibold">{server}</span>
+					{map ? <span className="text-muted-foreground"> · {map}</span> : null}
+				</p>
+			) : (
+				<p className="min-w-0 flex-1 text-muted-foreground text-sm leading-snug">
+					{text}
+				</p>
+			)}
+			{serverId ? (
 				<Button
 					className="shrink-0 rounded-full"
-					onClick={() => openSitePage(`/servers/${listed.serverId}`)}
+					onClick={() => openSitePage(`/servers/${serverId}`)}
 					size="sm"
 					variant="secondary"
 				>
@@ -99,6 +106,8 @@ function PlayingOn({ playing }: { playing: NonNullable<Account["playing"]> }) {
 }
 
 function SignedIn({ me }: { me: Account }) {
+	const servers = useServers();
+	const line = gameLine(useCurrentGame(), me.playing, servers.data);
 	const { credits = 0 } = me.balances;
 	const unread = me.unreadNotifications;
 	const progress = me.levelProgress;
@@ -128,7 +137,7 @@ function SignedIn({ me }: { me: Account }) {
 					) : null}
 				</div>
 			</div>
-			{me.playing ? <PlayingOn playing={me.playing} /> : null}
+			{line ? <PlayingOn {...line} /> : null}
 			{needsAge(me) ? (
 				<AnswerAge />
 			) : (

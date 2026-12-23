@@ -71,6 +71,19 @@ export interface MePlaying {
 }
 
 /**
+ * `GET /api/core/me/game` (#1319): where the signed-in player's TF2 is, on any
+ * server. `menu`: in TF2 and on no server; `unknown`: Steam doesn't show it
+ * (private game details, or no answer). Only the player gets this.
+ */
+export interface MyGame {
+	/** `host:port`; null when Steam hides the address, or on no server. */
+	address: string | null;
+	/** The name of one of our servers; null for any other. */
+	server: string | null;
+	state: "menu" | "server" | "unknown";
+}
+
+/**
  * The ban that locks a signed-in account out of titan.tf, the API and the
  * launcher (#835). While it is set the API answers `403 BANNED` to everything
  * but the account itself, the ban status and the appeal; clients show the ban

@@ -37,6 +37,7 @@ import { flagsRoutes } from "./core/flags";
 import { homeRoutes } from "./core/home";
 import { launcherPacksRoutes } from "./core/launcher-packs";
 import { legacyLinkRoutes } from "./core/legacy-links";
+import { myGameRoutes } from "./core/my-game";
 import { notificationsRoutes } from "./core/notifications";
 import { playerSettingsRoutes } from "./core/player-settings";
 import { notificationPrefsRoutes, pushTokenRoutes } from "./core/push";
@@ -149,6 +150,7 @@ export const coreRoutes = new Hono<AppEnv>()
 		}),
 		async (c) => c.json(c.get("user") ? await meDto(c) : null)
 	)
+	.route("/me/game", myGameRoutes)
 	.route("/age", ageRoutes)
 	.route("/avatar", avatarRoutes)
 	.route("/notifications", notificationsRoutes)
