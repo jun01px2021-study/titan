@@ -38,6 +38,7 @@ titan-farm.sp
 titan-maps.sp
 titan-legends.sp
 titan-revives.sp
+titan-saysounds.sp
 titan-robotweapons.sp
 titan-autoplay.sp
 titan-partner.sp

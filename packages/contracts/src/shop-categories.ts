@@ -28,6 +28,8 @@ export const SHOP_CATEGORIES = [
 	"Dispenser Theme",
 	"Spawn Music",
 	"Upgrade Station Music",
+	// Played by typing its word in the game chat (./say-sounds, #1697).
+	"Say Sound",
 	"Weapon",
 	"Trading Card",
 	"Chest",

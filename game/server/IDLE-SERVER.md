@@ -61,7 +61,7 @@ Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, 
    TITAN_MODE=
    TITAN_GAMEMODES=0
    TITAN_IDLE=1
-   TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma saysounds stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
+   TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
    ```
 
    No `footprints`: it needs tf2attributes, which only `TITAN_MODE=x1000` installs.

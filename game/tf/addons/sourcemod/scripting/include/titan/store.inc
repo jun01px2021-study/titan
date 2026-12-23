@@ -25,6 +25,17 @@ native void TitanStore_OpenShop(int client);
 /** Open the shop panel of one item (itemRef: legacy id or StoreItem id). */
 native bool TitanStore_InspectItem(int client, const char[] itemRef);
 
+/**
+ * The shop item of a type with this `function`, for example the "Say Sound"
+ * item with "nope" (titan-saysounds). Read from the shop list in memory.
+ *
+ * @param itemRef     Gets the item's id, for TitanStore_InspectItem.
+ * @param priceCents  Gets the price of one, with any sale taken off.
+ * @return false when the shop does not have it (or is not loaded yet).
+ */
+native bool TitanStore_FindItem(const char[] type, const char[] itemFunction, char[] itemRef, int refLen,
+                                int &priceCents);
+
 public SharedPlugin __pl_titan_store = { name = "titan-store", file = "titan-store.smx",
 #if defined REQUIRE_PLUGIN
 	required = 1,
@@ -39,5 +50,6 @@ public void __pl_titan_store_SetNTVOptional()
 	MarkNativeAsOptional("TitanStore_UseItem");
 	MarkNativeAsOptional("TitanStore_OpenShop");
 	MarkNativeAsOptional("TitanStore_InspectItem");
+	MarkNativeAsOptional("TitanStore_FindItem");
 }
 #endif

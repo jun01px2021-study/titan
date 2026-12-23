@@ -388,7 +388,6 @@ void Cvars_OnConfigsExecuted()
 	// AFK = no button or mouse change for 60 s (AFK_RULES.idleSeconds in
 	// packages/game-contract; pinned by scripts/game/afk.test.ts).
 	Cvars_SetInt("sm_idlesystem_allowed", 60);
-	Saysounds_Apply(); // sm_saysoundhe_flags_limit 15 (#334: titan_saysounds_unlimited)
 	Cvars_SetInt("sm_resize_menu", 1);
 	Cvars_SetString("sm_resize_bounds", "1.0, 100.0");
 	Cvars_SetString("sm_resize_headbounds", "1.0, 100.0");

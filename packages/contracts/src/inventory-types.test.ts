@@ -12,7 +12,10 @@ import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
 import { SITE_ITEM_TYPE, SITE_THEME_TYPE } from "./site-items";
 
-/** The types of the live catalogue on 23 Dec 2026 (`GET /api/items/catalog`). */
+/**
+ * The types of the live catalogue on 23 Dec 2026 (`GET /api/items/catalog`), and
+ * the Say Sounds added after it (#1697).
+ */
 const LIVE_TYPES = [
 	"Badge",
 	"Battle Call",
@@ -47,6 +50,7 @@ const LIVE_TYPES = [
 	"Player Title",
 	"Prefix Divider",
 	"REM",
+	"Say Sound",
 	"Site Look",
 	"Spawn Music",
 	"Spectator Tag",

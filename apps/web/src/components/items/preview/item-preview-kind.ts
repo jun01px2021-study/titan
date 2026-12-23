@@ -19,8 +19,8 @@ import { isChatItem } from "./chat-lines";
 
 /**
  * - `sound`: the sound player (Battle Calls, cries, reactions, REM, Dispenser
- *   Themes, Spawn Music, Upgrade Station Music), with the line of when it
- *   plays.
+ *   Themes, Spawn Music, Upgrade Station Music, Say Sounds), with the line of
+ *   when it plays.
  * - `chat`: the chat box (dyes, name tags, divider, Dead and Spectator tags,
  *   join, join team and leave messages).
  * - `effect`: the other text items in their game spot (HUD Title, Death
@@ -169,6 +169,10 @@ export const SOUND_WHEN: Readonly<
 	REM: {
 		clause: "when your team wins a round",
 		lead: "Can play as the round end music for everyone",
+	},
+	"Say Sound": {
+		clause: "type its word in the game chat",
+		lead: "Plays for everyone on the server when you",
 	},
 	"Spawn Music": {
 		clause: "while you are in your team's spawn room in game",

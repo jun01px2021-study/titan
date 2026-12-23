@@ -210,19 +210,6 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 | `sm_pitch` | player |  |  | game/vendor/plugins-bytecode.json |
 | `sm_setpitch` | admin |  |  | game/vendor/plugins-bytecode.json |
 
-## Say Sounds (Hybrid Edition)
-
-| Command | Type | Flag | Description | Source |
-| --- | --- | --- | --- | --- |
-| `sm_sound_ban` | admin | `d` |  | Gh0sty/SaysoundsHE 4.0.8 |
-| `sm_sound_unban` | admin | `d` |  | Gh0sty/SaysoundsHE 4.0.8 |
-| `sm_sound_reset` | admin | `b` |  | Gh0sty/SaysoundsHE 4.0.8 |
-| `sm_admin_sounds` | admin | `b` |  | Gh0sty/SaysoundsHE 4.0.8 |
-| `sm_karaoke` | admin | `b` |  | Gh0sty/SaysoundsHE 4.0.8 |
-| `sm_all_sounds` | admin | `b` |  | Gh0sty/SaysoundsHE 4.0.8 |
-| `sm_sound_list` | player |  | Sound list / menu | Gh0sty/SaysoundsHE 4.0.8 |
-| `sm_sound_menu` | player |  | Sound list / menu | Gh0sty/SaysoundsHE 4.0.8 |
-
 ## [TF2] Driveable Vehicles
 
 | Command | Type | Flag | Description | Source |

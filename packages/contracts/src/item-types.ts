@@ -77,6 +77,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Prefix Divider": made("chat", "prefix-divider"),
 	"Profile Theme": made("looks", null),
 	REM: made("sounds", "rem"),
+	"Say Sound": staff("A sound of TF2 itself, so it needs no new file."),
 	"Signature Name Tag": staff("A Name Tag signed by a member of the team."),
 	"Site Look": made("looks", null),
 	"Spawn Music": made("sounds", "spawn-music"),

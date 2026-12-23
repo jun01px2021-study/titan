@@ -97,7 +97,6 @@
 #include "titan-server/pluginreport.sp"
 #include "titan-server/template.sp"
 #include "titan-server/edicts.sp"
-#include "titan-server/saysounds.sp"
 #include "titan-server/botquota.sp"
 #include "titan-server/setspawn.sp"
 #include "titan-server/teamguard.sp"
@@ -132,7 +131,6 @@ public void OnPluginStart()
 	Globals_Init();
 	Cvars_Init();
 	Idle_Init();
-	Saysounds_Init();
 	Status_Init();
 	Version_Init();
 	Seed_Init();

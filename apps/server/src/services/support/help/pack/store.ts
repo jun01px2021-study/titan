@@ -252,6 +252,40 @@ Related: [Orders](/orders), [Terms](/terms).
 	},
 	{
 		category: "store",
+		content: `A **Say Sound** is a sound you play for everyone on a Titan server by typing its word in the game chat. Buy them in the [Shop](/shop).
+
+## Playing a sound
+
+1. Buy a Say Sound. Its description tells you its word.
+2. On a Titan server, type the word as your whole chat message, for example \`nope\` or \`*horn*\`. Upper and lower case are the same.
+3. Everyone on the server hears it, and your message stays in chat.
+
+You do not have to equip it. Some servers let everyone play every sound, also without the item.
+
+Type \`!sounds\` to see every sound and its word. Pick one to play it, or to open it in the shop if you do not own it.
+
+## Why a sound does not play
+
+- You can play 5 sounds per round. You get new ones when the next round or map starts.
+- Wait a few seconds after your last sound, and a moment after another player's.
+- The word must be the whole message: \`nope\` plays, \`nope, not me\` does not.
+- Muted players cannot play sounds, and staff can turn say sounds off for a player.
+
+## Turning them off
+
+Type \`!settings\` in game. **Say Sounds** turns off the sounds, and **Say Sound Messages** turns off the lines that say who played one.
+
+Related: [Inventory docs](https://titan.tf/docs/economy/inventory), [Inventory](/inventory). Need help? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 221,
+		revised: "2026-12-23T18:00:00.000Z",
+		slug: "store-say-sounds",
+		title: "How do say sounds work?",
+	},
+	{
+		category: "store",
 		content: `The [Shop](/shop) sells items for credits. Buy one with **Buy now**, or add several to your [Cart](/cart) and pay for them together.
 
 ## Finding items
