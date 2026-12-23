@@ -16,8 +16,11 @@ import {
 	TicketIcon,
 } from "lucide-react";
 
+import { toast } from "@/lib/toast";
 import { bulkPercent, isRunning } from "./bulk-model";
 import { bulkNote, bulkTitle } from "./bulk-words";
+
+const TOAST_ID = "bulk-jobs";
 
 const ICONS: Record<BulkKind, LucideIcon> = {
 	cards: LayersIcon,
@@ -51,7 +54,11 @@ function JobRow({
 	const title = bulkTitle(job);
 	return (
 		// A screen reader is told how it ended, not every step of the counter.
-		<div aria-live={running ? "off" : undefined} className="relative">
+		<div
+			aria-live={running ? "off" : "polite"}
+			className="relative"
+			role="status"
+		>
 			<ToastCard
 				action={
 					running ? (
@@ -92,20 +99,14 @@ function JobRow({
 	);
 }
 
-/**
- * The one toast of all bulk jobs (#1721): a row per job, with Stop while it
- * runs and "See result" until the player looked at it. It is drawn by the
- * Toaster, so it gets everything it needs from the host.
- */
-export function BulkToast({
-	jobs,
-	onSee,
-	onStop,
-}: {
+interface BulkToastProps {
 	jobs: readonly BulkJob[];
 	onSee: (id: string) => void;
 	onStop: (id: string) => void;
-}) {
+}
+
+/** A row per job. The Toaster draws it, so all it needs comes in as props. */
+function BulkToast({ jobs, onSee, onStop }: BulkToastProps) {
 	return (
 		<div className="flex w-full flex-col gap-2">
 			{jobs.slice(0, MAX_ROWS).map((job) => (
@@ -113,4 +114,20 @@ export function BulkToast({
 			))}
 		</div>
 	);
+}
+
+/**
+ * Shows or updates the one toast of all bulk jobs (#1721): Stop while a job
+ * runs, and "See result" until the player looked at it.
+ */
+export function showBulkToast(props: BulkToastProps) {
+	toast.custom(() => <BulkToast {...props} />, {
+		dismissible: false,
+		duration: Number.POSITIVE_INFINITY,
+		id: TOAST_ID,
+	});
+}
+
+export function hideBulkToast() {
+	toast.dismiss(TOAST_ID);
 }

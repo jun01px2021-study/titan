@@ -8,13 +8,10 @@ import { useEffect, useRef, useState } from "react";
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { useMe } from "@/hooks/use-me";
 import { CONTRACTS_HUB_KEY, NEWS_KEY } from "@/lib/live/query-keys";
-import { toast } from "@/lib/toast";
 import { endedKinds, toastJobs } from "./bulk-model";
 import { closeBulkResult, openBulkResult, useBulkStore } from "./bulk-store";
-import { BulkToast } from "./bulk-toast";
+import { hideBulkToast, showBulkToast } from "./bulk-toast";
 import { useBulkJobs, useStopBulkJob } from "./use-bulk-jobs";
-
-const TOAST_ID = "bulk-jobs";
 
 /* The result window loads with the first result. */
 const BulkResultWindow = dynamic(
@@ -71,18 +68,10 @@ function useJobsToast(jobs: BulkJob[] | undefined) {
 		});
 		if (rows.length > 0) {
 			shown.current = true;
-			toast.custom(
-				() => <BulkToast jobs={rows} onSee={openBulkResult} onStop={stop} />,
-				{
-					// It waits until the player looked at the result.
-					dismissible: false,
-					duration: Number.POSITIVE_INFINITY,
-					id: TOAST_ID,
-				}
-			);
+			showBulkToast({ jobs: rows, onSee: openBulkResult, onStop: stop });
 		} else if (shown.current) {
 			shown.current = false;
-			toast.dismiss(TOAST_ID);
+			hideBulkToast();
 		}
 		if (nextAt === null) {
 			return;
@@ -99,7 +88,7 @@ function useJobsToast(jobs: BulkJob[] | undefined) {
 		() => () => {
 			if (shown.current) {
 				shown.current = false;
-				toast.dismiss(TOAST_ID);
+				hideBulkToast();
 			}
 		},
 		[]

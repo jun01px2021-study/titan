@@ -71,7 +71,7 @@ async function withChests(count: number) {
 	return { chestId: chest._id, user };
 }
 
-const open = (user: SessionUser, count: number, key = pressKey()) =>
+const open = (user: SessionUser, count: number, key: string = pressKey()) =>
 	call("POST", "/inventory/chests/jobs", user, { key, pick: { count } });
 
 describe("one press is one job", () => {
