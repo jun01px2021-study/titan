@@ -21,7 +21,7 @@
 // A copy whose source is gone, or that the game removed, is cleaned up by itself.
 
 /** Golden Wrench: its item definition carries the gold metal and hides no body part. */
-#define SKIN_COPY_GOLD_ITEM 169
+#define SKIN_COPY_GOLD_ITEM TITAN_SKIN_COPY_ITEM
 /** Copies of one player: 8 hats, the held weapon in third and first person, 2 to spare. */
 #define SKIN_COPIES_MAX 12
 
@@ -176,6 +176,7 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 		SetEntProp(copy, Prop_Send, "m_iItemDefinitionIndex", SKIN_COPY_GOLD_ITEM);
 	}
 	SetEntProp(copy, Prop_Send, "m_bOnlyIterateItemViewAttributes", 1);
+	SkinApply_HideName(copy);
 	if (GetEntProp(copy, Prop_Send, "m_nModelIndex") != model)
 	{
 		if (model <= 0)

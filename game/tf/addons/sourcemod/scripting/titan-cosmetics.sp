@@ -37,6 +37,7 @@
 #include <titan/common/tag>
 #include <titan/common/utf8>
 #include <titan/hidden>
+#include <titan/skin-copy>
 #include <titan/settings>
 #include <titan/events/foundation>
 #include <titan/events/presentation-gamemodes>

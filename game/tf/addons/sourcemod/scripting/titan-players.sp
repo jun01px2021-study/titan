@@ -46,6 +46,7 @@
 #include <titan/autoplay>
 #include <tf2attributes>
 #include <titan/items>
+#include <titan/skin-copy>
 #define REQUIRE_PLUGIN
 
 #include "titan-players/globals.sp"

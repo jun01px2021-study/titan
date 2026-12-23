@@ -28,6 +28,8 @@
 
 #define SKIN_RENDERFX_HIDDEN 6
 #define SKIN_WEARABLE_ITEM 30601
+/** The item level Rafmod (the sigsegv extension of the MvM servers) gives its own helper wearables. */
+#define SKIN_HELPER_LEVEL 414918
 
 enum SkinMode
 {
@@ -204,8 +206,29 @@ int SkinApply_GiveWearable(int client, int modelIndex)
 	{
 		// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision (#890).
 		SetEntProp(wearable, Prop_Send, "m_nModelIndexOverrides", modelIndex, _, 0);
+		SkinApply_HideName(wearable);
 	}
 	return wearable;
+}
+
+/**
+ * Keeps the item name of a wearable of ours off the screen (titantf/titan#1594). After every upgrade
+ * bought, in the upgrade station and on the inspect key, Rafmod lists the name of each worn item that is
+ * not for the player's class ("Golden Wrench" for a gold copy). It passes over items of this level.
+ *
+ * Call it last, once the item is on the player and has its definition: when the game asks an item of this
+ * level for its model or skin, Rafmod clears the definition, and with it the gold metal. The game asks
+ * while it equips the item, not after. All 4 bytes are written; clients get 8 bits and use none of them.
+ */
+void SkinApply_HideName(int wearable)
+{
+	char netClass[64];
+	GetEntityNetClass(wearable, netClass, sizeof(netClass));
+	int offset = FindSendPropInfo(netClass, "m_iEntityLevel");
+	if (offset > 0)
+	{
+		SetEntData(wearable, offset, SKIN_HELPER_LEVEL, 4);
+	}
 }
 
 /**
