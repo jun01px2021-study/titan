@@ -117,12 +117,14 @@ interface Things {
 	one: string;
 }
 
-/** "Ana posted 3 trades" with the names under it. */
+/** "Ana posted 3 trades" with the names under it, unless tiles show them. */
 const things =
 	({ href, icon, list, many, one }: Things): Describe =>
 	(r, ctx) => {
 		const rows = rowsOf<NamedThing>(r, "things");
-		const names = rows.flatMap(({ name }) => plainText(name) || []);
+		const told =
+			ctx.items && rows.every(({ itemId, serial }) => itemId || serial);
+		const names = told ? [] : rows.flatMap(({ name }) => plainText(name) || []);
 		const times = r.n("count");
 		const id = times > 1 ? "" : (rows[0]?.id ?? "");
 		return {

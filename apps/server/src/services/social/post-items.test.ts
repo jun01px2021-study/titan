@@ -2,6 +2,7 @@
 // hidden, and which rows make up one lottery contribution. No database needed.
 import { describe, expect, test } from "bun:test";
 import type { BountyHead } from "@hype/contracts/bounty-head";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 
 import type { CopyState, LinkedItem } from "../core/item-links";
 import { latestBatch } from "./activity-items";
@@ -75,6 +76,49 @@ describe("storedItems", () => {
 			itemRefs: [{ count: 3, itemId: HAT }, old],
 			itemTotal: 9,
 		});
+	});
+});
+
+describe("storedItems of a trade", () => {
+	const copy = { id: "a1", itemId: HAT, name: "Fancy Hat", serial: 7 };
+	const things = [
+		copy,
+		{ id: "a1", name: PRESENT_NAME, serial: 8 },
+		{ id: "a2", name: "Old Hat" },
+		{ id: "a3", name: "Credits" },
+		{ id: "a4", name: PRESENT_NAME },
+	];
+
+	test("each item by its copy, or by name in an older post", () => {
+		expect(storedItems({ things, total: 6 }, "trade_sold")).toEqual({
+			itemRefs: [
+				{ itemId: HAT, serial: 7 },
+				{ serial: 8 },
+				{ name: "Old Hat" },
+			],
+			itemTotal: 4,
+		});
+		const paid = { things: [{ id: "a3", name: "Gems" }], total: 1 };
+		expect(storedItems(paid, "trade_posted")).toBeNull();
+	});
+
+	test("the names of other events are no items", () => {
+		expect(storedItems({ things, total: 6 }, "thread_new")).toBeNull();
+	});
+
+	test("tiles name the items; an older post keeps its words", () => {
+		const items = show([{ itemId: HAT, serial: 7 }]);
+		const read = (rows: object[]) =>
+			describeSystemPost(
+				"trade_posted",
+				{ count: 1, things: rows, total: 1 },
+				{ ...ctx, items }
+			);
+		expect(read([copy])).toMatchObject({
+			subtitle: "",
+			title: "Ana posted a trade",
+		});
+		expect(read([{ id: "a2", name: "Old Hat" }])?.subtitle).toBe("Old Hat.");
 	});
 });
 

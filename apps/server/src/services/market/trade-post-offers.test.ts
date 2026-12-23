@@ -193,9 +193,10 @@ describe("offers made from a post", () => {
 			"trade_posted",
 			"trade_sold",
 		]);
-		expect(news[0]?.payload).toEqual({
+		const thing = { id: post.id, itemId: onPost.item, name: "Posted Hat" };
+		expect(news[0]?.payload).toMatchObject({
 			count: 1,
-			things: [{ id: post.id, name: "Posted Hat" }],
+			things: [thing],
 			total: 1,
 		});
 	});

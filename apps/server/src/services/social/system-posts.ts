@@ -9,7 +9,7 @@
 import { type mongoose, type PostKind, PostModel } from "@hype/db";
 
 import { queueGlobalLine } from "./global-lines";
-import type { FoundItem, PostItemsPayload } from "./item-refs";
+import type { FoundItem, PostItemRef, PostItemsPayload } from "./item-refs";
 
 export { parseLegacyPostPayload } from "@hype/db/lib/legacy-post";
 export {
@@ -21,8 +21,11 @@ export {
 	type SystemIcon,
 } from "./system-post-describe";
 
-/** What a post of small events names: a thread, a loadout, a traded item. */
-export interface NamedThing {
+/**
+ * What a post of small events names: a thread, a loadout, a traded item. An
+ * item of a trade also says which one it is, for its tile (#840).
+ */
+export interface NamedThing extends PostItemRef {
 	/** What the post links to while it tells of one event. */
 	id?: string;
 	/** Without colour codes. */

@@ -1,15 +1,17 @@
 // Item tiles on a system post (#840). A post about items (rare finds, a
 // lottery contribution, the pool a lottery winner took, a won coinflip or
-// jackpot, a giveaway's prizes) shows the items themselves under its headline,
-// not only how many there were.
+// jackpot, a giveaway's prizes, a trade) shows the items themselves under its
+// headline, not only how many there were.
 //
 // The payload stores which items and how many there were (./item-refs.ts). The
 // names, pictures and links are read here with the page of posts, in one
 // batch, by the rules of an item in a text (../core/item-links.ts): a Gift
 // Wrap present stays a present, and a copy in a private inventory shows only
-// what kind of item it is. Older finds hold only names: a name that one item
-// alone has finds that item. Posts that hold only a count keep their text.
+// what kind of item it is. Older finds and trades hold only names: a name that
+// one item alone has finds that item. Posts that hold only a count keep their
+// text.
 import type { BountyHead } from "@hype/contracts/bounty-head";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { itemTargetHref } from "@hype/contracts/item-mentions";
 import { DELETED, type mongoose, StoreItemModel } from "@hype/db";
 
@@ -29,7 +31,7 @@ import {
 	type PostItemRef,
 } from "./item-refs";
 
-/** A ref as read from a payload; an older find has only name and quality. */
+/** A ref as read from a payload; an older find or trade has only its name. */
 export interface StoredRef extends PostItemRef {
 	name?: string;
 	quality?: string;
@@ -88,19 +90,47 @@ function refOf(raw: unknown): StoredRef[] {
 	if (typeof row.name === "string" && typeof row.quality === "string") {
 		return [{ ...known, name: row.name, quality: row.quality }];
 	}
-	return serial ? [known] : [];
+	if (serial) {
+		return [known];
+	}
+	return typeof row.name === "string" && row.name ? [{ name: row.name }] : [];
+}
+
+const TRADES: ReadonlySet<unknown> = new Set(["trade_posted", "trade_sold"]);
+/** What a trade names that is no item to look up. */
+const NOT_ITEMS: ReadonlySet<unknown> = new Set([
+	"Credits",
+	"Gems",
+	PRESENT_NAME,
+]);
+
+/** The rows a payload keeps of its items, and how many items there were. */
+function rowsOf(p: Record<string, unknown>, kind: unknown): [unknown, unknown] {
+	if (TRADES.has(kind) && Array.isArray(p.things)) {
+		const things = p.things as (StoredRef | null)[];
+		const items = things.filter(
+			(row) => row?.itemId || row?.serial || !NOT_ITEMS.has(row?.name)
+		);
+		return [items, wholeNumber(p.total) - (things.length - items.length)];
+	}
+	// A rare find lists its items; a legacy lottery post counts them there.
+	return Array.isArray(p.itemRefs)
+		? [p.itemRefs, p.itemTotal]
+		: [p.items, p.total];
 }
 
 const amount = (rows: readonly { count?: number }[]): number =>
 	rows.reduce((sum, row) => sum + countOf(row), 0);
 
 /** The items a stored payload names, or null when it names none. */
-export function storedItems(payloadRaw: unknown): StoredItems | null {
-	const p = (payloadRaw ?? {}) as Record<string, unknown>;
-	// A rare find lists its items; a legacy lottery post counts them there.
-	const [rows, total] = Array.isArray(p.itemRefs)
-		? [p.itemRefs, p.itemTotal]
-		: [p.items, p.total];
+export function storedItems(
+	payloadRaw: unknown,
+	kind?: unknown
+): StoredItems | null {
+	const [rows, total] = rowsOf(
+		(payloadRaw ?? {}) as Record<string, unknown>,
+		kind
+	);
 	if (!Array.isArray(rows)) {
 		return null;
 	}
@@ -173,11 +203,13 @@ export function postItemsOf(
 		: null;
 }
 
-const nameKey = (name: string, quality: string) => `${quality} ${name}`;
+/** Without a quality: any item of that name. */
+const nameKey = (name: string, quality = "") => `${quality} ${name}`;
 
 /**
- * The items of older finds, which stored a name and a quality, by nameKey.
- * A name that several items share names none of them.
+ * The items of older finds, which stored a name and a quality, and of older
+ * trades, which stored a name, by nameKey. A name that several items share
+ * names none of them.
  */
 async function itemsByName(
 	refs: readonly StoredRef[]
@@ -189,12 +221,16 @@ async function itemsByName(
 	const defs = await StoreItemModel.find({ name: { $in: [...names] } })
 		.select("name quality")
 		.lean<{ _id: mongoose.Types.ObjectId; name: string; quality?: string }[]>();
-	const byKey = Map.groupBy(defs, ({ name, quality }) =>
-		nameKey(name, quality ?? "Common")
+	const keyed = defs.flatMap(({ _id, name, quality }) =>
+		[nameKey(name, quality ?? "Common"), nameKey(name)].map((key) => ({
+			id: String(_id),
+			key,
+		}))
 	);
+	const byKey = Map.groupBy(keyed, ({ key }) => key);
 	return new Map(
 		[...byKey].flatMap(([key, [only, ...others]]) =>
-			only && others.length === 0 ? [[key, String(only._id)] as const] : []
+			only && others.length === 0 ? [[key, only.id] as const] : []
 		)
 	);
 }
@@ -204,14 +240,14 @@ function namedRef(
 	ref: StoredRef,
 	byName: ReadonlyMap<string, string>
 ): StoredRef {
-	const itemId =
-		ref.name && ref.quality && byName.get(nameKey(ref.name, ref.quality));
+	const itemId = ref.name && byName.get(nameKey(ref.name, ref.quality));
 	return itemId ? { ...ref, itemId } : ref;
 }
 
 interface StoredPost {
 	_id: unknown;
 	deleted?: number;
+	kind?: unknown;
 	payload?: unknown;
 }
 
@@ -226,7 +262,7 @@ export async function loadPostItems(
 	for (const post of posts) {
 		const items =
 			(post.deleted ?? 0) === DELETED.visible
-				? storedItems(post.payload)
+				? storedItems(post.payload, post.kind)
 				: null;
 		if (items) {
 			stored.set(String(post._id), items);
