@@ -1,7 +1,7 @@
 // Work package: tradebot. Expire bot orders nobody paid in time and surface
 // what needs staff: accepted orders that are stuck (bot down, fulfil rejected,
 // escrow), withdrawals the bot could not finish, and a line of withdrawals that
-// waits for Steam.
+// waits for Steam or stands still.
 
 import { ENV } from "../env.server";
 import { setGauge } from "../lib/metrics";
@@ -13,6 +13,7 @@ import {
 import {
 	countPayoutsForStaff,
 	countPayoutsWaitingForSteam,
+	payoutLineStuckSince,
 } from "../services/tradebot/payouts-admin";
 import { defineJob, type Job } from "./types";
 
@@ -45,9 +46,8 @@ export const expireKeyOrders = defineJob({
 				{ payouts }
 			);
 		}
-		const waiting = await countPayoutsWaitingForSteam(
-			tradebotConfigFromEnv(ENV)
-		);
+		const config = tradebotConfigFromEnv(ENV);
+		const waiting = await countPayoutsWaitingForSteam(config);
 		setGauge("hype_tradebot_payouts_steam_wait", waiting);
 		if (waiting > 0) {
 			await ctx.alert(
@@ -56,7 +56,16 @@ export const expireKeyOrders = defineJob({
 				{ waiting }
 			);
 		}
-		return { expired, payouts, stuck, waiting };
+		const since = await payoutLineStuckSince(config);
+		setGauge("hype_tradebot_payouts_line_stuck", since ? 1 : 0);
+		if (since) {
+			await ctx.alert(
+				"payouts-line-stuck",
+				"The trade bot has taken no withdrawal for an hour or more, and approved ones wait. Check that the bot runs and can read its items, or take one back and deliver it by hand: /admin/commerce/key-payments/payouts",
+				{ since: since.toISOString() }
+			);
+		}
+		return { expired, payouts, since, stuck, waiting };
 	},
 	schedule: "*/15 * * * *",
 });

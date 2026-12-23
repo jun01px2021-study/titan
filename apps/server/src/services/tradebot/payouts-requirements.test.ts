@@ -40,6 +40,8 @@ import {
 	adminListPayouts,
 	approvePayout,
 	countPayoutsWaitingForSteam,
+	PAYOUT_LINE_MAX_MS,
+	payoutLineStuckSince,
 	STEAM_WAIT_MAX_MS,
 } from "./payouts-admin";
 
@@ -312,6 +314,49 @@ describe("when the bot takes a withdrawal", () => {
 			});
 			expect((await orderOf(second.id))?.payout?.state).toBe("approved");
 			expect(await sinceOf(second)).toBeUndefined();
+		});
+	});
+
+	describe("staff hear about it when the bot takes none for an hour", () => {
+		const later = (ms: number) => new Date(NOW.getTime() + ms);
+		const since = (ms = PAYOUT_LINE_MAX_MS, c = config) =>
+			payoutLineStuckSince(c, later(ms));
+
+		test("an approved one waits and the bot never asks", async () => {
+			expect(await since()).toBeNull();
+			await approved();
+			expect(await since(PAYOUT_LINE_MAX_MS - 1)).toBeNull();
+			expect(await since()).toEqual(NOW);
+			expect(
+				await since(PAYOUT_LINE_MAX_MS, { ...config, enabled: false })
+			).toBeNull();
+		});
+
+		test("the bot asked about Steam once and stopped", async () => {
+			const o = await approved();
+			await steamSays(o.steamId, new Error("down"));
+			const last = PAYOUT_LINE_MAX_MS - 60_000;
+			expect(await claimPayout(config, later(last))).toBeNull();
+			// Still a wait for Steam, which has its own message.
+			expect(await since()).toBeNull();
+			expect(await since(2 * PAYOUT_LINE_MAX_MS)).toEqual(NOW);
+		});
+
+		test("not while one is on its way, nor when the day has no room", async () => {
+			const first = await approved();
+			expect((await claimPayout(config, NOW))?.orderId).toBe(first.id);
+			await approved();
+			expect(await since()).toBeNull();
+			await ExchangeOrderModel.updateOne(
+				{ _id: first.id },
+				{ $set: { "payout.state": "sent" } }
+			);
+			expect(await since()).toEqual(NOW);
+			const full = {
+				...config,
+				payouts: { ...config.payouts, dailyRefined: 15 },
+			};
+			expect(await since(PAYOUT_LINE_MAX_MS, full)).toBeNull();
 		});
 	});
 

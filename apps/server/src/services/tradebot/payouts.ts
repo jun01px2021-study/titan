@@ -49,10 +49,10 @@ const DAY_MS = 86_400_000;
  * Refined the bot took for other withdrawals in the last 24 hours (failed ones
  * gave it back). One that was handed over again keeps its first claim.
  */
-async function sentToday(
+export async function sentToday(
 	now: Date,
 	except: ObjectId,
-	session: ClientSession
+	session?: ClientSession
 ): Promise<number> {
 	const [row] = await ExchangeOrderModel.aggregate<{ scrap: number }>([
 		{
@@ -66,7 +66,7 @@ async function sentToday(
 			},
 		},
 		{ $group: { _id: null, scrap: { $sum: "$amount" } } },
-	]).session(session);
+	]).session(session ?? null);
 	return (row?.scrap ?? 0) / SCRAP_PER_REFINED;
 }
 

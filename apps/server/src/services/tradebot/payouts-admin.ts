@@ -24,13 +24,14 @@ import {
 	WITHDRAWAL,
 } from "./payout-order";
 import { payoutPlayers } from "./payout-players";
-import { missingRequirements } from "./payout-requirements";
+import { missingRequirements, nextApproved } from "./payout-requirements";
 import {
 	APPROVABLE,
 	isApprovable,
 	needsSteamCheck,
 	payoutOfferIds,
 } from "./payout-review";
+import { sentToday } from "./payouts";
 
 const isOwn = (
 	order: Pick<PayoutOrderLean, "userId">,
@@ -231,6 +232,46 @@ export const countPayoutsWaitingForSteam = async (
 				},
 			})
 		: 0;
+
+/** The bot takes one a minute; a line that stands still this long is broken. */
+export const PAYOUT_LINE_MAX_MS = 60 * 60_000;
+
+/**
+ * Since when the next withdrawal was approved, when the bot could have taken it
+ * for a long time and took none: it is away, or cannot read its own items. null
+ * while the line moves, one is on its way, or the day had no room for it.
+ * A wait for Steam has its own message (above).
+ */
+export async function payoutLineStuckSince(
+	config: TradebotConfig,
+	now = new Date()
+): Promise<Date | null> {
+	if (!(await sendingAllowed(config, now))) {
+		return null;
+	}
+	const next = await nextApproved(itemsOpen(config));
+	const approvedAt = next?.payout?.approvedAt;
+	const longAgo = new Date(now.getTime() - PAYOUT_LINE_MAX_MS);
+	if (
+		!(next && approvedAt) ||
+		approvedAt > longAgo ||
+		steamWaitSince(next.payout, now)
+	) {
+		return null;
+	}
+	const moving = await ExchangeOrderModel.exists({
+		$or: [
+			{ "payout.claimedAt": { $gt: longAgo } },
+			{ "payout.state": "sending" },
+		],
+		type: WITHDRAWAL.type,
+	});
+	// Room an hour ago is room now: nothing was taken since.
+	const taken = moving ? 0 : await sentToday(longAgo, next._id);
+	return moving || taken + orderValue(next) > config.payouts.dailyRefined
+		? null
+		: approvedAt;
+}
 
 /** Withdrawals waiting for a person: in review, or claimed and never sent. */
 export const countPayoutsForStaff = (now = new Date()): Promise<number> =>

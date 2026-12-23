@@ -86,6 +86,10 @@ const HELP: Record<string, [type: string, help: string]> = {
 		"1 while the live hint feed runs (absent where LIVE_STREAM is off)",
 	],
 	hype_live_streams: ["gauge", "Open live streams of this process"],
+	hype_tradebot_payouts_line_stuck: [
+		"gauge",
+		"1 while approved withdrawals wait and the trade bot took none for an hour (last tradebot-expire-orders run)",
+	],
 	hype_tradebot_payouts_review: [
 		"gauge",
 		"Withdrawals the trade bot could not finish (last tradebot-expire-orders run)",
