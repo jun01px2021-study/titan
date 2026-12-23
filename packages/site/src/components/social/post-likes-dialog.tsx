@@ -231,9 +231,16 @@ export function PostLikesDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
+	const popupRef = useRef<HTMLDivElement>(null);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-h-[min(620px,80dvh)] content-start gap-3 sm:max-w-[440px]">
+			<DialogContent
+				className="max-h-[min(620px,80dvh)] content-start gap-3 sm:max-w-[440px]"
+				// Focus the window itself. The first control inside is a player's
+				// name, and focus opens their profile card over the list.
+				initialFocus={popupRef}
+				ref={popupRef}
+			>
 				<DialogHeader>
 					<DialogTitle className="text-center font-bold text-base">
 						Likes

@@ -10,7 +10,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { UsersIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
 	type FriendPlaying,
@@ -73,6 +73,7 @@ export function FriendsPlaying({
 	steamId: string;
 }) {
 	const [open, setOpen] = useState(false);
+	const popupRef = useRef<HTMLDivElement>(null);
 	const following = useFollowingIds(steamId);
 	if (following.isPending) {
 		return null;
@@ -101,7 +102,13 @@ export function FriendsPlaying({
 				{countLabel(friends.length, "friend")} playing
 			</button>
 			<Dialog onOpenChange={setOpen} open={open}>
-				<DialogContent className="sm:max-w-md">
+				<DialogContent
+					className="sm:max-w-md"
+					// Focus the window itself. The first control inside is a player's
+					// name, and focus opens their profile card over the list.
+					initialFocus={popupRef}
+					ref={popupRef}
+				>
 					<DialogHeader>
 						<DialogTitle>Friends playing</DialogTitle>
 						<DialogDescription>
