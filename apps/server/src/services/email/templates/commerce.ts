@@ -35,8 +35,12 @@ const label200 = z.string().trim().min(1).max(200);
 const cents = z.number().int().min(0);
 const url = z.string().trim().max(500).nullable().default(null);
 
+/** What this copy has (#1621), as triggers.ts writes it ("Level 42 Title"). */
+const detail = z.string().trim().max(200).nullable().default(null);
+
 /** One item: its name, its icon (site path or https PNG) and its quality. */
 export const itemData = z.object({
+	detail,
 	imageUrl: url,
 	name: label200,
 	quality: z.string().trim().max(40).nullable().default(null),
@@ -44,11 +48,17 @@ export const itemData = z.object({
 
 /** Older rows queued plain names; they still render, without icons. */
 const itemOrName = z.union([
-	label200.transform((name) => ({ imageUrl: null, name, quality: null })),
+	label200.transform((name) => ({
+		detail: null,
+		imageUrl: null,
+		name,
+		quality: null,
+	})),
 	itemData,
 ]);
 
 const itemRow = (item: z.infer<typeof itemData>): ItemRow => ({
+	detail: item.detail,
 	imageUrl: item.imageUrl,
 	name: item.name,
 	quality: item.quality,
@@ -357,6 +367,7 @@ export const tradeCompleted: Template = (data, ctx) => {
 /* market-sold (account) ---------------------------------------------------- */
 
 export const marketSoldData = z.object({
+	detail,
 	/** Black Market fee in cents; null or 0 when none applied. */
 	feeCents: cents.nullable().default(null),
 	imageUrl: url,
@@ -394,7 +405,12 @@ export const marketSold: Template = (data, ctx) => {
 				d.itemLabel
 			),
 			...items([
-				{ imageUrl: d.imageUrl, name: d.itemLabel, quality: d.quality },
+				{
+					detail: d.detail,
+					imageUrl: d.imageUrl,
+					name: d.itemLabel,
+					quality: d.quality,
+				},
 			]),
 			...(paid ? [bigNumber("Sold for", money(d.priceCents))] : []),
 			statTable(rows),

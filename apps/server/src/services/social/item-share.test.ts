@@ -20,6 +20,7 @@ import { loadContentRenderContext, renderContentHtml } from "./content-text";
 import { assertItemsShareable } from "./item-share";
 import { headCardFor } from "./link-cards/head-card";
 import { editPost } from "./post-edit";
+import { loadPostItems } from "./post-items";
 import { createPost } from "./posts";
 
 setupTestDb("item-share");
@@ -130,6 +131,38 @@ describe("sharing a copy", () => {
 		);
 		const card = (await lookupItems([token])).get(`/item/${serial}`);
 		expect(card).toMatchObject({ id: "", name: "Wrapped Present" });
+		expect(card).not.toHaveProperty("copy");
+	});
+
+	test("a copy brings its level, effect and paint", async () => {
+		const owner = await viewer("im-owner");
+		const { serial, token } = await copyFor(owner);
+		await InventoryItemModel.updateOne(
+			{ serial },
+			{
+				$set: {
+					level: 42,
+					paint: { at: new Date(), key: "test", spec: "FF0000" },
+					unusual: 13,
+				},
+			}
+		);
+		const card = (await lookupItems([token])).get(`/item/${serial}`);
+		expect(card?.copy).toMatchObject({
+			level: 42,
+			paint: { spec: "FF0000" },
+			serial,
+			unusual: { id: 13 },
+		});
+		const post = {
+			_id: "p1",
+			payload: { itemRefs: [{ itemId: card?.id, serial }], itemTotal: 1 },
+		};
+		const shown = async () =>
+			(await loadPostItems([post])).get("p1")?.list[0]?.level;
+		expect(await shown()).toBe(42);
+		await hideInventory(owner);
+		expect(await shown()).toBeUndefined();
 	});
 });
 
@@ -168,7 +201,7 @@ describe("the items of a text", () => {
 			message: itemToken("x", { place: "copy", ref: String(serial) }),
 		};
 		const html = renderContentHtml(doc, await loadContentRenderContext([doc]));
-		expect(html).toContain("data-head=");
+		expect(html).toContain("data-copy=");
 		expect(html).toContain("medic");
 		expect(html).not.toContain("<b>");
 

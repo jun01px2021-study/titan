@@ -4,13 +4,15 @@
  * pictures, the cards (cards.tsx, thread-card.tsx, server-card.tsx) draw
  * these. The profile's share picture is the Titan 3 ID card (#967).
  */
-import { plainText } from "@hype/contracts/colour-codes";
 import type { ThreadDetail } from "@hype/contracts/forum";
 import { formatSerial, type ItemHistory } from "@hype/contracts/item-history";
+import { itemLevelLabel } from "@hype/contracts/item-schema";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 
-import { headLabel } from "@/components/bounty-heads/head-text";
 import { brandCardStill } from "@/components/items/brand-cards/spec";
+import { historyName } from "@/components/items/history/history-name";
 import { locationOf } from "@/components/servers/locations";
 import {
 	coverOf,
@@ -28,6 +30,8 @@ const ALT_TITLE = 120;
 
 export interface ItemCardModel {
 	alt: string;
+	/** "Unusual Effect: Burning Flames", empty for a copy without one. */
+	effect: string;
 	/** The item's art: a site path (/assets/..., /art/...) or URL. */
 	image: string;
 	name: string;
@@ -36,27 +40,34 @@ export interface ItemCardModel {
 	/** CSS colour of the quality (unknown qualities are Common grey). */
 	qualityColor: string;
 	serial: string;
+	/** "Title", or "Level 42 Title" when the copy has a level. */
 	type: string;
 }
 
-/** One copy of an item: art on its quality colour, name, type, serial, owners. */
+/**
+ * One copy of an item: art on its quality colour, name, level and type, Unusual
+ * effect, serial, owners.
+ */
 export function itemCard(history: ItemHistory): ItemCardModel {
-	const { item } = history;
+	const { details, item } = history;
 	// The picture stays the generic trophy: a head is drawn in the browser.
-	const name = history.head ? headLabel(history.head) : plainText(item.name);
 	const quality = normalizeQuality(item.quality) ?? item.quality;
 	const serial = formatSerial(history.serial);
 	const owners = countOf(history.stats.owners, "owner");
+	const type = itemLevelLabel(details?.level, itemTypeName(item.type));
+	const effect = details?.unusual ? unusualLine({ name: details.unusual }) : "";
+	const facts = [type, effect, owners].filter(Boolean).join(", ");
 	return {
-		alt: `${clampText(`${quality} ${name}`, ALT_TITLE)} ${serial} on titan.tf: ${item.type}, ${owners}`,
+		alt: `${clampText(historyName(history, quality), ALT_TITLE)} ${serial} on titan.tf: ${facts}`,
+		effect,
 		// titan.tf's own cards share as their drawn card (as the page does).
 		image: brandCardStill(item.image, item.name) ?? item.image,
-		name,
+		name: historyName(history),
 		owners,
 		quality,
 		qualityColor: qualityColor(item.quality),
 		serial,
-		type: item.type,
+		type,
 	};
 }
 

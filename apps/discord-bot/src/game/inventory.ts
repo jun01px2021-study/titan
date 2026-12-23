@@ -28,7 +28,7 @@ function inventoryBlocks(inv: Items): PanelBlock[] {
 			? {
 					head: "Most valuable",
 					rows: inv.top.map((it) => ({
-						note: it.quality,
+						note: it.detail ? `${it.quality}, ${it.detail}` : it.quality,
 						picture: it.image,
 						text: it.name,
 						values: [

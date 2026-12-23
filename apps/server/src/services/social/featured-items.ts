@@ -1,7 +1,9 @@
 // Featured items (#1430, #1613): the items of a player's Featured Items card. Only
 // the choice is stored (Profile.settings.featuredItems); what the player has
 // is read each time, so an item that was sold is gone from the card at once.
-// Which items count and the automatic set: @hype/contracts/featured-items.
+// Which items count and the automatic set: @hype/contracts/featured-items. An
+// item shows what the player's copy of it has (#1621), but not to visitors when
+// the inventory is private.
 import {
 	BOUNTY_HEAD_ITEM_TYPE,
 	BOUNTY_HEAD_LEGACY_ID,
@@ -27,8 +29,11 @@ import {
 } from "@hype/db";
 
 import { HttpError } from "../../lib/errors";
-import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import { itemImageUrl } from "../inventory/catalog";
+import { MARK_FIELDS } from "../inventory/copy-marks";
+import { copyViews, type StoredCopy } from "../inventory/item-copies";
+import { wornBefore } from "../inventory/worn-copy";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 
@@ -71,8 +76,66 @@ const ownedIds = (userId: ObjectIdT, among?: readonly ObjectIdT[]) =>
 		...(among ? { itemId: { $in: [...among] } } : {}),
 		quantity: { $gt: 0 },
 		userId,
-		wrap: null,
+		...NOT_WRAPPED,
 	});
+
+const COPY_FIELDS = { ...MARK_FIELDS, itemId: 1, userId: 1 } as const;
+
+interface OwnCopy extends StoredCopy {
+	_id: ObjectIdT;
+}
+
+/** The copies that look different from the item itself. */
+const CHANGED = {
+	$or: [
+		{ unusual: { $ne: null } },
+		{ paint: { $ne: null } },
+		{ titleSize: { $ne: null } },
+		{ "styles.0": { $exists: true } },
+	],
+};
+
+/**
+ * `items` (definitions) with what the player's copy of each has (#1621). Of
+ * several copies it is the one they would wear, never a present. `among`
+ * narrows the copies that are read.
+ */
+export async function withOwnCopies(
+	userId: ObjectIdT,
+	items: readonly FeaturedItem[],
+	among: Partial<typeof CHANGED> = {}
+): Promise<FeaturedItem[]> {
+	const ids = items.flatMap((item) => (item.itemId ? [] : [item.id]));
+	if (ids.length === 0) {
+		return [...items];
+	}
+	const rows = await InventoryItemModel.find(
+		{
+			itemId: { $in: ids },
+			quantity: { $gt: 0 },
+			userId,
+			...NOT_WRAPPED,
+			...among,
+		},
+		COPY_FIELDS
+	)
+		.sort({ _id: 1 })
+		.lean<OwnCopy[]>();
+	const best = new Map<string, OwnCopy>();
+	for (const row of rows) {
+		const kept = best.get(String(row.itemId));
+		if (!kept || wornBefore(row, kept)) {
+			best.set(String(row.itemId), row);
+		}
+	}
+	const views = await copyViews([...best.values()], null);
+	const viewOf = new Map(
+		[...best.keys()].map((id, i) => [id, views[i]] as const)
+	);
+	return items.map((item) =>
+		item.itemId ? item : { ...item, ...viewOf.get(item.id) }
+	);
+}
 
 /**
  * The items of the automatic set. The definitions are a small, indexed set
@@ -122,12 +185,6 @@ async function definitionsOf(
 	return items.map(toFeaturedItem);
 }
 
-interface HeadCopy {
-	_id: ObjectIdT;
-	bountyHead?: StoredBountyHead | null;
-	serial?: number | null;
-}
-
 /** The bounty heads the player has, newest first, or those in `among`. */
 async function headsOf(
 	userId: ObjectIdT,
@@ -147,26 +204,19 @@ async function headsOf(
 			"bountyHead.claimEventId": { $type: "string" },
 			itemId: definition._id,
 			userId,
+			...NOT_WRAPPED,
 		},
-		{ bountyHead: 1, serial: 1 }
+		COPY_FIELDS
 	)
 		.sort({ "bountyHead.claimedAt": -1 })
 		.limit(TROPHY_SHELF_LIMIT)
-		.lean<HeadCopy[]>();
-	const views = await bountyHeadViews(rows.map((row) => row.bountyHead));
+		.lean<OwnCopy[]>();
+	const views = await copyViews(rows, null);
 	const item = toFeaturedItem(definition);
 	return rows.flatMap((row, i) => {
-		const head = views[i];
-		return head
-			? [
-					{
-						...item,
-						head,
-						id: String(row._id),
-						itemId: item.id,
-						serial: row.serial ?? null,
-					},
-				]
+		const copy = views[i];
+		return copy?.head
+			? [{ ...item, ...copy, id: String(row._id), itemId: item.id }]
 			: [];
 	});
 }
@@ -189,15 +239,24 @@ async function pickedOf(
 	return pickedItems([...items, ...heads], saved);
 }
 
-/** What a profile's Featured Items card shows. */
+/**
+ * What a profile's Featured Items card shows. `copies` is false for a visitor
+ * of a player whose inventory is private: they see the items, and of a bounty
+ * head whose it is, but nothing else about the copies.
+ */
 export async function featuredItems(
 	userId: ObjectIdT,
-	saved: readonly string[] | null | undefined
+	saved: readonly string[] | null | undefined,
+	copies: boolean
 ): Promise<FeaturedItem[]> {
 	const picked = await pickedOf(userId, saved);
-	return picked.length > 0
-		? picked
-		: featuredItemsShown(await automaticItems(userId), null);
+	const items =
+		picked.length > 0
+			? picked
+			: featuredItemsShown(await automaticItems(userId), null);
+	return copies
+		? await withOwnCopies(userId, items)
+		: items.map(({ gift: _gift, level: _level, ...item }) => item);
 }
 
 interface FeaturedProfile {
@@ -231,11 +290,15 @@ async function settingsOf(
 		// A picked head older than the newest ones stays in the list.
 		...picked.filter(({ id }) => !known.has(id)),
 	];
-	return {
-		choices: rarestFirst(owned),
-		items: picked.map(({ id }) => id),
-		shown: featuredItemsShown(owned, saved, owned.filter(isAutomatic)),
-	};
+	const [choices, shown] = await Promise.all([
+		// The whole backpack: only the copies that look different are read.
+		withOwnCopies(userId, rarestFirst(owned), CHANGED),
+		withOwnCopies(
+			userId,
+			featuredItemsShown(owned, saved, owned.filter(isAutomatic))
+		),
+	]);
+	return { choices, items: picked.map(({ id }) => id), shown };
 }
 
 /** The owner's picker: their choice and everything they can pick. */

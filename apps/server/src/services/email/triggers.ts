@@ -3,6 +3,7 @@
 // fire and forget (never throws, never delays the response); the pipeline
 // decides whether the player gets mail (address, preferences, suppression).
 import { plainText } from "@hype/contracts/colour-codes";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { itemImageUrl } from "@hype/contracts/items";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import {
@@ -13,6 +14,9 @@ import {
 	TradeOfferModel,
 } from "@hype/db";
 
+import { copyDetail, copyName, type WordedCopy } from "../inventory/copy-words";
+import { inventoryCopies, withCopy } from "../inventory/item-copies";
+import { hidesItem } from "../inventory/present-view";
 import { type OfferLean, tradeRef } from "../market/trade-views";
 import { queueEmail } from "./queue";
 import type { EnqueueEmailInput } from "./types";
@@ -35,21 +39,22 @@ export async function settleEmailTriggers(): Promise<void> {
 
 const send = (input: EnqueueEmailInput) => fire(() => queueEmail(input));
 
-/**
- * A store item as the mail shows it: clean name, icon path (none when unset,
- * or for a look only the website can draw), quality.
- */
-interface StoreItemLike {
+/** A store item; one copy of it brings what the copy has (#1621). */
+interface StoreItemLike extends WordedCopy {
 	readonly image?: string | null;
-	readonly name: string;
 	readonly quality?: string | null;
 }
 
+/**
+ * An item as the mail shows it: clean name, icon path (none when unset, or for
+ * a look only the website can draw), quality, the copy's level and effect.
+ */
 export function mailItem(item: StoreItemLike) {
 	const drawn = siteFlairOfImage(item.image) !== null;
 	return {
+		detail: copyDetail(item),
 		imageUrl: item.image && !drawn ? itemImageUrl(item.image) : null,
-		name: (plainText(item.name).trim() || "Item").slice(0, 200),
+		name: copyName(item).slice(0, 200),
 		quality: item.quality ? item.quality.slice(0, 40) : null,
 	};
 }
@@ -58,7 +63,7 @@ type ItemLean = StoreItemLike & { _id: Id };
 
 async function storeItems(ids: readonly Id[]): Promise<Map<string, ItemLean>> {
 	const rows = await StoreItemModel.find({ _id: { $in: ids.map(String) } })
-		.select({ image: 1, name: 1, quality: 1 })
+		.select({ image: 1, name: 1, quality: 1, type: 1 })
 		.lean<ItemLean[]>();
 	return new Map(rows.map((r) => [String(r._id), r]));
 }
@@ -162,29 +167,38 @@ export function emailGift(
 }
 
 interface TradeItemLean {
+	inventoryItemId: Id;
 	itemId: Id;
 	ownerId: Id;
 	serial?: number | null;
+}
+
+/** One traded item; a present somebody else wrapped does not say its item. */
+function tradedItem(
+	row: TradeItemLean,
+	item: ItemLean,
+	copy: ItemCopyView | undefined
+) {
+	const serial = row.serial && row.serial > 0 ? row.serial : null;
+	return {
+		...mailItem(withCopy(item, copy)),
+		serial: hidesItem(copy?.wrap) ? null : serial,
+	};
 }
 
 /** One side of a trade: its items (with their serials), then credits and gems. */
 function tradeSide(
 	rows: readonly TradeItemLean[],
 	store: Map<string, ItemLean>,
+	copies: ReadonlyMap<string, ItemCopyView>,
 	credits: number,
 	gems: number
 ) {
 	return [
 		...rows.flatMap((r) => {
 			const item = store.get(String(r.itemId));
-			return item
-				? [
-						{
-							...mailItem(item),
-							serial: r.serial && r.serial > 0 ? r.serial : null,
-						},
-					]
-				: [];
+			const copy = copies.get(String(r.inventoryItemId));
+			return item ? [tradedItem(r, item, copy)] : [];
 		}),
 		...(credits > 0 ? [{ amount: credits, currency: "credits" as const }] : []),
 		...(gems > 0 ? [{ amount: gems, currency: "gems" as const }] : []),
@@ -232,10 +246,15 @@ async function loadTrade(offerId: Id, viewer: "partner" | "sender") {
 		return null;
 	}
 	const rows = await TradeItemModel.find({ tradeId: offer._id })
-		.select({ itemId: 1, ownerId: 1, serial: 1 })
+		.select({ inventoryItemId: 1, itemId: 1, ownerId: 1, serial: 1 })
 		.lean<TradeItemLean[]>();
-	const [store, other] = await Promise.all([
+	const to = String(viewer === "sender" ? offer.senderId : offer.partnerId);
+	const [store, copies, other] = await Promise.all([
 		storeItems(rows.map((r) => r.itemId)),
+		inventoryCopies(
+			rows.map((r) => r.inventoryItemId),
+			to
+		),
 		ProfileModel.findOne({
 			userId: viewer === "sender" ? offer.partnerId : offer.senderId,
 		})
@@ -247,12 +266,14 @@ async function loadTrade(offerId: Id, viewer: "partner" | "sender") {
 	const senderSide = tradeSide(
 		rows.filter(bySender),
 		store,
+		copies,
 		offer.money,
 		offer.gems
 	);
 	const partnerSide = tradeSide(
 		rows.filter((r) => !bySender(r)),
 		store,
+		copies,
 		offer.partnerMoney,
 		offer.partnerGems
 	);
@@ -276,7 +297,7 @@ async function loadTrade(offerId: Id, viewer: "partner" | "sender") {
 		partnerSide,
 		senderSide,
 		/** The user the mail goes to. */
-		to: String(viewer === "sender" ? offer.senderId : offer.partnerId),
+		to,
 	};
 }
 
@@ -334,7 +355,7 @@ export function emailTradeAccepted(trade: { offerId: Id }): void {
 /** A Black Market listing sold: tell the seller (market/listings.ts). */
 export function emailListingSold(sale: {
 	feeCents: number;
-	/** The sold item (market ItemView); null when it could not be loaded. */
+	/** The sold copy (market ItemView); null when it could not be loaded. */
 	item: StoreItemLike | null;
 	itemLabel: string;
 	listingId: Id;
@@ -346,6 +367,7 @@ export function emailListingSold(sale: {
 	const item = sale.item ? mailItem(sale.item) : null;
 	send({
 		data: {
+			detail: item?.detail ?? null,
 			feeCents: sale.feeCents,
 			imageUrl: item?.imageUrl ?? null,
 			itemLabel: item?.name ?? (sale.itemLabel.slice(0, 200) || "item"),

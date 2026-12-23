@@ -4,31 +4,16 @@ import { type MouseEvent, type PointerEvent, useRef } from "react";
 
 import type { ItemTileProps } from "@/lib/item-slots";
 
-import { ItemThumb } from "../item-thumb";
+import { ItemTile } from "../item-tile";
 import { itemPreviewHandle } from "../preview/handle";
-import { tagColours } from "../preview/tag-colours";
 
 /**
  * An item of a feed post (#840, #1708): the site's item tile, as wide as its
- * box, with the item's preview on hover. The link around it names the item. A finger cannot hover,
- * so a tap opens the preview, which links to the item, and not the item's
- * page. A present has no preview: its tap opens its page.
+ * box, with the item's preview on hover. The link around it names the item. A
+ * finger cannot hover, so a tap opens the preview, which links to the item,
+ * and not the item's page. A present has no preview: its tap opens its page.
  */
-export function PostItemTile({
-	colouredName,
-	count,
-	fn,
-	head,
-	id,
-	image,
-	name,
-	quality,
-	serial,
-	size,
-	type,
-	unusual,
-	wear,
-}: ItemTileProps) {
+export function PostItemTile({ count, size, ...item }: ItemTileProps) {
 	const touch = useRef(false);
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -51,34 +36,13 @@ export function PostItemTile({
 			onClickCapture={onClickCapture}
 			onPointerDownCapture={onPointerDown}
 		>
-			<ItemThumb
-				alt={name}
-				color={
-					tagColours({ colouredName, function: fn, name, type }) ?? (fn || null)
-				}
+			<ItemTile
 				count={count}
-				effect={{ fn, head, type }}
-				fill
-				image={image}
-				preview={
-					id
-						? {
-								colouredName,
-								function: fn,
-								head,
-								image,
-								itemId: id,
-								name,
-								quality,
-								serial,
-								type,
-								unusual,
-								wear,
-							}
-						: false
-				}
-				quality={quality}
-				size={size}
+				item={{ ...item, function: item.fn }}
+				preview={Boolean(item.id)}
+				size="fill"
+				sizes={`${size}px`}
+				tooltip={false}
 			/>
 		</span>
 	);

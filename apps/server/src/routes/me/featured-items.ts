@@ -8,11 +8,11 @@
 //
 // Every route acts on the session's own account: no route takes a user id.
 
-import { bountyHeadSchema } from "@hype/contracts/bounty-head";
 import {
 	FEATURED_ITEMS_MAX,
 	type FeaturedItemsSettings,
 } from "@hype/contracts/featured-items";
+import { itemCopySchema } from "@hype/contracts/item-copy";
 import { noQuerySchema } from "@hype/contracts/tf2-shared/query";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -35,12 +35,12 @@ const MINUTE_MS = 60_000;
 const tags = ["me"];
 
 /**
- * `function` is on a text item; `head`, `itemId` and `serial` are on a bounty
- * head, whose `id` is a copy.
+ * `function` is on a text item; `itemId` is on a bounty head, whose `id` is a
+ * copy. The rest is what the shown copy has (#1621).
  */
 const itemSchema = z.object({
+	...itemCopySchema.shape,
 	function: z.string().optional(),
-	head: bountyHeadSchema.nullable().optional(),
 	id: z
 		.string()
 		.describe("The item's definition, or the copy of a bounty head"),
@@ -48,7 +48,6 @@ const itemSchema = z.object({
 	itemId: z.string().optional(),
 	name: z.string(),
 	quality: z.string(),
-	serial: z.number().int().nullable().optional(),
 	type: z.string(),
 });
 

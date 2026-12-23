@@ -1,6 +1,6 @@
 "use client";
 
-import type { BountyHead } from "@hype/contracts/bounty-head";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import {
 	type ReactNode,
 	type RefObject,
@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { TextCard } from "@/components/items/text-card";
 import { type ItemCardProps, itemSlots } from "@/lib/item-slots";
 
 interface ItemSlot {
@@ -18,15 +19,15 @@ interface ItemSlot {
 	slot: HTMLElement;
 }
 
-/** The head of a Bounty Head copy (#52), as the server wrote it on the link. */
-function readHead(json: string | undefined): BountyHead | undefined {
-	let head: BountyHead | undefined;
+/** What the copy has (#1621), as the server wrote it on the link. */
+function readCopy(json: string | undefined): ItemCopyView {
+	let copy: ItemCopyView = {};
 	try {
-		head = json ? (JSON.parse(json) as BountyHead) : undefined;
+		copy = json ? (JSON.parse(json) as ItemCopyView) : {};
 	} catch {
-		// Not the server's own: the item's plain picture stands.
+		// Not the server's own: the item alone stands.
 	}
-	return head;
+	return copy;
 }
 
 /** An item link's place in the text, and what its card shows. */
@@ -35,8 +36,9 @@ function readSlot(link: HTMLElement, key: number): ItemSlot {
 	link.replaceWith(slot);
 	return {
 		item: {
+			...readCopy(link.dataset.copy),
+			colouredName: link.dataset.coloured,
 			fn: link.dataset.fn ?? "",
-			head: readHead(link.dataset.head),
 			href: link.getAttribute("href") ?? "",
 			id: link.dataset.item ?? "",
 			image: link.dataset.image ?? "",
@@ -51,10 +53,10 @@ function readSlot(link: HTMLElement, key: number): ItemSlot {
 
 /**
  * The items in server HTML (`a.item-card`, #1429) as the site's item cards:
- * picture, name and quality, with the item's preview on hover. Until the
- * card's code is in, and where the site's card is not there (Titan Desktop),
- * the server's link stands in the same card. Render what this returns next
- * to the HTML.
+ * picture, name, quality and level, with the item's preview on hover. Where
+ * the site's card is not there (Titan Desktop) it is the same card with the
+ * plain tile. Until the card's code is in, the server's link stands in it.
+ * Render what this returns next to the HTML.
  */
 export function useItemCards(
 	ref: RefObject<HTMLElement | null>,
@@ -65,7 +67,7 @@ export function useItemCards(
 		const root = ref.current;
 		const found: ItemSlot[] = [];
 		const undo: (() => void)[] = [];
-		if (root && itemSlots() && html.includes("item-card")) {
+		if (root && html.includes("item-card")) {
 			for (const link of root.querySelectorAll<HTMLElement>("a.item-card")) {
 				const place = readSlot(link, found.length);
 				undo.push(() => place.slot.replaceWith(link));
@@ -81,20 +83,21 @@ export function useItemCards(
 		};
 	}, [ref, html]);
 	const Card = itemSlots()?.Card;
-	if (!Card) {
-		return null;
-	}
 	return slots.map(({ item, key, slot }) =>
 		createPortal(
-			<Suspense
-				fallback={
-					<a className="item-card" href={item.href}>
-						{item.name}
-					</a>
-				}
-			>
-				<Card {...item} />
-			</Suspense>,
+			Card ? (
+				<Suspense
+					fallback={
+						<a className="item-card" href={item.href}>
+							{item.name}
+						</a>
+					}
+				>
+					<Card {...item} />
+				</Suspense>
+			) : (
+				<TextCard item={item} />
+			),
 			slot,
 			String(key)
 		)

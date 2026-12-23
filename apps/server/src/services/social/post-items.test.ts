@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BountyHead } from "@hype/contracts/bounty-head";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 
 import type { CopyState, LinkedItem } from "../core/item-links";
 import { latestBatch } from "./activity-items";
@@ -199,7 +200,7 @@ describe("postItemsOf", () => {
 						])
 					),
 					definitions: new Map([[HAT, hat]]),
-					marks: new Map([["7", marks]]),
+					marks: new Map([[7, marks]]),
 				}
 			)?.list;
 		expect(listOf(null)).toMatchObject([
@@ -211,6 +212,44 @@ describe("postItemsOf", () => {
 		expect(hidden?.[0]).toMatchObject({ count: 2, href: `/items/${HAT}` });
 		expect(JSON.stringify(hidden)).not.toContain("Burning Flames");
 		expect(hidden?.[0]).not.toHaveProperty("serial");
+	});
+
+	test("a copy brings its level, paint and gift; several show none", () => {
+		const at = "2026-12-20T00:00:00.000Z";
+		const own: ItemCopyView = {
+			gift: { at, giver: null, kind: "gift", via: null },
+			level: 42,
+		};
+		const paint = { at, key: "red", spec: "FF0000" };
+		const listOf = (marks: Map<number, ItemCopyView>) =>
+			postItemsOf(
+				{
+					itemRefs: [
+						{ itemId: HAT, serial: 7 },
+						{ itemId: HAT, serial: 8 },
+					],
+					itemTotal: 2,
+				},
+				{
+					copies: new Map(
+						["7", "8"].map((serial) => [
+							serial,
+							{ itemId: HAT, privateOwner: null, wrapped: false },
+						])
+					),
+					definitions: new Map([[HAT, hat]]),
+					marks,
+				}
+			)?.list;
+		expect(listOf(new Map([[7, { ...own, paint }]]))).toMatchObject([
+			{ href: "/item/7", serial: 7, ...own, paint },
+			{ href: "/item/8", serial: 8 },
+		]);
+		const several = listOf(new Map([[7, own]]));
+		expect(several).toHaveLength(1);
+		expect(several?.[0]).toMatchObject({ count: 2, href: `/items/${HAT}` });
+		expect(several?.[0]).not.toHaveProperty("gift");
+		expect(several?.[0]).not.toHaveProperty("level");
 	});
 
 	describe("an Unusual find", () => {
@@ -310,7 +349,7 @@ describe("postItemsOf", () => {
 						["7", { itemId: HAT, privateOwner, wrapped: false }],
 					]),
 					definitions: new Map([[HAT, hat]]),
-					marks: new Map([["7", { head }]]),
+					marks: new Map([[7, { head }]]),
 				}
 			)?.list[0];
 		expect(listOf(null)?.head).toEqual(head);

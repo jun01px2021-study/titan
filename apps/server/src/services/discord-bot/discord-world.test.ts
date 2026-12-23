@@ -69,7 +69,13 @@ beforeAll(async () => {
 	await InventoryItemModel.create([
 		{ itemId: hat?._id, quantity: 1, userId: userIds.Alpha },
 		{ itemId: hat?._id, quantity: 1, userId: userIds.Alpha },
-		{ itemId: cap?._id, quantity: 1, userId: userIds.Alpha },
+		{
+			itemId: cap?._id,
+			level: 42,
+			quantity: 1,
+			unusual: 13,
+			userId: userIds.Alpha,
+		},
 	]);
 	await ProfileModel.updateOne(
 		{ userId: userIds.Alpha },
@@ -330,9 +336,13 @@ describe("GET /inventory and /wallet", () => {
 		});
 		if (body.status === "ok") {
 			expect(body.valueCents).toBeGreaterThanOrEqual(0);
-			expect(body.top.map((i) => [i.name, i.count])).toEqual([
-				["Fixture Hat", 2],
-				["Fixture Hat Deluxe", 1],
+			expect(body.top.map((i) => [i.name, i.count, i.detail])).toEqual([
+				["Fixture Hat", 2, null],
+				[
+					"Unusual Fixture Hat Deluxe",
+					1,
+					"Level 42 Hat, Unusual Effect: Burning Flames",
+				],
 			]);
 		}
 	});

@@ -1,9 +1,10 @@
 /*
  * The website's looks for what the Feed draws (#677): announcement banners,
- * flair, streak fire, level badges, item frames, like hearts, news clippings, video cards
- * and the image viewer. The components come from packages/site; their stylesheets stay in
- * apps/web, in the order apps/web/src/index.css imports them, so the Feed in
- * the launcher looks like the one on titan.tf.
+ * flair, streak fire, level badges, item frames, like hearts, news clippings,
+ * video cards, mentions, items in a text and the image viewer. The components
+ * come from packages/site; their stylesheets stay in apps/web, in the order
+ * apps/web/src/index.css imports them, so the Feed in the launcher looks like
+ * the one on titan.tf.
  */
 @import "../../web/src/micro.css";
 @import "../../web/src/flair.css";
@@ -24,3 +25,4 @@
 @import "../../web/src/like-heart.css";
 @import "../../web/src/feed-touch.css";
 @import "../../web/src/video-link-card.css";
+@import "../../web/src/mention.css";

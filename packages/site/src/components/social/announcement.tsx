@@ -4,6 +4,7 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { itemLabel } from "@/components/items/item-words";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { formatNumber } from "@/lib/format";
 import { AnnouncementArt } from "./announcement-art";
@@ -14,7 +15,7 @@ import {
 	splitSubtitle,
 } from "./announcement-kinds";
 import { AuthorAvatar } from "./author";
-import { ItemLink, itemLabel, MoreItems, moreItems } from "./post-items";
+import { ItemLink, MoreItems, moreItems } from "./post-items";
 import { SystemIcon } from "./system-icon";
 import type { FeedPost, SystemEvent } from "./types";
 

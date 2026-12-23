@@ -34,7 +34,7 @@ describe("/inventory", () => {
 			throw new Error("no item rows");
 		}
 		expect(list.rows.map((r) => [r.text, r.note, r.values])).toEqual([
-			["Fixture Golden Pan", "Legendary", ["$2,500.00"]],
+			["Fixture Golden Pan", "Legendary, Level 42 Hat", ["$2,500.00"]],
 			["Fixture Hat", "Rare", ["3×", "$15.00"]],
 			["Фикстура pack", "Common", ["$0.50"]],
 		]);

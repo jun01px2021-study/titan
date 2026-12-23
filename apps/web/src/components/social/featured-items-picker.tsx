@@ -8,12 +8,14 @@ import {
 	type FeaturedItem,
 	type FeaturedItemsSettings,
 } from "@hype/contracts/featured-items";
+import { styledName } from "@hype/contracts/item-styles";
 import { normalizeQuality } from "@hype/contracts/items";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { errorMessage } from "@/components/core/use-settings";
-import { ItemThumb } from "@/components/items/item-thumb";
+import { ItemTile } from "@/components/items/item-tile";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -26,21 +28,15 @@ const settingsKey = ["me", "featured-items"] as const;
 function optionOf(item: FeaturedItem): FeaturedOption {
 	const { head } = item;
 	return {
-		art: (
-			<ItemThumb
-				effect={{ fn: item.function, head, type: item.type }}
-				image={item.image}
-				preview={false}
-				quality={item.quality}
-				size={36}
-			/>
-		),
+		art: <ItemTile item={item} preview={false} size={36} tooltip={false} />,
 		detail: item.type || undefined,
 		group: head
 			? "Bounty heads"
 			: (normalizeQuality(item.quality) ?? "Other items"),
 		id: item.id,
-		label: head ? headLabel(head) : item.name,
+		label: head
+			? headLabel(head)
+			: unusualName(item.unusual, styledName(item.name, item.styles)),
 	};
 }
 

@@ -164,6 +164,49 @@ describe("featured items", () => {
 		).toMatchObject({ status: 400 });
 	});
 
+	test("an item shows what the copy has, but not from a private inventory", async () => {
+		const owner = await makeUser("Collector");
+		const title = await makeItem("Shiny title", "Mythic", "Title");
+		const secret = await makeItem("Wrapped title", "Mythic", "Title");
+		const wrap = { at: new Date(), by: owner.objectId };
+		await give(owner.objectId, title, { level: 7, serial: 9_100_001 });
+		await give(owner.objectId, title, {
+			level: 42,
+			serial: 9_100_002,
+			unusual: 13,
+		});
+		await give(owner.objectId, title, {
+			level: 99,
+			serial: 9_100_003,
+			unusual: 13,
+			wrap,
+		});
+		await give(owner.objectId, secret, { level: 3, unusual: 13, wrap });
+
+		const { featuredItems } = await visit(owner.steamId);
+		expect(featuredItems).toHaveLength(1);
+		expect(featuredItems[0]).toMatchObject({
+			id: String(title),
+			level: 42,
+			serial: 9_100_002,
+			unusual: { id: 13 },
+		});
+		const { choices, shown } = await featuredItemsSettings(owner.id);
+		expect(choices).toHaveLength(1);
+		expect(choices[0]).toMatchObject({ level: 42, unusual: { id: 13 } });
+		expect(shown).toEqual(featuredItems);
+
+		await ProfileModel.collection.updateOne(
+			{ userId: owner.objectId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		const [hidden] = (await visit(owner.steamId)).featuredItems;
+		expect(hidden?.name).toBe("Shiny title");
+		expect(hidden).not.toHaveProperty("level");
+		expect(hidden).not.toHaveProperty("serial");
+		expect(hidden).not.toHaveProperty("unusual");
+	});
+
 	test("another player's item, a present, a repeat and too many are refused", async () => {
 		const owner = await makeUser("Owner");
 		const other = await makeUser("Other");

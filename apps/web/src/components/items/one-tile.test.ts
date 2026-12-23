@@ -63,7 +63,6 @@ const STILL_OWN = [
 	"apps/web/src/components/name-tags/name-card.tsx",
 	"apps/web/src/components/name-tags/name-tag-shelf.tsx",
 	"apps/web/src/components/notify/item-found-dialog.tsx",
-	"apps/web/src/components/social/featured-items-picker.tsx",
 	"apps/web/src/components/social/profile-trades-market.tsx",
 	"apps/web/src/components/supply/admin/offer-items.tsx",
 	"apps/web/src/components/supply/admin/rotation/item-thumb.tsx",
@@ -78,7 +77,6 @@ const STILL_OWN = [
 	"apps/web/src/components/tf2/outpost/trade-tile.tsx",
 	"apps/web/src/components/unbox/item-reveal-card.tsx",
 	"apps/web/src/components/workshop/designer/item-card.tsx",
-	"packages/site/src/components/social/post-items.tsx",
 ];
 
 test("no new place draws an item with its own tile or card", () => {

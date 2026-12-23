@@ -45,6 +45,22 @@ describe("itemCard", () => {
 		expect(card.name).toBe("Red Chest");
 	});
 
+	test("says the level and the Unusual effect of the copy (#1621)", () => {
+		const card = itemCard({
+			...history,
+			details: { level: 42, unusual: "Burning Flames" },
+			item: { ...history.item, name: "Champion", type: "Player Title" },
+		} as unknown as ItemHistory);
+		expect(card).toMatchObject({
+			effect: "Unusual Effect: Burning Flames",
+			name: "Unusual Champion",
+			type: "Level 42 Title",
+		});
+		expect(card.alt).toBe(
+			"Unusual Epic Champion #8,482,087 on titan.tf: Level 42 Title, Unusual Effect: Burning Flames, 1 owner"
+		);
+	});
+
 	test("names whose head a Bounty Head is", () => {
 		const card = itemCard({
 			...history,

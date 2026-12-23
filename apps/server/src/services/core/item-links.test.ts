@@ -31,6 +31,13 @@ const items = new Map<string, LinkedItem>([
 	["/items/42", hat],
 	["/item/7", { ...hat, name: "Secret Hat", ownerId: OWNER }],
 	[
+		"/item/8",
+		{
+			...hat,
+			copy: { level: 42, unusual: { id: 13, name: 'Bur"ning <b>' } },
+		},
+	],
+	[
 		"/items/66",
 		{ ...hat, fn: EVIL, image: EVIL, name: EVIL, quality: EVIL, type: EVIL },
 	],
@@ -57,6 +64,17 @@ describe("item cards", () => {
 		expect(html).toContain(">Hat [New] @admin :pog:</a>");
 		expect(html).not.toContain("Old Hat");
 		expect(html).not.toContain("title=");
+	});
+
+	test("a copy brings what it has besides its item", () => {
+		const copy = itemToken("Some Hat", { place: "copy", ref: "8" });
+		for (const html of [post(copy), forum(copy)]) {
+			expect(html).toContain("data-copy=");
+			expect(html).toContain("&quot;level&quot;:42");
+			expect(html).toContain("Bur\\&quot;ning");
+			expect(html).not.toContain("<b>");
+		}
+		expect(post(token)).not.toContain("data-copy");
 	});
 
 	test("the forum draws the same card", () => {

@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { bountyHeadSchema } from "./bounty-head";
+import { itemCopySchema } from "./item-copy";
 import {
 	LINK_CARD_DESCRIPTION_MAX,
 	LINK_CARD_SITE_NAME_MAX,
@@ -23,6 +24,7 @@ export const linkCardQuerySchema = z.object({
 
 /** The item a card shows instead of the page's picture (#52). */
 export const linkCardItemSchema = z.object({
+	...itemCopySchema.shape,
 	fn: z.string(),
 	head: bountyHeadSchema,
 	href: z.string(),

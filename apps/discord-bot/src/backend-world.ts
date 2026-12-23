@@ -131,6 +131,8 @@ const inventorySchema = z.discriminatedUnion("status", [
 			.array(
 				z.object({
 					count: z.number(),
+					/** Level and Unusual effect, when it is one copy (#1621). */
+					detail: z.string().nullish(),
 					image: z.string().nullable(),
 					name: z.string(),
 					price: z.number(),

@@ -23,15 +23,16 @@ export async function headCardFor(url: string): Promise<LinkCardView | null> {
 	}
 	const href = itemTargetHref(target);
 	const item = (await lookupItems([itemToken("Item", target)])).get(href);
-	if (!item?.head || item.ownerId) {
+	const head = item?.copy?.head;
+	if (!(item && head) || item.ownerId) {
 		return null;
 	}
-	const { fn, head, id, image, name, quality, type } = item;
+	const { copy, fn, id, image, name, quality, type } = item;
 	return {
 		description: "",
 		domain: cardDomain(url),
 		image: null,
-		item: { fn, head, href, id, image, name, quality, type },
+		item: { ...copy, fn, head, href, id, image, name, quality, type },
 		layout: "text",
 		siteName: null,
 		title: `The head of ${head.victim.name}`.slice(0, LINK_CARD_TITLE_MAX),

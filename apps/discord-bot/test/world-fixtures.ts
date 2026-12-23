@@ -113,11 +113,12 @@ export const inventory = (over: Partial<Items> = {}): InventoryView => ({
 	status: "ok",
 	steamId: STEAM_ID,
 	top: [
-		["Fixture Golden Pan", "Legendary", 1, 250_000],
+		["Fixture Golden Pan", "Legendary", 1, 250_000, "Level 42 Hat"],
 		["Fixture Hat", "Rare", 3, 1500],
 		["Фикстура pack", "Common", 1, 50],
-	].map(([name, quality, count, price]) => ({
+	].map(([name, quality, count, price, detail]) => ({
 		count: count as number,
+		detail: (detail as string | undefined) ?? null,
 		image: null,
 		name: name as string,
 		price: price as number,

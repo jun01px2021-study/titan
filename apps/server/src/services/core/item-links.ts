@@ -5,10 +5,9 @@
  * shared with the editors (@hype/contracts/item-mentions).
  */
 import { randomUUID } from "node:crypto";
-import type { BountyHead } from "@hype/contracts/bounty-head";
-import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { plainText } from "@hype/contracts/colour-codes";
 import { PRESENT_IMAGE, PRESENT_NAME } from "@hype/contracts/gift-wrap";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import {
 	type ItemMention,
 	type ItemTarget,
@@ -24,8 +23,8 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import type sanitizeHtml from "sanitize-html";
-import { headsBySerial } from "../bounty-heads/view";
 import { type StoreItemLike, toItemDefView } from "../inventory/catalog";
+import { serialCopies } from "../inventory/item-copies";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -33,10 +32,10 @@ type Id = mongoose.Types.ObjectId;
 export interface LinkedItem {
 	/** `name` with its colour codes, when it has any (#1534). */
 	colouredName?: string;
+	/** What this one copy has: its effect, level, paint and so on (#1621). */
+	copy?: ItemCopyView;
 	/** Its colour or text, for the items drawn from it (a name tag); or "". */
 	fn: string;
-	/** Whose head this Bounty Head copy is (#52): its picture. */
-	head?: BountyHead;
 	/** Item definition; empty for a wrapped present, which hides it. */
 	id: string;
 	/** Site path or address of the picture. */
@@ -186,32 +185,30 @@ export async function loadDefinitions(
 	return found;
 }
 
-/** The heads among the copies (#52), by serial; not the one in a present. */
-export function copyHeads(
-	copies: ReadonlyMap<string, CopyState>,
-	definitions: ReadonlyMap<string, LinkedItem>
-): Promise<ReadonlyMap<string, BountyHead>> {
-	return headsBySerial(
-		[...copies].flatMap(([serial, { itemId, wrapped }]) =>
-			!wrapped && isBountyHeadType(definitions.get(itemId)?.type)
-				? [Number(serial)]
-				: []
-		)
+/** What each copy has, by serial; nothing of one inside a present. */
+export function openCopies(
+	states: ReadonlyMap<string, CopyState>
+): Promise<ReadonlyMap<number, ItemCopyView>> {
+	return serialCopies(
+		[...states].flatMap(([serial, { wrapped }]) =>
+			wrapped ? [] : [Number(serial)]
+		),
+		null
 	);
 }
 
 /** What a page shows: its item, hidden in a present, or a private copy's. */
 function shownItem(
 	item: LinkedItem | undefined,
-	copy: CopyState | undefined,
-	head: BountyHead | undefined
+	state: CopyState | undefined,
+	copy: ItemCopyView | undefined
 ): LinkedItem | undefined {
-	if (copy?.wrapped) {
+	if (state?.wrapped || copy?.wrap) {
 		return PRESENT;
 	}
-	const ownerId = copy?.privateOwner;
+	const ownerId = state?.privateOwner;
 	return (
-		item && { ...item, ...(head && { head }), ...(ownerId && { ownerId }) }
+		item && { ...item, ...(copy && { copy }), ...(ownerId && { ownerId }) }
 	);
 }
 
@@ -230,14 +227,14 @@ export async function lookupItems(
 	if (targets.size === 0) {
 		return NO_ITEMS;
 	}
-	const copies = await copyStates(
+	const states = await copyStates(
 		[...targets.values()]
 			.filter((target) => target.place === "copy")
 			.map((target) => target.ref)
 			.slice(0, LOOKUP_MAX)
 	);
 	const refOf = (target: ItemTarget) =>
-		target.place === "copy" ? copies.get(target.ref)?.itemId : target.ref;
+		target.place === "copy" ? states.get(target.ref)?.itemId : target.ref;
 	const refs = new Set<string>();
 	for (const target of targets.values()) {
 		const ref = refOf(target);
@@ -245,13 +242,15 @@ export async function lookupItems(
 			refs.add(ref);
 		}
 	}
-	const definitions = await loadDefinitions(refs);
-	const heads = await copyHeads(copies, definitions);
+	const [definitions, copies] = await Promise.all([
+		loadDefinitions(refs),
+		openCopies(states),
+	]);
 	const directory = new Map<string, LinkedItem>();
 	for (const [href, target] of targets) {
-		const copy = target.place === "copy" ? copies.get(target.ref) : undefined;
-		const head = copy ? heads.get(target.ref) : undefined;
-		const item = shownItem(definitions.get(refOf(target) ?? ""), copy, head);
+		const state = target.place === "copy" ? states.get(target.ref) : undefined;
+		const copy = state && copies.get(Number(target.ref));
+		const item = shownItem(definitions.get(refOf(target) ?? ""), state, copy);
 		if (item) {
 			directory.set(href, item);
 		}
@@ -292,7 +291,8 @@ const itemLink = (item: LinkedItem, href: string) =>
 			item.type,
 			item.image,
 			item.fn,
-			item.head ? JSON.stringify(item.head) : "",
+			item.colouredName ?? "",
+			item.copy ? JSON.stringify(item.copy) : "",
 		].map(titleField),
 	].join(TITLE_SEP)}")`;
 
@@ -327,8 +327,9 @@ export function linkItems(
 
 /** The attributes an item link may carry; the sanitizers allow these. */
 export const ITEM_DATA_ATTRIBUTES = [
+	"data-coloured",
+	"data-copy",
 	"data-fn",
-	"data-head",
 	"data-image",
 	"data-item",
 	"data-quality",
@@ -347,16 +348,17 @@ export function itemAttributes(
 		return attribs;
 	}
 	const { title: _title, ...rest } = attribs;
-	const [id = "", quality = "", type = "", image = "", fn = "", head = ""] =
-		title
-			.split(TITLE_SEP)
-			.slice(1)
-			.map((field) => decodeURIComponent(field));
+	const [id = "", quality = "", type = "", image = "", fn = "", ...more] = title
+		.split(TITLE_SEP)
+		.slice(1)
+		.map((field) => decodeURIComponent(field));
+	const [coloured, copy] = more;
 	return {
 		...rest,
 		class: "item-card",
+		...(coloured && { "data-coloured": coloured }),
+		...(copy && { "data-copy": copy }),
 		"data-fn": fn,
-		...(head && { "data-head": head }),
 		"data-image": image,
 		"data-item": id,
 		"data-quality": quality,

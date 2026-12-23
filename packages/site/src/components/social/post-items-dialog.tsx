@@ -10,10 +10,11 @@ import {
 } from "@hype/ui/components/dialog";
 import type { Route } from "next";
 import Link from "next/link";
+import { itemFacts, itemLabel } from "@/components/items/item-words";
 import { formatNumber } from "@/lib/format";
 import type { ItemCardProps } from "@/lib/item-slots";
 import { headline } from "./announcement-kinds";
-import { ItemLink, itemFacts, itemLabel } from "./post-items";
+import { ItemLink } from "./post-items";
 import type { SystemEvent } from "./types";
 
 function Row({ item }: { item: ItemCardProps }) {

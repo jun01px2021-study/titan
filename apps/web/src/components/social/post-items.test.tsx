@@ -1,10 +1,11 @@
 /// <reference types="bun" />
 
-// The item of a feed post (#840, #1708) in its banner, as a page without the
-// site's item pictures (Titan Desktop) draws it.
+// The item of a feed post (#840, #1708) in its banner and of a text (#1429), as
+// a page without the site's item pictures (Titan Desktop) draws them.
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { TextCard } from "@/components/items/text-card";
 import { AnnouncementBanner } from "@/components/social/announcement";
 import { announcementStyle } from "@/components/social/announcement-kinds";
 import { ItemLink, MoreItems, moreItems } from "@/components/social/post-items";
@@ -65,6 +66,48 @@ describe("ItemLink", () => {
 		);
 		expect(html).toContain('title="Unusual Effect: Burning Flames"');
 		expect(html).toContain('role="meter"');
+	});
+
+	test("a copy's level, gift and shown title level are named", () => {
+		const html = link({
+			...hat,
+			gift: {
+				at: "2026-12-20T12:00:00.000Z",
+				giver: { avatar: "", name: "Dana", nameColor: "", steamId: null },
+				kind: "gift",
+				via: null,
+			},
+			level: 42,
+			styles: { level: 5, offered: ["level"], picked: ["level"] },
+		});
+		expect(html).toContain(
+			'aria-label="Fancy Hat Lv 5, Rare, Level 42, Gifted by Dana"'
+		);
+		expect(html).toContain('title="Gifted by Dana · Dec 20, 2026"');
+	});
+});
+
+describe("an item card in a text", () => {
+	const card = (item: ItemCardProps) =>
+		renderToStaticMarkup(<TextCard item={item} />);
+
+	test("has the plain tile, the name and the kind", () => {
+		const html = card(hat);
+		expect(html).toContain('aria-label="Fancy Hat, Rare · Hat"');
+		expect(html).toContain('class="item-card"');
+		expect(html).toContain('href="/item/7"');
+		expect(html).toContain('data-quality="rare"');
+	});
+
+	test("says what the copy has besides its item", () => {
+		const html = card({
+			...hat,
+			level: 42,
+			unusual: { id: 13, name: "Burning Flames" },
+		});
+		expect(html).toContain(">Unusual Fancy Hat</span>");
+		expect(html).toContain(">Rare · Level 42 Hat</span>");
+		expect(html).toContain('title="Unusual Effect: Burning Flames"');
 	});
 });
 

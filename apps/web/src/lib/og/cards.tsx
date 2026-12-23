@@ -75,6 +75,7 @@ export function ItemCard({
 	const name = text(model.name);
 	const quality = text(model.quality);
 	const type = text(model.type);
+	const effect = text(model.effect);
 	// The tag in the hex form of the quality colour (satori reads no "rgb(r g b)").
 	const tagColor = qualityFill(model.qualityColor).mid;
 	return (
@@ -147,6 +148,9 @@ export function ItemCard({
 							width={590}
 						/>
 					</div>
+				) : null}
+				{effect ? (
+					<div style={{ ...muted(28), marginTop: 18 }}>{effect}</div>
 				) : null}
 				<div
 					style={{

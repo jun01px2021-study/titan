@@ -14,6 +14,8 @@ export const inventoryViewSchema = z.discriminatedUnion("status", [
 			.array(
 				z.object({
 					count: z.number().int(),
+					/** "Level 42 Title, Unusual Effect: Sunbeams" of the only copy. */
+					detail: z.string().nullable(),
 					image: z.string().nullable(),
 					name: z.string(),
 					/** Shop price of one copy in cents; 0: none. */

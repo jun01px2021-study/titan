@@ -153,6 +153,23 @@ describe("emails show the thing, round 2", () => {
 		expect(text).toContain("Open your inventory");
 	});
 
+	test("trade: a copy shows its level and its Unusual effect", () => {
+		const { html, text } = render("trade-completed", {
+			...SAMPLE_DATA["trade-completed"],
+			got: [
+				{
+					detail: "Level 42 Title, Unusual Effect: Dancing Lights",
+					imageUrl: null,
+					name: "Unusual Founder",
+					quality: "Legendary",
+				},
+			],
+		});
+		const facts = "Legendary, Level 42 Title, Unusual Effect: Dancing Lights";
+		expect(text).toContain(`- Unusual Founder (${facts})`);
+		expect(html).toContain(facts);
+	});
+
 	test("trade: only credits back sends the player to their trade history", () => {
 		const { text } = render("trade-completed", {
 			...SAMPLE_DATA["trade-completed"],

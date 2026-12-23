@@ -110,6 +110,8 @@ export const QUALITY_DARK_CSS = [
 	.join("");
 
 export interface ItemRow {
+	/** What this copy has, after the quality ("Level 42 Title"). */
+	readonly detail?: string | null;
 	/** The item's own page (a site path, "/item/1234"): the name links there. */
 	readonly href?: string | null;
 	readonly imageUrl?: string | null;
@@ -135,18 +137,24 @@ function tile(row: ItemRow): string {
 const sitePath = (href: string | null | undefined) =>
 	href?.startsWith("/") && !href.startsWith("//") ? linkUrl(href) : null;
 
+/** "Legendary, Level 42 Title, Unusual Effect: Dancing Lights". */
+const itemFacts = (row: ItemRow): string =>
+	[row.quality?.trim(), row.detail?.trim()].filter(Boolean).join(", ");
+
 function itemRow(row: ItemRow, first: boolean): string {
-	const quality = row.quality?.trim() ?? "";
+	const facts = itemFacts(row);
 	const meta = row.meta?.trim() ?? "";
 	const href = sitePath(row.href);
 	const name = href
 		? `<a class="t-ink" href="${esc(href)}" style="color:${COLORS.ink};text-decoration:none;">${esc(row.name)}</a>`
 		: esc(row.name);
-	return `<table ${TABLE} width="100%" style="margin:${first ? 0 : 12}px 0 0;"><tr>${tile(row)}<td valign="middle"><p class="t-ink" style="margin:0;font-family:${TEXT_FONT};font-size:15px;line-height:20px;font-weight:700;color:${COLORS.ink};">${name}</p>${quality ? `<p class="t-muted" style="margin:2px 0 0;font-family:${TEXT_FONT};font-size:13px;line-height:18px;color:${COLORS.muted};">${esc(quality)}</p>` : ""}</td>${meta ? `<td class="t-ink" valign="middle" align="right" style="padding:0 0 0 12px;white-space:nowrap;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:16px;line-height:20px;font-weight:800;color:${COLORS.ink};text-align:right;">${esc(meta)}</td>` : ""}</tr></table>`;
+	return `<table ${TABLE} width="100%" style="margin:${first ? 0 : 12}px 0 0;"><tr>${tile(row)}<td valign="middle"><p class="t-ink" style="margin:0;font-family:${TEXT_FONT};font-size:15px;line-height:20px;font-weight:700;color:${COLORS.ink};">${name}</p>${facts ? `<p class="t-muted" style="margin:2px 0 0;font-family:${TEXT_FONT};font-size:13px;line-height:18px;color:${COLORS.muted};">${esc(facts)}</p>` : ""}</td>${meta ? `<td class="t-ink" valign="middle" align="right" style="padding:0 0 0 12px;white-space:nowrap;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:16px;line-height:20px;font-weight:800;color:${COLORS.ink};text-align:right;">${esc(meta)}</td>` : ""}</tr></table>`;
 }
 
-const rowText = (row: ItemRow) =>
-	`- ${row.name}${row.quality ? ` (${row.quality})` : ""}${row.meta ? `: ${row.meta}` : ""}`;
+const rowText = (row: ItemRow) => {
+	const facts = itemFacts(row);
+	return `- ${row.name}${facts ? ` (${facts})` : ""}${row.meta ? `: ${row.meta}` : ""}`;
+};
 
 /** Item rows shown before "And n more." */
 export const ITEMS_SHOWN = 6;

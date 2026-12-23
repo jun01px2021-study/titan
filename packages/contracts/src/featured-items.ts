@@ -12,7 +12,7 @@
  * items of Mythic rarity or above (the crafted rarities and Titanium are among
  * them), the rarest first.
  */
-import type { BountyHead } from "./bounty-head";
+import type { ItemCopyView } from "./item-copy";
 import { ITEM_QUALITIES, normalizeQuality } from "./items";
 
 export const FEATURED_ITEMS_PATH = "/api/me/featured-items";
@@ -29,11 +29,13 @@ export const FEATURED_ITEM_QUALITIES: readonly string[] = ITEM_QUALITIES.slice(
 /** Item types in the automatic set whatever their rarity. */
 export const FEATURED_ITEM_TYPES: readonly string[] = ["Badge"];
 
-export interface FeaturedItem {
+/**
+ * The item, with what the shown copy has (#1621): for a definition, the copy
+ * the player would wear.
+ */
+export interface FeaturedItem extends ItemCopyView {
 	/** Colour and text of a text item, drawn on its picture. */
 	function?: string;
-	/** Whose head it is, on a bounty head. */
-	head?: BountyHead | null;
 	/** What is saved: the item's definition, or the copy of a bounty head. */
 	id: string;
 	image: string;
@@ -41,8 +43,6 @@ export interface FeaturedItem {
 	itemId?: string;
 	name: string;
 	quality: string;
-	/** The number of the copy, where `id` is a copy. */
-	serial?: number | null;
 	type: string;
 }
 

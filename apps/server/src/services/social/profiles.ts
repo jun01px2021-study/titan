@@ -31,7 +31,7 @@ import {
 import { type AuthorSummary, toAuthorSummary } from "./authors";
 import { ONLINE_WINDOW_MS } from "./directory";
 import { socialNotFound } from "./errors";
-import { featuredItems, toFeaturedItem } from "./featured-items";
+import { featuredItems, toFeaturedItem, withOwnCopies } from "./featured-items";
 import { isObjectIdString } from "./ids";
 import { playtimeOf } from "./profile-analysis";
 import { buildStats, type ProfileStats } from "./profile-career";
@@ -170,9 +170,11 @@ export function presenceOf(
 	};
 }
 
+/** `copies`: with what their copy has, as `featuredItems` says it. */
 async function badgeShowcase(
 	userId: ObjectIdT,
-	preset: number
+	preset: number,
+	copies: boolean
 ): Promise<FeaturedItem | null> {
 	const slot = await LoadoutSlotModel.findOne({
 		preset,
@@ -191,7 +193,12 @@ async function badgeShowcase(
 	const item = await StoreItemModel.findById(slot.itemId)
 		.select("name image quality type")
 		.lean();
-	return item ? toFeaturedItem(item) : null;
+	if (!item) {
+		return null;
+	}
+	const badge = toFeaturedItem(item);
+	const [own = badge] = copies ? await withOwnCopies(userId, [badge]) : [];
+	return own;
 }
 
 export interface ProfileView {
@@ -340,6 +347,7 @@ export async function getProfileView(
 		return { isPrivate: true, user: summary, viewable: false };
 	}
 	const isOwner = Boolean(viewer && viewer.id === String(profile.userId));
+	const copies = isOwner || !profile.settings?.privateInventory;
 	const [
 		{ activity, ranks, casino, playtime, runs },
 		featured,
@@ -351,8 +359,12 @@ export async function getProfileView(
 		presence,
 	] = await Promise.all([
 		profileAggregates(profile, isOwner),
-		featuredItems(profile.userId, profile.settings?.featuredItems),
-		badgeShowcase(profile.userId, profile.gameSettings?.loadoutPreset ?? 0),
+		featuredItems(profile.userId, profile.settings?.featuredItems, copies),
+		badgeShowcase(
+			profile.userId,
+			profile.gameSettings?.loadoutPreset ?? 0,
+			copies
+		),
 		guildTagOfUser(profile.userId),
 		factionTagOfUser(profile.userId),
 		// @name and @<profile id> in the bio link to that player, as in posts.
