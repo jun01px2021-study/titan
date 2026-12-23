@@ -93,7 +93,8 @@ endpoint** — only this script (and the e2e global setup, which calls it).
 Implementation: `apps/server/src/scripts/lib/test-session.ts`.
 
 Demo accounts used by the e2e suite: `u06` **Pyrolysis** (user), `u07` **Sir
-Sandvich** (second player), `u01` **Vexillum** (admin), `root` **Titan**.
+Sandvich** (second player), `u04` **Brickwall** and `u05` **Nightjar**
+(moderators), `u01` **Vexillum** (admin), `root` **Titan**.
 
 ## 3. Playwright — `bun run test:e2e`
 
@@ -140,8 +141,8 @@ CI job `native-e2e`.
 
 Layout (`apps/web/e2e`):
 
-- `global-setup.ts` — mints `user` / `user2` / `admin` storage states via
-  `test:session`; signed-out uses an empty state.
+- `global-setup.ts` — mints `user` / `user2` / `mod` / `modNew` / `admin`
+  storage states via `test:session`; signed-out uses an empty state.
 - `routes.ts` — the **route manifest**: every `src/app/**/page.tsx` (route
   groups stripped), dynamic segments resolved from the seed's ids
   (`.auth/seed-ids.json`), and an access level per page (`public`, `user`,
@@ -179,6 +180,11 @@ Layout (`apps/web/e2e`):
 - `flows/game-api.spec.ts` — the seeded Game API servers on
   `/admin/servers/game-api` (trust tiers, installs, applied `session.start`
   events, no hydration/console errors); a user gets 404 / 403.
+- `flows/apply-admin.spec.ts` — `/apply` at 1440 and 390 px as a player (admin
+  comes after moderator, no form), a moderator who is 30 days short on the team
+  (the failed line, Submit stays off) and a moderator who meets every line (the
+  form opens). `apps/server/src/scripts/test-staff-record.ts` (dev/test only)
+  gives the two moderators their record. No application is sent.
 - `two-step/two-step.spec.ts` (`E2E_TWO_STEP=1 bun run test:e2e -- --project
   two-step`; CI: `e2e-one.yml` with suite `two-step`): staff two-step sign-in
   with the real server script, from the notice to an owner who lost their
