@@ -29,6 +29,7 @@
     "items:collectable-fix": "bun src/scripts/collectable-usable-fix.ts",
     "items:give": "bun src/scripts/give-item.ts",
     "legacy:import": "bun src/scripts/legacy-imports.ts",
+    "levels:pay-missed": "bun src/scripts/pay-missed-levels.ts",
     "maps:renders": "bun src/scripts/map-renders.ts",
     "maps:stills": "bun src/scripts/map-stills.ts",
     "name-tags:release": "bun run scripts/name-tags-release.ts",

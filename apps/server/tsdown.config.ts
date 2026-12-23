@@ -34,6 +34,8 @@ export default defineConfig({
 	// (#1434, rerunnable, dry run by default);
 	// two-step switches staff two-step sign-in on or off and resets a lost
 	// device, the owner's too (#484, dry run by default);
+	// pay-missed-levels pays the level-up rewards missed when several levels came
+	// at once (#1701, rerunnable, dry run by default);
 	// give-item gives one player one free copy of an item, once (#1485, dry run
 	// by default).
 	entry: {
@@ -47,6 +49,7 @@ export default defineConfig({
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		"give-item": "./src/scripts/give-item.ts",
 		index: "./src/index.ts",
+		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
 		"settle-full-quests": "./src/scripts/settle-full-quests.ts",

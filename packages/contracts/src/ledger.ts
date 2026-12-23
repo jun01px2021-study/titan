@@ -193,6 +193,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"inventory.use.refund": { group: "shop", text: "Used a refund voucher" },
 	"legends.loot": { group: "rewards", text: "Legend loot" },
 	"legends.tier": { group: "rewards", text: "Legend contributor tier" },
+	"levelup.payback": {
+		group: "rewards",
+		text: "Level up reward you missed",
+	},
 	"market.buyorder.cancel": {
 		group: "market",
 		refund: true,
