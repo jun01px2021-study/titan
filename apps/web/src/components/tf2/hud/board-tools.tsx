@@ -12,6 +12,7 @@ import { setRatio } from "@/lib/tf2/hud/layout";
 import { RATIOS } from "@/lib/tf2/hud/look";
 
 import { Choice } from "../choice";
+import { HudRandomize } from "./hud-randomize";
 import type { BuilderState } from "./use-builder-state";
 
 export function BoardTools({ state }: { state: BuilderState }) {
@@ -41,6 +42,7 @@ export function BoardTools({ state }: { state: BuilderState }) {
 					<Redo2Icon />
 				</Button>
 			</div>
+			<HudRandomize state={state} />
 			<label className="flex items-center gap-2" htmlFor={gridId}>
 				<Switch
 					checked={state.grid}
