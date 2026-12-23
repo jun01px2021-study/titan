@@ -56,6 +56,7 @@ public Action Timer_FirstJoin(Handle timer, int userid)
 	int client = GetClientOfUserId(userid);
 	if (client == 0)
 	{
+		Players_TimerEnded(g_hInviteTimer, timer);
 		return Plugin_Stop;
 	}
 	if (g_Player[client].discordInvited)

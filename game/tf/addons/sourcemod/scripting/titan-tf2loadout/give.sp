@@ -96,12 +96,20 @@ static void Give_Schedule(int client, bool own)
 
 public Action Timer_Give(Handle timer, any userId)
 {
+	// By handle: TF2 can give a leaving player their items after OnClientDisconnect,
+	// and the slot must not keep that timer for the next player.
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (s_hTimer[i] == timer)
+		{
+			s_hTimer[i] = null;
+		}
+	}
 	int client = GetClientOfUserId(userId);
 	if (client == 0)
 	{
-		return Plugin_Stop; // Give_Forget ended this one
+		return Plugin_Stop;
 	}
-	s_hTimer[client] = null;
 	Tf2Loadout loadout;
 	PvpOff off = Tf2L_Off();
 	if (!Give_Fits(client, off)

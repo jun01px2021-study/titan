@@ -44,12 +44,12 @@ public void Event_LookSpawn(Event event, const char[] eventName, bool dontBroadc
 
 public Action Timer_ReportLook(Handle timer, int userid)
 {
+	Players_TimerEnded(g_hLookTimer, timer);
 	int client = GetClientOfUserId(userid);
 	if (client == 0)
 	{
 		return Plugin_Stop;
 	}
-	g_hLookTimer[client] = null;
 	if (Look_CanReport(client))
 	{
 		Look_Report(client);

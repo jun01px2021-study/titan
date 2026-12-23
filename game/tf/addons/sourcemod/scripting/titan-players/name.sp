@@ -132,12 +132,12 @@ public void Event_ChangeName(Event event, const char[] eventName, bool dontBroad
 
 public Action Timer_SyncName(Handle timer, int userid)
 {
+	Players_TimerEnded(g_hNameTimer, timer);
 	int client = GetClientOfUserId(userid);
 	if (client == 0)
 	{
 		return Plugin_Stop;
 	}
-	g_hNameTimer[client] = null;
 	if (g_sPending[client][0] == '\0' || !g_bApi)
 	{
 		return Plugin_Stop;

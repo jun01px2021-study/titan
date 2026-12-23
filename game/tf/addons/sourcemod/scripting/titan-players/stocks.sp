@@ -82,6 +82,22 @@ stock bool Season_IsUpcoming(Season season)
 	return false;
 }
 
+/**
+ * A timer that ends takes itself out of the per-player list. By handle and not
+ * by player: one that starts while the player leaves runs when they are gone,
+ * and the slot must not keep it for the next player.
+ */
+stock void Players_TimerEnded(Handle timers[MAXPLAYERS + 1], Handle timer)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (timers[client] == timer)
+		{
+			timers[client] = null;
+		}
+	}
+}
+
 stock bool Players_IsHuman(int client)
 {
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
