@@ -6,7 +6,6 @@ import { useAccount } from "./queries";
 export function useNavPlaces(current: string): NavPlaces {
 	const account = useAccount().data;
 	return navPlaces(useNavLayout(), current, {
-		signedIn: Boolean(account),
 		steamId: account?.user.steamId,
 	});
 }

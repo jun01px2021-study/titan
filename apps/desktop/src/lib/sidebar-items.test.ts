@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { type NavPlace, navPlaces } from "./nav-places";
 import {
+	accountItems,
 	activeNav,
 	isServersPlace,
 	placeOfItem,
@@ -10,166 +10,71 @@ import {
 	SIDEBAR_ITEMS,
 } from "./sidebar-items";
 
-describe("sidebar items (#742)", () => {
-	test("Community, Chat and Market are main rows right after Home", () => {
-		expect(SIDEBAR_ITEMS.slice(0, 4).map(placeOfItem)).toEqual([
-			"home",
-			"site/forum",
-			"chat",
-			"site/market",
-		]);
-	});
+const topOf = (current: string) => activeNav(SIDEBAR_ITEMS, current).top;
 
-	test("Stats, Maps, Events and Titan's own pages sit under Community, not in the list", () => {
-		const community = SIDEBAR_ITEMS.find((item) => item.id === "community");
-		expect(community?.children?.map((c) => c.label)).toEqual([
-			"Stats",
-			"Maps",
-			"Events",
-			"We are Titan",
-			"Sponsored servers",
-			"Creator sponsorship",
-		]);
-		expect(community?.children?.slice(3).map(placeOfItem)).toEqual([
-			"site/weare",
-			"site/servers/sponsored",
-			"site/sponsorship",
-		]);
-		const top = SIDEBAR_ITEMS.map((item) => item.id);
-		for (const id of [
-			"stats",
-			"maps",
-			"events",
-			"weare",
-			"sponsored",
-			"sponsorship",
-		]) {
-			expect(top).not.toContain(id);
-		}
-	});
-
-	test("the shops and the player's own pages follow Market, as on the site (#1635)", () => {
+describe("sidebar items (#1672)", () => {
+	test("the launcher's own seven rows, in this order", () => {
 		expect(
-			SIDEBAR_ITEMS.slice(3, 9).map((item) => [
-				item.label,
-				(item.children ?? []).map((page) => page.label),
-			])
+			SIDEBAR_ITEMS.map((item) => [item.label, placeOfItem(item)])
 		).toEqual([
-			["Market", []],
-			["Trade Outpost", ["New trade", "Trade offers"]],
-			[
-				"Inventory",
-				[
-					"Collection",
-					"Medals",
-					"Cards",
-					"Chemistry",
-					"Find items",
-					"Reward tickets",
-				],
-			],
-			["Loadout", []],
-			["Bank", ["Orders", "Ledger"]],
-			["Shop", ["Item Catalog", "Supply Store", "Gifts", "Promotions"]],
+			["Home", "home"],
+			["Chat", "chat"],
+			["Feed", "feed"],
+			["Downloads", "downloads"],
+			["HUDs", "huds"],
+			["Installations", "custom"],
+			["Studio", "site/studio/film"],
 		]);
 	});
 
-	test("no two rows of a list share an icon or a name, and every id is used once", () => {
-		const lists = [
-			SIDEBAR_ITEMS,
-			...SIDEBAR_ITEMS.map((item) => item.children ?? []),
-		];
-		for (const list of lists) {
-			expect(new Set(list.map((item) => item.icon)).size).toBe(list.length);
-			expect(new Set(list.map((item) => item.label)).size).toBe(list.length);
-		}
-		const ids = lists.flat().map((item) => item.id);
-		expect(new Set(ids).size).toBe(ids.length);
+	test("Studio is a main row and has left the account menu", () => {
+		expect(accountItems("1").map((item) => item.label)).toEqual([
+			"Account",
+			"Profile",
+			"Settings",
+		]);
 	});
 
-	test("the most exact address lights up: Reward tickets is Inventory's, not the Bank's", () => {
-		for (const [current, top, child] of [
-			["site/bank/tickets", "inventory", "reward-tickets"],
-			["site/bank", "bank", null],
-			["site/bank/history/items", "bank", "ledger"],
-			["site/orders", "bank", "orders"],
-			["site/loadout", "loadout", null],
-			["site/outpost/new", "outpost", "outpost.new"],
-			["site/outpost/42", "outpost", null],
-			["site/trading/history", "outpost", "trading"],
-			["site/supply/stock", "shop", "supply-store"],
-			["site/items", "shop", "items"],
-		] as const) {
-			expect(activeNav(SIDEBAR_ITEMS, current)).toEqual({ child, top });
+	test("no two rows share an icon, and every id is used once", () => {
+		const all = [...SIDEBAR_ITEMS, ...accountItems()];
+		expect(new Set(all.map((item) => item.icon)).size).toBe(all.length);
+		expect(new Set(all.map((item) => item.id)).size).toBe(all.length);
+	});
+
+	test("the open page lights its row, other titan.tf pages light none", () => {
+		expect(topOf("chat")).toBe("chat");
+		expect(topOf("downloads/hud")).toBe("downloads");
+		// Any page of the Studio is Studio's, the HUD builder too.
+		expect(topOf("site/studio/film")).toBe("studio");
+		expect(topOf("site/studio/hud")).toBe("studio");
+		expect(topOf("site/studios")).toBeNull();
+		for (const page of ["market", "forum/42", "inventory", "servers"]) {
+			expect(topOf(`site/${page}`)).toBeNull();
 		}
 	});
 
-	test("Chat is not a page under Community any more", () => {
-		const community = SIDEBAR_ITEMS.find((item) => item.id === "community");
-		expect(community?.children?.map((c) => c.id)).not.toContain("chat");
-	});
-
-	test("the open page under a tab wins over the tab", () => {
-		expect(activeNav(SIDEBAR_ITEMS, "chat")).toEqual({
+	test("a row under another one wins over it, and keeps it lit", () => {
+		const items = SIDEBAR_ITEMS.map((item) =>
+			item.id === "downloads"
+				? { ...item, children: SIDEBAR_ITEMS.slice(4, 6) }
+				: item
+		);
+		expect(activeNav(items, "downloads")).toEqual({
 			child: null,
-			top: "chat",
+			top: "downloads",
 		});
-		expect(activeNav(SIDEBAR_ITEMS, "site/leaderboards/seasons")).toEqual({
-			child: "stats",
-			top: "community",
-		});
-		expect(activeNav(SIDEBAR_ITEMS, "site/servers/sponsored/order")).toEqual({
-			child: "sponsored",
-			top: "community",
-		});
-		// The server list is the button beside PLAY (#1266), not a row.
-		expect(activeNav(SIDEBAR_ITEMS, "site/servers/parties")).toEqual({
-			child: null,
-			top: null,
-		});
-		expect(activeNav(SIDEBAR_ITEMS, "site/forum/42")).toEqual({
-			child: null,
-			top: "community",
-		});
-		expect(activeNav(SIDEBAR_ITEMS, "site/market")).toEqual({
-			child: null,
-			top: "market",
-		});
-		expect(activeNav(SIDEBAR_ITEMS, "site/marketplace")).toEqual({
-			child: null,
-			top: null,
-		});
-		expect(activeNav(SIDEBAR_ITEMS, "downloads/hud")).toEqual({
-			child: null,
+		expect(activeNav(items.slice(0, 4), "custom")).toEqual({
+			child: "custom",
 			top: "downloads",
 		});
 	});
 
-	test("a list saved while Chat sat under Community gets Chat back after Community", () => {
-		const saved = {
-			sections: [
-				{
-					hidden: [],
-					id: "main",
-					order: ["home", "community", "market", "feed", "servers"],
-				},
-			],
-			updatedAt: "2026-12-18T12:00:00.000Z",
-			version: 1 as const,
-		};
-		const place: NavPlace = "main";
-		const ids =
-			navPlaces(saved, "home", { signedIn: true }).places[place]?.all ?? [];
-		expect(ids.slice(0, 4)).toEqual(["home", "community", "chat", "market"]);
-	});
-
-	test("Servers is the button beside PLAY, not a row (#1266)", () => {
+	test("Servers is in PLAY's menu, not a row (#1505)", () => {
 		expect(SIDEBAR_ITEMS.map((item) => item.id)).not.toContain("servers");
 		expect(SERVERS_PLACE).toBe("site/servers");
 		expect(isServersPlace("site/servers")).toBe(true);
 		expect(isServersPlace("site/servers/parties")).toBe(true);
-		// Sponsored servers stays Community's page.
-		expect(isServersPlace("site/servers/sponsored")).toBe(false);
+		expect(isServersPlace("site/servers/sponsored")).toBe(true);
 		expect(isServersPlace("site/serversx")).toBe(false);
 		expect(isServersPlace("home")).toBe(false);
 	});

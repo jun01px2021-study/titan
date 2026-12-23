@@ -1,22 +1,19 @@
 // The counter of a sidebar row (#1559): what is new on its titan.tf page and
-// on the pages under it, worked out by the website's own code.
+// on the rows under it, worked out by the website's own code.
 import { NEWS_HREF } from "@hype/contracts/whats-new";
 import { type Mark, sumMarks } from "@hype/site/lib/nav-marks";
 
 import type { NavItem } from "./sidebar-items";
 
-/** Pages the website lists by themselves and the launcher has no row for. */
-const ALSO: Readonly<Record<string, readonly string[]>> = {
-	market: [NEWS_HREF.offers],
-};
+const COUNTED: ReadonlySet<string> = new Set(Object.values(NEWS_HREF));
+
+/** Whether titan.tf counts what is new on the item's page. */
+export const isCounted = ({ site }: NavItem) =>
+	site !== undefined && COUNTED.has(site);
 
 export function markOf(item: NavItem, marks: ReadonlyMap<string, Mark>): Mark {
-	const pages = [item, ...(item.children ?? [])].flatMap(({ id, site }) => [
-		...(site ? [site] : []),
-		...(ALSO[id] ?? []),
-	]);
-	return sumMarks(
-		pages.map((href) => ({ href })),
-		marks
+	const pages = [item, ...(item.children ?? [])].flatMap(({ site }) =>
+		site ? [{ href: site }] : []
 	);
+	return sumMarks(pages, marks);
 }

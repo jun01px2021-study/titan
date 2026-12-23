@@ -2,15 +2,14 @@
  * The sidebar's page list (issue #569): in the player's order with hidden
  * items left out, and a right-click menu per item (Hide, Move up, Move down,
  * Customise sidebar). Customise mode itself is sidebar-customise.tsx.
- * A main tab's pages (Community: Stats, Maps, Events, #742) show
- * under it while it or one of them is open, or while its arrow at the end of
- * the row keeps them open (#1545); they move and hide with it.
+ * Rows the player put under another one (#849) show under it while it or one
+ * of them is open, or while its arrow at the end of the row keeps them open
+ * (#1545); they move and hide with it.
  *
  * The rows are titan.tf's rail rows (#1137): the same shape, icons, pill and
  * bold current section, drawn from the website's own pieces
  * (packages/site/src/components/site/nav-row.tsx and apps/web/src/rail.css),
- * with the launcher's own pages (Downloads, HUDs, Installations) in the same
- * list. The list sits in the middle of the column, as on the site. Account and
+ * with the launcher's own list (#1672). The list sits in the middle of the column, as on the site. Account and
  * Settings are in the account menu below, until the player moves them here
  * (#849). The spacing is the open
  * rail's (apps/web/src/rail.css, app-sidebar.tsx, nav-list.tsx): 1rem from
@@ -79,7 +78,7 @@ const ICON_ONLY = "pr-0";
  */
 const GROUP = "rail-row-group @max-[14.5rem]:pr-7";
 
-/** A page under a main tab: the site's dot, a step down from the list. */
+/** A row under a main one: the site's dot, a step down from the list. */
 function ChildRow({
 	item,
 	lit,
@@ -263,7 +262,7 @@ export function SidebarNav({
 	onGo,
 	rail = false,
 }: {
-	/** The address: `home`, `chat`, `site/leaderboards/seasons`. */
+	/** The address: `home`, `chat`, `site/studio/film`. */
 	current: string;
 	onGo: (id: string) => void;
 	/** Icons only (a narrow window, #736): the name is the tooltip. */

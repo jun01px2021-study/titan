@@ -14,7 +14,15 @@ const NARROW = { height: 860, width: 520 };
 /** tauri.conf.json `minWidth` × `minHeight`. */
 const MINIMUM = { height: 600, width: 900 };
 const WIDE = { height: 760, width: 1024 };
-const PAGE_NAMES = ["Home", "Feed", "Downloads", "HUDs", "Installations"];
+const PAGE_NAMES = [
+	"Home",
+	"Chat",
+	"Feed",
+	"Downloads",
+	"HUDs",
+	"Installations",
+	"Studio",
+];
 const SERVERS = [
 	"Titan SEA #4 — Chill Zone",
 	"Titan SEA #2 — Payload",

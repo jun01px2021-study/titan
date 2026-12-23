@@ -23,27 +23,15 @@ const customiseOrder = (page: Page, menu = "Sidebar") =>
 		.locator("[data-row]")
 		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-row")));
 
-// Community, Chat and Market are main rows (#742), then the Trade Outpost and
-// the Shop (#1635), as on titan.tf.
+// The launcher's own seven rows (#1672), signed in or not.
 const DEFAULT = [
 	"home",
-	"community",
 	"chat",
-	"market",
-	"outpost",
-	"shop",
 	"feed",
 	"downloads",
 	"huds",
 	"custom",
-];
-/** An account has its Inventory, Loadout and Bank between those two. */
-const SIGNED_IN = [
-	...DEFAULT.slice(0, 5),
-	"inventory",
-	"loadout",
-	"bank",
-	...DEFAULT.slice(5),
+	"studio",
 ];
 
 async function dragTo(page: Page, grip: Locator, y: number, aside = 0) {
@@ -88,6 +76,8 @@ test.describe("customise the sidebar", () => {
 
 	test("drag to the top, the middle and the very end", async ({ page }) => {
 		const problems = watch(page);
+		// Shorter than the window gets by hand, so the list has to scroll.
+		await page.setViewportSize({ height: 480, width: 900 });
 		await open(page, "settings", ["no-auto-update"]);
 		await page.getByRole("button", { name: "Customise sidebar" }).click();
 		await expect(customiseOf(page)).toBeVisible();
@@ -140,12 +130,7 @@ test.describe("customise the sidebar", () => {
 		await account.click();
 		await row("Customise sidebar").click();
 		const menu = await customiseOrder(page, "Account menu");
-		expect(menu).toEqual([
-			"menu.account",
-			"menu.profile",
-			"menu.studio",
-			"menu.settings",
-		]);
+		expect(menu).toEqual(["menu.account", "menu.profile", "menu.settings"]);
 		await expect(
 			page.getByRole("button", { name: "Hide Settings" })
 		).toHaveCount(0);
@@ -162,7 +147,7 @@ test.describe("customise the sidebar", () => {
 		await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(0);
 		await expect(page.locator('[data-part="landing"]')).toBeVisible();
 		await page.mouse.up();
-		expect(await customiseOrder(page)).toEqual(["menu.settings", ...SIGNED_IN]);
+		expect(await customiseOrder(page)).toEqual(["menu.settings", ...DEFAULT]);
 		expect(await customiseOrder(page, "Account menu")).toEqual(
 			menu.slice(0, -1)
 		);
@@ -171,7 +156,7 @@ test.describe("customise the sidebar", () => {
 
 		// Both menus show it at once, and the row opens its page.
 		await account.click();
-		await expect(row("Studio")).toBeVisible();
+		await expect(row("Profile")).toBeVisible();
 		await expect(row("Settings")).toHaveCount(0);
 		await page.keyboard.press("Escape");
 		await navOf(page).getByRole("button", { name: "Settings" }).click();
@@ -182,7 +167,7 @@ test.describe("customise the sidebar", () => {
 		await account.click();
 		await row("Customise sidebar").click();
 		await page.getByRole("button", { name: "Reset" }).click();
-		expect(await customiseOrder(page)).toEqual(SIGNED_IN);
+		expect(await customiseOrder(page)).toEqual(DEFAULT);
 		expect(await customiseOrder(page, "Account menu")).toEqual(menu);
 		expect(problems).toEqual([]);
 	});
@@ -208,55 +193,62 @@ test.describe("customise the sidebar", () => {
 				const box = row.getBoundingClientRect();
 				return box.top + box.height / 2;
 			});
-		await page.getByRole("button", { name: "Pages in Bank" }).click();
-		expect(await under("Bank")).toEqual(["orders", "ledger"]);
+		// Right: a main item goes under the one above it, which opens.
+		await grip("custom").focus();
+		await page.keyboard.press("ArrowRight");
+		await expect.poll(() => under("HUDs")).toEqual(["custom"]);
+		await grip("studio").focus();
+		await page.keyboard.press("ArrowRight");
+		await expect.poll(() => under("HUDs")).toEqual(["custom", "studio"]);
 
-		// Left: the last subitem becomes a main item right behind the Bank.
+		// Left: the last subitem becomes a main item right behind HUDs.
 		const landing = page.locator('[data-part="landing"]');
-		await dragTo(page, grip("ledger"), await top("ledger"), -40);
+		await dragTo(page, grip("studio"), await top("studio"), -40);
 		await expect(landing).toHaveAttribute("data-level", "0");
 		await page.mouse.up();
-		expect(await under("Bank")).toEqual(["orders"]);
+		expect(await under("HUDs")).toEqual(["custom"]);
 
 		// Right: back under it.
-		await dragTo(page, grip("ledger"), await top("ledger"), 40);
+		await dragTo(page, grip("studio"), await top("studio"), 40);
 		await expect(landing).toHaveAttribute("data-level", "1");
 		await page.mouse.up();
-		expect(await under("Bank")).toEqual(["orders", "ledger"]);
+		expect(await under("HUDs")).toEqual(["custom", "studio"]);
 
 		// The same two moves with the arrow keys.
-		await grip("orders").focus();
+		await grip("custom").focus();
 		await page.keyboard.press("ArrowLeft");
-		expect(await under("Bank")).toEqual(["ledger"]);
-		await expect(grip("orders")).toBeFocused();
+		expect(await under("HUDs")).toEqual(["studio"]);
+		await expect(grip("custom")).toBeFocused();
 		await page.keyboard.press("ArrowRight");
-		expect(await under("Bank")).toEqual(["ledger", "orders"]);
+		expect(await under("HUDs")).toEqual(["studio", "custom"]);
 
 		// And with the row's menu, to any main item.
-		await page.locator('[data-row="orders"]').hover();
-		await page.getByRole("button", { name: "Move Orders to…" }).click();
-		await page.getByRole("menuitem", { exact: true, name: "Market" }).click();
-		await expect.poll(() => under("Market")).toEqual(["orders"]);
-		await page.getByRole("button", { name: "Hide Ledger" }).click();
+		await page.locator('[data-row="custom"]').hover();
+		await page.getByRole("button", { name: "Move Installations to…" }).click();
+		await page
+			.getByRole("menuitem", { exact: true, name: "Downloads" })
+			.click();
+		await expect.poll(() => under("Downloads")).toEqual(["custom"]);
+		await page.getByRole("button", { name: "Hide Studio" }).click();
 
 		// A main item takes its subitems along.
-		await grip("market").focus();
+		await grip("downloads").focus();
 		await page.keyboard.press("ArrowRight");
-		expect((await under("Chat")).slice(0, 2)).toEqual(["market", "orders"]);
+		expect(await under("Feed")).toEqual(["downloads", "custom"]);
 		expect(await seriousViolations(page)).toEqual([]);
 
 		await page.getByRole("button", { name: "Done" }).click();
 		await page.waitForLoadState("networkidle");
 		await page.reload();
 		const nav = navOf(page);
-		await nav.getByRole("button", { name: "Chat pages" }).click();
-		for (const name of ["Market", "Orders"]) {
+		await nav.getByRole("button", { name: "Feed pages" }).click();
+		for (const name of ["Downloads", "Installations"]) {
 			await expect(
 				nav.getByRole("button", { exact: true, name })
 			).toBeVisible();
 		}
 		// Its last page is hidden and the other one is away: no arrow left.
-		await expect(nav.getByRole("button", { name: "Bank pages" })).toHaveCount(
+		await expect(nav.getByRole("button", { name: "HUDs pages" })).toHaveCount(
 			0
 		);
 		expect(problems).toEqual([]);
@@ -270,7 +262,7 @@ test.describe("customise the sidebar", () => {
 		).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 10"
+			"Home, 2 of 7"
 		);
 		await expect(
 			page.getByRole("button", { exact: true, name: "Move Home" })
@@ -280,15 +272,12 @@ test.describe("customise the sidebar", () => {
 		await page.keyboard.press("Escape");
 		await expect(customiseOf(page)).toHaveCount(0);
 		expect(await navLabels(page)).toEqual([
-			"Community",
-			"Home",
 			"Chat",
-			"Market",
-			"Trade Outpost",
-			"Shop",
+			"Home",
 			"Downloads",
 			"HUDs",
 			"Installations",
+			"Studio",
 		]);
 	});
 
@@ -309,8 +298,11 @@ test.describe("customise the sidebar", () => {
 			"nav-layout-saved",
 		]);
 		// That layout was saved with the old Servers row (#1266): Servers is
-		// in the PLAY button's menu now, so the list starts at Downloads.
-		await expect.poll(async () => (await navLabels(page))[0]).toBe("Downloads");
+		// in the PLAY button's menu now. Home, which that layout doesn't list,
+		// comes first, then the saved order.
+		await expect
+			.poll(async () => (await navLabels(page)).slice(0, 2))
+			.toEqual(["Home", "Downloads"]);
 		await expect(
 			navOf(page).getByRole("button", { exact: true, name: "Servers" })
 		).toHaveCount(0);
@@ -332,7 +324,11 @@ test.describe("customise the sidebar", () => {
 			.getByRole("button", { name: "Installations" })
 			.click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page)).at(-2)).toBe("Installations");
+		expect((await navLabels(page)).slice(-3)).toEqual([
+			"Installations",
+			"HUDs",
+			"Studio",
+		]);
 		await page.waitForTimeout(800);
 		expect(problems).toEqual([]);
 	});

@@ -28,21 +28,14 @@ export type NavPlace = "main" | "menu";
 
 const idsOf = (items: readonly NavItem[]) => items.map((item) => item.id);
 
-/** Every item on its own, the ones under a main item too. */
-const flat = (items: readonly NavItem[]): NavItem[] =>
-	items.flatMap(({ children = [], ...item }) => [item, ...flat(children)]);
-
-const DEFAULTS = [...SIDEBAR_ITEMS, ...accountItems()];
+const DEFAULTS = idsOf([...SIDEBAR_ITEMS, ...accountItems()]);
 
 export const NAV_RULES: PlaceRules = {
-	holds: Object.fromEntries(flat(DEFAULTS).map(({ id }) => [id, placeIn(id)])),
+	holds: Object.fromEntries(DEFAULTS.map((id) => [id, placeIn(id)])),
 	places: {
 		main: idsOf(SIDEBAR_ITEMS),
 		menu: idsOf(accountItems()),
-		...Object.fromEntries(flat(DEFAULTS).map(({ id }) => [placeIn(id), []])),
-		...Object.fromEntries(
-			DEFAULTS.map(({ children = [], id }) => [placeIn(id), idsOf(children)])
-		),
+		...Object.fromEntries(DEFAULTS.map((id) => [placeIn(id), []])),
 	},
 };
 
@@ -62,18 +55,17 @@ export interface NavPlaces {
 }
 
 export interface NavViewer {
-	/** Signed out, the player's own pages (Inventory, Bank) are left out. */
-	signedIn: boolean;
+	/** Profile needs a linked Steam account. */
 	steamId?: string | null;
 }
 
-/** The menus at the address `current` (`home`, `site/forum/42`). */
+/** The menus at the address `current` (`home`, `site/studio/hud`). */
 export function navPlaces(
 	layout: NavLayout | null,
 	current: string,
-	{ signedIn, steamId }: NavViewer
+	{ steamId }: NavViewer
 ): NavPlaces {
-	const items = flat([...SIDEBAR_ITEMS, ...accountItems(steamId)]);
+	const items = [...SIDEBAR_ITEMS, ...accountItems(steamId)];
 	const byId = new Map(items.map((item) => [item.id, item]));
 	const here = activeNav(items, current).top;
 	const locked = new Set(here ? [SETTINGS_ID, here] : [SETTINGS_ID]);
@@ -86,9 +78,7 @@ export function navPlaces(
 	}
 	const places = arrangePlaces(layout, NAV_RULES, {
 		locked,
-		sees: (id) =>
-			(signedIn || !byId.get(id)?.auth) &&
-			(id !== PROFILE_ID || Boolean(steamId)),
+		sees: (id) => id !== PROFILE_ID || Boolean(steamId),
 	});
 	const rows = (place: string): NavItem[] =>
 		(places[place]?.shown ?? []).flatMap((id): NavItem[] => {

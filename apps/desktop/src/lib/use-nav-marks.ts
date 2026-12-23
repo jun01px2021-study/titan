@@ -10,11 +10,14 @@ import { launcherFetch } from "../site/platform";
 import { pollEvery, useActivity } from "./activity";
 import { keys } from "./keys";
 import { useLivePoll } from "./live";
-import { markOf } from "./nav-mark";
+import { isCounted, markOf } from "./nav-mark";
 import { useAccount } from "./queries";
-import type { NavItem } from "./sidebar-items";
+import { type NavItem, SIDEBAR_ITEMS } from "./sidebar-items";
 
 const QUIET_POLL_MS = 5 * 60_000;
+
+/** No row leads to a page with a counter: nothing to ask titan.tf for. */
+const HAS_COUNTED = SIDEBAR_ITEMS.some(isCounted);
 
 /** Null when titan.tf has no answer: no counters, and no error to show. */
 async function readNews(): Promise<News | null> {
@@ -30,7 +33,7 @@ export function useNavMarks(): (item: NavItem) => Mark {
 		QUIET_POLL_MS
 	);
 	const { data } = useQuery({
-		enabled: account !== undefined,
+		enabled: HAS_COUNTED && account !== undefined,
 		queryFn: readNews,
 		queryKey: [...keys.news, account],
 		refetchInterval,

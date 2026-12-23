@@ -20,28 +20,40 @@ test.describe("home", () => {
 		await expect(page.getByRole("region", { name: "Play" })).toBeVisible();
 	});
 
-	test("Community ends in the site's arrow, which opens its pages in place (#1545)", async ({
+	test("a row with rows under it ends in the site's arrow, which opens them in place (#1545)", async ({
 		page,
 	}) => {
 		const problems = watch(page);
-		await open(page, "downloads", ["no-auto-update"]);
+		// A player put HUDs and Installations under Downloads (#849).
+		await page.addInitScript(() =>
+			localStorage.setItem(
+				"nav-layout:launcher",
+				JSON.stringify({
+					sections: [
+						{ hidden: [], id: "in.downloads", order: ["huds", "custom"] },
+					],
+					updatedAt: "2026-12-23T00:00:00.000Z",
+					version: 1,
+				})
+			)
+		);
+		await open(page, "settings", ["no-auto-update"]);
 		const nav = page.getByRole("navigation", { name: "Pages" });
-		const community = nav.getByRole("button", {
+		const downloads = nav.getByRole("button", {
 			exact: true,
-			name: "Community",
+			name: "Downloads",
 		});
-		const arrow = nav.getByRole("button", { name: "Community pages" });
-		const stats = nav.getByRole("button", { exact: true, name: "Stats" });
+		const arrow = nav.getByRole("button", { name: "Downloads pages" });
+		const huds = nav.getByRole("button", { exact: true, name: "HUDs" });
 		const title = page.getByRole("heading", { level: 1 });
-		// Only a row with pages under it has one: Community and the Shop
-		// (signed out, the Trade Outpost has none to show).
-		await expect(nav.locator(".rail-chevron")).toHaveCount(2);
+		// Only a row with rows under it has one.
+		await expect(nav.locator(".rail-chevron")).toHaveCount(1);
 		await expect(arrow).toHaveAttribute("aria-expanded", "false");
-		await expect(stats).toHaveCount(0);
+		await expect(huds).toHaveCount(0);
 		// At the end of the row, inside its pill and clear of the name.
-		const pill = await community.boundingBox();
+		const pill = await downloads.boundingBox();
 		const mark = await arrow.locator("svg").boundingBox();
-		const name = await community.locator(".rail-label").boundingBox();
+		const name = await downloads.locator(".rail-label").boundingBox();
 		if (!(pill && mark && name)) {
 			throw new Error("no arrow on the row");
 		}
@@ -50,19 +62,47 @@ test.describe("home", () => {
 
 		await arrow.click();
 		await expect(arrow).toHaveAttribute("aria-expanded", "true");
-		await expect(stats).toBeVisible();
-		await expect(title).toHaveText("Downloads");
+		await expect(huds).toBeVisible();
+		await expect(title).toHaveText("Settings");
 		expect(await seriousViolations(page)).toEqual([]);
 		await arrow.click();
-		await expect(stats).toHaveCount(0);
+		await expect(huds).toHaveCount(0);
 
-		// The name still opens Community, with its pages under it.
-		await community.click();
-		await expect(community).toHaveAttribute("aria-current", "page");
+		// The name still opens its page, with the rows under it.
+		await downloads.click();
+		await expect(downloads).toHaveAttribute("aria-current", "page");
 		await expect(arrow).toHaveAttribute("aria-expanded", "true");
 		await arrow.click();
-		await expect(stats).toHaveCount(0);
-		await expect(community).toHaveAttribute("aria-current", "page");
+		await expect(huds).toHaveCount(0);
+		await expect(downloads).toHaveAttribute("aria-current", "page");
+		expect(problems).toEqual([]);
+	});
+
+	test("the sidebar has the launcher's own seven rows, and each opens its page (#1672)", async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		await open(page, "settings", ["no-auto-update", "signed-in"]);
+		const nav = page.getByRole("navigation", { name: "Pages" });
+		const names = [
+			"Home",
+			"Chat",
+			"Feed",
+			"Downloads",
+			"HUDs",
+			"Installations",
+			"Studio",
+		];
+		const rows = nav.locator("button:not([aria-keyshortcuts])");
+		await expect(rows).toHaveText(names);
+		for (const name of names) {
+			const row = nav.getByRole("button", { exact: true, name });
+			await row.click();
+			await expect(row).toHaveAttribute("aria-current", "page");
+		}
+		await expect(page.locator("[data-mock-site]")).toHaveText(
+			"titan.tf/studio/film"
+		);
 		expect(problems).toEqual([]);
 	});
 
