@@ -29,6 +29,8 @@ public void OnPluginStart()
 	Tests_Run("Rating_Stars", Test_Stars);
 	Tests_Run("Rating_NextText", Test_NextText);
 	Tests_Run("Rating_TimesText", Test_TimesText);
+	Tests_Run("Rating_WaveText", Test_WaveText);
+	Tests_Run("Rating_StarText", Test_StarText);
 	Tests_End();
 }
 
@@ -98,4 +100,26 @@ void Test_TimesText()
 	char out[128];
 	Rating_TimesText(s_iTimes, out, sizeof(out));
 	AssertStrEq("all four", out, "5 stars 36:00, 4 stars 45:00, 3 stars 54:00, 2 stars 1:12:00");
+}
+
+void Test_WaveText()
+{
+	char out[128];
+	AssertTrue("all known", Rating_WaveText(155, 170, 151, "Name +2", out, sizeof(out)));
+	AssertStrEq("all known", out, "5 stars until 2:35, your best 2:50, best of all 2:31 by Name +2");
+	Rating_WaveText(0, 0, 151, "", out, sizeof(out));
+	AssertStrEq("only a best time", out, "best of all 2:31");
+	Rating_WaveText(155, 0, 0, "", out, sizeof(out));
+	AssertStrEq("only the star time", out, "5 stars until 2:35");
+	AssertFalse("nothing known", Rating_WaveText(0, 0, 0, "", out, sizeof(out)));
+	AssertStrEq("nothing known", out, "");
+}
+
+void Test_StarText()
+{
+	char out[16];
+	Rating_StarText(1, out, sizeof(out));
+	AssertStrEq("one", out, "1 star");
+	Rating_StarText(4, out, sizeof(out));
+	AssertStrEq("more", out, "4 stars");
 }

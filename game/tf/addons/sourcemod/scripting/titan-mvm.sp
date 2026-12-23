@@ -59,7 +59,8 @@
 // records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
 // guide, guide-file, guide-show and guide-pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603).
 // rating and rating-pure: 1 to 5 stars for the mission's time, a grade for the credits picked up and
-// the bonus XP of both; the star times before and during the run (#1483).
+// the bonus XP of both. rating-load and rating-load-pure: what the mission file holds, wave by wave;
+// rating-times: the star times worked out from it and the best times, before and during the run (#1483).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -164,13 +165,16 @@
 #include "titan-mvm/perks-effects.sp"
 #include "titan-mvm/perks-menu.sp"
 #include "titan-mvm/times-pure.sp"
+#include "titan-mvm/rating-pure.sp"
 #include "titan-mvm/times.sp"
 #include "titan-mvm/guide-pure.sp"
 #include "titan-mvm/guide-file.sp"
 #include "titan-mvm/guide-show.sp"
 #include "titan-mvm/guide.sp"
-#include "titan-mvm/rating-pure.sp"
 #include "titan-mvm/rating.sp"
+#include "titan-mvm/rating-load-pure.sp"
+#include "titan-mvm/rating-load.sp"
+#include "titan-mvm/rating-times.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -361,6 +365,7 @@ public void OnClientDisconnect(int client)
 	InspectCash_OnDisconnect(client);
 	UpgradeNet_OnDisconnect(client);
 	Times_OnDisconnect(client);
+	RatingTimes_OnDisconnect(client);
 	Guide_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }

@@ -73,6 +73,12 @@ float Scale_X1000Health()
 	return g_bScaleX1000 ? s_cvHealth.FloatValue * Titan_TierFactor(g_iScaleTier) : 1.0;
 }
 
+/** Tank health factor on top of the robots' one, 1.0 without TF2x1000. */
+float Scale_X1000Tank()
+{
+	return g_bScaleX1000 ? s_cvTank.FloatValue : 1.0;
+}
+
 /** Percent health taken off per defender below 6: `normal` without TF2x1000. */
 float ScaleX1000_Cut(float normal)
 {

@@ -3,9 +3,8 @@
 // x1000 setting). !times lists the run's waves and turns a run timer on the screen on or off. The
 // star times next to them are rating.sp's (#1483).
 //
-//   mission time   from the start of wave 1 to the last won wave, breaks and lost later waves
-//                  included; each new start of wave 1 is a new run (the clock of #357)
-//   fight time     the won waves only
+//   mission time   the won waves added up: no breaks and no lost tries. A wave that was lost before
+//                  counts with its winning try. Each new start of wave 1 is a new run.
 //
 // A run is ranked until something on the TIMES_* list of times-pure.sp happens in it; the first
 // reason stays until the next start of wave 1. What happens while wave 1 is set up counts for the
@@ -13,8 +12,9 @@
 // stays after a lost wave (cash-keep.sp), until the mission starts over.
 //
 // Log lines (grep "time:"):
-//   time: wave <n> of <map> (<popfile>) won in <s> s, run <s> s, <ranked | not ranked: why>
-//   time: mission <map> (<popfile>) won in <s> s, <s> s fighting, <n> waves, <ranked | ...>
+//   time: wave <n> of <map> (<popfile>) won in <s> s, <n> stars, run <s> s, <ranked | not ranked: why>
+//   time: wave <n> of <map> (<popfile>) lost after <s> s, <n> lost tries in this run
+//   time: mission <map> (<popfile>) won in <s> s, <n> waves, <n> lost tries, <ranked | ...>
 //   time: wave <n>|mission <s> s stored: <how it compares>
 
 #define TIMES_WAVES 64
@@ -25,11 +25,11 @@ static int s_iTimesWhy;                       // TIMES_*, of the run
 static int s_iTimesCarry;                     // TIMES_*, for the next start of wave 1
 static int s_iTimesWon;                       // last won wave of the run
 static int s_iTimesFight;                     // seconds in won waves
-static int s_iTimesTotal;                     // seconds of the finished run, 0 while it goes on
-static float s_flTimesStart;                  // GetEngineTime() of the start of wave 1
+static int s_iTimesLost;                      // lost tries of the run
+static int s_iTimesLast;                      // seconds of the wave won last, 0 once the next one starts
+static bool s_bTimesDone;                     // the run finished its mission
 static float s_flTimesSent;                   // when the last time was sent
 static int s_iTimesWave[TIMES_WAVES + 1];     // seconds, 0 not won yet
-static int s_iTimesBest[TIMES_WAVES + 1];     // best ranked seconds, 0 not known
 static char s_sTimesPopfile[PLATFORM_MAX_PATH];
 static ConVar s_cvTimesCheats;
 static Cookie s_hTimesCookie;
@@ -42,10 +42,7 @@ static const char s_sTimesAdmin[][] =
 	"sm_god", "sm_fly", "sm_noclip", "sm_respawn", "sm_bring", "sm_goto", "sm_slay", "sm_destroy",
 	"sm_robotweapon", "sm_mvmboss", "sm_overchargestorm", "sm_spawnspells"
 };
-static const char s_sTimesSkip[][] =
-{
-	"tf_mvm_jump_to_wave", "tf_mvm_nextwave", "tf_mvm_force_victory", "tf_mvm_checkpoint"
-};
+static const char s_sTimesSkip[][] = { "tf_mvm_jump_to_wave", "tf_mvm_nextwave", "tf_mvm_force_victory", "tf_mvm_checkpoint" };
 
 void Times_Init()
 {
@@ -109,11 +106,12 @@ static void Times_Clear()
 	s_iTimesWhy = TIMES_RANKED;
 	s_iTimesWon = 0;
 	s_iTimesFight = 0;
-	s_iTimesTotal = 0;
+	s_iTimesLost = 0;
+	s_iTimesLast = 0;
+	s_bTimesDone = false;
 	for (int wave = 0; wave <= TIMES_WAVES; wave++)
 	{
 		s_iTimesWave[wave] = 0;
-		s_iTimesBest[wave] = 0;
 	}
 }
 
@@ -219,7 +217,6 @@ bool Times_OnWaveStart(int wave)
 		{
 			s_iTimesCarry = TIMES_RANKED;
 		}
-		s_flTimesStart = GetEngineTime();
 		strcopy(s_sTimesPopfile, sizeof(s_sTimesPopfile), popfile);
 		if (s_iTimesWhy != TIMES_RANKED)
 		{
@@ -228,6 +225,7 @@ bool Times_OnWaveStart(int wave)
 			LogMessage("time: this run starts not ranked: %s", text);
 		}
 	}
+	s_iTimesLast = 0;
 	if (flaw != TIMES_RANKED)
 	{
 		Times_Flaw(flaw);
@@ -236,15 +234,34 @@ bool Times_OnWaveStart(int wave)
 	return fresh;
 }
 
-/** Seconds of the run so far, or of the finished one. */
+/** Seconds of the run so far, or of the finished one: its won waves. */
 int Times_RunSeconds()
 {
-	if (s_iTimesTotal > 0)
-	{
-		return s_iTimesTotal;
-	}
-	int seconds = s_bTimesRun ? RoundFloat(GetEngineTime() - s_flTimesStart) : 0;
-	return seconds < 0 ? 0 : seconds;
+	return s_iTimesFight;
+}
+
+/** Seconds of the wave that runs; after a win its time until the next wave starts, after a loss 0. */
+int Times_WaveSeconds()
+{
+	return Times_InWave() ? RoundFloat(GetEngineTime() - g_flWaveStartTime) : s_iTimesLast;
+}
+
+/** A wave of the run is being played. */
+bool Times_InWave()
+{
+	return s_bTimesRun && g_bWaveActive;
+}
+
+/** Lost tries of the run. */
+stock int Times_Lost()
+{
+	return s_iTimesLost;
+}
+
+/** The mission is done and no new run started. */
+bool Times_Finished()
+{
+	return s_bTimesDone;
 }
 
 /** The fields both mvm.* events carry about the run. */
@@ -254,40 +271,51 @@ void Times_AddTo(JSONObject payload)
 	Times_ReasonId(s_iTimesWhy, why, sizeof(why));
 	payload.SetString("unranked", why);
 	payload.SetBool("x1000", Scale_X1000());
+	Load_AddMods(payload);
 	s_flTimesSent = GetEngineTime();
-}
-
-int Times_FightSeconds()
-{
-	return s_iTimesFight;
 }
 
 /** From Novus_EndWave, before the wave is sent. */
 void Times_OnWaveEnd(int wave, bool success, int seconds)
 {
 	Times_CheckSettings();
-	if (!success || !s_bTimesRun)
+	if (!s_bTimesRun)
 	{
+		return;
+	}
+	char map[PLATFORM_MAX_PATH], clock[16], run[16], rank[80], star[48], stars[16];
+	GetCurrentMap(map, sizeof(map));
+	if (!success)
+	{
+		s_iTimesLost++;
+		s_iTimesLast = 0;
+		LogMessage("time: wave %d of %s (%s) lost after %d s, %d lost tries in this run", wave, map, s_sTimesPopfile, seconds, s_iTimesLost);
 		return;
 	}
 	s_iTimesWon = wave;
 	s_iTimesFight += seconds;
+	s_iTimesLast = seconds;
 	if (wave >= 1 && wave <= TIMES_WAVES)
 	{
 		s_iTimesWave[wave] = seconds;
 	}
-	char clock[16], run[16], rank[80], star[48];
 	Times_Clock(seconds, clock, sizeof(clock));
 	Times_Clock(Times_RunSeconds(), run, sizeof(run));
 	if (wave < Mvm_TotalWaves() && Rating_Next(Times_RunSeconds(), star, sizeof(star)))
 	{
 		Format(star, sizeof(star), " (%s)", star);
 	}
-	Titan_PrintToChatAll("Wave %d done in %s%s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, TITAN_COLOR_DEFAULT, run, star);
+	if (Rating_WaveStars(wave, seconds, stars, sizeof(stars)))
+	{
+		Titan_PrintToChatAll("Wave %d done in %s%s, %s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, stars, TITAN_COLOR_DEFAULT, run, star);
+	}
+	else
+	{
+		strcopy(stars, sizeof(stars), "no star times");
+		Titan_PrintToChatAll("Wave %d done in %s%s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, TITAN_COLOR_DEFAULT, run, star);
+	}
 	Times_Rank(rank, sizeof(rank));
-	char map[PLATFORM_MAX_PATH];
-	GetCurrentMap(map, sizeof(map));
-	LogMessage("time: wave %d of %s (%s) won in %d s, run %d s, %s", wave, map, s_sTimesPopfile, seconds, Times_RunSeconds(), rank);
+	LogMessage("time: wave %d of %s (%s) won in %d s, %s, run %d s, %s", wave, map, s_sTimesPopfile, seconds, stars, Times_RunSeconds(), rank);
 }
 
 /** From Event_MissionComplete, before the mission is sent. */
@@ -297,13 +325,16 @@ void Times_OnMissionEnd(int waves)
 	{
 		return;
 	}
-	s_iTimesTotal = Times_RunSeconds();
-	char total[16], fight[16], rank[80], map[PLATFORM_MAX_PATH];
-	Times_Clock(s_iTimesTotal, total, sizeof(total));
-	Times_Clock(s_iTimesFight, fight, sizeof(fight));
+	s_bTimesDone = true;
+	char total[16], rank[80], map[PLATFORM_MAX_PATH], lost[32];
+	Times_Clock(Times_RunSeconds(), total, sizeof(total));
 	Times_Rank(rank, sizeof(rank));
-	Titan_PrintToChatAll("Mission done in %s%s%s, %s of it fighting. The time of each wave: %s!times%s.",
-		TITAN_COLOR_GOLD, total, TITAN_COLOR_DEFAULT, fight, TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
+	if (s_iTimesLost > 0)
+	{
+		FormatEx(lost, sizeof(lost), ", with %d lost tr%s", s_iTimesLost, s_iTimesLost == 1 ? "y" : "ies");
+	}
+	Titan_PrintToChatAll("Mission done in %s%s%s%s. The time of each wave: %s!times%s.",
+		TITAN_COLOR_GOLD, total, TITAN_COLOR_DEFAULT, lost, TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 	if (s_iTimesWhy != TIMES_RANKED)
 	{
 		char text[64];
@@ -311,7 +342,7 @@ void Times_OnMissionEnd(int waves)
 		Titan_PrintToChatAll("This run is not ranked: %s.", text);
 	}
 	GetCurrentMap(map, sizeof(map));
-	LogMessage("time: mission %s (%s) won in %d s, %d s fighting, %d waves, %s", map, s_sTimesPopfile, s_iTimesTotal, s_iTimesFight, waves, rank);
+	LogMessage("time: mission %s (%s) won in %d s, %d waves, %d lost tries, %s", map, s_sTimesPopfile, Times_RunSeconds(), waves, s_iTimesLost, rank);
 }
 
 /** After the mission is sent: the next start of wave 1 is a new run. !times keeps the finished one. */
@@ -362,13 +393,10 @@ public void Times_OnAnswer(TitanEventStatus status, const char[] eventId, const 
 		strcopy(what, sizeof(what), "mission");
 	}
 	LogMessage("time: %s %d s stored: %s", what, seconds, line);
+	RatingTimes_OnStored();
 	if (GetEngineTime() - s_flTimesSent > TIMES_ANSWER_MAX)
 	{
 		return;
-	}
-	if (wave > 0 && wave <= TIMES_WAVES)
-	{
-		s_iTimesBest[wave] = record ? seconds : (best < 0 ? 0 : best);
 	}
 	if (best < 0 && !record)
 	{
@@ -391,40 +419,35 @@ public Action Command_Times(int client, int args)
 
 static void Times_Menu(int client)
 {
-	char run[16], fight[16], rank[80], line[96], stars[128];
+	char run[16], rank[80], line[96], stars[128], lost[32];
 	Times_Clock(Times_RunSeconds(), run, sizeof(run));
-	Times_Clock(s_iTimesFight, fight, sizeof(fight));
 	Times_Rank(rank, sizeof(rank));
 	if (Rating_Times(stars, sizeof(stars)))
 	{
 		Format(stars, sizeof(stars), "\n%s", stars);
 	}
 	Menu menu = new Menu(Times_OnMenu);
-	if (!s_bTimesRun && s_iTimesTotal == 0)
+	if (!s_bTimesRun && !s_bTimesDone)
 	{
-		Titan_MenuTitle(menu, "Run times\nThe clock starts with wave 1.%s", stars);
+		Titan_MenuTitle(menu, "Run times\nThe won waves of a run count.%s", stars);
 	}
 	else
 	{
-		Titan_MenuTitle(menu, "%s %s, fighting %s\n%s%s", s_iTimesTotal > 0 ? "Last run" : "This run", run, fight, rank, stars);
+		if (s_iTimesLost > 0)
+		{
+			FormatEx(lost, sizeof(lost), ", lost tries: %d", s_iTimesLost);
+		}
+		Titan_MenuTitle(menu, "%s %s%s\n%s%s", s_bTimesDone ? "Last run" : "This run", run, lost, rank, stars);
 	}
 	FormatEx(line, sizeof(line), "Run timer on screen: %s", s_bTimesTimer[client] ? "on" : "off");
 	menu.AddItem("timer", line);
+	int waves = Mvm_TotalWaves();
 	for (int wave = 1; wave <= TIMES_WAVES; wave++)
 	{
-		if (s_iTimesWave[wave] == 0)
+		if ((wave <= waves || s_iTimesWave[wave] > 0) && Rating_WaveLine(client, wave, s_iTimesWave[wave], line, sizeof(line)))
 		{
-			continue;
+			menu.AddItem("", line, ITEMDRAW_DISABLED);
 		}
-		char clock[16], best[16];
-		Times_Clock(s_iTimesWave[wave], clock, sizeof(clock));
-		FormatEx(line, sizeof(line), "Wave %d: %s", wave, clock);
-		if (s_iTimesBest[wave] > 0)
-		{
-			Times_Clock(s_iTimesBest[wave], best, sizeof(best));
-			Format(line, sizeof(line), "%s (best %s)", line, best);
-		}
-		menu.AddItem("", line, ITEMDRAW_DISABLED);
 	}
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -453,13 +476,14 @@ public int Times_OnMenu(Menu menu, MenuAction action, int client, int item)
 
 public Action Timer_TimesHud(Handle timer)
 {
-	if (!s_bTimesRun || s_iTimesTotal > 0)
+	if (!s_bTimesRun || s_bTimesDone)
 	{
 		return Plugin_Continue;
 	}
 	char run[16], star[48];
-	Times_Clock(Times_RunSeconds(), run, sizeof(run));
-	Rating_Next(Times_RunSeconds(), star, sizeof(star));
+	int seconds = Times_RunSeconds() + (Times_InWave() ? Times_WaveSeconds() : 0);
+	Times_Clock(seconds, run, sizeof(run));
+	Rating_Next(seconds, star, sizeof(star));
 	SetHudTextParams(0.03, 0.3, 1.2, 224, 218, 102, 255);
 	for (int client = 1; client <= MaxClients; client++)
 	{

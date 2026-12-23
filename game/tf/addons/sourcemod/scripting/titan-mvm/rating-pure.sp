@@ -92,3 +92,35 @@ void Rating_TimesText(const int times[RATING_TIMES], char[] out, int maxlen)
 		Format(out, maxlen, "%s%s%d stars %s", out, i == 0 ? "" : ", ", 5 - i, clock);
 	}
 }
+
+/**
+ * What a player should know before a wave: "5 stars until 2:35, your best 2:50, best of all 2:31 by
+ * Name". Seconds of 0 are not known; false when there is nothing to say.
+ */
+bool Rating_WaveText(int limit, int own, int best, const char[] holder, char[] out, int maxlen)
+{
+	char clock[16];
+	out[0] = '\0';
+	if (limit > 0)
+	{
+		Times_Clock(limit, clock, sizeof(clock));
+		FormatEx(out, maxlen, "5 stars until %s", clock);
+	}
+	if (own > 0)
+	{
+		Times_Clock(own, clock, sizeof(clock));
+		Format(out, maxlen, "%s%syour best %s", out, out[0] == '\0' ? "" : ", ", clock);
+	}
+	if (best > 0)
+	{
+		Times_Clock(best, clock, sizeof(clock));
+		Format(out, maxlen, "%s%sbest of all %s%s%s", out, out[0] == '\0' ? "" : ", ", clock, holder[0] == '\0' ? "" : " by ", holder);
+	}
+	return out[0] != '\0';
+}
+
+/** "4 stars", "1 star". */
+void Rating_StarText(int stars, char[] out, int maxlen)
+{
+	FormatEx(out, maxlen, "%d star%s", stars, stars == 1 ? "" : "s");
+}

@@ -1,7 +1,7 @@
 // titan-mvm: mission ratings (#1483): 1 to 5 stars for the time of a finished mission, a grade for
 // the credits picked up, and the bonus XP of both. The website rates the mission and pays the XP
 // (packages/game-contract, mvm-rating.ts); this module counts the credits, sends them with
-// mvm.mission.complete, and shows the star times before and during the run.
+// mvm.mission.complete, and shows the answer. The star times are in rating-times.sp.
 //
 //   credits   TF2's own count (tf_mann_vs_machine_stats), the one behind its end-of-wave screen:
 //             nCreditsAcquired of nCreditsDropped. Bonus credits (nCreditsBonus), Cash Packs, admin
@@ -15,14 +15,12 @@
 //   rating: wave <n> of <map> (<popfile>) credits <a> of <d>, <grade>
 //   rating: mission <map> (<popfile>) credits <a> of <d>, <grade>
 //   rating: mission <map> (<popfile>) won in <s> s, <n> stars, credits <grade>, <xp> XP paid to <n> players
-//   rating: star times of <map> (<popfile>) for <n> players: <times>, from <n> clears
 
 #define RATING_STATS "CTFMannVsMachineStats"
 #define RATING_POLLS_MIN 2      // seconds before the money of the last robots lies around
 #define RATING_POLLS 10         // seconds to wait for the money at most
 #define RATING_SHOW_SECONDS 12.0
 #define RATING_ANSWER_MAX 60.0  // an answer that comes later than this is only logged
-#define RATING_RETRY 60.0       // seconds until failed star times are asked for again
 
 static int s_iRatingWave;                     // won wave whose credits are waited for, 0 none
 static JSONObject s_hRatingMission;           // the mission event that waits for the credits
@@ -34,31 +32,18 @@ static float s_flRatingSent;
 static char s_sRatingDone[PLATFORM_MAX_PATH * 2]; // "<map> (<popfile>)" of the finished mission
 static Handle s_hRatingHud;
 
-static int s_iRatingTimes[RATING_TIMES];
-static bool s_bRatingTimes;                   // s_iRatingTimes is of s_sRatingKey
-static char s_sRatingKey[PLATFORM_MAX_PATH * 2]; // mission, team size, x1000 and waves asked for
-static char s_sRatingSeen[PLATFORM_MAX_PATH * 2]; // the same, of the last look
-static int s_iRatingAsk;                      // number of the last request
-static float s_flRatingRetry;                 // GetEngineTime() to ask again after a failure
-static float s_flRatingTold;                  // when the star times were last in chat
-static int s_iRatingTeam;                     // most defenders in a won wave of this run
-
 void Rating_Init()
 {
 	s_hRatingHud = CreateHudSynchronizer();
 	CreateTimer(1.0, Timer_RatingCredits, _, TIMER_REPEAT);
-	CreateTimer(5.0, Timer_RatingTimes, _, TIMER_REPEAT);
+	RatingTimes_Init();
 }
 
 void Rating_OnMapStart()
 {
 	s_iRatingWave = 0;
-	s_iRatingTeam = 0;
-	s_bRatingTimes = false;
-	s_sRatingKey[0] = '\0';
-	s_sRatingSeen[0] = '\0';
-	s_flRatingRetry = 0.0;
-	s_flRatingTold = 0.0;
+	Load_OnMapStart();
+	RatingTimes_OnMapStart();
 }
 
 /** A finished mission is never lost to a map change: it goes with the credits read so far. */
@@ -133,7 +118,7 @@ static bool Rating_MoneyLeft()
 	return false;
 }
 
-static void Rating_Mission(char[] out, int maxlen)
+void Rating_Mission(char[] out, int maxlen)
 {
 	char map[PLATFORM_MAX_PATH], popfile[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
@@ -145,20 +130,13 @@ static void Rating_Mission(char[] out, int maxlen)
 void Rating_OnWaveStart(int wave)
 {
 	Rating_Settle(); // the last wave's money is of no use any more
-	if (wave <= 1)
-	{
-		s_iRatingTeam = 0;
-	}
+	RatingTimes_OnWaveStart(wave);
 }
 
 /** From Novus_EndWave, for a won wave. */
 void Rating_OnWaveEnd(int wave)
 {
-	int team = Rating_Defenders();
-	if (team > s_iRatingTeam)
-	{
-		s_iRatingTeam = team;
-	}
+	RatingTimes_OnWaveEnd();
 	s_iRatingWave = wave;
 	s_iRatingPolls = 0;
 }
@@ -310,7 +288,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 	}
 }
 
-static int Rating_ClientOf(const char[] steamId)
+int Rating_ClientOf(const char[] steamId)
 {
 	char id[24];
 	for (int client = 1; client <= MaxClients; client++)
@@ -335,128 +313,4 @@ static void Rating_Show(int client, const char[] clock, int stars, const char[] 
 	}
 	SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, RATING_SHOW_SECONDS, 224, 218, 102, 255);
 	ShowSyncHudText(client, s_hRatingHud, "Mission done in %s\n%d of 5 stars, credits %s%s", clock, stars, grade, bonus);
-}
-
-/* --------------------------------- star times --------------------------------- */
-
-/** Defenders as the website counts them: the players mvm.wave lists. */
-static int Rating_Defenders()
-{
-	int count;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Novus_Participant(client))
-		{
-			count++;
-		}
-	}
-	return count;
-}
-
-/** Asks for the star times when the mission or the team size changed and then stayed for 5 s. */
-public Action Timer_RatingTimes(Handle timer)
-{
-	if (!g_bApi || !Mvm_Playing())
-	{
-		return Plugin_Continue;
-	}
-	int waves = Mvm_TotalWaves();
-	int team = Rating_Defenders();
-	if (team < s_iRatingTeam)
-	{
-		team = s_iRatingTeam; // a run counts for the largest team of its waves
-	}
-	char popfile[PLATFORM_MAX_PATH];
-	Mvm_Popfile(popfile, sizeof(popfile));
-	if (waves < 1 || team < 1 || popfile[0] == '\0')
-	{
-		return Plugin_Continue;
-	}
-	char key[PLATFORM_MAX_PATH * 2];
-	bool x1000 = Scale_X1000();
-	FormatEx(key, sizeof(key), "%s|%d|%d|%d", popfile, team, waves, x1000);
-	bool settled = StrEqual(key, s_sRatingSeen);
-	strcopy(s_sRatingSeen, sizeof(s_sRatingSeen), key);
-	if (!settled)
-	{
-		return Plugin_Continue;
-	}
-	if (StrEqual(key, s_sRatingKey) && (s_bRatingTimes || GetEngineTime() < s_flRatingRetry))
-	{
-		return Plugin_Continue;
-	}
-	strcopy(s_sRatingKey, sizeof(s_sRatingKey), key);
-	s_bRatingTimes = false;
-	s_flRatingRetry = GetEngineTime() + RATING_RETRY;
-	s_iRatingAsk++;
-	char map[PLATFORM_MAX_PATH], value[16];
-	GetCurrentMap(map, sizeof(map));
-	StringMap query = new StringMap();
-	query.SetString("map", map);
-	query.SetString("popfile", popfile);
-	IntToString(team, value, sizeof(value));
-	query.SetString("teamSize", value);
-	IntToString(waves, value, sizeof(value));
-	query.SetString("waves", value);
-	query.SetString("x1000", x1000 ? "1" : "0");
-	TitanAPI_Get("/mvm/star-times", query, Rating_OnTimes, (s_iRatingAsk << 8) | (team & 0xFF));
-	delete query;
-	return Plugin_Continue;
-}
-
-public void Rating_OnTimes(int httpStatus, JSON body, const char[] error, any data)
-{
-	if (view_as<int>(data) >> 8 != s_iRatingAsk || httpStatus != 200 || body == null)
-	{
-		return; // an older question, or no answer: Timer_RatingTimes asks again
-	}
-	JSONObject root = view_as<JSONObject>(body);
-	JSONArray times = view_as<JSONArray>(root.Get("times"));
-	bool whole = times.Length == RATING_TIMES;
-	for (int i = 0; whole && i < RATING_TIMES; i++)
-	{
-		s_iRatingTimes[i] = times.GetInt(i);
-	}
-	delete times;
-	if (!whole)
-	{
-		return;
-	}
-	s_bRatingTimes = true;
-	int team = view_as<int>(data) & 0xFF;
-	char text[128], mission[PLATFORM_MAX_PATH * 2];
-	Rating_TimesText(s_iRatingTimes, text, sizeof(text));
-	Rating_Mission(mission, sizeof(mission));
-	LogMessage("rating: star times of %s for %d players: %s, from %d clears", mission, team, text, root.GetInt("clears"));
-	// In chat before the mission starts, at most once a minute while the team fills up.
-	bool setup = Mvm_CurrentWave() <= 1 && !g_bWaveActive;
-	if (setup && (s_flRatingTold == 0.0 || GetEngineTime() - s_flRatingTold >= 60.0))
-	{
-		s_flRatingTold = GetEngineTime();
-		Titan_PrintToChatAll("Star times with %d player%s: %s%s%s.", team, team == 1 ? "" : "s", TITAN_COLOR_GOLD, text, TITAN_COLOR_DEFAULT);
-	}
-}
-
-/** "5 stars until 36:00" for a run at `seconds`. False while the star times are not known. */
-bool Rating_Next(int seconds, char[] out, int maxlen)
-{
-	out[0] = '\0';
-	if (!s_bRatingTimes)
-	{
-		return false;
-	}
-	Rating_NextText(seconds, s_iRatingTimes, out, maxlen);
-	return true;
-}
-
-/** The star times of this mission for the !times menu. False while they are not known. */
-bool Rating_Times(char[] out, int maxlen)
-{
-	out[0] = '\0';
-	if (!s_bRatingTimes)
-	{
-		return false;
-	}
-	Rating_TimesText(s_iRatingTimes, out, maxlen);
-	return true;
 }
