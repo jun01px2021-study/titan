@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
+import { AwayMark } from "@/components/core/presence-dot";
 import { PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
@@ -205,6 +206,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												<Flag code={p.country} />
 												{p.name}
 												<PlayerRole steamId={p.steamId} />
+												{p.away ? <AwayMark /> : null}
 											</PlayerLink>
 										</TableCell>
 										<TableCell>
