@@ -2,7 +2,7 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { RefreshCwIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { SpinSettle } from "@/components/core/micro/spin-settle";
 import {
 	PULL_THRESHOLD,
@@ -119,16 +119,89 @@ function watchPull(handlers: PullHandlers): () => void {
 }
 
 /**
+ * The refresh icon in its circle: `pull` px below its resting place out of
+ * sight, turning while `refreshing`. It says so to a screen reader too.
+ */
+function RefreshCircle({
+	className,
+	dragging = false,
+	pull,
+	refreshing,
+	spot,
+}: {
+	className: string;
+	dragging?: boolean;
+	pull: number;
+	refreshing: boolean;
+	spot?: RefObject<HTMLDivElement | null>;
+}) {
+	return (
+		<div
+			className={cn(
+				"pointer-events-none inset-x-0 z-30 flex justify-center",
+				className
+			)}
+			data-pull-refresh=""
+			ref={spot}
+		>
+			<span
+				aria-hidden="true"
+				className={cn(
+					"grid size-9 place-items-center rounded-full bg-background text-foreground/70 shadow-black/10 shadow-md ring-1 ring-foreground/10",
+					!dragging &&
+						"transition-[translate,opacity] duration-200 motion-reduce:transition-none"
+				)}
+				style={{
+					opacity: Math.min(1, pull / PULL_THRESHOLD),
+					translate: `0 ${pull - HIDDEN_OFFSET}px`,
+				}}
+			>
+				<SpinSettle className="size-4" spinning={refreshing}>
+					<RefreshCwIcon
+						style={
+							refreshing
+								? undefined
+								: { rotate: `${(pull / PULL_THRESHOLD) * 270}deg` }
+						}
+					/>
+				</SpinSettle>
+			</span>
+			<span className="sr-only" role="status">
+				{refreshing ? "Refreshing" : ""}
+			</span>
+		</div>
+	);
+}
+
+/**
+ * The same circle over a list that is loading again because its open tab was
+ * pressed (a profile's tabs). The parent must be `relative`.
+ */
+export function RefreshingCircle({ refreshing }: { refreshing: boolean }) {
+	return (
+		<RefreshCircle
+			className="absolute top-0"
+			pull={refreshing ? PULL_THRESHOLD : 0}
+			refreshing={refreshing}
+		/>
+	);
+}
+
+/**
  * Pull the feed down from the top of the page to load it again, on touch
  * screens, as on Update Night. The feed's refresh icon follows the finger at
  * half its pace; let go once it has come PULL_THRESHOLD px down to refresh.
  * While the feed is shown the page does not hand the overscroll on, so the
  * browser's own pull to refresh never reloads the whole page.
- * The parent must be `relative`: the circle sits at its top edge.
+ * The parent must be `relative`: the circle sits at its top edge. A list
+ * further down its page (a profile) shows it at the top of the screen
+ * instead, where the finger is (`atScreenTop`).
  */
 export function PullToRefresh({
+	atScreenTop = false,
 	onRefresh,
 }: {
+	atScreenTop?: boolean;
 	onRefresh: () => Promise<unknown>;
 }) {
 	const [pull, setPull] = useState(0);
@@ -176,36 +249,14 @@ export function PullToRefresh({
 	}, []);
 
 	return (
-		<div
-			className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center"
-			data-pull-refresh=""
-			ref={spot}
-		>
-			<span
-				aria-hidden="true"
-				className={cn(
-					"grid size-9 place-items-center rounded-full bg-background text-foreground/70 shadow-black/10 shadow-md ring-1 ring-foreground/10",
-					!dragging &&
-						"transition-[translate,opacity] duration-200 motion-reduce:transition-none"
-				)}
-				style={{
-					opacity: Math.min(1, pull / PULL_THRESHOLD),
-					translate: `0 ${pull - HIDDEN_OFFSET}px`,
-				}}
-			>
-				<SpinSettle className="size-4" spinning={refreshing}>
-					<RefreshCwIcon
-						style={
-							refreshing
-								? undefined
-								: { rotate: `${(pull / PULL_THRESHOLD) * 270}deg` }
-						}
-					/>
-				</SpinSettle>
-			</span>
-			<span className="sr-only" role="status">
-				{refreshing ? "Refreshing the feed" : ""}
-			</span>
-		</div>
+		<RefreshCircle
+			className={
+				atScreenTop ? "fixed top-[env(safe-area-inset-top)]" : "absolute top-0"
+			}
+			dragging={dragging}
+			pull={pull}
+			refreshing={refreshing}
+			spot={spot}
+		/>
 	);
 }

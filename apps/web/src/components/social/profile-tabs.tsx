@@ -9,6 +9,10 @@ import { useState } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
+import {
+	PullToRefresh,
+	RefreshingCircle,
+} from "@/components/social/pull-to-refresh";
 import type { FeedPage } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
 import { roleOf } from "@/lib/staff-role";
@@ -17,6 +21,7 @@ import { ActivityFeedChunk } from "./feed-chunk";
 import { useOfferGuestbook } from "./guestbook-target";
 import { ProfileBlocked } from "./profile-blocked";
 import type { ProfileTab } from "./profile-tab";
+import { useTabRefresh } from "./use-tab-refresh";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
 // they are opened (a linked ?tab= still renders on the server).
@@ -81,7 +86,8 @@ const TAB_TITLES: [ProfileTab, string][] = [
  * that React reveals late (the sidebar below jumped down on phones). A tab
  * switch updates the URL in place (`history.replaceState`, no server round
  * trip); a navigation to another `?tab=` re-renders the page with a new
- * `initialTab`.
+ * `initialTab`. The open tab pressed again loads its list again, as a pull
+ * from the top of the page does on a phone.
  */
 export function ProfileTabs({
 	steamId,
@@ -118,7 +124,12 @@ export function ProfileTabs({
 	const own = me.data?.profile?.steamId === steamId;
 	useOfferGuestbook(name, steamId, !(own || blocked));
 	const pathname = usePathname();
+	const refresh = useTabRefresh(steamId, tab);
 	const select = (next: ProfileTab) => {
+		if (next === tab) {
+			refresh.press();
+			return;
+		}
 		setTab(next);
 		const url = new URL(window.location.href);
 		url.searchParams.set("tab", next);
@@ -142,6 +153,11 @@ export function ProfileTabs({
 				label="Profile"
 				scroll={false}
 			/>
+			<PullToRefresh atScreenTop onRefresh={refresh.reload} />
+			{/* No height, and none of the gap between the parts. */}
+			<div className="relative -mb-2">
+				<RefreshingCircle refreshing={refresh.refreshing} />
+			</div>
 			<TabsContent value="activity">
 				{notice ?? (
 					<ActivityFeedChunk
