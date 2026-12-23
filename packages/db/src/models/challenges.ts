@@ -174,8 +174,9 @@ const challengeSchema = new Schema(
 		setId: { ref: "ChallengeSet", required: true, type: ObjectId }, // challenge_set
 		/**
 		 * The MvM mission goal this step is, as `mvm.challenge.complete` names it
-		 * (e.g. "ma/ep1/finish"): services/challenges/mvm-packs.ts. Unset: any
-		 * other challenge.
+		 * (e.g. "ma/ep1/finish"): services/challenges/mvm-packs.ts. Or a step the
+		 * server adds to a pack of the old site (e.g. "aot/medic/heal"):
+		 * services/challenges/aot-packs.ts. Unset: any other challenge.
 		 */
 		stepKey: { type: String },
 		/** What the contract designer made it from, to edit it again (#1495). */

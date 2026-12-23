@@ -22,21 +22,35 @@ const TAG_MODES = new Map<string, readonly string[]>([
 	["mvm", ["MvM", "Attack on Teufort", "Machine Attacks"]],
 ]);
 
+const MVM_MAP = /^mvm_/i;
+
 const NOT_ALNUM = /[^a-z0-9]/g;
 const squash = (text: string) => text.toLowerCase().replace(NOT_ALNUM, "");
 
-/** The modes a server of these tags can run; empty when they name none. */
-export function serverModes(tags: readonly string[]): GameMode[] {
+const AOT = "Attack on Teufort";
+
+/**
+ * An MvM server on a known map runs one side only (#1626): MvM or Machine
+ * Attacks on an mvm_ map, Attack on Teufort on any other
+ * (map-cfg/unload_gamemodes.cfg).
+ */
+const runsOnMap = (mode: GameMode, map: string): boolean =>
+	map === "" || (mode.name === AOT) !== MVM_MAP.test(map);
+
+/**
+ * The modes a server of these tags can run, on `map` when it is known; empty
+ * when they name none.
+ */
+export function serverModes(tags: readonly string[], map = ""): GameMode[] {
 	const out = new Set<GameMode>();
 	for (const tag of tags) {
 		const key = squash(tag);
-		const named = TAG_MODES.get(key) ?? [];
+		const named = TAG_MODES.get(key);
 		for (const mode of GAME_MODES) {
-			if (
-				named.includes(mode.name) ||
-				squash(mode.id) === key ||
-				squash(mode.name) === key
-			) {
+			const runs = named
+				? named.includes(mode.name) && runsOnMap(mode, map)
+				: squash(mode.id) === key || squash(mode.name) === key;
+			if (runs) {
 				out.add(mode);
 			}
 		}
@@ -59,8 +73,6 @@ export function gamemodeRuleMatches(rule: string, name: string): boolean {
 	const want = match.toLowerCase();
 	return contains ? have.includes(want) : have === want;
 }
-
-const MVM_MAP = /^mvm_/i;
 
 /**
  * Map rules that name only MvM maps (`mvm_ghost_town`) tie a task without a
@@ -253,7 +265,7 @@ export function keepForServer<T extends KeepRow>(
 	max: number
 ): T[] {
 	const { map, tags } = server;
-	const modes = serverModes(tags);
+	const modes = serverModes(tags, map);
 	const perSet = new Map<string, number>();
 	const ranked: Ranked<T>[] = [];
 	for (const row of [...rows].sort(byName)) {

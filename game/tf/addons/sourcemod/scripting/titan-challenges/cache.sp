@@ -158,6 +158,10 @@ void Cache_OnSectionUpdated(int client)
 		return;
 	}
 	int count = TitanAPI_GetArrayLength(client, "challenges.items");
+	if (count > CHALLENGES_MAX)
+	{
+		count = CHALLENGES_MAX;
+	}
 	if (count != g_hSlots[client].Length)
 	{
 		Cache_Load(client);
