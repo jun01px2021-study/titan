@@ -4,14 +4,21 @@ import { FEATURED_STATS_MAX } from "@hype/contracts/featured-stats";
 import { Button } from "@hype/ui/components/button";
 import { PencilIcon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { FeaturedStatTiles } from "@/components/social/featured-stats";
-import {
-	FeaturedStatsPicker,
-	useFeaturedStatsSettings,
-} from "@/components/social/featured-stats-picker";
+import { useFeaturedStatsSettings } from "@/components/social/use-featured-stats-settings";
+
+/** Loaded on first open, as on the profile. */
+const FeaturedStatsPicker = dynamic(
+	() =>
+		import("@/components/social/featured-stats-picker").then(
+			(m) => m.FeaturedStatsPicker
+		),
+	{ ssr: false }
+);
 
 /**
  * Settings > General: the stats on your profile hero (#963). Shows what the
@@ -20,6 +27,7 @@ import {
 export function FeaturedStatsCard({ steamId }: { steamId: string }) {
 	const settings = useFeaturedStatsSettings();
 	const [open, setOpen] = useState(false);
+	const [opened, setOpened] = useState(false);
 	const view = settings.data?.view;
 	let shown = "Loading your stats…";
 	if (settings.isError) {
@@ -52,7 +60,10 @@ export function FeaturedStatsCard({ steamId }: { steamId: string }) {
 			>
 				<Button
 					disabled={!settings.data}
-					onClick={() => setOpen(true)}
+					onClick={() => {
+						setOpened(true);
+						setOpen(true);
+					}}
 					size="sm"
 					variant="outline"
 				>
@@ -65,11 +76,13 @@ export function FeaturedStatsCard({ steamId }: { steamId: string }) {
 					tiles={view.tiles}
 				/>
 			) : null}
-			<FeaturedStatsPicker
-				onOpenChange={setOpen}
-				open={open}
-				steamId={steamId}
-			/>
+			{opened ? (
+				<FeaturedStatsPicker
+					onOpenChange={setOpen}
+					open={open}
+					steamId={steamId}
+				/>
+			) : null}
 		</SettingsCard>
 	);
 }

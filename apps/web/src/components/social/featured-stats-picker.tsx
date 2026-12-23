@@ -28,7 +28,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowDownIcon,
 	ArrowUpIcon,
@@ -53,15 +53,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { featuredSettingsKey } from "./featured-stats-keys";
 import { FeaturedStatsPrivacy } from "./featured-stats-privacy";
-
-export function useFeaturedStatsSettings(enabled = true) {
-	return useQuery({
-		enabled,
-		queryFn: () => api.get<FeaturedStatsSettings>(FEATURED_STATS_PATH),
-		queryKey: featuredSettingsKey,
-		staleTime: 60_000,
-	});
-}
+import { useFeaturedStatsSettings } from "./use-featured-stats-settings";
 
 /**
  * What the picker opens on: the saved choice less what privacy now hides, or
