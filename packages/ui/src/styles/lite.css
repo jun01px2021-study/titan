@@ -11,18 +11,25 @@
 	transition-duration: 0.01ms !important;
 }
 
-/* Blur and glass become solid colours, and large shadows go. */
+/* Blur and glass become solid colours, and large shadows go. Only the
+ * element's own background: `dark:hover:bg-muted/50` is not one (#1720). */
 :root[data-lite] [class*="backdrop-blur"] {
 	-webkit-backdrop-filter: none !important;
 	backdrop-filter: none !important;
 }
-:root[data-lite] [class*="backdrop-blur"][class*="bg-background/"] {
+:root[data-lite]
+	[class*="backdrop-blur"]:is(
+		[class^="bg-background/"],
+		[class*=" bg-background/"]
+	) {
 	background-color: var(--background);
 }
-:root[data-lite] [class*="backdrop-blur"][class*="bg-muted/"] {
+:root[data-lite]
+	[class*="backdrop-blur"]:is([class^="bg-muted/"], [class*=" bg-muted/"]) {
 	background-color: var(--muted);
 }
-:root[data-lite] [class*="backdrop-blur"][class*="bg-popover/"] {
+:root[data-lite]
+	[class*="backdrop-blur"]:is([class^="bg-popover/"], [class*=" bg-popover/"]) {
 	background-color: var(--popover);
 }
 :root[data-lite]
