@@ -116,6 +116,17 @@ public MRESReturn UpgradeNet_OnList(int populator, DHookParam params)
 	return MRES_Supercede;
 }
 
+/** Our own change to what the player bought (autoupgrade-lost.sp): their game gets the list in the next frame. */
+void UpgradeNet_List(int client, int populator)
+{
+	if (s_hUpNetCallList != null)
+	{
+		s_iUpNetPop = EntIndexToEntRef(populator);
+		s_iUpNetLists[client]++;
+		UpgradeNet_Queue();
+	}
+}
+
 static bool UpgradeNet_IsHuman(int client)
 {
 	return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);

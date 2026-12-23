@@ -1,9 +1,9 @@
 // titan-mvm: the full refund of a player's upgrades for a class change in place (titantf/titan#1327).
 // Used by autoupgrade.sp.
 //
-// TF2 gives nothing back on a class change: the old class keeps its upgrades and gets them again when
-// the player returns to it. The Change Class item (titan-consumables, classswap.sp) refunds them instead,
-// also for players who have auto-upgrade off, through this native:
+// The Change Class item (titan-consumables, classswap.sp) refunds everything before it changes the class,
+// also for players who have auto-upgrade off, through this native. A class change in the class menu gives
+// back only what the old class's upgrades cost (autoupgrade-lost.sp).
 //
 //   native int TitanMvm_RefundUpgrades(int client);   // the cash given back, -1 when nothing was done
 //
@@ -17,6 +17,8 @@
 // Log line (grep "autoupgrade:"):
 //   autoupgrade: <steamid> <class> refund cash=<before> after=<after> refund=<n>
 
+#include "autoupgrade-lost.sp"
+
 /** titan-robotweapons: forget the upgrades on the player's custom weapons. */
 native void TitanRobotWeapons_ForgetUpgrades(int client);
 
@@ -25,6 +27,7 @@ void AutoRefund_CreateNative()
 {
 	CreateNative("TitanMvm_RefundUpgrades", Native_RefundUpgrades);
 	MarkNativeAsOptional("TitanRobotWeapons_ForgetUpgrades");
+	MarkNativeAsOptional("TitanRobotWeapons_LoseUpgrades");
 }
 
 public any Native_RefundUpgrades(Handle plugin, int numParams)

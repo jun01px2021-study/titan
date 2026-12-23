@@ -22,5 +22,9 @@
 // A Machine Attacks map has the station on another class's list; %s is that class (#1596).
 #define AUTO_TEXT_HELD "Auto-upgrade: the station has the %s upgrades now. Your cash waits for your own class's list or one for everyone."
 
+// Cash of upgrades the player lost the use of (#1595): %s is the amount, and the old class.
+#define AUTO_TEXT_BACK_WEAPON "You swapped a weapon: \x05$%s\x01 of upgrades came back, and auto-upgrade spends it on what you have now."
+#define AUTO_TEXT_BACK_CLASS "You changed class: \x05$%s\x01 of %s upgrades came back."
+
 // !upgradeorder while it is off.
 #define AUTO_TEXT_ORDER_WAITS "Auto-upgrade is off, so this order waits. Type " ... AUTO_TEXT_SWITCH ... " to turn it on."

@@ -1,7 +1,8 @@
 // Tests of the upgrade names and the packing of the auto-upgrade hint (titan-mvm/autoupgrade-names.sp,
 // #1327): readable names, the fallback, and pages that never cut or drop an upgrade; of the text form
 // of a player's own upgrade order (titan-mvm/autoupgrade-order-pure.sp); of whose list the station has and
-// who buys from it (titan-mvm/autoupgrade-lists.sp, #1596); and that TF2 shows the whole of
+// who buys from it (titan-mvm/autoupgrade-lists.sp, #1596); of what comes back after a class change or a
+// weapon swap (titan-mvm/autoupgrade-lost-pure.sp, #1595); and that TF2 shows the whole of
 // each chat line about it (titan-mvm/autoupgrade-text.sp, #1550). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
@@ -12,6 +13,7 @@
 #include "harness.sp"
 #include "../titan-mvm/autoupgrade-text.sp"
 #include "../titan-mvm/autoupgrade-lists.sp"
+#include "../titan-mvm/autoupgrade-lost-pure.sp"
 #include "../titan-mvm/autoupgrade-names.sp"
 #include "../titan-mvm/autoupgrade-order-pure.sp"
 
@@ -36,6 +38,10 @@ public void OnPluginStart()
 	Tests_Run("AutoLists_Of", Test_ListNames);
 	Tests_Run("AutoLists_Holds", Test_ListBuyers);
 	Tests_Run("AutoLists_Useless", Test_ListUseless);
+	Tests_Run("AutoLost_Take, weapon swap", Test_LostWeapon);
+	Tests_Run("AutoLost_Take, class change", Test_LostClass);
+	Tests_Run("AutoLost_Take, lost wave", Test_LostWave);
+	Tests_Run("AutoLost_Sane", Test_LostSane);
 	Tests_End();
 }
 
@@ -58,6 +64,10 @@ void Test_ChatLines()
 	char held[256];
 	FormatEx(held, sizeof(held), AUTO_TEXT_HELD, "Engineer");
 	AssertTrue("the waiting line fits", strlen(TITAN_TAG) + strlen(held) <= CHAT_LINE_MAX);
+	FormatEx(held, sizeof(held), AUTO_TEXT_BACK_WEAPON, "1,000,000,000");
+	AssertTrue("the weapon refund fits", strlen(TITAN_TAG) + strlen(held) <= CHAT_LINE_MAX);
+	FormatEx(held, sizeof(held), AUTO_TEXT_BACK_CLASS, "1,000,000,000", "Engineer");
+	AssertTrue("the class refund fits", strlen(TITAN_TAG) + strlen(held) <= CHAT_LINE_MAX);
 }
 
 void Test_Names()
@@ -213,4 +223,121 @@ void Test_ListUseless()
 	AssertTrue("reach on a pistol", AutoLists_Useless("melee range multiplier", 1, "tf_weapon_pistol", true));
 	AssertFalse("works on every weapon", AutoLists_Useless("minicrits become crits", 2, "tf_weapon_bat", false));
 	AssertFalse("a body upgrade", AutoLists_Useless("bullets per shot bonus", -1, "", false));
+}
+
+/* What a player bought, and what they have on: a Soldier (3) or a Pyro (7). */
+static void Lost_Buy(ArrayList bought, int class, int item, int upgrade, int cost)
+{
+	LostEntry entry;
+	entry.class = class;
+	entry.item = item;
+	entry.upgrade = upgrade;
+	entry.cost = cost;
+	bought.PushArray(entry, sizeof(entry));
+}
+
+static ArrayList Lost_Soldier()
+{
+	ArrayList bought = new ArrayList(sizeof(LostEntry));
+	Lost_Buy(bought, 3, 205, 4, 400);          // the rocket launcher
+	Lost_Buy(bought, 3, LOST_BODY, 30, 150);   // the body
+	Lost_Buy(bought, 3, 205, 4, 400);
+	Lost_Buy(bought, 3, 10, 6, 125);           // the shotgun, half price
+	Lost_Buy(bought, 3, 489, 50, 100);         // the canteen
+	return bought;
+}
+
+static ArrayList Lost_Items(int first, int second)
+{
+	ArrayList has = new ArrayList();
+	has.Push(first);
+	has.Push(second);
+	has.Push(6);
+	return has;
+}
+
+void Test_LostWeapon()
+{
+	LostSum sum;
+	ArrayList bought = Lost_Soldier();
+	ArrayList has = Lost_Items(205, 10);
+	AutoLost_Take(bought, 3, 3, has, true, sum);
+	AssertEq("nothing swapped", sum.count, 0);
+	AssertEq("nothing taken out", bought.Length, 5);
+	delete has;
+
+	has = Lost_Items(228, 10); // the Black Box
+	AutoLost_Take(bought, 3, 3, has, true, sum);
+	AssertEq("exactly what the launcher's upgrades cost", sum.cash, 800);
+	AssertEq("both of them", sum.count, 2);
+	AssertEq("which item", sum.item, 205);
+	AssertEq("body, shotgun and canteen stay", bought.Length, 3);
+	AutoLost_Take(bought, 3, 3, has, true, sum);
+	AssertEq("not twice", sum.cash, 0);
+	delete has;
+
+	has = Lost_Items(205, 10); // back to the first launcher: its upgrades are gone, and paid back
+	AutoLost_Take(bought, 3, 3, has, true, sum);
+	AssertEq("swap back", sum.cash, 0);
+	delete has;
+	delete bought;
+
+	bought = Lost_Soldier();
+	has = Lost_Items(228, 1153);
+	AutoLost_Take(bought, 3, 3, has, true, sum);
+	AssertEq("two weapons", sum.cash, 925);
+	AssertEq("body and canteen stay", bought.Length, 2);
+	delete has;
+	delete bought;
+}
+
+void Test_LostClass()
+{
+	LostSum sum;
+	ArrayList bought = Lost_Soldier();
+	ArrayList has = Lost_Items(208, 12);
+	AutoLost_Take(bought, 3, 3, has, false, sum);
+	AssertEq("a respawn as the same class", sum.cash, 0);
+	AutoLost_Take(bought, 7, 3, has, false, sum);
+	AssertEq("still the picked class", sum.cash, 0);
+	Lost_Buy(bought, 7, 208, 4, 500);
+	AutoLost_Take(bought, 7, 7, has, true, sum);
+	AssertEq("a weapon check leaves the other class alone", sum.cash, 0);
+	AutoLost_Take(bought, 7, 7, has, false, sum);
+	AssertEq("weapons and body of the old class", sum.cash, 1075);
+	AssertEq("which class", sum.class, 3);
+	AssertEq("the canteen and the new class stay", bought.Length, 2);
+	AutoLost_Take(bought, 7, 7, has, false, sum);
+	AssertEq("not twice", sum.cash, 0);
+	delete has;
+	delete bought;
+}
+
+/** TF2 puts back the list and the spending of the checkpoint together: the same cash comes back once more. */
+void Test_LostWave()
+{
+	LostSum sum;
+	ArrayList has = Lost_Items(228, 10);
+	int earned = 2000, spent = 1175;
+	ArrayList bought = Lost_Soldier();
+	AutoLost_Take(bought, 3, 3, has, true, sum);
+	AssertEq("before the loss", earned - (spent - sum.cash), 1625);
+	delete bought;
+	bought = Lost_Soldier();
+	AutoLost_Take(bought, 3, 3, has, true, sum);
+	AssertEq("after the loss", earned - (spent - sum.cash), 1625);
+	delete bought;
+	delete has;
+}
+
+void Test_LostSane()
+{
+	ArrayList bought = Lost_Soldier();
+	AssertTrue("a real list", AutoLost_Sane(bought));
+	Lost_Buy(bought, 3, 205, -5, 100);
+	AssertFalse("no such upgrade", AutoLost_Sane(bought));
+	bought.Clear();
+	Lost_Buy(bought, 40, 205, 5, 100);
+	AssertFalse("no such class", AutoLost_Sane(bought));
+	delete bought;
 }

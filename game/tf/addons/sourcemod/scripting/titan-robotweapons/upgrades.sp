@@ -7,7 +7,9 @@
 // Every way to buy runs through TF2's own command (`MVM_Upgrade`), so the stats
 // before and after it say what was bought. As in TF2, a lost wave brings back
 // the upgrades of its start, and a refund (the station's button, the Change
-// Class item) or a new mission takes them all. Everything ends with the map.
+// Class item) or a new mission takes them all. After a class change or a weapon
+// swap titan-mvm gives their price back (#1595), and they go then too.
+// Everything ends with the map.
 
 /** One upgrade on one player's weapon: `value` is what the attribute is now, its own stats included. */
 enum struct RobotUpgrade
@@ -68,6 +70,41 @@ void Upgrades_Forget(int client)
 	Upgrades_Remove(s_hUpgrades, account);
 	Upgrades_Remove(s_hWaveUpgrades, account);
 	Regive_Again(client);
+}
+
+/**
+ * The price of the player's upgrades came back: of `all`, or of those on weapons they do not have now.
+ * The list of the wave's start stays: a lost wave brings back what TF2 had then, its price included.
+ */
+void Upgrades_Lose(int client, bool all)
+{
+	int copies[ROBOTWEAPON_WHICH];
+	RobotWeaponItem item;
+	for (int which = 0; which < ROBOTWEAPON_WHICH; which++)
+	{
+		copies[which] = RobotWeapons_Get(client, which, item) == -1 ? 0 : item.copy;
+	}
+	int account = GetSteamAccountID(client);
+	RobotUpgrade upgrade;
+	bool worn = false;
+	for (int i = s_hUpgrades.Length - 1; i >= 0; i--)
+	{
+		s_hUpgrades.GetArray(i, upgrade, sizeof(upgrade));
+		bool has = false;
+		for (int which = 0; which < ROBOTWEAPON_WHICH; which++)
+		{
+			has = has || copies[which] == upgrade.copy;
+		}
+		if (upgrade.account == account && (all || !has))
+		{
+			worn = worn || has;
+			s_hUpgrades.Erase(i);
+		}
+	}
+	if (worn)
+	{
+		Regive_Again(client);
+	}
 }
 
 static void Upgrades_Remove(ArrayList list, int account)

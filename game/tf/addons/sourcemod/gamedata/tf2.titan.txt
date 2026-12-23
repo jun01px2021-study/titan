@@ -164,6 +164,19 @@
 				"linux64"	"@_ZN19CMannVsMachineStats30NotifyPlayerActiveUpgradeCostsEP9CTFPlayeri"
 			}
 
+			// titan-mvm (#1595): what a player bought, and their loadout. 32-bit only: the plugin reads the memory.
+			"CPopulationManager::GetPlayerUpgradeHistory"
+			{
+				"library"	"server"
+				"linux"		"@_ZN18CPopulationManager23GetPlayerUpgradeHistoryEP9CTFPlayer"
+			}
+
+			"CTFPlayer::GetLoadoutItem"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer14GetLoadoutItemEiib"
+			}
+
 			"CPopulationManager::SendUpgradesToPlayer"
 			{
 				"library"	"server"
