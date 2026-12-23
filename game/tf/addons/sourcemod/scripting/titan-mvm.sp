@@ -50,6 +50,8 @@
 // !mvmmod).
 // times and times-pure: how long each wave and the mission took, the best ranked time and new
 // records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
+// rating and rating-pure: 1 to 5 stars for the mission's time, a grade for the credits picked up and
+// the bonus XP of both; the star times before and during the run (#1483).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -130,6 +132,8 @@
 #include "titan-mvm/mods-menu.sp"
 #include "titan-mvm/times-pure.sp"
 #include "titan-mvm/times.sp"
+#include "titan-mvm/rating-pure.sp"
+#include "titan-mvm/rating.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -181,6 +185,7 @@ public void OnPluginStart()
 	Stuck_Init();
 	Mods_Init();
 	Times_Init();
+	Rating_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -235,6 +240,7 @@ public void OnMapStart()
 	CashKeep_OnMapStart();
 	CashCarry_OnMapStart();
 	Times_OnMapStart();
+	Rating_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -245,6 +251,7 @@ public void OnConfigsExecuted()
 public void OnMapEnd()
 {
 	Mission_OnMapEnd();
+	Rating_OnMapEnd();
 	Chaos_OnMapEnd();
 	Fast_OnMapEnd();
 	Charge_OnMapEnd();
@@ -263,6 +270,7 @@ public void OnPluginEnd()
 	Last_OnPluginEnd();
 	Mods_OnPluginEnd();
 	Cash_OnPluginEnd();
+	Rating_OnPluginEnd();
 }
 
 public void OnClientDisconnect_Post(int client)

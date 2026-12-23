@@ -1,6 +1,7 @@
 // titan-mvm: the pure parts of the wave and mission times (#1443): why a run is not ranked, the
 // clock text and the line that compares a time with the best one. Included by titan-mvm.sp and by
-// tests/test-titan-mvm-times.sp on its own. Needs <sourcemod>.
+// tests/test-titan-mvm-times.sp on its own; test-titan-mvm-rating.sp only uses the clock, so the
+// rest is `stock`. Needs <sourcemod>.
 
 /** Why a run is off the ranked boards. The names are those of `unranked` in the mvm.* events. */
 enum
@@ -15,14 +16,14 @@ enum
 };
 
 /** The value sent as `unranked` ("" while the run is ranked). */
-void Times_ReasonId(int why, char[] out, int maxlen)
+stock void Times_ReasonId(int why, char[] out, int maxlen)
 {
 	static const char ids[][] = { "", "cheats", "skipped", "admin", "cash", "settings", "late" };
 	strcopy(out, maxlen, why >= 0 && why < sizeof(ids) ? ids[why] : "");
 }
 
 /** The same for players, to end a sentence with. */
-void Times_ReasonText(int why, char[] out, int maxlen)
+stock void Times_ReasonText(int why, char[] out, int maxlen)
 {
 	static const char texts[][] =
 	{
@@ -41,7 +42,7 @@ void Times_ReasonText(int why, char[] out, int maxlen)
  * What is wrong with starting `wave` after `won` was the last won wave of this run. Wave 1 always
  * starts a new run; `seen` is false when this run's wave 1 was not seen (the plugin came later).
  */
-int Times_StartFlaw(int wave, int won, bool seen)
+stock int Times_StartFlaw(int wave, int won, bool seen)
 {
 	if (wave <= 1)
 	{
@@ -70,7 +71,7 @@ void Times_Clock(int seconds, char[] out, int maxlen)
 }
 
 /** How a time does against the best ranked one before it (-1: there was none). */
-void Times_Compare(int seconds, int best, bool record, char[] out, int maxlen)
+stock void Times_Compare(int seconds, int best, bool record, char[] out, int maxlen)
 {
 	char clock[16], apart[16];
 	Times_Clock(best, clock, sizeof(clock));

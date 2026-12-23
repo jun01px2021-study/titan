@@ -59809,6 +59809,84 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/mvm/star-times": {
+			"get": {
+				"operationId": "get_api_game_v1_mvm_star_times",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"clears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"times": {
+											"type": "array",
+											"prefixItems": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											],
+											"items": false,
+											"minItems": 4,
+											"maxItems": 4
+										}
+									},
+									"required": ["clears","times"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "The slowest seconds that still get 5, 4, 3 and 2 stars in an MvM mission, for a team size",
+				"parameters": [
+					{"in":"query","name":"map","required":true,"schema":{"type":"string","maxLength":1024}},
+					{"in":"query","name":"popfile","required":false,"schema":{"type":"string","maxLength":1024}},
+					{
+						"in": "query",
+						"name": "teamSize",
+						"required": true,
+						"schema": {"type":"integer","minimum":1,"maximum":100}
+					},
+					{
+						"in": "query",
+						"name": "waves",
+						"required": true,
+						"schema": {"type":"integer","minimum":1,"maximum":100}
+					},
+					{
+						"in": "query",
+						"name": "x1000",
+						"required": false,
+						"schema": {"default":"0","type":"string","enum":["0","1"]}
+					}
+				],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/news": {
 			"get": {
 				"operationId": "get_api_game_v1_news",

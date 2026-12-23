@@ -124,6 +124,7 @@ export * from "./stats/legacy-table-map";
 export * from "./stats/mvm-codes";
 export * from "./stats/mvm-datasets";
 export * from "./stats/novus-mvm";
+export * from "./stats/novus-star-times";
 export * from "./stats/server-stat-hours";
 export * from "./stats/statistics-snapshot";
 export * from "./stats/summer-challenge";

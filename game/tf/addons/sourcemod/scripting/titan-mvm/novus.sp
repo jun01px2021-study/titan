@@ -2,8 +2,9 @@
 // Per human and wave: robot kills / assists, deaths, damage to robots, giant
 // damage and kills, tank damage, cash picked up, canteens used and score.
 // When a wave ends (mvm_wave_complete / mvm_wave_failed) one server-scoped
-// `mvm.wave` lists every loaded human on RED; mvm_mission_complete sends
-// `mvm.mission.complete`. A game is one `sessionKey` (random, plugin-side)
+// `mvm.wave` lists every loaded human on RED; mvm_mission_complete makes
+// `mvm.mission.complete`, which rating.sp sends once the last money is counted
+// (#1483). A game is one `sessionKey` (random, plugin-side)
 // from its first wave until the mission is won or the map changes.
 
 enum struct WaveStats
@@ -77,6 +78,7 @@ void Novus_OnWaveStart()
 	g_bWaveActive = true;
 	// A new game: first wave seen on this map, another mission, or one restarted at wave 1.
 	bool newGame = Times_OnWaveStart(wave);
+	Rating_OnWaveStart(wave);
 	if (newGame || g_sSessionKey[0] == '\0')
 	{
 		Novus_NewSessionKey();
@@ -263,6 +265,10 @@ void Novus_EndWave(bool success)
 	int wave = g_iWaveNumber < 1 ? 1 : g_iWaveNumber;
 	int seconds = RoundFloat(GetEngineTime() - g_flWaveStartTime);
 	Times_OnWaveEnd(wave, success, seconds);
+	if (success)
+	{
+		Rating_OnWaveEnd(wave);
+	}
 	g_bWaveActive = false;
 	if (!g_bApi)
 	{
@@ -361,9 +367,7 @@ static void Novus_SendMission(int waves)
 		payload.SetInt("waves", waves < 1 ? 1 : waves);
 		payload.Set("players", players);
 		Times_AddTo(payload);
-		TitanAPI_EmitWithCallback(0, TITAN_EV_MVM_MISSION_COMPLETE, payload,
-			TITAN_EV_MVM_MISSION_COMPLETE_FLAGS | TitanEmit_Immediate | TitanEmit_NoDeadline, Times_OnAnswer, Times_Pack(0, duration));
-		delete payload;
+		Rating_OnMission(payload, duration); // sends it with the credits, and deletes it
 	}
 	delete players;
 }

@@ -4,6 +4,8 @@
 // under the game's `NovusSession` (code = the plugin's `sessionKey`). The
 // mission is resolved from the stats catalogue (`NovusMap` by name,
 // `NovusMission` by popfile suffix); unknown missions are stored without one.
+// A completion also gets its rating: stars, credit grade and bonus XP (#1483,
+// ./mvm-rating.ts).
 // Exactly-once comes from the event id: rows are only written by the event's
 // transaction.
 import {
@@ -18,6 +20,7 @@ import type { z } from "zod";
 
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { payRating, rateMission } from "./mvm-rating";
 import { bestMission, bestWave, isRecord, runShare } from "./mvm-times";
 
 type WavePayload = z.infer<(typeof mvmWave)["payload"]>;
@@ -142,12 +145,26 @@ export async function applyMvmMissionComplete(
 		x1000: p.x1000 ?? false,
 	};
 	const best = await bestMission(ctx, field);
+	const rating = await rateMission(ctx, field, p);
+	// Before the rows: a player who has one for this run was paid already.
+	const paid = await payRating(ctx, {
+		p,
+		players,
+		rating,
+		sessionId,
+		waves: share.waves,
+	});
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
 			...field,
+			bonusXp: paid.get(steamId) ?? 0,
 			completedAt: ctx.occurredAt,
+			creditGrade: rating.grade ?? undefined,
+			creditsAcquired: p.creditsAcquired,
+			creditsDropped: p.creditsDropped,
 			fightTime: p.fightSec,
 			sessionId,
+			stars: rating.stars ?? undefined,
 			steamId,
 			time: p.durationSec,
 			unranked: p.unranked,
@@ -156,11 +173,22 @@ export async function applyMvmMissionComplete(
 		})),
 		{ session: ctx.session }
 	);
-	ctx.audit({ map: p.map, sessionKey: p.sessionKey, waves: p.waves });
+	ctx.audit({
+		creditGrade: rating.grade,
+		map: p.map,
+		paid: paid.size,
+		sessionKey: p.sessionKey,
+		stars: rating.stars,
+		waves: p.waves,
+	});
 	return {
 		best,
+		bonus: [...paid].map(([steamId, xp]) => ({ steamId, xp })),
+		creditGrade: rating.grade,
 		record: isRecord(p, best),
 		rows: players.length,
 		sessionId: String(sessionId),
+		stars: rating.stars,
+		times: rating.times,
 	};
 }

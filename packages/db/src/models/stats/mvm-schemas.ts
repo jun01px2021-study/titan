@@ -175,12 +175,17 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 		{
 			...legacyField,
 			...timeFields,
+			bonusXp: { type: Number }, // XP paid for the rating, boosts included (novus only, #1483)
 			class: { default: 0, type: Number }, // class (classic only)
 			completedAt: { required: true, type: Date }, // date
+			creditGrade: { type: String }, // "A+", "A", "B" … "F" for the team's credits (novus only)
+			creditsAcquired: { type: Number }, // robots' credits the team picked up (novus only)
+			creditsDropped: { type: Number }, // credits the robots dropped (novus only)
 			fightTime: { type: Number }, // seconds in won waves only (novus only)
 			missionId: { ref: refs.mission, type: ObjectId }, // mission (classic only)
 			sessionId: { ref: refs.session, type: ObjectId }, // session → novus_session.id (novus only)
 			sessionNumber: { type: Number }, // session (classic)
+			stars: { max: 5, min: 1, type: Number }, // stars for the time (novus only, #1483)
 			steamId: { required: true, type: String }, // steamid (SteamID64)
 			time: { required: true, type: Number }, // time (seconds)
 			tourId: { ref: refs.tour, type: ObjectId }, // tour (classic only)

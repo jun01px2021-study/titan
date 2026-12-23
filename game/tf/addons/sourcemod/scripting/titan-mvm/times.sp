@@ -1,6 +1,7 @@
 // titan-mvm: wave and mission times (#1443). Every won wave and mission shows its time in chat, and
 // the website's answer adds the best ranked time or a new record (same mission, team size and
-// x1000 setting). !times lists the run's waves and turns a run timer on the screen on or off.
+// x1000 setting). !times lists the run's waves and turns a run timer on the screen on or off. The
+// star times next to them are rating.sp's (#1483).
 //
 //   mission time   from the start of wave 1 to the last won wave, breaks and lost later waves
 //                  included; each new start of wave 1 is a new run (the clock of #357)
@@ -256,10 +257,14 @@ void Times_OnWaveEnd(int wave, bool success, int seconds)
 	{
 		s_iTimesWave[wave] = seconds;
 	}
-	char clock[16], run[16], rank[80];
+	char clock[16], run[16], rank[80], star[48];
 	Times_Clock(seconds, clock, sizeof(clock));
 	Times_Clock(Times_RunSeconds(), run, sizeof(run));
-	Titan_PrintToChatAll("Wave %d done in %s%s%s, the run is at %s.", wave, TITAN_COLOR_GOLD, clock, TITAN_COLOR_DEFAULT, run);
+	if (wave < Mvm_TotalWaves() && Rating_Next(Times_RunSeconds(), star, sizeof(star)))
+	{
+		Format(star, sizeof(star), " (%s)", star);
+	}
+	Titan_PrintToChatAll("Wave %d done in %s%s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, TITAN_COLOR_DEFAULT, run, star);
 	Times_Rank(rank, sizeof(rank));
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
@@ -367,18 +372,22 @@ public Action Command_Times(int client, int args)
 
 static void Times_Menu(int client)
 {
-	char run[16], fight[16], rank[80], line[96];
+	char run[16], fight[16], rank[80], line[96], stars[128];
 	Times_Clock(Times_RunSeconds(), run, sizeof(run));
 	Times_Clock(s_iTimesFight, fight, sizeof(fight));
 	Times_Rank(rank, sizeof(rank));
+	if (Rating_Times(stars, sizeof(stars)))
+	{
+		Format(stars, sizeof(stars), "\n%s", stars);
+	}
 	Menu menu = new Menu(Times_OnMenu);
 	if (!s_bTimesRun && s_iTimesTotal == 0)
 	{
-		Titan_MenuTitle(menu, "Run times\nThe clock starts with wave 1.");
+		Titan_MenuTitle(menu, "Run times\nThe clock starts with wave 1.%s", stars);
 	}
 	else
 	{
-		Titan_MenuTitle(menu, "%s %s, fighting %s\n%s", s_iTimesTotal > 0 ? "Last run" : "This run", run, fight, rank);
+		Titan_MenuTitle(menu, "%s %s, fighting %s\n%s%s", s_iTimesTotal > 0 ? "Last run" : "This run", run, fight, rank, stars);
 	}
 	FormatEx(line, sizeof(line), "Run timer on screen: %s", s_bTimesTimer[client] ? "on" : "off");
 	menu.AddItem("timer", line);
@@ -429,14 +438,16 @@ public Action Timer_TimesHud(Handle timer)
 	{
 		return Plugin_Continue;
 	}
-	char run[16];
+	char run[16], star[48];
 	Times_Clock(Times_RunSeconds(), run, sizeof(run));
+	Rating_Next(Times_RunSeconds(), star, sizeof(star));
 	SetHudTextParams(0.03, 0.3, 1.2, 224, 218, 102, 255);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (s_bTimesTimer[client] && Mvm_IsHuman(client))
 		{
-			ShowSyncHudText(client, s_hTimesHud, "Run %s%s", run, s_iTimesWhy == TIMES_RANKED ? "" : "\nnot ranked");
+			ShowSyncHudText(client, s_hTimesHud, "Run %s%s%s%s", run, star[0] == '\0' ? "" : "\n", star,
+				s_iTimesWhy == TIMES_RANKED ? "" : "\nnot ranked");
 		}
 	}
 	return Plugin_Continue;

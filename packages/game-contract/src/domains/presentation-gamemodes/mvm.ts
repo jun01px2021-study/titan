@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { SteamId64 } from "../../common";
 import { defineEvent } from "../../registry";
+import { MVM_CREDIT_GRADES } from "./mvm-rating";
 
 const INT32_MAX = 2_147_483_647;
 
@@ -71,12 +72,12 @@ export function normalizePopfile(raw: string): string {
 	return fileName(raw.replace(POP_RE, ""));
 }
 
-const MapName = z
+export const MvmMapName = z
 	.string()
 	.max(1024)
 	.transform(normalizeMvmMap)
 	.pipe(z.string().min(1, "Invalid map"));
-const Popfile = z.string().max(1024).transform(normalizePopfile);
+export const MvmPopfile = z.string().max(1024).transform(normalizePopfile);
 
 /**
  * Why a run is off the ranked boards (#1443), "" when it is ranked: cheats were
@@ -100,6 +101,14 @@ const TimeResult = {
 	record: z.boolean(),
 };
 
+/** The slowest seconds that still get 5, 4, 3 and 2 stars, in that order (#1483). */
+export const MvmStarTimesSchema = z.tuple([
+	z.number().int(),
+	z.number().int(),
+	z.number().int(),
+	z.number().int(),
+]);
+
 export const mvmWave = defineEvent({
 	class: "progress",
 	description:
@@ -110,9 +119,9 @@ export const mvmWave = defineEvent({
 	payload: z.object({
 		durationSec: Clamped(0, 10_800),
 		endTick: z.number().int().min(0).default(0),
-		map: MapName,
+		map: MvmMapName,
 		players: z.array(MvmWavePlayer).min(1).max(MAX_PLAYERS),
-		popfile: Popfile.default(""),
+		popfile: MvmPopfile.default(""),
 		sessionKey: SessionKey,
 		startTick: z.number().int().min(0).default(0),
 		success: z.boolean(),
@@ -134,16 +143,18 @@ export const mvmWave = defineEvent({
 export const mvmMissionComplete = defineEvent({
 	class: "progress",
 	description:
-		"An MvM mission was completed: one `NovusMissionCompletion` row per present player. `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves.",
+		"An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves. `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 2 },
 	payload: z.object({
+		creditsAcquired: Clamped(0, INT32_MAX).optional(),
+		creditsDropped: Clamped(0, INT32_MAX).optional(),
 		durationSec: Clamped(1, 43_200),
 		fightSec: Clamped(0, 43_200).optional(),
-		map: MapName,
+		map: MvmMapName,
 		players: z.array(SteamId64).min(1).max(MAX_PLAYERS),
-		popfile: Popfile.default(""),
+		popfile: MvmPopfile.default(""),
 		sessionKey: SessionKey,
 		unranked: Unranked,
 		waves: z.number().int().min(1).max(100),
@@ -152,8 +163,16 @@ export const mvmMissionComplete = defineEvent({
 	referencedPlayers: (p) => p.players,
 	result: z.object({
 		...TimeResult,
+		/** The bonus XP of each player who got some, boosts included. */
+		bonus: z.array(z.object({ steamId: SteamId64, xp: z.number() })),
+		/** Null without credit totals (older plugins) or when nothing dropped. */
+		creditGrade: z.enum(MVM_CREDIT_GRADES).nullable(),
 		rows: z.number().int(),
 		sessionId: z.string(),
+		/** 1 to 5; null for a plugin from before the ranked rules. */
+		stars: z.number().int().min(1).max(5).nullable(),
+		/** The star times this run was rated with. */
+		times: MvmStarTimesSchema,
 	}),
 	serverScoped: true,
 	type: "mvm.mission.complete",

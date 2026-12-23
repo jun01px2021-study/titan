@@ -665,7 +665,7 @@ Result:
 
 ### `mvm.mission.complete`
 
-An MvM mission was completed: one `NovusMissionCompletion` row per present player. `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves.
+An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves. `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -677,6 +677,12 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "creditsAcquired": {
+      "type": "number"
+    },
+    "creditsDropped": {
+      "type": "number"
+    },
     "durationSec": {
       "type": "number"
     },
@@ -749,6 +755,42 @@ Result:
     "record": {
       "type": "boolean"
     },
+    "bonus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "steamId": {
+            "type": "string"
+          },
+          "xp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "steamId",
+          "xp"
+        ]
+      }
+    },
+    "creditGrade": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "A+",
+            "A",
+            "B",
+            "C",
+            "D",
+            "F"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "rows": {
       "type": "integer",
       "minimum": -9007199254740991,
@@ -756,13 +798,57 @@ Result:
     },
     "sessionId": {
       "type": "string"
+    },
+    "stars": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "times": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4
     }
   },
   "required": [
     "best",
     "record",
+    "bonus",
+    "creditGrade",
     "rows",
-    "sessionId"
+    "sessionId",
+    "stars",
+    "times"
   ]
 }
 ```
