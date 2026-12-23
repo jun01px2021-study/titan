@@ -49,7 +49,9 @@
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
 // (robots stuck in a wall), stuck and stuck-pure (robots that get nowhere, #1543), navfix (spots
 // of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
-// !mvmmod).
+// !mvmmod), heads and heads-pure (robots leave their head, an item to keep), spells, spells-pure and
+// spells-cast (spell books robots drop, H or !spell), perks, perks-pure, perks-effects and perks-menu
+// (a perk to pick after every won wave, !perk). extras: what heads, spells and perks share.
 // times and times-pure: how long each wave and the mission took, the best ranked time and new
 // records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
 // guide, guide-file, guide-show and guide-pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603).
@@ -77,6 +79,7 @@
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/overhead>
+#include <titan/events/items>
 #include <titan/events/presentation-gamemodes>
 #include <titan/events/server-admin>
 #include <titan/spots>
@@ -139,6 +142,16 @@
 #include "titan-mvm/mods.sp"
 #include "titan-mvm/mods-respawn.sp"
 #include "titan-mvm/mods-menu.sp"
+#include "titan-mvm/extras.sp"
+#include "titan-mvm/heads-pure.sp"
+#include "titan-mvm/heads.sp"
+#include "titan-mvm/spells-pure.sp"
+#include "titan-mvm/spells.sp"
+#include "titan-mvm/spells-cast.sp"
+#include "titan-mvm/perks-pure.sp"
+#include "titan-mvm/perks.sp"
+#include "titan-mvm/perks-effects.sp"
+#include "titan-mvm/perks-menu.sp"
 #include "titan-mvm/times-pure.sp"
 #include "titan-mvm/times.sp"
 #include "titan-mvm/guide-pure.sp"
@@ -198,6 +211,9 @@ public void OnPluginStart()
 	Walls_Init();
 	Stuck_Init();
 	Mods_Init();
+	Heads_Init();
+	Spells_Init();
+	Perks_Init();
 	Times_Init();
 	Rating_Init();
 	Guide_Init();
@@ -252,6 +268,9 @@ public void OnMapStart()
 	Stuck_OnMapStart();
 	NavFix_OnMapStart();
 	Mods_OnMapStart();
+	Heads_OnMapStart();
+	Spells_OnMapStart();
+	Perks_OnMapStart();
 	CashKeep_OnMapStart();
 	CashCarry_OnMapStart();
 	UpgradeNet_OnMapStart();
@@ -276,6 +295,9 @@ public void OnMapEnd()
 	Boss_OnMapEnd();
 	Last_OnMapEnd();
 	Mods_OnMapEnd();
+	Heads_OnMapEnd();
+	Spells_OnMapEnd();
+	Perks_OnMapEnd();
 	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
 	Scale_Reset();
 }
@@ -287,6 +309,9 @@ public void OnPluginEnd()
 	Boss_OnPluginEnd();
 	Last_OnPluginEnd();
 	Mods_OnPluginEnd();
+	Heads_OnPluginEnd();
+	Spells_OnPluginEnd();
+	Perks_OnPluginEnd();
 	Cash_OnPluginEnd();
 	Rating_OnPluginEnd();
 	Guide_OnPluginEnd();
@@ -317,6 +342,9 @@ public void OnClientDisconnect(int client)
 	Walls_OnDisconnect(client);
 	Stuck_OnDisconnect(client);
 	Mods_OnDisconnect(client);
+	Heads_OnDisconnect(client);
+	Spells_OnDisconnect(client);
+	Perks_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
 	UpgradeNet_OnDisconnect(client);
 	Times_OnDisconnect(client);
@@ -337,7 +365,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 		TitanAfk_Touch(client);
 	}
 	InspectCash_OnCommand(client, section);
-	return Plugin_Continue;
+	return Spells_OnCommand(client, section) ? Plugin_Handled : Plugin_Continue;
 }
 
 public void TitanAPI_OnBootstrap()
@@ -364,6 +392,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	MaIntel_OnCreated(entity, classname);
 	Boss_OnEntityCreated(entity, classname);
 	Mods_OnEntityCreated(entity, classname);
+	Perks_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

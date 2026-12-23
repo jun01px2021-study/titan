@@ -1,6 +1,6 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
 // Allowed: base items (no parent) of a quality that is neither crafted nor
-// staff-only, that are not chests, sets, medals, trash or battle passes, are not
+// staff-only, that are not chests, sets, medals, robot heads, trash or battle passes, are not
 // currency-like, whose function mints nothing (credits, gems, XP, other
 // items) and that are not meant to be used (consumables and anything a use
 // path accepts: a crafted rarity is a collectable, #821).
@@ -15,6 +15,7 @@ import {
 } from "@hype/db";
 import { pickWeighted } from "@hype/db/lib/fair";
 import { escapeRegex } from "@hype/db/lib/text";
+import { ROBOT_HEAD_ITEM_TYPE } from "@hype/game-contract";
 
 import { isUsableItem, usableClauses } from "../inventory/collectables";
 import type { ClientSession, Id, StoreItemDoc } from "../inventory/items";
@@ -28,6 +29,7 @@ export const EXCLUDED_TARGET_TYPES = [
 	CHEMISTRY_SET_TYPE,
 	"Display",
 	MEDAL_ITEM_TYPE,
+	ROBOT_HEAD_ITEM_TYPE,
 	"Trash",
 ] as const;
 

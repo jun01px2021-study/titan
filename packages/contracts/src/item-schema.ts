@@ -61,6 +61,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",
 	REM: "Equip it to a REM slot: when your team wins a round, it can play as the round end music for everyone.",
+	"Robot Head":
+		"A trophy from a robot you met in Mann vs. Machine. It stays with you: it cannot be sold, traded or given.",
 	"Site Look":
 		"Wear it on the website: open your Loadout and pick it there. It stays yours to wear for as long as you hold a copy.",
 	"Spawn Music":

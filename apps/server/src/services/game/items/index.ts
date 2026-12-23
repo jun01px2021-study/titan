@@ -5,6 +5,7 @@
 //   `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`,
 //   `items.loadout.reroll` (./loadout, rolls in ./rolls), `items.tradeLink` (./trade),
 //   `items.found.claim` (./found), `items.weapon.keep` (./weapons, #1348),
+//   `items.head.keep` (./heads, #883);
 //   `items.weapon.wear` (./weapon-wear, #1599);
 // - snapshot sections `inventory` (private) and `loadout` (public)
 //   (./sections) plus rev watches so website changes reach the game;
@@ -25,6 +26,7 @@ import {
 	registerSnapshotSection,
 } from "../core/registry";
 import { registerFoundEvents } from "./found";
+import { registerHeadEvents } from "./heads";
 import { registerInventoryEvents } from "./inventory";
 import { registerLoadoutEvents } from "./loadout";
 import { loadInventorySection, loadLoadoutSection } from "./sections";
@@ -53,6 +55,7 @@ export function register(): void {
 	registerTradeEvents();
 	registerFoundEvents();
 	registerWeaponEvents();
+	registerHeadEvents();
 	registerWeaponWearEvent();
 
 	// A preset only exists for the 8 slots A–H and a sale can never pay more

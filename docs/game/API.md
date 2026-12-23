@@ -50,6 +50,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.equip` | [items](./api/items.md) | `settings` | no |
 | `items.favourite` | [items](./api/items.md) | `settings` | no |
 | `items.found.claim` | [items](./api/items.md) | `value` | yes |
+| `items.head.keep` | [items](./api/items.md) | `value` | no |
 | `items.loadout.reroll` | [items](./api/items.md) | `settings` | no |
 | `items.preset.set` | [items](./api/items.md) | `settings` | no |
 | `items.sell` | [items](./api/items.md) | `value` | yes |

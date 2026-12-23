@@ -2160,6 +2160,94 @@
 		},
 		{
 			"default": "1",
+			"description": "Robot heads (#883): destroyed robots on mvm_ maps may leave their head, a defender who walks over it gets it as a Titan item (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_heads",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "100",
+			"description": "Percent of the normal chance of a robot head (100: 6% of robots, 40% of giants, 25% of Sentry Busters, every boss)",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_mvm_heads_chance",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "6",
+			"description": "Most robot heads on the ground at once; a new one takes the place of the oldest",
+			"max": "12",
+			"min": "1",
+			"name": "titan_mvm_heads_live",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "60",
+			"description": "Seconds a robot head stays on the ground",
+			"max": "300",
+			"min": "5",
+			"name": "titan_mvm_heads_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Most robot heads one player keeps per mission",
+			"max": "100",
+			"min": "1",
+			"name": "titan_mvm_heads_player",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Spell drops (#883): robots of a wave on mvm_ maps drop a spell book now and then, cast with the action key or !spell (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_spells",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "75",
+			"description": "Seconds of a wave between two spell books",
+			"max": "600",
+			"min": "5",
+			"name": "titan_mvm_spells_interval",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "3",
+			"description": "Most spell books on the ground at once",
+			"max": "6",
+			"min": "1",
+			"name": "titan_mvm_spells_live",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "45",
+			"description": "Seconds a spell book stays on the ground",
+			"max": "300",
+			"min": "5",
+			"name": "titan_mvm_spells_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.0",
+			"description": "Scale of the share of its max health a robot or tank loses at least per spell hit (0 keeps TF2's own damage)",
+			"max": "10",
+			"min": "0",
+			"name": "titan_mvm_spells_damage",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Gauntlet perks (#883): after each won wave on mvm_ maps every defender picks one of three perks for the rest of the mission (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_perks",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
 			"description": "Guide on Machine Attacks maps: help when the team is stuck, and !hint (0 off)",
 			"max": "1",
 			"min": "0",

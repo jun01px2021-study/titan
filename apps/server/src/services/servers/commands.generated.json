@@ -1340,6 +1340,24 @@
 	{
 		"alias": "",
 		"category": "Mann vs. Machine",
+		"command": "!spell",
+		"description": "Cast the spell you picked up from a robot (MvM)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!perk",
+		"description": "Pick your gauntlet perk after a won wave (MvM)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!perks",
+		"description": "The gauntlet perks you have in this mission (MvM)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
 		"command": "!times",
 		"description": "The times of this MvM run's waves, the best ones, and the run timer on your screen"
 	},

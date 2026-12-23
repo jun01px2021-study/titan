@@ -30,6 +30,11 @@
 #define TITAN_EV_ITEMS_FOUND_CLAIM_CLASS "value"
 #define TITAN_EV_ITEMS_FOUND_CLAIM_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
+// items.head.keep [value], v1
+#define TITAN_EV_ITEMS_HEAD_KEEP "items.head.keep"
+#define TITAN_EV_ITEMS_HEAD_KEEP_CLASS "value"
+#define TITAN_EV_ITEMS_HEAD_KEEP_FLAGS TitanEmit_Default
+
 // items.loadout.reroll [settings], v1
 #define TITAN_EV_ITEMS_LOADOUT_REROLL "items.loadout.reroll"
 #define TITAN_EV_ITEMS_LOADOUT_REROLL_CLASS "settings"

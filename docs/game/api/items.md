@@ -278,6 +278,67 @@ Result:
 }
 ```
 
+### `items.head.keep`
+
+A player walked over the head a destroyed MvM robot left on the ground (titan-mvm): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `head:<size>:<classType>` or `head:buster` (type `Robot Head`, created on first keep), and the found-items inbox shows the copy once. Returns the new inventory row and the name and rarity for the chat line.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 6/min per player | 400 d | titan-mvm |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classType": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "robot",
+        "giant",
+        "boss",
+        "buster"
+      ]
+    }
+  },
+  "required": [
+    "classType",
+    "size"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "inventoryId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "quality": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "inventoryId",
+    "name",
+    "quality"
+  ]
+}
+```
+
 ### `items.loadout.reroll`
 
 Re-roll every random-from-favourites slot of a preset (default: active) with the fair RNG and persist the choices in `GameLoadoutRoll`. Emitted by `titan-items` once per connection (legacy roll on connect) and by `!refresh`.

@@ -14,6 +14,7 @@ const UNSOLD_TYPES = [
 	"Crafting Material",
 	"Display",
 	"Other",
+	"Robot Head",
 ] as const;
 
 /** `MEDAL_ITEM_TYPE`; written out to keep the medal list out of page bundles. */

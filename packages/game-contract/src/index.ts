@@ -15,6 +15,7 @@ export * from "./domains/economy";
 export * from "./domains/farm";
 export * from "./domains/items";
 export * from "./domains/items-found";
+export * from "./domains/items-heads";
 export * from "./domains/items-paint";
 export * from "./domains/items-slots";
 export * from "./domains/items-weapons";
