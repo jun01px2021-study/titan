@@ -228,7 +228,13 @@ await reaches("Join on titan.tf's page in the launcher", CONNECT, () =>
 	site
 		.locator('a[href*="/api/servers/join"], a[href^="steam://connect/"]')
 		.first()
-		.click({ timeout: WAIT_MS })
+		// The launcher takes the link over, so no page follows to wait for.
+		.click({ noWaitAfter: true, timeout: 20_000 })
+		.catch((error) => {
+			if (!String(error).includes("click action done")) {
+				throw error;
+			}
+		})
 );
 
 tf2Gone();
