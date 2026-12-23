@@ -144,13 +144,13 @@ export const itemsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const userId = c.get("profile")?.userId;
 			if (!userId) {
-				return c.json({ copies: 0 });
+				return c.json({ copies: 0, sellableId: null });
 			}
-			const copies = await ownedCopies(c.req.valid("param").ref, userId);
-			if (copies === null) {
+			const mine = await ownedCopies(c.req.valid("param").ref, userId);
+			if (mine === null) {
 				throw notFound("This item does not exist.");
 			}
-			return c.json({ copies });
+			return c.json(mine);
 		}
 	)
 

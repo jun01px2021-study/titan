@@ -29,12 +29,9 @@ import {
 	HeartOffIcon,
 	PackageOpenIcon,
 	ShirtIcon,
-	StoreIcon,
 	Trash2Icon,
 	WandIcon,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -73,8 +70,9 @@ import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
+import { ListOnMarket } from "./list-on-market";
 import { redeemReveal } from "./redeem-reveal";
-import { SiteLookLink } from "./site-look-link";
+import { SiteLookButton } from "./site-look-link";
 import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
 import { useKindOpening } from "./use-kind-opening";
 
@@ -244,7 +242,7 @@ export function InspectBody({
 			<TypeExplanation text={item.typeExplanation} />
 			<ItemHistoryLink className="w-fit" serial={item.serial} />
 			<ShareInventoryButton item={item} />
-			{actions ? <ChemistryInventoryLink item={item} /> : null}
+			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			{item.wrap ? null : (
 				<PaintPanel item={item} onDone={onDone} owned={Boolean(actions)} />
@@ -393,14 +391,7 @@ function ActionBar({
 						</Button>
 					)}
 					{actions.marketLocked ? null : (
-						<Button
-							render={<Link href={`/market?sell=${item.id}` as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							<StoreIcon />
-							List on Market
-						</Button>
+						<ListOnMarket id={item.id} onDone={onDone} />
 					)}
 				</>
 			)}
@@ -421,7 +412,7 @@ function ActionBar({
 					Equip
 				</Button>
 			) : null}
-			<SiteLookLink fn={item.function} />
+			<SiteLookButton item={item} />
 			{previewToggle}
 			{actions.preview ? (
 				<CopyCommandButton command={previewCommand(item)} />

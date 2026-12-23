@@ -8,7 +8,6 @@ import {
 	LinkIcon,
 	MapPinIcon,
 	MessageSquareIcon,
-	SettingsIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -53,6 +52,7 @@ import type {
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
 import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
+import { ProfileEdit } from "./profile-edit";
 import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
@@ -221,14 +221,7 @@ export function ProfileHeader({
 					</div>
 					<div className="flex min-w-0 flex-wrap items-center justify-end gap-2 pt-3">
 						{view?.canEdit ? (
-							<Button
-								nativeButton={false}
-								render={<Link href="/settings" />}
-								size="sm"
-								variant="outline"
-							>
-								<SettingsIcon /> Edit profile
-							</Button>
+							<ProfileEdit />
 						) : (
 							<>
 								<ProfileMoreMenu

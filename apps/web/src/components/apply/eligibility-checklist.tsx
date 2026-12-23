@@ -2,11 +2,11 @@ import type {
 	Eligibility,
 	EligibilityCheck,
 } from "@hype/contracts/staff-eligibility";
-import { buttonVariants } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { cn } from "@hype/ui/lib/utils";
 import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
-import Link from "next/link";
+
+import { LinkDiscordButton } from "./link-discord-button";
 
 const UNIT: Record<EligibilityCheck["unit"], (n: number) => string> = {
 	cases: (n) => String(n),
@@ -74,17 +74,7 @@ export function CheckRow({
 				{brief ? null : (
 					<p className="text-muted-foreground text-sm">{c.detail}</p>
 				)}
-				{c.key === "discord" && !c.met ? (
-					<Link
-						className={cn(
-							buttonVariants({ size: "sm", variant: "outline" }),
-							"mt-1"
-						)}
-						href="/settings/connections"
-					>
-						Link Discord
-					</Link>
-				) : null}
+				{c.key === "discord" && !c.met ? <LinkDiscordButton /> : null}
 			</div>
 		</li>
 	);

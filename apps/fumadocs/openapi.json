@@ -71443,6 +71443,7 @@
 									"properties": {
 										"claimed": {"type":"boolean"},
 										"eligible": {"type":"boolean"},
+										"packetId": {"type":["string","null"]},
 										"year": {
 											"anyOf": [
 												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -71450,7 +71451,7 @@
 											]
 										}
 									},
-									"required": ["claimed","eligible","year"],
+									"required": ["claimed","eligible","packetId","year"],
 									"additionalProperties": false
 								}
 							}
@@ -71478,6 +71479,7 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Whether you took this Lunar New Year's red packet and can take one",
+				"description": "`packetId` is an unopened Red Packet in your inventory once you took this year's, or null.",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -72254,8 +72256,8 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"copies":{"type":"number"}},
-									"required": ["copies"],
+									"properties": {"copies":{"type":"number"},"sellableId":{"type":["string","null"]}},
+									"required": ["copies","sellableId"],
 									"additionalProperties": false
 								}
 							}

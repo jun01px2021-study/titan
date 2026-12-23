@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { linkErrorMessage } from "./link-errors";
+import { linkErrorMessage, withoutLinkError } from "./link-errors";
 
 describe("linkErrorMessage (#786)", () => {
 	test("explains an expired link", () => {
@@ -30,5 +30,30 @@ describe("linkErrorMessage (#786)", () => {
 		);
 		expect(linkErrorMessage("toString")).toContain("(toString)");
 		expect(linkErrorMessage("")).toContain("(unknown)");
+	});
+});
+
+describe("withoutLinkError (#1525)", () => {
+	test("keeps the page and the rest of its address", () => {
+		expect(
+			withoutLinkError(
+				"https://titan.tf/apply?position=moderator&error=access_denied&error_description=No"
+			)
+		).toBe("/apply?position=moderator");
+	});
+
+	test("an address with nothing else has no question mark left", () => {
+		expect(withoutLinkError("https://titan.tf/plus?error=no_code")).toBe(
+			"/plus"
+		);
+		expect(withoutLinkError("https://titan.tf/plus")).toBe("/plus");
+	});
+
+	test("never leaves the site", () => {
+		for (const path of ["//evil.example/a", "/\\evil.example/a"]) {
+			expect(withoutLinkError(`https://titan.tf${path}?error=no_code`)).toBe(
+				"/evil.example/a"
+			);
+		}
 	});
 });

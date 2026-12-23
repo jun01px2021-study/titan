@@ -132,7 +132,11 @@ export const catalogDetailSchema = z.object({
 export type CatalogDetail = z.infer<typeof catalogDetailSchema>;
 
 /** GET /api/items/catalog/:ref/mine: the signed-in player's copies. */
-export const catalogMineSchema = z.object({ copies: z.number() });
+export const catalogMineSchema = z.object({
+	copies: z.number(),
+	/** The copy a market listing would take first, null when none can be sold. */
+	sellableId: z.string().nullable(),
+});
 export type CatalogMine = z.infer<typeof catalogMineSchema>;
 
 /** GET /api/items/catalog/:ref/owners query. */

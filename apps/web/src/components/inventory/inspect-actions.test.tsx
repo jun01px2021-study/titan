@@ -60,6 +60,10 @@ describe("the inspect window's buttons", () => {
 		);
 	});
 
+	test("the market form opens here, not on the Market page", () => {
+		expect(render(OWNER)).not.toContain("/market?sell=");
+	});
+
 	test("sit in rows, never in one column", () => {
 		const html = render(OWNER);
 		expect(html).toContain("List on Market");

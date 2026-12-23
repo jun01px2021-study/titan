@@ -1,8 +1,6 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon, RefreshCwIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -26,7 +24,10 @@ import {
 } from "@/components/flair/avatar-change";
 import { PlusProfileSettings } from "@/components/loadout/plus-profile-card";
 import { QueryView } from "@/components/site/query-state";
-import { MarkdownEditor } from "@/components/social/markdown-editor";
+import {
+	type ProfileDraft,
+	ProfileForm,
+} from "@/components/social/profile-form";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { useViewerZone } from "@/hooks/use-viewer-zone";
@@ -73,18 +74,8 @@ export function GeneralSettings() {
 	);
 }
 
-/** The longest biography the server keeps (services/core/settings.ts). */
-const BIO_MAX = 5000;
-
 function ProfileCard({ data }: { data: SettingsResponse }) {
-	const [form, setForm] = useState(data.general);
-	const save = useSaveSettings("general");
-	const bioTooLong = form.bio.length > BIO_MAX;
-	const dirty =
-		form.username !== data.general.username ||
-		form.contactEmail !== data.general.contactEmail ||
-		form.statusText !== data.general.statusText ||
-		form.bio !== data.general.bio;
+	const [draft, setDraft] = useState<ProfileDraft | null>(null);
 	return (
 		<SettingsCard
 			description="How you appear across the site and in-game."
@@ -107,95 +98,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 					</span>
 				</SettingRow>
 			)}
-			<form
-				className="space-y-4 py-3"
-				onSubmit={(e) => {
-					e.preventDefault();
-					save.mutate({
-						bio: form.bio,
-						contactEmail: form.contactEmail,
-						statusText: form.statusText,
-						username: form.username,
-					});
-				}}
-			>
-				<div className="grid gap-4 sm:grid-cols-2">
-					<div className="space-y-1.5">
-						<Label htmlFor="username">Username</Label>
-						<Input
-							id="username"
-							maxLength={32}
-							onChange={(e) =>
-								setForm({
-									...form,
-									username: e.target.value.replace(/[^a-z0-9]/gi, ""),
-								})
-							}
-							placeholder="letters and numbers"
-							value={form.username}
-						/>
-						<p className="text-muted-foreground text-xs">
-							Your @handle. Typing @ finds you by it or by your name.
-						</p>
-					</div>
-					<div className="space-y-1.5">
-						<Label htmlFor="email">Email</Label>
-						<Input
-							id="email"
-							maxLength={254}
-							onChange={(e) =>
-								setForm({ ...form, contactEmail: e.target.value.trim() })
-							}
-							placeholder="you@example.com"
-							type="email"
-							value={form.contactEmail}
-						/>
-						<p className="text-muted-foreground text-xs">
-							Never shown to other players.
-						</p>
-					</div>
-				</div>
-				<div className="space-y-1.5">
-					<Label htmlFor="status">Status</Label>
-					<Input
-						id="status"
-						maxLength={140}
-						onChange={(e) => setForm({ ...form, statusText: e.target.value })}
-						placeholder="What's on your mind?"
-						value={form.statusText}
-					/>
-					<p className="text-muted-foreground text-xs">
-						Shown on your profile and in-game.
-					</p>
-				</div>
-				<div className="space-y-1.5">
-					<Label htmlFor="bio">Biography</Label>
-					<MarkdownEditor
-						flavor="rich"
-						id="bio"
-						maxLength={BIO_MAX}
-						onChange={(bio) => setForm({ ...form, bio })}
-						rows={6}
-						value={form.bio}
-					/>
-				</div>
-				<div className="flex justify-end gap-2">
-					<Button
-						disabled={!dirty || save.isPending}
-						onClick={() => setForm(data.general)}
-						type="button"
-						variant="ghost"
-					>
-						Reset
-					</Button>
-					<Button
-						disabled={!dirty || bioTooLong || save.isPending}
-						type="submit"
-					>
-						Save profile
-					</Button>
-				</div>
-			</form>
+			<ProfileForm data={data} draft={draft} email onDraft={setDraft} />
 		</SettingsCard>
 	);
 }
@@ -321,7 +224,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 					Update from Steam
 				</Button>
 			}
-			description="Your display name comes from Steam. Your avatar does too, unless you wear your Titan 3D avatar (Profile, at the top of this page)."
+			description="Your display name comes from Steam. So does your avatar, unless you picked your own 3D character."
 			id="steam"
 			title="Steam"
 		>

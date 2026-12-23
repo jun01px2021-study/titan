@@ -40,10 +40,12 @@ const FILES: Record<SettingsTabId, string[]> = {
 		`${PAGES}/general/notifications-card.tsx`,
 		`${PAGES}/general/featured-stats-card.tsx`,
 		"components/loadout/plus-profile-card.tsx",
+		"components/social/profile-form.tsx",
 	],
 	privacy: [
 		`${PAGES}/privacy/privacy-settings.tsx`,
 		"components/commerce/exchange/open-gifts-setting.tsx",
+		"components/core/steam-trade-url-form.tsx",
 	],
 	customization: [
 		`${PAGES}/customization/customization-settings.tsx`,

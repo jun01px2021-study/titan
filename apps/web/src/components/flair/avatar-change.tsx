@@ -9,46 +9,16 @@
 import { cn } from "@hype/ui/lib/utils";
 import { CameraIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { usePathname, useSearchParams } from "next/navigation";
-import { type ReactNode, useCallback, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { useDialogInAddress } from "@/components/core/use-dialog-in-address";
 import { AVATAR_PICKER_PARAM, AVATAR_PICKER_VALUE } from "./look-slots";
 
 const AvatarPicker = dynamic(
 	() => import("./avatar-picker").then((m) => m.AvatarPicker),
 	{ ssr: false }
 );
-
-/** The picker's open state, kept in the address's query. */
-function usePickerInAddress() {
-	const search = useSearchParams();
-	const pathname = usePathname();
-	const open = search.get(AVATAR_PICKER_PARAM) === AVATAR_PICKER_VALUE;
-	/** This page put the open picker in the history, so Back takes it out. */
-	const pushed = useRef<boolean>(false);
-
-	const setOpen = useCallback(
-		(next: boolean) => {
-			const url = new URL(window.location.href);
-			if (next) {
-				url.searchParams.set(AVATAR_PICKER_PARAM, AVATAR_PICKER_VALUE);
-				window.history.pushState(null, "", url);
-				pushed.current = true;
-				return;
-			}
-			if (pushed.current) {
-				pushed.current = false;
-				window.history.back();
-				return;
-			}
-			url.searchParams.delete(AVATAR_PICKER_PARAM);
-			window.history.replaceState(null, "", `${pathname}${url.search}`);
-		},
-		[pathname]
-	);
-	return [open, setOpen] as const;
-}
 
 interface Player {
 	name: string;
@@ -61,7 +31,10 @@ export function AvatarChange({
 	name,
 	steamId,
 }: Player & { children: (open: () => void) => ReactNode }) {
-	const [open, setOpen] = usePickerInAddress();
+	const [open, setOpen] = useDialogInAddress(
+		AVATAR_PICKER_PARAM,
+		AVATAR_PICKER_VALUE
+	);
 	const mounted = useOpenedOnce(open);
 	return (
 		<>

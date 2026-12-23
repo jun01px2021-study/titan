@@ -319,7 +319,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 						</h1>
 						<p className="text-muted-foreground">{kind}</p>
 					</div>
-					<OwnedLine itemId={item.id} />
+					<OwnedLine item={item} />
 					<AttributeLines lines={lines} />
 					{description ? (
 						<p className="whitespace-pre-line text-[15px]">{description}</p>
