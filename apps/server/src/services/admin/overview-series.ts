@@ -421,7 +421,7 @@ async function readServers(now: Date): Promise<OverviewServer[]> {
 			map: s ? s.mapName || s.map : "",
 			maxPlayers: s?.slots ?? 0,
 			name: s?.hostname || v.alias || v.address,
-			players: s ? Math.max(0, s.players - s.bots) : 0,
+			players: s?.players ?? 0,
 		};
 	});
 	return rows.sort(

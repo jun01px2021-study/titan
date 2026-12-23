@@ -82,6 +82,7 @@ export interface LiveState {
 	nextMap: string | null;
 	online: boolean;
 	playerList: LivePlayerRow[];
+	/** People only: bots and clients still connecting are not in it. */
 	players: number;
 	plugin: {
 		at: Date | null;

@@ -1017,7 +1017,8 @@ describe("seeding alerts for favourite servers", () => {
 			await makeUser(),
 			await makeUser(),
 		];
-		const { live, server } = await seedingServer(3, 1, {
+		// More bots than people: the live count is people only (#1526).
+		const { live, server } = await seedingServer(3, 5, {
 			steamIds: [playing.steamId],
 		});
 		await FavoriteServerModel.insertMany([

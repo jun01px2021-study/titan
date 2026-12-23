@@ -24,6 +24,7 @@ export interface LiveRow {
 	mission: string;
 	nextMap: string | null;
 	playerList: LivePlayerRow[];
+	/** People only: bots and clients still connecting are not in it. */
 	players: number;
 	pluginVersion: string;
 	revision: number;

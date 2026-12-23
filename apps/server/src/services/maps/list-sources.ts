@@ -234,7 +234,7 @@ export function liveByMap(
 	for (const { state } of views) {
 		if (state?.map) {
 			const counts = countsOf(mapKey(bareMap(state.map)));
-			counts.players += Math.max(0, state.players - state.bots);
+			counts.players += state.players;
 			counts.servers += 1;
 		}
 	}

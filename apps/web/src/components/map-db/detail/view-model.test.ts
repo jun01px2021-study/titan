@@ -56,9 +56,9 @@ const server = (
 describe("pickJoinServer", () => {
 	test("most humans, skipping full and dead servers", () => {
 		const picked = pickJoinServer([
-			server("a", 10, 8, 24),
+			server("a", 10, 0, 24),
 			server("full", 24, 0, 24),
-			server("b", 12, 0, 24),
+			server("b", 12, 8, 24),
 			server("dead", 0, 0, 24, false),
 		]);
 		expect(picked?.serverId).toBe("b");

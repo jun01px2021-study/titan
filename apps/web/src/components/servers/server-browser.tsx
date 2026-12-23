@@ -315,7 +315,7 @@ function ServerRow({ server }: { server: ServerView }) {
 						<Tooltip>
 							<TooltipTrigger render={<span />}>
 								<Badge
-									className={cn(s.players - s.bots === 0 && "opacity-60")}
+									className={cn(s.players === 0 && "opacity-60")}
 									variant="outline"
 								>
 									+50% XP

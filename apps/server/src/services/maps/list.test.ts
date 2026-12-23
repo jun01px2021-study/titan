@@ -20,13 +20,13 @@ describe("liveByMap", () => {
 			{ state: null } as unknown as Views[number],
 		]);
 		expect(live.get("cp_badlands")).toEqual({
-			players: 22,
+			players: 24,
 			rotation: 0,
 			servers: 2,
 		});
-		// More bots than players never makes a negative count.
+		// The live count is people only: bots take nothing off it (#1526).
 		expect(live.get("koth_viaduct")).toEqual({
-			players: 0,
+			players: 3,
 			rotation: 0,
 			servers: 1,
 		});

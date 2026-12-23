@@ -38,10 +38,9 @@ export function pickJoinServer(
 		if (!(st && s.connectUrl) || (st.slots > 0 && st.players >= st.slots)) {
 			continue;
 		}
-		const humans = Math.max(0, st.players - st.bots);
-		if (humans > bestHumans) {
+		if (st.players > bestHumans) {
 			best = s;
-			bestHumans = humans;
+			bestHumans = st.players;
 		}
 	}
 	return best;

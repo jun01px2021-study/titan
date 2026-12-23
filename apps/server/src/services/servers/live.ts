@@ -270,7 +270,7 @@ function toView(
 					pingId: String(ping._id),
 					players: ping.players,
 					pluginVersion: ping.pluginVersion,
-					seeding: isSeeding(ping.map, ping.players - ping.bots),
+					seeding: isSeeding(ping.map, ping.players),
 					slots: ping.slots,
 					smVersion: ping.smVersion,
 					status: ping.status,
