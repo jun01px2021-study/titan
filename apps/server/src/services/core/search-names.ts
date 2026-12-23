@@ -18,6 +18,8 @@ export interface NamedRow {
 	href: string;
 	id: string;
 	image?: string | undefined;
+	/** Items: the rarity and type, for the item tile. */
+	item?: { quality: string; type: string };
 	/** Other words that find it: a map's file name, a guild's tag. */
 	keywords?: string[];
 	name: string;
@@ -80,6 +82,7 @@ export function registerNameSource(source: NameSource): void {
 					href: row.href,
 					id: row.id,
 					...(row.image ? { image: row.image } : {}),
+					...(row.item ? { item: row.item } : {}),
 					score: scoreLess(score, cost),
 					title: row.name,
 				})

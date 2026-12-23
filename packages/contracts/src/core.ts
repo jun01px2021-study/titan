@@ -388,6 +388,8 @@ export interface SearchSection {
 		href: string;
 		id: string;
 		image?: string;
+		/** Items: the rarity and type, for the item tile (#1621). */
+		item?: { quality: string; type: string };
 		/** How well its name fits what was typed (./search-rank.ts). */
 		score?: number;
 		/** Players: the name tags they wear (`title` is the bare name). */

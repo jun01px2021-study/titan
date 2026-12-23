@@ -1,11 +1,11 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { CurrencyIcon } from "@/components/core/currency-icon";
-import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SeasonBadgeArt } from "@/components/seasons/season-badge-art";
 import type { SeasonLook } from "@/components/seasons/season-look";
+import { itemImageUrl } from "@/lib/items";
 import { type RewardState, rewardAmount } from "./pass-look";
 import { RewardCard } from "./reward-card";
 import type { PassReward, PassRewardKind } from "./types";
@@ -89,7 +89,7 @@ export function RewardArt({
 				draggable={false}
 				height={52}
 				loading="lazy"
-				src={brandCardStill(reward.image, reward.name) ?? reward.image}
+				src={itemImageUrl(reward.image)}
 				width={52}
 			/>
 		);

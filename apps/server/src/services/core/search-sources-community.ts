@@ -222,6 +222,7 @@ registerNameSource({
 			href: `/market/${item.id}`,
 			id: item.id,
 			image: itemImageUrl(item.image),
+			item: { quality: item.quality, type: item.type },
 			keywords: [`${item.quality} ${item.name}`],
 			name: item.name,
 		})),

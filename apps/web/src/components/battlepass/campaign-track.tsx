@@ -9,7 +9,7 @@ import {
 	useEffect,
 	useRef,
 } from "react";
-import { brandCardStill } from "@/components/items/brand-cards/spec";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type { BattlepassLevel } from "@/components/progression/types";
 import { prefersReducedMotion } from "@/lib/a11y";
@@ -263,22 +263,13 @@ function TierStop({
 								onClick={() => onSelect(level.level, item.key)}
 								onKeyDown={onKeyDown}
 								tabIndex={item.key === current ? 0 : -1}
-								title={plainText(item.name)}
 								type="button"
 							>
 								<RewardCard
 									art={
-										// biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes.
-										<img
-											alt=""
-											className="bp-art-img"
-											decoding="async"
-											draggable={false}
-											height={64}
-											loading="lazy"
-											src={brandCardStill(item.image, item.name) ?? item.image}
-											width={64}
-										/>
+										<span className="bp-art-img block">
+											<ItemPicture item={item} size={64} />
+										</span>
 									}
 									name={<ColouredText text={item.name} />}
 									quality={item.quality}

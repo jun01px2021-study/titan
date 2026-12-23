@@ -17,7 +17,7 @@ import {
 	topRewards,
 } from "@/components/battlepass/campaign-look";
 import { RewardCard } from "@/components/battlepass/reward-card";
-import { brandCardStill } from "@/components/items/brand-cards/spec";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import type {
 	BattlepassDetail,
@@ -28,7 +28,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { apiGet, apiGetOrNull } from "@/lib/api";
-import { artSources, artSrc } from "@/lib/art-src";
+import { artSrc } from "@/lib/art-src";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -163,18 +163,9 @@ function PassPoster({
 					{rewards.map((item) => (
 						<RewardCard
 							art={
-								// biome-ignore lint/performance/noImgElement: item renders come from the item CDN at arbitrary sizes.
-								<img
-									alt=""
-									className="bp-art-img"
-									decoding="async"
-									height={80}
-									loading="lazy"
-									{...stubArt(
-										brandCardStill(item.image, item.name) ?? item.image
-									)}
-									width={80}
-								/>
+								<span className="bp-art-img block">
+									<ItemPicture item={item} size={STUB_SIZE} />
+								</span>
 							}
 							className="bpc-fan-stub"
 							key={item.key}
@@ -186,9 +177,4 @@ function PassPoster({
 			) : null}
 		</Link>
 	);
-}
-
-/** A reward card's picture: legacy art resized (lib/art-src), else as is. */
-function stubArt(src: string) {
-	return artSources(src, STUB_SIZE) ?? { src };
 }

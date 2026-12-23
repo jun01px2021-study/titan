@@ -105,6 +105,7 @@ registerNameSource({
 			href,
 			id,
 			image: itemImageUrl(image),
+			item: { quality, type },
 			keywords: [`${quality} ${name}`],
 			name,
 		})),

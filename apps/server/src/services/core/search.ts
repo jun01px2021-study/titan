@@ -248,6 +248,8 @@ export interface SearchResult {
 	href: string;
 	id: string;
 	image?: string;
+	/** Items: the rarity and type, for the item tile. */
+	item?: { quality: string; type: string };
 	/**
 	 * How well its name fits what was typed (contracts/search-rank): sections and
 	 * the site's own pages are put in one order by it. Without one it counts as

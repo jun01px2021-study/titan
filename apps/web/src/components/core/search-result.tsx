@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 
 import { PlayerName } from "@/components/flair/player-name";
+import { ItemTile } from "@/components/items/item-tile";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import type { FoundItem } from "@/lib/site-results";
@@ -65,7 +66,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
 	workshop: HammerIcon,
 };
 /** Pictures with nothing behind them: shown whole, not cut to the square. */
-const WHOLE_PICTURE = new Set(["guilds", "items", "market"]);
+const WHOLE_PICTURE = new Set(["guilds"]);
 /** A name and where it is: both fit on one line. */
 const ONE_LINE = new Set(["pages", "settings"]);
 
@@ -83,6 +84,23 @@ function ThingPicture({
 	item: FoundItem;
 }) {
 	const Icon = item.icon ?? GROUP_ICONS[group] ?? SearchIcon;
+	if (item.item) {
+		// The row says what it is and opens its page, so there is no card.
+		return (
+			<ItemTile
+				className={className}
+				item={{
+					...item.item,
+					image: item.image,
+					itemId: item.id,
+					name: item.title,
+				}}
+				preview={false}
+				size={28}
+				tooltip={false}
+			/>
+		);
+	}
 	if (!item.image) {
 		return (
 			<span

@@ -1,16 +1,15 @@
 import { qualityColor } from "@hype/contracts/items";
+import { PlainTile } from "@hype/site/components/items/plain-tile";
 import { cn } from "cn";
-import type { CSSProperties } from "react";
 
 import type { LiveRewardItem } from "../lib/live-events";
-import { Picture } from "./picture";
 
 /**
  * The community goal's reward on Home's goal card (#1113), the site's look
  * (apps/web/src/components/servers/play/live-reward.tsx): the item's catalog
- * art in the site's item frame (a fade into its rarity colour over a 2px
- * rule of it), its name and rarity, with the item's text on hover. Without
- * the item, or its picture, the name stands alone: no placeholder art.
+ * art in the launcher's one item tile (#1621), its name and rarity, with the
+ * item's text on hover. Without the item, or its picture, the name stands
+ * alone: no placeholder art.
  */
 export function LiveReward({
 	className,
@@ -28,22 +27,19 @@ export function LiveReward({
 		: undefined;
 	return (
 		<div className={cn("flex items-center gap-2.5", className)} title={hover}>
-			{item?.image && color ? (
-				<span
-					className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[7px] border-b-2 p-1"
-					style={
-						{
-							backgroundImage: `linear-gradient(transparent 20%, color-mix(in srgb, ${color} 18%, transparent))`,
-							borderBottomColor: color,
-						} satisfies CSSProperties
-					}
-				>
-					<Picture
-						alt={item.name}
-						className="size-full object-contain"
-						referrerPolicy="no-referrer"
-						size={[44, 44]}
-						src={item.image}
+			{item?.image ? (
+				<span className="w-11 shrink-0">
+					<PlainTile
+						item={{
+							fn: "",
+							href: "",
+							id: "",
+							image: item.image,
+							name: item.name,
+							quality: item.quality ?? "",
+							type: "",
+						}}
+						size={44}
 					/>
 				</span>
 			) : null}

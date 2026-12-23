@@ -15,7 +15,7 @@ const CODE = /\.tsx?$/;
 const NOT_CODE = /\.(test|d)\.tsx?$/;
 const COMMENT = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
 const OWN_TILE =
-	/<Item(?:Thumb|Img|Hover)\b|\bitemFrame\(|\bitem-frame\b(?!\.css)/;
+	/<Item(?:Thumb|Img|Hover)\b|\bitemFrame\(|\bitem-frame\b(?!\.css)|\bsrc=\{brandCardStill\(/;
 
 /** Places that still draw their own. Only ever take one out of this list. */
 const STILL_OWN = [
