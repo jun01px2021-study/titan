@@ -175,6 +175,47 @@ describe("in the game's backpack", () => {
 	});
 });
 
+describe("a present in a grouped list (#1624)", () => {
+	test("on its own on top, without a word on what is inside", async () => {
+		const dana = await makePlayer("Dana");
+		const kim = await makePlayer("Kim");
+		const { hat, id } = await hatAndWraps(dana);
+		await giveCopy(kim, hat._id);
+		await giveCopy(kim, hat._id);
+		await wrapItem(dana, id);
+		await acceptOffer(actor(kim), await sendTrade(dana, kim, [id]));
+		const ask = (filters: Record<string, unknown> = {}) =>
+			listInventory(
+				kim.userId,
+				{
+					limit: 20,
+					mode: "group",
+					order: 1,
+					page: 1,
+					presents: true,
+					...filters,
+				} as never,
+				{ id: String(kim.userId) }
+			);
+		const names = async (filters?: Record<string, unknown>) =>
+			(await ask(filters)).items.map(({ count, name }) => [name, count]);
+
+		const all = await ask();
+		expect(all.total).toBe(2);
+		expect(all.items.map(({ count, name }) => [name, count])).toEqual([
+			["Wrapped Present", 1],
+			["Party Hat", 2],
+		]);
+		expect(JSON.stringify(all.items[0])).not.toContain("Party Hat");
+		// One row a page: the present, then the hats.
+		expect(await names({ limit: 1 })).toEqual([["Wrapped Present", 1]]);
+		expect(await names({ limit: 1, page: 2 })).toEqual([["Party Hat", 2]]);
+		// A filter would tell what is inside, and without `presents` none show.
+		expect(await names({ category: "Trail" })).toEqual([["Party Hat", 2]]);
+		expect(await names({ presents: false })).toEqual([["Party Hat", 2]]);
+	});
+});
+
 describe("what Gift Wrap refuses", () => {
 	test("without a Gift Wrap nothing is wrapped", async () => {
 		const dana = await makePlayer("Dana");

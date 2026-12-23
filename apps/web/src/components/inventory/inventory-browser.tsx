@@ -10,25 +10,19 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import {
-	type InfiniteData,
-	type UseInfiniteQueryResult,
-	useInfiniteQuery,
-} from "@tanstack/react-query";
 import { LockIcon, PackageIcon, XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
-import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
-import { ApiError, api } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import {
 	CHESTS,
@@ -41,27 +35,18 @@ import {
 	withFilters,
 } from "./category-url";
 import { InventoryFilters } from "./grid-filters";
-import {
-	type GridView,
-	isFirstView,
-	isNarrowed,
-	nextPageOf,
-	pageParams,
-} from "./grid-view";
-import { INVENTORY_KEY, useDebounced } from "./hooks";
+import { type GridView, isNarrowed } from "./grid-view";
+import { useGroupItems } from "./group-items";
+import { useDebounced } from "./hooks";
 import { ModeAlert, ModeToggles, useQuickAction } from "./inventory-modes";
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
+import { ItemWindows, openItem, useCopiesWindow } from "./item-windows";
 import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
+import { useItemPages } from "./use-item-pages";
 
-/* The inspect dialog (and its owner actions) loads the first time it opens. */
-const InspectDialog = dynamic(
-	() => import("./inspect-dialog").then((m) => m.InspectDialog),
-	{ ssr: false }
-);
-
-/* So does opening chests: only the Chests view of your own backpack. */
+/* Opening chests loads when it is needed: only the Chests view of your own backpack. */
 const ChestOpener = dynamic(
 	() => import("./chest-opener").then((m) => m.ChestOpener),
 	{ loading: () => <ItemGridSkeleton /> }
@@ -102,30 +87,6 @@ function useFiltersInAddress({
 		}
 	}, [book, fresh, item, order, params, pathname, quality, search, tradable]);
 }
-
-/** The grid's items, page by page; the server page's first page to start with. */
-const useItemPages = (
-	user: string,
-	view: GridView,
-	enabled: boolean,
-	initialPage: InventoryPage | undefined
-) =>
-	useInfiniteQuery({
-		enabled,
-		getNextPageParam: nextPageOf,
-		initialData:
-			initialPage && isFirstView(view)
-				? { pageParams: [1], pages: [initialPage] }
-				: undefined,
-		initialPageParam: 1,
-		queryFn: ({ pageParam }) =>
-			api.get<InventoryPage>(
-				`/api/inventory/users/${encodeURIComponent(user)}/items`,
-				pageParams(view, pageParam)
-			),
-		queryKey: [...INVENTORY_KEY, "items", user, view],
-		// `initialData` is optional: the result can still be pending.
-	}) as UseInfiniteQueryResult<InfiniteData<InventoryPage>>;
 
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
@@ -170,7 +131,7 @@ export function InventoryBrowser({
 	// Your own chests open right here (18+).
 	const chests = isMine && mode === "inspect" && !minor && category === CHESTS;
 	const [inspecting, setInspecting] = useState<string | null>(null);
-	const inspectMounted = useOpenedOnce(inspecting !== null);
+	const copies = useCopiesWindow();
 	const debouncedSearch = useDebounced(filters.search, 400);
 	// Items that arrived since you last looked (#226).
 	const fresh = useNewItems(
@@ -178,16 +139,22 @@ export function InventoryBrowser({
 		setInspecting,
 		asked.fresh
 	);
+	const listMode = useListMode(mode, filters.item);
+	const grouped = listMode === "group";
 	const view: GridView = {
 		...filters,
 		category,
 		fresh: fresh.only,
-		mode,
+		mode: listMode,
+		presents: grouped,
 		search: debouncedSearch,
 	};
 	useFiltersInAddress(view);
 	// Cosmetics come from the Flair API, chests from their own list.
-	const query = useItemPages(user, view, !(cosmetics || chests), initialPage);
+	const query = useItemPages(user, view, !(cosmetics || chests), {
+		mode,
+		page: initialPage,
+	});
 	const first = query.data?.pages[0];
 	if (first?.facets && first.facets !== facets) {
 		setFacets(first.facets);
@@ -198,13 +165,9 @@ export function InventoryBrowser({
 	// The views without this query still know whose inventory it is.
 	const head = first ?? initialPage;
 	const owner = head?.owner;
-	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	const error = query.error instanceof ApiError ? query.error : null;
-	const categoryName = itemTypeName(category);
-	const resultLabel = resultText(categoryName, debouncedSearch, first?.total);
+	const kind = gridKind(chests, cosmetics);
 	const inspects = mode === "inspect" || !owner?.isOwner;
-	const pick = (row: InventoryRow) =>
-		inspects ? fresh.inspect(row.id, row.unseen === true) : quick.mutate(row);
 
 	if (error?.status === 403 || error?.status === 404) {
 		return <InventoryUnavailable error={error} />;
@@ -226,9 +189,10 @@ export function InventoryBrowser({
 				facets={facets}
 				filters={filters}
 				found={first?.total}
+				groups={mode === "inspect" && kind === "grid"}
 				onCategory={setCategory}
 				onChange={(change) => setFilters((now) => ({ ...now, ...change }))}
-				view={gridKind(chests, cosmetics)}
+				view={kind}
 			/>
 
 			{cosmetics ? (
@@ -242,56 +206,108 @@ export function InventoryBrowser({
 					<ChestOpener onInspect={(id) => fresh.inspect(id, fresh.count > 0)} />
 				</ArcadeAgeGate>
 			) : null}
-			{cosmetics || chests ? null : (
-				<>
-					<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-						<span className="text-muted-foreground text-xs">{resultLabel}</span>
-						<OneItemChip
-							first={items[0]}
-							onClear={() => setFilters((now) => ({ ...now, item: "" }))}
-							wanted={filters.item}
-						/>
-						<NewItemsBar items={fresh} />
-					</div>
-					<QueryState
-						empty={<NoItems narrowed={isNarrowed(view)} />}
-						error={query.error}
-						errorTitle="Couldn't load this inventory"
-						isEmpty={items.length === 0}
-						loading={query.isPending}
-						onRetry={() => query.refetch()}
-						skeleton={<ItemGridSkeleton />}
-					>
-						<ItemGrid>
-							{items.map((row, index) => (
-								<ItemTile
-									copyId={isMine ? row.id : undefined}
-									count={mode === "group" ? row.count : undefined}
-									disabled={quick.isPending && quick.variables?.id === row.id}
-									favourite={row.favourite}
-									item={row}
-									key={row.id}
-									onClick={() => pick(row)}
-									priority={index < PRIORITY_TILES}
-								/>
-							))}
-						</ItemGrid>
-					</QueryState>
-					{/* Endless scroll: the next page loads as the grid's end comes near. */}
-					<LoadMoreItems query={query} />
-				</>
-			)}
-
-			{inspectMounted ? (
-				<InspectDialog
-					id={inspecting}
-					onOpenChange={(open) => (open ? null : setInspecting(null))}
+			{kind === "grid" ? (
+				<ItemsView
+					isMine={isMine}
+					news={<NewItemsBar items={fresh} />}
+					onEveryItem={() => setFilters((now) => ({ ...now, item: "" }))}
+					onPick={(row) =>
+						inspects ? openItem(row, grouped, copies, fresh) : quick.mutate(row)
+					}
+					pendingId={quick.isPending ? quick.variables?.id : undefined}
+					query={query}
+					view={view}
 				/>
 			) : null}
+
+			<ItemWindows
+				copies={copies}
+				inspecting={inspecting}
+				onInspect={fresh.inspect}
+				onInspectClose={() => setInspecting(null)}
+				user={user}
+				view={view}
+			/>
 			{/* The XP an opened chest paid (#989). */}
 			{isMine ? <PlayRewardPop /> : null}
 		</PageContainer>
 	);
+}
+
+/** The grid itself, with what it lists above it. */
+function ItemsView({
+	isMine,
+	news,
+	onEveryItem,
+	onPick,
+	pendingId,
+	query,
+	view,
+}: {
+	isMine: boolean;
+	/** The "new items" bar. */
+	news: ReactNode;
+	onEveryItem: () => void;
+	onPick: (row: InventoryRow) => void;
+	/** The item a click is changing right now. */
+	pendingId: string | undefined;
+	query: ReturnType<typeof useItemPages>;
+	view: GridView;
+}) {
+	const pages = query.data?.pages;
+	const items = pages?.flatMap((page) => page.items) ?? [];
+	const grouped = view.mode === "group";
+	return (
+		<>
+			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+				<span className="text-muted-foreground text-xs">
+					{resultText(
+						itemTypeName(view.category),
+						view.search,
+						pages?.[0]?.total,
+						grouped
+					)}
+				</span>
+				<OneItemChip
+					first={items[0]}
+					onClear={onEveryItem}
+					wanted={view.item}
+				/>
+				{news}
+			</div>
+			<QueryState
+				empty={<NoItems narrowed={isNarrowed(view)} />}
+				error={query.error}
+				errorTitle="Couldn't load this inventory"
+				isEmpty={items.length === 0}
+				loading={query.isPending}
+				onRetry={() => query.refetch()}
+				skeleton={<ItemGridSkeleton />}
+			>
+				<ItemGrid>
+					{items.map((row, index) => (
+						<ItemTile
+							copyId={isMine ? row.id : undefined}
+							count={grouped ? row.count : undefined}
+							disabled={pendingId === row.id}
+							favourite={row.favourite}
+							item={row}
+							key={row.id}
+							onClick={() => onPick(row)}
+							priority={index < PRIORITY_TILES}
+						/>
+					))}
+				</ItemGrid>
+			</QueryState>
+			{/* Endless scroll: the next page loads as the grid's end comes near. */}
+			<LoadMoreItems query={query} />
+		</>
+	);
+}
+
+/** One tile per item (#1624), but not where a single item is asked for. */
+function useListMode(mode: InventoryMode, item: string): GridView["mode"] {
+	return useGroupItems() && mode === "inspect" && !item ? "group" : mode;
 }
 
 /** Chests and Cosmetics are lists of their own; the rest is the grid. */
@@ -317,12 +333,17 @@ function inventoryCount(head: InventoryPage | undefined): string {
 function resultText(
 	categoryName: string,
 	search: string,
-	total: number | undefined
+	total: number | undefined,
+	grouped: boolean
 ): string {
 	const label = search
 		? `Results: "${search}" in ${categoryName}`
 		: categoryName;
-	return total === undefined ? label : `${label} · ${formatNumber(total)}`;
+	if (total === undefined) {
+		return label;
+	}
+	const kinds = total === 1 ? "different item" : "different items";
+	return `${label} · ${formatNumber(total)}${grouped ? ` ${kinds}` : ""}`;
 }
 
 function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {

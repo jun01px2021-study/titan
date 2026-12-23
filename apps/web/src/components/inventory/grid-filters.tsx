@@ -2,8 +2,10 @@
 
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon } from "lucide-react";
+import { useId } from "react";
 
 import {
 	FacetSelect,
@@ -16,6 +18,7 @@ import { formatNumber } from "@/lib/format";
 import { FilterSheetButton } from "./category-filter";
 import { ANY, type GridFilters } from "./category-url";
 import { INVENTORY_ORDERS } from "./constants";
+import { useGroupItems, writeGroupItems } from "./group-items";
 import { countedCategories } from "./type-counts";
 import type { InventoryFacets } from "./types";
 
@@ -90,6 +93,31 @@ function ItemFilters({
 	);
 }
 
+/** One tile per item, with how many (#1624); this browser remembers it. */
+function GroupSwitch({ inSheet = false }: { inSheet?: boolean }) {
+	const id = useId();
+	const on = useGroupItems();
+	return (
+		<div
+			className={cn(
+				"flex shrink-0 items-center gap-2",
+				inSheet && "h-10 justify-between"
+			)}
+		>
+			<label
+				className={cn(
+					"cursor-pointer font-medium text-xs",
+					inSheet && "text-sm"
+				)}
+				htmlFor={id}
+			>
+				Group same items
+			</label>
+			<Switch checked={on} id={id} onCheckedChange={writeGroupItems} />
+		</div>
+	);
+}
+
 /**
  * Everything that narrows the inventory's grid: search, sort, rarity,
  * "Tradable only" and the item types with how many of each there are. On a
@@ -101,6 +129,7 @@ export function InventoryFilters({
 	facets,
 	filters,
 	found,
+	groups,
 	onCategory,
 	onChange,
 	view,
@@ -110,6 +139,8 @@ export function InventoryFilters({
 	category: string;
 	/** Items the filters leave, once known. */
 	found: number | undefined;
+	/** The grid can show one tile per item: "Group same items". */
+	groups: boolean;
 	onCategory: (category: string) => void;
 	/** Chests and Cosmetics are lists of their own, without these filters. */
 	view: "chests" | "cosmetics" | "grid";
@@ -150,6 +181,7 @@ export function InventoryFilters({
 				{view === "grid" ? (
 					<div className="hidden items-center gap-2 md:flex">
 						<ItemFilters {...itemFilters} />
+						{groups ? <GroupSwitch /> : null}
 					</div>
 				) : null}
 				<FilterSheetButton
@@ -164,6 +196,7 @@ export function InventoryFilters({
 							: "Show items"
 					}
 				>
+					{groups ? <GroupSwitch inSheet /> : null}
 					{view === "grid" ? <ItemFilters {...itemFilters} inSheet /> : null}
 					<FilterField label="Type" show>
 						<CategoryChips

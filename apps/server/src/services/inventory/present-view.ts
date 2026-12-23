@@ -44,6 +44,30 @@ export function presentView(
 	};
 }
 
+const isNarrowed = (input: PageFilters): boolean =>
+	Boolean(
+		input.book ||
+			input.item ||
+			input.search ||
+			input.quality ||
+			input.tradable ||
+			(input.category && input.category !== "Any")
+	);
+
+/** The presents in this backpack that `viewer` did not wrap; all without one. */
+async function presentsOf(
+	userId: mongoose.Types.ObjectId,
+	viewer: HistoryViewer | null,
+	only: { unseen?: true } = {}
+): Promise<mongoose.Types.ObjectId[]> {
+	const own = viewer ? { $ne: new mongoose.Types.ObjectId(viewer.id) } : {};
+	const rows = await InventoryItemModel.find(
+		{ ...only, userId, "wrap.by": { $type: "objectId" as const, ...own } },
+		{ _id: 1 }
+	).lean();
+	return rows.map((row) => row._id);
+}
+
 /**
  * Presents (#1351) to leave out of a list. The shop takes none. A search, a
  * filter or a grouped row would tell what is inside, so there only the
@@ -59,24 +83,24 @@ export async function presentFilter(
 	viewer: HistoryViewer | null
 ): Promise<Record<string, unknown>> {
 	const shop = input.mode === "sell" || input.mode === "delete";
-	const narrowed =
-		input.mode === "group" ||
-		input.book ||
-		input.item ||
-		input.search ||
-		input.quality ||
-		input.tradable ||
-		(input.category && input.category !== "Any");
-	if (!(shop || narrowed)) {
+	if (!(shop || input.mode === "group" || isNarrowed(input))) {
 		return {};
 	}
-	const own =
-		viewer && !shop ? { $ne: new mongoose.Types.ObjectId(viewer.id) } : {};
-	const hidden = await InventoryItemModel.find(
-		{ userId, "wrap.by": { $type: "objectId" as const, ...own } },
-		{ _id: 1 }
-	).lean();
-	return hidden.length > 0
-		? { _id: { $nin: hidden.map((row) => row._id) } }
-		: {};
+	const hidden = await presentsOf(userId, shop ? null : viewer);
+	return hidden.length > 0 ? { _id: { $nin: hidden } } : {};
+}
+
+/**
+ * The presents a grouped list shows on top, each on its own: the ones it
+ * leaves out of its groups. None when a filter is on, which would tell what
+ * is inside.
+ */
+export async function presentsOnTop(
+	userId: mongoose.Types.ObjectId,
+	input: PageFilters & { presents?: boolean; unseen?: boolean },
+	viewer: HistoryViewer | null
+): Promise<mongoose.Types.ObjectId[]> {
+	return input.presents && !isNarrowed(input)
+		? await presentsOf(userId, viewer, input.unseen ? { unseen: true } : {})
+		: [];
 }

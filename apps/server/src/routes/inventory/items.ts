@@ -126,6 +126,8 @@ export const itemRoutes = new Hono<AppEnv>()
 				mode: z.enum(INVENTORY_MODES).default("inspect"),
 				order: z.coerce.number().int().min(1).max(8).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),
+				// Grouped: presents from others too, each on its own (#1624).
+				presents: z.enum(["1"]).optional(),
 				quality: z.string().max(32).optional(),
 				search: z.string().max(100).optional(),
 				// Only what may be listed or traded.
@@ -140,8 +142,9 @@ export const itemRoutes = new Hono<AppEnv>()
 				c.req.param("user")
 			);
 			const query = c.req.valid("query");
-			// Quick modes only apply to your own inventory.
-			const mode = owner.isOwner ? query.mode : "inspect";
+			// Quick modes only apply to your own inventory; grouping to any (#1624).
+			const mode =
+				owner.isOwner || query.mode === "group" ? query.mode : "inspect";
 			// Medals as items (#769): the owner's first page grants the medals they
 			// earned since the last look (throttled, bounded wait, never throws).
 			if (owner.isOwner && query.page === 1) {
@@ -154,6 +157,7 @@ export const itemRoutes = new Hono<AppEnv>()
 						...query,
 						facets: query.page === 1,
 						mode,
+						presents: query.presents === "1",
 						tradable: query.tradable === "1",
 						unseen: owner.isOwner && query.unseen === "1",
 					},

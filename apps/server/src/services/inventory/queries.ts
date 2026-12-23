@@ -29,15 +29,20 @@ import {
 	type CopyMarks,
 	copyMarks,
 	isGiftWrap,
-	type MarkRead,
 	shownMarks,
 } from "./copy-marks";
+import { classCopies, copyRows, type PageRow } from "./copy-rows";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails } from "./item-details";
 import { keptLevel } from "./levels";
 import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
-import { hidesItem, presentFilter, presentView } from "./present-view";
+import {
+	hidesItem,
+	presentFilter,
+	presentsOnTop,
+	presentView,
+} from "./present-view";
 import type { SortDir } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -67,6 +72,8 @@ export interface ListInventoryInput extends PageFilters {
 	limit: number;
 	order: number;
 	page: number;
+	/** Grouped: the presents from others too, each on its own, on top (#1624). */
+	presents?: boolean;
 	/** Only the copies their owner has not looked at yet (#226). */
 	unseen?: boolean;
 }
@@ -166,63 +173,6 @@ async function ownedDefs(
 	return { defs, orphans };
 }
 
-interface CopyRow extends MarkRead {
-	_id: ObjectId;
-	favourite?: boolean;
-	itemId: ObjectId;
-	level?: number | null;
-	unseen?: boolean;
-}
-
-/** `limit` copies of a tie class, skipping `skip`, newest (or oldest) first. */
-function classCopies(
-	match: Record<string, unknown>,
-	itemIds: string[] | null,
-	dir: SortDir,
-	skip: number,
-	limit: number
-): Promise<CopyRow[]> {
-	const filter = { ...match };
-	if (itemIds) {
-		filter.itemId =
-			itemIds.length === 1
-				? oid(itemIds[0] as string)
-				: { $in: itemIds.map(oid) };
-	}
-	let query = InventoryItemModel.find(filter, {
-		_id: 1,
-		bountyHead: 1,
-		favourite: 1,
-		itemId: 1,
-		level: 1,
-		origin: 1,
-		paint: 1,
-		serial: 1,
-		unseen: 1,
-		unusual: 1,
-		"weapon.durability": 1,
-		"weapon.maxDurability": 1,
-		"weapon.source": 1,
-		wrap: 1,
-	})
-		.sort({ _id: dir })
-		.limit(limit);
-	if (skip > 0) {
-		query = query.skip(skip);
-	}
-	return query.lean<CopyRow[]>();
-}
-
-/** Level, gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap: copies view only. A bounty head is in both. */
-interface PageRow extends MarkRead {
-	count: number;
-	favourite: boolean;
-	id: string;
-	item: CatalogItem;
-	level?: number | null;
-	unseen?: boolean;
-}
-
 interface PageQuery {
 	match: Record<string, unknown>;
 	order: number;
@@ -230,9 +180,31 @@ interface PageQuery {
 	take: number;
 }
 
-/** Grouped mode: one row per definition, identified by its oldest copy. */
+/** The copies `ids`, newest first, as rows with what is inside (hidden later). */
+async function presentRows(ids: ObjectId[], q: PageQuery): Promise<PageRow[]> {
+	if (q.skip >= ids.length) {
+		return [];
+	}
+	const copies = await classCopies(
+		{ _id: { $in: ids }, userId: q.match.userId },
+		null,
+		-1,
+		q.skip,
+		q.take
+	);
+	return copyRows(
+		copies,
+		await storeCatalog(copies.map((copy) => String(copy.itemId)))
+	);
+}
+
+/**
+ * Grouped mode: the `presents`, then one row per definition, identified by
+ * its oldest copy.
+ */
 async function groupedPage(
 	defs: OwnedDef[],
+	presents: ObjectId[],
 	q: PageQuery
 ): Promise<{ rows: PageRow[]; total: number }> {
 	const dir = idDirection(q.order);
@@ -240,7 +212,10 @@ async function groupedPage(
 		(a, b) =>
 			compareDefs(q.order, a.item, b.item) || cmpId(a.firstId, b.firstId) * dir
 	);
-	const page = defs.slice(q.skip, q.skip + q.take);
+	const page = defs.slice(
+		Math.max(0, q.skip - presents.length),
+		Math.max(0, q.skip + q.take - presents.length)
+	);
 	const favourites = new Set<string>();
 	if (page.length > 0) {
 		const ids = await InventoryItemModel.distinct("itemId", {
@@ -255,15 +230,16 @@ async function groupedPage(
 	const heads = await headsOnCopies(
 		page.flatMap((d) => (isBountyHeadType(d.item.type) ? [d.firstId] : []))
 	);
+	const grouped = page.map((d) => ({
+		bountyHead: heads.get(d.firstId) ?? null,
+		count: d.count,
+		favourite: favourites.has(d.item.id),
+		id: d.firstId,
+		item: d.item,
+	}));
 	return {
-		rows: page.map((d) => ({
-			bountyHead: heads.get(d.firstId) ?? null,
-			count: d.count,
-			favourite: favourites.has(d.item.id),
-			id: d.firstId,
-			item: d.item,
-		})),
-		total: defs.length,
+		rows: [...(await presentRows(presents, q)), ...grouped],
+		total: presents.length + defs.length,
 	};
 }
 
@@ -319,38 +295,14 @@ async function copiesPage(
 	if (whole.length > 0) {
 		reads.push(classCopies(q.match, whole, dir, 0, end - q.skip));
 	}
-	const rows = copyRows((await Promise.all(reads)).flat(), defs);
+	const rows = copyRows(
+		(await Promise.all(reads)).flat(),
+		new Map(defs.map((d) => [d.item.id, d.item]))
+	);
 	rows.sort(
 		(a, b) => compareDefs(q.order, a.item, b.item) || cmpId(a.id, b.id) * dir
 	);
 	return { rows, total: offset };
-}
-
-/** The copies as page rows, each with its definition. */
-function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
-	const catalog = new Map(defs.map((d) => [d.item.id, d.item]));
-	const rows: PageRow[] = [];
-	for (const copy of copies) {
-		const item = catalog.get(String(copy.itemId));
-		if (item) {
-			rows.push({
-				bountyHead: copy.bountyHead ?? null,
-				count: 1,
-				favourite: Boolean(copy.favourite),
-				id: String(copy._id),
-				item,
-				level: keptLevel(copy.level),
-				origin: copy.origin ?? null,
-				paint: copy.paint ?? null,
-				serial: copy.serial ?? null,
-				unseen: copy.unseen === true,
-				unusual: copy.unusual ?? null,
-				weapon: copy.weapon ?? null,
-				wrap: copy.wrap ?? null,
-			});
-		}
-	}
-	return rows;
 }
 
 const isOwn = (ownerId: Id, viewer: HistoryViewer | null): boolean =>
@@ -396,7 +348,7 @@ export async function listInventory(
 	};
 	const { rows, total } =
 		input.mode === "group"
-			? await groupedPage(defs, q)
+			? await groupedPage(defs, await presentsOnTop(owner, input, viewer), q)
 			: await copiesPage(defs, {
 					...q,
 					filtered: orphans || defs.length < owned.length,

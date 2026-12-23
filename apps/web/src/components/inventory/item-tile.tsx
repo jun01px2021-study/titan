@@ -24,6 +24,7 @@ import { tagColours } from "@/components/items/preview/tag-colours";
 import { UnusualMark } from "@/components/items/unusual-mark";
 import { WearBar, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
+import { formatNumber } from "@/lib/format";
 
 export interface TileItem {
 	/** `name` with its colour codes, when it has any (#1534). */
@@ -139,9 +140,15 @@ export const tilePreview = (item: TileItem, count?: number): ShownItem => ({
 });
 
 /** What a screen reader says for a tile. */
-const tileLabel = (item: TileItem, unseen: boolean, note?: string): string =>
+const tileLabel = (
+	item: TileItem,
+	unseen: boolean,
+	note?: string,
+	count?: number
+): string =>
 	[
 		`${item.quality} ${plainText(item.name)}`,
+		count ? `${formatNumber(count)} copies` : null,
 		item.head ? headLabel(item.head) : null,
 		item.unusual ? unusualLine(item.unusual) : null,
 		item.wear ? wearText(item.wear) : null,
@@ -191,14 +198,11 @@ const unownedLook = (missing = false, past = false): string => {
 	return past ? "opacity-60" : "";
 };
 
-/** Top right, below the count: the item is in your collection book. */
-function InBookMark({ count, inBook }: { count?: number; inBook?: boolean }) {
+/** Top right: the item is in your collection book. */
+function InBookMark({ inBook }: { inBook?: boolean }) {
 	return inBook ? (
 		<span
-			className={cn(
-				"absolute right-0.5 rounded bg-background/90 p-0.5 text-success",
-				count && count > 1 ? "top-5" : "top-0.5"
-			)}
+			className="absolute top-0.5 right-0.5 rounded bg-background/90 p-0.5 text-success"
 			title="In your book"
 		>
 			<BookCheckIcon aria-hidden className="size-3" />
@@ -259,9 +263,10 @@ export function ItemTile({
 	const hidden = item !== copy;
 	const Tag = interactive ? "button" : "span";
 	const unseen = Boolean(copy.unseen);
+	const many = count !== undefined && count > 1;
 	return (
 		<Tag
-			aria-label={tileLabel(item, unseen, note)}
+			aria-label={tileLabel(item, unseen, note, many ? count : undefined)}
 			className={cn(
 				"item-frame group relative flex aspect-square items-center justify-center overflow-hidden p-1.5 disabled:cursor-not-allowed disabled:opacity-50",
 				size === "sm" && "size-14",
@@ -295,7 +300,11 @@ export function ItemTile({
 			/>
 			{/* Pops in when favourited from the grid (quick favourite). */}
 			<PopIcon
-				className="absolute right-1 bottom-1 size-3.5 text-[rgb(235_75_75)]"
+				className={cn(
+					"absolute bottom-1 size-3.5 text-[rgb(235_75_75)]",
+					// The count has the corner; a counted tile has no gift badge.
+					many ? "left-1" : "right-1"
+				)}
 				on={Boolean(favourite)}
 			>
 				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
@@ -312,12 +321,12 @@ export function ItemTile({
 					<WearBar wear={item.wear} />
 				</span>
 			) : null}
-			{count && count > 1 ? (
-				<span className="absolute top-0.5 right-0.5 rounded bg-background/90 px-1 font-mono text-[10px] tabular-nums">
-					x{count}
+			{many ? (
+				<span className="absolute right-0.5 bottom-0.5 rounded bg-background/90 px-1 font-semibold text-[11px] tabular-nums leading-4">
+					x{formatNumber(count)}
 				</span>
 			) : null}
-			<InBookMark count={count} inBook={item.inBook} />
+			<InBookMark inBook={item.inBook} />
 			{badge}
 		</Tag>
 	);
