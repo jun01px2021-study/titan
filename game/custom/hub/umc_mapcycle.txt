@@ -392,6 +392,13 @@
         "xmas_party_b5" {}
     }
     
+    "Bowling"
+    {
+        "maps_invote"   "1"
+        
+        "bowl_alley_rc1" {}
+    }
+    
     "Bunny Hop"
     {
         "maps_invote"   "0"
@@ -876,15 +883,8 @@
         "workshop_2986350446" { "display" "arena_mw2_highrise" }
         // "workshop_2833000257" { "display" "pipeball_canyon" }  // gone from the Steam Workshop (#708)
         "workshop_2908047554" { "display" "bomberman" }
-        "SlideRace" {}
-        "SlideRaceJump" {}
-        "SlideRaceSunrise_v2" {}
-        "Slide_FaceToDeath" {}
         "workshop_2765195570" { "display" "tfp_tf2party" }
-        "balloon_race_v2b" {}
-        "workshop_2711756614" { "display" "steamboat_race" }
         "beerpong_b1" {}
-        "bowl_alley_rc1" {}
         "billiards" {}
         "billiards2_a2" {}
         "workshop_2208694027" { "display" "cp_hexagone" }
@@ -893,10 +893,6 @@
         "workshop_2612187049" { "display" "pass_stadium" }
         "pipeball_classic" {}
         "pipeball_event" {}
-        "workshop_3413262999" { "display" "tf2ware_ultimate_fix" }
-        "wacky_races_v2" {}
-        "kr_teufort_grand_prix_a3" {}
-        "warioware_redux_v6rc" {}
         "workshop_2529434164" { "display" "arena_tankwar_b3" }
         "workshop_2792143054" { "display" "cp_battle_fortress" }
         "workshop_1254048553" { "display" "box_trot_warehouse" }
@@ -995,6 +991,16 @@
         "spooky_ravine_a1" {}
     }
     
+    "Racing"
+    {
+        "maps_invote"   "1"
+        
+        "kr_teufort_grand_prix_a3" {}
+        "balloon_race_v2b" {}
+        "workshop_2711756614" { "display" "steamboat_race" }
+        "wacky_races_v2" {}
+    }
+    
     "Randomizer"
     {
         "maps_invote"   "0"
@@ -1089,6 +1095,16 @@
         "gm_xhs_revolution" {}
         "gpk_freecity" {}
         "pk_bigcity_tf" {}
+    }
+    
+    "Slide"
+    {
+        "maps_invote"   "1"
+        
+        "SlideRace" {}
+        "SlideRaceJump" {}
+        "SlideRaceSunrise_v2" {}
+        "Slide_FaceToDeath" {}
     }
     
     "Smash Fortress"
@@ -1331,5 +1347,13 @@
     "Zombie Escape"
     {
         "maps_invote"   "0"
+    }
+    
+    "WarioWare"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_3413262999" { "display" "tf2ware_ultimate_fix" }
+        "warioware_redux_v6rc" {}
     }
 }

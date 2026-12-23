@@ -50,6 +50,14 @@ export const GAME_MODE_LIST = [
 		sets: "combat support movement round event",
 	},
 	{
+		id: "bowling",
+		law: "",
+		maps: "bowl_",
+		name: "Bowling",
+		servertypes: "",
+		sets: "",
+	},
+	{
 		id: "bunny-hop",
 		law: "",
 		maps: "bhop_",
@@ -420,6 +428,12 @@ export const GAME_MODE_LIST = [
 
 /** Objectives of one mode alone that players may use in their own jobs. */
 export const GAME_MODE_PLAYER_LAW = {
+	bowl_pin: {
+		class: "count",
+		description: "Pins knocked down on your lane.",
+		label: "Bowling pins knocked down",
+		mode: "bowling",
+	},
 	db_kill_fast: {
 		class: "count",
 		description: "Kills with a dodgeball rocket at 60 mph or faster.",
