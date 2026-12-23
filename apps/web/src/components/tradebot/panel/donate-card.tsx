@@ -88,7 +88,7 @@ export function DonateCard({
 					After an order is cancelled or runs out, the bot takes no gifts from
 					you for one hour, so a late payment is never kept as a gift.
 				</p>
-				<div aria-live="polite">
+				<div aria-live="polite" role="status">
 					{notice ? (
 						<div className="rounded-md border p-3 text-sm">
 							<p
