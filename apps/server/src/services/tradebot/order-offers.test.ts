@@ -92,13 +92,11 @@ async function makeUser(tradeUrl?: string) {
 	return { steamId, userId };
 }
 
-async function ordered(use = config, tradeUrl?: string) {
-	const user = await makeUser(tradeUrl);
-	const { order } = await createOrder(
-		user.userId,
-		{ amount: 2, give: "keys", want: "gems" },
-		use
-	);
+const TWO_KEYS = { amount: 2, give: "keys", want: "gems" } as const;
+
+async function ordered(use = config) {
+	const user = await makeUser();
+	const { order } = await createOrder(user.userId, TWO_KEYS, use);
 	return { order, orderId: order.id, user };
 }
 
@@ -228,8 +226,17 @@ describe("handing an order to the bot", () => {
 	test("not without the player's own trade link: they can save it and ask", async () => {
 		for (const tradeUrl of ["", tradeUrlOf("76561198000000009")]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one case after the other
-			const { order, orderId, user } = await ordered(config, tradeUrl);
+			const refused = await makeUser(tradeUrl);
+			await expect(
+				createOrder(refused.userId, TWO_KEYS, config)
+			).rejects.toMatchObject({ code: "TRADE_URL_REQUIRED", status: 400 });
+			// Placed before the bot sent offers, and the link has changed since.
+			const { order, orderId, user } = await ordered(off);
 			expect(order.botOffer).toBeNull();
+			await ProfileModel.updateOne(
+				{ userId: user.userId },
+				{ $set: { tradeUrl } }
+			);
 			await expect(
 				requestBotOffer(user.userId, orderId, config)
 			).rejects.toMatchObject({ code: "NO_TRADE_LINK", status: 409 });
