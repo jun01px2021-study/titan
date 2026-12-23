@@ -9,7 +9,8 @@
 // - Its stats are the ones it had when it dropped, to the number.
 // - The player has one found weapon at a time, a robot's or a Legend's.
 // - It is saved in the player's Titan inventory once (`items.weapon.keep`), with
-//   its tier and the robot that dropped it (#1656), which only the drop knows.
+//   its tier, the robot that dropped it (#1656) and the map, mission and wave
+//   (#1652), which only the drop knows.
 #if defined _titan_found_weapon_included
  #endinput
 #endif
@@ -124,7 +125,8 @@ static stock float TitanFound_TierShare(const char[] name, float share)
 /**
  * The robot that dies now, as it was: its own attributes (the mission's and its
  * template's, all of them: what a holder never gets is left out when the weapon
- * is used), full health, size and model.
+ * is used), full health, size and model, its name, and the mission and wave it
+ * dies in (#1652).
  */
 stock void TitanFound_ReadRobot(int client, TitanWeaponRobot robot)
 {
@@ -150,6 +152,17 @@ stock void TitanFound_ReadRobot(int client, TitanWeaponRobot robot)
 		GetClientModel(client, robot.model, sizeof(TitanWeaponRobot::model));
 	}
 	TitanFound_LimitRobot(robot);
+	GetClientName(client, robot.name, sizeof(TitanWeaponRobot::name));
+	TitanFound_CleanName(robot.name);
+	int objective = FindEntityByClassname(-1, "tf_objective_resource");
+	if (objective == -1 || !HasEntProp(objective, Prop_Send, "m_iszMvMPopfileName"))
+	{
+		return;
+	}
+	char path[PLATFORM_MAX_PATH];
+	GetEntPropString(objective, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
+	TitanFound_MissionOf(path, robot.mission, sizeof(TitanWeaponRobot::mission));
+	robot.wave = GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveCount");
 }
 
 /** The client command is TF2's pickup key going down. */
@@ -269,6 +282,12 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCa
 		payload.Set("robot", robot);
 		delete robot;
 	}
+	JSONObject from = TitanFound_From(weapon);
+	if (from != null)
+	{
+		payload.Set("from", from);
+		delete from;
+	}
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(GetSteamAccountID(client));
@@ -286,6 +305,36 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCa
 		delete pack;
 	}
 	return sent;
+}
+
+/**
+ * Where the weapon dropped as the event takes it (#1652), null when not known.
+ * The site refuses the whole weapon for an empty name or a wave 0, so those are
+ * left out. A weapon stays on the map it dropped on, so the map is this one.
+ */
+static stock JSONObject TitanFound_From(const TitanKeptWeapon weapon)
+{
+	char path[PLATFORM_MAX_PATH], map[128];
+	GetCurrentMap(path, sizeof(path));
+	GetMapDisplayName(path, map, sizeof(map));
+	if (weapon.robot.name[0] == '\0' || map[0] == '\0')
+	{
+		return null;
+	}
+	JSONObject from = new JSONObject();
+	from.SetString("carrier", weapon.robot.name);
+	from.SetString("map", map);
+	if (weapon.robot.mission[0] != '\0')
+	{
+		from.SetString("mission", weapon.robot.mission);
+	}
+	if (weapon.robot.wave >= 1 && weapon.robot.wave <= TITAN_FOUND_WAVE_MAX)
+	{
+		from.SetInt("wave", weapon.robot.wave);
+	}
+	LogMessage("kept weapon \"%s\": from %s on %s, mission %s, wave %d", weapon.title, weapon.robot.name, map,
+		weapon.robot.mission[0] != '\0' ? weapon.robot.mission : "-", weapon.robot.wave);
+	return from;
 }
 
 /** Attributes as the event takes them: [{id, value}]. The caller deletes it. */

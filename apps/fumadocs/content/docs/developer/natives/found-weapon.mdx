@@ -15,7 +15,7 @@ Taking a weapon found in the fight (titantf/titan#1348): the parts titan-robotwe
 
 - The player has one found weapon at a time, a robot's or a Legend's.
 
-- It is saved in the player's Titan inventory once (`items.weapon.keep`), with its tier and the robot that dropped it (#1656), which only the drop knows.
+- It is saved in the player's Titan inventory once (`items.weapon.keep`), with its tier, the robot that dropped it (#1656) and the map, mission and wave (#1652), which only the drop knows.
 
 ## Using it
 
@@ -85,7 +85,7 @@ stock TitanWeaponTier TitanFound_RollTier()
 
 ### `TitanFound_ReadRobot`
 
-The robot that dies now, as it was: its own attributes (the mission's and its template's, all of them: what a holder never gets is left out when the weapon is used), full health, size and model.
+The robot that dies now, as it was: its own attributes (the mission's and its template's, all of them: what a holder never gets is left out when the weapon is used), full health, size and model, its name, and the mission and wave it dies in (#1652).
 
 ```c
 stock void TitanFound_ReadRobot(int client, TitanWeaponRobot robot)

@@ -43,6 +43,8 @@ enum TitanWeaponTier
 #define TITAN_ROBOT_SCALE_MIN  0.1
 #define TITAN_ROBOT_SCALE_MAX  10.0
 #define TITAN_ROBOT_HEALTH_MAX 10000000
+/** And the wave a weapon dropped in from 1 to this. */
+#define TITAN_FOUND_WAVE_MAX   999
 
 /**
  * The robot that dropped a weapon, as it was when it died (#1656). It goes with
@@ -58,6 +60,10 @@ enum struct TitanWeaponRobot
 	int attrs[TITAN_FOUND_LISTED];
 	float values[TITAN_FOUND_LISTED];
 	char model[160];
+	/** Where it dropped (#1652): who carried it ("" = not known), the mission's file name and the wave (0 = none). */
+	char name[96];
+	char mission[128];
+	int wave;
 }
 
 /** Most of a title that is the name of who dropped the weapon (bytes). */
@@ -244,20 +250,38 @@ stock void TitanFound_KindName(const char[] classname, char[] name, int maxlen)
 	strcopy(name, maxlen, "Weapon");
 }
 
+/** A robot's name as plain text: whole characters, no colour codes. */
+stock void TitanFound_CleanName(char[] name)
+{
+	Titan_Utf8Clean(name);
+	for (int i = 0; name[i] != '\0'; i++)
+	{
+		if (name[i] > 0 && name[i] < ' ')
+		{
+			name[i] = ' '; // a colour code
+		}
+	}
+	TrimString(name);
+}
+
+/** The mission of a popfile path ("scripts/population/mvm_decoy_advanced.pop" is "mvm_decoy_advanced"), "" when none. */
+stock void TitanFound_MissionOf(const char[] path, char[] mission, int maxlen)
+{
+	strcopy(mission, maxlen, path[FindCharInString(path, '/', true) + 1]);
+	int end = strlen(mission) - 4;
+	if (end >= 0 && StrEqual(mission[end], ".pop", false))
+	{
+		mission[end] = '\0';
+	}
+	TitanFound_CleanName(mission);
+}
+
 /** "Giant Heavy's Minigun": who dropped it (whole characters, at most TITAN_FOUND_OWNER bytes) and the weapon. */
 stock void TitanFound_Title(const char[] who, const char[] kind, char[] title, int maxlen)
 {
 	char owner[TITAN_FOUND_OWNER + 1];
 	strcopy(owner, sizeof(owner), who);
-	Titan_Utf8Clean(owner);
-	for (int i = 0; owner[i] != '\0'; i++)
-	{
-		if (owner[i] > 0 && owner[i] < ' ')
-		{
-			owner[i] = ' '; // a colour code
-		}
-	}
-	TrimString(owner);
+	TitanFound_CleanName(owner);
 	if (owner[0] == '\0')
 	{
 		strcopy(owner, sizeof(owner), "Robot");

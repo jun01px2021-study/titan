@@ -10,6 +10,7 @@
 #include "harness.sp"
 #include "../titan-robotweapons/pure.sp"
 #include "../titan-robotweapons/copy-rules.sp"
+#include "robotweapons-place.sp"
 #include <titan/letgo-rules>
 
 public Plugin myinfo =
@@ -52,6 +53,8 @@ public void OnPluginStart()
 	Tests_Run("TitanFound_LimitRobot", Test_LimitRobot);
 	Tests_Run("a weapon keeps its tier and robot", Test_MoveRobot);
 	Tests_Run("TitanFound_KeptDefindex", Test_KeptDefindex);
+	Tests_Run("TitanFound_MissionOf", Test_MissionOf);
+	Tests_Run("TitanFound_CleanName", Test_CleanName);
 	Tests_Run("TitanFound_Title", Test_Title);
 	Tests_End();
 }
@@ -446,10 +449,16 @@ void Test_MoveRobot()
 	ground.robot.attrCount = 1;
 	ground.robot.attrs[0] = 107;
 	ground.robot.values[0] = 0.5;
+	ground.robot.wave = 4;
+	strcopy(ground.robot.name, sizeof(TitanWeaponRobot::name), "Giant Soldier");
+	strcopy(ground.robot.mission, sizeof(TitanWeaponRobot::mission), "mvm_coaltown_advanced");
 	AssertTrue("it moves", RobotWeapon_Move(ground, hands));
 	AssertEq("its tier", hands.tier, TitanWeaponTier_Exotic);
 	AssertEq("its robot's health", hands.robot.health, 5000);
 	AssertTrue("its robot's attributes", hands.robot.attrCount == 1 && hands.robot.attrs[0] == 107 && hands.robot.values[0] == 0.5);
+	AssertEq("its wave", hands.robot.wave, 4);
+	AssertStrEq("who carried it", hands.robot.name, "Giant Soldier");
+	AssertStrEq("its mission", hands.robot.mission, "mvm_coaltown_advanced");
 }
 
 void Test_KeptDefindex()
